@@ -21,6 +21,15 @@ import {
   CompetitiveResearchTechProof,
   CompetitiveResearchTimeline,
 } from '@/components/agents/competitive-research-sections';
+import SalesAgentB2bRoi from '@/components/agents/sales-agent-b2b-roi';
+import {
+  SalesAgentB2bCompare,
+  SalesAgentB2bGuarantee,
+  SalesAgentB2bQuote,
+  SalesAgentB2bTeam,
+  SalesAgentB2bTechProof,
+  SalesAgentB2bTimeline,
+} from '@/components/agents/sales-agent-b2b-sections';
 import { AgentStackRow } from '@/components/agents/agent-stack-logos';
 import { buildMetadata } from '@/lib/meta';
 
@@ -143,6 +152,12 @@ export default async function AgentCasePage({ params }: { params: Promise<{ slug
             <CompetitiveResearchQuote />
           </>
         ) : null}
+        {item.slug === 'sales-agent-b2b' ? (
+          <>
+            <SalesAgentB2bRoi />
+            <SalesAgentB2bQuote />
+          </>
+        ) : null}
         <AgentBeforeAfter item={item} />
       </div>
 
@@ -179,6 +194,15 @@ export default async function AgentCasePage({ params }: { params: Promise<{ slug
             <CompetitiveResearchTeam />
             <CompetitiveResearchGuarantee />
             <CompetitiveResearchCompare />
+          </>
+        ) : null}
+        {item.slug === 'sales-agent-b2b' ? (
+          <>
+            <SalesAgentB2bTechProof />
+            <SalesAgentB2bTimeline />
+            <SalesAgentB2bTeam />
+            <SalesAgentB2bGuarantee />
+            <SalesAgentB2bCompare />
           </>
         ) : null}
       </div>
