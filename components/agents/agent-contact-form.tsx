@@ -31,6 +31,7 @@ export default function AgentContactForm() {
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
   const [errorText, setErrorText] = useState('');
+  const [turnoverError, setTurnoverError] = useState('');
 
   const fallbackUrl = `https://t.me/${HANDLE}?text=${encodeURIComponent(
     [
@@ -45,6 +46,11 @@ export default function AgentContactForm() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!turnover) {
+      setTurnoverError('Выберите диапазон');
+      return;
+    }
+    setTurnoverError('');
     if (!consent) {
       setStatus('idle');
       setErrorText('Отметьте согласие на обработку персональных данных.');
@@ -126,18 +132,46 @@ export default function AgentContactForm() {
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="ag-turnover" className="d-label text-sm font-medium">Оборот или команда</label>
-          <select
-            id="ag-turnover" name="turnover" required value={turnover}
-            onChange={(e) => setTurnover(e.target.value)}
-            className="d-input h-12 py-4 text-base"
-          >
-            <option value="">Выберите диапазон</option>
-            {TURNOVER_BANDS.map((band) => <option key={band.value} value={band.value}>{band.label}</option>)}
-          </select>
-          <p className="mt-1.5 text-[12px] leading-[1.5] d-faint">
-            Нужен, чтобы понять масштаб: сколько обращений, лидов или SKU агент будет обслуживать.
-          </p>
+          <fieldset>
+            <legend className="d-label text-sm font-medium">Оборот или команда</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {TURNOVER_BANDS.map((band) => {
+                const id = `ag-turnover-${band.value}`;
+                const checked = turnover === band.value;
+                return (
+                  <div key={band.value}>
+                    <input
+                      id={id}
+                      name="turnover"
+                      type="radio"
+                      value={band.value}
+                      checked={checked}
+                      onChange={() => {
+                        setTurnover(band.value);
+                        setTurnoverError('');
+                      }}
+                      aria-describedby="ag-turnover-hint"
+                      className="sr-only peer"
+                    />
+                    <label
+                      htmlFor={id}
+                      className={`block cursor-pointer rounded-lg border px-4 py-3 text-center text-sm transition-colors hover:border-[var(--d-ink)] hover:bg-[var(--d-soft)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--d-ink)] ${checked ? 'border-[var(--d-ink)] bg-[var(--d-soft)] font-medium text-[var(--d-ink)]' : 'border-[var(--d-line)] bg-transparent text-[var(--d-ink)]'}`}
+                    >
+                      {band.label}
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
+            <p id="ag-turnover-hint" className="mt-1.5 text-[12px] leading-[1.5] d-faint">
+              Нужен, чтобы понять масштаб: сколько обращений, лидов или SKU агент будет обслуживать.
+            </p>
+            {turnoverError && (
+              <p role="alert" className="mt-1.5 text-[13px] leading-[1.5] text-red-500">
+                {turnoverError}
+              </p>
+            )}
+          </fieldset>
         </div>
 
         <div className="sm:col-span-2">
