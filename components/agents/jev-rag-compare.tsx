@@ -5,52 +5,81 @@
  * модель отвечает на сыром поиске и может выдумать; справа Rerank + Gate
  * отсекает мусор и либо даёт точный ответ, либо передаёт оператору.
  */
-import { ArrowRight, CheckCircle, Shield, XCircle } from 'lucide-react';
+import {
+  CheckCircle,
+  MessageCircle,
+  Search,
+  Shield,
+  Sparkles,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react';
 
-/** Шаг потока: короткая подпись на «чипе». */
+/** Шаг потока: полноширинная плашка-шаг с иконкой и подписью. */
 interface FlowStep {
   label: string;
+  /** Иконка слева в плашке. */
+  icon: LucideIcon;
   /** Выделить шаг как слой контроля качества. */
   accent?: boolean;
 }
 
 const PLAIN_STEPS: FlowStep[] = [
-  { label: 'Запрос' },
-  { label: 'Векторный поиск' },
-  { label: 'LLM' },
+  { label: 'Запрос', icon: MessageCircle },
+  { label: 'Векторный поиск', icon: Search },
+  { label: 'LLM', icon: Sparkles },
 ];
 
 const JEV_STEPS: FlowStep[] = [
-  { label: 'Запрос' },
-  { label: 'Векторный поиск' },
-  { label: 'Rerank + Gate', accent: true },
-  { label: 'LLM' },
+  { label: 'Запрос', icon: MessageCircle },
+  { label: 'Векторный поиск', icon: Search },
+  { label: 'Rerank + Gate', icon: Shield, accent: true },
+  { label: 'LLM', icon: Sparkles },
 ];
 
-function Flow({ steps }: { steps: FlowStep[] }) {
+/**
+ * Вертикальный таймлайн шагов: плашки на всю ширину карточки,
+ * между ними — тонкая линия с точкой на конце, строго по центру плашек.
+ * `accent` — колонка Jev + RAG: рамки и линии чёрные, у обычного RAG — серые.
+ */
+function Flow({ steps, accent = false }: { steps: FlowStep[]; accent?: boolean }) {
+  const lineCls = accent ? 'bg-[var(--d-ink)]' : 'bg-[var(--d-line)]';
+  const dotCls = accent ? 'bg-[var(--d-ink)]' : 'bg-[var(--d-faint)]';
+
   return (
-    <ol className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-      {steps.map((step, i) => (
-        <li key={`${step.label}-${i}`} className="flex items-center gap-2">
-          <span
-            className={`inline-flex min-h-[32px] items-center rounded-md border px-2.5 py-1 text-[12px] font-medium leading-[1.3] ${
-              step.accent
-                ? 'border-[var(--d-ink)] bg-[var(--d-soft)] text-[var(--d-ink)]'
-                : 'border-[var(--d-line)] text-[var(--d-ink)]'
-            }`}
-          >
-            {step.accent ? (
-              <span className="mr-1.5 inline-flex" aria-hidden>
-                <Shield size={12} strokeWidth={1.8} />
+    <ol className="mt-5 mb-5 flex flex-col">
+      {steps.map((step, i) => {
+        const Icon = step.icon;
+        return (
+          <li key={`${step.label}-${i}`} className="flex flex-col">
+            <span
+              className={`flex w-full items-center gap-2.5 rounded-lg border px-4 py-3 text-left text-[13px] leading-[1.4] ${
+                step.accent
+                  ? 'border-[var(--d-ink)] bg-[var(--d-soft)] font-semibold text-[var(--d-ink)]'
+                  : accent
+                    ? 'border-[var(--d-ink)] bg-[var(--d-card)] font-medium text-[var(--d-ink)]'
+                    : 'border-[var(--d-line)] bg-[var(--d-soft)] font-medium text-[var(--d-muted)]'
+              }`}
+            >
+              <Icon
+                size={15}
+                strokeWidth={1.7}
+                className={step.accent ? 'shrink-0' : 'shrink-0 opacity-70'}
+                aria-hidden
+              />
+              {step.label}
+            </span>
+            {i < steps.length - 1 ? (
+              <span className="relative flex h-5 justify-center" aria-hidden>
+                <span className={`h-full w-px ${lineCls}`} />
+                <span
+                  className={`absolute bottom-0 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full ${dotCls}`}
+                />
               </span>
             ) : null}
-            {step.label}
-          </span>
-          {i < steps.length - 1 ? (
-            <ArrowRight size={12} strokeWidth={1.6} className="shrink-0 d-faint max-sm:rotate-90" aria-hidden />
-          ) : null}
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -74,8 +103,8 @@ export default function JevRagCompare() {
             Поиск без фильтра
           </h4>
           <Flow steps={PLAIN_STEPS} />
-          <p className="mt-5 flex items-start gap-2 rounded-lg border border-[var(--d-line)] bg-[var(--d-soft)] px-3 py-2.5 text-[13px] leading-[1.5] d-muted">
-            <XCircle size={15} strokeWidth={1.6} className="mt-0.5 shrink-0 d-faint" aria-hidden />
+          <p className="mt-auto flex w-full items-start gap-2.5 rounded-lg border border-[var(--d-line)] bg-[var(--d-soft)] p-4 text-[13px] leading-[1.5] d-muted">
+            <XCircle size={16} strokeWidth={1.6} className="mt-0.5 shrink-0 d-faint" aria-hidden />
             <span>
               <strong className="font-semibold text-[var(--d-ink)]">Галлюцинация.</strong>{' '}
               В модель попадает всё подряд — она додумывает пробелы.
@@ -88,9 +117,9 @@ export default function JevRagCompare() {
           <h4 className="mt-2 text-[15px] font-semibold text-[var(--d-ink)]">
             Контроль качества перед ответом
           </h4>
-          <Flow steps={JEV_STEPS} />
-          <p className="mt-5 flex items-start gap-2 rounded-lg border border-[var(--d-ink)] bg-[var(--d-soft)] px-3 py-2.5 text-[13px] leading-[1.5] text-[var(--d-ink)]">
-            <CheckCircle size={15} strokeWidth={1.6} className="mt-0.5 shrink-0" aria-hidden />
+          <Flow steps={JEV_STEPS} accent />
+          <p className="mt-auto flex w-full items-start gap-2.5 rounded-lg border border-[var(--d-ink)] bg-[var(--d-soft)] p-4 text-[13px] leading-[1.5] text-[var(--d-ink)]">
+            <CheckCircle size={16} strokeWidth={1.6} className="mt-0.5 shrink-0" aria-hidden />
             <span>
               <strong className="font-semibold">Точный ответ</strong>
               {' / '}
