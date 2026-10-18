@@ -8,14 +8,7 @@ import { AGENT_CASE_ICONS } from '@/components/agents/agent-case-icons';
 import { AGENT_SCREENS } from '@/components/agents/agent-screens';
 import AgentArchitecture from '@/components/agents/agent-architecture';
 import AgentBeforeAfter from '@/components/agents/agent-before-after';
-import {
-  SupportCompare,
-  SupportDataProof,
-  SupportGuarantee,
-  SupportQuote,
-  SupportRoi,
-  SupportTimeline,
-} from '@/components/agents/support-furniture-sections';
+import { SupportTimeline } from '@/components/agents/support-furniture-sections';
 import WbContentRoi from '@/components/agents/wb-content-roi';
 import { WbContentQuote, WbContentTeam, WbContentTechProof, WbContentTimeline } from '@/components/agents/wb-content-sections';
 import { WbContentAfterScreens } from '@/components/agents/wb-content-proof';
@@ -138,12 +131,6 @@ export default async function AgentCasePage({ params }: { params: Promise<{ slug
             <dd className="mt-1 text-[20px] font-bold tabular-nums text-[var(--d-ink)]">{item.payback}</dd>
           </div>
         </dl>
-        {item.slug === 'support-furniture' ? (
-          <>
-            <SupportRoi />
-            <SupportQuote />
-          </>
-        ) : null}
         {item.slug === 'wb-content-agent' ? (
           <>
             <WbContentRoi />
@@ -174,17 +161,10 @@ export default async function AgentCasePage({ params }: { params: Promise<{ slug
           </div>
           {item.slug === 'support-furniture' ? (
             <>
-              <SupportDataProof />
               <SupportTimeline />
             </>
           ) : null}
         </section>
-        {item.slug === 'support-furniture' ? (
-          <>
-            <SupportGuarantee />
-            <SupportCompare />
-          </>
-        ) : null}
         {item.slug === 'wb-content-agent' ? (
           <>
             <WbContentTechProof />
