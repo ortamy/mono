@@ -111,8 +111,8 @@ export default function AnalyticsPreview({ data }: { data: AgentAnalyticsPreview
             ))}
           </div>
 
-          {/* Ответ агента: расширенный блок */}
-          <div className="w-2/5 min-w-0 shrink-0 rounded-[1cqw] border px-[1cqw] py-[0.7cqw]" style={{ borderColor: C.line, background: C.panel }}>
+          {/* Ответ агента: расширенный блок на всю ширину */}
+          <div className="w-full min-w-0 shrink-0 rounded-[1cqw] border px-[1cqw] py-[0.7cqw]" style={{ borderColor: C.line, background: C.panel }}>
             <div className="text-[0.8cqw] uppercase tracking-[0.12em]" style={{ color: C.faint }}>Ответ агента</div>
             <ul className="mt-[0.4cqw] flex flex-col gap-[0.3cqw]">
               {data.agentResponse.map((line, i) => (
@@ -149,7 +149,7 @@ export default function AnalyticsPreview({ data }: { data: AgentAnalyticsPreview
         {/* Нижний блок: обновлено */}
         <div className="mt-auto flex shrink-0 items-center gap-[0.5cqw] px-[1.2cqw] pb-[0.9cqw] pt-[0.4cqw] text-[0.85cqw] leading-[1.45]" style={{ color: C.muted }}>
           <span className="h-[0.7cqw] w-[0.7cqw] shrink-0 rounded-full" style={{ background: C.ink }} aria-hidden />
-          <span className="min-w-0">7 каналов, обновлено 07:15</span>
+          <span className="min-w-0">Обновлено 07:15 · 5 кабинетов · 7 каналов</span>
         </div>
       </section>
     </div>

@@ -1072,12 +1072,12 @@ function AnalystAsk() {
   );
 }
 
-/** Утренняя сводка продаж: 4 метрики + каналы. */
+/** Утренняя сводка продаж: 4 метрики + 7 каналов. */
 function AnalystSummary() {
   return (
     <Screen>
       <ScreenHeader brand="Analyst" period="февраль 2026" action="Telegram" />
-      <div className="mt-[1.6cqw] flex h-[calc(100%-7cqw)] flex-col gap-[1.4cqw] px-[2cqw] pb-[2cqw]">
+      <div className="mt-[1.2cqw] flex h-[calc(100%-7cqw)] flex-col gap-[1cqw] px-[2cqw] pb-[2cqw]">
         <div className="grid grid-cols-4 gap-[1.1cqw]">
           <StatBlock label="Выручка" value="4,1 млн ₽" delta="+9%" />
           <StatBlock label="Заказы" value="8 240" delta="+6%" />
@@ -1092,25 +1092,31 @@ function AnalystSummary() {
               ['Реклама', '34%', 34],
               ['Внешний трафик', '18%', 18],
               ['Скидки', '10%', 10],
+              ['Прямые заходы', '6%', 6],
+              ['Email', '3%', 3],
+              ['Партнёры', '1%', 1],
             ]}
           />
-          <AgentCard className="flex flex-col justify-between gap-[0.8cqw]">
+          <AgentCard className="flex h-full min-h-0 flex-col justify-between gap-[0.8cqw]">
             <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
               Ответ агента · «почему упали продажи?»
             </div>
             <p style={{ fontFamily: SANS, fontSize: '1.2cqw', color: AGENT_THEME.charcoal, lineHeight: 1.55 }}>
-              Реклама SKU-4821 стояла 4 дня без корректировки — ДРР выросла с 8% до 14%. Органика держится, теряется платный трафик.
+              Реклама SKU-4821 стояла 4 дня без корректировки — ДРР выросла с 8% до 14%. Органика держится, платный трафик теряется.
+            </p>
+            <p style={{ fontFamily: SANS, fontSize: '1.2cqw', color: AGENT_THEME.charcoal, lineHeight: 1.55 }}>
+              Рекомендация: снизить ставку на 20% или обновить креатив. Проверить конверсию в корзину за 12–16 фев.
             </p>
             <div className="flex flex-wrap gap-[0.8cqw]">
               <AgentBadge variant="success">ДРР 14%</AgentBadge>
               <AgentBadge variant="soft">источник: WB API</AgentBadge>
             </div>
             <div
-              className="flex items-center justify-between gap-[0.6cqw] border-t pt-[1cqw]"
+              className="mt-auto flex items-center justify-between gap-[0.6cqw] border-t pt-[1cqw]"
               style={{ borderColor: AGENT_THEME.hairline, fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.slate }}
             >
               <span>период 12–16 фев</span>
-              <span className="tabular-nums">5 кампаний · обновлено 07:15</span>
+              <span className="tabular-nums">5 кабинетов · 7 каналов · 07:15</span>
             </div>
           </AgentCard>
         </div>
