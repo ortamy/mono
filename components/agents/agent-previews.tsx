@@ -12,6 +12,7 @@ import type { PreviewEntry } from '@/components/design/case-screenshot';
 import { AGENT_CASES } from '@/data/agent-cases';
 import type { AgentPreviewKey } from '@/data/agent-cases';
 import ChatPreview from './previews/chat-preview';
+import SupportOperatorChat from './previews/support-chat-preview';
 import LogsPreview from './previews/logs-preview';
 import SalesPreview from './previews/sales-preview';
 import AnalyticsPreview from './previews/analytics-preview';
@@ -19,24 +20,9 @@ import AnalyticsPreview from './previews/analytics-preview';
 const salesPreviewData = AGENT_CASES.find((c) => c.slug === 'sales-agent-b2b')?.salesPreview;
 const analyticsPreviewData = AGENT_CASES.find((c) => c.slug === 'marketplace-analyst')?.analyticsPreview;
 
-/* Кейс «Агент поддержки»: светлый чат поддержки мебельного магазина. */
-const SupportChat = () => (
-  <ChatPreview
-    tone="light"
-    brand="МД"
-    title="Поддержка · Мебель-Дом"
-    sub="WhatsApp · ответ за 8 секунд"
-    placeholder="Спросить о заказе…"
-    messages={[
-      { from: 'user', text: 'Где мой заказ?' },
-      { from: 'agent', text: 'Заказ #1842 у грузчиков — сегодня до 18:00.' },
-      { from: 'user', text: 'А диван тёмно-зелёный?' },
-      { from: 'agent', text: 'Да, цвет «мокко» — присылаю фото.' },
-    ]}
-    context={['Статусы заказов из 1С', 'Условия доставки', 'Гарантия и возврат']}
-    chip="уверенность 0.94"
-  />
-);
+/* Кейс «Агент поддержки»: живой интерфейс оператора — три колонки
+   (диалоги · чат с Ольгой · контекст агента), тёмная тема. */
+const SupportChat = () => <SupportOperatorChat />;
 
 /* Кейс «Sales-агент»: воронка, диалоги и календарь демо. */
 const SalesDash = () => (salesPreviewData ? <SalesPreview data={salesPreviewData} /> : null);
@@ -95,7 +81,7 @@ const ResearchLogs = () => (
  * .design-scope, а светлый чат остаётся светлым в тёмной теме страницы.
  */
 export const AGENT_REGISTRY: Record<AgentPreviewKey, PreviewEntry> = {
-  support: { Preview: SupportChat, domain: 'mebazon.ru', theme: 'light' },
+  support: { Preview: SupportChat, domain: 'mebazon.ru', theme: 'dark' },
   sales: { Preview: SalesDash, domain: 'leadbot.io', theme: 'dark' },
   content: { Preview: ContentChat, domain: 'wbcontent.ru', theme: 'dark' },
   analytics: { Preview: AnalyticsDash, domain: 'sellsight.app', theme: 'light' },
