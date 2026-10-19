@@ -11,9 +11,9 @@
 import type { PreviewEntry } from '@/components/design/case-screenshot';
 import { AGENT_CASES } from '@/data/agent-cases';
 import type { AgentPreviewKey } from '@/data/agent-cases';
-import ChatPreview from './previews/chat-preview';
 import SupportOperatorChat from './previews/support-chat-preview';
 import SalesPreview from './previews/sales-preview';
+import ContentPreview from './previews/content-preview';
 import AnalystPreview from './previews/analyst-preview';
 import ResearchPreview from './previews/research-preview';
 
@@ -26,24 +26,8 @@ const SupportChat = () => <SupportOperatorChat />;
 /* Кейс «Sales-агент»: воронка, диалоги и календарь демо. */
 const SalesDash = () => (salesPreviewData ? <SalesPreview data={salesPreviewData} /> : null);
 
-/* Кейс «Контент-агент»: тёмный чат задания по генерации карточек. */
-const ContentChat = () => (
-  <ChatPreview
-    tone="dark"
-    brand="CB"
-    title="Контент-агент · WB"
-    sub="Telegram · партия из 20 SKU"
-    placeholder="Уточнить тон…"
-    messages={[
-      { from: 'user', text: 'Карточки для новой линейки белья.' },
-      { from: 'agent', text: 'Готово: 20 карточек, по 5 слайдов.' },
-      { from: 'user', text: 'Добавь акцент: 100% хлопок.' },
-      { from: 'agent', text: 'Обновил — проверьте черновики.' },
-    ]}
-    context={['Тон голоса по гайду', 'Факты из спецификации', 'Лимиты WB API']}
-    chip="черновиков: 20"
-  />
-);
+/* Кейс «Контент-агент»: очередь SKU, активная карточка и экспорт на WB. */
+const ContentChat = () => <ContentPreview />;
 
 /* Кейс «Аналитик маркетплейса»: интерактивный чат — ответ цифрами с
    KPI-блоком, мини-графиком и эффектом печатающего агента. */
