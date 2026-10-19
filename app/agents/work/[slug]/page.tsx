@@ -30,6 +30,14 @@ import {
   SalesAgentB2bTechProof,
   SalesAgentB2bTimeline,
 } from '@/components/agents/sales-agent-b2b-sections';
+import MarketplaceAnalystRoi from '@/components/agents/marketplace-analyst-roi';
+import {
+  MarketplaceAnalystCompare,
+  MarketplaceAnalystGuarantee,
+  MarketplaceAnalystTech,
+  MarketplaceAnalystTeam,
+  MarketplaceAnalystTimeline,
+} from '@/components/agents/marketplace-analyst-sections';
 import { AgentStackRow } from '@/components/agents/agent-stack-logos';
 import { buildMetadata } from '@/lib/meta';
 
@@ -158,6 +166,11 @@ export default async function AgentCasePage({ params }: { params: Promise<{ slug
             <SalesAgentB2bQuote />
           </>
         ) : null}
+        {item.slug === 'marketplace-analyst' ? (
+          <>
+            <MarketplaceAnalystRoi />
+          </>
+        ) : null}
         <AgentBeforeAfter item={item} />
       </div>
 
@@ -203,6 +216,15 @@ export default async function AgentCasePage({ params }: { params: Promise<{ slug
             <SalesAgentB2bTeam />
             <SalesAgentB2bGuarantee />
             <SalesAgentB2bCompare />
+          </>
+        ) : null}
+        {item.slug === 'marketplace-analyst' ? (
+          <>
+            <MarketplaceAnalystTech />
+            <MarketplaceAnalystTimeline />
+            <MarketplaceAnalystTeam />
+            <MarketplaceAnalystGuarantee />
+            <MarketplaceAnalystCompare />
           </>
         ) : null}
       </div>
