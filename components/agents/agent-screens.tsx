@@ -31,7 +31,6 @@ import {
   AgentButton,
   AgentCard,
   AgentStars,
-  SidebarLayout,
   StatBlock,
   TerminalPanel,
   type TerminalRow,
@@ -39,6 +38,7 @@ import {
 import MockFrame from '@/components/design/mock-frame';
 import {
   AlertTriangle,
+  BarChart3,
   BookOpen,
   Bot,
   CalendarDays,
@@ -46,13 +46,20 @@ import {
   Clock,
   CreditCard,
   Download,
+  FileText,
+  Globe,
+  Image as ImageIcon,
+  Mail,
   MessageSquare,
+  Package,
   Paperclip,
   Plus,
   RotateCcw,
   Ruler,
+  Search,
   Send,
   Shield,
+  TrendingDown,
   Truck,
   Wifi,
   Wrench,
@@ -159,78 +166,127 @@ function Bars({ items, title }: { items: [string, string, number][]; title?: str
   );
 }
 
+/** Полоса прогресса 0–100: ink на soft, без CSS-переменных страницы. */
+function Progress({ value }: { value: number }) {
+  const w = Math.max(0, Math.min(100, value));
+  return (
+    <div className="h-[0.55cqw] w-full overflow-hidden rounded-full" style={{ background: AGENT_THEME.soft }} role="progressbar" aria-valuenow={w} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full rounded-full" style={{ width: `${w}%`, background: AGENT_THEME.ink }} />
+    </div>
+  );
+}
+
 /* ============================ Поддержка ============================ */
 
-/** Диалог поддержки: список диалогов + чат с клиентом. */
+/** Диалог поддержки: Intercom 24/52/24 — очередь, чат, контекст агента. */
 function SupportDialogue() {
   const dialogs = [
-    { name: 'Ольга Ковалёва', topic: 'Заказ №1842 · фото ткани', time: '18:09', active: true },
-    { name: 'Игорь Морозов', topic: 'Доставка дивана', time: '17:52', active: false },
-    { name: 'Марина Лебедева', topic: 'Возврат подушки', time: '16:31', active: false },
-    { name: 'Пётр Соколов', topic: 'Гарантия на кресло', time: '15:04', active: false },
-    { name: 'Анна Гусева', topic: 'Рассрочка на стол', time: 'вчера', active: false },
+    { name: 'Ольга Ковалёва', topic: 'Заказ №1842 · фото ткани', time: '18:09', unread: 0, active: true },
+    { name: 'Игорь Морозов', topic: 'Доставка дивана', time: '17:52', unread: 2, active: false },
+    { name: 'Марина Лебедева', topic: 'Возврат подушки', time: '16:31', unread: 1, active: false },
+    { name: 'Пётр Соколов', topic: 'Гарантия на кресло', time: '15:04', unread: 0, active: false },
+    { name: 'Анна Гусева', topic: 'Рассрочка на стол', time: 'вчера', unread: 0, active: false },
   ];
   return (
     <Screen>
-      <SidebarLayout
-        sidebar={
-          <>
-            <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-              Диалоги
-            </div>
-            {dialogs.map(({ name, topic, time, active }) => (
-              <div
-                key={name}
-                className="mt-[1.1cqw] flex items-center gap-[0.8cqw] rounded-[0.5cqw] px-[0.6cqw] py-[0.55cqw]"
-                style={active ? { background: AGENT_THEME.paper, boxShadow: AGENT_THEME.ring } : undefined}
-              >
-                <AgentAvatar name={name} size="2cqw" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate" style={{ fontFamily: SANS, fontSize: '1.15cqw', fontWeight: 500 }}>
-                    {name}
-                  </div>
-                  <div className="truncate" style={{ fontFamily: MONO, fontSize: '0.95cqw', color: AGENT_THEME.slate }}>
-                    {topic}
-                  </div>
-                </div>
-                <span className="shrink-0 tabular-nums" style={{ fontFamily: MONO, fontSize: '0.9cqw', color: AGENT_THEME.slate }}>
-                  {time}
-                </span>
-              </div>
-            ))}
+      <div className="flex h-full min-h-0">
+        <aside
+          className="flex w-[24%] shrink-0 flex-col border-r px-[1.2cqw] py-[1.3cqw]"
+          style={{ borderColor: AGENT_THEME.hairline, background: AGENT_THEME.soft }}
+        >
+          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
+            Диалоги
+          </div>
+          {dialogs.map(({ name, topic, time, unread, active }) => (
             <div
-              className="mt-auto flex flex-col gap-[0.4cqw] border-t pt-[1.2cqw]"
-              style={{ borderColor: AGENT_THEME.hairline, fontFamily: MONO, fontSize: '0.95cqw', color: AGENT_THEME.slate }}
+              key={name}
+              className="mt-[0.9cqw] flex items-center gap-[0.7cqw] rounded-[0.5cqw] px-[0.55cqw] py-[0.5cqw]"
+              style={active ? { background: AGENT_THEME.paper, boxShadow: AGENT_THEME.ring } : undefined}
             >
-              <div className="flex items-center justify-between">
-                <span>отвечено сегодня</span>
-                <span className="tabular-nums" style={{ color: AGENT_THEME.ink }}>148</span>
+              <AgentAvatar name={name} size="1.9cqw" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate" style={{ fontFamily: SANS, fontSize: '1.1cqw', fontWeight: 500 }}>{name}</div>
+                <div className="truncate" style={{ fontFamily: MONO, fontSize: '0.9cqw', color: AGENT_THEME.slate }}>{topic}</div>
               </div>
-              <div className="flex items-center justify-between">
-                <span>эскалировано</span>
-                <span className="tabular-nums" style={{ color: AGENT_THEME.ember }}>6</span>
+              <div className="flex shrink-0 flex-col items-end gap-[0.25cqw]">
+                <span className="tabular-nums" style={{ fontFamily: MONO, fontSize: '0.85cqw', color: AGENT_THEME.slate }}>{time}</span>
+                {unread > 0 ? (
+                  <span className="flex h-[1.35cqw] min-w-[1.35cqw] items-center justify-center rounded-full px-[0.3cqw] text-[9px] font-semibold text-white" style={{ background: AGENT_THEME.ember }}>{unread}</span>
+                ) : null}
               </div>
             </div>
-          </>
-        }
-      >
-        <ChatThread
-          header="Ольга Ковалёва"
-          channel="WhatsApp"
-          peer="Ольга Ковалёва"
-          badge="решено"
-          badgeVariant="success"
-          messages={[
-            ['user', 'Здравствуйте! Где мой заказ?'],
-            ['agent', 'Заказ №1842 — «Диван Осло» — у грузчиков, сегодня до 18:00.'],
-            ['user', 'А диван точно тёмно-зелёный?'],
-            ['user', 'Фото ткани из чата — похоже на «мокко»?', true],
-            ['agent', 'Да, это «мокко» из коллекции Vela. Паспорт ткани пришлю.'],
-          ]}
-          placeholder="Ответить клиенту…"
-        />
-      </SidebarLayout>
+          ))}
+          <div className="mt-auto flex flex-col gap-[0.35cqw] border-t pt-[1cqw]" style={{ borderColor: AGENT_THEME.hairline, fontFamily: MONO, fontSize: '0.9cqw', color: AGENT_THEME.slate }}>
+            <div className="flex items-center justify-between"><span>отвечено сегодня</span><span className="tabular-nums" style={{ color: AGENT_THEME.ink }}>148</span></div>
+            <div className="flex items-center justify-between"><span>эскалировано</span><span className="tabular-nums" style={{ color: AGENT_THEME.ember }}>6</span></div>
+          </div>
+        </aside>
+        <div className="min-w-0 flex-1">
+          <ChatThread
+            header="Ольга Ковалёва"
+            channel="WhatsApp"
+            peer="Ольга Ковалёва"
+            badge="решено"
+            badgeVariant="success"
+            messages={[
+              ['user', 'Здравствуйте! Где мой заказ?'],
+              ['agent', 'Заказ №1842 — «Диван Осло» — у грузчиков, сегодня до 18:00.'],
+              ['user', 'А диван точно тёмно-зелёный?'],
+              ['user', 'Фото ткани из чата — похоже на «мокко»?', true],
+              ['agent', 'Да, это «мокко» из коллекции Vela. Паспорт ткани пришлю.'],
+            ]}
+            placeholder="Ответить клиенту…"
+          />
+        </div>
+        <SupportContextPane />
+      </div>
     </Screen>
+  );
+}
+
+/** Правая колонка поддержки: уверенность, источники, эскалация. */
+function SupportContextPane() {
+  const sources: { icon: LucideIcon; label: string; hint: string }[] = [
+    { icon: Package, label: '1С · заказ #1842', hint: 'Диван Осло · статус «у грузчиков»' },
+    { icon: BookOpen, label: 'БЗ · паспорт ткани', hint: 'Vela «мокко» · обновлено 12.10' },
+    { icon: Truck, label: 'СДЭК · трек', hint: 'сегодня до 18:00' },
+  ];
+  return (
+    <aside
+      className="flex w-[24%] shrink-0 flex-col gap-[1cqw] border-l px-[1.2cqw] py-[1.3cqw]"
+      style={{ borderColor: AGENT_THEME.hairline }}
+    >
+      <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
+        Контекст агента
+      </div>
+      <div>
+        <div className="mb-[0.4cqw] flex items-center justify-between" style={{ fontFamily: MONO, fontSize: '0.95cqw', color: AGENT_THEME.slate }}>
+          <span>уверенность</span>
+          <span className="tabular-nums" style={{ color: AGENT_THEME.ink }}>0.94</span>
+        </div>
+        <Progress value={94} />
+      </div>
+      <div className="flex flex-col gap-[0.7cqw]">
+        {sources.map(({ icon: Icon, label, hint }) => (
+          <div key={label} className="flex items-start gap-[0.6cqw]">
+            <span className="mt-[0.1cqw] flex h-[1.8cqw] w-[1.8cqw] shrink-0 items-center justify-center rounded-[0.4cqw]" style={{ background: AGENT_THEME.soft }}>
+              <Icon className="h-[1cqw] w-[1cqw]" style={{ color: AGENT_THEME.ink }} aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <div className="truncate" style={{ fontFamily: SANS, fontSize: '1.05cqw', fontWeight: 500 }}>{label}</div>
+              <div className="truncate" style={{ fontFamily: MONO, fontSize: '0.9cqw', color: AGENT_THEME.slate }}>{hint}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-auto flex flex-col gap-[0.6cqw]">
+        <AgentButton>
+          <Send className="h-[1cqw] w-[1cqw]" aria-hidden />
+          Передать оператору
+        </AgentButton>
+        <div style={{ fontFamily: MONO, fontSize: '0.9cqw', color: AGENT_THEME.slate }}>ответ за 8 сек · источник 1С</div>
+      </div>
+    </aside>
   );
 }
 
@@ -623,38 +679,54 @@ function formatTime(i: number): string {
 
 /** Диалог с лидом слева, панель квалификации справа. */
 function SalesDialogue() {
+  const leads = [
+    { name: 'Анна Ковалёва', co: 'Север-Трейд', icp: 92, active: true },
+    { name: 'Павел Орлов', co: 'НордСофт', icp: 81, active: false },
+    { name: 'Елена Ким', co: 'Вектор Плюс', icp: 74, active: false },
+  ];
   return (
     <Screen>
-      <div className="flex h-full w-full">
+      <div className="flex h-full min-h-0">
+        <aside className="flex w-[24%] shrink-0 flex-col border-r px-[1.1cqw] py-[1.2cqw]" style={{ borderColor: AGENT_THEME.hairline, background: AGENT_THEME.soft }}>
+          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Очередь лидов</div>
+          {leads.map(({ name, co, icp, active }) => (
+            <div key={name} className="mt-[0.85cqw] rounded-[0.5cqw] px-[0.55cqw] py-[0.55cqw]" style={active ? { background: AGENT_THEME.paper, boxShadow: AGENT_THEME.ring } : undefined}>
+              <div className="flex items-center gap-[0.55cqw]">
+                <AgentAvatar name={name} size="1.8cqw" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate" style={{ fontFamily: SANS, fontSize: '1.05cqw', fontWeight: 500 }}>{name}</div>
+                  <div className="truncate" style={{ fontFamily: MONO, fontSize: '0.85cqw', color: AGENT_THEME.slate }}>{co}</div>
+                </div>
+                <AgentBadge variant={icp >= 90 ? 'success' : 'soft'}>ICP {icp}</AgentBadge>
+              </div>
+            </div>
+          ))}
+          <div className="mt-auto border-t pt-[0.9cqw]" style={{ borderColor: AGENT_THEME.hairline, fontFamily: MONO, fontSize: '0.9cqw', color: AGENT_THEME.slate }}>
+            ответ за 40 сек · сайт
+          </div>
+        </aside>
         <div className="min-w-0 flex-1">
           <ChatThread
             header="Анна Ковалёва · Север-Трейд"
+            channel="сайт"
             peer="Анна Ковалёва"
             headerAvatar="peer"
             badge="лид квалифицирован"
+            badgeVariant="success"
             messages={[
               ['user', 'Интересует интеграция с нашей CRM.'],
               ['agent', 'Сколько человек в команде и какая CRM?'],
               ['user', '40 человек, работаем в Битрикс24.'],
-              ['agent', 'Покажу демо: завтра в 15:00 удобно?'],
+              ['agent', 'По ICP подходите. Покажу демо: завтра в 15:00 удобно?'],
             ]}
             placeholder="Задать уточняющий вопрос…"
           />
         </div>
-        <aside className="flex w-[30%] shrink-0 flex-col border-l px-[1.6cqw] py-[1.6cqw]" style={{ borderColor: AGENT_THEME.hairline, background: AGENT_THEME.canvas }}>
-          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-            Квалификация
-          </div>
-          <div className="mt-[1cqw]">
-            <Rows
-              items={[
-                ['ICP', 'совпадает'],
-                ['Компания', '40+ чел.'],
-                ['CRM', 'Битрикс24'],
-                ['Демо', 'завтра 15:00'],
-              ]}
-            />
-          </div>
+        <aside className="flex w-[24%] shrink-0 flex-col gap-[0.8cqw] border-l px-[1.1cqw] py-[1.2cqw]" style={{ borderColor: AGENT_THEME.hairline }}>
+          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>ICP · Север-Трейд</div>
+          <Progress value={92} />
+          <Rows items={[['Компания', '40+ чел.'], ['CRM', 'Битрикс24'], ['Слот', 'завтра 15:00']]} />
+          <div className="mt-auto"><AgentButton><CalendarDays className="h-[1cqw] w-[1cqw]" aria-hidden />Записать на демо</AgentButton></div>
         </aside>
       </div>
     </Screen>
@@ -663,47 +735,60 @@ function SalesDialogue() {
 
 /** Воронка лидов: этапы с конверсией — горизонтальные ступени. */
 function SalesFunnel() {
-  const stages: [string, string, number][] = [
-    ['Заявка', '412', 412],
-    ['Ответ агента', '398', 398],
-    ['Квалификация', '174', 174],
-    ['Демо', '96', 96],
+  const stages: { label: string; value: string; conv?: string }[] = [
+    { label: 'Заявка', value: '412' },
+    { label: 'Ответ агента', value: '398', conv: '97%' },
+    { label: 'Квалификация', value: '174', conv: '44%' },
+    { label: 'Демо', value: '96', conv: '55%' },
+  ];
+  const dialogs: [string, string, string][] = [
+    ['Север-Трейд', 'ICP 92', 'демо 15:00'],
+    ['НордСофт', 'ICP 81', 'квалификация'],
+    ['Вектор Плюс', 'ICP 74', 'ответ агента'],
   ];
   return (
     <Screen>
       <ScreenHeader brand="LeadBot" period="последние 30 дней" action="amoCRM" />
-      <div className="mt-[1.6cqw] flex h-[calc(100%-7cqw)] flex-col gap-[1.4cqw] px-[2cqw] pb-[2cqw]">
-        <AgentCard className="flex min-h-0 flex-1 flex-col justify-between gap-[1.3cqw]">
-          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-            Путь лида до демо
-          </div>
-          {stages.map(([label, value, n]) => (
-            <div key={label} className="flex items-center gap-[1cqw]">
-              <span className="w-[9cqw] shrink-0" style={{ fontFamily: SANS, fontSize: '1.2cqw', color: AGENT_THEME.charcoal }}>
-                {label}
-              </span>
-              <div className="h-[2.6cqw] flex-1 rounded-[0.4cqw]" style={{ background: AGENT_THEME.soft }}>
-                <div className="flex h-full items-center justify-end rounded-[0.4cqw] px-[0.8cqw]" style={{ width: `${(n / 412) * 100}%`, background: AGENT_THEME.ink }}>
-                  <span className="tabular-nums" style={{ fontFamily: MONO, fontSize: '1.05cqw', color: '#fff', fontWeight: 500 }}>
-                    {value}
-                  </span>
+      <div className="mt-[1.4cqw] flex h-[calc(100%-7cqw)] flex-col gap-[1.2cqw] px-[2cqw] pb-[2cqw]">
+        <AgentCard className="flex min-h-0 flex-1 flex-col justify-between gap-[1.2cqw]">
+          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Путь лида до демо</div>
+          <div className="flex items-stretch gap-[0.6cqw]">
+            {stages.map((s, i) => (
+              <div key={s.label} className="flex min-w-0 flex-1 items-stretch gap-[0.6cqw]">
+                {s.conv ? (
+                  <div className="flex w-[3.6cqw] shrink-0 flex-col items-center justify-center" style={{ fontFamily: MONO, fontSize: '0.95cqw', color: AGENT_THEME.slate }}>
+                    <span>→</span>
+                    <span className="tabular-nums">{s.conv}</span>
+                  </div>
+                ) : null}
+                <div className="flex min-w-0 flex-1 flex-col justify-between rounded-[0.6cqw] px-[1cqw] py-[1cqw]" style={{ background: i === stages.length - 1 ? AGENT_THEME.ink : AGENT_THEME.soft, color: i === stages.length - 1 ? '#fff' : AGENT_THEME.ink }}>
+                  <span style={{ fontFamily: SANS, fontSize: '1.1cqw' }}>{s.label}</span>
+                  <span className="tabular-nums" style={{ fontFamily: MONO, fontSize: '2cqw', fontWeight: 600 }}>{s.value}</span>
                 </div>
               </div>
-            </div>
-          ))}
-          <div
-            className="flex items-center justify-between border-t pt-[1.1cqw]"
-            style={{ borderColor: AGENT_THEME.hairline, fontFamily: MONO, fontSize: '1.05cqw', color: AGENT_THEME.slate }}
-          >
+            ))}
+          </div>
+          <div className="flex items-center justify-between border-t pt-[1cqw]" style={{ borderColor: AGENT_THEME.hairline, fontFamily: MONO, fontSize: '1.05cqw', color: AGENT_THEME.slate }}>
             <span>заявок за период</span>
             <span className="tabular-nums">412 → 96 демо · срез 30 дней</span>
           </div>
         </AgentCard>
-        <div className="grid grid-cols-3 gap-[1.2cqw]">
+        <div className="grid grid-cols-3 gap-[1cqw]">
           <StatBlock label="Конверсия в демо" value="23%" delta="+9 п.п." />
           <StatBlock label="До ответа" value="40 сек" delta="−94%" />
           <StatBlock label="Цикл сделки" value="11 дней" delta="−6 дней" />
         </div>
+        <AgentCard className="flex shrink-0 items-center gap-[1.2cqw] p-[1cqw]">
+          {dialogs.map(([co, icp, step], i) => (
+            <div key={co} className="flex min-w-0 flex-1 items-center gap-[0.6cqw]" style={i > 0 ? { borderLeft: `1px solid ${AGENT_THEME.hairline}`, paddingLeft: '1.2cqw' } : undefined}>
+              <AgentAvatar name={co} size="1.8cqw" />
+              <div className="min-w-0">
+                <div className="truncate" style={{ fontFamily: SANS, fontSize: '1.1cqw', fontWeight: 500 }}>{co}</div>
+                <div className="truncate" style={{ fontFamily: MONO, fontSize: '0.9cqw', color: AGENT_THEME.slate }}>{icp} · {step}</div>
+              </div>
+            </div>
+          ))}
+        </AgentCard>
       </div>
     </Screen>
   );
@@ -712,61 +797,53 @@ function SalesFunnel() {
 /** Запись на демо: карточка встречи + слоты календаря. */
 function SalesBooking() {
   const slots = ['14:00', '15:00', '16:00', '17:00', '18:00'];
+  const week: { day: string; date: string; busy: boolean; note: string }[] = [
+    { day: 'Пн', date: '16', busy: false, note: '3 слота' },
+    { day: 'Вт', date: '17', busy: true, note: 'занято' },
+    { day: 'Ср', date: '18', busy: false, note: 'демо 15:00' },
+    { day: 'Чт', date: '19', busy: true, note: 'занято' },
+    { day: 'Пт', date: '20', busy: true, note: 'занято' },
+  ];
   return (
     <Screen>
       <ScreenHeader brand="LeadBot" period="Google Calendar" action="Создать встречу" />
-      {/* Карточки без фиксированной высоты — контент определяет自己的 высоту, пустоты внутри не остаются. */}
-      <div className="mt-[1.6cqw] grid grid-cols-2 gap-[1.2cqw] px-[2cqw] pb-[2cqw]">
-        <AgentCard className="flex flex-col gap-[1cqw]">
-          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-            Встреча
-          </div>
-          <div className="mt-[0.6cqw] flex flex-col">
-            <Rows
-              items={[
-                ['Лида', 'Анна Ковалёва'],
-                ['Компания', 'Север-Трейд'],
-                ['Слот', 'завтра, 15:00 MSK'],
-                ['Участники', '3 со стороны клиента'],
-                ['Интеграция', 'Битрикс24'],
-              ]}
-            />
-          </div>
-          <AgentButton className="self-start"><Send className="h-[1.1cqw] w-[1.1cqw]" aria-hidden />Отправить приглашение</AgentButton>
-        </AgentCard>
-        <AgentCard className="flex flex-col gap-[1cqw]">
-          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-            Свободные слоты · завтра
-          </div>
-          <div className="mt-[0.6cqw] flex flex-col gap-[0.6cqw]">
-            {slots.map((slot) => {
-              const active = slot === '15:00';
-              return (
-                <div
-                  key={slot}
-                  className="flex items-center justify-between rounded-[0.5cqw] border px-[1cqw] py-[0.8cqw]"
-                  style={
-                    active
-                      ? { borderColor: AGENT_THEME.ink, background: AGENT_THEME.ink, color: '#fff' }
-                      : { borderColor: AGENT_THEME.hairline }
-                  }
-                >
-                  <span className="tabular-nums" style={{ fontFamily: MONO, fontSize: '1.2cqw', fontWeight: 500 }}>
-                    {slot}
-                  </span>
-                  {active ? <AgentBadge variant="solid">выбран</AgentBadge> : <span style={{ fontFamily: SANS, fontSize: '1.05cqw', color: AGENT_THEME.slate }}>свободен</span>}
-                </div>
-              );
-            })}
-          </div>
-          <div
-            className="flex items-center justify-between gap-[0.6cqw]"
-            style={{ fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.slate }}
-          >
-            <span>слоты в MSK</span>
-            <span>30 мин · встреча в Zoom</span>
-          </div>
-        </AgentCard>
+      <div className="mt-[1.4cqw] flex h-[calc(100%-7cqw)] flex-col gap-[1cqw] px-[2cqw] pb-[2cqw]">
+        <div className="grid grid-cols-5 gap-[0.7cqw]">
+          {week.map((d) => (
+            <div key={d.day} className="rounded-[0.55cqw] border px-[0.7cqw] py-[0.7cqw]" style={{ borderColor: d.note.includes('демо') ? AGENT_THEME.ink : AGENT_THEME.hairline, background: d.busy ? AGENT_THEME.soft : AGENT_THEME.paper }}>
+              <div className="flex items-center justify-between">
+                <span style={{ fontFamily: SANS, fontSize: '1.05cqw', fontWeight: 600 }}>{d.day}</span>
+                <span className="tabular-nums" style={{ fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.slate }}>{d.date}</span>
+              </div>
+              <div className="mt-[0.35cqw]" style={{ fontFamily: MONO, fontSize: '0.9cqw', color: d.busy ? AGENT_THEME.ember : AGENT_THEME.success }}>{d.note}</div>
+            </div>
+          ))}
+        </div>
+        <div className="grid min-h-0 flex-1 grid-cols-2 gap-[1.2cqw]">
+          <AgentCard className="flex min-h-0 flex-col gap-[0.8cqw]">
+            <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Встреча</div>
+            <Rows items={[['Лида', 'Анна Ковалёва'], ['Компания', 'Север-Трейд'], ['Слот', 'Ср 18, 15:00 MSK'], ['Участники', '3 со стороны клиента'], ['Интеграция', 'Битрикс24']]} />
+            <div className="mt-auto"><AgentButton className="self-start"><Send className="h-[1.1cqw] w-[1.1cqw]" aria-hidden />Отправить приглашение</AgentButton></div>
+          </AgentCard>
+          <AgentCard className="flex min-h-0 flex-col gap-[0.7cqw]">
+            <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Свободные слоты · Ср</div>
+            <div className="flex min-h-0 flex-1 flex-col gap-[0.45cqw]">
+              {slots.map((slot) => {
+                const active = slot === '15:00';
+                return (
+                  <div key={slot} className="flex flex-1 items-center justify-between rounded-[0.5cqw] border px-[1cqw]" style={active ? { borderColor: AGENT_THEME.ink, background: AGENT_THEME.ink, color: '#fff' } : { borderColor: AGENT_THEME.hairline }}>
+                    <span className="tabular-nums" style={{ fontFamily: MONO, fontSize: '1.15cqw', fontWeight: 500 }}>{slot}</span>
+                    {active ? <AgentBadge variant="solid">выбран</AgentBadge> : <span style={{ fontFamily: SANS, fontSize: '1.05cqw', color: AGENT_THEME.slate }}>свободен</span>}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="flex items-center justify-between" style={{ fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.slate }}>
+              <span>слоты в MSK</span>
+              <span>30 мин · Zoom</span>
+            </div>
+          </AgentCard>
+        </div>
       </div>
     </Screen>
   );
@@ -777,14 +854,14 @@ function SalesDashboard() {
   return (
     <Screen>
       <ScreenHeader brand="LeadBot" period="февраль 2026" />
-      <div className="mt-[1.6cqw] flex flex-col gap-[1.2cqw] px-[2cqw] pb-[2cqw]">
+      <div className="mt-[1.4cqw] flex h-[calc(100%-7cqw)] flex-col gap-[1cqw] px-[2cqw] pb-[2cqw]">
         <div className="grid grid-cols-4 gap-[0.9cqw]">
           <StatBlock label="Лиды" value="412" delta="+34%" />
           <StatBlock label="Демо" value="96" delta="×3" />
           <StatBlock label="Конверсия" value="23%" delta="+9 п.п." />
           <StatBlock label="Время SDR" value="−40%" note="сэкономлено" />
         </div>
-        <div className="grid grid-cols-[1fr_1fr] gap-[0.9cqw]">
+        <div className="grid min-h-0 flex-1 grid-cols-[1fr_1fr] gap-[0.9cqw]">
           <Bars
             title="Источники лидов"
             items={[
@@ -794,10 +871,8 @@ function SalesDashboard() {
               ['Партнёры', '6%', 6],
             ]}
           />
-          <AgentCard className="flex flex-col gap-[0.6cqw]">
-            <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-              Топ-сделка месяца
-            </div>
+          <AgentCard className="flex min-h-0 flex-col justify-between gap-[0.6cqw]">
+            <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Топ-сделка месяца</div>
             <div className="flex items-center gap-[0.8cqw]">
               <AgentAvatar name="Север-Трейд" size="2.4cqw" />
               <div>
@@ -805,11 +880,12 @@ function SalesDashboard() {
                 <div style={{ fontFamily: MONO, fontSize: '1.05cqw', color: AGENT_THEME.slate }}>сделка 480 000 ₽ · годовой план</div>
               </div>
             </div>
-            <AgentBadge variant="success">демо проведено</AgentBadge>
-            <div
-              className="flex items-center justify-between gap-[0.6cqw] border-t pt-[1cqw]"
-              style={{ borderColor: AGENT_THEME.hairline, fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.slate }}
-            >
+            <Progress value={70} />
+            <div className="flex flex-wrap gap-[0.5cqw]">
+              <AgentBadge variant="success">демо проведено</AgentBadge>
+              <AgentBadge variant="soft">цикл 11 дней</AgentBadge>
+            </div>
+            <div className="flex items-center justify-between gap-[0.6cqw] border-t pt-[1cqw]" style={{ borderColor: AGENT_THEME.hairline, fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.slate }}>
               <span>источник: сайт</span>
               <span>менеджер Ирина</span>
             </div>
@@ -823,42 +899,59 @@ function SalesDashboard() {
 
 /* ============================ Контент ============================ */
 
-/** Задание агенту: диалог в Telegram + панель параметров партии. */
+/** Задание агенту: очередь SKU, карточка на проверке, экспорт на WB. */
 function ContentTask() {
+  const queue: { sku: string; status: string; active: boolean }[] = [
+    { sku: 'Лофт', status: 'на проверке', active: true },
+    { sku: 'Кашемир', status: 'готово', active: false },
+    { sku: 'Подушка 70×70', status: 'черновик', active: false },
+    { sku: 'Наволочки', status: 'готово', active: false },
+    { sku: 'Одеяло Зима', status: 'готово', active: false },
+    { sku: 'Плед детский', status: 'готово', active: false },
+    { sku: 'Простыня', status: 'черновик', active: false },
+    { sku: 'Чехол', status: 'очередь', active: false },
+    { sku: 'Покрывало', status: 'очередь', active: false },
+  ];
   return (
     <Screen>
-      <div className="flex h-full w-full">
-        <div className="min-w-0 flex-1">
-          <ChatThread
-            header="ContentBot · WB"
-            peer="Ирина Соколова"
-            headerAvatar="bot"
-            badge="черновиков: 20"
-            badgeVariant="soft"
-            messages={[
-              ['user', 'Карточки для новой линейки белья.'],
-              ['agent', 'Готово: 20 карточек, по 5 слайдов.'],
-              ['user', 'Добавь акцент: 100% хлопок.'],
-              ['agent', 'Обновил — проверьте черновики.'],
-            ]}
-            placeholder="Уточнить тон…"
-          />
+      <div className="flex h-full min-h-0">
+        <aside className="flex w-[26%] shrink-0 flex-col border-r px-[1.1cqw] py-[1.2cqw]" style={{ borderColor: AGENT_THEME.hairline, background: AGENT_THEME.soft }}>
+          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Очередь · 9 SKU</div>
+          {queue.map(({ sku, status, active }) => (
+            <div key={sku} className="mt-[0.55cqw] flex items-center justify-between rounded-[0.45cqw] px-[0.5cqw] py-[0.4cqw]" style={active ? { background: AGENT_THEME.paper, boxShadow: AGENT_THEME.ring } : undefined}>
+              <span className="truncate" style={{ fontFamily: SANS, fontSize: '1.05cqw', fontWeight: 500 }}>{sku}</span>
+              <AgentBadge variant={status === 'готово' ? 'success' : 'soft'}>{status}</AgentBadge>
+            </div>
+          ))}
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col px-[1.4cqw] py-[1.2cqw]">
+          <div className="mb-[0.8cqw] flex items-center justify-between">
+            <div>
+              <div style={{ fontFamily: SANS, fontSize: '1.3cqw', fontWeight: 600 }}>Бельё «Лофт»</div>
+              <div style={{ fontFamily: MONO, fontSize: '0.95cqw', color: AGENT_THEME.slate }}>ТЗ: 100% хлопок · 5 слайдов</div>
+            </div>
+            <AgentBadge variant="soft">на проверке</AgentBadge>
+          </div>
+          <div className="mb-[0.8cqw] flex gap-[0.5cqw]">
+            {[1, 2, 3, 4, 5].map((s) => (
+              <div key={s} className="flex h-[6cqw] flex-1 items-center justify-center rounded-[0.45cqw]" style={{ background: AGENT_THEME.soft }}>
+                <ImageIcon className="h-[1.4cqw] w-[1.4cqw]" style={{ color: AGENT_THEME.ink }} aria-hidden />
+              </div>
+            ))}
+          </div>
+          <p className="min-h-0 flex-1" style={{ fontFamily: SANS, fontSize: '1.15cqw', color: AGENT_THEME.charcoal, lineHeight: 1.5 }}>
+            Постельное «Лофт»: сатин 100% хлопок, плотность 140 г/м². Размеры 1,5 / 2 / евро. Уход — стирка 40°.
+          </p>
         </div>
-        <aside className="flex w-[32%] shrink-0 flex-col border-l px-[1.6cqw] py-[1.6cqw]" style={{ borderColor: AGENT_THEME.hairline, background: AGENT_THEME.canvas }}>
-          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-            Параметры партии
+        <aside className="flex w-[22%] shrink-0 flex-col gap-[0.8cqw] border-l px-[1.1cqw] py-[1.2cqw]" style={{ borderColor: AGENT_THEME.hairline }}>
+          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Партия</div>
+          <div className="mb-[0.3cqw] flex items-center justify-between" style={{ fontFamily: MONO, fontSize: '0.95cqw', color: AGENT_THEME.slate }}>
+            <span>готово</span>
+            <span className="tabular-nums" style={{ color: AGENT_THEME.ink }}>5 / 9</span>
           </div>
-          <div className="mt-[1cqw]">
-            <Rows
-              items={[
-                ['Тон', 'нейтральный'],
-                ['Источник', 'ТЗ бренда'],
-                ['Факты', 'состав, размеры'],
-                ['SKU в партии', '20'],
-                ['Статус', 'на проверке'],
-              ]}
-            />
-          </div>
+          <Progress value={56} />
+          <Rows items={[['Тон', 'нейтральный'], ['Источник', 'ТЗ бренда'], ['Канал', 'Telegram']]} />
+          <div className="mt-auto"><AgentButton><Download className="h-[1cqw] w-[1cqw]" aria-hidden />Экспорт на WB</AgentButton></div>
         </aside>
       </div>
     </Screen>
@@ -874,6 +967,9 @@ function ContentBatch() {
     ['Наволочки (набор)', '5 слайдов', 'готово'],
     ['Одеяло «Зима»', '5 слайдов', 'черновик'],
     ['Плед детский', '4 слайда', 'готово'],
+    ['Простыня сатин', '5 слайдов', 'готово'],
+    ['Чехол на диван', '4 слайда', 'черновик'],
+    ['Покрывало «Лён»', '5 слайдов', 'на проверке'],
   ];
   return (
     <Screen>
@@ -887,8 +983,11 @@ function ContentBatch() {
         {/* Карточки делят остаток высоты: две строки по три SKU. */}
         <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-[1.2cqw]">
           {cards.map(([title, slides, status]) => (
-            <AgentCard key={title} className="flex flex-col justify-between gap-[0.9cqw]">
-              <div style={{ fontFamily: SANS, fontSize: '1.2cqw', fontWeight: 600 }}>{title}</div>
+            <AgentCard key={title} className="flex flex-col justify-between gap-[0.7cqw]">
+              <div className="flex items-center gap-[0.45cqw]">
+                <ImageIcon className="h-[1cqw] w-[1cqw] shrink-0" style={{ color: AGENT_THEME.ink }} aria-hidden />
+                <div className="min-w-0 truncate" style={{ fontFamily: SANS, fontSize: '1.15cqw', fontWeight: 600 }}>{title}</div>
+              </div>
               <div className="flex items-center gap-[0.5cqw]">
                 {[1, 2, 3, 4, 5].map((s) => (
                   <div
@@ -953,8 +1052,9 @@ function ContentPlan() {
               <span className="min-w-0 flex-1 truncate" style={{ fontFamily: SANS, fontSize: '1.15cqw', color: AGENT_THEME.ink }}>
                 {title}
               </span>
-              <span className="w-[6cqw] shrink-0" style={{ fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.slate }}>
-                {channel}
+              <span className="flex w-[7.2cqw] shrink-0 items-center gap-[0.35cqw]" style={{ fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.slate }}>
+                {channel === 'WB' ? <Package className="h-[0.95cqw] w-[0.95cqw]" aria-hidden /> : channel === 'Instagram' ? <ImageIcon className="h-[0.95cqw] w-[0.95cqw]" aria-hidden /> : channel === 'Блог' ? <BookOpen className="h-[0.95cqw] w-[0.95cqw]" aria-hidden /> : channel === 'E-mail' ? <Mail className="h-[0.95cqw] w-[0.95cqw]" aria-hidden /> : <Globe className="h-[0.95cqw] w-[0.95cqw]" aria-hidden />}
+                {channel === 'WB' ? 'WB' : channel === 'Instagram' ? 'IG' : channel}
               </span>
               {ready ? <AgentBadge variant="success">готово</AgentBadge> : <AgentBadge variant="soft">черновик</AgentBadge>}
             </div>
@@ -1032,40 +1132,51 @@ function ContentMetrics() {
 
 /** Вопрос к данным словами: чат + панель источников. */
 function AnalystAsk() {
+  const queries: { q: string; icon: LucideIcon; active: boolean }[] = [
+    { q: 'Почему упали продажи SKU-4821?', icon: TrendingDown, active: true },
+    { q: 'Выручка за неделю по каналам', icon: BarChart3, active: false },
+    { q: 'Какие SKU в минусе', icon: Search, active: false },
+    { q: 'ДРР по пяти кабинетам', icon: FileText, active: false },
+  ];
+  const days = [42, 48, 39, 55, 61, 58, 70];
   return (
     <Screen>
-      <div className="flex h-full w-full">
-        <div className="min-w-0 flex-1">
-          <ChatThread
-            header="Аналитик · маркетплейс"
-            peer="Дмитрий Орлов"
-            headerAvatar="bot"
-            badge="ответ подтверждён данными"
-            badgeVariant="soft"
-            messages={[
-              ['user', 'Почему упали продажи SKU-4821?'],
-              ['agent', 'Реклама стояла 4 дня: ДРР выросла до 14%.'],
-              ['user', 'Что возобновить первым?'],
-              ['agent', '«Крем SPF» — ROI 2,1, он в плюсе.'],
-            ]}
-            placeholder="Спросить про продажи…"
-          />
+      <div className="flex h-full min-h-0">
+        <aside className="flex w-[26%] shrink-0 flex-col border-r px-[1.1cqw] py-[1.2cqw]" style={{ borderColor: AGENT_THEME.hairline, background: AGENT_THEME.soft }}>
+          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Запросы</div>
+          {queries.map(({ q, icon: Icon, active }) => (
+            <div key={q} className="mt-[0.7cqw] flex items-start gap-[0.5cqw] rounded-[0.45cqw] px-[0.5cqw] py-[0.5cqw]" style={active ? { background: AGENT_THEME.paper, boxShadow: AGENT_THEME.ring } : undefined}>
+              <Icon className="mt-[0.15cqw] h-[1cqw] w-[1cqw] shrink-0" style={{ color: AGENT_THEME.ink }} aria-hidden />
+              <span style={{ fontFamily: SANS, fontSize: '1.05cqw', lineHeight: 1.3 }}>{q}</span>
+            </div>
+          ))}
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col px-[1.4cqw] py-[1.2cqw]">
+          <div className="mb-[0.8cqw] flex items-center justify-between">
+            <div style={{ fontFamily: SANS, fontSize: '1.25cqw', fontWeight: 600 }}>Почему упали продажи SKU-4821?</div>
+            <AgentBadge variant="soft">ответ по данным</AgentBadge>
+          </div>
+          <div className="mb-[0.9cqw] grid grid-cols-3 gap-[0.7cqw]">
+            <StatBlock label="Выручка" value="4,1 млн" delta="+9%" />
+            <StatBlock label="ДРР" value="14%" delta="+6 п.п." />
+            <StatBlock label="ROI крем" value="2,1" note="возобновить" />
+          </div>
+          <div className="flex min-h-0 flex-1 items-end gap-[0.5cqw] rounded-[0.5cqw] px-[0.8cqw] py-[0.8cqw]" style={{ background: AGENT_THEME.soft }}>
+            {days.map((h, i) => (
+              <div key={i} className="flex flex-1 flex-col items-center justify-end gap-[0.3cqw]" style={{ height: '100%' }}>
+                <div className="w-full rounded-[0.25cqw]" style={{ height: `${h}%`, background: AGENT_THEME.ink }} />
+                <span style={{ fontFamily: MONO, fontSize: '0.8cqw', color: AGENT_THEME.slate }}>{['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'][i]}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-[0.8cqw]" style={{ fontFamily: SANS, fontSize: '1.1cqw', color: AGENT_THEME.charcoal, lineHeight: 1.45 }}>
+            Реклама стояла 4 дня: ДРР выросла до 14%. Первым возобновить «Крем SPF» — ROI 2,1.
+          </p>
         </div>
-        <aside className="flex w-[32%] shrink-0 flex-col border-l px-[1.6cqw] py-[1.6cqw]" style={{ borderColor: AGENT_THEME.hairline, background: AGENT_THEME.canvas }}>
-          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-            Источники
-          </div>
-          <div className="mt-[1cqw]">
-            <Rows
-              items={[
-                ['WB API', 'кабинет 1'],
-                ['Ozon API', 'кабинет 2'],
-                ['Период', '12–16 фев'],
-                ['Кампаний', '5'],
-                ['ROI окно', '30 дней'],
-              ]}
-            />
-          </div>
+        <aside className="flex w-[22%] shrink-0 flex-col gap-[0.8cqw] border-l px-[1.1cqw] py-[1.2cqw]" style={{ borderColor: AGENT_THEME.hairline }}>
+          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Источники</div>
+          <Rows items={[['WB API', 'кабинет 1'], ['Ozon API', 'кабинет 2'], ['Период', '12–16 фев'], ['Кампаний', '5']]} />
+          <div className="mt-auto"><AgentButton><Download className="h-[1cqw] w-[1cqw]" aria-hidden />Скачать отчёт</AgentButton></div>
         </aside>
       </div>
     </Screen>
@@ -1228,8 +1339,8 @@ function AnalystFunnel() {
             <span className="tabular-nums">0,34% · цель 0,40%</span>
           </div>
           {/* Метрики одним блоком без border — вплотную к воронке, внизу карточки. */}
-          <div className="shrink-0 rounded-md bg-[var(--d-soft)] p-3">
-            <div className="grid grid-cols-3 gap-3">
+          <div className="shrink-0 rounded-[0.6cqw] p-[1cqw]" style={{ background: AGENT_THEME.soft }}>
+            <div className="grid grid-cols-3 gap-[0.9cqw]">
               <StatBlock label="CTR" value="4,1%" delta="+0,6 п.п." />
               <StatBlock label="CR корзины" value="13,2%" note="клик → корзина" />
               <StatBlock label="Выкуп" value="63%" note="−4 п.п. к январю" />
@@ -1245,39 +1356,48 @@ function AnalystFunnel() {
 
 /** Утренний бриф: диалог + панель источника. */
 function ResearchBrief() {
+  const sites: { host: string; status: string; ok: boolean }[] = [
+    { host: 'liga.ru', status: 'готово · 06:02', ok: true },
+    { host: 'stolica.ru', status: 'готово · 06:01', ok: true },
+    { host: 'olmebel.ru', status: 'сканируется', ok: false },
+    { host: 'tb-market.ru', status: 'готово · 06:03', ok: true },
+  ];
+  const changes: [string, string][] = [
+    ['Лига Мебели', 'Цены на диваны +8%, появилась рассрочка 0-0-12.'],
+    ['Столица', 'Новый раздел «Распродажа склада»: 40 позиций.'],
+    ['Олмебель', 'Скидка −8% на линейку «Лофт».'],
+  ];
   return (
     <Screen>
-      <div className="flex h-full w-full">
-        <div className="min-w-0 flex-1">
-          <ChatThread
-            header="MarketWatch"
-            peer="Артём Волков"
-            headerAvatar="bot"
-            badge="12 источников"
-            badgeVariant="soft"
-            messages={[
-              ['user', 'Что изменилось у «Лига Мебели»?'],
-              ['agent', 'Подняли цены на диваны на 8%, добавили рассрочку.'],
-              ['user', 'А у «Столицы»?'],
-              ['agent', 'Новый раздел «Распродажа склада»: 40 позиций.'],
-            ]}
-            placeholder="Уточнить по конкуренту…"
-          />
+      <div className="flex h-full min-h-0">
+        <aside className="flex w-[26%] shrink-0 flex-col border-r px-[1.1cqw] py-[1.2cqw]" style={{ borderColor: AGENT_THEME.hairline, background: AGENT_THEME.soft }}>
+          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Сайты · обход</div>
+          {sites.map(({ host, status, ok }) => (
+            <div key={host} className="mt-[0.7cqw] flex items-start gap-[0.55cqw] rounded-[0.45cqw] px-[0.5cqw] py-[0.5cqw]" style={{ background: AGENT_THEME.paper }}>
+              <Globe className="mt-[0.15cqw] h-[1cqw] w-[1cqw] shrink-0" style={{ color: AGENT_THEME.ink }} aria-hidden />
+              <div className="min-w-0">
+                <div className="truncate" style={{ fontFamily: SANS, fontSize: '1.05cqw', fontWeight: 500 }}>{host}</div>
+                <div className="truncate" style={{ fontFamily: MONO, fontSize: '0.85cqw', color: ok ? AGENT_THEME.success : AGENT_THEME.ember }}>{status}</div>
+              </div>
+            </div>
+          ))}
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col gap-[0.8cqw] px-[1.4cqw] py-[1.2cqw]">
+          <div className="flex items-center justify-between">
+            <div style={{ fontFamily: SANS, fontSize: '1.25cqw', fontWeight: 600 }}>Утренний бриф · мебель</div>
+            <AgentBadge variant="soft">12 источников</AgentBadge>
+          </div>
+          {changes.map(([brand, text]) => (
+            <AgentCard key={brand} className="flex min-h-0 flex-1 flex-col justify-center gap-[0.35cqw] p-[1cqw]">
+              <div style={{ fontFamily: SANS, fontSize: '1.15cqw', fontWeight: 600 }}>{brand}</div>
+              <p style={{ fontFamily: SANS, fontSize: '1.1cqw', color: AGENT_THEME.charcoal, lineHeight: 1.4 }}>{text}</p>
+            </AgentCard>
+          ))}
         </div>
-        <aside className="flex w-[32%] shrink-0 flex-col border-l px-[1.6cqw] py-[1.6cqw]" style={{ borderColor: AGENT_THEME.hairline, background: AGENT_THEME.canvas }}>
-          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-            Источник
-          </div>
-          <div className="mt-[1cqw]">
-            <Rows
-              items={[
-                ['Сайт', 'liga.ru'],
-                ['Парсинг', 'сегодня, 06:00'],
-                ['Изменение цен', '+8%'],
-                ['Проверено', '12 источников'],
-              ]}
-            />
-          </div>
+        <aside className="flex w-[22%] shrink-0 flex-col gap-[0.8cqw] border-l px-[1.1cqw] py-[1.2cqw]" style={{ borderColor: AGENT_THEME.hairline }}>
+          <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Дайджест</div>
+          <Rows items={[['Сайтов', '12'], ['Изменений', '9'], ['Обход', '06:05']]} />
+          <div className="mt-auto"><AgentButton><Send className="h-[1cqw] w-[1cqw]" aria-hidden />В Telegram</AgentButton></div>
         </aside>
       </div>
     </Screen>
@@ -1294,25 +1414,36 @@ function ResearchCrawler() {
     { kind: 'err', time: '06:04', text: 'rate limit 429 → backoff 30s', meta: '429' },
     { kind: 'ok', time: '06:05', text: 'retry ok: olmebel.ru', meta: '200' },
   ];
+  const hosts: [string, string, boolean][] = [
+    ['liga.ru', '200', true],
+    ['stolica.ru', '200', true],
+    ['olmebel.ru', '429→200', false],
+    ['tb-market.ru', '200', true],
+  ];
   return (
     <Screen>
       <ScreenHeader brand="MarketWatch" period="12 сайтов · каждый час" action="Логи" />
-      <div className="mt-[1.6cqw] grid h-[calc(100%-7cqw)] grid-cols-[1.5fr_1fr] gap-[1.4cqw] px-[2cqw] pb-[2cqw]">
-        <TerminalPanel title="crawler · prod" status="live" rows={rows} />
-        <div className="flex min-h-0 flex-col gap-[1.4cqw]">
-          <StatBlock label="Сайтов" value="12" note="под наблюдением" />
-          <StatBlock label="Ретраи" value="2/3" note="rate limit 429" />
-          <AgentCard className="flex flex-1 flex-col justify-between gap-[0.8cqw]">
-            <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-              Обход 06:05
-            </div>
-            <div className="flex items-center gap-[0.8cqw]">
-              <AgentBadge variant="success">10 ok</AgentBadge>
-              <AgentBadge variant="warn">1 retry</AgentBadge>
-            </div>
-            <div className="tabular-nums" style={{ fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.slate }}>
-              следующий обход · 07:00
-            </div>
+      <div className="mt-[1.4cqw] grid h-[calc(100%-7cqw)] grid-cols-[1.45fr_1fr] gap-[1.2cqw] px-[2cqw] pb-[2cqw]">
+        <div className="flex min-h-0 flex-col">
+          <TerminalPanel className="h-full" title="crawler · prod" status="live" rows={rows} />
+        </div>
+        <div className="flex min-h-0 flex-col gap-[0.9cqw]">
+          <div className="grid grid-cols-2 gap-[0.8cqw]">
+            <StatBlock label="Сайтов" value="12" note="под наблюдением" />
+            <StatBlock label="Ретраи" value="2/3" note="rate limit 429" />
+          </div>
+          <AgentCard className="flex min-h-0 flex-1 flex-col gap-[0.55cqw] p-[1cqw]">
+            <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>Хосты обхода</div>
+            {hosts.map(([host, code, ok]) => (
+              <div key={host} className="flex items-center justify-between gap-[0.5cqw]">
+                <span className="flex min-w-0 items-center gap-[0.4cqw]">
+                  <Globe className="h-[0.95cqw] w-[0.95cqw] shrink-0" style={{ color: AGENT_THEME.ink }} aria-hidden />
+                  <span className="truncate" style={{ fontFamily: SANS, fontSize: '1.05cqw' }}>{host}</span>
+                </span>
+                <AgentBadge variant={ok ? 'success' : 'warn'}>{code}</AgentBadge>
+              </div>
+            ))}
+            <div className="mt-auto tabular-nums" style={{ fontFamily: MONO, fontSize: '0.95cqw', color: AGENT_THEME.slate }}>следующий обход · 07:00</div>
           </AgentCard>
         </div>
       </div>
@@ -1370,10 +1501,10 @@ function ResearchSignals() {
       <ScreenHeader brand="MarketWatch" period="неделя 6, 2026" />
       <div className="mt-[1.6cqw] flex h-[calc(100%-7cqw)] flex-col gap-[1.4cqw] px-[2cqw] pb-[2cqw]">
         <div className="grid grid-cols-4 gap-[1.1cqw]">
-          <StatBlock label="Скидки" value="14" />
-          <StatBlock label="Новинки" value="9" />
-          <StatBlock label="Вакансии" value="6" />
-          <StatBlock label="Реклама" value="5" />
+          <StatBlock label="Ценовое давление" value="высокое" note="диваны +8%" />
+          <StatBlock label="Новые SKU" value="+37" delta="неделя" />
+          <StatBlock label="Спрос" value="+12%" note="категория «Лофт»" />
+          <StatBlock label="Промо" value="31%" note="доля скидок" />
         </div>
         <div className="grid min-h-0 flex-1 grid-cols-[1fr_1fr] gap-[1.4cqw]">
           <Bars
