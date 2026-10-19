@@ -1,66 +1,13 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Send } from 'lucide-react';
 import { AGENT_CASES, getAgentCase } from '@/data/agent-cases';
-import AgentCaseScreenshot from '@/components/agents/agent-case-screenshot';
-import { AGENT_CASE_ICONS } from '@/components/agents/agent-case-icons';
-import { AGENT_SCREENS } from '@/components/agents/agent-screens';
-import AgentArchitecture from '@/components/agents/agent-architecture';
-import AgentBeforeAfter from '@/components/agents/agent-before-after';
-import { SupportTimeline } from '@/components/agents/support-furniture-sections';
-import WbContentRoi from '@/components/agents/wb-content-roi';
-import { WbContentQuote, WbContentTeam, WbContentTechProof, WbContentTimeline } from '@/components/agents/wb-content-sections';
-import { WbContentAfterScreens } from '@/components/agents/wb-content-proof';
-import CompetitiveResearchRoi from '@/components/agents/competitive-research-roi';
-import {
-  CompetitiveResearchCompare,
-  CompetitiveResearchGuarantee,
-  CompetitiveResearchQuote,
-  CompetitiveResearchTeam,
-  CompetitiveResearchTechProof,
-  CompetitiveResearchTimeline,
-} from '@/components/agents/competitive-research-sections';
-import SalesAgentB2bRoi from '@/components/agents/sales-agent-b2b-roi';
-import {
-  SalesAgentB2bCompare,
-  SalesAgentB2bGuarantee,
-  SalesAgentB2bQuote,
-  SalesAgentB2bTeam,
-  SalesAgentB2bTechProof,
-  SalesAgentB2bTimeline,
-} from '@/components/agents/sales-agent-b2b-sections';
-import MarketplaceAnalystRoi from '@/components/agents/marketplace-analyst-roi';
-import {
-  MarketplaceAnalystCompare,
-  MarketplaceAnalystGuarantee,
-  MarketplaceAnalystTech,
-  MarketplaceAnalystTeam,
-  MarketplaceAnalystTimeline,
-} from '@/components/agents/marketplace-analyst-sections';
-import { AgentStackRow } from '@/components/agents/agent-stack-logos';
+import AgentCaseView from '@/components/agents/agent-case-view';
 import { buildMetadata } from '@/lib/meta';
 
 /**
  * Страница кейса AI-агента: /agents/work/[slug].
- *
- * Статически генерируется из AGENT_CASES при сборке — каждый кейс получает
- * свой URL, metadata и 404 для неизвестных slug (notFound). Структура и
- * визуал — как у /design/work/[slug]: общий мокап превью и четыре экрана,
- * мокап превью, только контент про агентов.
+ * Общие секции вынесены в AgentCaseView — английская копия живёт в /en/agents.
  */
-
-/** Тип экрана → ярлык в подписи к экрану. */
-const SCREEN_KIND_LABELS: Record<string, string> = {
-  chat: 'Чат',
-  grid: 'Сетка',
-  terminal: 'Лог',
-  economics: 'Дашборд',
-  form: 'Форма',
-  feed: 'Лента',
-  funnel: 'Воронка',
-  article: 'Дайджест',
-};
 
 export const dynamicParams = false;
 
@@ -80,6 +27,7 @@ export async function generateMetadata({
     title: `${item.title} — AI-агент`,
     description: `${item.agentType}. ${item.subtitle}`,
     path: `/agents/work/${slug}`,
+    languages: { ru: `/agents/work/${slug}`, en: `/en/agents/work/${slug}` },
   });
 }
 
@@ -87,196 +35,5 @@ export default async function AgentCasePage({ params }: { params: Promise<{ slug
   const { slug } = await params;
   const item = getAgentCase(slug);
   if (!item) notFound();
-
-  // Соседний кейс для навигации «дальше» — по кругу.
-  const index = AGENT_CASES.findIndex((c) => c.slug === item.slug);
-  const next = AGENT_CASES[(index + 1) % AGENT_CASES.length];
-
-  const CaseIcon = AGENT_CASE_ICONS[item.preview];
-  const NextIcon = AGENT_CASE_ICONS[next.preview];
-
-  return (
-    <article>
-      {/* Верх: назад + мета */}
-      <header className="mx-auto max-w-[1100px] px-5 pt-8 sm:px-8 sm:pt-12">
-        <Link
-          href="/agents/#work"
-          className="inline-flex items-center gap-2 text-[13px] d-muted transition-colors hover:text-[var(--d-ink)]"
-        >
-          <ArrowLeft size={15} strokeWidth={1.5} aria-hidden /> Назад к кейсам
-        </Link>
-
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--d-line)] text-[var(--d-ink)]" aria-hidden>
-            <CaseIcon size={18} strokeWidth={1.6} />
-          </span>
-          <span className="rounded-full border border-[var(--d-line)] px-3 py-1 text-[12px] d-muted">
-            AI-агент · {item.agentType}
-          </span>
-        </div>
-
-        <h1 className="mt-4 max-w-[760px] text-balance text-2xl font-bold leading-[1.15] tracking-[-1px] text-[var(--d-ink)] sm:text-3xl lg:text-5xl lg:leading-[1.1] lg:tracking-[-1.5px]">
-          {item.title}
-        </h1>
-        <p className="mt-4 max-w-[620px] text-[16px] leading-[1.65] d-muted">{item.subtitle}</p>
-      </header>
-
-      {/* Превью — рабочий экран агента. */}
-      <div className="mx-auto mt-8 max-w-[1100px] px-5 sm:px-8">
-        <AgentCaseScreenshot item={item} />
-      </div>
-
-      {/* Метрики */}
-      <div className="mx-auto mt-6 max-w-[1100px] px-5 sm:px-8">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {item.metrics.map((m) => (
-            <div key={m.label} className="d-card p-4 text-center sm:text-left">
-              <div className="text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-[var(--d-ink)]">
-                {m.value}
-              </div>
-              <div className="mt-1 text-[13px] d-muted">{m.label}</div>
-            </div>
-          ))}
-        </div>
-        <dl className="d-card mt-3 grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
-          <div>
-            <dt className="text-[12px] font-semibold uppercase tracking-[0.06em] d-faint">Экономия</dt>
-            <dd className="mt-1 text-[20px] font-bold tabular-nums text-[var(--d-ink)]">{item.savings}</dd>
-          </div>
-          <div>
-            <dt className="text-[12px] font-semibold uppercase tracking-[0.06em] d-faint">Окупаемость</dt>
-            <dd className="mt-1 text-[20px] font-bold tabular-nums text-[var(--d-ink)]">{item.payback}</dd>
-          </div>
-        </dl>
-        {item.slug === 'wb-content-agent' ? (
-          <>
-            <WbContentRoi />
-            <WbContentQuote />
-          </>
-        ) : null}
-        {item.slug === 'competitive-research' ? (
-          <>
-            <CompetitiveResearchRoi />
-            <CompetitiveResearchQuote />
-          </>
-        ) : null}
-        {item.slug === 'sales-agent-b2b' ? (
-          <>
-            <SalesAgentB2bRoi />
-            <SalesAgentB2bQuote />
-          </>
-        ) : null}
-        {item.slug === 'marketplace-analyst' ? (
-          <>
-            <MarketplaceAnalystRoi />
-          </>
-        ) : null}
-        <AgentBeforeAfter item={item} />
-      </div>
-
-      {/* Стек и архитектура */}
-      <div className="mx-auto mt-6 max-w-[1100px] px-5 sm:px-8">
-        <section className="border-y border-[var(--d-line)] py-5">
-          <h2 className="text-[12px] font-semibold uppercase tracking-[0.08em] d-faint">Стек и интеграции</h2>
-          <AgentStackRow stack={item.stack} />
-        </section>
-        <section className="border-b border-[var(--d-line)] py-5">
-          <div id="architecture" className="scroll-mt-20">
-            <h2 className="text-[16px] font-semibold tracking-[-0.2px] text-[var(--d-ink)] sm:text-[17px]">Архитектура агента</h2>
-            <div className="mt-3">
-              <AgentArchitecture nodes={item.architecture} />
-            </div>
-          </div>
-          {item.slug === 'support-furniture' ? (
-            <>
-              <SupportTimeline />
-            </>
-          ) : null}
-        </section>
-        {item.slug === 'wb-content-agent' ? (
-          <>
-            <WbContentTechProof />
-            <WbContentTimeline />
-            <WbContentTeam />
-          </>
-        ) : null}
-        {item.slug === 'competitive-research' ? (
-          <>
-            <CompetitiveResearchTechProof />
-            <CompetitiveResearchTimeline />
-            <CompetitiveResearchTeam />
-            <CompetitiveResearchGuarantee />
-            <CompetitiveResearchCompare />
-          </>
-        ) : null}
-        {item.slug === 'sales-agent-b2b' ? (
-          <>
-            <SalesAgentB2bTechProof />
-            <SalesAgentB2bTimeline />
-            <SalesAgentB2bTeam />
-            <SalesAgentB2bGuarantee />
-            <SalesAgentB2bCompare />
-          </>
-        ) : null}
-        {item.slug === 'marketplace-analyst' ? (
-          <>
-            <MarketplaceAnalystTech />
-            <MarketplaceAnalystTimeline />
-            <MarketplaceAnalystTeam />
-            <MarketplaceAnalystGuarantee />
-            <MarketplaceAnalystCompare />
-          </>
-        ) : null}
-      </div>
-      {/* Экраны — hi-fi макеты из AGENT_SCREENS, не CaseMock. */}
-      <section className="mx-auto max-w-[1100px] px-5 py-10 sm:px-8 sm:py-16">
-        <h2 className="text-[16px] font-semibold tracking-[-0.2px] text-[var(--d-ink)] sm:text-[17px]">Экраны агента</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {item.screens.map((screen, i) => {
-            const ScreenView = AGENT_SCREENS[item.preview][i];
-            return (
-              <figure key={screen.title} className="d-card overflow-hidden flex flex-col h-full">
-                <div className="d-screen-bar" aria-hidden>
-                  <span className="d-screen-dot" />
-                  <span className="d-screen-dot" />
-                  <span className="d-screen-dot" />
-                </div>
-                <div className="relative aspect-[16/10] [container-type:inline-size]">
-                  {ScreenView ? <ScreenView /> : null}
-                </div>
-                <figcaption className="px-4 py-3 mt-auto flex-shrink-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-full bg-[var(--d-soft)] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--d-ink)]">{SCREEN_KIND_LABELS[screen.kind] ?? screen.kind}</span>
-                    <span className="block text-[14px] font-semibold text-[var(--d-ink)]">{screen.title}</span>
-                  </div>
-                  <span className="mt-1.5 block max-w-[60ch] text-[13px] leading-[1.65] d-muted">{screen.desc}</span>
-                </figcaption>
-              </figure>
-            );
-          })}
-        </div>
-      </section>
-      {item.slug === 'wb-content-agent' ? <WbContentAfterScreens /> : null}
-
-      {/* Навигация + CTA */}
-      <section className="d-surface border-t border-[var(--d-line)]">
-        <div className="mx-auto flex max-w-[1100px] flex-col gap-5 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-16">
-          <div>
-            <p className="text-[12px] d-faint">Следующий кейс</p>
-            <Link
-              href={`/agents/work/${next.slug}/`}
-              className="mt-1 inline-flex items-center gap-2 text-[17px] font-semibold text-[var(--d-ink)] hover:underline"
-            >
-              <NextIcon size={17} strokeWidth={1.6} aria-hidden /> {next.title}
-            </Link>
-          </div>
-          <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-            <a href="/agents/#contact" className="d-btn d-btn-primary h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
-              <Send size={16} strokeWidth={1.5} aria-hidden /> Обсудить проект
-            </a>
-          </div>
-        </div>
-      </section>
-    </article>
-  );
+  return <AgentCaseView item={item} lang="ru" />;
 }

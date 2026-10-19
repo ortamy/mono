@@ -7,6 +7,8 @@
  * Теперь и подписи select, и расчёт берутся отсюда.
  */
 
+import type { AgentsLang } from '@/lib/locale';
+
 export interface TurnoverBand {
   /** Ключ диапазона: он же value в select и одновременно ключ расчёта. */
   value: string;
@@ -15,6 +17,14 @@ export interface TurnoverBand {
   /** Оценка годовой экономии на своём магазине, ₽. */
   savings: number;
 }
+
+const TURNOVER_LABELS_EN: Record<string, string> = {
+  '100-500k': '$1k–$5k / mo',
+  '500k-1M': '$5k–$10k / mo',
+  '1-3M': '$10k–$30k / mo',
+  '3-10M': '$30k–$100k / mo',
+  '10M+': '$100k+ / mo',
+};
 
 export const TURNOVER_BANDS: TurnoverBand[] = [
   { value: '100-500k', label: '100 тыс — 500 тыс ₽/мес', savings: 300_000 },
@@ -34,4 +44,12 @@ export function savingsForBand(turnover: string): number {
 /** Человекочитаемая подпись диапазона для уведомления в Telegram. */
 export function turnoverLabel(turnover: string): string {
   return BY_VALUE.get(turnover)?.label ?? turnover;
+}
+
+export function turnoverBands(lang: AgentsLang = 'ru'): TurnoverBand[] {
+  if (lang !== 'en') return TURNOVER_BANDS;
+  return TURNOVER_BANDS.map((band) => ({
+    ...band,
+    label: TURNOVER_LABELS_EN[band.value] ?? band.label,
+  }));
 }

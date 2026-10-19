@@ -1,6 +1,8 @@
 /** Подвал портфолио и лендинга агентов: контакты, разделы, ссылка на основной сайт. */
 import Link from 'next/link';
 import Logo from '@/components/logo';
+import type { AgentsLang } from '@/lib/locale';
+import { agentsHomePath } from '@/lib/locale';
 import type { DesignChromeVariant } from './design-header';
 
 const DESIGN_COLUMNS = [
@@ -22,29 +24,68 @@ const DESIGN_COLUMNS = [
   },
 ];
 
-const AGENTS_COLUMNS = [
-  {
-    title: 'Разделы',
-    links: [
-      { label: 'Возможности', href: '/agents/#chatbot' },
-      { label: 'Кейсы', href: '/agents/#work' },
-      { label: 'Тарифы', href: '/agents/#pricing' },
-      { label: 'Заявка', href: '/agents/#contact' },
-      { label: 'Политика', href: '/privacy' },
-    ],
-  },
-  {
-    title: 'Связь',
-    links: [
-      { label: 'Telegram @ortamy', href: 'https://t.me/ortamy', external: true },
-      { label: 'hamaschiah@proton.me', href: 'mailto:hamaschiah@proton.me', external: true },
-    ],
-  },
-];
+function agentsColumns(lang: AgentsLang) {
+  const home = agentsHomePath(lang);
+  if (lang === 'en') {
+    return [
+      {
+        title: 'Sections',
+        links: [
+          { label: 'Capabilities', href: `${home}#chatbot` },
+          { label: 'Cases', href: `${home}#work` },
+          { label: 'Pricing', href: `${home}#pricing` },
+          { label: 'Request', href: `${home}#contact` },
+          { label: 'Privacy', href: '/privacy' },
+        ],
+      },
+      {
+        title: 'Contact',
+        links: [
+          { label: 'Telegram @ortamy', href: 'https://t.me/ortamy', external: true },
+          { label: 'hamaschiah@proton.me', href: 'mailto:hamaschiah@proton.me', external: true },
+        ],
+      },
+    ];
+  }
+  return [
+    {
+      title: 'Разделы',
+      links: [
+        { label: 'Возможности', href: `${home}#chatbot` },
+        { label: 'Кейсы', href: `${home}#work` },
+        { label: 'Тарифы', href: `${home}#pricing` },
+        { label: 'Заявка', href: `${home}#contact` },
+        { label: 'Политика', href: '/privacy' },
+      ],
+    },
+    {
+      title: 'Связь',
+      links: [
+        { label: 'Telegram @ortamy', href: 'https://t.me/ortamy', external: true },
+        { label: 'hamaschiah@proton.me', href: 'mailto:hamaschiah@proton.me', external: true },
+      ],
+    },
+  ];
+}
 
-export default function DesignFooter({ variant = 'design' }: { variant?: DesignChromeVariant }) {
+export default function DesignFooter({
+  variant = 'design',
+  lang = 'ru',
+}: {
+  variant?: DesignChromeVariant;
+  lang?: AgentsLang;
+}) {
   const isAgents = variant === 'agents';
-  const columns = isAgents ? AGENTS_COLUMNS : DESIGN_COLUMNS;
+  const columns = isAgents ? agentsColumns(lang) : DESIGN_COLUMNS;
+  const blurb = isAgents
+    ? lang === 'en'
+      ? 'AI agents for e-commerce and SaaS: RAG, support, sales, and content.'
+      : 'AI-агенты для e-commerce и SaaS: RAG, поддержка, продажи и контент.'
+    : 'UX/UI-дизайнер: сайты, приложения и интерфейсы. Figma, AI-инструменты, дизайн-системы.';
+  const rights = lang === 'en' ? 'All rights reserved.' : 'Все права защищены.';
+  const brand = isAgents ? 'mono.' : 'UX/UI дизайнер';
+  const privacyLabel = lang === 'en' ? 'Privacy' : 'Политика';
+  const siteLabel = lang === 'en' ? 'mono site' : 'Сайт mono';
   return (
     <footer className="d-surface mx-0 w-full max-w-none border-t border-[var(--d-line)] overflow-hidden">
       <div className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-8 sm:py-16">
@@ -54,9 +95,7 @@ export default function DesignFooter({ variant = 'design' }: { variant?: DesignC
               <Logo section={isAgents ? 'agents' : undefined} mutedClassName="d-faint" />
             </p>
             <p className="mt-3 max-w-[300px] text-[13px] leading-[1.6] d-muted">
-            {isAgents
-              ? 'AI-агенты для e-commerce и SaaS: RAG, поддержка, продажи и контент.'
-              : 'UX/UI-дизайнер: сайты, приложения и интерфейсы. Figma, AI-инструменты, дизайн-системы.'}
+            {blurb}
             </p>
           </div>
 
@@ -83,11 +122,11 @@ export default function DesignFooter({ variant = 'design' }: { variant?: DesignC
         </div>
 
         <div className="mt-8 flex flex-col gap-2 border-t border-[var(--d-line)] pt-4 text-[12px] d-faint sm:flex-row sm:items-center sm:justify-between sm:pt-8">
-          <span>© {new Date().getFullYear()} {isAgents ? 'mono.' : 'UX/UI дизайнер'}. Все права защищены.</span>
+          <span>© {new Date().getFullYear()} {brand}. {rights}</span>
           <div className="flex items-center gap-5">
             <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="transition-colors hover:text-[var(--d-ink)]">Telegram</a>
-            {isAgents ? <Link href="/privacy" className="transition-colors hover:text-[var(--d-ink)]">Политика</Link> : null}
-            <Link href="/" className="transition-colors hover:text-[var(--d-ink)]">Сайт mono</Link>
+            {isAgents ? <Link href="/privacy" className="transition-colors hover:text-[var(--d-ink)]">{privacyLabel}</Link> : null}
+            <Link href="/" className="transition-colors hover:text-[var(--d-ink)]">{siteLabel}</Link>
           </div>
         </div>
       </div>

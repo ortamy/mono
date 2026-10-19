@@ -16,6 +16,7 @@ export const metadata: Metadata = buildMetadata({
   description:
     'AI-агенты поддержки, продаж, контента и аналитики: пилот за 2 недели, продакшен за месяц. Кейсы, тарифы и процесс внедрения.',
   path: '/agents',
+  languages: { ru: '/agents', en: '/en/agents' },
 });
 
 export default function AgentsLayout({ children }: { children: React.ReactNode }) {

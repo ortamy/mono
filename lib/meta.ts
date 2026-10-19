@@ -18,19 +18,24 @@ export interface PageMeta {
   description: string;
   /** Путь страницы с ведущим слэшем, например '/web'. Используется для canonical и og:url. */
   path?: string;
+  /** hreflang: ключ языка → путь (например { ru: '/agents', en: '/en/agents' }). */
+  languages?: Record<string, string>;
 }
 
 /**
  * Единый builder метаданных страницы: canonical, openGraph и twitter-карточка
  * с абсолютными URL. metadataBase задаётся в корневом layout.
  */
-export function buildMetadata({ title, description, path = '/' }: PageMeta): Metadata {
+export function buildMetadata({ title, description, path = '/', languages }: PageMeta): Metadata {
   const url = pageUrl(path);
   const image = assetUrl(OG_IMAGE);
+  const languageMap = languages
+    ? Object.fromEntries(Object.entries(languages).map(([lang, langPath]) => [lang, pageUrl(langPath)]))
+    : undefined;
   return {
     title,
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, ...(languageMap ? { languages: languageMap } : {}) },
     openGraph: {
       title,
       description,

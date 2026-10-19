@@ -12,6 +12,8 @@
  * Палитра — строгий монохром: near-black / near-white без цветных акцентов.
  */
 import type { DesignScreen, MockPalette } from './design-cases';
+import type { AgentsLang } from '@/lib/locale';
+import { AGENT_CASES_EN } from './agent-cases-en';
 
 /** Светлая монохромная палитра макетов экранов. */
 const P_LIGHT: MockPalette = {
@@ -725,6 +727,18 @@ export const AGENT_CASES: AgentCase[] = [
 ];
 
 /** Кейс по slug; undefined для неизвестного адреса. */
-export function getAgentCase(slug: string): AgentCase | undefined {
-  return AGENT_CASES.find((item) => item.slug === slug);
+export function getAgentCase(slug: string, lang: AgentsLang = 'ru'): AgentCase | undefined {
+  const item = AGENT_CASES.find((entry) => entry.slug === slug);
+  if (!item) return undefined;
+  return localizeAgentCase(item, lang);
+}
+
+export function getAgentCases(lang: AgentsLang = 'ru'): AgentCase[] {
+  return AGENT_CASES.map((item) => localizeAgentCase(item, lang));
+}
+
+function localizeAgentCase(item: AgentCase, lang: AgentsLang): AgentCase {
+  if (lang !== 'en') return item;
+  const copy = AGENT_CASES_EN[item.slug];
+  return copy ? { ...item, ...copy } : item;
 }

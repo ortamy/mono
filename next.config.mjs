@@ -4,6 +4,8 @@
 // где configure-pages отдаёт /имя-репозитория (или пустую строку для user pages).
 // Локально префикс пустой — сайт собирается как обычно.
 
+import { agentsRedirects } from './lib/agents-redirects.ts';
+
 const isGithubActions = process.env.GITHUB_ACTIONS === 'true';
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
@@ -40,6 +42,10 @@ const nextConfig = {
 
   // Генерировать about/index.html вместо about.html — надёжнее для GitHub Pages
   trailingSlash: true,
+
+  async redirects() {
+    return agentsRedirects();
+  },
 };
 
 export default nextConfig;

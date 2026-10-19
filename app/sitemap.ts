@@ -38,6 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteUrl}/design/`, lastModified, changeFrequency: 'monthly', priority: 0.8 },
     // /agents — услуга по сборке AI-агентов: самостоятельный вход в портфолио.
     { url: `${siteUrl}/agents/`, lastModified, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${siteUrl}/en/agents/`, lastModified, changeFrequency: 'monthly', priority: 0.7 },
     // /stack — справочник по стеку сборки агентов: на него ссылается блок
     // «Стек» на /agents, поэтому страница индексируется вместе с услугой.
     { url: `${siteUrl}/stack/`, lastModified, changeFrequency: 'monthly', priority: 0.7 },
@@ -54,6 +55,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...AGENT_CASES.map(
       (item): MetadataRoute.Sitemap[number] => ({
         url: pageUrl(`/agents/work/${item.slug}`),
+        lastModified,
+        changeFrequency: 'monthly',
+        priority: 0.6,
+      }),
+    ),
+    ...AGENT_CASES.map(
+      (item): MetadataRoute.Sitemap[number] => ({
+        url: pageUrl(`/en/agents/work/${item.slug}`),
         lastModified,
         changeFrequency: 'monthly',
         priority: 0.6,

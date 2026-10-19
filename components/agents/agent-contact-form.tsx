@@ -14,15 +14,89 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { TURNOVER_BANDS } from '@/lib/turnover';
+import { turnoverBands } from '@/lib/turnover';
 import { GOALS, trackGoal } from '@/lib/metrika';
+import type { AgentsLang } from '@/lib/locale';
 
 /** Telegram-хэндл для запасного канала: заявка не должна потеряться, если API упал. */
 const HANDLE = 'ortamy';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
-export default function AgentContactForm() {
+const FORM_COPY: Record<AgentsLang, {
+  sentTitle: string;
+  sentLead: string;
+  name: string;
+  namePh: string;
+  phone: string;
+  phonePh: string;
+  telegram: string;
+  telegramPh: string;
+  turnover: string;
+  turnoverHint: string;
+  turnoverError: string;
+  task: string;
+  taskPh: string;
+  consent: string;
+  privacy: string;
+  submit: string;
+  sending: string;
+  consentError: string;
+  sendError: string;
+  telegramCta: string;
+  fallbackLead: string;
+}> = {
+  ru: {
+    sentTitle: 'Заявка у меня. Отвечу в течение дня.',
+    sentLead: 'Напишу в указанный контакт и предложу сценарий агента, сроки и оценку — до оплаты диагностики.',
+    name: 'Имя',
+    namePh: 'Как к вам обращаться',
+    phone: 'Телефон',
+    phonePh: '+7…',
+    telegram: 'Telegram (опц.)',
+    telegramPh: '@username',
+    turnover: 'Оборот или команда',
+    turnoverHint: 'Нужен, чтобы понять масштаб: сколько обращений, лидов или SKU агент будет обслуживать.',
+    turnoverError: 'Выберите диапазон',
+    task: 'Какой агент нужен',
+    taskPh: 'Например: агент поддержки для магазина, отвечает в Telegram и на сайте',
+    consent: 'Я согласен на обработку персональных данных согласно',
+    privacy: 'политике',
+    submit: 'Оставить заявку',
+    sending: 'Отправляем…',
+    consentError: 'Отметьте согласие на обработку персональных данных.',
+    sendError: 'Не удалось отправить заявку. Напишите в Telegram — текст уже заполнен.',
+    telegramCta: 'Написать в Telegram',
+    fallbackLead: 'Заявка на AI-агента (/agents)',
+  },
+  en: {
+    sentTitle: 'Got it. I will reply within a day.',
+    sentLead: 'I will write to the contact you left with a scenario, timeline, and estimate — before any diagnostic fee.',
+    name: 'Name',
+    namePh: 'How should I address you',
+    phone: 'Phone',
+    phonePh: '+1…',
+    telegram: 'Telegram (opt.)',
+    telegramPh: '@username',
+    turnover: 'Revenue or team size',
+    turnoverHint: 'Helps size the work: how many tickets, leads, or SKUs the agent will cover.',
+    turnoverError: 'Pick a range',
+    task: 'Which agent do you need',
+    taskPh: 'e.g. a support agent for the store, answering in Telegram and on the site',
+    consent: 'I agree to personal data processing as described in the',
+    privacy: 'privacy policy',
+    submit: 'Send request',
+    sending: 'Sending…',
+    consentError: 'Please accept personal data processing.',
+    sendError: 'Could not send the request. Message me on Telegram — the text is already filled in.',
+    telegramCta: 'Message on Telegram',
+    fallbackLead: 'AI agent request (/en/agents)',
+  },
+};
+
+export default function AgentContactForm({ lang = 'ru' }: { lang?: AgentsLang }) {
+  const copy = FORM_COPY[lang];
+  const bands = turnoverBands(lang);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [telegram, setTelegram] = useState('');
@@ -35,25 +109,25 @@ export default function AgentContactForm() {
 
   const fallbackUrl = `https://t.me/${HANDLE}?text=${encodeURIComponent(
     [
-      'Заявка на AI-агента (/agents)',
-      `Имя: ${name || '—'}`,
-      `Телефон: ${phone || '—'}`,
+      copy.fallbackLead,
+      `${copy.name}: ${name || '—'}`,
+      `${copy.phone}: ${phone || '—'}`,
       `Telegram: ${telegram || '—'}`,
-      `Оборот: ${turnover || '—'}`,
-      `Задача: ${task || '—'}`,
+      `${copy.turnover}: ${turnover || '—'}`,
+      `${copy.task}: ${task || '—'}`,
     ].join('\n'),
   )}`;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!turnover) {
-      setTurnoverError('Выберите диапазон');
+      setTurnoverError(copy.turnoverError);
       return;
     }
     setTurnoverError('');
     if (!consent) {
       setStatus('idle');
-      setErrorText('Отметьте согласие на обработку персональных данных.');
+      setErrorText(copy.consentError);
       return;
     }
     setStatus('sending');
@@ -72,7 +146,7 @@ export default function AgentContactForm() {
       const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!response.ok || !result?.ok) {
         setStatus('error');
-        setErrorText(result?.error ?? 'Не удалось отправить заявку. Напишите в Telegram — текст уже заполнен.');
+        setErrorText(result?.error ?? copy.sendError);
         return;
       }
       setStatus('sent');
@@ -81,7 +155,7 @@ export default function AgentContactForm() {
       trackGoal(GOALS.leadSubmit, { source: 'agents' });
     } catch {
       setStatus('error');
-      setErrorText('Не удалось отправить заявку. Напишите в Telegram — текст уже заполнен.');
+      setErrorText(copy.sendError);
     }
   }
 
@@ -89,10 +163,10 @@ export default function AgentContactForm() {
     return (
       <div className="d-card p-6 sm:p-8" role="status">
         <h3 className="text-[18px] font-semibold tracking-[-0.4px] text-[var(--d-ink)]">
-          Заявка у меня. Отвечу в течение дня.
+          {copy.sentTitle}
         </h3>
         <p className="mt-2 text-[14px] leading-[1.6] d-muted">
-          Напишу в указанный контакт и предложу сценарий агента, сроки и оценку — до оплаты диагностики.
+          {copy.sentLead}
         </p>
       </div>
     );
@@ -102,27 +176,27 @@ export default function AgentContactForm() {
     <form onSubmit={handleSubmit} className="d-card p-6 sm:p-8">
       <div className="grid gap-4 space-y-0 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label htmlFor="ag-name" className="d-label text-sm font-medium">Имя</label>
+          <label htmlFor="ag-name" className="d-label text-sm font-medium">{copy.name}</label>
           <input
             id="ag-name" name="name" type="text" required value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Как к вам обращаться"
+            placeholder={copy.namePh}
             className="d-input h-12 py-4 text-base"
           />
         </div>
 
         <div>
-          <label htmlFor="ag-phone" className="d-label text-sm font-medium">Телефон</label>
+          <label htmlFor="ag-phone" className="d-label text-sm font-medium">{copy.phone}</label>
           <input
             id="ag-phone" name="phone" type="tel" required value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="+7…"
+            placeholder={copy.phonePh}
             className="d-input h-12 py-4 text-base"
           />
         </div>
 
         <div>
-          <label htmlFor="ag-telegram" className="d-label text-sm font-medium">Telegram (опц.)</label>
+          <label htmlFor="ag-telegram" className="d-label text-sm font-medium">{copy.telegram}</label>
           <input
             id="ag-telegram" name="telegram" type="text" value={telegram}
             onChange={(e) => setTelegram(e.target.value)}
@@ -133,9 +207,9 @@ export default function AgentContactForm() {
 
         <div className="sm:col-span-2">
           <fieldset>
-            <legend className="d-label text-sm font-medium">Оборот или команда</legend>
+            <legend className="d-label text-sm font-medium">{copy.turnover}</legend>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {TURNOVER_BANDS.map((band) => {
+              {bands.map((band) => {
                 const id = `ag-turnover-${band.value}`;
                 const checked = turnover === band.value;
                 return (
@@ -164,7 +238,7 @@ export default function AgentContactForm() {
               })}
             </div>
             <p id="ag-turnover-hint" className="mt-1.5 text-[12px] leading-[1.5] d-faint">
-              Нужен, чтобы понять масштаб: сколько обращений, лидов или SKU агент будет обслуживать.
+              {copy.turnoverHint}
             </p>
             {turnoverError && (
               <p role="alert" className="mt-1.5 text-[13px] leading-[1.5] text-red-500">
@@ -175,11 +249,11 @@ export default function AgentContactForm() {
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="ag-task" className="d-label text-sm font-medium">Какой агент нужен</label>
+          <label htmlFor="ag-task" className="d-label text-sm font-medium">{copy.task}</label>
           <textarea
             id="ag-task" name="message" value={task}
             onChange={(e) => setTask(e.target.value)}
-            placeholder="Например: агент поддержки для магазина, отвечает в Telegram и на сайте"
+            placeholder={copy.taskPh}
             className="d-input py-4 text-base"
           />
         </div>
@@ -196,8 +270,8 @@ export default function AgentContactForm() {
           className="mt-1 h-4 w-4 shrink-0 accent-[var(--d-ink)]"
         />
         <label htmlFor="ag-consent" className="text-[13px] leading-[1.55] d-muted">
-          Я согласен на обработку персональных данных согласно{' '}
-          <Link href="/privacy" className="text-[var(--d-ink)] underline underline-offset-2">политике</Link>
+          {copy.consent}{' '}
+          <Link href="/privacy" className="text-[var(--d-ink)] underline underline-offset-2">{copy.privacy}</Link>
         </label>
       </div>
 
@@ -206,7 +280,7 @@ export default function AgentContactForm() {
         disabled={status === 'sending'}
         className="d-btn d-btn-primary mt-5 h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold disabled:opacity-60"
       >
-        {status === 'sending' ? 'Отправляем…' : 'Оставить заявку'}
+        {status === 'sending' ? copy.sending : copy.submit}
       </button>
 
       {errorText && status !== 'error' && (
@@ -222,7 +296,7 @@ export default function AgentContactForm() {
             rel="noreferrer"
             className="d-btn d-btn-ghost mt-3 h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold"
           >
-            Написать в Telegram
+            {copy.telegramCta}
           </a>
         </div>
       )}

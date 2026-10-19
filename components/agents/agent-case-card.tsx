@@ -2,20 +2,27 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import type { AgentCase } from '@/data/agent-cases';
+import type { AgentsLang } from '@/lib/locale';
+import { agentsWorkPath } from '@/lib/locale';
 import AgentCaseScreenshot from './agent-case-screenshot';
 import { AGENT_CASE_ICONS } from './agent-case-icons';
 import AgentBeforeAfter from './agent-before-after';
 
-export default function AgentCaseCard({ item }: { item: AgentCase }) {
+export default function AgentCaseCard({ item, lang = 'ru' }: { item: AgentCase; lang?: AgentsLang }) {
   const Icon = AGENT_CASE_ICONS[item.preview];
+  const href = agentsWorkPath(item.slug, lang);
+  const openLabel = lang === 'en' ? `${item.title} — open case` : `${item.title} — открыть кейс`;
+  const savingsLabel = lang === 'en' ? 'Savings' : 'Экономия';
+  const paybackLabel = lang === 'en' ? 'Payback' : 'Окупаемость';
+  const discuss = lang === 'en' ? 'Discuss' : 'Обсудить';
 
   return (
     <article className="d-card d-hover-line group relative flex h-full flex-col overflow-hidden">
       {/* Растянутая ссылка на кейс: клик по карточке открывает детали. */}
       <Link
-        href={`/agents/work/${item.slug}/`}
+        href={href}
         className="absolute inset-0 z-[1]"
-        aria-label={`${item.title} — открыть кейс`}
+        aria-label={openLabel}
       />
 
       {/* Превью — рабочий экран агента, свёрстанный в мокапе браузера. */}
@@ -44,16 +51,16 @@ export default function AgentCaseCard({ item }: { item: AgentCase }) {
 
           <dl className="mt-4 space-y-1.5 border-t border-[var(--d-line)] pt-4 text-[13px] leading-[1.55]">
             <div className="flex items-baseline justify-between gap-3 whitespace-nowrap">
-              <dt className="d-faint">Экономия</dt>
+              <dt className="d-faint">{savingsLabel}</dt>
               <dd className="font-semibold tabular-nums text-[var(--d-ink)]">{item.savings}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3 whitespace-nowrap">
-              <dt className="d-faint">Окупаемость</dt>
+              <dt className="d-faint">{paybackLabel}</dt>
               <dd className="font-semibold tabular-nums text-[var(--d-ink)]">{item.payback}</dd>
             </div>
           </dl>
 
-          <AgentBeforeAfter item={item} compact />
+          <AgentBeforeAfter item={item} compact lang={lang} />
 
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--d-line)] pt-4">
             {item.metrics.slice(0, 2).map((m) => (
@@ -70,7 +77,7 @@ export default function AgentCaseCard({ item }: { item: AgentCase }) {
             href="#contact"
             className="pointer-events-auto relative z-[2] inline-flex w-full items-center justify-center whitespace-nowrap rounded-[8px] border border-[var(--d-line)] py-3 text-sm font-medium text-[var(--d-ink)] transition-colors hover:bg-[var(--d-soft)]"
           >
-            Обсудить
+            {discuss}
           </a>
         </div>
       </div>

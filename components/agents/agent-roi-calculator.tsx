@@ -2,23 +2,79 @@
 
 import { useMemo, useState } from 'react';
 import { ArrowRight, Calculator } from 'lucide-react';
+import type { AgentsLang } from '@/lib/locale';
 
 /** Стоимость проекта «под ключ» для расчёта окупаемости. */
 const PROJECT_COST = 150000;
 /** Доля диалогов, которые агент закрывает без человека. */
 const AUTO_RATE = 0.74;
 
-function formatRub(value: number): string {
-  return `${Math.round(value).toLocaleString('ru-RU')} ₽`;
+
+const COPY: Record<AgentsLang, {
+  title: string;
+  lead: string;
+  requests: string;
+  minutes: string;
+  rate: string;
+  basedOn: string;
+  losing: string;
+  save: string;
+  payback: string;
+  note: string;
+  cta: string;
+  perMonth: string;
+  lessThanMonth: string;
+  months: string;
+}> = {
+  ru: {
+    title: 'Сколько вы теряете на рутине?',
+    lead: 'Посчитайте за 20 секунд. Агент забирает 74% диалогов — остальное уходит оператору с полным контекстом.',
+    requests: 'Обращений в месяц',
+    minutes: 'Среднее время на ответ, мин (5–30)',
+    rate: 'Ставка оператора, ₽/час (500–3 000)',
+    basedOn: 'На основе ваших данных:',
+    losing: 'Вы теряете',
+    save: 'С агентом сэкономите',
+    payback: 'Окупаемость проекта',
+    note: 'Расчёт ориентировочный: 74% диалогов без человека, проект — 150 000 ₽. Точную цифру фиксируем после диагностики.',
+    cta: 'Получить расчёт',
+    perMonth: '/мес',
+    lessThanMonth: 'меньше месяца',
+    months: 'мес.',
+  },
+  en: {
+    title: 'How much does routine cost you?',
+    lead: 'A 20-second estimate. The agent closes 74% of conversations — the rest goes to an operator with full context.',
+    requests: 'Requests per month',
+    minutes: 'Average time to reply, min (5–30)',
+    rate: 'Operator rate, ₽/hour (500–3,000)',
+    basedOn: 'Based on your numbers:',
+    losing: 'You lose',
+    save: 'You save with an agent',
+    payback: 'Project payback',
+    note: 'Ballpark only: 74% of conversations without a human, project — 150,000 ₽. We lock the exact figure after a diagnostic.',
+    cta: 'Get a quote',
+    perMonth: '/mo',
+    lessThanMonth: 'less than a month',
+    months: 'mo.',
+  },
+};
+
+function formatRub(value: number, lang: AgentsLang): string {
+  const locale = lang === 'en' ? 'en-US' : 'ru-RU';
+  return `${Math.round(value).toLocaleString(locale)} ₽`;
 }
 
-function formatPayback(months: number): string {
+function formatPayback(months: number, lang: AgentsLang): string {
+  const copy = COPY[lang];
   if (!Number.isFinite(months) || months <= 0) return '—';
-  if (months < 1) return 'меньше месяца';
-  return `${months.toFixed(1).replace('.', ',')} мес.`;
+  if (months < 1) return copy.lessThanMonth;
+  const formatted = lang === 'en' ? months.toFixed(1) : months.toFixed(1).replace('.', ',');
+  return `${formatted} ${copy.months}`;
 }
 
-export default function AgentRoiCalculator() {
+export default function AgentRoiCalculator({ lang = 'ru' }: { lang?: AgentsLang }) {
+  const copy = COPY[lang];
   const [requests, setRequests] = useState(800);
   const [minutes, setMinutes] = useState(12);
   const [rate, setRate] = useState(800);
@@ -32,6 +88,8 @@ export default function AgentRoiCalculator() {
     return { loss: computedLoss, savings: computedSavings, payback: computedSavings > 0 ? PROJECT_COST / computedSavings : NaN };
   }, [requests, minutes, rate]);
 
+  const numberLocale = lang === 'en' ? 'en-US' : 'ru-RU';
+
   return (
     <section id="roi" aria-labelledby="roi-title" className="d-surface scroll-mt-20 border-b border-[var(--d-line)]">
         <div className="mx-auto max-w-[1100px] px-5 py-10 sm:px-8 sm:py-16">
@@ -39,50 +97,50 @@ export default function AgentRoiCalculator() {
           <Calculator size={19} strokeWidth={1.6} />
         </span>
         <h2 id="roi-title" className="mt-4 text-[clamp(26px,4vw,36px)] font-bold tracking-[-1px] text-[var(--d-ink)]">
-          Сколько вы теряете на рутине?
+          {copy.title}
         </h2>
         <p className="mt-3 max-w-[560px] text-[14px] leading-[1.6] d-muted">
-          Посчитайте за 20 секунд. Агент забирает 74% диалогов — остальное уходит оператору с полным контекстом.
+          {copy.lead}
         </p>
         <div className="mt-8 grid gap-5 sm:mt-10 lg:grid-cols-2">
           <div className="d-card space-y-4 p-6 sm:p-7">
             <div>
               <div className="flex items-baseline justify-between gap-3">
-                <label htmlFor="roi-requests" className="d-label text-sm font-medium">Обращений в месяц</label>
+                <label htmlFor="roi-requests" className="d-label text-sm font-medium">{copy.requests}</label>
                 <span className="text-[15px] font-bold tabular-nums text-[var(--d-ink)]" aria-live="polite">
-                  {requests.toLocaleString('ru-RU')}
+                  {requests.toLocaleString(numberLocale)}
                 </span>
               </div>
               <input id="roi-requests" type="range" min={100} max={5000} step={50} value={requests} onChange={(e) => setRequests(Number(e.target.value))} className="mt-3 h-12 w-full" />
-              <div className="mt-1 flex justify-between text-[12px] d-faint tabular-nums"><span>100</span><span>5 000</span></div>
+              <div className="mt-1 flex justify-between text-[12px] d-faint tabular-nums"><span>100</span>{lang === 'en' ? <span>5,000</span> : <span>5 000</span>}</div>
             </div>
             <div>
-              <label htmlFor="roi-minutes" className="d-label text-sm font-medium">Среднее время на ответ, мин (5–30)</label>
+              <label htmlFor="roi-minutes" className="d-label text-sm font-medium">{copy.minutes}</label>
               <input id="roi-minutes" type="number" min={5} max={30} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="d-input h-12 w-full py-4 text-base" />
             </div>
             <div>
-              <label htmlFor="roi-rate" className="d-label text-sm font-medium">Ставка оператора, ₽/час (500–3 000)</label>
+              <label htmlFor="roi-rate" className="d-label text-sm font-medium">{copy.rate}</label>
               <input id="roi-rate" type="number" min={500} max={3000} step={50} value={rate} onChange={(e) => setRate(Number(e.target.value))} className="d-input h-12 w-full py-4 text-base" />
             </div>
           </div>
           <div className="d-card flex flex-col p-6 sm:p-7" aria-live="polite">
-            <p className="text-sm font-medium text-[var(--d-ink)]">На основе ваших данных:</p>
+            <p className="text-sm font-medium text-[var(--d-ink)]">{copy.basedOn}</p>
             <dl className="mt-4 space-y-4">
               <div className="border-b border-[var(--d-line)] pb-4">
-                <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">Вы теряете</dt>
-                <dd className="mt-1 text-3xl font-bold tabular-nums text-[var(--d-ink)] sm:text-4xl">{formatRub(loss)}/мес</dd>
+                <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">{copy.losing}</dt>
+                <dd className="mt-1 text-3xl font-bold tabular-nums text-[var(--d-ink)] sm:text-4xl">{formatRub(loss, lang)}{copy.perMonth}</dd>
               </div>
               <div className="border-b border-[var(--d-line)] pb-4">
-                <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">С агентом сэкономите</dt>
-                <dd className="mt-1 text-3xl font-bold tabular-nums text-[var(--d-ink)] sm:text-4xl">{formatRub(savings)}/мес</dd>
+                <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">{copy.save}</dt>
+                <dd className="mt-1 text-3xl font-bold tabular-nums text-[var(--d-ink)] sm:text-4xl">{formatRub(savings, lang)}{copy.perMonth}</dd>
               </div>
               <div>
-                <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">Окупаемость проекта</dt>
-                <dd className="mt-1 text-3xl font-bold tabular-nums text-[var(--d-ink)] sm:text-4xl">{formatPayback(payback)}</dd>
+                <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">{copy.payback}</dt>
+                <dd className="mt-1 text-3xl font-bold tabular-nums text-[var(--d-ink)] sm:text-4xl">{formatPayback(payback, lang)}</dd>
               </div>
             </dl>
-            <p className="mt-4 text-[12px] leading-[1.55] d-faint">Расчёт ориентировочный: 74% диалогов без человека, проект — 150 000 ₽. Точную цифру фиксируем после диагностики.</p>
-            <a href="#contact" className="d-btn d-btn-primary mt-6 h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold">Получить расчёт <ArrowRight size={16} strokeWidth={1.5} aria-hidden /></a>
+            <p className="mt-4 text-[12px] leading-[1.55] d-faint">{copy.note}</p>
+            <a href="#contact" className="d-btn d-btn-primary mt-6 h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold">{copy.cta} <ArrowRight size={16} strokeWidth={1.5} aria-hidden /></a>
           </div>
         </div>
       </div>

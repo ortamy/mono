@@ -15,9 +15,11 @@
 'use client';
 
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import AgentsHeader from '@/components/agents/agents-header';
 import DesignHeader from './design-header';
 import DesignFooter from './design-footer';
+import { langFromPathname } from '@/lib/locale';
 
 export type DesignTheme = 'light' | 'dark';
 
@@ -57,6 +59,7 @@ export default function DesignShell({ children, section }: { children: ReactNode
   }, [theme]);
 
   const chromeVariant = section === 'agents' || section === 'stack' ? 'agents' : 'design';
+  const lang = langFromPathname(usePathname() ?? '');
 
   return (
     <div className="design-scope min-h-screen" data-theme={theme}>
@@ -66,7 +69,7 @@ export default function DesignShell({ children, section }: { children: ReactNode
         <DesignHeader theme={theme} onToggleTheme={toggleTheme} section={section} variant={chromeVariant} />
       )}
       <main id="main-content">{children}</main>
-      <DesignFooter variant={chromeVariant} />
+      <DesignFooter variant={chromeVariant} lang={lang} />
     </div>
   );
 }

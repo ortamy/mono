@@ -37,12 +37,12 @@ const LAYER_MONITOR: Layer = { icon: Activity, accent: '#297A3A', tint: 'rgba(41
 /** Слой по названию узла, а не по индексу: число шагов в кейсах разное. */
 function layerFor(label: string): Layer {
   const key = label.toLowerCase();
-  if (key.includes('источник')) return LAYER_SOURCE;
+  if (key.includes('источник') || key.includes('source')) return LAYER_SOURCE;
   if (key.includes('jev') || key.includes('rerank') || key.includes('gate')) return LAYER_JEV;
   if (key === 'llm' || key.startsWith('llm')) return LAYER_LLM;
-  if (key.includes('инструмент') || key.includes('поиск')) return LAYER_TOOLS;
-  if (key.includes('канал')) return LAYER_CHANNELS;
-  if (key.includes('монитор')) return LAYER_MONITOR;
+  if (key.includes('инструмент') || key.includes('поиск') || key.includes('tool') || key.includes('search')) return LAYER_TOOLS;
+  if (key.includes('канал') || key.includes('channel')) return LAYER_CHANNELS;
+  if (key.includes('монитор') || key.includes('monitor')) return LAYER_MONITOR;
   return LAYER_TOOLS;
 }
 

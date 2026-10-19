@@ -1,7 +1,9 @@
 import { ArrowRight, Award, BarChart3, Bot, Calculator, CheckCircle, Database, FileJson, Mail, MessageCircle, PenTool, Play, Rocket, Search, Send, Settings, Shield, ShieldCheck, Sparkles, Target, TrendingUp, UserCheck, XCircle, Zap } from 'lucide-react';
-import { AGENT_CASES } from '@/data/agent-cases';
+import { getAgentCases } from '@/data/agent-cases';
+import { AGENT_PRICING_FAQ } from '@/data/agent-packages';
 import AgentCaseCard from '@/components/agents/agent-case-card';
 import AgentContactForm from '@/components/agents/agent-contact-form';
+import AgentPackagesSection from '@/components/agents/agent-packages-section';
 import AgentRoiCalculator from '@/components/agents/agent-roi-calculator';
 import AgentStackTeaser from '@/components/agents/agent-stack-teaser';
 import JevRagCompare from '@/components/agents/jev-rag-compare';
@@ -213,61 +215,6 @@ const STEPS = [
   { num: '05', title: 'Запуск', desc: 'Выкатываем, следим за качеством и дообучаем на ошибках.' },
 ];
 
-/** Карточка тарифа. Блоки why/savings заполняются только у поддержки (ретейнера). */
-interface Package {
-  title: string;
-  price: string;
-  term: string;
-  desc: string;
-  points: string[];
-  /** Блок «Почему это важно» — только у ретейнера. */
-  why?: string;
-  /** Строка экономии — только у ретейнера. */
-  savings?: string;
-}
-
-/** Тарифы: от диагностики до поддержки агента. */
-const PACKAGES: Package[] = [
-  {
-    title: 'Диагностика',
-    price: '15 000 ₽',
-    term: '3 дня',
-    desc: 'Разбираем процесс и показываем, где агент даст измеримый эффект.',
-    points: ['Сценарии и метрика успеха', 'Прототип диалога', 'Оценка сроков и стоимости'],
-  },
-  {
-    title: 'Пилот',
-    price: '60 000 ₽',
-    term: '2 недели',
-    desc: 'Один агент на узкий сценарий в тестовом контуре — до боевого потока.',
-    points: ['Сборка агента', 'Одна интеграция', 'Тесты на ваших данных'],
-    savings: 'Экономия с первого месяца — от 40 000 ₽. Окупаемость — 1,5 месяца.',
-  },
-  {
-    title: 'Агент под ключ',
-    price: '150 000 ₽ + 50 000 ₽/мес',
-    term: '3–4 недели',
-    desc: 'Полный цикл: сценарии, интеграции, продакшен и дашборд качества.',
-    points: ['База знаний и RAG', 'Интеграции с CRM и сайтом', 'Мониторинг и алерты'],
-    savings: 'Экономия — 80 000 ₽/мес. ROI за год — 350%.',
-  },
-  {
-    title: 'Поддержка агента (ретейнер)',
-    price: '50 000 ₽/мес',
-    term: 'помесячно',
-    desc: 'Держу агента в форме: слежу за качеством, обновляю базу знаний и расширяю сценарии.',
-    points: [
-      'Мониторинг качества ответов (ежедневно)',
-      'Обновление базы знаний (ежемесячно)',
-      'Добавление 1–2 новых сценариев в месяц',
-      'Фикс багов и интеграционных проблем',
-      'Ежемесячный отчёт по метрикам',
-    ],
-    why: 'AI-агент деградирует без обновлений. Базы знаний устаревают, модели меняются, новые сценарии не появляются. Без ретейнера через 3 месяца агент начнёт ошибаться.',
-    savings: 'Экономия клиента: ~40 часов/мес × ставка = 100 000 ₽. Ретейнер окупается ×2.',
-  },
-];
-
 /** Жизненный цикл агента после запуска: четыре этапа. */
 const LIFECYCLE = [
   {
@@ -327,16 +274,12 @@ const FAQ = [
     a: 'Да: Telegram и WhatsApp, amoCRM и Битрикс24, WordPress и самописные сайты, 1С и любые API с документацией.',
   },
   {
-    q: 'Сколько это стоит?',
-    a: 'Диагностика — 15 000 ₽, пилот — 60 000 ₽ (окупаемость 1,5 месяца), агент под ключ — 150 000 ₽ + 50 000 ₽/мес (экономия 80 000 ₽/мес, ROI за год — 350%). Точная оценка — после первого созвона.',
+    q: AGENT_PRICING_FAQ.ru.q,
+    a: AGENT_PRICING_FAQ.ru.a,
   },
   {
     q: 'А что, если я захочу уйти от вас?',
     a: 'Код, база знаний и данные — ваши. Передаю репозиторий, сценарии и доступы: уйти можно в любой момент, агент продолжит работать без меня.',
-  },
-  {
-    q: 'Сколько стоит поддержка после запуска?',
-    a: '50 000 ₽/мес: мониторю качество, обновляю базу знаний и добавляю 1–2 сценария в месяц. Окупается уже с 10 сэкономленных часов операторов.',
   },
   {
     q: 'А если агент не справится?',
@@ -410,7 +353,7 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
         </div>
       </section>
 
-      <AgentRoiCalculator />
+      <AgentRoiCalculator lang="ru" />
 
       {/* У ВАС УЖЕ ЕСТЬ ЧАТ-БОТ? */}
       <section id="chatbot" className="mx-auto max-w-[1100px] scroll-mt-20 px-5 py-10 sm:px-8 sm:py-16">
@@ -588,8 +531,8 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
           </div>
 
           <div className="mt-8 grid items-stretch gap-5 sm:mt-10 sm:grid-cols-2 lg:grid-cols-3">
-            {AGENT_CASES.map((item) => (
-              <AgentCaseCard key={item.slug} item={item} />
+            {getAgentCases('ru').map((item) => (
+              <AgentCaseCard key={item.slug} item={item} lang="ru" />
             ))}
           </div>
         </div>
@@ -639,51 +582,12 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
       </section>
       ) : null}
 
-      {/* ТАРИФЫ */}
-      <section id="pricing" className="d-surface scroll-mt-20 border-y border-[var(--d-line)]">
+      <AgentPackagesSection lang="ru" />
+
+      {/* НАЙМ VS АГЕНТ */}
+      <section className="d-surface scroll-mt-20 border-b border-[var(--d-line)]">
         <div className="mx-auto max-w-[1100px] px-5 py-10 sm:px-8 sm:py-16">
-          <p className="text-[11px] uppercase tracking-[0.08em] d-faint">Тарифы</p>
-          <h2 className="mt-3 text-[clamp(26px,4vw,36px)] font-bold tracking-[-1px] text-[var(--d-ink)]">
-            Сколько стоит внедрение
-          </h2>
-          <p className="mt-3 max-w-[560px] text-[14px] leading-[1.6] d-muted">
-            Стоимость и сроки фиксируются до старта. Пилот — самый короткий способ
-            проверить эффект: если метрика не двигается, останавливаемся.
-          </p>
-
-          <div className="mt-8 sm:mt-10 grid gap-5 sm:grid-cols-2">
-            {PACKAGES.map((pkg) => (
-              <article key={pkg.title} className="d-card d-hover-line flex flex-col p-6 sm:p-7">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="text-[17px] font-semibold text-[var(--d-ink)]">{pkg.title}</h3>
-                  <span className="text-[16px] font-bold tabular-nums text-[var(--d-ink)]">{pkg.price}</span>
-                </div>
-                <p className="mt-1 text-[12px] d-faint">Срок: {pkg.term}</p>
-                <p className="mt-3 text-[14px] leading-[1.6] d-muted">{pkg.desc}</p>
-                <ul className="mt-4 space-y-2 border-t border-[var(--d-line)] pt-4">
-                  {pkg.points.map((p) => (
-                    <li key={p} className="flex items-center gap-2 text-[13px] d-muted">
-                      <span className="h-1 w-1 shrink-0 rounded-full bg-[var(--d-faint)]" aria-hidden />
-                      {p}
-                    </li>
-                  ))}
-                </ul>
-                {pkg.why ? (
-                  <div className="mt-4 rounded-lg bg-[var(--d-soft)] p-4">
-                    <p className="text-[11px] uppercase tracking-[0.06em] d-faint">Почему это важно</p>
-                    <p className="mt-2 text-[13px] leading-[1.6] d-muted">{pkg.why}</p>
-                  </div>
-                ) : null}
-                {pkg.savings ? (
-                  <p className="mt-4 border-t border-[var(--d-line)] pt-4 text-[13px] font-semibold leading-[1.6] text-[var(--d-ink)]">
-                    {pkg.savings}
-                  </p>
-                ) : null}
-              </article>
-            ))}
-          </div>
-
-          <div className="mt-8 sm:mt-10 overflow-hidden rounded-xl border border-[var(--d-line)]">
+          <div className="overflow-hidden rounded-xl border border-[var(--d-line)]">
             <div className="hidden border-b border-[var(--d-line)] bg-[var(--d-soft)] sm:grid sm:grid-cols-3">
               <div className="px-5 py-3 text-[11px] uppercase tracking-[0.08em] d-faint">Критерий</div>
               <div className="border-l border-[var(--d-line)] px-5 py-3 text-[11px] uppercase tracking-[0.08em] d-faint">Найм оператора</div>
@@ -872,7 +776,7 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
                 </a>
               </div>
             </div>
-            <AgentContactForm />
+            <AgentContactForm lang="ru" />
           </div>
         </div>
       </section>

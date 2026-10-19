@@ -10,20 +10,70 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, Menu, Moon, Send, Sun, X } from 'lucide-react';
+import { ArrowLeft, Globe, Menu, Moon, Send, Sun, X } from 'lucide-react';
 import type { DesignTheme } from '@/components/design/design-shell';
 import Logo from '@/components/logo';
+import { agentsHomePath, langFromPathname, switchAgentsLocalePath, type AgentsLang } from '@/lib/locale';
 
 const TELEGRAM = 'https://t.me/ortamy';
 
-/** Якоря блоков /agents. На страницах кейсов путь префиксируется `/agents/`. */
-const SECTION_LINKS = [
-  { label: 'Возможности', href: '#chatbot' },
-  { label: 'Кейсы', href: '#work' },
-  { label: 'Тарифы', href: '#pricing' },
-  { label: 'FAQ', href: '#faq' },
-  { label: 'Заявка', href: '#contact' },
-];
+const SECTION_LINKS: Record<AgentsLang, { label: string; href: string }[]> = {
+  ru: [
+    { label: 'Возможности', href: '#chatbot' },
+    { label: 'Кейсы', href: '#work' },
+    { label: 'Тарифы', href: '#pricing' },
+    { label: 'FAQ', href: '#faq' },
+    { label: 'Заявка', href: '#contact' },
+  ],
+  en: [
+    { label: 'Capabilities', href: '#chatbot' },
+    { label: 'Cases', href: '#work' },
+    { label: 'Pricing', href: '#pricing' },
+    { label: 'FAQ', href: '#faq' },
+    { label: 'Request', href: '#contact' },
+  ],
+};
+
+const COPY: Record<AgentsLang, {
+  logoAria: string;
+  navAria: string;
+  mobileAria: string;
+  back: string;
+  write: string;
+  themeToDark: string;
+  themeToLight: string;
+  openMenu: string;
+  closeMenu: string;
+  switchAria: string;
+  switchLabel: string;
+}> = {
+  ru: {
+    logoAria: 'mono. / agents — на лендинг агентов',
+    navAria: 'Разделы',
+    mobileAria: 'Мобильное меню',
+    back: 'Назад к агентам',
+    write: 'Написать',
+    themeToDark: 'Включить чёрную тему',
+    themeToLight: 'Включить белую тему',
+    openMenu: 'Открыть меню',
+    closeMenu: 'Закрыть меню',
+    switchAria: 'Switch to English',
+    switchLabel: 'EN',
+  },
+  en: {
+    logoAria: 'mono. / agents — back to the agents landing',
+    navAria: 'Sections',
+    mobileAria: 'Mobile menu',
+    back: 'Back to agents',
+    write: 'Message',
+    themeToDark: 'Switch to dark theme',
+    themeToLight: 'Switch to light theme',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
+    switchAria: 'Переключить на русский',
+    switchLabel: 'RU',
+  },
+};
 
 interface Props {
   theme: DesignTheme;
@@ -39,26 +89,30 @@ function isAgentsWorkPath(pathname: string): boolean {
 export default function AgentsHeader({ theme, onToggleTheme }: Props) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname() ?? '';
+  const lang = langFromPathname(pathname);
+  const copy = COPY[lang];
+  const home = agentsHomePath(lang);
   const onWorkPage = isAgentsWorkPath(pathname);
+  const localeHref = switchAgentsLocalePath(pathname);
 
-  // На /agents — чистые якоря (плавный скролл на месте).
-  // На /agents/work/* — переход на лендинг + якорь.
-  const links = SECTION_LINKS.map((l) => ({
+  const links = SECTION_LINKS[lang].map((l) => ({
     ...l,
-    href: onWorkPage ? `/agents/${l.href}` : l.href,
+    href: onWorkPage ? `${home}${l.href}` : l.href,
   }));
+
+  const themeLabel = theme === 'light' ? copy.themeToDark : copy.themeToLight;
 
   return (
     <header className="d-card sticky top-0 z-50 rounded-none border-x-0 border-t-0">
       <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between px-5 sm:px-8">
-        <Link href="/agents/" className="whitespace-nowrap text-[17px] font-semibold tracking-[-0.6px] text-[var(--d-ink)]" aria-label="mono. / agents — на лендинг агентов">
+        <Link href={home} className="whitespace-nowrap text-[17px] font-semibold tracking-[-0.6px] text-[var(--d-ink)]" aria-label={copy.logoAria}>
           <Logo section="agents" mutedClassName="d-faint" />
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex" aria-label="Разделы">
+        <nav className="hidden items-center gap-7 md:flex" aria-label={copy.navAria}>
           {onWorkPage ? (
-            <Link href="/agents/" className="inline-flex items-center gap-1.5 text-[13px] d-muted transition-colors hover:text-[var(--d-ink)]">
-              <ArrowLeft size={14} strokeWidth={1.5} aria-hidden /> Назад к агентам
+            <Link href={home} className="inline-flex items-center gap-1.5 text-[13px] d-muted transition-colors hover:text-[var(--d-ink)]">
+              <ArrowLeft size={14} strokeWidth={1.5} aria-hidden /> {copy.back}
             </Link>
           ) : null}
           {links.map((l) => (
@@ -66,32 +120,49 @@ export default function AgentsHeader({ theme, onToggleTheme }: Props) {
               {l.label}
             </a>
           ))}
+          <Link
+            href={localeHref}
+            className="d-icon-btn gap-1 px-2 text-[12px] font-semibold"
+            aria-label={copy.switchAria}
+            title={copy.switchAria}
+          >
+            <Globe size={14} strokeWidth={1.5} aria-hidden />
+            {copy.switchLabel}
+          </Link>
           <button
             type="button"
             onClick={onToggleTheme}
             className="d-icon-btn"
-            aria-label={theme === 'light' ? 'Включить чёрную тему' : 'Включить белую тему'}
-            title={theme === 'light' ? 'Чёрная тема' : 'Белая тема'}
+            aria-label={themeLabel}
+            title={themeLabel}
           >
             {theme === 'light' ? <Moon size={16} strokeWidth={1.5} /> : <Sun size={16} strokeWidth={1.5} />}
           </button>
           <a href={TELEGRAM} target="_blank" rel="noreferrer" className="d-btn d-btn-primary h-auto whitespace-nowrap px-3 py-2 text-sm md:h-9 md:px-4 md:text-[13px]">
-            <Send size={14} strokeWidth={1.5} className="md:hidden" aria-hidden /> Написать
+            <Send size={14} strokeWidth={1.5} className="md:hidden" aria-hidden /> {copy.write}
           </a>
         </nav>
 
         <div className="flex items-center gap-2 md:hidden">
+          <Link
+            href={localeHref}
+            className="d-icon-btn h-10 w-10"
+            aria-label={copy.switchAria}
+            title={copy.switchAria}
+          >
+            <Globe size={16} strokeWidth={1.5} aria-hidden />
+          </Link>
           <a href={TELEGRAM} target="_blank" rel="noreferrer" className="d-btn d-btn-primary h-10 whitespace-nowrap px-4 py-0 text-sm">
-            <Send size={14} strokeWidth={1.5} aria-hidden /> Написать
+            <Send size={14} strokeWidth={1.5} aria-hidden /> {copy.write}
           </a>
-          <button type="button" onClick={onToggleTheme} className="d-icon-btn h-10 w-10" aria-label={theme === 'light' ? 'Включить чёрную тему' : 'Включить белую тему'}>
+          <button type="button" onClick={onToggleTheme} className="d-icon-btn h-10 w-10" aria-label={themeLabel}>
             {theme === 'light' ? <Moon size={16} strokeWidth={1.5} /> : <Sun size={16} strokeWidth={1.5} />}
           </button>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            aria-label={open ? 'Закрыть меню' : 'Открыть меню'}
+            aria-label={open ? copy.closeMenu : copy.openMenu}
             className="d-icon-btn h-10 w-10"
           >
             {open ? <X size={16} strokeWidth={1.5} /> : <Menu size={16} strokeWidth={1.5} />}
@@ -101,12 +172,12 @@ export default function AgentsHeader({ theme, onToggleTheme }: Props) {
 
       <nav
         className={`d-card border-x-0 border-t-0 rounded-none md:hidden ${open ? 'block' : 'hidden'}`}
-        aria-label="Мобильное меню"
+        aria-label={copy.mobileAria}
       >
         <div className="mx-auto flex max-w-[1100px] flex-col px-5 py-3 sm:px-8">
           {onWorkPage ? (
-            <Link href="/agents/" onClick={() => setOpen(false)} className="inline-flex items-center gap-1.5 border-b border-[var(--d-line)] py-3 text-[15px] text-[var(--d-ink)]">
-              <ArrowLeft size={15} strokeWidth={1.5} aria-hidden /> Назад к агентам
+            <Link href={home} onClick={() => setOpen(false)} className="inline-flex items-center gap-1.5 border-b border-[var(--d-line)] py-3 text-[15px] text-[var(--d-ink)]">
+              <ArrowLeft size={15} strokeWidth={1.5} aria-hidden /> {copy.back}
             </Link>
           ) : null}
           {links.map((l) => (
@@ -114,8 +185,11 @@ export default function AgentsHeader({ theme, onToggleTheme }: Props) {
               {l.label}
             </a>
           ))}
+          <Link href={localeHref} onClick={() => setOpen(false)} className="inline-flex items-center gap-2 border-b border-[var(--d-line)] py-3 text-[15px] text-[var(--d-ink)]">
+            <Globe size={15} strokeWidth={1.5} aria-hidden /> {copy.switchAria}
+          </Link>
           <a href={TELEGRAM} target="_blank" rel="noreferrer" className="d-btn d-btn-primary mt-4 w-full whitespace-nowrap">
-            Написать
+            {copy.write}
           </a>
         </div>
       </nav>
