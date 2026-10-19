@@ -2,23 +2,22 @@
  * Реестр превью кейсов /agents.
  *
  * Три визуальные схемы — чат, дашборд метрик и поток логов — собраны
- * параметризованными мини-макетами в previews/*, а здесь каждому кейсу
- * подставляется свой контент и домен. У sales и analytics — отдельные
- * архетипы (воронка+диалоги+демо и чат+KPI+SKU). Ключи совпадают с
- * AgentPreviewKey из data/agent-cases.ts: реестр передаётся в общий
- * CaseScreenshot с /design.
+ * мини-макетами в previews/*, а здесь каждому кейсу подставляется своё
+ * превью и домен. У sales — отдельный архетип (воронка+диалоги+демо),
+ * у analytics и research — интерактивные макеты (ответ цифрами и живой
+ * терминал). Ключи совпадают с AgentPreviewKey из data/agent-cases.ts:
+ * реестр передаётся в общий CaseScreenshot с /design.
  */
 import type { PreviewEntry } from '@/components/design/case-screenshot';
 import { AGENT_CASES } from '@/data/agent-cases';
 import type { AgentPreviewKey } from '@/data/agent-cases';
 import ChatPreview from './previews/chat-preview';
 import SupportOperatorChat from './previews/support-chat-preview';
-import LogsPreview from './previews/logs-preview';
 import SalesPreview from './previews/sales-preview';
-import AnalyticsPreview from './previews/analytics-preview';
+import AnalystPreview from './previews/analyst-preview';
+import ResearchPreview from './previews/research-preview';
 
 const salesPreviewData = AGENT_CASES.find((c) => c.slug === 'sales-agent-b2b')?.salesPreview;
-const analyticsPreviewData = AGENT_CASES.find((c) => c.slug === 'marketplace-analyst')?.analyticsPreview;
 
 /* Кейс «Агент поддержки»: живой интерфейс оператора — три колонки
    (диалоги · чат с Ольгой · контекст агента), тёмная тема. */
@@ -46,31 +45,13 @@ const ContentChat = () => (
   />
 );
 
-/* Кейс «Аналитик маркетплейса»: чат, KPI с контекстом и проблемные SKU. */
-const AnalyticsDash = () => (analyticsPreviewData ? <AnalyticsPreview data={analyticsPreviewData} /> : null);
+/* Кейс «Аналитик маркетплейса»: интерактивный чат — ответ цифрами с
+   KPI-блоком, мини-графиком и эффектом печатающего агента. */
+const AnalyticsDash = () => <AnalystPreview />;
 
-/* Кейс «Research-агент»: тёмный поток сбора данных о конкурентах. */
-const ResearchLogs = () => (
-  <LogsPreview
-    tone="dark"
-    title="marketwatch — crawler · prod"
-    sub="12 сайтов · каждый час"
-    rows={[
-      { time: '06:00:04', level: 'info', msg: 'olmebel.ru: цены обновлены' },
-      { time: '06:00:09', level: 'info', msg: 'stolica.ru: новые SKU (40)' },
-      { time: '06:00:12', level: 'warn', msg: 'liga.ru: скидка −8%' },
-      { time: '06:00:15', level: 'info', msg: 'tb-market.ru: blog +1' },
-      { time: '06:00:19', level: 'error', msg: 'rate limit 429 → backoff' },
-    ]}
-    sparkLabel="страниц обработано/день"
-    sparkValue="4 120"
-    stats={[
-      ['источников', '12'],
-      ['изменений/нед.', '34'],
-      ['ошибок', '0,3%'],
-    ]}
-  />
-);
+/* Кейс «Research-агент»: живой терминал — лог появляется по одной строке,
+   сайты конкурентов со статусами, сводка и отправка в Telegram. */
+const ResearchLogs = () => <ResearchPreview />;
 
 /**
  * Реестр превью: ключ AgentPreviewKey → мини-макет, домен и тема в мокапе.
