@@ -1,7 +1,7 @@
 // Редиректы локали агентов: /ru/agents → /agents, /en → /en/agents.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { agentsRedirects } from '../lib/agents-redirects.ts';
+import { agentsRedirects } from '../lib/agents-redirects.mjs';
 
 let pass = 0;
 let fail = 0;
@@ -40,6 +40,10 @@ try {
     'next.config omits redirects() when STATIC_EXPORT=true',
     /isStaticExport\s*\?\s*\{\s*\}/.test(configSrc) &&
       configSrc.includes('agentsRedirects'),
+  );
+  check(
+    'next.config does not import TypeScript',
+    !/from ['"][^'"]+\.ts['"]/.test(configSrc),
   );
 
   const proxySrc = readFileSync(new URL('../proxy.ts', import.meta.url), 'utf8');

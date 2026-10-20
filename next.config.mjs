@@ -4,7 +4,7 @@
 // где configure-pages отдаёт /имя-репозитория (или пустую строку для user pages).
 // Локально префикс пустой — сайт собирается как обычно.
 
-import { agentsRedirects } from './lib/agents-redirects.ts';
+import { agentsRedirects } from './lib/agents-redirects.mjs';
 
 const isGithubActions = process.env.GITHUB_ACTIONS === 'true';
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
