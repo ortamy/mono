@@ -36,6 +36,11 @@ try {
 
   const configSrc = readFileSync(new URL('../next.config.mjs', import.meta.url), 'utf8');
   check('next.config wires agentsRedirects', configSrc.includes('agentsRedirects'));
+  check(
+    'next.config omits redirects() when STATIC_EXPORT=true',
+    /isStaticExport\s*\?\s*\{\s*\}/.test(configSrc) &&
+      configSrc.includes('agentsRedirects'),
+  );
 
   const proxySrc = readFileSync(new URL('../proxy.ts', import.meta.url), 'utf8');
   check('proxy redirects /ru/agents', proxySrc.includes('/ru/agents'));

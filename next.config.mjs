@@ -43,9 +43,17 @@ const nextConfig = {
   // Генерировать about/index.html вместо about.html — надёжнее для GitHub Pages
   trailingSlash: true,
 
-  async redirects() {
-    return agentsRedirects();
-  },
+  // Redirects требуют Node-сервер. Next.js с output: 'export' их не поддерживает
+  // и валит `npm run build:static` ещё до сборки страниц — из-за этого GitHub Pages
+  // остаётся на последней удачной статике, хотя main уже уехал. На Render/Vercel
+  // обычный `next build` редиректы оставляет: /ru/agents → /agents, /en → /en/agents.
+  ...(isStaticExport
+    ? {}
+    : {
+        async redirects() {
+          return agentsRedirects();
+        },
+      }),
 };
 
 export default nextConfig;
