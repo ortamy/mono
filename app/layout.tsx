@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import '@/components/ui/tokens.css';
 import './globals.css';
-import { assetUrl, siteUrl } from '@/lib/site';
+import { assetUrl, isGithubPagesMirror, siteUrl } from '@/lib/site';
 import { OG_ALT, OG_IMAGE, SITE_DESCRIPTION_DEFAULT, SITE_TITLE_DEFAULT } from '@/lib/meta';
 import { METRIKA_ID, metrikaEnabled } from '@/lib/metrika';
+import { AGENT_PRICE_RANGE } from '@/data/agent-packages';
 import DevAgentation from '@/components/dev/dev-agentation';
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION_DEFAULT,
     images: [assetUrl(OG_IMAGE)],
   },
+  robots: isGithubPagesMirror(siteUrl) ? { index: false, follow: false } : undefined,
   // Поля icons здесь нет намеренно: иконка задаётся файлом app/icon.svg, и Next
   // сам печатает <link rel="icon"> с учётом basePath и с хешем для сброса кэша.
   // Через metadata иконку приходилось собирать вручную (assetUrl('/favicon.svg'))
@@ -51,8 +53,8 @@ export const metadata: Metadata = {
  * в описании) способно закрыть тег script и сломать страницу.
  *
  * Позиционирование — AI-агенты для e-commerce и SaaS: RAG, поддержка,
- * продажи и контент. Границы цен соответствуют тарифам /agents
- * (диагностика 15 000 ₽, агент под ключ 150 000 ₽).
+ * продажи и контент. Границы цен берутся из AGENT_PRICE_RANGE
+ * (пилот от 50 000 ₽, enterprise от 350 000 ₽).
  */
 const structuredData = JSON.stringify({
   '@context': 'https://schema.org',
@@ -64,10 +66,10 @@ const structuredData = JSON.stringify({
   serviceType: 'Сборка AI-агентов',
   offers: {
     '@type': 'AggregateOffer',
-    priceCurrency: 'RUB',
-    lowPrice: '15000',
-    highPrice: '150000',
-    offerCount: '3',
+    priceCurrency: AGENT_PRICE_RANGE.currency,
+    lowPrice: AGENT_PRICE_RANGE.lowPrice,
+    highPrice: AGENT_PRICE_RANGE.highPrice,
+    offerCount: AGENT_PRICE_RANGE.offerCount,
   },
 }).replace(/</g, '\\u003c');
 

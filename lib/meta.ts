@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { pageUrl, assetUrl } from '@/lib/site';
+import { canonicalPageUrl, assetUrl } from '@/lib/site';
 
 // Картинка генерируется роутом /api/og (satori), а не лежит файлом: одна
 // картинка на все страницы, всегда в актуальном стиле лендинга.
@@ -25,12 +25,14 @@ export interface PageMeta {
 /**
  * Единый builder метаданных страницы: canonical, openGraph и twitter-карточка
  * с абсолютными URL. metadataBase задаётся в корневом layout.
+ * Canonical всегда указывает на Render (canonicalPageUrl), даже если сборка
+ * идёт на GitHub Pages: зеркало не должно конкурировать в индексе.
  */
 export function buildMetadata({ title, description, path = '/', languages }: PageMeta): Metadata {
-  const url = pageUrl(path);
+  const url = canonicalPageUrl(path);
   const image = assetUrl(OG_IMAGE);
   const languageMap = languages
-    ? Object.fromEntries(Object.entries(languages).map(([lang, langPath]) => [lang, pageUrl(langPath)]))
+    ? Object.fromEntries(Object.entries(languages).map(([lang, langPath]) => [lang, canonicalPageUrl(langPath)]))
     : undefined;
   return {
     title,

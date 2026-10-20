@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { siteUrl } from '@/lib/site';
+import { CANONICAL_HOST, isGithubPagesMirror, siteUrl } from '@/lib/site';
 
 // В статическом экспорте (output: 'export', см. scripts/build-static.mjs) Next
 // требует явной директивы для роутов метаданных: без неё он считает robots.txt
@@ -8,13 +8,19 @@ import { siteUrl } from '@/lib/site';
 export const dynamic = 'force-static';
 
 /**
- * robots.txt. Ссылка на карту сайта строится от того же siteUrl, что и сам
- * sitemap, иначе Яндекс и Google получают разные host и начинают отбрасывать
- * файл.
+ * robots.txt. Канон всегда Render. Зеркало GitHub Pages закрыто целиком:
+ * иначе Яндекс и Google индексируют два хоста с одним контентом.
  *
  * /agentos — внутренний дашборд, он закрыт от индексации.
  */
 export default function robots(): MetadataRoute.Robots {
+  if (isGithubPagesMirror(siteUrl)) {
+    return {
+      rules: [{ userAgent: '*', disallow: '/' }],
+      host: CANONICAL_HOST,
+    };
+  }
+
   return {
     rules: [
       {
@@ -23,7 +29,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/agentos', '/api/'],
       },
     ],
-    sitemap: `${siteUrl}/sitemap.xml`,
-    host: siteUrl,
+    sitemap: `${CANONICAL_HOST}/sitemap.xml`,
+    host: CANONICAL_HOST,
   };
 }

@@ -1,0 +1,112 @@
+// Воронка и SEO: канон на Render, цены из пакетов, форма на /contact, 152-ФЗ, цели Метрики.
+import { readFileSync } from 'node:fs';
+import { contactFormSchema } from '../lib/validation.ts';
+import { AGENT_PACKAGES } from '../data/agent-packages.ts';
+
+let pass = 0;
+let fail = 0;
+const check = (name: string, ok: boolean, extra = '') => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+  ok ? pass++ : fail++;
+};
+
+const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
+
+const siteSrc = read('../lib/site.ts');
+const metaSrc = read('../lib/meta.ts');
+const robotsSrc = read('../app/robots.ts');
+const sitemapSrc = read('../app/sitemap.ts');
+const layoutSrc = read('../app/layout.tsx');
+const ogSrc = read('../app/api/og/route.tsx');
+const packagesSrc = read('../data/agent-packages.ts');
+const contactPageSrc = read('../app/contact/page.tsx');
+const contactFormSrc = read('../components/shop/contact-form.tsx');
+const configSrc = read('../next.config.mjs');
+const agentsSrc = read('../app/agents/page.tsx');
+const siteJson = JSON.parse(read('../data/site.json')) as { meta: { site_url: string } };
+const envExample = read('../.env.example');
+const redirectsSrc = read('../lib/agents-redirects.mjs');
+const webFormSrc = read('../components/web/web-form.tsx');
+
+check(
+  'default host in site.ts is Render, not github.io',
+  siteSrc.includes('https://mono-79im.onrender.com') && !/NEXT_PUBLIC_SITE_URL \|\| ['\"]https:\/\/ortamy\.github\.io\/mono['\"]/.test(siteSrc),
+);
+check('site.ts exports CANONICAL_HOST', siteSrc.includes('CANONICAL_HOST'));
+check('site.ts exports isGithubPagesMirror', siteSrc.includes('isGithubPagesMirror'));
+check('site.ts exports canonicalPageUrl', siteSrc.includes('canonicalPageUrl'));
+
+check('buildMetadata uses canonicalPageUrl', metaSrc.includes('canonicalPageUrl'));
+check('robots knows about GitHub Pages mirror', robotsSrc.includes('isGithubPagesMirror'));
+check('robots can disallow the whole mirror', /disallow:\s*['\"]\/['\"]/.test(robotsSrc) || robotsSrc.includes("disallow: '/'"));
+check('sitemap emits canonical URLs', sitemapSrc.includes('canonicalPageUrl') || sitemapSrc.includes('CANONICAL_HOST'));
+
+check('packages export AGENT_PRICE_RANGE', packagesSrc.includes('export const AGENT_PRICE_RANGE'));
+const ru = AGENT_PACKAGES.ru;
+const low = ru.find((p) => p.id === 'pilot')?.price;
+const high = ru.find((p) => p.id === 'enterprise')?.price;
+check('pilot is the low offer', low === 'от 50 000 ₽', String(low));
+check('enterprise is the high offer', high === 'от 350 000 ₽', String(high));
+
+check('JSON-LD uses AGENT_PRICE_RANGE', layoutSrc.includes('AGENT_PRICE_RANGE'));
+check('JSON-LD no longer hardcodes 15000/150000', !layoutSrc.includes("lowPrice: '15000'") && !layoutSrc.includes("highPrice: '150000'"));
+check('OG image uses AGENT_PRICE_RANGE', ogSrc.includes('AGENT_PRICE_RANGE'));
+check('OG image dropped old diagnostic 15 000', !ogSrc.includes('Диагностика 15 000'));
+check('OG image dropped old pilot 60 000', !ogSrc.includes('пилот 60 000'));
+
+check('contact page renders ContactForm', contactPageSrc.includes('ContactForm'));
+check('contact page has metadata', contactPageSrc.includes('buildMetadata'));
+
+const withoutConsent = contactFormSchema.safeParse({
+  name: 'Иван',
+  contact: '@ivan',
+  task: 'Нужен лендинг',
+});
+check('contact schema rejects missing 152-FZ consent', withoutConsent.success === false);
+
+const withConsent = contactFormSchema.safeParse({
+  name: 'Иван',
+  contact: '@ivan',
+  task: 'Нужен лендинг',
+  consent: 'true',
+});
+check('contact schema accepts consent', withConsent.success === true, withConsent.success ? '' : JSON.stringify(withConsent.error?.issues));
+
+check('home form has 152-FZ checkbox', contactFormSrc.includes('type="checkbox"') || contactFormSrc.includes("type='checkbox'"));
+check('home form links to /privacy', contactFormSrc.includes('/privacy'));
+check('home form tracks Metrika lead_submit', contactFormSrc.includes('trackGoal') && contactFormSrc.includes('GOALS.leadSubmit'));
+check(
+  'home form does not send 152-FZ consent to design-lead',
+  !/JSON\.stringify\(\s*parsed\.data\s*\)/.test(contactFormSrc) &&
+    contactFormSrc.includes('name: parsed.data.name') &&
+    contactFormSrc.includes('contact: parsed.data.contact'),
+);
+check('web form tracks Metrika lead_submit', webFormSrc.includes('trackGoal') && webFormSrc.includes('GOALS.leadSubmit'));
+
+check(
+  'next.config does not import redirects at top level',
+  !/^(?:import\s+\{?\s*agentsRedirects).*/m.test(configSrc.split('const nextConfig')[0]),
+);
+check(
+  'next.config lazy-imports redirects inside redirects()',
+  /async redirects\(\)[\s\S]*import\(\s*['\"]\.\/lib\/agents-redirects\.mjs['\"]\s*\)/.test(configSrc),
+);
+check('/wbdesign 301 lives in agents-redirects', redirectsSrc.includes('/wbdesign') && redirectsSrc.includes('/mono'));
+
+check(
+  'agents CTA is not a free chatbot audit',
+  !agentsSrc.includes('Бесплатный разбор вашего чат-бота'),
+);
+
+check(
+  'site.json points at Render',
+  siteJson.meta.site_url === 'https://mono-79im.onrender.com',
+  String(siteJson.meta.site_url),
+);
+check(
+  '.env.example default is Render',
+  envExample.includes('NEXT_PUBLIC_SITE_URL=https://mono-79im.onrender.com'),
+);
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

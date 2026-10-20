@@ -404,7 +404,7 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
             <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
           </a>
           <p className="max-w-[420px] text-[13px] d-faint">
-            Бесплатный разбор вашего чат-бота — где он теряет клиентов и что можно
+            Короткий разбор сценария — где чат-бот теряет клиентов и что
             исправить.
           </p>
         </div>

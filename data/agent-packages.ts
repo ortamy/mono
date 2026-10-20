@@ -4,6 +4,15 @@
  */
 import type { AgentsLang } from '@/lib/locale';
 
+/** Единый диапазон оффера: JSON-LD, OG и /agents читают отсюда, не из строк. */
+export const AGENT_PRICE_RANGE = {
+  currency: 'RUB',
+  lowPrice: '50000',
+  highPrice: '350000',
+  offerCount: '4',
+  ogLine: 'Пилот от 50 000 ₽ · стандарт от 150 000 ₽ · enterprise от 350 000 ₽',
+} as const;
+
 export interface AgentPackage {
   id: 'pilot' | 'standard' | 'enterprise' | 'support';
   title: string;

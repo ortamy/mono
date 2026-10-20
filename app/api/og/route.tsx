@@ -13,6 +13,7 @@
  * Поэтому fontFamily не указан — используется дефолтный sans.
  */
 import { ImageResponse } from 'next/og';
+import { AGENT_PRICE_RANGE } from '@/data/agent-packages';
 
 export const runtime = 'nodejs';
 
@@ -66,7 +67,7 @@ export async function GET() {
             color: '#737373',
           }}
         >
-          Диагностика 15 000 ₽ · пилот 60 000 ₽ · под ключ 150 000 ₽
+          {AGENT_PRICE_RANGE.ogLine}
         </div>
       </div>
     ),

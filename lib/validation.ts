@@ -30,6 +30,10 @@ export const contactFormSchema = z.object({
     .max(100, 'Контакт слишком длинный'),
   task: z.string().min(5, 'Опишите задачу подробнее (минимум 5 символов)').max(1000, 'Задача слишком длинная'),
   budget: z.string().optional().or(z.literal('')),
+  consent: z.union([z.literal('true'), z.literal('false')]).refine(
+    (val) => val === 'true',
+    { message: 'Нужно согласие на обработку персональных данных' },
+  ),
 });
 
 export type ContactFormValues = z.input<typeof contactFormSchema>;

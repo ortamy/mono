@@ -1,16 +1,25 @@
+import type { Metadata } from 'next';
 import UnifiedHeader from '@/components/navigation/unified-header';
 import SiteFooter from '@/components/site-footer';
 import Reveal from '@/components/reveal';
+import ContactForm from '@/components/shop/contact-form';
+import { buildMetadata } from '@/lib/meta';
+
+export const metadata: Metadata = buildMetadata({
+  title: 'Контакты',
+  description: 'Расскажите о задаче — отвечу в течение рабочего дня. Форма или Telegram.',
+  path: '/contact',
+});
 
 export default function ContactPage() {
   return (
-    <main>
-      <UnifiedHeader section="contact" variant="dark" requestHref="https://t.me/ortamy" requestLabel="Написать в Telegram" />
+    <main id="main-content">
+      <UnifiedHeader section="contact" variant="dark" requestHref="#contact-form" requestLabel="Оставить заявку" />
 
       <section className="page-hero">
         <p className="eyebrow">/ Контакты</p>
         <h1>Расскажите<br /><span>о задаче.</span></h1>
-        <p className="page-sub">Отвечу в течение рабочего дня. Удобный формат — Telegram или короткий созвон.</p>
+        <p className="page-sub">Отвечу в течение рабочего дня. Удобный формат — форма на сайте, Telegram или короткий созвон.</p>
       </section>
 
       <section className="contact-grid">
@@ -23,11 +32,11 @@ export default function ContactPage() {
           </div>
         </Reveal>
         <Reveal>
-          <div className="contact-form-block">
+          <div id="contact-form" className="contact-form-block">
             <p className="eyebrow">/ Связь</p>
-            <h3 className="contact-big-title">Напишите<br />в Telegram</h3>
-            <p className="contact-big-sub">Расскажите о задаче, приложите референсы— отвечу с планом работ.</p>
-            <a className="button button-light big-btn" href="https://t.me/ortamy" target="_blank" rel="noreferrer">Написать в Telegram <span className="arrow">↗</span></a>
+            <h3 className="contact-big-title">Оставьте<br />заявку</h3>
+            <p className="contact-big-sub">Имя, контакт и задача — отвечу с планом работ. Если форма не откроется, напишите в Telegram.</p>
+            <ContactForm source="contact" />
           </div>
         </Reveal>
       </section>

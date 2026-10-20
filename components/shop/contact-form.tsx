@@ -12,7 +12,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { contactFormSchema, type ContactFormValues } from '@/lib/validation';
+import { GOALS, trackGoal } from '@/lib/metrika';
 
 const HANDLE = 'ortamy';
 
@@ -20,12 +22,13 @@ type Status = 'idle' | 'sending' | 'sent' | 'error';
 
 const BUDGETS = ['до 25 000 ₽', '25 000–60 000 ₽', '60 000–150 000 ₽', '150 000+ ₽', 'не определён'];
 
-export default function ContactForm() {
+export default function ContactForm({ source = 'home' }: { source?: 'home' | 'contact' }) {
   const [form, setForm] = useState<ContactFormValues>({
     name: '',
     contact: '',
     task: '',
     budget: '',
+    consent: 'false',
   });
   const [status, setStatus] = useState<Status>('idle');
   const [errorText, setErrorText] = useState('');
@@ -59,7 +62,12 @@ export default function ContactForm() {
       const response = await fetch('/api/design-lead/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(parsed.data),
+        body: JSON.stringify({
+          name: parsed.data.name,
+          contact: parsed.data.contact,
+          task: parsed.data.task,
+          budget: parsed.data.budget ?? '',
+        }),
       });
 
       const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
@@ -69,6 +77,7 @@ export default function ContactForm() {
         return;
       }
       setStatus('sent');
+      trackGoal(GOALS.leadSubmit, { source });
     } catch {
       setStatus('error');
       setErrorText('Ошибка. Попробуйте ещё раз или напишите в Telegram.');
@@ -147,6 +156,23 @@ export default function ContactForm() {
           {fieldErrors.task && <p className="mt-1 text-[12px] text-agentos-down">{fieldErrors.task}</p>}
         </div>
       </div>
+
+      <div className="mt-5 flex items-start gap-2.5">
+        <input
+          id="cf-consent"
+          type="checkbox"
+          required
+          checked={form.consent === 'true'}
+          onChange={(e) => setForm((prev) => ({ ...prev, consent: e.target.checked ? 'true' : 'false' }))}
+          aria-invalid={fieldErrors.consent ? 'true' : undefined}
+          className="mt-0.5 h-4 w-4 shrink-0 rounded-control border border-agentos-line accent-agentos-ink"
+        />
+        <label htmlFor="cf-consent" className="text-[12px] leading-[1.5] text-agentos-muted">
+          Согласен на обработку персональных данных согласно{' '}
+          <Link href="/privacy" className="text-agentos-ink underline underline-offset-2">политике</Link>
+        </label>
+      </div>
+      {fieldErrors.consent && <p className="mt-1 text-[12px] text-agentos-down" role="alert">{fieldErrors.consent}</p>}
 
       <button
         type="submit"
