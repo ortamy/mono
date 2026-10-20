@@ -37,7 +37,7 @@ export default function AgentPackagesSection({ lang = 'ru' }: { lang?: AgentsLan
                   </span>
                 ) : null}
               </div>
-              <p className="mt-4 text-3xl font-bold tabular-nums tracking-[-0.04em] text-[var(--d-ink)]">
+              <p className="mt-4 whitespace-nowrap text-[22px] font-bold tabular-nums tracking-[-0.04em] text-[var(--d-ink)]">
                 {pkg.price}
               </p>
               {pkg.term ? (
