@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ClipboardCheck, Clock, Radar, Target, TrendingUp } from 'lucide-react';
 
-import ShopHeader from '@/components/shop/shop-header';
+import UnifiedHeader from '@/components/navigation/unified-header';
 import ShopFooter from '@/components/shop/shop-footer';
 import AuditForm from '@/components/audit/audit-form';
 import { buildMetadata } from '@/lib/meta';
@@ -72,7 +72,7 @@ const STEPS = [
 export default function AuditPage() {
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <ShopHeader links={AUDIT_LINKS} requestHref="#audit-form" requestLabel="Оставить заявку" section="audit" />
+      <UnifiedHeader section="audit" anchorLinks={AUDIT_LINKS} requestHref="#audit-form" requestLabel="Оставить заявку" />
 
       <main id="main-content">
         {/* 1. ГЕРОЙ И ФОРМА — форма выше сгиба: это лид-магнит, лишний шаг до неё не нужен. */}

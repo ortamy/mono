@@ -1,4 +1,4 @@
-import SiteHeader from '@/components/site-header';
+import UnifiedHeader from '@/components/navigation/unified-header';
 import SiteFooter from '@/components/site-footer';
 import Reveal from '@/components/reveal';
 import PageHero from '@/components/page-hero';
@@ -13,7 +13,7 @@ const SERVICES = [
 export default function BrandPage() {
   return (
     <main>
-      <SiteHeader section="brand" />
+      <UnifiedHeader section="brand" variant="dark" requestHref="/contact" requestLabel="Обсудить проект" />
       <PageHero
         eyebrow="/ Brand"
         title={<>Бренд,<br /><span>который запоминают</span></>}

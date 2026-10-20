@@ -1,11 +1,11 @@
-import SiteHeader from '@/components/site-header';
+import UnifiedHeader from '@/components/navigation/unified-header';
 import SiteFooter from '@/components/site-footer';
 import Reveal from '@/components/reveal';
 
 export default function ContactPage() {
   return (
     <main>
-      <SiteHeader section="contact" />
+      <UnifiedHeader section="contact" variant="dark" requestHref="https://t.me/ortamy" requestLabel="Написать в Telegram" />
 
       <section className="page-hero">
         <p className="eyebrow">/ Контакты</p>

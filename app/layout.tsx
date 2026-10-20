@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import '@/components/ui/tokens.css';
 import './globals.css';
 import { assetUrl, siteUrl } from '@/lib/site';
 import { OG_ALT, OG_IMAGE, SITE_DESCRIPTION_DEFAULT, SITE_TITLE_DEFAULT } from '@/lib/meta';

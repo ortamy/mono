@@ -1,4 +1,4 @@
-import SiteHeader from '@/components/site-header';
+import UnifiedHeader from '@/components/navigation/unified-header';
 import SiteFooter from '@/components/site-footer';
 import Reveal from '@/components/reveal';
 
@@ -12,7 +12,7 @@ const PRINCIPLES = [
 export default function AboutPage() {
   return (
     <main>
-      <SiteHeader section="about" />
+      <UnifiedHeader section="about" variant="dark" requestHref="/contact" requestLabel="Обсудить проект" />
 
       <section className="page-hero about-hero">
         <p className="eyebrow">/ Обо мне</p>
