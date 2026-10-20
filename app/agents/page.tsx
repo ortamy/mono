@@ -1,12 +1,12 @@
-import { ArrowRight, Award, BarChart3, Bot, Calculator, CheckCircle, Database, FileJson, Mail, MessageCircle, PenTool, Play, Rocket, Search, Send, Settings, Shield, ShieldCheck, Sparkles, Target, TrendingUp, UserCheck, XCircle, Zap } from 'lucide-react';
+import { ArrowRight, Award, BarChart3, Bot, Calculator, CheckCircle, Mail, MessageCircle, PenTool, Play, Rocket, Search, Send, Settings, ShieldCheck, Sparkles, Target, TrendingUp, UserCheck, XCircle, Zap } from 'lucide-react';
+import Link from 'next/link';
 import { getAgentCases } from '@/data/agent-cases';
 import { AGENT_PRICING_FAQ } from '@/data/agent-packages';
 import AgentCaseCard from '@/components/agents/agent-case-card';
 import AgentContactForm from '@/components/agents/agent-contact-form';
 import AgentPackagesSection from '@/components/agents/agent-packages-section';
 import AgentRoiCalculator from '@/components/agents/agent-roi-calculator';
-import AgentStackTeaser from '@/components/agents/agent-stack-teaser';
-import JevRagCompare from '@/components/agents/jev-rag-compare';
+import { StackIcon } from '@/components/agents/agent-stack-logos';
 import { loadDataJSON } from '@/lib/content';
 import type { AgentsHeroVariant, SiteConfig } from '@/lib/data-types';
 import { connection } from 'next/server';
@@ -90,35 +90,12 @@ const CHATBOT_PROBLEMS = [
   },
 ];
 
-/** Уровни контроля галлюцинаций LLM: RAG с Jev, формат, содержание, человек. */
-const HALLUCINATION_CONTROLS = [
-  {
-    icon: Database,
-    title: 'RAG + Jev (Контроль качества)',
-    desc: 'Двухуровневая система: Reranker находит самые точные куски текста, а Semantic Gate отсекает мусор. Бот не выдумывает ответы.',
-  },
-  {
-    icon: FileJson,
-    title: 'Structured Output — контроль формата',
-    desc: 'Агент обязан вернуть ответ по заданной схеме. Если не может — падает с ошибкой, а не выдумывает.',
-  },
-  {
-    icon: Shield,
-    title: 'Guardrails — контроль содержания',
-    desc: 'Перед показом клиенту ответ валидируется. Запрещённые слова, неверные цифры — блокируются.',
-  },
-  {
-    icon: UserCheck,
-    title: 'Human-in-the-loop — контроль решений',
-    desc: 'Для критичных задач агент готовит черновик, а решение принимает человек.',
-  },
-];
-
-/** Метрики контроля: честная картина работы системы. */
-const HALLUCINATION_METRICS = [
-  { value: '74%', label: 'обращений агент закрывает без человека' },
-  { value: '26%', label: 'с полным контекстом оператору' },
-  { value: '0%', label: 'выдуманных ответов, если данных нет в базе знаний' },
+/** Боли клиентов: блок «Знакомо?» сразу под Hero. */
+const PAINS = [
+  'Менеджеры тонут в одинаковых вопросах «где мой заказ?» каждый день.',
+  'Клиенты уходят к конкурентам, потому что ждут ответа 2–3 часа.',
+  'Ночью и в выходные поддержка не работает — лиды остывают.',
+  'Чат-бот на сайте бесит клиентов фразой «я вас не понял».',
 ];
 
 /** Кому агент подходит. */
@@ -263,7 +240,7 @@ const FAQ = [
   },
   {
     q: 'А что, если агент ошибётся и скажет клиенту неверное?',
-    a: 'Галлюцинации ограничены четырьмя уровнями контроля. RAG + Jev — агент ищет ответ в ваших документах, reranker выбирает самые точные куски, а gate отсекает мусор: если данных нет, бот честно говорит «не знаю», а не выдумывает. Structured Output — ответ возвращается строго по заданной схеме: не сошёлся формат — запрос падает с ошибкой, а не доходит до клиента. Guardrails — перед показом ответ валидируется: запрещённые темы и неверные цифры блокируются. Human-in-the-loop — для критичных сценариев агент готовит черновик, а финальное решение принимает человек. Я не обещаю 100% точности — так не работает ни одна LLM. Я обещаю контролируемую систему: ошибки ограничены, видны на дашборде и исправимы.',
+    a: 'Ошибки ограничены четырьмя уровнями контроля. Ответы собираются только из ваших документов и базы знаний: если данных нет, агент честно говорит «не знаю», а не выдумывает. Формат и содержание ответа проходят проверку: запрещённые темы и неверные цифры блокируются. Для критичных сценариев агент готовит черновик, а финальное решение принимает человек. Я не обещаю 100% точности — так не работает ни одна LLM. Я обещаю контролируемую систему: ошибки ограничены, видны на дашборде и исправимы.',
   },
   {
     q: 'Нужен ли свой разработчик?',
@@ -353,6 +330,22 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
         </div>
       </section>
 
+      {/* ЗНАКОМО? — боли клиентов сразу под Hero */}
+      <section className="mx-auto max-w-[1100px] px-5 pb-10 sm:px-8 sm:pb-16">
+        <p className="text-[11px] uppercase tracking-[0.08em] d-faint">Знакомо?</p>
+        <h2 className="mt-3 text-[clamp(26px,4vw,36px)] font-bold tracking-[-1px] text-[var(--d-ink)]">
+          Если узнали себя — агент это лечит
+        </h2>
+
+        <div className="mt-8 sm:mt-10 grid gap-5 sm:grid-cols-2">
+          {PAINS.map((pain) => (
+            <article key={pain} className="d-card p-6 sm:p-7">
+              <p className="text-[15px] leading-[1.6] text-[var(--d-ink)]">{pain}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <AgentRoiCalculator lang="ru" />
 
       {/* У ВАС УЖЕ ЕСТЬ ЧАТ-БОТ? */}
@@ -417,49 +410,22 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
         </div>
       </section>
 
-      {/* КОНТРОЛЬ ГАЛЛЮЦИНАЦИЙ — ключевое позиционирование */}
+      {/* БОТ НЕ ВЫДУМЫВАЕТ ОТВЕТОВ — простым языком */}
       <section id="anti-hallucination" className="d-surface scroll-mt-20 border-y border-[var(--d-line)]">
         <div className="mx-auto max-w-[1100px] px-5 py-10 sm:px-8 sm:py-16">
           <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--d-line)] text-[var(--d-ink)]" aria-hidden>
             <ShieldCheck size={19} strokeWidth={1.6} />
           </span>
           <h2 className="mt-4 text-[clamp(26px,4vw,36px)] font-bold tracking-[-1px] text-[var(--d-ink)]">
-            LLM ошибаются. Я делаю так, чтобы это не стало вашей проблемой.
+            Бот не выдумывает ответы
           </h2>
-          <p className="mt-3 max-w-[620px] text-[14px] leading-[1.6] d-muted">
-            Все LLM галлюцинируют — это фундаментальное свойство технологии. Разница между
-            плохим и хорошим агентом — в том, что делает разработчик, чтобы ограничить ошибки.
+          <p className="mt-3 max-w-[620px] text-[15px] leading-[1.65] d-muted">
+            Наш агент отвечает только по вашей базе знаний. Если уверенности нет — он честно
+            передает диалог оператору. Никаких выдуманных цен и условий.
           </p>
-
-          <div className="mt-8 sm:mt-10 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
-            {HALLUCINATION_CONTROLS.map((c) => (
-              <article key={c.title} className="d-card d-hover-line p-4 sm:p-6">
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--d-line)] text-[var(--d-ink)]" aria-hidden>
-                  <c.icon size={19} strokeWidth={1.6} />
-                </span>
-                <h3 className="mt-4 text-[15px] font-semibold leading-[1.35] text-[var(--d-ink)]">{c.title}</h3>
-                <p className="mt-2 text-[14px] leading-[1.6] d-muted">{c.desc}</p>
-              </article>
-            ))}
-          </div>
-
-          <JevRagCompare />
-
-          <div className="mt-8 sm:mt-10 rounded-xl border border-[var(--d-line)] bg-[var(--d-soft)] p-6 sm:p-7">
-            <p className="text-[15px] font-medium leading-[1.65] text-[var(--d-ink)]">
-              Я не обещаю 100% точности — так не работает ни одна LLM. Я обещаю контролируемую
-              систему: ошибки ограничены, видны и исправимы.
-            </p>
-          </div>
-
-          <dl className="mt-8 sm:mt-10 grid grid-cols-2 gap-5 sm:grid-cols-3">
-            {HALLUCINATION_METRICS.map((m) => (
-              <div key={m.label} className="d-card p-5">
-                <dd className="text-[clamp(26px,4vw,34px)] font-bold tabular-nums text-[var(--d-ink)]">{m.value}</dd>
-                <dt className="mt-2 text-[13px] leading-[1.5] d-muted">{m.label}</dt>
-              </div>
-            ))}
-          </dl>
+          <Link href="/stack" className="mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-[var(--d-ink)] underline decoration-[var(--d-line)] underline-offset-4 transition-colors hover:decoration-[var(--d-ink)]">
+            Как это работает технически <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
+          </Link>
         </div>
       </section>
 
@@ -555,8 +521,22 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
         </div>
       </section>
 
-      {/* СТЕК */}
-      <AgentStackTeaser />
+      {/* СТЕК — одна строка с логотипами внизу страницы */}
+      <section aria-label="Стек" className="mx-auto max-w-[1100px] px-5 pb-10 pt-10 sm:px-8 sm:pb-16 sm:pt-16">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <StackIcon tech="OpenAI" size="22px" />
+            <StackIcon tech="Telegram" size="22px" />
+            <StackIcon tech="Supabase" size="22px" />
+          </div>
+          <p className="text-[14px] d-muted">
+            Работает на надежном стеке.{' '}
+            <Link href="/stack" className="font-semibold text-[var(--d-ink)] underline decoration-[var(--d-line)] underline-offset-4 transition-colors hover:decoration-[var(--d-ink)]">
+              Подробнее
+            </Link>
+          </p>
+        </div>
+      </section>
 
       {/* ВИДЕО-ДЕМО: 60 секунд — как агент закрывает диалог без человека */}
       {SHOW_VIDEO_DEMO ? (
