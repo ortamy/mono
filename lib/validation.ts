@@ -1,0 +1,63 @@
+import { z } from 'zod';
+
+/** Схема валидации формы бесплатного UX-аудита (/audit). */
+export const auditFormSchema = z.object({
+  name: z.string().min(2, 'Имя должно содержать минимум 2 символа').max(100, 'Имя слишком длинное'),
+  phone: z.string()
+    .min(1, 'Укажите телефон')
+    .regex(/^\+?\d[\d\s\-()]{6,}$/, 'Некорректный формат телефона'),
+  telegram: z.string().optional().or(z.literal('')),
+  product: z.string()
+    .optional()
+    .or(z.literal(''))
+    .refine((val) => val === undefined || val === '' || /^https?:\/\/\S+$/i.test(val), {
+      message: 'Некорректная ссылка — добавьте адрес вида https://example.com',
+    }),
+  turnover: z.string().min(1, 'Выберите диапазон оборота'),
+  consent: z.union([z.literal('true'), z.literal('false')]).refine(
+    (val) => val === 'true',
+    { message: 'Нужно согласие на обработку персональных данных' },
+  ),
+});
+
+export type AuditFormValues = z.input<typeof auditFormSchema>;
+
+/** Схема валидации контактной формы (главная, /contact). */
+export const contactFormSchema = z.object({
+  name: z.string().min(2, 'Имя должно содержать минимум 2 символа').max(100, 'Имя слишком длинное'),
+  contact: z.string()
+    .min(2, 'Укажите Telegram или телефон')
+    .max(100, 'Контакт слишком длинный'),
+  task: z.string().min(5, 'Опишите задачу подробнее (минимум 5 символов)').max(1000, 'Задача слишком длинная'),
+  budget: z.string().optional().or(z.literal('')),
+});
+
+export type ContactFormValues = z.input<typeof contactFormSchema>;
+
+/**
+ * Схема для веб-форм (/web): набор полей задаётся конфигом страницы,
+ * поэтому схема собирается динамически из списка полей.
+ */
+export function buildWebFormSchema(fields: { id: string; type: 'text' | 'url' | 'select'; required?: boolean }[]) {
+  const shape: Record<string, z.ZodTypeAny> = {};
+  for (const field of fields) {
+    const required = Boolean(field.required);
+    let validator: z.ZodTypeAny;
+    if (field.type === 'url') {
+      validator = z.string().refine(
+        (val) => val === '' || /^https?:\/\/\S+$/i.test(val),
+        { message: 'Некорректная ссылка — добавьте адрес вида https://example.com' },
+      );
+    } else if (field.type === 'select') {
+      validator = z.string();
+    } else {
+      validator = z.string().min(1, 'Заполните поле');
+    }
+    shape[field.id] = required
+      ? validator.refine((val: unknown) => typeof val === 'string' && val.trim() !== '', { message: 'Заполните поле' })
+      : validator.optional().or(z.literal(''));
+  }
+  return z.object(shape);
+}
+
+export type WebFormValues = Record<string, string>;

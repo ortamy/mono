@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Форма заявки главной страницы.
  *
  * Отправляет на POST /api/design-lead — тот же роут, что и портфолио: у главной
@@ -12,6 +12,7 @@
 'use client';
 
 import { useState } from 'react';
+import { contactFormSchema, type ContactFormValues } from '@/lib/validation';
 
 const HANDLE = 'ortamy';
 
@@ -20,28 +21,45 @@ type Status = 'idle' | 'sending' | 'sent' | 'error';
 const BUDGETS = ['до 25 000 ₽', '25 000–60 000 ₽', '60 000–150 000 ₽', '150 000+ ₽', 'не определён'];
 
 export default function ContactForm() {
-  const [name, setName] = useState('');
-  const [contact, setContact] = useState('');
-  const [task, setTask] = useState('');
-  const [budget, setBudget] = useState('');
+  const [form, setForm] = useState<ContactFormValues>({
+    name: '',
+    contact: '',
+    task: '',
+    budget: '',
+  });
   const [status, setStatus] = useState<Status>('idle');
   const [errorText, setErrorText] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const fallbackUrl = `https://t.me/${HANDLE}?text=${encodeURIComponent(
-    ['Заявка с главной', `Имя: ${name || '—'}`, `Контакт: ${contact || '—'}`, `Задача: ${task || '—'}`].join('\n'),
+    ['Заявка с главной', `Имя: ${form.name || '—'}`, `Контакт: ${form.contact || '—'}`, `Задача: ${form.task || '—'}`].join('\n'),
   )}`;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus('sending');
     setErrorText('');
+    setFieldErrors({});
+
+    const parsed = contactFormSchema.safeParse(form);
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      parsed.error.issues.forEach((issue) => {
+        const field = issue.path.length > 0 ? (issue.path[0] as string) : 'form';
+        nextErrors[field] = issue.message;
+      });
+      setFieldErrors(nextErrors);
+      setStatus('error');
+      setErrorText('Пожалуйста, исправьте ошибки в форме.');
+      return;
+    }
 
     try {
       // Слэш в конце обязателен: next.config.mjs держит trailingSlash.
       const response = await fetch('/api/design-lead/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, contact, task, budget }),
+        body: JSON.stringify(parsed.data),
       });
 
       const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
@@ -68,19 +86,23 @@ export default function ContactForm() {
     );
   }
 
+  const fieldClass = (field: string) =>
+    `mt-1.5 w-full rounded-control border bg-agentos-bg px-3 py-2.5 text-[14px] text-agentos-ink outline-none transition-colors focus:border-agentos-ink ${fieldErrors[field] ? 'border-agentos-down' : 'border-agentos-line'}`;
+
   return (
-    <form onSubmit={handleSubmit} className="rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-8">
+    <form onSubmit={handleSubmit} noValidate className="rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-8">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor="cf-name" className="block text-[12px] font-medium text-agentos-ink">
             Имя
           </label>
           <input
-            id="cf-name" name="name" type="text" required value={name}
-            onChange={(e) => setName(e.target.value)}
+            id="cf-name" name="name" type="text" required value={form.name} aria-invalid={fieldErrors.name ? 'true' : undefined}
+            onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
             placeholder="Как к вам обращаться"
-            className="mt-1.5 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[14px] text-agentos-ink outline-none transition-colors focus:border-agentos-ink"
+            className={fieldClass('name')}
           />
+          {fieldErrors.name && <p className="mt-1 text-[12px] text-agentos-down">{fieldErrors.name}</p>}
         </div>
 
         <div className="sm:col-span-2">
@@ -88,11 +110,12 @@ export default function ContactForm() {
             Telegram или телефон
           </label>
           <input
-            id="cf-contact" name="contact" type="text" required value={contact}
-            onChange={(e) => setContact(e.target.value)}
+            id="cf-contact" name="contact" type="text" required value={form.contact} aria-invalid={fieldErrors.contact ? 'true' : undefined}
+            onChange={(e) => setForm((prev) => ({ ...prev, contact: e.target.value }))}
             placeholder="@username / +7…"
-            className="mt-1.5 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[14px] text-agentos-ink outline-none transition-colors focus:border-agentos-ink"
+            className={fieldClass('contact')}
           />
+          {fieldErrors.contact && <p className="mt-1 text-[12px] text-agentos-down">{fieldErrors.contact}</p>}
         </div>
 
         <div className="sm:col-span-2">
@@ -100,9 +123,9 @@ export default function ContactForm() {
             Бюджет
           </label>
           <select
-            id="cf-budget" name="budget" value={budget}
-            onChange={(e) => setBudget(e.target.value)}
-            className="mt-1.5 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[14px] text-agentos-ink outline-none transition-colors focus:border-agentos-ink"
+            id="cf-budget" name="budget" value={form.budget}
+            onChange={(e) => setForm((prev) => ({ ...prev, budget: e.target.value }))}
+            className={fieldClass('budget')}
           >
             <option value="">Не определён</option>
             {BUDGETS.map((b) => (
@@ -116,11 +139,12 @@ export default function ContactForm() {
             Задача
           </label>
           <textarea
-            id="cf-task" name="task" value={task}
-            onChange={(e) => setTask(e.target.value)}
+            id="cf-task" name="task" value={form.task} aria-invalid={fieldErrors.task ? 'true' : undefined}
+            onChange={(e) => setForm((prev) => ({ ...prev, task: e.target.value }))}
             placeholder="Продукт, сайт, редизайн, ИИ-автоматизация…"
-            className="mt-1.5 min-h-[110px] w-full rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[14px] leading-[1.5] text-agentos-ink outline-none transition-colors focus:border-agentos-ink"
+            className={`${fieldClass('task')} min-h-[110px] leading-[1.5]`}
           />
+          {fieldErrors.task && <p className="mt-1 text-[12px] text-agentos-down">{fieldErrors.task}</p>}
         </div>
       </div>
 

@@ -69,6 +69,9 @@ h1,h2 { letter-spacing:-2.5px; line-height:1.03; margin:0; font-size:clamp(38px,
 .contact-form .eyebrow { margin-bottom:24px; }
 .field { display:block; margin-bottom:20px; } .field span { display:block; font:11px 'DM Mono',monospace; text-transform:uppercase; letter-spacing:.08em; color:#77777e; margin-bottom:8px; }
 .field input,.field textarea { width:100%; background:#101013; border:1px solid var(--line); color:#fafafa; font-family:Inter,Arial,sans-serif; font-size:14px; padding:14px 15px; outline:none; transition:border-color .25s; } .field input:focus,.field textarea:focus { border-color:#5a5a60; } .field textarea { min-height:130px; resize:vertical; line-height:1.5; }
+.field [aria-invalid="true"] { border-color:#d26a6a; }
+.field-error { margin:8px 0 0; font:12px/1.4 'DM Mono',monospace; color:#e08585; }
+.field-error:empty { display:none; }
 .submit-btn { margin-top:6px; cursor:pointer; }
 .form-note { color:var(--muted); font-size:12px; margin:16px 0 0; }
 
@@ -198,9 +201,11 @@ h1,h2 { letter-spacing:-2.5px; line-height:1.03; margin:0; font-size:clamp(38px,
 /* ===== Web: form ===== */
 .web-form-section { max-width:1240px; margin:auto; padding:80px 32px; }
 .web-form { max-width:600px; display:flex; flex-direction:column; gap:16px; }
-.field-checkbox { display:flex; align-items:center; gap:8px; }
+.field-checkbox { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .field-checkbox input { width:auto; }
 .field-checkbox label { font-size:13px; color:var(--muted); }
+/* Текст ошибки согласия уходит на свою строку — иначе он липнет к чекбоксу. */
+.field-checkbox .field-error { flex-basis:100%; margin-top:0; }
 .qualification-response { border:1px solid var(--line); padding:24px; max-width:600px; }
 .qualification-response p { font-size:16px; line-height:1.5; margin:0; }
 .form-success { border:1px solid rgba(255,255,255,.3); padding:24px; max-width:600px; }

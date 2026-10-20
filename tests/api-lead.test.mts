@@ -136,5 +136,27 @@ const agentsRow = JSON.parse(captured.supabase[captured.supabase.length - 1].bod
 check('agents row: source=agents', agentsRow.source === 'agents', String(agentsRow.source));
 check('agents row: no marketplace savings', agentsRow.calculated_savings === null, String(agentsRow.calculated_savings));
 
+// 9. Заявка со страницы /web: source: 'web' — телефон не обязателен
+// (контакт приходит в Telegram), экономия маркетплейса не считается.
+const r5 = await POST(req(
+  { name: 'Пётр', phone: '', telegram: '@petr', turnover: '200-500k', product: '5M', source: 'web' },
+  { 'x-forwarded-for': '10.7.0.1' },
+));
+check('web lead without phone -> 200', r5.status === 200, `status=${r5.status}`);
+const webText = captured.telegram[captured.telegram.length - 1].text;
+check('web lead marked in telegram', webText.includes('/web'));
+check('web lead keeps telegram contact', webText.includes('@petr'));
+check('web lead has no marketplace savings', !webText.includes('Потенциальная экономия') && !webText.includes('Маркетплейсы'));
+const webRow = JSON.parse(captured.supabase[captured.supabase.length - 1].body);
+check('web row: source=web', webRow.source === 'web', String(webRow.source));
+check('web row: no marketplace savings', webRow.calculated_savings === null, String(webRow.calculated_savings));
+
+// 10. Без source телефон по-прежнему обязателен: лендинг и /audit без него ломаются.
+const noPhone = await POST(req(
+  { name: 'Анна', phone: '@anna', turnover: '1-3M', product: 'x', source: 'landing' },
+  { 'x-forwarded-for': '10.8.0.1' },
+));
+check('landing without long phone -> 400', noPhone.status === 400, `got ${noPhone.status}`);
+
 console.log(`\npass=${pass} fail=${fail}`);
 if (fail > 0) process.exitCode = 1;

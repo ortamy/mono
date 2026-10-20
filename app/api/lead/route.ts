@@ -22,17 +22,24 @@ const escapeHtml = (value: string) =>
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Укажите имя').max(255),
-  phone: z.string().trim().min(10, 'Укажите телефон').max(50),
+  // Телефон обязателен для лендинга, /audit и /agents. На /web клиент
+  // оставляет контакт в Telegram (@username), а не в телефоне, поэтому там
+  // поле необязательное — иначе заявка с сайта уходила бы в 400.
+  phone: z.string().trim().max(50),
   email: z.union([z.email('Некорректный email'), z.literal('')]).optional().default(''),
   telegram: z.string().trim().max(100).optional().default(''),
   turnover: z.string().trim().min(1, 'Выберите оборот'),
   marketplaces: z.array(z.string().trim().max(50)).max(10).optional().default([]),
   product: z.string().trim().max(1000).optional().default(''),
-  // Откуда пришла заявка: лендинг главной, страница бесплатного UX-аудита или
-  // страница сборки AI-агентов. Поле необязательное с дефолтом 'landing' —
-  // старые клиенты и тесты не ломаются, а роут понимает, что аудит- и
-  // agents-лиду не нужен расчёт экономии маркетплейса.
-  source: z.enum(['landing', 'audit', 'agents']).optional().default('landing'),
+  // Откуда пришла заявка: лендинг главной, страница бесплатного UX-аудита,
+  // страница сборки AI-агентов или витрина услуг /web. Поле необязательное с
+  // дефолтом 'landing' — старые клиенты и тесты не ломаются, а роут понимает,
+  // что аудит-, agents- и web-лиду не нужен расчёт экономии маркетплейса.
+  source: z.enum(['landing', 'audit', 'agents', 'web']).optional().default('landing'),
+}).superRefine((data, ctx) => {
+  if (data.source !== 'web' && data.phone.length < 10) {
+    ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Укажите телефон' });
+  }
 });
 
 /** Мягкое ограничение частоты: один IP — не чаще 5 заявок в 10 минут. */
@@ -127,16 +134,19 @@ export async function POST(req: NextRequest) {
   // сообщения зависят от source.
   const isAudit = data.source === 'audit';
   const isAgents = data.source === 'agents';
+  const isWeb = data.source === 'web';
   const title = isAudit
     ? '🎯 Заявка на бесплатный UX-аудит (/audit)'
     : isAgents
       ? '🤖 Заявка на AI-агента (/agents)'
-      : '🔥 Новая заявка с лендинга mono';
+      : isWeb
+        ? '🌐 Заявка с витрины услуг (/web)'
+        : '🔥 Новая заявка с лендинга mono';
   const lines = [
     `<b>${title}</b>`,
     '',
     `Имя: ${escapeHtml(data.name)}`,
-    `Телефон: ${escapeHtml(data.phone)}`,
+    `Телефон: ${escapeHtml(data.phone || '—')}`,
     `Telegram: ${data.telegram ? escapeHtml(data.telegram) : '—'}`,
     `Email: ${data.email ? escapeHtml(data.email) : '—'}`,
     `Оборот: ${escapeHtml(turnoverLabel(data.turnover))}`,
@@ -146,6 +156,10 @@ export async function POST(req: NextRequest) {
     lines.push(`Проект: ${data.product ? escapeHtml(data.product) : '—'}`);
   } else if (isAgents) {
     lines.push(`Задача: ${data.product ? escapeHtml(data.product) : '—'}`);
+  } else if (isWeb) {
+    // У заявки с /web нет площадок и нет экономии маркетплейса: там приходят
+    // цель по выручке и ссылка на текущий сайт.
+    lines.push(`Цель по выручке: ${data.product ? escapeHtml(data.product) : '—'}`);
   } else {
     lines.push(
       `Маркетплейсы: ${data.marketplaces.length ? escapeHtml(data.marketplaces.join(', ')) : '—'}`,
@@ -170,7 +184,7 @@ export async function POST(req: NextRequest) {
       source: data.source,
       // Для /audit и /agents экономия маркетплейса не считается — площадок у
       // заявки нет, поэтому в БД пишется NULL, а не бессмысленное число.
-      calculated_savings: isAudit || isAgents ? null : savings,
+      calculated_savings: isAudit || isAgents || isWeb ? null : savings,
     }),
     sendToTelegram(lines.join('\n')),
   ]);
