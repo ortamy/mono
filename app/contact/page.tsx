@@ -4,14 +4,19 @@ import SiteFooter from '@/components/site-footer';
 import Reveal from '@/components/reveal';
 import ContactForm from '@/components/shop/contact-form';
 import { buildMetadata } from '@/lib/meta';
+import { loadDataJSON } from '@/lib/content';
+import type { SiteConfig } from '@/lib/data-types';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Контакты',
-  description: 'Расскажите о задаче — отвечу в течение рабочего дня. Форма или Telegram.',
+  description: 'Расскажите о задаче — отвечу в течение рабочего дня. Форма, Telegram или WhatsApp.',
   path: '/contact',
 });
 
 export default function ContactPage() {
+  const site = loadDataJSON<SiteConfig>('site.json');
+  const whatsapp = site.contacts.whatsapp ?? 'https://wa.me/995501442150';
+
   return (
     <main id="main-content">
       <UnifiedHeader section="contact" variant="dark" requestHref="#contact-form" requestLabel="Оставить заявку" />
@@ -19,14 +24,15 @@ export default function ContactPage() {
       <section className="page-hero">
         <p className="eyebrow">/ Контакты</p>
         <h1>Расскажите<br /><span>о задаче.</span></h1>
-        <p className="page-sub">Отвечу в течение рабочего дня. Удобный формат — форма на сайте, Telegram или короткий созвон.</p>
+        <p className="page-sub">Отвечу в течение рабочего дня. Удобный формат — форма на сайте, Telegram или WhatsApp.</p>
       </section>
 
       <section className="contact-grid">
         <Reveal>
           <div className="contact-info">
             <div className="contact-links">
-              <a href="https://t.me/ortamy" target="_blank" rel="noreferrer">Telegram <span className="arrow">↗</span></a>
+              <a href={site.contacts.telegram} target="_blank" rel="noreferrer">Telegram <span className="arrow">↗</span></a>
+              <a href={whatsapp} target="_blank" rel="noreferrer">WhatsApp <span className="arrow">↗</span></a>
             </div>
             <div className="site-panel-status"><span className="status-dot" />Открыт к проектам</div>
           </div>
@@ -35,7 +41,7 @@ export default function ContactPage() {
           <div id="contact-form" className="contact-form-block">
             <p className="eyebrow">/ Связь</p>
             <h3 className="contact-big-title">Оставьте<br />заявку</h3>
-            <p className="contact-big-sub">Имя, контакт и задача — отвечу с планом работ. Если форма не откроется, напишите в Telegram.</p>
+            <p className="contact-big-sub">Имя, контакт и задача — отвечу с планом работ. Если форма не откроется, напишите в Telegram или WhatsApp.</p>
             <ContactForm source="contact" />
           </div>
         </Reveal>
@@ -45,3 +51,4 @@ export default function ContactPage() {
     </main>
   );
 }
+

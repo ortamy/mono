@@ -187,6 +187,7 @@ h1,h2 { letter-spacing:-2.5px; line-height:1.03; margin:0; font-size:clamp(38px,
 .web-cases { max-width:1240px; margin:auto; padding:80px 32px 0; }
 .cases-empty { border:1px solid var(--line); padding:40px; text-align:center; }
 .cases-empty-text { color:var(--muted); font-size:16px; line-height:1.5; margin:0 0 20px; }
+.cases-empty-actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
 .cases-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
 .case-card { border:1px solid var(--line); padding:24px; }
 .case-cover { height:160px; background-size:cover; background-position:center; margin-bottom:16px; }
@@ -197,6 +198,28 @@ h1,h2 { letter-spacing:-2.5px; line-height:1.03; margin:0; font-size:clamp(38px,
 .case-delta { color:#a1a1aa; font-weight:500; }
 .case-quote { font-size:14px; font-style:italic; color:var(--muted); border-left:2px solid var(--line); padding-left:12px; margin:0 0 12px; }
 .case-period { color:var(--muted); font-size:12px; margin:0; }
+
+/* ===== Web: trust triad ===== */
+.web-trust { max-width:1240px; margin:auto; padding:40px 32px 0; }
+.trust-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.trust-card { border:1px solid var(--line); padding:24px; }
+.trust-card h3 { font-size:16px; font-weight:500; margin:0 0 8px; }
+.trust-card p { color:var(--muted); font-size:14px; line-height:1.5; margin:0; }
+
+/* ===== Web: addons ===== */
+.web-addons { max-width:1240px; margin:auto; padding:80px 32px 0; }
+.addons-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.addon-card { border:1px solid var(--line); padding:24px; }
+.addon-name { font-size:16px; font-weight:500; margin:0 0 8px; }
+.addon-price { font-size:20px; font-weight:600; letter-spacing:-.5px; margin:0 0 8px; }
+.addon-note { color:var(--muted); font-size:13px; line-height:1.45; margin:0; }
+
+/* ===== Web: important to know ===== */
+.web-important { max-width:1240px; margin:auto; padding:80px 32px 0; }
+.important-list { display:flex; flex-direction:column; }
+.important-item { border-top:1px solid var(--line); padding:20px 0; display:grid; grid-template-columns:180px 1fr; gap:24px; }
+.important-item h3 { font-size:16px; font-weight:500; margin:0; }
+.important-item p { color:var(--muted); font-size:14px; line-height:1.55; margin:0; }
 
 /* ===== Web: form ===== */
 .web-form-section { max-width:1240px; margin:auto; padding:80px 32px; }
@@ -211,13 +234,15 @@ h1,h2 { letter-spacing:-2.5px; line-height:1.03; margin:0; font-size:clamp(38px,
 .form-success { border:1px solid rgba(255,255,255,.3); padding:24px; max-width:600px; }
 .form-success p { font-size:16px; margin:0; }
 .form-error { max-width:600px; border:1px solid #8b5d5d; padding:20px; }.form-error h3,.form-success h3 { margin:0 0 8px; font-size:17px; }.form-error p { color:var(--muted); line-height:1.5; margin:0 0 16px; }.submit-btn:disabled { cursor:wait; opacity:.65; }
+.form-whatsapp { justify-content:center; }
 .legal-page,.not-found { max-width:860px; margin:auto; padding:130px 32px 100px; }.legal-page h1,.not-found h1 { margin-bottom:24px; }.legal-page section { border-top:1px solid var(--line); padding:26px 0; }.legal-page h2 { font-size:22px; letter-spacing:-.6px; }.legal-page p { color:var(--muted); line-height:1.7; max-width:700px; }.legal-updated { font:12px 'DM Mono',monospace; margin:28px 0 42px!important; }
 
 /* ===== Web: responsive ===== */
 @media (max-width:800px) {
-  .web-qualification,.web-packages,.web-calculator,.web-process,.web-guarantees,.web-faq,.web-cases,.web-form-section { padding-left:20px; padding-right:20px; }
+  .web-qualification,.web-packages,.web-calculator,.web-process,.web-guarantees,.web-faq,.web-cases,.web-form-section,.web-trust,.web-addons,.web-important { padding-left:20px; padding-right:20px; }
   .qualification-grid,.process-grid,.guarantees-grid { grid-template-columns:repeat(2,1fr); }
-  .packages-grid,.calc-form,.cases-grid { grid-template-columns:1fr; }
+  .packages-grid,.calc-form,.cases-grid,.trust-grid,.addons-grid { grid-template-columns:1fr; }
+  .important-item { grid-template-columns:1fr; gap:8px; }
 }
 
 /* ===== Landing: range slider =====

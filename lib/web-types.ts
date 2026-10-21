@@ -27,12 +27,26 @@ export interface Package {
   cta: string;
 }
 
+export interface TrustItem {
+  title: string;
+  text: string;
+}
+
+export interface Addon {
+  name: string;
+  price: string;
+  note: string;
+}
+
 export interface PricingContent {
   positioning: Positioning;
   anchor: string;
   qualification: Qualification;
   packages: Package[];
   price_drivers: string;
+  trust_triad: TrustItem[];
+  important_to_know: TrustItem[];
+  addons: Addon[];
 }
 
 export interface FAQItem {

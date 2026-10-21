@@ -14,11 +14,16 @@ export default function Cases({ cases }: { cases: Case[] }) {
         <Reveal>
           <div className="cases-empty">
             <p className="cases-empty-text">
-              Покажем первые результаты в [КВАРТАЛ/ГОД]. Хочу увидеть кейс первым — оставьте контакт.
+              Покажем первые результаты, когда появятся подтверждённые метрики. Пока — работы в портфолио.
             </p>
-            <a className="button button-light" href="#contact">
-              Узнать первым <span className="arrow">↗</span>
-            </a>
+            <div className="cases-empty-actions">
+              <a className="button button-light" href="/design">
+                Смотреть работы <span className="arrow">↗</span>
+              </a>
+              <a className="button button-ghost" href="#contact">
+                Узнать первым <span className="arrow">↗</span>
+              </a>
+            </div>
           </div>
         </Reveal>
       </section>
