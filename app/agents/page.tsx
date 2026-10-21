@@ -745,11 +745,14 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
               </h2>
               <p className="mt-4 max-w-[420px] text-[15px] leading-[1.65] d-muted">
                 Отвечу в течение дня: предложу сценарий агента, метрику успеха и оценку
-                пилота. Можно написать напрямую в Telegram — там быстрее.
+                пилота. Можно написать напрямую в Telegram или WhatsApp — там быстрее.
               </p>
               <div className="mt-6 flex flex-col gap-3">
                 <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
-                  <Send size={16} strokeWidth={1.5} aria-hidden /> Написать
+                  <Send size={16} strokeWidth={1.5} aria-hidden /> Написать в Telegram
+                </a>
+                <a href={site.contacts.whatsapp ?? 'https://wa.me/995501442150'} target="_blank" rel="noreferrer" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
+                  <MessageCircle size={16} strokeWidth={1.5} aria-hidden /> Написать в WhatsApp
                 </a>
                 <a href="mailto:hamaschiah@proton.me" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
                   <Mail size={16} strokeWidth={1.5} aria-hidden /> hamaschiah@proton.me

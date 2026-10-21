@@ -1,10 +1,14 @@
-import { Mail, Send } from 'lucide-react';
+import { Mail, MessageCircle, Send } from 'lucide-react';
 import { AGENT_PRICING_FAQ } from '@/data/agent-packages';
 import { getAgentCases } from '@/data/agent-cases';
 import AgentCaseCard from '@/components/agents/agent-case-card';
 import AgentContactForm from '@/components/agents/agent-contact-form';
 import AgentPackagesSection from '@/components/agents/agent-packages-section';
 import AgentRoiCalculator from '@/components/agents/agent-roi-calculator';
+import { loadDataJSON } from '@/lib/content';
+import type { SiteConfig } from '@/lib/data-types';
+
+const siteEn = loadDataJSON<SiteConfig>('site.json');
 
 const FAQ = [
   {
@@ -121,11 +125,14 @@ export default function EnAgentsPage() {
               </h2>
               <p className="mt-4 max-w-[420px] text-[15px] leading-[1.65] d-muted">
                 I reply within a day with a scenario, success metric, and a pilot estimate.
-                Telegram is faster if you want to write directly.
+                Telegram or WhatsApp is faster if you want to write directly.
               </p>
               <div className="mt-6 flex flex-col gap-3">
                 <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
-                  <Send size={16} strokeWidth={1.5} aria-hidden /> Message
+                  <Send size={16} strokeWidth={1.5} aria-hidden /> Message in Telegram
+                </a>
+                <a href={siteEn.contacts.whatsapp ?? 'https://wa.me/995501442150'} target="_blank" rel="noreferrer" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
+                  <MessageCircle size={16} strokeWidth={1.5} aria-hidden /> Message in WhatsApp
                 </a>
                 <a href="mailto:hamaschiah@proton.me" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
                   <Mail size={16} strokeWidth={1.5} aria-hidden /> hamaschiah@proton.me

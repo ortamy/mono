@@ -114,6 +114,7 @@ export interface SiteConfig {
   contacts: {
     telegram: string;
     telegram_handle: string;
+    whatsapp?: string;
     email: string;
   };
   hero: {
