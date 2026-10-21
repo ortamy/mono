@@ -7,6 +7,7 @@ import { OG_ALT, OG_IMAGE, SITE_DESCRIPTION_DEFAULT, SITE_TITLE_DEFAULT } from '
 import { METRIKA_ID, metrikaEnabled } from '@/lib/metrika';
 import { AGENT_PRICE_RANGE } from '@/data/agent-packages';
 import DevAgentation from '@/components/dev/dev-agentation';
+import HtmlLangSync from '@/components/html-lang-sync';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -78,6 +79,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="ru">
       <body>
         <a className="skip-link" href="#main-content">Перейти к содержанию</a>
+        <HtmlLangSync />
         {children}
         <DevAgentation />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />

@@ -17,3 +17,15 @@ export const NAV: NavItem[] = [
   { label: 'Обо мне', href: '/about' },
   { label: 'Контакты', href: '/contact' },
 ];
+
+export const KA_NAV: NavItem[] = [
+  { label: 'მთავარი', href: '/ka', end: true },
+  { label: 'E-commerce', href: '/ka/mono' },
+  { label: 'Web', href: '/ka/web' },
+  { label: 'Brand', href: '/ka/brand' },
+  { label: 'აუდიტი', href: '/ka/audit' },
+  { label: 'AI აგენტები', href: '/ka/agents' },
+  { label: 'სტეკი', href: '/stack' },
+  { label: 'შესახებ', href: '/ka/about' },
+  { label: 'კონტაქტი', href: '/ka/contact' },
+];

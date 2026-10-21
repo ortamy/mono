@@ -19,7 +19,7 @@ import { usePathname } from 'next/navigation';
 import AgentsHeader from '@/components/agents/agents-header';
 import DesignHeader from './design-header';
 import DesignFooter from './design-footer';
-import { langFromPathname } from '@/lib/locale';
+import { langFromPathname, type AgentsLang } from '@/lib/locale';
 
 export type DesignTheme = 'light' | 'dark';
 
@@ -59,7 +59,7 @@ export default function DesignShell({ children, section }: { children: ReactNode
   }, [theme]);
 
   const chromeVariant = section === 'agents' || section === 'stack' ? 'agents' : 'design';
-  const lang = langFromPathname(usePathname() ?? '');
+  const lang = langFromPathname(usePathname() ?? '') as AgentsLang;
 
   return (
     <div className="design-scope min-h-screen" data-theme={theme}>

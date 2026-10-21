@@ -89,7 +89,7 @@ function isAgentsWorkPath(pathname: string): boolean {
 export default function AgentsHeader({ theme, onToggleTheme }: Props) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname() ?? '';
-  const lang = langFromPathname(pathname);
+  const lang = langFromPathname(pathname) as AgentsLang;
   const copy = COPY[lang];
   const home = agentsHomePath(lang);
   const onWorkPage = isAgentsWorkPath(pathname);
