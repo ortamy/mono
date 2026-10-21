@@ -39,7 +39,7 @@ export default function WebPage() {
   const whatsappHref = whatsappUrl(site.contacts.whatsapp ?? 'https://wa.me/995501442150', 'Заявка с /web');
 
   return (
-    <main>
+    <main className="mx-auto max-w-[1100px] px-5 sm:px-8">
       <UnifiedHeader section="web" variant="dark" />
       <PageHero
         eyebrow={pricing.positioning.eyebrow}

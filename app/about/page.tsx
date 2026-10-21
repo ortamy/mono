@@ -27,16 +27,18 @@ export default function AboutPage() {
             <h2>Как я работаю.</h2>
           </div>
         </Reveal>
-        <div className="card-grid">
-          {PRINCIPLES.map((p) => (
-            <Reveal key={p.num}>
-              <div className="mini-card">
-                <span className="card-number">{p.num}</span>
-                <h3>{p.title}</h3>
-                <p>{p.desc}</p>
-              </div>
-            </Reveal>
-          ))}
+        <div className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-12">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {PRINCIPLES.map((p) => (
+              <Reveal key={p.num}>
+                <div className="mini-card">
+                  <span className="card-number">{p.num}</span>
+                  <h3>{p.title}</h3>
+                  <p>{p.desc}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
         </div>
         <Reveal>
           <div className="tools-line">

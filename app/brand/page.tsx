@@ -28,16 +28,18 @@ export default function BrandPage() {
             <h2>Образ,<br /><em>который остаётся с вами.</em></h2>
           </div>
         </Reveal>
-        <div className="card-grid">
-          {SERVICES.map((s) => (
-            <Reveal key={s.num}>
-              <div className="mini-card">
-                <span className="card-number">{s.num}</span>
-                <h3>{s.title}</h3>
-                <p>{s.desc}</p>
-              </div>
-            </Reveal>
-          ))}
+        <div className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-12">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {SERVICES.map((s) => (
+              <Reveal key={s.num}>
+                <div className="mini-card">
+                  <span className="card-number">{s.num}</span>
+                  <h3>{s.title}</h3>
+                  <p>{s.desc}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 

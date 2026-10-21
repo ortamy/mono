@@ -51,7 +51,7 @@ const COMPETENCY_ICONS: Record<string, LucideIcon> = {
 
 function SectionHead({ label, title, lead }: { label: string; title: React.ReactNode; lead?: string }) {
   return (
-    <div className="max-w-[760px]">
+    <div className="mx-auto max-w-[1100px] px-5 sm:px-8">
       <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">{label}</p>
       <h2 className="mt-4 text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] text-agentos-ink sm:text-[42px]">
         {title}
@@ -71,7 +71,7 @@ export default function HomePage() {
       <main id="main-content">
         {/* 1. HERO */}
         <section className="border-b border-agentos-line">
-          <div className="mx-auto grid max-w-[1160px] gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16 lg:py-24">
+          <div className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-12">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] text-agentos-muted">
                 <span className="h-1.5 w-1.5 rounded-full bg-agentos-ink" aria-hidden="true" />
@@ -358,7 +358,7 @@ export default function HomePage() {
 
         {/* 7. ОБО МНЕ */}
         <section id="about" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
-          <div className="mx-auto grid max-w-[1160px] gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center sm:py-24">
+          <div className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-12">
             <div>
               <SectionHead
                 label={about.eyebrow}
@@ -450,7 +450,7 @@ export default function HomePage() {
 
         {/* 9. FAQ — нативный details, без клиентского JS */}
         <section id="faq" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
-          <div className="mx-auto max-w-[760px] px-5 py-20 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-[1100px] px-5 sm:px-8 py-12 sm:py-16 space-y-12">
             <SectionHead label="/ FAQ" title="Частые вопросы" />
 
             <div className="mt-10 divide-y divide-agentos-line border-y border-agentos-line">
@@ -474,7 +474,7 @@ export default function HomePage() {
 
         {/* 10. ЗАЯВКА / CTA */}
         <section id="request" className="scroll-mt-20">
-          <div className="mx-auto grid max-w-[1160px] gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1fr] lg:items-start sm:py-24">
+          <div className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-12">
             <div>
               <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">{cta.eyebrow}</p>
               <h2 className="mt-4 text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] text-agentos-ink sm:text-[42px]">

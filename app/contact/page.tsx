@@ -27,7 +27,7 @@ export default function ContactPage() {
         <p className="page-sub">Отвечу в течение рабочего дня. Удобный формат — форма на сайте, Telegram или WhatsApp.</p>
       </section>
 
-      <section className="contact-grid">
+      <section className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-12">
         <Reveal>
           <div className="contact-info">
             <div className="contact-links">

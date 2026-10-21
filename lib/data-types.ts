@@ -96,6 +96,24 @@ export interface FaqItem {
   a: string;
 }
 
+/** Конфиг динамического демо-лендинга. */ export interface DemoConfig {
+  niche: string;
+  name: string;
+  eyebrow: string;
+  heading: string;
+  subtitle: string;
+  package_basic: string;
+  package_basic_title: string;
+  package_basic_desc: string;
+  package_pro: string;
+  package_pro_title: string;
+  package_pro_desc: string;
+  package_premium: string;
+  package_premium_title: string;
+  package_premium_desc: string;
+  faqs: { q: string; a: string }[];
+}
+
 /** Вариант hero-заголовка на /agents: ротируется по дню недели (getHeroVariant). */
 export interface AgentsHeroVariant {
   id: string;
