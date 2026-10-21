@@ -11,11 +11,23 @@ export default function DocsPage() {
   const router = useRouter();
   const [activePage, setActivePage] = useState('mission');
   const [hasPassword, setHasPassword] = useState(false);
+  const [storedPassword, setStoredPassword] = useState('');
 
+  // Initialize from localStorage on client mount
   useEffect(() => {
     const stored = localStorage.getItem('docsPassword');
-    if (stored === CORRECT_PASSWORD) setHasPassword(true);
+    if (stored === CORRECT_PASSWORD) {
+      setHasPassword(true);
+      setStoredPassword(stored);
+    }
   }, []);
+
+  // Sync storedPassword with localStorage changes
+  useEffect(() => {
+    if (hasPassword && storedPassword !== localStorage.getItem('docsPassword')) {
+      setStoredPassword(localStorage.getItem('docsPassword') || '');
+    }
+  }, [hasPassword]);
 
   useEffect(() => {
     const sp = new URLSearchParams(pathname.split('?')[1] || '');
@@ -31,11 +43,14 @@ export default function DocsPage() {
           <p className="text-agentos-muted text-lg">Введите пароль для доступа</p>
           <input
             type="password"
-            value={localStorage.getItem('docsPassword') || ''}
+            value={storedPassword || ''}
             onChange={(e) => {
               const pwd = e.target.value;
               localStorage.setItem('docsPassword', pwd);
-              if (pwd === CORRECT_PASSWORD) setHasPassword(true);
+              if (pwd === CORRECT_PASSWORD) {
+                setHasPassword(true);
+                setStoredPassword(pwd);
+              }
             }}
             className="w-64 mx-auto mb-4 rounded-control border bg-agentos-card px-3 py-2.5 text-agentos-ink"
             required
