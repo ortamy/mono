@@ -1,3 +1,5 @@
+data/seo-agent/last-run.json
+
 node_modules
 .next
 out
@@ -14,6 +16,40 @@ refs/
 screenshots/
 *-out.txt
 lint2.txt
+
+
+# Cline / локальный агент
+.cline/
+.clinerules/
+
+# Дампы, логи и бинарники с машины
+_*.mjs
+_*.html
+_*.cs
+*.err
+*.pid
+MonoServer.exe
+MonoServerService.cs
+agents-contact-*.png
+check-*.mjs
+snap-*.mjs
+inspect.ps1
+resolve.ps1
+static-server.js
+tsc-err*.txt
+dev-*.txt
+dev.log.txt
+next-build*.txt
+
+
+eslint-err.txt
+npm-install.err
+cserr.txt
+build-err.txt
+static-build-err.txt
+static-build.pid
+start-err.txt
+start-3001.err
 
 # local dev helper
 start-server.cmd

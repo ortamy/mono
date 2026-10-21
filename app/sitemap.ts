@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { AGENT_CASES } from '@/data/agent-cases';
 import { DESIGN_CASES } from '@/data/design-cases';
+import { getAllPosts } from '@/lib/blog';
 import { canonicalPageUrl } from '@/lib/site';
 
 // См. комментарий в app/robots.ts: в статическом экспорте директива обязательна,
@@ -38,6 +39,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // /agents — услуга по сборке AI-агентов: самостоятельный вход в портфолио.
     { url: canonicalPageUrl('/agents'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/en/agents'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
+    { url: canonicalPageUrl('/agents/pipeline'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
     // /stack — справочник по стеку сборки агентов: на него ссылается блок
     // «Стек» на /agents, поэтому страница индексируется вместе с услугой.
     { url: canonicalPageUrl('/stack'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
@@ -78,5 +80,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
         priority: 0.6,
       }),
     ),
+    ...getAllPosts().map(
+      (post): MetadataRoute.Sitemap[number] => ({
+        url: canonicalPageUrl(`/blog/${post.slug}`),
+        lastModified: new Date(post.updated ?? post.date),
+        changeFrequency: 'monthly',
+        priority: 0.6,
+      }),
+    ),
+    { url: canonicalPageUrl('/blog'), lastModified, changeFrequency: 'weekly', priority: 0.7 },
   ];
 }
