@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { contactFormSchema } from '../lib/validation.ts';
 import { AGENT_PACKAGES } from '../data/agent-packages.ts';
+import { markdownToHtml } from '../lib/markdown.ts';
+import { getPostBySlug } from '../lib/blog.ts';
 
 let pass = 0;
 let fail = 0;
@@ -129,6 +131,37 @@ check('blog index uses UnifiedHeader', read('../app/blog/page.tsx').includes('Un
 check(
   'blog post uses UnifiedHeader',
   read('../app/blog/[slug]/page.tsx').includes('UnifiedHeader'),
+);
+check(
+  'blog post uses markdownToHtml',
+  read('../app/blog/[slug]/page.tsx').includes('markdownToHtml'),
+);
+check(
+  'blog post does not import next-mdx-remote',
+  !read('../app/blog/[slug]/page.tsx').includes('next-mdx-remote'),
+);
+check(
+  'markdown skips the first h1 so the page title is not duplicated',
+  !markdownToHtml('# Title\n\n## Section\n\nParagraph.').includes('Title') &&
+    markdownToHtml('# Title\n\n## Section\n\nParagraph.').includes('Section'),
+);
+check(
+  'markdown renders GFM tables and links',
+  markdownToHtml('| A | B |\n|---|---|\n| 1 | 2 |\n\n[аудит](/audit)').includes('<table') &&
+    markdownToHtml('| A | B |\n|---|---|\n| 1 | 2 |\n\n[аудит](/audit)').includes('href="/audit"'),
+);
+check(
+  'markdown escapes raw HTML',
+  !markdownToHtml('<script>alert(1)</script>').includes('<script>'),
+);
+check(
+  'real blog post renders table and audit CTA',
+  (() => {
+    const post = getPostBySlug('how-much-does-website-cost-tbilisi', { includeAll: true });
+    if (!post) return false;
+    const html = markdownToHtml(post.content);
+    return html.includes('<table') && html.includes('href="/audit"') && html.includes('Три сегмента рынка');
+  })(),
 );
 check(
   'pipeline inherits agents chrome, not a second header',
