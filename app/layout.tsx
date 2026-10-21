@@ -3,7 +3,10 @@ import Script from 'next/script';
 import '@/components/ui/tokens.css';
 import './globals.css';
 import { assetUrl, isGithubPagesMirror, siteUrl } from '@/lib/site';
+import AiWidget from '@/components/ui/ai-widget';
 import { OG_ALT, OG_IMAGE, SITE_DESCRIPTION_DEFAULT, SITE_TITLE_DEFAULT } from '@/lib/meta';
+
+
 import { METRIKA_ID, metrikaEnabled } from '@/lib/metrika';
 import { AGENT_PRICE_RANGE } from '@/data/agent-packages';
 import DevAgentation from '@/components/dev/dev-agentation';
