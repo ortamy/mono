@@ -35,7 +35,7 @@ const schema = z.object({
   // страница сборки AI-агентов или витрина услуг /web. Поле необязательное с
   // дефолтом 'landing' — старые клиенты и тесты не ломаются, а роут понимает,
   // что аудит-, agents- и web-лиду не нужен расчёт экономии маркетплейса.
-  source: z.enum(['landing', 'audit', 'agents', 'web']).optional().default('landing'),
+  source: z.enum(['landing', 'audit', 'agents', 'web', 'developer']).optional().default('landing'),
 }).superRefine((data, ctx) => {
   if (data.source !== 'web' && data.phone.length < 10) {
     ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Укажите телефон' });

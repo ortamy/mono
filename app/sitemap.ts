@@ -28,6 +28,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     { url: canonicalPageUrl('/'), lastModified, changeFrequency: 'weekly', priority: 1 },
+    { url: canonicalPageUrl('/ka'), lastModified, changeFrequency: 'weekly', priority: 1 },
+    { url: canonicalPageUrl('/ka/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
+    { url: canonicalPageUrl('/ka/agents'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
+    { url: canonicalPageUrl('/ka/web'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
+    { url: canonicalPageUrl('/ka/mono'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
+    { url: canonicalPageUrl('/ka/brand'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
+    { url: canonicalPageUrl('/ka/about'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
+    { url: canonicalPageUrl('/ka/contact'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
+    { url: canonicalPageUrl('/ka/privacy'), lastModified, changeFrequency: 'yearly', priority: 0.3 },
     // /audit — лид-магнит с формой, поэтому приоритет выше остальных разделов:
     // это второй по важности вход на сайт после главной.
     { url: canonicalPageUrl('/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
@@ -43,6 +52,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // /stack — справочник по стеку сборки агентов: на него ссылается блок
     // «Стек» на /agents, поэтому страница индексируется вместе с услугой.
     { url: canonicalPageUrl('/stack'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
+    { url: canonicalPageUrl('/developer/'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/web'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/mono'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/brand'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
@@ -64,6 +74,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...AGENT_CASES.map(
       (item): MetadataRoute.Sitemap[number] => ({
         url: canonicalPageUrl(`/en/agents/work/${item.slug}`),
+        lastModified,
+        changeFrequency: 'monthly',
+        priority: 0.6,
+      }),
+    ),
+    ...AGENT_CASES.map(
+      (item): MetadataRoute.Sitemap[number] => ({
+        url: canonicalPageUrl(`/ka/agents/work/${item.slug}`),
         lastModified,
         changeFrequency: 'monthly',
         priority: 0.6,
