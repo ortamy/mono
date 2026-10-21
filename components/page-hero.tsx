@@ -1,4 +1,7 @@
+import Link from 'next/link';
 import type { ReactNode } from 'react';
+
+import Link from 'next/link';
 
 export default function PageHero({
   eyebrow,
@@ -23,14 +26,14 @@ export default function PageHero({
       {anchor && <p className="hero-anchor">{anchor}</p>}
       <div className="hero-actions">
         {cta && (
-          <a className={`button ${cta.primary ? 'button-light' : 'button-ghost'}`} href={cta.href}>
+          <Link className={`button ${cta.primary ? 'button-light' : 'button-ghost'}`} href={cta.href}>
             {cta.label} <span className="arrow">↗</span>
-          </a>
+          </Link>
         )}
         {secondaryCta && (
-          <a className="button button-ghost" href={secondaryCta.href}>
+          <Link className="button button-ghost" href={secondaryCta.href}>
             {secondaryCta.label} <span className="arrow">↗</span>
-          </a>
+          </Link>
         )}
       </div>
     </section>

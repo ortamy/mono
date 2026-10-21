@@ -273,7 +273,7 @@ export default function UnifiedHeader({
                   </a>
                 </div>
                 <Link
-                  href={lang === 'ru' ? '/en/agents/' : '/agents/'}
+                  href={lang === 'ru' ? '/en/agents' : '/agents'}
                   className={cn(
                     'mt-3 inline-flex items-center gap-2 border-b py-3 text-[15px]',
                     isDark ? 'border-white/10 text-[#fafafa]' : 'border-agentos-line text-agentos-ink',

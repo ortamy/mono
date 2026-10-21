@@ -45,7 +45,7 @@ export default function BrandPage() {
 
       <section className="cta-strip">
         <Reveal><h2>Построим бренд?</h2></Reveal>
-        <Reveal><a className="button button-light" href="/contact">Обсудить проект <span className="arrow">↗</span></a></Reveal>
+        <Reveal><Link className="button button-light" href="/contact">Обсудить проект <span className="arrow">↗</span></Link></Reveal>
       </section>
 
       <SiteFooter />
