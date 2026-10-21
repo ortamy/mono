@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import UnifiedHeader from '@/components/navigation/unified-header';
 import SiteFooter from '@/components/site-footer';
 import Reveal from '@/components/reveal';

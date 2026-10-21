@@ -24,7 +24,6 @@ import { loadDataJSON } from '@/lib/content';
 import type { SiteConfig } from '@/lib/data-types';
 import { DESIGN_CASES } from '@/data/design-cases';
 import { buildMetadata } from '@/lib/meta';
-import Link from 'next/link';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Разработка сайтов и ИИ-агентов под ключ',
