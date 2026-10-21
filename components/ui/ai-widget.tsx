@@ -1,16 +1,25 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
+import { Sparkles, X, Send } from "lucide-react";
 import { useState } from "react";
 
 export default function AiWidget() {
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<
     { id: string; role: "user" | "assistant"; text: string }[]
-  >([]);
+  >([
+    {
+      id: "1",
+      role: "assistant",
+      text: "Привет! Я AI-консьерж. Задавайте вопросы, и я помогу вам.",
+    },
+  ]);
+  const [input, setInput] = useState("");
 
   const handleSend = (text: string) => {
     setMessages((prev) => [...prev, { id: Date.now().toString(), role: "user", text }]);
+    setInput("");
+
     // Add assistant response after 1 second
     setTimeout(() => {
       setMessages((prev) => [
@@ -18,7 +27,8 @@ export default function AiWidget() {
         {
           id: Date.now().toString() + "1",
           role: "assistant",
-          text: "Спасибо! Я передал ваш вопрос Артему, он ответит в течение 15 минут",
+          text:
+            "Спасибо! Я передал ваш вопрос. Менеджер свяжется с вами в течение 15 минут.",
         },
       ]);
     }, 1000);
@@ -26,76 +36,123 @@ export default function AiWidget() {
 
   return (
     <div className="fixed bottom-6 right-6 z-50">
-      {/* Collapsed button - compact agentos style */}
+      {/* Collapsed call button */}
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => setIsOpen(true)}
         className="
           w-12 h-12
-          rounded-md
-          bg-white/80 backdrop-blur-md border border-agentos-line text-agentos-ink shadow-sm hover:bg-agentos-line/50 transition-all duration-300
+          rounded-full
+          bg-black/60 backdrop-blur-xl
+          border border-white/10
+          flex items-center justify-center
+          hover:bg-black/80 transition-all duration-300
         "
         aria-label="AI Консьерж"
       >
-        <Sparkles className="w-5 h-5 text-agentos-ink" />
+        <Sparkles className="w-5 h-5 text-white" />
       </button>
 
-      {/* Chat window - compact and elegant */}
-      {open && (
+      {/* Chat window - appears above the collapsed button */}
+      {isOpen && (
         <div
           className="
             fixed
-            bottom-20 right-6
-            w-80
-            h-96
-            bg-white/90 backdrop-blur-xl border border-agentos-line rounded-2xl shadow-sm overflow-hidden transition-all duration-300
+            bottom-24 right-6
+            z-50
+            w-[340px]
+            h-[450px]
+            bg-black/60 backdrop-blur-xl
+            border border-white/10
+            rounded-lg overflow-hidden
+            shadow-xl
           "
         >
-          <div className="p-3 border-b border-agentos-line">
-            <h3 className="font-semibold text-agentos-ink text-sm">
+          {/* Header - title and close button */}
+          <div className="p-4 border-b border-white/10">
+            <h3 className="font-semibold text-white text-lg">
               AI Консьерж
             </h3>
             <button
-              onClick={() => setOpen(false)}
-              className="ml-auto text-agentos-400 hover:text-agentos-ink text-sm"
+              onClick={() => setIsOpen(false)}
+              className="
+                absolute
+                right-3
+                top-3
+                p-1
+                rounded-full
+                bg-white/10 hover:bg-white/20
+                text-white
+                flex items-center justify-center
+                line-height-1
+              "
               aria-label="Закрыть"
             >
-              X
+              <X className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="p-4 h-64 overflow-y-auto space-y-2">
+          {/* Messages area */}
+          <div className="p-4 flex-1 overflow-y-auto space-y-2">
             {messages.map((msg) => {
-                return (
-                  <div
-                    key={msg.id}
-                    className="bg-agentos-soft text-agentos-ink float-right"
-                  >
-                    {msg.text}
-                  </div>
-                );
-              })}
+              return (
+                <div
+                  key={msg.id}
+                  className={`flex ${msg.role === "user" ? "ml-auto" : "mr-auto"} ${msg.role === "user" ? "bg-white text-black rounded-tr-sm" : "bg-white/10 text-white rounded-tl-sm"}`}
+                >
+                  {msg.text}
+                </div>
+              );
+            })}
 
-            <div className="p-3 border-t border-agentos-line">
-              <form onSubmit={(e) => {
-                e.preventDefault();
-                const target = e.currentTarget as HTMLFormElement;
-                const inputs = target.querySelectorAll('input');
-                const input = inputs.length > 0 ? (inputs[0] as HTMLInputElement) : null;
-                if (input?.value.trim()) {
-                  handleSend(input.value);
-                  input.value = "";
-                }
-              }}>
-                <input
-                  type="text"
-                  placeholder="Сообщение..."
-                  className="w-full bg-white border border-agentos-line rounded-lg px-3 py-2 text-agentos-ink placeholder-agentos-400 focus:outline-none focus:border-agentos-500 transition-colors"
-                  required
-                />
-                <button type="submit" className="ml-2 bg-agentos-soft hover:bg-agentos-line/50 rounded-lg px-3 py-2 text-agentos-ink text-sm transition-all">
-                  <span className="inline">Send</span>
-                </button>
-              </form>
+            {/* Input container at the bottom */}
+            <div
+              className="
+                flex
+                items-center
+                gap-2
+                rounded-xl
+                border
+                border-white/10
+                bg-white/5
+                px-3
+                py-2
+                mt-2
+              "
+            >
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Сообщение..."
+                className="
+                  flex-1
+                  bg-transparent
+                  text-white
+                  rounded-lg
+                  focus:outline-none
+                  focus:ring-2 focus:ring-white/20
+                "
+                disabled={input.trim().length === 0}
+                aria-label="Сообщение"
+              />
+              <button
+                type="button"
+                onClick={() => handleSend(input)}
+                className="
+                  w-10 h-10
+                  rounded-full
+                  bg-white
+                  flex items-center justify-center
+                  text-black
+                  hover:bg-gray-200
+                  transition-colors
+                  disabled={input.trim().length === 0}
+                "
+                disabled={input.trim().length === 0}
+                aria-label="Отправить"
+              >
+                <Send className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </div>

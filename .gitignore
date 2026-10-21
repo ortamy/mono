@@ -61,3 +61,5 @@ start-server.cmd
 tmp-*
 tmp-shots/
 tmp-chrome-profile/
+temp.txt
+test.txt

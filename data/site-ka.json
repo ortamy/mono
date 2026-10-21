@@ -1,0 +1,150 @@
+{
+  "meta": {
+    "site_url": "https://mono-79im.onrender.com",
+    "title": "საიტები და II-agentebi p'r khul",
+    "description": "Saitebis launch-i 7 dghe. II-agentebi, koje vaprend' clienti 24/7 and brining' zayavki bez losing' gvprts' daqt'",
+    "og_image": "/og.svg"
+  },
+  "contacts": {
+    "telegram": "https://t.me/ortamy",
+    "telegram_handle": "@ortamy",
+    "whatsapp": "https://wa.me/995501442150",
+    "email": ""
+  },
+  "hero": {
+    "eyebrow": "საიტები და II-agentebi p'r khul",
+    "title_top": "საიტები და II-agentebi p'r khul",
+    "title_bottom": "Launch- i 7 dghe",
+    "subtitle": "Про udеprotivn' prodеctovann' i razrabotvayem sayti, koje prinesh' i zayavki, i vnedr II-konserje, koje vapirend' kl'ients 24/7. Bez losing' vremy i likh'ish' zaret'",
+    "badges": ["Продуктовый дизайн", "ИИ-автоматизация", "Под ключ", "Быстро"],
+    "primary_cta": { "label": "Забронировать созвон", "href": "/audit" },
+    "secondary_cta": { "label": "Обсудить проект", "href": "#request" },
+    "index": "/ 00",
+    "index_sub": "PRODUCT DESIGN · AI AUTOMATION"
+  },
+  "agents_hero_variants": [
+    {
+      "id": "v1",
+      "title": "Убираю 40% рутины — экономю 80 000 ₽/мес",
+      "subtitle": "AI-агент по вашей базе знаний. 74% обращений без человека. Окупаемость — 2 месяца."
+    },
+    {
+      "id": "v2",
+      "title": "Сокращаю время ответа с 4 часов до 8 секунд",
+      "subtitle": "AI-агент по вашей базе знаний. 74% обращений без человека. Окупаемость — 2 месяца."
+    },
+    {
+      "id": "v3",
+      "title": "Закрываю 74% обращений без человека",
+      "subtitle": "AI-агент по вашей базе знаний. Отвечает за 8 секунд — 24/7. Окупаемость — 2 месяца."
+    },
+    {
+      "id": "v4",
+      "title": "Автоматизирую поддержку за 2 недели",
+      "subtitle": "AI-агент по вашей базе знаний. 74% без человека. Окупаемость — 2 месяца."
+    },
+    {
+      "id": "v5",
+      "title": "Обрабатываю 74% обращений за 8 секунд",
+      "subtitle": "AI-агент по вашей базе знаний. Работает 24/7. Окупаемость — 2 месяца."
+    }
+  ],
+  "ai_services": {
+    "eyebrow": "/ ИИ-услуги",
+    "heading_a": "Что вы получаете под ключ",
+    "heading_b": "Почему это работает",
+    "note": "Собираю сайты и внедряю ИИ-ботов, которые работают с первого дня — без сбоев и доработок.",
+    "items": [
+      {
+        "id": "video",
+        "title": "ИИ-видео для товаров",
+        "term": "срок: 2–3 дня",
+        "desc": "Ролики, видеообложки и сторис из фото товара: сценарий, озвучка и монтаж."
+      },
+      {
+        "id": "cards",
+        "title": "Карточки и описания",
+        "term": "срок: 3–5 дней",
+        "desc": "Инфографика, слайды и тексты по вашему ТЗ — сотни SKU в едином стиле бренда."
+      },
+      {
+        "id": "funnels",
+        "title": "Автоворонки и поддержка",
+        "term": "срок: от 5 дней",
+        "desc": "Прогрев, письма и чат-бот с базой знаний: отвечает 24/7 и доводит до оплаты."
+      }
+    ]
+  },
+  "competencies": {
+    "eyebrow": "/ Компетенции",
+    "heading_a": "Что я умею",
+    "heading_b": "Оставляет trace",
+    "lead": "Контент про компетенции",
+    "items": [
+      {
+        "id": "research",
+        "title": "UX-исследование и метрики",
+        "tech": "интервью · аналитика · A/B",
+        "desc": "Ищу, где теряются пользователи: воронка, юзабилити-тесты, цифры вместо вкусовщины."
+      },
+      {
+        "id": "product",
+        "title": "Продуктовый дизайн",
+        "tech": "Figma · прототип · адаптив",
+        "desc": "Проектирование интерфейсов для e-commerce и SaaS: логика проверяется прототипом ещё до визуала."
+      },
+      {
+        "id": "brand",
+        "title": "Бренд и айдентика",
+        "tech": "Логотип, фирменный стиль и гайдлайны — узнаваемый образ, который работает и в продукте, и на упаковке."
+      },
+      {
+        "id": "growth",
+        "title": "Маркетинг и рост",
+        "tech": "SEM, SMM, контент-маркетинг — инструменты, которые масштабируют бизнес."
+      },
+      {
+        "id": "automation",
+        "title": "Автоматизация",
+        "tech": "CRM, ERP интеграции — соединяем все инструменты бизнеса в одну систему."
+      },
+      {
+        "id": "integration",
+        "title": "Интеграции",
+        "tech": "API, Webhooks, кастомные соединения — automating obmen dannymi mezdu sistemamy."
+      }
+    ]
+  },
+  "about": {
+    "eyebrow": "/ Обо мне",
+    "heading_a": "Дизайн —",
+    "heading_b": "это метрики, а не украшение.",
+    "text": "Продуктовый дизайнер с уклоном в данные. Помогаю e-commerce и SaaS-proektirovan' interfeisy, koje rast' konversiyu i snizhayut stoimost' podderzhki, a II-snimayet rutin'i i uskor'ivayet proverku gipotez.",
+    "tags": ["Figma", "UX-исследование", "Дизайн-система", "Next.js", "ИИ-автоматизация"],
+    "stats": [
+      { "value": "2 года", "label": "в продуктовом дизайне" },
+      { "value": "10+", "label": "proektov" },
+      { "value": "1", "label": "specialist p'r khul" }
+    ],
+    "more_href": "/about",
+    "more_label": "Подробнее"
+  },
+  "cta": {
+    "eyebrow": "/ Заявка",
+    "heading_a": "Бесплатный",
+    "heading_b": "UX-аудит за 15 минут",
+    "offer_title": "Забронируйте 15-минутный созвон",
+    "offer_text": "Ссылка на сайт, приложение, лендинг или карточку. Верну разбор с приоритетами и одним быстрым ходом, который можно vnedrit' samye. Vход v rabotu, a ne prosto 'otvetim'.",
+    "audit_steps": [
+      "1. Ссылка на продукт, сайт или карточку.",
+      "2. Diagnost: gde testeryayuts' pol'zovately i den'gi.",
+      "3. Tri tochk roste po prioritetu.",
+      "4. Oden bystrokoy khod i plan pravok."
+    ],
+    "audit_outcome": "Posle razbora vy ponimayete, chto ubol'shit' i v kakom poradke — i reshayete, votkhodit' v proekt ili sdel' samye.",
+    "telegram_label": "Написать в Telegram"
+  },
+  "footer": {
+    "rights": "© mono. Сайтов и ИИ-агентов под ключ."
+  }
+}
