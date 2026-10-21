@@ -55,6 +55,13 @@ jobs:
         id: pages
         uses: actions/configure-pages@v5
 
+      # Ловим ошибки типов до сборки: Next в режиме next build сам прогоняет
+      # type-check и валит шаг "Build static export" (так в run #80-#82 упал
+      # app/developer/page.tsx с "Parameter 'f' implicitly has an 'any' type").
+      # Отдельный шаг даёт понятную ошибку и не тратит время на статический экспорт.
+      - name: Typecheck
+        run: npm run typecheck
+
       - name: Build static export
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
