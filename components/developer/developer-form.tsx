@@ -19,11 +19,11 @@ export default function DeveloperForm() {
   }
   return (
     <form onSubmit={onSubmit} className="space-y-3 max-w-md">
-      <input name="name" placeholder="Имя" required className="w-full border p-2 rounded" />
-      <input name="phone" placeholder="Телефон" required className="w-full border p-2 rounded" />
-      <input name="house" placeholder="Название гестхауса" required className="w-full border p-2 rounded" />
-      <input name="booking" placeholder="Ссылка на Booking (опц.)" className="w-full border p-2 rounded" />
-      <button className="px-4 py-2 bg-neutral-900 text-white rounded">Отправить</button>
+      <input name="name" placeholder="Имя" required className="w-full border border-[var(--d-line)] bg-[var(--d-surface)] text-[var(--d-ink)] p-2 rounded focus:border-[var(--d-ink)]" />
+      <input name="phone" placeholder="Телефон" required className="w-full border border-[var(--d-line)] bg-[var(--d-surface)] text-[var(--d-ink)] p-2 rounded focus:border-[var(--d-ink)]" />
+      <input name="house" placeholder="Название гестхауса" required className="w-full border border-[var(--d-line)] bg-[var(--d-surface)] text-[var(--d-ink)] p-2 rounded focus:border-[var(--d-ink)]" />
+      <input name="booking" placeholder="Ссылка на Booking (опц.)" className="w-full border border-[var(--d-line)] bg-[var(--d-surface)] text-[var(--d-ink)] p-2 rounded focus:border-[var(--d-ink)]" />
+      <button className="px-4 py-2 bg-[var(--d-ink)] text-[var(--d-bg)] rounded">Отправить</button>
       <p>{status}</p>
     </form>
   );
