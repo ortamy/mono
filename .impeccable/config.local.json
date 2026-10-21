@@ -1,0 +1,7 @@
+{
+  "ignoreRules": ["codex-grid-background", "overused-font"], 
+  "ignoreFiles": ["**/node_modules/**", "**/.next/**"],
+  "designSystem": {
+    "enabled": true
+  }
+}

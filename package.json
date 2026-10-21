@@ -8,6 +8,7 @@
     "build:static": "node scripts/build-static.mjs",
     "start": "next start",
     "lint": "set ESLINT_USE_FLAT_CONFIG=true&& eslint .",
+  "lint:design": "npx impeccable detect --json . > design-findings.json || exit 1",
     "typecheck": "tsc --noEmit",
     "test": "tsx tests/api-lead.test.mts && tsx tests/web-offer.test.mts",
     "wbgen": "tsx wbgen/src/cli.ts",
