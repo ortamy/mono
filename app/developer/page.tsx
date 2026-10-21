@@ -6,8 +6,21 @@ import DeveloperForm from '@/components/developer/developer-form';
 
 export const dynamic = 'force-static';
 
+/** Пакет из content/developer/developer.json. */
+interface DeveloperPackage {
+  name: string;
+  price: string;
+  features: string[];
+}
+
+/** Данные страницы /developer. */
+interface DeveloperData {
+  packages: DeveloperPackage[];
+  faq: { q: string; a: string }[];
+}
+
 export default function DeveloperPage() {
-  const data = loadJSON<any>('developer/developer.json');
+  const data = loadJSON<DeveloperData>('developer/developer.json');
   return (
     <main className="min-h-screen bg-[#131316] text-white">
       <UnifiedHeader section="web" variant="light" />
