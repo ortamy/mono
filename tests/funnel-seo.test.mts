@@ -97,6 +97,53 @@ check(
   'agents CTA is not a free chatbot audit',
   !agentsSrc.includes('Бесплатный разбор вашего чат-бота'),
 );
+check(
+  'home pricing does not sell the free UX audit for 15 000',
+  (() => {
+    const site = JSON.parse(read('../data/site.json')) as {
+      pricing: { plans: { name: string; price: string }[] };
+    };
+    const audit = site.pricing.plans.find((p) => /аудит/i.test(p.name));
+    return Boolean(audit && /бесплатн/i.test(audit.price) && !audit.price.includes('15 000'));
+  })(),
+);
+check(
+  'design page does not sell the free UX audit for 15 000',
+  (() => {
+    const designSrc = read('../app/design/page.tsx');
+    return !designSrc.includes("price: 'от 15 000 ₽'") && /price:\s*['\"]Бесплатно['\"]/.test(designSrc);
+  })(),
+);
+
+check(
+  'contact form sends source to design-lead',
+  /source(?::\s*source)?,/.test(contactFormSrc) && contactFormSrc.includes('JSON.stringify({'),
+);
+check(
+  'design-lead schema accepts source',
+  read('../app/api/design-lead/route.ts').includes("source:"),
+);
+
+check('nav includes Blog', read('../lib/nav.ts').includes("label: 'Блог'"));
+check('blog index uses UnifiedHeader', read('../app/blog/page.tsx').includes('UnifiedHeader'));
+check(
+  'blog post uses UnifiedHeader',
+  read('../app/blog/[slug]/page.tsx').includes('UnifiedHeader'),
+);
+check(
+  'pipeline inherits agents chrome, not a second header',
+  !read('../app/agents/pipeline/page.tsx').includes('UnifiedHeader') &&
+    read('../app/agents/layout.tsx').includes('DesignShell'),
+);
+check(
+  'sitemap lists /blog and /agents/pipeline',
+  sitemapSrc.includes("canonicalPageUrl('/blog')") && sitemapSrc.includes("canonicalPageUrl('/agents/pipeline')"),
+);
+check(
+  'agents page links to pipeline',
+  agentsSrc.includes('/agents/pipeline'),
+);
+
 
 check(
   'site.json points at Render',

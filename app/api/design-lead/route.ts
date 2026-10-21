@@ -26,6 +26,7 @@ const schema = z.object({
   contact: z.string().trim().min(2, 'Укажите контакт').max(255),
   task: z.string().trim().max(2000).optional().default(''),
   budget: z.string().trim().max(100).optional().default(''),
+  source: z.enum(['home', 'contact', 'design']).optional().default('design'),
 });
 
 /** Мягкое ограничение частоты: один IP — не чаще 5 заявок в 10 минут. */
@@ -98,9 +99,16 @@ export async function POST(req: NextRequest) {
 
   const data = parsed.data;
 
+  const sourceLabel =
+    data.source === 'home'
+      ? 'главной'
+      : data.source === 'contact'
+        ? 'контактов /contact'
+        : 'портфолио /design';
+
   const telegram = await sendToTelegram(
     [
-      '<b>🎨 Заявка с портфолио /design</b>',
+      `<b>🎨 Заявка с ${sourceLabel}</b>`,
       '',
       `Имя: ${escapeHtml(data.name)}`,
       `Контакт: ${escapeHtml(data.contact)}`,

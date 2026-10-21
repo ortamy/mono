@@ -54,6 +54,7 @@ function agentsColumns(lang: AgentsLang) {
         { label: 'Возможности', href: `${home}#chatbot` },
         { label: 'Кейсы', href: `${home}#work` },
         { label: 'Тарифы', href: `${home}#pricing` },
+        { label: 'Пайплайн', href: '/agents/pipeline' },
         { label: 'Заявка', href: `${home}#contact` },
         { label: 'Политика', href: '/privacy' },
       ],

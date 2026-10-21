@@ -13,6 +13,7 @@ export const NAV: NavItem[] = [
   { label: 'Аудит', href: '/audit' },
   { label: 'AI-агенты', href: '/agents' },
   { label: 'Стек', href: '/stack' },
+  { label: 'Блог', href: '/blog' },
   { label: 'Обо мне', href: '/about' },
   { label: 'Контакты', href: '/contact' },
 ];

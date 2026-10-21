@@ -534,6 +534,10 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
             <Link href="/stack" className="font-semibold text-[var(--d-ink)] underline decoration-[var(--d-line)] underline-offset-4 transition-colors hover:decoration-[var(--d-ink)]">
               Подробнее
             </Link>
+            {' · '}
+            <Link href="/agents/pipeline" className="font-semibold text-[var(--d-ink)] underline decoration-[var(--d-line)] underline-offset-4 transition-colors hover:decoration-[var(--d-ink)]">
+              SEO-пайплайн
+            </Link>
           </p>
         </div>
       </section>

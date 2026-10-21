@@ -9,6 +9,7 @@ const COLUMNS = [
       { label: 'Кейсы', href: '/#cases' },
       { label: 'Тарифы', href: '/#pricing' },
       { label: 'FAQ', href: '/#faq' },
+      { label: 'Блог', href: '/blog' },
       { label: 'Бесплатный аудит', href: '/audit' },
     ],
   },

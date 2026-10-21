@@ -1,5 +1,7 @@
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import Link from 'next/link';
+import UnifiedHeader from '@/components/navigation/unified-header';
+import ShopFooter from '@/components/shop/shop-footer';
 import { getAllPosts, getPostBySlug, getRelatedPosts } from '@/lib/blog';
 import { buildMetadata } from '@/lib/meta';
 
@@ -49,7 +51,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const post = getPostBySlug(slug, { includeAll: true });
   if (!post) return {};
   return buildMetadata({
-    title: `${post.title} — mono.`,
+    title: post.title,
     description: post.description,
     path: `/blog/${slug}`,
   });
@@ -61,9 +63,11 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   if (!post) {
     return (
       <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-        <main className="mx-auto max-w-[1160px] px-5 py-20 text-center">
+        <UnifiedHeader section="blog" requestHref="/audit" requestLabel="Бесплатный аудит" />
+        <main id="main-content" className="mx-auto max-w-[1160px] px-5 py-20 text-center">
           <p className="text-[18px] text-agentos-muted">Статья не найдена</p>
         </main>
+        <ShopFooter />
       </div>
     );
   }
@@ -83,11 +87,12 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
+      <UnifiedHeader section="blog" requestHref="/audit" requestLabel="Бесплатный аудит" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <main className="mx-auto max-w-[760px] px-5 py-14 sm:px-8 sm:py-20">
+      <main id="main-content" className="mx-auto max-w-[760px] px-5 py-14 sm:px-8 sm:py-20">
         <Link href="/blog/" className="text-[13px] text-agentos-muted hover:text-agentos-ink">
           ← Все статьи
         </Link>
@@ -133,6 +138,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </section>
         )}
       </main>
+      <ShopFooter />
     </div>
   );
 }

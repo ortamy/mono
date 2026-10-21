@@ -431,7 +431,7 @@ export default function HomePage() {
                   </ul>
 
                   <a
-                    href="#request"
+                    href={/аудит/i.test(plan.name) ? '/audit' : '#request'}
                     className={`mt-8 inline-flex h-11 items-center justify-center rounded-control px-5 text-[14px] font-medium transition-colors ${
                       plan.popular
                         ? 'bg-agentos-ink text-white hover:bg-agentos-graphite'

@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import UnifiedHeader from '@/components/navigation/unified-header';
+import ShopFooter from '@/components/shop/shop-footer';
 import { getAllPosts } from '@/lib/blog';
 import { buildMetadata } from '@/lib/meta';
 
 export const metadata = buildMetadata({
-  title: 'Блог — mono.',
+  title: 'Блог',
   description: 'Заметки о сайтах, дизайне и автоматизации. Реальные кейсы и цифры.',
   path: '/blog',
 });
@@ -12,7 +14,8 @@ export default function BlogPage() {
   const posts = getAllPosts();
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <main className="mx-auto max-w-[1160px] px-5 py-14 sm:px-8 sm:py-20">
+      <UnifiedHeader section="blog" requestHref="/audit" requestLabel="Бесплатный аудит" />
+      <main id="main-content" className="mx-auto max-w-[1160px] px-5 py-14 sm:px-8 sm:py-20">
         <header className="border-b border-agentos-line pb-10">
           <p className="text-[11px] uppercase tracking-[0.08em] text-agentos-faint">Блог</p>
           <h1 className="mt-3 text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] sm:text-[54px]">
@@ -65,6 +68,7 @@ export default function BlogPage() {
           </ul>
         )}
       </main>
+      <ShopFooter />
     </div>
   );
 }

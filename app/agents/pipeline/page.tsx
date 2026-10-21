@@ -5,7 +5,7 @@ import { buildMetadata } from '@/lib/meta';
 export const dynamic = 'force-static';
 export const metadata = buildMetadata({
 
-  title: 'SEO-пайплайн — mono.',
+  title: 'SEO-пайплайн',
   description: 'Как я строю автономные SEO-пайплайны: данные → LLM → PR → merge.',
   path: '/agents/pipeline',
 });

@@ -67,6 +67,7 @@ export default function ContactForm({ source = 'home' }: { source?: 'home' | 'co
           contact: parsed.data.contact,
           task: parsed.data.task,
           budget: parsed.data.budget ?? '',
+          source,
         }),
       });
 
