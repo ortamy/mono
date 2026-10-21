@@ -10,6 +10,8 @@ export const dynamic = 'force-static';
 interface DeveloperPackage {
   name: string;
   price: string;
+  price_usd: number;
+  price_rub: number;
   features: string[];
 }
 
@@ -65,7 +67,12 @@ export default function DeveloperPage() {
               <div key={p.name} className="rounded-xl border border-neutral-200 p-4 relative flex flex-col">
                 {i === 1 && <span className="absolute top-2 right-2 text-xs bg-neutral-900 text-white px-2 py-1 rounded">Популярный</span>}
                 <h3 className="font-semibold mb-2">{p.name}</h3>
-                <p className="text-xl mb-3">{p.price}</p>
+                <div className="mb-3">
+                  <p className="text-3xl font-bold text-[var(--d-ink)]">{p.price} GEL</p>
+                  <p className="text-sm text-neutral-500 flex flex-wrap gap-4">
+                    ≊ ${p.price_usd} / ≊ {p.price_rub} ₽
+                  </p>
+                </div>
                 <ul className="text-neutral-600 text-sm">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
               </div>
             ))}

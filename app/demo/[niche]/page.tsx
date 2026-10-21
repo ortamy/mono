@@ -1,15 +1,153 @@
-import type { Metadata } from 'next';
+import Link from 'next/link';
+import { CheckCircle, Map, Shield, Calendar } from 'lucide-react';
+import { loadJSON } from '@/lib/content';
+import type { DemoConfig } from '@/lib/data-types';
+import UnifiedHeader from '@/components/navigation/unified-header';
+import SiteFooter from '@/components/site-footer';
 
 export const dynamic = 'force-static';
 
-export const generateStaticParams = () => {
-  return ['guesthouse', 'dentist', 'autoservice'].map((niche) => ({ niche }));
-};
+const ADVANTAGES = [
+  { id: 'wifi', label: 'Бесплатный Wi-Fi', icon: CheckCircle },
+  { id: 'center', label: 'В центре Тбилиси', icon: Map },
+  { id: 'breakfast', label: 'Завтрак включен', icon: Shield },
+  { id: 'view', label: 'Красивый вид', icon: Calendar },
+];
 
-export default function DemoNichePage() {
+export function generateStaticParams() {
+  return [
+    { niche: 'guesthouse' },
+    { niche: 'dentist' },
+    { niche: 'autoservice' },
+  ];
+}
+
+export default async function DemoNichePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ niche: string }>;
+  searchParams: Promise<{ name?: string }>;
+}) {
+  const resolvedParams = await params;
+  const resolvedSearchParams = await searchParams;
+  
+  const niche = resolvedParams?.niche || 'guesthouse';
+  const businessName = resolvedSearchParams?.name || 'Demo Hotel';
+  const demo = loadJSON<DemoConfig>(`demos/${niche}.json`);
+
+  const packages = [
+    { name: demo?.package_basic, title: demo?.package_basic_title, desc: demo?.package_basic_desc },
+    { name: demo?.package_pro, title: demo?.package_pro_title, desc: demo?.package_pro_desc },
+    { name: demo?.package_premium, title: demo?.package_premium_title, desc: demo?.package_premium_desc },
+  ];
+
   return (
-    <main id="main-content">
-      <h1>Demo</h1>
+    <main className="min-h-screen bg-[#0A0A0A] text-white">
+      <UnifiedHeader section="demo" variant="dark" />
+      
+      <section className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
+        <div className="mb-12 border-b border-[#27272A] pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h1 className="font-bold text-2xl sm:text-3xl tracking-[-0.5px]">
+              {businessName}
+            </h1>
+            <nav className="flex gap-6 mt-4 text-sm text-neutral-400">
+              <Link href={`/demo/${niche}?name=${businessName}#rooms`} className="hover:text-white transition-colors">Номера</Link>
+              <Link href={`/demo/${niche}?name=${businessName}#advantages`} className="hover:text-white transition-colors">Преимущества</Link>
+              <Link href={`/demo/${niche}?name=${businessName}#booking`} className="hover:text-white transition-colors">Контакты</Link>
+            </nav>
+          </div>
+          <Link
+            href={`/demo/${niche}?name=${businessName}#booking`}
+            className="inline-flex items-center justify-center rounded-full bg-white px-6 py-2 text-sm font-medium text-black hover:bg-neutral-200 transition-colors"
+          >
+            Забронировать
+          </Link>
+        </div>
+
+        <section className="mb-16">
+          <h2 className="mb-4 text-4xl sm:text-5xl font-bold leading-[1.1] tracking-[-1px] text-white">
+            {demo?.heading || 'Добро пожаловать'}
+          </h2>
+          <p className="text-lg leading-[1.5] text-neutral-400 max-w-2xl">
+            {demo?.subtitle || 'Комфорт и уют в центре города.'}
+          </p>
+        </section>
+
+        <section id="rooms" className="mb-16">
+          <h2 className="mb-6 text-2xl font-medium text-white tracking-[-0.5px]">Наши номера</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {packages.map((pkg, idx) => (
+              <div key={idx} className="rounded-xl border border-[#27272A] bg-[#131316] p-5 transition-colors hover:border-neutral-500 flex flex-col">
+                <div className="h-48 w-full rounded-lg bg-neutral-800 flex items-center justify-center mb-4">
+                  <span className="text-neutral-600 text-sm">Фото номера</span>
+                </div>
+                <h3 className="font-semibold text-lg mb-2">{pkg.title || 'Номер'}</h3>
+                <p className="text-neutral-400 text-sm mb-4 flex-grow">{pkg.desc || 'Описание номера'}</p>
+                <p className="text-white font-medium mb-4">{pkg.name || 'от 150 GEL'}</p>
+                <Link
+                  href={`/demo/${niche}?name=${businessName}#booking`}
+                  className="inline-flex items-center justify-center rounded-full bg-white px-4 py-2 text-sm font-medium text-black hover:bg-neutral-200 transition-colors"
+                >
+                  Забронировать
+                </Link>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="advantages" className="mb-16">
+          <h2 className="mb-6 text-2xl font-medium text-white tracking-[-0.5px]">Почему мы</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {ADVANTAGES.map((adv) => {
+              const Icon = adv.icon;
+              return (
+                <div key={adv.id} className="flex items-center gap-3 p-4 rounded-xl border border-[#27272A] bg-[#131316]">
+                  <Icon className="h-5 w-5 text-white" />
+                  <p className="font-medium text-white">{adv.label}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section id="booking" className="mb-12">
+          <h2 className="mb-6 text-2xl font-medium text-white tracking-[-0.5px]">Забронировать номер</h2>
+          <form className="space-y-4 max-w-md" action="/api/lead/" method="POST">
+            <input
+              type="text"
+              name="name"
+              required
+              className="w-full rounded-xl border border-[#27272A] bg-[#171719] px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-400 transition-colors"
+              placeholder="Ваше имя"
+            />
+            <input
+              type="tel"
+              name="contact"
+              required
+              className="w-full rounded-xl border border-[#27272A] bg-[#171719] px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-400 transition-colors"
+              placeholder="Телефон или WhatsApp"
+            />
+            <input
+              type="text"
+              name="dates"
+              required
+              className="w-full rounded-xl border border-[#27272A] bg-[#171719] px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-400 transition-colors"
+              placeholder="Даты заезда и выезда"
+            />
+            <input type="hidden" name="source" value={`demo_${niche}`} />
+            <button
+              type="submit"
+              className="w-full rounded-full bg-white px-6 py-3 text-sm font-medium text-black hover:bg-neutral-200 transition-colors"
+            >
+              Отправить заявку
+            </button>
+          </form>
+        </section>
+
+        <SiteFooter />
+      </section>
     </main>
   );
 }
