@@ -84,6 +84,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#main-content">Перейти к содержанию</a>
         <HtmlLangSync />
         {children}
+        <AiWidget />
         <DevAgentation />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
         {metrikaEnabled && (
