@@ -26,40 +26,37 @@ export default function AiWidget() {
 
   return (
     <div className="fixed bottom-6 right-6 z-50">
-      {/* Collapsed button */}
+      {/* Collapsed button - compact agentos style */}
       <button
         onClick={() => setOpen(true)}
         className="
-          w-14 h-14
-          rounded-full
-          bg-white/10 backdrop-blur-md border border-white/20 text-white shadow-lg
-          hover:bg-white/20 transition-all duration-300
+          w-12 h-12
+          rounded-md
+          bg-white/80 backdrop-blur-md border border-agentos-line text-agentos-ink shadow-sm hover:bg-agentos-line/50 transition-all duration-300
         "
         aria-label="AI Консьерж"
       >
-        <Sparkles className="w-6 h-6" />
+        <Sparkles className="w-5 h-5 text-agentos-ink" />
       </button>
 
-      {/* Chat window */}
+      {/* Chat window - compact and elegant */}
       {open && (
         <div
           className="
             fixed
-            bottom-24 right-6
+            bottom-20 right-6
             w-80
             h-96
-            bg-black/60 backdrop-blur-xl border border-white/10 rounded-2xl
-            shadow-2xl overflow-hidden
-            transition-all duration-300
+            bg-white/90 backdrop-blur-xl border border-agentos-line rounded-2xl shadow-sm overflow-hidden transition-all duration-300
           "
         >
-          <div className="p-4 border-b border-white/10">
-            <h3 className="font-medium text-white text-sm tracking-wider">
+          <div className="p-3 border-b border-agentos-line">
+            <h3 className="font-semibold text-agentos-ink text-sm">
               AI Консьерж
             </h3>
             <button
               onClick={() => setOpen(false)}
-              className="ml-auto text-white/60 hover:text-white text-sm"
+              className="ml-auto text-agentos-400 hover:text-agentos-ink text-sm"
               aria-label="Закрыть"
             >
               X
@@ -67,27 +64,19 @@ export default function AiWidget() {
           </div>
 
           <div className="p-4 h-64 overflow-y-auto space-y-2">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className="
-                  max-w-[260px]
-                  px-3 py-2 rounded-lg
-                  {msg.role === 'user' ? 'float-right bg-white/10 text-white' : 'float-left bg-white/5 text-white'}
-                "
-              >
-                {msg.text}
-              </div>
-            ))}
+            {messages.map((msg) => {
+                return (
+                  <div
+                    key={msg.id}
+                    className="bg-agentos-soft text-agentos-ink float-right"
+                  >
+                    {msg.text}
+                  </div>
+                );
+              })}
 
-            {open && messages.length > 0 ? null : (
-              <p className="text-white/50 text-xs italic">Напишите сообщение...</p>
-            )}
-          </div>
-
-          <div className="p-4 border-t border-white/10">
-            <form
-              onSubmit={(e) => {
+            <div className="p-3 border-t border-agentos-line">
+              <form onSubmit={(e) => {
                 e.preventDefault();
                 const target = e.currentTarget as HTMLFormElement;
                 const inputs = target.querySelectorAll('input');
@@ -96,28 +85,18 @@ export default function AiWidget() {
                   handleSend(input.value);
                   input.value = "";
                 }
-              }}
-            >
-              <input
-                type="text"
-                placeholder="Сообщение..."
-                className="
-                  w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2
-                  text-white placeholder-white/40 focus:outline-none focus:border-white/20
-                  transition-colors
-                "
-                required
-              />
-              <button
-                type="submit"
-                className="
-                  ml-2 bg-white/10 hover:bg-white/20 rounded-lg px-3 py-2
-                  text-white text-sm transition-all
-                "
-              >
-                Отправить
-              </button>
-            </form>
+              }}>
+                <input
+                  type="text"
+                  placeholder="Сообщение..."
+                  className="w-full bg-white border border-agentos-line rounded-lg px-3 py-2 text-agentos-ink placeholder-agentos-400 focus:outline-none focus:border-agentos-500 transition-colors"
+                  required
+                />
+                <button type="submit" className="ml-2 bg-agentos-soft hover:bg-agentos-line/50 rounded-lg px-3 py-2 text-agentos-ink text-sm transition-all">
+                  <span className="inline">Send</span>
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       )}
