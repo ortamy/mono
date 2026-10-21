@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
 
 const CORRECT_PASSWORD = 'mono-secret';
 
