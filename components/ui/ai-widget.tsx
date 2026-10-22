@@ -35,7 +35,7 @@ export default function AiWidget() {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-50 w-12 h-12 rounded-full bg-black/60 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-all duration-300 shadow-lg"
+          className="fixed bottom-6 right-6 z-50 w-12 h-12 rounded-full bg-[#0A0A0A]/90 backdrop-blur-xl border border-white/10 flex items-center justify-center hover:bg-black/80 transition-all duration-300 shadow-lg"
           aria-label="AI Консьерж"
         >
           <Sparkles className="w-5 h-5 text-white" />
@@ -43,7 +43,7 @@ export default function AiWidget() {
       )}
 
       {isOpen && (
-        <div className="fixed bottom-24 right-6 z-50 w-[340px] h-[450px] bg-black/40 backdrop-blur-3xl border border-white/20 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+        <div className="fixed bottom-24 right-6 z-50 w-[340px] h-[450px] bg-[#0A0A0A]/95 backdrop-blur-2xl border border-white/20 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
@@ -99,7 +99,7 @@ export default function AiWidget() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSend(input)}
                 placeholder="Сообщение..."
-                className="flex-1 bg-transparent text-sm text-white placeholder-neutral-500 outline-none"
+                className="flex-1 bg-white/10 text-sm text-white placeholder-neutral-500 outline-none"
               />
               <button
                 type="button"
