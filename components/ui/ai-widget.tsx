@@ -16,7 +16,6 @@ export default function AiWidget() {
 
   const handleSend = (text: string) => {
     if (!text.trim()) return;
-    
     setMessages((prev) => [...prev, { id: Date.now().toString(), role: 'user', text }]);
     setInput('');
     setIsLoading(true);
