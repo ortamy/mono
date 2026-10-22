@@ -8,7 +8,7 @@ import AgentPackagesSection from '@/components/agents/agent-packages-section';
 import AgentRoiCalculator from '@/components/agents/agent-roi-calculator';
 import { StackIcon } from '@/components/agents/agent-stack-logos';
 import { loadDataJSON } from '@/lib/content';
-import PainCheckboxes from '@/components/agents/pain-checkboxes';
+import { StackIcon } from '@/components/agents/agent-stack-logos';
 import type { AgentsHeroVariant, SiteConfig } from '@/lib/data-types';
 import { connection } from 'next/server';
 
@@ -333,7 +333,6 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
           </a>
         </div>
       </section>
-      <PainCheckboxes lang={site.lang} />
 
       {/* ЗНАКОМО? — боли клиентов сразу под Hero */}
       <section className="mx-auto max-w-[1100px] px-5 pb-10 sm:px-8 sm:pb-16">
