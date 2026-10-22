@@ -13,11 +13,9 @@ import {
   Sparkles,
   Video,
   Layers,
-  ShieldCheck,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import ShopFooter from '@/components/shop/shop-footer';
 import ContactForm from '@/components/shop/contact-form';
 import { loadDataJSON } from '@/lib/content';
 import type { SiteConfig } from '@/lib/data-types';
@@ -65,8 +63,6 @@ export default function AgentsPage() {
 
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-
-      <main id="main-content">
         {/* HERO */}
         <section className="border-b border-agentos-line">
           <div className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-12 py-8">
@@ -503,9 +499,6 @@ export default function AgentsPage() {
             <ContactForm />
           </div>
         </section>
-      </main>
-
-      <ShopFooter />
     </div>
   );
 }
