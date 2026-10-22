@@ -57,7 +57,7 @@ function publishOgImage() {
   console.log('OG-картинка: out/api/og -> out/og.png');
 }
 
-const result = spawnSync(process.execPath, [resolveNextCli(), 'build'], {
+const result = spawnSync(process.execPath, [resolveNextCli(), 'build', '--webpack'], {
   stdio: 'inherit',
   env: {
     ...process.env,

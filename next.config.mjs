@@ -1,26 +1,14 @@
-/** @type {import('next').NextConfig} */
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-// Значение приходит из GitHub Actions (.github/workflows/deploy.yml),
-// где configure-pages отдаёт /имя-репозитория (или пустую строку для user pages).
-// Локально префикс пустой — сайт собирается как обычно.
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const isGithubActions = process.env.GITHUB_ACTIONS === 'true';
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-
-// Статический экспорт в ./out включается флагом STATIC_EXPORT=true: его ставит
-// scripts/build-static.mjs, из которого собирается GitHub Pages (см. воркфлоу
-// .github/workflows/deploy.yml). Обычная сборка (`npm run build`) остаётся
-// серверной, чтобы app/api/lead могла работать на хостинге с Node (Vercel /
-// Render / Railway): в статике серверных роутов нет, и лиды уходят только в
-// запасной канал «Написать в Telegram».
-//
-// Каталог app/api при экспорте трогать не нужно: POST-роуты Next не выкладывает
-// (в отчёте сборки они помечены как Dynamic) и сборка не падает. А вот роуты
-// метаданных и OG-картинка экспортируются, поэтому им нужен явный
-// `export const dynamic = 'force-static'` — см. app/robots.ts, app/sitemap.ts,
-// app/api/og/route.tsx.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH;
 const isStaticExport = process.env.STATIC_EXPORT === 'true';
 
+/** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
 
@@ -53,6 +41,13 @@ const nextConfig = {
           return agentsRedirects();
         },
       }),
+
+  webpack: (config) => {
+    // es-toolkit is a transitive dependency of recharts. Point compat aliases
+    // to top-level es-toolkit where available; fallback to recharts/node_modules.
+    config.resolve.alias['es-toolkit/compat'] = path.resolve(__dirname, 'node_modules', 'es-toolkit');
+    return config;
+  },
 };
 
 export default nextConfig;

@@ -4,11 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "build:static": "node scripts/build-static.mjs",
     "start": "next start",
     "lint": "set ESLINT_USE_FLAT_CONFIG=true&& eslint .",
-  "lint:design": "npx impeccable detect --json . > design-findings.json || exit 1",
+    "lint:design": "npx impeccable detect --json . > design-findings.json || exit 1",
     "typecheck": "tsc --noEmit",
     "test": "tsx tests/api-lead.test.mts && tsx tests/web-offer.test.mts",
     "wbgen": "tsx wbgen/src/cli.ts",
@@ -28,7 +28,6 @@
     "opentype.js": "^2.0.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "recharts": "^3.10.1",
     "tailwind-merge": "^3.6.0",
     "zod": "^4.6.5"
   },
