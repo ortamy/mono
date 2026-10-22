@@ -22,7 +22,7 @@ interface PainCheckboxesProps {
 }
 
 /** Рендерим 3 чекбокса кастомного стиля (agentos).* */
-export function PainCheckboxes({ lang = 'ru' }: PainCheckboxesProps) {
+export default function PainCheckboxes({ lang = 'ru' }: PainCheckboxesProps) {
   const [checked, setChecked] = useState<boolean[]>([false, false, false]);
 
   const handleChange = (i: number) => {
