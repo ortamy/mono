@@ -1,14 +1,5 @@
 /**
  * Форма заявки на сборку AI-агента (/agents).
- *
- * Роут тот же, что у главной и /audit (POST /api/lead): отдельный API не
- * нужен. Отличие — поле source: 'agents'. По нему роут помечает воронку и не
- * подставляет в уведомление «потенциальную экономию маркетплейса», которая к
- * агентам не относится.
- *
- * На статическом хостинге (GitHub Pages, output: 'export') /api/lead нет:
- * fetch падает, и форма показывает кнопку «Написать в Telegram» с уже
- * собранным текстом заявки — лид не теряется.
  */
 'use client';
 
@@ -18,9 +9,7 @@ import { turnoverBands } from '@/lib/turnover';
 import { GOALS, trackGoal } from '@/lib/metrika';
 import type { AgentsLang } from '@/lib/locale';
 
-/** Telegram-хэндл для запасного канала: заявка не должна потеряться, если API упал. */
 const HANDLE = 'ortamy';
-
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
 const FORM_COPY: Record<AgentsLang, {
@@ -45,13 +34,6 @@ const FORM_COPY: Record<AgentsLang, {
   sendError: string;
   telegramCta: string;
   fallbackLead: string;
-  /** Quiz copy */
-  sphere: string;
-  sphereOptions: string;
-  dailyChats: string;
-  dailyChatsOptions: string;
-  knowledgeBase: string;
-  knowledgeBaseOptions: string;
 }> = {
   ru: {
     sentTitle: 'Заявка у меня. Отвечу в течение дня.',
@@ -75,12 +57,6 @@ const FORM_COPY: Record<AgentsLang, {
     sendError: 'Не удалось отправить заявку. Напишите в Telegram — текст уже заполнен.',
     telegramCta: 'Написать в Telegram',
     fallbackLead: 'Заявка на AI-агента (/agents)',
-    sphere: 'Сфера бизнеса',
-    sphereOptions: 'E-commerce, Услуги, SaaS, Другое',
-    dailyChats: 'Обращений в день',
-    dailyChatsOptions: '1-10, 10-50, 50-200, 200+',
-    knowledgeBase: 'Есть база знаний (FAQ/1C)?',
-    knowledgeBaseOptions: 'Да, Нет',
   },
   en: {
     sentTitle: 'Got it. I will reply within a day.',
@@ -110,13 +86,14 @@ const FORM_COPY: Record<AgentsLang, {
 export default function AgentContactForm({ lang = 'ru' }: { lang?: AgentsLang }) {
   const copy = FORM_COPY[lang];
   const bands = turnoverBands(lang);
+  
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [telegram, setTelegram] = useState('');
-  const [sphere, setSphere] = useState('');
-  const [dailyChats, setDailyChats] = useState('');
-  const [knowledgeBase, setKnowledgeBase] = useState('');
+  const [turnover, setTurnover] = useState('');
+  const [task, setTask] = useState('');
   const [consent, setConsent] = useState(false);
+  
   const [status, setStatus] = useState<Status>('idle');
   const [errorText, setErrorText] = useState('');
   const [turnoverError, setTurnoverError] = useState('');
@@ -148,9 +125,6 @@ export default function AgentContactForm({ lang = 'ru' }: { lang?: AgentsLang })
     setErrorText('');
 
     try {
-      // Слэш в конце обязателен: next.config.mjs держит trailingSlash. Без него
-      // Next отвечает 308, а редирект теряет тело POST — заявка превращается
-      // в 405, поэтому адрес указываем ровно таким.
       const response = await fetch('/api/lead/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -164,8 +138,6 @@ export default function AgentContactForm({ lang = 'ru' }: { lang?: AgentsLang })
         return;
       }
       setStatus('sent');
-      // Цель ставим только после подтверждённого 200 от /api/lead, иначе в
-      // статистику попадут отказы и перезагрузки страницы.
       trackGoal(GOALS.leadSubmit, { source: 'agents' });
     } catch {
       setStatus('error');
