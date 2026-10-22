@@ -31,6 +31,10 @@ const schema = z.object({
   turnover: z.string().trim().min(1, 'Выберите оборот'),
   marketplaces: z.array(z.string().trim().max(50)).max(10).optional().default([]),
   product: z.string().trim().max(1000).optional().default(''),
+  // Новые поля квалификации из квиза на /agents
+  leadSphare: z.string().trim().optional().default(''),
+  leadDailyChats: z.string().trim().optional().default(''),
+  leadKnowledgeBase: z.string().trim().optional().default(''),
   // Откуда пришла заявка: лендинг главной, страница бесплатного UX-аудита,
   // страница сборки AI-агентов или витрина услуг /web. Поле необязательное с
   // дефолтом 'landing' — старые клиенты и тесты не ломаются, а роут понимает,
@@ -150,6 +154,9 @@ export async function POST(req: NextRequest) {
     `Telegram: ${data.telegram ? escapeHtml(data.telegram) : '—'}`,
     `Email: ${data.email ? escapeHtml(data.email) : '—'}`,
     `Оборот: ${escapeHtml(turnoverLabel(data.turnover))}`,
+    `Сфера: ${data.leadSphare || '—'}`,
+    `Чаты/день: ${data.leadDailyChats || '—'}`,
+    `База знаний: ${data.leadKnowledgeBase || '—'}`,
   ];
 
   if (isAudit) {
@@ -185,6 +192,9 @@ export async function POST(req: NextRequest) {
       // Для /audit и /agents экономия маркетплейса не считается — площадок у
       // заявки нет, поэтому в БД пишется NULL, а не бессмысленное число.
       calculated_savings: isAudit || isAgents || isWeb ? null : savings,
+      lead_sphere: data.leadSphare,
+      lead_daily_chats: data.leadDailyChats,
+      lead_knowledge_base: data.leadKnowledgeBase,
     }),
     sendToTelegram(lines.join('\n')),
   ]);

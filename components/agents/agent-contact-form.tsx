@@ -45,6 +45,13 @@ const FORM_COPY: Record<AgentsLang, {
   sendError: string;
   telegramCta: string;
   fallbackLead: string;
+  /** Quiz copy */
+  sphere: string;
+  sphereOptions: string;
+  dailyChats: string;
+  dailyChatsOptions: string;
+  knowledgeBase: string;
+  knowledgeBaseOptions: string;
 }> = {
   ru: {
     sentTitle: 'Заявка у меня. Отвечу в течение дня.',
@@ -68,6 +75,12 @@ const FORM_COPY: Record<AgentsLang, {
     sendError: 'Не удалось отправить заявку. Напишите в Telegram — текст уже заполнен.',
     telegramCta: 'Написать в Telegram',
     fallbackLead: 'Заявка на AI-агента (/agents)',
+    sphere: 'Сфера бизнеса',
+    sphereOptions: 'E-commerce, Услуги, SaaS, Другое',
+    dailyChats: 'Обращений в день',
+    dailyChatsOptions: '1-10, 10-50, 50-200, 200+',
+    knowledgeBase: 'Есть база знаний (FAQ/1C)?',
+    knowledgeBaseOptions: 'Да, Нет',
   },
   en: {
     sentTitle: 'Got it. I will reply within a day.',
@@ -100,8 +113,9 @@ export default function AgentContactForm({ lang = 'ru' }: { lang?: AgentsLang })
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [telegram, setTelegram] = useState('');
-  const [turnover, setTurnover] = useState('');
-  const [task, setTask] = useState('');
+  const [sphere, setSphere] = useState('');
+  const [dailyChats, setDailyChats] = useState('');
+  const [knowledgeBase, setKnowledgeBase] = useState('');
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
   const [errorText, setErrorText] = useState('');

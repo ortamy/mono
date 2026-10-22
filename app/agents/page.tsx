@@ -8,6 +8,7 @@ import AgentPackagesSection from '@/components/agents/agent-packages-section';
 import AgentRoiCalculator from '@/components/agents/agent-roi-calculator';
 import { StackIcon } from '@/components/agents/agent-stack-logos';
 import { loadDataJSON } from '@/lib/content';
+import PainCheckboxes from '@/components/agents/pain-checkboxes';
 import type { AgentsHeroVariant, SiteConfig } from '@/lib/data-types';
 import { connection } from 'next/server';
 
@@ -319,6 +320,9 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
         <p className="mt-6 max-w-[36rem] text-lg leading-[1.45] text-[var(--d-muted)] max-sm:text-[14.5px] max-sm:tracking-[-0.02em] sm:text-xl">
           {hero.subtitle}
         </p>
+        <p className="mt-4 text-sm text-[var(--d-soft)]">
+          🛡️ Гарантия: если пилот не закроет 40% обращений — вернем 50% оплаты.
+        </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <a href="#roi" className="d-btn d-btn-primary h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
@@ -329,6 +333,7 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
           </a>
         </div>
       </section>
+      <PainCheckboxes lang={site.lang} />
 
       {/* ЗНАКОМО? — боли клиентов сразу под Hero */}
       <section className="mx-auto max-w-[1100px] px-5 pb-10 sm:px-8 sm:pb-16">
