@@ -7,11 +7,11 @@ import OpenAI from 'openai'
 /**
  * Чат встраиваемого AI-виджета.
  *
- * Роут платный: каждый запрос уходит в OpenAI и списывает деньги владельца
- * виджета. api_key лежит в HTML страницы клиента и публичен по определению,
- * поэтому без проверок любой, кто скопировал ключ, мог бы жечь бюджет
- * бесконечно. Отсюда защита в четыре шага: лимит частоты, активная подписка,
- * разрешённый домен-хост и ограничение длины сообщения.
+ * Роут платный: каждый запрос уходит в платный LLM через шлюз vibecode.moe и
+ * списывает деньги владельца виджета. api_key лежит в HTML страницы клиента и
+ * публичен по определению, поэтому без проверок любой, кто скопировал ключ,
+ * мог бы жечь бюджет бесконечно. Отсюда защита в четыре шага: лимит частоты,
+ * активная подписка, разрешённый домен-хост и ограничение длины сообщения.
  *
  * См. также app/api/widget/config/route.ts: виджет живёт на чужих доменах,
  * POST с JSON вызывает preflight, поэтому нужны и заголовки, и OPTIONS.
@@ -32,6 +32,20 @@ const MAX_API_KEY_LENGTH = 200
 
 /** Один api_key с одного IP — не больше 10 запросов в минуту. */
 const CHAT_RATE_LIMIT = { windowMs: 60 * 1000, max: 10 }
+
+/**
+ * Шлюз vibecode.moe совместим с API OpenAI, поэтому используется штатный SDK.
+ * Официальный api.openai.com в виджете больше не задействован: ключ и модель
+ * берутся у шлюза.
+ */
+const VIBECODE_BASE_URL = 'https://vibecode.moe/v1'
+
+/**
+ * Модель шлюза. Проверено по GET /v1/models и тестовым запросом: gpt-4o-mini
+ * (как и deepseek-chat) шлюз не обслуживает и отвечает 400, а deepseek-v4-pro
+ * отвечает корректно.
+ */
+const VIBECODE_MODEL = 'deepseek-v4-pro'
 
 /**
  * Клиент-заглушка для сообщений, чей api_key не найден. Раньше сюда писали
@@ -179,8 +193,16 @@ export async function POST(request: Request) {
 
   const knowledgeBaseContent = knowledgeBase?.content || ''
 
-  // Configure OpenAI
-  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  // Configure the LLM client: OpenAI-совместимый SDK, но запросы идут в шлюз.
+  const apiKey = process.env.VIBECODE_API_KEY
+  if (!apiKey) {
+    // Без ключа конструктор OpenAI бросил бы исключение до try/catch, и клиент
+    // получил бы 500 без CORS-заголовков вместо понятного ответа.
+    console.error('[widget/chat] VIBECODE_API_KEY is not set')
+    return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 500)
+  }
+
+  const openai = new OpenAI({ apiKey, baseURL: VIBECODE_BASE_URL })
 
   // Create system prompt with client knowledge base
   const systemPrompt = `Ты консьерж компании ${client.name}.
@@ -190,7 +212,7 @@ export async function POST(request: Request) {
   let reply: string
   try {
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: VIBECODE_MODEL,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: message },
