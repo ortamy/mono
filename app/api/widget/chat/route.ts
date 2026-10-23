@@ -2,6 +2,27 @@ import { type SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/utils/supabase/client'
 import OpenAI from 'openai'
 
+/**
+ * См. комментарий в app/api/widget/config/route.ts: виджет живёт на чужих
+ * доменах, POST с JSON вызывает preflight, поэтому нужны и заголовки, и OPTIONS.
+ */
+const corsJsonHeaders = {
+  'Content-Type': 'application/json',
+  'Access-Control-Allow-Origin': '*',
+}
+
+export async function OPTIONS() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '86400',
+    },
+  })
+}
+
 export async function POST(request: Request) {
   const body = await request.json()
   const { api_key, message } = body
@@ -9,7 +30,7 @@ export async function POST(request: Request) {
   if (!api_key || !message) {
     return new Response(JSON.stringify({ error: 'api_key and message are required' }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: corsJsonHeaders,
     })
   }
 
@@ -31,7 +52,7 @@ export async function POST(request: Request) {
     })
     return new Response(JSON.stringify({ error: 'Client not found' }), {
       status: 404,
-      headers: { 'Content-Type': 'application/json' },
+      headers: corsJsonHeaders,
     })
   }
 
@@ -45,7 +66,7 @@ export async function POST(request: Request) {
   if (kbError) {
     return new Response(JSON.stringify({ error: 'Failed to fetch knowledge base' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' },
+      headers: corsJsonHeaders,
     })
   }
 
@@ -87,6 +108,6 @@ const completion = await openai.chat.completions.create({
 
   return new Response(JSON.stringify({ reply }), {
     status: 200,
-    headers: { 'Content-Type': 'application/json' },
+    headers: corsJsonHeaders,
   })
 }
