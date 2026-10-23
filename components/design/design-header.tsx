@@ -8,6 +8,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Menu, Moon, Send, Sun, X } from 'lucide-react';
 import type { DesignTheme } from './design-shell';
+import LocaleSwitch from '@/components/navigation/locale-switch';
 import Logo from '@/components/logo';
 
 const DESIGN_LINKS = [
@@ -58,6 +59,7 @@ export default function DesignHeader({ theme, onToggleTheme, section, variant = 
               {l.label}
             </a>
           ))}
+          <LocaleSwitch tone="design" size="sm" label="Язык сайта" className="inline-flex" />
           <button
             type="button"
             onClick={onToggleTheme}
@@ -101,6 +103,12 @@ export default function DesignHeader({ theme, onToggleTheme, section, variant = 
               {l.label}
             </a>
           ))}
+          <LocaleSwitch
+            tone="design"
+            label="Язык сайта"
+            className="inline-flex border-b-0 py-3"
+            onNavigate={() => setOpen(false)}
+          />
           <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="d-btn d-btn-primary mt-4 w-full whitespace-nowrap">
             Написать
           </a>

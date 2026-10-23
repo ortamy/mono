@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, Globe, Mail, Menu, Send, Sun, Moon, X } from 'lucide-react';
 import { NAV } from '@/lib/nav';
+import { langFromPathname } from '@/lib/locale';
+import LocaleSwitch from '@/components/navigation/locale-switch';
 import Logo from '@/components/logo';
 import { cn } from '@/lib/utils';
 
@@ -49,6 +51,10 @@ export default function UnifiedHeader({
   variant = 'light',
 }: UnifiedHeaderProps) {
   const pathname = usePathname();
+  const currentLang = langFromPathname(pathname);
+  // Проп lang остаётся для страниц, которые явно задают копию интерфейса;
+  // фактический язык берём из URL, иначе на /en/* шапка «залипала» бы на ru.
+  const uiLang = lang === 'en' || currentLang === 'en' ? 'en' : 'ru';
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
@@ -90,18 +96,32 @@ export default function UnifiedHeader({
 
   const themeLabel =
     theme === 'light'
-      ? lang === 'ru'
+      ? uiLang === 'ru'
         ? 'Включить чёрную тему'
         : 'Switch to dark theme'
-      : lang === 'ru'
+      : uiLang === 'ru'
         ? 'Включить белую тему'
         : 'Switch to light theme';
   const themeIcon = theme === 'light' ? <Moon size={16} strokeWidth={1.5} /> : <Sun size={16} strokeWidth={1.5} />;
 
   const copy =
-    lang === 'en'
-      ? { menu: 'Menu', close: 'Close menu', write: 'Message', telegram: 'Telegram', email: 'Email', switchLabel: 'RU' }
-      : { menu: 'Меню', close: 'Закрыть меню', write: 'Написать', telegram: 'Telegram', email: 'Email', switchLabel: 'EN' };
+    uiLang === 'en'
+      ? {
+          menu: 'Menu',
+          close: 'Close menu',
+          write: 'Message',
+          telegram: 'Telegram',
+          email: 'Email',
+          lang: 'Site language',
+        }
+      : {
+          menu: 'Меню',
+          close: 'Закрыть меню',
+          write: 'Написать',
+          telegram: 'Telegram',
+          email: 'Email',
+          lang: 'Язык сайта',
+        };
 
   const ctaClassName = cn(
     'inline-flex h-10 items-center justify-center rounded-control px-4 text-[14px] font-medium transition-colors',
@@ -156,6 +176,12 @@ export default function UnifiedHeader({
               {requestLabel}
             </a>
           )}
+
+          <LocaleSwitch
+            tone={isDark ? 'dark' : 'light'}
+            label={copy.lang}
+            className="mr-1 hidden sm:inline-flex"
+          />
 
           <button
             ref={burgerRef}
@@ -222,34 +248,34 @@ export default function UnifiedHeader({
 
             <div className="flex-1 overflow-y-auto">
               <div className="mx-auto flex min-h-full max-w-[1100px] flex-col px-5 py-8 sm:px-8 sm:py-12">
-                <nav aria-label="Основное меню">
-                  <ul className={cn('flex flex-col border-t', isDark ? 'border-white/10' : 'border-agentos-line')}>
+                <nav aria-label="Основное меню" className="w-full">
+                  <ul className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
                     {headerLinks.map((n, index) => {
                       const active = isActive(n.href, n.end);
                       return (
-                        <li key={n.href} className={cn('border-b', isDark ? 'border-white/10' : 'border-agentos-line')}>
+                        <li key={n.href} className="h-full">
                           <Link
                             href={n.href}
                             onClick={() => setOpen(false)}
                             aria-current={active ? 'page' : undefined}
                             className={cn(
-                              'group flex items-baseline justify-between gap-4 py-4 transition-colors sm:py-5',
-                              active
-                                ? isDark
-                                  ? 'text-[#fafafa]'
-                                  : 'text-agentos-ink'
-                                : isDark
-                                  ? 'text-[#a1a1aa] hover:text-[#fafafa]'
-                                  : 'text-agentos-muted hover:text-agentos-ink',
+                              'group flex h-full items-center justify-between gap-4 rounded-control border px-4 py-4 transition-colors sm:px-5',
+                              isDark
+                                ? active
+                                  ? 'border-white/40 bg-white/5 text-[#fafafa]'
+                                  : 'border-white/10 text-[#a1a1aa] hover:border-white/25 hover:bg-white/5 hover:text-[#fafafa]'
+                                : active
+                                  ? 'border-agentos-ink bg-agentos-soft text-agentos-ink'
+                                  : 'border-agentos-line text-agentos-muted hover:border-agentos-ink/40 hover:bg-agentos-soft hover:text-agentos-ink',
                             )}
                           >
-                            <span className="text-[24px] font-medium leading-none tracking-[-0.9px] sm:text-[32px]">
+                            <span className="text-[18px] font-medium leading-tight tracking-[-0.5px] sm:text-[20px]">
                               {n.label}
                             </span>
-                            <span className="flex shrink-0 items-center gap-3 text-[11px] tabular-nums">
+                            <span className="flex shrink-0 items-center gap-2 text-[11px] tabular-nums">
                               {String(index + 1).padStart(2, '0')}
                               <ArrowUpRight
-                                size={16}
+                                size={14}
                                 strokeWidth={1.5}
                                 className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                                 aria-hidden="true"
@@ -304,17 +330,20 @@ export default function UnifiedHeader({
                   </div>
 
                   <div className="flex items-center gap-4">
-                    <Link
-                      href={lang === 'ru' ? '/en/agents' : '/agents'}
-                      onClick={() => setOpen(false)}
-                      className={cn(
-                        'inline-flex items-center gap-2 text-[13px] transition-colors',
-                        isDark ? 'text-[#a1a1aa] hover:text-[#fafafa]' : 'text-agentos-muted hover:text-agentos-ink',
-                      )}
-                    >
-                      <Globe size={15} strokeWidth={1.5} aria-hidden="true" />
-                      {copy.switchLabel}
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Globe
+                        size={15}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                        className={isDark ? 'text-[#a1a1aa]' : 'text-agentos-muted'}
+                      />
+                      <LocaleSwitch
+                        tone={isDark ? 'dark' : 'light'}
+                        label={copy.lang}
+                        className="inline-flex"
+                        onNavigate={() => setOpen(false)}
+                      />
+                    </div>
 
                     {themeToggle && theme && onToggleTheme && (
                       <button

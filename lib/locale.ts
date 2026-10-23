@@ -66,9 +66,33 @@ export function switchAgentsLocalePath(pathname: string): string {
 }
 
 /**
+ * Грузинские копии, которые реально собраны в app/ka (пути без префикса /ka).
+ * Нужны, чтобы переключатель не вёл на несуществующие /ka/product или /ka/blog:
+ * при отсутствии копии честнее открыть грузинскую главную.
+ */
+const KA_BASE_ROUTES = [
+  '/',
+  '/about/',
+  '/agents/',
+  '/audit/',
+  '/brand/',
+  '/contact/',
+  '/mono/',
+  '/privacy/',
+  '/web/',
+];
+
+function hasKaRoute(base: string): boolean {
+  if (KA_BASE_ROUTES.includes(base)) return true;
+  // Кейсы агентов существуют и в грузинской версии.
+  return base.startsWith('/agents/work/');
+}
+
+/**
  * Обобщённый переключатель локали для любой страницы.
  * targetLang — явно заданный целевой язык.
- * EN поддерживает только /agents; для прочих путей при target=en ведёт на /en/agents/.
+ * EN существует только в разделе /agents; KA — на страницах из KA_BASE_ROUTES.
+ * Если копии нет, ведём на домашнюю страницу локали, а не на 404.
  */
 export function switchLocalePath(pathname: string, targetLang: Lang): string {
   const hashIndex = pathname.indexOf('#');
@@ -96,7 +120,7 @@ export function switchLocalePath(pathname: string, targetLang: Lang): string {
   }
 
   if (base === '/') return `/ka/${hash}`;
-  return `/ka${base}${hash}`;
+  return hasKaRoute(base) ? `/ka${base}${hash}` : `/ka/${hash}`;
 }
 
 export function agentsHomePathKa(): string {

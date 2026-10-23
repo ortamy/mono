@@ -1,67 +1,64 @@
+# ─── Данные и секреты ───────────────────────────────────────────────
 data/seo-agent/last-run.json
+/data/leads.json
+.env
+.env.local
+!/.env.example
 
+# ─── Сборка / зависимости ───────────────────────────────────────────
 node_modules
 .next
 out
 out.bak
-# Временный сегмент scripts/build-static.mjs: роуты, которых нет в статическом экспорте
-app/api/_skip_static_export
 *.tsbuildinfo
 next-env.d.ts
-.env
-.env.local
-!/.env.example
-/data/leads.json
+# Временный сегмент scripts/build-static.mjs: роуты, которых нет в статическом экспорте
+app/api/_skip_static_export
+
+# ─── Логи и вывод сборки/дева ───────────────────────────────────────
 *.log
-refs/
-# Локальные артефакты аудита и отладки
-screenshots/
-*-out.txt
-lint2.txt
-
-
-# Cline / локальный агент
-.cline/
-.clinerules/
-
-# Дампы, логи и бинарники с машины
-_*.mjs
-_*.html
-_*.cs
 *.err
 *.pid
-MonoServer.exe
-MonoServerService.cs
-agents-contact-*.png
-check-*.mjs
-snap-*.mjs
-inspect.ps1
-resolve.ps1
-static-server.js
-tsc-err*.txt
-dev-*.txt
-dev.log.txt
-next-build*.txt
+# Отчёты прогонов (lint / tsc / build / typecheck и т.п.)
+*-out.txt
+/lint*.txt
+/tsc-*.txt
+/typecheck*.txt
+/next-build*.txt
+/build*.txt
+/dev-*.txt
+/eslint-*.txt
+/npm-install.*
+/cserr.txt
 
-
-eslint-err.txt
-npm-install.err
-cserr.txt
-build-err.txt
-static-build-err.txt
-static-build.pid
-start-err.txt
-start-3001.err
-
-# local dev helper
-start-server.cmd
-
-# Разовые скрипты и артефакты локальных проверок (агент, CDP-скриншоты).
-# Это мусор от проверок вёрстки: одноразовые скрипты, профиль headless-браузера
-# и скриншоты. В репозитории им не место, но и удалять их не нужно —
-# они перезаписываются при следующей проверке.
+# ─── Артефакты локальных проверок и скриншоты ───────────────────────
+screenshots/
 tmp-*
 tmp-shots/
 tmp-chrome-profile/
-temp.txt
-test.txt
+/*.png
+agents-contact-*.png
+
+# ─── Разовые скрипты и дампы с машины ───────────────────────────────
+/_*.mjs
+/_*.html
+/_*.cs
+/_*.ts
+/_*.mts
+/_*.txt
+/check-*.mjs
+/snap-*.mjs
+/fix*.py
+/temp.txt
+/test.txt
+inspect.ps1
+resolve.ps1
+static-server.js
+start-server.cmd
+MonoServer.exe
+MonoServerService.cs
+
+# ─── Cline / локальный агент ────────────────────────────────────────
+.cline/
+.clinerules/
+refs/

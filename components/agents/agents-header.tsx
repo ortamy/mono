@@ -13,7 +13,8 @@ import { usePathname } from 'next/navigation';
 import { ArrowLeft, Globe, Menu, Moon, Send, Sun, X } from 'lucide-react';
 import type { DesignTheme } from '@/components/design/design-shell';
 import Logo from '@/components/logo';
-import { agentsHomePath, langFromPathname, switchAgentsLocalePath, type AgentsLang } from '@/lib/locale';
+import { agentsHomePath, langFromPathname, type AgentsLang } from '@/lib/locale';
+import LocaleSwitch from '@/components/navigation/locale-switch';
 
 const TELEGRAM = 'https://t.me/ortamy';
 
@@ -93,7 +94,7 @@ export default function AgentsHeader({ theme, onToggleTheme }: Props) {
   const copy = COPY[lang];
   const home = agentsHomePath(lang);
   const onWorkPage = isAgentsWorkPath(pathname);
-  const localeHref = switchAgentsLocalePath(pathname);
+  const langLabel = lang === 'en' ? 'Site language' : 'Язык сайта';
 
   const links = SECTION_LINKS[lang].map((l) => ({
     ...l,
@@ -120,15 +121,7 @@ export default function AgentsHeader({ theme, onToggleTheme }: Props) {
               {l.label}
             </a>
           ))}
-          <Link
-            href={localeHref}
-            className="d-icon-btn gap-1 px-2 text-[12px] font-semibold"
-            aria-label={copy.switchAria}
-            title={copy.switchAria}
-          >
-            <Globe size={14} strokeWidth={1.5} aria-hidden />
-            {copy.switchLabel}
-          </Link>
+          <LocaleSwitch tone="design" size="sm" label={langLabel} className="inline-flex" />
           <button
             type="button"
             onClick={onToggleTheme}
@@ -177,9 +170,15 @@ export default function AgentsHeader({ theme, onToggleTheme }: Props) {
               {l.label}
             </a>
           ))}
-          <Link href={localeHref} onClick={() => setOpen(false)} className="inline-flex items-center gap-2 border-b border-[var(--d-line)] py-3 text-[15px] text-[var(--d-ink)]">
-            <Globe size={15} strokeWidth={1.5} aria-hidden /> {copy.switchAria}
-          </Link>
+          <div className="flex items-center gap-2 border-b border-[var(--d-line)] py-3">
+            <Globe size={15} strokeWidth={1.5} aria-hidden />
+            <LocaleSwitch
+              tone="design"
+              label={langLabel}
+              className="inline-flex"
+              onNavigate={() => setOpen(false)}
+            />
+          </div>
           <a href={TELEGRAM} target="_blank" rel="noreferrer" className="d-btn d-btn-primary mt-4 w-full whitespace-nowrap">
             {copy.write}
           </a>

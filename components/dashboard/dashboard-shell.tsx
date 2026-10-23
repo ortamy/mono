@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { CLIENT, type DashboardTabId } from '@/lib/dashboard-mock';
+import LocaleSwitch from '@/components/navigation/locale-switch';
 import { cn } from '@/lib/utils';
 import { DialogsPanel } from './dialogs-panel';
 import { KnowledgePanel } from './knowledge-panel';
@@ -305,6 +306,10 @@ function DesktopSidebar({
       </nav>
 
       <div className="shrink-0 border-t border-agentos-line p-3">
+        <div className="mb-2 flex items-center justify-between gap-2 px-3">
+          <span className="text-[10px] uppercase tracking-[0.1em] text-agentos-faint">Язык</span>
+          <LocaleSwitch tone="light" size="sm" label="Язык сайта" className="inline-flex" />
+        </div>
         <a
           href={SUPPORT_URL}
           target="_blank"
@@ -344,12 +349,15 @@ function MobileNav({
         >
           mono.<span className="text-agentos-muted"> / кабинет</span>
         </Link>
-        <span
-          className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-agentos-ink text-[11px] font-semibold text-white"
-          aria-hidden="true"
-        >
-          {CLIENT.monogram}
-        </span>
+        <div className="flex items-center gap-2">
+          <LocaleSwitch tone="light" size="sm" label="Язык сайта" className="inline-flex" />
+          <span
+            className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-agentos-ink text-[11px] font-semibold text-white"
+            aria-hidden="true"
+          >
+            {CLIENT.monogram}
+          </span>
+        </div>
       </div>
       <nav aria-label="Разделы кабинета — мобильные" className="flex gap-1 overflow-x-auto px-3 pb-2.5">
         {TABS.map((tab) => {
