@@ -1,4 +1,4 @@
-﻿import type { Metadata } from 'next';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -129,7 +129,7 @@ export default function HomePage() {
 
         {/* 1.5. ПОЗИЦИОНИРОВАНИЕ */}
         <section className="border-b border-agentos-line bg-agentos-card">
-          <div className="mx-auto grid max-w-[1160px] gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
+          <div className="mx-auto grid max-w-[1100px] gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
             <div>
               <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">/ Позиционирование</p>
               <h2 className="mt-4 text-[26px] font-semibold leading-[1.14] tracking-[-1.2px] text-agentos-ink sm:text-[36px]">
@@ -153,7 +153,7 @@ export default function HomePage() {
 
         {/* 2. УСЛУГИ */}
         <section className="border-b border-agentos-line">
-          <div className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
             <SectionHead
               label={ai_services.eyebrow}
               title={
@@ -191,7 +191,7 @@ export default function HomePage() {
 
         {/* 3. КОМПЕТЕНЦИИ */}
         <section id="competencies" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
-          <div className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
             <SectionHead
               label={competencies.eyebrow}
               title={
@@ -223,7 +223,7 @@ export default function HomePage() {
 
         {/* 4. ПРОЦЕСС */}
         <section id="process" className="scroll-mt-20 border-b border-agentos-line">
-          <div className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
             <SectionHead label={process.eyebrow} title={process.heading} lead={process.lead} />
 
             <ol className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -246,7 +246,7 @@ export default function HomePage() {
 
         {/* 5. ПРОЕКТЫ */}
         <section id="cases" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
-          <div className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
             <SectionHead
               label="/ Кейсы"
               title="Проекты, где дизайн считается в метриках"
@@ -295,7 +295,7 @@ export default function HomePage() {
 
         {/* МЕТРИКИ */}
         <section className="border-b border-agentos-line">
-          <div className="mx-auto max-w-[1160px] px-5 py-12 sm:px-8 sm:py-16">
+          <div className="mx-auto max-w-[1100px] px-5 py-12 sm:px-8 sm:py-16">
             <dl className="grid grid-cols-1 md:grid-cols-4 gap-4 overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line">
               {metrics.items.map((m) => (
                 <div key={m.label} className="bg-agentos-bg px-5 py-6 text-center">
@@ -310,7 +310,7 @@ export default function HomePage() {
 
         {/* 6. НАПРАВЛЕНИЯ */}
         <section id="directions" className="scroll-mt-20 border-b border-agentos-line">
-          <div className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
             <SectionHead
               label={directions.eyebrow}
               title={
@@ -395,7 +395,7 @@ export default function HomePage() {
 
         {/* 8. ТАРИФЫ */}
         <section id="pricing" className="scroll-mt-20 border-b border-agentos-line">
-          <div className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
             <SectionHead label={pricing.eyebrow} title={pricing.heading} lead={pricing.lead} />
 
             <div className="mt-12 grid gap-4 lg:grid-cols-3">

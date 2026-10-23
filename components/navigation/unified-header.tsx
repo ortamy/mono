@@ -85,7 +85,7 @@ export default function UnifiedHeader({
       )}
       ref={rootRef}
     >
-      <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between px-5 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between px-5 sm:px-8">
         <Link
           href="/"
           className={cn(
@@ -205,7 +205,7 @@ export default function UnifiedHeader({
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
             >
-              <div className="mx-auto flex max-w-[1160px] flex-col px-5 py-4 sm:px-8">
+              <div className="mx-auto flex max-w-[1100px] flex-col px-5 py-4 sm:px-8">
                 <nav className="flex flex-col" aria-label="Меню разделов">
                   {headerLinks.map((n) => (
                     <Link

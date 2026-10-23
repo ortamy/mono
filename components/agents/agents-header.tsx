@@ -144,14 +144,6 @@ export default function AgentsHeader({ theme, onToggleTheme }: Props) {
         </nav>
 
         <div className="flex items-center gap-2 md:hidden">
-          <Link
-            href={localeHref}
-            className="d-icon-btn h-10 w-10"
-            aria-label={copy.switchAria}
-            title={copy.switchAria}
-          >
-            <Globe size={16} strokeWidth={1.5} aria-hidden />
-          </Link>
           <a href={TELEGRAM} target="_blank" rel="noreferrer" className="d-btn d-btn-primary h-10 whitespace-nowrap px-4 py-0 text-sm">
             <Send size={14} strokeWidth={1.5} aria-hidden /> {copy.write}
           </a>
