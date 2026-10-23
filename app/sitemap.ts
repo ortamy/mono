@@ -22,6 +22,12 @@ export const dynamic = 'force-static';
  * Страницы кейсов (/agents/work/* и /design/work/*) собираются из данных —
  * AGENT_CASES и DESIGN_CASES, — чтобы карта не расходилась с кодом при
  * добавлении нового кейса.
+ *
+ * /robots (пульт агентов) в карту НЕ входит намеренно: это внутренний дашборд,
+ * а не страница для клиента. Он живёт по прямой ссылке, закрыт
+ * `robots: noindex` в app/robots/page.tsx и не публикуется в навигации. В
+ * app/robots.ts его тоже нет: правило `Disallow: /robots` зацепило бы по
+ * префиксу сам robots.txt, и краулер перестал бы видеть всю карту сайта.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();

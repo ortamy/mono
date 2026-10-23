@@ -1,0 +1,26 @@
+{
+  "agents": [
+    { "id": "supervisor", "name": "Supervisor", "role": "Начальник", "parent": null },
+    { "id": "coder", "name": "Coder", "role": "Исполнитель", "parent": "supervisor" },
+    { "id": "reviewer", "name": "Reviewer", "role": "Проверяющий", "parent": "supervisor" },
+    { "id": "tester", "name": "Tester", "role": "Тестировщик", "parent": "supervisor" },
+    { "id": "api", "name": "API", "role": "Сервисный агент", "parent": "supervisor" }
+  ],
+  "logs": [
+    { "time": "10:31", "agent": "coder", "action": "Не собрал data/robots-log.json: лишняя запятая после последнего агента", "status": "error" },
+    { "time": "10:34", "agent": "coder", "action": "Исправил JSON и перечитал данные: 5 агентов, 15 записей", "status": "ok" },
+    { "time": "10:36", "agent": "supervisor", "action": "Делегировал задачу coder: страница /robots", "status": "ok" },
+    { "time": "10:44", "agent": "coder", "action": "Собрал страницу /robots: дерево агентов и лента действий", "status": "ok" },
+    { "time": "10:47", "agent": "reviewer", "action": "Проверил дерево: связи сходятся, карточки выровнены", "status": "ok" },
+    { "time": "10:49", "agent": "tester", "action": "Прогнал build:static — 0 ошибок, 2 предупреждения", "status": "ok" },
+    { "time": "10:50", "agent": "api", "action": "Таймаут Supabase при выборке лидов — 504", "status": "error" },
+    { "time": "10:52", "agent": "api", "action": "Повторил запрос: 12 лидов за 180 мс", "status": "ok" },
+    { "time": "10:54", "agent": "tester", "action": "Тест раскладки на 375px упал: таблица логов вылезает за карточку", "status": "error" },
+    { "time": "10:57", "agent": "coder", "action": "Перестроил строку лога в две строки на мобильных", "status": "ok" },
+    { "time": "11:01", "agent": "reviewer", "action": "Нашёл контраст 3.9:1 в бейдже статуса — ниже нормы", "status": "ok" },
+    { "time": "11:04", "agent": "coder", "action": "Вынес цвет в точку статуса, текст сделал графитовым", "status": "ok" },
+    { "time": "11:06", "agent": "tester", "action": "Повторил сборку и проверку контраста — чисто", "status": "ok" },
+    { "time": "11:09", "agent": "reviewer", "action": "Подтвердил правки: /robots готов к публикации", "status": "ok" },
+    { "time": "11:12", "agent": "supervisor", "action": "Собрал отчёт по спринту: 12 из 15 действий без ошибок", "status": "ok" }
+  ]
+}
