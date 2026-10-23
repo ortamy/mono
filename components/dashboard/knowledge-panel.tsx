@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useState, type KeyboardEvent } from 'react';
-import { Check } from 'lucide-react';
+import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { Check, CircleAlert, Paperclip } from 'lucide-react';
 import { KNOWLEDGE_BASE } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { Card, Eyebrow } from './ui';
@@ -15,11 +15,30 @@ const TIPS = [
 
 const INITIAL_SAVED_AT = '21 октября, 18:42';
 
+type FileNotice = { tone: 'ok' | 'error'; text: string };
+
+/** Русские формы слова «символ» для счётчика под полем. */
+function charsWord(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+
+  if (mod10 === 1 && mod100 !== 11) return 'символ';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'символа';
+  return 'символов';
+}
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} Б`;
+  return `${(bytes / 1024).toFixed(1).replace('.', ',')} КБ`;
+}
+
 export function KnowledgePanel() {
   const [content, setContent] = useState(KNOWLEDGE_BASE);
   const [dirty, setDirty] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [fileNotice, setFileNotice] = useState<FileNotice | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   /**
    * Сохранение пока имитация: реального запроса в Supabase нет, поэтому
@@ -30,6 +49,7 @@ export function KnowledgePanel() {
     window.alert('Сохранено');
     setDirty(false);
     setSavedAt(new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
+    setFileNotice(null);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -38,6 +58,53 @@ export function KnowledgePanel() {
       save();
     }
   }
+
+  /**
+   * TXT читаем целиком через File.text(). PDF браузер не отдаёт как текст,
+   * а тянуть pdf.js ради демо-кабинета не хочется: честно просим TXT.
+   */
+  async function loadFile(file: File) {
+    if (file.size > 2 * 1024 * 1024) {
+      setFileNotice({ tone: 'error', text: 'Файл больше 2 МБ — уменьшите его и попробуйте снова.' });
+      return;
+    }
+
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (isPdf) {
+      setFileNotice({
+        tone: 'error',
+        text: 'PDF пока не разбирается автоматически: сохраните текст как TXT или вставьте его вручную.',
+      });
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      if (!text.trim()) {
+        setFileNotice({ tone: 'error', text: 'Файл пустой — добавьте текст и попробуйте снова.' });
+        return;
+      }
+
+      setContent(text);
+      setDirty(text !== KNOWLEDGE_BASE);
+      setFileNotice({
+        tone: 'ok',
+        text: `Загружен файл «${file.name}» (${formatSize(file.size)}). Проверьте текст и сохраните.`,
+      });
+      textareaRef.current?.focus();
+    } catch {
+      setFileNotice({ tone: 'error', text: 'Не удалось прочитать файл. Попробуйте TXT в кодировке UTF-8.' });
+    }
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    // Сбрасываем значение, иначе повторный выбор того же файла не вызовет change.
+    event.target.value = '';
+    if (file) void loadFile(file);
+  }
+
+  const charCount = content.trim().length;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start">
@@ -78,22 +145,61 @@ export function KnowledgePanel() {
             aria-describedby="knowledge-hint"
             className="min-h-[340px] w-full resize-y rounded-[8px] border border-agentos-line bg-agentos-bg px-4 py-3.5 text-[14px] leading-[1.75] text-agentos-ink outline-none transition-colors duration-200 placeholder:text-agentos-faint focus:border-agentos-graphite focus:bg-agentos-card focus-visible:ring-2 focus-visible:ring-agentos-ink/10"
           />
-          <p id="knowledge-hint" className="mt-2 text-[11px] leading-[1.5] text-agentos-faint">
-            Пишите короткими блоками: агент цитирует их почти дословно.
-          </p>
+
+          <div className="mt-2 flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+            <p id="knowledge-hint" className="text-[11px] leading-[1.5] text-agentos-faint">
+              Пишите короткими блоками: агент цитирует их почти дословно.
+            </p>
+            <span className="shrink-0 font-mono text-[11px] tabular-nums text-agentos-faint">
+              {charCount} {charsWord(charCount)}
+            </span>
+          </div>
+
+          {fileNotice && (
+            <p
+              role="status"
+              className={cn(
+                'mt-3 flex items-start gap-1.5 text-[11px] leading-[1.5]',
+                fileNotice.tone === 'ok' ? 'text-agentos-muted' : 'text-agentos-down',
+              )}
+            >
+              {fileNotice.tone === 'ok' ? (
+                <Check size={12} strokeWidth={2} className="mt-[2px] shrink-0" aria-hidden="true" />
+              ) : (
+                <CircleAlert size={12} strokeWidth={1.9} className="mt-[2px] shrink-0" aria-hidden="true" />
+              )}
+              {fileNotice.text}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-agentos-line px-5 py-4 sm:px-6">
           <p className="text-[11px] leading-[1.5] text-agentos-faint">
-            {savedAt ? `Сохранено в ${savedAt}` : `Последнее сохранение — ${INITIAL_SAVED_AT}`} ·{' '}
-            {content.trim().length} символов
+            {savedAt ? `Сохранено в ${savedAt}` : `Последнее сохранение — ${INITIAL_SAVED_AT}`}
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
             <span className="hidden text-[11px] text-agentos-faint sm:inline">Ctrl / ⌘ + Enter</span>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".txt,.pdf,text/plain,application/pdf"
+              onChange={handleFileChange}
+              className="sr-only"
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-4 text-[13px] font-medium text-agentos-ink transition-colors duration-200 hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card sm:w-auto"
+            >
+              <Paperclip size={14} strokeWidth={1.8} aria-hidden="true" />
+              Загрузить файл
+            </button>
             <button
               type="button"
               onClick={save}
-              className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-all duration-200 hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card active:scale-[0.98]"
+              className="inline-flex h-10 w-full items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-all duration-200 hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card active:scale-[0.98] sm:w-auto"
             >
               Сохранить изменения
             </button>

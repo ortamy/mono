@@ -1,15 +1,33 @@
 import type { ReactNode } from 'react';
 import { ArrowUpRight, Clock3, LifeBuoy, MessageSquare, UserPlus } from 'lucide-react';
-import { CLIENT, INSTALL_SNIPPET, STATS, type DashboardTabId } from '@/lib/dashboard-mock';
+import { CLIENT, STATS, buildInstallSnippet, type DashboardTabId } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { CopyButton } from './copy-button';
+import { InstallGuideDialog } from './install-guide-dialog';
 import { Card, Eyebrow, StatusPill } from './ui';
 
 interface OverviewPanelProps {
   onNavigate: (tab: DashboardTabId) => void;
+  apiKey: string;
 }
 
 const SUPPORT_URL = 'https://t.me/ortamy';
+
+/**
+ * Три шага установки. Раньше это был один абзац про `</body>` — владелец
+ * клиники не понимал, куда именно его вставлять и что произойдёт дальше.
+ */
+const INSTALL_STEPS: ReactNode[] = [
+  'Скопируйте код ниже.',
+  <>
+    Вставьте его перед закрывающим тегом{' '}
+    <code className="rounded-[3px] bg-agentos-soft px-1 py-0.5 font-mono text-[11px] text-agentos-graphite">
+      &lt;/body&gt;
+    </code>{' '}
+    на каждой странице сайта.
+  </>,
+  'Готово! Виджет появится в правом нижнем углу.',
+];
 
 /** Тонкий график без осей: показывает форму роста, точные цифры стоят рядом. */
 function Sparkline({ values, className }: { values: readonly number[]; className?: string }) {
@@ -38,7 +56,7 @@ function Sparkline({ values, className }: { values: readonly number[]; className
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.16" />
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.1" />
           <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
         </linearGradient>
       </defs>
@@ -60,11 +78,12 @@ function StatIcon({ children }: { children: ReactNode }) {
   );
 }
 
-export function OverviewPanel({ onNavigate }: OverviewPanelProps) {
+export function OverviewPanel({ onNavigate, apiKey }: OverviewPanelProps) {
+  const installSnippet = buildInstallSnippet(apiKey);
   const facts = [
     { label: 'Тариф', value: CLIENT.plan },
     { label: 'Оплачено до', value: CLIENT.paidUntil },
-    { label: 'API-ключ', value: CLIENT.apiKey, mono: true },
+    { label: 'API-ключ', value: apiKey, mono: true },
     { label: 'Сайт', value: CLIENT.domain },
   ];
 
@@ -172,36 +191,49 @@ export function OverviewPanel({ onNavigate }: OverviewPanelProps) {
       </div>
 
       <Card>
-        <div className="px-5 py-4 sm:px-6">
-          <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Скрипт для установки</h2>
-          <p className="mt-1 max-w-[640px] text-[13px] leading-[1.55] text-agentos-muted">
-            Вставьте код перед закрывающим тегом{' '}
-            <code className="rounded-[3px] bg-agentos-soft px-1 py-0.5 font-mono text-[11px] text-agentos-graphite">
-              &lt;/body&gt;
-            </code>{' '}
-            на каждой странице сайта.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Скрипт для установки</h2>
+            <p className="mt-1 max-w-[560px] text-[13px] leading-[1.55] text-agentos-muted">
+              Три шага — и виджет начнёт принимать заявки на сайте.
+            </p>
+          </div>
+          <InstallGuideDialog snippet={installSnippet} />
         </div>
 
         <div className="px-5 pb-5 sm:px-6">
-          <div className="relative rounded-[8px] border border-agentos-line bg-agentos-bg py-3.5 pl-4 pr-12">
-            <pre className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.7] text-agentos-ink">
-              <code>{INSTALL_SNIPPET}</code>
+          <ol className="space-y-2.5">
+            {INSTALL_STEPS.map((step, index) => (
+              <li key={index} className="flex items-start gap-2.5">
+                <span
+                  className="mt-[1px] flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-agentos-line bg-agentos-bg text-[11px] font-medium tabular-nums text-agentos-graphite"
+                  aria-hidden="true"
+                >
+                  {index + 1}
+                </span>
+                <span className="text-[13px] leading-[1.6] text-agentos-graphite">{step}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="relative mt-4 rounded-[8px] bg-agentos-ink py-3.5 pl-4 pr-12">
+            <pre className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.7] text-agentos-bg/90">
+              <code>{installSnippet}</code>
             </pre>
             <CopyButton
               iconOnly
               variant="outline"
-              value={INSTALL_SNIPPET}
+              value={installSnippet}
               label="Скопировать скрипт для установки"
               className="absolute right-2 top-2"
             />
           </div>
 
-          <CopyButton block value={INSTALL_SNIPPET} label="Скопировать скрипт для установки" className="mt-3" />
+          <CopyButton block value={installSnippet} label="Скопировать скрипт для установки" className="mt-3" />
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] leading-[1.5] text-agentos-faint">
-              Виджет появится в правом нижнем углу сайта. Ключ привязан к домену {CLIENT.domain}.
+              Ключ привязан к домену {CLIENT.domain}.
             </p>
             <button
               type="button"

@@ -50,7 +50,11 @@ export const STATS = {
  * Pages: API виджета (`/api/widget/*`) в статическом экспорте не существует.
  * Поэтому в сниппете именно CANONICAL_HOST, а не siteUrl текущей сборки.
  */
-export const INSTALL_SNIPPET = `<script src="${CANONICAL_HOST}/widget.js" data-api-key="${CLIENT.apiKey}"></script>`;
+export function buildInstallSnippet(apiKey: string): string {
+  return `<script src="${CANONICAL_HOST}/widget.js" data-api-key="${apiKey}"></script>`;
+}
+
+export const INSTALL_SNIPPET = buildInstallSnippet(CLIENT.apiKey);
 
 export const KNOWLEDGE_BASE = `Стоматология Dental House, Тбилиси.
 

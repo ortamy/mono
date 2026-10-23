@@ -62,6 +62,12 @@ const SUPPORT_URL = 'https://t.me/ortamy';
 
 export default function DashboardShell() {
   const [activeTab, setActiveTab] = useState<DashboardTabId>('overview');
+  /**
+   * API-ключ живёт здесь, а не в «Настройках»: новый ключ сразу должен попасть
+   * в скрипт установки на вкладке «Обзор», иначе кабинет показывал бы два
+   * разных ключа. В демо-режиме состояние не переживает перезагрузку.
+   */
+  const [apiKey, setApiKey] = useState<string>(CLIENT.apiKey);
   const active = TABS.find((tab) => tab.id === activeTab) ?? TABS[0];
 
   /**
@@ -136,7 +142,7 @@ export default function DashboardShell() {
             hidden={activeTab !== 'overview'}
             className="outline-none"
           >
-            <OverviewPanel onNavigate={navigate} />
+            <OverviewPanel onNavigate={navigate} apiKey={apiKey} />
           </div>
           <div
             id="panel-knowledge"
@@ -166,7 +172,7 @@ export default function DashboardShell() {
             hidden={activeTab !== 'settings'}
             className="outline-none"
           >
-            <SettingsPanel />
+            <SettingsPanel apiKey={apiKey} onApiKeyChange={setApiKey} />
           </div>
         </main>
 
