@@ -35,6 +35,8 @@ function formatSize(bytes: number): string {
 
 export function KnowledgePanel() {
   const [content, setContent] = useState(KNOWLEDGE_BASE);
+  /** Снимок последнего успешно сохранённого текста, а не исходный демо-текст. */
+  const [savedContent, setSavedContent] = useState(KNOWLEDGE_BASE);
   const [dirty, setDirty] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [fileNotice, setFileNotice] = useState<FileNotice | null>(null);
@@ -76,6 +78,7 @@ export function KnowledgePanel() {
       }
 
       setDirty(false);
+      setSavedContent(content);
       setSavedAt(new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
       setFileNotice(null);
       setToast({ tone: 'ok', text: 'Сохранено' });
@@ -120,7 +123,7 @@ export function KnowledgePanel() {
       }
 
       setContent(text);
-      setDirty(text !== KNOWLEDGE_BASE);
+      setDirty(text !== savedContent);
       setFileNotice({
         tone: 'ok',
         text: `Загружен файл «${file.name}» (${formatSize(file.size)}). Проверьте текст и сохраните.`,
@@ -172,7 +175,7 @@ export function KnowledgePanel() {
             value={content}
             onChange={(event) => {
               setContent(event.target.value);
-              setDirty(event.target.value !== KNOWLEDGE_BASE);
+              setDirty(event.target.value !== savedContent);
             }}
             onKeyDown={handleKeyDown}
             rows={14}
