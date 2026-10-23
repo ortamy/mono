@@ -44,6 +44,10 @@ export const STACK_GROUPS: StackGroup[] = [
         name: 'ByteChef',
         note: 'Та же автоматизация, но встраивается прямо в ваш продукт как embedded-решение.',
       },
+      {
+        name: 'Parlant',
+        note: 'Контроль правил и Zero-Hallucination (Enterprise)',
+      },
     ],
   },
   {

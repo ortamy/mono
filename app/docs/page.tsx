@@ -39,6 +39,9 @@ const SECTIONS = [
         <p className="text-agentos-muted leading-relaxed">
           Next.js 16 (App Router), React, Tailwind CSS, TypeScript, Supabase (PostgreSQL), OpenAI/LangChain (для AI-агентов), V0 (для дизайна), Cline (для генерации кода).
         </p>
+        <p className="text-agentos-muted leading-relaxed">
+          Для стандартных задач используем OpenRouter/LangChain. Для проектов с жесткими бизнес-правилами (медицина, финансы) внедряем Parlant — фреймворк, который физически запрещает агенту нарушать инструкции.
+        </p>
       </div>
     ),
   },

@@ -157,6 +157,14 @@ const ByteChefMark: Mark = () => (
   </svg>
 );
 
+/** Parlant — щит с правилами: агент не может выйти за инструкции (Enterprise). */
+const ParlantMark: Mark = () => (
+  <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
+    <path d="M12 3.5l7 3v5.2c0 4.2-2.8 7.2-7 8.8-4.2-1.6-7-4.6-7-8.8V6.5l7-3z" />
+    <path d="M8.6 9h6.8M8.6 12h6.8M8.6 15h4.2" strokeLinecap="round" />
+  </g>
+);
+
 /** DeepSeek — диагональный поток (алгоритмическая сила). */
 const DeepSeekMark: Mark = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
@@ -243,6 +251,7 @@ const MARKS: { test: RegExp; mark: Mark; name: string }[] = [
   { test: /langgraph/i, mark: LangGraphMark, name: 'LangGraph' },
   { test: /dify/i, mark: DifyMark, name: 'Dify' },
   { test: /bytechef/i, mark: ByteChefMark, name: 'ByteChef' },
+  { test: /parlant/i, mark: ParlantMark, name: 'Parlant' },
   { test: /deepseek/i, mark: DeepSeekMark, name: 'DeepSeek' },
   { test: /mistral/i, mark: MistralMark, name: 'Mistral' },
   { test: /pinecone/i, mark: PineconeMark, name: 'Pinecone' },

@@ -64,6 +64,7 @@ export const AGENT_PACKAGES: Record<AgentsLang, AgentPackage[]> = {
       points: [
         'Все из «Стандарт»',
         'Мульти-агентная система',
+        'Строгий контроль правил (Parlant) и защита от галлюцинаций',
         'Сложные интеграции (SAP, кастомные API)',
         'SLA и мониторинг',
         'Обучение команды',
@@ -121,6 +122,7 @@ export const AGENT_PACKAGES: Record<AgentsLang, AgentPackage[]> = {
       points: [
         'Everything in Standard',
         'Multi-agent system',
+        'Strict rule enforcement (Parlant) and hallucination protection',
         'Complex integrations (SAP, custom APIs)',
         'SLA and monitoring',
         'Team training',
