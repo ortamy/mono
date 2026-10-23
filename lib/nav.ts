@@ -16,6 +16,8 @@ export const NAV: NavItem[] = [
   { label: 'Блог', href: '/blog' },
   { label: 'Обо мне', href: '/about' },
   { label: 'Контакты', href: '/contact' },
+  // Личный кабинет клиента (демо на моковых данных): отдельный раздел, не лендинг.
+  { label: 'Кабинет', href: '/dashboard' },
 ];
 
 export const KA_NAV: NavItem[] = [

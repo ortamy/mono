@@ -1,0 +1,245 @@
+import type { ReactNode } from 'react';
+import { ArrowUpRight, Clock3, LifeBuoy, MessageSquare, UserPlus } from 'lucide-react';
+import { CLIENT, INSTALL_SNIPPET, STATS, type DashboardTabId } from '@/lib/dashboard-mock';
+import { cn } from '@/lib/utils';
+import { CopyButton } from './copy-button';
+import { Card, Eyebrow, StatusPill } from './ui';
+
+interface OverviewPanelProps {
+  onNavigate: (tab: DashboardTabId) => void;
+}
+
+const SUPPORT_URL = 'https://t.me/ortamy';
+
+/** Тонкий график без осей: показывает форму роста, точные цифры стоят рядом. */
+function Sparkline({ values, className }: { values: readonly number[]; className?: string }) {
+  const width = 104;
+  const height = 36;
+  const padding = 2;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+
+  const points = values.map((value, index) => {
+    const x = padding + (index * (width - padding * 2)) / Math.max(values.length - 1, 1);
+    const y = height - padding - ((value - min) / span) * (height - padding * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const line = `M${points.join(' L')}`;
+  const area = `${line} L${(width - padding).toFixed(1)},${height} L${padding},${height} Z`;
+  const gradientId = 'dashboard-spark-fill';
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className={cn('h-9 w-[104px] shrink-0 text-agentos-ink', className)}
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
+      <path d={area} fill={`url(#${gradientId})`} />
+      <path d={line} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Компактная иконка-плашка рядом с цифрой: визуальная опора метрики. */
+function StatIcon({ children }: { children: ReactNode }) {
+  return (
+    <span
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-agentos-line bg-agentos-bg text-agentos-ink"
+      aria-hidden="true"
+    >
+      {children}
+    </span>
+  );
+}
+
+export function OverviewPanel({ onNavigate }: OverviewPanelProps) {
+  const facts = [
+    { label: 'Тариф', value: CLIENT.plan },
+    { label: 'Оплачено до', value: CLIENT.paidUntil },
+    { label: 'API-ключ', value: CLIENT.apiKey, mono: true },
+    { label: 'Сайт', value: CLIENT.domain },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <Card className="flex flex-col">
+          <div className="flex items-start gap-4 p-5 sm:p-6">
+            <span
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-agentos-line bg-agentos-bg text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink"
+              aria-hidden="true"
+            >
+              {CLIENT.monogram}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h2 className="text-[22px] font-semibold leading-none tracking-[-0.7px] text-agentos-ink">
+                  {CLIENT.name}
+                </h2>
+                <StatusPill />
+              </div>
+              <p className="mt-2 text-[13px] leading-[1.5] text-agentos-muted">
+                {CLIENT.niche} · {CLIENT.city}
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-agentos-graphite">
+                  <span className="h-1.5 w-1.5 rounded-full bg-agentos-up" aria-hidden="true" />
+                  Онлайн
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-agentos-muted">
+                  <Clock3 size={12} strokeWidth={1.7} className="text-agentos-faint" aria-hidden="true" />
+                  Средний ответ: 8 сек
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <dl className="mt-auto grid grid-cols-2 gap-x-5 gap-y-4 border-t border-agentos-line px-5 py-5 sm:grid-cols-4 sm:px-6">
+            {facts.map((fact) => (
+              <div key={fact.label} className="min-w-0">
+                <dt className="text-[11px] text-agentos-faint">{fact.label}</dt>
+                <dd
+                  className={cn(
+                    'mt-1 truncate text-[13px] font-medium text-agentos-ink',
+                    fact.mono && 'font-mono text-[11.5px] tracking-[-0.2px]',
+                  )}
+                  title={fact.value}
+                >
+                  {fact.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+
+        <Card className="flex flex-col">
+          <h2 className="sr-only">Статистика за месяц</h2>
+          <div className="flex items-center justify-between gap-3 border-b border-agentos-line px-5 py-4 sm:px-6">
+            <Eyebrow>За последние 30 дней</Eyebrow>
+            <span className="font-mono text-[11px] text-agentos-faint">окт. 2026</span>
+          </div>
+
+          <dl className="flex flex-1 flex-col divide-y divide-agentos-line">
+            <div className="flex items-end justify-between gap-3 px-5 py-5 sm:px-6">
+              <div className="min-w-0">
+                <dt className="text-[14px] font-medium text-agentos-graphite">Диалогов за месяц</dt>
+                <dd className="mt-2">
+                  <div className="flex items-center gap-2.5">
+                    <StatIcon>
+                      <MessageSquare size={16} strokeWidth={1.6} />
+                    </StatIcon>
+                    <span className="text-[34px] font-semibold leading-none tracking-[-1.4px] tabular-nums text-agentos-ink">
+                      {STATS.dialogs}
+                    </span>
+                  </div>
+                  <span className="mt-2 block text-[11px] text-agentos-faint">
+                    <span className="font-medium text-agentos-up">{STATS.dialogsDelta}</span>{' '}
+                    {STATS.dialogsDeltaLabel}
+                  </span>
+                </dd>
+              </div>
+              <Sparkline values={STATS.sparkline} />
+            </div>
+
+            <div className="px-5 py-5 sm:px-6">
+              <dt className="text-[14px] font-medium text-agentos-graphite">Лидов собрано</dt>
+              <dd className="mt-2">
+                <div className="flex items-center gap-2.5">
+                  <StatIcon>
+                    <UserPlus size={16} strokeWidth={1.6} />
+                  </StatIcon>
+                  <span className="text-[34px] font-semibold leading-none tracking-[-1.4px] tabular-nums text-agentos-ink">
+                    {STATS.leads}
+                  </span>
+                </div>
+                <span className="mt-2 block text-[11px] text-agentos-faint">{STATS.leadsConversion}</span>
+              </dd>
+            </div>
+          </dl>
+
+          <p className="mt-auto border-t border-agentos-line px-5 py-3 text-[11px] text-agentos-faint sm:px-6">
+            По данным виджета, без тестовых сообщений
+          </p>
+        </Card>
+      </div>
+
+      <Card>
+        <div className="px-5 py-4 sm:px-6">
+          <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Скрипт для установки</h2>
+          <p className="mt-1 max-w-[640px] text-[13px] leading-[1.55] text-agentos-muted">
+            Вставьте код перед закрывающим тегом{' '}
+            <code className="rounded-[3px] bg-agentos-soft px-1 py-0.5 font-mono text-[11px] text-agentos-graphite">
+              &lt;/body&gt;
+            </code>{' '}
+            на каждой странице сайта.
+          </p>
+        </div>
+
+        <div className="px-5 pb-5 sm:px-6">
+          <div className="relative rounded-[8px] border border-agentos-line bg-agentos-bg py-3.5 pl-4 pr-12">
+            <pre className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.7] text-agentos-ink">
+              <code>{INSTALL_SNIPPET}</code>
+            </pre>
+            <CopyButton
+              iconOnly
+              variant="outline"
+              value={INSTALL_SNIPPET}
+              label="Скопировать скрипт для установки"
+              className="absolute right-2 top-2"
+            />
+          </div>
+
+          <CopyButton block value={INSTALL_SNIPPET} label="Скопировать скрипт для установки" className="mt-3" />
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] leading-[1.5] text-agentos-faint">
+              Виджет появится в правом нижнем углу сайта. Ключ привязан к домену {CLIENT.domain}.
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate('settings')}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:decoration-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+            >
+              Настройки виджета
+              <ArrowUpRight size={12} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-6">
+        <div className="flex items-start gap-3">
+          <span
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-agentos-line bg-agentos-bg text-agentos-ink"
+            aria-hidden="true"
+          >
+            <LifeBuoy size={16} strokeWidth={1.6} />
+          </span>
+          <div>
+            <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Нужна помощь?</h2>
+            <p className="mt-1 max-w-[520px] text-[13px] leading-[1.55] text-agentos-muted">
+              Подключим виджет к сайту, проверим заявки и покажем, как обновлять базу знаний. Обычно это занимает 15 минут.
+            </p>
+          </div>
+        </div>
+        <a
+          href={SUPPORT_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+        >
+          Написать в Telegram
+          <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
+        </a>
+      </Card>
+    </div>
+  );
+}
