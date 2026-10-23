@@ -137,9 +137,10 @@ type BookingForm = { type: 'booking_form'; service: string }
  * Достаёт форму записи из ответа модели.
  *
  * Модель не всегда отдаёт «чистый» JSON: иногда оборачивает его в markdown-забор
- * ```json ... ``` или добавляет пояснение вокруг. Поэтому снимаем забор и
- * пробуем разобрать строку, а также фрагмент от первой `{` до последней `}`.
- * Любая ошибка → null, и ответ уходит клиенту обычным текстом.
+ * ```json ... ```, поэтому забор снимаем. Но если модель добавила JSON к обычному
+ * ответу (например, к рассказу о цене), это НЕ запрос формы: виджет в таком
+ * случае показал бы форму вместо ответа, и пациент не узнал бы цену. Поэтому
+ * формой считаем только ответ, который начинается с `{`, — то есть JSON целиком.
  */
 function parseBookingForm(reply: string): BookingForm | null {
   const cleaned = reply
@@ -148,39 +149,78 @@ function parseBookingForm(reply: string): BookingForm | null {
     .replace(/\s*```$/, '')
     .trim()
 
-  const candidates = [cleaned]
-  const first = cleaned.indexOf('{')
-  const last = cleaned.lastIndexOf('}')
-  if (first !== -1 && last > first) candidates.push(cleaned.slice(first, last + 1))
+  if (!cleaned.startsWith('{')) return null
 
-  for (const candidate of candidates) {
-    try {
-      const data = JSON.parse(candidate)
-      if (data && data.type === 'booking_form') {
-        const service =
-          typeof data.service === 'string' && data.service.trim()
-            ? data.service.trim().slice(0, 120)
-            : 'Консультация'
-        return { type: 'booking_form', service }
-      }
-    } catch {
-      // не JSON — пробуем следующий вариант
+  try {
+    const data = JSON.parse(cleaned)
+    if (data && data.type === 'booking_form') {
+      const service =
+        typeof data.service === 'string' && data.service.trim()
+          ? data.service.trim().slice(0, 120)
+          : 'Консультация'
+      return { type: 'booking_form', service }
     }
+  } catch {
+    // не JSON — пусть уходит обычным текстом
   }
 
   return null
 }
 
 /**
+ * Убирает JSON формы из текстового ответа. Модель иногда приписывает
+ * `{"type":"booking_form",...}` к обычному ответу; если это не форма, пациент
+ * не должен видеть в чате сырой JSON.
+ */
+function stripBookingJson(reply: string): string {
+  return reply
+    .replace(/```(?:json)?/gi, '')
+    .replace(/\{[^{}]*"type"\s*:\s*"booking_form"[^{}]*\}/gi, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+/**
  * Системная инструкция консьержа. Одна для демо и для боевых клиентов, чтобы
  * демо не расходилось с тем, что получит платный клиент.
+ *
+ * Языковое правило обязательно для Тбилиси: пациент пишет по-грузински, а база
+ * знаний в основном русская. Без явного правила модель отвечает на языке базы,
+ * и грузиноязычный посетитель получает русский текст — для клиники это
+ * выглядит как «бот не для наших пациентов».
  */
-function systemPromptFor(name: string, knowledge: string): string {
-  return `Ты консьерж компании ${name}.
-Вот информация о нас: ${knowledge}.
-Отвечай на вопросы, используя ТОЛЬКО эту информацию.
+/**
+ * Язык вопроса определяем по алфавиту, а не отдаём модели: в промпте лежат и
+ * русская, и грузинская базы, и модель отвечала на языке базы, а не вопроса
+ * (русский вопрос получал грузинский ответ). Явное «язык вопроса: русский»
+ * ставит модель на место.
+ */
+function detectLanguage(text: string): 'грузинский' | 'русский' | 'английский' {
+  if (/[\u10D0-\u10FF]/.test(text)) return 'грузинский'
+  if (/[а-яё]/i.test(text)) return 'русский'
+  return 'английский'
+}
 
-Если пользователь выражает желание записаться, забронировать или купить, верни JSON вида: {"type": "booking_form", "service": "название услуги"}. В остальных случаях отвечай обычным текстом.`
+function systemPromptFor(
+  name: string,
+  knowledge: string,
+  knowledgeKa: string | undefined,
+  questionLanguage: string,
+): string {
+  const georgianBlock = knowledgeKa
+    ? `\n\nИнформация на грузинском (используй ТОЛЬКО если вопрос на грузинском; не цитируй её в ответе на другом языке):\n${knowledgeKa}`
+    : ''
+
+  return `Ты консьерж компании ${name}.
+
+ГЛАВНОЕ ПРАВИЛО: язык ответа = язык вопроса. Язык текущего вопроса: ${questionLanguage}. Ответь на ${questionLanguage}. Не переключайся на другой язык, даже если часть базы знаний написана на нём. Если язык вопроса неочевиден — отвечай по-русски.
+
+Информация о нас (русский): ${knowledge}.${georgianBlock}
+
+Отвечай на вопросы, используя ТОЛЬКО эту информацию. Цены называй в лари (GEL / ლარი) так, как они записаны в базе знаний.
+
+Если пользователь явно просит записаться, забронировать или купить (а не просто спрашивает цену или часы), верни ТОЛЬКО JSON без текста вокруг: {"type": "booking_form", "service": "название услуги"}. Значение service — на языке пользователя. К обычному ответу JSON не добавляй: виджет покажет форму вместо текста, и пациент не получит ответа.`
 }
 
 /** Один вызов OpenRouter. Ошибку пробрасывает — решение принимает вызывающий. */
@@ -189,13 +229,14 @@ async function askOpenRouter(
   name: string,
   knowledge: string,
   message: string,
+  knowledgeKa?: string,
 ): Promise<string> {
   const openai = new OpenAI({ apiKey, baseURL: OPENROUTER_BASE_URL })
 
   const completion = await openai.chat.completions.create({
     model: OPENROUTER_MODEL,
     messages: [
-      { role: 'system', content: systemPromptFor(name, knowledge) },
+      { role: 'system', content: systemPromptFor(name, knowledge, knowledgeKa, detectLanguage(message)) },
       { role: 'user', content: message },
     ],
     temperature: 0.7,
@@ -270,7 +311,13 @@ export async function POST(request: Request) {
     }
 
     try {
-      const reply = await askOpenRouter(demoApiKey, demoClient.name, demoClient.knowledge, message)
+      const reply = await askOpenRouter(
+        demoApiKey,
+        demoClient.name,
+        demoClient.knowledge,
+        message,
+        demoClient.knowledge_ka,
+      )
       console.info('[widget/chat][demo]', {
         question: message.slice(0, 200),
         reply: reply.slice(0, 200),
@@ -278,9 +325,10 @@ export async function POST(request: Request) {
 
       // Модель попросила форму записи — отдаём структурой, как и в боевом режиме.
       const booking = parseBookingForm(reply)
+      const cleanText = stripBookingJson(reply)
       return booking
-        ? jsonResponse({ ...booking, reply: reply.trim(), demo: true }, 200)
-        : jsonResponse({ reply, demo: true }, 200)
+        ? jsonResponse({ ...booking, reply: cleanText, demo: true }, 200)
+        : jsonResponse({ reply: cleanText || reply.trim(), demo: true }, 200)
     } catch (error) {
       console.error(
         '[widget/chat][demo] LLM request failed:',
@@ -386,15 +434,19 @@ export async function POST(request: Request) {
     return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
   }
 
-  await logMessage(supabase, client.id, 'user', message)
-  await logMessage(supabase, client.id, 'assistant', reply)
-
   // Модель попросила показать форму записи — отдаём структурой, а не текстом.
   // Поле reply оставляем для старых сборок виджета, которые ждут текст.
   const booking = parseBookingForm(reply)
+  const cleanText = stripBookingJson(reply)
+  // В журнале диалога форма должна быть видна человеку, а не сырым JSON.
+  const logText = cleanText || (booking ? `[форма записи: ${booking.service}]` : reply.trim())
+
+  await logMessage(supabase, client.id, 'user', message)
+  await logMessage(supabase, client.id, 'assistant', logText)
+
   if (booking) {
-    return jsonResponse({ ...booking, reply: reply.trim() }, 200)
+    return jsonResponse({ ...booking, reply: cleanText }, 200)
   }
 
-  return jsonResponse({ reply }, 200)
+  return jsonResponse({ reply: logText }, 200)
 }

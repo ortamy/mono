@@ -85,7 +85,7 @@ const PLANS = [
       'Заявки в Telegram',
       'Поддержка по email',
     ],
-    cta: { label: 'Начать', href: '/dashboard' },
+    cta: { label: 'Начать', href: '/demo/dental-house/' },
     popular: false,
   },
   {
@@ -100,7 +100,7 @@ const PLANS = [
       'Аналитика диалогов',
       'Приоритетная поддержка',
     ],
-    cta: { label: 'Начать', href: '/dashboard' },
+    cta: { label: 'Начать', href: '/demo/dental-house/' },
     popular: true,
   },
   {
@@ -192,7 +192,7 @@ function SectionHead({ label, title, lead }: { label: string; title: React.React
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <UnifiedHeader requestHref="/dashboard" requestLabel="Попробовать" />
+      <UnifiedHeader requestHref="/demo/dental-house/" requestLabel="Попробовать" />
 
       <main id="main-content">
         {/* HERO */}
@@ -224,16 +224,16 @@ export default function HomePage() {
 
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/dashboard"
+                  href="/demo/dental-house/"
                   className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
                 >
                   Попробовать бесплатно
                 </Link>
                 <Link
-                  href="/demo/guesthouse/"
+                  href="/dashboard/"
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
                 >
-                  Посмотреть демо
+                  Кабинет (демо)
                   <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
                 </Link>
               </div>
@@ -380,16 +380,16 @@ export default function HomePage() {
 
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/dashboard"
+                href="/demo/dental-house/"
                 className="inline-flex h-12 items-center justify-center rounded-control bg-white px-6 text-[15px] font-medium text-black transition-colors hover:bg-neutral-200"
               >
-                Начать
+                Попробовать
               </Link>
               <Link
-                href="/demo/guesthouse/"
+                href="/dashboard/"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-white/20 px-6 text-[15px] font-medium text-white transition-colors hover:bg-white/10"
               >
-                Посмотреть демо
+                Кабинет (демо)
                 <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
               </Link>
             </div>
