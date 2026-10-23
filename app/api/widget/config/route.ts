@@ -1,5 +1,6 @@
 import { type SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/utils/supabase/client'
+import { hasActiveSubscription } from '@/lib/widget-guard'
 
 /**
  * Виджет (public/widget.js) встраивается на чужие домены, поэтому браузер
@@ -53,7 +54,11 @@ export async function GET(request: Request) {
     })
   }
 
-  if (client.status !== 'active') {
+  // Та же проверка, что и в /api/widget/chat: без неё виджет у клиента с
+  // истёкшей подпиской грузил приветствие и базу знаний, а на первом же
+  // сообщении получал 403 — выглядело как поломанный чат, а не как кончившаяся
+  // подписка. Логика общая, в lib/widget-guard.ts.
+  if (!hasActiveSubscription(client)) {
     return new Response(JSON.stringify({ error: 'Client subscription not active' }), {
       status: 403,
       headers: corsJsonHeaders,

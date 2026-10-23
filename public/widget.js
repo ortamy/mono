@@ -450,8 +450,13 @@
   function fetchConfig() {
     // keepalive не нужен: запрос короткий, а AbortController мог бы помешать
     // повторному открытию виджета на медленной сети.
+    //
+    // Слэш в конце пути обязателен: у сайта trailingSlash: true, и Next на
+    // /api/widget/config без слэша отвечает 308-редиректом. Для кросс-доменного
+    // POST редирект в preflight означает CORS-ошибку, поэтому оба запроса идут
+    // на «канонический» адрес со слэшем и редиректа не получают.
     return withTimeout(
-      fetch(apiBase + '/api/widget/config?api_key=' + encodeURIComponent(apiKey), {
+      fetch(apiBase + '/api/widget/config/?api_key=' + encodeURIComponent(apiKey), {
         method: 'GET',
         headers: { Accept: 'application/json' },
         credentials: 'omit',
@@ -469,7 +474,7 @@
 
   function requestReply(text) {
     return withTimeout(
-      fetch(apiBase + '/api/widget/chat', {
+      fetch(apiBase + '/api/widget/chat/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ api_key: apiKey, message: text }),

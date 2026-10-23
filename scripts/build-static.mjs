@@ -12,7 +12,7 @@
  * скрипт должен работать и при прямом `node scripts/build-static.mjs`, когда npm
  * не добавил node_modules/.bin в PATH.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -38,12 +38,37 @@ const widgetApiSkippedDir = join(root, 'app', 'api', '_skip_static_export', 'wid
 function skipServerOnlyRoutes() {
   if (!existsSync(widgetApiDir)) return;
   mkdirSync(dirname(widgetApiSkippedDir), { recursive: true });
-  renameSync(widgetApiDir, widgetApiSkippedDir);
+  try {
+    renameSync(widgetApiDir, widgetApiSkippedDir);
+  } catch (error) {
+    // На Windows каталог с открытыми хэндлами (запущенный next dev / второй
+    // next build) переименовать нельзя: rename падает с EPERM. Без подсказки
+    // сообщение «operation not permitted» ничего не говорит о причине.
+    throw new Error(
+      `[build:static] Не удалось временно убрать app/api/widget из сборки (${error.code ?? error.message}). ` +
+        'Остановите запущенные next dev / next build на этом проекте и повторите команду.',
+      { cause: error },
+    );
+  }
 }
 
+/**
+ * Возвращает серверные роуты на место. Идемпотентна: вызывается и до сборки
+ * (чтобы подобрать каталог, оставшийся от убитого прошлого запуска), и в
+ * finally. Если переносить нечего — молча выходит.
+ */
 function restoreServerOnlyRoutes() {
   const skippedParent = dirname(widgetApiSkippedDir);
-  if (existsSync(widgetApiSkippedDir)) renameSync(widgetApiSkippedDir, widgetApiDir);
+
+  if (existsSync(widgetApiSkippedDir)) {
+    // Целевой каталог мог остаться пустым каркасом от прерванного переноса:
+    // тогда без его удаления rename упадёт с EPERM/EEXIST.
+    if (existsSync(widgetApiDir) && readdirSync(widgetApiDir).length === 0) {
+      rmSync(widgetApiDir, { recursive: true, force: true });
+    }
+    renameSync(widgetApiSkippedDir, widgetApiDir);
+  }
+
   // Пустая служебная папка после сборки не нужна.
   if (existsSync(skippedParent)) rmSync(skippedParent, { recursive: true, force: true });
 }
@@ -85,10 +110,12 @@ function publishOgImage() {
   console.log('OG-картинка: out/api/og -> out/og.png');
 }
 
-skipServerOnlyRoutes();
-
 let result;
 try {
+  // Подбираем каталог, если прошлый запуск убили между переносом и восстановлением:
+  // иначе рискуем собрать сборку без /api/widget.
+  restoreServerOnlyRoutes();
+  skipServerOnlyRoutes();
   result = spawnSync(process.execPath, [resolveNextCli(), 'build', '--webpack'], {
     stdio: 'inherit',
     env: {
@@ -100,11 +127,11 @@ try {
     },
   });
 } finally {
-  // Возвращаем роуты даже при упавшей сборке, иначе следующий `npm run build`
-  // для Render соберётся без /api/widget.
+  // Возвращаем роуты даже при упавшей сборке (и даже если skip не удался),
+  // иначе следующий `npm run build` для Render соберётся без /api/widget.
   restoreServerOnlyRoutes();
 }
 
-if (result.status !== 0) process.exit(result.status ?? 1);
+if (!result || result.status !== 0) process.exit(result?.status ?? 1);
 
 publishOgImage();

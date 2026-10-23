@@ -65,7 +65,15 @@ jobs:
       - name: Build static export
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          # siteUrl обязан содержать подкаталог деплоя (/mono): Next не
+          # переписывает абсолютные URL в metadata, из него строятся og:image
+          # и metadataBase (lib/site.ts).
+          #
+          # Собираем из origin + base_path, а не из base_url: по документации
+          # configure-pages base_url уже равен «origin + base_path»
+          # (https://octocat.github.io/my-repo), и дописывание base_path поверх
+          # base_url дало бы /mono/mono/og.png. Здесь подкаталог задан явно.
+          NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.origin }}${{ steps.pages.outputs.base_path }}
         run: npm run build:static
 
       - name: Add .nojekyll
