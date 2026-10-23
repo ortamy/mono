@@ -56,7 +56,7 @@ export default function PainCheckboxes({ lang = 'ru' }: PainCheckboxesProps) {
             role="button"
             tabIndex={0}
             onClick={() => handleChange(i)}
-            onKeyDown={(e) => {
+            onKeyDown={(e: React.KeyboardEvent) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 handleChange(i);
