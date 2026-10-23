@@ -2,8 +2,6 @@ import { type SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/utils/supabase/client'
 import OpenAI from 'openai'
 
-export const dynamic = 'force-dynamic'
-
 export async function POST(request: Request) {
   const body = await request.json()
   const { api_key, message } = body

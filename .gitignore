@@ -4,6 +4,8 @@ node_modules
 .next
 out
 out.bak
+# Временный сегмент scripts/build-static.mjs: роуты, которых нет в статическом экспорте
+app/api/_skip_static_export
 *.tsbuildinfo
 next-env.d.ts
 .env

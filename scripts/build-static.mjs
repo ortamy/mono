@@ -12,13 +12,41 @@
  * скрипт должен работать и при прямом `node scripts/build-static.mjs`, когда npm
  * не добавил node_modules/.bin в PATH.
  */
-import { copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
 const root = process.cwd();
 const outDir = join(root, 'out');
+
+/**
+ * API-роуты виджета — серверные: POST /api/widget/chat и GET /api/widget/config,
+ * который читает query из request.url. В статическом экспорте такие роуты не
+ * собираются, и GET валит сборку ошибкой «export const dynamic = "force-static"
+ * ... not configured on route ... with "output: export"».
+ *
+ * Ставить им force-static нельзя: на Render это превратило бы роут в статику,
+ * запечённую на этапе сборки (один и тот же ответ на любой api_key). Виджет
+ * живёт на Render, на GitHub Pages его API не нужен, поэтому на время
+ * статической сборки уводим папку в сегмент с префиксом `_` — такие папки
+ * App Router исключает из роутинга. После сборки возвращаем на место.
+ */
+const widgetApiDir = join(root, 'app', 'api', 'widget');
+const widgetApiSkippedDir = join(root, 'app', 'api', '_skip_static_export', 'widget');
+
+function skipServerOnlyRoutes() {
+  if (!existsSync(widgetApiDir)) return;
+  mkdirSync(dirname(widgetApiSkippedDir), { recursive: true });
+  renameSync(widgetApiDir, widgetApiSkippedDir);
+}
+
+function restoreServerOnlyRoutes() {
+  const skippedParent = dirname(widgetApiSkippedDir);
+  if (existsSync(widgetApiSkippedDir)) renameSync(widgetApiSkippedDir, widgetApiDir);
+  // Пустая служебная папка после сборки не нужна.
+  if (existsSync(skippedParent)) rmSync(skippedParent, { recursive: true, force: true });
+}
 
 /** Путь до CLI Next (entrypoint, а не шим из node_modules/.bin). */
 function resolveNextCli() {
@@ -57,16 +85,25 @@ function publishOgImage() {
   console.log('OG-картинка: out/api/og -> out/og.png');
 }
 
-const result = spawnSync(process.execPath, [resolveNextCli(), 'build', '--webpack'], {
-  stdio: 'inherit',
-  env: {
-    ...process.env,
-    // Читает next.config.mjs: добавляет output: 'export'.
-    STATIC_EXPORT: 'true',
-    // Путь относительный — абсолютный URL собирает assetUrl() из siteUrl.
-    NEXT_PUBLIC_OG_IMAGE: process.env.NEXT_PUBLIC_OG_IMAGE || '/og.png',
-  },
-});
+skipServerOnlyRoutes();
+
+let result;
+try {
+  result = spawnSync(process.execPath, [resolveNextCli(), 'build', '--webpack'], {
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      // Читает next.config.mjs: добавляет output: 'export'.
+      STATIC_EXPORT: 'true',
+      // Путь относительный — абсолютный URL собирает assetUrl() из siteUrl.
+      NEXT_PUBLIC_OG_IMAGE: process.env.NEXT_PUBLIC_OG_IMAGE || '/og.png',
+    },
+  });
+} finally {
+  // Возвращаем роуты даже при упавшей сборке, иначе следующий `npm run build`
+  // для Render соберётся без /api/widget.
+  restoreServerOnlyRoutes();
+}
 
 if (result.status !== 0) process.exit(result.status ?? 1);
 

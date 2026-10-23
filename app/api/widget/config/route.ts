@@ -1,8 +1,6 @@
 import { type SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/utils/supabase/client'
 
-export const dynamic = 'force-dynamic'
-
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const api_key = searchParams.get('api_key')
