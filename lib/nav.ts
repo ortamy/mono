@@ -7,6 +7,8 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { label: 'Главная', href: '/', end: true },
+  // Прежний лендинг студии (сайты и ИИ-агенты под ключ) переехал на /product.
+  { label: 'Услуги', href: '/product' },
   { label: 'E-commerce', href: '/mono' },
   { label: 'Web', href: '/web' },
   { label: 'Brand', href: '/brand' },

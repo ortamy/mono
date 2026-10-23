@@ -3,51 +3,179 @@ import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpRight,
-  Bot,
-  Boxes,
   Check,
-  Clock,
-  Code,
-  Image as ImageIcon,
+  Code2,
   LineChart,
-  Radar,
+  MessageSquare,
+  Send,
+  ShieldCheck,
   Sparkles,
-  Video,
-  Layers,
+  Upload,
+  UserPlus,
+  Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import UnifiedHeader from '@/components/navigation/unified-header';
 import ShopFooter from '@/components/shop/shop-footer';
-import ContactForm from '@/components/shop/contact-form';
-import { loadDataJSON } from '@/lib/content';
-import type { SiteConfig } from '@/lib/data-types';
-import { DESIGN_CASES } from '@/data/design-cases';
 import { buildMetadata } from '@/lib/meta';
+import { siteUrl } from '@/lib/site';
 
 export const metadata: Metadata = buildMetadata({
-  title: 'Разработка сайтов и ИИ-агентов под ключ',
+  title: 'AI-консьерж для сайта — виджет, который отвечает 24/7',
   description:
-    'Создаю сайты за 7 дней. Внедряю ИИ-консьержей, которые отвечают клиентам 24/7 и собирают заявки без потери времени.',
+    'AI-виджет для сайта: отвечает клиентам по вашей базе знаний, собирает заявки и работает без кода. Подключение за 5 минут, тарифы от 100 GEL в месяц.',
   path: '/',
 });
 
-const site = loadDataJSON<SiteConfig>('site.json');
+const STEPS: { num: string; icon: LucideIcon; title: string; desc: string }[] = [
+  {
+    num: '01',
+    icon: UserPlus,
+    title: 'Регистрация',
+    desc: 'Создайте аккаунт в личном кабинете: почта и пароль. Без карты, звонков и менеджеров.',
+  },
+  {
+    num: '02',
+    icon: Upload,
+    title: 'Загрузка базы знаний',
+    desc: 'Вставьте текст, ссылку на сайт или документы. Агент отвечает только по вашим данным — без выдумок.',
+  },
+  {
+    num: '03',
+    icon: Code2,
+    title: 'Вставка скрипта',
+    desc: 'Одна строка кода на сайте — и в правом нижнем углу появляется консьерж, готовый к диалогу.',
+  },
+];
 
-const SERVICE_ICONS: Record<string, LucideIcon> = {
-  video: Video,
-  cards: ImageIcon,
-  funnels: Bot,
-};
+const FEATURES: { icon: LucideIcon; title: string; desc: string }[] = [
+  {
+    icon: Zap,
+    title: 'Ответ за 8 секунд',
+    desc: 'Без очередей и «ваш вопрос принят». Клиент получает ответ сразу, даже ночью.',
+  },
+  {
+    icon: MessageSquare,
+    title: 'Заявки в Telegram',
+    desc: 'Каждый диалог с контактом приходит вам в чат — ничего не теряется в почте.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Только правда',
+    desc: 'Агент опирается на вашу базу знаний и не придумывает цены и сроки.',
+  },
+  {
+    icon: LineChart,
+    title: 'Аналитика',
+    desc: 'Видно, о чём спрашивают, какие ответы работают и где теряются заявки.',
+  },
+];
 
-const COMPETENCY_ICONS: Record<string, LucideIcon> = {
-  research: Radar,
-  product: Layers,
-  ai: Sparkles,
-  system: Boxes,
-  frontend: Code,
-  growth: LineChart,
-};
+const PLANS = [
+  {
+    name: 'Старт',
+    price: '100',
+    term: 'GEL / месяц',
+    desc: 'Для одного сайта и первых заявок.',
+    features: [
+      '1 сайт',
+      '300 сообщений в месяц',
+      'База знаний до 10 страниц',
+      'Заявки в Telegram',
+      'Поддержка по email',
+    ],
+    cta: { label: 'Начать', href: '/dashboard' },
+    popular: false,
+  },
+  {
+    name: 'Рост',
+    price: '200',
+    term: 'GEL / месяц',
+    desc: 'Для бизнеса с потоком обращений.',
+    features: [
+      '3 сайта',
+      '1 500 сообщений в месяц',
+      'База знаний до 100 страниц',
+      'Аналитика диалогов',
+      'Приоритетная поддержка',
+    ],
+    cta: { label: 'Начать', href: '/dashboard' },
+    popular: true,
+  },
+  {
+    name: 'Enterprise',
+    price: '500',
+    term: 'GEL / месяц',
+    desc: 'Для сетей и команд с SLA.',
+    features: [
+      'Без ограничений по сайтам',
+      '10 000 сообщений в месяц',
+      'Свои интеграции и API',
+      'SLA и выделенный менеджер',
+      'Обучение команды',
+    ],
+    cta: { label: 'Связаться', href: '/contact' },
+    popular: false,
+  },
+];
+
+/** Статичный макет диалога: показывает, как выглядит виджет на сайте. */
+function WidgetPreview() {
+  return (
+    <div className="relative mx-auto w-full max-w-[420px]" aria-hidden="true">
+      <div className="absolute -inset-8 -z-10 rounded-[36px] bg-[radial-gradient(circle_at_50%_30%,rgba(10,10,10,0.10),transparent_70%)] blur-2xl" />
+
+      <div className="overflow-hidden rounded-[20px] border border-white/10 bg-[#0A0A0A] text-white shadow-[0_40px_90px_-40px_rgba(10,10,10,0.65)]">
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="text-[13px] font-medium">AI Консьерж</span>
+          </div>
+          <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-neutral-400">
+            24/7
+          </span>
+        </div>
+
+        <div className="space-y-3 px-4 py-4 text-[13px] leading-[1.45]">
+          <p className="mr-auto max-w-[85%] rounded-2xl rounded-tl-sm bg-white/10 px-3.5 py-2.5 text-neutral-100">
+            Здравствуйте! Я консьерж Dental House. Чем могу помочь?
+          </p>
+          <p className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-white px-3.5 py-2.5 text-black">
+            Сколько стоит имплантация?
+          </p>
+          <p className="mr-auto max-w-[85%] rounded-2xl rounded-tl-sm bg-white/10 px-3.5 py-2.5 text-neutral-100">
+            Имплантация — от 800 GEL. Могу записать вас на консультацию: +995 595 77 48 55.
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {['Записаться', 'Прайс-лист'].map((label) => (
+              <span
+                key={label}
+                className="rounded-full border border-white/20 px-3 py-1 text-[11px] text-neutral-200"
+              >
+                {label}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="border-t border-white/10 bg-black/30 p-3">
+          <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+            <span className="flex-1 text-[13px] text-neutral-500">Сообщение...</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black">
+              <Send size={14} strokeWidth={2} />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-center gap-2 text-[12px] text-agentos-faint">
+        <Sparkles size={13} strokeWidth={1.5} className="text-agentos-muted" />
+        Так виджет выглядит на сайте клиента
+      </div>
+    </div>
+  );
+}
 
 function SectionHead({ label, title, lead }: { label: string; title: React.ReactNode; lead?: string }) {
   return (
@@ -56,353 +184,139 @@ function SectionHead({ label, title, lead }: { label: string; title: React.React
       <h2 className="mt-4 text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] text-agentos-ink sm:text-[42px]">
         {title}
       </h2>
-      {lead && <p className="mt-5 text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">{lead}</p>}
+      {lead && <p className="mt-5 max-w-[620px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">{lead}</p>}
     </div>
   );
 }
 
 export default function HomePage() {
-  const { hero, ai_services, competencies, process, pricing, faq, metrics, directions, about, cta } = site;
-
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <UnifiedHeader requestHref="#request" requestLabel="Обсудить проект" />
+      <UnifiedHeader requestHref="/dashboard" requestLabel="Попробовать" />
 
       <main id="main-content">
-        {/* 1. HERO */}
-        <section className="border-b border-agentos-line">
-          <div className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-12 py-8">
+        {/* HERO */}
+        <section className="relative overflow-hidden border-b border-agentos-line">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle_at_center,rgba(10,10,10,0.07),transparent_65%)]"
+          />
+
+          <div className="mx-auto grid max-w-[1100px] items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_420px] lg:py-24">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] text-agentos-muted">
-                <span className="h-1.5 w-1.5 rounded-full bg-agentos-ink" aria-hidden="true" />
-                {hero.eyebrow}
+                <Sparkles size={13} strokeWidth={1.6} aria-hidden="true" />
+                Mini-SaaS для AI-виджетов
               </span>
 
-              <h1 className="mt-7 text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[54px] lg:text-[60px]">
-                {hero.title_top}
-                <span className="block text-agentos-muted">{hero.title_bottom}</span>
+              <h1 className="mt-7 text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[52px] lg:text-[58px]">
+                AI-консьерж
+                <span className="block text-agentos-muted">для вашего сайта</span>
               </h1>
 
-              <p className="mt-6 max-w-[540px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">{hero.subtitle}</p>
+              <p className="mt-6 max-w-[540px] text-[16px] leading-[1.6] text-agentos-ink sm:text-[18px]">
+                Отвечает 24/7, собирает заявки, экономит на поддержке.
+              </p>
+
+              <p className="mt-3 max-w-[520px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[16px]">
+                Подключите виджет за 5 минут. Без кода. С базой знаний и аналитикой в личном кабинете.
+              </p>
 
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href={hero.primary_cta.href}
+                  href="/dashboard"
                   className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
                 >
-                  {hero.primary_cta.label}
+                  Попробовать бесплатно
                 </Link>
                 <Link
-                  href={hero.secondary_cta.href}
-                  className="inline-flex h-12 items-center justify-center rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
+                  href="/demo/guesthouse/"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
                 >
-                  {hero.secondary_cta.label}
+                  Посмотреть демо
+                  <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
                 </Link>
               </div>
 
-              <ul className="mt-10 flex flex-wrap gap-2">
-                {hero.badges.map((b) => (
-                  <li key={b} className="rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] text-agentos-muted">
-                    {b}
+              <ul className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-agentos-muted">
+                {['14 дней бесплатно', 'Без карты', 'Отмена в один клик'].map((item) => (
+                  <li key={item} className="inline-flex items-center gap-1.5">
+                    <Check size={13} strokeWidth={2} className="text-agentos-ink" aria-hidden="true" />
+                    {item}
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="rounded-agentos border border-agentos-line bg-agentos-card">
-              <div className="flex items-center justify-between border-b border-agentos-line px-5 py-4">
-                <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-faint">Результаты</span>
-                <span className="rounded-control bg-agentos-ink px-2 py-1 text-[10px] font-medium text-white">PD & AI</span>
-              </div>
-              <ul className="divide-y divide-agentos-line">
-                {metrics.items.map((m) => (
-                  <li key={m.label} className="flex items-baseline justify-between gap-4 px-5 py-4">
-                    <span className="text-[24px] font-semibold tracking-[-0.8px] text-agentos-ink tabular-nums">{m.value}</span>
-                    <span className="text-right text-[13px] leading-snug text-agentos-muted">{m.label}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="border-t border-agentos-line px-5 py-4 text-[11px] leading-snug text-agentos-faint">{metrics.source}</p>
-            </div>
+            <WidgetPreview />
           </div>
         </section>
 
-        {/* 1.5. ПОЗИЦИОНИРОВАНИЕ */}
-        <section className="border-b border-agentos-line bg-agentos-card">
-          <div className="mx-auto grid max-w-[1100px] gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.3fr_0.7fr] lg:items-center">
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">/ Позиционирование</p>
-              <h2 className="mt-4 text-[26px] font-semibold leading-[1.14] tracking-[-1.2px] text-agentos-ink sm:text-[36px]">
-                Сайты и ИИ-агенты под ключ. Запуск за 7 дней.
-              </h2>
-              <p className="mt-5 max-w-[640px] text-[15px] leading-[1.7] text-agentos-muted sm:text-[17px]">
-                Проектирую и разрабатываю сайты, которые приносят заявки, и внедряю ИИ-консьержей, которые отвечают клиентам 24/7. Без потери времени и лишних затрат.
-              </p>
-            </div>
-            <div className="lg:justify-self-end">
-              <Link
-                href="/agents"
-                className="inline-flex h-12 items-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
-              >
-                Как это работает
-                <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* 2. УСЛУГИ */}
-        <section className="border-b border-agentos-line">
+        {/* КАК ЭТО РАБОТАЕТ */}
+        <section id="how" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
           <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
             <SectionHead
-              label={ai_services.eyebrow}
-              title={
-                <>
-                  {ai_services.heading_a}
-                  <br className="hidden sm:block" /> {ai_services.heading_b}
-                </>
-              }
-              lead={ai_services.note}
+              label="/ Как это работает"
+              title="Три шага до первого ответа"
+              lead="От регистрации до работающего виджета — меньше десяти минут. Код не нужен: всё настраивается в кабинете."
             />
 
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {ai_services.items.map((service) => {
-                const Icon = SERVICE_ICONS[service.id] ?? Sparkles;
-                return (
-                  <article key={service.id} className="flex flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-7">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink" aria-hidden="true">
-                        <Icon size={18} strokeWidth={1.5} />
-                      </span>
-                      <span className="text-[11px] text-agentos-faint">{service.term}</span>
-                    </div>
-                    <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">{service.title}</h3>
-                    <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{service.desc}</p>
-                    <Link href="#request" className="mt-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-agentos-ink">
-                      Обсудить задачу
-                      <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
-                    </Link>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* 3. КОМПЕТЕНЦИИ */}
-        <section id="competencies" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
-          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
-            <SectionHead
-              label={competencies.eyebrow}
-              title={
-                <>
-                  {competencies.heading_a}
-                  <br className="hidden sm:block" /> {competencies.heading_b}
-                </>
-              }
-              lead={competencies.lead}
-            />
-
-            <div className="mt-12 grid gap-6 grid-cols-1 md:grid-cols-3">
-              {competencies.items.map((c) => {
-                const Icon = COMPETENCY_ICONS[c.id] ?? Sparkles;
-                return (
-                  <article key={c.id} className="bg-agentos-card p-6 sm:p-7">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-control border border-agentos-line text-agentos-ink" aria-hidden="true">
-                      <Icon size={16} strokeWidth={1.5} />
-                    </span>
-                    <h3 className="mt-5 text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink">{c.title}</h3>
-                    <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.08em] text-agentos-faint">{c.tech}</p>
-                    <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{c.desc}</p>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* 4. ПРОЦЕСС */}
-        <section id="process" className="scroll-mt-20 border-b border-agentos-line">
-          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
-            <SectionHead label={process.eyebrow} title={process.heading} lead={process.lead} />
-
-            <ol className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              {process.steps.map((step) => (
-                <li key={step.num} className="rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-7">
+            <ol className="mt-12 grid gap-6 md:grid-cols-3">
+              {STEPS.map((step) => (
+                <li key={step.num} className="flex flex-col rounded-agentos border border-agentos-line bg-agentos-bg p-6 sm:p-7">
                   <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-medium tabular-nums text-agentos-faint">{step.num}</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-bg px-2.5 py-1 text-[11px] text-agentos-muted">
-                      <Clock size={11} strokeWidth={1.5} aria-hidden="true" />
-                      {step.term}
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink" aria-hidden="true">
+                      <step.icon size={18} strokeWidth={1.5} />
                     </span>
+                    <span className="text-[13px] font-medium tabular-nums text-agentos-faint">{step.num}</span>
                   </div>
-                  <h3 className="mt-6 text-[19px] font-semibold tracking-[-0.5px] text-agentos-ink">{step.title}</h3>
+                  <h3 className="mt-5 text-[18px] font-semibold tracking-[-0.4px] text-agentos-ink">{step.title}</h3>
                   <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{step.desc}</p>
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
 
-        {/* 5. ПРОЕКТЫ */}
-        <section id="cases" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
-          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
-            <SectionHead
-              label="/ Кейсы"
-              title="Проекты, где дизайн считается в метриках"
-              lead="Часть портфолио — e-commerce и дашборды для SaaS. Каждый кейс — с задачей, решением и результатом."
-            />
-
-            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {DESIGN_CASES.slice(0, 6).map((item) => (
-                <Link
-                  key={item.slug}
-                  href={`/design/work/${item.slug}/`}
-                  className="group flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-bg p-6 transition-colors hover:border-agentos-ink"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-[11px] uppercase tracking-[0.08em] text-agentos-faint">{item.category}</span>
-                    <span className="text-[11px] tabular-nums text-agentos-faint">{item.year}</span>
-                  </div>
-                  <h3 className="mt-3 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">{item.title}</h3>
-                  <p className="mt-2 line-clamp-2 text-[14px] leading-[1.6] text-agentos-muted">{item.summary}</p>
-
-                  <div className="mt-auto flex items-center justify-between pt-5">
-                    <span className="inline-flex items-center gap-2 text-[13px] font-medium text-agentos-ink">
-                      {item.metrics[0]?.value}
-                      <span className="font-normal text-agentos-faint">{item.metrics[0]?.label}</span>
-                    </span>
-                    <ArrowUpRight
-                      size={16}
-                      strokeWidth={1.5}
-                      className="text-agentos-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-agentos-ink"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </Link>
-              ))}
+            <div className="mt-6 overflow-hidden rounded-agentos border border-white/10 bg-[#0A0A0A] text-white">
+              <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
+                <span className="text-[11px] uppercase tracking-[0.1em] text-neutral-400">widget.js</span>
+                <span className="text-[11px] text-neutral-500">одна строка на сайте</span>
+              </div>
+              <pre className="overflow-x-auto px-5 py-4 text-[12px] leading-[1.7] text-neutral-300 sm:text-[13px]">
+                <code>{`<script src="${siteUrl}/widget.js" data-api-key="sk_ваш_ключ" defer></script>`}</code>
+              </pre>
             </div>
-
-            <Link
-              href="/design"
-              className="mt-8 inline-flex items-center gap-1.5 text-[14px] font-medium text-agentos-ink underline underline-offset-4"
-            >
-              Смотреть все проекты
-              <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
-            </Link>
           </div>
         </section>
 
-        {/* МЕТРИКИ */}
+        {/* ЧТО ВНУТРИ */}
         <section className="border-b border-agentos-line">
-          <div className="mx-auto max-w-[1100px] px-5 py-12 sm:px-8 sm:py-16">
-            <dl className="grid grid-cols-1 md:grid-cols-4 gap-4 overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line">
-              {metrics.items.map((m) => (
-                <div key={m.label} className="bg-agentos-bg px-5 py-6 text-center">
-                  <dd className="text-[28px] font-semibold leading-none tracking-[-1px] text-agentos-ink tabular-nums">{m.value}</dd>
-                  <dt className="mt-2 text-[13px] text-agentos-muted">{m.label}</dt>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-4 text-[12px] text-agentos-faint">{metrics.source}</p>
-          </div>
-        </section>
-
-        {/* 6. НАПРАВЛЕНИЯ */}
-        <section id="directions" className="scroll-mt-20 border-b border-agentos-line">
-          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
-            <SectionHead
-              label={directions.eyebrow}
-              title={
-                <>
-                  {directions.heading_a}
-                  <br className="hidden sm:block" /> {directions.heading_b}
-                </>
-              }
-            />
-
-            <div className="mt-12 grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line md:grid-cols-3">
-              {directions.items.map((d) => (
-                <article key={d.id} className="flex h-full flex-col bg-agentos-card p-6 sm:p-7">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-medium tabular-nums text-agentos-faint">{d.num}</span>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-agentos-faint">
-                      {d.term.replace('Срок: ', '')}
-                    </span>
-                  </div>
-                  <span className="mt-5 inline-flex w-fit rounded-full border border-agentos-line bg-agentos-bg px-2.5 py-1 text-[11px] text-agentos-muted">
-                    {d.tag}
-                  </span>
-                  <h3 className="mt-4 text-[19px] font-semibold tracking-[-0.5px] text-agentos-ink">{d.title}</h3>
-                  <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{d.desc}</p>
-                  <ul className="mt-6 space-y-2.5">
-                    {d.includes.map((inc) => (
-                      <li key={inc} className="flex gap-2.5 text-[14px] leading-[1.5] text-agentos-muted">
-                        <Check size={14} strokeWidth={2} className="mt-1 shrink-0 text-agentos-ink" aria-hidden="true" />
-                        <span>{inc}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link href={d.href} className="mt-auto inline-flex items-center gap-1.5 text-[13px] font-medium text-agentos-ink">
-                    Подробнее
-                    <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
-                  </Link>
+          <div className="mx-auto max-w-[1100px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line sm:grid-cols-2 lg:grid-cols-4">
+              {FEATURES.map((f) => (
+                <article key={f.title} className="flex h-full flex-col bg-agentos-card p-6">
+                  <f.icon size={18} strokeWidth={1.5} className="text-agentos-ink" aria-hidden="true" />
+                  <h3 className="mt-4 text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink">{f.title}</h3>
+                  <p className="mt-2 text-[13px] leading-[1.6] text-agentos-muted">{f.desc}</p>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 7. ОБО МНЕ */}
-        <section id="about" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
-          <div className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-12">
-            <div>
-              <SectionHead
-                label={about.eyebrow}
-                title={
-                  <>
-                    {about.heading_a} {about.heading_b}
-                  </>
-                }
-                lead={about.text}
-              />
-              <ul className="mt-8 flex flex-wrap gap-2">
-                {about.tags.map((t) => (
-                  <li key={t} className="rounded-full border border-agentos-line bg-agentos-bg px-3 py-1.5 text-[12px] text-agentos-muted">
-                    {t}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href={about.more_href}
-                className="mt-8 inline-flex items-center gap-1.5 text-[14px] font-medium text-agentos-ink underline underline-offset-4"
-              >
-                {about.more_label}
-                <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
-              </Link>
-            </div>
-
-            <dl className="grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line">
-              {about.stats.map((s) => (
-                <div key={s.label} className="bg-agentos-bg px-6 py-5">
-                  <dt className="text-[11px] uppercase tracking-[0.08em] text-agentos-faint">{s.label}</dt>
-                  <dd className="mt-1 text-[24px] font-semibold tracking-[-0.8px] text-agentos-ink tabular-nums">{s.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
-        {/* 8. ТАРИФЫ */}
-        <section id="pricing" className="scroll-mt-20 border-b border-agentos-line">
+        {/* ТАРИФЫ */}
+        <section id="pricing" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
           <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
-            <SectionHead label={pricing.eyebrow} title={pricing.heading} lead={pricing.lead} />
+            <SectionHead
+              label="/ Тарифы"
+              title="Подписка без сюрпризов"
+              lead="Платите за сообщения, а не за «место в очереди». Первые 14 дней — бесплатно, карта не нужна."
+            />
 
             <div className="mt-12 grid gap-4 lg:grid-cols-3">
-              {pricing.plans.map((plan) => (
+              {PLANS.map((plan) => (
                 <article
                   key={plan.name}
-                  className={`flex flex-col rounded-agentos border bg-agentos-card p-6 sm:p-7 ${
+                  className={`flex flex-col rounded-agentos border bg-agentos-bg p-6 sm:p-7 ${
                     plan.popular ? 'border-agentos-ink' : 'border-agentos-line'
                   }`}
                 >
@@ -413,12 +327,15 @@ export default function HomePage() {
                     )}
                   </div>
 
-                  <p className="mt-6 text-[30px] font-semibold leading-none tracking-[-1.2px] text-agentos-ink tabular-nums sm:text-[32px]">
-                    {plan.price}
+                  <p className="mt-6 flex items-baseline gap-1.5">
+                    <span className="text-[34px] font-semibold leading-none tracking-[-1.4px] text-agentos-ink tabular-nums">
+                      {plan.price}
+                    </span>
+                    <span className="text-[13px] text-agentos-faint">{plan.term}</span>
                   </p>
-                  <p className="mt-2 text-[12px] text-agentos-faint">{plan.term}</p>
+                  <p className="mt-3 text-[13px] leading-[1.6] text-agentos-muted">{plan.desc}</p>
 
-                  <ul className="mt-7 flex-1 space-y-3">
+                  <ul className="mt-6 flex-1 space-y-2.5">
                     {plan.features.map((f) => (
                       <li key={f} className="flex gap-2.5 text-[14px] leading-[1.5] text-agentos-muted">
                         <Check size={14} strokeWidth={2} className="mt-1 shrink-0 text-agentos-ink" aria-hidden="true" />
@@ -428,81 +345,70 @@ export default function HomePage() {
                   </ul>
 
                   <Link
-                    href={/аудит/i.test(plan.name) ? '/audit' : '#request'}
+                    href={plan.cta.href}
                     className={`mt-8 inline-flex h-11 items-center justify-center rounded-control px-5 text-[14px] font-medium transition-colors ${
                       plan.popular
                         ? 'bg-agentos-ink text-white hover:bg-agentos-graphite'
                         : 'border border-agentos-line text-agentos-ink hover:bg-agentos-soft'
                     }`}
                   >
-                    Обсудить
+                    {plan.cta.label}
                   </Link>
                 </article>
               ))}
             </div>
 
-            <p className="mt-8 max-w-[640px] text-[13px] leading-[1.6] text-agentos-faint">{pricing.note}</p>
+            <p className="mt-8 max-w-[640px] text-[13px] leading-[1.6] text-agentos-faint">
+              Оплата в GEL картой или переводом. Сообщения сверх лимита — по 0,10 GEL за диалог, без автопродления пакетов.
+            </p>
           </div>
         </section>
 
-        {/* 9. FAQ */}
-        <section id="faq" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
-          <div className="mx-auto max-w-[1100px] px-5 sm:px-8 py-12 sm:py-16 space-y-12">
-            <SectionHead label="/ FAQ" title="Частые вопросы" />
-
-            <div className="mt-10 divide-y divide-agentos-line border-y border-agentos-line">
-              {faq.map((item) => (
-                <details key={item.q} className="group py-4">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium text-agentos-ink">
-                    {item.q}
-                    <span
-                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-agentos-line text-agentos-muted transition-transform group-open:rotate-45"
-                      aria-hidden="true"
-                    >
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{item.a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 10. CTA */}
-        <section id="request" className="scroll-mt-20">
-          <div className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-12">
+        {/* CTA */}
+        <section id="start" className="scroll-mt-20 border-b border-agentos-line bg-agentos-ink text-white">
+          <div className="mx-auto flex max-w-[1100px] flex-col gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">{cta.eyebrow}</p>
-              <h2 className="mt-4 text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] text-agentos-ink sm:text-[42px]">
-                {cta.heading_a}
-                <span className="block text-agentos-muted">{cta.heading_b}</span>
+              <p className="text-[11px] uppercase tracking-[0.1em] text-neutral-400">/ Начать</p>
+              <h2 className="mt-4 max-w-[620px] text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] sm:text-[42px]">
+                Пусть консьерж отвечает,
+                <span className="block text-neutral-400">пока вы занимаетесь бизнесом</span>
               </h2>
-              <p className="mt-5 text-[17px] font-medium leading-[1.5] text-agentos-ink">{cta.offer_title}</p>
-              <p className="mt-3 max-w-[520px] text-[15px] leading-[1.65] text-agentos-muted">{cta.offer_text}</p>
-
-              <ul className="mt-8 space-y-3">
-                {cta.audit_steps.map((s) => (
-                  <li key={s} className="flex gap-3 text-[14px] leading-[1.5] text-agentos-muted">
-                    <Check size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-agentos-ink" aria-hidden="true" />
-                    <span>{s}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <p className="mt-7 max-w-[520px] text-[13px] leading-[1.6] text-agentos-faint">{cta.audit_outcome}</p>
-              <a
-                href={site.contacts.telegram}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-6 inline-flex items-center gap-1.5 text-[14px] font-medium text-agentos-ink underline underline-offset-4"
-              >
-                {cta.telegram_label}
-                <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden="true" />
-              </a>
+              <p className="mt-5 max-w-[520px] text-[15px] leading-[1.65] text-neutral-400">
+                Зарегистрируйтесь, загрузите базу знаний и вставьте скрипт. Первые 14 дней бесплатно.
+              </p>
             </div>
 
-            <ContactForm />
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/dashboard"
+                className="inline-flex h-12 items-center justify-center rounded-control bg-white px-6 text-[15px] font-medium text-black transition-colors hover:bg-neutral-200"
+              >
+                Начать
+              </Link>
+              <Link
+                href="/demo/guesthouse/"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-white/20 px-6 text-[15px] font-medium text-white transition-colors hover:bg-white/10"
+              >
+                Посмотреть демо
+                <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* КРОСС-ССЫЛКА НА УСЛУГИ */}
+        <section className="border-b border-agentos-line bg-agentos-card">
+          <div className="mx-auto flex max-w-[1100px] flex-col gap-4 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <p className="text-[14px] leading-[1.6] text-agentos-muted">
+              Нужен сайт, дизайн или внедрение ИИ-агента под ключ?
+            </p>
+            <Link
+              href="/product"
+              className="inline-flex items-center gap-1.5 text-[14px] font-medium text-agentos-ink underline underline-offset-4"
+            >
+              Услуги и кейсы
+              <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
+            </Link>
           </div>
         </section>
       </main>

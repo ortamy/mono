@@ -28,6 +28,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     { url: canonicalPageUrl('/'), lastModified, changeFrequency: 'weekly', priority: 1 },
+    // /product — прежний лендинг студии (сайты и ИИ-агенты под ключ), переехал
+    // с главной при запуске продукта AI-виджетов.
+    { url: canonicalPageUrl('/product'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
     { url: canonicalPageUrl('/ka'), lastModified, changeFrequency: 'weekly', priority: 1 },
     { url: canonicalPageUrl('/ka/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
     { url: canonicalPageUrl('/ka/agents'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
