@@ -2,9 +2,9 @@ import { createServiceClient } from '@/utils/supabase/client'
 import { checkRelevance } from '@/lib/jev'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
+import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
 import { type SupabaseClient } from '@supabase/supabase-js'
 import OpenAI from 'openai'
-import demoClient from '@/content/demos/dental-house.json'
 
 /**
  * Чат встраиваемого AI-виджета.
@@ -57,13 +57,6 @@ const OPENROUTER_MODEL = 'deepseek/deepseek-chat'
  * supabase/migrations/002_system_client.sql.
  */
 const SYSTEM_CLIENT_ID = '00000000-0000-0000-0000-000000000000'
-
-/**
- * Демо-ключ Dental House. В отличие от настоящих ключей, не требует Supabase:
- * клиент и база знаний берутся из content/demos/dental-house.json. Ключ публичен
- * (лежит в HTML демо-страницы) и ограничен тем же rate-limit, что и остальные.
- */
-const DEMO_API_KEY = 'sk_demo_dental'
 
 /**
  * Ответ демо-виджета, когда платного ключа OpenRouter нет. Показывать это
@@ -292,33 +285,49 @@ export async function POST(request: Request) {
     )
   }
 
-  // Демо-режим Dental House: ни одного запроса в Supabase. Клиент и база знаний
-  // берутся из JSON, диалог пишется в console, а форма записи уходит в Telegram
-  // через /api/widget/lead. Так демо не зависит от проекта Supabase, который
-  // сейчас недоступен, и его можно показывать клинике уже сегодня.
-  if (api_key === DEMO_API_KEY) {
-    // Демо ходит в тот же общий ключ OpenRouter, поэтому офтоп отсеивается и
-    // здесь: иначе публичная демо-страница — бесплатный генератор текстов.
-    if (!(await checkRelevance(message))) {
-      console.info('[widget/chat][demo] message filtered by Jev')
-      return jsonResponse({ reply: OFF_TOPIC_REPLY, demo: true }, 200)
+  // Пилотные клиенты (lib/pilot-clients.ts): ни одного запроса в Supabase.
+  // Клиент и база знаний берутся из репозитория, диалог пишется в console, а
+  // форма записи уходит в Telegram через /api/widget/lead. Так демо и первые
+  // платящие клиенты живут без проекта Supabase, который сейчас недоступен.
+  const pilot = getPilotClient(api_key)
+  if (pilot) {
+    // Домен проверяем только у боевых пилотов: демо-ключ публичен по замыслу,
+    // а локальные проверки идут с localhost.
+    if (!isPilotOriginAllowed(pilot, request.headers.get('origin'), request.headers.get('referer'))) {
+      console.warn('[widget/chat][pilot] domain mismatch', { client: pilot.name })
+      return jsonResponse({ error: 'Домен не разрешён для этого API-ключа' }, 403)
     }
 
-    const demoApiKey = process.env.OPENROUTER_API_KEY
-    if (!demoApiKey) {
-      console.warn('[widget/chat][demo] OPENROUTER_API_KEY is not set — stub reply')
-      return jsonResponse({ reply: DEMO_STUB_REPLY, demo: true }, 200)
+    // Пилоты ходят в тот же общий ключ OpenRouter, поэтому офтоп отсеивается и
+    // здесь: иначе публичная демо-страница — бесплатный генератор текстов.
+    if (!(await checkRelevance(message))) {
+      console.info('[widget/chat][pilot] message filtered by Jev', { client: pilot.name })
+      return jsonResponse({ reply: OFF_TOPIC_REPLY }, 200)
+    }
+
+    const pilotKey = process.env.OPENROUTER_API_KEY
+    if (!pilotKey) {
+      // Без ключа демо показывает понятную заглушку, а боевой клиент получает
+      // честную ошибку: показывать пациенту клиники текст про «демо-режим» нельзя.
+      if (pilot.demo) {
+        console.warn('[widget/chat][pilot] OPENROUTER_API_KEY is not set — stub reply')
+        return jsonResponse({ reply: DEMO_STUB_REPLY, demo: true }, 200)
+      }
+      console.error('[widget/chat][pilot] OPENROUTER_API_KEY is not set')
+      return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 503)
     }
 
     try {
       const reply = await askOpenRouter(
-        demoApiKey,
-        demoClient.name,
-        demoClient.knowledge,
+        pilotKey,
+        pilot.name,
+        pilot.knowledge,
         message,
-        demoClient.knowledge_ka,
+        pilot.knowledge_ka,
       )
-      console.info('[widget/chat][demo]', {
+      // Диалог в лог: у пилотов нет chat_logs, но вопросы должно быть видно.
+      console.info('[widget/chat][pilot]', {
+        client: pilot.name,
         question: message.slice(0, 200),
         reply: reply.slice(0, 200),
       })
@@ -326,12 +335,13 @@ export async function POST(request: Request) {
       // Модель попросила форму записи — отдаём структурой, как и в боевом режиме.
       const booking = parseBookingForm(reply)
       const cleanText = stripBookingJson(reply)
-      return booking
-        ? jsonResponse({ ...booking, reply: cleanText, demo: true }, 200)
-        : jsonResponse({ reply: cleanText || reply.trim(), demo: true }, 200)
+      if (booking) {
+        return jsonResponse({ ...booking, reply: cleanText, demo: pilot.demo === true }, 200)
+      }
+      return jsonResponse({ reply: cleanText || reply.trim(), demo: pilot.demo === true }, 200)
     } catch (error) {
       console.error(
-        '[widget/chat][demo] LLM request failed:',
+        '[widget/chat][pilot] LLM request failed:',
         error instanceof Error ? error.message : error,
       )
       return jsonResponse({ error: 'Не удалось получить ответ' }, 502)

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { createServiceClient } from '@/utils/supabase/client'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
-import demoClient from '@/content/demos/dental-house.json'
+import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
 
 /**
  * Заявка из AI-виджета (форма записи, которую возвращает /api/widget/chat).
@@ -56,10 +56,9 @@ const schema = z.object({
 const LEAD_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 5 }
 
 /** Демо-ключ Dental House: заявки идут в Telegram, без записи в Supabase. */
-const DEMO_API_KEY = 'sk_demo_dental'
 
 /**
- * Резервный приёмник демо-заявок, пока не настроен Telegram-бот (в .env.local
+ * Резервный приёмник заявок, пока не настроен Telegram-бот (в .env.local
  * сейчас заглушка «ВСТАВЬТЕ-токен-от-botfather»). Каталог с префиксом tmp- уже
  * в .gitignore, поэтому заявки не попадут в репозиторий. Это временный канал
  * для показа; боевой — Telegram.
@@ -74,9 +73,12 @@ function ipOf(request: Request): string {
   return forwarded?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown'
 }
 
-async function sendToTelegram(text: string): Promise<{ ok: boolean; error?: string }> {
+async function sendToTelegram(
+  text: string,
+  chatIdOverride?: string,
+): Promise<{ ok: boolean; error?: string }> {
   const token = process.env.TELEGRAM_BOT_TOKEN
-  const chatId = process.env.TELEGRAM_CHAT_ID
+  const chatId = chatIdOverride || process.env.TELEGRAM_CHAT_ID
   if (!token || !chatId) return { ok: false, error: 'TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID не заданы' }
 
   try {
@@ -123,20 +125,29 @@ export async function POST(request: Request) {
     })
   }
 
-  // Демо-режим Dental House: заявка минует Supabase и уходит только в Telegram.
-  // Канал тот же, что у платного клиента, поэтому проверка демо проверяет и
-  // боевую доставку лидов.
-  if (data.api_key === DEMO_API_KEY) {
+  // Пилотные клиенты: заявка минует Supabase и уходит в Telegram — в чат самого
+  // клиента, если он задан в lib/pilot-clients.ts, иначе в наш общий чат.
+  const pilot = getPilotClient(data.api_key)
+  if (pilot) {
+    if (!isPilotOriginAllowed(pilot, request.headers.get('origin'), request.headers.get('referer'))) {
+      console.warn('[widget/lead][pilot] domain mismatch', { client: pilot.name })
+      return new Response(JSON.stringify({ ok: false, error: 'Домен не разрешён для этого API-ключа' }), {
+        status: 403,
+        headers: corsJsonHeaders,
+      })
+    }
+
     const telegram = await sendToTelegram(
       [
-        '<b>📅 Заявка из AI-виджета (демо)</b>',
+        `<b>📅 Заявка из AI-виджета${pilot.demo ? ' (демо)' : ''}</b>`,
         '',
-        `Клиент: ${escapeHtml(demoClient.name)}`,
+        `Клиент: ${escapeHtml(pilot.name)}`,
         `Имя: ${escapeHtml(data.name)}`,
         `Телефон: ${escapeHtml(data.phone)}`,
         `Услуга: ${data.service ? escapeHtml(data.service) : '—'}`,
         `Дата: ${data.date ? escapeHtml(data.date) : '—'}`,
       ].join('\n'),
+      pilot.telegram_chat_id,
     )
 
     let delivered: 'telegram' | 'file' = 'telegram'
@@ -149,14 +160,14 @@ export async function POST(request: Request) {
         mkdirSync(DEMO_LEAD_DIR, { recursive: true })
         appendFileSync(
           join(DEMO_LEAD_DIR, 'leads.jsonl'),
-          JSON.stringify({ at: new Date().toISOString(), ...data }) + '\n',
+          JSON.stringify({ at: new Date().toISOString(), client: pilot.name, ...data }) + '\n',
           'utf8',
         )
-        console.warn('[widget/lead][demo] telegram unavailable, lead saved to file:', telegram.error)
+        console.warn('[widget/lead][pilot] telegram unavailable, lead saved to file:', telegram.error)
         delivered = 'file'
       } catch (fileError) {
         console.error(
-          '[widget/lead][demo] telegram and file fallback both failed:',
+          '[widget/lead][pilot] telegram and file fallback both failed:',
           telegram.error,
           fileError instanceof Error ? fileError.message : fileError,
         )
@@ -166,10 +177,10 @@ export async function POST(request: Request) {
         })
       }
     } else {
-      console.info('[widget/lead][demo] lead delivered to Telegram')
+      console.info('[widget/lead][pilot] lead delivered to Telegram', { client: pilot.name })
     }
 
-    return new Response(JSON.stringify({ ok: true, demo: true, delivered }), {
+    return new Response(JSON.stringify({ ok: true, demo: pilot.demo === true, delivered }), {
       status: 200,
       headers: corsJsonHeaders,
     })

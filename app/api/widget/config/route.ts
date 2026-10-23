@@ -1,7 +1,7 @@
 import { type SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/utils/supabase/client'
 import { hasActiveSubscription } from '@/lib/widget-guard'
-import demoClient from '@/content/demos/dental-house.json'
+import { getPilotClient } from '@/lib/pilot-clients'
 
 /**
  * Виджет (public/widget.js) встраивается на чужие домены, поэтому браузер
@@ -21,8 +21,11 @@ const corsJsonHeaders = {
  * (/demo/dental-house/). За ним нет базы клиентов — только JSON с услугами и
  * ценами, поэтому он не может открыть чужие данные или потратить чужой бюджет
  * сверх обычного rate-limit.
+ *
+ * Пилотные клиенты (lib/pilot-clients.ts) обслуживаются здесь же: пока клиентов
+ * единицы, они живут в репозитории, а не в Supabase. Форма ответа одинаковая,
+ * поэтому виджет не отличает пилота от клиента из базы.
  */
-const DEMO_API_KEY = 'sk_demo_dental'
 
 export async function OPTIONS() {
   return new Response(null, {
@@ -47,15 +50,16 @@ export async function GET(request: Request) {
     })
   }
 
-  // Демо-режим: ключ Dental House не требует базы. Данные берутся из JSON,
-  // поэтому страница /demo/dental-house/ живёт даже без Supabase.
-  if (api_key === DEMO_API_KEY) {
+  // Демо и пилотные клиенты: ключ не требует базы. Данные берутся из JSON,
+  // поэтому страница /demo/dental-house/ и первые клиенты живут без Supabase.
+  const pilot = getPilotClient(api_key)
+  if (pilot) {
     return new Response(
       JSON.stringify({
-        name: demoClient.name,
-        greeting: demoClient.greeting,
-        knowledge_base: demoClient.knowledge,
-        demo: true,
+        name: pilot.name,
+        greeting: pilot.greeting,
+        knowledge_base: pilot.knowledge,
+        demo: pilot.demo === true,
       }),
       { status: 200, headers: corsJsonHeaders },
     )
