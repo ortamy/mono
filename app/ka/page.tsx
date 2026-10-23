@@ -1,93 +1,72 @@
+import Link from 'next/link';
+
+import RedirectToRussian from './redirect-to-ru';
 import { buildMetadata } from '@/lib/meta';
-import { loadDataJSON } from '@/lib/content';
-import type { SiteConfig } from '@/lib/data-types';
 
-export const metadata = buildMetadata({
-  title: 'Главная — ka',
-  description: 'mono. — грузинская версия (WIP).',
-  path: '/ka',
-  languages: { ru: '/', en: '/en/agents', ka: '/ka' },
-});
+/**
+ * Временная заглушка грузинской главной.
+ *
+ * Раньше страница рендерила данные из data/site-ka.json как есть: там
+ * транслитерация, остатки русских фраз и классы (.badges, .cta-section,
+ * .ai-services, .audit-steps), которых нет ни в globals.css, ни в Tailwind, —
+ * поэтому вёрстка рассыпалась в голый список. Пока грузинская копия не
+ * переведена и не свёрстана, честнее показать одну экранную заглушку и увести
+ * посетителя на русскую версию, чем отдавать сломанную страницу.
+ *
+ * robots: noindex — это не контент, а заглушка. hreflang при этом остаётся:
+ * /ka ещё вернётся, а пока альтернативой грузинской главной служит сама /ka.
+ */
+export const metadata = {
+  ...buildMetadata({
+    title: 'გვერდი მალე დაემატება',
+    description: 'This page is under construction. Redirecting to Russian version...',
+    path: '/ka',
+    languages: { ru: '/', en: '/en/agents', ka: '/ka' },
+  }),
+  robots: { index: false, follow: true },
+};
 
-export default function KaHomePage() {
-  const site = loadDataJSON<SiteConfig>('site-ka.json') as SiteConfig & {
-    hero: SiteConfig['hero'] & { primary_cta: { label: string; href: string }; secondary_cta: { label: string; href: string } };
-  };
-
+export default function KaPlaceholderPage() {
   return (
-    <main id="main-content">
-      <h1>{site.hero.title_top}</h1>
-      <p className="eyebrow">{site.hero.eyebrow}</p>
-      <h2>{site.hero.title_bottom}</h2>
-      <p>{site.hero.subtitle}</p>
-      <div className="badges">
-        {site.hero.badges.map((badge: string, i: number) => (
-          <span key={i} className="badge">{badge}</span>
-        ))}
-      </div>
-      <div className="cta-section">
-        <a href={site.hero.primary_cta.href} className="primary-cta">{site.hero.primary_cta.label}</a>
-        <a href={site.hero.secondary_cta.href} className="secondary-cta">{site.hero.secondary_cta.label}</a>
-      </div>
-      <section className="ai-services">
-        <h2>{site.ai_services.heading_a}</h2>
-        <p>{site.ai_services.note}</p>
-        <ul>
-          {site.ai_services.items.map((item: any) => (
-            <li key={item.id}>
-              <h3>{item.title}</h3>
-              <p>{item.desc}</p>
-              <span className="term">{item.term}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="competencies">
-        <h2>{site.competencies.heading_a}</h2>
-        <h3>{site.competencies.heading_b}</h3>
-        <p>{site.competencies.lead}</p>
-        <ul>
-          {site.competencies.items.map((item: any) => (
-            <li key={item.id}>
-              <div>
-                <strong>{item.title}</strong>
-                <span className="tech">{item.tech}</span>
-              </div>
-              <p>{item.desc}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="about">
-        <h2>{site.about.heading_a}</h2>
-        <h3>{site.about.heading_b}</h3>
-        <p>{site.about.text}</p>
-        <div className="stats">
-          {site.about.stats.map((stat: { value: string; label: string }) => (
-            <div key={stat.value}>
-              <span className="value">{stat.value}</span>
-              <span className="label">{stat.label}</span>
-            </div>
-          ))}
+    <main
+      id="main-content"
+      className="flex min-h-[calc(100vh-3.5rem)] items-center bg-agentos-bg text-agentos-ink"
+    >
+      <div className="mx-auto w-full max-w-[680px] px-5 py-16 sm:px-8 sm:py-24">
+        <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.08em] text-agentos-faint">
+          / ka — under construction
+        </p>
+
+        <h1
+          lang="ka"
+          // Inter не содержит грузинских глифов: без явного фолбэка Windows
+          // подставляет системный шрифт с квадратами вместо букв.
+          style={{ fontFamily: 'Inter, "Noto Sans Georgian", Sylfaen, Arial, sans-serif' }}
+          className="text-[clamp(28px,5vw,42px)] font-semibold leading-[1.15] tracking-[-1px]"
+        >
+          გვერდი მალე დაემატება
+        </h1>
+
+        <p className="mt-4 max-w-[460px] text-[15px] leading-[1.6] text-agentos-muted">
+          This page is under construction. Redirecting to Russian version...
+        </p>
+
+        <div className="mt-8">
+          <Link
+            href="/"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-opacity hover:opacity-85"
+          >
+            Перейти на русскую версию
+            <span aria-hidden="true">↗</span>
+          </Link>
         </div>
-        <a href={site.about.more_href} className="more-link">{site.about.more_label}</a>
-      </section>
-      <section className="cta">
-        <h2>{site.cta.heading_a}</h2>
-        <h3>{site.cta.heading_b}</h3>
-        <p>{site.cta.offer_text}</p>
-        <a href="#" className="audit-btn">{site.cta.offer_title}</a>
-        <ul className="audit-steps">
-          {site.cta.audit_steps.map((step: string, i: number) => (
-            <li key={i}>{step}</li>
-          ))}
-        </ul>
-        <div>{site.cta.audit_outcome}</div>
-        <a href="#" className="telegram-link">{site.cta.telegram_label}</a>
-      </section>
-      <footer>
-        <p>{site.footer.rights}</p>
-      </footer>
+
+        <p className="mt-6 text-[12px] text-agentos-faint">
+          Автоматический переход на русскую версию через несколько секунд.
+        </p>
+
+        <RedirectToRussian to="/" />
+      </div>
     </main>
   );
 }
