@@ -59,21 +59,24 @@ export type Database = {
       chat_logs: {
         Row: {
           id: string
-          client_id: string
+          // null — сообщение без привязки к клиенту (старые записи и сбои
+          // логирования). Новые записи всегда идут с client_id, в том числе
+          // с системным клиентом для неизвестных api_key.
+          client_id: string | null
           role: string
           message: string
           created_at: string
         }
         Insert: {
           id?: string
-          client_id?: string
+          client_id?: string | null
           role: string
           message: string
           created_at?: string | null
         }
         Update: {
           id?: string
-          client_id?: string
+          client_id?: string | null
           role?: string
           message?: string
         }
