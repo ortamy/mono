@@ -1,0 +1,201 @@
+import { z } from 'zod'
+import { createServiceClient } from '@/utils/supabase/client'
+import { checkRateLimit } from '@/lib/rate-limit'
+import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
+
+/**
+ * Заявка из AI-виджета (форма записи, которую возвращает /api/widget/chat).
+ *
+ * Роут публичный: api_key лежит в HTML страницы клиента, поэтому проверки те же,
+ * что у чата — лимит частоты, активная подписка и совпадение домена-хоста.
+ * Данные идут в ту же таблицу landing_leads, что и заявки с сайта, но с
+ * source = 'widget': в кабинете такие лиды отличаются от лендинговых.
+ *
+ * У landing_leads нет отдельных колонок под услугу и дату записи, поэтому они
+ * складываются в текстовое поле product («Услуга · 2026-10-25»): так заявка
+ * читается в дашборде без миграции схемы.
+ */
+
+export const runtime = 'nodejs'
+
+const corsJsonHeaders = {
+  'Content-Type': 'application/json',
+  'Access-Control-Allow-Origin': '*',
+}
+
+export async function OPTIONS() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Max-Age': '86400',
+    },
+  })
+}
+
+const schema = z.object({
+  api_key: z.string().trim().min(1).max(200),
+  name: z.string().trim().min(2, 'Укажите имя').max(255),
+  phone: z.string().trim().min(6, 'Укажите телефон').max(50),
+  date: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^(\d{4}-\d{2}-\d{2})?$/, 'Некорректная дата')
+    .optional()
+    .default(''),
+  service: z.string().trim().max(255).optional().default(''),
+})
+
+/** Один api_key с одного IP — не больше 5 заявок в 10 минут. */
+const LEAD_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 5 }
+
+const escapeHtml = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+function ipOf(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for')
+  return forwarded?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown'
+}
+
+async function sendToTelegram(text: string): Promise<{ ok: boolean; error?: string }> {
+  const token = process.env.TELEGRAM_BOT_TOKEN
+  const chatId = process.env.TELEGRAM_CHAT_ID
+  if (!token || !chatId) return { ok: false, error: 'TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID не заданы' }
+
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
+    })
+    if (!response.ok) return { ok: false, error: `Telegram ${response.status}` }
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'сетевая ошибка' }
+  }
+}
+
+export async function POST(request: Request) {
+  let payload: unknown
+  try {
+    payload = await request.json()
+  } catch {
+    return new Response(JSON.stringify({ ok: false, error: 'Некорректный JSON' }), {
+      status: 400,
+      headers: corsJsonHeaders,
+    })
+  }
+
+  const parsed = schema.safeParse(payload)
+  if (!parsed.success) {
+    const first = parsed.error.issues[0]
+    return new Response(JSON.stringify({ ok: false, error: first?.message ?? 'Проверьте поля формы' }), {
+      status: 400,
+      headers: corsJsonHeaders,
+    })
+  }
+
+  const data = parsed.data
+  const ip = ipOf(request)
+
+  const limit = checkRateLimit(`lead:${data.api_key}:${ip}`, LEAD_RATE_LIMIT)
+  if (limit.limited) {
+    return new Response(JSON.stringify({ ok: false, error: 'Слишком много заявок. Попробуйте позже.' }), {
+      status: 429,
+      headers: { ...corsJsonHeaders, 'Retry-After': String(limit.retryAfter) },
+    })
+  }
+
+  let supabase: ReturnType<typeof createServiceClient>
+  try {
+    supabase = createServiceClient()
+  } catch (error) {
+    console.error('[widget/lead] supabase client failed:', error instanceof Error ? error.message : error)
+    return new Response(JSON.stringify({ ok: false, error: 'Сервис временно недоступен' }), {
+      status: 503,
+      headers: corsJsonHeaders,
+    })
+  }
+
+  const { data: client, error: clientError } = await supabase
+    .from('clients')
+    .select('*')
+    .eq('api_key', data.api_key)
+    .single()
+
+  if (clientError || !client) {
+    console.warn('[widget/lead] unknown api_key', { ip, error: clientError?.message })
+    return new Response(JSON.stringify({ ok: false, error: 'Клиент не найден' }), {
+      status: 404,
+      headers: corsJsonHeaders,
+    })
+  }
+
+  if (!hasActiveSubscription(client)) {
+    return new Response(JSON.stringify({ ok: false, error: 'Подписка не активна или истекла' }), {
+      status: 403,
+      headers: corsJsonHeaders,
+    })
+  }
+
+  const origin = request.headers.get('origin')
+  const referer = request.headers.get('referer')
+  if (!isAllowedOrigin(origin, referer, client.domain)) {
+    console.warn('[widget/lead] domain mismatch', { clientId: client.id, origin, referer })
+    return new Response(JSON.stringify({ ok: false, error: 'Домен не разрешён для этого API-ключа' }), {
+      status: 403,
+      headers: corsJsonHeaders,
+    })
+  }
+
+  // Услуга и дата — в product: отдельных колонок в landing_leads нет.
+  const details = [data.service, data.date].filter(Boolean).join(' · ').slice(0, 1000)
+
+  const [insertResult, telegram] = await Promise.all([
+    supabase
+      .from('landing_leads')
+      .insert({
+        name: data.name,
+        phone: data.phone,
+        email: null,
+        telegram: null,
+        turnover: 'widget',
+        marketplaces: [],
+        product: details || null,
+        source: 'widget',
+        status: 'new',
+      })
+      .then(({ error }) => ({ ok: !error, error: error?.message })),
+    sendToTelegram(
+      [
+        '<b>📅 Заявка из AI-виджета</b>',
+        '',
+        `Клиент: ${escapeHtml(client.name)}`,
+        `Имя: ${escapeHtml(data.name)}`,
+        `Телефон: ${escapeHtml(data.phone)}`,
+        `Услуга: ${data.service ? escapeHtml(data.service) : '—'}`,
+        `Дата: ${data.date ? escapeHtml(data.date) : '—'}`,
+      ].join('\n'),
+    ),
+  ])
+
+  if (!insertResult.ok) console.error('[widget/lead] landing_leads insert failed:', insertResult.error)
+
+  // Telegram — основной канал уведомления, база — дубль. Если не сработало ни
+  // то, ни другое, честно говорим клиенту, что заявка не ушла.
+  if (!insertResult.ok && !telegram.ok) {
+    console.error('[widget/lead] telegram failed:', telegram.error)
+    return new Response(JSON.stringify({ ok: false, error: 'Не удалось отправить заявку' }), {
+      status: 502,
+      headers: corsJsonHeaders,
+    })
+  }
+
+  return new Response(JSON.stringify({ ok: true }), {
+    status: 200,
+    headers: corsJsonHeaders,
+  })
+}

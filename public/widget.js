@@ -93,7 +93,9 @@
     try {
       var persistable = messages
         .filter(function (m) {
-          return !m.error;
+          // Незаполненные формы не сохраняем: после перезагрузки пустая форма
+          // без контекста только мешает.
+          return !m.error && m.kind !== 'form';
         })
         .slice(-MAX_STORED);
       window.localStorage.setItem(storageKey, JSON.stringify(persistable));
@@ -187,6 +189,22 @@
     'transition:background .2s ease,opacity .2s ease}',
     '.send:hover:not(:disabled){background:#e5e5e5}',
     '.send:disabled{opacity:.45;cursor:not-allowed}',
+
+    /* Rich UI: форма записи, которую API просит показать вместо текста */
+    '.form{width:100%;max-width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);',
+    'border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}',
+    '.form-head{font-size:12px;color:#a3a3a3;line-height:1.3}',
+    '.form-row{display:flex;flex-direction:column;gap:4px}',
+    '.form-label{font-size:11px;color:#8f8f8f}',
+    '.form-input{width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);',
+    'border-radius:8px;padding:8px 10px;font-size:13px;color:#fff;font-family:inherit;outline:none;color-scheme:dark}',
+    '.form-input:focus{border-color:rgba(255,255,255,.55)}',
+    '.form-input::placeholder{color:#6f6f6f}',
+    '.form-submit{height:36px;border:0;border-radius:8px;background:#fff;color:#000;font-weight:600;font-size:13px;',
+    'cursor:pointer;font-family:inherit;transition:background .2s ease}',
+    '.form-submit:hover:not(:disabled){background:#e5e5e5}',
+    '.form-submit:disabled{opacity:.55;cursor:not-allowed}',
+    '.form-error{font-size:11px;color:#fecaca;line-height:1.35}',
 
     '@media (max-width:420px){',
     '.launcher{right:16px;bottom:16px}',
@@ -359,6 +377,11 @@
     messagesEl.textContent = '';
 
     messages.forEach(function (m) {
+      if (m.kind === 'form') {
+        messagesEl.appendChild(buildBookingForm(m));
+        return;
+      }
+
       var bubble = document.createElement('div');
       bubble.className = 'msg ' + m.role + (m.error ? ' error' : '');
       bubble.textContent = m.text;
@@ -370,6 +393,139 @@
     }
 
     scrollToBottom();
+  }
+
+  /**
+   * Форма записи. Приходит из API как { type: 'booking_form', service }.
+   *
+   * Сообщение живёт в messages с kind: 'form', поэтому перерисовка чата не
+   * теряет форму; введённые значения хранятся в m.values и восстанавливаются
+   * при перерисовке. После успешной отправки сообщение превращается в обычный
+   * текст «Спасибо…» и сохраняется в историю.
+   */
+  function buildBookingForm(m) {
+    var values = m.values || (m.values = {});
+    var form = document.createElement('form');
+    form.className = 'form';
+    form.noValidate = true;
+    form.setAttribute('aria-label', 'Форма записи');
+
+    var head = document.createElement('div');
+    head.className = 'form-head';
+    head.textContent = m.service ? 'Запись: ' + m.service : 'Оставьте контакты — мы свяжемся с вами';
+    form.appendChild(head);
+
+    var fieldId = 0;
+    function addField(label, props) {
+      var row = document.createElement('div');
+      row.className = 'form-row';
+
+      var id = 'mw-field-' + Date.now() + '-' + fieldId++;
+      var lab = document.createElement('label');
+      lab.className = 'form-label';
+      lab.setAttribute('for', id);
+      lab.textContent = label;
+
+      var el = document.createElement('input');
+      el.className = 'form-input';
+      el.id = id;
+      el.type = props.type;
+      if (props.placeholder) el.placeholder = props.placeholder;
+      if (props.autocomplete) el.autocomplete = props.autocomplete;
+      if (props.min) el.min = props.min;
+      if (props.inputMode) el.setAttribute('inputmode', props.inputMode);
+      el.value = values[props.key] || props.value || '';
+      values[props.key] = el.value;
+      el.addEventListener('input', function () {
+        values[props.key] = el.value;
+      });
+
+      row.appendChild(lab);
+      row.appendChild(el);
+      form.appendChild(row);
+      return el;
+    }
+
+    addField('Имя', { key: 'name', type: 'text', placeholder: 'Как вас зовут', autocomplete: 'name' });
+    addField('Телефон', { key: 'phone', type: 'tel', placeholder: '+995 ...', autocomplete: 'tel', inputMode: 'tel' });
+    addField('Дата', { key: 'date', type: 'date', min: new Date().toISOString().slice(0, 10) });
+    addField('Услуга', { key: 'service', type: 'text', placeholder: 'Например, чистка зубов', value: m.service || '' });
+
+    var errorEl = document.createElement('div');
+    errorEl.className = 'form-error';
+    errorEl.setAttribute('role', 'alert');
+    form.appendChild(errorEl);
+
+    var submitBtn = document.createElement('button');
+    submitBtn.className = 'form-submit';
+    submitBtn.type = 'submit';
+    submitBtn.textContent = 'Отправить';
+    form.appendChild(submitBtn);
+
+    function showError(text) {
+      errorEl.textContent = text || '';
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (form.dataset.busy === '1') return;
+
+      var name = String(values.name || '').trim();
+      var phone = String(values.phone || '').trim();
+      var date = String(values.date || '').trim();
+      var service = String(values.service || m.service || '').trim();
+
+      if (name.length < 2) return showError('Укажите имя');
+      if (phone.replace(/\D/g, '').length < 6) return showError('Укажите телефон');
+      if (!date) return showError('Выберите дату');
+
+      showError('');
+      form.dataset.busy = '1';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Отправляем…';
+
+      var payload = {
+        api_key: apiKey,
+        name: name,
+        phone: phone,
+        date: date,
+        service: service,
+      };
+
+      withTimeout(
+        fetch(apiBase + '/api/widget/lead/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+          credentials: 'omit',
+        }),
+        REQUEST_TIMEOUT,
+      )
+        .then(function (res) {
+          return res.json().then(function (data) {
+            if (!res.ok || !data || data.ok !== true) {
+              throw new Error((data && data.error) || 'lead ' + res.status);
+            }
+            return data;
+          });
+        })
+        .then(function () {
+          m.kind = null;
+          m.values = null;
+          m.service = null;
+          m.text = 'Спасибо! Мы свяжемся с вами.';
+          saveHistory();
+          renderMessages();
+        })
+        .catch(function () {
+          form.dataset.busy = '';
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Отправить';
+          showError('Не удалось отправить заявку. Попробуйте ещё раз.');
+        });
+    });
+
+    return form;
   }
 
   function scrollToBottom() {
@@ -503,22 +659,29 @@
 
     requestReply(text)
       .then(function (data) {
+        setLoading(false);
+
+        // API попросил показать форму записи — рисуем Rich UI вместо текста.
+        if (data && data.type === 'booking_form') {
+          var service = typeof data.service === 'string' ? data.service.trim().slice(0, 120) : '';
+          messages.push({ role: 'assistant', kind: 'form', service: service, values: {} });
+          renderMessages();
+          return;
+        }
+
         var reply =
           data && typeof data.reply === 'string' && data.reply.trim()
             ? data.reply
             : 'Извините, я не могу ответить на этот вопрос.';
-        return { role: 'assistant', text: reply };
+        push({ role: 'assistant', text: reply });
       })
       .catch(function () {
-        return {
+        setLoading(false);
+        push({
           role: 'assistant',
           text: 'Не удалось получить ответ. Проверьте соединение и попробуйте ещё раз.',
           error: true,
-        };
-      })
-      .then(function (message) {
-        setLoading(false);
-        push(message);
+        });
       });
   }
 

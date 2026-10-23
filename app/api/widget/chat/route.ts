@@ -105,6 +105,46 @@ export async function OPTIONS() {
   })
 }
 
+type BookingForm = { type: 'booking_form'; service: string }
+
+/**
+ * Достаёт форму записи из ответа модели.
+ *
+ * Модель не всегда отдаёт «чистый» JSON: иногда оборачивает его в markdown-забор
+ * ```json ... ``` или добавляет пояснение вокруг. Поэтому снимаем забор и
+ * пробуем разобрать строку, а также фрагмент от первой `{` до последней `}`.
+ * Любая ошибка → null, и ответ уходит клиенту обычным текстом.
+ */
+function parseBookingForm(reply: string): BookingForm | null {
+  const cleaned = reply
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim()
+
+  const candidates = [cleaned]
+  const first = cleaned.indexOf('{')
+  const last = cleaned.lastIndexOf('}')
+  if (first !== -1 && last > first) candidates.push(cleaned.slice(first, last + 1))
+
+  for (const candidate of candidates) {
+    try {
+      const data = JSON.parse(candidate)
+      if (data && data.type === 'booking_form') {
+        const service =
+          typeof data.service === 'string' && data.service.trim()
+            ? data.service.trim().slice(0, 120)
+            : 'Консультация'
+        return { type: 'booking_form', service }
+      }
+    } catch {
+      // не JSON — пробуем следующий вариант
+    }
+  }
+
+  return null
+}
+
 export async function POST(request: Request) {
   let body: unknown
   try {
@@ -203,10 +243,14 @@ export async function POST(request: Request) {
 
   const openai = new OpenAI({ apiKey, baseURL: OPENROUTER_BASE_URL })
 
-  // Create system prompt with client knowledge base
+  // Create system prompt with client knowledge base.
+  // Инструкция про JSON — часть контракта с public/widget.js: увидев ответ
+  // {"type":"booking_form"}, клиент рисует форму записи вместо текста.
   const systemPrompt = `Ты консьерж компании ${client.name}.
 Вот информация о нас: ${knowledgeBaseContent}.
-Отвечай на вопросы, используя ТОЛЬКО эту информацию.`
+Отвечай на вопросы, используя ТОЛЬКО эту информацию.
+
+Если пользователь выражает желание записаться, забронировать или купить, верни JSON вида: {"type": "booking_form", "service": "название услуги"}. В остальных случаях отвечай обычным текстом.`
 
   let reply: string
   try {
@@ -233,6 +277,13 @@ export async function POST(request: Request) {
 
   await logMessage(supabase, client.id, 'user', message)
   await logMessage(supabase, client.id, 'assistant', reply)
+
+  // Модель попросила показать форму записи — отдаём структурой, а не текстом.
+  // Поле reply оставляем для старых сборок виджета, которые ждут текст.
+  const booking = parseBookingForm(reply)
+  if (booking) {
+    return jsonResponse({ ...booking, reply: reply.trim() }, 200)
+  }
 
   return jsonResponse({ reply }, 200)
 }
