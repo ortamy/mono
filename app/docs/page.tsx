@@ -66,7 +66,7 @@ const Sidebar: React.FC<SidebarProps> = ({ sections, activePage, setActivePage }
         <h2 className="font-medium text-agentos-ink text-sm">Документация</h2>
         <button
           onClick={() => setActivePage('')}
-          className="p-1 rounded-control hover:bg-agentos-soft transition-colors activePage === '' && 'bg-agentos-soft'"
+          className="p-1 rounded-control hover:bg-agentos-soft transition-colors"
         >
           <svg
             className="h-4 w-4"
@@ -85,18 +85,24 @@ const Sidebar: React.FC<SidebarProps> = ({ sections, activePage, setActivePage }
             <h3 className="font-semibold text-agentos-ink text-sm mb-3">
               {section.title}
             </h3>
-            <ul className="space-y-1">
-              {section.pages.map((page) => (
-                <li key={page.id}>
-                  <a
-                    href={`#${page.id}`}
-                    onClick={() => setActivePage(page.id)}
-                    className="block rounded-control px-2 py-1.5 text-agentos-muted text-sm hover:text-agentos-ink hover:bg-agentos-soft transition-colors"
-                  >
-                    {page.title}
-                  </a>
-                </li>
-              ))}
+            <ul className="space-y-1 flex flex-col">
+              {section.pages.map((page) => {
+                const isActive = activePage === page.id;
+                const linkClass = isActive
+                  ? "block rounded-control px-2 py-1.5 font-medium text-agentos-ink text-sm hover:bg-agentos-soft transition-colors"
+                  : "block rounded-control px-2 py-1.5 text-agentos-muted text-sm hover:text-agentos-ink hover:bg-agentos-soft transition-colors";
+                return (
+                  <li key={page.id}>
+                    <a
+                      href={`#${page.id}`}
+                      onClick={() => setActivePage(page.id)}
+                      className={linkClass}
+                    >
+                      {page.title}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ))}
@@ -112,7 +118,7 @@ export default function Page() {
 
   return (
     <div className="min-h-screen bg-agentos-bg">
-      <div className="flex">
+      <div className="grid grid-cols-[64px_1fr] min-h-screen">
         <Sidebar
           sections={[
             { id: 'about', title: 'О проекте', pages: [{ id: 'about', title: 'О проекте', content: sectionContent.about }] },
