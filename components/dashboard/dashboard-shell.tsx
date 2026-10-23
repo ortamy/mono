@@ -10,12 +10,14 @@ import {
   LifeBuoy,
   MessageSquare,
   Settings,
+  Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { CLIENT, type DashboardTabId } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { DialogsPanel } from './dialogs-panel';
 import { KnowledgePanel } from './knowledge-panel';
+import { LeadsTable } from './leads-table';
 import { OverviewPanel } from './overview-panel';
 import { SettingsPanel } from './settings-panel';
 
@@ -48,6 +50,13 @@ const TABS: TabDefinition[] = [
     icon: MessageSquare,
     title: 'Диалоги',
     description: 'Последние сообщения из виджета на сайте — от клиентов и от агента.',
+  },
+  {
+    id: 'leads',
+    label: 'Лиды',
+    icon: Users,
+    title: 'Лиды',
+    description: 'Заявки из виджета: имя, телефон и статус — от первого контакта до записи.',
   },
   {
     id: 'settings',
@@ -163,6 +172,16 @@ export default function DashboardShell() {
             className="outline-none"
           >
             <DialogsPanel onNavigate={navigate} />
+          </div>
+          <div
+            id="panel-leads"
+            role="tabpanel"
+            aria-labelledby="tab-leads"
+            tabIndex={-1}
+            hidden={activeTab !== 'leads'}
+            className="outline-none"
+          >
+            <LeadsTable />
           </div>
           <div
             id="panel-settings"

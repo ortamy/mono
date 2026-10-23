@@ -10,9 +10,20 @@ import { CANONICAL_HOST } from '@/lib/site';
  * прежними — они получают данные пропсами из components/dashboard/dashboard-shell.
  */
 
-export type DashboardTabId = 'overview' | 'knowledge' | 'dialogs' | 'settings';
+export type DashboardTabId = 'overview' | 'knowledge' | 'dialogs' | 'leads' | 'settings';
 
 export type DialogRole = 'client' | 'agent';
+
+export type LeadStatus = 'new' | 'progress' | 'booked';
+
+export interface Lead {
+  id: string;
+  name: string;
+  phone: string;
+  /** Готовая подпись даты — как и у сообщений, без парсинга TZ на клиенте. */
+  dateLabel: string;
+  status: LeadStatus;
+}
 
 export interface DialogMessage {
   id: string;
@@ -105,5 +116,43 @@ export const DIALOGS: DialogMessage[] = [
     dateLabel: '22 окт. 2026, 11:36',
     role: 'client',
     text: 'Здравствуйте! Сколько стоит чистка зубов?',
+  },
+];
+
+export const LEADS: Lead[] = [
+  {
+    id: 'lead-512',
+    name: 'Анна Ковалёва',
+    phone: '+995 595 12 34 56',
+    dateLabel: '23 окт. 2026, 14:02',
+    status: 'new',
+  },
+  {
+    id: 'lead-511',
+    name: 'Георгий Мамаладзе',
+    phone: '+995 599 77 10 22',
+    dateLabel: '23 окт. 2026, 12:15',
+    status: 'progress',
+  },
+  {
+    id: 'lead-510',
+    name: 'Нино Берадзе',
+    phone: '+995 555 03 18 90',
+    dateLabel: '22 окт. 2026, 18:40',
+    status: 'booked',
+  },
+  {
+    id: 'lead-509',
+    name: 'Давид Асатиани',
+    phone: '+995 593 44 21 07',
+    dateLabel: '22 окт. 2026, 11:05',
+    status: 'new',
+  },
+  {
+    id: 'lead-508',
+    name: 'Мария Ломидзе',
+    phone: '+995 598 30 55 14',
+    dateLabel: '21 окт. 2026, 16:20',
+    status: 'booked',
   },
 ];
