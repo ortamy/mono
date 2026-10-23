@@ -148,6 +148,16 @@ export default async function DemoNichePage({
 
         <SiteFooter />
       </section>
+
+      {/*
+        AI-консьерж подключается только в стоматологическом демо: демо-API
+        отдаёт данные Dental House (content/demos/dental-house.json), поэтому
+        на чужих нишах (отель, автосервис) он отвечал бы не по теме страницы.
+        Скрипт тот же, что и на /demo/dental-house/, — public/widget.js.
+      */}
+      {niche === 'dentist' && (
+        <script src="/widget.js" data-api-key="sk_demo_dental" defer />
+      )}
     </main>
   );
 }
