@@ -7,7 +7,7 @@ import OpenAI from 'openai'
 /**
  * Чат встраиваемого AI-виджета.
  *
- * Роут платный: каждый запрос уходит в платный LLM через шлюз vibecode.moe и
+ * Роут платный: каждый запрос уходит в платный LLM через OpenRouter и
  * списывает деньги владельца виджета. api_key лежит в HTML страницы клиента и
  * публичен по определению, поэтому без проверок любой, кто скопировал ключ,
  * мог бы жечь бюджет бесконечно. Отсюда защита в четыре шага: лимит частоты,
@@ -34,18 +34,17 @@ const MAX_API_KEY_LENGTH = 200
 const CHAT_RATE_LIMIT = { windowMs: 60 * 1000, max: 10 }
 
 /**
- * Шлюз vibecode.moe совместим с API OpenAI, поэтому используется штатный SDK.
- * Официальный api.openai.com в виджете больше не задействован: ключ и модель
- * берутся у шлюза.
+ * OpenRouter — агрегатор моделей с API, совместимым с OpenAI, поэтому
+ * используется штатный SDK. Официальный api.openai.com в виджете не
+ * задействован: ключ и модель берутся у OpenRouter.
  */
-const VIBECODE_BASE_URL = 'https://vibecode.moe/v1'
+const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
 
 /**
- * Модель шлюза. Проверено по GET /v1/models и тестовым запросом: gpt-4o-mini
- * (как и deepseek-chat) шлюз не обслуживает и отвечает 400, а deepseek-v4-pro
- * отвечает корректно.
+ * Модель виджета. deepseek/deepseek-chat есть в каталоге OpenRouter
+ * (GET /api/v1/models) и подходит для коротких ответов консьержа.
  */
-const VIBECODE_MODEL = 'deepseek-v4-pro'
+const OPENROUTER_MODEL = 'deepseek/deepseek-chat'
 
 /**
  * Клиент-заглушка для сообщений, чей api_key не найден. Раньше сюда писали
@@ -170,7 +169,7 @@ export async function POST(request: Request) {
     return jsonResponse({ error: 'Подписка не активна или истекла' }, 403)
   }
 
-  // Домен проверяем после подписки, но до шлюза: неактивному клиенту
+  // Домен проверяем после подписки, но до OpenRouter: неактивному клиенту
   // бессмысленно объяснять что-то про Origin.
   const origin = request.headers.get('origin')
   const referer = request.headers.get('referer')
@@ -193,16 +192,16 @@ export async function POST(request: Request) {
 
   const knowledgeBaseContent = knowledgeBase?.content || ''
 
-  // Configure the LLM client: OpenAI-совместимый SDK, но запросы идут в шлюз.
-  const apiKey = process.env.VIBECODE_API_KEY
+  // Configure the LLM client: OpenAI-совместимый SDK, запросы идут в OpenRouter.
+  const apiKey = process.env.OPENROUTER_API_KEY
   if (!apiKey) {
     // Без ключа конструктор OpenAI бросил бы исключение до try/catch, и клиент
     // получил бы 500 без CORS-заголовков вместо понятного ответа.
-    console.error('[widget/chat] VIBECODE_API_KEY is not set')
+    console.error('[widget/chat] OPENROUTER_API_KEY is not set')
     return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 500)
   }
 
-  const openai = new OpenAI({ apiKey, baseURL: VIBECODE_BASE_URL })
+  const openai = new OpenAI({ apiKey, baseURL: OPENROUTER_BASE_URL })
 
   // Create system prompt with client knowledge base
   const systemPrompt = `Ты консьерж компании ${client.name}.
@@ -212,7 +211,7 @@ export async function POST(request: Request) {
   let reply: string
   try {
     const completion = await openai.chat.completions.create({
-      model: VIBECODE_MODEL,
+      model: OPENROUTER_MODEL,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: message },
@@ -223,7 +222,7 @@ export async function POST(request: Request) {
     reply =
       completion.choices[0]?.message?.content?.trim() || 'Извините, я не могу ответить на этот вопрос.'
   } catch (error) {
-    // Сеть, лимиты или отозванный ключ шлюза: пользователю — понятный отказ,
+    // Сеть, лимиты или отозванный ключ OpenRouter: пользователю — понятный отказ,
     // в лог — детали. Без catch виджет получал 500 без CORS-заголовков.
     console.error(
       '[widget/chat] LLM request failed:',
