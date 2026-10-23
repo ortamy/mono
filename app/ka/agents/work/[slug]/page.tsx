@@ -7,10 +7,11 @@ export function generateStaticParams() {
   return AGENT_CASES.map((c) => ({ slug: c.slug }));
 }
 
-export default function KaAgentWorkPage({ params }: { params: { slug: string } }) {
+export default async function KaAgentWorkPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   return (
     <main id="main-content">
-      <h1>ka — кейс {params.slug} (заглушка)</h1>
+      <h1>ka — кейс {slug} (заглушка)</h1>
     </main>
   );
 }

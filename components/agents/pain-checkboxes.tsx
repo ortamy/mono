@@ -29,10 +29,10 @@ export default function PainCheckboxes({ lang = 'ru' }: PainCheckboxesProps) {
     setChecked((prev) => {
       const next = [...prev];
       next[i] = !next[i];
+      // simple console signal – в прод можно заменить на dataLayer send
+      console.log('[PainCheckboxes] checked:', i, 'value:', prev[i], 'newState:', next[i]);
       return next;
     });
-    // simple console signal – в прод можно заменить на dataLayer send
-    console.log('[PainCheckboxes] checked:', i, 'value:', checked[i], 'newState:', next[i]);
   };
 
   const labels = lang === 'ru' ? checkboxLabels.ru : checkboxLabels.en;
