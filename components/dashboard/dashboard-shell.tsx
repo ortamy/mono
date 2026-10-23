@@ -228,13 +228,16 @@ function DesktopSidebar({
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-5">
+      {/* flex-col/gap-0/w-full здесь обязательны: глобальное правило `nav` в globals.css
+          задаёт display:flex и gap:32px, из-за чего подпись «Кабинет» и список ссылок
+          вставали в строку, а не друг под другом. */}
+      <nav className="flex flex-1 flex-col gap-0 overflow-y-auto px-3 py-5">
         <p className="px-3 pb-2 text-[10px] font-medium uppercase tracking-[0.14em] text-agentos-faint">Кабинет</p>
         <div
           role="tablist"
           aria-label="Разделы кабинета"
           aria-orientation="vertical"
-          className="space-y-0.5"
+          className="flex w-full flex-col gap-0.5"
           onKeyDown={onKeyDown}
         >
           {TABS.map((tab) => {
@@ -252,7 +255,7 @@ function DesktopSidebar({
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => onSelect(tab.id)}
                 className={cn(
-                  'group relative flex w-full items-center gap-3 rounded-[6px] px-3 py-2.5 text-left text-[13px] transition-colors duration-200',
+                  'group relative flex w-full items-center justify-start gap-3 rounded-[6px] px-3 py-2.5 text-left text-[13px] transition-colors duration-200',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
                   isActive
                     ? 'bg-agentos-soft font-medium text-agentos-ink'
