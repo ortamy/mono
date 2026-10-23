@@ -11,8 +11,8 @@ const STATUS: Record<LeadStatus, { label: string; pill: string; dot: string }> =
     pill: 'border-agentos-line bg-agentos-soft text-agentos-ink',
     dot: 'bg-agentos-ink',
   },
-  progress: {
-    label: 'В работе',
+  processed: {
+    label: 'Обработан',
     pill: 'border-agentos-line bg-agentos-bg text-agentos-graphite',
     dot: 'bg-agentos-graphite',
   },
@@ -65,9 +65,9 @@ export function LeadsTable() {
         </button>
       </div>
 
-      {/* До появления сайдбара (lg) таблица узкая — на планшете и телефоне
-          показываем карточки, чтобы телефон и статус не сжимались в нечитаемое. */}
-      <div className="hidden lg:block">
+      {/* До появления таблицы (xl) на планшете и телефоне показываем карточки,
+          чтобы пять колонок не сжимались в нечитаемое. */}
+      <div className="hidden xl:block">
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">Последние пять заявок из виджета</caption>
           <thead>
@@ -75,10 +75,13 @@ export function LeadsTable() {
               <th scope="col" className="px-5 py-2.5 font-medium sm:px-6">
                 Имя
               </th>
-              <th scope="col" className="w-[170px] px-4 py-2.5 font-medium">
+              <th scope="col" className="w-[160px] px-3 py-2.5 font-medium">
                 Телефон
               </th>
-              <th scope="col" className="w-[112px] px-4 py-2.5 font-medium">
+              <th scope="col" className="w-[92px] px-3 py-2.5 font-medium">
+                Источник
+              </th>
+              <th scope="col" className="w-[104px] px-3 py-2.5 font-medium">
                 Дата
               </th>
               <th scope="col" className="w-[116px] px-5 py-2.5 text-right font-medium sm:px-6">
@@ -93,10 +96,15 @@ export function LeadsTable() {
               return (
                 <tr key={lead.id} className="align-middle transition-colors duration-150 hover:bg-agentos-bg/70">
                   <td className="px-5 py-3.5 text-[13px] font-medium text-agentos-ink sm:px-6">{lead.name}</td>
-                  <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[11.5px] tabular-nums text-agentos-graphite">
+                  <td className="whitespace-nowrap px-3 py-3.5 font-mono text-[11.5px] tabular-nums text-agentos-graphite">
                     {lead.phone}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3.5">
+                  <td className="px-3 py-3.5">
+                    <span className="inline-flex rounded-[4px] bg-agentos-soft px-1.5 py-0.5 font-mono text-[10.5px] text-agentos-muted">
+                      {lead.source}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3.5">
                     <span className="block text-[12px] text-agentos-graphite">{date}</span>
                     <span className="block font-mono text-[10.5px] tabular-nums text-agentos-faint">{time}</span>
                   </td>
@@ -110,7 +118,7 @@ export function LeadsTable() {
         </table>
       </div>
 
-      <ul className="divide-y divide-agentos-line lg:hidden">
+      <ul className="divide-y divide-agentos-line xl:hidden">
         {LEADS.map((lead) => {
           const [date, time] = splitDate(lead.dateLabel);
 
@@ -123,9 +131,12 @@ export function LeadsTable() {
                 </div>
                 <StatusBadge status={lead.status} />
               </div>
-              <p className="mt-2 font-mono text-[10.5px] tabular-nums text-agentos-faint">
-                {date}
-                {time ? `, ${time}` : ''}
+              <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10.5px] tabular-nums text-agentos-faint">
+                <span className="rounded-[3px] bg-agentos-soft px-1 py-0.5 text-agentos-muted">{lead.source}</span>
+                <span>
+                  {date}
+                  {time ? `, ${time}` : ''}
+                </span>
               </p>
             </li>
           );

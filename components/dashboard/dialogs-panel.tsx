@@ -1,7 +1,17 @@
 'use client';
 
-import { ArrowUpRight, Download } from 'lucide-react';
-import { CLIENT, DIALOGS, STATS, type DashboardTabId } from '@/lib/dashboard-mock';
+import { useState } from 'react';
+import { ArrowUpRight, CalendarCheck, Download, Search } from 'lucide-react';
+import {
+  CLIENT,
+  DIALOGS_LIST,
+  MESSAGES,
+  STATS,
+  resolveDialogStatus,
+  type ConversationStatus,
+  type DashboardTabId,
+  type DialogSummary,
+} from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { Card } from './ui';
 
@@ -9,18 +19,65 @@ interface DialogsPanelProps {
   onNavigate: (tab: DashboardTabId) => void;
 }
 
+/**
+ * Статус — это вывод из переписки, а не ручная метка в списке: `booked`
+ * выставляется только при отправленной форме `booking_form` (см.
+ * resolveDialogStatus в dashboard-mock). Цвета семантические и только в бейдже,
+ * чтобы не конкурировать с монохромным акцентом кабинета.
+ */
+const STATUS_META: Record<ConversationStatus, { label: string; badge: string; dot: string }> = {
+  booked: {
+    label: 'Записан',
+    badge: 'border-agentos-up/25 bg-agentos-up/10 text-agentos-up',
+    dot: 'bg-agentos-up',
+  },
+  question: {
+    label: 'Вопрос',
+    badge: 'border-agentos-line bg-agentos-soft text-agentos-muted',
+    dot: 'bg-agentos-faint',
+  },
+  lost: {
+    label: 'Потерян',
+    badge: 'border-agentos-down/25 bg-agentos-down/10 text-agentos-down',
+    dot: 'bg-agentos-down',
+  },
+};
+
+function StatusBadge({ status }: { status: ConversationStatus }) {
+  const meta = STATUS_META[status];
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium',
+        meta.badge,
+      )}
+    >
+      <span className={cn('h-1.5 w-1.5 rounded-full', meta.dot)} aria-hidden="true" />
+      {meta.label}
+    </span>
+  );
+}
+
+/** Три сводные цифры над списком: общий объём, записи и «пустые» вопросы. */
+const SUMMARY = [
+  { label: 'Всего диалогов', value: STATS.dialogs, hint: 'за последние 30 дней' },
+  { label: 'Записались', value: STATS.leads, hint: 'отправили форму записи' },
+  { label: 'Вопросов без записи', value: STATS.dialogs - STATS.leads, hint: 'спросили и ушли' },
+];
+
 function csvCell(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
 }
 
-/** Экспорт переписки в CSV с BOM — иначе Excel не увидит кириллицу. */
-function exportCsv() {
+/** Экспорт выбранной переписки в CSV с BOM — иначе Excel не увидит кириллицу. */
+function exportCsv(dialog: DialogSummary) {
   const rows = [
     ['Дата', 'Роль', 'Сообщение'],
-    ...[...DIALOGS].reverse().map((dialog) => [
-      dialog.dateLabel,
-      dialog.role === 'agent' ? 'Агент' : 'Клиент',
-      dialog.text,
+    ...MESSAGES.filter((message) => message.dialogId === dialog.id).map((message) => [
+      message.dateLabel,
+      message.type === 'booking_form' ? 'Форма записи' : message.role === 'agent' ? 'Агент' : 'Пациент',
+      message.text,
     ]),
   ];
   const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
@@ -29,7 +86,7 @@ function exportCsv() {
   const link = document.createElement('a');
 
   link.href = url;
-  link.download = `dialogs-${CLIENT.domain.replace(/\./g, '-')}.csv`;
+  link.download = `dialog-${dialog.id}.csv`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -37,82 +94,223 @@ function exportCsv() {
 }
 
 export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
-  const messages = [...DIALOGS].reverse();
+  const [selectedId, setSelectedId] = useState<string>(DIALOGS_LIST[0].id);
+  const [query, setQuery] = useState('');
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const queryDigits = query.replace(/\D/g, '');
+  const visibleDialogs = DIALOGS_LIST.filter((dialog) => {
+    if (!normalizedQuery) return true;
+
+    const phoneDigits = dialog.phone.replace(/\D/g, '');
+
+    return (
+      dialog.patientName.toLowerCase().includes(normalizedQuery) ||
+      dialog.phone.toLowerCase().includes(normalizedQuery) ||
+      // Цифры: «595» должно находить «+995 595 …», даже если формат не совпал.
+      (queryDigits.length >= 2 && phoneDigits.includes(queryDigits))
+    );
+  });
+
+  // Если поиск скрыл выбранного пациента — показываем первый найденный,
+  // иначе справа остался бы чат, которого нет в списке.
+  const activeDialog = visibleDialogs.find((dialog) => dialog.id === selectedId) ?? visibleDialogs[0] ?? null;
+  const activeMessages = activeDialog
+    ? MESSAGES.filter((message) => message.dialogId === activeDialog.id)
+    : [];
 
   return (
-    <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-agentos-line px-5 py-4 sm:px-6">
-        <div>
-          <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Последние сообщения</h2>
-          <p className="mt-1 text-[13px] leading-[1.55] text-agentos-muted">
-            Пять последних сообщений из виджета на {CLIENT.domain}.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={exportCsv}
-          className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[12px] font-medium text-agentos-ink transition-colors duration-200 hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
-        >
-          <Download size={14} strokeWidth={1.8} aria-hidden="true" />
-          Экспорт в CSV
-        </button>
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {SUMMARY.map((item) => (
+          <Card key={item.label} className="px-4 py-3">
+            <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-agentos-faint">{item.label}</p>
+            <p className="mt-1.5 text-[22px] font-semibold leading-none tracking-[-0.6px] tabular-nums text-agentos-ink">
+              {item.value}
+            </p>
+            <p className="mt-1 text-[11px] leading-[1.4] text-agentos-muted">{item.hint}</p>
+          </Card>
+        ))}
       </div>
 
-      <ol className="space-y-5 px-5 py-6 sm:px-6">
-        {messages.map((dialog) => {
-          const isAgent = dialog.role === 'agent';
-
-          return (
-            <li key={dialog.id} className={cn('flex flex-col', isAgent ? 'items-start' : 'items-end')}>
-              <div
-                className={cn(
-                  'mb-1.5 flex items-center gap-2 text-[11px] text-agentos-faint',
-                  !isAgent && 'flex-row-reverse',
-                )}
-              >
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1.5 font-medium',
-                    isAgent ? 'text-agentos-graphite' : 'text-agentos-muted',
-                  )}
-                >
-                  <span
-                    className={cn('h-1.5 w-1.5 rounded-full', isAgent ? 'bg-agentos-ink' : 'bg-agentos-faint')}
-                    aria-hidden="true"
-                  />
-                  {isAgent ? 'Агент' : 'Клиент'}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums">{dialog.dateLabel}</span>
+      <Card className="overflow-hidden">
+        <div className="grid lg:h-[560px] lg:grid-cols-3">
+          {/* Список пациентов: треть ширины. */}
+          <div className="flex min-h-0 flex-col border-b border-agentos-line lg:border-b-0 lg:border-r">
+            <div className="border-b border-agentos-line px-4 py-3">
+              <label htmlFor="dialog-search" className="sr-only">
+                Поиск по имени или телефону
+              </label>
+              <div className="relative">
+                <Search
+                  size={14}
+                  strokeWidth={1.8}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-agentos-faint"
+                  aria-hidden="true"
+                />
+                <input
+                  id="dialog-search"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Имя или телефон"
+                  className="h-9 w-full rounded-control border border-agentos-line bg-agentos-card pl-8 pr-3 text-[13px] text-agentos-ink placeholder:text-agentos-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                />
               </div>
-              <p
-                className={cn(
-                  'max-w-[86%] border px-4 py-2.5 text-[13.5px] leading-[1.6] sm:max-w-[74%]',
-                  isAgent
-                    ? 'rounded-[12px] rounded-tl-[3px] border-agentos-line bg-agentos-soft text-agentos-graphite'
-                    : 'rounded-[12px] rounded-tr-[3px] border-agentos-line bg-agentos-card text-agentos-ink shadow-[0_1px_2px_rgba(10,10,10,0.04)]',
-                )}
-              >
-                {dialog.text}
-              </p>
-            </li>
-          );
-        })}
-      </ol>
+            </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-agentos-line px-5 py-3 sm:px-6">
-        <p className="text-[11px] leading-[1.5] text-agentos-faint">
-          Показаны последние 5 из {STATS.dialogs} сообщений за месяц.
-        </p>
-        <button
-          type="button"
-          onClick={() => onNavigate('knowledge')}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:decoration-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
-        >
-          Настроить ответы
-          <ArrowUpRight size={12} strokeWidth={1.8} aria-hidden="true" />
-        </button>
-      </div>
-    </Card>
+            <ul className="max-h-[300px] flex-1 overflow-y-auto lg:max-h-none" aria-label="Диалоги">
+              {visibleDialogs.map((dialog) => {
+                const isActive = activeDialog?.id === dialog.id;
+
+                return (
+                  <li key={dialog.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(dialog.id)}
+                      aria-current={isActive ? 'true' : undefined}
+                      className={cn(
+                        'w-full border-b border-agentos-line px-4 py-3 text-left transition-colors duration-200',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-agentos-ink/30',
+                        isActive ? 'bg-agentos-soft' : 'hover:bg-agentos-soft/60',
+                      )}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[13px] font-medium text-agentos-ink">
+                          {dialog.patientName}
+                        </span>
+                        <span className="shrink-0 text-[10px] tabular-nums text-agentos-faint">{dialog.date}</span>
+                      </span>
+                      <span className="mt-1 block truncate text-[12px] leading-[1.45] text-agentos-muted">
+                        {dialog.lastMessage}
+                      </span>
+                      <span className="mt-1.5 flex">
+                        <StatusBadge status={resolveDialogStatus(dialog)} />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+
+              {visibleDialogs.length === 0 && (
+                <li className="px-4 py-8 text-center text-[12px] leading-[1.5] text-agentos-muted">
+                  Ничего не нашлось. Проверьте имя или телефон.
+                </li>
+              )}
+            </ul>
+
+            <p className="border-t border-agentos-line px-4 py-2.5 text-[11px] text-agentos-faint" aria-live="polite">
+              {query
+                ? `Найдено: ${visibleDialogs.length} из ${DIALOGS_LIST.length}`
+                : `Показаны ${DIALOGS_LIST.length} из ${STATS.dialogs} диалогов`}
+            </p>
+          </div>
+
+          {/* Переписка выбранного пациента: две трети ширины. */}
+          <div className="flex min-h-0 min-w-0 flex-col lg:col-span-2">
+            {activeDialog ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agentos-line px-5 py-3.5 sm:px-6">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="truncate text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
+                        {activeDialog.patientName}
+                      </h2>
+                      <StatusBadge status={resolveDialogStatus(activeDialog)} />
+                    </div>
+                    <p className="mt-0.5 font-mono text-[11px] tabular-nums text-agentos-muted">
+                      {activeDialog.phone}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => exportCsv(activeDialog)}
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-ink transition-colors duration-200 hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                  >
+                    <Download size={13} strokeWidth={1.8} aria-hidden="true" />
+                    Экспорт
+                  </button>
+                </div>
+
+                <ol className="max-h-[420px] flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
+                  {activeMessages.map((message) => {
+                    if (message.type === 'booking_form') {
+                      return (
+                        <li key={message.id} className="flex justify-center">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-up/25 bg-agentos-up/10 px-3 py-1.5 text-[11px] font-medium text-agentos-up">
+                            <CalendarCheck size={13} strokeWidth={1.8} aria-hidden="true" />
+                            {message.text}
+                            <span className="font-mono text-[10px] opacity-70">{message.dateLabel}</span>
+                          </span>
+                        </li>
+                      );
+                    }
+
+                    const isAgent = message.role === 'agent';
+
+                    return (
+                      <li key={message.id} className={cn('flex flex-col', isAgent ? 'items-start' : 'items-end')}>
+                        <div
+                          className={cn(
+                            'mb-1.5 flex items-center gap-2 text-[11px] text-agentos-faint',
+                            !isAgent && 'flex-row-reverse',
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1.5 font-medium',
+                              isAgent ? 'text-agentos-graphite' : 'text-agentos-muted',
+                            )}
+                          >
+                            <span
+                              className={cn('h-1.5 w-1.5 rounded-full', isAgent ? 'bg-agentos-ink' : 'bg-agentos-faint')}
+                              aria-hidden="true"
+                            />
+                            {isAgent ? 'Агент' : 'Пациент'}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums">{message.dateLabel}</span>
+                        </div>
+                        <p
+                          className={cn(
+                            'max-w-[86%] border px-4 py-2.5 text-[13.5px] leading-[1.6] sm:max-w-[74%]',
+                            isAgent
+                              ? 'rounded-[12px] rounded-tl-[3px] border-agentos-line bg-agentos-soft text-agentos-graphite'
+                              : 'rounded-[12px] rounded-tr-[3px] border-agentos-line bg-agentos-card text-agentos-ink shadow-[0_1px_2px_rgba(10,10,10,0.04)]',
+                          )}
+                        >
+                          {message.text}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ol>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-agentos-line px-5 py-3 sm:px-6">
+                  <p className="text-[11px] leading-[1.5] text-agentos-faint">
+                    Диалог из виджета на {CLIENT.domain}.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('knowledge')}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:decoration-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                  >
+                    Настроить ответы
+                    <ArrowUpRight size={12} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-center">
+                <p className="text-[14px] font-medium text-agentos-ink">Диалог не выбран</p>
+                <p className="max-w-[280px] text-[12px] leading-[1.55] text-agentos-muted">
+                  Найдите пациента в списке слева или измените запрос поиска.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </Card>
+    </div>
   );
 }

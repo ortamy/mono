@@ -1,8 +1,8 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
-import { Check, CircleAlert, Paperclip } from 'lucide-react';
-import { KNOWLEDGE_BASE } from '@/lib/dashboard-mock';
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { Check, CheckCircle2, CircleAlert, Loader2, Paperclip, X, XCircle } from 'lucide-react';
+import { CLIENT, KNOWLEDGE_BASE } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { Card, Eyebrow } from './ui';
 
@@ -16,6 +16,7 @@ const TIPS = [
 const INITIAL_SAVED_AT = '21 октября, 18:42';
 
 type FileNotice = { tone: 'ok' | 'error'; text: string };
+type Toast = { tone: 'ok' | 'error'; text: string };
 
 /** Русские формы слова «символ» для счётчика под полем. */
 function charsWord(count: number): string {
@@ -37,25 +38,58 @@ export function KnowledgePanel() {
   const [dirty, setDirty] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [fileNotice, setFileNotice] = useState<FileNotice | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Тост сам уходит через несколько секунд; при новом сохранении таймер
+  // перезапускается, потому что меняется объект toast.
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
   /**
-   * Сохранение пока имитация: реального запроса в Supabase нет, поэтому
-   * подтверждение — alert, как оговорено в задаче. Время форматируется только
-   * по клику, иначе SSR и клиент разошлись бы в разметке.
+   * Реальное сохранение в Supabase через серверный роут: клиентский бандл не
+   * должен знать service_role-ключ. Время форматируется только после успеха,
+   * иначе SSR и клиент разошлись бы в разметке.
    */
-  function save() {
-    window.alert('Сохранено');
-    setDirty(false);
-    setSavedAt(new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
-    setFileNotice(null);
+  async function save() {
+    if (saving) return;
+
+    setSaving(true);
+    setToast(null);
+
+    try {
+      const response = await fetch('/api/dashboard/knowledge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client_id: CLIENT.id, content }),
+        cache: 'no-store',
+      });
+
+      const result = (await response.json().catch(() => null)) as { ok?: boolean } | null;
+      if (!response.ok || !result?.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      setDirty(false);
+      setSavedAt(new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
+      setFileNotice(null);
+      setToast({ tone: 'ok', text: 'Сохранено' });
+    } catch {
+      setToast({ tone: 'error', text: 'Ошибка сохранения' });
+    } finally {
+      setSaving(false);
+    }
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
       event.preventDefault();
-      save();
+      void save();
     }
   }
 
@@ -198,10 +232,13 @@ export function KnowledgePanel() {
             </button>
             <button
               type="button"
-              onClick={save}
-              className="inline-flex h-10 w-full items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-all duration-200 hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card active:scale-[0.98] sm:w-auto"
+              onClick={() => void save()}
+              disabled={saving}
+              aria-busy={saving}
+              className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-all duration-200 hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 disabled:active:scale-100 sm:w-auto"
             >
-              Сохранить изменения
+              {saving && <Loader2 size={14} strokeWidth={2} className="animate-spin" aria-hidden="true" />}
+              {saving ? 'Сохраняем…' : 'Сохранить изменения'}
             </button>
           </div>
         </div>
@@ -226,6 +263,33 @@ export function KnowledgePanel() {
           Если ответа нет в тексте, агент честно скажет об этом и предложит оставить телефон.
         </p>
       </Card>
+
+      {toast && (
+        <div
+          role={toast.tone === 'ok' ? 'status' : 'alert'}
+          className={cn(
+            'fixed bottom-4 left-4 right-4 z-50 flex items-center gap-2 rounded-[8px] border px-4 py-3 text-[13px] font-medium shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:bottom-6 sm:left-auto sm:right-6 sm:min-w-[260px]',
+            toast.tone === 'ok'
+              ? 'border-agentos-up/30 bg-agentos-up/10 text-agentos-up'
+              : 'border-agentos-down/30 bg-agentos-down/10 text-agentos-down',
+          )}
+        >
+          {toast.tone === 'ok' ? (
+            <CheckCircle2 size={16} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
+          ) : (
+            <XCircle size={16} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
+          )}
+          <span className="flex-1">{toast.text}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Закрыть уведомление"
+            className="-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30"
+          >
+            <X size={13} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

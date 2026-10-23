@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
-import { ArrowUpRight, Clock3, LifeBuoy, MessageSquare, UserPlus } from 'lucide-react';
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import { ArrowUpRight, Clock3, Eye, EyeOff, LifeBuoy, MessageSquare, UserPlus } from 'lucide-react';
 import { CLIENT, STATS, buildInstallSnippet, type DashboardTabId } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { CopyButton } from './copy-button';
@@ -80,6 +82,11 @@ function StatIcon({ children }: { children: ReactNode }) {
 
 export function OverviewPanel({ onNavigate, apiKey }: OverviewPanelProps) {
   const installSnippet = buildInstallSnippet(apiKey);
+  const [showKey, setShowKey] = useState(false);
+  // Как в настройках, показываем только префикс: sk_test_•••••. Полный ключ
+  // нужен в сниппете установки, поэтому маскируется только строка факта.
+  const keyParts = apiKey.split('_');
+  const maskedKey = keyParts.length > 2 ? `${keyParts.slice(0, 2).join('_')}_•••••` : '•••••';
   const facts = [
     { label: 'Тариф', value: CLIENT.plan },
     { label: 'Оплачено до', value: CLIENT.paidUntil },
@@ -122,20 +129,42 @@ export function OverviewPanel({ onNavigate, apiKey }: OverviewPanelProps) {
           </div>
 
           <dl className="mt-auto grid grid-cols-2 gap-x-5 gap-y-4 border-t border-agentos-line px-5 py-5 sm:grid-cols-4 sm:px-6">
-            {facts.map((fact) => (
-              <div key={fact.label} className="min-w-0">
-                <dt className="text-[11px] text-agentos-faint">{fact.label}</dt>
-                <dd
-                  className={cn(
-                    'mt-1 truncate text-[13px] font-medium text-agentos-ink',
-                    fact.mono && 'font-mono text-[11.5px] tracking-[-0.2px]',
-                  )}
-                  title={fact.value}
-                >
-                  {fact.value}
-                </dd>
-              </div>
-            ))}
+            {facts.map((fact) => {
+              const isApiKey = fact.label === 'API-ключ';
+              const value = isApiKey && !showKey ? maskedKey : fact.value;
+
+              return (
+                <div key={fact.label} className="min-w-0">
+                  <dt className="text-[11px] text-agentos-faint">{fact.label}</dt>
+                  <dd className="mt-1 flex min-w-0 items-center gap-1.5" title={value}>
+                    <span
+                      className={cn(
+                        'truncate font-medium text-agentos-ink',
+                        fact.mono ? 'font-mono text-[11.5px] tracking-[-0.2px]' : 'text-[13px]',
+                      )}
+                    >
+                      {value}
+                    </span>
+                    {isApiKey && (
+                      <button
+                        type="button"
+                        onClick={() => setShowKey((current) => !current)}
+                        aria-pressed={showKey}
+                        aria-label={showKey ? 'Скрыть API-ключ' : 'Показать API-ключ'}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-[3px] text-[10.5px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                      >
+                        {showKey ? (
+                          <EyeOff size={11} strokeWidth={1.8} aria-hidden="true" />
+                        ) : (
+                          <Eye size={11} strokeWidth={1.8} aria-hidden="true" />
+                        )}
+                        {showKey ? 'Скрыть' : 'Показать'}
+                      </button>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         </Card>
 
