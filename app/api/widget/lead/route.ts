@@ -1,7 +1,10 @@
 import { z } from 'zod'
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { createServiceClient } from '@/utils/supabase/client'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
+import demoClient from '@/content/demos/dental-house.json'
 
 /**
  * Заявка из AI-виджета (форма записи, которую возвращает /api/widget/chat).
@@ -51,6 +54,17 @@ const schema = z.object({
 
 /** Один api_key с одного IP — не больше 5 заявок в 10 минут. */
 const LEAD_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 5 }
+
+/** Демо-ключ Dental House: заявки идут в Telegram, без записи в Supabase. */
+const DEMO_API_KEY = 'sk_demo_dental'
+
+/**
+ * Резервный приёмник демо-заявок, пока не настроен Telegram-бот (в .env.local
+ * сейчас заглушка «ВСТАВЬТЕ-токен-от-botfather»). Каталог с префиксом tmp- уже
+ * в .gitignore, поэтому заявки не попадут в репозиторий. Это временный канал
+ * для показа; боевой — Telegram.
+ */
+const DEMO_LEAD_DIR = 'tmp-demo-leads'
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -106,6 +120,58 @@ export async function POST(request: Request) {
     return new Response(JSON.stringify({ ok: false, error: 'Слишком много заявок. Попробуйте позже.' }), {
       status: 429,
       headers: { ...corsJsonHeaders, 'Retry-After': String(limit.retryAfter) },
+    })
+  }
+
+  // Демо-режим Dental House: заявка минует Supabase и уходит только в Telegram.
+  // Канал тот же, что у платного клиента, поэтому проверка демо проверяет и
+  // боевую доставку лидов.
+  if (data.api_key === DEMO_API_KEY) {
+    const telegram = await sendToTelegram(
+      [
+        '<b>📅 Заявка из AI-виджета (демо)</b>',
+        '',
+        `Клиент: ${escapeHtml(demoClient.name)}`,
+        `Имя: ${escapeHtml(data.name)}`,
+        `Телефон: ${escapeHtml(data.phone)}`,
+        `Услуга: ${data.service ? escapeHtml(data.service) : '—'}`,
+        `Дата: ${data.date ? escapeHtml(data.date) : '—'}`,
+      ].join('\n'),
+    )
+
+    let delivered: 'telegram' | 'file' = 'telegram'
+
+    if (!telegram.ok) {
+      // Telegram ещё не настроен — не теряем заявку молча, а кладём в файл и
+      // пишем в лог. Для показа этого достаточно; перед боевым запуском
+      // подставить настоящие TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID.
+      try {
+        mkdirSync(DEMO_LEAD_DIR, { recursive: true })
+        appendFileSync(
+          join(DEMO_LEAD_DIR, 'leads.jsonl'),
+          JSON.stringify({ at: new Date().toISOString(), ...data }) + '\n',
+          'utf8',
+        )
+        console.warn('[widget/lead][demo] telegram unavailable, lead saved to file:', telegram.error)
+        delivered = 'file'
+      } catch (fileError) {
+        console.error(
+          '[widget/lead][demo] telegram and file fallback both failed:',
+          telegram.error,
+          fileError instanceof Error ? fileError.message : fileError,
+        )
+        return new Response(JSON.stringify({ ok: false, error: 'Не удалось отправить заявку' }), {
+          status: 502,
+          headers: corsJsonHeaders,
+        })
+      }
+    } else {
+      console.info('[widget/lead][demo] lead delivered to Telegram')
+    }
+
+    return new Response(JSON.stringify({ ok: true, demo: true, delivered }), {
+      status: 200,
+      headers: corsJsonHeaders,
     })
   }
 

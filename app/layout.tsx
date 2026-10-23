@@ -3,7 +3,6 @@ import Script from 'next/script';
 import '@/components/ui/tokens.css';
 import './globals.css';
 import { assetUrl, isGithubPagesMirror, siteUrl } from '@/lib/site';
-import AiWidget from '@/components/ui/ai-widget';
 import { OG_ALT, OG_IMAGE, SITE_DESCRIPTION_DEFAULT, SITE_TITLE_DEFAULT } from '@/lib/meta';
 
 
@@ -84,7 +83,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#main-content">Перейти к содержанию</a>
         <HtmlLangSync />
         {children}
-        <AiWidget />
         <DevAgentation />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
         {metrikaEnabled && (

@@ -1,6 +1,7 @@
 import { type SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/utils/supabase/client'
 import { hasActiveSubscription } from '@/lib/widget-guard'
+import demoClient from '@/content/demos/dental-house.json'
 
 /**
  * Виджет (public/widget.js) встраивается на чужие домены, поэтому браузер
@@ -14,6 +15,14 @@ const corsJsonHeaders = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',
 }
+
+/**
+ * Демо-ключ Dental House. Публичен по определению: он лежит в HTML демо-страницы
+ * (/demo/dental-house/). За ним нет базы клиентов — только JSON с услугами и
+ * ценами, поэтому он не может открыть чужие данные или потратить чужой бюджет
+ * сверх обычного rate-limit.
+ */
+const DEMO_API_KEY = 'sk_demo_dental'
 
 export async function OPTIONS() {
   return new Response(null, {
@@ -38,7 +47,35 @@ export async function GET(request: Request) {
     })
   }
 
-  const supabase = createServiceClient()
+  // Демо-режим: ключ Dental House не требует базы. Данные берутся из JSON,
+  // поэтому страница /demo/dental-house/ живёт даже без Supabase.
+  if (api_key === DEMO_API_KEY) {
+    return new Response(
+      JSON.stringify({
+        name: demoClient.name,
+        greeting: demoClient.greeting,
+        knowledge_base: demoClient.knowledge,
+        demo: true,
+      }),
+      { status: 200, headers: corsJsonHeaders },
+    )
+  }
+
+  let supabase: SupabaseClient
+  try {
+    supabase = createServiceClient()
+  } catch (error) {
+    // Нет переменных окружения: лучше явная 503, чем uncaught-исключение,
+    // после которого виджет получает 500 без CORS-заголовков.
+    console.error(
+      '[widget/config] supabase client failed:',
+      error instanceof Error ? error.message : error,
+    )
+    return new Response(JSON.stringify({ error: 'Сервис временно недоступен' }), {
+      status: 503,
+      headers: corsJsonHeaders,
+    })
+  }
 
   // Find client by api_key
   const { data: client, error } = await supabase

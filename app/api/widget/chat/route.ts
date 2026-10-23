@@ -1,8 +1,10 @@
 import { createServiceClient } from '@/utils/supabase/client'
+import { checkRelevance } from '@/lib/jev'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
 import { type SupabaseClient } from '@supabase/supabase-js'
 import OpenAI from 'openai'
+import demoClient from '@/content/demos/dental-house.json'
 
 /**
  * Чат встраиваемого AI-виджета.
@@ -10,8 +12,9 @@ import OpenAI from 'openai'
  * Роут платный: каждый запрос уходит в платный LLM через OpenRouter и
  * списывает деньги владельца виджета. api_key лежит в HTML страницы клиента и
  * публичен по определению, поэтому без проверок любой, кто скопировал ключ,
- * мог бы жечь бюджет бесконечно. Отсюда защита в четыре шага: лимит частоты,
- * активная подписка, разрешённый домен-хост и ограничение длины сообщения.
+ * мог бы жечь бюджет бесконечно. Отсюда защита в пять шагов: лимит частоты,
+ * активная подписка, разрешённый домен-хост, ограничение длины сообщения и
+ * фильтр релевантности Jev перед платным вызовом LLM (lib/jev.ts).
  *
  * См. также app/api/widget/config/route.ts: виджет живёт на чужих доменах,
  * POST с JSON вызывает preflight, поэтому нужны и заголовки, и OPTIONS.
@@ -54,6 +57,29 @@ const OPENROUTER_MODEL = 'deepseek/deepseek-chat'
  * supabase/migrations/002_system_client.sql.
  */
 const SYSTEM_CLIENT_ID = '00000000-0000-0000-0000-000000000000'
+
+/**
+ * Демо-ключ Dental House. В отличие от настоящих ключей, не требует Supabase:
+ * клиент и база знаний берутся из content/demos/dental-house.json. Ключ публичен
+ * (лежит в HTML демо-страницы) и ограничен тем же rate-limit, что и остальные.
+ */
+const DEMO_API_KEY = 'sk_demo_dental'
+
+/**
+ * Ответ демо-виджета, когда платного ключа OpenRouter нет. Показывать это
+ * посетителю клиники нельзя, поэтому демо-страницу показываем только после
+ * настройки ключа; текст нужен, чтобы поломка была видна сразу и не выглядела
+ * как «бот молчит».
+ */
+const DEMO_STUB_REPLY =
+  'Демо-режим: ключ OpenRouter не настроен. База знаний Dental House загружена, форма записи работает — ответы появятся после добавления ключа.'
+
+/**
+ * Ответ на сообщение, которое Jev признал офтопом. Один и тот же в демо и в
+ * боевом режиме. Оплата за такой запрос не списывается: до OpenRouter он не
+ * доходит, поэтому ответ стоит ровно один вызов классификатора.
+ */
+const OFF_TOPIC_REPLY = 'Извините, я консультирую только по нашим услугам.'
 
 function jsonResponse(body: unknown, status: number, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
@@ -145,6 +171,44 @@ function parseBookingForm(reply: string): BookingForm | null {
   return null
 }
 
+/**
+ * Системная инструкция консьержа. Одна для демо и для боевых клиентов, чтобы
+ * демо не расходилось с тем, что получит платный клиент.
+ */
+function systemPromptFor(name: string, knowledge: string): string {
+  return `Ты консьерж компании ${name}.
+Вот информация о нас: ${knowledge}.
+Отвечай на вопросы, используя ТОЛЬКО эту информацию.
+
+Если пользователь выражает желание записаться, забронировать или купить, верни JSON вида: {"type": "booking_form", "service": "название услуги"}. В остальных случаях отвечай обычным текстом.`
+}
+
+/** Один вызов OpenRouter. Ошибку пробрасывает — решение принимает вызывающий. */
+async function askOpenRouter(
+  apiKey: string,
+  name: string,
+  knowledge: string,
+  message: string,
+): Promise<string> {
+  const openai = new OpenAI({ apiKey, baseURL: OPENROUTER_BASE_URL })
+
+  const completion = await openai.chat.completions.create({
+    model: OPENROUTER_MODEL,
+    messages: [
+      { role: 'system', content: systemPromptFor(name, knowledge) },
+      { role: 'user', content: message },
+    ],
+    temperature: 0.7,
+    // OpenRouter проверяет, хватает ли баланса на max_tokens, ещё до вызова
+    // модели. Без явного лимита запрос оценивается по максимуму модели
+    // (16000) и на аккаунте с небольшим балансом падает с 402. Консьержу
+    // хватает 400 токенов, и это же ограничивает счёт за один ответ.
+    max_tokens: 400,
+  })
+
+  return completion.choices[0]?.message?.content?.trim() || 'Извините, я не могу ответить на этот вопрос.'
+}
+
 export async function POST(request: Request) {
   let body: unknown
   try {
@@ -187,7 +251,57 @@ export async function POST(request: Request) {
     )
   }
 
-  const supabase = createServiceClient()
+  // Демо-режим Dental House: ни одного запроса в Supabase. Клиент и база знаний
+  // берутся из JSON, диалог пишется в console, а форма записи уходит в Telegram
+  // через /api/widget/lead. Так демо не зависит от проекта Supabase, который
+  // сейчас недоступен, и его можно показывать клинике уже сегодня.
+  if (api_key === DEMO_API_KEY) {
+    // Демо ходит в тот же общий ключ OpenRouter, поэтому офтоп отсеивается и
+    // здесь: иначе публичная демо-страница — бесплатный генератор текстов.
+    if (!(await checkRelevance(message))) {
+      console.info('[widget/chat][demo] message filtered by Jev')
+      return jsonResponse({ reply: OFF_TOPIC_REPLY, demo: true }, 200)
+    }
+
+    const demoApiKey = process.env.OPENROUTER_API_KEY
+    if (!demoApiKey) {
+      console.warn('[widget/chat][demo] OPENROUTER_API_KEY is not set — stub reply')
+      return jsonResponse({ reply: DEMO_STUB_REPLY, demo: true }, 200)
+    }
+
+    try {
+      const reply = await askOpenRouter(demoApiKey, demoClient.name, demoClient.knowledge, message)
+      console.info('[widget/chat][demo]', {
+        question: message.slice(0, 200),
+        reply: reply.slice(0, 200),
+      })
+
+      // Модель попросила форму записи — отдаём структурой, как и в боевом режиме.
+      const booking = parseBookingForm(reply)
+      return booking
+        ? jsonResponse({ ...booking, reply: reply.trim(), demo: true }, 200)
+        : jsonResponse({ reply, demo: true }, 200)
+    } catch (error) {
+      console.error(
+        '[widget/chat][demo] LLM request failed:',
+        error instanceof Error ? error.message : error,
+      )
+      return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
+    }
+  }
+
+  let supabase: SupabaseClient
+  try {
+    supabase = createServiceClient()
+  } catch (error) {
+    // Supabase не сконфигурирован (нет env или проект недоступен): 503 с CORS
+    // понятнее виджету, чем uncaught-исключение и пустой 500.
+    console.error(
+      '[widget/chat] supabase client failed:',
+      error instanceof Error ? error.message : error,
+    )
+    return jsonResponse({ error: 'Сервис временно недоступен' }, 503)
+  }
 
   // Find client by api_key
   const { data: client, error: clientError } = await supabase
@@ -218,6 +332,23 @@ export async function POST(request: Request) {
     return jsonResponse({ error: 'Домен не разрешён для этого API-ключа' }, 403)
   }
 
+  // Фильтр Jev стоит после проверок ключа, подписки и домена: тратить даже
+  // дешёвые вызовы классификатора на чужие запросы незачем. Но до чтения
+  // базы знаний и OpenRouter — именно здесь экономится основной бюджет.
+  // Ошибки внутри checkRelevance считаются «пропустить» (fail-open).
+  const isRelevant = await checkRelevance(message)
+  if (!isRelevant) {
+    const reply = OFF_TOPIC_REPLY
+    console.info('[widget/chat] message filtered by Jev', { clientId: client.id })
+
+    // Пишем пару в chat_logs, чтобы диалог в кабинете не выглядел оборванным
+    // и было видно, какие сообщения отсеял фильтр.
+    await logMessage(supabase, client.id, 'user', message)
+    await logMessage(supabase, client.id, 'assistant', reply)
+
+    return jsonResponse({ reply }, 200)
+  }
+
   // Fetch knowledge base for this client
   const { data: knowledgeBase, error: kbError } = await supabase
     .from('knowledge_base')
@@ -232,7 +363,8 @@ export async function POST(request: Request) {
 
   const knowledgeBaseContent = knowledgeBase?.content || ''
 
-  // Configure the LLM client: OpenAI-совместимый SDK, запросы идут в OpenRouter.
+  // OpenRouter: ключ общий на проект, поэтому демо и боевые клиенты идут через
+  // один и тот же askOpenRouter — поведение демо не расходится с продуктом.
   const apiKey = process.env.OPENROUTER_API_KEY
   if (!apiKey) {
     // Без ключа конструктор OpenAI бросил бы исключение до try/catch, и клиент
@@ -241,30 +373,9 @@ export async function POST(request: Request) {
     return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 500)
   }
 
-  const openai = new OpenAI({ apiKey, baseURL: OPENROUTER_BASE_URL })
-
-  // Create system prompt with client knowledge base.
-  // Инструкция про JSON — часть контракта с public/widget.js: увидев ответ
-  // {"type":"booking_form"}, клиент рисует форму записи вместо текста.
-  const systemPrompt = `Ты консьерж компании ${client.name}.
-Вот информация о нас: ${knowledgeBaseContent}.
-Отвечай на вопросы, используя ТОЛЬКО эту информацию.
-
-Если пользователь выражает желание записаться, забронировать или купить, верни JSON вида: {"type": "booking_form", "service": "название услуги"}. В остальных случаях отвечай обычным текстом.`
-
   let reply: string
   try {
-    const completion = await openai.chat.completions.create({
-      model: OPENROUTER_MODEL,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: message },
-      ],
-      temperature: 0.7,
-    })
-
-    reply =
-      completion.choices[0]?.message?.content?.trim() || 'Извините, я не могу ответить на этот вопрос.'
+    reply = await askOpenRouter(apiKey, client.name, knowledgeBaseContent, message)
   } catch (error) {
     // Сеть, лимиты или отозванный ключ OpenRouter: пользователю — понятный отказ,
     // в лог — детали. Без catch виджет получал 500 без CORS-заголовков.
