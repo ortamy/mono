@@ -1,7 +1,8 @@
 import demoClient from '@/content/demos/dental-house.json'
 import kitchenShopClient from '@/content/clients/kitchen-shop.json'
 import hotelSupportClient from '@/content/clients/hotel-support.json'
-import type { WidgetLang, WidgetTheme } from './widget-config'
+import monoMainClient from '@/content/clients/mono-main.json'
+import type { WidgetLang, WidgetLeadButton, WidgetMode, WidgetTheme } from './widget-config'
 
 /**
  * Пилотные клиенты без базы данных.
@@ -23,10 +24,20 @@ export type PilotClient = {
   name: string
   /** Домен сайта клиента. Пусто — домен не проверяем (демо, локальная проверка). */
   domain?: string
+  /**
+   * Дополнительные разрешённые хосты: staging-домен, localhost и 127.0.0.1 для
+   * локальных проверок. Основной домен остаётся в `domain`, чтобы старые
+   * клиенты и документация не меняли форму записи.
+   */
+  domains?: string[]
   /** Чат клиники для заявок. Пусто — используем TELEGRAM_CHAT_ID из env. */
   telegram_chat_id?: string
   /** Язык интерфейса виджета: ru, ka или en. Если пуст — русский. */
   lang?: WidgetLang
+  /** Сценарий заявки: запись на приём (booking) или заявка на услугу (lead). */
+  mode?: WidgetMode
+  /** Кнопка «Оставить заявку» в окне виджета. Пусто — кнопки нет. */
+  leadButton?: WidgetLeadButton
   /** Быстрые кнопки, показываемые под приветствием. Пусто — без кнопок. */
   quickReplies?: string[]
   /**
@@ -102,10 +113,41 @@ const HOTEL_SUPPORT: PilotClient = {
 }
 
 /**
+ * Главная сайта mono. Собственный виджет студии: продаёт сайты, дизайн и
+ * AI-агентов, поэтому сценарий — заявка (`lead`), а не запись на приём. Дату
+ * у клиента не спрашиваем, вместо услуги — цель («сайт», «дизайн», «ИИ-агент»).
+ *
+ * Заявки уходят в тот же чат, что и демо, — TELEGRAM_CHAT_ID. Отдельный
+ * `telegram_chat_id` здесь не задан намеренно: у студии один общий чат.
+ */
+const MONO_MAIN: PilotClient = {
+  api_key: monoMainClient.api_key,
+  name: monoMainClient.name,
+  // Боевой домен Render и localhost для локальных проверок (isPilotOriginAllowed).
+  domain: monoMainClient.domain,
+  domains: monoMainClient.domains,
+  lang: 'ru',
+  mode: 'lead',
+  leadButton: monoMainClient.leadButton,
+  quickReplies: monoMainClient.quickReplies,
+  welcomeMessage: monoMainClient.welcomeMessage,
+  avatarUrl: monoMainClient.avatarUrl,
+  theme: monoMainClient.theme,
+  greeting: monoMainClient.greeting,
+  knowledge: monoMainClient.knowledge,
+}
+
+/**
  * Реестр пилотных клиентов. Новый клиент — новый файл в content/clients/
  * и одна строка здесь.
  */
-export const PILOT_CLIENTS: PilotClient[] = [DENTAL_HOUSE, KITCHEN_SHOP, HOTEL_SUPPORT]
+export const PILOT_CLIENTS: PilotClient[] = [DENTAL_HOUSE, KITCHEN_SHOP, HOTEL_SUPPORT, MONO_MAIN]
+
+/**
+ * Ключ виджета на главной. app/page.tsx берёт его отсюда, а не из строки в
+ * разметке: сменили ключ в JSON — сниппет на странице обновился сам.
+ */
+export const MONO_MAIN_API_KEY = MONO_MAIN.api_key
 
 const BY_KEY = new Map(PILOT_CLIENTS.map((client) => [client.api_key, client]))
 
@@ -119,14 +161,35 @@ export function getPilotClient(apiKey: string): PilotClient | null {
  * проверку: виджет на демо-странице грузится с нашего же домена, а локальные
  * проверки идут с localhost.
  */
-export function isPilotOriginAllowed(client: PilotClient, origin: string | null, referer: string | null): boolean {
-  if (client.demo || !client.domain) return true
+/** Домен из конфига к сравнимому хосту: без схемы, порта, www и пути. */
+function normalizeHost(value: string | undefined): string {
+  if (!value) return ''
 
-  const allowed = client.domain
+  return value
+    .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, '')
     .replace(/\/.*$/, '')
     .replace(/^www\./, '')
+}
+
+/**
+ * Проверка домена для пилотных клиентов. Демо и клиенты без domain пропускают
+ * проверку: виджет на демо-странице грузится с нашего же домена, а локальные
+ * проверки идут с localhost.
+ *
+ * `domain` — основной хост, `domains` — дополнительные (staging, localhost,
+ * 127.0.0.1). Пустой список хостов означает «не запираем»: один битый домен в
+ * конфиге не должен ронять чат на всём сайте клиента.
+ */
+export function isPilotOriginAllowed(client: PilotClient, origin: string | null, referer: string | null): boolean {
+  if (client.demo) return true
+
+  const allowed = [client.domain, ...(client.domains ?? [])]
+    .map(normalizeHost)
+    .filter((host) => host.length > 0)
+
+  if (allowed.length === 0) return true
 
   const hosts = [origin, referer]
     .filter((value): value is string => Boolean(value))
@@ -138,5 +201,5 @@ export function isPilotOriginAllowed(client: PilotClient, origin: string | null,
       }
     })
 
-  return hosts.some((host) => host === allowed || host.endsWith(`.${allowed}`))
+  return hosts.some((host) => allowed.some((entry) => host === entry || host.endsWith(`.${entry}`)))
 }

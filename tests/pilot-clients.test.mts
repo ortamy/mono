@@ -1,5 +1,5 @@
 // Пилотные клиенты: поиск по ключу и проверка домена до появления Supabase.
-import { PILOT_CLIENTS, getPilotClient, isPilotOriginAllowed } from '../lib/pilot-clients.ts';
+import { MONO_MAIN_API_KEY, PILOT_CLIENTS, getPilotClient, isPilotOriginAllowed } from '../lib/pilot-clients.ts';
 
 let pass = 0;
 let fail = 0;
@@ -53,6 +53,23 @@ check('live blocks garbage origin', isPilotOriginAllowed(live, 'not-a-url', null
 //    открывать ключ всему интернету.
 const noDomain = { ...live, domain: undefined };
 check('client without domain allows all', isPilotOriginAllowed(noDomain, 'https://evil.com', null) === true);
+
+// 6.1 Главная mono.: ключ виджета из app/page.tsx, сценарий заявки и два домена
+//     (Render + localhost для локальных проверок).
+const mainSite = getPilotClient(MONO_MAIN_API_KEY);
+check('main site key is registered', mainSite !== null, `key=${MONO_MAIN_API_KEY}`);
+check('main site is not a demo', mainSite?.demo !== true);
+check('main site uses lead scenario', mainSite?.mode === 'lead', `mode=${mainSite?.mode}`);
+check('main site has lead button', mainSite?.leadButton?.label === 'Оставить заявку');
+check(
+  'main site allows render domain',
+  isPilotOriginAllowed(mainSite!, 'https://mono-79im.onrender.com', null) === true,
+);
+check('main site allows localhost', isPilotOriginAllowed(mainSite!, 'http://localhost:3000', null) === true);
+check('main site allows 127.0.0.1', isPilotOriginAllowed(mainSite!, 'http://127.0.0.1:3000', null) === true);
+check('main site allows localhost referer', isPilotOriginAllowed(mainSite!, null, 'http://localhost:3000/') === true);
+check('main site blocks foreign domain', isPilotOriginAllowed(mainSite!, 'https://evil.com', null) === false);
+check('main site blocks lookalike domain', isPilotOriginAllowed(mainSite!, 'https://mono-79im.onrender.com.evil.com', null) === false);
 
 // 7. Язык и быстрые кнопки: их отсутствие ломало «виджет под клиента» —
 //    грузинский пациент получал русский B2B-интерфейс.

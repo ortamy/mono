@@ -89,6 +89,18 @@
   };
   var widgetName = '';
 
+  /**
+   * CTA «Оставить заявку» из конфига клиента. null — кнопки нет: у клиники
+   * запись на приём идёт через чат, лишняя кнопка только отвлекает.
+   */
+  var leadButton = null;
+
+  /**
+   * Сценарий заявки: `lead` — B2B-сайт (цель вместо даты и услуги), иначе
+   * запись на приём. Значение приходит из config.mode.
+   */
+  var leadMode = false;
+
   var HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
   function normalizeHex(value, fallback) {
@@ -181,6 +193,12 @@
       waitingPlaceholder: 'Напишите менеджеру…',
       bookingCardTitle: 'Заявка оформлена',
       bookingCardNote: 'Мы свяжемся с вами для подтверждения.',
+      leadButton: 'Оставить заявку',
+      leadFormTitle: 'Оставить заявку',
+      labelGoal: 'Цель',
+      placeholderGoal: 'Например: сайт, дизайн, ИИ-агент',
+      errorGoal: 'Напишите, что нужно',
+      leadThanks: 'Спасибо! Заявка ушла менеджеру — свяжусь с вами.',
       message: 'Сообщение',
       send: 'Отправить',
       formService: function (service) {
@@ -216,6 +234,12 @@
       waitingPlaceholder: 'მისწერეთ მენეჯერს…',
       bookingCardTitle: 'განაცხადი გაფორმდა',
       bookingCardNote: 'დასადასტურებლად დაგიკავშირდებით.',
+      leadButton: 'განაცხადის დატოვება',
+      leadFormTitle: 'განაცხადის დატოვება',
+      labelGoal: 'მიზანი',
+      placeholderGoal: 'მაგ.: საიტი, დიზაინი, AI-აგენტი',
+      errorGoal: 'მოგვწერეთ, რა გჭირდებათ',
+      leadThanks: 'გმადლობთ! განაცხადი მენეჯერს გაეგზავნა — დაგიკავშირდებით.',
       message: 'შეტყობინება',
       send: 'გაგზავნა',
       formService: function (service) {
@@ -251,6 +275,12 @@
       waitingPlaceholder: 'Message the manager…',
       bookingCardTitle: 'Booking confirmed',
       bookingCardNote: 'We will contact you to confirm.',
+      leadButton: 'Leave a request',
+      leadFormTitle: 'Leave a request',
+      labelGoal: 'Goal',
+      placeholderGoal: 'e.g. website, design, AI agent',
+      errorGoal: 'Tell us what you need',
+      leadThanks: 'Thank you! Your request was sent to the manager.',
       message: 'Message',
       send: 'Send',
       formService: function (service) {
@@ -337,7 +367,7 @@
         .filter(function (m) {
           // Незаполненные формы не сохраняем: после перезагрузки пустая форма
           // без контекста только мешает.
-          return !m.error && m.kind !== 'form';
+          return !m.error && m.kind !== 'form' && m.kind !== 'lead_form';
         })
         .slice(-MAX_STORED);
       window.localStorage.setItem(storageKey, JSON.stringify(persistable));
@@ -476,6 +506,15 @@
     '.form-submit:hover:not(:disabled){filter:brightness(.92)}',
     '.form-submit:disabled{opacity:.55;cursor:not-allowed}',
     '.form-error{font-size:11px;color:#fecaca;line-height:1.35}',
+
+    /* CTA «Оставить заявку»: живёт в композере, видна только в сценарии lead */
+    '.cta{padding:0 0 8px}',
+    '.cta[hidden]{display:none!important}',
+    '.cta-btn{width:100%;height:36px;border:1px solid var(--mw-line-strong);border-radius:10px;',
+    'background:var(--mw-surface-strong);color:var(--mw-text);font-family:inherit;font-size:13px;',
+    'font-weight:600;cursor:pointer;transition:background .2s ease}',
+    '.cta-btn:hover{background:var(--mw-hover)}',
+    '.cta-btn:focus-visible{outline:2px solid var(--mw-primary);outline-offset:2px}',
 
     /* Rich UI: карточка оформленной записи из tool_call book_appointment */
     '.booking-card{width:100%;max-width:100%;background:var(--mw-surface);',
@@ -676,6 +715,25 @@
   var composer = document.createElement('div');
   composer.className = 'composer';
 
+  /**
+   * Кнопка «Оставить заявку». Показывается только когда клиент включил её в
+   * конфиге (leadButton). Открывает форму с именем, телефоном и целью — она
+   * уходит в /api/widget/lead, без вызова модели.
+   */
+  var cta = document.createElement('div');
+  cta.className = 'cta';
+  cta.hidden = true;
+
+  var ctaBtn = document.createElement('button');
+  ctaBtn.className = 'cta-btn';
+  ctaBtn.type = 'button';
+  ctaBtn.textContent = t('leadButton');
+  ctaBtn.setAttribute('aria-label', t('leadButton'));
+  ctaBtn.addEventListener('click', function () {
+    openLeadForm('');
+  });
+  cta.appendChild(ctaBtn);
+
   var field = document.createElement('div');
   field.className = 'field';
 
@@ -704,6 +762,7 @@
 
   field.appendChild(input);
   field.appendChild(sendBtn);
+  composer.appendChild(cta);
   composer.appendChild(field);
 
   panel.appendChild(head);
@@ -731,6 +790,11 @@
     messages.forEach(function (m) {
       if (m.kind === 'form') {
         messagesEl.appendChild(buildBookingForm(m));
+        return;
+      }
+
+      if (m.kind === 'lead_form') {
+        messagesEl.appendChild(buildLeadForm(m));
         return;
       }
 
@@ -783,11 +847,13 @@
     head.appendChild(headText);
     card.appendChild(head);
 
+    // В сценарии заявки последняя строка карточки — цель, а не услуга.
+    var serviceLabel = leadMode && leadButton ? leadButton.goalLabel : t('labelService');
     var rows = [
       [t('labelName'), appointment.name],
       [t('labelPhone'), appointment.phone],
       [t('labelDate'), appointment.date],
-      [t('labelService'), appointment.service],
+      [serviceLabel, appointment.service],
     ];
 
     rows.forEach(function (row) {
@@ -944,6 +1010,171 @@
     });
 
     return form;
+  }
+
+  /**
+   * Форма «Оставить заявку»: имя, телефон и цель. Открывается кнопкой CTA или
+   * фразой «хочу заказать сайт». Модель для этого не нужна, поэтому заявка
+   * уходит даже при нулевом балансе OpenRouter.
+   *
+   * Данные идут в тот же /api/widget/lead, что и форма записи: вместо
+   * service/date — поле goal, поэтому в Telegram приходит строка «Цель».
+   */
+  function buildLeadForm(m) {
+    var values = m.values || (m.values = {});
+    var form = document.createElement('form');
+    form.className = 'form';
+    form.noValidate = true;
+    form.setAttribute('aria-label', t('leadFormTitle'));
+
+    var head = document.createElement('div');
+    head.className = 'form-head';
+    head.textContent = t('leadFormTitle');
+    form.appendChild(head);
+
+    var fieldId = 0;
+    function addField(label, props) {
+      var row = document.createElement('div');
+      row.className = 'form-row';
+
+      var id = 'mw-lead-' + Date.now() + '-' + fieldId++;
+      var lab = document.createElement('label');
+      lab.className = 'form-label';
+      lab.setAttribute('for', id);
+      lab.textContent = label;
+
+      var el = document.createElement('input');
+      el.className = 'form-input';
+      el.id = id;
+      el.type = props.type;
+      if (props.placeholder) el.placeholder = props.placeholder;
+      if (props.autocomplete) el.autocomplete = props.autocomplete;
+      if (props.inputMode) el.setAttribute('inputmode', props.inputMode);
+      el.value = values[props.key] || '';
+      values[props.key] = el.value;
+      el.addEventListener('input', function () {
+        values[props.key] = el.value;
+      });
+
+      row.appendChild(lab);
+      row.appendChild(el);
+      form.appendChild(row);
+      return el;
+    }
+
+    addField(t('labelName'), { key: 'name', type: 'text', placeholder: t('placeholderName'), autocomplete: 'name' });
+    addField(t('labelPhone'), { key: 'phone', type: 'tel', placeholder: t('placeholderPhone'), autocomplete: 'tel', inputMode: 'tel' });
+    addField(leadButton ? leadButton.goalLabel : t('labelGoal'), {
+      key: 'goal',
+      type: 'text',
+      placeholder: leadButton ? leadButton.goalPlaceholder : t('placeholderGoal'),
+    });
+
+    var errorEl = document.createElement('div');
+    errorEl.className = 'form-error';
+    errorEl.setAttribute('role', 'alert');
+    form.appendChild(errorEl);
+
+    var submitBtn = document.createElement('button');
+    submitBtn.className = 'form-submit';
+    submitBtn.type = 'submit';
+    submitBtn.textContent = t('submit');
+    form.appendChild(submitBtn);
+
+    function showError(text) {
+      errorEl.textContent = text || '';
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (form.dataset.busy === '1') return;
+
+      var name = String(values.name || '').trim();
+      var phone = String(values.phone || '').trim();
+      var goal = String(values.goal || '').trim();
+
+      if (name.length < 2) return showError(t('errorName'));
+      if (phone.replace(/\D/g, '').length < 6) return showError(t('errorPhone'));
+      if (goal.length < 2) return showError(t('errorGoal'));
+
+      showError('');
+      form.dataset.busy = '1';
+      submitBtn.disabled = true;
+      submitBtn.textContent = t('submitting');
+
+      var payload = {
+        api_key: apiKey,
+        name: name,
+        phone: phone,
+        goal: goal,
+      };
+
+      withTimeout(
+        fetch(apiBase + '/api/widget/lead/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+          credentials: 'omit',
+        }),
+        REQUEST_TIMEOUT,
+      )
+        .then(function (res) {
+          return res.json().then(function (data) {
+            if (!res.ok || !data || data.ok !== true) {
+              throw new Error((data && data.error) || 'lead ' + res.status);
+            }
+            return data;
+          });
+        })
+        .then(function () {
+          m.kind = null;
+          m.values = null;
+          m.goal = null;
+          m.text = t('leadThanks');
+          saveHistory();
+          renderMessages();
+        })
+        .catch(function () {
+          form.dataset.busy = '';
+          submitBtn.disabled = false;
+          submitBtn.textContent = t('submit');
+          showError(t('leadFail'));
+        });
+    });
+
+    return form;
+  }
+
+  /** Форма заявки уже на экране: вторую по клику не рисуем. */
+  function leadFormOpen() {
+    for (var index = 0; index < messages.length; index += 1) {
+      if (messages[index].kind === 'lead_form') return true;
+    }
+    return false;
+  }
+
+  /**
+   * Открыть форму заявки. prefillGoal — фраза клиента («Хочу заказать сайт»),
+   * которая сразу становится целью: остаётся добавить имя и телефон.
+   */
+  function openLeadForm(prefillGoal) {
+    if (leadFormOpen()) return;
+
+    var goal = String(prefillGoal || '').trim().slice(0, 300);
+    messages.push({ role: 'assistant', kind: 'lead_form', goal: goal, values: { goal: goal } });
+    renderMessages();
+  }
+
+  /**
+   * Явное намерение заказать в сценарии заявки открывает форму сразу:
+   * посетитель видит, что его услышали, а заявка не зависит от ответа модели.
+   */
+  var LEAD_INTENT =
+    /(заказать|заявк|оставить\s+заяв|оформить|хочу\s+(?:сайт|дизайн|агент|виджет)|нужен\s+(?:сайт|дизайн|агент|виджет)|рассчит|order|request|quote|განაცხად|შეკვეთ)/i;
+
+  function shouldOfferLeadForm(text) {
+    if (!leadMode || !leadButton || leadFormOpen()) return false;
+    return LEAD_INTENT.test(text);
   }
 
   function scrollToBottom() {
@@ -1265,6 +1496,16 @@
     var text = String(raw || '').trim();
     if (!text || isLoading) return;
 
+    // «Хочу заказать сайт» в сценарии заявки: показываем форму сразу, не тратя
+    // вызов модели. Цель уже заполнена словами клиента — остаются контакты.
+    if (shouldOfferLeadForm(text)) {
+      input.value = '';
+      syncSendState();
+      push({ role: 'user', text: text });
+      openLeadForm(text);
+      return;
+    }
+
     // Историю снимаем до добавления текущей реплики: сервер получит её отдельно.
     var history = conversationHistory();
 
@@ -1363,6 +1604,12 @@
     // известно, и смена языка не должна его затирать.
     title.textContent = widgetName || t('widgetTitle');
     panel.setAttribute('aria-label', widgetName ? t('widgetTitle') + ' ' + widgetName : t('widgetTitle'));
+    // Подписи CTA по умолчанию — на случай, если config ещё не пришёл или
+    // клиент не задал свой leadButton.
+    if (!leadButton) {
+      ctaBtn.textContent = t('leadButton');
+      ctaBtn.setAttribute('aria-label', t('leadButton'));
+    }
     renderQuickReplies();
   }
 
@@ -1376,6 +1623,38 @@
     };
     applyTheme();
     setAvatar(config && config.avatarUrl);
+  }
+
+  /**
+   * CTA «Оставить заявку» и сценарий из конфига. Кнопку включаем только если
+   * клиент прислал leadButton: у клиники запись на приём, лишний CTA поверх
+   * чата только путал бы пациента.
+   */
+  function applyLeadConfig(config) {
+    var incoming = config && config.leadButton;
+    leadMode = Boolean(config && config.mode === 'lead');
+
+    if (incoming && typeof incoming === 'object' && typeof incoming.label === 'string' && incoming.label.trim()) {
+      leadButton = {
+        label: incoming.label.trim().slice(0, 40),
+        goalLabel:
+          typeof incoming.goalLabel === 'string' && incoming.goalLabel.trim()
+            ? incoming.goalLabel.trim().slice(0, 40)
+            : t('labelGoal'),
+        goalPlaceholder:
+          typeof incoming.goalPlaceholder === 'string' && incoming.goalPlaceholder.trim()
+            ? incoming.goalPlaceholder.trim().slice(0, 80)
+            : t('placeholderGoal'),
+      };
+    } else {
+      leadButton = null;
+    }
+
+    cta.hidden = !leadButton;
+    if (leadButton) {
+      ctaBtn.textContent = leadButton.label;
+      ctaBtn.setAttribute('aria-label', leadButton.label);
+    }
   }
 
   function mount() {
@@ -1417,6 +1696,10 @@
         lang = config.lang;
         applyLocale();
       }
+
+      // CTA «Оставить заявку» и сценарий заявки — после языка: подписи полей
+      // по умолчанию берутся из словаря уже выбранного языка.
+      applyLeadConfig(config);
 
       // quickReplies — новое имя; quick_replies оставлено для старых ответов API
       // (и закэшированного widget.js у клиентов).
@@ -1465,6 +1748,15 @@
     toggle: function () {
       if (isOpen) close();
       else open();
+    },
+    /**
+     * Открыть чат сразу с формой заявки. Сайт может повесить на свою кнопку
+     * «Оставить заявку» вызов MonoWidget.requestLead('сайт') — цель
+     * подставится в форму, а посетитель не ищет чат в углу экрана.
+     */
+    requestLead: function (goal) {
+      open();
+      openLeadForm(goal);
     },
     reset: function () {
       messages = [];

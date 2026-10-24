@@ -20,7 +20,8 @@ import UnifiedHeader from '@/components/navigation/unified-header';
 import ShopFooter from '@/components/shop/shop-footer';
 import SiteAuditForm from '@/components/marketing/site-audit-form';
 import { buildMetadata } from '@/lib/meta';
-import { siteUrl } from '@/lib/site';
+import { publicPath, siteUrl } from '@/lib/site';
+import { MONO_MAIN_API_KEY } from '@/lib/pilot-clients';
 import { FREEMIUM_COPY, WIDGET_PLANS } from '@/data/agent-packages';
 
 export const metadata: Metadata = buildMetadata({
@@ -415,6 +416,14 @@ export default function HomePage() {
       </main>
 
       <ShopFooter />
+
+      {/*
+        Виджет на главной — тот же public/widget.js, что на демо-страницах.
+        Ключ и сценарий живут в lib/pilot-clients.ts (MONO_MAIN): домены
+        Render и localhost, режим заявки с кнопкой «Оставить заявку». Заявки
+        уходят в тот же Telegram (TELEGRAM_CHAT_ID), что и демо.
+      */}
+      <script src={publicPath('/widget.js')} data-api-key={MONO_MAIN_API_KEY} defer />
     </div>
   );
 }

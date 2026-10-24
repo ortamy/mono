@@ -54,10 +54,51 @@ const schema = z.object({
     .optional()
     .default(''),
   service: z.string().trim().max(255).optional().default(''),
+  /**
+   * Цель заявки для сценария «оставить заявку» (B2B-сайт, студия): «сайт»,
+   * «дизайн», «ИИ-агент». Пусто — это запись на приём, как у клиник.
+   */
+  goal: z.string().trim().max(300).optional().default(''),
 })
 
 /** Один api_key с одного IP — не больше 5 заявок в 10 минут. */
 const LEAD_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 5 }
+
+/**
+ * Текст заявки для Telegram.
+ *
+ * Раньше он собирался в трёх местах (пилот, self-serve, Supabase) и разъезжался
+ * при первой же правке. Заявка с `goal` — сценарий «оставить заявку»: дата и
+ * услуга не нужны, зато нужно показать цель. Без `goal` — прежняя запись на
+ * приём с услугой и датой, поэтому старые клиенты видят ровно тот же формат.
+ */
+function leadMessage(
+  clientName: string,
+  data: { name: string; phone: string; service?: string; goal?: string; date?: string },
+  options: { demo?: boolean } = {},
+): string {
+  const lines = [
+    `<b>${data.goal ? '📝 Новая заявка' : '📅 Заявка'} из AI-виджета${options.demo ? ' (демо)' : ''}</b>`,
+    '',
+    `Клиент: ${escapeHtml(clientName)}`,
+    `Имя: ${escapeHtml(data.name)}`,
+    `Телефон: ${escapeHtml(data.phone)}`,
+  ]
+
+  if (data.goal) {
+    lines.push(`Цель: ${escapeHtml(data.goal)}`)
+  } else {
+    lines.push(`Услуга: ${data.service ? escapeHtml(data.service) : '—'}`)
+    lines.push(`Дата: ${data.date ? escapeHtml(data.date) : '—'}`)
+  }
+
+  return lines.join('\n')
+}
+
+/** Строка в landing_leads.product: цель для заявки, услуга+дата для записи. */
+function leadDetails(data: { service?: string; goal?: string; date?: string }): string | null {
+  return [data.goal || data.service, data.date].filter(Boolean).join(' · ').slice(0, 1000) || null
+}
 
 /** Демо-ключ Dental House: заявки идут в Telegram, без записи в Supabase. */
 
@@ -118,15 +159,7 @@ export async function POST(request: Request) {
     }
 
     const telegram = await sendTelegram(
-      [
-        `<b>📅 Заявка из AI-виджета${pilot.demo ? ' (демо)' : ''}</b>`,
-        '',
-        `Клиент: ${escapeHtml(pilot.name)}`,
-        `Имя: ${escapeHtml(data.name)}`,
-        `Телефон: ${escapeHtml(data.phone)}`,
-        `Услуга: ${data.service ? escapeHtml(data.service) : '—'}`,
-        `Дата: ${data.date ? escapeHtml(data.date) : '—'}`,
-      ].join('\n'),
+      leadMessage(pilot.name, data, { demo: pilot.demo === true }),
       pilot.telegram_chat_id,
     )
 
@@ -157,7 +190,13 @@ export async function POST(request: Request) {
         })
       }
     } else {
-      console.info('[widget/lead][pilot] lead delivered to Telegram', { client: pilot.name })
+      // Строкой, а не объектом: лог Next/Render печатает вложенный объект как
+      // «{}», и по нему нельзя понять, чья заявка ушла и с какой целью.
+      console.info(
+        `[widget/lead][pilot] lead delivered to Telegram (client=${pilot.name}, goal=${
+          data.goal || data.service || '—'
+        })`,
+      )
     }
 
     // Счётчик для ежедневной сводки: сколько заявок реально пришло.
@@ -204,17 +243,7 @@ export async function POST(request: Request) {
 
     const clinicName = account.clinicName || 'клиники'
 
-    const telegram = await sendTelegram(
-      [
-        '<b>📅 Заявка из AI-виджета</b>',
-        '',
-        `Клиент: ${escapeHtml(clinicName)}`,
-        `Имя: ${escapeHtml(data.name)}`,
-        `Телефон: ${escapeHtml(data.phone)}`,
-        `Услуга: ${data.service ? escapeHtml(data.service) : '—'}`,
-        `Дата: ${data.date ? escapeHtml(data.date) : '—'}`,
-      ].join('\n'),
-    )
+    const telegram = await sendTelegram(leadMessage(clinicName, data))
 
     if (!telegram.ok) {
       try {
@@ -288,8 +317,8 @@ export async function POST(request: Request) {
     })
   }
 
-  // Услуга и дата — в product: отдельных колонок в landing_leads нет.
-  const details = [data.service, data.date].filter(Boolean).join(' · ').slice(0, 1000)
+  // Услуга/цель и дата — в product: отдельных колонок в landing_leads нет.
+  const details = leadDetails(data)
 
   const [insertResult, telegram] = await Promise.all([
     supabase
@@ -301,22 +330,12 @@ export async function POST(request: Request) {
         telegram: null,
         turnover: 'widget',
         marketplaces: [],
-        product: details || null,
+        product: details,
         source: 'widget',
         status: 'new',
       })
       .then(({ error }) => ({ ok: !error, error: error?.message })),
-    sendTelegram(
-      [
-        '<b>📅 Заявка из AI-виджета</b>',
-        '',
-        `Клиент: ${escapeHtml(client.name)}`,
-        `Имя: ${escapeHtml(data.name)}`,
-        `Телефон: ${escapeHtml(data.phone)}`,
-        `Услуга: ${data.service ? escapeHtml(data.service) : '—'}`,
-        `Дата: ${data.date ? escapeHtml(data.date) : '—'}`,
-      ].join('\n'),
-    ),
+    sendTelegram(leadMessage(client.name, data)),
   ])
 
   if (!insertResult.ok) console.error('[widget/lead] landing_leads insert failed:', insertResult.error)

@@ -14,6 +14,7 @@ import {
 import { isSelfServeKey } from '@/lib/accounts/types'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
 import { escapeHtml, sendTelegram } from '@/lib/telegram'
+import type { WidgetMode } from '@/lib/widget-config'
 import {
   detectLanguage,
   isEscalationRequest,
@@ -161,6 +162,12 @@ type ChatContext = {
   /** Есть только у боевых клиентов из Supabase: туда пишется landing_leads. */
   supabase?: SupabaseClient
   demo?: boolean
+  /**
+   * Сценарий заявки: `booking` — запись на приём, `lead` — заявка на услугу.
+   * От него зависит текст уведомления («Услуга/Дата» или «Цель») и аргументы
+   * инструмента, который получит модель.
+   */
+  mode?: WidgetMode
 }
 
 /** История диалога от виджета: имя и телефон собираются по нескольким репликам. */
@@ -208,8 +215,9 @@ function saveLeadToFile(payload: Record<string, unknown>): boolean {
 }
 
 /**
- * book_appointment: заявка в landing_leads (если есть Supabase), уведомление в
- * Telegram и файловый резерв. Успех = заявка дошла хотя бы до одного канала.
+ * Заявка из инструмента агента (book_appointment или request_lead): строка в
+ * landing_leads (если есть Supabase), уведомление в Telegram и файловый резерв.
+ * Успех = заявка дошла хотя бы до одного канала.
  */
 async function deliverAppointment(appointment: Appointment, context: ChatContext): Promise<{ ok: boolean; error?: string }> {
   const details = [appointment.service, appointment.date].filter(Boolean).join(' · ').slice(0, 1000)
@@ -233,15 +241,26 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
     if (error) console.error('[widget/chat] landing_leads insert failed:', error.message)
   }
 
-  const text = [
-    `<b>📅 Заявка из AI-виджета${context.demo ? ' (демо)' : ''}</b>`,
+  const isLead = context.mode === 'lead'
+
+  const textLines = [
+    `<b>${isLead ? '📝 Новая заявка' : '📅 Заявка'} из AI-виджета${context.demo ? ' (демо)' : ''}</b>`,
     '',
     `Клиент: ${escapeHtml(context.clientName)}`,
     `Имя: ${escapeHtml(appointment.name)}`,
     `Телефон: ${escapeHtml(appointment.phone)}`,
-    `Услуга: ${escapeHtml(appointment.service)}`,
-    `Дата: ${escapeHtml(appointment.date)}`,
-  ].join('\n')
+  ]
+
+  // У заявки вместо услуги и даты — цель. Дату не печатаем пустой строкой:
+  // менеджер должен видеть, что её просто нет, а не пропуск в разметке.
+  if (isLead) {
+    textLines.push(`Цель: ${escapeHtml(appointment.service)}`)
+  } else {
+    textLines.push(`Услуга: ${escapeHtml(appointment.service)}`)
+    textLines.push(`Дата: ${appointment.date ? escapeHtml(appointment.date) : '—'}`)
+  }
+
+  const text = textLines.join('\n')
 
   const telegram = await sendTelegram(text, context.chatId)
   logNotification('booking', text, telegram.ok, telegram.error)
@@ -258,11 +277,12 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
   }) : false
 
   if (telegram.ok) {
-    console.info('[widget/chat] booking delivered to Telegram', {
-      client: context.clientName,
-      session: context.sessionId,
-      db: savedToDb,
-    })
+    // Строкой, а не объектом: Next/Render печатает объект как «{}».
+    console.info(
+      `[widget/chat] ${isLead ? 'lead' : 'booking'} delivered to Telegram (client=${
+        context.clientName
+      }, goal=${appointment.service})`,
+    )
   } else {
     console.warn('[widget/chat] Telegram booking notification failed:', telegram.error)
   }
@@ -418,6 +438,7 @@ async function runAgentFor(
       message: input.message,
       history: input.history,
       allowFreeFallback: input.allowFreeFallback,
+      mode: context.mode,
       onBookAppointment: (appointment) => deliverAppointment(appointment, context),
       onTransferToHuman: (reason) => deliverHumanEscalation(reason, context, input.message),
     },
@@ -430,7 +451,7 @@ function contextFor(
   apiKey: string,
   sessionId: string,
   clientName: string,
-  options: { chatId?: string; supabase?: SupabaseClient; demo?: boolean } = {},
+  options: { chatId?: string; supabase?: SupabaseClient; demo?: boolean; mode?: WidgetMode } = {},
 ): ChatContext {
   return {
     apiKey,
@@ -439,6 +460,7 @@ function contextFor(
     chatId: options.chatId,
     supabase: options.supabase,
     demo: options.demo,
+    mode: options.mode,
   }
 }
 
@@ -583,6 +605,8 @@ export async function POST(request: Request) {
     const context = contextFor(api_key, sessionId, pilot.name, {
       chatId: pilot.telegram_chat_id,
       demo: pilot.demo === true,
+      // Главная mono. — сценарий заявки: агент спрашивает цель, а не дату.
+      mode: pilot.mode,
     })
 
     const waiting = await handleWaitingSession(context, message)

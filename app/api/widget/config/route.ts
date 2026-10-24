@@ -4,7 +4,7 @@ import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
 import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
 import { accountByApiKey, usageFor } from '@/lib/accounts/server'
 import { isSelfServeKey } from '@/lib/accounts/types'
-import { widgetAppearanceOf, type WidgetAppearance } from '@/lib/widget-config'
+import { normalizeLeadButton, normalizeWidgetMode, widgetAppearanceOf, type WidgetAppearance } from '@/lib/widget-config'
 
 /**
  * Виджет (public/widget.js) встраивается на чужие домены, поэтому браузер
@@ -107,6 +107,10 @@ export async function GET(request: Request) {
         name: pilot.name,
         greeting: appearance.welcomeMessage,
         ...appearancePayload(appearance),
+        // Сценарий и CTA «Оставить заявку»: клинике с записью на приём кнопка
+        // не нужна, поэтому она приходит только если задана в конфиге пилота.
+        mode: normalizeWidgetMode(pilot.mode),
+        leadButton: normalizeLeadButton(pilot.leadButton),
         knowledge_base: pilot.knowledge,
         knowledge_base_ka: pilot.knowledge_ka,
         demo: pilot.demo === true,

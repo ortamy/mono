@@ -19,6 +19,26 @@ export type WidgetLang = 'ru' | 'ka' | 'en'
 /** Поддерживаемые языки в порядке отображения в выпадающем списке кабинета. */
 export const WIDGET_LANGS: readonly WidgetLang[] = ['ru', 'ka', 'en']
 
+/**
+ * Сценарий виджета.
+ *
+ * `booking` — запись на приём: агент спрашивает дату и услугу (клиники).
+ * `lead`    — заявка на услугу: агент спрашивает цель и не требует дату
+ *             (студия, агентство, любой B2B-сайт). Отличаются только набор
+ *             аргументов инструмента и подписи формы — доставка заявки одна.
+ */
+export type WidgetMode = 'booking' | 'lead'
+
+/** Кнопка «Оставить заявку» и подписи её полей. */
+export interface WidgetLeadButton {
+  /** Надпись на кнопке, например «Оставить заявку». */
+  label: string
+  /** Подпись поля с задачей клиента: «Цель», «Задача», «Что нужно». */
+  goalLabel: string
+  /** Placeholder поля цели. */
+  goalPlaceholder: string
+}
+
 /** Палитра виджета. Все цвета — hex: с ними работает <input type="color">. */
 export interface WidgetTheme {
   /** Главный цвет бренда: шапка, кнопка отправки, пузырь пользователя. */
@@ -87,6 +107,14 @@ export function normalizeWidgetLang(value: unknown, fallback: WidgetLang = 'ru')
 }
 
 /**
+ * Сценарий виджета: неизвестное значение трактуем как запись на приём —
+ * это поведение по умолчанию для всех клиентов, заведённых до white-label.
+ */
+export function normalizeWidgetMode(value: unknown): WidgetMode {
+  return value === 'lead' ? 'lead' : 'booking'
+}
+
+/**
  * Приветствие по умолчанию для аккаунта без собственного текста. Формулировка
  * зависит от языка, иначе грузинский пациент получал бы русское приветствие.
  */
@@ -118,6 +146,37 @@ export function normalizeAvatarUrl(value: unknown): string {
   }
 
   return ''
+}
+
+export const MAX_LEAD_BUTTON_LABEL = 40
+export const MAX_LEAD_FIELD_LABEL = 40
+export const MAX_LEAD_FIELD_PLACEHOLDER = 80
+
+/**
+ * Кнопка «Оставить заявку» из настроек клиента. Пустой label или не объект —
+ * кнопки нет: включать CTA по умолчанию нельзя, у клиники она отнимала бы
+ * место у записи на приём. Текст выводится через textContent, но длину всё
+ * равно ограничиваем — иначе кнопка ломает вёрстку окна 340px.
+ */
+export function normalizeLeadButton(value: unknown): WidgetLeadButton | null {
+  if (!value || typeof value !== 'object') return null
+
+  const input = value as { label?: unknown; goalLabel?: unknown; goalPlaceholder?: unknown }
+  const label = typeof input.label === 'string' ? input.label.trim().slice(0, MAX_LEAD_BUTTON_LABEL) : ''
+  if (!label) return null
+
+  const goalLabel =
+    typeof input.goalLabel === 'string' ? input.goalLabel.trim().slice(0, MAX_LEAD_FIELD_LABEL) : ''
+  const goalPlaceholder =
+    typeof input.goalPlaceholder === 'string'
+      ? input.goalPlaceholder.trim().slice(0, MAX_LEAD_FIELD_PLACEHOLDER)
+      : ''
+
+  return {
+    label,
+    goalLabel: goalLabel || 'Цель',
+    goalPlaceholder: goalPlaceholder || 'Коротко о задаче',
+  }
 }
 
 /**
