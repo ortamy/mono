@@ -2,11 +2,10 @@ import { NextResponse } from 'next/server'
 
 /**
  * ВРЕМЕННЫЙ диагностический роут. Удаляется сразу после разбора инцидента
- * «прод отвечает 502 на /api/widget/chat, локально — 200».
+ * «прод отвечает 502 на /api/widget/chat при живом ключе».
  *
- * Проверяет гипотезу: OpenRouter резервирует баланс под max_tokens, поэтому
- * запрос на 5 токенов проходит, а на 400 — падает с 402 при почти нулевом
- * балансе. Секрет маскирован: длина и последние 4 символа.
+ * Ищем порог, который ключ на Render ещё может оплатить: 5 / 60 / 100 / 150 /
+ * 400 токенов. Секрет маскирован: длина и последние 4 символа.
  */
 
 export const runtime = 'nodejs'
@@ -25,7 +24,8 @@ async function tryCompletion(key: string, maxTokens: number) {
         max_tokens: maxTokens,
       }),
     })
-    return { status: response.status, body: (await response.text()).slice(0, 220) }
+    const body = await response.text()
+    return { status: response.status, body: body.slice(0, 160) }
   } catch (error) {
     return { fetchError: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }
   }
@@ -38,15 +38,15 @@ export async function GET(request: Request) {
   }
 
   const key = process.env.OPENROUTER_API_KEY || ''
-
-  const [small, full] = await Promise.all([tryCompletion(key, 5), tryCompletion(key, 400)])
+  const limits = [5, 60, 100, 150, 400]
+  const results = await Promise.all(
+    limits.map(async (limit) => [limit, await tryCompletion(key, limit)] as const),
+  )
 
   return NextResponse.json({
     hasKey: key.length > 0,
-    keyLength: key.length,
     keyTail: key.slice(-4),
     commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || null,
-    maxTokens5: small,
-    maxTokens400: full,
+    probes: Object.fromEntries(results),
   })
 }
