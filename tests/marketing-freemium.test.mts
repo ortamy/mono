@@ -60,7 +60,9 @@ check('card switches to «Подключите тариф»', cardSrc.includes('
 check('card uses shared limit', cardSrc.includes('FREE_TRIAL_MESSAGES'));
 check('card exports its usage shape', cardSrc.includes('export interface FreeTrialUsage'));
 check('card keeps a usable fallback', cardSrc.includes('FALLBACK_USAGE'));
-check('card links the upsell to pricing', cardSrc.includes('href="/#pricing"'));
+// Кнопка апселла ведёт на страницу тарифов: либо /pricing, либо якорь #pricing
+// на главной — проверяем именно маршрут, а не конкретную его запись.
+check('card links the upsell to pricing', /href="\/#?pricing"/.test(cardSrc));
 // Карточка не должна тянуть за собой слой аккаунтов: иначе она собирается
 // только вместе с ним, хотя лендинг и кабинет деплоятся независимо.
 check('card has no account-layer import', !cardSrc.includes('@/lib/accounts'));
