@@ -217,7 +217,7 @@ function systemPromptFor(
 
 ГЛАВНОЕ ПРАВИЛО: язык ответа = язык вопроса. Язык текущего вопроса: ${questionLanguage}. Ответь на ${questionLanguage}. Не переключайся на другой язык, даже если часть базы знаний написана на нём. Если язык вопроса неочевиден — отвечай по-русски.
 
-Информация о нас (русский): ${knowledge}.${georgianBlock}
+Информация о нас: ${knowledge}.${georgianBlock}
 
 Отвечай на вопросы, используя ТОЛЬКО эту информацию. Цены называй в лари (GEL / ლარი) так, как они записаны в базе знаний.
 
@@ -240,11 +240,23 @@ async function askOpenRouter(
    * (16000) и на аккаунте с небольшим балансом падает с 402. Консьержу
    * хватает 400 токенов, и это же ограничивает счёт за один ответ.
    */
+  /**
+   * В промпт уходит только база знаний языка вопроса. Раньше отправлялись обе
+   * (русская и грузинская), и на тонком балансе это было решающим: OpenRouter
+   * считает доступный запас после вычета промпта, поэтому лишние ~700 символов
+   * отнимали ровно тот ответ, который ещё оплачен. Бонус — ответ приходит
+   * быстрее и стоит дешевле.
+   */
+  const questionLanguage = detectLanguage(message)
+  const languageKnowledge =
+    questionLanguage === 'грузинский' && knowledgeKa ? knowledgeKa : knowledge
+  const systemContent = systemPromptFor(name, languageKnowledge, undefined, questionLanguage)
+
   const request = (maxTokens: number) =>
     openai.chat.completions.create({
       model: OPENROUTER_MODEL,
       messages: [
-        { role: 'system', content: systemPromptFor(name, knowledge, knowledgeKa, detectLanguage(message)) },
+        { role: 'system', content: systemContent },
         { role: 'user', content: message },
       ],
       temperature: 0.7,
@@ -257,7 +269,7 @@ async function askOpenRouter(
    * ступеням, пока сервис не согласится, — короткий ответ лучше 502 у
    * посетителя сайта клиники.
    */
-  const ladder = [400, 160, 100]
+  const ladder = [400, 160, 100, 60]
   let lastError: unknown
 
   for (let step = 0; step < ladder.length; step += 1) {
