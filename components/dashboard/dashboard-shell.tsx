@@ -141,6 +141,19 @@ export default function DashboardShell() {
           </div>
         </header>
 
+        {/* Честная плашка: пока кабинета с реальной базой нет, все цифры здесь
+            вымышлены. Показывать их без подписи — значит подорвать доверие ровно
+            в тот момент, когда мы продаём прозрачность. */}
+        <div className="border-b border-agentos-line bg-agentos-card/60">
+          <div className="mx-auto w-full max-w-[1120px] px-5 py-3 sm:px-8">
+            <p className="text-[12px] leading-[1.6] text-agentos-muted">
+              <span className="font-medium text-agentos-ink">Это демо-режим.</span> Диалоги, лиды
+              и цифры на этой странице — пример, а не ваша статистика. Подключите бота к своему
+              сайту, и здесь появятся реальные диалоги и заявки.
+            </p>
+          </div>
+        </div>
+
         <main id="main-content" className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-6 sm:px-8 lg:py-8">
           {/* Все панели остаются смонтированными: так несохранённый текст в базе
               знаний и позиция прокрутки переживают переключение вкладок. */}

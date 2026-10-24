@@ -54,5 +54,23 @@ check('live blocks garbage origin', isPilotOriginAllowed(live, 'not-a-url', null
 const noDomain = { ...live, domain: undefined };
 check('client without domain allows all', isPilotOriginAllowed(noDomain, 'https://evil.com', null) === true);
 
+// 7. Язык и быстрые кнопки: их отсутствие ломало «виджет под клиента» —
+//    грузинский пациент получал русский B2B-интерфейс.
+check('demo declares widget language', demo?.lang === 'ka', `lang=${demo?.lang}`);
+check('demo has quick replies', Array.isArray(demo?.quick_replies) && demo!.quick_replies!.length > 0);
+check(
+  'quick replies are not B2B jargon',
+  !(demo?.quick_replies ?? []).some((text) => /созвон|демо|тариф/i.test(text)),
+  `replies=${(demo?.quick_replies ?? []).join('|')}`,
+);
+check(
+  'quick replies are in georgian script',
+  (demo?.quick_replies ?? []).every((text) => /[\u10A0-\u10FF]/.test(text)),
+);
+check(
+  'lang is one of supported values',
+  PILOT_CLIENTS.every((client) => client.lang === undefined || client.lang === 'ru' || client.lang === 'ka'),
+);
+
 console.log(`\npass=${pass} fail=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

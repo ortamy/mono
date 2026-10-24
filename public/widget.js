@@ -56,7 +56,78 @@
   var storageKey = 'mono-ai-widget:' + apiKey;
   var MAX_STORED = 60;
   var REQUEST_TIMEOUT = 30000;
-  var FALLBACK_GREETING = 'Привет! Я AI-консьерж. Задавайте вопросы, и я помогу вам.';
+
+  // Язык интерфейса: берётся из config клиента (ru по умолчанию).
+  // Бот отвечает на том же языке, на котором его настроили в pilot-clients.ts,
+  // поэтому визуал и речь всегда согласованы — грузинский пациент не видит
+  // русских кнопок и не слышит B2B-формулировок «записаться на созвон».
+  var lang = 'ru';
+
+  var STRINGS = {
+    ru: {
+      widgetTitle: 'AI Консьерж',
+      fallbackGreeting: 'Привет! Я AI-консьерж. Задавайте вопросы, и я помогу вам.',
+      openChat: 'Открыть AI-консьержа',
+      closeChat: 'Закрыть чат',
+      typing: 'Консьерж печатает',
+      message: 'Сообщение',
+      send: 'Отправить',
+      formService: function (service) {
+        return service ? 'Запись: ' + service : 'Оставьте контакты — мы свяжемся с вами';
+      },
+      labelName: 'Имя',
+      labelPhone: 'Телефон',
+      labelDate: 'Дата',
+      labelService: 'Услуга',
+      placeholderName: 'Как вас зовут',
+      placeholderPhone: '+995 ...',
+      placeholderService: 'Например, чистка зубов',
+      submit: 'Отправить',
+      submitting: 'Отправляем…',
+      errorName: 'Укажите имя',
+      errorPhone: 'Укажите телефон',
+      errorDate: 'Выберите дату',
+      thanks: 'Спасибо! Мы свяжемся с вами.',
+      leadFail: 'Не удалось отправить заявку. Попробуйте ещё раз.',
+      noReply: 'Извините, я не могу ответить на этот вопрос.',
+      netError: 'Не удалось получить ответ. Проверьте соединение и попробуйте ещё раз.',
+    },
+    ka: {
+      widgetTitle: 'AI კონსიერჟი',
+      fallbackGreeting: 'გამარჯობა! მე ვარ AI-კონსიერჟი. დასვით კითხვა და დაგეხმარებით.',
+      openChat: 'AI-კონსიერჟის გახსნა',
+      closeChat: 'ჩატის დახურვა',
+      typing: 'კონსიერჟი წერს',
+      message: 'შეტყობინება',
+      send: 'გაგზავნა',
+      formService: function (service) {
+        return service ? 'ჩაწერა: ' + service : 'დატოვეთ კონტაქტი — ჩვენ დაგიკავშირდებით';
+      },
+      labelName: 'სახელი',
+      labelPhone: 'ტელეფონი',
+      labelDate: 'თარიღი',
+      labelService: 'მომსახურება',
+      placeholderName: 'რა გქვიათ',
+      placeholderPhone: '+995 ...',
+      placeholderService: 'მაგ.: კბილების გაწმენდა',
+      submit: 'გაგზავნა',
+      submitting: 'იგზავნება…',
+      errorName: 'მიუთითეთ სახელი',
+      errorPhone: 'მიუთითეთ ტელეფონი',
+      errorDate: 'აირჩიეთ თარიღი',
+      thanks: 'გმადლობთ! ჩვენ დაგიკავშირდებით.',
+      leadFail: 'განაცხადი ვერ გაიგზავნა. სცადეთ თავიდან.',
+      noReply: 'ბოდიში, ამ კითხვაზე პასუხს ვერ გაგცემთ.',
+      netError: 'პასუხი ვერ მივიღე. შეამოწმეთ კავშირი და სცადეთ თავიდან.',
+    },
+  };
+
+  function t(key, arg) {
+    var dict = STRINGS[lang] || STRINGS.ru;
+    var val = dict[key];
+    if (typeof val === 'function') return val(arg);
+    return val;
+  }
 
   /* ------------------------------------------------------------------ */
   /* 2. Состояние и локальное хранилище                                  */
@@ -267,7 +338,7 @@
   var launcher = document.createElement('button');
   launcher.className = 'launcher';
   launcher.type = 'button';
-  launcher.setAttribute('aria-label', 'Открыть AI-консьержа');
+  launcher.setAttribute('aria-label', t('openChat'));
   launcher.appendChild(ICONS.sparkles(20));
 
   var panel = document.createElement('div');
@@ -286,14 +357,14 @@
   dot.className = 'dot';
   var title = document.createElement('span');
   title.className = 'title';
-  title.textContent = 'AI Консьерж';
+  title.textContent = t('widgetTitle');
   status.appendChild(dot);
   status.appendChild(title);
 
   var closeBtn = document.createElement('button');
   closeBtn.className = 'close';
   closeBtn.type = 'button';
-  closeBtn.setAttribute('aria-label', 'Закрыть чат');
+  closeBtn.setAttribute('aria-label', t('closeChat'));
   closeBtn.appendChild(ICONS.close(16));
   closeBtn.addEventListener('click', close);
 
@@ -307,20 +378,31 @@
 
   var quickReplies = document.createElement('div');
   quickReplies.className = 'quick';
-  ['Узнать цены', 'Посмотреть демо', 'Записаться на созвон'].forEach(function (text) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'quick';
-    b.textContent = text;
-    b.addEventListener('click', function () {
-      sendMessage(text);
+
+  /**
+   * Быстрые кнопки приходят из настроек клиента (config.quick_replies).
+   * Раньше они были захардкожены под наш лендинг («Записаться на созвон»),
+   * из-за чего стоматология показывала пациентам язык B2B-продаж.
+   */
+  var quickReplyTexts = [];
+
+  function renderQuickReplies() {
+    quickReplies.textContent = '';
+    quickReplyTexts.forEach(function (text) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'quick';
+      b.textContent = text;
+      b.addEventListener('click', function () {
+        sendMessage(text);
+      });
+      quickReplies.appendChild(b);
     });
-    quickReplies.appendChild(b);
-  });
+  }
 
   var typing = document.createElement('div');
   typing.className = 'typing';
-  typing.setAttribute('aria-label', 'Консьерж печатает');
+  typing.setAttribute('aria-label', t('typing'));
   typing.appendChild(document.createElement('i'));
   typing.appendChild(document.createElement('i'));
   typing.appendChild(document.createElement('i'));
@@ -334,8 +416,8 @@
   var input = document.createElement('input');
   input.className = 'input';
   input.type = 'text';
-  input.placeholder = 'Сообщение...';
-  input.setAttribute('aria-label', 'Сообщение');
+  input.placeholder = t('message');
+  input.setAttribute('aria-label', t('message'));
   input.autocomplete = 'off';
   input.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -348,7 +430,7 @@
   var sendBtn = document.createElement('button');
   sendBtn.className = 'send';
   sendBtn.type = 'button';
-  sendBtn.setAttribute('aria-label', 'Отправить');
+  sendBtn.setAttribute('aria-label', t('send'));
   sendBtn.appendChild(ICONS.send(16));
   sendBtn.addEventListener('click', function () {
     sendMessage(input.value);
@@ -412,7 +494,7 @@
 
     var head = document.createElement('div');
     head.className = 'form-head';
-    head.textContent = m.service ? 'Запись: ' + m.service : 'Оставьте контакты — мы свяжемся с вами';
+    head.textContent = t('formService', m.service);
     form.appendChild(head);
 
     var fieldId = 0;
@@ -446,10 +528,10 @@
       return el;
     }
 
-    addField('Имя', { key: 'name', type: 'text', placeholder: 'Как вас зовут', autocomplete: 'name' });
-    addField('Телефон', { key: 'phone', type: 'tel', placeholder: '+995 ...', autocomplete: 'tel', inputMode: 'tel' });
-    addField('Дата', { key: 'date', type: 'date', min: new Date().toISOString().slice(0, 10) });
-    addField('Услуга', { key: 'service', type: 'text', placeholder: 'Например, чистка зубов', value: m.service || '' });
+    addField(t('labelName'), { key: 'name', type: 'text', placeholder: t('placeholderName'), autocomplete: 'name' });
+    addField(t('labelPhone'), { key: 'phone', type: 'tel', placeholder: t('placeholderPhone'), autocomplete: 'tel', inputMode: 'tel' });
+    addField(t('labelDate'), { key: 'date', type: 'date', min: new Date().toISOString().slice(0, 10) });
+    addField(t('labelService'), { key: 'service', type: 'text', placeholder: t('placeholderService'), value: m.service || '' });
 
     var errorEl = document.createElement('div');
     errorEl.className = 'form-error';
@@ -459,7 +541,7 @@
     var submitBtn = document.createElement('button');
     submitBtn.className = 'form-submit';
     submitBtn.type = 'submit';
-    submitBtn.textContent = 'Отправить';
+    submitBtn.textContent = t('submit');
     form.appendChild(submitBtn);
 
     function showError(text) {
@@ -475,14 +557,14 @@
       var date = String(values.date || '').trim();
       var service = String(values.service || m.service || '').trim();
 
-      if (name.length < 2) return showError('Укажите имя');
-      if (phone.replace(/\D/g, '').length < 6) return showError('Укажите телефон');
-      if (!date) return showError('Выберите дату');
+      if (name.length < 2) return showError(t('errorName'));
+      if (phone.replace(/\D/g, '').length < 6) return showError(t('errorPhone'));
+      if (!date) return showError(t('errorDate'));
 
       showError('');
       form.dataset.busy = '1';
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Отправляем…';
+      submitBtn.textContent = t('submitting');
 
       var payload = {
         api_key: apiKey,
@@ -513,15 +595,15 @@
           m.kind = null;
           m.values = null;
           m.service = null;
-          m.text = 'Спасибо! Мы свяжемся с вами.';
+          m.text = t('thanks');
           saveHistory();
           renderMessages();
         })
         .catch(function () {
           form.dataset.busy = '';
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Отправить';
-          showError('Не удалось отправить заявку. Попробуйте ещё раз.');
+          submitBtn.textContent = t('submit');
+          showError(t('leadFail'));
         });
     });
 
@@ -566,6 +648,36 @@
     panel.hidden = false;
     launcher.hidden = true;
     input.focus();
+    reportOpen();
+  }
+
+  /**
+   * Один раз за загрузку страницы сообщаем, что виджет открыли.
+   *
+   * Это единственное событие, которое нельзя посчитать на сервере: «открыл и
+   * ничего не спросил» нигде больше не видно, а именно оно показывает, цепляет
+   * ли приветствие. Запрос намеренно без await и без обработки ошибок —
+   * статистика не должна влиять на чат.
+   */
+  var openReported = false;
+
+  function reportOpen() {
+    if (openReported) return;
+    openReported = true;
+
+    try {
+      fetch(apiBase + '/api/widget/metrics/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ api_key: apiKey, event: 'open' }),
+        credentials: 'omit',
+        keepalive: true,
+      }).catch(function () {
+        /* статистика не критична */
+      });
+    } catch (e) {
+      /* fetch может быть недоступен в очень старых браузерах */
+    }
   }
 
   function close() {
@@ -672,14 +784,14 @@
         var reply =
           data && typeof data.reply === 'string' && data.reply.trim()
             ? data.reply
-            : 'Извините, я не могу ответить на этот вопрос.';
+            : t('noReply');
         push({ role: 'assistant', text: reply });
       })
       .catch(function () {
         setLoading(false);
         push({
           role: 'assistant',
-          text: 'Не удалось получить ответ. Проверьте соединение и попробуйте ещё раз.',
+          text: t('netError'),
           error: true,
         });
       });
@@ -688,6 +800,23 @@
   /* ------------------------------------------------------------------ */
   /* 9. Инициализация                                                   */
   /* ------------------------------------------------------------------ */
+
+  /**
+   * Применить язык к уже созданным элементам. Вызывается после ответа config:
+   * DOM строится до сети (чтобы виджет появлялся мгновенно), поэтому подписи,
+   * placeholder'ы и aria-label обновляются отдельным проходом.
+   */
+  function applyLocale() {
+    launcher.setAttribute('aria-label', t('openChat'));
+    closeBtn.setAttribute('aria-label', t('closeChat'));
+    typing.setAttribute('aria-label', t('typing'));
+    input.placeholder = t('message');
+    input.setAttribute('aria-label', t('message'));
+    sendBtn.setAttribute('aria-label', t('send'));
+    title.textContent = t('widgetTitle');
+    panel.setAttribute('aria-label', t('widgetTitle'));
+    renderQuickReplies();
+  }
 
   function mount() {
     document.body.appendChild(host);
@@ -705,21 +834,35 @@
       if (!config) {
         // API недоступен (сеть, CORS, 403) — чат должен остаться рабочим,
         // поэтому показываем нейтральное приветствие вместо пустого окна.
-        if (!stored.length) push({ role: 'assistant', text: FALLBACK_GREETING });
+        if (!stored.length) push({ role: 'assistant', text: t('fallbackGreeting') });
         return;
+      }
+
+      // Язык интерфейса задаёт клиент в конфиге (pilot-clients.ts).
+      if (config.lang === 'ka' || config.lang === 'ru') {
+        lang = config.lang;
+        applyLocale();
+      }
+
+      if (Array.isArray(config.quick_replies)) {
+        quickReplyTexts = config.quick_replies.filter(function (item) {
+          return typeof item === 'string' && item.trim();
+        });
+        renderQuickReplies();
       }
 
       if (config.name) {
         title.textContent = config.name;
-        panel.setAttribute('aria-label', 'AI-консьерж ' + config.name);
+        panel.setAttribute('aria-label', t('widgetTitle') + ' ' + config.name);
       }
 
       var greeting =
         typeof config.greeting === 'string' && config.greeting.trim()
           ? config.greeting
-          : FALLBACK_GREETING;
+          : t('fallbackGreeting');
 
       if (!stored.length) {
+        messages = [];
         push({ role: 'assistant', text: greeting });
       }
     });

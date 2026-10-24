@@ -22,6 +22,10 @@ export type PilotClient = {
   domain?: string
   /** Чат клиники для заявок. Пусто — используем TELEGRAM_CHAT_ID из env. */
   telegram_chat_id?: string
+  /** Язык ответа бота: ru или ka. Если пуст — определяем по алфавиту вопроса. */
+  lang?: 'ru' | 'ka'
+  /** Быстрые кнопки, показываемые под приветствием. Пусто — без кнопок. */
+  quick_replies?: string[]
   greeting: string
   knowledge: string
   knowledge_ka?: string
@@ -36,6 +40,8 @@ export type PilotClient = {
 const DENTAL_HOUSE: PilotClient = {
   api_key: 'sk_demo_dental',
   name: demoClient.name,
+  lang: 'ka',
+  quick_replies: ['ფასები', 'ჩაწერა', 'მისამართი'],
   greeting: demoClient.greeting,
   knowledge: demoClient.knowledge,
   knowledge_ka: demoClient.knowledge_ka,

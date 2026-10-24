@@ -5,6 +5,8 @@ import { createServiceClient } from '@/utils/supabase/client'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
 import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
+import { escapeHtml, sendTelegram } from '@/lib/telegram'
+import { recordWidgetEvent } from '@/lib/widget-metrics'
 
 /**
  * Заявка из AI-виджета (форма записи, которую возвращает /api/widget/chat).
@@ -65,33 +67,9 @@ const LEAD_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 5 }
  */
 const DEMO_LEAD_DIR = 'tmp-demo-leads'
 
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
 function ipOf(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for')
   return forwarded?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown'
-}
-
-async function sendToTelegram(
-  text: string,
-  chatIdOverride?: string,
-): Promise<{ ok: boolean; error?: string }> {
-  const token = process.env.TELEGRAM_BOT_TOKEN
-  const chatId = chatIdOverride || process.env.TELEGRAM_CHAT_ID
-  if (!token || !chatId) return { ok: false, error: 'TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID не заданы' }
-
-  try {
-    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
-    })
-    if (!response.ok) return { ok: false, error: `Telegram ${response.status}` }
-    return { ok: true }
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : 'сетевая ошибка' }
-  }
 }
 
 export async function POST(request: Request) {
@@ -137,7 +115,7 @@ export async function POST(request: Request) {
       })
     }
 
-    const telegram = await sendToTelegram(
+    const telegram = await sendTelegram(
       [
         `<b>📅 Заявка из AI-виджета${pilot.demo ? ' (демо)' : ''}</b>`,
         '',
@@ -179,6 +157,9 @@ export async function POST(request: Request) {
     } else {
       console.info('[widget/lead][pilot] lead delivered to Telegram', { client: pilot.name })
     }
+
+    // Счётчик для ежедневной сводки: сколько заявок реально пришло.
+    recordWidgetEvent(data.api_key, 'lead')
 
     return new Response(JSON.stringify({ ok: true, demo: pilot.demo === true, delivered }), {
       status: 200,
@@ -246,7 +227,7 @@ export async function POST(request: Request) {
         status: 'new',
       })
       .then(({ error }) => ({ ok: !error, error: error?.message })),
-    sendToTelegram(
+    sendTelegram(
       [
         '<b>📅 Заявка из AI-виджета</b>',
         '',
@@ -270,6 +251,8 @@ export async function POST(request: Request) {
       headers: corsJsonHeaders,
     })
   }
+
+  recordWidgetEvent(data.api_key, 'lead')
 
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,

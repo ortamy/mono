@@ -3,6 +3,7 @@ import { checkRelevance } from '@/lib/jev'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
 import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
+import { recordWidgetEvent } from '@/lib/widget-metrics'
 import { type SupabaseClient } from '@supabase/supabase-js'
 import OpenAI from 'openai'
 
@@ -304,6 +305,10 @@ export async function POST(request: Request) {
       console.info('[widget/chat][pilot] message filtered by Jev', { client: pilot.name })
       return jsonResponse({ reply: OFF_TOPIC_REPLY }, 200)
     }
+
+    // Счётчик для ежедневной сводки. Считаем только сообщения, дошедшие до
+    // модели: офтоп и отказы лимита — не диалог с клиникой.
+    recordWidgetEvent(api_key, 'message')
 
     const pilotKey = process.env.OPENROUTER_API_KEY
     if (!pilotKey) {
