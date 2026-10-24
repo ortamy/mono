@@ -66,7 +66,9 @@ export function CopyButton({
   className,
 }: CopyButtonProps) {
   const [state, setState] = useState<CopyState>('idle');
+  const [isCopying, setIsCopying] = useState(false);
   const resetTimer = useRef<number | null>(null);
+  const copyingRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -75,8 +77,19 @@ export function CopyButton({
   }, []);
 
   async function handleCopy() {
-    const copied = await writeToClipboard(value);
-    setState(copied ? 'copied' : 'error');
+    // Состояние обновляется асинхронно: ref не даёт запустить второе копирование
+    // повторным кликом, пока первое ещё пишет в буфер.
+    if (copyingRef.current) return;
+    copyingRef.current = true;
+    setIsCopying(true);
+
+    try {
+      const copied = await writeToClipboard(value);
+      setState(copied ? 'copied' : 'error');
+    } finally {
+      copyingRef.current = false;
+      setIsCopying(false);
+    }
 
     if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
     resetTimer.current = window.setTimeout(() => setState('idle'), 2400);
@@ -96,6 +109,8 @@ export function CopyButton({
       <button
         type="button"
         onClick={handleCopy}
+        disabled={isCopying}
+        aria-busy={isCopying}
         aria-label={iconOnly ? label : undefined}
         title={iconOnly ? (isCopied ? copiedLabel : label) : undefined}
         className={cn(
