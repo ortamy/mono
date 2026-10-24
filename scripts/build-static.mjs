@@ -86,11 +86,24 @@ function restoreServerOnlyRoutes() {
     if (existsSync(source) && readdirSync(source).length === 0) {
       rmSync(source, { recursive: true, force: true });
     }
+    if (existsSync(source)) {
+      // Роут уже на месте (например, его вернул git) — переносить нечего, но
+      // копию в _skip_static_export нельзя просто удалить: иначе файлы роутов
+      // пропадут из рабочего дерева. Оставляем как есть и предупреждаем.
+      console.warn(
+        `[build:static] app/api/${name} уже существует, а в ${skipped} осталась копия. ` +
+          'Проверьте вручную, какую версию оставить.',
+      );
+      continue;
+    }
     renameSync(skipped, source);
   }
 
-  // Пустая служебная папка после сборки не нужна.
-  if (existsSync(skippedRoot)) rmSync(skippedRoot, { recursive: true, force: true });
+  // Служебную папку убираем, только если она действительно опустела: удалять
+  // её вслепую нельзя — так уже терялись файлы роутов при гонке двух сборок.
+  if (existsSync(skippedRoot) && readdirSync(skippedRoot, { recursive: true }).length === 0) {
+    rmSync(skippedRoot, { recursive: true, force: true });
+  }
 }
 
 /** Путь до CLI Next (entrypoint, а не шим из node_modules/.bin). */
@@ -131,6 +144,23 @@ function publishOgImage() {
 }
 
 let result;
+
+/**
+ * Ctrl+C и SIGTERM посреди сборки не должны оставлять роуты в
+ * _skip_static_export: без этого следующая сборка (или dev-сервер) поднималась
+ * без /api/widget и /api/account, а файлы выглядели «потерянными».
+ */
+function restoreOnSignal() {
+  try {
+    restoreServerOnlyRoutes();
+  } finally {
+    process.exit(130);
+  }
+}
+
+process.once('SIGINT', restoreOnSignal);
+process.once('SIGTERM', restoreOnSignal);
+
 try {
   // Подбираем каталог, если прошлый запуск убили между переносом и восстановлением:
   // иначе рискуем собрать сборку без /api/widget.

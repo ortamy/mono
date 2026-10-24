@@ -1,7 +1,7 @@
 import { type SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/utils/supabase/client'
-import { hasActiveSubscription } from '@/lib/widget-guard'
-import { getPilotClient } from '@/lib/pilot-clients'
+import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
+import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
 import { accountByApiKey, usageFor } from '@/lib/accounts/server'
 import { isSelfServeKey } from '@/lib/accounts/types'
 
@@ -56,6 +56,17 @@ export async function GET(request: Request) {
   // поэтому страница /demo/dental-house/ и первые клиенты живут без Supabase.
   const pilot = getPilotClient(api_key)
   if (pilot) {
+    // Та же проверка домена, что и в /api/widget/chat: без неё конфиг отдавал
+    // базу знаний боевого пилота любому, кто подставил его api_key со своего
+    // сайта. Демо-ключи проверку пропускают по замыслу (isPilotOriginAllowed).
+    if (!isPilotOriginAllowed(pilot, request.headers.get('origin'), request.headers.get('referer'))) {
+      console.warn('[widget/config][pilot] domain mismatch', { client: pilot.name })
+      return new Response(JSON.stringify({ error: 'Домен не разрешён для этого API-ключа' }), {
+        status: 403,
+        headers: corsJsonHeaders,
+      })
+    }
+
     return new Response(
       JSON.stringify({
         name: pilot.name,
@@ -91,6 +102,19 @@ export async function GET(request: Request) {
 
     if (!account.widgetEnabled) {
       return new Response(JSON.stringify({ error: 'Виджет выключен в настройках' }), {
+        status: 403,
+        headers: corsJsonHeaders,
+      })
+    }
+
+    // Без этой проверки база знаний self-serve аккаунта читалась с любого
+    // домена: CORS-заголовки открыты, поэтому чужой сайт забирал её напрямую.
+    if (
+      account.domain &&
+      !isAllowedOrigin(request.headers.get('origin'), request.headers.get('referer'), account.domain)
+    ) {
+      console.warn('[widget/config][account] domain mismatch', { clientId: account.id })
+      return new Response(JSON.stringify({ error: 'Домен не разрешён для этого API-ключа' }), {
         status: 403,
         headers: corsJsonHeaders,
       })
@@ -147,6 +171,23 @@ export async function GET(request: Request) {
   // подписка. Логика общая, в lib/widget-guard.ts.
   if (!hasActiveSubscription(client)) {
     return new Response(JSON.stringify({ error: 'Client subscription not active' }), {
+      status: 403,
+      headers: corsJsonHeaders,
+    })
+  }
+
+  // Домен проверяем до чтения knowledge_base: запрос с чужого Origin не должен
+  // получить ни одного байта базы знаний. Логика общая, в lib/widget-guard.ts.
+  const origin = request.headers.get('origin')
+  const referer = request.headers.get('referer')
+  if (!isAllowedOrigin(origin, referer, client.domain)) {
+    console.warn('[widget/config] domain mismatch', {
+      clientId: client.id,
+      origin,
+      referer,
+      domain: client.domain,
+    })
+    return new Response(JSON.stringify({ error: 'Домен не разрешён для этого API-ключа' }), {
       status: 403,
       headers: corsJsonHeaders,
     })

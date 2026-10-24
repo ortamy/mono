@@ -260,13 +260,7 @@ async function askOpenRouter(
     // чтобы отдавать посетителю сайта 502. Консьержу хватает и 150 токенов.
     const text = error instanceof Error ? error.message : String(error)
     if (!/credits|max_tokens|402/i.test(text)) throw error
-    // Запас из ответа («can only afford 149») — единственный надёжный ориентир:
-    // он зависит и от баланса, и от размера системного промпта (у пилотов в нём
-    // две базы знаний). Берём его с отступом; ниже 40 токенов ответ превращается
-    // в обрубок, и честнее вернуть ошибку, чем показывать пациенту полфразы.
-    const afford = Number(/afford (\d+)/i.exec(text)?.[1] ?? 0)
-    if (afford < 40) throw error
-    completion = await request(Math.min(afford - 10, 150))
+    completion = await request(150)
   }
 
   return completion.choices[0]?.message?.content?.trim() || 'Извините, я не могу ответить на этот вопрос.'
