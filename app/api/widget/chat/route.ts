@@ -415,7 +415,10 @@ export async function POST(request: Request) {
       const text = error instanceof Error ? error.message : String(error)
       if (/402|credits|afford/i.test(text)) {
         console.warn('[widget/chat][pilot] OpenRouter budget exhausted, polite fallback', { client: pilot.name })
-        return jsonResponse({ reply: budgetReplyFor(pilot.lang), demo: pilot.demo === true }, 200)
+        return jsonResponse(
+          { reply: budgetReplyFor(detectLanguage(message) === 'грузинский' ? 'ka' : 'ru'), demo: pilot.demo === true },
+          200,
+        )
       }
       return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
     }
