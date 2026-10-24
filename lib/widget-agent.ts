@@ -82,7 +82,13 @@ export type Appointment = {
 /** Что агент вернул роуту. Роут превращает это в JSON для виджета. */
 export type AgentOutcome =
   | { type: 'reply'; reply: string }
-  | { type: 'booking_form'; reply: string; service: string }
+  | {
+      type: 'booking_form'
+      reply: string
+      service: string
+      /** Уже известные данные клиента — форма откроется заполненной. */
+      prefill?: { name?: string; phone?: string }
+    }
   | { type: 'booking_card'; reply: string; appointment: Appointment }
   | { type: 'human_escalation'; reply: string; reason: string }
 
@@ -141,6 +147,100 @@ export function isLeadIntent(text: string): boolean {
   return /(заказать|заказыва|заявк|остав(?:ить|ьте|ляйте)\s+заяв|оформ(?:ить|лю|ите)|запис(?:аться|ать|ь)|запиш(?:ите|ись)|забронир|нужен\s+(?:сайт|лендинг|магазин|дизайн|агент|виджет|бот)|нужно\s+(?:сделать|создать|разработать|построить)|интересует|рассчит(?:ать|айте)|сколько\s+сто(?:ит|ят)|прайс|стоимость|цена|цены|order|request|quote|pricing|price|how\s+much|buy|book|განაცხად|შეკვეთ|ფას|დაჯავშნ)/i.test(
     text,
   )
+}
+
+/**
+ * Явное намерение записаться на приём (клиника).
+ *
+ * Отдельно от isLeadIntent: там смешаны «заказать сайт», «узнать цену» и
+ * «записаться», а здесь нужно только последнее. Ищем глагол записи, а не
+ * существительное «запись»: вопрос «сколько стоит запись?» — это про цену,
+ * форма в ответ на него выглядит как навязывание.
+ */
+export function isBookingIntent(text: string): boolean {
+  return /(запис(?:аться|ать|ываюсь)|запиш(?:ите|и|у|ись)|хочу\s+(?:на\s+)?при[её]м|на\s+при[её]м|забронир|book\s+(?:an?\s+)?(?:appointment|visit)|ჩაწ(?:ერ|რ)|ჩავიწერ|დაჯავშნ|დაჯავშნა)/i.test(
+    text,
+  )
+}
+
+/** Телефон в свободной форме: +995 555 11 22 33, 8 (999) 123-45-67 и т.п. */
+const PHONE_RE = /\+?\d[\d\s()\-]{5,}\d/
+
+/**
+ * Имя, если клиент сам его назвал: «меня зовут Артём», «მქვია ნინო».
+ * Без флага `u`: tsconfig целится в es5, и `\p{L}` там недоступен — перечисляем
+ * диапазоны явно (латиница, кириллица, грузинский).
+ */
+const NAME_RE = /(?:меня\s+зовут|зовут|my\s+name\s+is|მე\s+ვარ|მქვია)\s+([A-Za-zА-Яа-яЁё\u10A0-\u10FF'’-]{2,40})/i
+
+/**
+ * Что клиент уже сообщил о себе. Ищем и в текущем сообщении, и в истории: к
+ * моменту «хочу записаться» имя могло прозвучать двумя репликами раньше.
+ */
+export function contactPrefill(
+  message: string,
+  history?: ChatHistoryItem[],
+): { name?: string; phone?: string } {
+  const userTexts = [message, ...(history ?? []).filter((item) => item.role === 'user').map((item) => item.text)]
+  const result: { name?: string; phone?: string } = {}
+
+  for (const text of userTexts) {
+    const phone = PHONE_RE.exec(text)?.[0]
+    if (phone && phone.replace(/\D/g, '').length >= 6 && !result.phone) {
+      result.phone = phone.trim()
+    }
+
+    const name = NAME_RE.exec(text)?.[1]
+    if (name && !result.name) {
+      result.name = name.trim()
+    }
+  }
+
+  return result
+}
+
+/** Подводка к форме: клиент уже выразил намерение, осталось взять контакты. */
+function bookingFormReply(language: string): string {
+  if (language === 'грузинский') {
+    return 'დატოვეთ კონტაქტი — შევარჩევთ მოსახერხებელ დროს და დაგიდასტურებთ ჩაწერას.'
+  }
+  if (language === 'английский') {
+    return 'Leave your contact details — we will pick a convenient time and confirm your appointment.'
+  }
+  return 'Оставьте контакты — подберём удобное время и подтвердим запись.'
+}
+
+/**
+ * Напоминание, если форма уже показана, а клиент повторяет «хочу записаться».
+ * Ответить списком вопросов в этот момент — значит заново начать допрос;
+ * правильнее указать на уже открытую форму.
+ */
+function bookingFormReminder(language: string): string {
+  if (language === 'грузинский') {
+    return 'შეავსეთ ზემოთ მოცემული ფორმა — ამით საკმარისია, რომ ჩაწერა დაგიდასტუროთ.'
+  }
+  if (language === 'английский') {
+    return 'Please fill in the form above — that is enough for us to confirm your appointment.'
+  }
+  return 'Заполните, пожалуйста, форму выше — этого достаточно, чтобы мы подтвердили время.'
+}
+
+/** Услуга, если клиент назвал её прямо в сообщении о записи. */
+function serviceGuess(text: string): string {
+  const lower = text.toLowerCase()
+  const known: Array<[RegExp, string]> = [
+    [/чистк/, 'профессиональная чистка'],
+    [/консультац/, 'консультация'],
+    [/кариес|лечен/, 'лечение'],
+    [/имплант/, 'имплантация'],
+    [/отбелив|zoom/, 'отбеливание'],
+    [/გაწმენდ/, 'პროფესიონალური გაწმენდა'],
+    [/კონსულტაც/, 'კონსულტაცია'],
+    [/იმპლანტ/, 'იმპლანტაცია'],
+  ]
+
+  const hit = known.find(([pattern]) => pattern.test(lower))
+  return hit ? hit[1] : ''
 }
 
 /** Язык вопроса по алфавиту — модель не должна отвечать на языке базы знаний. */
@@ -655,6 +755,48 @@ export async function runWidgetAgent(input: AgentInput, apiKey: string): Promise
     role: item.role,
     content: item.text,
   }))
+
+  /**
+   * Намерение записаться без контактов — сразу форма, без похода в модель.
+   *
+   * Почему до вызова модели: раньше на «Хочу записаться» бот отвечал списком
+   * вопросов («какая услуга? как вас зовут? телефон? дата?»), и заявка
+   * появлялась только если пациент готов переписываться. Форма собирает те же
+   * данные тремя полями за один шаг — и это единственное место, где посетитель
+   * превращается в заявку. Заодно экономим вызов модели на самом частом
+   * конверсионном сообщении.
+   *
+   * Условия, при которых форма НЕ показывается:
+   *  - телефон уже известен (из сообщения или истории) — модель оформит запись
+   *    сама через инструмент и вернёт карточку;
+   *  - в истории уже было намерение записи — значит форма показана или бот уже
+   *    уточняет детали, и повторная форма выглядела бы как зацикливание;
+   *  - режим lead (B2B-заявка без даты) — там своя механика.
+   */
+  const prefill = contactPrefill(input.message, input.history)
+  const priorBookingIntent = (input.history ?? []).some(
+    (item) => item.role === 'user' && isBookingIntent(item.text),
+  )
+  const bookingFormEligible =
+    mode === 'booking' && isBookingIntent(input.message) && !prefill.phone && !priorBookingIntent
+
+  if (bookingFormEligible) {
+    console.info('[widget/agent] booking intent without contacts — showing form', {
+      hasName: Boolean(prefill.name),
+    })
+    return {
+      type: 'booking_form',
+      reply: bookingFormReply(language),
+      service: serviceGuess(input.message),
+      prefill,
+    }
+  }
+
+  // Форма уже была показана, контактов всё ещё нет, а клиент снова просит
+  // записаться — не начинаем допрос заново, а указываем на открытую форму.
+  if (mode === 'booking' && isBookingIntent(input.message) && !prefill.phone && priorBookingIntent) {
+    return { type: 'reply', reply: bookingFormReminder(language) }
+  }
 
   try {
     return await runToolLoop(input, apiKey, prompt, historyMessages, language, mode)

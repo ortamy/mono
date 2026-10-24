@@ -395,7 +395,19 @@ function outcomeResponse(outcome: AgentOutcome, extra: Record<string, unknown> =
 
   if (outcome.type === 'booking_form') {
     // Совместимость: старый виджет (или текстовый фолбэк без tools) ждёт форму.
-    return jsonResponse({ type: 'booking_form', service: outcome.service, reply: outcome.reply, ...extra }, 200)
+    // prefill — имя и телефон, если клиент уже назвал их в чате: форма откроется
+    // заполненной, и человеку останется нажать «Отправить».
+    const prefill = outcome.prefill && Object.keys(outcome.prefill).length > 0 ? outcome.prefill : null
+    return jsonResponse(
+      {
+        type: 'booking_form',
+        service: outcome.service,
+        reply: outcome.reply,
+        ...(prefill ? { prefill } : {}),
+        ...extra,
+      },
+      200,
+    )
   }
 
   return jsonResponse({ reply: outcome.reply, ...extra }, 200)

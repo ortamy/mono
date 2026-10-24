@@ -1561,7 +1561,30 @@
         // API попросил показать форму записи — рисуем Rich UI вместо текста.
         if (data && data.type === 'booking_form') {
           var service = typeof data.service === 'string' ? data.service.trim().slice(0, 120) : '';
-          messages.push({ role: 'assistant', kind: 'form', service: service, values: {} });
+
+          /**
+           * Подводка («Оставьте контакты — подберём время») — обычная реплика
+           * консьержа: без неё форма появляется посреди диалога как обрывок.
+           */
+          var lead = data && typeof data.reply === 'string' ? data.reply.trim() : '';
+          if (lead) {
+            push({ role: 'assistant', text: lead });
+          }
+
+          /**
+           * Предзаполнение: имя и телефон, которые клиент уже назвал в чате.
+           * Сервер присылает их в prefill — не заставляем человека вводить
+           * заново то, что он только что написал.
+           */
+          var initial = {};
+          var prefill = data && data.prefill && typeof data.prefill === 'object' ? data.prefill : null;
+          if (prefill) {
+            if (typeof prefill.name === 'string' && prefill.name.trim()) initial.name = prefill.name.trim();
+            if (typeof prefill.phone === 'string' && prefill.phone.trim()) initial.phone = prefill.phone.trim();
+          }
+          if (service) initial.service = service;
+
+          messages.push({ role: 'assistant', kind: 'form', service: service, values: initial });
           renderMessages();
           return;
         }
