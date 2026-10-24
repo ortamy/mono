@@ -251,19 +251,28 @@ async function askOpenRouter(
       max_tokens: maxTokens,
     })
 
-  let completion
-  try {
-    completion = await request(400)
-  } catch (error) {
-    // 402 «requires more credits, or fewer max_tokens» — не поломка, а тонкий
-    // остаток на счёте: повторяем один раз с коротким ответом вместо того,
-    // чтобы отдавать посетителю сайта 502. Консьержу хватает и 150 токенов.
-    const text = error instanceof Error ? error.message : String(error)
-    if (!/credits|max_tokens|402/i.test(text)) throw error
-    completion = await request(150)
+  /**
+   * Лестница лимитов вместо одного повтора: остаток на счёте OpenRouter тает
+   * постепенно, и 402 приходит с разными «can only afford N». Спускаемся по
+   * ступеням, пока сервис не согласится, — короткий ответ лучше 502 у
+   * посетителя сайта клиники.
+   */
+  const ladder = [400, 160, 100]
+  let lastError: unknown
+
+  for (let step = 0; step < ladder.length; step += 1) {
+    try {
+      const completion = await request(ladder[step])
+      return completion.choices[0]?.message?.content?.trim() || 'Извините, я не могу ответить на этот вопрос.'
+    } catch (error) {
+      lastError = error
+      const text = error instanceof Error ? error.message : String(error)
+      // Не про баланс — повторять бессмысленно: сеть, ключ, лимит частоты.
+      if (!/credits|max_tokens|402/i.test(text)) throw error
+    }
   }
 
-  return completion.choices[0]?.message?.content?.trim() || 'Извините, я не могу ответить на этот вопрос.'
+  throw lastError
 }
 
 export async function POST(request: Request) {
