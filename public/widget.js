@@ -18,6 +18,14 @@
  *   GET  /api/widget/config?api_key=…  ->
  *        { name, welcomeMessage, theme, avatarUrl, quickReplies, lang, knowledge_base }
  *   POST /api/widget/chat              -> { reply }
+ *                                        | { type: 'booking_form', service }
+ *                                        | { type: 'booking_card', appointment }
+ *                                        | { type: 'human_escalation' }
+ *   GET  /api/widget/messages?session_id=…&api_key=…
+ *                                      -> { status, messages: [...] }
+ *
+ * Human-in-the-Loop: после ответа human_escalation виджет показывает системное
+ * сообщение и раз в 3 секунды забирает ответы менеджера из Telegram.
  */
 (function () {
   'use strict';
@@ -166,6 +174,13 @@
       openChat: 'Открыть AI-консьержа',
       closeChat: 'Закрыть чат',
       typing: 'Консьерж печатает',
+      typingLabel: 'Печатает…',
+      waitingManager: 'Ожидает менеджера',
+      managerJoined: 'Администратор подключился к диалогу',
+      managerName: 'Менеджер',
+      waitingPlaceholder: 'Напишите менеджеру…',
+      bookingCardTitle: 'Заявка оформлена',
+      bookingCardNote: 'Мы свяжемся с вами для подтверждения.',
       message: 'Сообщение',
       send: 'Отправить',
       formService: function (service) {
@@ -194,6 +209,13 @@
       openChat: 'AI-კონსიერჟის გახსნა',
       closeChat: 'ჩატის დახურვა',
       typing: 'კონსიერჟი წერს',
+      typingLabel: 'წერს…',
+      waitingManager: 'მენეჯერს ელოდება',
+      managerJoined: 'ადმინისტრატორი ჩაერთო დიალოგში',
+      managerName: 'მენეჯერი',
+      waitingPlaceholder: 'მისწერეთ მენეჯერს…',
+      bookingCardTitle: 'განაცხადი გაფორმდა',
+      bookingCardNote: 'დასადასტურებლად დაგიკავშირდებით.',
       message: 'შეტყობინება',
       send: 'გაგზავნა',
       formService: function (service) {
@@ -222,6 +244,13 @@
       openChat: 'Open AI concierge',
       closeChat: 'Close chat',
       typing: 'Concierge is typing',
+      typingLabel: 'Typing…',
+      waitingManager: 'Waiting for a manager',
+      managerJoined: 'A human administrator has joined the dialog',
+      managerName: 'Manager',
+      waitingPlaceholder: 'Message the manager…',
+      bookingCardTitle: 'Booking confirmed',
+      bookingCardNote: 'We will contact you to confirm.',
       message: 'Message',
       send: 'Send',
       formService: function (service) {
@@ -258,11 +287,14 @@
   /* ------------------------------------------------------------------ */
 
   /**
-   * @typedef {{ role: 'user'|'assistant', text: string, error?: boolean }} Message
+   * @typedef {{ role: 'user'|'assistant'|'system'|'manager', text: string, error?: boolean,
+   *   kind?: 'form'|'booking_card', id?: string, from?: string, appointment?: object }} Message
    */
 
   /** @type {Message[]} */
   var messages = [];
+
+  var MESSAGE_ROLES = ['user', 'assistant', 'system', 'manager'];
 
   /** @returns {Message[]} */
   function loadHistory() {
@@ -273,10 +305,25 @@
       if (!Array.isArray(parsed)) return [];
       return parsed
         .filter(function (m) {
-          return m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'assistant');
+          return m && typeof m.text === 'string' && MESSAGE_ROLES.indexOf(m.role) !== -1;
         })
         .map(function (m) {
-          return { role: m.role, text: m.text };
+          var item = { role: m.role, text: m.text };
+
+          // Карточка записи и ответ менеджера переживают перезагрузку: иначе
+          // пациент после обновления страницы видел бы диалог без заявки.
+          if (m.kind === 'booking_card' && m.appointment && typeof m.appointment === 'object') {
+            item.kind = 'booking_card';
+            item.appointment = {
+              name: typeof m.appointment.name === 'string' ? m.appointment.name : '',
+              phone: typeof m.appointment.phone === 'string' ? m.appointment.phone : '',
+              date: typeof m.appointment.date === 'string' ? m.appointment.date : '',
+              service: typeof m.appointment.service === 'string' ? m.appointment.service : '',
+            };
+          }
+          if (typeof m.id === 'string') item.id = m.id;
+          if (typeof m.from === 'string') item.from = m.from;
+          return item;
         })
         .slice(-MAX_STORED);
     } catch (e) {
@@ -351,6 +398,10 @@
     'padding:12px 16px;background:var(--mw-primary);color:var(--mw-on-primary);',
     'border-bottom:1px solid var(--mw-line);flex:none}',
     '.status{display:flex;align-items:center;gap:8px;min-width:0}',
+    '.titles{display:flex;flex-direction:column;min-width:0;line-height:1.2}',
+    '.sub{font-size:10px;font-weight:400;color:var(--mw-on-primary);opacity:.85;',
+    'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}',
+    '.sub[data-visible="1"]{display:block}',
     '.avatar{width:26px;height:26px;border-radius:9999px;object-fit:cover;flex:none;',
     'border:1px solid var(--mw-on-primary);background:var(--mw-primary-soft)}',
     '.avatar[hidden]{display:none}',
@@ -372,9 +423,18 @@
     '.msg.user{margin-left:auto;background:var(--mw-primary);color:var(--mw-on-primary);border-top-right-radius:4px}',
     '.msg.assistant{margin-right:auto;background:var(--mw-surface-strong);color:var(--mw-text);border-top-left-radius:4px}',
     '.msg.error{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.35);color:#fecaca}',
+    /* Системное событие Human-in-the-Loop: «Администратор подключился». */
+    '.msg.system{align-self:center;max-width:100%;font-size:12px;line-height:1.4;text-align:center;',
+    'padding:6px 12px;border-radius:9999px;background:rgba(34,197,94,.12);',
+    'border:1px solid rgba(34,197,94,.35);color:#4ade80;white-space:normal}',
+    '.msg.manager{margin-right:auto;background:var(--mw-surface-strong);color:var(--mw-text);',
+    'border-top-left-radius:4px;border-left:2px solid #22c55e}',
+    '.msg-tag{display:block;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;',
+    'color:#4ade80;margin-bottom:2px}',
 
     '.typing{display:flex;align-items:center;gap:4px;margin-right:auto;',
-    'background:var(--mw-surface-strong);padding:14px 16px;border-radius:16px;border-top-left-radius:4px}',
+    'background:var(--mw-surface-strong);padding:12px 16px;border-radius:16px;border-top-left-radius:4px}',
+    '.typing-text{font-size:12px;color:var(--mw-text-soft);margin-right:4px}',
     '.typing i{width:6px;height:6px;border-radius:9999px;background:var(--mw-text-dim);display:block}',
     '.typing i:nth-child(2){animation-delay:.2s}',
     '.typing i:nth-child(3){animation-delay:.4s}',
@@ -416,6 +476,16 @@
     '.form-submit:hover:not(:disabled){filter:brightness(.92)}',
     '.form-submit:disabled{opacity:.55;cursor:not-allowed}',
     '.form-error{font-size:11px;color:#fecaca;line-height:1.35}',
+
+    /* Rich UI: карточка оформленной записи из tool_call book_appointment */
+    '.booking-card{width:100%;max-width:100%;background:var(--mw-surface);',
+    'border:1px solid rgba(34,197,94,.35);border-radius:14px;padding:12px;',
+    'display:flex;flex-direction:column;gap:8px}',
+    '.booking-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#4ade80}',
+    '.booking-row{display:flex;justify-content:space-between;gap:12px;font-size:12px;line-height:1.35}',
+    '.booking-label{color:var(--mw-text-dim);flex:none}',
+    '.booking-value{color:var(--mw-text);text-align:right;overflow-wrap:anywhere}',
+    '.booking-note{font-size:11px;color:var(--mw-text-dim);line-height:1.35}',
 
     '@media (max-width:420px){',
     '.launcher{right:16px;bottom:16px}',
@@ -469,6 +539,9 @@
     send: function (s) {
       return svg(['m22 2-7 20-4-9-9-4Z', 'M22 2 11 13'], s);
     },
+    check: function (s) {
+      return svg(['M20 6 9 17l-5-5'], s);
+    },
   };
 
   /* ------------------------------------------------------------------ */
@@ -503,9 +576,20 @@
   var title = document.createElement('span');
   title.className = 'title';
   title.textContent = t('widgetTitle');
+
+  // Подпись статуса: «Ожидает менеджера» после перевода на человека.
+  var subtitle = document.createElement('span');
+  subtitle.className = 'sub';
+  subtitle.setAttribute('aria-live', 'polite');
+
+  var titles = document.createElement('div');
+  titles.className = 'titles';
+  titles.appendChild(title);
+  titles.appendChild(subtitle);
+
   status.appendChild(avatar);
   status.appendChild(dot);
-  status.appendChild(title);
+  status.appendChild(titles);
 
   /**
    * Логотип клиники из config.avatarUrl. Если картинка не загрузилась (битая
@@ -581,6 +665,10 @@
   var typing = document.createElement('div');
   typing.className = 'typing';
   typing.setAttribute('aria-label', t('typing'));
+  var typingLabel = document.createElement('span');
+  typingLabel.className = 'typing-text';
+  typingLabel.textContent = t('typingLabel');
+  typing.appendChild(typingLabel);
   typing.appendChild(document.createElement('i'));
   typing.appendChild(document.createElement('i'));
   typing.appendChild(document.createElement('i'));
@@ -646,9 +734,24 @@
         return;
       }
 
+      if (m.kind === 'booking_card') {
+        messagesEl.appendChild(buildBookingCard(m));
+        return;
+      }
+
       var bubble = document.createElement('div');
       bubble.className = 'msg ' + m.role + (m.error ? ' error' : '');
-      bubble.textContent = m.text;
+
+      if (m.role === 'manager') {
+        var tag = document.createElement('span');
+        tag.className = 'msg-tag';
+        tag.textContent = t('managerName');
+        bubble.appendChild(tag);
+        bubble.appendChild(document.createTextNode(m.text));
+      } else {
+        bubble.textContent = m.text;
+      }
+
       messagesEl.appendChild(bubble);
     });
 
@@ -657,6 +760,57 @@
     }
 
     scrollToBottom();
+  }
+
+  /**
+   * Карточка оформленной записи из tool_call book_appointment.
+   *
+   * Показываем данные, которые ушли в landing_leads и Telegram: пациент видит,
+   * что именно записано, а не только «спасибо». Значения — textContent, чтобы
+   * имя из чата не могло стать HTML.
+   */
+  function buildBookingCard(m) {
+    var appointment = m.appointment || {};
+    var card = document.createElement('div');
+    card.className = 'booking-card';
+    card.setAttribute('role', 'status');
+
+    var head = document.createElement('div');
+    head.className = 'booking-head';
+    head.appendChild(ICONS.check(14));
+    var headText = document.createElement('span');
+    headText.textContent = t('bookingCardTitle');
+    head.appendChild(headText);
+    card.appendChild(head);
+
+    var rows = [
+      [t('labelName'), appointment.name],
+      [t('labelPhone'), appointment.phone],
+      [t('labelDate'), appointment.date],
+      [t('labelService'), appointment.service],
+    ];
+
+    rows.forEach(function (row) {
+      if (!row[1]) return;
+      var line = document.createElement('div');
+      line.className = 'booking-row';
+      var label = document.createElement('span');
+      label.className = 'booking-label';
+      label.textContent = row[0];
+      var value = document.createElement('span');
+      value.className = 'booking-value';
+      value.textContent = row[1];
+      line.appendChild(label);
+      line.appendChild(value);
+      card.appendChild(line);
+    });
+
+    var note = document.createElement('div');
+    note.className = 'booking-note';
+    note.textContent = t('bookingCardNote');
+    card.appendChild(note);
+
+    return card;
   }
 
   /**
@@ -821,6 +975,123 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* 5.1 Human-in-the-Loop: ожидание менеджера и опрос ответов          */
+  /* ------------------------------------------------------------------ */
+
+  var waitingManager = false;
+  var managerPollTimer = null;
+  var managerPollBusy = false;
+  /** id уже показанных ответов менеджера — polling не должен дублировать строки. */
+  var seenManagerIds = {};
+  var waitingStorageKey = 'mono-widget-waiting:' + apiKey;
+
+  function rememberManagerIds() {
+    messages.forEach(function (m) {
+      if (m.role === 'manager' && typeof m.id === 'string' && m.id) seenManagerIds[m.id] = true;
+    });
+  }
+
+  /**
+   * Режим «Ожидает менеджера»: зелёная подпись в шапке, другой placeholder и
+   * опрос /api/widget/messages раз в 3 секунды. Флаг хранится в sessionStorage,
+   * чтобы после перезагрузки страницы пациент не потерял живого менеджера.
+   */
+  function setWaitingManager(value) {
+    waitingManager = !!value;
+
+    try {
+      if (waitingManager) window.sessionStorage.setItem(waitingStorageKey, '1');
+      else window.sessionStorage.removeItem(waitingStorageKey);
+    } catch (e) {
+      /* приватный режим — режим живёт только в памяти */
+    }
+
+    subtitle.textContent = waitingManager ? t('waitingManager') : '';
+    if (waitingManager) subtitle.setAttribute('data-visible', '1');
+    else subtitle.removeAttribute('data-visible');
+
+    input.placeholder = waitingManager ? t('waitingPlaceholder') : t('message');
+
+    if (waitingManager) startManagerPolling();
+    else stopManagerPolling();
+  }
+
+  function startManagerPolling() {
+    if (managerPollTimer !== null) return;
+    managerPollTimer = window.setInterval(pollManagerMessages, 3000);
+    pollManagerMessages();
+  }
+
+  function stopManagerPolling() {
+    if (managerPollTimer === null) return;
+    window.clearInterval(managerPollTimer);
+    managerPollTimer = null;
+  }
+
+  function pollManagerMessages() {
+    if (managerPollBusy) return;
+    managerPollBusy = true;
+
+    withTimeout(
+      fetch(
+        apiBase +
+          '/api/widget/messages/?session_id=' +
+          encodeURIComponent(dialogId) +
+          '&api_key=' +
+          encodeURIComponent(apiKey),
+        {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          credentials: 'omit',
+        },
+      ),
+      REQUEST_TIMEOUT,
+    )
+      .then(function (res) {
+        if (!res.ok) throw new Error('messages ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        // Сессии больше нет (демо перезапустили) — выходим из режима ожидания,
+        // иначе виджет опрашивал бы пустоту до закрытия вкладки.
+        if (!data || data.status === 'closed') {
+          setWaitingManager(false);
+          return;
+        }
+
+        var list = Array.isArray(data.messages) ? data.messages : [];
+        var added = false;
+
+        list.forEach(function (msg) {
+          if (!msg || typeof msg.text !== 'string' || !msg.text.trim()) return;
+
+          var id = typeof msg.id === 'string' ? msg.id : '';
+          if (id && seenManagerIds[id]) return;
+          if (id) seenManagerIds[id] = true;
+
+          messages.push({
+            role: 'manager',
+            text: msg.text,
+            id: id,
+            from: typeof msg.from === 'string' ? msg.from : undefined,
+          });
+          added = true;
+        });
+
+        if (added) {
+          saveHistory();
+          renderMessages();
+        }
+      })
+      .catch(function () {
+        // Сеть моргнула — не показываем ошибку в чате, просто ждём следующий тик.
+      })
+      .then(function () {
+        managerPollBusy = false;
+      });
+  }
+
+  /* ------------------------------------------------------------------ */
   /* 6. Открытие / закрытие                                             */
   /* ------------------------------------------------------------------ */
 
@@ -943,12 +1214,40 @@
     }
   })();
 
-  function requestReply(text) {
+  /**
+   * История для модели: без текущего сообщения (его сервер добавляет сам), без
+   * системных строк и карточек. Нужна, чтобы бот собрал имя и телефон по
+   * нескольким репликам, а не спрашивал их заново каждый раз.
+   */
+  function conversationHistory() {
+    return messages
+      .filter(function (m) {
+        return (
+          (m.role === 'user' || m.role === 'assistant') &&
+          typeof m.text === 'string' &&
+          m.text.trim() &&
+          !m.error &&
+          m.kind !== 'form' &&
+          m.kind !== 'booking_card'
+        );
+      })
+      .slice(-12)
+      .map(function (m) {
+        return { role: m.role, text: m.text.slice(0, 1000) };
+      });
+  }
+
+  function requestReply(text, history) {
     return withTimeout(
       fetch(apiBase + '/api/widget/chat/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ api_key: apiKey, message: text, dialog_id: dialogId }),
+        body: JSON.stringify({
+          api_key: apiKey,
+          message: text,
+          dialog_id: dialogId,
+          history: history || [],
+        }),
         credentials: 'omit',
       }),
       REQUEST_TIMEOUT,
@@ -966,15 +1265,57 @@
     var text = String(raw || '').trim();
     if (!text || isLoading) return;
 
+    // Историю снимаем до добавления текущей реплики: сервер получит её отдельно.
+    var history = conversationHistory();
+
     input.value = '';
     syncSendState();
 
     push({ role: 'user', text: text });
     setLoading(true);
 
-    requestReply(text)
+    requestReply(text, history)
       .then(function (data) {
         setLoading(false);
+
+        // tool_call book_appointment уже сохранён сервером: показываем карточку.
+        if (data && data.type === 'booking_card') {
+          var appointment = data.appointment && typeof data.appointment === 'object' ? data.appointment : {};
+          var cardReply =
+            typeof data.reply === 'string' && data.reply.trim() ? data.reply.trim() : t('bookingCardTitle');
+          messages.push({
+            role: 'assistant',
+            kind: 'booking_card',
+            text: cardReply,
+            appointment: {
+              name: typeof appointment.name === 'string' ? appointment.name : '',
+              phone: typeof appointment.phone === 'string' ? appointment.phone : '',
+              date: typeof appointment.date === 'string' ? appointment.date : '',
+              service: typeof appointment.service === 'string' ? appointment.service : '',
+            },
+          });
+          saveHistory();
+          renderMessages();
+          return;
+        }
+
+        // Передача менеджеру: зелёное системное сообщение + опрос ответов.
+        if (data && data.type === 'human_escalation') {
+          if (typeof data.reply === 'string' && data.reply.trim()) {
+            push({ role: 'assistant', text: data.reply.trim() });
+          }
+          setWaitingManager(true);
+          push({ role: 'system', text: t('managerJoined') });
+          return;
+        }
+
+        // Сообщение отправлено, пока менеджер уже в диалоге.
+        if (data && data.type === 'waiting_manager') {
+          var waitingReply =
+            typeof data.reply === 'string' && data.reply.trim() ? data.reply.trim() : t('waitingManager');
+          push({ role: 'assistant', text: waitingReply });
+          return;
+        }
 
         // API попросил показать форму записи — рисуем Rich UI вместо текста.
         if (data && data.type === 'booking_form') {
@@ -1013,9 +1354,11 @@
     launcher.setAttribute('aria-label', t('openChat'));
     closeBtn.setAttribute('aria-label', t('closeChat'));
     typing.setAttribute('aria-label', t('typing'));
-    input.placeholder = t('message');
+    typingLabel.textContent = t('typingLabel');
+    input.placeholder = waitingManager ? t('waitingPlaceholder') : t('message');
     input.setAttribute('aria-label', t('message'));
     sendBtn.setAttribute('aria-label', t('send'));
+    subtitle.textContent = waitingManager ? t('waitingManager') : '';
     // Имя клиники важнее дефолтного «AI Консьерж»: после config оно уже
     // известно, и смена языка не должна его затирать.
     title.textContent = widgetName || t('widgetTitle');
@@ -1041,11 +1384,22 @@
     var stored = loadHistory();
     if (stored.length) {
       messages = stored;
+      rememberManagerIds();
       renderMessages();
     } else {
       // Приветствие приходит из config; до ответа сети держим нейтральный текст.
       renderMessages();
     }
+
+    // Перезагрузка во время диалога с менеджером: возвращаем режим ожидания,
+    // иначе пациент останется на странице без опроса ответов.
+    var waitingStored = false;
+    try {
+      waitingStored = window.sessionStorage.getItem(waitingStorageKey) === '1';
+    } catch (e) {
+      /* приватный режим — режим не переживает перезагрузку */
+    }
+    if (waitingStored) setWaitingManager(true);
 
     fetchConfig().then(function (config) {
       if (!config) {
@@ -1114,6 +1468,8 @@
     },
     reset: function () {
       messages = [];
+      seenManagerIds = {};
+      setWaitingManager(false);
       try {
         window.localStorage.removeItem(storageKey);
       } catch (e) {

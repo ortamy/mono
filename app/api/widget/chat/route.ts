@@ -1,3 +1,5 @@
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { createServiceClient } from '@/utils/supabase/client'
 import { checkRelevance } from '@/lib/jev'
 import { checkRateLimit } from '@/lib/rate-limit'
@@ -11,11 +13,27 @@ import {
 } from '@/lib/accounts/server'
 import { isSelfServeKey } from '@/lib/accounts/types'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
+import { escapeHtml, sendTelegram } from '@/lib/telegram'
+import {
+  detectLanguage,
+  isEscalationRequest,
+  runWidgetAgent,
+  transferReplyText,
+  type AgentOutcome,
+  type Appointment,
+  type ChatHistoryItem,
+} from '@/lib/widget-agent'
+import {
+  activeSession,
+  appendManagerMessage,
+  isWaitingForManager,
+  logNotification,
+  markWaitingForManager,
+} from '@/lib/widget-sessions'
 import { type SupabaseClient } from '@supabase/supabase-js'
-import OpenAI from 'openai'
 
 /**
- * Чат встраиваемого AI-виджета.
+ * Чат встраиваемого AI-виджета: Tool Calling + Human-in-the-Loop.
  *
  * Роут платный: каждый запрос уходит в платный LLM через OpenRouter и
  * списывает деньги владельца виджета. api_key лежит в HTML страницы клиента и
@@ -24,9 +42,17 @@ import OpenAI from 'openai'
  * активная подписка, разрешённый домен-хост, ограничение длины сообщения и
  * фильтр релевантности Jev перед платным вызовом LLM (lib/jev.ts).
  *
+ * Агентная часть (tools, валидация аргументов, цикл вызова) — lib/widget-agent.ts.
+ * Здесь же побочные эффекты: запись в landing_leads, Telegram и статус сессии
+ * «Ожидает менеджера» (lib/widget-sessions.ts).
+ *
  * См. также app/api/widget/config/route.ts: виджет живёт на чужих доменах,
  * POST с JSON вызывает preflight, поэтому нужны и заголовки, и OPTIONS.
  */
+
+// node:fs (файл сессии и резерв заявок) недоступен в edge-рантайме.
+export const runtime = 'nodejs'
+
 const corsJsonHeaders = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',
@@ -43,19 +69,6 @@ const MAX_API_KEY_LENGTH = 200
 
 /** Один api_key с одного IP — не больше 10 запросов в минуту. */
 const CHAT_RATE_LIMIT = { windowMs: 60 * 1000, max: 10 }
-
-/**
- * OpenRouter — агрегатор моделей с API, совместимым с OpenAI, поэтому
- * используется штатный SDK. Официальный api.openai.com в виджете не
- * задействован: ключ и модель берутся у OpenRouter.
- */
-const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
-
-/**
- * Модель виджета. deepseek/deepseek-chat есть в каталоге OpenRouter
- * (GET /api/v1/models) и подходит для коротких ответов консьержа.
- */
-const OPENROUTER_MODEL = 'deepseek/deepseek-chat'
 
 /**
  * Клиент-заглушка для сообщений, чей api_key не найден. Раньше сюда писали
@@ -82,6 +95,12 @@ const demoStubReply = (name: string) =>
  */
 const OFF_TOPIC_REPLY = 'Извините, я консультирую только по нашим услугам.'
 
+/**
+ * Файловый фолбэк заявки — тот же приёмник, что у /api/widget/lead. Каталог с
+ * префиксом tmp- в .gitignore, поэтому телефон клиента не попадёт в репозиторий.
+ */
+const DEMO_LEAD_DIR = 'tmp-demo-leads'
+
 function jsonResponse(body: unknown, status: number, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -98,11 +117,6 @@ function ipOf(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for')
   return forwarded?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown'
 }
-
-/**
- * Проверки домена и подписки живут в lib/widget-guard.ts: это чистая логика
- * без сети и базы, её проще покрыть тестом отдельно от роута.
- */
 
 /** Пишет сообщение в chat_logs, не роняя запрос из-за сбоя логов. */
 async function logMessage(
@@ -132,176 +146,353 @@ export async function OPTIONS() {
   })
 }
 
-type BookingForm = { type: 'booking_form'; service: string }
+/* -------------------------------------------------------------------------- */
+/* Контекст диалога и побочные эффекты                                         */
+/* -------------------------------------------------------------------------- */
+
+type ChatContext = {
+  /** Публичный ключ виджета — нужен для файла сессии и логов. */
+  apiKey: string
+  /** id диалога из виджета; одновременно id сессии для менеджера. */
+  sessionId: string
+  clientName: string
+  /** Чат клиники для заявок. Пусто — TELEGRAM_CHAT_ID из env. */
+  chatId?: string
+  /** Есть только у боевых клиентов из Supabase: туда пишется landing_leads. */
+  supabase?: SupabaseClient
+  demo?: boolean
+}
+
+/** История диалога от виджета: имя и телефон собираются по нескольким репликам. */
+function historyFromBody(value: unknown): ChatHistoryItem[] {
+  if (!Array.isArray(value)) return []
+
+  return value
+    .filter(
+      (item): item is ChatHistoryItem =>
+        Boolean(item) &&
+        (item as ChatHistoryItem).role !== undefined &&
+        ((item as ChatHistoryItem).role === 'user' || (item as ChatHistoryItem).role === 'assistant') &&
+        typeof (item as ChatHistoryItem).text === 'string' &&
+        Boolean((item as ChatHistoryItem).text.trim()),
+    )
+    .slice(-12)
+    .map((item) => ({ role: item.role, text: item.text.trim().slice(0, 1000) }))
+}
+
+function sessionIdFrom(dialogId: unknown, apiKey: string, ip: string): string {
+  if (typeof dialogId === 'string' && dialogId.trim()) return dialogId.trim().slice(0, 120)
+  return fallbackDialogId(apiKey, ip)
+}
 
 /**
- * Достаёт форму записи из ответа модели.
- *
- * Модель не всегда отдаёт «чистый» JSON: иногда оборачивает его в markdown-забор
- * ```json ... ```, поэтому забор снимаем. Но если модель добавила JSON к обычному
- * ответу (например, к рассказу о цене), это НЕ запрос формы: виджет в таком
- * случае показал бы форму вместо ответа, и пациент не узнал бы цену. Поэтому
- * формой считаем только ответ, который начинается с `{`, — то есть JSON целиком.
+ * Заявка не потеряется, даже если Telegram недоступен: кладём её в тот же
+ * jsonl, что и /api/widget/lead. Для боевой базы это резерв на восстановление.
  */
-function parseBookingForm(reply: string): BookingForm | null {
-  const cleaned = reply
-    .trim()
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/, '')
-    .trim()
-
-  if (!cleaned.startsWith('{')) return null
-
+function saveLeadToFile(payload: Record<string, unknown>): boolean {
   try {
-    const data = JSON.parse(cleaned)
-    if (data && data.type === 'booking_form') {
-      const service =
-        typeof data.service === 'string' && data.service.trim()
-          ? data.service.trim().slice(0, 120)
-          : 'Консультация'
-      return { type: 'booking_form', service }
-    }
-  } catch {
-    // не JSON — пусть уходит обычным текстом
+    mkdirSync(DEMO_LEAD_DIR, { recursive: true })
+    appendFileSync(
+      join(DEMO_LEAD_DIR, 'leads.jsonl'),
+      `${JSON.stringify({ at: new Date().toISOString(), ...payload })}\n`,
+      'utf8',
+    )
+    return true
+  } catch (error) {
+    console.error(
+      '[widget/chat] lead file fallback failed:',
+      error instanceof Error ? error.message : error,
+    )
+    return false
+  }
+}
+
+/**
+ * book_appointment: заявка в landing_leads (если есть Supabase), уведомление в
+ * Telegram и файловый резерв. Успех = заявка дошла хотя бы до одного канала.
+ */
+async function deliverAppointment(appointment: Appointment, context: ChatContext): Promise<{ ok: boolean; error?: string }> {
+  const details = [appointment.service, appointment.date].filter(Boolean).join(' · ').slice(0, 1000)
+  const leadRow = {
+    name: appointment.name,
+    phone: appointment.phone,
+    email: null,
+    telegram: null,
+    turnover: 'widget',
+    marketplaces: [] as string[],
+    product: details || null,
+    source: 'widget',
+    status: 'new',
   }
 
-  return null
-}
+  let savedToDb = false
 
-/**
- * Убирает JSON формы из текстового ответа. Модель иногда приписывает
- * `{"type":"booking_form",...}` к обычному ответу; если это не форма, пациент
- * не должен видеть в чате сырой JSON.
- */
-function stripBookingJson(reply: string): string {
-  return reply
-    .replace(/```(?:json)?/gi, '')
-    .replace(/\{[^{}]*"type"\s*:\s*"booking_form"[^{}]*\}/gi, '')
-    .replace(/[ \t]{2,}/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
+  if (context.supabase) {
+    const { error } = await context.supabase.from('landing_leads').insert(leadRow)
+    savedToDb = !error
+    if (error) console.error('[widget/chat] landing_leads insert failed:', error.message)
+  }
 
-/**
- * Системная инструкция консьержа. Одна для демо и для боевых клиентов, чтобы
- * демо не расходилось с тем, что получит платный клиент.
- *
- * Языковое правило обязательно для Тбилиси: пациент пишет по-грузински, а база
- * знаний в основном русская. Без явного правила модель отвечает на языке базы,
- * и грузиноязычный посетитель получает русский текст — для клиники это
- * выглядит как «бот не для наших пациентов».
- */
-/**
- * Язык вопроса определяем по алфавиту, а не отдаём модели: в промпте лежат и
- * русская, и грузинская базы, и модель отвечала на языке базы, а не вопроса
- * (русский вопрос получал грузинский ответ). Явное «язык вопроса: русский»
- * ставит модель на место.
- */
-function detectLanguage(text: string): 'грузинский' | 'русский' | 'английский' {
-  if (/[\u10D0-\u10FF]/.test(text)) return 'грузинский'
-  if (/[а-яё]/i.test(text)) return 'русский'
-  return 'английский'
-}
+  const text = [
+    `<b>📅 Заявка из AI-виджета${context.demo ? ' (демо)' : ''}</b>`,
+    '',
+    `Клиент: ${escapeHtml(context.clientName)}`,
+    `Имя: ${escapeHtml(appointment.name)}`,
+    `Телефон: ${escapeHtml(appointment.phone)}`,
+    `Услуга: ${escapeHtml(appointment.service)}`,
+    `Дата: ${escapeHtml(appointment.date)}`,
+  ].join('\n')
 
-function systemPromptFor(
-  name: string,
-  knowledge: string,
-  knowledgeKa: string | undefined,
-  questionLanguage: string,
-): string {
-  const georgianBlock = knowledgeKa
-    ? `\n\nИнформация на грузинском (используй ТОЛЬКО если вопрос на грузинском; не цитируй её в ответе на другом языке):\n${knowledgeKa}`
-    : ''
+  const telegram = await sendTelegram(text, context.chatId)
+  logNotification('booking', text, telegram.ok, telegram.error)
 
-  return `Ты консьерж компании ${name}.
+  // Телефон клиента — самый важный след. Если строки нет в базе (пилот,
+  // self-serve или сбой Supabase), дублируем в файл, даже когда Telegram
+  // сработал: по файлу заявку можно восстановить вручную.
+  const needsFile = !savedToDb
+  const savedToFile = needsFile ? saveLeadToFile({
+    client: context.clientName,
+    session_id: context.sessionId,
+    ...appointment,
+    source: 'widget_tool',
+  }) : false
 
-ГЛАВНОЕ ПРАВИЛО: язык ответа = язык вопроса. Язык текущего вопроса: ${questionLanguage}. Ответь на ${questionLanguage}. Не переключайся на другой язык, даже если часть базы знаний написана на нём. Если язык вопроса неочевиден — отвечай по-русски.
-
-Информация о нас: ${knowledge}.${georgianBlock}
-
-Отвечай на вопросы, используя ТОЛЬКО эту информацию. Цены называй в лари (GEL / ლარი) так, как они записаны в базе знаний.
-
-Если пользователь явно просит записаться, забронировать или купить (а не просто спрашивает цену или часы), верни ТОЛЬКО JSON без текста вокруг: {"type": "booking_form", "service": "название услуги"}. Значение service — на языке пользователя. К обычному ответу JSON не добавляй: виджет покажет форму вместо текста, и пациент не получит ответа.`
-}
-
-/** Один вызов OpenRouter. Ошибку пробрасывает — решение принимает вызывающий. */
-async function askOpenRouter(
-  apiKey: string,
-  name: string,
-  knowledge: string,
-  message: string,
-  knowledgeKa?: string,
-): Promise<string> {
-  const openai = new OpenAI({ apiKey, baseURL: OPENROUTER_BASE_URL })
-
-  /**
-   * OpenRouter проверяет, хватает ли баланса на max_tokens, ещё до вызова
-   * модели. Без явного лимита запрос оценивается по максимуму модели
-   * (16000) и на аккаунте с небольшим балансом падает с 402. Консьержу
-   * хватает 400 токенов, и это же ограничивает счёт за один ответ.
-   */
-  /**
-   * В промпт уходит только база знаний языка вопроса. Раньше отправлялись обе
-   * (русская и грузинская), и на тонком балансе это было решающим: OpenRouter
-   * считает доступный запас после вычета промпта, поэтому лишние ~700 символов
-   * отнимали ровно тот ответ, который ещё оплачен. Бонус — ответ приходит
-   * быстрее и стоит дешевле.
-   */
-  const questionLanguage = detectLanguage(message)
-  const languageKnowledge =
-    questionLanguage === 'грузинский' && knowledgeKa ? knowledgeKa : knowledge
-  const systemContent = systemPromptFor(name, languageKnowledge, undefined, questionLanguage)
-
-  const request = (maxTokens: number) =>
-    openai.chat.completions.create({
-      model: OPENROUTER_MODEL,
-      messages: [
-        { role: 'system', content: systemContent },
-        { role: 'user', content: message },
-      ],
-      temperature: 0.7,
-      max_tokens: maxTokens,
+  if (telegram.ok) {
+    console.info('[widget/chat] booking delivered to Telegram', {
+      client: context.clientName,
+      session: context.sessionId,
+      db: savedToDb,
     })
-
-  /**
-   * Лестница лимитов вместо одного повтора: остаток на счёте OpenRouter тает
-   * постепенно, и 402 приходит с разными «can only afford N». Спускаемся по
-   * ступеням, пока сервис не согласится, — короткий ответ лучше 502 у
-   * посетителя сайта клиники.
-   */
-  const ladder = [400, 160, 100, 60]
-  let lastError: unknown
-
-  for (let step = 0; step < ladder.length; step += 1) {
-    try {
-      const completion = await request(ladder[step])
-      return completion.choices[0]?.message?.content?.trim() || 'Извините, я не могу ответить на этот вопрос.'
-    } catch (error) {
-      lastError = error
-      const text = error instanceof Error ? error.message : String(error)
-      // Не про баланс — повторять бессмысленно: сеть, ключ, лимит частоты.
-      if (!/credits|max_tokens|402/i.test(text)) throw error
-    }
+  } else {
+    console.warn('[widget/chat] Telegram booking notification failed:', telegram.error)
   }
 
-  throw lastError
+  if (savedToDb || telegram.ok || savedToFile) return { ok: true }
+
+  return { ok: false, error: telegram.error ?? 'нет доступного канала доставки' }
 }
 
 /**
- * Ответ, когда на счёте OpenRouter кончились деньги (402 «can only afford N»).
- *
- * Показывать пациенту клиники «Не удалось получить ответ» нельзя: он решит, что
- * сломан сайт клиники. Поэтому честный текст с просьбой позвонить — и заявка
- * всё равно дойдёт, если человек нажмёт форму записи.
+ * transfer_to_human: сессия получает статус «Ожидает менеджера», а в Telegram
+ * уходит заметное уведомление. Статус ставим до отправки: даже если Telegram
+ * лежит, виджет должен переключиться на опрос и не терять диалог.
  */
-const BUDGET_REPLIES = {
-  ru: 'Прошу прощения, я временно не могу ответить. Позвоните нам — администратор подскажет цены и подберёт удобное время визита.',
-  ka: 'ბოდიში, დროებით ვერ გიპასუხებთ. დაგვირეკეთ — ადმინისტრატორი გეტყვით ფასებს და შეარჩევს ვიზიტის მოსახერხებელ დროს.',
-} as const
+async function deliverHumanEscalation(reason: string, context: ChatContext, lastMessage: string): Promise<void> {
+  markWaitingForManager({
+    sessionId: context.sessionId,
+    apiKey: context.apiKey,
+    clientName: context.clientName,
+    reason,
+    lastUserMessage: lastMessage,
+  })
 
-function budgetReplyFor(lang?: 'ru' | 'ka'): string {
-  return lang === 'ka' ? BUDGET_REPLIES.ka : BUDGET_REPLIES.ru
+  const text = [
+    '<b>[ЧЕЛОВЕК] Клиент просит помочь</b>',
+    '',
+    `Клиент: ${escapeHtml(context.clientName)}`,
+    `Сессия: ${escapeHtml(context.sessionId)}`,
+    `Причина: ${escapeHtml(reason)}`,
+    `Сообщение: ${escapeHtml(lastMessage.slice(0, 400))}`,
+    '',
+    'Ответьте в этот чат — сообщение уйдёт клиенту в виджет.',
+  ].join('\n')
+
+  const telegram = await sendTelegram(text, context.chatId)
+  logNotification('human_escalation', text, telegram.ok, telegram.error)
+
+  if (!telegram.ok) {
+    console.warn('[widget/chat] Telegram escalation notification failed:', telegram.error)
+  } else {
+    console.info('[widget/chat] human escalation delivered to Telegram', {
+      client: context.clientName,
+      session: context.sessionId,
+    })
+  }
+
+  // След для проверки демо: если Telegram недоступен, заявка всё равно видна.
+  saveLeadToFile({
+    client: context.clientName,
+    session_id: context.sessionId,
+    reason,
+    message: lastMessage,
+    source: 'widget_human',
+    telegram: telegram.ok,
+  })
 }
+
+/** Пока диалог у менеджера, сообщения клиента пересылаем в Telegram. */
+async function forwardWaitingMessage(message: string, context: ChatContext): Promise<void> {
+  const text = [
+    '<b>💬 Клиент ждёт менеджера</b>',
+    '',
+    `Клиент: ${escapeHtml(context.clientName)}`,
+    `Сессия: ${escapeHtml(context.sessionId)}`,
+    `Сообщение: ${escapeHtml(message.slice(0, 400))}`,
+  ].join('\n')
+
+  const telegram = await sendTelegram(text, context.chatId)
+  logNotification('client_message', text, telegram.ok, telegram.error)
+}
+
+function waitingReplyText(message: string): string {
+  const language = detectLanguage(message)
+  if (language === 'грузинский') {
+    return 'ადმინისტრატორი უკვე ჩაერთო დიალოგში. თქვენი შეტყობინება მას გადაეცა.'
+  }
+  if (language === 'английский') {
+    return 'A human administrator has joined the dialog. Your message has been passed to them.'
+  }
+  return 'Администратор уже подключился к диалогу. Ваше сообщение передано ему.'
+}
+
+/** Ответ роута по результату агента: карточка записи, перевод или текст. */
+function outcomeResponse(outcome: AgentOutcome, extra: Record<string, unknown> = {}): Response {
+  if (outcome.type === 'booking_card') {
+    return jsonResponse(
+      {
+        type: 'booking_card',
+        reply: outcome.reply,
+        appointment: outcome.appointment,
+        ...extra,
+      },
+      200,
+    )
+  }
+
+  if (outcome.type === 'human_escalation') {
+    return jsonResponse(
+      {
+        type: 'human_escalation',
+        status: 'waiting_manager',
+        reply: outcome.reply,
+        reason: outcome.reason,
+        ...extra,
+      },
+      200,
+    )
+  }
+
+  if (outcome.type === 'booking_form') {
+    // Совместимость: старый виджет (или текстовый фолбэк без tools) ждёт форму.
+    return jsonResponse({ type: 'booking_form', service: outcome.service, reply: outcome.reply, ...extra }, 200)
+  }
+
+  return jsonResponse({ reply: outcome.reply, ...extra }, 200)
+}
+
+/** Строка для журнала диалога: карточка и перевод должны читаться человеком. */
+function logTextForOutcome(outcome: AgentOutcome): string {
+  if (outcome.type === 'booking_card') {
+    return `[запись: ${outcome.appointment.service} · ${outcome.appointment.date}] ${outcome.reply}`.trim()
+  }
+  if (outcome.type === 'human_escalation') {
+    return `[перевод на менеджера: ${outcome.reason}] ${outcome.reply}`.trim()
+  }
+  if (outcome.type === 'booking_form') {
+    return outcome.reply || `[форма записи: ${outcome.service}]`
+  }
+  return outcome.reply
+}
+
+/**
+ * Один агентный ход для любой ветки (пилот, self-serve, Supabase). Побочные
+ * эффекты приходят колбэками: агент не знает, куда именно сохранять заявку.
+ */
+async function runAgentFor(
+  context: ChatContext,
+  input: {
+    name: string
+    knowledge: string
+    knowledgeKa?: string
+    message: string
+    history: ChatHistoryItem[]
+    allowFreeFallback?: boolean
+  },
+  openRouterKey: string,
+): Promise<AgentOutcome> {
+  return runWidgetAgent(
+    {
+      name: input.name,
+      knowledge: input.knowledge,
+      knowledgeKa: input.knowledgeKa,
+      message: input.message,
+      history: input.history,
+      allowFreeFallback: input.allowFreeFallback,
+      onBookAppointment: (appointment) => deliverAppointment(appointment, context),
+      onTransferToHuman: (reason) => deliverHumanEscalation(reason, context, input.message),
+    },
+    openRouterKey,
+  )
+}
+
+/** Общий старт диалога: сессия и контекст. */
+function contextFor(
+  apiKey: string,
+  sessionId: string,
+  clientName: string,
+  options: { chatId?: string; supabase?: SupabaseClient; demo?: boolean } = {},
+): ChatContext {
+  return {
+    apiKey,
+    sessionId,
+    clientName,
+    chatId: options.chatId,
+    supabase: options.supabase,
+    demo: options.demo,
+  }
+}
+
+/** Пока сессия ждёт менеджера, бот не зовёт LLM: сообщение уходит менеджеру. */
+async function handleWaitingSession(
+  context: ChatContext,
+  message: string,
+): Promise<Response | null> {
+  if (!isWaitingForManager(context.sessionId)) return null
+
+  await forwardWaitingMessage(message, context)
+  return jsonResponse(
+    {
+      reply: waitingReplyText(message),
+      type: 'waiting_manager',
+      status: 'waiting_manager',
+    },
+    200,
+  )
+}
+
+function escalationReason(message: string): string {
+  return `Клиент просит менеджера: ${message}`.slice(0, 300)
+}
+
+/**
+ * Страховка для явной просьбы «позовите человека»: если модель ответила
+ * текстом (не вызвала инструмент) или провайдер недоступен, переводим сами.
+ * Без этого демо зависело бы от того, вспомнит ли модель про tools.
+ */
+async function ensureExplicitEscalation(
+  outcome: AgentOutcome,
+  message: string,
+  context: ChatContext,
+  wantsHuman: boolean,
+): Promise<AgentOutcome> {
+  if (!wantsHuman || outcome.type !== 'reply') return outcome
+
+  const reason = escalationReason(message)
+  await deliverHumanEscalation(reason, context, message)
+  return { type: 'human_escalation', reply: transferReplyText(detectLanguage(message)), reason }
+}
+
+/** Ответ, когда LLM упал, но клиент явно просил человека. */
+async function escalateWithoutModel(message: string, context: ChatContext): Promise<Response> {
+  const reason = escalationReason(message)
+  await deliverHumanEscalation(reason, context, message)
+  return outcomeResponse({
+    type: 'human_escalation',
+    reply: transferReplyText(detectLanguage(message)),
+    reason,
+  })
+}
+
 export async function POST(request: Request) {
   let body: unknown
   try {
@@ -311,10 +502,11 @@ export async function POST(request: Request) {
     return jsonResponse({ error: 'Некорректный JSON' }, 400)
   }
 
-  const { api_key, message, dialog_id } = (body ?? {}) as {
+  const { api_key, message, dialog_id, history } = (body ?? {}) as {
     api_key?: unknown
     message?: unknown
     dialog_id?: unknown
+    history?: unknown
   }
 
   if (typeof api_key !== 'string' || !api_key || typeof message !== 'string' || !message.trim()) {
@@ -348,6 +540,9 @@ export async function POST(request: Request) {
     )
   }
 
+  const sessionId = sessionIdFrom(dialog_id, api_key, ip)
+  const chatHistory = historyFromBody(history)
+
   // Пилотные клиенты (lib/pilot-clients.ts): ни одного запроса в Supabase.
   // Клиент и база знаний берутся из репозитория, диалог пишется в console, а
   // форма записи уходит в Telegram через /api/widget/lead. Так демо и первые
@@ -361,9 +556,10 @@ export async function POST(request: Request) {
       return jsonResponse({ error: 'Домен не разрешён для этого API-ключа' }, 403)
     }
 
-    // Пилоты ходят в тот же общий ключ OpenRouter, поэтому офтоп отсеивается и
-    // здесь: иначе публичная демо-страница — бесплатный генератор текстов.
-    if (!(await checkRelevance(message))) {
+    // Просьба позвать человека обходит Jev: «Хочу к человеку» — это не офтоп,
+    // но классификатор без явного правила резал такие сообщения как не-услугу.
+    const wantsHuman = isEscalationRequest(message)
+    if (!wantsHuman && !(await checkRelevance(message))) {
       console.info('[widget/chat][pilot] message filtered by Jev', { client: pilot.name })
       return jsonResponse({ reply: OFF_TOPIC_REPLY }, 200)
     }
@@ -384,42 +580,44 @@ export async function POST(request: Request) {
       return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 503)
     }
 
+    const context = contextFor(api_key, sessionId, pilot.name, {
+      chatId: pilot.telegram_chat_id,
+      demo: pilot.demo === true,
+    })
+
+    const waiting = await handleWaitingSession(context, message)
+    if (waiting) return waiting
+
     try {
-      const reply = await askOpenRouter(
+      let outcome = await runAgentFor(
+        context,
+        {
+          name: pilot.name,
+          knowledge: pilot.knowledge,
+          knowledgeKa: pilot.knowledge_ka,
+          message,
+          history: chatHistory,
+          allowFreeFallback: pilot.demo === true,
+        },
         pilotKey,
-        pilot.name,
-        pilot.knowledge,
-        message,
-        pilot.knowledge_ka,
       )
+
+      outcome = await ensureExplicitEscalation(outcome, message, context, wantsHuman)
+
       // Диалог в лог: у пилотов нет chat_logs, но вопросы должно быть видно.
       console.info('[widget/chat][pilot]', {
         client: pilot.name,
         question: message.slice(0, 200),
-        reply: reply.slice(0, 200),
+        outcome: logTextForOutcome(outcome).slice(0, 200),
       })
 
-      // Модель попросила форму записи — отдаём структурой, как и в боевом режиме.
-      const booking = parseBookingForm(reply)
-      const cleanText = stripBookingJson(reply)
-      if (booking) {
-        return jsonResponse({ ...booking, reply: cleanText, demo: pilot.demo === true }, 200)
-      }
-      return jsonResponse({ reply: cleanText || reply.trim(), demo: pilot.demo === true }, 200)
+      return outcomeResponse(outcome, { demo: pilot.demo === true })
     } catch (error) {
       console.error(
         '[widget/chat][pilot] LLM request failed:',
         error instanceof Error ? error.message : error,
       )
-      // Пустой баланс — не повод показывать ошибку на сайте клиники.
-      const text = error instanceof Error ? error.message : String(error)
-      if (/402|credits|afford/i.test(text)) {
-        console.warn('[widget/chat][pilot] OpenRouter budget exhausted, polite fallback', { client: pilot.name })
-        return jsonResponse(
-          { reply: budgetReplyFor(detectLanguage(message) === 'грузинский' ? 'ka' : 'ru'), demo: pilot.demo === true },
-          200,
-        )
-      }
+      if (wantsHuman) return escalateWithoutModel(message, context)
       return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
     }
   }
@@ -464,7 +662,8 @@ export async function POST(request: Request) {
       )
     }
 
-    if (!(await checkRelevance(message))) {
+    const wantsHuman = isEscalationRequest(message)
+    if (!wantsHuman && !(await checkRelevance(message))) {
       return jsonResponse({ reply: OFF_TOPIC_REPLY }, 200)
     }
 
@@ -474,43 +673,41 @@ export async function POST(request: Request) {
       return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 503)
     }
 
-    let reply: string
+    const context = contextFor(api_key, sessionId, account.clinicName || 'клиники', {
+      demo: false,
+    })
+
+    const waiting = await handleWaitingSession(context, message)
+    if (waiting) return waiting
+
+    let outcome: AgentOutcome
     try {
-      reply = await askOpenRouter(
+      outcome = await runAgentFor(
+        context,
+        {
+          name: account.clinicName || 'клиники',
+          knowledge: account.knowledge || '',
+          message,
+          history: chatHistory,
+        },
         openRouterKey,
-        account.clinicName || 'клиники',
-        account.knowledge || '',
-        message,
       )
+      outcome = await ensureExplicitEscalation(outcome, message, context, wantsHuman)
     } catch (error) {
       console.error(
         '[widget/chat][account] LLM request failed:',
         error instanceof Error ? error.message : error,
       )
+      if (wantsHuman) return escalateWithoutModel(message, context)
       return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
     }
 
-    const booking = parseBookingForm(reply)
-    const cleanText = stripBookingJson(reply)
-    const logText = cleanText || (booking ? `[форма записи: ${booking.service}]` : reply.trim())
-
-    // Одна сессия посетителя = один диалог: id приходит из виджета, а если его
-    // нет (старая сборка скрипта) — выводим стабильный из ключа и IP.
-    const dialogId =
-      typeof dialog_id === 'string' && dialog_id.trim()
-        ? dialog_id.trim().slice(0, 120)
-        : fallbackDialogId(api_key, ip)
-
-    appendChatLogs(account.id, dialogId, [
+    appendChatLogs(account.id, sessionId, [
       { role: 'user', message },
-      { role: 'assistant', message: logText },
+      { role: 'assistant', message: logTextForOutcome(outcome) },
     ])
 
-    if (booking) {
-      return jsonResponse({ ...booking, reply: cleanText }, 200)
-    }
-
-    return jsonResponse({ reply: logText }, 200)
+    return outcomeResponse(outcome)
   }
 
   let supabase: SupabaseClient
@@ -559,7 +756,8 @@ export async function POST(request: Request) {
   // дешёвые вызовы классификатора на чужие запросы незачем. Но до чтения
   // базы знаний и OpenRouter — именно здесь экономится основной бюджет.
   // Ошибки внутри checkRelevance считаются «пропустить» (fail-open).
-  const isRelevant = await checkRelevance(message)
+  const wantsHuman = isEscalationRequest(message)
+  const isRelevant = wantsHuman || (await checkRelevance(message))
   if (!isRelevant) {
     const reply = OFF_TOPIC_REPLY
     console.info('[widget/chat] message filtered by Jev', { clientId: client.id })
@@ -587,18 +785,36 @@ export async function POST(request: Request) {
   const knowledgeBaseContent = knowledgeBase?.content || ''
 
   // OpenRouter: ключ общий на проект, поэтому демо и боевые клиенты идут через
-  // один и тот же askOpenRouter — поведение демо не расходится с продуктом.
-  const apiKey = process.env.OPENROUTER_API_KEY
-  if (!apiKey) {
+  // один и тот же агент — поведение демо не расходится с продуктом.
+  const openRouterKey = process.env.OPENROUTER_API_KEY
+  if (!openRouterKey) {
     // Без ключа конструктор OpenAI бросил бы исключение до try/catch, и клиент
     // получил бы 500 без CORS-заголовков вместо понятного ответа.
     console.error('[widget/chat] OPENROUTER_API_KEY is not set')
     return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 500)
   }
 
-  let reply: string
+  const context = contextFor(api_key, sessionId, client.name, {
+    supabase,
+    demo: false,
+  })
+
+  const waiting = await handleWaitingSession(context, message)
+  if (waiting) return waiting
+
+  let outcome: AgentOutcome
   try {
-    reply = await askOpenRouter(apiKey, client.name, knowledgeBaseContent, message)
+    outcome = await runAgentFor(
+      context,
+      {
+        name: client.name,
+        knowledge: knowledgeBaseContent,
+        message,
+        history: chatHistory,
+      },
+      openRouterKey,
+    )
+    outcome = await ensureExplicitEscalation(outcome, message, context, wantsHuman)
   } catch (error) {
     // Сеть, лимиты или отозванный ключ OpenRouter: пользователю — понятный отказ,
     // в лог — детали. Без catch виджет получал 500 без CORS-заголовков.
@@ -606,22 +822,73 @@ export async function POST(request: Request) {
       '[widget/chat] LLM request failed:',
       error instanceof Error ? error.message : error,
     )
+    if (wantsHuman) return escalateWithoutModel(message, context)
     return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
   }
 
-  // Модель попросила показать форму записи — отдаём структурой, а не текстом.
-  // Поле reply оставляем для старых сборок виджета, которые ждут текст.
-  const booking = parseBookingForm(reply)
-  const cleanText = stripBookingJson(reply)
-  // В журнале диалога форма должна быть видна человеку, а не сырым JSON.
-  const logText = cleanText || (booking ? `[форма записи: ${booking.service}]` : reply.trim())
-
+  const logText = logTextForOutcome(outcome)
   await logMessage(supabase, client.id, 'user', message)
   await logMessage(supabase, client.id, 'assistant', logText)
 
-  if (booking) {
-    return jsonResponse({ ...booking, reply: cleanText }, 200)
+  return outcomeResponse(outcome)
+}
+
+/* -------------------------------------------------------------------------- */
+/* Telegram → виджет                                                          */
+/* -------------------------------------------------------------------------- */
+
+type TelegramUpdateLike = {
+  message?: {
+    text?: unknown
+    from?: { is_bot?: unknown; first_name?: unknown; username?: unknown }
+  }
+}
+
+/**
+ * Входящее сообщение из Telegram (webhook Bot API).
+ *
+ * Менеджер отвечает в чате с ботом — сообщение кладётся в активную сессию,
+ * откуда его забирает виджет через GET /api/widget/messages. В демо тот же
+ * путь проходит скрипт scripts/telegram-manager.mjs (getUpdates → файл).
+ *
+ * Возвращает { ok: false }, когда ждущей сессии нет: писать «ответ доставлен»
+ * в таком случае было бы враньём.
+ */
+export async function handleTelegramUpdate(
+  update: unknown,
+): Promise<{ ok: boolean; session_id?: string; error?: string }> {
+  const payload = (update ?? {}) as TelegramUpdateLike
+  const telegramMessage = payload.message
+
+  // Редактирования, служебные update'ы и сообщения других ботов игнорируем.
+  if (!telegramMessage || telegramMessage.from?.is_bot) return { ok: true }
+
+  const text = typeof telegramMessage.text === 'string' ? telegramMessage.text.trim() : ''
+  // Команды (/start, /help) — не ответ клиенту. Слэш-команды не пересылаем.
+  if (!text || text.startsWith('/')) return { ok: true }
+
+  const target = activeSession()
+  if (!target) {
+    console.warn('[widget/chat][telegram] no waiting session for manager reply')
+    return { ok: false, error: 'Нет диалога, ожидающего менеджера' }
   }
 
-  return jsonResponse({ reply: logText }, 200)
+  const from =
+    typeof telegramMessage.from?.first_name === 'string'
+      ? telegramMessage.from.first_name
+      : typeof telegramMessage.from?.username === 'string'
+        ? telegramMessage.from.username
+        : undefined
+
+  const appended = appendManagerMessage(text, { sessionId: target.sessionId, from })
+  if (!appended) {
+    return { ok: false, error: 'Нет диалога, ожидающего менеджера' }
+  }
+
+  console.info('[widget/chat][telegram] manager reply stored', {
+    session: appended.session.sessionId,
+    client: appended.session.clientName,
+  })
+
+  return { ok: true, session_id: appended.session.sessionId }
 }

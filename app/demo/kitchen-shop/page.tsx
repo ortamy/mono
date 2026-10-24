@@ -59,7 +59,8 @@ export default function KitchenShopDemoPage() {
         <span className="inline-flex h-4 w-4 translate-y-[3px] items-center justify-center rounded-full bg-amber-500 text-stone-900">
           <Sparkles size={10} strokeWidth={2.5} aria-hidden="true" />
         </span>{' '}
-        в правом нижнем углу.
+        в правом нижнем углу. Скажите консультанту «Хочу к человеку» — он подберёт кухню или
+        переведёт на живого менеджера.
       </div>
 
       <header className="border-b border-stone-200 bg-white/90 backdrop-blur">
