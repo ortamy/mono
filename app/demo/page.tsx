@@ -1,10 +1,69 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-import { loadDataJSON, loadJSON } from '@/lib/content';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChefHat,
+  Hotel,
+  Sparkles,
+  Stethoscope,
+  type LucideIcon,
+} from 'lucide-react';
+import { loadJSON } from '@/lib/content';
 import type { DemoConfig } from '@/lib/data-types';
+import dentalHouse from '@/content/demos/dental-house.json';
+import hotelSupport from '@/content/clients/hotel-support.json';
+import kitchenShop from '@/content/clients/kitchen-shop.json';
 import UnifiedHeader from '@/components/navigation/unified-header';
 import ShopFooter from '@/components/shop/shop-footer';
+
+/**
+ * Витрина демо-сайтов.
+ *
+ * Здесь собраны два типа примеров:
+ *  - живые демо с подключённым widget.js (стоматология, отель, кухни) — их
+ *    страницы лежат отдельными роутами /demo/<slug> и отвечают из JSON-базы;
+ *  - отраслевые шаблоны /demo/[niche] из content/demos, без AI-виджета.
+ *
+ * Названия и подписи берём из тех же JSON, что и сами демо, чтобы витрина не
+ * расходилась с содержимым страниц.
+ */
+const featuredDemos: {
+  href: string;
+  name: string;
+  tagline: string;
+  description: string;
+  category: string;
+  icon: LucideIcon;
+}[] = [
+  {
+    href: '/demo/dental-house',
+    name: dentalHouse.name,
+    tagline: dentalHouse.tagline,
+    description:
+      'Цены, услуги и запись на приём. Консьерж отвечает на вопросы пациента и записывает на консультацию 24/7.',
+    category: 'Стоматология',
+    icon: Stethoscope,
+  },
+  {
+    href: '/demo/hotel-support',
+    name: hotelSupport.name,
+    tagline: hotelSupport.tagline,
+    description:
+      'Заезд, парковка, размещение с животными и трансфер. Гость получает ответы без звонка на ресепшен.',
+    category: 'Отель',
+    icon: Hotel,
+  },
+  {
+    href: '/demo/kitchen-shop',
+    name: kitchenShop.name,
+    tagline: kitchenShop.tagline,
+    description:
+      'Размеры ручек и креплений, услуги и статус заказа. Консультант подбирает фурнитуру и проверяет заказ.',
+    category: 'Кухни и фурнитура',
+    icon: ChefHat,
+  },
+];
 
 const demoConfigs: Record<string, DemoConfig> = {
   guesthouse: loadJSON<DemoConfig>('demos/guesthouse.json'),
@@ -13,8 +72,9 @@ const demoConfigs: Record<string, DemoConfig> = {
 };
 
 export const metadata: Metadata = {
-  title: 'Демо-лендинги | mono',
-  description: 'Посмотрите, как выглядит сайт для вашей ниши. Выберите ниже и получите готовый проект.',
+  title: 'Демо-сайты с AI-консьержем | mono',
+  description:
+    'Живые демо-сайты с AI-консьержем: стоматология, отель и кухонный магазин. Откройте демо и напишите в чат.',
 };
 
 export default function DemoPage() {
@@ -23,40 +83,130 @@ export default function DemoPage() {
       <UnifiedHeader section="demo" />
 
       <main id="main-content">
-        <div className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
-          <h2 className="mb-8 text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] text-agentos-ink">
-            Выберите нишу для просмотра демо
-          </h2>
+        <section className="mx-auto max-w-[1160px] px-5 pb-12 pt-16 sm:px-8 sm:pb-16 sm:pt-24">
+          <span className="inline-flex items-center gap-2 rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] font-medium text-agentos-subtle">
+            <Sparkles size={13} strokeWidth={1.8} aria-hidden="true" />
+            Живые демо с виджетом
+          </span>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {Object.keys(demoConfigs).map((niche) => {
-              const config = demoConfigs[niche];
-              return (
-                <div
-                  key={niche}
-                  className="rounded-agentos border border-agentos-line bg-agentos-bg p-6 sm:p-8 hover:bg-agentos-card transition-colors"
-                >
-                  <div className="flex items-center gap-3 mb-4">
-                    <ArrowRight className="h-5 w-5 text-agentos-ink" />
-                    <span className="text-[14px] font-medium text-agentos-ink">{config.name}</span>
-                  </div>
-                  <h3 className="text-[20px] font-semibold tracking-[-0.4px] text-agentos-ink mb-2">
-                    {config.heading}
-                  </h3>
-                  <p className="text-[15px] leading-[1.6] text-agentos-muted mb-6">
-                    {config.subtitle}
-                  </p>
-                  <Link
-                    href={`/demo/${niche}`}
-                    className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white"
-                  >
-                    Посмотреть демо {niche}
-                  </Link>
-                </div>
-              );
-            })}
+          <h1 className="mt-6 max-w-[760px] text-[36px] font-semibold leading-[1.08] tracking-[-1.8px] text-agentos-ink sm:text-[52px]">
+            Посмотрите, как сайт отвечает клиентам
+          </h1>
+
+          <p className="mt-5 max-w-[600px] text-[16px] leading-[1.65] text-agentos-subtle">
+            Три демо-сайта с подключённым AI-консьержем: стоматология, отель и кухонный магазин.
+            Откройте любой и напишите в чат — виджет ответит по базе знаний клиента.
+          </p>
+        </section>
+
+        <section aria-labelledby="featured-demos" className="mx-auto max-w-[1160px] px-5 pb-20 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-t border-agentos-line pt-10">
+            <h2
+              id="featured-demos"
+              className="text-[24px] font-semibold tracking-[-0.6px] text-agentos-ink"
+            >
+              Демо с AI-консьержем
+            </h2>
+            <span className="text-[13px] text-agentos-muted">3 примера · виджет подключён</span>
           </div>
-        </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {featuredDemos.map((demo) => (
+              <Link
+                key={demo.href}
+                href={demo.href}
+                aria-label={`Открыть демо ${demo.name}`}
+                className="group flex flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-all hover:-translate-y-0.5 hover:border-agentos-graphite/30 hover:shadow-[0_24px_48px_-32px_rgba(10,10,10,0.35)] sm:p-7"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-agentos border border-agentos-line bg-agentos-bg">
+                    <demo.icon size={20} strokeWidth={1.6} className="text-agentos-ink" aria-hidden="true" />
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-bg px-2.5 py-1 text-[11px] font-medium text-agentos-subtle">
+                    <span className="h-1.5 w-1.5 rounded-full bg-agentos-ink" aria-hidden="true" />
+                    AI-виджет
+                  </span>
+                </div>
+
+                <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.16em] text-agentos-muted">
+                  {demo.category}
+                </p>
+                <h3 className="mt-2 text-[23px] font-semibold tracking-[-0.6px] text-agentos-ink">
+                  {demo.name}
+                </h3>
+                <p className="mt-1 text-[13px] text-agentos-muted">{demo.tagline}</p>
+                <p className="mt-3 flex-1 text-[14px] leading-[1.6] text-agentos-subtle">
+                  {demo.description}
+                </p>
+
+                <span className="mt-7 inline-flex items-center justify-between border-t border-agentos-line pt-4 text-[14px] font-medium text-agentos-ink">
+                  Открыть демо
+                  <ArrowUpRight
+                    size={16}
+                    strokeWidth={1.8}
+                    className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="niche-demos" className="border-t border-agentos-line bg-agentos-soft">
+          <div className="mx-auto max-w-[1160px] px-5 py-16 sm:px-8 sm:py-20">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-agentos-muted">
+                  Шаблоны
+                </p>
+                <h2
+                  id="niche-demos"
+                  className="mt-2 text-[26px] font-semibold tracking-[-0.7px] text-agentos-ink sm:text-[30px]"
+                >
+                  Демо по нишам
+                </h2>
+              </div>
+              <p className="max-w-[420px] text-[14px] leading-[1.6] text-agentos-subtle">
+                Статические шаблоны для отеля, стоматологии и автосервиса — без AI-виджета, только
+                структура и оформление.
+              </p>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+              {Object.keys(demoConfigs).map((niche) => {
+                const config = demoConfigs[niche];
+                return (
+                  <Link
+                    key={niche}
+                    href={`/demo/${niche}`}
+                    aria-label={`Открыть шаблон ${config.name}`}
+                    className="group flex flex-col justify-between gap-6 rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-graphite/30"
+                  >
+                    <div>
+                      <p className="text-[12px] font-medium text-agentos-muted">{config.name}</p>
+                      <h3 className="mt-2 text-[18px] font-semibold tracking-[-0.3px] text-agentos-ink">
+                        {config.heading}
+                      </h3>
+                      <p className="mt-2 text-[13px] leading-[1.6] text-agentos-subtle">
+                        {config.subtitle}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-agentos-ink">
+                      Открыть шаблон
+                      <ArrowRight
+                        size={15}
+                        strokeWidth={1.8}
+                        className="transition-transform group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
       </main>
 
       <ShopFooter />
