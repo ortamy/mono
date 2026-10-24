@@ -1,7 +1,8 @@
 'use client';
 
 import { publicPath } from '@/lib/site';
-import type { AdminOverview } from './types';
+import type { Account } from '@/lib/accounts/types';
+import type { AdminOverview, PaidPlan, PaymentMethod } from './types';
 
 /**
  * Клиентский слой админки: только вызовы /api/admin/*.
@@ -131,4 +132,41 @@ export async function fetchAdminOverview(): Promise<AdminOverviewResult> {
     return { ok: false, status: result.status, error: result.error };
   }
   return { ok: true, overview: result.data.overview };
+}
+
+export interface ActivatePlanInput {
+  accountId: string;
+  plan: PaidPlan;
+  amount: number;
+  paidAt: string;
+  method: PaymentMethod;
+  note?: string;
+}
+
+export interface ActivatePlanResult {
+  ok: boolean;
+  error?: string;
+  account?: Account;
+  telegram?: { ok: boolean; error?: string };
+}
+
+/**
+ * Активация тарифа. Сервер сам проверяет админ-сессию, пишет платёж и audit
+ * log; клиент только показывает результат. Ошибка Telegram не отменяет
+ * активацию — она возвращается отдельным флагом.
+ */
+export async function activatePlan(input: ActivatePlanInput): Promise<ActivatePlanResult> {
+  const result = await post<{
+    ok: true;
+    account: Account;
+    telegram: { ok: boolean; error?: string };
+  }>('/accounts/plan', input);
+
+  if (result.kind === 'offline') {
+    return { ok: false, error: 'API админки недоступен. Откройте серверную версию сайта.' };
+  }
+  if (result.kind === 'error') {
+    return { ok: false, error: result.error };
+  }
+  return { ok: true, account: result.data.account, telegram: result.data.telegram };
 }

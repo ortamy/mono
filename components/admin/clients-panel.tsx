@@ -1,15 +1,17 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CircleAlert, Loader2, RefreshCw, Search, Users } from 'lucide-react';
+import { BadgeCheck, CircleAlert, Loader2, RefreshCw, Search, Users } from 'lucide-react';
 
 import {
   ADMIN_PLAN_LABELS,
   ADMIN_STATUS_META,
   type AdminAccountRow,
   type AdminAccountStatus,
+  type PaidPlan,
 } from '@/lib/admin/types';
 import { cn } from '@/lib/utils';
+import ActivatePlanDialog from './activate-plan-dialog';
 import { Card } from './ui';
 
 /**
@@ -43,6 +45,7 @@ export function ClientsPanel({
 }) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<AdminAccountStatus | 'all'>('all');
+  const [notice, setNotice] = useState('');
 
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -62,6 +65,18 @@ export function ClientsPanel({
   );
 
   const filtered = query.trim().length > 0 || status !== 'all';
+
+  function handleActivated(email: string, plan: PaidPlan, telegram?: { ok: boolean; error?: string }) {
+    const label = ADMIN_PLAN_LABELS[plan];
+    setNotice(
+      telegram && !telegram.ok
+        ? `Тариф «${label}» активирован для ${email}. Уведомление в Telegram не ушло: ${
+            telegram.error ?? 'неизвестная ошибка'
+          }.`
+        : `Тариф «${label}» активирован для ${email}.`,
+    );
+    onRefresh();
+  }
 
   return (
     <section aria-labelledby="admin-heading-clients">
@@ -113,6 +128,16 @@ export function ClientsPanel({
           >
             Повторить
           </button>
+        </div>
+      )}
+
+      {notice && (
+        <div
+          role="status"
+          className="mt-4 flex items-start gap-2 rounded-agentos border border-agentos-up/30 bg-agentos-up/5 px-4 py-3 text-[12px] leading-[1.55] text-agentos-upText"
+        >
+          <BadgeCheck size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {notice}
         </div>
       )}
 
@@ -188,7 +213,7 @@ export function ClientsPanel({
         ) : (
           <>
             <div className="hidden overflow-x-auto sm:block">
-              <table className="w-full min-w-[760px] border-collapse text-left">
+              <table className="w-full min-w-[860px] border-collapse text-left">
                 <caption className="sr-only">Список аккаунтов клиентов</caption>
                 <thead>
                   <tr className="border-b border-agentos-line bg-agentos-bg/60">
@@ -197,11 +222,16 @@ export function ClientsPanel({
                     <Th>Тариф</Th>
                     <Th className="text-right">Потрачено диалогов</Th>
                     <Th>Статус</Th>
+                    <Th>Действия</Th>
                   </tr>
                 </thead>
                 <tbody>
                   {visibleRows.map((row) => (
-                    <ClientRow key={row.id} row={row} />
+                    <ClientRow
+                      key={row.id}
+                      row={row}
+                      onActivated={(plan, telegram) => handleActivated(row.email, plan, telegram)}
+                    />
                   ))}
                 </tbody>
               </table>
@@ -212,7 +242,11 @@ export function ClientsPanel({
                 (клиника, тариф, диалоги, статус) остаются видимыми. */}
             <ul className="divide-y divide-agentos-line sm:hidden">
               {visibleRows.map((row) => (
-                <ClientCard key={row.id} row={row} />
+                <ClientCard
+                  key={row.id}
+                  row={row}
+                  onActivated={(plan, telegram) => handleActivated(row.email, plan, telegram)}
+                />
               ))}
             </ul>
           </>
@@ -243,7 +277,13 @@ function Th({ children, className }: { children: React.ReactNode; className?: st
   );
 }
 
-function ClientRow({ row }: { row: AdminAccountRow }) {
+function ClientRow({
+  row,
+  onActivated,
+}: {
+  row: AdminAccountRow;
+  onActivated: (plan: PaidPlan, telegram?: { ok: boolean; error?: string }) => void;
+}) {
   return (
     <tr className="border-b border-agentos-line/80 align-top last:border-0 hover:bg-agentos-soft/40">
       <td className="px-4 py-3.5 sm:px-5">
@@ -267,12 +307,22 @@ function ClientRow({ row }: { row: AdminAccountRow }) {
       <td className="px-4 py-3.5 sm:px-5">
         <StatusBadge status={row.status} />
       </td>
+
+      <td className="px-4 py-3.5 sm:px-5">
+        <ActivatePlanDialog account={row} onActivated={onActivated} />
+      </td>
     </tr>
   );
 }
 
 /** Мобильная карточка клиента: все обязательные колонки без прокрутки. */
-function ClientCard({ row }: { row: AdminAccountRow }) {
+function ClientCard({
+  row,
+  onActivated,
+}: {
+  row: AdminAccountRow;
+  onActivated: (plan: PaidPlan, telegram?: { ok: boolean; error?: string }) => void;
+}) {
   return (
     <li className="px-4 py-3.5">
       <div className="flex items-start justify-between gap-3">
@@ -309,6 +359,10 @@ function ClientCard({ row }: { row: AdminAccountRow }) {
           </div>
         )}
       </dl>
+
+      <div className="mt-3 flex justify-end">
+        <ActivatePlanDialog account={row} onActivated={onActivated} />
+      </div>
     </li>
   );
 }

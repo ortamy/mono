@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(request: Request) {
   const header = request.headers.get('authorization') || '';
   const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-  const account = accountByToken(match ? match[1].trim() : null);
+  const account = await accountByToken(match ? match[1].trim() : null);
 
   if (!account) {
     return NextResponse.json({ error: 'Сессия не найдена — войдите заново' }, { status: 401 });

@@ -9,6 +9,7 @@ import { accountByApiKey } from '@/lib/accounts/server'
 import { isSelfServeKey } from '@/lib/accounts/types'
 import { escapeHtml, sendTelegram } from '@/lib/telegram'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
+import { saveLead } from '@/lib/leads/server'
 
 /**
  * Заявка из AI-виджета (форма записи, которую возвращает /api/widget/chat).
@@ -98,6 +99,33 @@ function leadMessage(
 /** Строка в landing_leads.product: цель для заявки, услуга+дата для записи. */
 function leadDetails(data: { service?: string; goal?: string; date?: string }): string | null {
   return [data.goal || data.service, data.date].filter(Boolean).join(' · ').slice(0, 1000) || null
+}
+
+/**
+ * Сохранить заявку в админский стор. Telegram — уведомление, но не база:
+ * без этой записи админка не видит лидов, а клиент не может доказать, что
+ * заявка была. Ошибка сохранения не должна отменять уже доставленное
+ * уведомление, поэтому только логируем.
+ */
+async function persistLead(
+  data: { name: string; phone: string; service?: string; goal?: string; date?: string },
+  context: { accountId?: string | null; clientName?: string | null; source: string; payload?: Record<string, unknown> },
+): Promise<void> {
+  try {
+    await saveLead({
+      accountId: context.accountId ?? null,
+      clientName: context.clientName ?? null,
+      name: data.name,
+      phone: data.phone,
+      service: data.service,
+      goal: data.goal,
+      visitDate: data.date,
+      source: context.source,
+      payload: context.payload,
+    })
+  } catch (error) {
+    console.error('[widget/lead] lead persist failed:', error instanceof Error ? error.message : error)
+  }
 }
 
 /** Демо-ключ Dental House: заявки идут в Telegram, без записи в Supabase. */
@@ -201,6 +229,11 @@ export async function POST(request: Request) {
 
     // Счётчик для ежедневной сводки: сколько заявок реально пришло.
     recordWidgetEvent(data.api_key, 'lead')
+    await persistLead(data, {
+      clientName: pilot.name,
+      source: 'widget-pilot',
+      payload: { demo: pilot.demo === true },
+    })
 
     return new Response(JSON.stringify({ ok: true, demo: pilot.demo === true, delivered }), {
       status: 200,
@@ -214,7 +247,7 @@ export async function POST(request: Request) {
    * нигде не теряются, потому что путь отказа тот же, что у пилотов.
    */
   if (isSelfServeKey(data.api_key)) {
-    const account = accountByApiKey(data.api_key)
+    const account = await accountByApiKey(data.api_key)
 
     if (!account) {
       return new Response(JSON.stringify({ ok: false, error: 'Клиент не найден' }), {
@@ -268,6 +301,11 @@ export async function POST(request: Request) {
     }
 
     recordWidgetEvent(data.api_key, 'lead')
+    await persistLead(data, {
+      accountId: account.id,
+      clientName: account.clinicName || null,
+      source: 'widget-selfserve',
+    })
 
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,
@@ -351,6 +389,11 @@ export async function POST(request: Request) {
   }
 
   recordWidgetEvent(data.api_key, 'lead')
+  await persistLead(data, {
+    clientName: client.name,
+    source: 'widget-legacy',
+    payload: { landingLead: true },
+  })
 
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,

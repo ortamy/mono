@@ -1,0 +1,370 @@
+'use client';
+
+import {
+  ArrowRight,
+  CheckCircle2,
+  CircleAlert,
+  Gauge,
+  Loader2,
+  MessagesSquare,
+  RefreshCw,
+  UserPlus,
+} from 'lucide-react';
+
+import {
+  ADMIN_PLAN_LABELS,
+  type AdminAccountRow,
+  type AdminOverview,
+  type AdminWaitingSession,
+  type PaidPlan,
+} from '@/lib/admin/types';
+import { cn } from '@/lib/utils';
+import ActivatePlanDialog from './activate-plan-dialog';
+import { Card } from './ui';
+
+/**
+ * Обзор «Требует внимания».
+ *
+ * Первый экран админки отвечает не на «сколько у нас клиентов», а на «что
+ * сделать сегодня»: новые регистрации, упёршиеся в лимит, выключенные виджеты
+ * и очередь HITL. Карточки не дублируют таблицу клиентов — они ведут в неё
+ * или сразу открывают активацию тарифа.
+ */
+
+type OverviewTab = 'clients' | 'leads' | 'analytics';
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - Date.parse(iso);
+  if (!Number.isFinite(diff) || diff < 0) return 'только что';
+  const minutes = Math.floor(diff / 60_000);
+  if (minutes < 1) return 'только что';
+  if (minutes < 60) return `${minutes} мин назад`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} ч назад`;
+  const days = Math.floor(hours / 24);
+  return `${days} дн назад`;
+}
+
+function AttentionCard({
+  icon: Icon,
+  title,
+  hint,
+  count,
+  tone,
+  children,
+  empty,
+}: {
+  icon: typeof UserPlus;
+  title: string;
+  hint: string;
+  count: number;
+  tone: 'neutral' | 'warning' | 'danger';
+  children: React.ReactNode;
+  empty: string;
+}) {
+  return (
+    <Card className="flex min-h-[190px] flex-col p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span
+            className={cn(
+              'flex h-8 w-8 items-center justify-center rounded-[6px] border',
+              tone === 'danger'
+                ? 'border-agentos-down/30 bg-agentos-down/5 text-agentos-down'
+                : tone === 'warning'
+                  ? 'border-agentos-line bg-agentos-soft text-agentos-graphite'
+                  : 'border-agentos-line bg-agentos-bg text-agentos-muted',
+            )}
+            aria-hidden="true"
+          >
+            <Icon size={15} strokeWidth={1.8} />
+          </span>
+          <div>
+            <h3 className="text-[13px] font-semibold tracking-[-0.2px] text-agentos-ink">{title}</h3>
+            <p className="mt-0.5 text-[10.5px] leading-[1.4] text-agentos-subtle">{hint}</p>
+          </div>
+        </div>
+        <span
+          className={cn(
+            'inline-flex min-w-7 items-center justify-center rounded-full border px-2 py-0.5 text-[11px] font-medium tabular-nums',
+            count > 0 ? 'border-agentos-line bg-agentos-bg text-agentos-ink' : 'border-agentos-line bg-agentos-card text-agentos-subtle',
+          )}
+        >
+          {count}
+        </span>
+      </div>
+
+      <div className="mt-4 flex-1">
+        {count === 0 ? (
+          <p className="pt-2 text-[12px] leading-[1.55] text-agentos-subtle">{empty}</p>
+        ) : (
+          children
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function AccountLine({ account, extra }: { account: AdminAccountRow; extra?: React.ReactNode }) {
+  return (
+    <li className="flex items-start justify-between gap-3 border-t border-agentos-line/70 py-2 first:border-t-0 first:pt-0">
+      <div className="min-w-0">
+        <p className="truncate text-[12px] font-medium text-agentos-ink">{account.email}</p>
+        <p className="mt-0.5 truncate text-[10.5px] text-agentos-subtle">
+          {account.clinicName.trim() || 'Клиника не указана'} · {timeAgo(account.createdAt)}
+        </p>
+      </div>
+      {extra}
+    </li>
+  );
+}
+
+export function OverviewPanel({
+  overview,
+  loading,
+  refreshing,
+  error,
+  onRefresh,
+  onNavigate,
+}: {
+  overview: AdminOverview | null;
+  loading: boolean;
+  refreshing: boolean;
+  error: string;
+  onRefresh: () => void;
+  onNavigate: (tab: OverviewTab) => void;
+}) {
+  const accounts = overview?.accounts ?? [];
+  const since = Date.now() - 24 * 60 * 60 * 1000;
+  const newAccounts = accounts.filter((account) => Date.parse(account.createdAt) >= since);
+  const limitAccounts = accounts.filter((account) => account.status === 'limit');
+  const disabledAccounts = accounts.filter((account) => account.status === 'disabled');
+  const waitingSessions: AdminWaitingSession[] = overview?.waitingSessions ?? [];
+  const attentionCount =
+    newAccounts.length + limitAccounts.length + disabledAccounts.length + waitingSessions.length;
+
+  function handleActivated(_plan: PaidPlan, _telegram?: { ok: boolean; error?: string }) {
+    onRefresh();
+  }
+
+  return (
+    <section aria-labelledby="admin-heading-overview">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2
+              id="admin-heading-overview"
+              className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink"
+            >
+              Требует внимания
+            </h2>
+            <span className="inline-flex items-center rounded-full border border-agentos-line bg-agentos-card px-2 py-0.5 text-[10.5px] tabular-nums text-agentos-muted">
+              {attentionCount}
+            </span>
+          </div>
+          <p className="mt-1 text-[12.5px] leading-[1.6] text-agentos-muted">
+            Сигналы за последние 24 часа и очередь, где нужен человек. Начните с верхних карточек.
+          </p>
+          {overview && (
+            <p className="mt-1 text-[10.5px] text-agentos-faint">
+              Обновлено {timeAgo(overview.generatedAt)}
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={refreshing || loading}
+          className="inline-flex h-8 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
+        >
+          <RefreshCw
+            size={12}
+            strokeWidth={1.8}
+            aria-hidden="true"
+            className={refreshing ? 'animate-spin' : undefined}
+          />
+          Обновить
+        </button>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="mt-4 flex items-start gap-2 rounded-agentos border border-agentos-down/30 bg-agentos-down/5 px-4 py-3 text-[12px] leading-[1.55] text-agentos-down"
+        >
+          <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {error}
+        </div>
+      )}
+
+      {overview?.storageMode === 'file' && (
+        <div
+          role="status"
+          className="mt-4 flex items-start gap-2 rounded-agentos border border-agentos-line bg-agentos-soft/70 px-4 py-3 text-[11.5px] leading-[1.55] text-agentos-muted"
+        >
+          <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            Supabase-схема ещё не инициализирована: аккаунты, лиды, платежи и находки пишутся в
+            локальный файл. Выполните <code className="font-mono text-[11px]">supabase/migrations/003_admin_core.sql</code>{' '}
+            в SQL Editor — после этого шапка сменится на «Хранилище: Supabase» без перезапуска.
+          </span>
+        </div>
+      )}
+
+      {loading && !overview ? (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2" aria-hidden="true">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div
+              key={index}
+              className="h-[190px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card"
+            />
+          ))}
+        </div>
+      ) : (
+        <>
+          {attentionCount === 0 && overview && (
+            <div className="mt-4 flex items-center gap-2 rounded-agentos border border-agentos-up/30 bg-agentos-up/5 px-4 py-3 text-[12px] text-agentos-upText">
+              <CheckCircle2 size={15} strokeWidth={1.8} aria-hidden="true" />
+              Всё спокойно: новых сигналов и очереди нет.
+            </div>
+          )}
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <AttentionCard
+              icon={UserPlus}
+              title="Новые регистрации"
+              hint="За последние 24 часа"
+              count={newAccounts.length}
+              tone="neutral"
+              empty="Новых аккаунтов за сутки нет."
+            >
+              <ul className="space-y-0">
+                {newAccounts.slice(0, 4).map((account) => (
+                  <AccountLine key={account.id} account={account} />
+                ))}
+              </ul>
+              {newAccounts.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('clients')}
+                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                >
+                  Ещё {newAccounts.length - 4} в клиентах
+                  <ArrowRight size={12} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              )}
+            </AttentionCard>
+
+            <AttentionCard
+              icon={Gauge}
+              title="Лимит исчерпан"
+              hint="Пора предложить тариф"
+              count={limitAccounts.length}
+              tone="danger"
+              empty="Никто не упёрся в бесплатный лимит."
+            >
+              <ul className="space-y-0">
+                {limitAccounts.slice(0, 4).map((account) => (
+                  <AccountLine
+                    key={account.id}
+                    account={account}
+                    extra={
+                      <div className="shrink-0">
+                        <ActivatePlanDialog account={account} onActivated={handleActivated} />
+                      </div>
+                    }
+                  />
+                ))}
+              </ul>
+            </AttentionCard>
+
+            <AttentionCard
+              icon={MessagesSquare}
+              title="Ждут менеджера"
+              hint="HITL-очередь"
+              count={waitingSessions.length}
+              tone="warning"
+              empty="Очередь эскалаций пуста."
+            >
+              <ul className="space-y-0">
+                {waitingSessions.slice(0, 4).map((session) => (
+                  <li
+                    key={session.sessionId}
+                    className="border-t border-agentos-line/70 py-2 first:border-t-0 first:pt-0"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="truncate text-[12px] font-medium text-agentos-ink">
+                        {session.clientName?.trim() || session.apiKey}
+                      </p>
+                      <span className="shrink-0 text-[10px] text-agentos-subtle">
+                        {timeAgo(session.updatedAt)}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-[1.45] text-agentos-subtle">
+                      {session.lastUserMessage?.trim() || session.reason || 'Посетитель ждёт ответа'}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </AttentionCard>
+
+            <AttentionCard
+              icon={CircleAlert}
+              title="Виджет выключен"
+              hint="Клиент не получает ответы"
+              count={disabledAccounts.length}
+              tone="warning"
+              empty="Все виджеты включены."
+            >
+              <ul className="space-y-0">
+                {disabledAccounts.slice(0, 4).map((account) => (
+                  <AccountLine key={account.id} account={account} />
+                ))}
+              </ul>
+            </AttentionCard>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Metric label="Всего клиентов" value={overview?.stats.totalAccounts ?? 0} />
+            <Metric label="Платных" value={overview?.stats.paidAccounts ?? 0} />
+            <Metric label="Лидов за 24 ч" value={overview?.stats.newLeads24h ?? 0} />
+            <Metric label="Диалогов" value={overview?.stats.dialogsUsed ?? 0} />
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-agentos border border-agentos-line bg-agentos-card px-4 py-3 text-[11.5px] text-agentos-muted">
+            <span>
+              Тарифы: {ADMIN_PLAN_LABELS.free} / {ADMIN_PLAN_LABELS.start} / {ADMIN_PLAN_LABELS.growth} /{' '}
+              {ADMIN_PLAN_LABELS.enterprise}. Активация — в карточке «Лимит исчерпан» или во вкладке «Клиенты».
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('clients')}
+              className="inline-flex items-center gap-1 font-medium text-agentos-ink transition-colors hover:text-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+            >
+              Все клиенты
+              <ArrowRight size={12} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </div>
+        </>
+      )}
+
+      {loading && overview && (
+        <p className="mt-4 inline-flex items-center gap-2 text-[11.5px] text-agentos-subtle">
+          <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+          Обновляем сигналы…
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-agentos border border-agentos-line bg-agentos-card px-4 py-3.5">
+      <p className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">{label}</p>
+      <p className="mt-1 text-[24px] font-semibold leading-none tracking-[-0.9px] tabular-nums text-agentos-ink">
+        {value}
+      </p>
+    </div>
+  );
+}

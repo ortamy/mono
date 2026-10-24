@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Требуется вход в админку' }, { status: 401 });
   }
 
-  const response = NextResponse.json({ ok: true, overview: buildAdminOverview() });
+  const response = NextResponse.json({ ok: true, overview: await buildAdminOverview() });
   response.headers.set('cache-control', 'no-store');
   return response;
 }

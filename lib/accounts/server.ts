@@ -2,6 +2,8 @@ import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import type { AdminAccountRow, AdminAccountStatus } from '@/lib/admin/types';
 import {
   FREE_DIALOGS,
   countDialogs,
@@ -11,8 +13,10 @@ import {
   normalizeEmail,
   usageOf,
   type Account,
+  type AccountPlan,
   type AccountUsage,
   type ChatLogEntry,
+  type OnboardingState,
 } from './types';
 import {
   DEMO_CLINIC_NAME,
@@ -28,24 +32,19 @@ import {
   widgetAppearanceOf,
   type WidgetPatch,
 } from '../widget-config';
-import type { AdminAccountRow, AdminAccountStatus } from '@/lib/admin/types';
 
 /**
- * Серверный реестр self-serve клиентов.
+ * Серверный реестр self-serve клиентов и их диалогов.
  *
- * Почему файл, а не Supabase: проект Supabase (`ddqzvuirdjubquhhrgys`) сейчас не
- * резолвится, а сама фича нужна раньше, чем база. Форма записи намеренно
- * повторяет таблицы `clients` + `chat_logs`, чтобы переезд был заменой одного
- * модуля (как это уже сделано для пилотных клиентов в lib/pilot-clients.ts).
+ * Основное хранилище — Supabase (`accounts`, `account_sessions`,
+ * `account_chat_logs`). Файловый стор остаётся fallback для локальной
+ * разработки, если `SUPABASE_URL` не задан или миграция
+ * supabase/migrations/003_admin_core.sql ещё не выполнена. Режим виден в шапке
+ * админки: «Supabase» или «Файл».
  *
- * Ограничения, о которых нужно помнить:
- *   - файл живёт на диске инстанса; на Render бесплатный диск эфемерный и
- *     аккаунты теряются при рестарте (заявки в tmp-demo-leads ведут себя так же);
- *   - запись не атомарна между инстансами: подходит для демо и одного Node-
- *     процесса, для реальной нагрузки нужна база.
- *
- * Модуль импортируется только серверными роутами: `node:fs` в клиентский бандл
- * попасть не должен.
+ * Модуль импортируется только серверными роутами: `node:fs` и service_role
+ * key в клиентский бандл попасть не должны. Браузер работает через
+ * /api/account/* — прямой доступ к Supabase из кабинета не нужен.
  */
 
 const STORE_PATH = process.env.MONO_ACCOUNT_STORE || join(process.cwd(), 'data', 'accounts.json');
@@ -73,8 +72,9 @@ interface StoreShape {
 const EMPTY_STORE: StoreShape = { accounts: [], sessions: {}, chatLogs: [] };
 
 /**
- * Очередь записи. Все мутации идут через неё, иначе два параллельных запроса
- * прочитают один файл, каждый добавит свой аккаунт и второй перезапишет первый.
+ * Очередь записи файлового fallback. Все мутации идут через неё, иначе два
+ * параллельных запроса прочитают один файл, каждый добавит свой аккаунт и
+ * второй перезапишет первый.
  */
 let writeQueue: Promise<unknown> = Promise.resolve();
 
@@ -105,15 +105,6 @@ function writeStore(store: StoreShape): void {
   renameSync(tempPath, STORE_PATH);
 }
 
-/**
- * Мутация стора под очередью: read → change → write.
- *
- * Возвращает промис, а не значение: задание в очереди выполняется асинхронно.
- * Раньше здесь стоял `return result as T` — из-за приведения типов вызывающий
- * код получал Promise, деструктурировал из него `token`/`account` (оба
- * undefined) и молча терял сессию: регистрация отвечала `{ ok: true }` без
- * токена, а кабинет сразу разлогинивался.
- */
 function mutate<T>(change: (store: StoreShape) => T | Promise<T>): Promise<T> {
   const result = writeQueue.then(async () => {
     const store = readStore();
@@ -127,7 +118,7 @@ function mutate<T>(change: (store: StoreShape) => T | Promise<T>): Promise<T> {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Пароли и сессии                                                            */
+/* Пароли и общие правила                                                     */
 /* -------------------------------------------------------------------------- */
 
 function hashPassword(password: string, salt: string): string {
@@ -154,6 +145,334 @@ function publicAccount(account: StoredAccount): Account {
   return { ...rest, widget: widgetAppearanceOf(rest.widget, rest.clinicName) };
 }
 
+function normalizePlan(value: unknown): AccountPlan {
+  return value === 'start' || value === 'growth' || value === 'enterprise' ? value : 'free';
+}
+
+function normalizeOnboarding(value: unknown, account: Pick<Account, 'clinicName' | 'knowledge'>): OnboardingState {
+  const input = value && typeof value === 'object' ? (value as Partial<OnboardingState>) : {};
+  return {
+    clinicName: Boolean(input.clinicName ?? account.clinicName.trim().length > 0),
+    knowledge: Boolean(input.knowledge ?? account.knowledge.trim().length > 0),
+    snippet: Boolean(input.snippet),
+  };
+}
+
+function adminRowOf(account: StoredAccount, dialogsUsed: number): AdminAccountRow {
+  let status: AdminAccountStatus;
+  if (!account.widgetEnabled) {
+    // Выключенный виджет важнее исчерпанного лимита: клиент сам остановил
+    // бота, и в таблице это должно быть видно, а не выглядеть как упор в лимит.
+    status = 'disabled';
+  } else if (account.plan !== 'free') {
+    status = 'active';
+  } else if (dialogsUsed >= FREE_DIALOGS) {
+    status = 'limit';
+  } else {
+    status = 'trial';
+  }
+
+  return {
+    id: account.id,
+    email: account.email,
+    clinicName: account.clinicName,
+    domain: account.domain,
+    plan: account.plan,
+    dialogsUsed,
+    dialogLimit: FREE_DIALOGS,
+    status,
+    createdAt: account.createdAt,
+  };
+}
+
+/** Общая логика patch-а для файлового и Supabase-стора. */
+function applyAccountPatch(account: StoredAccount, patch: AccountPatch): void {
+  if (typeof patch.clinicName === 'string') {
+    const previousName = account.clinicName;
+    account.clinicName = patch.clinicName.trim().slice(0, 120);
+    account.onboarding.clinicName = account.clinicName.length > 0;
+
+    // Пока приветствие не переписали вручную, оно собирается из названия
+    // клиники. Иначе переименование в «Настройках» оставляло бы в виджете
+    // старое имя — и владелец не понимал, почему правка не применилась.
+    const current = widgetAppearanceOf(account.widget, previousName);
+    const wasDefault = current.welcomeMessage === defaultWelcomeMessage(previousName, current.lang);
+    account.widget = {
+      ...current,
+      welcomeMessage: wasDefault
+        ? defaultWelcomeMessage(account.clinicName, current.lang)
+        : current.welcomeMessage,
+    };
+  }
+  if (typeof patch.domain === 'string') {
+    account.domain = normalizeDomain(patch.domain).slice(0, 190);
+  }
+  if (typeof patch.knowledge === 'string') {
+    account.knowledge = patch.knowledge.slice(0, 200_000);
+    account.onboarding.knowledge = account.knowledge.trim().length > 0;
+  }
+  if (typeof patch.widgetEnabled === 'boolean') {
+    account.widgetEnabled = patch.widgetEnabled;
+  }
+  if (patch.widget) {
+    const current = widgetAppearanceOf(account.widget, account.clinicName);
+    const wasDefault = current.welcomeMessage === defaultWelcomeMessage(account.clinicName, current.lang);
+    account.widget = mergeWidgetAppearance(current, patch.widget, account.clinicName);
+
+    // Сменили язык, но не трогали приветствие — переводим его сами.
+    if (wasDefault && patch.widget.welcomeMessage === undefined) {
+      account.widget.welcomeMessage = defaultWelcomeMessage(account.clinicName, account.widget.lang);
+    }
+  }
+  if (patch.onboarding) {
+    account.onboarding = { ...account.onboarding, ...patch.onboarding };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Supabase-стор                                                              */
+/* -------------------------------------------------------------------------- */
+
+interface SupabaseAccountRow {
+  id: string;
+  email: string;
+  clinic_name: string | null;
+  domain: string | null;
+  api_key: string;
+  knowledge: string | null;
+  plan: string | null;
+  created_at: string;
+  onboarding: unknown;
+  widget_enabled: boolean | null;
+  widget: unknown;
+  password_hash: string;
+  password_salt: string;
+}
+
+interface SupabaseChatLogRow {
+  id: string;
+  client_id: string;
+  dialog_id: string;
+  role: 'user' | 'assistant';
+  message: string;
+  created_at: string;
+}
+
+function supabaseClientOrThrow() {
+  const client = serviceClient();
+  if (!client) throw new AccountError('Supabase не настроен', 503);
+  return client;
+}
+
+function accountFromSupabase(row: SupabaseAccountRow): StoredAccount {
+  const clinicName = (row.clinic_name || '').slice(0, 120);
+  const knowledge = row.knowledge || '';
+  const account = {
+    id: row.id,
+    email: row.email,
+    clinicName,
+    domain: row.domain || '',
+    apiKey: row.api_key,
+    knowledge,
+    plan: normalizePlan(row.plan),
+    createdAt: row.created_at,
+    onboarding: normalizeOnboarding(row.onboarding, { clinicName, knowledge }),
+    widgetEnabled: row.widget_enabled !== false,
+    widget: widgetAppearanceOf(row.widget as WidgetPatch | null, clinicName),
+    passwordHash: row.password_hash,
+    passwordSalt: row.password_salt,
+  };
+  return account;
+}
+
+function accountToSupabase(account: StoredAccount) {
+  return {
+    id: account.id,
+    email: account.email,
+    clinic_name: account.clinicName,
+    domain: account.domain,
+    api_key: account.apiKey,
+    knowledge: account.knowledge,
+    plan: account.plan,
+    created_at: account.createdAt,
+    onboarding: account.onboarding,
+    widget_enabled: account.widgetEnabled,
+    widget: account.widget,
+    password_hash: account.passwordHash,
+    password_salt: account.passwordSalt,
+  };
+}
+
+async function supabaseAccountBy(
+  column: 'id' | 'email' | 'api_key',
+  value: string,
+): Promise<StoredAccount | null> {
+  const { data, error } = await supabaseClientOrThrow()
+    .from('accounts')
+    .select('*')
+    .eq(column, value)
+    .maybeSingle();
+
+  if (error) {
+    throw new AccountError('Не удалось прочитать аккаунт из Supabase', 500);
+  }
+  return data ? accountFromSupabase(data as SupabaseAccountRow) : null;
+}
+
+async function insertSupabaseAccount(account: StoredAccount): Promise<void> {
+  const { error } = await supabaseClientOrThrow().from('accounts').insert(accountToSupabase(account));
+  if (error) {
+    if (error.code === '23505') {
+      throw new AccountError('Аккаунт с таким email уже есть — войдите', 409);
+    }
+    throw new AccountError('Не удалось сохранить аккаунт в Supabase', 500);
+  }
+}
+
+async function insertSupabaseSession(token: string, accountId: string): Promise<void> {
+  const { error } = await supabaseClientOrThrow()
+    .from('account_sessions')
+    .insert({ token, account_id: accountId, created_at: new Date().toISOString() });
+  if (error) throw new AccountError('Не удалось создать сессию', 500);
+}
+
+function chatLogToSupabase(entry: ChatLogEntry) {
+  return {
+    id: entry.id,
+    client_id: entry.clientId,
+    dialog_id: entry.dialogId,
+    role: entry.role,
+    message: entry.message,
+    created_at: entry.createdAt,
+  };
+}
+
+async function insertSupabaseChatLogs(entries: ChatLogEntry[]): Promise<void> {
+  if (!entries.length) return;
+
+  // Пачками: один диалог может добавить несколько сообщений, а лимит
+  // PostgREST на тело запроса не стоит проверять на живом чате.
+  for (let index = 0; index < entries.length; index += 200) {
+    const chunk = entries.slice(index, index + 200);
+    const { error } = await supabaseClientOrThrow()
+      .from('account_chat_logs')
+      .upsert(chunk.map(chatLogToSupabase), { onConflict: 'id', ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  }
+}
+
+let seedPromise: Promise<void> | null = null;
+
+/**
+ * Первый запуск после миграции: переносит локальные аккаунты и журнал в
+ * Supabase. Работает только при пустой таблице accounts — повторный запуск
+ * ничего не дублирует.
+ */
+async function seedSupabaseFromFileOnce(): Promise<void> {
+  if (seedPromise) return seedPromise;
+
+  seedPromise = (async () => {
+    try {
+      const client = supabaseClientOrThrow();
+      const { count, error } = await client.from('accounts').select('id', { count: 'exact', head: true });
+      if (error) throw new Error(error.message);
+      if ((count ?? 0) > 0) return;
+
+      const file = readStore();
+      if (file.accounts.length === 0) return;
+
+      const { error: accountsError } = await client
+        .from('accounts')
+        .upsert(file.accounts.map(accountToSupabase), { onConflict: 'id', ignoreDuplicates: true });
+      if (accountsError) throw new Error(accountsError.message);
+
+      const sessions = Object.entries(file.sessions).map(([token, session]) => ({
+        token,
+        account_id: session.accountId,
+        created_at: session.createdAt,
+      }));
+      if (sessions.length > 0) {
+        await client.from('account_sessions').upsert(sessions, { onConflict: 'token', ignoreDuplicates: true });
+      }
+
+      await insertSupabaseChatLogs(file.chatLogs);
+      console.info(
+        `[accounts] seeded Supabase from file: ${file.accounts.length} accounts, ${file.chatLogs.length} logs`,
+      );
+    } catch (error) {
+      // Не блокируем вход: файловый fallback ещё работает. В логе — причина,
+      // чтобы миграцию можно было починить и повторить без рестарта.
+      console.warn(
+        '[accounts] Supabase seed failed:',
+        error instanceof Error ? error.message : error,
+        '— проверьте, выполнена ли миграция 003_admin_core.sql',
+      );
+      seedPromise = null;
+    }
+  })();
+
+  return seedPromise;
+}
+
+async function useSupabase(): Promise<boolean> {
+  if (!(await isSupabaseReady())) return false;
+  await seedSupabaseFromFileOnce();
+  return true;
+}
+
+async function seedDemoLogsSupabase(accountId: string): Promise<void> {
+  const client = supabaseClientOrThrow();
+  const { count, error } = await client
+    .from('account_chat_logs')
+    .select('id', { count: 'exact', head: true })
+    .eq('client_id', accountId);
+  if (error) throw new AccountError('Не удалось проверить журнал демо-аккаунта', 500);
+  if ((count ?? 0) > 0) return;
+
+  await insertSupabaseChatLogs(demoChatLogs(accountId));
+}
+
+async function supabaseLogsFor(clientId: string, limit: number): Promise<ChatLogEntry[]> {
+  const { data, error } = await supabaseClientOrThrow()
+    .from('account_chat_logs')
+    .select('id, client_id, dialog_id, role, message, created_at')
+    .eq('client_id', clientId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (error) throw new AccountError('Не удалось прочитать журнал диалогов', 500);
+
+  return (data as SupabaseChatLogRow[]).reverse().map((row) => ({
+    id: row.id,
+    clientId: row.client_id,
+    dialogId: row.dialog_id,
+    role: row.role,
+    message: row.message,
+    createdAt: row.created_at,
+  }));
+}
+
+async function listSupabaseAdmins(): Promise<AdminAccountRow[]> {
+  const client = supabaseClientOrThrow();
+  const [accountsResult, logsResult] = await Promise.all([
+    client.from('accounts').select('*').order('created_at', { ascending: false }),
+    client.from('account_chat_logs').select('client_id, dialog_id'),
+  ]);
+
+  if (accountsResult.error) throw new AccountError('Не удалось прочитать клиентов', 500);
+
+  const dialogsByClient: Record<string, Set<string>> = {};
+  for (const row of (logsResult.data || []) as { client_id: string; dialog_id: string }[]) {
+    if (!dialogsByClient[row.client_id]) dialogsByClient[row.client_id] = new Set<string>();
+    dialogsByClient[row.client_id].add(row.dialog_id);
+  }
+
+  return ((accountsResult.data || []) as SupabaseAccountRow[]).map((row) => {
+    const account = accountFromSupabase(row);
+    return adminRowOf(account, dialogsByClient[account.id]?.size ?? 0);
+  });
+}
+
 /* -------------------------------------------------------------------------- */
 /* Демо-кабинет                                                               */
 /* -------------------------------------------------------------------------- */
@@ -161,11 +480,8 @@ function publicAccount(account: StoredAccount): Account {
 /**
  * Демо-аккаунт для кнопки «Войти в демо-кабинет».
  *
- * Файловый стор на бесплатном Render эфемерный: после рестарта демо-аккаунта
- * нет, а кнопка на витрине должна открывать кабинет с данными, а не ошибку
- * «неверный пароль». Поэтому демо не «заводится однажды скриптом», а
- * восстанавливается сам при входе — так же, как это делает мок-режим в
- * браузере (lib/accounts/browser.ts).
+ * На пустом Render аккаунт восстанавливается сам при входе, а не заводится
+ * скриптом: кнопка на витрине должна открывать кабинет с данными.
  */
 function demoAccount(): StoredAccount {
   const salt = randomBytes(16).toString('hex');
@@ -190,8 +506,8 @@ function demoAccount(): StoredAccount {
 }
 
 /**
- * Журнал демо-клиники. Пишется только когда у аккаунта нет ни одной записи:
- * иначе каждый вход добавлял бы дубли диалогов и раздувал расход лимита.
+ * Журнал демо-клиники в файловом сторе. Пишется только когда у аккаунта нет ни
+ * одной записи: иначе каждый вход добавлял бы дубли диалогов.
  */
 function seedDemoLogs(store: StoreShape, accountId: string): void {
   if (store.chatLogs.some((entry) => entry.clientId === accountId)) return;
@@ -215,12 +531,18 @@ export class AccountError extends Error {
   }
 }
 
-/**
- * Демо-аккаунт по требованию: создаёт его, если файл стора пуст или потерян,
- * и досоздаёт журнал диалогов, если у аккаунта их ещё нет. Идемпотентна —
- * повторный вызов возвращает ту же запись, не плодя копий.
- */
+/** Демо-аккаунт по требованию: создаёт его, если стора нет или он пуст. */
 export async function ensureDemoAccount(): Promise<Account> {
+  if (await useSupabase()) {
+    let account = await supabaseAccountBy('email', DEMO_EMAIL);
+    if (!account) {
+      account = demoAccount();
+      await insertSupabaseAccount(account);
+    }
+    await seedDemoLogsSupabase(account.id);
+    return publicAccount(account);
+  }
+
   return mutate((store) => {
     const existing = store.accounts.find((item) => item.email === DEMO_EMAIL);
     if (existing) {
@@ -247,29 +569,39 @@ export async function registerAccount(input: RegisterInput): Promise<{ token: st
     throw new AccountError('Пароль должен быть не короче 8 символов');
   }
 
-  const result = await mutate((store) => {
-    if (store.accounts.some((account) => account.email === email)) {
+  const salt = randomBytes(16).toString('hex');
+  const clinicName = (input.clinicName || '').trim().slice(0, 120);
+
+  const account: StoredAccount = {
+    id: randomUUID(),
+    email,
+    clinicName,
+    domain: '',
+    apiKey: generateApiKey(),
+    knowledge: '',
+    plan: 'free',
+    createdAt: new Date().toISOString(),
+    onboarding: { clinicName: clinicName.length > 0, knowledge: false, snippet: false },
+    widgetEnabled: true,
+    widget: widgetAppearanceOf(undefined, clinicName),
+    passwordHash: hashPassword(password, salt),
+    passwordSalt: salt,
+  };
+
+  if (await useSupabase()) {
+    const existing = await supabaseAccountBy('email', email);
+    if (existing) throw new AccountError('Аккаунт с таким email уже есть — войдите', 409);
+
+    await insertSupabaseAccount(account);
+    const token = newToken();
+    await insertSupabaseSession(token, account.id);
+    return { token, account: publicAccount(account) };
+  }
+
+  return mutate((store) => {
+    if (store.accounts.some((item) => item.email === email)) {
       throw new AccountError('Аккаунт с таким email уже есть — войдите', 409);
     }
-
-    const salt = randomBytes(16).toString('hex');
-    const clinicName = (input.clinicName || '').trim().slice(0, 120);
-
-    const account: StoredAccount = {
-      id: randomUUID(),
-      email,
-      clinicName,
-      domain: '',
-      apiKey: generateApiKey(),
-      knowledge: '',
-      plan: 'free',
-      createdAt: new Date().toISOString(),
-      onboarding: { clinicName: clinicName.length > 0, knowledge: false, snippet: false },
-      widgetEnabled: true,
-      widget: widgetAppearanceOf(undefined, clinicName),
-      passwordHash: hashPassword(password, salt),
-      passwordSalt: salt,
-    };
 
     store.accounts.push(account);
     pruneLogs(store);
@@ -279,20 +611,35 @@ export async function registerAccount(input: RegisterInput): Promise<{ token: st
 
     return { token, account: publicAccount(account) };
   });
-
-  return result;
 }
 
-/** Вход по email и паролю. Токен сессии живёт, пока не выйдешь или не рестартнёшь процесс. */
+/** Вход по email и паролю. */
 export async function loginAccount(email: string, password: string): Promise<{ token: string; account: Account }> {
   const normalized = normalizeEmail(email);
+
+  if (await useSupabase()) {
+    let account = await supabaseAccountBy('email', normalized);
+
+    // Демо-вход не зависит от состояния базы: если демо ещё не заводили,
+    // аккаунт создаётся на месте. Только при верном пароле.
+    if (!account && normalized === DEMO_EMAIL && password === DEMO_PASSWORD) {
+      account = demoAccount();
+      await insertSupabaseAccount(account);
+      await seedDemoLogsSupabase(account.id);
+    }
+
+    if (!account || !verifyPassword(password, account)) {
+      throw new AccountError('Неверный email или пароль', 401);
+    }
+
+    const token = newToken();
+    await insertSupabaseSession(token, account.id);
+    return { token, account: publicAccount(account) };
+  }
 
   return mutate((store) => {
     let account = store.accounts.find((item) => item.email === normalized);
 
-    // Демо-вход не зависит от состояния диска: если стор потерян или демо ещё
-    // не заводили, аккаунт создаётся на месте. Только при верном пароле —
-    // иначе демо-креды стали бы способом завести себе аккаунт на любой стор.
     if (!account && normalized === DEMO_EMAIL && password === DEMO_PASSWORD) {
       account = demoAccount();
       store.accounts.push(account);
@@ -310,8 +657,23 @@ export async function loginAccount(email: string, password: string): Promise<{ t
 }
 
 /** Аккаунт по токену сессии. null — токен неизвестен (вышли, рестарт, чужой токен). */
-export function accountByToken(token: string | null): Account | null {
+export async function accountByToken(token: string | null): Promise<Account | null> {
   if (!token) return null;
+
+  if (await useSupabase()) {
+    const client = supabaseClientOrThrow();
+    const { data: session, error: sessionError } = await client
+      .from('account_sessions')
+      .select('account_id')
+      .eq('token', token)
+      .maybeSingle();
+    if (sessionError) throw new AccountError('Не удалось проверить сессию', 500);
+    if (!session) return null;
+
+    const account = await supabaseAccountBy('id', (session as { account_id: string }).account_id);
+    return account ? publicAccount(account) : null;
+  }
+
   const store = readStore();
   const session = store.sessions[token];
   if (!session) return null;
@@ -322,9 +684,27 @@ export function accountByToken(token: string | null): Account | null {
 
 export async function logoutAccount(token: string | null): Promise<void> {
   if (!token) return;
+
+  if (await useSupabase()) {
+    const { error } = await supabaseClientOrThrow().from('account_sessions').delete().eq('token', token);
+    if (error) throw new AccountError('Не удалось завершить сессию', 500);
+    return;
+  }
+
   await mutate((store) => {
     delete store.sessions[token];
   });
+}
+
+/** Аккаунт по id — нужен админским действиям (смена тарифа). */
+export async function accountById(accountId: string): Promise<Account | null> {
+  if (await useSupabase()) {
+    const account = await supabaseAccountBy('id', accountId);
+    return account ? publicAccount(account) : null;
+  }
+
+  const account = readStore().accounts.find((item) => item.id === accountId);
+  return account ? publicAccount(account) : null;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -343,51 +723,60 @@ export interface AccountPatch {
 
 /** Обновление профиля из онбординга и настроек кабинета. */
 export async function updateAccount(accountId: string, patch: AccountPatch): Promise<Account> {
+  if (await useSupabase()) {
+    const account = await supabaseAccountBy('id', accountId);
+    if (!account) throw new AccountError('Аккаунт не найден', 404);
+
+    applyAccountPatch(account, patch);
+
+    const { data, error } = await supabaseClientOrThrow()
+      .from('accounts')
+      .update({
+        clinic_name: account.clinicName,
+        domain: account.domain,
+        knowledge: account.knowledge,
+        widget_enabled: account.widgetEnabled,
+        widget: account.widget,
+        onboarding: account.onboarding,
+      })
+      .eq('id', accountId)
+      .select('*')
+      .maybeSingle();
+
+    if (error || !data) throw new AccountError('Не удалось сохранить настройки', 500);
+    return publicAccount(accountFromSupabase(data as SupabaseAccountRow));
+  }
+
   return mutate((store) => {
     const account = store.accounts.find((item) => item.id === accountId);
     if (!account) throw new AccountError('Аккаунт не найден', 404);
 
-    if (typeof patch.clinicName === 'string') {
-      const previousName = account.clinicName;
-      account.clinicName = patch.clinicName.trim().slice(0, 120);
-      account.onboarding.clinicName = account.clinicName.length > 0;
+    applyAccountPatch(account, patch);
+    return publicAccount(account);
+  });
+}
 
-      // Пока приветствие не переписали вручную, оно собирается из названия
-      // клиники. Иначе переименование в «Настройках» оставляло бы в виджете
-      // старое имя — и владелец не понимал, почему правка не применилась.
-      const current = widgetAppearanceOf(account.widget, previousName);
-      const wasDefault = current.welcomeMessage === defaultWelcomeMessage(previousName, current.lang);
-      account.widget = {
-        ...current,
-        welcomeMessage: wasDefault
-          ? defaultWelcomeMessage(account.clinicName, current.lang)
-          : current.welcomeMessage,
-      };
-    }
-    if (typeof patch.domain === 'string') {
-      account.domain = normalizeDomain(patch.domain).slice(0, 190);
-    }
-    if (typeof patch.knowledge === 'string') {
-      account.knowledge = patch.knowledge.slice(0, 200_000);
-      account.onboarding.knowledge = account.knowledge.trim().length > 0;
-    }
-    if (typeof patch.widgetEnabled === 'boolean') {
-      account.widgetEnabled = patch.widgetEnabled;
-    }
-    if (patch.widget) {
-      const current = widgetAppearanceOf(account.widget, account.clinicName);
-      const wasDefault = current.welcomeMessage === defaultWelcomeMessage(account.clinicName, current.lang);
-      account.widget = mergeWidgetAppearance(current, patch.widget, account.clinicName);
+/**
+ * Смена тарифа из админки. Отдельная функция, а не AccountPatch: это
+ * привилегированное действие, и случайно передать plan из клиентского PATCH
+ * нельзя.
+ */
+export async function updateAccountPlan(accountId: string, plan: AccountPlan): Promise<Account> {
+  if (await useSupabase()) {
+    const { data, error } = await supabaseClientOrThrow()
+      .from('accounts')
+      .update({ plan })
+      .eq('id', accountId)
+      .select('*')
+      .maybeSingle();
+    if (error || !data) throw new AccountError('Не удалось обновить тариф', 500);
+    return publicAccount(accountFromSupabase(data as SupabaseAccountRow));
+  }
 
-      // Сменили язык, но не трогали приветствие — переводим его сами.
-      if (wasDefault && patch.widget.welcomeMessage === undefined) {
-        account.widget.welcomeMessage = defaultWelcomeMessage(account.clinicName, account.widget.lang);
-      }
-    }
-    if (patch.onboarding) {
-      account.onboarding = { ...account.onboarding, ...patch.onboarding };
-    }
-
+  return mutate((store) => {
+    const account = store.accounts.find((item) => item.id === accountId);
+    if (!account) throw new AccountError('Аккаунт не найден', 404);
+    account.plan = plan;
     return publicAccount(account);
   });
 }
@@ -395,9 +784,20 @@ export async function updateAccount(accountId: string, patch: AccountPatch): Pro
 /**
  * Новый ключ. Старый перестаёт работать сразу: скрипт на сайте клиники
  * отвалится, пока владелец не вставит новый — поэтому в кабинете это действие
- * подтверждается (см. settings в консоли).
+ * подтверждается.
  */
 export async function rotateApiKey(accountId: string): Promise<Account> {
+  if (await useSupabase()) {
+    const { data, error } = await supabaseClientOrThrow()
+      .from('accounts')
+      .update({ api_key: generateApiKey() })
+      .eq('id', accountId)
+      .select('*')
+      .maybeSingle();
+    if (error || !data) throw new AccountError('Не удалось обновить ключ', 500);
+    return publicAccount(accountFromSupabase(data as SupabaseAccountRow));
+  }
+
   return mutate((store) => {
     const account = store.accounts.find((item) => item.id === accountId);
     if (!account) throw new AccountError('Аккаунт не найден', 404);
@@ -411,36 +811,42 @@ export async function rotateApiKey(accountId: string): Promise<Account> {
 /* -------------------------------------------------------------------------- */
 
 /** Аккаунт по публичному ключу из сниппета. null — ключ не наш. */
-export function accountByApiKey(apiKey: string): Account | null {
+export async function accountByApiKey(apiKey: string): Promise<Account | null> {
   if (!apiKey || !isSelfServeKey(apiKey)) return null;
+
+  if (await useSupabase()) {
+    const account = await supabaseAccountBy('api_key', apiKey);
+    return account ? publicAccount(account) : null;
+  }
+
   const store = readStore();
   const account = store.accounts.find((item) => item.apiKey === apiKey);
   return account ? publicAccount(account) : null;
 }
 
-export function logsFor(clientId: string, limit = MAX_LOGS_PER_CLIENT): ChatLogEntry[] {
+export async function logsFor(clientId: string, limit = MAX_LOGS_PER_CLIENT): Promise<ChatLogEntry[]> {
+  if (await useSupabase()) {
+    return supabaseLogsFor(clientId, limit);
+  }
+
   return readStore()
     .chatLogs.filter((entry) => entry.clientId === clientId)
     .slice(-limit);
 }
 
 /** Расход лимита: уникальные диалоги в журнале. */
-export function usageFor(account: Pick<Account, 'id' | 'plan'>): AccountUsage {
-  return usageOf(logsFor(account.id), account.plan, FREE_DIALOGS);
+export async function usageFor(account: Pick<Account, 'id' | 'plan'>): Promise<AccountUsage> {
+  return usageOf(await logsFor(account.id), account.plan, FREE_DIALOGS);
 }
 
-/**
- * Срез стора для админки: все аккаунты без паролей/солей/ключей.
- *
- * Статус считается на сервере, а не в браузере: таблица и аналитика обязаны
- * трактовать «лимит исчерпан» одинаково, а правило про free-тариф живёт в
- * lib/accounts/types.ts.
- */
-export function listAccountsForAdmin(): AdminAccountRow[] {
+/** Срез стора для админки: все аккаунты без паролей/солей/ключей. */
+export async function listAccountsForAdmin(): Promise<AdminAccountRow[]> {
+  if (await useSupabase()) {
+    return listSupabaseAdmins();
+  }
+
   const store = readStore();
 
-  // Сначала группируем уникальные диалоги по клиенту: считать `dialogId` в Set
-  // дешевле, чем перечитывать журнал на каждый аккаунт.
   const dialogsByClient: Record<string, Set<string>> = {};
   for (const entry of store.chatLogs) {
     if (!dialogsByClient[entry.clientId]) dialogsByClient[entry.clientId] = new Set<string>();
@@ -448,34 +854,7 @@ export function listAccountsForAdmin(): AdminAccountRow[] {
   }
 
   return store.accounts
-    .map((account) => {
-      const dialogsUsed = dialogsByClient[account.id]?.size ?? 0;
-
-      let status: AdminAccountStatus;
-      if (!account.widgetEnabled) {
-        // Выключенный виджет важнее исчерпанного лимита: клиент сам остановил
-        // бота, и в таблице это должно быть видно, а не выглядеть как упор в лимит.
-        status = 'disabled';
-      } else if (account.plan !== 'free') {
-        status = 'active';
-      } else if (dialogsUsed >= FREE_DIALOGS) {
-        status = 'limit';
-      } else {
-        status = 'trial';
-      }
-
-      return {
-        id: account.id,
-        email: account.email,
-        clinicName: account.clinicName,
-        domain: account.domain,
-        plan: account.plan,
-        dialogsUsed,
-        dialogLimit: FREE_DIALOGS,
-        status,
-        createdAt: account.createdAt,
-      } satisfies AdminAccountRow;
-    })
+    .map((account) => adminRowOf(account, dialogsByClient[account.id]?.size ?? 0))
     .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
 
@@ -483,28 +862,35 @@ export function listAccountsForAdmin(): AdminAccountRow[] {
  * Запись обмена в журнал диалогов. Не роняет ответ, если хранилище недоступно:
  * потерять строку лога неприятно, но молчание консьержа — хуже.
  */
-export function appendChatLogs(
+export async function appendChatLogs(
   clientId: string,
   dialogId: string,
   entries: { role: 'user' | 'assistant'; message: string }[],
-): void {
+): Promise<void> {
   if (!entries.length) return;
 
-  // Огонь-и-забыть: ответ виджета не должен ждать записи журнала. Ошибку
-  // гасим здесь, иначе получился бы unhandled rejection на весь процесс.
-  void mutate((store) => {
-    for (let index = 0; index < entries.length; index += 1) {
-      store.chatLogs.push({
-        id: randomUUID(),
-        clientId,
-        dialogId: dialogId.slice(0, 120),
-        role: entries[index].role,
-        // Тот же предел, что у сообщения в виджете: журнал не должен расти
-        // от одного длинного запроса.
-        message: entries[index].message.slice(0, 2000),
-        createdAt: new Date().toISOString(),
-      });
+  const logs: ChatLogEntry[] = entries.map((entry) => ({
+    id: randomUUID(),
+    clientId,
+    dialogId: dialogId.slice(0, 120),
+    role: entry.role,
+    // Тот же предел, что у сообщения в виджете: журнал не должен расти
+    // от одного длинного запроса.
+    message: entry.message.slice(0, 2000),
+    createdAt: new Date().toISOString(),
+  }));
+
+  if (await useSupabase()) {
+    try {
+      await insertSupabaseChatLogs(logs);
+    } catch (error) {
+      console.error('[accounts] Supabase chat log write failed:', error instanceof Error ? error.message : error);
     }
+    return;
+  }
+
+  await mutate((store) => {
+    store.chatLogs.push(...logs);
     pruneLogs(store);
   }).catch((error: unknown) => {
     console.error('[accounts] chat log write failed:', error instanceof Error ? error.message : error);
@@ -512,14 +898,18 @@ export function appendChatLogs(
 }
 
 /** Сколько диалогов уже было у клиента — для проверки лимита до ответа модели. */
-export function dialogsUsed(clientId: string): number {
-  return countDialogs(logsFor(clientId));
+export async function dialogsUsed(clientId: string): Promise<number> {
+  return countDialogs(await logsFor(clientId));
 }
+
+/* -------------------------------------------------------------------------- */
+/* Файловый fallback: обрезка журнала                                         */
+/* -------------------------------------------------------------------------- */
 
 /**
  * Хвост журнала: старые записи удаляются, чтобы файл не рос бесконечно.
  * Лимит считается по уникальным dialogId, поэтому обрезка «с головы» может
- * занизить счётчик — для демо-стора это осознанный компромисс.
+ * занизить счётчик — для fallback-стора это осознанный компромисс.
  */
 function pruneLogs(store: StoreShape): void {
   const byClient: Record<string, ChatLogEntry[]> = {};

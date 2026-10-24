@@ -15,16 +15,14 @@
 
 import type { LookupAddress } from 'node:dns';
 import { lookup } from 'node:dns/promises';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { isIP } from 'node:net';
-import path from 'node:path';
 
 import {
-  isWidgetId,
   normalizeWidgetUrl,
   type ParserRow,
   type WidgetId,
 } from '@/lib/chat-widgets';
+import { saveParserFindings } from '@/lib/parser-findings';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const REQUEST_DELAY_MS = 1_000;
@@ -61,7 +59,6 @@ const WIDGET_SIGNATURES: ReadonlyArray<{ widget: WidgetId; pattern: RegExp }> = 
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const BLOCKED_HOSTNAMES = new Set(['localhost', 'localhost.localdomain', 'metadata.google.internal']);
-const OUTPUT_PATH = path.join(process.cwd(), 'data', 'found-chats.json');
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -322,80 +319,20 @@ export async function scanUrls(urls: string[]): Promise<ParserRow[]> {
 /* Сохранение результатов                                                     */
 /* -------------------------------------------------------------------------- */
 
-interface SavedEntry {
-  url: string;
-  widget: WidgetId;
-}
-
-/** Сериализует записи, чтобы два одновременных запроса не перетёрли файл. */
+/** Сериализует записи, чтобы два одновременных запроса не перетёрли данные. */
 let saveQueue: Promise<void> = Promise.resolve();
 
-function parseSavedEntries(raw: string): SavedEntry[] {
-  const parsed: unknown = JSON.parse(raw.replace(/^\uFEFF/, ''));
-  if (!Array.isArray(parsed)) throw new Error('ожидался JSON-массив');
-
-  return parsed.filter(
-    (item): item is SavedEntry =>
-      typeof item === 'object' &&
-      item !== null &&
-      typeof (item as SavedEntry).url === 'string' &&
-      isWidgetId((item as SavedEntry).widget),
-  );
-}
-
-async function persistFoundChats(additions: SavedEntry[]): Promise<number> {
-  let existing: SavedEntry[] = [];
-
-  try {
-    existing = parseSavedEntries(await readFile(OUTPUT_PATH, 'utf8'));
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code !== 'ENOENT') {
-      throw new Error(
-        `не удалось прочитать data/found-chats.json: ${
-          error instanceof Error ? error.message : 'неизвестная ошибка'
-        }`,
-      );
-    }
-  }
-
-  const merged = new Map<string, SavedEntry>();
-  for (const entry of existing) {
-    merged.set(`${entry.url}\u0000${entry.widget}`, entry);
-  }
-
-  // Считаем только реально новые пары: повторная проверка того же сайта не
-  // должна писать в отчёт «+1», если файл не изменился.
-  let added = 0;
-  for (const entry of additions) {
-    const key = `${entry.url}\u0000${entry.widget}`;
-    if (!merged.has(key)) {
-      merged.set(key, entry);
-      added += 1;
-    }
-  }
-
-  // Map.forEach, а не spread: при target es5 итератор Map не разворачивается
-  // без downlevelIteration.
-  const next: SavedEntry[] = [];
-  merged.forEach((entry) => next.push(entry));
-
-  await mkdir(path.dirname(OUTPUT_PATH), { recursive: true });
-  await writeFile(OUTPUT_PATH, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
-
-  return added;
-}
-
 /**
- * Дописывает найденные виджеты в data/found-chats.json (формат CLI-скрипта:
- * [{ url, widget }]). Существующие записи сохраняются, дубликаты схлопываются.
+ * Дописывает найденные виджеты в Supabase (parser_findings) или, если таблица
+ * ещё не создана, в data/found-chats.json. Существующие записи сохраняются,
+ * дубликаты схлопываются.
  */
 export function saveFoundChats(rows: ParserRow[]): Promise<number> {
-  const additions: SavedEntry[] = rows.flatMap((row) =>
+  const additions = rows.flatMap((row) =>
     row.widgets.map((widget) => ({ url: row.url, widget })),
   );
 
-  const task = saveQueue.then(() => persistFoundChats(additions));
+  const task = saveQueue.then(() => saveParserFindings(additions));
   // Ошибка одного сохранения не должна блокировать следующие запросы.
   saveQueue = task.then(
     () => undefined,

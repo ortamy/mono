@@ -65,16 +65,16 @@ const patchSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  const account = accountByToken(tokenFrom(request));
+  const account = await accountByToken(tokenFrom(request));
   if (!account) {
     return NextResponse.json({ error: 'Сессия не найдена — войдите заново' }, { status: 401 });
   }
 
-  return NextResponse.json({ ok: true, account, usage: usageFor(account) });
+  return NextResponse.json({ ok: true, account, usage: await usageFor(account) });
 }
 
 export async function PATCH(request: Request) {
-  const account = accountByToken(tokenFrom(request));
+  const account = await accountByToken(tokenFrom(request));
   if (!account) {
     return NextResponse.json({ error: 'Сессия не найдена — войдите заново' }, { status: 401 });
   }
@@ -93,7 +93,7 @@ export async function PATCH(request: Request) {
 
   try {
     const updated = await updateAccount(account.id, parsed.data);
-    return NextResponse.json({ ok: true, account: updated, usage: usageFor(updated) });
+    return NextResponse.json({ ok: true, account: updated, usage: await usageFor(updated) });
   } catch (error) {
     if (error instanceof AccountError) {
       return NextResponse.json({ error: error.message }, { status: error.status });

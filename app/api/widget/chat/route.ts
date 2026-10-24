@@ -670,7 +670,7 @@ export async function POST(request: Request) {
    * уже не оплатил.
    */
   if (isSelfServeKey(api_key)) {
-    const account = accountByApiKey(api_key)
+    const account = await accountByApiKey(api_key)
 
     if (!account) {
       return jsonResponse({ error: 'Client not found' }, 404)
@@ -685,7 +685,7 @@ export async function POST(request: Request) {
       return jsonResponse({ error: 'Домен не разрешён для этого API-ключа' }, 403)
     }
 
-    const usage = usageFor(account)
+    const usage = await usageFor(account)
     if (usage.exhausted) {
       // Виджет на сайте клиники: лимит закончился — консьерж вежливо замолкает.
       // Владелец видит «Подключите тариф» в кабинете, посетитель — просьбу
@@ -742,7 +742,7 @@ export async function POST(request: Request) {
       return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
     }
 
-    appendChatLogs(account.id, sessionId, [
+    void appendChatLogs(account.id, sessionId, [
       { role: 'user', message },
       { role: 'assistant', message: logTextForOutcome(outcome) },
     ])

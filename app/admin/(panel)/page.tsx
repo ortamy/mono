@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 import AdminDashboard from '@/components/admin/admin-dashboard';
 
-/** Главная админки: по умолчанию открывается вкладка «Клиенты». */
+/** Главная админки: по умолчанию открывается обзор «Требует внимания». */
 
 export const metadata: Metadata = {
   title: 'Панель управления',
@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminPage() {
-  return <AdminDashboard initialTab="clients" />;
+  return <AdminDashboard initialTab="overview" />;
 }

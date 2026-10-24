@@ -66,3 +66,11 @@ refs/
 # Локальный стор self-serve аккаунтов (пароли и сессии не должны попадать в git)
 /data/accounts.json
 /data/accounts.json.tmp
+# Локальный fallback лидов, платежей и журнала действий админки.
+# В Supabase эти данные лежат в таблицах leads, payments, admin_actions.
+/data/leads.json
+/data/leads.json.tmp
+/data/payments.json
+/data/payments.json.tmp
+/data/admin-actions.json
+/data/admin-actions.json.tmp

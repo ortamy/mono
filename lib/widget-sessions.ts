@@ -155,6 +155,19 @@ export function isWaitingForManager(sessionId: string): boolean {
   return getSession(sessionId)?.status === 'waiting_manager'
 }
 
+/**
+ * Очередь эскалаций для админки: все сессии, где ждут менеджера.
+ *
+ * Хранилище пока файловое (tmp-chat/active-session.json): это состояние живого
+ * диалога, а не клиентская база. Для блока «Требует внимания» достаточно
+ * прочитать его на сервере; при переезде на БД сигнатура останется той же.
+ */
+export function listWaitingSessions(): ChatSession[] {
+  return Object.values(readStore().sessions)
+    .filter((session) => session.status === 'waiting_manager')
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
 export type WaitingInput = {
   sessionId: string
   apiKey: string

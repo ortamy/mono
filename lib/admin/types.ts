@@ -31,7 +31,7 @@ export interface AdminPlanCount {
   count: number;
 }
 
-/** Сводка для вкладки «Аналитика». */
+/** Сводка для вкладки «Аналитика» и блока «Требует внимания». */
 export interface AdminStats {
   totalAccounts: number;
   paidAccounts: number;
@@ -41,8 +41,46 @@ export interface AdminStats {
   dialogsUsed: number;
   /** Сколько сайтов с чужими чат-виджетами нашёл парсер (data/found-chats.json). */
   foundWidgets: number;
+  /** Новые аккаунты за последние 24 часа. */
+  newAccounts24h: number;
+  /** Сессии, где посетитель ждёт ответа менеджера (HITL). */
+  waitingManagers: number;
+  /** Заявки из виджета за последние 24 часа. */
+  newLeads24h: number;
   byPlan: AdminPlanCount[];
 }
+
+/** Ожидающая менеджера сессия для блока «Требует внимания». */
+export interface AdminWaitingSession {
+  sessionId: string;
+  apiKey: string;
+  clientName?: string;
+  reason?: string;
+  lastUserMessage?: string;
+  updatedAt: string;
+}
+
+/** Откуда админка читает данные: Supabase или локальный файл. */
+export type AdminStorageMode = 'supabase' | 'file';
+
+/** Платный тариф, который можно активировать из админки. */
+export type PaidPlan = Exclude<AccountPlan, 'free'>;
+
+export type PaymentMethod = 'bank_transfer' | 'cash' | 'card' | 'other';
+
+/** Тарифы и суммы по умолчанию для модалки активации. */
+export const ADMIN_PAID_PLANS: { id: PaidPlan; label: string; amount: number }[] = [
+  { id: 'start', label: 'Старт', amount: 100 },
+  { id: 'growth', label: 'Рост', amount: 200 },
+  { id: 'enterprise', label: 'Enterprise', amount: 500 },
+];
+
+export const ADMIN_PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
+  { id: 'bank_transfer', label: 'Банковский перевод' },
+  { id: 'cash', label: 'Наличные' },
+  { id: 'card', label: 'Карта' },
+  { id: 'other', label: 'Другое' },
+];
 
 /** Находка парсера — для блока «Аналитика». */
 export interface AdminFoundChat {
@@ -54,6 +92,8 @@ export interface AdminOverview {
   accounts: AdminAccountRow[];
   stats: AdminStats;
   foundChats: AdminFoundChat[];
+  waitingSessions: AdminWaitingSession[];
+  storageMode: AdminStorageMode;
   generatedAt: string;
 }
 

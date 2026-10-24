@@ -129,7 +129,7 @@ export async function GET(request: Request) {
    * и честно сказать «подключите тариф», а не остаться пустым прямоугольником.
    */
   if (isSelfServeKey(api_key)) {
-    const account = accountByApiKey(api_key)
+    const account = await accountByApiKey(api_key)
 
     if (!account) {
       return new Response(JSON.stringify({ error: 'Client not found' }), {
@@ -159,7 +159,7 @@ export async function GET(request: Request) {
     }
 
     const name = account.clinicName || 'клиники'
-    const usage = usageFor(account)
+    const usage = await usageFor(account)
     const appearance = widgetAppearanceOf(account.widget, name)
 
     return new Response(

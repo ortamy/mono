@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
 import { ClientsPanel } from './clients-panel';
 import LeadParser from './lead-parser';
+import { OverviewPanel } from './overview-panel';
 
 /**
  * Админка: три вкладки — парсер лидов, клиенты и аналитика.
@@ -34,7 +35,7 @@ import LeadParser from './lead-parser';
  * поисковый запрос не пропадали при переключении вкладок.
  */
 
-type AdminTabId = 'leads' | 'clients' | 'analytics';
+type AdminTabId = 'overview' | 'leads' | 'clients' | 'analytics';
 
 interface TabDefinition {
   id: AdminTabId;
@@ -45,6 +46,14 @@ interface TabDefinition {
 }
 
 const TABS: TabDefinition[] = [
+  {
+    id: 'overview',
+    label: 'Обзор',
+    icon: LayoutDashboard,
+    title: 'Обзор',
+    description:
+      'Что требует внимания сегодня: новые регистрации, исчерпанный лимит, выключенные виджеты и очередь эскалаций.',
+  },
   {
     id: 'leads',
     label: 'Лиды (Парсер)',
@@ -70,7 +79,7 @@ const TABS: TabDefinition[] = [
   },
 ];
 
-export default function AdminDashboard({ initialTab = 'clients' }: { initialTab?: AdminTabId }) {
+export default function AdminDashboard({ initialTab = 'overview' }: { initialTab?: AdminTabId }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTabId>(initialTab);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
@@ -79,7 +88,7 @@ export default function AdminDashboard({ initialTab = 'clients' }: { initialTab?
   const [loadError, setLoadError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const active = TABS.find((tab) => tab.id === activeTab) ?? TABS[1];
+  const active = TABS.find((tab) => tab.id === activeTab) ?? TABS[0];
 
   const loadOverview = useCallback(
     async (mode: 'initial' | 'refresh') => {
@@ -175,14 +184,58 @@ export default function AdminDashboard({ initialTab = 'clients' }: { initialTab?
               </p>
             </div>
 
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
-              <ShieldCheck size={12} strokeWidth={1.8} className="text-agentos-upText" aria-hidden="true" />
-              Доступ: администратор
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {overview && (
+                <span
+                  className={cn(
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]',
+                    overview.storageMode === 'supabase'
+                      ? 'border-agentos-up/30 bg-agentos-up/5 text-agentos-upText'
+                      : 'border-agentos-line bg-agentos-soft text-agentos-muted',
+                  )}
+                  title={
+                    overview.storageMode === 'supabase'
+                      ? 'Аккаунты, лиды и находки парсера читаются из Supabase'
+                      : 'Supabase недоступен или миграция не выполнена — используется файловый fallback'
+                  }
+                >
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      overview.storageMode === 'supabase' ? 'bg-agentos-up' : 'bg-agentos-faint',
+                    )}
+                    aria-hidden="true"
+                  />
+                  {overview.storageMode === 'supabase' ? 'Хранилище: Supabase' : 'Хранилище: файл'}
+                </span>
+              )}
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
+                <ShieldCheck size={12} strokeWidth={1.8} className="text-agentos-upText" aria-hidden="true" />
+                Доступ: администратор
+              </span>
+            </div>
           </div>
         </header>
 
         <main id="main-content" className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-6 sm:px-8">
+          <div
+            id="admin-panel-overview"
+            role="tabpanel"
+            aria-labelledby="admin-tab-overview"
+            tabIndex={-1}
+            hidden={activeTab !== 'overview'}
+            className="outline-none"
+          >
+            <OverviewPanel
+              overview={overview}
+              loading={loading}
+              refreshing={refreshing}
+              error={loadError}
+              onRefresh={() => void loadOverview('refresh')}
+              onNavigate={setActiveTab}
+            />
+          </div>
+
           <div
             id="admin-panel-leads"
             role="tabpanel"
@@ -198,7 +251,7 @@ export default function AdminDashboard({ initialTab = 'clients' }: { initialTab?
                     id="admin-heading-leads"
                     className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink"
                   >
-                    {TABS[0].title}
+                    {TABS[1].title}
                   </h2>
                   <p className="mt-1 text-[12.5px] leading-[1.6] text-agentos-muted">
                     Сайт с плохим ботом — повод предложить замену. Проверка идёт по исходному HTML.
