@@ -287,6 +287,21 @@ async function askOpenRouter(
   throw lastError
 }
 
+/**
+ * Ответ, когда на счёте OpenRouter кончились деньги (402 «can only afford N»).
+ *
+ * Показывать пациенту клиники «Не удалось получить ответ» нельзя: он решит, что
+ * сломан сайт клиники. Поэтому честный текст с просьбой позвонить — и заявка
+ * всё равно дойдёт, если человек нажмёт форму записи.
+ */
+const BUDGET_REPLIES = {
+  ru: 'Прошу прощения, я временно не могу ответить. Позвоните нам — администратор подскажет цены и подберёт удобное время визита.',
+  ka: 'ბოდიში, დროებით ვერ გიპასუხებთ. დაგვირეკეთ — ადმინისტრატორი გეტყვით ფასებს და შეარჩევს ვიზიტის მოსახერხებელ დროს.',
+} as const
+
+function budgetReplyFor(lang?: 'ru' | 'ka'): string {
+  return lang === 'ka' ? BUDGET_REPLIES.ka : BUDGET_REPLIES.ru
+}
 export async function POST(request: Request) {
   let body: unknown
   try {
@@ -396,6 +411,12 @@ export async function POST(request: Request) {
         '[widget/chat][pilot] LLM request failed:',
         error instanceof Error ? error.message : error,
       )
+      // Пустой баланс — не повод показывать ошибку на сайте клиники.
+      const text = error instanceof Error ? error.message : String(error)
+      if (/402|credits|afford/i.test(text)) {
+        console.warn('[widget/chat][pilot] OpenRouter budget exhausted, polite fallback', { client: pilot.name })
+        return jsonResponse({ reply: budgetReplyFor(pilot.lang), demo: pilot.demo === true }, 200)
+      }
       return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
     }
   }
