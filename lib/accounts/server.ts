@@ -15,6 +15,14 @@ import {
   type ChatLogEntry,
 } from './types';
 import {
+  DEMO_CLINIC_NAME,
+  DEMO_EMAIL,
+  DEMO_KNOWLEDGE,
+  DEMO_PASSWORD,
+  DEMO_QUICK_REPLIES,
+  demoChatLogs,
+} from './demo';
+import {
   defaultWelcomeMessage,
   mergeWidgetAppearance,
   widgetAppearanceOf,
@@ -145,6 +153,51 @@ function publicAccount(account: StoredAccount): Account {
   return { ...rest, widget: widgetAppearanceOf(rest.widget, rest.clinicName) };
 }
 
+/* -------------------------------------------------------------------------- */
+/* Демо-кабинет                                                               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Демо-аккаунт для кнопки «Войти в демо-кабинет».
+ *
+ * Файловый стор на бесплатном Render эфемерный: после рестарта демо-аккаунта
+ * нет, а кнопка на витрине должна открывать кабинет с данными, а не ошибку
+ * «неверный пароль». Поэтому демо не «заводится однажды скриптом», а
+ * восстанавливается сам при входе — так же, как это делает мок-режим в
+ * браузере (lib/accounts/browser.ts).
+ */
+function demoAccount(): StoredAccount {
+  const salt = randomBytes(16).toString('hex');
+
+  return {
+    id: randomUUID(),
+    email: DEMO_EMAIL,
+    clinicName: DEMO_CLINIC_NAME,
+    domain: '',
+    apiKey: generateApiKey(),
+    knowledge: DEMO_KNOWLEDGE,
+    plan: 'free',
+    createdAt: new Date().toISOString(),
+    // Демо открывается сразу в кабинет, а не в онбординг: база знаний и ключ
+    // уже заполнены, показывать шаги «загрузите базу» незачем.
+    onboarding: { clinicName: true, knowledge: true, snippet: true },
+    widgetEnabled: true,
+    widget: widgetAppearanceOf({ quickReplies: DEMO_QUICK_REPLIES }, DEMO_CLINIC_NAME),
+    passwordHash: hashPassword(DEMO_PASSWORD, salt),
+    passwordSalt: salt,
+  };
+}
+
+/**
+ * Журнал демо-клиники. Пишется только когда у аккаунта нет ни одной записи:
+ * иначе каждый вход добавлял бы дубли диалогов и раздувал расход лимита.
+ */
+function seedDemoLogs(store: StoreShape, accountId: string): void {
+  if (store.chatLogs.some((entry) => entry.clientId === accountId)) return;
+  store.chatLogs.push(...demoChatLogs(accountId));
+  pruneLogs(store);
+}
+
 export interface RegisterInput {
   email: string;
   password: string;
@@ -159,6 +212,26 @@ export class AccountError extends Error {
     this.name = 'AccountError';
     this.status = status;
   }
+}
+
+/**
+ * Демо-аккаунт по требованию: создаёт его, если файл стора пуст или потерян,
+ * и досоздаёт журнал диалогов, если у аккаунта их ещё нет. Идемпотентна —
+ * повторный вызов возвращает ту же запись, не плодя копий.
+ */
+export async function ensureDemoAccount(): Promise<Account> {
+  return mutate((store) => {
+    const existing = store.accounts.find((item) => item.email === DEMO_EMAIL);
+    if (existing) {
+      seedDemoLogs(store, existing.id);
+      return publicAccount(existing);
+    }
+
+    const account = demoAccount();
+    store.accounts.push(account);
+    seedDemoLogs(store, account.id);
+    return publicAccount(account);
+  });
 }
 
 /** Регистрация: создаёт аккаунт, боевой ключ и 200 бесплатных диалогов. */
@@ -214,7 +287,17 @@ export async function loginAccount(email: string, password: string): Promise<{ t
   const normalized = normalizeEmail(email);
 
   return mutate((store) => {
-    const account = store.accounts.find((item) => item.email === normalized);
+    let account = store.accounts.find((item) => item.email === normalized);
+
+    // Демо-вход не зависит от состояния диска: если стор потерян или демо ещё
+    // не заводили, аккаунт создаётся на месте. Только при верном пароле —
+    // иначе демо-креды стали бы способом завести себе аккаунт на любой стор.
+    if (!account && normalized === DEMO_EMAIL && password === DEMO_PASSWORD) {
+      account = demoAccount();
+      store.accounts.push(account);
+      seedDemoLogs(store, account.id);
+    }
+
     if (!account || !verifyPassword(password, account)) {
       throw new AccountError('Неверный email или пароль', 401);
     }

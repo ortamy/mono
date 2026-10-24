@@ -13,6 +13,14 @@ import {
   type ChatLogEntry,
 } from './types';
 import {
+  DEMO_CLINIC_NAME,
+  DEMO_EMAIL,
+  DEMO_KNOWLEDGE,
+  DEMO_PASSWORD,
+  DEMO_QUICK_REPLIES,
+  demoChatLogs,
+} from './demo';
+import {
   defaultWelcomeMessage,
   mergeWidgetAppearance,
   widgetAppearanceOf,
@@ -163,6 +171,18 @@ function readMockStore(): MockStore {
 function mockLogs(clientId: string): ChatLogEntry[] {
   const all = readJson<ChatLogEntry[]>(STORAGE.mockLogs, []);
   return Array.isArray(all) ? all.filter((entry) => entry.clientId === clientId) : [];
+}
+
+/**
+ * Журнал демо-клиники в мок-режиме. Идемпотентно: если у аккаунта уже есть
+ * записи (человек заходил в демо раньше), второй раз не дублируем — иначе
+ * расход лимита в кабинете рос бы с каждым нажатием кнопки «Демо».
+ */
+function seedDemoMockLogs(clientId: string): void {
+  const all = readJson<ChatLogEntry[]>(STORAGE.mockLogs, []);
+  const logs = Array.isArray(all) ? all : [];
+  if (logs.some((entry) => entry.clientId === clientId)) return;
+  writeJson(STORAGE.mockLogs, [...logs, ...demoChatLogs(clientId)]);
 }
 
 export function mockUsage(account: Account): AccountUsage {
@@ -337,6 +357,49 @@ function mockLogin(email: string, password: string): Promise<AuthResult> {
   });
 }
 
+/**
+ * Демо-вход в мок-режиме (статический экспорт на GitHub Pages, API нет).
+ *
+ * Аккаунт собирается из той же фикстуры, что и на сервере (lib/accounts/demo),
+ * поэтому кабинет на Render и на витрине показывает одну клинику и одни
+ * диалоги. Пароль тоже хешируется: демо-вход идёт тем же путём, что обычный,
+ * и не требует отдельной ветки «просто пусти».
+ */
+async function mockDemoLogin(): Promise<AuthResult> {
+  const store = readMockStore();
+  let account = store.accounts.find((item) => item.email === DEMO_EMAIL);
+
+  if (!account) {
+    const salt = randomHex(16);
+    account = {
+      id: `demo_${randomHex(8)}`,
+      email: DEMO_EMAIL,
+      clinicName: DEMO_CLINIC_NAME,
+      domain: '',
+      apiKey: generateApiKey(),
+      knowledge: DEMO_KNOWLEDGE,
+      plan: 'free',
+      createdAt: new Date().toISOString(),
+      onboarding: { clinicName: true, knowledge: true, snippet: true },
+      widgetEnabled: true,
+      widget: widgetAppearanceOf({ quickReplies: DEMO_QUICK_REPLIES }, DEMO_CLINIC_NAME),
+      passwordHash: await mockHash(DEMO_PASSWORD, salt),
+      passwordSalt: salt,
+    };
+    store.accounts.push(account);
+  }
+
+  seedDemoMockLogs(account.id);
+
+  const token = randomHex(24);
+  store.sessions[token] = { accountId: account.id, createdAt: new Date().toISOString() };
+  writeJson(STORAGE.mockAccounts, store);
+
+  const { passwordHash: _hash, passwordSalt: _salt, ...publicPart } = account;
+  persistSession(token, publicPart, 'mock');
+  return { token, account: publicPart, mode: 'mock' };
+}
+
 export async function signUp(input: { email: string; password: string; clinicName?: string }): Promise<AuthResult> {
   try {
     const result = await callApi<{ ok: true; token: string; account: Account }>('/api/account/register', {
@@ -364,6 +427,28 @@ export async function signIn(email: string, password: string): Promise<AuthResul
   } catch (error) {
     if (error instanceof OfflineError) {
       return mockLogin(email, password);
+    }
+    throw error;
+  }
+}
+
+/**
+ * Демо-вход одним нажатием: те же креды, что у обычного входа, но выбирать
+ * их не нужно. Сервер (/api/account/login) сам восстанавливает демо-аккаунт,
+ * если файловый стор потерян, поэтому отдельного «демо-роута» нет: логика
+ * входа остаётся ровно одна. Без API (статический экспорт) — мок-режим.
+ */
+export async function signInDemo(): Promise<AuthResult> {
+  try {
+    const result = await callApi<{ ok: true; token: string; account: Account }>('/api/account/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: DEMO_EMAIL, password: DEMO_PASSWORD }),
+    });
+    persistSession(result.token, result.account, 'server');
+    return { token: result.token, account: result.account, mode: 'server' };
+  } catch (error) {
+    if (error instanceof OfflineError) {
+      return mockDemoLogin();
     }
     throw error;
   }

@@ -3,10 +3,11 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Eye } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { signIn, signUp } from '@/lib/accounts/browser';
+import { signIn, signInDemo, signUp } from '@/lib/accounts/browser';
 import { FREE_DIALOGS } from '@/lib/accounts/types';
 
 /**
@@ -32,6 +33,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [clinicName, setClinicName] = React.useState('');
   const [error, setError] = React.useState('');
   const [pending, setPending] = React.useState(false);
+  const [demoPending, setDemoPending] = React.useState(false);
 
   const isRegister = mode === 'register';
 
@@ -51,6 +53,24 @@ export function AuthForm({ mode }: AuthFormProps) {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Не удалось выполнить запрос');
       setPending(false);
+    }
+  }
+
+  /**
+   * Демо-вход: креды уже известны (lib/accounts/demo), сервер сам создаёт
+   * демо-аккаунт при первом обращении. Форму не заполняем — иначе человек
+   * увидит пароль демо-клиники в поле и решит, что это его аккаунт.
+   */
+  async function handleDemo() {
+    setError('');
+    setDemoPending(true);
+
+    try {
+      await signInDemo();
+      router.replace('/dashboard');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Не удалось открыть демо-кабинет');
+      setDemoPending(false);
     }
   }
 
@@ -122,6 +142,32 @@ export function AuthForm({ mode }: AuthFormProps) {
           </>
         )}
       </p>
+
+      {/* Демо — только на входе: на регистрации он отвлекал бы от создания аккаунта. */}
+      {!isRegister && (
+        <>
+          <div className="my-5 flex items-center gap-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-agentos-line" />
+            <span className="text-[12px] text-agentos-subtle">или</span>
+            <span className="h-px flex-1 bg-agentos-line" />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDemo}
+            disabled={demoPending || pending}
+            aria-busy={demoPending}
+            className="flex w-full items-center justify-center gap-2 rounded-agentos border border-agentos-line bg-agentos-card px-4 py-3 text-[14px] font-medium text-agentos-graphite transition-colors hover:bg-agentos-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-agentos-ink disabled:pointer-events-none disabled:opacity-60"
+          >
+            <Eye className="h-4 w-4" aria-hidden="true" />
+            {demoPending ? 'Открываю демо-кабинет…' : 'Войти в демо-кабинет'}
+          </button>
+
+          <p className="mt-2 text-center text-[12px] italic leading-[1.5] text-agentos-subtle">
+            Без регистрации, с тестовыми данными
+          </p>
+        </>
+      )}
     </form>
   );
 }
