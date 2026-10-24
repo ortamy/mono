@@ -1,83 +1,100 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
+import { X } from 'lucide-react';
+
 import { cn } from '@/lib/utils';
-
-interface DocSection {
-  id: string;
-  title: string;
-  pages: DocPage[];
-}
-
-interface DocPage {
-  id: string;
-  title: string;
-  href?: string;
-}
+import type { DocGroup } from '@/lib/docs-types';
 
 interface SidebarProps {
-  sections: DocSection[];
-  activePage: string;
-  setActivePage: (href: string) => void;
+  groups: DocGroup[];
+  activeSlug: string;
+  onSelect: (slug: string) => void;
+  /** Закрыть мобильную шторку. На десктопе не нужен. */
+  onClose?: () => void;
+  className?: string;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ sections, activePage, setActivePage }) => {
+/**
+ * Вертикальное оглавление документации в стиле Notion: фиксированная ширина,
+ * группы с подписями, активный пункт подсвечен. Скроллится только список,
+ * шапка и подвал остаются на месте.
+ */
+const Sidebar: React.FC<SidebarProps> = ({ groups, activeSlug, onSelect, onClose, className }) => {
+  const total = groups.reduce((sum, group) => sum + group.docs.length, 0);
+
   return (
-    <aside className="bg-agentos-card w-64 h-screen border-r border-agentos-line flex flex-col">
-      <div className="p-4 border-b border-agentos-line flex items-center justify-between">
-        <h2 className="font-medium text-agentos-ink text-sm">Документация</h2>
-        <button
-          onClick={() => setActivePage('')}
-          className={cn(
-            'p-1 rounded-control hover:bg-agentos-soft transition-colors',
-            activePage === '' && 'bg-agentos-soft'
-          )}
+    <aside
+      className={cn(
+        'flex h-full w-64 shrink-0 flex-col border-r border-agentos-line bg-agentos-card',
+        className,
+      )}
+    >
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-agentos-line px-5">
+        <Link
+          href="/"
+          className="flex items-baseline gap-1.5 text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2"
         >
-          <svg
-            className="h-4 w-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+          mono.
+          <span className="text-[12px] font-normal text-agentos-faint">/ docs</span>
+        </Link>
+
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Закрыть меню"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-control text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 md:hidden"
           >
-            <path
-              d="M3 12l2-2m6 6l2-2m7-3a9 9 0 11-18 0 9 9 0 0118 0z"
-            />
-          </svg>
-        </button>
+            <X size={16} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        )}
       </div>
-      <nav className="p-2 overflow-y-auto flex-1">
-        {sections.map((section) => (
-          <div key={section.id} className="mb-4">
-            <h3
-              className={cn(
-                'font-semibold text-agentos-ink text-sm mb-3',
-                activePage.startsWith(section.id) && 'text-agentos-ink'
-              )}
-            >
-              {section.title}
-            </h3>
-            <ul className="space-y-1">
-              {section.pages.map((page) => (
-                <li key={page.id}>
-                  <a
-                    href="#"
-                    onClick={() => setActivePage(page.href || page.id)}
-                    className={cn(
-                      'block rounded-control px-2 py-1.5 text-agentos-muted text-sm hover:text-agentos-ink hover:bg-agentos-soft transition-colors',
-                      activePage === (page.href || page.id) && 'bg-agentos-ink text-white'
-                    )}
-                  >
-                    {page.title}
-                  </a>
-                </li>
-              ))}
+
+      <nav
+        aria-label="Документация"
+        className="flex flex-1 flex-col gap-0 overflow-y-auto overflow-x-hidden px-3 py-5"
+      >
+        {groups.map((group) => (
+          <div key={group.id} className="mb-6 last:mb-0">
+            <p className="px-2.5 text-[10px] font-medium uppercase tracking-[0.16em] text-agentos-faint">
+              {group.title}
+            </p>
+            <ul className="mt-2 space-y-0.5">
+              {group.docs.map((doc) => {
+                const active = doc.slug === activeSlug;
+                return (
+                  <li key={doc.slug}>
+                    <button
+                      type="button"
+                      onClick={() => onSelect(doc.slug)}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'flex w-full items-start gap-2 rounded-control border-l-2 px-2.5 py-1.5 text-left text-[13px] leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+                        active
+                          ? 'border-agentos-ink bg-agentos-soft font-medium text-agentos-ink'
+                          : 'border-transparent text-agentos-muted hover:bg-agentos-soft/70 hover:text-agentos-ink',
+                      )}
+                    >
+                      {doc.title}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ))}
       </nav>
+
+      <div className="shrink-0 border-t border-agentos-line px-5 py-3">
+        <p className="text-[11px] leading-snug text-agentos-faint">
+          {total} файлов · markdown
+        </p>
+      </div>
     </aside>
   );
 };
 
-export { Sidebar, type DocSection, type DocPage };
+export { Sidebar };
+export type { SidebarProps };

@@ -2,57 +2,91 @@
 
 import * as React from 'react';
 
-interface ContentProps {
-  pageId: string;
-  sections: { id: string; pages: { id: string; title: string; content: string }[] }[];
+import type { DocEntry } from '@/lib/docs-types';
+
+interface DocContentProps {
+  doc: DocEntry;
+  /** Все slug'и — чтобы отличать внутреннюю ссылку `.md` от битой. */
+  slugs: string[];
+  onSelect: (slug: string) => void;
 }
 
-const markdownToHtml = (markdown: string): string => {
-  // Simple markdown to HTML conversion for common patterns
-  let html = markdown
-    // Headers
-    .replace(/^### (.*$)/gm, '<h3>$1</h3>')
-    .replace(/^## (.*$)/gm, '<h2>$1</h2>')
-    .replace(/^# (.*$)/gm, '<h1>$1</h1>')
-    // Bold and Italic
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    // Lists
-    .replace(/^- (.*$)/gm, '<li>$1</li>')
-    // Links
-    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2">$1</a>');
+/**
+ * Разрешает относительную ссылку из markdown в slug документа.
+ * `../05-archive/002.md` из `01-product/PRICING.md` → `05-archive/002.md`.
+ */
+function resolveDocSlug(currentSlug: string, href: string): string | null {
+  const pathPart = href.split('#')[0].split('?')[0].trim();
+  if (!/\.md$/i.test(pathPart)) return null;
 
-  // Wrap list items
-  html = html.replace(/<li>/g, '<ul><li>').replace(/<\/li>/g, '</li></ul>');
+  const parts = pathPart.startsWith('/')
+    ? []
+    : currentSlug.split('/').slice(0, -1);
 
-  return html;
-};
-
-const Content: React.FC<ContentProps> = ({ pageId, sections }) => {
-  // Find the page content
-  let contentHtml = '';
-
-  for (const section of sections) {
-    for (const page of section.pages) {
-      if (page.id === pageId) {
-        contentHtml = markdownToHtml(page.content);
-        break;
-      }
+  for (const part of pathPart.replace(/^\//, '').split('/')) {
+    if (!part || part === '.') continue;
+    if (part === '..') {
+      parts.pop();
+      continue;
     }
-    if (contentHtml) break;
+    parts.push(part);
   }
 
+  return parts.join('/');
+}
+
+/**
+ * Содержимое выбранного документа. HTML собран на сервере при сборке
+ * (`lib/docs.ts` → `markdownToHtml`), поэтому здесь только вывод и перехват
+ * ссылок между `.md`-файлами.
+ */
+const DocContent: React.FC<DocContentProps> = ({ doc, slugs, onSelect }) => {
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [doc.slug]);
+
+  const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const anchor = (event.target as HTMLElement).closest('a');
+    if (!anchor) return;
+
+    const href = anchor.getAttribute('href');
+    if (!href || /^(https?:|mailto:|tel:|#)/i.test(href)) return;
+
+    const target = resolveDocSlug(doc.slug, href);
+    if (!target || !slugs.includes(target)) return;
+
+    event.preventDefault();
+    onSelect(target);
+  };
+
   return (
-    <main className="flex-1 p-6 overflow-y-auto">
-      <div className="prose max-w-none">
-        {contentHtml || (
-          <p className="text-agentos-muted text-sm">
-            Выберите раздел из левой панели для просмотра документации
-          </p>
-        )}
-      </div>
-    </main>
+    <div
+      ref={scrollRef}
+      className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden"
+    >
+      <article className="mx-auto w-full max-w-[860px] px-5 py-10 sm:px-8 sm:py-12 lg:px-12">
+        <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-agentos-faint">
+          {doc.groupTitle}
+        </p>
+        <h1 className="mt-3 text-balance text-[32px] font-semibold leading-[1.12] tracking-[-1.2px] text-agentos-ink sm:text-[38px]">
+          {doc.title}
+        </h1>
+
+        <div
+          className="mt-8"
+          onClick={handleClick}
+          dangerouslySetInnerHTML={{ __html: doc.html }}
+        />
+
+        <footer className="mt-16 border-t border-agentos-line pt-5">
+          <p className="font-mono text-[11px] text-agentos-faint">docs/{doc.slug}</p>
+        </footer>
+      </article>
+    </div>
   );
 };
 
-export { Content };
+export { DocContent };
+export type { DocContentProps };
