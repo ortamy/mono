@@ -1,0 +1,191 @@
+# Модель данных
+
+## Общая картина
+
+В проекте сосуществуют три слоя хранения:
+
+1. **Supabase** — целевая многоклиентская схема (`clients`, `knowledge_base`,
+   `chat_logs`, `landing_leads`). Проект БД сейчас недоступен, путь резервный.
+2. **JSON в репозитории** — пилотные клиенты (`content/clients/*.json`).
+3. **Файлы на диске инстанса** — self-serve аккаунты, сессии HITL, метрики,
+   резерв заявок (`data/accounts.json`, `tmp-*`).
+
+На Render диск **эфемерный**: файлы переживают перезапуск процесса, но не
+переезд на другой инстанс. Для пилота это допустимо; для боевых отчётов нужна
+база.
+
+## Supabase: таблицы
+
+### `clients`
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | `gen_random_uuid()` |
+| `name` | text | Имя клиники в ответах и заявках |
+| `domain` | text | Обязателен для боевого ключа; пусто — домен не проверяется |
+| `api_key` | text | Публичный ключ из сниппета |
+| `status` | text | `active`, иначе подписка неактивна |
+| `subscription_ends_at` | timestamptz | Пусто = бессрочно |
+| `created_at` | timestamptz | |
+
+Системный клиент `00000000-0000-0000-0000-000000000000` (`api_key =
+system_internal`) — владелец логов неизвестных ключей. Создаётся миграцией
+`002_system_client.sql`; без него вставка в `chat_logs` падает.
+
+### `knowledge_base`
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | |
+| `client_id` | UUID FK → `clients.id` | Один активный документ на клиента (`maybeSingle`) |
+| `content` | text | Весь текст базы; уходит в системный промпт |
+| `updated_at` | timestamptz | |
+
+Векторных чанков нет. «RAG» = вставка `content` в промпт.
+
+### `chat_logs`
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | |
+| `client_id` | UUID FK → `clients.id` | Не nullable в боевой схеме |
+| `role` | text | `user` или `assistant` |
+| `message` | text | Текст реплики |
+| `created_at` | timestamptz | |
+
+Пишется в Supabase-ветке и в self-serve-журнал (`data/accounts.json`).
+Само-серв считает лимит по уникальным `dialog_id`, но в таблице `chat_logs`
+колонки `dialog_id` нет — там лимит не считается.
+
+### `landing_leads`
+
+DDL: `supabase/landing_leads.sql`; миграция `source`:
+`001_add_source.sql`.
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | |
+| `name` | varchar(255) | |
+| `phone` | varchar(50) | |
+| `email` | varchar(255) | Может быть null |
+| `telegram` | varchar(100) | |
+| `turnover` | varchar(50) | Для виджета — `'widget'` |
+| `marketplaces` | jsonb | Для виджета — `[]` |
+| `product` | text | Услуга/цель + дата: `"чистка · 2026-10-25"` |
+| `calculated_savings` | int | Только лендинг; у `/audit` — NULL |
+| `source` | text | `landing`, `audit`, `agents`, `web`, `developer`, `widget` |
+| `status` | varchar(50) | По умолчанию `new` |
+| `created_at` | timestamptz | `now()`, защищён от подделки |
+
+Индексы: `created_at desc`, `status`, `source`. RLS включён; сервер пишет
+`service_role`, который RLS обходит. Anon-политик нет — таблица недоступна
+снаружи.
+
+### Связи
+
+```text
+clients 1 ──── 1 knowledge_base
+clients 1 ──── * chat_logs
+landing_leads — отдельно, связь только через api_key/имя (FK нет)
+```
+
+## Файловые сторы
+
+### `content/clients/*.json` — пилот
+
+Тип `PilotClient` (`lib/pilot-clients.ts`):
+
+```json
+{
+  "api_key": "sk_live_<slug>",
+  "name": "Dental House",
+  "domain": "dentalhouse.ge",
+  "domains": ["localhost", "127.0.0.1"],
+  "lang": "ka",
+  "mode": "booking",
+  "theme": { "primaryColor": "#0d9488", "bgColor": "#ffffff", "textColor": "#0f172a" },
+  "avatarUrl": "/demo/logos/dental-house.svg",
+  "welcomeMessage": "…",
+  "quickReplies": ["ფასები", "ჩაწერა", "მისამართი"],
+  "leadButton": { "label": "Оставить заявку", "goalLabel": "Цель", "goalPlaceholder": "…" },
+  "greeting": "…",
+  "knowledge": "…",
+  "knowledge_ka": "…",
+  "telegram_chat_id": "-100…",
+  "demo": true
+}
+```
+
+`demo: true` — публичный ключ: домен не проверяется, вместо ошибки при сбое
+LLM показывается заглушка. Такой ключ не должен иметь доступ к реальным данным.
+
+### `data/accounts.json` — self-serve
+
+```json
+{
+  "accounts": [
+    {
+      "id": "uuid",
+      "email": "clinic@example.com",
+      "clinicName": "Dental House Tbilisi",
+      "domain": "dentalhouse.ge",
+      "apiKey": "sk_live_<32 base36>",
+      "knowledge": "…",
+      "plan": "free | start | growth | enterprise",
+      "createdAt": "ISO",
+      "onboarding": { "clinicName": true, "knowledge": true, "snippet": false },
+      "widgetEnabled": true,
+      "widget": { "theme": {}, "avatarUrl": "", "welcomeMessage": "", "quickReplies": [], "lang": "ru" }
+    }
+  ]
+}
+```
+
+Пароли хранятся как `passwordHash` + `passwordSalt` (scrypt), не в открытом
+виде. `ChatLogEntry` — `id`, `clientId`, `dialogId`, `role`, `message`,
+`createdAt`; лимит 200 считается по уникальным `dialogId`.
+
+### `tmp-*` — эфемерные файлы
+
+| Путь | Что | Проблема |
+|---|---|---|
+| `tmp-chat/sessions.json` | сессии HITL и сообщения менеджера | теряются при рестарте Render |
+| `tmp-metrics/state.json` | open/message/lead по ключам | то же; сводка идемпотентна маркером |
+| `tmp-metrics/summary-<date>.sent` | маркер отправки сводки | — |
+| `tmp-demo-leads/leads.jsonl` | резерв заявок при недоступном Telegram | не git, но и не бэкап |
+
+Все `tmp-*` в `.gitignore`. Телефон пациента — персональные данные: не
+публиковать, не коммитить, чистить по запросу.
+
+## Миграции и порядок применения
+
+1. `supabase/landing_leads.sql` — полный DDL, выполнить один раз.
+2. `001_add_source.sql` — колонка `source` + индекс. **До** деплоя кода,
+   который пишет `source`, иначе insert падает (заявка уйдёт в Telegram, но не
+   в БД).
+3. `002_system_client.sql` — системный клиент для логов неизвестных ключей.
+
+Правило: миграция сначала, код потом. `create table if not exists` на
+существующей таблице не добавляет колонки — для этого нужен `ALTER`.
+
+## Как добавить клиента
+
+- **Пилот:** JSON в `content/clients/`, строка в `PILOT_CLIENTS`, деплой.
+  Подробно — [onboarding-client.md](../onboarding-client.md).
+- **Self-serve:** регистрация на `/register`; аккаунт в `data/accounts.json`.
+  Домен и white-label правятся в кабинете.
+- **Supabase:** строка в `clients`, строка в `knowledge_base`; ключ `api_key`.
+
+## Что улучшить
+
+- Перенести аккаунты, сессии и метрики в БД (или KV) вместо `tmp-*`.
+- Добавить `dialog_id` в `chat_logs`, чтобы лимит считался и в Supabase-ветке.
+- Хранить историю white-label-полей в `clients` (сейчас у Supabase-клиентов
+  берутся дефолты).
+- Ретеншен: удалять `tmp-demo-leads` и `chat_logs` по расписанию.
+
+## Связанные документы
+
+- [Карта системы](SYSTEM_MAP.md)
+- [API](API_REFERENCE.md)
+- [Онбординг клиента](../onboarding-client.md)

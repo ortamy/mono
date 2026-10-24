@@ -1,0 +1,245 @@
+# API reference
+
+## Общие правила
+
+- Базовый URL: `https://mono-79im.onrender.com` (канон), локально
+  `http://localhost:3000`.
+- `trailingSlash: true` — в примерах слэш на конце.
+- Все `/api/widget/*` отдают CORS `Access-Control-Allow-Origin: *` и обрабатывают
+  `OPTIONS`. Без этого виджет на чужом домене не работает.
+- `api_key` **публичен**: он лежит в HTML сайта клиента. Защита — домен, подписка,
+  rate limit и длина сообщения, а не секретность ключа.
+- Ошибки — JSON `{ "error": "..." }` (у `/api/widget/lead` — `{ "ok": false, "error": "..." }`).
+- `runtime = 'nodejs'` у роутов с файлами (`node:fs`).
+
+## GET `/api/widget/config/`
+
+Конфиг и white-label для виджета.
+
+**Query:** `api_key` — обязателен.
+
+**Проверки:** пилот → домен; self-serve → аккаунт, `widgetEnabled`, домен;
+Supabase → ключ, подписка, домен.
+
+**Успех 200:**
+
+```json
+{
+  "name": "Dental House",
+  "greeting": "გამარჯობა! მე ვარ …",
+  "theme": { "primaryColor": "#0d9488", "bgColor": "#ffffff", "textColor": "#0f172a" },
+  "avatarUrl": "/demo/logos/dental-house.svg",
+  "welcomeMessage": "გამარჯობა! …",
+  "quickReplies": ["ფასები", "ჩაწერა"],
+  "quick_replies": ["ფასები", "ჩაწერა"],
+  "lang": "ka",
+  "mode": "booking",
+  "leadButton": null,
+  "knowledge_base": "…",
+  "knowledge_base_ka": "…",
+  "demo": false
+}
+```
+
+Поля различаются по источнику:
+
+- self-serve добавляет `limit_exhausted`, `remaining`;
+- пилот добавляет `mode`, `leadButton`, `demo`, `knowledge_base_ka`;
+- Supabase-клиент не отдаёт `mode`/`leadButton` (полей в таблице нет) и получает
+  дефолтное оформление.
+
+`quick_replies` — дубль `quickReplies` для закэшированного старого `widget.js`.
+
+**Ошибки:** `400` нет `api_key`; `403` домен/подписка/виджет выключен; `404`
+клиент не найден; `503` нет Supabase-конфига.
+
+## POST `/api/widget/chat/`
+
+Главный эндпоинт: ответ агента, запись, перевод на человека.
+
+**Тело:**
+
+```json
+{
+  "api_key": "sk_live_…",
+  "message": "Сколько стоит чистка?",
+  "dialog_id": "d-123",
+  "history": [
+    { "role": "user", "text": "Здравствуйте" },
+    { "role": "assistant", "text": "Здравствуйте! Чем помочь?" }
+  ]
+}
+```
+
+| Поле | Обяз. | Ограничения |
+|---|---|---|
+| `api_key` | да | ≤ 200 символов |
+| `message` | да | непустая, ≤ 1000 символов |
+| `dialog_id` | нет | ≤ 120; иначе строится fallback по ключу и IP |
+| `history` | нет | до 12 реплик, каждая ≤ 1000 |
+
+**Rate limit:** 10 запросов в минуту на пару `api_key + IP`.
+
+**Варианты ответа 200:**
+
+```json
+{ "reply": "Чистка — от 100 GEL, 45 минут. Записать вас?" }
+```
+
+```json
+{
+  "type": "booking_card",
+  "reply": "Записал вас на чистку 25 октября.",
+  "appointment": { "name": "Анна", "phone": "+995…", "date": "2026-10-25", "service": "чистка" }
+}
+```
+
+```json
+{
+  "type": "human_escalation",
+  "status": "waiting_manager",
+  "reply": "Администратор уже подключился к диалогу.",
+  "reason": "Клиент просит менеджера: …"
+}
+```
+
+```json
+{ "type": "waiting_manager", "status": "waiting_manager", "reply": "Ваше сообщение передано администратору." }
+```
+
+```json
+{ "reply": "Извините, я консультирую только по нашим услугам." }
+```
+
+```json
+{ "reply": "Извините, консьерж временно недоступен…", "limit_exhausted": true }
+```
+
+`type: "booking_form"` — совместимость со старым контрактом, когда провайдер не
+умеет tools.
+
+**Ошибки:** `400` нет полей/длинное сообщение; `403` домен/подписка/виджет
+выключен; `404` ключ; `429` rate limit (+`Retry-After`); `502` LLM недоступен;
+`503` нет ключа/Supabase.
+
+**Что происходит внутри:** [AI_AGENT_SPEC.md](../01-product/AI_AGENT_SPEC.md).
+
+## POST `/api/widget/lead/`
+
+Заявка из формы виджета (не через модель).
+
+**Тело:**
+
+```json
+{
+  "api_key": "sk_live_…",
+  "name": "Анна",
+  "phone": "+995 595 77 48 55",
+  "date": "2026-10-25",
+  "service": "чистка",
+  "goal": ""
+}
+```
+
+| Поле | Обяз. | Ограничения |
+|---|---|---|
+| `api_key` | да | ≤ 200 |
+| `name` | да | 2–255 |
+| `phone` | да | 6–50 |
+| `date` | нет | `YYYY-MM-DD` или пусто |
+| `service` | нет | ≤ 255 |
+| `goal` | нет | ≤ 300; если задан — сценарий заявки, дата/услуга не печатаются |
+
+**Rate limit:** 5 заявок за 10 минут на `api_key + IP`.
+
+**Успех 200:** `{ "ok": true }`; у пилота — `{ "ok": true, "demo": true, "delivered": "telegram" }` или `"file"`.
+
+**Ошибки:** `400` валидация; `403` домен/виджет/подписка; `404` ключ; `429`;
+`502` не сработали ни Telegram, ни файл; `503` нет Supabase.
+
+`delivered: "file"` — Telegram не настроен, заявка в `tmp-demo-leads/leads.jsonl`.
+Клинике в таком виде отдавать нельзя.
+
+## GET `/api/widget/messages/`
+
+Ответы живого менеджера для виджета (polling раз в 3 секунды).
+
+**Query:** `session_id` (обяз.), `api_key` (рекомендуется).
+
+**200:**
+
+```json
+{
+  "session_id": "d-123",
+  "status": "waiting_manager",
+  "waiting": true,
+  "client_name": "Dental House",
+  "messages": [{ "id": "…", "text": "Администратор: добрый день", "at": "…", "from": "manager" }]
+}
+```
+
+Нет сессии → `200` `{ status: "closed", waiting: false, messages: [] }`. Чужой
+`api_key` → `403`.
+
+## POST `/api/widget/messages/`
+
+Telegram webhook: принимает update Bot API и кладёт ответ менеджера в сессию.
+Если задан `TELEGRAM_WEBHOOK_SECRET`, проверяется
+`X-Telegram-Bot-Api-Secret-Token`. Ответ — результат `handleTelegramUpdate`,
+`200` или `422`.
+
+## POST `/api/widget/metrics/`
+
+Счётчик открытий.
+
+**Тело:** `{ "api_key": "…", "event": "open" }`.
+Считаются только известные пилотные ключи и только `open`; остальное — `{ ok: true }`.
+Rate limit 60/час на ключ+IP. Ошибки не ломают виджет — всегда `200`.
+
+## GET `/api/widget/metrics/daily/`
+
+Сводка в Telegram. Идемпотентна: один раз в день по Тбилиси, маркер
+`tmp-metrics/summary-<date>.sent`. Пустой день не отправляется.
+
+**200:** `{ "ok": true, "date": "2026-10-24", "totals": { "open": 12, "message": 7, "lead": 2 } }`
+или `{ "ok": true, "skipped": "already-sent" | "no-activity" }`.
+**502:** Telegram не принял.
+
+## Остальные эндпоинты
+
+| Метод | Путь | Назначение | Ключевое |
+|---|---|---|---|
+| POST | `/api/lead/` | Заявки с лендинга, `/audit`, `/agents`, `/web`, `/developer` | `name`, `turnover`, `phone` (кроме `source=web`), `source`; 5/10 мин; Supabase + Telegram |
+| POST | `/api/design-lead/` | Заявки с портфолио `/design` | `name`, `contact`, `task`, `budget`; только Telegram |
+| POST | `/api/parser/` | Поиск чат-виджетов на списке сайтов | Только админ; `{ urls: [...] }`, до 30 запусков/10 мин |
+| POST | `/api/dashboard/knowledge/` | Сохранение базы знаний из кабинета | `client_id`, `content` ≤ 200 000; service_role |
+| POST | `/api/account/register/` | Регистрация self-serve | `email`, `password` (≥ 8), `clinicName?` |
+| POST | `/api/account/login/` | Вход | Bearer-токен |
+| GET/PATCH | `/api/account/me/` | Профиль и white-label | `Authorization: Bearer …` |
+| POST | `/api/account/key/` | Ротация API-ключа | Требует токен |
+| POST | `/api/admin/login/` | Вход в админку | `ADMIN_LOGIN`/`ADMIN_PASSWORD`, HttpOnly-cookie |
+| POST | `/api/admin/overview/` | Клиенты и аналитика | Только с валидной cookie, иначе 401 |
+| GET | `/api/og/` | OG-картинка 1200×630 | `force-static`, в static export → `/og.png` |
+
+## Примеры проверки
+
+```bash
+# конфиг
+curl "http://localhost:3000/api/widget/config/?api_key=sk_demo_dental"
+
+# ответ агента
+curl -X POST http://localhost:3000/api/widget/chat/ \
+  -H "Content-Type: application/json" \
+  -d '{"api_key":"sk_demo_dental","message":"Сколько стоит чистка?"}'
+
+# заявка
+curl -X POST http://localhost:3000/api/widget/lead/ \
+  -H "Content-Type: application/json" \
+  -d '{"api_key":"sk_live_…","name":"Тест","phone":"+995000000000","service":"чистка"}'
+```
+
+## Связанные документы
+
+- [Карта системы](SYSTEM_MAP.md)
+- [Модель данных](DATA_MODEL.md)
+- [Troubleshooting](../03-development/TROUBLESHOOTING.md)
