@@ -3,6 +3,13 @@ import { checkRelevance } from '@/lib/jev'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
 import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
+import {
+  accountByApiKey,
+  appendChatLogs,
+  fallbackDialogId,
+  usageFor,
+} from '@/lib/accounts/server'
+import { isSelfServeKey } from '@/lib/accounts/types'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
 import { type SupabaseClient } from '@supabase/supabase-js'
 import OpenAI from 'openai'
@@ -65,8 +72,8 @@ const SYSTEM_CLIENT_ID = '00000000-0000-0000-0000-000000000000'
  * настройки ключа; текст нужен, чтобы поломка была видна сразу и не выглядела
  * как «бот молчит».
  */
-const DEMO_STUB_REPLY =
-  'Демо-режим: ключ OpenRouter не настроен. База знаний Dental House загружена, форма записи работает — ответы появятся после добавления ключа.'
+const demoStubReply = (name: string) =>
+  `Демо-режим: ключ OpenRouter не настроен. База знаний ${name} загружена, форма записи работает — ответы появятся после добавления ключа.`
 
 /**
  * Ответ на сообщение, которое Jev признал офтопом. Один и тот же в демо и в
@@ -227,19 +234,34 @@ async function askOpenRouter(
 ): Promise<string> {
   const openai = new OpenAI({ apiKey, baseURL: OPENROUTER_BASE_URL })
 
-  const completion = await openai.chat.completions.create({
-    model: OPENROUTER_MODEL,
-    messages: [
-      { role: 'system', content: systemPromptFor(name, knowledge, knowledgeKa, detectLanguage(message)) },
-      { role: 'user', content: message },
-    ],
-    temperature: 0.7,
-    // OpenRouter проверяет, хватает ли баланса на max_tokens, ещё до вызова
-    // модели. Без явного лимита запрос оценивается по максимуму модели
-    // (16000) и на аккаунте с небольшим балансом падает с 402. Консьержу
-    // хватает 400 токенов, и это же ограничивает счёт за один ответ.
-    max_tokens: 400,
-  })
+  /**
+   * OpenRouter проверяет, хватает ли баланса на max_tokens, ещё до вызова
+   * модели. Без явного лимита запрос оценивается по максимуму модели
+   * (16000) и на аккаунте с небольшим балансом падает с 402. Консьержу
+   * хватает 400 токенов, и это же ограничивает счёт за один ответ.
+   */
+  const request = (maxTokens: number) =>
+    openai.chat.completions.create({
+      model: OPENROUTER_MODEL,
+      messages: [
+        { role: 'system', content: systemPromptFor(name, knowledge, knowledgeKa, detectLanguage(message)) },
+        { role: 'user', content: message },
+      ],
+      temperature: 0.7,
+      max_tokens: maxTokens,
+    })
+
+  let completion
+  try {
+    completion = await request(400)
+  } catch (error) {
+    // 402 «requires more credits, or fewer max_tokens» — не поломка, а тонкий
+    // остаток на счёте: повторяем один раз с коротким ответом вместо того,
+    // чтобы отдавать посетителю сайта 502. Консьержу хватает и 150 токенов.
+    const text = error instanceof Error ? error.message : String(error)
+    if (!/credits|max_tokens|402/i.test(text)) throw error
+    completion = await request(150)
+  }
 
   return completion.choices[0]?.message?.content?.trim() || 'Извините, я не могу ответить на этот вопрос.'
 }
@@ -253,7 +275,11 @@ export async function POST(request: Request) {
     return jsonResponse({ error: 'Некорректный JSON' }, 400)
   }
 
-  const { api_key, message } = (body ?? {}) as { api_key?: unknown; message?: unknown }
+  const { api_key, message, dialog_id } = (body ?? {}) as {
+    api_key?: unknown
+    message?: unknown
+    dialog_id?: unknown
+  }
 
   if (typeof api_key !== 'string' || !api_key || typeof message !== 'string' || !message.trim()) {
     return jsonResponse({ error: 'api_key and message are required' }, 400)
@@ -316,7 +342,7 @@ export async function POST(request: Request) {
       // честную ошибку: показывать пациенту клиники текст про «демо-режим» нельзя.
       if (pilot.demo) {
         console.warn('[widget/chat][pilot] OPENROUTER_API_KEY is not set — stub reply')
-        return jsonResponse({ reply: DEMO_STUB_REPLY, demo: true }, 200)
+        return jsonResponse({ reply: demoStubReply(pilot.name), demo: true }, 200)
       }
       console.error('[widget/chat][pilot] OPENROUTER_API_KEY is not set')
       return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 503)
@@ -351,6 +377,95 @@ export async function POST(request: Request) {
       )
       return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
     }
+  }
+
+  /**
+   * Self-serve аккаунт (регистрация на сайте): ключ `sk_live_…`.
+   *
+   * Здесь же живёт бесплатный лимит: 200 диалогов считаются по уникальным
+   * `dialog_id` в журнале аккаунта. Проверка стоит до OpenRouter — иначе
+   * исчерпанный лимит продолжал бы тратить деньги на ответы, которые клиент
+   * уже не оплатил.
+   */
+  if (isSelfServeKey(api_key)) {
+    const account = accountByApiKey(api_key)
+
+    if (!account) {
+      return jsonResponse({ error: 'Client not found' }, 404)
+    }
+
+    if (!account.widgetEnabled) {
+      return jsonResponse({ error: 'Виджет выключен в настройках' }, 403)
+    }
+
+    if (account.domain && !isAllowedOrigin(request.headers.get('origin'), request.headers.get('referer'), account.domain)) {
+      console.warn('[widget/chat][account] domain mismatch', { clientId: account.id })
+      return jsonResponse({ error: 'Домен не разрешён для этого API-ключа' }, 403)
+    }
+
+    const usage = usageFor(account)
+    if (usage.exhausted) {
+      // Виджет на сайте клиники: лимит закончился — консьерж вежливо замолкает.
+      // Владелец видит «Подключите тариф» в кабинете, посетитель — просьбу
+      // оставить телефон, чтобы запись не потерялась.
+      console.info('[widget/chat][account] free limit exhausted', { clientId: account.id })
+      return jsonResponse(
+        {
+          reply:
+            'Извините, консьерж временно недоступен. Пожалуйста, оставьте телефон — мы перезвоним и ответим на вопрос.',
+          limit_exhausted: true,
+        },
+        200,
+      )
+    }
+
+    if (!(await checkRelevance(message))) {
+      return jsonResponse({ reply: OFF_TOPIC_REPLY }, 200)
+    }
+
+    const openRouterKey = process.env.OPENROUTER_API_KEY
+    if (!openRouterKey) {
+      console.error('[widget/chat][account] OPENROUTER_API_KEY is not set')
+      return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 503)
+    }
+
+    let reply: string
+    try {
+      reply = await askOpenRouter(
+        openRouterKey,
+        account.clinicName || 'клиники',
+        account.knowledge || '',
+        message,
+      )
+    } catch (error) {
+      console.error(
+        '[widget/chat][account] LLM request failed:',
+        error instanceof Error ? error.message : error,
+      )
+      return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
+    }
+
+    const booking = parseBookingForm(reply)
+    const cleanText = stripBookingJson(reply)
+    const logText = cleanText || (booking ? `[форма записи: ${booking.service}]` : reply.trim())
+
+    // Одна сессия посетителя = один диалог: id приходит из виджета, а если его
+    // нет (старая сборка скрипта) — выводим стабильный из ключа и IP.
+    const dialogId =
+      typeof dialog_id === 'string' && dialog_id.trim()
+        ? dialog_id.trim().slice(0, 120)
+        : fallbackDialogId(api_key, ip)
+
+    appendChatLogs(account.id, dialogId, [
+      { role: 'user', message },
+      { role: 'assistant', message: logText },
+    ])
+
+    if (booking) {
+      return jsonResponse({ ...booking, reply: cleanText }, 200)
+    }
+
+    return jsonResponse({ reply: logText }, 200)
   }
 
   let supabase: SupabaseClient

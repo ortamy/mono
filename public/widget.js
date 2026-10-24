@@ -740,12 +740,33 @@
       });
   }
 
+  /**
+   * Идентификатор диалога: одна сессия вкладки = один диалог.
+   *
+   * Сервер считает по нему бесплатный лимит (200 диалогов), поэтому id должен
+   * быть стабильным внутри визита и новым для следующего. sessionStorage, а не
+   * localStorage: закрыл вкладку — начался новый диалог, как и у живого
+   * консьержа. Если хранилище недоступно (приватный режим), id живёт в памяти.
+   */
+  var dialogId = (function () {
+    var storageKey = 'mono-widget-dialog:' + apiKey;
+    try {
+      var stored = window.sessionStorage.getItem(storageKey);
+      if (stored) return stored;
+      var fresh = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      window.sessionStorage.setItem(storageKey, fresh);
+      return fresh;
+    } catch (error) {
+      return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    }
+  })();
+
   function requestReply(text) {
     return withTimeout(
       fetch(apiBase + '/api/widget/chat/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ api_key: apiKey, message: text }),
+        body: JSON.stringify({ api_key: apiKey, message: text, dialog_id: dialogId }),
         credentials: 'omit',
       }),
       REQUEST_TIMEOUT,

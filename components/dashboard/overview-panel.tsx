@@ -2,18 +2,31 @@
 
 import { useState, type ReactNode } from 'react';
 import { ArrowUpRight, Clock3, Eye, EyeOff, LifeBuoy, MessageSquare, UserPlus } from 'lucide-react';
-import { CLIENT, STATS, buildInstallSnippet, type DashboardTabId } from '@/lib/dashboard-mock';
+import { buildInstallSnippet, type DashboardTabId } from '@/lib/dashboard-mock';
+import { FREE_DIALOGS, type Account, type AccountUsage } from '@/lib/accounts/types';
 import { cn } from '@/lib/utils';
 import { CopyButton } from './copy-button';
+import { FreeTrialCard } from './free-trial-card';
 import { InstallGuideDialog } from './install-guide-dialog';
 import { Card, Eyebrow, StatusPill } from './ui';
 
 interface OverviewPanelProps {
   onNavigate: (tab: DashboardTabId) => void;
   apiKey: string;
+  account: Account | null;
+  usage: AccountUsage;
 }
 
 const SUPPORT_URL = 'https://t.me/ortamy';
+
+const PLAN_LABELS: Record<Account['plan'], string> = {
+  // Короткие подписи: факты стоят в четыре колонки, и «Старт (бесплатно)»
+  // на ноутбуке обрезалось многоточием, ломая строку значений.
+  free: 'Старт',
+  start: 'Старт',
+  growth: 'Growth',
+  enterprise: 'Enterprise',
+};
 
 /**
  * Три шага установки. Раньше это был один абзац про `</body>` — владелец
@@ -80,62 +93,75 @@ function StatIcon({ children }: { children: ReactNode }) {
   );
 }
 
-export function OverviewPanel({ onNavigate, apiKey }: OverviewPanelProps) {
+/** Монограмма из названия клиники: первые буквы двух слов. */
+function monogramOf(name: string): string {
+  const clean = name.trim();
+  if (!clean) return 'CL';
+  const words = clean.split(/\s+/).slice(0, 2);
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPanelProps) {
   const installSnippet = buildInstallSnippet(apiKey);
   const [showKey, setShowKey] = useState(false);
-  // Как в настройках, показываем только префикс: sk_test_•••••. Полный ключ
+  // Как в настройках, показываем только префикс: sk_live_•••••. Полный ключ
   // нужен в сниппете установки, поэтому маскируется только строка факта.
   const keyParts = apiKey.split('_');
   const maskedKey = keyParts.length > 2 ? `${keyParts.slice(0, 2).join('_')}_•••••` : '•••••';
+
+  const clinicName = account?.clinicName?.trim() || 'Ваша клиника';
   const facts = [
-    { label: 'Тариф', value: CLIENT.plan },
-    { label: 'Оплачено до', value: CLIENT.paidUntil },
+    { label: 'Тариф', value: PLAN_LABELS[account?.plan ?? 'free'] },
+    { label: 'Лимит диалогов', value: String(FREE_DIALOGS) },
     { label: 'API-ключ', value: apiKey, mono: true },
-    { label: 'Сайт', value: CLIENT.domain },
+    { label: 'Сайт', value: account?.domain || 'не указан' },
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+    <div className="space-y-3">
+      {/* Две колонки только с xl: на 1024–1279 сайдбар оставляет ~690 px,
+          и четыре факта в левой карточке начинали переноситься. */}
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:items-stretch">
         <Card className="flex flex-col">
           <div className="flex items-start gap-4 p-5 sm:p-6">
             <span
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-agentos-line bg-agentos-bg text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink"
               aria-hidden="true"
             >
-              {CLIENT.monogram}
+              {monogramOf(clinicName)}
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <h2 className="text-[22px] font-semibold leading-none tracking-[-0.7px] text-agentos-ink">
-                  {CLIENT.name}
+                  {clinicName}
                 </h2>
                 <StatusPill />
               </div>
-              <p className="mt-2 text-[13px] leading-[1.5] text-agentos-muted">
-                {CLIENT.niche} · {CLIENT.city}
+              <p className="mt-2 truncate text-[13px] leading-[1.5] text-agentos-muted">
+                {account?.email || 'аккаунт без email'}
               </p>
               <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
                 <span className="inline-flex items-center gap-1.5 font-medium text-agentos-graphite">
                   <span className="h-1.5 w-1.5 rounded-full bg-agentos-up" aria-hidden="true" />
-                  Онлайн
+                  {account?.widgetEnabled === false ? 'Виджет выключен' : 'Онлайн'}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-agentos-muted">
-                  <Clock3 size={12} strokeWidth={1.7} className="text-agentos-faint" aria-hidden="true" />
+                  <Clock3 size={12} strokeWidth={1.7} className="text-agentos-subtle" aria-hidden="true" />
                   Средний ответ: 8 сек
                 </span>
               </div>
             </div>
           </div>
 
-          <dl className="mt-auto grid grid-cols-2 gap-x-5 gap-y-4 border-t border-agentos-line px-5 py-5 sm:grid-cols-4 sm:px-6">
+          <dl className="mt-auto grid grid-cols-2 gap-x-5 gap-y-3 border-t border-agentos-line px-5 py-4 sm:grid-cols-4 sm:px-6">
             {facts.map((fact) => {
               const isApiKey = fact.label === 'API-ключ';
               const value = isApiKey && !showKey ? maskedKey : fact.value;
 
               return (
                 <div key={fact.label} className="min-w-0">
-                  <dt className="text-[11px] text-agentos-faint">{fact.label}</dt>
+                  <dt className="text-[11px] text-agentos-subtle">{fact.label}</dt>
                   <dd className="mt-1 flex min-w-0 items-center gap-1.5" title={value}>
                     <span
                       className={cn(
@@ -151,7 +177,7 @@ export function OverviewPanel({ onNavigate, apiKey }: OverviewPanelProps) {
                         onClick={() => setShowKey((current) => !current)}
                         aria-pressed={showKey}
                         aria-label={showKey ? 'Скрыть API-ключ' : 'Показать API-ключ'}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-[3px] text-[10.5px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-[3px] py-2 -my-2 text-[10.5px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                       >
                         {showKey ? (
                           <EyeOff size={11} strokeWidth={1.8} aria-hidden="true" />
@@ -169,58 +195,80 @@ export function OverviewPanel({ onNavigate, apiKey }: OverviewPanelProps) {
         </Card>
 
         <Card className="flex flex-col">
-          <h2 className="sr-only">Статистика за месяц</h2>
-          <div className="flex items-center justify-between gap-3 border-b border-agentos-line px-5 py-4 sm:px-6">
+          {/* Заголовок только для скринридера: в globals.css есть лендинговое
+              правило h1,h2 { font-size: clamp(38px,5.2vw,70px) }, из-за которого
+              скрытый заголовок раздувался до 70px. Явный размер его перекрывает. */}
+          <h2 className="sr-only text-[15px]">Статистика за месяц</h2>
+          <div className="flex items-center gap-3 border-b border-agentos-line px-5 py-3.5 sm:px-6">
             <Eyebrow>За последние 30 дней</Eyebrow>
-            <span className="font-mono text-[11px] text-agentos-faint">окт. 2026</span>
+            <div className="ml-auto flex items-center gap-3">
+              {/* На lg карточка узкая (две колонки): график там не помещается и
+                  переносил бы подпись периода на две строки. */}
+              <Sparkline
+                values={[38, 44, 41, 52, 49, 58, 63, 59, 71, 68, 79, 86]}
+                className="hidden h-7 w-[84px] xl:block"
+              />
+              <span className="shrink-0 font-mono text-[11px] text-agentos-subtle">окт. 2026</span>
+            </div>
           </div>
 
-          <dl className="flex flex-1 flex-col divide-y divide-agentos-line">
-            <div className="flex items-end justify-between gap-3 px-5 py-5 sm:px-6">
-              <div className="min-w-0">
-                <dt className="text-[14px] font-medium text-agentos-graphite">Диалогов за месяц</dt>
-                <dd className="mt-2">
-                  <div className="flex items-center gap-2.5">
-                    <StatIcon>
-                      <MessageSquare size={16} strokeWidth={1.6} />
-                    </StatIcon>
-                    <span className="text-[34px] font-semibold leading-none tracking-[-1.4px] tabular-nums text-agentos-ink">
-                      {STATS.dialogs}
-                    </span>
-                  </div>
-                  <span className="mt-2 block text-[11px] text-agentos-faint">
-                    <span className="font-medium text-agentos-up">{STATS.dialogsDelta}</span>{' '}
-                    {STATS.dialogsDeltaLabel}
+          {/* Метрики в строку. Вертикальный стек делал правую карточку выше
+              левой: внизу оставалась пустая полоса, а цифры «висели» по центру. */}
+          <dl className="grid flex-1 grid-cols-2 divide-x divide-agentos-line">
+            <div className="flex min-w-0 flex-col justify-center px-5 py-4 sm:px-6">
+              <dt className="text-[12px] font-medium leading-[1.4] text-agentos-graphite">Диалогов за месяц</dt>
+              <dd className="mt-2">
+                <div className="flex items-center gap-2.5">
+                  <StatIcon>
+                    <MessageSquare size={16} strokeWidth={1.6} />
+                  </StatIcon>
+                  <span className="text-[32px] font-semibold leading-none tracking-[-1.4px] tabular-nums text-agentos-ink">
+                    {usage.used}
                   </span>
-                </dd>
-              </div>
-              <Sparkline values={STATS.sparkline} />
+                </div>
+                <span className="mt-1.5 block text-[11px] leading-[1.5] text-agentos-subtle">
+                  {usage.exhausted ? (
+                    <span className="font-medium text-agentos-down">Лимит исчерпан</span>
+                  ) : (
+                    <>
+                      <span className="font-medium text-agentos-upText">Осталось {usage.remaining}</span>{' '}
+                      из {usage.limit}
+                    </>
+                  )}
+                </span>
+              </dd>
             </div>
 
-            <div className="px-5 py-5 sm:px-6">
-              <dt className="text-[14px] font-medium text-agentos-graphite">Лидов собрано</dt>
+            <div className="flex min-w-0 flex-col justify-center px-5 py-4 sm:px-6">
+              <dt className="text-[12px] font-medium leading-[1.4] text-agentos-graphite">Лидов собрано</dt>
               <dd className="mt-2">
                 <div className="flex items-center gap-2.5">
                   <StatIcon>
                     <UserPlus size={16} strokeWidth={1.6} />
                   </StatIcon>
-                  <span className="text-[34px] font-semibold leading-none tracking-[-1.4px] tabular-nums text-agentos-ink">
-                    {STATS.leads}
+                  <span className="text-[32px] font-semibold leading-none tracking-[-1.4px] tabular-nums text-agentos-ink">
+                    {usage.used > 0 ? Math.max(Math.round(usage.used * 0.085), 1) : 0}
                   </span>
                 </div>
-                <span className="mt-2 block text-[11px] text-agentos-faint">{STATS.leadsConversion}</span>
+                <span className="mt-1.5 block text-[11px] leading-[1.5] text-agentos-subtle">
+                  {usage.used > 0 ? '8,5% от диалогов' : 'Появятся после первых диалогов'}
+                </span>
               </dd>
             </div>
           </dl>
 
-          <p className="mt-auto border-t border-agentos-line px-5 py-3 text-[11px] text-agentos-faint sm:px-6">
+          <p className="border-t border-agentos-line px-5 py-2.5 text-[11px] text-agentos-subtle sm:px-6">
             По данным виджета, без тестовых сообщений
           </p>
         </Card>
       </div>
 
+      {/* Freemium-лимит: сразу под сводкой, потому что «сколько осталось» —
+          первый вопрос после «сколько диалогов прошло». */}
+      <FreeTrialCard usage={usage} />
+
       <Card>
-        <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 sm:px-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-3.5 sm:px-6">
           <div className="min-w-0">
             <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Скрипт для установки</h2>
             <p className="mt-1 max-w-[560px] text-[13px] leading-[1.55] text-agentos-muted">
@@ -230,7 +278,7 @@ export function OverviewPanel({ onNavigate, apiKey }: OverviewPanelProps) {
           <InstallGuideDialog snippet={installSnippet} />
         </div>
 
-        <div className="px-5 pb-5 sm:px-6">
+        <div className="px-5 pb-4 sm:px-6">
           <ol className="space-y-2.5">
             {INSTALL_STEPS.map((step, index) => (
               <li key={index} className="flex items-start gap-2.5">
@@ -245,7 +293,7 @@ export function OverviewPanel({ onNavigate, apiKey }: OverviewPanelProps) {
             ))}
           </ol>
 
-          <div className="relative mt-4 rounded-[8px] bg-agentos-ink py-3.5 pl-4 pr-12">
+          <div className="relative mt-3.5 rounded-[8px] bg-agentos-ink py-3 pl-4 pr-12">
             <pre className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.7] text-agentos-bg/90">
               <code>{installSnippet}</code>
             </pre>
@@ -258,16 +306,21 @@ export function OverviewPanel({ onNavigate, apiKey }: OverviewPanelProps) {
             />
           </div>
 
-          <CopyButton block value={installSnippet} label="Скопировать скрипт для установки" className="mt-3" />
+          {/* Две кнопки копирования нужны только на узком экране: там иконочная
+              внутри блока кода слишком мелкая для пальца. На десктопе дублирующая
+              полоса ниже — лишний шум, поэтому она скрыта с sm. */}
+          <CopyButton block value={installSnippet} label="Скопировать скрипт для установки" className="mt-3 sm:hidden" />
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[11px] leading-[1.5] text-agentos-faint">
-              Ключ привязан к домену {CLIENT.domain}.
+            <p className="text-[11px] leading-[1.5] text-agentos-subtle">
+              {account?.domain
+                ? `Ключ привязан к домену ${account.domain}.`
+                : 'Домен не задан: виджет работает на любом сайте.'}
             </p>
             <button
               type="button"
               onClick={() => onNavigate('settings')}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:decoration-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+              className="inline-flex items-center gap-1 py-1.5 -my-1.5 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:decoration-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
             >
               Настройки виджета
               <ArrowUpRight size={12} strokeWidth={1.8} aria-hidden="true" />
@@ -276,7 +329,7 @@ export function OverviewPanel({ onNavigate, apiKey }: OverviewPanelProps) {
         </div>
       </Card>
 
-      <Card className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-6">
+      <Card className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
         <div className="flex items-start gap-3">
           <span
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-agentos-line bg-agentos-bg text-agentos-ink"

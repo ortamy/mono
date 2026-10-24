@@ -1,0 +1,206 @@
+import { FREE_TRIAL_MESSAGES } from '@/data/agent-packages';
+
+/**
+ * Общая модель self-serve аккаунта клиента (Mini-SaaS).
+ *
+ * Модуль изоморфный: его импортируют и клиентиские страницы (`/register`,
+ * `/dashboard`), и серверные роуты (`/api/account/*`, `/api/widget/*`).
+ * Поэтому здесь нет ни `fs`, ни `localStorage` — только типы и чистые функции,
+ * которые легко покрыть тестом (tests/accounts.test.mts).
+ *
+ * Лимит бесплатных диалогов берётся из тарифа «Старт» (data/agent-packages.ts),
+ * а не пишется числом: промо-блок на сайте, кабинет и API обязаны показывать
+ * одну и ту же цифру, иначе при первом изменении тарифа они разъедутся.
+ */
+
+/** Сколько диалогов даётся бесплатно после регистрации (200). */
+export const FREE_DIALOGS = FREE_TRIAL_MESSAGES;
+
+/** Префикс боевого ключа. Такой же, как у пилотных клиентов в docs/onboarding-client.md. */
+export const API_KEY_PREFIX = 'sk_live_';
+
+/** Длина случайной части ключа. 32 символа base36 — ~165 бит энтропии. */
+export const API_KEY_RANDOM_LENGTH = 32;
+
+const KEY_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
+
+export type AccountPlan = 'free' | 'start' | 'growth' | 'enterprise';
+
+/**
+ * Шаги онбординга. Хранятся флагами, а не номером шага: клиент может вернуться
+ * и переписать название клиники или базу знаний, не сбрасывая прогресс.
+ */
+export interface OnboardingState {
+  /** Шаг 1: введено название клиники. */
+  clinicName: boolean;
+  /** Шаг 2: загружена база знаний. */
+  knowledge: boolean;
+  /** Шаг 3: скрипт скопирован. */
+  snippet: boolean;
+}
+
+export interface Account {
+  id: string;
+  email: string;
+  /** Название клиники из онбординга. Пусто — онбординг ещё не пройден. */
+  clinicName: string;
+  /** Домен сайта клиники. Пусто — виджет работает с любого домена. */
+  domain: string;
+  apiKey: string;
+  /** База знаний, на которую опирается виджет. */
+  knowledge: string;
+  plan: AccountPlan;
+  createdAt: string;
+  onboarding: OnboardingState;
+  /** Выключатель из настроек: скрипт остаётся на сайте, окно чата не рисуется. */
+  widgetEnabled: boolean;
+}
+
+/** Запись журнала диалога. Форма повторяет таблицу `chat_logs` в Supabase. */
+export interface ChatLogEntry {
+  id: string;
+  clientId: string;
+  /** Идентификатор диалога (одна сессия посетителя = один диалог). */
+  dialogId: string;
+  role: 'user' | 'assistant';
+  message: string;
+  createdAt: string;
+}
+
+export interface AccountUsage {
+  used: number;
+  limit: number;
+  remaining: number;
+  exhausted: boolean;
+  plan: AccountPlan;
+}
+
+/** Ответ `/api/account/me`: аккаунт и его расход диалогов одним запросом. */
+export interface AccountSnapshot {
+  account: Account;
+  usage: AccountUsage;
+  mode: AuthMode;
+}
+
+/**
+ * Откуда взялся аккаунт. `server` — запись в файловом сторе (Node-рантайм,
+ * Render, `next dev`). `mock` — localStorage: статический экспорт на GitHub
+ * Pages, где серверных роутов нет, а Supabase недоступен.
+ */
+export type AuthMode = 'server' | 'mock';
+
+/** Результат регистрации/входа: токен сессии + аккаунт. */
+export interface AuthResult {
+  token: string;
+  account: Account;
+  mode: AuthMode;
+}
+
+/** Публичная форма ключа для экрана: `sk_live_•••••`. */
+export function maskApiKey(apiKey: string): string {
+  if (!apiKey) return '';
+  const parts = apiKey.split('_');
+  if (parts.length < 3) return '•••••';
+  return `${parts[0]}_${parts[1]}_•••••`;
+}
+
+export function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+/**
+ * Домен к сравнимому виду: без схемы, `www.` и пути. Пустая строка — домен
+ * не задан (тогда виджет не запираем по Origin, см. lib/widget-guard.ts).
+ */
+export function normalizeDomain(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .replace(/[/?#].*$/, '');
+}
+
+/** Похоже ли значение на self-serve ключ. Пилотные/демо-ключи сюда не попадают. */
+export function isSelfServeKey(value: string): boolean {
+  return new RegExp(`^${API_KEY_PREFIX}[a-z0-9]{${API_KEY_RANDOM_LENGTH}}$`).test(value);
+}
+
+/**
+ * Новый API-ключ. `crypto.getRandomValues` есть и в браузере, и в Node 18+,
+ * но в небезопасном контексте (http на локальной сети) его может не быть —
+ * тогда падаем на Math.random. Ключ демонстрационный, но одинаковый формат
+ * с боевым нужен, чтобы валидация в виджете и в кабинете совпадала.
+ */
+export function generateApiKey(): string {
+  const bytes = new Uint8Array(API_KEY_RANDOM_LENGTH);
+  const cryptoObj = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
+
+  if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
+    cryptoObj.getRandomValues(bytes);
+  } else {
+    for (let index = 0; index < bytes.length; index += 1) {
+      bytes[index] = Math.floor(Math.random() * 256);
+    }
+  }
+
+  let random = '';
+  for (let index = 0; index < bytes.length; index += 1) {
+    random += KEY_ALPHABET[bytes[index] % KEY_ALPHABET.length];
+  }
+
+  return `${API_KEY_PREFIX}${random}`;
+}
+
+/**
+ * Сколько диалогов израсходовано. Диалог — это сессия посетителя, поэтому
+ * считаем уникальные `dialogId` в журнале, а не строки: одна беседа из десяти
+ * сообщений остаётся одним диалогом и не съедает лимит в десять раз быстрее.
+ */
+export function countDialogs(logs: readonly ChatLogEntry[]): number {
+  const seen: Record<string, true> = {};
+  for (let index = 0; index < logs.length; index += 1) {
+    seen[logs[index].dialogId] = true;
+  }
+  return Object.keys(seen).length;
+}
+
+/** Расход бесплатного лимита по журналу диалогов. */
+export function usageOf(
+  logs: readonly ChatLogEntry[],
+  plan: AccountPlan = 'free',
+  limit: number = FREE_DIALOGS,
+): AccountUsage {
+  const used = countDialogs(logs);
+  const paid = plan !== 'free';
+  const effectiveLimit = paid ? Infinity : limit;
+  const exhausted = !paid && effectiveLimit > 0 && used >= effectiveLimit;
+
+  return {
+    used,
+    limit,
+    remaining: paid ? 0 : Math.max(effectiveLimit - used, 0),
+    exhausted,
+    plan,
+  };
+}
+
+/** Текст для лимита: им пользуются кабинет, API и виджет. */
+export function freeLimitMessage(usage: AccountUsage): string {
+  if (usage.exhausted) {
+    return 'Бесплатные диалоги закончились. Подключите тариф, чтобы консьерж продолжил отвечать.';
+  }
+  return `Осталось ${usage.remaining} из ${usage.limit} бесплатных диалогов.`;
+}
+
+/** Первый невыполненный шаг онбординга. 0 — всё пройдено. */
+export function nextOnboardingStep(state: OnboardingState): 0 | 1 | 2 | 3 {
+  if (!state.clinicName) return 1;
+  if (!state.knowledge) return 2;
+  if (!state.snippet) return 3;
+  return 0;
+}
+
+export function onboardingDone(state: OnboardingState): boolean {
+  return nextOnboardingStep(state) === 0;
+}

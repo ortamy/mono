@@ -141,7 +141,7 @@ export function InstallGuideDialog({ snippet }: InstallGuideDialogProps) {
           <div className="mt-5 space-y-5">
             {GUIDES.map((guide) => (
               <section key={guide.name}>
-                <h3 className="text-[11px] font-medium uppercase tracking-[0.1em] text-agentos-faint">
+                <h3 className="text-[11px] font-medium uppercase tracking-[0.1em] text-agentos-subtle">
                   {guide.name}
                 </h3>
                 <ol className="mt-2 space-y-1.5">

@@ -1,4 +1,6 @@
 import demoClient from '@/content/demos/dental-house.json'
+import kitchenShopClient from '@/content/clients/kitchen-shop.json'
+import hotelSupportClient from '@/content/clients/hotel-support.json'
 
 /**
  * Пилотные клиенты без базы данных.
@@ -49,10 +51,39 @@ const DENTAL_HOUSE: PilotClient = {
 }
 
 /**
+ * Демо Kitchen Shop. База знаний — общий файл с демо-страницей
+ * (/demo/kitchen-shop), чтобы тексты на сайте и ответы бота не расходились.
+ */
+const KITCHEN_SHOP: PilotClient = {
+  api_key: kitchenShopClient.api_key,
+  name: kitchenShopClient.name,
+  lang: 'ru',
+  quick_replies: kitchenShopClient.quick_replies,
+  greeting: kitchenShopClient.greeting,
+  knowledge: kitchenShopClient.knowledge,
+  demo: true,
+}
+
+/**
+ * Демо Hotel Support (отель / сервис для гостей). База знаний — общий файл с
+ * демо-страницей (/demo/hotel-support), чтобы тексты на сайте и ответы бота
+ * не расходились.
+ */
+const HOTEL_SUPPORT: PilotClient = {
+  api_key: hotelSupportClient.api_key,
+  name: hotelSupportClient.name,
+  lang: 'ru',
+  quick_replies: hotelSupportClient.quick_replies,
+  greeting: hotelSupportClient.greeting,
+  knowledge: hotelSupportClient.knowledge,
+  demo: true,
+}
+
+/**
  * Реестр пилотных клиентов. Новый клиент — новый файл в content/clients/
  * и одна строка здесь.
  */
-export const PILOT_CLIENTS: PilotClient[] = [DENTAL_HOUSE]
+export const PILOT_CLIENTS: PilotClient[] = [DENTAL_HOUSE, KITCHEN_SHOP, HOTEL_SUPPORT]
 
 const BY_KEY = new Map(PILOT_CLIENTS.map((client) => [client.api_key, client]))
 

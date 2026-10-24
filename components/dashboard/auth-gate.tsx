@@ -1,0 +1,69 @@
+'use client';
+
+/**
+ * Защита маршрута «Кабинет клиента».
+ *
+ * Экран проверяется целиком на клиенте намеренно:
+ *  - статический экспорт не имеет API-слой на GitHub Pages, поэтому проверять
+ *    токен/сесию можно только клиентскими функциями (`lib/accounts/browser`);
+ *  - middleware в Next 16 (proxy.ts) для этой фичи не нужен: нет серверных
+ *    страниц с реальной авторизацией, есть только клиентский session layer.
+ *
+ * Пока нет аккаунта — редирект на `/login` с возвратом после входа.
+ */
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { currentSnapshot, signOut } from '@/lib/accounts/browser';
+import type { AuthSnapshot } from '@/lib/accounts/browser';
+
+export default function AuthGate({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const [snapshot, setSnapshot] = useState<AuthSnapshot | null>(null);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function run() {
+      const result = await currentSnapshot();
+      if (cancelled) return;
+
+      if (!result?.account) {
+        // Невалидный токен — чистим, чтобы не оставляли «висячую» сессию.
+        try {
+          await signOut();
+        } catch {
+          // ignore
+        }
+        router.replace('/login?next=/dashboard');
+        return;
+      }
+
+      setSnapshot(result);
+      setChecking(false);
+    }
+
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  if (checking) {
+    // Один экран-заглушка: без него флоу перехода по вкладкам может стартовать
+    // раньше, чем согласие на авторизацию загрузилось и попало в localStorage.
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-agentos-bg font-agentos text-agentos-ink">
+        <p className="text-[14px] text-agentos-muted">Загрузка кабинета…</p>
+      </div>
+    );
+  }
+
+  if (!snapshot?.account) {
+    return null;
+  }
+
+  return <>{children}</>;
+}

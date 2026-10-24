@@ -115,7 +115,7 @@ export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
               </span>
             </p>
             <Link
-              href="/#pricing"
+              href="/pricing"
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
             >
               Подключить тариф

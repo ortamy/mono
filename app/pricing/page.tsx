@@ -1,0 +1,155 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ArrowLeft, ArrowUpRight, Check, MessageSquare } from 'lucide-react';
+import { FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-packages';
+import { Card, Eyebrow } from '@/components/dashboard/ui';
+
+/**
+ * Тарифы для клиента: сюда ведёт кнопка «Подключить тариф» из кабинета, когда
+ * бесплатные диалоги закончились.
+ *
+ * Цифры и описания берутся из WIDGET_PLANS (data/agent-packages.ts) — того же
+ * каталога, из которого считается лимит в кабинете и промо-блок на главной.
+ * Поэтому цена здесь не может разъехаться с той, что клиент видел раньше.
+ *
+ * Страница серверная: статический экспорт отдаёт её как обычный HTML, а
+ * интерактивности, кроме ссылок, здесь нет.
+ */
+
+export const metadata: Metadata = {
+  title: 'Тарифы',
+  description: `Тарифы AI-консьержа mono.: бесплатный старт на ${FREE_TRIAL_MESSAGES} диалогов, дальше — подписка под поток обращений.`,
+};
+
+/** Lemon Squeezy: оформление подписки на внешней странице оплаты. */
+const CHECKOUT_BASE = 'https://pay.lemonsqueezy.com/checkout/buy';
+
+export default function PricingPage() {
+  return (
+    <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
+      <div className="mx-auto w-full max-w-[1120px] px-5 py-10 sm:px-8 sm:py-14">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
+        >
+          <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
+          В кабинет
+        </Link>
+
+        <div className="mx-auto mt-8 max-w-[640px] text-center">
+          <Eyebrow>Тарифы</Eyebrow>
+          <h1 className="mt-3 text-[32px] font-semibold leading-[1.1] tracking-[-1.2px] text-agentos-ink sm:text-[40px]">
+            Выберите тариф для клиники
+          </h1>
+          <p className="mt-4 text-[15px] leading-[1.65] text-agentos-muted">
+            Бесплатный старт — {FREE_TRIAL_MESSAGES} диалогов без карты. Когда лимит
+            заканчивается, консьерж останавливается: тариф возвращает его в работу и снимает
+            ограничение.
+          </p>
+        </div>
+
+        <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {WIDGET_PLANS.map((plan) => (
+            <Card
+              key={plan.id}
+              className={
+                plan.popular
+                  ? 'flex flex-col border-agentos-ink ring-1 ring-agentos-ink/25'
+                  : 'flex flex-col border-agentos-line'
+              }
+            >
+              <div className="flex items-start justify-between gap-3 px-5 pt-5">
+                <div>
+                  <Eyebrow>{plan.popular ? 'Рекомендуем' : 'Тариф'}</Eyebrow>
+                  <h2 className="mt-2 text-[18px] font-semibold tracking-[-0.3px] text-agentos-ink">
+                    {plan.title}
+                  </h2>
+                </div>
+                <div className="text-right">
+                  <p className="text-[24px] font-semibold leading-none tracking-[-0.8px] text-agentos-ink">
+                    {plan.price}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-tight text-agentos-subtle">{plan.term}</p>
+                </div>
+              </div>
+
+              <p className="mt-3 px-5 text-[13px] leading-[1.55] text-agentos-muted">{plan.desc}</p>
+
+              {typeof plan.free_messages === 'number' && (
+                <p className="mt-3 px-5 text-[12px] font-medium text-agentos-graphite">
+                  {plan.free_messages} диалогов бесплатно до оплаты
+                </p>
+              )}
+
+              <ul className="mt-4 flex-1 space-y-2 px-5 pb-1">
+                {plan.features.map((feature) => (
+                  <li
+                    key={feature}
+                    className="flex items-start gap-2 text-[13px] leading-[1.55] text-agentos-graphite"
+                  >
+                    <Check
+                      size={14}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                      className="mt-[3px] shrink-0 text-agentos-up"
+                    />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-6 px-5 pb-5">
+                <a
+                  href={`${CHECKOUT_BASE}?product=${encodeURIComponent(plan.id)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={
+                    plan.popular
+                      ? 'flex h-10 items-center justify-center gap-1.5 rounded-control bg-agentos-ink text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card'
+                      : 'flex h-10 items-center justify-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card'
+                  }
+                >
+                  Подключить
+                  <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
+                </a>
+              </div>
+            </Card>
+          ))}
+        </div>
+
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-[13px]">
+          <Link
+            href="/dashboard"
+            className="inline-flex h-10 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+          >
+            <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
+            К кабинету
+          </Link>
+          <a
+            href="https://t.me/ortamy"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-10 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+          >
+            <MessageSquare size={14} strokeWidth={1.8} aria-hidden="true" />
+            Спросить про тарифы
+          </a>
+        </div>
+
+        <Card className="mt-14">
+          <div className="max-w-[640px] px-5 py-6 sm:px-7">
+            <Eyebrow>Что будет после оплаты</Eyebrow>
+            <h2 className="mt-2 text-[17px] font-semibold tracking-[-0.3px] text-agentos-ink">
+              Тариф включается в том же кабинете
+            </h2>
+            <p className="mt-3 text-[13px] leading-[1.65] text-agentos-muted">
+              Оплата проходит на стороне Lemon Squeezy. После неё создаётся подписка, и в
+              кабинете снимается ограничение бесплатного лимита — скрипт на сайте менять не
+              нужно. Если платёж не прошёл, напишите в поддержку: подключим вручную.
+            </p>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -32,23 +32,42 @@ const outDir = join(root, 'out');
  * статической сборки уводим папку в сегмент с префиксом `_` — такие папки
  * App Router исключает из роутинга. После сборки возвращаем на место.
  */
-const widgetApiDir = join(root, 'app', 'api', 'widget');
-const widgetApiSkippedDir = join(root, 'app', 'api', '_skip_static_export', 'widget');
+const skippedRoot = join(root, 'app', 'api', '_skip_static_export');
+
+/**
+ * Серверные роуты, которых в статическом экспорте быть не должно.
+ *  - widget — GET читает query/заголовки на каждый запрос;
+ *  - account — сессии, файловый стор, GET /me читает Authorization.
+ * Остальные роуты (POST-only: /api/lead, /api/dashboard/knowledge) экспорт
+ * переживает: Next их просто не публикует.
+ */
+const SERVER_ONLY_ROUTES = ['widget', 'account'];
+
+function routePaths(name) {
+  return {
+    source: join(root, 'app', 'api', name),
+    skipped: join(skippedRoot, name),
+  };
+}
 
 function skipServerOnlyRoutes() {
-  if (!existsSync(widgetApiDir)) return;
-  mkdirSync(dirname(widgetApiSkippedDir), { recursive: true });
-  try {
-    renameSync(widgetApiDir, widgetApiSkippedDir);
-  } catch (error) {
-    // На Windows каталог с открытыми хэндлами (запущенный next dev / второй
-    // next build) переименовать нельзя: rename падает с EPERM. Без подсказки
-    // сообщение «operation not permitted» ничего не говорит о причине.
-    throw new Error(
-      `[build:static] Не удалось временно убрать app/api/widget из сборки (${error.code ?? error.message}). ` +
-        'Остановите запущенные next dev / next build на этом проекте и повторите команду.',
-      { cause: error },
-    );
+  for (const name of SERVER_ONLY_ROUTES) {
+    const { source, skipped } = routePaths(name);
+    if (!existsSync(source)) continue;
+
+    mkdirSync(dirname(skipped), { recursive: true });
+    try {
+      renameSync(source, skipped);
+    } catch (error) {
+      // На Windows каталог с открытыми хэндлами (запущенный next dev / второй
+      // next build) переименовать нельзя: rename падает с EPERM. Без подсказки
+      // сообщение «operation not permitted» ничего не говорит о причине.
+      throw new Error(
+        `[build:static] Не удалось временно убрать app/api/${name} из сборки (${error.code ?? error.message}). ` +
+          'Остановите запущенные next dev / next build на этом проекте и повторите команду.',
+        { cause: error },
+      );
+    }
   }
 }
 
@@ -58,19 +77,20 @@ function skipServerOnlyRoutes() {
  * finally. Если переносить нечего — молча выходит.
  */
 function restoreServerOnlyRoutes() {
-  const skippedParent = dirname(widgetApiSkippedDir);
+  for (const name of SERVER_ONLY_ROUTES) {
+    const { source, skipped } = routePaths(name);
+    if (!existsSync(skipped)) continue;
 
-  if (existsSync(widgetApiSkippedDir)) {
     // Целевой каталог мог остаться пустым каркасом от прерванного переноса:
     // тогда без его удаления rename упадёт с EPERM/EEXIST.
-    if (existsSync(widgetApiDir) && readdirSync(widgetApiDir).length === 0) {
-      rmSync(widgetApiDir, { recursive: true, force: true });
+    if (existsSync(source) && readdirSync(source).length === 0) {
+      rmSync(source, { recursive: true, force: true });
     }
-    renameSync(widgetApiSkippedDir, widgetApiDir);
+    renameSync(skipped, source);
   }
 
   // Пустая служебная папка после сборки не нужна.
-  if (existsSync(skippedParent)) rmSync(skippedParent, { recursive: true, force: true });
+  if (existsSync(skippedRoot)) rmSync(skippedRoot, { recursive: true, force: true });
 }
 
 /** Путь до CLI Next (entrypoint, а не шим из node_modules/.bin). */

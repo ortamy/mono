@@ -2,6 +2,8 @@ import { type SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/utils/supabase/client'
 import { hasActiveSubscription } from '@/lib/widget-guard'
 import { getPilotClient } from '@/lib/pilot-clients'
+import { accountByApiKey, usageFor } from '@/lib/accounts/server'
+import { isSelfServeKey } from '@/lib/accounts/types'
 
 /**
  * Виджет (public/widget.js) встраивается на чужие домены, поэтому браузер
@@ -63,6 +65,47 @@ export async function GET(request: Request) {
         lang: pilot.lang || 'ru',
         quick_replies: pilot.quick_replies || [],
         demo: pilot.demo === true,
+      }),
+      { status: 200, headers: corsJsonHeaders },
+    )
+  }
+
+  /**
+   * Self-serve аккаунт (регистрация на сайте): ключ `sk_live_…` из
+   * lib/accounts/types.ts. Данные аккаунта читаются из файлового стора, без
+   * Supabase — ровно так же, как у пилотов, поэтому виджет не отличает
+   * самостоятельно зарегистрированного клиента от заведённого вручную.
+   *
+   * Истёкший бесплатный лимит не блокирует конфиг: окно чата должно открыться
+   * и честно сказать «подключите тариф», а не остаться пустым прямоугольником.
+   */
+  if (isSelfServeKey(api_key)) {
+    const account = accountByApiKey(api_key)
+
+    if (!account) {
+      return new Response(JSON.stringify({ error: 'Client not found' }), {
+        status: 404,
+        headers: corsJsonHeaders,
+      })
+    }
+
+    if (!account.widgetEnabled) {
+      return new Response(JSON.stringify({ error: 'Виджет выключен в настройках' }), {
+        status: 403,
+        headers: corsJsonHeaders,
+      })
+    }
+
+    const name = account.clinicName || 'клиники'
+    const usage = usageFor(account)
+
+    return new Response(
+      JSON.stringify({
+        name,
+        greeting: `Здравствуйте! Я AI-консьерж компании «${name}». Чем могу помочь?`,
+        knowledge_base: account.knowledge || '',
+        limit_exhausted: usage.exhausted,
+        remaining: usage.remaining,
       }),
       { status: 200, headers: corsJsonHeaders },
     )

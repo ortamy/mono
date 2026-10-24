@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, CalendarCheck, Download, Search } from 'lucide-react';
 import {
   CLIENT,
@@ -28,12 +28,12 @@ interface DialogsPanelProps {
 const STATUS_META: Record<ConversationStatus, { label: string; badge: string; dot: string }> = {
   booked: {
     label: 'Записан',
-    badge: 'border-agentos-up/25 bg-agentos-up/10 text-agentos-up',
+    badge: 'border-agentos-up/25 bg-agentos-up/10 text-agentos-upText',
     dot: 'bg-agentos-up',
   },
   question: {
     label: 'Вопрос',
-    badge: 'border-agentos-line bg-agentos-soft text-agentos-muted',
+    badge: 'border-agentos-line bg-agentos-soft text-agentos-graphite',
     dot: 'bg-agentos-faint',
   },
   lost: {
@@ -63,7 +63,7 @@ function StatusBadge({ status }: { status: ConversationStatus }) {
 const SUMMARY = [
   { label: 'Всего диалогов', value: STATS.dialogs, hint: 'за последние 30 дней' },
   { label: 'Записались', value: STATS.leads, hint: 'отправили форму записи' },
-  { label: 'Вопросов без записи', value: STATS.dialogs - STATS.leads, hint: 'спросили и ушли' },
+  { label: 'Вопросов без записи', value: STATS.dialogs - STATS.leads, hint: 'не отправили форму записи' },
 ];
 
 function csvCell(value: string): string {
@@ -96,6 +96,7 @@ function exportCsv(dialog: DialogSummary) {
 export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
   const [selectedId, setSelectedId] = useState<string>(DIALOGS_LIST[0].id);
   const [query, setQuery] = useState('');
+  const threadRef = useRef<HTMLOListElement>(null);
 
   const normalizedQuery = query.trim().toLowerCase();
   const queryDigits = query.replace(/\D/g, '');
@@ -119,12 +120,40 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
     ? MESSAGES.filter((message) => message.dialogId === activeDialog.id)
     : [];
 
+  // Чат открывается на последнем сообщении: в инбоксе важно именно оно, а не
+  // первая реплика. Зависимость — id диалога, чтобы не дёргать прокрутку на
+  // каждый ререндер при вводе в поиске.
+  useEffect(() => {
+    const list = threadRef.current;
+    if (!list) return;
+
+    const toBottom = () => {
+      list.scrollTop = list.scrollHeight;
+    };
+
+    toBottom();
+
+    // Панель «Диалоги» смонтирована всегда, но до первого открытия вкладки она
+    // скрыта — высота нулевая, и scrollTop выставить некуда. Ждём, пока размер
+    // появится, и прокручиваем один раз.
+    if (list.clientHeight === 0) {
+      const observer = new ResizeObserver(() => {
+        if (list.clientHeight > 0) {
+          toBottom();
+          observer.disconnect();
+        }
+      });
+      observer.observe(list);
+      return () => observer.disconnect();
+    }
+  }, [activeDialog?.id]);
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-3">
         {SUMMARY.map((item) => (
           <Card key={item.label} className="px-4 py-3">
-            <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-agentos-faint">{item.label}</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-agentos-subtle">{item.label}</p>
             <p className="mt-1.5 text-[22px] font-semibold leading-none tracking-[-0.6px] tabular-nums text-agentos-ink">
               {item.value}
             </p>
@@ -134,7 +163,9 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
       </div>
 
       <Card className="overflow-hidden">
-        <div className="grid lg:h-[560px] lg:grid-cols-3">
+        {/* Высота привязана к окну: на ноутбуке инбокс не уезжает под фолд,
+            а на большом экране не растягивается в пустую белую полосу. */}
+        <div className="grid lg:h-[clamp(420px,calc(100dvh_-_26rem),620px)] lg:grid-cols-3">
           {/* Список пациентов: треть ширины. */}
           <div className="flex min-h-0 flex-col border-b border-agentos-line lg:border-b-0 lg:border-r">
             <div className="border-b border-agentos-line px-4 py-3">
@@ -145,7 +176,7 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                 <Search
                   size={14}
                   strokeWidth={1.8}
-                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-agentos-faint"
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-agentos-subtle"
                   aria-hidden="true"
                 />
                 <input
@@ -154,7 +185,7 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Имя или телефон"
-                  className="h-9 w-full rounded-control border border-agentos-line bg-agentos-card pl-8 pr-3 text-[13px] text-agentos-ink placeholder:text-agentos-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                  className="h-9 w-full rounded-control border border-agentos-line bg-agentos-card pl-8 pr-3 text-[13px] text-agentos-ink placeholder:text-agentos-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                 />
               </div>
             </div>
@@ -179,9 +210,9 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                         <span className="truncate text-[13px] font-medium text-agentos-ink">
                           {dialog.patientName}
                         </span>
-                        <span className="shrink-0 text-[10px] tabular-nums text-agentos-faint">{dialog.date}</span>
+                        <span className="shrink-0 text-[10px] tabular-nums text-agentos-subtle">{dialog.date}</span>
                       </span>
-                      <span className="mt-1 block truncate text-[12px] leading-[1.45] text-agentos-muted">
+                      <span className="mt-1 block truncate text-[12px] leading-[1.45] text-agentos-graphite">
                         {dialog.lastMessage}
                       </span>
                       <span className="mt-1.5 flex">
@@ -199,7 +230,7 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
               )}
             </ul>
 
-            <p className="border-t border-agentos-line px-4 py-2.5 text-[11px] text-agentos-faint" aria-live="polite">
+            <p className="border-t border-agentos-line px-4 py-2.5 text-[11px] text-agentos-subtle" aria-live="polite">
               {query
                 ? `Найдено: ${visibleDialogs.length} из ${DIALOGS_LIST.length}`
                 : `Показаны ${DIALOGS_LIST.length} из ${STATS.dialogs} диалогов`}
@@ -232,12 +263,15 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                   </button>
                 </div>
 
-                <ol className="max-h-[420px] flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
+                <ol
+                  ref={threadRef}
+                  className="max-h-[420px] flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6 lg:max-h-none"
+                >
                   {activeMessages.map((message) => {
                     if (message.type === 'booking_form') {
                       return (
                         <li key={message.id} className="flex justify-center">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-up/25 bg-agentos-up/10 px-3 py-1.5 text-[11px] font-medium text-agentos-up">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-up/25 bg-agentos-up/10 px-3 py-1.5 text-[11px] font-medium text-agentos-upText">
                             <CalendarCheck size={13} strokeWidth={1.8} aria-hidden="true" />
                             {message.text}
                             <span className="font-mono text-[10px] opacity-70">{message.dateLabel}</span>
@@ -252,16 +286,11 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                       <li key={message.id} className={cn('flex flex-col', isAgent ? 'items-start' : 'items-end')}>
                         <div
                           className={cn(
-                            'mb-1.5 flex items-center gap-2 text-[11px] text-agentos-faint',
+                            'mb-1.5 flex items-center gap-2 text-[11px] text-agentos-subtle',
                             !isAgent && 'flex-row-reverse',
                           )}
                         >
-                          <span
-                            className={cn(
-                              'inline-flex items-center gap-1.5 font-medium',
-                              isAgent ? 'text-agentos-graphite' : 'text-agentos-muted',
-                            )}
-                          >
+                          <span className="inline-flex items-center gap-1.5 font-medium text-agentos-graphite">
                             <span
                               className={cn('h-1.5 w-1.5 rounded-full', isAgent ? 'bg-agentos-ink' : 'bg-agentos-faint')}
                               aria-hidden="true"
@@ -287,13 +316,13 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                 </ol>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-agentos-line px-5 py-3 sm:px-6">
-                  <p className="text-[11px] leading-[1.5] text-agentos-faint">
+                  <p className="text-[11px] leading-[1.5] text-agentos-subtle">
                     Диалог из виджета на {CLIENT.domain}.
                   </p>
                   <button
                     type="button"
                     onClick={() => onNavigate('knowledge')}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:decoration-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                    className="inline-flex items-center gap-1 py-1.5 -my-1.5 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:decoration-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                   >
                     Настроить ответы
                     <ArrowUpRight size={12} strokeWidth={1.8} aria-hidden="true" />
@@ -304,7 +333,7 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
               <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-center">
                 <p className="text-[14px] font-medium text-agentos-ink">Диалог не выбран</p>
                 <p className="max-w-[280px] text-[12px] leading-[1.55] text-agentos-muted">
-                  Найдите пациента в списке слева или измените запрос поиска.
+                  Найдите пациента в списке или измените запрос поиска.
                 </p>
               </div>
             )}

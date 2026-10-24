@@ -62,3 +62,7 @@ MonoServerService.cs
 .cline/
 .clinerules/
 refs/
+
+# Локальный стор self-serve аккаунтов (пароли и сессии не должны попадать в git)
+/data/accounts.json
+/data/accounts.json.tmp

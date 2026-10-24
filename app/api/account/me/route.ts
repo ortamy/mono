@@ -1,0 +1,74 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
+import { AccountError, accountByToken, updateAccount, usageFor } from '@/lib/accounts/server';
+
+/**
+ * Профиль текущего клиента: чтение и правка.
+ *
+ * Токен приходит в `Authorization: Bearer …` — cookie не используем, потому что
+ * статическая витрина и Render-сервер живут на разных доменах, и cookie
+ * пришлось бы настраивать на CORS с credentials.
+ */
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+function tokenFrom(request: Request): string | null {
+  const header = request.headers.get('authorization') || '';
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1].trim() : null;
+}
+
+const patchSchema = z.object({
+  clinicName: z.string().max(120).optional(),
+  domain: z.string().max(190).optional(),
+  knowledge: z.string().max(200_000).optional(),
+  widgetEnabled: z.boolean().optional(),
+  onboarding: z
+    .object({
+      clinicName: z.boolean().optional(),
+      knowledge: z.boolean().optional(),
+      snippet: z.boolean().optional(),
+    })
+    .optional(),
+});
+
+export async function GET(request: Request) {
+  const account = accountByToken(tokenFrom(request));
+  if (!account) {
+    return NextResponse.json({ error: 'Сессия не найдена — войдите заново' }, { status: 401 });
+  }
+
+  return NextResponse.json({ ok: true, account, usage: usageFor(account) });
+}
+
+export async function PATCH(request: Request) {
+  const account = accountByToken(tokenFrom(request));
+  if (!account) {
+    return NextResponse.json({ error: 'Сессия не найдена — войдите заново' }, { status: 401 });
+  }
+
+  let payload: unknown;
+  try {
+    payload = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Ожидается JSON' }, { status: 400 });
+  }
+
+  const parsed = patchSchema.safeParse(payload);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Некорректные данные профиля' }, { status: 400 });
+  }
+
+  try {
+    const updated = await updateAccount(account.id, parsed.data);
+    return NextResponse.json({ ok: true, account: updated, usage: usageFor(updated) });
+  } catch (error) {
+    if (error instanceof AccountError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    console.error('[api/account/me]', error instanceof Error ? error.message : error);
+    return NextResponse.json({ error: 'Не удалось сохранить профиль' }, { status: 500 });
+  }
+}

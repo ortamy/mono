@@ -5,6 +5,8 @@ import { createServiceClient } from '@/utils/supabase/client'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
 import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
+import { accountByApiKey } from '@/lib/accounts/server'
+import { isSelfServeKey } from '@/lib/accounts/types'
 import { escapeHtml, sendTelegram } from '@/lib/telegram'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
 
@@ -162,6 +164,83 @@ export async function POST(request: Request) {
     recordWidgetEvent(data.api_key, 'lead')
 
     return new Response(JSON.stringify({ ok: true, demo: pilot.demo === true, delivered }), {
+      status: 200,
+      headers: corsJsonHeaders,
+    })
+  }
+
+  /**
+   * Self-serve аккаунт: заявка уходит в Telegram и, если бот не настроен, в
+   * файл. Отдельной таблицы лидов у файлового стора нет — заявки клиента
+   * нигде не теряются, потому что путь отказа тот же, что у пилотов.
+   */
+  if (isSelfServeKey(data.api_key)) {
+    const account = accountByApiKey(data.api_key)
+
+    if (!account) {
+      return new Response(JSON.stringify({ ok: false, error: 'Клиент не найден' }), {
+        status: 404,
+        headers: corsJsonHeaders,
+      })
+    }
+
+    if (!account.widgetEnabled) {
+      return new Response(JSON.stringify({ ok: false, error: 'Виджет выключен в настройках' }), {
+        status: 403,
+        headers: corsJsonHeaders,
+      })
+    }
+
+    if (
+      account.domain &&
+      !isAllowedOrigin(request.headers.get('origin'), request.headers.get('referer'), account.domain)
+    ) {
+      console.warn('[widget/lead][account] domain mismatch', { clientId: account.id })
+      return new Response(JSON.stringify({ ok: false, error: 'Домен не разрешён для этого API-ключа' }), {
+        status: 403,
+        headers: corsJsonHeaders,
+      })
+    }
+
+    const clinicName = account.clinicName || 'клиники'
+
+    const telegram = await sendTelegram(
+      [
+        '<b>📅 Заявка из AI-виджета</b>',
+        '',
+        `Клиент: ${escapeHtml(clinicName)}`,
+        `Имя: ${escapeHtml(data.name)}`,
+        `Телефон: ${escapeHtml(data.phone)}`,
+        `Услуга: ${data.service ? escapeHtml(data.service) : '—'}`,
+        `Дата: ${data.date ? escapeHtml(data.date) : '—'}`,
+      ].join('\n'),
+    )
+
+    if (!telegram.ok) {
+      try {
+        mkdirSync(DEMO_LEAD_DIR, { recursive: true })
+        appendFileSync(
+          join(DEMO_LEAD_DIR, 'leads.jsonl'),
+          JSON.stringify({ at: new Date().toISOString(), client: clinicName, accountId: account.id, ...data }) + '\n',
+          'utf8',
+        )
+        console.warn('[widget/lead][account] telegram unavailable, lead saved to file:', telegram.error)
+      } catch (fileError) {
+        console.error(
+          '[widget/lead][account] telegram and file fallback both failed:',
+          telegram.error,
+          fileError instanceof Error ? fileError.message : fileError,
+        )
+        return new Response(JSON.stringify({ ok: false, error: 'Не удалось отправить заявку' }), {
+          status: 502,
+          headers: corsJsonHeaders,
+        })
+      }
+    }
+
+    recordWidgetEvent(data.api_key, 'lead')
+
+    return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: corsJsonHeaders,
     })

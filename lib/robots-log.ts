@@ -87,3 +87,88 @@ export function actionCount(agentId: string): number {
 export function errorCount(agentId: string): number {
   return LOGS.filter((entry) => entry.agent === agentId && entry.status === 'error').length;
 }
+
+// --- Дашборд -----------------------------------------------------------------
+
+/** Час из подписи «ЧЧ:ММ»; NaN, если запись пришла битой. */
+function hourOf(entry: RobotLogEntry): number {
+  return Number(entry.time.slice(0, 2));
+}
+
+/**
+ * Часы, которые вообще встречаются в данных. Ось графика строится по ним, а не
+ * по отфильтрованному срезу: иначе при включении фильтра столбики прыгали бы
+ * по ширине, хотя масштаб времени не менялся.
+ */
+export const ACTIVITY_HOURS: number[] = (() => {
+  const hours = LOGS.map(hourOf).filter((hour) => Number.isFinite(hour));
+  if (hours.length === 0) return [];
+
+  const from = Math.min(...hours);
+  const to = Math.max(...hours);
+  return Array.from({ length: to - from + 1 }, (_, index) => from + index);
+})();
+
+export interface HourBucket {
+  /** Час начала интервала: 10 — это 10:00–11:00. */
+  hour: number;
+  /** Подпись оси: «10:00». */
+  label: string;
+  count: number;
+}
+
+/**
+ * Раскладка действий по часам для спарклайна над лентой.
+ *
+ * Диапазон — от минимального до максимального часа среди файла и переданных
+ * записей: мок-запуск ставит время «сейчас» (например, 22:03), и без его часов
+ * столбик просто не появился бы на графике. Часы идут подряд, включая пустые:
+ * разрыв должен быть виден как нулевой столбик, а не как «11:00, 22:00» через
+ * запятую — иначе десять часов простоя выглядят как соседние минуты.
+ */
+export function activityByHour(entries: RobotLogEntry[]): HourBucket[] {
+  const counts = new Map<number, number>();
+
+  for (const entry of entries) {
+    const hour = hourOf(entry);
+    if (!Number.isFinite(hour)) continue;
+    counts.set(hour, (counts.get(hour) ?? 0) + 1);
+  }
+
+  const known = [...ACTIVITY_HOURS, ...Array.from(counts.keys())];
+  if (known.length === 0) return [];
+
+  const from = Math.min(...known);
+  const to = Math.max(...known);
+
+  return Array.from({ length: to - from + 1 }, (_, index) => {
+    const hour = from + index;
+    return {
+      hour,
+      label: `${String(hour).padStart(2, '0')}:00`,
+      count: counts.get(hour) ?? 0,
+    };
+  });
+}
+
+/**
+ * Сколько ручной работы заменяет одно действие агента. Число условное (15
+ * минут), но оно одно на весь дашборд: карточка экономии и тест считают от
+ * него, а не от «магической» константы в разметке.
+ */
+export const HOURS_PER_ACTION = 0.25;
+
+/** Экономия времени в часах: каждое действие ленты — четверть часа. */
+export function savedHours(actions: number): number {
+  return actions * HOURS_PER_ACTION;
+}
+
+/**
+ * Часы в подписи карточки: «3,75 ч». Русская запятая и без хвостовых нулей,
+ * чтобы 4 часа не печатались как «4,00 ч».
+ */
+export function formatHours(hours: number): string {
+  const rounded = Math.round(hours * 100) / 100;
+  const text = rounded.toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+  return `${text} ч`;
+}

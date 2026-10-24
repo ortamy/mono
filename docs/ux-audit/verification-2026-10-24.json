@@ -1,0 +1,250 @@
+{
+  "390": {
+    "overview": {
+      "issues": [],
+      "count": 0,
+      "minRatio": null,
+      "small": [
+        {
+          "label": "mono. / кабинет",
+          "w": 120,
+          "h": 24
+        },
+        {
+          "label": "Показать API-ключ",
+          "w": 63,
+          "h": 32
+        },
+        {
+          "label": "Демо: показать исчерпанный лимит",
+          "w": 199,
+          "h": 25
+        },
+        {
+          "label": "Настройки виджета",
+          "w": 125,
+          "h": 29
+        }
+      ]
+    },
+    "knowledge": {
+      "issues": [],
+      "count": 0,
+      "minRatio": null,
+      "small": [
+        {
+          "label": "mono. / кабинет",
+          "w": 120,
+          "h": 24
+        },
+        {
+          "label": "",
+          "w": 1,
+          "h": 1
+        }
+      ]
+    },
+    "dialogs": {
+      "issues": [],
+      "count": 0,
+      "minRatio": null,
+      "small": [
+        {
+          "label": "mono. / кабинет",
+          "w": 120,
+          "h": 24
+        },
+        {
+          "label": "Настроить ответы",
+          "w": 115,
+          "h": 17
+        }
+      ]
+    },
+    "leads": {
+      "issues": [],
+      "count": 0,
+      "minRatio": null,
+      "small": [
+        {
+          "label": "mono. / кабинет",
+          "w": 120,
+          "h": 24
+        }
+      ]
+    },
+    "settings": {
+      "issues": [],
+      "count": 0,
+      "minRatio": null,
+      "small": [
+        {
+          "label": "mono. / кабинет",
+          "w": 120,
+          "h": 24
+        },
+        {
+          "label": "Показать API-ключ",
+          "w": 75,
+          "h": 29
+        },
+        {
+          "label": "",
+          "w": 44,
+          "h": 24
+        }
+      ]
+    }
+  },
+  "1440": {
+    "overview": {
+      "issues": [],
+      "count": 0,
+      "minRatio": null,
+      "small": [
+        {
+          "label": "mono. / кабинет",
+          "w": 126,
+          "h": 26
+        },
+        {
+          "label": "Показать API-ключ",
+          "w": 63,
+          "h": 32
+        },
+        {
+          "label": "Демо: показать исчерпанный лимит",
+          "w": 199,
+          "h": 25
+        },
+        {
+          "label": "Настройки виджета",
+          "w": 125,
+          "h": 29
+        }
+      ]
+    },
+    "knowledge": {
+      "issues": [],
+      "count": 0,
+      "minRatio": null,
+      "small": [
+        {
+          "label": "mono. / кабинет",
+          "w": 126,
+          "h": 26
+        },
+        {
+          "label": "",
+          "w": 1,
+          "h": 1
+        }
+      ]
+    },
+    "dialogs": {
+      "issues": [],
+      "count": 0,
+      "minRatio": null,
+      "small": [
+        {
+          "label": "mono. / кабинет",
+          "w": 126,
+          "h": 26
+        },
+        {
+          "label": "Настроить ответы",
+          "w": 115,
+          "h": 17
+        }
+      ]
+    },
+    "leads": {
+      "issues": [],
+      "count": 0,
+      "minRatio": null,
+      "small": [
+        {
+          "label": "mono. / кабинет",
+          "w": 126,
+          "h": 26
+        }
+      ]
+    },
+    "settings": {
+      "issues": [],
+      "count": 0,
+      "minRatio": null,
+      "small": [
+        {
+          "label": "mono. / кабинет",
+          "w": 126,
+          "h": 26
+        },
+        {
+          "label": "Показать API-ключ",
+          "w": 75,
+          "h": 29
+        },
+        {
+          "label": "",
+          "w": 44,
+          "h": 24
+        }
+      ]
+    }
+  },
+  "leadsInitial": {
+    "rows": 5,
+    "inputs": 1,
+    "filters": [
+      "Все",
+      "Новые",
+      "Обработанные",
+      "Записанные"
+    ]
+  },
+  "leadsFiltered": {
+    "rows": [
+      "Анна Ковалёва",
+      "Давид Асатиани"
+    ],
+    "footer": "Найдено: 2 из 5"
+  },
+  "leadsSearch": {
+    "rows": 1,
+    "names": [
+      "Анна Ковалёва"
+    ],
+    "footer": "Найдено: 1 из 5"
+  },
+  "keyConfirm": {
+    "warning": "Старый ключ перестанет работать сразу. Виджет на сайте отключится, пока в сниппет не попадёт новый ключ.",
+    "buttons": [
+      "Отмена"
+    ],
+    "keyUnchanged": true
+  },
+  "chat": {
+    "atBottom": true,
+    "lastVisible": true,
+    "scrollTop": 53
+  },
+  "mobileNav": {
+    "active": "Настройки",
+    "scrollLeft": 126,
+    "fullyVisible": true,
+    "tabHeight": 40
+  },
+  "localeSwitch": false,
+  "saveIdle": {},
+  "saveDirty": {
+    "text": "Сохранить изменения",
+    "disabled": false,
+    "accept": ".txt,text/plain"
+  },
+  "beforeUnload": {
+    "prevented": true,
+    "defaultPrevented": true
+  },
+  "errors": []
+}

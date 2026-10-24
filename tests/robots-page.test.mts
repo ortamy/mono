@@ -1,6 +1,18 @@
 // Пульт /robots: данные, дерево, лента и то, что страница остаётся статической.
 import { existsSync, readFileSync } from 'node:fs';
-import { actionCount, AGENTS, childrenOf, errorCount, LOGS, LOG_STATS, ROOT_AGENT } from '../lib/robots-log.ts';
+import {
+  actionCount,
+  activityByHour,
+  AGENTS,
+  childrenOf,
+  errorCount,
+  formatHours,
+  HOURS_PER_ACTION,
+  LOGS,
+  LOG_STATS,
+  ROOT_AGENT,
+  savedHours,
+} from '../lib/robots-log.ts';
 
 let pass = 0;
 let fail = 0;
@@ -82,21 +94,64 @@ try {
   check('page is noindex', /index:\s*false/.test(page));
   check('page does not declare a client boundary', !page.includes("'use client'"));
   check('page has the refresh control', page.includes('RefreshButton'));
-  check('page puts tree and feed side by side', page.includes('AgentsTree') && page.includes('LogsFeed'));
+  check('page renders the interactive dashboard', page.includes('RobotsDashboard'));
   check('page uses the agentos palette', page.includes('bg-agentos-bg') && page.includes('font-agentos'));
   check('page has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(page));
+
+  // --- Дашборд --------------------------------------------------------------
+  const dashboard = read('components/robots/robots-dashboard.tsx');
+  check('dashboard is a client component', dashboard.includes("'use client'"));
+  check('dashboard keeps the tree and the feed side by side', dashboard.includes('AgentsTree') && dashboard.includes('LogsFeed'));
+  check('dashboard tracks the selected agent', dashboard.includes('selectedAgentId'));
+  check('dashboard has the errors-only switch', dashboard.includes('errorsOnly'));
+  check('dashboard appends mock launches to the feed', dashboard.includes('launched') && dashboard.includes('задача запущена'));
+  check('dashboard counts saved hours', dashboard.includes('savedHours') && dashboard.includes('Сэкономлено времени'));
+  check('dashboard has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(dashboard));
 
   const tree = read('components/robots/agents-tree.tsx');
   check('tree draws connectors with border/pixel lines', /h-px|w-px/.test(tree));
   check('tree uses lucide icons', tree.includes("from 'lucide-react'"));
+  check('tree cards are clickable', tree.includes('onSelect') && tree.includes('aria-pressed'));
+  check('tree has a run button per agent', tree.includes('Запустить') && tree.includes('onRun'));
   check('tree has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(tree));
 
   const feed = read('components/robots/logs-feed.tsx');
   check('feed renders time, agent, action, status', ['entry.time', 'entry.agent', 'entry.action', 'status.label'].every((t) => feed.includes(t)));
+  check('feed filters by agent', feed.includes('selectedAgent.id'));
+  check('feed filters by status', feed.includes("entry.status === 'error'"));
+  check('feed has the errors-only toggle', feed.includes('Показать только сбои') && feed.includes('aria-pressed'));
+  check(
+    'feed draws the sparkline as inline svg',
+    feed.includes('<svg') && feed.includes('activityByHour') && feed.includes('role="img"'),
+  );
+  check('feed has an empty state', feed.includes('EmptyState'));
   check('feed has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(feed));
+
+  const dialog = read('components/robots/run-task-dialog.tsx');
+  check('run dialog asks for a task', dialog.includes('<textarea') && dialog.includes('Задача'));
+  check('run dialog is a client component', dialog.includes("'use client'"));
+  check('run dialog is accessible', dialog.includes('Dialog.Title') && dialog.includes('Dialog.Description'));
+  check('run dialog has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(dialog));
 
   const refresh = read('components/robots/refresh-button.tsx');
   check('refresh reloads the page', refresh.includes('location.reload'));
+
+  // --- Спарклайн и экономия ------------------------------------------------
+  const buckets = activityByHour(LOGS);
+  check('hour buckets cover the feed', buckets.reduce((n, b) => n + b.count, 0) === LOGS.length, String(buckets.length));
+  check('hour buckets are contiguous', buckets.every((b, i) => i === 0 || b.hour === buckets[i - 1].hour + 1));
+  check('hour labels look like HH:00', buckets.every((b) => /^\d{2}:00$/.test(b.label)));
+  check('busiest hour matches the raw data', (() => {
+    const raw = new Map<string, number>();
+    for (const entry of LOGS) raw.set(entry.time.slice(0, 2), (raw.get(entry.time.slice(0, 2)) ?? 0) + 1);
+    const peak = Math.max(...buckets.map((b) => b.count));
+    return peak === Math.max(...raw.values());
+  })());
+
+  check('HOURS_PER_ACTION is a quarter hour', HOURS_PER_ACTION === 0.25);
+  check('savedHours multiplies actions by a quarter hour', savedHours(15) === 3.75 && savedHours(48) === 12);
+  check('formatHours uses a comma and drops zeros', formatHours(3.75) === '3,75 ч' && formatHours(4) === '4 ч');
+  check('saved time for the feed is 3,75 ч', formatHours(savedHours(LOGS.length)) === '3,75 ч');
 
   // --- SEO ------------------------------------------------------------------
   const robots = read('app/robots.ts');

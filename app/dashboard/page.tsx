@@ -1,17 +1,14 @@
 import type { Metadata } from 'next';
 import DashboardShell from '@/components/dashboard/dashboard-shell';
+import AuthGate from '@/components/dashboard/auth-gate';
 
 /**
- * Кабинет клиента. Пока это демонстрация интерфейса на моковых данных из
- * lib/dashboard-mock.ts: ни авторизации, ни запросов в Supabase здесь ещё нет.
+ * Кабинет клиента.
  *
- * Страница закрыта от индексации: это не публичный раздел сайта, а личный
- * кабинет, и в поиске ему делать нечего.
- *
- * Shell вынесен в клиентский компонент, а сама страница остаётся серверной —
- * так у неё есть собственные метаданные (title/description), которых не может
- * быть у файла с 'use client'.
+ * Теперь закрыт AuthGate: если пользователя нет в сессии — редирект на /login.
+ * Если есть — lands on dashboard сразу с его аккаунтом.
  */
+
 export const metadata: Metadata = {
   title: 'Кабинет клиента',
   description:
@@ -20,5 +17,9 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardPage() {
-  return <DashboardShell />;
+  return (
+    <AuthGate>
+      <DashboardShell />
+    </AuthGate>
+  );
 }
