@@ -48,15 +48,19 @@ const RELEVANCE_THRESHOLD = 0.5
  *
  * Короткая формулировка из ТЗ («Is this a relevant question about the clinic
  * services?») на живой модели отсекала приветствия, «где вы находитесь» и
- * «болит зуб» — для консьержа это свои вопросы. Поэтому в вопрос добавлены
- * темы, которые клиника реально обслуживает, и явный список офтопа. Замер на
- * jev-latest: тематические сообщения — 0.91..0.99, офтоп (рецепты, код,
- * стихи, погода, спорт) — 0.02..0.05, запас до порога большой.
+ * «болит зуб» — для консьержа это свои вопросы. Ещё сильнее она резала
+ * не-клиники: вопросы кухонного магазина про размеры ручек и креплений
+ * получали 0.03–0.24 и уходили в отказ «консультирую только по нашим
+ * услугам». Поэтому в вопрос добавлены общие для бизнеса темы (услуги,
+ * товары, размеры, наличие, заказ, статус заказа) и явный список офтопа.
+ * Замер на jev-latest: тематические сообщения (клиника и магазин) — 0.96..0.99,
+ * офтоп (рецепты, код, стихи, погода, спорт) — 0.02..0.10.
  */
 const RELEVANCE_INSTRUCTIONS =
-  'Is this message about the clinic, its services, prices, location, working hours, booking, ' +
-  'a patient health concern, or a greeting/thanks? Answer true for anything a clinic concierge ' +
-  'could help with; false for clearly unrelated topics like coding, recipes, news, or poetry.'
+  'Is this message about the business, its services or products, prices, sizes, availability, ' +
+  'location, working hours, ordering or booking, order status, a customer concern, or a ' +
+  'greeting/thanks? Answer true for anything a business concierge could help with; false for ' +
+  'clearly unrelated topics like coding, recipes, news, or poetry.'
 
 /** Ответ Jev на один вопрос типа `noul`. */
 interface JevNoulAnswer {
@@ -76,7 +80,7 @@ interface JevResponse {
 let warnedMissingKey = false
 
 /**
- * Проверяет, относится ли сообщение к услугам клиники.
+ * Проверяет, относится ли сообщение к услугам бизнеса.
  *
  * @returns `true` — можно отправлять в OpenRouter; `false` — офтоп или спам.
  */
