@@ -25,6 +25,95 @@ export interface AgentPackage {
   badge?: string;
 }
 
+/**
+ * Тариф подписки на AI-консьержа (mini-SaaS), а не пакет внедрения: их читают
+ * главная и /product. `free_messages` — сколько диалогов тариф даёт бесплатно,
+ * без карты, до первого платежа. Пока это единственное место, где живёт лимит:
+ * из него собираются и промо-блок на сайте, и прогресс-бар в кабинете.
+ */
+export interface WidgetPlan {
+  id: 'start' | 'growth' | 'enterprise';
+  title: string;
+  /** Цена числом: лендинг печатает её крупно, валюта и период — в term. */
+  price: string;
+  term: string;
+  desc: string;
+  free_messages?: number;
+  features: string[];
+  cta: { label: string; href: string };
+  popular?: boolean;
+}
+
+export const WIDGET_PLANS: WidgetPlan[] = [
+  {
+    id: 'start',
+    title: 'Старт',
+    price: '100',
+    term: 'GEL / месяц',
+    desc: 'Для одного сайта и первых заявок.',
+    // Freemium: 200 диалогов без карты — дальше «Подключите тариф».
+    free_messages: 200,
+    features: [
+      '1 сайт',
+      '300 сообщений в месяц',
+      'База знаний до 10 страниц',
+      'Заявки в Telegram',
+      'Поддержка по email',
+    ],
+    cta: { label: 'Начать', href: '/demo/dental-house/' },
+  },
+  {
+    id: 'growth',
+    title: 'Рост',
+    price: '200',
+    term: 'GEL / месяц',
+    desc: 'Для бизнеса с потоком обращений.',
+    features: [
+      '3 сайта',
+      '1 500 сообщений в месяц',
+      'База знаний до 100 страниц',
+      'Аналитика диалогов',
+      'Приоритетная поддержка',
+    ],
+    cta: { label: 'Начать', href: '/demo/dental-house/' },
+    popular: true,
+  },
+  {
+    id: 'enterprise',
+    title: 'Enterprise',
+    price: '500',
+    term: 'GEL / месяц',
+    desc: 'Для сетей и команд с SLA.',
+    features: [
+      'Без ограничений по сайтам',
+      '10 000 сообщений в месяц',
+      'Свои интеграции и API',
+      'SLA и выделенный менеджер',
+      'Обучение команды',
+    ],
+    cta: { label: 'Связаться', href: '/contact' },
+  },
+];
+
+const START_PLAN = WIDGET_PLANS.find((plan) => plan.id === 'start');
+
+/**
+ * Бесплатный лимит диалогов. Выводится из тарифа «Старт», а не дублируется:
+ * кабинет, промо-блок и тесты обязаны показывать одну и ту же цифру.
+ */
+export const FREE_TRIAL_MESSAGES = START_PLAN?.free_messages ?? 0;
+
+/** Копия freemium-блока: рядом с лимитом, чтобы текст и цифра не разъезжались. */
+export const FREEMIUM_COPY = {
+  eyebrow: 'Freemium',
+  title: `Попробуйте бесплатно: ${FREE_TRIAL_MESSAGES} диалогов, без карты`,
+  lead: 'Зарегистрируйтесь и проверьте консьержа на живых вопросах. Платить начинаете только после лимита — он виден в кабинете.',
+  bullet: `${FREE_TRIAL_MESSAGES} диалогов, без карты`,
+  dashboardHint: 'Лимит и остаток видны в кабинете: «Обзор → Бесплатные диалоги».',
+  cta: { label: 'Начать бесплатно', href: '/dashboard/' },
+  exhausted: 'Подключите тариф',
+} as const;
+
 export const AGENT_PACKAGES: Record<AgentsLang, AgentPackage[]> = {
   ru: [
     {

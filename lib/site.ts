@@ -50,3 +50,17 @@ export function assetUrl(assetPath: string): string {
   const clean = assetPath.startsWith('/') ? assetPath : `/${assetPath}`;
   return `${siteUrl}${clean}`;
 }
+
+/**
+ * Путь до файла из public/ с учётом подкаталога деплоя.
+ *
+ * Для обычных ссылок (next/link) Next сам добавляет basePath, но голый <a href>
+ * он не переписывает: на GitHub Pages сайт живёт в /mono, и «/templates/x.txt»
+ * там ведёт в 404. Поэтому для скачиваемых файлов собираем путь здесь.
+ * Пустой NEXT_PUBLIC_BASE_PATH (Render, локальная сборка) даёт обычный «/...».
+ */
+export function publicPath(filePath: string): string {
+  const clean = filePath.startsWith('/') ? filePath : `/${filePath}`;
+  const base = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/+$/, '');
+  return `${base}${clean}`;
+}

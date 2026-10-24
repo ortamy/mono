@@ -8,6 +8,8 @@ import {
   Check,
   Clock,
   Code,
+  Download,
+  Gift,
   Image as ImageIcon,
   LineChart,
   Radar,
@@ -23,7 +25,18 @@ import ContactForm from '@/components/shop/contact-form';
 import { loadDataJSON } from '@/lib/content';
 import type { SiteConfig } from '@/lib/data-types';
 import { DESIGN_CASES } from '@/data/design-cases';
+import { FREEMIUM_COPY, FREE_TRIAL_MESSAGES } from '@/data/agent-packages';
 import { buildMetadata } from '@/lib/meta';
+import { publicPath } from '@/lib/site';
+
+/**
+ * Шаблон базы знаний лежит статикой в public/templates/dental-base.txt.
+ * Голый <a href> Next не переписывает под basePath, поэтому путь собираем
+ * через publicPath(): на GitHub Pages это /mono/templates/..., на Render —
+ * /templates/.... Атрибут download подсказывает браузеру имя файла.
+ */
+const TEMPLATE_HREF = publicPath('/templates/dental-base.txt');
+const TEMPLATE_NAME = 'dental-base.txt';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Разработка сайтов и ИИ-агентов под ключ',
@@ -148,6 +161,86 @@ export default function HomePage() {
                 <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
               </Link>
             </div>
+          </div>
+        </section>
+
+        {/* 1.5. FREEMIUM — бесплатные диалоги и шаблон базы знаний */}
+        <section id="free" className="scroll-mt-20 border-b border-agentos-line">
+          <div className="mx-auto grid max-w-[1100px] gap-4 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-2">
+            <article className="flex flex-col rounded-agentos border border-agentos-ink bg-agentos-card p-6 sm:p-7">
+              <div className="flex items-center justify-between gap-3">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink" aria-hidden="true">
+                  <Gift size={18} strokeWidth={1.5} />
+                </span>
+                <span className="rounded-full bg-agentos-ink px-2.5 py-1 text-[11px] font-medium text-white">Freemium</span>
+              </div>
+
+              <h2 className="mt-5 text-[22px] font-semibold leading-[1.2] tracking-[-0.7px] text-agentos-ink sm:text-[26px]">
+                {FREEMIUM_COPY.title}
+              </h2>
+              <p className="mt-3 text-[14px] leading-[1.65] text-agentos-muted">
+                {FREEMIUM_COPY.lead}
+              </p>
+
+              <ul className="mt-5 flex-1 space-y-2.5">
+                {[
+                  `${FREE_TRIAL_MESSAGES} диалогов в тарифе «Старт»`,
+                  'Карта не нужна на старте',
+                  'Остаток лимита виден в кабинете',
+                ].map((item) => (
+                  <li key={item} className="flex gap-2.5 text-[14px] leading-[1.5] text-agentos-muted">
+                    <Check size={14} strokeWidth={2} className="mt-1 shrink-0 text-agentos-ink" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <Link
+                href={FREEMIUM_COPY.cta.href}
+                className="mt-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-control bg-agentos-ink px-5 text-[14px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+              >
+                {FREEMIUM_COPY.cta.label}
+                <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
+              </Link>
+            </article>
+
+            <article className="flex flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-7">
+              <div className="flex items-center justify-between gap-3">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink" aria-hidden="true">
+                  <Download size={18} strokeWidth={1.5} />
+                </span>
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-agentos-faint">TXT</span>
+              </div>
+
+              <h2 className="mt-5 text-[22px] font-semibold leading-[1.2] tracking-[-0.7px] text-agentos-ink sm:text-[26px]">
+                Шаблон базы знаний
+              </h2>
+              <p className="mt-3 text-[14px] leading-[1.65] text-agentos-muted">
+                Готовый пример для стоматологии: услуги, цены, часы работы и правила записи. Замените цифры на свои — и вставляйте в кабинет.
+              </p>
+
+              <ul className="mt-5 flex-1 space-y-2.5">
+                {[
+                  'Услуги, цены, часы работы',
+                  'Правила записи и переноса',
+                  'Формат, который понимает консьерж',
+                ].map((item) => (
+                  <li key={item} className="flex gap-2.5 text-[14px] leading-[1.5] text-agentos-muted">
+                    <Check size={14} strokeWidth={2} className="mt-1 shrink-0 text-agentos-ink" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <a
+                href={TEMPLATE_HREF}
+                download={TEMPLATE_NAME}
+                className="mt-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-control border border-agentos-line px-5 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
+              >
+                <Download size={14} strokeWidth={1.5} aria-hidden="true" />
+                Скачать шаблон базы знаний (TXT)
+              </a>
+            </article>
           </div>
         </section>
 

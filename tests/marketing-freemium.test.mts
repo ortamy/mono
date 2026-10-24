@@ -1,0 +1,123 @@
+// Freemium, лид-магнит «Аудит сайта» и шаблон базы знаний.
+// Проверяем то, что легко сломать правкой текста: цифру лимита, наличие полей
+// формы, ссылку на /audit и сам файл шаблона (он лежит статикой в public/).
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { AGENT_PACKAGES, FREEMIUM_COPY, FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '../data/agent-packages.ts';
+import { FREE_TRIAL, FREE_TRIAL_EXHAUSTED } from '../lib/dashboard-mock.ts';
+
+let pass = 0;
+let fail = 0;
+const check = (name: string, ok: boolean, extra = '') => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+  ok ? pass++ : fail++;
+};
+
+const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+const root = (rel: string) => new URL(`../${rel}`, import.meta.url);
+
+// --- 1. Freemium ----------------------------------------------------------
+const start = WIDGET_PLANS.find((plan) => plan.id === 'start');
+check('Старт has free_messages', start?.free_messages === 200, String(start?.free_messages));
+check('FREE_TRIAL_MESSAGES derives from Старт', FREE_TRIAL_MESSAGES === 200, String(FREE_TRIAL_MESSAGES));
+check('only Старт carries free_messages', WIDGET_PLANS.filter((p) => p.free_messages).length === 1);
+check('growth/enterprise keep no free tier', !WIDGET_PLANS.find((p) => p.id === 'growth')?.free_messages && !WIDGET_PLANS.find((p) => p.id === 'enterprise')?.free_messages);
+
+check('3 subscription plans', WIDGET_PLANS.length === 3, String(WIDGET_PLANS.length));
+check('plans keep ids', WIDGET_PLANS.map((p) => p.id).join(',') === 'start,growth,enterprise');
+check('plans keep GEL prices', WIDGET_PLANS.every((p) => p.term.includes('GEL')));
+check('one popular plan', WIDGET_PLANS.filter((p) => p.popular).length === 1);
+check('every plan has CTA', WIDGET_PLANS.every((p) => p.cta.label.length > 0 && p.cta.href.startsWith('/')));
+
+check('freemium copy names 200 dialogs', FREEMIUM_COPY.title.includes('200 диалогов'));
+check('freemium copy says no card', FREEMIUM_COPY.title.includes('без карты'));
+check('freemium CTA goes to dashboard', FREEMIUM_COPY.cta.href === '/dashboard/');
+check('freemium exhausted label', FREEMIUM_COPY.exhausted === 'Подключите тариф');
+check(
+  'agent packages untouched by freemium',
+  AGENT_PACKAGES.ru.length === 4 && AGENT_PACKAGES.en.length === 4,
+  String(AGENT_PACKAGES.ru.length),
+);
+
+// Кабинет: мок показывает 142 из 200 и ещё не исчерпан.
+check('dashboard mock shows 142 used', FREE_TRIAL.used === 142, String(FREE_TRIAL.used));
+check('dashboard mock limit is 200', FREE_TRIAL.limit === 200, String(FREE_TRIAL.limit));
+check('dashboard mock is not exhausted', FREE_TRIAL_EXHAUSTED === false);
+
+const pageSrc = read('app/page.tsx');
+check('home imports freemium copy', pageSrc.includes('FREEMIUM_COPY'));
+check('home renders freemium headline', pageSrc.includes('FREEMIUM_COPY.title'));
+check('home uses shared plan catalog', pageSrc.includes('WIDGET_PLANS.map'));
+check('home dropped local PLANS array', !/const PLANS = \[/.test(pageSrc));
+check('home renders audit lead magnet', pageSrc.includes('<SiteAuditForm'));
+check('freemium badge on Старт card', pageSrc.includes('plan.free_messages'));
+
+const cardSrc = read('components/dashboard/free-trial-card.tsx');
+check('progress bar has role', cardSrc.includes('role="progressbar"'));
+check('progress bar reports aria values', cardSrc.includes('aria-valuenow') && cardSrc.includes('aria-valuemax'));
+check('card prints used/limit sentence', cardSrc.includes('Использовано {used} из {limit} бесплатных диалогов'));
+check('card switches to «Подключите тариф»', cardSrc.includes('Подключите тариф'));
+check('card uses shared limit', cardSrc.includes('FREE_TRIAL_MESSAGES'));
+check('card exports its usage shape', cardSrc.includes('export interface FreeTrialUsage'));
+check('card keeps a usable fallback', cardSrc.includes('FALLBACK_USAGE'));
+check('card links the upsell to pricing', cardSrc.includes('href="/#pricing"'));
+// Карточка не должна тянуть за собой слой аккаунтов: иначе она собирается
+// только вместе с ним, хотя лендинг и кабинет деплоятся независимо.
+check('card has no account-layer import', !cardSrc.includes('@/lib/accounts'));
+check('card keeps paid-state copy', cardSrc.includes('Тариф активен: диалоги не ограничены пробным лимитом.'));
+
+// --- 2. Лид-магнит «Аудит сайта» -------------------------------------------
+const formSrc = read('components/marketing/site-audit-form.tsx');
+check('audit form is a client component', formSrc.startsWith("'use client';"));
+check('audit form labels the URL field', formSrc.includes('Введите URL сайта'));
+check('audit form normalizes bare domains', formSrc.includes('function normalizeUrl'));
+check('audit form keeps the mock summary', formSrc.includes('Ваш сайт теряет клиентов: нет онлайн-записи, медленная загрузка. AI-консьерж решает это.'));
+check('audit form links to /audit', formSrc.includes("href=\"/audit\""));
+check('audit form has the full-audit CTA', formSrc.includes('Получить полный аудит'));
+check('audit form can reset', formSrc.includes('Проверить другой сайт'));
+check('audit form has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(formSrc));
+
+// --- 3. Шаблон базы знаний ------------------------------------------------
+const templatePath = 'public/templates/dental-base.txt';
+check('template file exists', existsSync(root(templatePath)), templatePath);
+const template = read(templatePath);
+check('template is a dental clinic example', /стоматолог/i.test(template));
+check('template lists services', template.includes('УСЛУГИ И ЦЕНЫ'));
+check('template lists prices', /от \[\d+\] GEL/.test(template));
+check('template lists working hours', template.includes('Режим работы'));
+check('template lists booking rules', template.includes('ЗАПИСЬ И ПРАВИЛА'));
+check('template is long enough to be useful', template.length > 3000, String(template.length));
+check('template has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(template));
+
+const productSrc = read('app/product/page.tsx');
+check('product page builds template path', productSrc.includes('publicPath(\'/templates/dental-base.txt\')'));
+check('product page has download button', productSrc.includes('Скачать шаблон базы знаний (TXT)'));
+check('product page marks the link as download', productSrc.includes('download={TEMPLATE_NAME}'));
+check('product page shows freemium block', productSrc.includes('FREEMIUM_COPY.title'));
+check('product page mentions free dialogs', productSrc.includes('диалогов в тарифе «Старт»'));
+
+const siteSrc = read('lib/site.ts');
+check('site.ts exposes publicPath', siteSrc.includes('export function publicPath'));
+check('publicPath respects base path', siteSrc.includes('NEXT_PUBLIC_BASE_PATH'));
+
+// --- 4. Статический экспорт кладёт шаблон рядом с HTML --------------------
+const outTemplate = 'out/templates/dental-base.txt';
+if (existsSync(root('out'))) {
+  check('static export ships the template', existsSync(root(outTemplate)), outTemplate);
+  check(
+    'exported template matches source',
+    existsSync(root(outTemplate)) && read(outTemplate).length === template.length,
+  );
+} else {
+  console.log('skip  static export not built (out/ is missing)');
+}
+
+try {
+  assert.equal(start?.free_messages, 200);
+} catch (error) {
+  fail++;
+  console.log('FAIL unexpected', error);
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

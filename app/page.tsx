@@ -18,8 +18,10 @@ import type { LucideIcon } from 'lucide-react';
 
 import UnifiedHeader from '@/components/navigation/unified-header';
 import ShopFooter from '@/components/shop/shop-footer';
+import SiteAuditForm from '@/components/marketing/site-audit-form';
 import { buildMetadata } from '@/lib/meta';
 import { siteUrl } from '@/lib/site';
+import { FREEMIUM_COPY, WIDGET_PLANS } from '@/data/agent-packages';
 
 export const metadata: Metadata = buildMetadata({
   title: 'AI-консьерж для сайта — виджет, который отвечает 24/7',
@@ -72,53 +74,10 @@ const FEATURES: { icon: LucideIcon; title: string; desc: string }[] = [
   },
 ];
 
-const PLANS = [
-  {
-    name: 'Старт',
-    price: '100',
-    term: 'GEL / месяц',
-    desc: 'Для одного сайта и первых заявок.',
-    features: [
-      '1 сайт',
-      '300 сообщений в месяц',
-      'База знаний до 10 страниц',
-      'Заявки в Telegram',
-      'Поддержка по email',
-    ],
-    cta: { label: 'Начать', href: '/demo/dental-house/' },
-    popular: false,
-  },
-  {
-    name: 'Рост',
-    price: '200',
-    term: 'GEL / месяц',
-    desc: 'Для бизнеса с потоком обращений.',
-    features: [
-      '3 сайта',
-      '1 500 сообщений в месяц',
-      'База знаний до 100 страниц',
-      'Аналитика диалогов',
-      'Приоритетная поддержка',
-    ],
-    cta: { label: 'Начать', href: '/demo/dental-house/' },
-    popular: true,
-  },
-  {
-    name: 'Enterprise',
-    price: '500',
-    term: 'GEL / месяц',
-    desc: 'Для сетей и команд с SLA.',
-    features: [
-      'Без ограничений по сайтам',
-      '10 000 сообщений в месяц',
-      'Свои интеграции и API',
-      'SLA и выделенный менеджер',
-      'Обучение команды',
-    ],
-    cta: { label: 'Связаться', href: '/contact' },
-    popular: false,
-  },
-];
+/**
+ * Тарифы живут в data/agent-packages.ts (WIDGET_PLANS): лимит бесплатных
+ * диалогов читают и главная, и кабинет, и тесты — дублировать строки нельзя.
+ */
 
 /** Статичный макет диалога: показывает, как выглядит виджет на сайте. */
 function WidgetPreview() {
@@ -239,7 +198,7 @@ export default function HomePage() {
               </div>
 
               <ul className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-agentos-muted">
-                {['14 дней бесплатно', 'Без карты', 'Отмена в один клик'].map((item) => (
+                {['14 дней бесплатно', 'Без карты', 'Отмена в один клик', FREEMIUM_COPY.bullet].map((item) => (
                   <li key={item} className="inline-flex items-center gap-1.5">
                     <Check size={13} strokeWidth={2} className="text-agentos-ink" aria-hidden="true" />
                     {item}
@@ -303,6 +262,41 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* FREEMIUM + ЛИД-МАГНИТ «АУДИТ САЙТА» */}
+        <section id="audit" className="scroll-mt-20 border-b border-agentos-line">
+          <div className="mx-auto grid max-w-[1100px] gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-14">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">/ {FREEMIUM_COPY.eyebrow}</p>
+              <h2 className="mt-4 text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] text-agentos-ink sm:text-[42px]">
+                {FREEMIUM_COPY.title}
+              </h2>
+              <p className="mt-5 max-w-[480px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">
+                {FREEMIUM_COPY.lead}
+              </p>
+
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <Link
+                  href={FREEMIUM_COPY.cta.href}
+                  className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+                >
+                  {FREEMIUM_COPY.cta.label}
+                </Link>
+                <Link
+                  href="/product"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
+                >
+                  Скачать шаблон базы знаний
+                  <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
+                </Link>
+              </div>
+
+              <p className="mt-4 text-[12px] leading-[1.5] text-agentos-faint">{FREEMIUM_COPY.dashboardHint}</p>
+            </div>
+
+            <SiteAuditForm />
+          </div>
+        </section>
+
         {/* ТАРИФЫ */}
         <section id="pricing" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
           <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
@@ -313,18 +307,25 @@ export default function HomePage() {
             />
 
             <div className="mt-12 grid gap-4 lg:grid-cols-3">
-              {PLANS.map((plan) => (
+              {WIDGET_PLANS.map((plan) => (
                 <article
-                  key={plan.name}
+                  key={plan.id}
                   className={`flex flex-col rounded-agentos border bg-agentos-bg p-6 sm:p-7 ${
                     plan.popular ? 'border-agentos-ink' : 'border-agentos-line'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-agentos-ink">{plan.name}</h3>
-                    {plan.popular && (
-                      <span className="rounded-full bg-agentos-ink px-2.5 py-1 text-[11px] font-medium text-white">Популярный</span>
-                    )}
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <h3 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-agentos-ink">{plan.title}</h3>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {plan.free_messages ? (
+                        <span className="rounded-full border border-agentos-line bg-agentos-soft px-2.5 py-1 text-[11px] font-medium text-agentos-graphite">
+                          {plan.free_messages} диалогов бесплатно
+                        </span>
+                      ) : null}
+                      {plan.popular && (
+                        <span className="rounded-full bg-agentos-ink px-2.5 py-1 text-[11px] font-medium text-white">Популярный</span>
+                      )}
+                    </div>
                   </div>
 
                   <p className="mt-6 flex items-baseline gap-1.5">

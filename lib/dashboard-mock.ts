@@ -1,4 +1,5 @@
 import { CANONICAL_HOST } from '@/lib/site';
+import { FREE_TRIAL_MESSAGES } from '@/data/agent-packages';
 
 /**
  * Моковые данные кабинета клиента.
@@ -85,6 +86,21 @@ export const STATS = {
   /** Ряд для спарклайна — форма важнее точных значений. */
   sparkline: [38, 44, 41, 52, 49, 58, 63, 59, 71, 68, 79, 86],
 } as const;
+
+/**
+ * Freemium-лимит: в кабинете показываем прогресс «использовано X из Y».
+ *
+ * `used` совпадает со STATS.dialogs не случайно — это те же диалоги за месяц.
+ * Лимит берётся из тарифа «Старт» (FREE_TRIAL_MESSAGES), а не пишется числом:
+ * иначе цифра на сайте и в кабинете разъедется при первом же изменении тарифа.
+ */
+export const FREE_TRIAL = {
+  used: STATS.dialogs,
+  limit: FREE_TRIAL_MESSAGES,
+} as const;
+
+/** Исчерпан ли бесплатный лимит: от этого зависит текст в прогресс-баре. */
+export const FREE_TRIAL_EXHAUSTED = FREE_TRIAL.limit > 0 && FREE_TRIAL.used >= FREE_TRIAL.limit;
 
 /**
  * Скрипт виджета отдаётся с канонического хоста (Render), а не с зеркала GitHub
