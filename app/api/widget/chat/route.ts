@@ -18,6 +18,7 @@ import type { WidgetMode } from '@/lib/widget-config'
 import {
   detectLanguage,
   isEscalationRequest,
+  isLeadIntent,
   runWidgetAgent,
   transferReplyText,
   type AgentOutcome,
@@ -578,10 +579,12 @@ export async function POST(request: Request) {
       return jsonResponse({ error: 'Домен не разрешён для этого API-ключа' }, 403)
     }
 
-    // Просьба позвать человека обходит Jev: «Хочу к человеку» — это не офтоп,
-    // но классификатор без явного правила резал такие сообщения как не-услугу.
+    // Просьба позвать человека и явный заказ обходят Jev: «Хочу к человеку» и
+    // «Хочу заказать сайт» — не офтоп, но классификатор без контекста бизнеса
+    // резал их как не-услугу (на проде «Хочу заказать сайт» получало отказ).
     const wantsHuman = isEscalationRequest(message)
-    if (!wantsHuman && !(await checkRelevance(message))) {
+    const wantsLead = isLeadIntent(message)
+    if (!wantsHuman && !wantsLead && !(await checkRelevance(message))) {
       console.info('[widget/chat][pilot] message filtered by Jev', { client: pilot.name })
       return jsonResponse({ reply: OFF_TOPIC_REPLY }, 200)
     }
@@ -687,7 +690,8 @@ export async function POST(request: Request) {
     }
 
     const wantsHuman = isEscalationRequest(message)
-    if (!wantsHuman && !(await checkRelevance(message))) {
+    const wantsLead = isLeadIntent(message)
+    if (!wantsHuman && !wantsLead && !(await checkRelevance(message))) {
       return jsonResponse({ reply: OFF_TOPIC_REPLY }, 200)
     }
 
@@ -781,7 +785,9 @@ export async function POST(request: Request) {
   // базы знаний и OpenRouter — именно здесь экономится основной бюджет.
   // Ошибки внутри checkRelevance считаются «пропустить» (fail-open).
   const wantsHuman = isEscalationRequest(message)
-  const isRelevant = wantsHuman || (await checkRelevance(message))
+  // Явный заказ/запись/вопрос о цене — не офтоп; см. isLeadIntent в widget-agent.
+  const wantsLead = isLeadIntent(message)
+  const isRelevant = wantsHuman || wantsLead || (await checkRelevance(message))
   if (!isRelevant) {
     const reply = OFF_TOPIC_REPLY
     console.info('[widget/chat] message filtered by Jev', { clientId: client.id })
