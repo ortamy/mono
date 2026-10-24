@@ -14,14 +14,19 @@ const check = (name: string, ok: boolean, extra = '') => {
   ok ? pass++ : fail++;
 };
 
-const KEY = 'sk_test_metrics';
+// Уникальный ключ на прогон: счётчики хранятся в файле и переживают перезапуск,
+// поэтому фиксированный ключ делал бы тест неидемпотентным — второй запуск видел
+// бы накопленные значения с первого.
+const RUN = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+const KEY = `sk_test_metrics_${RUN}`;
+const OTHER = `sk_test_other_${RUN}`;
 
 // 1. События складываются в нужные счётчики и не путаются между ключами.
 recordWidgetEvent(KEY, 'open');
 recordWidgetEvent(KEY, 'open');
 recordWidgetEvent(KEY, 'message');
 recordWidgetEvent(KEY, 'lead');
-recordWidgetEvent('sk_other', 'message');
+recordWidgetEvent(OTHER, 'message');
 
 const row = widgetStats().find((item) => item.apiKey === KEY);
 check('open counted', row?.open === 2, `open=${row?.open}`);
@@ -29,7 +34,7 @@ check('message counted', row?.message === 1, `message=${row?.message}`);
 check('lead counted', row?.lead === 1, `lead=${row?.lead}`);
 check(
   'keys are kept apart',
-  widgetStats().find((item) => item.apiKey === 'sk_other')?.message === 1,
+  widgetStats().find((item) => item.apiKey === OTHER)?.message === 1,
 );
 
 // 2. Итоги — сумма по всем ключам (в сводке клинике нужна общая цифра).
