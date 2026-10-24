@@ -37,11 +37,14 @@ const skippedRoot = join(root, 'app', 'api', '_skip_static_export');
 /**
  * Серверные роуты, которых в статическом экспорте быть не должно.
  *  - widget — GET читает query/заголовки на каждый запрос;
- *  - account — сессии, файловый стор, GET /me читает Authorization.
+ *  - account — сессии, файловый стор, GET /me читает Authorization;
+ *  - admin — вход/сессия/обзор админки: проверяют env и HttpOnly-куку, а
+ *    статический хостинг всё равно не может их выполнить. Страницы /admin при
+ *    этом остаются в сборке и честно показывают «админка недоступна».
  * Остальные роуты (POST-only: /api/lead, /api/dashboard/knowledge) экспорт
  * переживает: Next их просто не публикует.
  */
-const SERVER_ONLY_ROUTES = ['widget', 'account'];
+const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin'];
 
 function routePaths(name) {
   return {

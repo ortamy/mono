@@ -1,0 +1,70 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
+
+import { adminSession } from '@/lib/admin/client';
+
+/**
+ * Защита страниц админки.
+ *
+ * Решение принимает сервер: клиент спрашивает `/api/admin/session`, а тот
+ * проверяет подписанную HttpOnly-куку. Пока ответа нет — показываем только
+ * заглушку, поэтому данные клиентов не мелькают перед неавторизованным
+ * посетителем.
+ *
+ * Без сессии — редирект на /admin/login: обычный клиент видит ровно форму
+ * входа, а не экран с внутренними инструментами. Если API на хосте нет
+ * (статический экспорт), редирект тоже срабатывает — форма сама объяснит,
+ * что вход доступен только на серверной версии.
+ */
+
+type GateState = 'checking' | 'redirecting' | 'ok';
+
+export default function AdminGate({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [state, setState] = useState<GateState>('checking');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    function redirectToLogin() {
+      setState('redirecting');
+      // Возврат после входа: из /admin/leads обратно на парсер, иначе на «Клиенты».
+      const next = pathname?.endsWith('/admin/leads') ? '/admin/leads' : '/admin';
+      router.replace(`/admin/login?next=${encodeURIComponent(next)}`);
+    }
+
+    adminSession()
+      .then((session) => {
+        if (cancelled) return;
+        if (!session.authenticated) {
+          redirectToLogin();
+          return;
+        }
+        setState('ok');
+      })
+      .catch(() => {
+        if (!cancelled) redirectToLogin();
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, router]);
+
+  if (state === 'ok') {
+    return <>{children}</>;
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-agentos-bg font-agentos text-agentos-ink antialiased">
+      <p className="inline-flex items-center gap-2 text-[13px] text-agentos-muted" role="status" aria-live="polite">
+        <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+        Проверяем доступ к админке…
+      </p>
+    </main>
+  );
+}

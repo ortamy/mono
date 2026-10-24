@@ -28,6 +28,7 @@ import {
   widgetAppearanceOf,
   type WidgetPatch,
 } from '../widget-config';
+import type { AdminAccountRow, AdminAccountStatus } from '@/lib/admin/types';
 
 /**
  * Серверный реестр self-serve клиентов.
@@ -426,6 +427,56 @@ export function logsFor(clientId: string, limit = MAX_LOGS_PER_CLIENT): ChatLogE
 /** Расход лимита: уникальные диалоги в журнале. */
 export function usageFor(account: Pick<Account, 'id' | 'plan'>): AccountUsage {
   return usageOf(logsFor(account.id), account.plan, FREE_DIALOGS);
+}
+
+/**
+ * Срез стора для админки: все аккаунты без паролей/солей/ключей.
+ *
+ * Статус считается на сервере, а не в браузере: таблица и аналитика обязаны
+ * трактовать «лимит исчерпан» одинаково, а правило про free-тариф живёт в
+ * lib/accounts/types.ts.
+ */
+export function listAccountsForAdmin(): AdminAccountRow[] {
+  const store = readStore();
+
+  // Сначала группируем уникальные диалоги по клиенту: считать `dialogId` в Set
+  // дешевле, чем перечитывать журнал на каждый аккаунт.
+  const dialogsByClient: Record<string, Set<string>> = {};
+  for (const entry of store.chatLogs) {
+    if (!dialogsByClient[entry.clientId]) dialogsByClient[entry.clientId] = new Set<string>();
+    dialogsByClient[entry.clientId].add(entry.dialogId);
+  }
+
+  return store.accounts
+    .map((account) => {
+      const dialogsUsed = dialogsByClient[account.id]?.size ?? 0;
+
+      let status: AdminAccountStatus;
+      if (!account.widgetEnabled) {
+        // Выключенный виджет важнее исчерпанного лимита: клиент сам остановил
+        // бота, и в таблице это должно быть видно, а не выглядеть как упор в лимит.
+        status = 'disabled';
+      } else if (account.plan !== 'free') {
+        status = 'active';
+      } else if (dialogsUsed >= FREE_DIALOGS) {
+        status = 'limit';
+      } else {
+        status = 'trial';
+      }
+
+      return {
+        id: account.id,
+        email: account.email,
+        clinicName: account.clinicName,
+        domain: account.domain,
+        plan: account.plan,
+        dialogsUsed,
+        dialogLimit: FREE_DIALOGS,
+        status,
+        createdAt: account.createdAt,
+      } satisfies AdminAccountRow;
+    })
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
 
 /**
