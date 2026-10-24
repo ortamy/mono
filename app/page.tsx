@@ -10,8 +10,10 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  Telegram,
   Upload,
   UserPlus,
+  Whatsapp,
   Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -52,7 +54,7 @@ const STEPS: { num: string; icon: LucideIcon; title: string; desc: string }[] = 
   },
 ];
 
-const FEATURES: { icon: LucideIcon; title: string; desc: string }[] = [
+const FEATURES: { icon: LucideIcon; title: string; desc: string; icons?: LucideIcon[] }[] = [
   {
     icon: Zap,
     title: 'Ответ за 8 секунд',
@@ -72,6 +74,12 @@ const FEATURES: { icon: LucideIcon; title: string; desc: string }[] = [
     icon: LineChart,
     title: 'Аналитика',
     desc: 'Видно, о чём спрашивают, какие ответы работают и где теряются заявки.',
+  },
+  {
+    icon: MessageSquare,
+    title: 'Омниканальность',
+    desc: 'Один и тот же AI-консьерж работает в Telegram, WhatsApp и на вашем сайте (виджет).',
+    icons: [Telegram, Whatsapp, MessageSquare],
   },
 ];
 
@@ -190,6 +198,13 @@ export default function HomePage() {
                   Попробовать бесплатно
                 </Link>
                 <Link
+                  href="/login"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
+                >
+                  Посмотреть демо-кабинет
+                  <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
+                </Link>
+                <Link
                   href="/dashboard/"
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
                 >
@@ -209,6 +224,55 @@ export default function HomePage() {
             </div>
 
             <WidgetPreview />
+          </div>
+        </section>
+
+        {/* ПРОБЛЕМА / РЕШЕНИЕ */}
+        <section id="problem-solution" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24 lg:py-32">
+            <SectionHead
+              label="/ Проблема / Решение"
+              title="Реальность vs AI-консьерж"
+              lead="Администратор не спит 24/7, теряет заявки в нерабочее время, путается в ценах. Наш AI-консьерж — отвечает 24/7, знает прайс, записывает на приём."
+            />
+
+            <div className="mt-12 grid gap-6 lg:grid-cols-2">
+              {/* СЛЕВА — РЕАЛЬНОСТЬ */}
+              <article className="rounded-agentos border border-agentos-line bg-agentos-bg p-7">
+                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-agentos-muted">/ Реальность</p>
+                <h3 className="mt-3 text-[20px] font-semibold tracking-[-0.5px] text-agentos-ink">Администратор</h3>
+                <ul className="mt-5 space-y-3">
+                  {[
+                    'Не спит 24/7 — ночные обращения теряются без ответа',
+                    'Заявки уходят в переписку/почту и теряются в нерабочее время',
+                    'Путается в ценах и сроках, обещает лишнее',
+                  ].map((t) => (
+                    <li key={t} className="flex gap-2.5 text-[14px] leading-[1.6] text-agentos-muted">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-agentos-ink" aria-hidden="true" />
+                      <span>{t}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+
+              {/* СПРАВА — НАШ AI-КОНСЬЕРЖ */}
+              <article className="rounded-agentos border border-agentos-ink bg-agentos-bg p-7">
+                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-agentos-muted">/ Наш AI-консьерж</p>
+                <h3 className="mt-3 text-[20px] font-semibold tracking-[-0.5px] text-agentos-ink">24/7 на службе</h3>
+                <ul className="mt-5 space-y-3">
+                  {[
+                    'Отвечает круглосуточно — заявка получает ответ в течение секунд',
+                    'Знает прайс и услуги, записывает на приём без потери контакта',
+                    'Работает по базе знаний клиента — без выдумок и «маски»',
+                  ].map((t) => (
+                    <li key={t} className="flex gap-2.5 text-[14px] leading-[1.6] text-agentos-muted">
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-agentos-ink" aria-hidden="true" />
+                      <span>{t}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            </div>
           </div>
         </section>
 
@@ -254,7 +318,20 @@ export default function HomePage() {
             <div className="grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map((f) => (
                 <article key={f.title} className="flex h-full flex-col bg-agentos-card p-6">
-                  <f.icon size={18} strokeWidth={1.5} className="text-agentos-ink" aria-hidden="true" />
+                  {f.icons ? (
+                    <div className="flex items-center gap-2 mt-3 text-[12px]">
+                      {f.icons.map((Icon) => (
+                        <Icon
+                          size={16}
+                          strokeWidth={1.5}
+                          className="text-agentos-ink"
+                          aria-hidden="true"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <f.icon size={18} strokeWidth={1.5} className="text-agentos-ink" aria-hidden="true" />
+                  )}
                   <h3 className="mt-4 text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink">{f.title}</h3>
                   <p className="mt-2 text-[13px] leading-[1.6] text-agentos-muted">{f.desc}</p>
                 </article>
@@ -275,7 +352,7 @@ export default function HomePage() {
                 {FREEMIUM_COPY.lead}
               </p>
 
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row items-stretch">
                 <Link
                   href={FREEMIUM_COPY.cta.href}
                   className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
@@ -295,6 +372,20 @@ export default function HomePage() {
             </div>
 
             <SiteAuditForm />
+          </div>
+        </section>
+
+        {/* СТАТИЧЕСКИЙ БЛОК С СРАВНЕНИЕМ ЗАРПЛАТЫ */}
+        <section id="salary-comparison" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
+            <SectionHead
+              label="/ Сколько стоит администратор"
+              title="Сколько стоит администратор в Тбилиси?"
+              lead="От 1500 GEL/мес. Наш AI-консьерж — от 100 GEL/мес."
+            />
+            <p className="mt-6 max-w-[620px] text-[15px] leading-[1.6] text-agentos-muted">
+              Администратор в Тбилиси — от 1500 GEL в месяц. Наши клиники экономят до 90% на зарплате и получают 24/7 поддержку без перерывов.
+            </p>
           </div>
         </section>
 
