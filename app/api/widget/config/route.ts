@@ -4,6 +4,7 @@ import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
 import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
 import { accountByApiKey, usageFor } from '@/lib/accounts/server'
 import { isSelfServeKey } from '@/lib/accounts/types'
+import { widgetAppearanceOf, type WidgetAppearance } from '@/lib/widget-config'
 
 /**
  * Виджет (public/widget.js) встраивается на чужие домены, поэтому браузер
@@ -16,6 +17,24 @@ import { isSelfServeKey } from '@/lib/accounts/types'
 const corsJsonHeaders = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',
+}
+
+/**
+ * Оформление виджета в форме ответа API.
+ *
+ * `quick_replies` дублирует `quickReplies` намеренно: старый widget.js,
+ * закэшированный в браузерах посетителей клиник, ещё какое-то время читает
+ * snake_case. Когда кэш обновится, дубль можно убрать без ломания новых полей.
+ */
+function appearancePayload(appearance: WidgetAppearance) {
+  return {
+    theme: appearance.theme,
+    avatarUrl: appearance.avatarUrl,
+    welcomeMessage: appearance.welcomeMessage,
+    quickReplies: appearance.quickReplies,
+    quick_replies: appearance.quickReplies,
+    lang: appearance.lang,
+  }
 }
 
 /**
@@ -67,14 +86,29 @@ export async function GET(request: Request) {
       })
     }
 
+    // Белый лейбл пилота: цвета, логотип, приветствие, кнопки и язык. Если
+    // поле не задано в JSON, widgetAppearanceOf подставляет умолчание, поэтому
+    // форма ответа всегда полная и виджет не рисует пустую шапку.
+    const appearance = widgetAppearanceOf(
+      {
+        theme: pilot.theme,
+        avatarUrl: pilot.avatarUrl,
+        // welcomeMessage приоритетнее greeting: клиент мог переписать только
+        // первое сообщение, не трогая длинный текст для модели.
+        welcomeMessage: pilot.welcomeMessage || pilot.greeting,
+        quickReplies: pilot.quickReplies ?? pilot.quick_replies,
+        lang: pilot.lang,
+      },
+      pilot.name,
+    )
+
     return new Response(
       JSON.stringify({
         name: pilot.name,
-        greeting: pilot.greeting,
+        greeting: appearance.welcomeMessage,
+        ...appearancePayload(appearance),
         knowledge_base: pilot.knowledge,
         knowledge_base_ka: pilot.knowledge_ka,
-        lang: pilot.lang || 'ru',
-        quick_replies: pilot.quick_replies || [],
         demo: pilot.demo === true,
       }),
       { status: 200, headers: corsJsonHeaders },
@@ -122,11 +156,13 @@ export async function GET(request: Request) {
 
     const name = account.clinicName || 'клиники'
     const usage = usageFor(account)
+    const appearance = widgetAppearanceOf(account.widget, name)
 
     return new Response(
       JSON.stringify({
         name,
-        greeting: `Здравствуйте! Я AI-консьерж компании «${name}». Чем могу помочь?`,
+        greeting: appearance.welcomeMessage,
+        ...appearancePayload(appearance),
         knowledge_base: account.knowledge || '',
         limit_exhausted: usage.exhausted,
         remaining: usage.remaining,
@@ -207,9 +243,16 @@ export async function GET(request: Request) {
     })
   }
 
+  // В таблице clients нет колонок оформления (миграции не было), поэтому
+  // white-label-поля для Supabase-клиентов пока собираются из умолчаний.
+  // Форма ответа та же, что у пилотов: при появлении колонок здесь меняется
+  // только источник appearance.
+  const appearance = widgetAppearanceOf(undefined, client.name)
+
   const config = {
     name: client.name,
-    greeting: `Здравствуйте! Я AI-консьерж компании «${client.name}». Чем могу помочь?`,
+    greeting: appearance.welcomeMessage,
+    ...appearancePayload(appearance),
     knowledge_base: knowledgeBase?.content || '',
   }
 

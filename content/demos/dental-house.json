@@ -4,6 +4,15 @@
   "tagline": "Стоматология в Тбилиси",
   "phone": "+995 595 77 48 55",
   "hours": "Пн–Сб, 10:00–20:00",
+  "lang": "ka",
+  "theme": {
+    "primaryColor": "#0d9488",
+    "bgColor": "#ffffff",
+    "textColor": "#0f172a"
+  },
+  "avatarUrl": "/demo/logos/dental-house.svg",
+  "welcomeMessage": "გამარჯობა! მე ვარ Dental House-ის AI კონსიერჟი — ვუპასუხებ ქართულად ან რუსულად და ჩაგწერ ვიზიტზე.",
+  "quickReplies": ["ფასები", "ჩაწერა", "მისამართი", "მენეჯერი"],
   "greeting": "გამარჯობა! მე ვარ Dental House-ის AI კონსიერჟი — ვუპასუხებ ქართულად ან რუსულად და ჩაგწერ ვიზიტზე.\nЗдравствуйте! Я AI-консьерж Dental House: отвечу на русском или грузинском и запишу на приём.",
   "services": [
     {

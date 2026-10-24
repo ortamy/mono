@@ -1,6 +1,7 @@
 import demoClient from '@/content/demos/dental-house.json'
 import kitchenShopClient from '@/content/clients/kitchen-shop.json'
 import hotelSupportClient from '@/content/clients/hotel-support.json'
+import type { WidgetLang, WidgetTheme } from './widget-config'
 
 /**
  * Пилотные клиенты без базы данных.
@@ -24,10 +25,22 @@ export type PilotClient = {
   domain?: string
   /** Чат клиники для заявок. Пусто — используем TELEGRAM_CHAT_ID из env. */
   telegram_chat_id?: string
-  /** Язык ответа бота: ru или ka. Если пуст — определяем по алфавиту вопроса. */
-  lang?: 'ru' | 'ka'
+  /** Язык интерфейса виджета: ru, ka или en. Если пуст — русский. */
+  lang?: WidgetLang
   /** Быстрые кнопки, показываемые под приветствием. Пусто — без кнопок. */
+  quickReplies?: string[]
+  /**
+   * @deprecated Старое snake_case-имя быстрых кнопок. Оставлено, чтобы клиенты,
+   * заведённые до white-label, не потеряли кнопки. Новые конфиги пишут
+   * `quickReplies`; при чтении используется оно.
+   */
   quick_replies?: string[]
+  /** Первое сообщение в чате. Заменяет `greeting`, если задано. */
+  welcomeMessage?: string
+  /** Логотип клиники для шапки виджета. Относительный путь достраивается от API. */
+  avatarUrl?: string
+  /** Цвета виджета: primaryColor, bgColor, textColor. */
+  theme?: WidgetTheme
   greeting: string
   knowledge: string
   knowledge_ka?: string
@@ -43,7 +56,10 @@ const DENTAL_HOUSE: PilotClient = {
   api_key: 'sk_demo_dental',
   name: demoClient.name,
   lang: 'ka',
-  quick_replies: ['ფასები', 'ჩაწერა', 'მისამართი'],
+  quickReplies: demoClient.quickReplies,
+  welcomeMessage: demoClient.welcomeMessage,
+  avatarUrl: demoClient.avatarUrl,
+  theme: demoClient.theme,
   greeting: demoClient.greeting,
   knowledge: demoClient.knowledge,
   knowledge_ka: demoClient.knowledge_ka,
@@ -58,7 +74,10 @@ const KITCHEN_SHOP: PilotClient = {
   api_key: kitchenShopClient.api_key,
   name: kitchenShopClient.name,
   lang: 'ru',
-  quick_replies: kitchenShopClient.quick_replies,
+  quickReplies: kitchenShopClient.quickReplies,
+  welcomeMessage: kitchenShopClient.welcomeMessage,
+  avatarUrl: kitchenShopClient.avatarUrl,
+  theme: kitchenShopClient.theme,
   greeting: kitchenShopClient.greeting,
   knowledge: kitchenShopClient.knowledge,
   demo: true,
@@ -73,7 +92,10 @@ const HOTEL_SUPPORT: PilotClient = {
   api_key: hotelSupportClient.api_key,
   name: hotelSupportClient.name,
   lang: 'ru',
-  quick_replies: hotelSupportClient.quick_replies,
+  quickReplies: hotelSupportClient.quickReplies,
+  welcomeMessage: hotelSupportClient.welcomeMessage,
+  avatarUrl: hotelSupportClient.avatarUrl,
+  theme: hotelSupportClient.theme,
   greeting: hotelSupportClient.greeting,
   knowledge: hotelSupportClient.knowledge,
   demo: true,

@@ -15,7 +15,8 @@
  * глобальные `* { box-sizing }` и т.п.) на виджет не влияет и наоборот.
  *
  * API (см. app/api/widget/*):
- *   GET  /api/widget/config?api_key=…  -> { name, greeting, knowledge_base }
+ *   GET  /api/widget/config?api_key=…  ->
+ *        { name, welcomeMessage, theme, avatarUrl, quickReplies, lang, knowledge_base }
  *   POST /api/widget/chat              -> { reply }
  */
 (function () {
@@ -62,6 +63,101 @@
   // поэтому визуал и речь всегда согласованы — грузинский пациент не видит
   // русских кнопок и не слышит B2B-формулировок «записаться на созвон».
   var lang = 'ru';
+
+  /**
+   * White-label оформление. Пока конфиг не пришёл, виджет рисуется в
+   * нейтральной тёмной теме — той же, что была до настройки бренда. После
+   * ответа /api/widget/config значения заменяются на цвета и тексты клиники.
+   */
+  var DEFAULT_THEME = {
+    primaryColor: '#0d9488',
+    bgColor: '#0a0a0a',
+    textColor: '#ffffff',
+  };
+  var theme = {
+    primaryColor: DEFAULT_THEME.primaryColor,
+    bgColor: DEFAULT_THEME.bgColor,
+    textColor: DEFAULT_THEME.textColor,
+  };
+  var widgetName = '';
+
+  var HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+  function normalizeHex(value, fallback) {
+    return typeof value === 'string' && HEX_COLOR.test(value.trim()) ? value.trim() : fallback;
+  }
+
+  /** #abc -> #aabbcc: альфа-канал в rgba складывается только из полной формы. */
+  function expandHex(value) {
+    if (/^#[0-9a-f]{3}$/i.test(value)) {
+      return (
+        '#' +
+        value
+          .slice(1)
+          .split('')
+          .map(function (char) {
+            return char + char;
+          })
+          .join('')
+      );
+    }
+    return HEX_COLOR.test(value) ? value : '#000000';
+  }
+
+  function rgbOf(hex) {
+    var full = expandHex(hex).slice(1);
+    return {
+      r: parseInt(full.slice(0, 2), 16),
+      g: parseInt(full.slice(2, 4), 16),
+      b: parseInt(full.slice(4, 6), 16),
+    };
+  }
+
+  function rgba(hex, alpha) {
+    var rgb = rgbOf(hex);
+    return 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + alpha + ')';
+  }
+
+  /**
+   * Цвет текста поверх заливки: у тёмно-бирюзовой шапки белый, у белой —
+   * почти чёрный. Считаем по яркости sRGB, а не по среднему каналов: иначе
+   * жёлтый primary получал бы нечитаемый белый текст.
+   */
+  function contrastOn(hex) {
+    var rgb = rgbOf(hex);
+    var luminance = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
+    return luminance > 0.6 ? '#0a0a0a' : '#ffffff';
+  }
+
+  /** Логотип с корня (`/logo.png`) живёт рядом с API, а не с сайтом клиники. */
+  function resolveAssetUrl(url) {
+    if (typeof url !== 'string' || !url.trim()) return '';
+    var value = url.trim();
+    if (/^(?:https?:)?\/\//i.test(value) || /^data:image\//i.test(value)) return value;
+    if (value.charAt(0) === '/' && apiBase) return apiBase + value;
+    return value;
+  }
+
+  function applyTheme() {
+    var onPrimary = contrastOn(theme.primaryColor);
+    var lightBackground = contrastOn(theme.bgColor) === '#0a0a0a';
+    var target = root.style;
+
+    target.setProperty('--mw-primary', theme.primaryColor);
+    target.setProperty('--mw-on-primary', onPrimary);
+    target.setProperty('--mw-bg', theme.bgColor);
+    target.setProperty('--mw-text', theme.textColor);
+    target.setProperty('--mw-text-soft', rgba(theme.textColor, 0.72));
+    target.setProperty('--mw-text-dim', rgba(theme.textColor, 0.55));
+    target.setProperty('--mw-line', rgba(theme.textColor, 0.16));
+    target.setProperty('--mw-line-strong', rgba(theme.textColor, 0.26));
+    target.setProperty('--mw-surface', rgba(theme.textColor, 0.05));
+    target.setProperty('--mw-surface-strong', rgba(theme.textColor, 0.1));
+    target.setProperty('--mw-hover', rgba(theme.textColor, 0.12));
+    target.setProperty('--mw-primary-soft', rgba(theme.primaryColor, 0.14));
+    target.setProperty('--mw-shadow', lightBackground ? 'rgba(15,23,42,.18)' : 'rgba(0,0,0,.55)');
+    target.setProperty('--mw-scheme', lightBackground ? 'light' : 'dark');
+  }
 
   var STRINGS = {
     ru: {
@@ -119,6 +215,34 @@
       leadFail: 'განაცხადი ვერ გაიგზავნა. სცადეთ თავიდან.',
       noReply: 'ბოდიში, ამ კითხვაზე პასუხს ვერ გაგცემთ.',
       netError: 'პასუხი ვერ მივიღე. შეამოწმეთ კავშირი და სცადეთ თავიდან.',
+    },
+    en: {
+      widgetTitle: 'AI Concierge',
+      fallbackGreeting: 'Hi! I am an AI concierge. Ask me anything and I will help.',
+      openChat: 'Open AI concierge',
+      closeChat: 'Close chat',
+      typing: 'Concierge is typing',
+      message: 'Message',
+      send: 'Send',
+      formService: function (service) {
+        return service ? 'Booking: ' + service : 'Leave your contact details and we will get back to you';
+      },
+      labelName: 'Name',
+      labelPhone: 'Phone',
+      labelDate: 'Date',
+      labelService: 'Service',
+      placeholderName: 'Your name',
+      placeholderPhone: '+995 ...',
+      placeholderService: 'e.g. teeth cleaning',
+      submit: 'Send',
+      submitting: 'Sending…',
+      errorName: 'Enter your name',
+      errorPhone: 'Enter your phone',
+      errorDate: 'Choose a date',
+      thanks: 'Thank you! We will contact you.',
+      leadFail: 'Could not send the request. Please try again.',
+      noReply: 'Sorry, I cannot answer this question.',
+      netError: 'Could not get a response. Check your connection and try again.',
     },
   };
 
@@ -193,87 +317,103 @@
     // Атрибут hidden должен побеждать display:flex у кнопки и панели.
     '.launcher[hidden],.panel[hidden]{display:none!important}',
     '.root{position:absolute;inset:0;pointer-events:none;',
+    // Значения по умолчанию: applyTheme() переопределяет их инлайн-стилем,
+    // но первый кадр (до ответа конфига) не должен быть прозрачным.
+    '--mw-primary:#0d9488;--mw-on-primary:#ffffff;--mw-bg:#0a0a0a;--mw-text:#ffffff;',
+    '--mw-text-soft:rgba(255,255,255,.72);--mw-text-dim:rgba(255,255,255,.55);',
+    '--mw-line:rgba(255,255,255,.16);--mw-line-strong:rgba(255,255,255,.26);',
+    '--mw-surface:rgba(255,255,255,.05);--mw-surface-strong:rgba(255,255,255,.1);',
+    '--mw-hover:rgba(255,255,255,.12);--mw-primary-soft:rgba(13,148,136,.14);',
+    '--mw-shadow:rgba(0,0,0,.55);--mw-scheme:dark;',
     "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;}",
     '.launcher,.panel{pointer-events:auto}',
 
     '.launcher{position:absolute;right:24px;bottom:24px;width:48px;height:48px;',
-    'border-radius:9999px;border:1px solid rgba(255,255,255,.1);',
-    'background:rgba(10,10,10,.9);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);',
-    'color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;',
-    'box-shadow:0 10px 30px rgba(0,0,0,.35);transition:background .25s ease,transform .25s ease}',
-    '.launcher:hover{background:rgba(0,0,0,.8);transform:translateY(-1px)}',
-    '.launcher:focus-visible,.close:focus-visible,.send:focus-visible,.quick:focus-visible{',
-    'outline:2px solid rgba(255,255,255,.7);outline-offset:2px}',
+    'border-radius:9999px;border:1px solid var(--mw-line);',
+    'background:var(--mw-primary);',
+    'color:var(--mw-on-primary);display:flex;align-items:center;justify-content:center;cursor:pointer;',
+    'box-shadow:0 10px 30px var(--mw-shadow);transition:filter .25s ease,transform .25s ease}',
+    '.launcher:hover{filter:brightness(.92);transform:translateY(-1px)}',
+    '.launcher:focus-visible,.close:focus-visible{',
+    'outline:2px solid var(--mw-on-primary);outline-offset:2px}',
+    '.send:focus-visible,.quick button:focus-visible,.form-submit:focus-visible{',
+    'outline:2px solid var(--mw-primary);outline-offset:2px}',
 
     '.panel{position:absolute;right:24px;bottom:96px;width:340px;height:450px;',
     'display:flex;flex-direction:column;overflow:hidden;border-radius:16px;',
-    'background:rgba(10,10,10,.95);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);',
-    'border:1px solid rgba(255,255,255,.2);box-shadow:0 24px 60px rgba(0,0,0,.55);',
-    'color:#fff;transform-origin:bottom right;animation:mw-in .18s ease-out}',
+    'background:var(--mw-bg);',
+    'border:1px solid var(--mw-line);box-shadow:0 24px 60px var(--mw-shadow);',
+    'color:var(--mw-text);color-scheme:var(--mw-scheme);',
+    'transform-origin:bottom right;animation:mw-in .18s ease-out}',
     '@keyframes mw-in{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}',
 
     '.head{display:flex;align-items:center;justify-content:space-between;',
-    'padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1);flex:none}',
+    'padding:12px 16px;background:var(--mw-primary);color:var(--mw-on-primary);',
+    'border-bottom:1px solid var(--mw-line);flex:none}',
     '.status{display:flex;align-items:center;gap:8px;min-width:0}',
+    '.avatar{width:26px;height:26px;border-radius:9999px;object-fit:cover;flex:none;',
+    'border:1px solid var(--mw-on-primary);background:var(--mw-primary-soft)}',
+    '.avatar[hidden]{display:none}',
     '.dot{width:8px;height:8px;border-radius:9999px;background:#22c55e;flex:none;',
-    'animation:mw-pulse 2s ease-in-out infinite}',
+    'box-shadow:0 0 0 2px var(--mw-primary);animation:mw-pulse 2s ease-in-out infinite}',
     '@keyframes mw-pulse{0%,100%{opacity:1}50%{opacity:.45}}',
     '.title{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.close{background:none;border:0;cursor:pointer;color:#a3a3a3;padding:4px;',
-    'display:flex;align-items:center;justify-content:center;border-radius:6px;transition:color .2s}',
-    '.close:hover{color:#fff}',
+    '.close{background:none;border:0;cursor:pointer;color:var(--mw-on-primary);opacity:.72;padding:4px;',
+    'display:flex;align-items:center;justify-content:center;border-radius:6px;transition:opacity .2s}',
+    '.close:hover{opacity:1}',
 
     '.messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;',
-    'scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}',
+    'scrollbar-width:thin;scrollbar-color:var(--mw-line-strong) transparent}',
     '.messages::-webkit-scrollbar{width:6px}',
-    '.messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:3px}',
+    '.messages::-webkit-scrollbar-thumb{background:var(--mw-line-strong);border-radius:3px}',
 
     '.msg{max-width:85%;padding:10px 16px;font-size:14px;line-height:1.45;',
     'white-space:pre-wrap;overflow-wrap:anywhere;border-radius:16px}',
-    '.msg.user{margin-left:auto;background:#fff;color:#000;border-top-right-radius:4px}',
-    '.msg.assistant{margin-right:auto;background:rgba(255,255,255,.1);color:#fff;border-top-left-radius:4px}',
+    '.msg.user{margin-left:auto;background:var(--mw-primary);color:var(--mw-on-primary);border-top-right-radius:4px}',
+    '.msg.assistant{margin-right:auto;background:var(--mw-surface-strong);color:var(--mw-text);border-top-left-radius:4px}',
     '.msg.error{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.35);color:#fecaca}',
 
     '.typing{display:flex;align-items:center;gap:4px;margin-right:auto;',
-    'background:rgba(255,255,255,.1);padding:14px 16px;border-radius:16px;border-top-left-radius:4px}',
-    '.typing i{width:6px;height:6px;border-radius:9999px;background:#a3a3a3;display:block}',
+    'background:var(--mw-surface-strong);padding:14px 16px;border-radius:16px;border-top-left-radius:4px}',
+    '.typing i{width:6px;height:6px;border-radius:9999px;background:var(--mw-text-dim);display:block}',
     '.typing i:nth-child(2){animation-delay:.2s}',
     '.typing i:nth-child(3){animation-delay:.4s}',
     '.typing i{animation:mw-blink 1.2s infinite ease-in-out}',
     '@keyframes mw-blink{0%,80%,100%{opacity:.25}40%{opacity:1}}',
 
     '.quick{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 4px}',
-    '.quick button{border:1px solid rgba(255,255,255,.2);background:none;color:#fff;',
+    '.quick button{border:1px solid var(--mw-line-strong);background:none;color:var(--mw-text);',
     'border-radius:9999px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:inherit;',
     'transition:background .2s ease;text-align:left}',
-    '.quick button:hover{background:rgba(255,255,255,.1)}',
+    '.quick button:hover{background:var(--mw-hover)}',
 
-    '.composer{flex:none;padding:12px;border-top:1px solid rgba(255,255,255,.1);',
-    'background:rgba(0,0,0,.2)}',
+    '.composer{flex:none;padding:12px;border-top:1px solid var(--mw-line);',
+    'background:var(--mw-surface)}',
     '.field{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;',
-    'background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}',
-    '.input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#fff;',
+    'background:var(--mw-surface);border:1px solid var(--mw-line)}',
+    '.input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:var(--mw-text);',
     'font-size:14px;font-family:inherit;padding:4px 0}',
-    '.input::placeholder{color:#737373}',
+    '.input::placeholder{color:var(--mw-text-dim)}',
     '.send{width:32px;height:32px;flex:none;border-radius:9999px;border:0;cursor:pointer;',
-    'background:#fff;color:#000;display:flex;align-items:center;justify-content:center;',
-    'transition:background .2s ease,opacity .2s ease}',
-    '.send:hover:not(:disabled){background:#e5e5e5}',
+    'background:var(--mw-primary);color:var(--mw-on-primary);display:flex;align-items:center;justify-content:center;',
+    'transition:filter .2s ease,opacity .2s ease}',
+    '.send:hover:not(:disabled){filter:brightness(.92)}',
     '.send:disabled{opacity:.45;cursor:not-allowed}',
 
     /* Rich UI: форма записи, которую API просит показать вместо текста */
-    '.form{width:100%;max-width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);',
+    '.form{width:100%;max-width:100%;background:var(--mw-surface);border:1px solid var(--mw-line);',
     'border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}',
-    '.form-head{font-size:12px;color:#a3a3a3;line-height:1.3}',
+    '.form-head{font-size:12px;color:var(--mw-text-soft);line-height:1.3}',
     '.form-row{display:flex;flex-direction:column;gap:4px}',
-    '.form-label{font-size:11px;color:#8f8f8f}',
-    '.form-input{width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);',
-    'border-radius:8px;padding:8px 10px;font-size:13px;color:#fff;font-family:inherit;outline:none;color-scheme:dark}',
-    '.form-input:focus{border-color:rgba(255,255,255,.55)}',
-    '.form-input::placeholder{color:#6f6f6f}',
-    '.form-submit{height:36px;border:0;border-radius:8px;background:#fff;color:#000;font-weight:600;font-size:13px;',
-    'cursor:pointer;font-family:inherit;transition:background .2s ease}',
-    '.form-submit:hover:not(:disabled){background:#e5e5e5}',
+    '.form-label{font-size:11px;color:var(--mw-text-dim)}',
+    '.form-input{width:100%;box-sizing:border-box;background:var(--mw-surface);border:1px solid var(--mw-line);',
+    'border-radius:8px;padding:8px 10px;font-size:13px;color:var(--mw-text);font-family:inherit;outline:none;',
+    'color-scheme:var(--mw-scheme)}',
+    '.form-input:focus{border-color:var(--mw-primary)}',
+    '.form-input::placeholder{color:var(--mw-text-dim)}',
+    '.form-submit{height:36px;border:0;border-radius:8px;background:var(--mw-primary);color:var(--mw-on-primary);',
+    'font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;transition:filter .2s ease}',
+    '.form-submit:hover:not(:disabled){filter:brightness(.92)}',
     '.form-submit:disabled{opacity:.55;cursor:not-allowed}',
     '.form-error{font-size:11px;color:#fecaca;line-height:1.35}',
 
@@ -353,13 +493,51 @@
 
   var status = document.createElement('div');
   status.className = 'status';
+  var avatar = document.createElement('img');
+  avatar.className = 'avatar';
+  avatar.alt = '';
+  avatar.decoding = 'async';
+  avatar.hidden = true;
   var dot = document.createElement('span');
   dot.className = 'dot';
   var title = document.createElement('span');
   title.className = 'title';
   title.textContent = t('widgetTitle');
+  status.appendChild(avatar);
   status.appendChild(dot);
   status.appendChild(title);
+
+  /**
+   * Логотип клиники из config.avatarUrl. Если картинка не загрузилась (битая
+   * ссылка, блокировка хотлинка), остаётся зелёная точка «онлайн» — шапка не
+   * должна показывать пустой кружок. Ошибка картинки не влияет на чат.
+   */
+  avatar.addEventListener('error', function () {
+    avatar.hidden = true;
+    dot.hidden = false;
+  });
+  avatar.addEventListener('load', function () {
+    avatar.hidden = false;
+    dot.hidden = true;
+  });
+
+  function setAvatar(url) {
+    var source = resolveAssetUrl(url);
+    if (!source) {
+      avatar.hidden = true;
+      avatar.removeAttribute('src');
+      dot.hidden = false;
+      return;
+    }
+
+    avatar.src = source;
+    // Картинка из кэша может уже быть загружена: load после установки src
+    // в этом случае не всегда приходит.
+    if (avatar.complete && avatar.naturalWidth > 0) {
+      avatar.hidden = false;
+      dot.hidden = true;
+    }
+  }
 
   var closeBtn = document.createElement('button');
   closeBtn.className = 'close';
@@ -380,7 +558,7 @@
   quickReplies.className = 'quick';
 
   /**
-   * Быстрые кнопки приходят из настроек клиента (config.quick_replies).
+   * Быстрые кнопки приходят из настроек клиента (config.quickReplies).
    * Раньше они были захардкожены под наш лендинг («Записаться на созвон»),
    * из-за чего стоматология показывала пациентам язык B2B-продаж.
    */
@@ -447,6 +625,10 @@
   root.appendChild(panel);
   shadow.appendChild(style);
   shadow.appendChild(root);
+
+  // Тема по умолчанию — сразу, до ответа сети: первый кадр не должен быть
+  // серым прямоугольником, пока грузится конфиг клиники.
+  applyTheme();
 
   var isOpen = false;
   var isLoading = false;
@@ -834,9 +1016,23 @@
     input.placeholder = t('message');
     input.setAttribute('aria-label', t('message'));
     sendBtn.setAttribute('aria-label', t('send'));
-    title.textContent = t('widgetTitle');
-    panel.setAttribute('aria-label', t('widgetTitle'));
+    // Имя клиники важнее дефолтного «AI Консьерж»: после config оно уже
+    // известно, и смена языка не должна его затирать.
+    title.textContent = widgetName || t('widgetTitle');
+    panel.setAttribute('aria-label', widgetName ? t('widgetTitle') + ' ' + widgetName : t('widgetTitle'));
     renderQuickReplies();
+  }
+
+  /** Цвета и логотип из конфига. Невалидные значения уже заменены умолчанием. */
+  function applyAppearance(config) {
+    var incoming = config && config.theme && typeof config.theme === 'object' ? config.theme : {};
+    theme = {
+      primaryColor: normalizeHex(incoming.primaryColor, DEFAULT_THEME.primaryColor),
+      bgColor: normalizeHex(incoming.bgColor, DEFAULT_THEME.bgColor),
+      textColor: normalizeHex(incoming.textColor, DEFAULT_THEME.textColor),
+    };
+    applyTheme();
+    setAvatar(config && config.avatarUrl);
   }
 
   function mount() {
@@ -859,28 +1055,39 @@
         return;
       }
 
-      // Язык интерфейса задаёт клиент в конфиге (pilot-clients.ts).
-      if (config.lang === 'ka' || config.lang === 'ru') {
+      // White-label: цвета, логотип, приветствие и кнопки из конфига клиента.
+      applyAppearance(config);
+
+      // Язык интерфейса задаёт клиент в конфиге (pilot-clients.ts / аккаунт).
+      if (config.lang === 'ka' || config.lang === 'ru' || config.lang === 'en') {
         lang = config.lang;
         applyLocale();
       }
 
-      if (Array.isArray(config.quick_replies)) {
-        quickReplyTexts = config.quick_replies.filter(function (item) {
-          return typeof item === 'string' && item.trim();
-        });
-        renderQuickReplies();
-      }
+      // quickReplies — новое имя; quick_replies оставлено для старых ответов API
+      // (и закэшированного widget.js у клиентов).
+      var replies = Array.isArray(config.quickReplies)
+        ? config.quickReplies
+        : Array.isArray(config.quick_replies)
+          ? config.quick_replies
+          : [];
+      quickReplyTexts = replies.filter(function (item) {
+        return typeof item === 'string' && item.trim();
+      });
+      renderQuickReplies();
 
       if (config.name) {
-        title.textContent = config.name;
-        panel.setAttribute('aria-label', t('widgetTitle') + ' ' + config.name);
+        widgetName = String(config.name).trim();
+        title.textContent = widgetName;
+        panel.setAttribute('aria-label', t('widgetTitle') + ' ' + widgetName);
       }
 
       var greeting =
-        typeof config.greeting === 'string' && config.greeting.trim()
-          ? config.greeting
-          : t('fallbackGreeting');
+        typeof config.welcomeMessage === 'string' && config.welcomeMessage.trim()
+          ? config.welcomeMessage
+          : typeof config.greeting === 'string' && config.greeting.trim()
+            ? config.greeting
+            : t('fallbackGreeting');
 
       if (!stored.length) {
         messages = [];

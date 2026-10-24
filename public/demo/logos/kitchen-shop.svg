@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Kitchen Shop">
+  <circle cx="64" cy="64" r="64" fill="#b45309"/>
+  <rect x="30" y="34" width="68" height="12" rx="4" fill="#ffffff"/>
+  <rect x="38" y="52" width="52" height="44" rx="6" fill="#ffffff" opacity=".92"/>
+  <circle cx="50" cy="70" r="3.5" fill="#b45309"/>
+  <circle cx="78" cy="70" r="3.5" fill="#b45309"/>
+  <path d="M52 86h24" stroke="#b45309" stroke-width="4" stroke-linecap="round"/>
+</svg>

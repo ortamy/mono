@@ -14,6 +14,12 @@ import {
   type AccountUsage,
   type ChatLogEntry,
 } from './types';
+import {
+  defaultWelcomeMessage,
+  mergeWidgetAppearance,
+  widgetAppearanceOf,
+  type WidgetPatch,
+} from '../widget-config';
 
 /**
  * Серверный реестр self-serve клиентов.
@@ -133,7 +139,10 @@ function newToken(): string {
 /** Публичная копия аккаунта: без хеша и соли пароля. */
 function publicAccount(account: StoredAccount): Account {
   const { passwordHash: _hash, passwordSalt: _salt, ...rest } = account;
-  return rest;
+  // У записей, созданных до white-label, поля widget нет. Нормализуем при
+  // чтении, а не в каждом роуте: иначе конфиг виджета и кабинет получили бы
+  // разные наборы цвета/кнопок для одного и того же клиента.
+  return { ...rest, widget: widgetAppearanceOf(rest.widget, rest.clinicName) };
 }
 
 export interface RegisterInput {
@@ -183,6 +192,7 @@ export async function registerAccount(input: RegisterInput): Promise<{ token: st
       createdAt: new Date().toISOString(),
       onboarding: { clinicName: clinicName.length > 0, knowledge: false, snippet: false },
       widgetEnabled: true,
+      widget: widgetAppearanceOf(undefined, clinicName),
       passwordHash: hashPassword(password, salt),
       passwordSalt: salt,
     };
@@ -242,6 +252,8 @@ export interface AccountPatch {
   domain?: string;
   knowledge?: string;
   widgetEnabled?: boolean;
+  /** White-label оформление: цвета, логотип, приветствие, кнопки, язык. */
+  widget?: WidgetPatch;
   onboarding?: Partial<Account['onboarding']>;
 }
 
@@ -252,8 +264,21 @@ export async function updateAccount(accountId: string, patch: AccountPatch): Pro
     if (!account) throw new AccountError('Аккаунт не найден', 404);
 
     if (typeof patch.clinicName === 'string') {
+      const previousName = account.clinicName;
       account.clinicName = patch.clinicName.trim().slice(0, 120);
       account.onboarding.clinicName = account.clinicName.length > 0;
+
+      // Пока приветствие не переписали вручную, оно собирается из названия
+      // клиники. Иначе переименование в «Настройках» оставляло бы в виджете
+      // старое имя — и владелец не понимал, почему правка не применилась.
+      const current = widgetAppearanceOf(account.widget, previousName);
+      const wasDefault = current.welcomeMessage === defaultWelcomeMessage(previousName, current.lang);
+      account.widget = {
+        ...current,
+        welcomeMessage: wasDefault
+          ? defaultWelcomeMessage(account.clinicName, current.lang)
+          : current.welcomeMessage,
+      };
     }
     if (typeof patch.domain === 'string') {
       account.domain = normalizeDomain(patch.domain).slice(0, 190);
@@ -264,6 +289,16 @@ export async function updateAccount(accountId: string, patch: AccountPatch): Pro
     }
     if (typeof patch.widgetEnabled === 'boolean') {
       account.widgetEnabled = patch.widgetEnabled;
+    }
+    if (patch.widget) {
+      const current = widgetAppearanceOf(account.widget, account.clinicName);
+      const wasDefault = current.welcomeMessage === defaultWelcomeMessage(account.clinicName, current.lang);
+      account.widget = mergeWidgetAppearance(current, patch.widget, account.clinicName);
+
+      // Сменили язык, но не трогали приветствие — переводим его сами.
+      if (wasDefault && patch.widget.welcomeMessage === undefined) {
+        account.widget.welcomeMessage = defaultWelcomeMessage(account.clinicName, account.widget.lang);
+      }
     }
     if (patch.onboarding) {
       account.onboarding = { ...account.onboarding, ...patch.onboarding };

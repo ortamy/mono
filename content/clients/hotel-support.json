@@ -5,7 +5,14 @@
   "phone": "+995 322 55 01 01",
   "hours": "Круглосуточно",
   "lang": "ru",
-  "quick_replies": ["Заезд", "Парковка", "С животными", "Трансфер"],
+  "theme": {
+    "primaryColor": "#1d4ed8",
+    "bgColor": "#ffffff",
+    "textColor": "#0f172a"
+  },
+  "avatarUrl": "/demo/logos/hotel-support.svg",
+  "welcomeMessage": "Здравствуйте! Я AI-консьерж Hotel Support. Подскажу время заезда, условия парковки, правила для животных и помогу с трансфером.",
+  "quickReplies": ["Заезд", "Парковка", "С животными", "Трансфер"],
   "guest_info": [
     {
       "label": "Заезд",

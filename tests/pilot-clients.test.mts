@@ -57,20 +57,39 @@ check('client without domain allows all', isPilotOriginAllowed(noDomain, 'https:
 // 7. Язык и быстрые кнопки: их отсутствие ломало «виджет под клиента» —
 //    грузинский пациент получал русский B2B-интерфейс.
 check('demo declares widget language', demo?.lang === 'ka', `lang=${demo?.lang}`);
-check('demo has quick replies', Array.isArray(demo?.quick_replies) && demo!.quick_replies!.length > 0);
+check('demo has quick replies', Array.isArray(demo?.quickReplies) && demo!.quickReplies!.length > 0);
 check(
   'quick replies are not B2B jargon',
-  !(demo?.quick_replies ?? []).some((text) => /созвон|демо|тариф/i.test(text)),
-  `replies=${(demo?.quick_replies ?? []).join('|')}`,
+  !(demo?.quickReplies ?? []).some((text) => /созвон|демо|тариф/i.test(text)),
+  `replies=${(demo?.quickReplies ?? []).join('|')}`,
 );
 check(
   'quick replies are in georgian script',
-  (demo?.quick_replies ?? []).every((text) => /[\u10A0-\u10FF]/.test(text)),
+  (demo?.quickReplies ?? []).every((text) => /[\u10A0-\u10FF]/.test(text)),
 );
 check(
   'lang is one of supported values',
-  PILOT_CLIENTS.every((client) => client.lang === undefined || client.lang === 'ru' || client.lang === 'ka'),
+  PILOT_CLIENTS.every(
+    (client) => client.lang === undefined || client.lang === 'ru' || client.lang === 'ka' || client.lang === 'en',
+  ),
 );
+
+// 8. White-label: у каждого пилота есть полная палитра, логотип и приветствие.
+//    Без этих полей /api/widget/config отдал бы умолчание, а клиент на демо
+//    не увидел бы, что виджет действительно настраивается под его бренд.
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+for (const client of PILOT_CLIENTS) {
+  check(`${client.name}: theme has all colors`, Boolean(client.theme), `theme=${JSON.stringify(client.theme)}`);
+  check(
+    `${client.name}: theme colors are hex`,
+    [client.theme?.primaryColor, client.theme?.bgColor, client.theme?.textColor].every(
+      (value) => typeof value === 'string' && HEX.test(value),
+    ),
+  );
+  check(`${client.name}: avatar is set`, Boolean(client.avatarUrl));
+  check(`${client.name}: welcome message is set`, Boolean(client.welcomeMessage && client.welcomeMessage.trim()));
+  check(`${client.name}: quick replies are set`, (client.quickReplies ?? []).length > 0);
+}
 
 console.log(`\npass=${pass} fail=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

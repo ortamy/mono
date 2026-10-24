@@ -12,6 +12,12 @@ import {
   type AuthResult,
   type ChatLogEntry,
 } from './types';
+import {
+  defaultWelcomeMessage,
+  mergeWidgetAppearance,
+  widgetAppearanceOf,
+  type WidgetPatch,
+} from '../widget-config';
 
 /**
  * Клиентский слой авторизации.
@@ -42,6 +48,8 @@ export interface AccountPatch {
   domain?: string;
   knowledge?: string;
   widgetEnabled?: boolean;
+  /** White-label оформление: цвета, логотип, приветствие, кнопки, язык. */
+  widget?: WidgetPatch;
   onboarding?: Partial<Account['onboarding']>;
 }
 
@@ -190,7 +198,11 @@ function clearSession(): void {
 /** Локальная копия аккаунта: нужна для мгновенного рендера до ответа сервера. */
 export function cachedAccount(): Account | null {
   const account = readJson<Account | null>(STORAGE.account, null);
-  return account && account.id ? account : null;
+  if (!account || !account.id) return null;
+
+  // Копия могла быть записана до white-label: форма настроек и шапка кабинета
+  // ждут полный объект widget, а не undefined.
+  return { ...account, widget: widgetAppearanceOf(account.widget, account.clinicName) };
 }
 
 export function sessionToken(): string {
@@ -285,6 +297,7 @@ function mockRegister(input: { email: string; password: string; clinicName?: str
       createdAt: new Date().toISOString(),
       onboarding: { clinicName: clinicName.length > 0, knowledge: false, snippet: false },
       widgetEnabled: true,
+      widget: widgetAppearanceOf(undefined, clinicName),
       passwordHash,
       passwordSalt: salt,
     };
@@ -431,8 +444,20 @@ export async function saveAccount(patch: AccountPatch): Promise<AuthSnapshot> {
   const next: Account = { ...cached };
 
   if (typeof patch.clinicName === 'string') {
+    const previousName = next.clinicName;
     next.clinicName = patch.clinicName.trim().slice(0, 120);
     next.onboarding = { ...next.onboarding, clinicName: next.clinicName.length > 0 };
+
+    // То же правило, что на сервере: приветствие по умолчанию следует за
+    // названием клиники, а переписанное вручную остаётся как есть.
+    const current = widgetAppearanceOf(next.widget, previousName);
+    const wasDefault = current.welcomeMessage === defaultWelcomeMessage(previousName, current.lang);
+    next.widget = {
+      ...current,
+      welcomeMessage: wasDefault
+        ? defaultWelcomeMessage(next.clinicName, current.lang)
+        : current.welcomeMessage,
+    };
   }
   if (typeof patch.domain === 'string') {
     next.domain = normalizeDomain(patch.domain).slice(0, 190);
@@ -443,6 +468,15 @@ export async function saveAccount(patch: AccountPatch): Promise<AuthSnapshot> {
   }
   if (typeof patch.widgetEnabled === 'boolean') {
     next.widgetEnabled = patch.widgetEnabled;
+  }
+  if (patch.widget) {
+    const current = widgetAppearanceOf(next.widget, next.clinicName);
+    const wasDefault = current.welcomeMessage === defaultWelcomeMessage(next.clinicName, current.lang);
+    next.widget = mergeWidgetAppearance(current, patch.widget, next.clinicName);
+
+    if (wasDefault && patch.widget.welcomeMessage === undefined) {
+      next.widget.welcomeMessage = defaultWelcomeMessage(next.clinicName, next.widget.lang);
+    }
   }
   if (patch.onboarding) {
     next.onboarding = { ...next.onboarding, ...patch.onboarding };

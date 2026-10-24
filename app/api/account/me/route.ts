@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { AccountError, accountByToken, updateAccount, usageFor } from '@/lib/accounts/server';
+import {
+  MAX_AVATAR_URL,
+  MAX_QUICK_REPLIES,
+  MAX_QUICK_REPLY_LENGTH,
+  MAX_WELCOME_MESSAGE,
+} from '@/lib/widget-config';
 
 /**
  * Профиль текущего клиента: чтение и правка.
@@ -20,11 +26,35 @@ function tokenFrom(request: Request): string | null {
   return match ? match[1].trim() : null;
 }
 
+/** Цвета — только hex: они подставляются в CSS-переменные виджета. */
+const hexColor = z
+  .string()
+  .trim()
+  .regex(/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i, 'Цвет должен быть в формате #RRGGBB');
+
 const patchSchema = z.object({
   clinicName: z.string().max(120).optional(),
   domain: z.string().max(190).optional(),
   knowledge: z.string().max(200_000).optional(),
   widgetEnabled: z.boolean().optional(),
+  widget: z
+    .object({
+      theme: z
+        .object({
+          primaryColor: hexColor.optional(),
+          bgColor: hexColor.optional(),
+          textColor: hexColor.optional(),
+        })
+        .optional(),
+      avatarUrl: z.string().trim().max(MAX_AVATAR_URL).optional(),
+      welcomeMessage: z.string().max(MAX_WELCOME_MESSAGE).optional(),
+      quickReplies: z
+        .array(z.string().trim().max(MAX_QUICK_REPLY_LENGTH))
+        .max(MAX_QUICK_REPLIES)
+        .optional(),
+      lang: z.enum(['ru', 'ka', 'en']).optional(),
+    })
+    .optional(),
   onboarding: z
     .object({
       clinicName: z.boolean().optional(),

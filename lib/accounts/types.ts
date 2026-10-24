@@ -1,4 +1,5 @@
 import { FREE_TRIAL_MESSAGES } from '@/data/agent-packages';
+import type { WidgetAppearance } from '../widget-config';
 
 /**
  * Общая модель self-serve аккаунта клиента (Mini-SaaS).
@@ -54,6 +55,12 @@ export interface Account {
   onboarding: OnboardingState;
   /** Выключатель из настроек: скрипт остаётся на сайте, окно чата не рисуется. */
   widgetEnabled: boolean;
+  /**
+   * White-label оформление виджета: цвета, логотип, приветствие, быстрые кнопки
+   * и язык. Хранится в аккаунте, чтобы /api/widget/config отдавал его без
+   * Supabase; у старых записей поля нет — publicAccount заполняет умолчание.
+   */
+  widget: WidgetAppearance;
 }
 
 /** Запись журнала диалога. Форма повторяет таблицу `chat_logs` в Supabase. */
