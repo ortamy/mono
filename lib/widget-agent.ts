@@ -4,6 +4,7 @@ import type {
   ChatCompletionMessageToolCall,
   ChatCompletionTool,
 } from 'openai/resources/chat/completions'
+import type { WidgetMode } from './widget-config'
 
 /**
  * Агентная часть AI-виджета: Tool Calling + Human-in-the-Loop.
@@ -14,6 +15,7 @@ import type {
  * ответа. Tool Calling переносит решение в схему, которую проверяет провайдер:
  *
  *   book_appointment(name, phone, date, service) — запись на приём;
+ *   request_lead(name, phone, goal)              — заявка на услугу (B2B);
  *   transfer_to_human(reason)                    — перевод на менеджера.
  *
  * Модуль намеренно не знает, куда сохранять заявку и в какой Telegram-чат
@@ -41,6 +43,26 @@ const FREE_FALLBACK_MODEL = process.env.WIDGET_FREE_MODEL || 'recursive/flint-v1
  * неё не нужно, поэтому экономим не на лимите, а на количестве вызовов.
  */
 const FREE_FALLBACK_MAX_TOKENS = 4096
+
+/**
+ * Резервный провайдер: прямой API DeepSeek.
+ *
+ * Зачем: OpenRouter — агрегатор, и когда на его балансе кончаются деньги, он
+ * отвечает 402 на любой запрос, а при сбое апстрима — 502. Виджет на сайте
+ * клиники в этот момент просто молчит, хотя ключ DeepSeek у нас отдельный и
+ * живой. Поэтому вызов идёт «OpenRouter → DeepSeek»: тот же провайдер модели,
+ * только без посредника и его биллинга.
+ */
+const DEEPSEEK_BASE_URL = process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com'
+
+/** Модель DeepSeek для виджета. `deepseek-reasoner` дороже и медленнее — не нужен. */
+const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-chat'
+
+/** Тот же лимит ответа, что у OpenRouter: консьержу хватает 400 токенов. */
+const DEEPSEEK_MAX_TOKENS = 400
+
+/** Кто ответил на запрос. Попадает в лог: по нему видно, сработал ли резерв. */
+export type LlmProvider = 'openrouter' | 'deepseek'
 
 /** Сколько раундов «модель → инструмент → модель» допускаем за один запрос. */
 const MAX_TOOL_ROUNDS = 3
@@ -84,6 +106,11 @@ export type AgentInput = AgentCallbacks & {
   history?: ChatHistoryItem[]
   /** Демо-клиентам можно отдать запрос бесплатной модели при нулевом балансе. */
   allowFreeFallback?: boolean
+  /**
+   * Сценарий: `booking` (клиника — дата и услуга) или `lead` (B2B — цель без
+   * даты). От режима зависят и инструмент, и аргументы, и текст ответа.
+   */
+  mode?: WidgetMode
 }
 
 /**
@@ -114,27 +141,28 @@ function tbilisiNow(): string {
   }).format(new Date())
 }
 
-function systemPromptFor(
-  name: string,
-  knowledge: string,
-  knowledgeKa: string | undefined,
-  questionLanguage: string,
-): string {
-  const georgianBlock = knowledgeKa
-    ? `\n\nИнформация на грузинском (используй ТОЛЬКО если вопрос на грузинском; не цитируй её в ответе на другом языке):\n${knowledgeKa}`
-    : ''
+/**
+ * Блок про инструменты зависит от сценария. Клинике нужна дата приёма, студии —
+ * цель задачи: один общий промпт заставлял бы B2B-клиента спрашивать дату.
+ */
+function toolsPromptFor(mode: WidgetMode): string {
+  if (mode === 'lead') {
+    return `У тебя есть два инструмента.
 
-  return `Ты консьерж компании ${name}.
+1. request_lead(name, phone, goal) — принять заявку на услугу.
+   • Вызывай его ТОЛЬКО когда известны все три поля: имя, телефон и цель (что нужно клиенту: сайт, дизайн, ИИ-агент, аудит). Недостающие поля спроси у клиента обычным текстом и НЕ вызывай инструмент. Не придумывай имя, телефон или цель.
+   • Как только в диалоге есть все три поля, СРАЗУ вызывай request_lead. Не задавай подтверждающих вопросов и не проси дату: для заявки дата не нужна.
+   • goal — коротко, словами клиента.
+   • После успешного вызова не повторяй данные списком: карточку заявки покажет интерфейс.
 
-ГЛАВНОЕ ПРАВИЛО: язык ответа = язык вопроса. Язык текущего вопроса: ${questionLanguage}. Ответь на ${questionLanguage}. Не переключайся на другой язык, даже если часть базы знаний написана на нём. Если язык вопроса неочевиден — отвечай по-русски.
+2. transfer_to_human(reason) — перевести диалог на живого менеджера.
+   • Вызывай сразу, если клиент просит человека, менеджера или администратора, если он жалуется, злится или вопрос выходит за пределы базы знаний.
+   • reason — короткая причина на языке клиента.
 
-Текущая дата и время (Тбилиси): ${tbilisiNow()}. Относительные даты («завтра», «в пятницу», «сегодня вечером») считай от этой даты и передавай в инструмент в формате YYYY-MM-DD.
+Никогда не выводи JSON или служебные объекты в обычном ответе: для заявки и перевода есть инструменты.`
+  }
 
-Информация о нас (русский): ${knowledge}.${georgianBlock}
-
-Отвечай на вопросы, используя ТОЛЬКО эту информацию. Цены называй в лари (GEL / ლარი) так, как они записаны в базе знаний.
-
-У тебя есть два инструмента.
+  return `У тебя есть два инструмента.
 
 1. book_appointment(name, phone, date, service) — оформить запись на приём.
    • Вызывай его ТОЛЬКО когда известны все четыре поля: имя, телефон, дата и услуга. Недостающие поля спроси у клиента обычным текстом и НЕ вызывай инструмент. Не придумывай телефон, дату или имя.
@@ -151,53 +179,115 @@ function systemPromptFor(
 Никогда не выводи JSON или служебные объекты в обычном ответе: для записи и перевода есть инструменты.`
 }
 
+function systemPromptFor(
+  name: string,
+  knowledge: string,
+  knowledgeKa: string | undefined,
+  questionLanguage: string,
+  mode: WidgetMode,
+): string {
+  const georgianBlock = knowledgeKa
+    ? `\n\nИнформация на грузинском (используй ТОЛЬКО если вопрос на грузинском; не цитируй её в ответе на другом языке):\n${knowledgeKa}`
+    : ''
+
+  return `Ты консьерж компании ${name}.
+
+ГЛАВНОЕ ПРАВИЛО: язык ответа = язык вопроса. Язык текущего вопроса: ${questionLanguage}. Ответь на ${questionLanguage}. Не переключайся на другой язык, даже если часть базы знаний написана на нём. Если язык вопроса неочевиден — отвечай по-русски.
+
+Текущая дата и время (Тбилиси): ${tbilisiNow()}. Для записи на приём относительные даты («завтра», «в пятницу») считай от этой даты и передавай в инструмент в формате YYYY-MM-DD.
+
+Информация о нас (русский): ${knowledge}.${georgianBlock}
+
+Отвечай на вопросы, используя ТОЛЬКО эту информацию. Цены называй так, как они записаны в базе знаний — с той же валютой и суммой.
+
+${toolsPromptFor(mode)}`
+}
+
 /** Промпт текстового режима — только если провайдер не умеет tools. */
-function fallbackPromptFor(base: string): string {
+function fallbackPromptFor(base: string, mode: WidgetMode): string {
+  if (mode === 'lead') {
+    return `${base}
+
+Инструменты сейчас недоступны. Не выводи JSON и служебные объекты: если клиент готов оставить заявку, попроси имя и телефон обычным текстом — заявку примет менеджер.`
+  }
+
   return `${base}
 
 Инструменты сейчас недоступны. Если клиент явно просит записаться (а не просто спрашивает цену или часы) и сообщил имя и телефон, верни ТОЛЬКО JSON без текста вокруг: {"type": "booking_form", "service": "название услуги"}. В остальных случаях отвечай обычным текстом.`
 }
 
-const TOOLS: ChatCompletionTool[] = [
-  {
-    type: 'function',
-    function: {
-      name: 'book_appointment',
-      description:
-        'Оформить запись клиента на приём. Вызывай только когда известны имя, телефон, дата и услуга; недостающее сначала спроси у клиента.',
-      parameters: {
-        type: 'object',
-        properties: {
-          name: { type: 'string', description: 'Имя клиента' },
-          phone: { type: 'string', description: 'Телефон клиента в любом формате' },
-          date: {
-            type: 'string',
-            description: 'Дата визита в формате YYYY-MM-DD. «Завтра» уже преобразована в конкретную дату.',
-          },
-          service: { type: 'string', description: 'Услуга или товар, на который записывают клиента' },
+/** Запись на приём: клиника. Аргументы совпадают с формой записи на /demo/*. */
+const BOOK_TOOL: ChatCompletionTool = {
+  type: 'function',
+  function: {
+    name: 'book_appointment',
+    description:
+      'Оформить запись клиента на приём. Вызывай только когда известны имя, телефон, дата и услуга; недостающее сначала спроси у клиента.',
+    parameters: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Имя клиента' },
+        phone: { type: 'string', description: 'Телефон клиента в любом формате' },
+        date: {
+          type: 'string',
+          description: 'Дата визита в формате YYYY-MM-DD. «Завтра» уже преобразована в конкретную дату.',
         },
-        required: ['name', 'phone', 'date', 'service'],
-        additionalProperties: false,
+        service: { type: 'string', description: 'Услуга или товар, на который записывают клиента' },
       },
+      required: ['name', 'phone', 'date', 'service'],
+      additionalProperties: false,
     },
   },
-  {
-    type: 'function',
-    function: {
-      name: 'transfer_to_human',
-      description:
-        'Перевести диалог на живого менеджера. Вызывай, когда клиент просит человека/администратора/врача, жалуется или вопрос вне базы знаний.',
-      parameters: {
-        type: 'object',
-        properties: {
-          reason: { type: 'string', description: 'Краткая причина перевода на языке клиента' },
+}
+
+/**
+ * Заявка на услугу: студия, агентство, любой B2B-сайт. Даты нет — вместо
+ * услуги цель. Отдельный инструмент, а не флаг у book_appointment: модель
+ * видит только доступные ей аргументы и не просит дату у клиента.
+ */
+const LEAD_TOOL: ChatCompletionTool = {
+  type: 'function',
+  function: {
+    name: 'request_lead',
+    description:
+      'Принять заявку на услугу. Вызывай только когда известны имя, телефон и цель (что нужно клиенту); недостающее сначала спроси. Дату не спрашивай.',
+    parameters: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Имя клиента' },
+        phone: { type: 'string', description: 'Телефон клиента в любом формате' },
+        goal: {
+          type: 'string',
+          description: 'Что нужно клиенту, коротко и его словами: сайт, дизайн, ИИ-агент, аудит',
         },
-        required: ['reason'],
-        additionalProperties: false,
       },
+      required: ['name', 'phone', 'goal'],
+      additionalProperties: false,
     },
   },
-]
+}
+
+const TRANSFER_TOOL: ChatCompletionTool = {
+  type: 'function',
+  function: {
+    name: 'transfer_to_human',
+    description:
+      'Перевести диалог на живого менеджера. Вызывай, когда клиент просит человека/администратора/врача, жалуется или вопрос вне базы знаний.',
+    parameters: {
+      type: 'object',
+      properties: {
+        reason: { type: 'string', description: 'Краткая причина перевода на языке клиента' },
+      },
+      required: ['reason'],
+      additionalProperties: false,
+    },
+  },
+}
+
+/** Набор инструментов по сценарию: лишний инструмент модель всё равно вызывает. */
+function toolsFor(mode: WidgetMode): ChatCompletionTool[] {
+  return [mode === 'lead' ? LEAD_TOOL : BOOK_TOOL, TRANSFER_TOOL]
+}
 
 /** booking_form из текста — совместимость со старым контрактом и текстовым фолбэком. */
 export function parseBookingForm(reply: string): { type: 'booking_form'; service: string } | null {
@@ -293,6 +383,47 @@ function appointmentFromArgs(args: Record<string, unknown>):
   return { ok: true, appointment: { name, phone, date, service } }
 }
 
+/**
+ * Проверка аргументов request_lead: даты нет, вместо услуги — цель.
+ * Appointment остаётся общей формой доставки: date пустая, service = цель.
+ */
+function requestLeadFromArgs(args: Record<string, unknown>):
+  | { ok: true; appointment: Appointment }
+  | { ok: false; error: string } {
+  const name = stringField(args, 'name', 120)
+  const phone = stringField(args, 'phone', 60)
+  const goal = stringField(args, 'goal', 160)
+
+  const missing: string[] = []
+  if (!name) missing.push('имя')
+  if (!phone) missing.push('телефон')
+  if (!goal) missing.push('цель')
+
+  if (missing.length) {
+    return {
+      ok: false,
+      error: `Не хватает полей: ${missing.join(', ')}. Спроси их у клиента и только потом вызывай инструмент снова.`,
+    }
+  }
+
+  if (phone.replace(/\D/g, '').length < 6) {
+    return { ok: false, error: 'Телефон выглядит некорректно. Попроси клиента уточнить номер.' }
+  }
+
+  return { ok: true, appointment: { name, phone, date: '', service: goal } }
+}
+
+/** Ответ клиенту B2B-сайта: подтверждаем заявку, а не запись на приём. */
+function leadReply(language: string, goal: string): string {
+  if (language === 'грузинский') {
+    return `მადლობა! თქვენი განაცხადი მიღებულია: ${goal}. მალე დაგიკავშირდებით.`
+  }
+  if (language === 'английский') {
+    return `Thanks! Your request is received: ${goal}. I will get back to you shortly.`
+  }
+  return `Готово! Принял заявку: ${goal}. Свяжусь с вами, чтобы обсудить детали.`
+}
+
 function bookingReply(language: string, appointment: Appointment): string {
   if (language === 'грузинский') {
     return `მზადაა! დაგიწერეთ: ${appointment.service}, ${appointment.date}. დაგიკავშირდებით დასადასტურებლად.`
@@ -320,6 +451,7 @@ async function callModel(
   model: string,
   maxTokens: number,
   withTools: boolean,
+  mode: WidgetMode,
 ): Promise<OpenAI.Chat.Completions.ChatCompletion> {
   const openai = new OpenAI({ apiKey, baseURL: OPENROUTER_BASE_URL })
 
@@ -329,21 +461,21 @@ async function callModel(
   return openai.chat.completions.create({
     model,
     messages,
-    ...(withTools ? { tools: TOOLS } : {}),
+    ...(withTools ? { tools: toolsFor(mode) } : {}),
     temperature: 0.7,
     max_tokens: maxTokens,
   })
 }
 
 /**
- * Вызов с лестницей лимитов: OpenRouter отвечает 402, если баланса не хватает
- * даже на max_tokens. Спускаемся по ступеням, а при полном нуле для демо
- * пробуем бесплатную модель.
+ * Вызов через OpenRouter с лестницей лимитов: он отвечает 402, если баланса не
+ * хватает даже на max_tokens. Спускаемся по ступеням, а при полном нуле для
+ * демо пробуем бесплатную модель.
  */
-async function callWithLadder(
+async function callOpenRouter(
   apiKey: string,
   messages: ChatCompletionMessageParam[],
-  options: { allowFreeFallback?: boolean; withTools: boolean },
+  options: { allowFreeFallback?: boolean; withTools: boolean; mode: WidgetMode },
 ): Promise<OpenAI.Chat.Completions.ChatCompletion> {
   const ladder = [500, 220, 120]
   let lastError: unknown
@@ -351,21 +483,134 @@ async function callWithLadder(
 
   for (let step = 0; step < ladder.length; step += 1) {
     try {
-      return await callModel(apiKey, messages, OPENROUTER_MODEL, ladder[step], options.withTools)
+      return await callModel(apiKey, messages, OPENROUTER_MODEL, ladder[step], options.withTools, options.mode)
     } catch (error) {
       lastError = error
       const text = error instanceof Error ? error.message : String(error)
-      if (!/credits|max_tokens|402|prompt tokens limit/i.test(text)) throw error
+      if (!isProviderUnavailable(error)) throw error
       creditError = true
+      if (!/credits|max_tokens|402|prompt tokens limit/i.test(text)) {
+        // 502 и прочие сбои апстрима лестницей не лечатся — сразу к резерву.
+        break
+      }
     }
   }
 
   if (creditError && options.allowFreeFallback) {
     console.warn('[widget/agent] paid model out of credits, trying free fallback')
-    return callModel(apiKey, messages, FREE_FALLBACK_MODEL, FREE_FALLBACK_MAX_TOKENS, options.withTools)
+    try {
+      return await callModel(
+        apiKey,
+        messages,
+        FREE_FALLBACK_MODEL,
+        FREE_FALLBACK_MAX_TOKENS,
+        options.withTools,
+        options.mode,
+      )
+    } catch (error) {
+      // Бесплатная модель недоступна — пусть решение принимает callLLM,
+      // у которого есть резервный провайдер.
+      if (!isProviderUnavailable(error)) throw error
+      lastError = error
+    }
   }
 
   throw lastError
+}
+
+/**
+ * Пора ли уходить на резервного провайдера.
+ *
+ * 402 — у OpenRouter кончились деньги (главный сценарий), 502 — его апстрим
+ * отдал невалидный ответ. Остальные ошибки (401 неверный ключ, 429 лимит
+ * частоты, таймаут сети) резервом не лечатся: DeepSeek ответит тем же.
+ */
+function isProviderUnavailable(error: unknown): boolean {
+  const text = error instanceof Error ? `${error.message} ${error.stack ?? ''}` : String(error)
+  if (/\b402\b|payment required|credits|max_tokens|prompt tokens limit/i.test(text)) return true
+  if (/\b502\b|bad gateway|upstream/i.test(text)) return true
+  return false
+}
+
+/**
+ * Прямой вызов DeepSeek без SDK и без OpenRouter.
+ *
+ * Ответ DeepSeek совместим с форматом OpenAI, поэтому возвращаем его в той же
+ * форме, что и OpenRouter: агентный цикл выше не должен знать, кто ответил.
+ * Ошибку не глотаем — наверху станет понятно, что легли оба провайдера.
+ */
+async function callDeepSeek(
+  messages: ChatCompletionMessageParam[],
+  options: { withTools: boolean; mode: WidgetMode },
+): Promise<OpenAI.Chat.Completions.ChatCompletion> {
+  const apiKey = process.env.DEEPSEEK_API_KEY
+  if (!apiKey) throw new Error('DEEPSEEK_API_KEY is not set')
+
+  const response = await fetch(`${DEEPSEEK_BASE_URL}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: DEEPSEEK_MODEL,
+      messages,
+      max_tokens: DEEPSEEK_MAX_TOKENS,
+      temperature: 0.7,
+      // Инструменты DeepSeek поддерживает в deepseek-chat, поэтому режим
+      // инструментов не приходится выключать при переходе на резерв.
+      ...(options.withTools ? { tools: toolsFor(options.mode) } : {}),
+    }),
+  })
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    throw new Error(`DeepSeek ${response.status}: ${detail.slice(0, 300)}`)
+  }
+
+  const data = (await response.json()) as OpenAI.Chat.Completions.ChatCompletion
+  if (!data?.choices?.length) throw new Error('DeepSeek: пустой ответ без choices')
+
+  return { ...data, model: data.model || DEEPSEEK_MODEL }
+}
+
+/**
+ * Основная точка вызова модели: сначала OpenRouter, при 402/502 — DeepSeek.
+ *
+ * `isDemo` — клиент демо-режима: ему разрешена бесплатная модель OpenRouter
+ * как промежуточная ступень, прежде чем идти на платный резерв. Боевому
+ * клиенту бесплатная модель не предлагается: качество ответа важнее экономии.
+ */
+export async function callLLM(
+  messages: ChatCompletionMessageParam[],
+  isDemo: boolean,
+  options: { withTools?: boolean; mode?: WidgetMode; openRouterKey?: string } = {},
+): Promise<{ completion: OpenAI.Chat.Completions.ChatCompletion; provider: LlmProvider }> {
+  const withTools = options.withTools ?? false
+  const mode = options.mode ?? 'booking'
+  const openRouterKey = options.openRouterKey ?? process.env.OPENROUTER_API_KEY
+
+  if (openRouterKey) {
+    try {
+      const completion = await callOpenRouter(openRouterKey, messages, {
+        allowFreeFallback: isDemo,
+        withTools,
+        mode,
+      })
+      return { completion, provider: 'openrouter' }
+    } catch (error) {
+      if (!isProviderUnavailable(error)) throw error
+      console.warn(
+        '[widget/agent] OpenRouter unavailable, switching to DeepSeek:',
+        error instanceof Error ? error.message.slice(0, 200) : error,
+      )
+    }
+  } else {
+    console.warn('[widget/agent] OPENROUTER_API_KEY is not set — going straight to DeepSeek')
+  }
+
+  const completion = await callDeepSeek(messages, { withTools, mode })
+  return { completion, provider: 'deepseek' }
 }
 
 function textOutcome(content: string): AgentOutcome {
@@ -385,7 +630,8 @@ function textOutcome(content: string): AgentOutcome {
  */
 export async function runWidgetAgent(input: AgentInput, apiKey: string): Promise<AgentOutcome> {
   const language = detectLanguage(input.message)
-  const prompt = systemPromptFor(input.name, input.knowledge, input.knowledgeKa, language)
+  const mode: WidgetMode = input.mode === 'lead' ? 'lead' : 'booking'
+  const prompt = systemPromptFor(input.name, input.knowledge, input.knowledgeKa, language, mode)
 
   const historyMessages: ChatCompletionMessageParam[] = sanitizeHistory(input.history).map((item) => ({
     role: item.role,
@@ -393,7 +639,7 @@ export async function runWidgetAgent(input: AgentInput, apiKey: string): Promise
   }))
 
   try {
-    return await runToolLoop(input, apiKey, prompt, historyMessages, language)
+    return await runToolLoop(input, apiKey, prompt, historyMessages, language, mode)
   } catch (error) {
     const text = error instanceof Error ? error.message : String(error)
     const toolsUnsupported = /tool|function|No endpoints found|does not support/i.test(text)
@@ -408,14 +654,16 @@ export async function runWidgetAgent(input: AgentInput, apiKey: string): Promise
     }
 
     const fallbackMessages: ChatCompletionMessageParam[] = [
-      { role: 'system', content: fallbackPromptFor(prompt) },
+      { role: 'system', content: fallbackPromptFor(prompt, mode) },
       ...historyMessages,
       { role: 'user', content: input.message },
     ]
-    const completion = await callWithLadder(apiKey, fallbackMessages, {
-      allowFreeFallback: input.allowFreeFallback,
+    const { completion, provider } = await callLLM(fallbackMessages, Boolean(input.allowFreeFallback), {
       withTools: false,
+      mode,
+      openRouterKey: apiKey,
     })
+    console.info('[widget/agent] text-mode reply', { provider, model: completion.model })
     return textOutcome(completion.choices[0]?.message?.content?.trim() || '')
   }
 }
@@ -426,6 +674,7 @@ async function runToolLoop(
   prompt: string,
   historyMessages: ChatCompletionMessageParam[],
   language: string,
+  mode: WidgetMode,
 ): Promise<AgentOutcome> {
   const messages: ChatCompletionMessageParam[] = [
     { role: 'system', content: prompt },
@@ -434,9 +683,10 @@ async function runToolLoop(
   ]
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
-    const completion = await callWithLadder(apiKey, messages, {
-      allowFreeFallback: input.allowFreeFallback,
+    const { completion, provider } = await callLLM(messages, Boolean(input.allowFreeFallback), {
       withTools: true,
+      mode,
+      openRouterKey: apiKey,
     })
 
     const message = completion.choices[0]?.message
@@ -446,6 +696,7 @@ async function runToolLoop(
 
     console.info('[widget/agent] model response', {
       round,
+      provider,
       model: completion.model,
       finish: completion.choices[0]?.finish_reason,
       contentChars: message?.content?.length ?? 0,
@@ -500,6 +751,32 @@ async function runToolLoop(
       return {
         type: 'booking_card',
         reply: bookingReply(language, parsed.appointment),
+        appointment: parsed.appointment,
+      }
+    }
+
+    if (call.function.name === 'request_lead') {
+      const parsed = requestLeadFromArgs(args)
+
+      if (!parsed.ok) {
+        messages.push({ role: 'tool', tool_call_id: call.id, content: parsed.error })
+        continue
+      }
+
+      const saved = await input.onBookAppointment(parsed.appointment)
+
+      if (!saved.ok) {
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          content: `Не удалось сохранить заявку: ${saved.error ?? 'ошибка сервиса'}. Извинись и предложи клиенту повторить попытку или связаться по телефону.`,
+        })
+        continue
+      }
+
+      return {
+        type: 'booking_card',
+        reply: leadReply(language, parsed.appointment.service),
         appointment: parsed.appointment,
       }
     }
