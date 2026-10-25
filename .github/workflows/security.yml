@@ -95,11 +95,13 @@ jobs:
 
       # Верифицированные секреты — то, что реально работает (ключ жив, а не
       # placeholder из .env.example). Без фильтра шум от «example»-строк огромен.
+      # `--no-update` не передаём: action добавляет его сам, а новый trufflehog
+      # падает на повторе флага («flag 'no-update' cannot be repeated»).
       - name: Scan commit history
         uses: trufflesecurity/trufflehog@main
         with:
           path: ./
-          extra_args: --results=verified --no-update
+          extra_args: --results=verified
 
   dependencies:
     name: Dependencies (npm audit)
