@@ -24,9 +24,14 @@ export interface LogoProps {
   className?: string;
   /** Классы точки бренда и хвоста «/ раздел» — приглушённый цвет. */
   mutedClassName?: string;
+  /**
+   * Классы только хвоста «/ раздел» (без точки). Нужны шапке: на узких
+   * экранах раздел скрывается, иначе логотип не оставляет места кнопке.
+   */
+  sectionClassName?: string;
 }
 
-export default function Logo({ brand = 'mono.', section, className, mutedClassName }: LogoProps) {
+export default function Logo({ brand = 'mono.', section, className, mutedClassName, sectionClassName }: LogoProps) {
   // Точку отделяем от слова, чтобы покрасить её вместе с разделителем: во всех
   // трёх темах она такая же приглушённая.
   const [word, dot] = brand.endsWith('.') ? [brand.slice(0, -1), '.'] : [brand, ''];
@@ -35,7 +40,9 @@ export default function Logo({ brand = 'mono.', section, className, mutedClassNa
     <span className={className}>
       {word}
       <span className={mutedClassName}>{dot}</span>
-      {section ? <span className={cn('font-normal', mutedClassName)}>{' / '}{section}</span> : null}
+      {section ? (
+        <span className={cn('font-normal', mutedClassName, sectionClassName)}>{' / '}{section}</span>
+      ) : null}
     </span>
   );
 }

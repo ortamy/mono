@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight, Check, MessageSquare } from 'lucide-react';
+import SiteHeader from '@/components/site-header';
 import { FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-packages';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
 
@@ -31,7 +32,10 @@ const CONTACT_URL = 'https://t.me/ortamy';
 export default function PricingPage() {
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <div className="mx-auto w-full max-w-[1120px] px-5 py-10 sm:px-8 sm:py-14">
+      {/* Страница тарифов — публичная: раньше у неё не было ни шапки, ни футера,
+          и человек, которому скинули ссылку, не мог вернуться на сайт. */}
+      <SiteHeader />
+      <main id="main-content" className="mx-auto w-full max-w-[1120px] px-5 py-10 sm:px-8 sm:py-14">
         <Link
           href="/dashboard"
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
@@ -154,7 +158,7 @@ export default function PricingPage() {
             </p>
           </div>
         </Card>
-      </div>
+      </main>
     </div>
   );
 }

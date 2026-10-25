@@ -8,10 +8,10 @@ import { cn } from '@/lib/utils';
 /**
  * Компактный переключатель RU / EN / KA.
  *
- * Живёт в двух шапках: UnifiedHeader (большинство страниц) и AgentsHeader
- * (/agents, /en/agents, /ka/agents) — поэтому вынесен в отдельный компонент,
- * а не продублирован. Тон задаёт оформление: `light`/`dark` для монохромной
- * шапки, `design` — для шапки на CSS-переменных `--d-*`.
+ * Живёт в одной шапке (components/site-header.tsx) и в её меню, поэтому
+ * вынесен в отдельный компонент, а не продублирован. Тон задаёт оформление:
+ * `light`/`dark` для страниц со своим фоном, `design` — для темы портфолио
+ * на CSS-переменных `--d-*`.
  *
  * Ссылки строит switchLocalePath: он знает, какие страницы реально существуют
  * в локали, и не ведёт на 404 (например, с /product на KA уводит на /ka/).
@@ -24,6 +24,11 @@ const LANGS: Array<{ code: Lang; label: string }> = [
 ];
 
 interface LocaleSwitchProps {
+  /**
+   * Устаревший проп: раньше тона было три, потому что сайт жил в трёх
+   * палитрах. Теперь цвета приходят из токенов и следуют теме, поэтому
+   * значение игнорируется — оставлено, чтобы не править вызовы.
+   */
   tone?: 'light' | 'dark' | 'design';
   size?: 'sm' | 'md';
   /** Подпись группы для скринридера — на языке текущей страницы. */
@@ -34,25 +39,12 @@ interface LocaleSwitchProps {
 }
 
 const TONE_STYLES = {
-  light: {
-    group: 'border-agentos-line',
-    active: 'bg-agentos-ink text-white',
-    idle: 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
-  },
-  dark: {
-    group: 'border-white/15',
-    active: 'bg-[#fafafa] text-[#0a0a0a]',
-    idle: 'text-[#a1a1aa] hover:bg-white/10 hover:text-[#fafafa]',
-  },
-  design: {
-    group: 'border-[var(--d-line)]',
-    active: 'bg-[var(--d-inv-bg)] text-[var(--d-inv-ink)]',
-    idle: 'text-[var(--d-muted)] hover:bg-[var(--d-soft)] hover:text-[var(--d-ink)]',
-  },
+  group: 'border-[var(--mono-line)]',
+  active: 'bg-[var(--mono-accent-bg)] text-[var(--mono-accent-ink)]',
+  idle: 'text-[var(--mono-muted)] hover:bg-[var(--mono-soft)] hover:text-[var(--mono-ink)]',
 } as const;
 
 export default function LocaleSwitch({
-  tone = 'light',
   size = 'md',
   label = 'Язык сайта',
   className,
@@ -60,7 +52,7 @@ export default function LocaleSwitch({
 }: LocaleSwitchProps) {
   const pathname = usePathname() ?? '/';
   const current = langFromPathname(pathname);
-  const styles = TONE_STYLES[tone];
+  const styles = TONE_STYLES;
 
   return (
     <div

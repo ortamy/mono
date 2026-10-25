@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import { X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -26,25 +25,24 @@ const Sidebar: React.FC<SidebarProps> = ({ groups, activeSlug, onSelect, onClose
 
   return (
     <aside
+      id="docs-sidebar"
       className={cn(
         'flex h-full w-64 shrink-0 flex-col border-r border-agentos-line bg-agentos-card',
         className,
       )}
     >
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-agentos-line px-5">
-        <Link
-          href="/"
-          className="flex items-baseline gap-1.5 text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2"
-        >
-          mono.
-          <span className="text-[12px] font-normal text-agentos-faint">/ docs</span>
-        </Link>
+        {/* Логотип живёт в шапке сайта (она над сайдбаром), поэтому здесь —
+            название панели: два «mono. / docs» подряд выглядели дублем. */}
+        <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-agentos-subtle">
+          Документация
+        </p>
 
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрыть меню"
+            aria-label="Закрыть содержание"
             className="inline-flex h-8 w-8 items-center justify-center rounded-control text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 md:hidden"
           >
             <X size={16} strokeWidth={1.8} aria-hidden="true" />

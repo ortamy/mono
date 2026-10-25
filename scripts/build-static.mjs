@@ -40,11 +40,15 @@ const skippedRoot = join(root, 'app', 'api', '_skip_static_export');
  *  - account — сессии, файловый стор, GET /me читает Authorization;
  *  - admin — вход/сессия/обзор админки: проверяют env и HttpOnly-куку, а
  *    статический хостинг всё равно не может их выполнить. Страницы /admin при
- *    этом остаются в сборке и честно показывают «админка недоступна».
- * Остальные роуты (POST-only: /api/lead, /api/dashboard/knowledge) экспорт
- * переживает: Next их просто не публикует.
+ *    этом остаются в сборке и честно показывают «админка недоступна»;
+ *  - dashboard — после закрытия неавторизованной записи в базу знаний роут
+ *    объявил `dynamic = 'force-dynamic'` (он проверяет сессию и тело запроса),
+ *    а `output: 'export'` такое объявление не пропускает. Статический хостинг
+ *    всё равно не может его выполнить, поэтому уводим на время сборки.
+ * Остальные POST-only роуты (/api/lead) экспорт переживает: Next их просто не
+ * публикует.
  */
-const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin'];
+const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'dashboard'];
 
 function routePaths(name) {
   return {

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import UnifiedHeader from '@/components/navigation/unified-header';
+import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import Reveal from '@/components/reveal';
 import ContactForm from '@/components/shop/contact-form';
@@ -19,7 +19,7 @@ export default function ContactPage() {
 
   return (
     <main id="main-content">
-      <UnifiedHeader section="contact" variant="dark" requestHref="#contact-form" requestLabel="Оставить заявку" />
+      <SiteHeader />
 
       <section className="page-hero">
         <p className="eyebrow">/ Контакты</p>

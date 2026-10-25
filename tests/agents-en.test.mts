@@ -22,9 +22,13 @@ try {
   check('EN page uses packages', enPage.includes('<AgentPackagesSection'));
   check('EN page lang en', enPage.includes('lang="en"') || enPage.includes("lang='en'"));
 
-  const header = read('components/agents/agents-header.tsx');
-  check('header locale switch helper', header.includes('switchAgentsLocalePath'));
-  check('header has Languages or Globe', header.includes('Languages') || header.includes('Globe'));
+  const header = read('components/site-header.tsx');
+  check('header uses shared locale switch', header.includes('LocaleSwitch'));
+  const headerNav = read('lib/header-nav.ts');
+  check(
+    'header copy and CTA are language-aware',
+    headerNav.includes("label: 'Discuss project'") && headerNav.includes("label: 'Capabilities'"),
+  );
 
   const footer = read('components/design/design-footer.tsx');
   check('footer is lang-aware', footer.includes('AgentsLang') || footer.includes("lang === 'en'") || footer.includes('lang?:'));

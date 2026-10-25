@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import UnifiedHeader from '@/components/navigation/unified-header';
+import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import Reveal from '@/components/reveal';
 import { buildMetadata } from '@/lib/meta';
@@ -8,7 +8,7 @@ export const metadata: Metadata = buildMetadata({ title: 'Карточки WB и
 
 export default function MonoPage() {
   return <main id="main-content">
-    <UnifiedHeader section="e-commerce" variant="dark" requestHref="/contact" requestLabel="Обсудить проект" />
+    <SiteHeader />
     <section className="page-hero">
       <p className="eyebrow">/ E-COMMERCE</p>
       <h1>Карточки,

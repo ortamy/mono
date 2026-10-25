@@ -14,7 +14,7 @@ import type { DemoConfig } from '@/lib/data-types';
 import dentalHouse from '@/content/demos/dental-house.json';
 import hotelSupport from '@/content/clients/hotel-support.json';
 import kitchenShop from '@/content/clients/kitchen-shop.json';
-import UnifiedHeader from '@/components/navigation/unified-header';
+import SiteHeader from '@/components/site-header';
 import ShopFooter from '@/components/shop/shop-footer';
 
 /**
@@ -80,7 +80,7 @@ export const metadata: Metadata = {
 export default function DemoPage() {
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <UnifiedHeader section="demo" />
+      <SiteHeader />
 
       <main id="main-content">
         <section className="mx-auto max-w-[1160px] px-5 pb-12 pt-16 sm:px-8 sm:pb-16 sm:pt-24">

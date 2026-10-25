@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import UnifiedHeader from '@/components/navigation/unified-header';
+import SiteHeader from '@/components/site-header';
 import ShopFooter from '@/components/shop/shop-footer';
 import ContactForm from '@/components/shop/contact-form';
 import { loadDataJSON } from '@/lib/content';
@@ -79,7 +79,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <UnifiedHeader requestHref="#request" requestLabel="Обсудить проект" />
+      <SiteHeader />
 
       <main id="main-content">
         {/* 1. HERO */}

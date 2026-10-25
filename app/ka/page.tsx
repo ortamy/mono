@@ -30,7 +30,7 @@ export default function KaPlaceholderPage() {
   return (
     <main
       id="main-content"
-      className="flex min-h-[calc(100vh-3.5rem)] items-center bg-agentos-bg text-agentos-ink"
+      className="flex min-h-[calc(100dvh-65px)] items-center bg-agentos-bg text-agentos-ink"
     >
       <div className="mx-auto w-full max-w-[680px] px-5 py-16 sm:px-8 sm:py-24">
         <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.08em] text-agentos-faint">

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import UnifiedHeader from '@/components/navigation/unified-header';
+import SiteHeader from '@/components/site-header';
 import ShopFooter from '@/components/shop/shop-footer';
 import { getAllPosts, getPostBySlug, getRelatedPosts } from '@/lib/blog';
 import { markdownToHtml } from '@/lib/markdown';
@@ -28,7 +28,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   if (!post) {
     return (
       <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-        <UnifiedHeader section="blog" requestHref="/audit" requestLabel="Бесплатный аудит" />
+        <SiteHeader />
         <main id="main-content" className="mx-auto max-w-[1160px] px-5 py-20 text-center">
           <p className="text-[18px] text-agentos-muted">Статья не найдена</p>
         </main>
@@ -52,7 +52,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <UnifiedHeader section="blog" requestHref="/audit" requestLabel="Бесплатный аудит" />
+      <SiteHeader />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}

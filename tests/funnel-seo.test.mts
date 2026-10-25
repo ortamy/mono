@@ -126,11 +126,11 @@ check(
   read('../app/api/design-lead/route.ts').includes("source:"),
 );
 
-check('nav includes Blog', read('../lib/nav.ts').includes("label: 'Блог'"));
-check('blog index uses UnifiedHeader', read('../app/blog/page.tsx').includes('UnifiedHeader'));
+check('nav includes Blog', read('../lib/header-nav.ts').includes("label: 'Блог'"));
+check('blog index uses SiteHeader', read('../app/blog/page.tsx').includes('<SiteHeader />'));
 check(
-  'blog post uses UnifiedHeader',
-  read('../app/blog/[slug]/page.tsx').includes('UnifiedHeader'),
+  'blog post uses SiteHeader',
+  read('../app/blog/[slug]/page.tsx').includes('<SiteHeader />'),
 );
 check(
   'blog post uses markdownToHtml',
@@ -165,7 +165,7 @@ check(
 );
 check(
   'pipeline inherits agents chrome, not a second header',
-  !read('../app/agents/pipeline/page.tsx').includes('UnifiedHeader') &&
+  !read('../app/agents/pipeline/page.tsx').includes('SiteHeader') &&
     read('../app/agents/layout.tsx').includes('DesignShell'),
 );
 check(

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import UnifiedHeader from '@/components/navigation/unified-header';
+import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import PageHero from '@/components/page-hero';
 import Qualification from '@/components/web/qualification';
@@ -39,28 +39,32 @@ export default function WebPage() {
   const whatsappHref = whatsappUrl(site.contacts.whatsapp ?? 'https://wa.me/995501442150', 'Заявка с /web');
 
   return (
-    <main className="mx-auto max-w-[1100px] px-5 sm:px-8">
-      <UnifiedHeader section="web" variant="dark" />
-      <PageHero
-        eyebrow={pricing.positioning.eyebrow}
-        title={<>{pricing.positioning.h1[0]}<br /><span>{pricing.positioning.h1[1]}</span></>}
-        sub={pricing.positioning.sub}
-        anchor={pricing.anchor}
-        cta={{ href: '#calculator', label: 'Подобрать пакет', primary: true }}
-        secondaryCta={secondaryCta}
-      />
-      <TrustTriad items={pricing.trust_triad} />
-      <Qualification data={pricing.qualification} />
-      <Packages packages={pricing.packages} priceDrivers={pricing.price_drivers} />
-      <Addons items={pricing.addons} />
-      <ImportantToKnow items={pricing.important_to_know} />
-      <Calculator config={calculator} analyticsEnabled={analytics.enabled} />
-      <Process steps={process} />
-      <Guarantees items={guarantees} />
-      <FAQ items={faq} analyticsEnabled={analytics.enabled} />
-      <Cases cases={cases} />
-      <WebForm config={form} analyticsEnabled={analytics.enabled} whatsappHref={whatsappHref} />
-      <SiteFooter />
-    </main>
+    <>
+      {/* Шапка — вне контейнера страницы: иначе она уже вьюпорта, её бордер
+          обрывается в 122px от краёв, а sticky ограничен <main>. */}
+      <SiteHeader />
+      <main id="main-content" className="mx-auto max-w-[1100px] px-5 sm:px-8">
+        <PageHero
+          eyebrow={pricing.positioning.eyebrow}
+          title={<>{pricing.positioning.h1[0]}<br /><span>{pricing.positioning.h1[1]}</span></>}
+          sub={pricing.positioning.sub}
+          anchor={pricing.anchor}
+          cta={{ href: '#calculator', label: 'Подобрать пакет', primary: true }}
+          secondaryCta={secondaryCta}
+        />
+        <TrustTriad items={pricing.trust_triad} />
+        <Qualification data={pricing.qualification} />
+        <Packages packages={pricing.packages} priceDrivers={pricing.price_drivers} />
+        <Addons items={pricing.addons} />
+        <ImportantToKnow items={pricing.important_to_know} />
+        <Calculator config={calculator} analyticsEnabled={analytics.enabled} />
+        <Process steps={process} />
+        <Guarantees items={guarantees} />
+        <FAQ items={faq} analyticsEnabled={analytics.enabled} />
+        <Cases cases={cases} />
+        <WebForm config={form} analyticsEnabled={analytics.enabled} whatsappHref={whatsappHref} />
+        <SiteFooter />
+      </main>
+    </>
   );
 }

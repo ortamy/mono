@@ -319,7 +319,7 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
         <p className="mt-6 max-w-[36rem] text-lg leading-[1.45] text-[var(--d-muted)] max-sm:text-[14.5px] max-sm:tracking-[-0.02em] sm:text-xl">
           {hero.subtitle}
         </p>
-        <p className="mt-4 text-sm text-[var(--d-soft)] break-words max-w-[36rem]">
+        <p className="mt-4 text-sm text-[var(--d-muted)] break-words max-w-[36rem]">
           <ShieldCheck size={16} className="inline mr-1.5 text-[var(--d-ink)]" aria-hidden /> Гарантия: если пилот не закроет 40% обращений — вернем 50% оплаты.
         </p>
 

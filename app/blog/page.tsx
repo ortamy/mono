@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import UnifiedHeader from '@/components/navigation/unified-header';
+import SiteHeader from '@/components/site-header';
 import ShopFooter from '@/components/shop/shop-footer';
 import { getAllPosts } from '@/lib/blog';
 import { buildMetadata } from '@/lib/meta';
@@ -14,7 +14,7 @@ export default function BlogPage() {
   const posts = getAllPosts();
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <UnifiedHeader section="blog" requestHref="/audit" requestLabel="Бесплатный аудит" />
+      <SiteHeader />
       <main id="main-content" className="mx-auto max-w-[1160px] px-5 py-14 sm:px-8 sm:py-20">
         <header className="border-b border-agentos-line pb-10">
           <p className="text-[11px] uppercase tracking-[0.08em] text-agentos-faint">Блог</p>

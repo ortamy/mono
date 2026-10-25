@@ -1,0 +1,82 @@
+/**
+ * Справочник разделов: единственное место, где написано, как называется
+ * страница в логотипе («mono. / agents») и в каком тоне у неё шапка.
+ *
+ * Зачем: раньше `section` и `variant` передавались вручную в 14 местах, и
+ * расход разъезжался с реальностью — `/developer` называл себя «/ web» и
+ * получал светлую шапку на тёмной странице, `/mono` и `/wbdesign` делили
+ * один ярлык «e-commerce». Теперь шапка спрашивает справочник по pathname,
+ * а не доверяет пропсам страницы.
+ */
+
+/** Тон хрома: light/dark — свой фон у страницы; auto — из .design-scope[data-theme]. */
+export type ChromeTone = 'light' | 'dark' | 'auto';
+
+export interface SectionMeta {
+  /** Хвост логотипа. null — только бренд (главная и неизвестные маршруты). */
+  label: string | null;
+  tone: ChromeTone;
+}
+
+/**
+ * Порядок не важен: выбирается самый длинный совпавший префикс по границе
+ * сегмента, поэтому /agents/work/slug наследует /agents, а /ka/agents — /ka.
+ */
+const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
+  // Портфолио и лендинг агентов: тема переключается внутри .design-scope.
+  ['/agents', { label: 'agents', tone: 'auto' }],
+  ['/en/agents', { label: 'agents', tone: 'auto' }],
+  ['/design', { label: 'portfolio', tone: 'auto' }],
+  ['/stack', { label: 'stack', tone: 'auto' }],
+  // Тёмные страницы: фон задаёт globals.css (--bg: #09090b).
+  ['/web', { label: 'web', tone: 'dark' }],
+  ['/about', { label: 'about', tone: 'dark' }],
+  ['/contact', { label: 'contact', tone: 'dark' }],
+  ['/brand', { label: 'brand', tone: 'dark' }],
+  ['/mono', { label: 'e-commerce', tone: 'dark' }],
+  ['/wbdesign', { label: 'e-commerce', tone: 'dark' }],
+  ['/privacy', { label: 'privacy', tone: 'dark' }],
+  // /developer — тёмная страница (#131316), поэтому и шапка тёмная.
+  ['/developer', { label: 'developer', tone: 'dark' }],
+  // Светлые страницы на токенах agentos.
+  ['/audit', { label: 'audit', tone: 'light' }],
+  ['/blog', { label: 'blog', tone: 'light' }],
+  ['/product', { label: 'product', tone: 'light' }],
+  ['/demo', { label: 'demo', tone: 'light' }],
+  ['/pricing', { label: 'pricing', tone: 'light' }],
+  ['/robots', { label: 'robots', tone: 'light' }],
+  ['/docs', { label: 'docs', tone: 'light' }],
+  ['/login', { label: 'cabinet', tone: 'light' }],
+  ['/register', { label: 'cabinet', tone: 'light' }],
+  // Грузинские страницы живут в светлой теме, контент пока русский.
+  ['/ka', { label: 'ka', tone: 'light' }],
+];
+
+/** `/agents/work/x/` → `/agents/work/x`: сравнение без хвостового слэша. */
+export function normalizePath(pathname: string): string {
+  const trimmed = (pathname || '/').trim();
+  const withLead = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  const withoutSlash = withLead.replace(/\/+$/, '');
+  return withoutSlash || '/';
+}
+
+const FALLBACK: SectionMeta = { label: null, tone: 'light' };
+
+export function sectionMeta(pathname: string): SectionMeta {
+  const path = normalizePath(pathname);
+  if (path === '/') return FALLBACK;
+
+  let best: SectionMeta = FALLBACK;
+  let bestLength = -1;
+  for (const [prefix, meta] of SECTIONS) {
+    const matches = path === prefix || path.startsWith(`${prefix}/`);
+    if (matches && prefix.length > bestLength) {
+      best = meta;
+      bestLength = prefix.length;
+    }
+  }
+  return best;
+}
+
+/** Список всех разделов — для тестов и внутренней матрицы шапок. */
+export const SECTION_ROUTES: ReadonlyArray<readonly [string, SectionMeta]> = SECTIONS;

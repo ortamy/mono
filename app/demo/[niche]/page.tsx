@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { CheckCircle, Map, Shield, Calendar } from 'lucide-react';
 import { loadJSON } from '@/lib/content';
 import type { DemoConfig } from '@/lib/data-types';
-import UnifiedHeader from '@/components/navigation/unified-header';
+import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 
 export const dynamic = 'force-static';
@@ -43,8 +43,10 @@ export default async function DemoNichePage({
   ];
 
   return (
-    <main className="min-h-screen bg-[#0A0A0A] text-white">
-      <UnifiedHeader section="demo" variant="dark" />
+    <main id="main-content" className="min-h-screen bg-[#0A0A0A] text-white">
+      {/* Тон задаём явно: страница тёмная, а /demo (индекс демо) — светлая,
+          и по одному pathname их не различить. */}
+      <SiteHeader tone="dark" />
       
       <section className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
         <div className="mb-12 border-b border-[#27272A] pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Logo from '@/components/logo';
 import type { AgentsLang } from '@/lib/locale';
 import { agentsHomePath } from '@/lib/locale';
-import type { DesignChromeVariant } from './design-header';
+import type { DesignChromeVariant } from './design-shell';
 
 const DESIGN_COLUMNS = [
   {

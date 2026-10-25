@@ -16,13 +16,13 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import UnifiedHeader from '@/components/navigation/unified-header';
+import SiteHeader from '@/components/site-header';
 import ShopFooter from '@/components/shop/shop-footer';
 import SiteAuditForm from '@/components/marketing/site-audit-form';
 import { buildMetadata } from '@/lib/meta';
 import { publicPath, siteUrl } from '@/lib/site';
 import { MONO_MAIN_API_KEY } from '@/lib/pilot-clients';
-import { FREEMIUM_COPY, WIDGET_PLANS } from '@/data/agent-packages';
+import { FREEMIUM_COPY, FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-packages';
 
 export const metadata: Metadata = buildMetadata({
   title: 'AI-консьерж для сайта — виджет, который отвечает 24/7',
@@ -158,7 +158,7 @@ function SectionHead({ label, title, lead }: { label: string; title: React.React
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <UnifiedHeader requestHref="/demo/dental-house/" requestLabel="Попробовать" />
+      <SiteHeader />
 
       <main id="main-content">
         {/* HERO */}
@@ -188,31 +188,24 @@ export default function HomePage() {
                 Подключите виджет за 5 минут. Без кода. С базой знаний и аналитикой в личном кабинете.
               </p>
 
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-9 flex flex-col items-center gap-4 sm:flex-row">
                 <Link
-                  href="/demo/dental-house/"
-                  className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+                  href="/register"
+                  className="inline-flex h-12 w-full items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite sm:w-auto"
                 >
                   Попробовать бесплатно
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft sm:w-auto"
                 >
                   Посмотреть демо-кабинет
-                  <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/dashboard/"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
-                >
-                  Кабинет (демо)
                   <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
                 </Link>
               </div>
 
               <ul className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-agentos-muted">
-                {['14 дней бесплатно', 'Без карты', 'Отмена в один клик', FREEMIUM_COPY.bullet].map((item) => (
+                {['Без карты', 'Отмена в один клик', `${FREE_TRIAL_MESSAGES} диалогов бесплатно`].map((item) => (
                   <li key={item} className="inline-flex items-center gap-1.5">
                     <Check size={13} strokeWidth={2} className="text-agentos-ink" aria-hidden="true" />
                     {item}
@@ -318,8 +311,9 @@ export default function HomePage() {
                 <article key={f.title} className="flex h-full flex-col bg-agentos-card p-6">
                   {f.icons ? (
                     <div className="flex items-center gap-2 mt-3 text-[12px]">
-                      {f.icons.map((Icon) => (
+                      {f.icons.map((Icon, i) => (
                         <Icon
+                          key={`${f.title}-${i}`}
                           size={16}
                           strokeWidth={1.5}
                           className="text-agentos-ink"
@@ -393,7 +387,7 @@ export default function HomePage() {
             <SectionHead
               label="/ Тарифы"
               title="Подписка без сюрпризов"
-              lead="Платите за сообщения, а не за «место в очереди». Первые 14 дней — бесплатно, карта не нужна."
+              lead={`Платите за сообщения, а не за «место в очереди». Первые ${FREE_TRIAL_MESSAGES} диалогов — бесплатно, карта не нужна.`}
             />
 
             <div className="mt-12 grid gap-4 lg:grid-cols-3">
@@ -465,7 +459,7 @@ export default function HomePage() {
                 <span className="block text-neutral-400">пока вы занимаетесь бизнесом</span>
               </h2>
               <p className="mt-5 max-w-[520px] text-[15px] leading-[1.65] text-neutral-400">
-                Зарегистрируйтесь, загрузите базу знаний и вставьте скрипт. Первые 14 дней бесплатно.
+                Зарегистрируйтесь, загрузите базу знаний и вставьте скрипт. Первые {FREE_TRIAL_MESSAGES} диалогов бесплатно.
               </p>
             </div>
 

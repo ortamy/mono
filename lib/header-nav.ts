@@ -1,0 +1,294 @@
+/**
+ * Содержимое шапки: пункты меню, контекстные ссылки раздела, CTA и подписи.
+ *
+ * Всё, что видно в шапке, берётся отсюда — одна точка правды для всех страниц.
+ * Правила, которые держат шапку консистентной:
+ *
+ *  1. Логотип всегда ведёт на «/» — главную с консьержем (см. components/site-header.tsx).
+ *  2. CTA всегда одна и та же фраза; меняется только адресат, и он детерминирован:
+ *     ближайшая форма заявки на текущей странице, иначе страница контактов.
+ *  3. Контекстные ссылки раздела не могут быть битыми: якоря объявлены здесь
+ *     рядом с разделом, и их наличие проверяет tests/site-header.test.mts.
+ */
+import { agentsHomePath, type Lang } from '@/lib/locale';
+import { normalizePath } from '@/lib/sections';
+
+export interface HeaderLink {
+  label: string;
+  href: string;
+  /** Внешняя ссылка — target=_blank + rel. */
+  external?: boolean;
+}
+
+export interface NavGroup {
+  title: string;
+  links: HeaderLink[];
+}
+
+export const TELEGRAM = 'https://t.me/ortamy';
+export const EMAIL = 'hamaschiah@proton.me';
+
+/* ------------------------------- пункты меню ------------------------------ */
+
+const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
+  ru: [
+    {
+      title: 'Продукт',
+      links: [
+        { label: 'Услуги', href: '/product' },
+        { label: 'AI-агенты', href: '/agents' },
+        { label: 'E-commerce', href: '/mono' },
+        { label: 'Стек', href: '/stack' },
+      ],
+    },
+    {
+      title: 'Работы',
+      links: [
+        { label: 'Web', href: '/web' },
+        { label: 'Brand', href: '/brand' },
+        { label: 'Портфолио', href: '/design' },
+        { label: 'Блог', href: '/blog' },
+      ],
+    },
+    {
+      title: 'Студия',
+      links: [
+        { label: 'Аудит', href: '/audit' },
+        { label: 'Обо мне', href: '/about' },
+        { label: 'Контакты', href: '/contact' },
+      ],
+    },
+  ],
+  en: [
+    {
+      title: 'Product',
+      links: [
+        { label: 'Services', href: '/product' },
+        { label: 'AI agents', href: '/agents' },
+        { label: 'E-commerce', href: '/mono' },
+        { label: 'Stack', href: '/stack' },
+      ],
+    },
+    {
+      title: 'Work',
+      links: [
+        { label: 'Web', href: '/web' },
+        { label: 'Brand', href: '/brand' },
+        { label: 'Portfolio', href: '/design' },
+        { label: 'Blog', href: '/blog' },
+      ],
+    },
+    {
+      title: 'Studio',
+      links: [
+        { label: 'Audit', href: '/audit' },
+        { label: 'About', href: '/about' },
+        { label: 'Contact', href: '/contact' },
+      ],
+    },
+  ],
+};
+
+export function navGroups(lang: Lang): NavGroup[] {
+  // KA-страницы содержат русский текст, поэтому и меню русское: грузинские
+  // подписи ведут на заглушки /ka/*, а такой выбор пользователю не объяснить.
+  return lang === 'en' ? GROUPS.en : GROUPS.ru;
+}
+
+/** Первые четыре пункта меню — запасной инлайн-набор для страниц без своих якорей. */
+export function topLinks(lang: Lang): HeaderLink[] {
+  return navGroups(lang).flatMap((group) => group.links).slice(0, 4);
+}
+
+/* ------------------------- контекстные ссылки раздела ---------------------- */
+
+/**
+ * Якоря лендингов (на них ссылаются «сразу к блоку»). На страницах кейсов
+ * якоря получают абсолютный путь: /agents/work/x + #work не существует.
+ */
+const SECTION_ANCHORS: Record<string, Record<'ru' | 'en', HeaderLink[]>> = {
+  agents: {
+    ru: [
+      { label: 'Возможности', href: '#chatbot' },
+      { label: 'Кейсы', href: '#work' },
+      { label: 'Тарифы', href: '#pricing' },
+      { label: 'FAQ', href: '#faq' },
+    ],
+    en: [
+      { label: 'Capabilities', href: '#chatbot' },
+      { label: 'Cases', href: '#work' },
+      { label: 'Pricing', href: '#pricing' },
+      { label: 'FAQ', href: '#faq' },
+    ],
+  },
+  design: {
+    ru: [
+      { label: 'Работы', href: '#work' },
+      { label: 'Услуги', href: '#services' },
+      { label: 'Обо мне', href: '#about' },
+      { label: 'Контакты', href: '#contact' },
+    ],
+    en: [
+      { label: 'Work', href: '#work' },
+      { label: 'Services', href: '#services' },
+      { label: 'About', href: '#about' },
+      { label: 'Contact', href: '#contact' },
+    ],
+  },
+  audit: {
+    ru: [
+      { label: 'Что входит', href: '#includes' },
+      { label: 'Как это работает', href: '#how' },
+      { label: 'Кейсы', href: '/design' },
+    ],
+    en: [
+      { label: 'Included', href: '#includes' },
+      { label: 'How it works', href: '#how' },
+      { label: 'Cases', href: '/design' },
+    ],
+  },
+};
+
+function anchorsWithBase(links: HeaderLink[], base: string): HeaderLink[] {
+  if (!base) return links;
+  return links.map((l) => (l.href.startsWith('#') ? { ...l, href: `${base}${l.href}` } : l));
+}
+
+export function sectionLinks(pathname: string, lang: Lang): HeaderLink[] {
+  const path = normalizePath(pathname);
+  const locale: 'ru' | 'en' = lang === 'en' ? 'en' : 'ru';
+
+  if (path === '/agents' || path.startsWith('/agents/') || path.startsWith('/en/agents')) {
+    // На странице кейса якоря живут на домашней странице раздела.
+    const onCase = path.includes('/agents/work/');
+    const base = onCase ? agentsHomePath(lang) : '';
+    return anchorsWithBase(SECTION_ANCHORS.agents[locale], base);
+  }
+
+  if (path === '/design' || path.startsWith('/design/')) {
+    const onCase = path.includes('/design/work/');
+    return anchorsWithBase(SECTION_ANCHORS.design[locale], onCase ? '/design/' : '');
+  }
+
+  if (path === '/audit' || path.startsWith('/audit/')) {
+    return SECTION_ANCHORS.audit[locale];
+  }
+
+  // /stack раньше показывал якоря агентов (#chatbot, #work…), которых на
+  // странице нет — четыре мёртвые ссылки. Теперь у него общий набор.
+  return topLinks(lang);
+}
+
+/* ---------------------------------- CTA ---------------------------------- */
+
+export interface HeaderCta {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+
+/**
+ * Страницы, у которых форма заявки стоит прямо на них. Тогда CTA скроллит к
+ * ней, а не уводит на /contact: смысл кнопки один и тот же («оставить
+ * заявку»), но человек не теряет страницу, на которой был.
+ * Наличие каждого якоря проверяет tests/site-header.test.mts.
+ */
+const ON_PAGE_FORM: Record<string, string> = {
+  '/contact': '#contact-form',
+  '/agents': '#contact',
+  '/design': '#contact',
+  '/audit': '#audit-form',
+  '/web': '#contact',
+};
+
+/**
+ * Одна фраза на весь сайт. Адресат детерминирован:
+ *  - страница со своей формой (см. ON_PAGE_FORM) → якорь на неё;
+ *  - EN → Telegram: английской страницы контактов в проекте нет;
+ *  - KA → /ka/contact (страница существует);
+ *  - всё остальное, включая страницы кейсов, → /contact.
+ */
+export function ctaFor(pathname: string, lang: Lang): HeaderCta {
+  const path = normalizePath(pathname);
+  if (lang === 'en') {
+    return { label: 'Discuss project', href: TELEGRAM, external: true };
+  }
+  if (lang === 'ka') {
+    return { label: 'Обсудить проект', href: '/ka/contact' };
+  }
+  const anchor = ON_PAGE_FORM[path];
+  if (anchor) {
+    return { label: 'Обсудить проект', href: anchor };
+  }
+  return { label: 'Обсудить проект', href: '/contact' };
+}
+
+/** Для тестов: какой якорь считается формой на странице. */
+export const CTA_ANCHORS = ON_PAGE_FORM;
+
+/* --------------------------------- подписи --------------------------------- */
+
+export interface HeaderCopy {
+  nav: string;
+  menu: string;
+  openMenu: string;
+  closeMenu: string;
+  mainMenu: string;
+  lang: string;
+  cabinet: string;
+  /** Длинные формы — для aria-label иконки в баре. */
+  telegram: string;
+  email: string;
+  /** Короткие — для кнопок в меню, чтобы они влезали в одну строку. */
+  telegramShort: string;
+  emailShort: string;
+  themeDark: string;
+  themeLight: string;
+  logoAria: string;
+  /** Блок «не знаете, с чего начать» в меню на широком экране. */
+  promoTitle: string;
+  promoText: string;
+}
+
+const COPY: Record<'ru' | 'en', HeaderCopy> = {
+  ru: {
+    nav: 'Разделы',
+    menu: 'Меню',
+    openMenu: 'Открыть меню',
+    closeMenu: 'Закрыть меню',
+    mainMenu: 'Основное меню',
+    lang: 'Язык сайта',
+    cabinet: 'Кабинет',
+    telegram: 'Написать в Telegram',
+    email: 'Написать на почту',
+    telegramShort: 'Telegram',
+    emailShort: 'Почта',
+    themeDark: 'Включить чёрную тему',
+    themeLight: 'Включить белую тему',
+    logoAria: 'mono. — на главную',
+    promoTitle: 'Не знаете, с чего начать?',
+    promoText: 'Разберём задачу и скажем, что даст результат быстрее всего.',
+  },
+  en: {
+    nav: 'Sections',
+    menu: 'Menu',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
+    mainMenu: 'Main menu',
+    lang: 'Site language',
+    cabinet: 'Dashboard',
+    telegram: 'Message on Telegram',
+    email: 'Send an email',
+    telegramShort: 'Telegram',
+    emailShort: 'Email',
+    themeDark: 'Switch to dark theme',
+    themeLight: 'Switch to light theme',
+    logoAria: 'mono. — home',
+    promoTitle: 'Not sure where to start?',
+    promoText: 'Tell us the task — we will say what moves the needle fastest.',
+  },
+};
+
+export function headerCopy(lang: Lang): HeaderCopy {
+  return lang === 'en' ? COPY.en : COPY.ru;
+}

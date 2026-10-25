@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 
 import RobotsDashboard from '@/components/robots/robots-dashboard';
 import RefreshButton from '@/components/robots/refresh-button';
-import Logo from '@/components/logo';
+import SiteHeader from '@/components/site-header';
 
 /**
  * Пульт команды агентов: кто кем управляет и что каждый сделал последним.
@@ -30,31 +29,27 @@ export const metadata: Metadata = {
 export default function RobotsPage() {
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <header className="border-b border-agentos-line bg-agentos-bg/90 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-8">
-          <Link
-            href="/"
-            className="text-[17px] font-semibold tracking-[-0.6px] transition-opacity duration-200 hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
-          >
-            <Logo mutedClassName="text-agentos-muted" section="robots" />
-          </Link>
+      <SiteHeader />
 
-          <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-agentos-up" aria-hidden="true" />
-              статика · мок-данные
-            </span>
-            <RefreshButton />
-          </div>
+      {/* Свойства страницы (источник данных + перезагрузка) — это тулбар
+          страницы, а не шапка: держим его отдельно, чтобы сайт имел одну
+          шапку на всех маршрутах. */}
+      <div className="border-b border-agentos-line bg-agentos-card/60">
+        <div className="mx-auto flex w-full max-w-[1100px] flex-wrap items-center justify-between gap-2 px-5 py-2 sm:px-8">
+          <span className="inline-flex items-center gap-1.5 text-[11px] text-agentos-subtle">
+            <span className="h-1.5 w-1.5 rounded-full bg-agentos-up" aria-hidden="true" />
+            статика · мок-данные
+          </span>
+          <RefreshButton />
         </div>
-      </header>
+      </div>
 
       <main id="main-content">
         <RobotsDashboard />
       </main>
 
       <footer className="border-t border-agentos-line">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-2 px-5 py-5 text-[11px] text-agentos-faint sm:px-8">
+        <div className="mx-auto flex w-full max-w-[1100px] flex-wrap items-center justify-between gap-2 px-5 py-5 text-[11px] text-agentos-subtle sm:px-8">
           <span>mono. · пульт агентов · демонстрационные данные</span>
           <span>данные: data/robots-log.json</span>
         </div>

@@ -8,6 +8,7 @@ import { OG_ALT, OG_IMAGE, SITE_DESCRIPTION_DEFAULT, SITE_TITLE_DEFAULT } from '
 
 import { METRIKA_ID, metrikaEnabled } from '@/lib/metrika';
 import { AGENT_PRICE_RANGE } from '@/data/agent-packages';
+import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import DevAgentation from '@/components/dev/dev-agentation';
 import HtmlLangSync from '@/components/html-lang-sync';
 
@@ -78,7 +79,14 @@ const structuredData = JSON.stringify({
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru">
+    // data-theme="light" — тема по умолчанию для всех страниц. Тёмную ставит
+    // переключатель; THEME_INIT_SCRIPT повторяет сохранённый выбор до отрисовки,
+    // иначе при тёмной теме страница мигала бы белым. suppressHydrationWarning
+    // нужен именно из-за этого: атрибут меняется до гидратации.
+    <html lang="ru" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script id="mono-theme-init" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body>
         <a className="skip-link" href="#main-content">Перейти к содержанию</a>
         <HtmlLangSync />

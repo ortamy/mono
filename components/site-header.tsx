@@ -1,84 +1,197 @@
+/**
+ * Единственная шапка сайта.
+ *
+ * Заменяет пять разных реализаций (unified-header, agents-header,
+ * design-header, шапки /ka и /robots) одной: одинаковые высота, контейнер,
+ * кегль логотипа, размеры кнопок, меню и поведение на всех страницах. Цвета
+ * приходят из токенов `--hdr-*`, поэтому компонент не знает ни про тему
+ * портфолио, ни про тёмные legacy-страницы.
+ *
+ * Ключевые правила:
+ *  - логотип всегда ведёт на «/» — главную страницу с консьержем;
+ *  - раздел («mono. / agents») берётся из lib/sections.ts по pathname, а не
+ *    из пропсов страницы — иначе снова появится «/ web» на /developer;
+ *  - одна кнопка-действие на весь сайт (lib/header-nav.ts → ctaFor);
+ *  - одно меню — полноэкранный диалог (components/site-menu.tsx).
+ */
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, X } from 'lucide-react';
-import { NAV } from '@/lib/nav';
+import { Menu, Send } from 'lucide-react';
 import Logo from '@/components/logo';
+import LocaleSwitch from '@/components/navigation/locale-switch';
+import SiteMenu from '@/components/site-menu';
+import ThemeToggle from '@/components/theme-toggle';
+import { normalizePath, sectionMeta, type ChromeTone } from '@/lib/sections';
+import { ctaFor, headerCopy, navGroups, sectionLinks, TELEGRAM } from '@/lib/header-nav';
+import { langFromPathname } from '@/lib/locale';
+import { cn } from '@/lib/utils';
 
-interface SiteHeaderProps {
-  /** Раздел страницы для логотипа «mono. / раздел». На главной не передаём. */
-  section?: string;
+export interface SiteHeaderProps {
+  /**
+   * Тон хрома. По умолчанию считается по маршруту (lib/sections.ts).
+   * Проп нужен только там, где маршрута нет: 404 (неизвестный pathname).
+   */
+  /**
+   * Тон больше не передаётся: цвета шапки — токены `--hdr-*`, которые следуют
+   * глобальной теме (`data-theme` на <html>). Проп остался только для
+   * страниц, у которых нет маршрута в справочнике (404).
+   */
+  tone?: ChromeTone;
 }
 
-export default function SiteHeader({ section }: SiteHeaderProps = {}) {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+/** Кнопки и ссылки шапки — один размер на все страницы. */
+const control =
+  'inline-flex h-10 items-center justify-center rounded-[8px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]';
 
-  const isActive = (href: string, end?: boolean) =>
-    end ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+export default function SiteHeader(_props: SiteHeaderProps) {
+  const pathname = usePathname() ?? '/';
+  /**
+   * Меню открыто только на том маршруте, где его открыли: при переходе
+   * (в том числе кнопкой «назад») путь меняется, и `open` сам становится
+   * false — без setState в эффекте, который запрещает react-hooks.
+   */
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const open = menuPath === pathname;
+  const openMenu = () => setMenuPath(pathname);
+  const closeMenu = () => setMenuPath(null);
+  const burgerRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
 
+  const lang = langFromPathname(pathname);
+  const meta = sectionMeta(pathname);
+  const copy = headerCopy(lang);
+  const groups = navGroups(lang);
+  const links = sectionLinks(pathname, lang);
+  const cta = ctaFor(pathname, lang);
+  const current = normalizePath(pathname);
+
+  // После закрытия возвращаем фокус на бургер: иначе он теряется в body.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    const onDown = (e: MouseEvent) => {
-      if (open && rootRef.current && e.target instanceof Node && !rootRef.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onDown);
-    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); };
+    if (wasOpen.current && !open) burgerRef.current?.focus();
+    wasOpen.current = open;
   }, [open]);
 
-  useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
-  }, [open]);
+  const isCurrent = (href: string) => current === normalizePath(href);
 
   return (
-    <header className="site-header">
-      <div className="site-header-inner" ref={rootRef}>
-        <Link href="/" className="site-logo whitespace-nowrap" aria-label={section ? `mono. / ${section} — на главную` : 'mono. — главная'}>
-          <Logo section={section} />
+    <header className="sticky top-0 z-40 border-b border-[var(--hdr-line)] bg-[var(--hdr-bg)] text-[var(--hdr-ink)]">
+      <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-4 px-5 sm:px-8">
+        <Link
+          href="/"
+          aria-label={copy.logoAria}
+          className="whitespace-nowrap text-[17px] font-semibold tracking-[-0.6px] text-[var(--hdr-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]"
+        >
+          <Logo
+            section={meta.label ?? undefined}
+            mutedClassName="text-[var(--hdr-muted)]"
+            sectionClassName="hidden sm:inline"
+          />
         </Link>
 
-        <nav className="site-nav" aria-label="Основное меню">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={isActive(n.href, n.end) ? 'active' : ''}>{n.label}</Link>
-          ))}
-        </nav>
+        <div className="flex items-center gap-2">
+          <nav aria-label={copy.nav} className="hidden items-center gap-5 lg:flex">
+            {links.map((link) =>
+              link.href.startsWith('#') || link.external ? (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  target={link.external ? '_blank' : undefined}
+                  rel={link.external ? 'noreferrer' : undefined}
+                  className="text-[13px] font-medium text-[var(--hdr-muted)] transition-colors hover:text-[var(--hdr-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]"
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={isCurrent(link.href) ? 'page' : undefined}
+                  className={cn(
+                    'text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]',
+                    isCurrent(link.href)
+                      ? 'text-[var(--hdr-ink)]'
+                      : 'text-[var(--hdr-muted)] hover:text-[var(--hdr-ink)]',
+                  )}
+                >
+                  {link.label}
+                </Link>
+              ),
+            )}
+          </nav>
 
-        <button type="button" className="burger-btn" aria-label={open ? 'Закрыть меню' : 'Открыть меню'} onClick={() => setOpen((v) => !v)}>
-          {open ? <X size={17} strokeWidth={1.5} /> : <Menu size={17} strokeWidth={1.5} />}
-        </button>
+          <LocaleSwitch label={copy.lang} className="mr-1 hidden lg:inline-flex" />
 
-        <AnimatePresence>
-          {open && (
-            <motion.div
-              className="site-panel"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
+          <a
+            href={TELEGRAM}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={copy.telegram}
+            title={copy.telegram}
+            className={cn(
+              control,
+              'hidden w-10 border border-[var(--hdr-line)] text-[var(--hdr-ink)] hover:bg-[var(--hdr-soft)] xl:inline-flex',
+            )}
+          >
+            <Send size={15} strokeWidth={1.5} aria-hidden="true" />
+          </a>
+
+          {/* Тема — на каждой странице и во всех размерах: это часть хрома,
+              а не настройка отдельного раздела. */}
+          <ThemeToggle labelDark={copy.themeDark} labelLight={copy.themeLight} />
+
+          {cta.external ? (
+            <a
+              href={cta.href}
+              target="_blank"
+              rel="noreferrer"
+              className={cn(
+                control,
+                'bg-[var(--hdr-accent-bg)] px-3.5 text-[14px] font-medium text-[var(--hdr-accent-ink)] hover:bg-[var(--hdr-accent-hover)] sm:px-4',
+              )}
             >
-              <div className="site-panel-inner">
-                <nav className="site-panel-nav" aria-label="Меню разделов">
-                  {NAV.map((n) => (
-                    <Link key={n.href} href={n.href} className={isActive(n.href, n.end) ? 'active' : ''} onClick={() => setOpen(false)}>
-                      <span>{n.label}</span><i className="arrow">↗</i>
-                    </Link>
-                  ))}
-                </nav>
-                <div className="site-panel-meta">
-                  <a href="https://t.me/ortamy" target="_blank" rel="noreferrer"><span>Telegram</span><span className="arrow">↗</span></a>
-                  <div className="site-panel-status"><span className="status-dot" />Открыт к проектам</div>
-                </div>
-              </div>
-            </motion.div>
+              {cta.label}
+            </a>
+          ) : (
+            <Link
+              href={cta.href}
+              className={cn(
+                control,
+                'bg-[var(--hdr-accent-bg)] px-3.5 text-[14px] font-medium text-[var(--hdr-accent-ink)] hover:bg-[var(--hdr-accent-hover)] sm:px-4',
+              )}
+            >
+              {cta.label}
+            </Link>
           )}
-        </AnimatePresence>
+
+          <button
+            ref={burgerRef}
+            type="button"
+            onClick={openMenu}
+            aria-expanded={open}
+            aria-controls="site-menu"
+            aria-label={copy.openMenu}
+            className={cn(
+              control,
+              'w-10 border border-[var(--hdr-line)] text-[var(--hdr-ink)] hover:bg-[var(--hdr-soft)]',
+            )}
+          >
+            <Menu size={18} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
       </div>
+
+      <SiteMenu
+        open={open}
+        onClose={closeMenu}
+        groups={groups}
+        copy={copy}
+        cta={cta}
+        pathname={pathname}
+        section={meta.label}
+      />
     </header>
   );
 }

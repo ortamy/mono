@@ -1,5 +1,5 @@
 import { loadJSON } from '@/lib/content';
-import UnifiedHeader from '@/components/navigation/unified-header';
+import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import HotelDemoPreview from '@/components/developer/hotel-demo-preview';
 import DeveloperForm from '@/components/developer/developer-form';
@@ -24,8 +24,8 @@ interface DeveloperData {
 export default function DeveloperPage() {
   const data = loadJSON<DeveloperData>('developer/developer.json');
   return (
-    <main className="min-h-screen bg-[#131316] text-white">
-      <UnifiedHeader section="web" variant="light" />
+    <main id="main-content" className="min-h-screen bg-[#09090b] text-white">
+      <SiteHeader />
       <section className="mx-auto max-w-[1100px] px-5 pb-10 pt-10 sm:px-8 sm:pb-16 sm:pt-16 space-y-12">
         {/* Hero */}
         <section className="mb-12">
