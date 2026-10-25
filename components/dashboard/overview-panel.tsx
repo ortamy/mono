@@ -111,9 +111,12 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
   const maskedKey = keyParts.length > 2 ? `${keyParts.slice(0, 2).join('_')}_•••••` : '•••••';
 
   const clinicName = account?.clinicName?.trim() || 'Ваша клиника';
+  // Платный тариф не расходует пробный лимит: показывать «Осталось 0 из 200»
+  // клиенту, который уже заплатил, — хуже, чем не показывать ничего.
+  const paid = usage.plan !== 'free';
   const facts = [
     { label: 'Тариф', value: PLAN_LABELS[account?.plan ?? 'free'] },
-    { label: 'Лимит диалогов', value: String(FREE_DIALOGS) },
+    { label: 'Лимит диалогов', value: paid ? 'Безлимит' : String(FREE_DIALOGS) },
     { label: 'API-ключ', value: apiKey, mono: true },
     { label: 'Сайт', value: account?.domain || 'не указан' },
   ];
@@ -227,7 +230,9 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
                   </span>
                 </div>
                 <span className="mt-1.5 block text-[11px] leading-[1.5] text-agentos-subtle">
-                  {usage.exhausted ? (
+                  {paid ? (
+                    <span className="font-medium text-agentos-upText">Безлимит по тарифу</span>
+                  ) : usage.exhausted ? (
                     <span className="font-medium text-agentos-down">Лимит исчерпан</span>
                   ) : (
                     <>

@@ -11,9 +11,9 @@
 
 Продукт работает на Next.js 16 (App Router). Канонический хост — Render
 (`https://mono-79im.onrender.com`), статическое зеркало — GitHub Pages
-(`https://ortamy.github.io/mono/`, `noindex`). Пилотные клиенты пока живут в
-JSON-файлах репозитория, self-serve аккаунты — в файловом сторе; Supabase-схема
-описана, но проект БД сейчас недоступен.
+(`https://ortamy.github.io/mono/`, `noindex`). Self-serve аккаунты на Render
+живут в Supabase (`accounts`, `account_sessions`, `account_chat_logs`);
+файловый стор `data/accounts.json` — fallback для локальной разработки и mock.
 
 ## С чего начать
 
@@ -109,7 +109,7 @@ JSON-файлах репозитория, self-serve аккаунты — в ф�
 | Цены и лимиты тарифов | `data/agent-packages.ts` (`WIDGET_PLANS`, `FREE_TRIAL_MESSAGES`) |
 | Пакеты внедрения ИИ-агентов | `data/agent-packages.ts` (`AGENT_PACKAGES`) |
 | Пилотные клиенты и их база знаний | `content/clients/*.json`, `lib/pilot-clients.ts` |
-| Self-serve аккаунты | `data/accounts.json`, `lib/accounts/*` |
+| Self-serve аккаунты | Supabase `accounts`; fallback — `data/accounts.json`, `lib/accounts/*` |
 | Контракты виджета | `app/api/widget/*/route.ts` |
 | Агент, tools и промпты | `lib/widget-agent.ts` |
 | Схема Supabase | `supabase/*.sql`, `lib/supabase-types.ts` |

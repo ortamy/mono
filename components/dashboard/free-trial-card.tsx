@@ -67,9 +67,13 @@ export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
             <MessageSquare size={16} strokeWidth={1.6} />
           </span>
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Бесплатные диалоги</h2>
+            <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
+              {paid ? 'Диалоги' : 'Бесплатные диалоги'}
+            </h2>
             <p className="mt-1 text-[12px] leading-[1.5] text-agentos-muted">
-              Пробный лимит тарифа «Старт»: карта не нужна, платить начинаете после него.
+              {paid
+                ? 'Тариф активен: пробный лимит больше не применяется.'
+                : 'Пробный лимит тарифа «Старт»: карта не нужна, платить начинаете после него.'}
             </p>
           </div>
         </div>
@@ -77,57 +81,72 @@ export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
       </div>
 
       <div className="px-5 py-4 sm:px-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <p className="text-[13px] leading-[1.5] text-agentos-graphite">
-            Использовано {used} из {limit} бесплатных диалогов
-          </p>
-          <p className="text-[12px] tabular-nums text-agentos-subtle">
-            {exhausted ? 'Лимит исчерпан' : `Осталось ${left}`}
-          </p>
-        </div>
-
-        {/* role="progressbar" + aria-valuenow: скринридер читает тот же прогресс,
-            что видно полосой, и не приходится угадывать по ширине заливки. */}
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={limit}
-          aria-valuenow={used}
-          aria-label="Использование бесплатных диалогов"
-          className="mt-3 h-2 w-full overflow-hidden rounded-full bg-agentos-soft"
-        >
-          <div
-            className={cn(
-              'h-full rounded-full transition-[width] duration-500',
-              exhausted ? 'bg-agentos-down' : 'bg-agentos-ink',
-            )}
-            style={{ width: `${percent}%` }}
-          />
-        </div>
-
-        {exhausted ? (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-agentos-line bg-agentos-bg px-3.5 py-3">
-            <p className="flex items-start gap-2 text-[13px] leading-[1.5] text-agentos-graphite">
-              <TriangleAlert size={15} strokeWidth={1.7} className="mt-0.5 shrink-0 text-agentos-down" aria-hidden="true" />
-              <span>
-                <span className="font-medium text-agentos-ink">Подключите тариф</span> — консьерж перестанет
-                принимать новые диалоги на сайте.
-              </span>
+        {paid ? (
+          <>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="text-[13px] leading-[1.5] text-agentos-graphite">
+                Использовано {usage.used} диалогов
+              </p>
+              <p className="text-[12px] font-medium tabular-nums text-agentos-upText">Безлимит</p>
+            </div>
+            <p className="mt-3 text-[12px] leading-[1.5] text-agentos-subtle">
+              Диалоги не ограничены пробным лимитом — счёт идёт по тарифу, а не по 200
+              бесплатным.
             </p>
-            <Link
-              href="/pricing"
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
-            >
-              Подключить тариф
-              <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
-            </Link>
-          </div>
+          </>
         ) : (
-          <p className="mt-3 text-[12px] leading-[1.5] text-agentos-subtle">
-            {paid
-              ? 'Тариф активен: диалоги не ограничены пробным лимитом.'
-              : 'Сверх лимита — 0,10 GEL за диалог. Тариф можно подключить в любой момент.'}
-          </p>
+          <>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="text-[13px] leading-[1.5] text-agentos-graphite">
+                Использовано {used} из {limit} бесплатных диалогов
+              </p>
+              <p className="text-[12px] tabular-nums text-agentos-subtle">
+                {exhausted ? 'Лимит исчерпан' : `Осталось ${left}`}
+              </p>
+            </div>
+
+            {/* role="progressbar" + aria-valuenow: скринридер читает тот же прогресс,
+                что видно полосой, и не приходится угадывать по ширине заливки. */}
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={limit}
+              aria-valuenow={used}
+              aria-label="Использование бесплатных диалогов"
+              className="mt-3 h-2 w-full overflow-hidden rounded-full bg-agentos-soft"
+            >
+              <div
+                className={cn(
+                  'h-full rounded-full transition-[width] duration-500',
+                  exhausted ? 'bg-agentos-down' : 'bg-agentos-ink',
+                )}
+                style={{ width: `${percent}%` }}
+              />
+            </div>
+
+            {exhausted ? (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-agentos-line bg-agentos-bg px-3.5 py-3">
+                <p className="flex items-start gap-2 text-[13px] leading-[1.5] text-agentos-graphite">
+                  <TriangleAlert size={15} strokeWidth={1.7} className="mt-0.5 shrink-0 text-agentos-down" aria-hidden="true" />
+                  <span>
+                    <span className="font-medium text-agentos-ink">Подключите тариф</span> — консьерж перестанет
+                    принимать новые диалоги на сайте.
+                  </span>
+                </p>
+                <Link
+                  href="/pricing"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                >
+                  Подключить тариф
+                  <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
+                </Link>
+              </div>
+            ) : (
+              <p className="mt-3 text-[12px] leading-[1.5] text-agentos-subtle">
+                Сверх лимита — 0,10 GEL за диалог. Тариф можно подключить в любой момент.
+              </p>
+            )}
+          </>
         )}
       </div>
     </Card>

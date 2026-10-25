@@ -101,6 +101,9 @@ export default function DashboardShell() {
 
   const account = snapshot?.account ?? null;
   const usage = snapshot?.usage ?? EMPTY_USAGE;
+  // У платного тарифа пробег не ограничен, поэтому «Осталось 0» — ложь:
+  // считаем не остаток, а факт оплаты.
+  const paid = usage.plan !== 'free';
 
   /** Свежий снимок аккаунта: после сохранения онбординга кабинет обязан обновиться. */
   const refresh = useCallback(async () => {
@@ -197,7 +200,7 @@ export default function DashboardShell() {
                 className={cn('h-1.5 w-1.5 rounded-full', usage.exhausted ? 'bg-agentos-down' : 'bg-agentos-up')}
                 aria-hidden="true"
               />
-              {usage.exhausted ? 'Лимит диалогов исчерпан' : `Осталось ${usage.remaining} диалогов`}
+              {paid ? 'Безлимит' : usage.exhausted ? 'Лимит диалогов исчерпан' : `Осталось ${usage.remaining} диалогов`}
             </span>
           </div>
         </header>

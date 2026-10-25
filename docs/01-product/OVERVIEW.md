@@ -83,14 +83,14 @@
 - Канонический хост — Render; GitHub Pages — статическое зеркало без API.
 - Пилоты (Dental House, Kitchen Shop, Hotel Support, сам `mono.`) заведены
   JSON-файлами в `content/clients/`; новые клиенты добавляются деплоем.
-- Self-serve регистрация работает на файловом сторе `data/accounts.json`
-  (`server`-режим на Node, `mock`-режим в localStorage на Pages).
-- Supabase-проект недоступен: код умеет работать с таблицами `clients`,
-  `knowledge_base`, `chat_logs`, `landing_leads`, но боевой путь сейчас — JSON и
-  файлы. Это осознанный временный компромисс, а не «готовая мультитенантность».
-- Оплата тарифов ведёт на внешний checkout Lemon Squeezy. Автоматической
-  активации подписки по вебхуку в коде пока нет — подключение тарифа
-  подтверждается вручную/в кабинете.
+- Self-serve аккаунты на Render живут в Supabase (`accounts`, `account_sessions`,
+  `account_chat_logs`); файловый стор `data/accounts.json` — fallback для
+  локальной разработки и mock-режима Pages.
+- Supabase-проект доступен и является основным стором: таблицы `accounts`,
+  `leads`, `payments`, `admin_actions` созданы миграцией 003. Пилоты по-прежнему
+  читаются из JSON (`content/clients/`), это не мешает self-serve.
+- Оплата тарифов — вручную: счёт в GEL и активация в админке. Кнопки на
+  `/pricing` ведут в Telegram; самостоятельного checkout и вебхука активации нет.
 
 ## Метрики, за которыми следим
 

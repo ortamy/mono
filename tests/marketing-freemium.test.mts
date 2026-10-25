@@ -66,7 +66,12 @@ check('card links the upsell to pricing', /href="\/#?pricing"/.test(cardSrc));
 // Карточка не должна тянуть за собой слой аккаунтов: иначе она собирается
 // только вместе с ним, хотя лендинг и кабинет деплоятся независимо.
 check('card has no account-layer import', !cardSrc.includes('@/lib/accounts'));
-check('card keeps paid-state copy', cardSrc.includes('Тариф активен: диалоги не ограничены пробным лимитом.'));
+// Платный тариф не показывает «Осталось 0 из 200»: у него своя ветка с
+// «Безлимит» и без прогресс-бара бесплатного лимита.
+check(
+  'card keeps paid-state copy',
+  cardSrc.includes('Тариф активен: пробный лимит больше не применяется.') && cardSrc.includes('Безлимит'),
+);
 
 // --- 2. Лид-магнит «Аудит сайта» -------------------------------------------
 const formSrc = read('components/marketing/site-audit-form.tsx');

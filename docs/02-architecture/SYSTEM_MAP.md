@@ -29,7 +29,6 @@ flowchart LR
     DS["DeepSeek direct<br/>резерв 402/502"]
     JV["TypeSafe Jev<br/>фильтр релевантности"]
     TG["Telegram Bot API"]
-    LS["Lemon Squeezy<br/>checkout"]
   end
 
   W -->|GET config, POST chat/lead| R
@@ -46,7 +45,7 @@ flowchart LR
   L -->|основной| OR
   L -->|резерв| DS
   R -->|заявки, HITL| TG
-  D -.->|оплата| LS
+  D -.->|счёт и подключение| TG
 ```
 
 ## Два режима работы
@@ -118,8 +117,8 @@ createServiceClient() → clients    → Supabase (сейчас недоступ
 | DeepSeek | `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL` | Резерв выключен |
 | TypeSafe Jev | `TYPESAFE_API_KEY`, `TYPESAFE_API_URL` | Фильтр выключен (fail-open) |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Заявка в файл, 502 если и файл не сработал |
-| Supabase | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | Пилоты работают, боевые Supabase-клиенты нет |
-| Lemon Squeezy | внешние ссылки | Оплата не проходит, подключение вручную |
+| Supabase | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | Приложение падает в файловый стор; админка показывает режим «Файл» |
+| Оплата | вручную через Telegram | Счёт в GEL, активация тарифа в админке |
 
 ## Хостинг и домены
 

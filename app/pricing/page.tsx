@@ -21,8 +21,12 @@ export const metadata: Metadata = {
   description: `Тарифы AI-консьержа mono.: бесплатный старт на ${FREE_TRIAL_MESSAGES} диалогов, дальше — подписка под поток обращений.`,
 };
 
-/** Lemon Squeezy: оформление подписки на внешней странице оплаты. */
-const CHECKOUT_BASE = 'https://pay.lemonsqueezy.com/checkout/buy';
+/**
+ * Самостоятельного checkout пока нет: тариф подключаем вручную — счёт, оплата
+ * переводом/картой и активация в кабинете. Поэтому единственный CTA ведёт в
+ * Telegram, а не на мёртвую внешнюю страницу оплаты.
+ */
+const CONTACT_URL = 'https://t.me/ortamy';
 
 export default function PricingPage() {
   return (
@@ -100,7 +104,7 @@ export default function PricingPage() {
 
               <div className="mt-6 px-5 pb-5">
                 <a
-                  href={`${CHECKOUT_BASE}?product=${encodeURIComponent(plan.id)}`}
+                  href={CONTACT_URL}
                   target="_blank"
                   rel="noreferrer"
                   className={
@@ -109,7 +113,7 @@ export default function PricingPage() {
                       : 'flex h-10 items-center justify-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card'
                   }
                 >
-                  Подключить
+                  Связаться для подключения
                   <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
                 </a>
               </div>
@@ -138,14 +142,15 @@ export default function PricingPage() {
 
         <Card className="mt-14">
           <div className="max-w-[640px] px-5 py-6 sm:px-7">
-            <Eyebrow>Что будет после оплаты</Eyebrow>
+            <Eyebrow>Как подключить</Eyebrow>
             <h2 className="mt-2 text-[17px] font-semibold tracking-[-0.3px] text-agentos-ink">
-              Тариф включается в том же кабинете
+              Счёт, оплата и активация вручную
             </h2>
             <p className="mt-3 text-[13px] leading-[1.65] text-agentos-muted">
-              Оплата проходит на стороне Lemon Squeezy. После неё создаётся подписка, и в
-              кабинете снимается ограничение бесплатного лимита — скрипт на сайте менять не
-              нужно. Если платёж не прошёл, напишите в поддержку: подключим вручную.
+              Напишите в Telegram: подтвердим тариф, выставим счёт на компанию или ИП и
+              после оплаты включим тариф в кабинете. Ограничение бесплатного лимита снимется
+              само — скрипт на сайте менять не нужно. Оплата — переводом по счёту в GEL;
+              картой — по ссылке банка, которую пришлём вместе со счётом.
             </p>
           </div>
         </Card>
