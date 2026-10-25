@@ -82,6 +82,8 @@ JSON-файлах репозитория, self-serve аккаунты — в ф�
 
 - [ENGINEERING_RULES.md](ENGINEERING_RULES.md) — обязательные правила работы
   ИИ-агентов: экономия токенов, стиль, качество, безопасность.
+- [SECURITY_AUDIT.md](SECURITY_AUDIT.md) — аудит безопасности 2026-10-25:
+  находки по severity, что исправлено, что осталось, baseline для CI.
 - [onboarding-client.md](onboarding-client.md) — как подключить клинику за 15
   минут: база знаний, JSON клиента, проверки, сниппет.
 

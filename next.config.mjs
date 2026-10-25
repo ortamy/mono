@@ -1,12 +1,55 @@
+/**
+ * Заголовки безопасности для серверного рантайма (Render/Vercel/Railway).
+ *
+ * Почему здесь, а не в proxy.ts: proxy отвечает только за редиректы локалей, а
+ * заголовки нужны на всех ответах. `output: 'export'` (GitHub Pages) не умеет
+ * headers() — Next валит сборку предупреждением, поэтому блок добавляется
+ * только для серверной сборки.
+ *
+ * CSP сознательно мягкая (`'unsafe-inline'` в script-src): Next инлайнит
+ * bootstrap-скрипты и данные гидрации, а Яндекс.Метрика вставляет инлайн-код.
+ * Без nonce строгий CSP сломал бы страницу, поэтому это первый шаг — снимает
+ * XSS-риски от внешних скриптов (object-src, base-uri, чужие домены), а
+ * `'unsafe-inline'` остаётся следующим пунктом для nonce-миграции.
+ */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yandex.ru",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https://mc.yandex.ru https://yandex.ru wss://mc.yandex.ru",
+  "frame-src 'self' https://yandex.ru",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join('; ');
+
+const securityHeaders = [
+  // Браузер не должен угадывать MIME: иначе JSON-ответ можно исполнить как HTML.
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  // Не отдаём полный URL (с query) сторонним сайтам.
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  // Кликджекинг: страницы mono. не предназначены для чужих iframe.
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+  // Камера/микрофон/геолокация не нужны ни одной странице проекта.
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+  // HSTS только на сервере: GitHub Pages отдаёт по https и так, а заголовок с
+  // includeSubDomains на github.io был бы чужой зоной.
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  
+
   // Отключаем проверку типов при сборке, чтобы Render не падал из-за мелких ошибок Cline
   typescript: {
     ignoreBuildErrors: true,
   },
-  
+
   ...(process.env.STATIC_EXPORT === 'true' ? { output: 'export' } : {}),
 
   images: {
@@ -15,8 +58,8 @@ const nextConfig = {
   },
 
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
-  assetPrefix: process.env.GITHUB_ACTIONS === 'true' && process.env.NEXT_PUBLIC_BASE_PATH 
-    ? `${process.env.NEXT_PUBLIC_BASE_PATH}/` 
+  assetPrefix: process.env.GITHUB_ACTIONS === 'true' && process.env.NEXT_PUBLIC_BASE_PATH
+    ? `${process.env.NEXT_PUBLIC_BASE_PATH}/`
     : undefined,
 
   trailingSlash: true,
@@ -24,6 +67,17 @@ const nextConfig = {
   ...(process.env.STATIC_EXPORT === 'true'
     ? {}
     : {
+        async headers() {
+          return [
+            {
+              // Виджет (public/widget.js) встраивается на чужие домены через
+              // <script src>. nosniff и CSP ему не мешают, а вот X-Frame-Options
+              // к статике применять незачем — оставляем общий набор для страниц.
+              source: '/((?!_next/static|_next/image|favicon\\.svg).*)',
+              headers: securityHeaders,
+            },
+          ];
+        },
         async redirects() {
           const { agentsRedirects } = await import('./lib/agents-redirects.mjs');
           return agentsRedirects();

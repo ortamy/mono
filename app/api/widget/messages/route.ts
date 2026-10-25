@@ -1,5 +1,7 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { handleTelegramUpdate } from '@/app/api/widget/chat/route'
 import { getSession } from '@/lib/widget-sessions'
+import { PILOT_CLIENTS } from '@/lib/pilot-clients'
 
 /**
  * Сообщения живого менеджера для виджета.
@@ -26,6 +28,22 @@ const corsJsonHeaders = {
 
 function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), { status, headers: corsJsonHeaders })
+}
+
+/**
+ * Сравнение заголовка с секретом за постоянное время.
+ *
+ * `!==` для секрета — утечка по времени: побайтовое сравнение строк в V8
+ * выходит раньше на первом несовпадении. Сначала хешируем обе стороны, чтобы
+ * `timingSafeEqual` не требовал одинаковой длины (как в lib/admin/auth.ts).
+ */
+function secretMatches(provided: string | null, expected: string): boolean {
+  if (!provided) return false
+  // Хеши выравнивают длину: timingSafeEqual в Node требует равные буферы, а
+  // длина секрета не должна быть наблюдаемой.
+  const leftHash = createHash('sha256').update(provided.normalize('NFKC'), 'utf8').digest()
+  const rightHash = createHash('sha256').update(expected.normalize('NFKC'), 'utf8').digest()
+  return timingSafeEqual(leftHash, rightHash)
 }
 
 export async function OPTIONS() {
@@ -57,8 +75,15 @@ export async function GET(request: Request) {
     return jsonResponse({ session_id: sessionId, status: 'closed', waiting: false, messages: [] }, 200)
   }
 
-  // api_key не даёт чужому session_id вытащить переписку с менеджером.
-  if (apiKey && session.apiKey && session.apiKey !== apiKey) {
+  /**
+   * api_key обязателен и должен совпадать с ключом сессии.
+   *
+   * Раньше проверка срабатывала, только когда api_key передан: запрос без
+   * параметра отдавал переписку с менеджером (имя клиента и все ответы) любому,
+   * кто знает session_id. session_id не секрет — он приходит из браузера
+   * посетителя и пишется в тексты уведомлений менеджеру.
+   */
+  if (!session.apiKey || session.apiKey !== apiKey) {
     return jsonResponse({ error: 'Сессия не найдена' }, 403)
   }
 
@@ -75,12 +100,49 @@ export async function GET(request: Request) {
 }
 
 /**
- * Telegram webhook. Секрет проверяем, только если он настроен: в демо бот
- * работает через getUpdates, и вебхук может быть не выставлен вовсе.
+ * Чаты, от имени которых принимается ответ менеджера: общий TELEGRAM_CHAT_ID и
+ * персональные чаты пилотов из lib/pilot-clients.ts.
+ *
+ * Без этого списка любой, кто добавил нашего бота в свой чат (или подделал
+ * update), отвечал бы клиенту в виджете — сообщение уходило бы посетителю как
+ * «ответ менеджера».
+ */
+function allowedManagerChats(): string[] {
+  const chats: string[] = []
+  const main = (process.env.TELEGRAM_CHAT_ID || '').trim()
+  if (main) chats.push(main)
+
+  for (const pilot of PILOT_CLIENTS) {
+    const chatId = (pilot.telegram_chat_id || '').trim()
+    if (chatId && chats.indexOf(chatId) === -1) chats.push(chatId)
+  }
+
+  return chats
+}
+
+/**
+ * Telegram webhook.
+ *
+ * Секрет проверяется строго (fail-closed): если TELEGRAM_WEBHOOK_SECRET не
+ * задан, POST отклоняется. Раньше проверка была «только если настроен», и на
+ * проде без переменной любой мог отправить поддельный update — вписать текст от
+ * имени менеджера в чужой диалог клиники. Демо пользуется getUpdates
+ * (scripts/telegram-manager.mjs), вебхук там не нужен, поэтому закрытый роут
+ * ничего не ломает.
  */
 export async function POST(request: Request) {
-  const secret = process.env.TELEGRAM_WEBHOOK_SECRET
-  if (secret && request.headers.get('x-telegram-bot-api-secret-token') !== secret) {
+  const secret = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim()
+
+  if (!secret) {
+    console.error(
+      '[widget/messages] TELEGRAM_WEBHOOK_SECRET не задан — вебхук отклонён (fail-closed). ' +
+        'Сгенерируйте секрет и передайте его в setWebhook (secret_token).',
+    )
+    return jsonResponse({ ok: false, error: 'webhook not configured' }, 503)
+  }
+
+  if (!secretMatches(request.headers.get('x-telegram-bot-api-secret-token'), secret)) {
+    console.warn('[widget/messages] webhook secret mismatch')
     return jsonResponse({ ok: false, error: 'forbidden' }, 403)
   }
 
@@ -91,6 +153,27 @@ export async function POST(request: Request) {
     return jsonResponse({ ok: false, error: 'Некорректный JSON' }, 400)
   }
 
+  // Второй барьер после секрета: update должен прийти из чата, который мы
+  // считаем «своим». Ошибка в списке чатов не должна ронять вебхук — тогда
+  // менеджер просто не сможет ответить, поэтому пишем предупреждение.
+  const chats = allowedManagerChats()
+  if (chats.length > 0) {
+    const chatId = chatIdOf(update)
+    if (chatId && chats.indexOf(chatId) === -1) {
+      console.warn('[widget/messages] update from unexpected chat ignored', { chat_id: chatId })
+      return jsonResponse({ ok: true, ignored: 'foreign_chat' }, 200)
+    }
+  }
+
   const result = await handleTelegramUpdate(update)
   return jsonResponse(result, result.ok ? 200 : 422)
+}
+
+/** chat.id из update, строкой: Telegram присылает число, env — строку. */
+function chatIdOf(update: unknown): string | null {
+  const message = (update as { message?: { chat?: { id?: unknown } } } | null)?.message
+  const id = message?.chat?.id
+  if (typeof id === 'number' && Number.isFinite(id)) return String(id)
+  if (typeof id === 'string' && id.trim()) return id.trim()
+  return null
 }

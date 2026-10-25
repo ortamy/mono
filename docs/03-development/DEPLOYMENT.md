@@ -35,7 +35,7 @@
 | `TELEGRAM_CHAT_ID` | да для заявок | Общий чат студии |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | нет | Только `service_role`, не anon |
 | `ADMIN_LOGIN`, `ADMIN_PASSWORD` | для `/admin` | HttpOnly-сессия |
-| `TELEGRAM_WEBHOOK_SECRET` | нет | Защита webhook менеджера |
+| `TELEGRAM_WEBHOOK_SECRET` | да для вебхука | Защита `POST /api/widget/messages`; без него роут отвечает 503 (fail-closed). Передать в `setWebhook` как `secret_token` |
 | `NEXT_PUBLIC_METRIKA_ID` | нет | Яндекс.Метрика |
 | `WIDGET_FREE_MODEL` | нет | Бесплатная модель-страховка демо |
 

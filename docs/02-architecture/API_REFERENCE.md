@@ -178,15 +178,21 @@ Supabase → ключ, подписка, домен.
 }
 ```
 
-Нет сессии → `200` `{ status: "closed", waiting: false, messages: [] }`. Чужой
-`api_key` → `403`.
+Нет сессии → `200` `{ status: "closed", waiting: false, messages: [] }`. Пустой
+или чужой `api_key` → `403`: без совпадения с ключом сессии переписка не
+отдаётся (раньше запрос без `api_key` проходил проверку — см.
+`docs/SECURITY_AUDIT.md`, H-4).
 
 ## POST `/api/widget/messages/`
 
 Telegram webhook: принимает update Bot API и кладёт ответ менеджера в сессию.
-Если задан `TELEGRAM_WEBHOOK_SECRET`, проверяется
-`X-Telegram-Bot-Api-Secret-Token`. Ответ — результат `handleTelegramUpdate`,
-`200` или `422`.
+
+`X-Telegram-Bot-Api-Secret-Token` проверяется **всегда** (сравнение за
+постоянное время): если `TELEGRAM_WEBHOOK_SECRET` не задан, роут отвечает
+`503` — fail-closed. Update из чата, которого нет в allowlist
+(`TELEGRAM_CHAT_ID` + `telegram_chat_id` пилотов), игнорируется: `200`
+`{ ok: true, ignored: "foreign_chat" }`. Ответ — результат
+`handleTelegramUpdate`, `200` или `422`.
 
 ## POST `/api/widget/metrics/`
 

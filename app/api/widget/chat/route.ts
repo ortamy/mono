@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { createServiceClient } from '@/utils/supabase/client'
 import { checkRelevance } from '@/lib/jev'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { filterModelOutput, scanUserInput } from '@/lib/ai-guard'
 import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
 import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
 import {
@@ -96,6 +97,13 @@ const demoStubReply = (name: string) =>
  * доходит, поэтому ответ стоит ровно один вызов классификатора.
  */
 const OFF_TOPIC_REPLY = 'Извините, я консультирую только по нашим услугам.'
+
+/**
+ * Ответ на запрос, который гард признал инъекцией. Формулировка нейтральная:
+ * не подтверждает, что сработал фильтр, и не пересказывает инструкции.
+ */
+const GUARD_REFUSAL_REPLY =
+  'Извините, я консультирую только по услугам компании. Задайте вопрос по существу или попросите соединить с менеджером.'
 
 /**
  * Файловый фолбэк заявки — тот же приёмник, что у /api/widget/lead. Каталог с
@@ -379,7 +387,6 @@ function outcomeResponse(outcome: AgentOutcome, extra: Record<string, unknown> =
       200,
     )
   }
-
   if (outcome.type === 'human_escalation') {
     return jsonResponse(
       {
@@ -410,7 +417,15 @@ function outcomeResponse(outcome: AgentOutcome, extra: Record<string, unknown> =
     )
   }
 
-  return jsonResponse({ reply: outcome.reply, ...extra }, 200)
+  // Текстовый ответ модели уходит в браузер посетителя без разметки, но может
+  // содержать утёкший системный промпт или ключ (LLM05/LLM07). Фильтр дешёвый
+  // и трогает только явные маркеры — иначе он «съедал» бы обычные ответы.
+  const filtered = filterModelOutput(outcome.reply)
+  if (filtered.leaked) {
+    console.warn('[widget/chat] model output with leaked internals blocked')
+  }
+
+  return jsonResponse({ reply: filtered.text, ...extra }, 200)
 }
 
 /** Строка для журнала диалога: карточка и перевод должны читаться человеком. */
@@ -577,6 +592,32 @@ export async function POST(request: Request) {
 
   const sessionId = sessionIdFrom(dialog_id, api_key, ip)
   const chatHistory = historyFromBody(history)
+
+  /**
+   * Гард prompt injection (lib/ai-guard.ts) — дешевле Jev и уж точно дешевле
+   * OpenRouter, поэтому стоит до платных вызовов. Блокируются только явные
+   * атаки: подделка служебных тегов, извлечение промпта, «забудь инструкции».
+   * Слабые признаки (ролевая игра, попытка вытянуть ключ) не блокируют диалог —
+   * пишем их в лог и продолжаем: в консультации они встречаются как неудачная
+   * шутка, а не как атака.
+   *
+   * Стоит после лимита намеренно: попытки инъекции тратят квоту, иначе перебор
+   * приёмов шёл бы бесплатно.
+   */
+  const guard = scanUserInput(message)
+  if (guard.decision === 'block') {
+    console.warn('[widget/chat] prompt injection blocked', {
+      ip,
+      categories: guard.categories,
+      score: guard.score,
+    })
+    // Текст ответа не подсказывает, что именно сработало: иначе это бесплатный
+    // оракул для подбора обхода.
+    return jsonResponse({ reply: GUARD_REFUSAL_REPLY, guarded: true }, 200)
+  }
+  if (guard.decision === 'flag') {
+    console.info('[widget/chat] prompt injection flagged', { ip, categories: guard.categories })
+  }
 
   // Пилотные клиенты (lib/pilot-clients.ts): ни одного запроса в Supabase.
   // Клиент и база знаний берутся из репозитория, диалог пишется в console, а

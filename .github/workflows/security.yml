@@ -1,0 +1,128 @@
+name: Security
+
+# Автоматический security-гейт для PR и main.
+#
+# Что проверяем:
+#   1. nextjs-supabase-stripe-security-checker — 24 статических проверки
+#      (утечки ключей K1-K4, авторизация роутов A1-A5, RLS и гранты R1-R6,
+#      Stripe S1-S7, hardening H1-H2). Локальный анализатор, без сети и аплоада
+#      кода: https://github.com/edtrackai/nextjs-supabase-stripe-security-checker
+#   2. trufflehog — секреты в коммитах и файлах (только верифицированные).
+#   3. npm audit — уязвимые зависимости.
+#
+# Политика гейта (осознанная, см. docs/SECURITY_AUDIT.md):
+#   • блокирует только critical — это утечка ключа или таблица без RLS;
+#   • high/medium показываются в summary, но не валят сборку, потому что у нас
+#     есть два известных ложных срабатывания (A3 на /api/widget/lead и H2 на
+#     JSON-LD/локальном markdown). Если их «починить» ради зелёного статуса,
+#     гейт перестанет что-либо значить. Разбор — в SECURITY_AUDIT.md, раздел
+#     «Baseline для CI».
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Раз в неделю: новые CVE в зависимостях и новые правила сканера появляются
+    # без наших коммитов.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write # только для стики-комментария в PR
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nextjs-supabase:
+    name: Next.js / Supabase / RLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Блокирующий гейт. v0 — мажорная ветка экшена; при желании пиньте на SHA.
+      - name: 'Security check (blocking: critical)'
+        uses: edtrackai/nextjs-supabase-stripe-security-checker@v0
+        with:
+          path: .
+          fail-on: critical
+
+      # Отчёт по всем находкам — в summary, без влияния на статус.
+      # Нужен, чтобы high/medium не терялись: гейт их не блокирует, но и
+      # игнорировать нельзя.
+      - name: Findings summary (non-blocking)
+        if: always()
+        run: |
+          npx --yes github:edtrackai/nextjs-supabase-stripe-security-checker . \
+            --fail-on=none --json > /tmp/nss.json || true
+          node -e '
+            const fs = require("fs");
+            if (!fs.existsSync("/tmp/nss.json")) process.exit(0);
+            const r = JSON.parse(fs.readFileSync("/tmp/nss.json", "utf8"));
+            const c = r.counts || {};
+            let md = "## Security scan: nextjs-supabase-stripe-security-checker\n\n";
+            md += "| severity | count |\n|---|---|\n";
+            for (const k of ["critical", "high", "medium", "low"]) md += `| ${k} | ${c[k] || 0} |\n`;
+            const findings = r.findings || [];
+            if (findings.length) {
+              md += "\n| id | severity | file:line |\n|---|---|---|\n";
+              for (const f of findings) md += `| ${f.id} | ${f.severity} | \`${f.file}:${f.line}\` |\n`;
+            } else {
+              md += "\nНаходок нет.\n";
+            }
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n");
+          '
+
+  secrets:
+    name: Secrets (trufflehog)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # нужна история для скана diff'а
+
+      # Верифицированные секреты — то, что реально работает (ключ жив, а не
+      # placeholder из .env.example). Без фильтра шум от «example»-строк огромен.
+      - name: Scan commit history
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          extra_args: --results=verified --no-update
+
+  dependencies:
+    name: Dependencies (npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # Только production-дерево и только high/critical: moderate в цепочке
+      # tailwind/postcss ломает сборку, но не продовый рантайм.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Full audit (non-blocking)
+        if: always()
+        run: npm audit --audit-level=moderate || true
