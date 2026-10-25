@@ -4,11 +4,11 @@
 
 В проекте сосуществуют три слоя хранения:
 
-1. **Supabase** — целевая многоклиентская схема (`clients`, `knowledge_base`,
-   `chat_logs`, `landing_leads`). Проект БД сейчас недоступен, путь резервный.
+1. **Supabase** — основной стор (`clients`, `knowledge_base`, `chat_logs`,
+   `accounts`, `account_sessions`, `account_chat_logs`, `landing_leads`).
 2. **JSON в репозитории** — пилотные клиенты (`content/clients/*.json`).
-3. **Файлы на диске инстанса** — self-serve аккаунты, сессии HITL, метрики,
-   резерв заявок (`data/accounts.json`, `tmp-*`).
+3. **Файлы на диске инстанса** — fallback для self-serve/HITL/метрик, если
+   Supabase недоступен (`data/accounts.json`, `tmp-*`).
 
 На Render диск **эфемерный**: файлы переживают перезапуск процесса, но не
 переезд на другой инстанс. Для пилота это допустимо; для боевых отчётов нужна
@@ -48,7 +48,7 @@ system_internal`) — владелец логов неизвестных клю�
 | Колонка | Тип | Заметки |
 |---|---|---|
 | `id` | UUID PK | |
-| `client_id` | UUID FK → `clients.id` | Не nullable в боевой схеме |
+| `client_id` | UUID FK → `clients.id` | Nullable; неизвестные ключи пишутся на системного клиента |
 | `role` | text | `user` или `assistant` |
 | `message` | text | Текст реплики |
 | `created_at` | timestamptz | |
@@ -160,10 +160,15 @@ LLM показывается заглушка. Такой ключ не долж
 ## Миграции и порядок применения
 
 1. `supabase/landing_leads.sql` — полный DDL, выполнить один раз.
-2. `001_add_source.sql` — колонка `source` + индекс. **До** деплоя кода,
+2. `000_legacy_tables.sql` — `clients`, `knowledge_base`, `chat_logs`.
+   **Первым:** без него `002` не найдёт таблицу `clients`.
+3. `001_add_source.sql` — колонка `source` + индекс. **До** деплоя кода,
    который пишет `source`, иначе insert падает (заявка уйдёт в Telegram, но не
    в БД).
-3. `002_system_client.sql` — системный клиент для логов неизвестных ключей.
+4. `002_system_client.sql` — системный клиент для логов неизвестных ключей.
+5. `003_admin_core.sql` — аккаунты, сессии, лиды, платежи, audit.
+6. `004_security_rls.sql` — RLS, revoke для `anon`/`authenticated`, гранты
+   `service_role`.
 
 Правило: миграция сначала, код потом. `create table if not exists` на
 существующей таблице не добавляет колонки — для этого нужен `ALTER`.

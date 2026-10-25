@@ -101,14 +101,20 @@ Invoke-RestMethod "https://api.telegram.org/bot$bot/getWebhookInfo" | ConvertTo-
 ### Миграции перед деплоем
 
 1. Выполнить `supabase/landing_leads.sql` (если база новая).
-2. Выполнить `supabase/migrations/001_add_source.sql`.
-3. Выполнить `supabase/migrations/002_system_client.sql`.
-4. Выполнить `supabase/migrations/003_admin_core.sql` — `accounts`,
+2. Выполнить `supabase/migrations/000_legacy_tables.sql` — `clients`,
+   `knowledge_base`, `chat_logs`. **Первым:** на чистой базе без него
+   `002_system_client.sql` падает, потому что таблицы `clients` ещё нет.
+3. Выполнить `supabase/migrations/001_add_source.sql`.
+4. Выполнить `supabase/migrations/002_system_client.sql`.
+5. Выполнить `supabase/migrations/003_admin_core.sql` — `accounts`,
    `account_sessions`, `account_chat_logs`, `leads`, `payments`,
    `admin_actions`, `parser_findings`.
-5. Выполнить `supabase/migrations/004_security_rls.sql` — RLS, `revoke` для
+6. Выполнить `supabase/migrations/004_security_rls.sql` — RLS, `revoke` для
    `anon`/`authenticated`, гранты `service_role`. Применена на проде 2026-10-25.
-6. Только потом деплоить код, который пишет `source`/`chat_logs`.
+7. Только потом деплоить код, который пишет `source`/`chat_logs`.
+
+На существующей базе `000` — no-op: таблицы уже есть, добавляются только
+недостающие индексы.
 
 Иначе заявка уйдёт в Telegram, но не в БД; логи неизвестных ключей потеряются.
 

@@ -40,7 +40,7 @@
 | H-4 | 🟠 high | Auth / IDOR | `GET /api/widget/messages` отдавал переписку без `api_key` | ✅ исправлено |
 | M-1 | 🟡 medium | Hardening | Нет security-заголовков (CSP, HSTS, nosniff, frame) | ✅ исправлено |
 | M-2 | 🟡 medium | RLS | RLS включён, но политики/гранты не описаны; 8 таблиц без явных грантов | ✅ исправлено, применено на проде 2026-10-25 |
-| M-3 | 🟡 medium | RLS | `clients` / `knowledge_base` / `chat_logs` созданы вне миграций | ⚠️ частично |
+| M-3 | 🟡 medium | RLS | `clients` / `knowledge_base` / `chat_logs` созданы вне миграций | ⚠️ DDL в `000_legacy_tables.sql`; применить |
 | M-4 | 🟡 medium | LLM | Публичный конфиг виджета отдаёт базу знаний в браузер | ✅ исправлено 2026-10-25 |
 | M-5 | 🟡 medium | Rate limit | Лимит считается по `api_key + IP` и живёт в памяти инстанса | ⛔ открыто |
 | M-6 | 🟡 medium | Config | `TELEGRAM_WEBHOOK_SECRET` отсутствовал в `.env.example` | ✅ исправлено |
@@ -288,9 +288,9 @@ bootstrap и данные гидрации, а без nonce строгий CSP �
 | `payments` | ✅ | нет | ❌ было | ок |
 | `admin_actions` | ✅ | нет | ❌ было | ок |
 | `landing_leads` | ✅ | нет | ❌ было | ок |
-| `clients` | ❓ | ❓ | ❓ | **вне миграций** |
-| `knowledge_base` | ❓ | ❓ | ❓ | **вне миграций** |
-| `chat_logs` | ❓ | ❓ | ❓ | **вне миграций** |
+| `clients` | ✅ | нет (deny-all) | ✅ | DDL в `000_legacy_tables.sql`, RLS 004 |
+| `knowledge_base` | ✅ | нет (deny-all) | ✅ | DDL в `000_legacy_tables.sql`, RLS 004 |
+| `chat_logs` | ✅ | нет (deny-all) | ✅ | DDL в `000_legacy_tables.sql`, RLS 004 |
 
 «RLS включён, политик нет» — для этого проекта **целевое** состояние, а не
 недоделка: браузер не ходит в Supabase напрямую, всё идёт через сервер с
@@ -319,20 +319,31 @@ anon-ключом. Полагаться только на RLS — один ба�
 
 ---
 
-## M-3 · Схема вне миграций (medium, частично)
+## M-3 · Схема вне миграций (medium, DDL готов; применить на проде)
 
 `clients`, `knowledge_base`, `chat_logs` читаются и пишутся в коде
 (`app/api/widget/chat`, `widget/config`, `widget/lead`, `dashboard/knowledge`),
-но **не создаются ни одной миграцией** — их заводили руками в SQL Editor.
-Следствия: состояние RLS непроверяемо, колонки (`client_id NOT NULL`, FK на
-`clients.id`) известны только по комментариям в `supabase/migrations/002_system_client.sql`,
-а `dashboard/knowledge` вставляет `knowledge_base.client_id` типом `text`, тогда
-как `clients.id` — `uuid` (см. `C-1`: `.eq('client_id', clientId)`).
+но **не создавались ни одной миграцией** — их заводили руками в SQL Editor.
+Следствия: состояние RLS непроверяемо, колонки и FK известны только по
+комментариям, а `dashboard/knowledge` передаёт `client_id` строкой, хотя
+`clients.id` — `uuid`.
 
-**Сделано:** условное включение RLS + revoke в миграции 004.
-**Осталось:** выгрузить DDL этих трёх таблиц из боевого проекта и закоммитить
-как `005_widget_tables.sql`, затем навести типы. Пока это не сделано, миграция
-004 печатает `notice`, если таблицы отсутствуют.
+**Исправлено.** DDL вынесен в `supabase/migrations/000_legacy_tables.sql`:
+
+- `clients`, `knowledge_base`, `chat_logs` с `uuid` PK/FK, индексами
+  (`clients.api_key` уникален, `knowledge_base.client_id` уникален,
+  `chat_logs(client_id, created_at)`);
+- `on delete cascade` для базы знаний и логов;
+- `enable row level security` (политик нет — сервер ходит с `service_role`);
+- `000` применяется **первым**, до `002_system_client.sql`.
+
+Фактические типы сняты с боевого проекта через PostgREST OpenAPI:
+`client_id` — `uuid`, а не `text`. В TypeScript это остаётся `string` — для
+Supabase-клиента нормально.
+
+**Осталось:** выполнить `000_legacy_tables.sql` в SQL Editor на проде. На
+существующей базе это no-op для таблиц + недостающие индексы; после — повторить
+две проверки из 004 (таблицы без RLS и гранты `anon`).
 
 ---
 
@@ -499,8 +510,8 @@ DOMPurify, а не этот рендерер.
 ## Что осталось (по приоритету)
 
 1. **M-5** — внешний rate-limit (Upstash/Redis), отдельно по `api_key` и по IP.
-2. **M-3** — выгрузить DDL `clients`/`knowledge_base`/`chat_logs` в миграцию,
-   выровнять типы `client_id` (`text` vs `uuid`).
+2. **M-3** — выполнить `000_legacy_tables.sql` в SQL Editor (DDL уже в репо;
+   на существующей базе — no-op + индексы) и повторить проверки RLS из 004.
 3. **M-1** — CSP с nonce вместо `'unsafe-inline'`.
 4. Ключи не ротировались — см. «Почему без ротации»; вернуться к вопросу, если
    в логах Render появятся POST на `/api/dashboard/knowledge` не из кабинета.

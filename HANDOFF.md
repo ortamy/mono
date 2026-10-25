@@ -63,7 +63,8 @@
 
 **Открытые задачи**
 
-- P1 security: M-5 (внешний rate-limit), M-3 (DDL вне миграций), M-1 (CSP nonce).
+- P1 security: M-5 (внешний rate-limit), M-3 (миграция `000_legacy_tables.sql`
+  готова, применить в SQL Editor), M-1 (CSP nonce).
 - Запуск: свой домен + платный Render; сейчас Free спит ~30 с.
 - Оплата: автоматический checkout/webhook/срок подписки не строились —
   у `accounts` нет `subscription_ends_at`, после активации доступ бессрочный.
