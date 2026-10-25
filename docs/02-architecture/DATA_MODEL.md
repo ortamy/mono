@@ -57,6 +57,19 @@ system_internal`) — владелец логов неизвестных клю�
 Само-серв считает лимит по уникальным `dialog_id`, но в таблице `chat_logs`
 колонки `dialog_id` нет — там лимит не считается.
 
+### `rate_limits`
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `bucket` | text PK | `chat:pair:api_key:ip`, `chat:ip:…`, `lead:…` |
+| `window_start` | timestamptz | начало fixed window |
+| `count` | integer | запросов в окне |
+
+Пишется только через RPC `consume_rate_limit(bucket, window_seconds, max)`:
+security definer, execute только у `service_role`. Возвращает `limited`,
+`remaining`, `retry_after`, `reset_at`. Миграция `005_rate_limits.sql`.
+Если RPC недоступна, `lib/rate-limit.ts` падает в память процесса.
+
 ### `landing_leads`
 
 DDL: `supabase/landing_leads.sql`; миграция `source`:
@@ -169,6 +182,8 @@ LLM показывается заглушка. Такой ключ не долж
 5. `003_admin_core.sql` — аккаунты, сессии, лиды, платежи, audit.
 6. `004_security_rls.sql` — RLS, revoke для `anon`/`authenticated`, гранты
    `service_role`.
+7. `005_rate_limits.sql` — `rate_limits` + RPC `consume_rate_limit` для общего
+   лимита между инстансами.
 
 Правило: миграция сначала, код потом. `create table if not exists` на
 существующей таблице не добавляет колонки — для этого нужен `ALTER`.

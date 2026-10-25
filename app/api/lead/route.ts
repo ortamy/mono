@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { savingsForBand, turnoverLabel } from '@/lib/turnover';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * Приём лидов с лендинга.
@@ -48,24 +49,6 @@ const schema = z.object({
 
 /** Мягкое ограничение частоты: один IP — не чаще 5 заявок в 10 минут. */
 const RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 5 };
-const hits = new Map<string, number[]>();
-
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < RATE_LIMIT.windowMs);
-  recent.push(now);
-  hits.set(ip, recent);
-  // Периодически подчищаем протухшие записи, чтобы карта не росла бесконечно.
-  // forEach вместо for...of: проект компилируется под ES5, где обход Map
-  // итератором требует downlevelIteration и не собирается.
-  if (hits.size > 5000) {
-    hits.forEach((times, key) => {
-      const fresh = times.some((t) => now - t < RATE_LIMIT.windowMs);
-      if (!fresh) hits.delete(key);
-    });
-  }
-  return recent.length > RATE_LIMIT.max;
-}
 
 function ipOf(req: NextRequest): string {
   const forwarded = req.headers.get('x-forwarded-for');
@@ -107,8 +90,12 @@ async function saveToSupabase(row: Record<string, unknown>): Promise<{ ok: boole
 
 export async function POST(req: NextRequest) {
   const ip = ipOf(req);
-  if (rateLimited(ip)) {
-    return NextResponse.json({ ok: false, error: 'Слишком много заявок. Попробуйте позже.' }, { status: 429 });
+  const limit = await checkRateLimit(`lead:${ip}`, RATE_LIMIT);
+  if (limit.limited) {
+    return NextResponse.json(
+      { ok: false, error: 'Слишком много заявок. Попробуйте позже.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } },
+    );
   }
 
   let payload: unknown;

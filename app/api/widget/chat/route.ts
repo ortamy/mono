@@ -78,6 +78,14 @@ const MAX_API_KEY_LENGTH = 200
 const CHAT_RATE_LIMIT = { windowMs: 60 * 1000, max: 10 }
 
 /**
+ * Дополнительные ведра против обхода парного лимита:
+ * - IP без ключа: перебор случайными api_key упирается в 60/мин;
+ * - ключ без IP: ротация прокси с одним ключом упирается в 60/мин.
+ */
+const CHAT_IP_RATE_LIMIT = { windowMs: 60 * 1000, max: 60 }
+const CHAT_KEY_RATE_LIMIT = { windowMs: 60 * 1000, max: 60 }
+
+/**
  * Клиент-заглушка для сообщений, чей api_key не найден. Раньше сюда писали
  * client_id: null, но в схеме chat_logs.client_id не nullable (и, вероятно,
  * есть FK на clients.id), поэтому вставка молча падала и следы перебора
@@ -598,8 +606,12 @@ export async function POST(request: Request) {
   }
 
   // Лимит считается до похода в базу и к LLM: отказ должен быть дешёвым.
+  // Три ведра: пара ключ+IP (основное), IP и ключ (против обхода парного).
   const ip = ipOf(request)
-  const limit = checkRateLimit(`${api_key}:${ip}`, CHAT_RATE_LIMIT)
+  let limit = await checkRateLimit(`chat:pair:${api_key}:${ip}`, CHAT_RATE_LIMIT)
+  if (!limit.limited) limit = await checkRateLimit(`chat:ip:${ip}`, CHAT_IP_RATE_LIMIT)
+  if (!limit.limited) limit = await checkRateLimit(`chat:key:${api_key}`, CHAT_KEY_RATE_LIMIT)
+
   if (limit.limited) {
     console.warn('[widget/chat] rate limit exceeded', { ip, retryAfter: limit.retryAfter })
     return jsonResponse(

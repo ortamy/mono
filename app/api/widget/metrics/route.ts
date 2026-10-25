@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     request.headers.get('x-real-ip') ||
     'unknown'
 
-  const limit = checkRateLimit(`metrics:${apiKey}:${ip}`, METRICS_RATE_LIMIT)
+  const limit = await checkRateLimit(`metrics:${apiKey}:${ip}`, METRICS_RATE_LIMIT)
   if (limit.limited) {
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: corsJsonHeaders })
   }

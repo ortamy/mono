@@ -10,6 +10,7 @@
  */
 
 import { NextResponse, type NextRequest } from 'next/server';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 
 import { isAdminRequest } from '@/lib/admin/auth';
@@ -31,23 +32,6 @@ const schema = z.object({
 
 /** Мягкий лимит: один IP — не чаще 30 запусков за 10 минут. */
 const RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 30 };
-const hits = new Map<string, number[]>();
-
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((time) => now - time < RATE_LIMIT.windowMs);
-  recent.push(now);
-  hits.set(ip, recent);
-
-  // Чистим карту, чтобы она не росла бесконечно на долгоживущем процессе.
-  if (hits.size > 2000) {
-    hits.forEach((times, key) => {
-      if (!times.some((time) => now - time < RATE_LIMIT.windowMs)) hits.delete(key);
-    });
-  }
-
-  return recent.length > RATE_LIMIT.max;
-}
 
 function ipOf(request: NextRequest): string {
   const forwarded = request.headers.get('x-forwarded-for');
@@ -65,7 +49,8 @@ export async function POST(request: NextRequest) {
     return fail('Требуется вход в админку', 401);
   }
 
-  if (rateLimited(ipOf(request))) {
+  const limit = await checkRateLimit(`parser:${ipOf(request)}`, RATE_LIMIT);
+  if (limit.limited) {
     return fail('Слишком много запусков подряд. Подождите пару минут.', 429);
   }
 

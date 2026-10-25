@@ -166,7 +166,7 @@ export async function POST(request: Request) {
   const data = parsed.data
   const ip = ipOf(request)
 
-  const limit = checkRateLimit(`lead:${data.api_key}:${ip}`, LEAD_RATE_LIMIT)
+  const limit = await checkRateLimit(`lead:${data.api_key}:${ip}`, LEAD_RATE_LIMIT)
   if (limit.limited) {
     return new Response(JSON.stringify({ ok: false, error: 'Слишком много заявок. Попробуйте позже.' }), {
       status: 429,

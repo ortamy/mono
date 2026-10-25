@@ -1,15 +1,17 @@
+import { serviceClient } from '@/lib/store/supabase'
+
 /**
- * Мягкое ограничение частоты запросов в памяти процесса.
+ * Ограничение частоты запросов.
  *
- * Логика перенесена из app/api/lead/route.ts: там счётчик живёт прямо в роуте,
- * но теперь он нужен ещё и виджету, поэтому вынесен в общий модуль. Хранилище —
- * обычная Map в памяти инстанса: на serverless (Vercel) лимит нестабилен между
- * инстансами, и для прод-нагрузки нужен внешний стор (Redis/Upstash). Задача
- * сейчас другая — не дать одному api_key выжечь бюджет OpenAI, и для этого
- * внутрипроцессного окна достаточно.
+ * Основное хранилище — Supabase (`rate_limits` + атомарная RPC
+ * `consume_rate_limit`, миграция 005). Оно общее для всех инстансов Render и
+ * переживает рестарт, поэтому лимит не умножается на число процессов.
  *
- * Ключ собирает вызывающая сторона (например, `api_key + IP`), потому что
- * только она знает, что именно ограничивать.
+ * Если Supabase не настроен или RPC ещё не создана, падаем в Map процесса:
+ * чат и формы должны продолжать работать. Это fail-safe, а не fail-open —
+ * внутрипроцессный лимит всё равно действует, просто не делится между
+ * инстансами. Ошибка RPC кэшируется на минуту, чтобы не платить сетевым
+ * запросом на каждом сообщении до применения миграции.
  */
 
 export interface RateLimitOptions {
@@ -27,7 +29,7 @@ export interface RateLimitResult {
   remaining: number
   /** Через сколько секунд освободится место — значение для заголовка Retry-After. */
   retryAfter: number
-  /** Момент, когда истечёт самое старое событие окна (epoch ms). */
+  /** Момент, когда истечёт окно (epoch ms). */
   resetAt: number
 }
 
@@ -39,15 +41,77 @@ const buckets = new Map<string, number[]>()
  */
 const MAX_BUCKETS = 5000
 
+/** Пауза после ошибки Supabase: не долбить RPC на каждом запросе. */
+const SHARED_COOLDOWN_MS = 60_000
+let sharedCooldownUntil = 0
+let lastSharedWarnAt = 0
+
+type SharedRateRow = {
+  limited?: unknown
+  remaining?: unknown
+  retry_after?: unknown
+  reset_at?: unknown
+}
+
 /**
- * Учитывает попытку и сообщает, укладывается ли она в лимит.
+ * Общий лимит через Supabase. `null` — использовать память.
  *
- * Отклонённые запросы тоже записываются в окно: иначе клиент, который долбит
- * эндпоинт, сразу после истечения окна получил бы новый полный лимит, и
- * «шторм» не затухал бы. Побочный эффект — при непрерывном переборе окно не
- * пустеет, но ключ включает IP, так что честные пользователи не страдают.
+ * RPC вызывается с service_role, поэтому RLS таблицы не мешает; сама функция
+ * security definer и доступна только service_role.
  */
-export function checkRateLimit(key: string, options: RateLimitOptions): RateLimitResult {
+async function sharedRateLimit(
+  key: string,
+  options: RateLimitOptions,
+): Promise<RateLimitResult | null> {
+  if (Date.now() < sharedCooldownUntil) return null
+
+  const client = serviceClient()
+  if (!client) return null
+
+  const { data, error } = await client
+    .rpc('consume_rate_limit', {
+      p_bucket: key,
+      p_window_seconds: Math.max(1, Math.ceil(options.windowMs / 1000)),
+      p_max: options.max,
+    })
+    // Лимит не должен задерживать форму, если БД недоступна: 1.5 с и fallback.
+    .abortSignal(AbortSignal.timeout(1500))
+
+  if (error) {
+    sharedCooldownUntil = Date.now() + SHARED_COOLDOWN_MS
+    if (Date.now() - lastSharedWarnAt > SHARED_COOLDOWN_MS) {
+      lastSharedWarnAt = Date.now()
+      console.warn(
+        '[rate-limit] shared store unavailable, memory fallback:',
+        error.message,
+        '— выполните supabase/migrations/005_rate_limits.sql',
+      )
+    }
+    return null
+  }
+
+  const row = (Array.isArray(data) ? data[0] : data) as SharedRateRow | null
+  if (!row || typeof row.limited !== 'boolean') {
+    sharedCooldownUntil = Date.now() + SHARED_COOLDOWN_MS
+    return null
+  }
+
+  const resetAt = typeof row.reset_at === 'string' ? Date.parse(row.reset_at) : Number.NaN
+
+  return {
+    limited: row.limited,
+    limit: options.max,
+    remaining: typeof row.remaining === 'number' ? row.remaining : 0,
+    retryAfter: typeof row.retry_after === 'number' ? row.retry_after : 1,
+    resetAt: Number.isFinite(resetAt) ? resetAt : Date.now() + options.windowMs,
+  }
+}
+
+/**
+ * Внутрипроцессный fallback. Логика прежняя: отклонённые запросы тоже
+ * записываются в окно, иначе «шторм» не затухал бы.
+ */
+function memoryRateLimit(key: string, options: RateLimitOptions): RateLimitResult {
   const { windowMs, max } = options
   const now = Date.now()
 
@@ -80,8 +144,23 @@ export function checkRateLimit(key: string, options: RateLimitOptions): RateLimi
 }
 
 /**
- * Сбрасывает счётчики: нужен тестам и ручной проверке лимита, чтобы окно
- * одного прогона не влияло на следующий.
+ * Учитывает попытку и сообщает, укладывается ли она в лимит.
+ *
+ * Асинхронная, потому что общий счётчик живёт в Supabase. Ключ собирает
+ * вызывающая сторона (например, `chat:api_key:ip`), потому что только она
+ * знает, что именно ограничивать.
+ */
+export async function checkRateLimit(
+  key: string,
+  options: RateLimitOptions,
+): Promise<RateLimitResult> {
+  const shared = await sharedRateLimit(key, options)
+  return shared ?? memoryRateLimit(key, options)
+}
+
+/**
+ * Сбрасывает внутрипроцессные счётчики: нужен тестам и ручной проверке лимита.
+ * Общий счётчик в Supabase сбрасывается SQL-ом (delete from rate_limits ...).
  */
 export function resetRateLimit(key?: string): void {
   if (typeof key === 'string') {

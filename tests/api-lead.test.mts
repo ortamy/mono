@@ -18,6 +18,11 @@ globalThis.fetch = async (input, init) => {
     captured.telegram.push(body);
     return new Response(JSON.stringify({ ok: true, result: { message_id: 1 } }), { status: 200 });
   }
+  if (url.includes('/rpc/consume_rate_limit')) {
+    // Лимитер тоже ходит в Supabase, но это не строка заявки: его ответ не
+    // должен попадать в captured.supabase и сдвигать ожидаемые insert-ы.
+    return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
   if (url.includes('supabase')) {
     captured.supabase.push({ url, body: init.body });
     return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
