@@ -1,4 +1,4 @@
-// Публичный хост и зеркало GitHub Pages: канон — Render, github.io не индексируется.
+// Публичный хост: канон — Render, canonical всегда ведёт на него.
 import assert from 'node:assert/strict';
 
 let pass = 0;
@@ -11,7 +11,6 @@ const check = (name: string, ok: boolean, extra = '') => {
 const site = await import('../lib/site.ts');
 
 check('resolveSiteUrl exported', typeof site.resolveSiteUrl === 'function');
-check('isGithubPagesMirror exported', typeof site.isGithubPagesMirror === 'function');
 check('canonicalPageUrl exported', typeof site.canonicalPageUrl === 'function');
 check('CANONICAL_HOST is Render', site.CANONICAL_HOST === 'https://mono-79im.onrender.com', String(site.CANONICAL_HOST));
 
@@ -30,15 +29,9 @@ if (typeof site.resolveSiteUrl === 'function') {
     site.resolveSiteUrl('https://mono-79im.onrender.com/') === 'https://mono-79im.onrender.com',
   );
   check(
-    'keeps explicit GitHub Pages host',
-    site.resolveSiteUrl('https://ortamy.github.io/mono') === 'https://ortamy.github.io/mono',
+    'keeps an explicit host',
+    site.resolveSiteUrl('https://example.com/sub') === 'https://example.com/sub',
   );
-}
-
-if (typeof site.isGithubPagesMirror === 'function') {
-  check('github.io is a mirror', site.isGithubPagesMirror('https://ortamy.github.io/mono') === true);
-  check('Render is not a mirror', site.isGithubPagesMirror('https://mono-79im.onrender.com') === false);
-  check('localhost is not a mirror', site.isGithubPagesMirror('http://localhost:3000') === false);
 }
 
 if (typeof site.canonicalPageUrl === 'function') {

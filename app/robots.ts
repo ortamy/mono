@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { CANONICAL_HOST, isGithubPagesMirror, siteUrl } from '@/lib/site';
+import { CANONICAL_HOST } from '@/lib/site';
 
 // В статическом экспорте (output: 'export', см. scripts/build-static.mjs) Next
 // требует явной директивы для роутов метаданных: без неё он считает robots.txt
@@ -8,19 +8,11 @@ import { CANONICAL_HOST, isGithubPagesMirror, siteUrl } from '@/lib/site';
 export const dynamic = 'force-static';
 
 /**
- * robots.txt. Канон всегда Render. Зеркало GitHub Pages закрыто целиком:
- * иначе Яндекс и Google индексируют два хоста с одним контентом.
+ * robots.txt. Единственный индексный хост — Render.
  *
  * /agentos — внутренний дашборд, он закрыт от индексации.
  */
 export default function robots(): MetadataRoute.Robots {
-  if (isGithubPagesMirror(siteUrl)) {
-    return {
-      rules: [{ userAgent: '*', disallow: '/' }],
-      host: CANONICAL_HOST,
-    };
-  }
-
   return {
     rules: [
       {

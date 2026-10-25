@@ -2,19 +2,18 @@
  * Публичный корень сайта и хелперы абсолютных URL для метаданных.
  *
  * - siteUrl — публичный корень, ГДЕ ЛЕЖИТ ЭТА СБОРКА, вместе с подкаталогом
- *   деплоя: для GitHub Pages это https://<user>.github.io/<repo>, для хостинга
- *   в корне домена — просто https://example.com. Значение приходит из
- *   NEXT_PUBLIC_SITE_URL на сборке.
+ *   деплоя (если он есть). Значение приходит из NEXT_PUBLIC_SITE_URL на сборке,
+ *   по умолчанию — канон на Render.
  *
- * - CANONICAL_HOST — единственный индексный хост (Render). Зеркало GitHub Pages
- *   не индексируется: robots.txt закрывает его целиком, а canonical/sitemap
- *   всегда указывают на Render, даже если сборка идёт на Pages.
+ * - CANONICAL_HOST — единственный индексный хост (Render). Canonical и sitemap
+ *   всегда указывают на него.
  *
  * ⚠️ Подкаталог должен быть уже внутри siteUrl. Раньше assetUrl() добавлял к
- * siteUrl ещё и NEXT_PUBLIC_BASE_PATH — на Pages получалось /mono/mono/api/og,
- * то есть битые OG-картинка и favicon. NEXT_PUBLIC_BASE_PATH по-прежнему нужен
- * Next для маршрутизации (см. next.config.mjs), но в метаданные его подмешивать
- * нельзя: Next не переписывает произвольные строки в metadata.
+ * siteUrl ещё и NEXT_PUBLIC_BASE_PATH — при деплое в подкаталог получалось
+ * /mono/mono/api/og, то есть битые OG-картинка и favicon. NEXT_PUBLIC_BASE_PATH
+ * по-прежнему нужен Next для маршрутизации (см. next.config.mjs), но в
+ * метаданные его подмешивать нельзя: Next не переписывает произвольные строки
+ * в metadata.
  */
 
 /** Канонический хост продакшена. Поисковики должны индексировать только его. */
@@ -24,11 +23,6 @@ export const CANONICAL_HOST = 'https://mono-79im.onrender.com';
 export function resolveSiteUrl(raw?: string | null): string {
   const value = (raw ?? '').replace(/\/+$/, '');
   return value || CANONICAL_HOST;
-}
-
-/** Зеркало GitHub Pages: индексировать нельзя, иначе два хоста дерутся в выдаче. */
-export function isGithubPagesMirror(url: string): boolean {
-  return /github\.io/i.test(url);
 }
 
 export const siteUrl = resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
@@ -55,8 +49,8 @@ export function assetUrl(assetPath: string): string {
  * Путь до файла из public/ с учётом подкаталога деплоя.
  *
  * Для обычных ссылок (next/link) Next сам добавляет basePath, но голый <a href>
- * он не переписывает: на GitHub Pages сайт живёт в /mono, и «/templates/x.txt»
- * там ведёт в 404. Поэтому для скачиваемых файлов собираем путь здесь.
+ * он не переписывает: при деплое в подкаталог (например, /mono) «/templates/x.txt»
+ * ведёт в 404. Поэтому для скачиваемых файлов собираем путь здесь.
  * Пустой NEXT_PUBLIC_BASE_PATH (Render, локальная сборка) даёт обычный «/...».
  */
 export function publicPath(filePath: string): string {

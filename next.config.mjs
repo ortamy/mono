@@ -36,8 +36,7 @@ const securityHeaders = [
   { key: 'Content-Security-Policy', value: contentSecurityPolicy },
   // Камера/микрофон/геолокация не нужны ни одной странице проекта.
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
-  // HSTS только на сервере: GitHub Pages отдаёт по https и так, а заголовок с
-  // includeSubDomains на github.io был бы чужой зоной.
+  // HSTS только на сервере: статический экспорт заголовки не отдаёт.
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
 ];
 

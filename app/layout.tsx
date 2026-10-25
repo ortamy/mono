@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import '@/components/ui/tokens.css';
 import './globals.css';
-import { assetUrl, isGithubPagesMirror, siteUrl } from '@/lib/site';
+import { assetUrl, siteUrl } from '@/lib/site';
 import { OG_ALT, OG_IMAGE, SITE_DESCRIPTION_DEFAULT, SITE_TITLE_DEFAULT } from '@/lib/meta';
 
 
@@ -41,7 +41,6 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION_DEFAULT,
     images: [assetUrl(OG_IMAGE)],
   },
-  robots: isGithubPagesMirror(siteUrl) ? { index: false, follow: false } : undefined,
   // Поля icons здесь нет намеренно: иконка задаётся файлом app/icon.svg, и Next
   // сам печатает <link rel="icon"> с учётом basePath и с хешем для сброса кэша.
   // Через metadata иконку приходилось собирать вручную (assetUrl('/favicon.svg'))

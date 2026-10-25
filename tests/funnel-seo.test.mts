@@ -31,16 +31,18 @@ const redirectsSrc = read('../lib/agents-redirects.mjs');
 const webFormSrc = read('../components/web/web-form.tsx');
 
 check(
-  'default host in site.ts is Render, not github.io',
-  siteSrc.includes('https://mono-79im.onrender.com') && !/NEXT_PUBLIC_SITE_URL \|\| ['\"]https:\/\/ortamy\.github\.io\/mono['\"]/.test(siteSrc),
+  'default host in site.ts is Render',
+  siteSrc.includes('https://mono-79im.onrender.com'),
 );
 check('site.ts exports CANONICAL_HOST', siteSrc.includes('CANONICAL_HOST'));
-check('site.ts exports isGithubPagesMirror', siteSrc.includes('isGithubPagesMirror'));
 check('site.ts exports canonicalPageUrl', siteSrc.includes('canonicalPageUrl'));
 
 check('buildMetadata uses canonicalPageUrl', metaSrc.includes('canonicalPageUrl'));
-check('robots knows about GitHub Pages mirror', robotsSrc.includes('isGithubPagesMirror'));
-check('robots can disallow the whole mirror', /disallow:\s*['\"]\/['\"]/.test(robotsSrc) || robotsSrc.includes("disallow: '/'"));
+check('robots points at the canonical host', robotsSrc.includes('CANONICAL_HOST'));
+check(
+  'robots disallows internal routes',
+  robotsSrc.includes("'/agentos'") && robotsSrc.includes("'/api/'"),
+);
 check('sitemap emits canonical URLs', sitemapSrc.includes('canonicalPageUrl') || sitemapSrc.includes('CANONICAL_HOST'));
 
 check('packages export AGENT_PRICE_RANGE', packagesSrc.includes('export const AGENT_PRICE_RANGE'));

@@ -38,6 +38,7 @@
   ],
   "exclude": [
     "node_modules",
-    "wbgen"
+    "wbgen",
+    "app/api/_skip_static_export"
   ]
 }

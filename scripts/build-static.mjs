@@ -1,6 +1,7 @@
 /**
- * Сборка статического экспорта сайта в ./out — из него публикуется GitHub Pages
- * (см. .github/workflows/deploy.yml).
+ * Сборка статического экспорта сайта в ./out — для локальной проверки статики.
+ *
+ * В проде не используется: единственный хост — Render с серверной сборкой.
  *
  * Почему обёртка, а не `STATIC_EXPORT=true next build` в package.json:
  *   - переменную окружения так не поставить кросс-платформенно (в cmd.exe
@@ -172,6 +173,17 @@ try {
   // Подбираем каталог, если прошлый запуск убили между переносом и восстановлением:
   // иначе рискуем собрать сборку без /api/widget.
   restoreServerOnlyRoutes();
+
+  /*
+   * Next кладёт сгенерированные типы роутов в .next/types и .next/dev/types.
+   * После переноса app/api/* они ссылаются на уже несуществующие файлы и с
+   * включённой проверкой типов валят экспорт. Каталоги генерируемые — удаляем
+   * только их, не трогая остальной .next (и запущенный dev-сервер).
+   */
+  for (const generated of [join(root, '.next', 'types'), join(root, '.next', 'dev', 'types')]) {
+    rmSync(generated, { recursive: true, force: true });
+  }
+
   skipServerOnlyRoutes();
   result = spawnSync(process.execPath, [resolveNextCli(), 'build', '--webpack'], {
     stdio: 'inherit',

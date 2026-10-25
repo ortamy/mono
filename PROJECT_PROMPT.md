@@ -437,7 +437,7 @@ dataLayer: `lib/analytics.ts` + `lib/track.ts`, флаг `enabled` в `data/anal
 ```bash
 npm run dev            # http://localhost:3000
 npm run build          # серверная прод-сборка
-npm run build:static   # экспорт в ./out для Pages
+npm run build:static   # экспорт в ./out для локальной проверки
 npm start              # запуск серверной сборки
 npm run lint           # eslint flat-config
 npm run typecheck      # tsc --noEmit сайта
