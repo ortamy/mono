@@ -44,7 +44,7 @@ export default function WbContentRoi() {
               <label htmlFor="wb-roi-sku" className="d-label text-sm font-medium">SKU в месяц</label>
               <span className="text-[15px] font-bold tabular-nums text-[var(--d-ink)]" aria-live="polite">{clamp(sku, 10, 500, 100).toLocaleString('ru-RU')}</span>
             </div>
-            <input id="wb-roi-sku" type="range" min={10} max={500} step={10} value={clamp(sku, 10, 500, 100)} onChange={(e) => setSku(Number(e.target.value))} className="calc-slider mt-3 h-12 w-full" style={{ background: `linear-gradient(to right, #0A0A0A ${pct}%, #E5E5E5 ${pct}%)` }} />
+            <input id="wb-roi-sku" type="range" min={10} max={500} step={10} value={clamp(sku, 10, 500, 100)} onChange={(e) => setSku(Number(e.target.value))} className="calc-slider mt-3 h-12 w-full" style={{ background: `linear-gradient(to right, var(--d-ink) ${pct}%, var(--d-line) ${pct}%)` }} />
             <div className="mt-1 flex justify-between text-[12px] d-faint tabular-nums"><span>10</span><span>500</span></div>
           </div>
           <div>

@@ -82,7 +82,7 @@ export default function SalesAgentB2bRoi() {
               value={clamp(leads, 100, 5000, 400)}
               onChange={(e) => setLeads(Number(e.target.value))}
               className="calc-slider mt-3 h-12 w-full"
-              style={{ background: `linear-gradient(to right, #0A0A0A ${pct}%, #E5E5E5 ${pct}%)` }}
+              style={{ background: `linear-gradient(to right, var(--d-ink) ${pct}%, var(--d-line) ${pct}%)` }}
             />
             <div className="mt-1 flex justify-between text-[12px] d-faint tabular-nums">
               <span>100</span>

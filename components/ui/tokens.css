@@ -18,6 +18,9 @@
 
 :root,
 [data-theme='light'] {
+  /* Нативные контролы (ползунки, чекбоксы, select, скроллбары) идут за темой. */
+  color-scheme: light;
+
   /* Поверхности */
   --mono-bg: #fafafa;
   --mono-surface: #ffffff;
@@ -80,6 +83,8 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
+
   --mono-bg: #09090b;
   --mono-surface: #111113;
   --mono-card: #141416;
