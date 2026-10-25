@@ -6,10 +6,7 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-
+  
   ...(process.env.STATIC_EXPORT === 'true' ? { output: 'export' } : {}),
 
   images: {
