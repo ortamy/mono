@@ -10,10 +10,8 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
-  Telegram,
   Upload,
   UserPlus,
-  Whatsapp,
   Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -79,7 +77,7 @@ const FEATURES: { icon: LucideIcon; title: string; desc: string; icons?: LucideI
     icon: MessageSquare,
     title: 'Омниканальность',
     desc: 'Один и тот же AI-консьерж работает в Telegram, WhatsApp и на вашем сайте (виджет).',
-    icons: [Telegram, Whatsapp, MessageSquare],
+    icons: [Send, MessageSquare],
   },
 ];
 
