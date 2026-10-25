@@ -10,7 +10,14 @@
 export const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-export type TelegramResult = { ok: boolean; error?: string }
+export type TelegramResult = {
+  ok: boolean
+  error?: string
+  /** ID отправленного сообщения: по reply на него менеджер привязывает ответ. */
+  messageId?: number
+  /** Чат, куда ушло сообщение: защита от ответа из чужого чата. */
+  chatId?: string
+}
 
 /**
  * Отправить текст в чат. chatIdOverride — чат клиники из lib/pilot-clients.ts;
@@ -29,8 +36,26 @@ export async function sendTelegram(text: string, chatIdOverride?: string): Promi
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
     })
-    if (!response.ok) return { ok: false, error: `Telegram ${response.status}` }
-    return { ok: true }
+    const data = (await response.json().catch(() => null)) as {
+      ok?: boolean
+      description?: string
+      result?: { message_id?: unknown; chat?: { id?: unknown } }
+    } | null
+
+    if (!response.ok || !data || data.ok !== true) {
+      return { ok: false, error: `Telegram ${response.status}` }
+    }
+
+    const messageId =
+      typeof data.result?.message_id === 'number' && Number.isFinite(data.result.message_id)
+        ? data.result.message_id
+        : undefined
+    const sentChatId =
+      data.result?.chat?.id !== undefined && data.result?.chat?.id !== null
+        ? String(data.result.chat.id)
+        : undefined
+
+    return { ok: true, messageId, chatId: sentChatId }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : 'сетевая ошибка' }
   }

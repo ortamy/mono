@@ -3,9 +3,11 @@
  * Пульт менеджера для демо Human-in-the-Loop.
  *
  * Бот присылает в Telegram уведомление «[ЧЕЛОВЕК] Клиент просит помочь».
- * Менеджер отвечает в чат с ботом, а этот скрипт раз в 2 секунды забирает
- * getUpdates и кладёт ответ в tmp-chat/active-session.json. Оттуда его читает
- * GET /api/widget/messages и показывает виджету.
+ * Менеджер отвечает реплаем на это уведомление (или начинает ответ с кода
+ * #a1b2c3), а этот скрипт раз в 2 секунды забирает getUpdates и кладёт ответ
+ * в tmp-chat/active-session.json. Оттуда его читает GET /api/widget/messages
+ * и показывает виджету. Без привязки ответ доставляется только при одной
+ * ждущей сессии — иначе проще отказать, чем ответить не тому клиенту.
  *
  * Почему polling, а не webhook: демо живёт на localhost/Render без публичного
  * HTTPS-эндпоинта с валидным сертификатом. Для продакшена у бота уже есть
@@ -19,6 +21,7 @@
  * Скрипт не зависит от Next и от TypeScript: его можно запустить рядом с
  * dev-сервером отдельным процессом.
  */
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -100,6 +103,37 @@ export function activeWaitingSession(store) {
   );
 }
 
+function waitingSessions(store) {
+  return Object.values(store.sessions).filter((session) => session && session.status === 'waiting_manager');
+}
+
+/** Тот же код, что в lib/widget-sessions.ts: первые 6 hex от sha256(сессия). */
+function sessionCode(sessionId) {
+  return createHash('sha256').update(String(sessionId)).digest('hex').slice(0, 6);
+}
+
+/** Сессия по реплаю на уведомление; чат должен совпадать, если записан. */
+function sessionByTelegramMessage(store, message) {
+  const replyId = Number(message && message.reply_to_message && message.reply_to_message.message_id);
+  if (!Number.isFinite(replyId)) return null;
+
+  const chatId = message && message.chat && message.chat.id != null ? String(message.chat.id) : '';
+  return (
+    Object.values(store.sessions).find((session) => {
+      const ids = Array.isArray(session && session.telegramMessageIds) ? session.telegramMessageIds : [];
+      if (!ids.includes(replyId)) return false;
+      if (chatId && session.telegramChatId && String(session.telegramChatId) !== chatId) return false;
+      return true;
+    }) || null
+  );
+}
+
+function sessionByCode(store, code) {
+  const normalized = String(code || '').replace(/^#/, '').toLowerCase();
+  if (!/^[a-f0-9]{6}$/.test(normalized)) return null;
+  return Object.values(store.sessions).find((session) => sessionCode(session.sessionId) === normalized) || null;
+}
+
 function makeMessage(text, from) {
   const random = Math.random().toString(36).slice(2, 8);
   return {
@@ -143,15 +177,32 @@ function saveOffset() {
 
 /** Ответ менеджера → файл сессии. Возвращает текст подтверждения или null. */
 export function storeManagerReply(message) {
-  const text = typeof message.text === 'string' ? message.text.trim() : '';
+  let text = typeof message.text === 'string' ? message.text.trim() : '';
   if (!text) return null;
   if (text.startsWith('/')) return null;
 
   const store = readStore();
-  const session = activeWaitingSession(store);
+  const codeMatch = /^#([a-f0-9]{6})\b\s*/i.exec(text);
+  const byReply = sessionByTelegramMessage(store, message);
+  const byCode = codeMatch ? sessionByCode(store, codeMatch[1]) : null;
+
+  let session = byReply || byCode;
+
+  // Уведомление без ID или текст без кода: безопасно доставить только если
+  // ждущая сессия ровно одна. Иначе лучше отказать, чем ответить не тому.
+  if (!session && !byReply && !codeMatch) {
+    const waiting = waitingSessions(store);
+    if (waiting.length === 1) session = waiting[0];
+  }
+
   if (!session) {
-    log('нет активной сессии, ожидающей менеджера — сообщение проигнорировано');
+    log('не удалось определить сессию — ответьте реплаем на уведомление или добавьте #код');
     return null;
+  }
+
+  if (codeMatch) {
+    text = text.slice(codeMatch[0].length).trim();
+    if (!text) return null;
   }
 
   // Старые сообщения из истории чата не должны попасть в новый диалог.

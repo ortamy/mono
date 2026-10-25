@@ -193,8 +193,14 @@ Telegram webhook: принимает update Bot API и кладёт ответ �
 постоянное время): если `TELEGRAM_WEBHOOK_SECRET` не задан, роут отвечает
 `503` — fail-closed. Update из чата, которого нет в allowlist
 (`TELEGRAM_CHAT_ID` + `telegram_chat_id` пилотов), игнорируется: `200`
-`{ ok: true, ignored: "foreign_chat" }`. Ответ — результат
-`handleTelegramUpdate`, `200` или `422`.
+`{ ok: true, ignored: "foreign_chat" }`.
+
+Ответ менеджера адресуется сессии по `message.reply_to_message.message_id`
+(сверяется чат) или по коду `#a1b2c3` в начале текста. Без привязки — только
+если ждущая сессия ровно одна. Неоднозначный ответ не уходит клиенту:
+`200 { ok: true, ignored: "ambiguous" }` и подсказка менеджеру в Telegram.
+Пустой после кода текст — `{ ok: true, ignored: "empty" }`. Если сессия уже не
+ждёт менеджера — `422`.
 
 ## POST `/api/widget/metrics/`
 

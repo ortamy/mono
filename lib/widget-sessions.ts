@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
@@ -38,6 +39,14 @@ export type ChatSession = {
   createdAt: string
   updatedAt: string
   messages: ManagerMessage[]
+  /**
+   * ID уведомлений в Telegram, отправленных по этой сессии. Менеджер отвечает
+   * реплаем на любое из них — ответ обязан уйти именно в эту сессию, а не в
+   * «последнюю ждущую» (M-8).
+   */
+  telegramMessageIds?: number[]
+  /** Чат, в который уходили уведомления: ответ из другого чата не принимаем. */
+  telegramChatId?: string
 }
 
 type StoreShape = {
@@ -47,6 +56,7 @@ type StoreShape = {
 
 const MAX_SESSIONS = 50
 const MAX_MESSAGES = 100
+const MAX_TELEGRAM_MESSAGES = 20
 
 const EMPTY_STORE: StoreShape = { sessions: {} }
 
@@ -82,6 +92,13 @@ function readStore(): StoreShape {
                 )
                 .slice(-MAX_MESSAGES)
             : [],
+          telegramMessageIds: Array.isArray(session.telegramMessageIds)
+            ? session.telegramMessageIds
+                .filter((id): id is number => typeof id === 'number' && Number.isFinite(id))
+                .slice(-MAX_TELEGRAM_MESSAGES)
+            : [],
+          telegramChatId:
+            typeof session.telegramChatId === 'string' ? session.telegramChatId : undefined,
         }
       }
     }
@@ -155,6 +172,61 @@ export function isWaitingForManager(sessionId: string): boolean {
   return getSession(sessionId)?.status === 'waiting_manager'
 }
 
+/** Короткий код сессии для ответа менеджера без реплая: `#a1b2c3`. */
+export function sessionCode(sessionId: string): string {
+  return createHash('sha256').update(sessionId).digest('hex').slice(0, 6)
+}
+
+/**
+ * Запомнить ID уведомления Telegram. Реплай на него — единственный надёжный
+ * способ понять, какую из нескольких ждущих сессий имеет в виду менеджер.
+ */
+export function attachTelegramMessage(sessionId: string, messageId: number, chatId?: string): void {
+  if (!sessionId || !Number.isFinite(messageId)) return
+  const store = readStore()
+  const session = store.sessions[sessionId]
+  if (!session) return
+
+  const ids = Array.isArray(session.telegramMessageIds) ? session.telegramMessageIds : []
+  if (!ids.includes(messageId)) ids.push(messageId)
+  session.telegramMessageIds = ids.slice(-MAX_TELEGRAM_MESSAGES)
+  if (chatId) session.telegramChatId = chatId
+  writeStore(store)
+}
+
+/** Сессия по реплаю на уведомление; чат должен совпадать, если он записан. */
+export function sessionByTelegramMessage(messageId: number, chatId?: string): ChatSession | null {
+  if (!Number.isFinite(messageId)) return null
+  const normalizedChat = chatId ? String(chatId) : ''
+  const found = Object.values(readStore().sessions).find(
+    (session) =>
+      Array.isArray(session.telegramMessageIds) && session.telegramMessageIds.includes(messageId),
+  )
+  if (!found) return null
+  if (normalizedChat && found.telegramChatId && found.telegramChatId !== normalizedChat) return null
+  return found
+}
+
+/** Сессия по короткому коду `#a1b2c3` из текста ответа. */
+export function sessionByCode(code: string): ChatSession | null {
+  const normalized = code.trim().replace(/^#/, '').toLowerCase()
+  if (!/^[a-f0-9]{6}$/.test(normalized)) return null
+  return (
+    Object.values(readStore().sessions).find(
+      (session) => sessionCode(session.sessionId) === normalized,
+    ) ?? null
+  )
+}
+
+/**
+ * Ровно одна ждущая сессия. Такой fallback допустим для старых уведомлений без
+ * ID; если ждущих несколько — лучше отказать, чем ответить не тому клиенту.
+ */
+export function singleWaitingSession(): ChatSession | null {
+  const waiting = listWaitingSessions()
+  return waiting.length === 1 ? waiting[0] : null
+}
+
 /**
  * Очередь эскалаций для админки: все сессии, где ждут менеджера.
  *
@@ -216,8 +288,10 @@ export function removeActiveSession(sessionId?: string): void {
 }
 
 /**
- * Ответ менеджера из Telegram. Без sessionId выбираем активную ждущую сессию —
- * для демо с одним менеджером этого достаточно. Возвращает null, если ждущих нет.
+ * Ответ менеджера из Telegram. Без sessionId доставляем только если ждущая
+ * сессия ровно одна: выбирать «последнюю ждущую» при нескольких — значит
+ * отправить ответ не тому клиенту (M-8). Возвращает null, если адресат не
+ * определён.
  */
 export function appendManagerMessage(
   text: string,
@@ -227,14 +301,18 @@ export function appendManagerMessage(
   if (!clean) return null
 
   const store = readStore()
-  const target =
-    (options.sessionId ? store.sessions[options.sessionId] : undefined) ??
-    (store.activeSessionId ? store.sessions[store.activeSessionId] : undefined) ??
-    Object.values(store.sessions)
-      .filter((session) => session.status === 'waiting_manager')
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]
+  let target = options.sessionId ? store.sessions[options.sessionId] : undefined
 
-  if (!target) return null
+  if (!target) {
+    // Старые уведомления без message_id: доставить можно только если ждущая
+    // сессия ровно одна. Иначе «последняя ждущая» — это лотерея.
+    const waiting = Object.values(store.sessions).filter(
+      (session) => session.status === 'waiting_manager',
+    )
+    if (waiting.length === 1) target = waiting[0]
+  }
+
+  if (!target || target.status !== 'waiting_manager') return null
 
   const message: ManagerMessage = {
     id: makeId('m'),

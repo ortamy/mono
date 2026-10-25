@@ -27,11 +27,15 @@ import {
   type ChatHistoryItem,
 } from '@/lib/widget-agent'
 import {
-  activeSession,
   appendManagerMessage,
+  attachTelegramMessage,
   isWaitingForManager,
   logNotification,
   markWaitingForManager,
+  sessionByCode,
+  sessionByTelegramMessage,
+  sessionCode,
+  singleWaitingSession,
 } from '@/lib/widget-sessions'
 import { type SupabaseClient } from '@supabase/supabase-js'
 
@@ -315,19 +319,28 @@ async function deliverHumanEscalation(reason: string, context: ChatContext, last
     lastUserMessage: lastMessage,
   })
 
+  const code = sessionCode(context.sessionId)
   const text = [
     '<b>[ЧЕЛОВЕК] Клиент просит помочь</b>',
     '',
     `Клиент: ${escapeHtml(context.clientName)}`,
     `Сессия: ${escapeHtml(context.sessionId)}`,
+    `Код: #${code}`,
     `Причина: ${escapeHtml(reason)}`,
     `Сообщение: ${escapeHtml(lastMessage.slice(0, 400))}`,
     '',
-    'Ответьте в этот чат — сообщение уйдёт клиенту в виджет.',
+    'Ответьте реплаем на это сообщение — ответ уйдёт клиенту в виджет.',
+    `Если реплай недоступен, начните ответ с #${code}.`,
   ].join('\n')
 
   const telegram = await sendTelegram(text, context.chatId)
   logNotification('human_escalation', text, telegram.ok, telegram.error)
+
+  // Привязка ответа к сессии: без неё менеджер, отвечающий на уведомление,
+  // попадал в «последнюю ждущую» сессию (M-8).
+  if (telegram.ok && typeof telegram.messageId === 'number') {
+    attachTelegramMessage(context.sessionId, telegram.messageId, telegram.chatId)
+  }
 
   if (!telegram.ok) {
     console.warn('[widget/chat] Telegram escalation notification failed:', telegram.error)
@@ -351,16 +364,26 @@ async function deliverHumanEscalation(reason: string, context: ChatContext, last
 
 /** Пока диалог у менеджера, сообщения клиента пересылаем в Telegram. */
 async function forwardWaitingMessage(message: string, context: ChatContext): Promise<void> {
+  const code = sessionCode(context.sessionId)
   const text = [
     '<b>💬 Клиент ждёт менеджера</b>',
     '',
     `Клиент: ${escapeHtml(context.clientName)}`,
     `Сессия: ${escapeHtml(context.sessionId)}`,
+    `Код: #${code}`,
     `Сообщение: ${escapeHtml(message.slice(0, 400))}`,
+    '',
+    'Ответьте реплаем на это сообщение или начните ответ с #код.',
   ].join('\n')
 
   const telegram = await sendTelegram(text, context.chatId)
   logNotification('client_message', text, telegram.ok, telegram.error)
+
+  // Новое уведомление — ещё один якорь для реплая. Старые ID сохраняются,
+  // поэтому ответ на первое уведомление тоже найдёт свою сессию.
+  if (telegram.ok && typeof telegram.messageId === 'number') {
+    attachTelegramMessage(context.sessionId, telegram.messageId, telegram.chatId)
+  }
 }
 
 function waitingReplyText(message: string): string {
@@ -923,6 +946,9 @@ export async function POST(request: Request) {
 type TelegramUpdateLike = {
   message?: {
     text?: unknown
+    message_id?: unknown
+    chat?: { id?: unknown }
+    reply_to_message?: { message_id?: unknown }
     from?: { is_bot?: unknown; first_name?: unknown; username?: unknown }
   }
 }
@@ -930,16 +956,21 @@ type TelegramUpdateLike = {
 /**
  * Входящее сообщение из Telegram (webhook Bot API).
  *
- * Менеджер отвечает в чате с ботом — сообщение кладётся в активную сессию,
- * откуда его забирает виджет через GET /api/widget/messages. В демо тот же
- * путь проходит скрипт scripts/telegram-manager.mjs (getUpdates → файл).
+ * Менеджер отвечает реплаем на уведомление о клиенте — ответ уходит ровно в ту
+ * сессию, к которой относится это уведомление. Если реплай недоступен, в начале
+ * ответа можно указать код `#a1b2c3` из текста уведомления. Без реплая и кода
+ * доставляем только при единственной ждущей сессии: выбирать «последнюю
+ * ждущую» при нескольких — значит ответить не тому клиенту (M-8).
+ *
+ * В демо тот же путь проходит scripts/telegram-manager.mjs (getUpdates → файл).
  *
  * Возвращает { ok: false }, когда ждущей сессии нет: писать «ответ доставлен»
- * в таком случае было бы враньём.
+ * в таком случае было бы враньём. Неоднозначный ответ — { ok: true, ignored },
+ * чтобы Telegram не ретраил его бесконечно; менеджеру уходит подсказка.
  */
 export async function handleTelegramUpdate(
   update: unknown,
-): Promise<{ ok: boolean; session_id?: string; error?: string }> {
+): Promise<{ ok: boolean; session_id?: string; error?: string; ignored?: string }> {
   const payload = (update ?? {}) as TelegramUpdateLike
   const telegramMessage = payload.message
 
@@ -950,11 +981,39 @@ export async function handleTelegramUpdate(
   // Команды (/start, /help) — не ответ клиенту. Слэш-команды не пересылаем.
   if (!text || text.startsWith('/')) return { ok: true }
 
-  const target = activeSession()
-  if (!target) {
-    console.warn('[widget/chat][telegram] no waiting session for manager reply')
-    return { ok: false, error: 'Нет диалога, ожидающего менеджера' }
+  const rawChatId = telegramMessage.chat?.id
+  const chatId =
+    typeof rawChatId === 'number' || typeof rawChatId === 'string' ? String(rawChatId) : undefined
+  const replyToId = Number(telegramMessage.reply_to_message?.message_id)
+  const codeMatch = /^#([a-f0-9]{6})(?:\s+|$)/i.exec(text)
+  const code = codeMatch?.[1]
+
+  let target =
+    (Number.isFinite(replyToId) ? sessionByTelegramMessage(replyToId, chatId) : null) ??
+    (code ? sessionByCode(code) : null)
+
+  // Старые уведомления без message_id: безопасно только при одной ждущей.
+  if (!target && !Number.isFinite(replyToId) && !code) {
+    target = singleWaitingSession()
   }
+
+  if (!target) {
+    console.warn('[widget/chat][telegram] cannot resolve session for manager reply', {
+      replyToId: Number.isFinite(replyToId) ? replyToId : null,
+      code: code ?? null,
+      chatId: chatId ?? null,
+    })
+    // Подсказка менеджеру: без неё ответ молча теряется.
+    await sendTelegram(
+      'Не удалось определить диалог. Ответьте реплаем на уведомление о клиенте ' +
+        'или начните ответ с кода вида #a1b2c3.',
+      chatId,
+    )
+    return { ok: true, ignored: 'ambiguous' }
+  }
+
+  const cleanText = codeMatch ? text.slice(codeMatch[0].length).trim() : text
+  if (!cleanText) return { ok: true, ignored: 'empty' }
 
   const from =
     typeof telegramMessage.from?.first_name === 'string'
@@ -963,14 +1022,15 @@ export async function handleTelegramUpdate(
         ? telegramMessage.from.username
         : undefined
 
-  const appended = appendManagerMessage(text, { sessionId: target.sessionId, from })
+  const appended = appendManagerMessage(cleanText, { sessionId: target.sessionId, from })
   if (!appended) {
-    return { ok: false, error: 'Нет диалога, ожидающего менеджера' }
+    return { ok: false, error: 'Диалог уже не ждёт менеджера' }
   }
 
   console.info('[widget/chat][telegram] manager reply stored', {
     session: appended.session.sessionId,
     client: appended.session.clientName,
+    via: Number.isFinite(replyToId) ? 'reply' : code ? 'code' : 'single-waiting',
   })
 
   return { ok: true, session_id: appended.session.sessionId }
