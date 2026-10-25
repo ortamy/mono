@@ -39,8 +39,9 @@
 - M-3 закрыт: DDL `clients`/`knowledge_base`/`chat_logs` в
   `supabase/migrations/000_legacy_tables.sql`, применён на проде 2026-10-25;
   проверка — 3 таблицы с `RLS=true`.
-- M-5: общий rate-limit в коде (`lib/rate-limit.ts`, Supabase RPC + memory
-  fallback); осталось применить `005_rate_limits.sql`.
+- M-5 закрыт: общий rate-limit (`lib/rate-limit.ts`, Supabase RPC) применён
+  2026-10-26; проверка — `false → false → true` при `max=2`. До применения
+  работал memory-fallback.
 - M-1: CSP nonce не внедрён — принятый остаточный риск: сайт статический, а
   nonce требует dynamic rendering всех страниц (см. аудит, M-1).
 - Ключи **не ротировались** — осознанное решение; признаков эксплуатации нет
@@ -70,8 +71,7 @@
 
 **Открытые задачи**
 
-- P1 security: применить `005_rate_limits.sql` (M-5). Остальное из аудита
-  закрыто или принято как риск (M-1, CSP nonce).
+- Security P0/P1 аудита закрыт; M-1 (CSP nonce) — принятый риск, не блокер.
 - Запуск: свой домен + платный Render; сейчас Free спит ~30 с.
 - Оплата: автоматический checkout/webhook/срок подписки не строились —
   у `accounts` нет `subscription_ends_at`, после активации доступ бессрочный.

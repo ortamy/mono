@@ -112,8 +112,8 @@ Invoke-RestMethod "https://api.telegram.org/bot$bot/getWebhookInfo" | ConvertTo-
 6. Выполнить `supabase/migrations/004_security_rls.sql` — RLS, `revoke` для
    `anon`/`authenticated`, гранты `service_role`. Применена на проде 2026-10-25.
 7. Выполнить `supabase/migrations/005_rate_limits.sql` — общий rate-limit
-   (`rate_limits` + RPC `consume_rate_limit`). До применения работает
-   внутрипроцессный fallback.
+   (`rate_limits` + RPC `consume_rate_limit`). Применена на проде 2026-10-26;
+   до применения работает внутрипроцессный fallback.
 8. Только потом деплоить код, который пишет `source`/`chat_logs`.
 
 На существующей базе `000` — no-op: таблицы уже есть, добавляются только
