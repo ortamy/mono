@@ -57,14 +57,13 @@
 
 - `npm run typecheck` — чисто.
 - `npm test` — зелёный (включая ai-guard и site-header).
-- `npm run build` — exit 0; закоммиченное дерево собиралось отдельно.
+- `npm run build` — exit 0; типы проверяются при сборке.
 - Живой прод: `/` 200, `/pricing/` 200, knowledge без auth 401, webhook без
   секрета 503/403.
 
 **Открытые задачи**
 
-- P1 security: M-5 (внешний rate-limit), M-3 (DDL вне миграций), M-1 (CSP nonce),
-  L-2 (типы при сборке).
+- P1 security: M-5 (внешний rate-limit), M-3 (DDL вне миграций), M-1 (CSP nonce).
 - Запуск: свой домен + платный Render; сейчас Free спит ~30 с.
 - Оплата: автоматический checkout/webhook/срок подписки не строились —
   у `accounts` нет `subscription_ends_at`, после активации доступ бессрочный.

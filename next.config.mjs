@@ -45,10 +45,8 @@ const securityHeaders = [
 const nextConfig = {
   reactStrictMode: true,
 
-  // Отключаем проверку типов при сборке, чтобы Render не падал из-за мелких ошибок Cline
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  // Типы проверяются при сборке. `npm run typecheck` остаётся отдельным шагом
+  // CI, чтобы ошибку было видно до `next build` (аудит 2026-10-25, L-2).
 
   ...(process.env.STATIC_EXPORT === 'true' ? { output: 'export' } : {}),
 
