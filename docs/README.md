@@ -20,6 +20,7 @@
 | Задача | Читать |
 |---|---|
 | Понять, что продаём и кому | [01-product/OVERVIEW.md](01-product/OVERVIEW.md) |
+| Понять бренд, визуальный язык и голос | [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) |
 | Назвать цену или проверить лимиты | [01-product/PRICING.md](01-product/PRICING.md) |
 | Понять, как агент отвечает и записывает | [01-product/AI_AGENT_SPEC.md](01-product/AI_AGENT_SPEC.md) |
 | Запустить проект локально | [03-development/SETUP.md](03-development/SETUP.md) |
@@ -80,6 +81,8 @@
 
 ### Смежные документы
 
+- [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) — философия знака, логотип, цвет,
+  типографика, голос и токены: единый источник правды для дизайна и UI.
 - [ENGINEERING_RULES.md](ENGINEERING_RULES.md) — обязательные правила работы
   ИИ-агентов: экономия токенов, стиль, качество, безопасность.
 - [SECURITY_AUDIT.md](SECURITY_AUDIT.md) — аудит безопасности 2026-10-25:
@@ -115,12 +118,14 @@
 | Схема Supabase | `supabase/*.sql`, `lib/supabase-types.ts` |
 | Переменные окружения | `.env.example` |
 | Правила проекта | `docs/ENGINEERING_RULES.md`, `.clinerules` |
+| Бренд, цвет, типографика, голос | `docs/BRAND_GUIDELINES.md` |
 
 ## Структура папки
 
 ```text
 docs/
 ├── README.md
+├── BRAND_GUIDELINES.md
 ├── ENGINEERING_RULES.md
 ├── onboarding-client.md
 ├── 01-product/       # зачем продукт, сколько стоит, как думает агент
@@ -138,5 +143,6 @@ docs/
 - [ ] Изменилась схема или файловый стор → `02-architecture/DATA_MODEL.md`.
 - [ ] Новая env-переменная → `03-development/SETUP.md`, `DEPLOYMENT.md`, `.env.example`.
 - [ ] Новая страница или оффер → `04-marketing/LANDING_PAGES.md`.
+- [ ] Изменился цвет, кегль, логотип или тон → `BRAND_GUIDELINES.md`.
 - [ ] Новое архитектурное решение → новый файл в `05-archive/`.
 - [ ] Проверь ссылки в этом README.
