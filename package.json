@@ -10,7 +10,7 @@
     "lint": "set ESLINT_USE_FLAT_CONFIG=true&& eslint .",
     "lint:design": "npx impeccable detect --json . > design-findings.json || exit 1",
     "typecheck": "tsc --noEmit",
-    "test": "tsx tests/api-lead.test.mts && tsx tests/web-offer.test.mts && tsx tests/jev.test.mts && tsx tests/robots-page.test.mts && tsx tests/pilot-clients.test.mts && tsx tests/widget-config.test.mts && tsx tests/widget-lead.test.mts && tsx tests/widget-intent.test.mts && tsx tests/marketing-freemium.test.mts && tsx tests/ai-guard.test.mts && tsx tests/site-header.test.mts",
+    "test": "tsx tests/api-lead.test.mts && tsx tests/web-offer.test.mts && tsx tests/jev.test.mts && tsx tests/robots-page.test.mts && tsx tests/pilot-clients.test.mts && tsx tests/widget-config.test.mts && tsx tests/widget-lead.test.mts && tsx tests/widget-intent.test.mts && tsx tests/marketing-freemium.test.mts && tsx tests/ai-guard.test.mts && tsx tests/site-header.test.mts && tsx tests/theme.test.mts",
     "wbgen": "tsx wbgen/src/cli.ts",
     "wbgen:render": "tsx wbgen/src/cli.ts render --all",
     "wbgen:typecheck": "tsc -p wbgen/tsconfig.json"

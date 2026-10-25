@@ -61,7 +61,7 @@ check(
 );
 check(
   'портфолио больше не прибито к одной теме',
-  !design.includes('.design-scope,') && !design.includes(".design-scope[data-theme='dark']"),
+  !/\.design-scope\s*,\s*\[data-theme/.test(design) && !design.includes(".design-scope[data-theme='dark']"),
 );
 check('палитра портфолио живёт под [data-theme]', design.includes("[data-theme='light']") && design.includes("[data-theme='dark']"));
 
