@@ -5,8 +5,9 @@
  *   деплоя (если он есть). Значение приходит из NEXT_PUBLIC_SITE_URL на сборке,
  *   по умолчанию — канон на Render.
  *
- * - CANONICAL_HOST — единственный индексный хост (Render). Canonical и sitemap
- *   всегда указывают на него.
+ * - CANONICAL_HOST — единственный индексный хост. По умолчанию Render; при
+ *   переезде на свой домен задаётся NEXT_PUBLIC_CANONICAL_URL на сборке.
+ *   Canonical и sitemap всегда указывают на него.
  *
  * ⚠️ Подкаталог должен быть уже внутри siteUrl. Раньше assetUrl() добавлял к
  * siteUrl ещё и NEXT_PUBLIC_BASE_PATH — при деплое в подкаталог получалось
@@ -16,10 +17,17 @@
  * в metadata.
  */
 
-/** Канонический хост продакшена. Поисковики должны индексировать только его. */
-export const CANONICAL_HOST = 'https://mono-79im.onrender.com';
+/** Канонический хост по умолчанию (пока свой домен не подключён). */
+const DEFAULT_CANONICAL_HOST = 'https://mono-79im.onrender.com';
 
-/** Нормализует публичный корень сборки. Пустое значение — канон на Render. */
+/**
+ * Переменная публичная (NEXT_PUBLIC_*), потому что CANONICAL_HOST использует
+ * и клиентский сниппет виджета в кабинете. Пустое значение — канон на Render.
+ */
+export const CANONICAL_HOST =
+  (process.env.NEXT_PUBLIC_CANONICAL_URL || '').replace(/\/+$/, '') || DEFAULT_CANONICAL_HOST;
+
+/** Нормализует публичный корень сборки. Пустое значение — канон. */
 export function resolveSiteUrl(raw?: string | null): string {
   const value = (raw ?? '').replace(/\/+$/, '');
   return value || CANONICAL_HOST;
@@ -33,7 +41,7 @@ export function pageUrl(path: string): string {
   return `${siteUrl}${clean.replace(/\/?$/, '/')}`;
 }
 
-/** Канонический URL страницы — всегда Render, независимо от хоста сборки. */
+/** Канонический URL страницы — всегда CANONICAL_HOST, независимо от хоста сборки. */
 export function canonicalPageUrl(path: string): string {
   const clean = path.startsWith('/') ? path : `/${path}`;
   return `${CANONICAL_HOST}${clean.replace(/\/?$/, '/')}`;

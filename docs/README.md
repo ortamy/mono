@@ -25,6 +25,7 @@
 | Понять, как агент отвечает и записывает | [01-product/AI_AGENT_SPEC.md](01-product/AI_AGENT_SPEC.md) |
 | Запустить проект локально | [03-development/SETUP.md](03-development/SETUP.md) |
 | Задеплоить на Render | [03-development/DEPLOYMENT.md](03-development/DEPLOYMENT.md) |
+| Переехать на свой домен | [03-development/DOMAIN.md](03-development/DOMAIN.md) |
 | Починить сборку, 502 или виджет | [03-development/TROUBLESHOOTING.md](03-development/TROUBLESHOOTING.md) |
 | Посмотреть контракты эндпоинтов | [02-architecture/API_REFERENCE.md](02-architecture/API_REFERENCE.md) |
 | Понять таблицы и файловые сторы | [02-architecture/DATA_MODEL.md](02-architecture/DATA_MODEL.md) |
@@ -60,6 +61,8 @@
   тесты и типовые команды.
 - [DEPLOYMENT.md](03-development/DEPLOYMENT.md) — Render (Node), переменные
   окружения, чек-лист выкладки.
+- [DOMAIN.md](03-development/DOMAIN.md) — переезд на свой домен и платный
+  Render: DNS, canonical, Telegram webhook, keep-alive.
 - [TROUBLESHOOTING.md](03-development/TROUBLESHOOTING.md) — EPERM при
   `build:static`, 402/502 от OpenRouter, `_skip_static_export`, домены, Telegram.
 

@@ -25,8 +25,8 @@ export interface PageMeta {
 /**
  * Единый builder метаданных страницы: canonical, openGraph и twitter-карточка
  * с абсолютными URL. metadataBase задаётся в корневом layout.
- * Canonical всегда указывает на Render (canonicalPageUrl), даже если сборка
- * идёт на GitHub Pages: зеркало не должно конкурировать в индексе.
+ * Canonical всегда указывает на CANONICAL_HOST (Render или свой домен), даже
+ * если сборка идёт на другом хосте: зеркало не должно конкурировать в индексе.
  */
 export function buildMetadata({ title, description, path = '/', languages }: PageMeta): Metadata {
   const url = canonicalPageUrl(path);

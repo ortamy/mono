@@ -26,7 +26,8 @@
 
 | Переменная | Обяз. | Зачем |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | да | `https://mono-79im.onrender.com` — canonical, OG |
+| `NEXT_PUBLIC_SITE_URL` | да | Публичный корень сборки: `https://mono-79im.onrender.com` или свой домен. Используется для OG/metadataBase |
+| `NEXT_PUBLIC_CANONICAL_URL` | нет | Canonical/sitemap/robots и сниппет виджета. Пусто — `https://mono-79im.onrender.com`; на домене укажите `https://<домен>` |
 | `NEXT_PUBLIC_BASE_PATH` | нет | Пусто на своём домене |
 | `OPENROUTER_API_KEY` | да для чата | Основной LLM |
 | `DEEPSEEK_API_KEY` | рекомендуется | Резерв при 402/502 |
