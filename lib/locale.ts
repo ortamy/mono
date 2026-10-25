@@ -4,6 +4,10 @@
  * Русский лендинг остаётся каноническим `/agents` (без /ru).
  * Английская копия живёт под `/en/agents`, грузинская — под `/ka/*`.
  * Хелперы нормализуют trailing slash так же, как next.config (trailingSlash: true).
+ *
+ * Непереведённые страницы не отдают 404 и не подменяются чужой страницей:
+ * переключатель локали ведёт на общую заглушку `/en/under-construction` или
+ * `/ka/under-construction` (components/UnderConstruction.tsx).
  */
 
 export type AgentsLang = 'ru' | 'en';
@@ -39,10 +43,25 @@ export function agentsWorkPath(slug: string, lang: Lang = 'ru'): string {
   return `${home}/work/${slug}/`;
 }
 
+/** Отрезает префикс локали: `/ka/about/` → `/about/`, `/en/` → `/`. */
+function stripLocalePrefix(path: string): string {
+  if (path.startsWith('/en/') || path === '/en/') {
+    return withTrailingSlash(path.replace(/^\/en/, '') || '/');
+  }
+  if (path.startsWith('/ka/') || path === '/ka/') {
+    return withTrailingSlash(path.replace(/^\/ka/, '') || '/');
+  }
+  return path;
+}
+
 /**
  * Переключатель RU ↔ EN ↔ KA для текущего URL агентов.
  * Якоря (#work) сохраняем; неизвестные пути ведут на домашнюю страницу другой локали.
  * Цикл для агентов: ru → en → ka → ru (одиночный переключатель).
+ *
+ * Путь сначала приводится к виду без префикса локали: иначе кейс
+ * `/en/agents/work/foo/` не распознавался как страница агентов, и переключатель
+ * на KA выбрасывал посетителя на /ka/agents/ вместо того же кейса.
  */
 export function switchAgentsLocalePath(pathname: string): string {
   const hashIndex = pathname.indexOf('#');
@@ -53,22 +72,19 @@ export function switchAgentsLocalePath(pathname: string): string {
 
   const next: Lang = lang === 'ru' ? 'en' : lang === 'en' ? 'ka' : 'ru';
 
-  if (next === 'ru') {
-    const stripped = path.replace(/^\/(en|ka)/, '') || '/';
-    return `${withTrailingSlash(stripped)}${hash}`;
-  }
+  const base = stripLocalePrefix(path);
+  const isAgentsPage = base === '/agents/' || base.startsWith('/agents/');
 
-  if (path === '/agents/' || path.startsWith('/agents/')) {
-    return `/${next}${path}${hash}`;
-  }
-
-  return `${agentsHomePath(next)}${hash}`;
+  if (!isAgentsPage) return `${agentsHomePath(next)}${hash}`;
+  if (next === 'ru') return `${base}${hash}`;
+  return `/${next}${base}${hash}`;
 }
 
 /**
  * Грузинские копии, которые реально собраны в app/ka (пути без префикса /ka).
  * Нужны, чтобы переключатель не вёл на несуществующие /ka/product или /ka/blog:
- * при отсутствии копии честнее открыть грузинскую главную.
+ * при отсутствии копии честнее открыть заглушку — она сама объяснит, что
+ * перевода нет, и через 5 секунд уведёт на русскую версию.
  */
 const KA_BASE_ROUTES = [
   '/',
@@ -88,11 +104,39 @@ function hasKaRoute(base: string): boolean {
   return base.startsWith('/agents/work/');
 }
 
+/** В английской локали переведён только раздел агентов (/en/agents/*). */
+function hasEnRoute(base: string): boolean {
+  return base.startsWith('/agents/');
+}
+
+/** Сегмент, под которым живут сами заглушки (без префикса локали). */
+const UNDER_CONSTRUCTION_BASE = '/under-construction/';
+
+/**
+ * Адрес заглушки «страница ещё не переведена».
+ *
+ * Единая точка правды: её рендерят app/en/under-construction/page.tsx и
+ * app/ka/under-construction/page.tsx, и сюда же ведёт переключатель локали,
+ * когда у запрошенной страницы нет копии в выбранном языке.
+ */
+export function underConstructionPath(lang: 'en' | 'ka'): string {
+  return lang === 'en' ? '/en/under-construction/' : '/ka/under-construction/';
+}
+
 /**
  * Обобщённый переключатель локали для любой страницы.
- * targetLang — явно заданный целевой язык.
- * EN существует только в разделе /agents; KA — на страницах из KA_BASE_ROUTES.
- * Если копии нет, ведём на домашнюю страницу локали, а не на 404.
+ *
+ * targetLang — явно заданный целевой язык. Смысл не в том, чтобы «как-то»
+ * сменить язык, а в том, чтобы не врать: если копии страницы в этом языке нет,
+ * ведём на заглушку /{lang}/under-construction/, а не на /en/agents.
+ *
+ * Раньше переключатель вёл на английскую домашнюю раздела агентов: с /pricing
+ * клик по EN открывал чужую страницу (выглядело как сломанная навигация).
+ * Теперь переведённая страница остаётся на месте, а непереведённая честно
+ * уходит на заглушку.
+ *
+ * RU — канонический язык: у каждой страницы есть русская версия, поэтому
+ * назад ведём простым срезанием префикса.
  */
 export function switchLocalePath(pathname: string, targetLang: Lang): string {
   const hashIndex = pathname.indexOf('#');
@@ -103,24 +147,20 @@ export function switchLocalePath(pathname: string, targetLang: Lang): string {
 
   if (targetLang === current) return `${path}${hash}`;
 
-  let base = path;
-  if (path.startsWith('/en/') || path === '/en/') base = path.replace(/^\/en/, '') || '/';
-  if (path.startsWith('/ka/') || path === '/ka/') base = path.replace(/^\/ka/, '') || '/';
-  base = withTrailingSlash(base || '/');
+  const base = stripLocalePrefix(path);
 
   if (targetLang === 'ru') {
-    return `${base}${hash}`;
+    // У заглушки нет русского двойника: «назад» с неё ведёт на главную.
+    return base === UNDER_CONSTRUCTION_BASE ? '/' : `${base}${hash}`;
   }
 
   if (targetLang === 'en') {
-    if (base === '/agents/' || base.startsWith('/agents/')) {
-      return `/en${base}${hash}`;
-    }
-    return `/en/agents/${hash}`;
+    return hasEnRoute(base) ? `/en${base}${hash}` : underConstructionPath('en');
   }
 
-  if (base === '/') return `/ka/${hash}`;
-  return hasKaRoute(base) ? `/ka${base}${hash}` : `/ka/${hash}`;
+  // KA: главная существует, остальное — только страницы из KA_BASE_ROUTES.
+  if (base === '/') return '/ka/';
+  return hasKaRoute(base) ? `/ka${base}${hash}` : underConstructionPath('ka');
 }
 
 export function agentsHomePathKa(): string {

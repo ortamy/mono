@@ -1,6 +1,4 @@
-import Link from 'next/link';
-
-import RedirectToRussian from './redirect-to-ru';
+import UnderConstruction from '@/components/UnderConstruction';
 import { buildMetadata } from '@/lib/meta';
 
 /**
@@ -12,6 +10,11 @@ import { buildMetadata } from '@/lib/meta';
  * поэтому вёрстка рассыпалась в голый список. Пока грузинская копия не
  * переведена и не свёрстана, честнее показать одну экранную заглушку и увести
  * посетителя на русскую версию, чем отдавать сломанную страницу.
+ *
+ * Вёрстка живёт в components/UnderConstruction.tsx — та же плашка стоит на
+ * /ka/under-construction и на /en/under-construction. Здесь от неё отличается
+ * только заголовок: на опубликованной /ka оставлена уже существующая
+ * формулировка (эталонный скриншот), а общая заглушка использует свою.
  *
  * robots: noindex — это не контент, а заглушка. hreflang при этом остаётся:
  * /ka ещё вернётся, а пока альтернативой грузинской главной служит сама /ka.
@@ -28,45 +31,12 @@ export const metadata = {
 
 export default function KaPlaceholderPage() {
   return (
-    <main
-      id="main-content"
-      className="flex min-h-[calc(100dvh-65px)] items-center bg-agentos-bg text-agentos-ink"
-    >
-      <div className="mx-auto w-full max-w-[680px] px-5 py-16 sm:px-8 sm:py-24">
-        <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.08em] text-agentos-faint">
-          / ka — under construction
-        </p>
-
-        <h1
-          lang="ka"
-          // Inter не содержит грузинских глифов: без явного фолбэка Windows
-          // подставляет системный шрифт с квадратами вместо букв.
-          style={{ fontFamily: 'Inter, "Noto Sans Georgian", Sylfaen, Arial, sans-serif' }}
-          className="text-[clamp(28px,5vw,42px)] font-semibold leading-[1.15] tracking-[-1px]"
-        >
-          გვერდი მალე დაემატება
-        </h1>
-
-        <p className="mt-4 max-w-[460px] text-[15px] leading-[1.6] text-agentos-muted">
-          This page is under construction. Redirecting to Russian version...
-        </p>
-
-        <div className="mt-8">
-          <Link
-            href="/"
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-opacity hover:opacity-85"
-          >
-            Перейти на русскую версию
-            <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
-
-        <p className="mt-6 text-[12px] text-agentos-faint">
-          Автоматический переход на русскую версию через несколько секунд.
-        </p>
-
-        <RedirectToRussian to="/" />
-      </div>
-    </main>
+    <UnderConstruction
+      lang="ka"
+      fallbackHref="/"
+      // Заголовок с уже опубликованной /ka: менять видимый текст главной
+      // значит разойтись с эталонным дизайном, который с неё же и снят.
+      title="გვერდი მალე დაემატება"
+    />
   );
 }

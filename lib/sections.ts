@@ -26,6 +26,9 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // Портфолио и лендинг агентов: тема переключается внутри .design-scope.
   ['/agents', { label: 'agents', tone: 'auto' }],
   ['/en/agents', { label: 'agents', tone: 'auto' }],
+  // Заглушка непереведённой английской версии: в логотипе «mono. / en», как
+  // «mono. / ka» на грузинских страницах (обе — про язык, а не про раздел).
+  ['/en/under-construction', { label: 'en', tone: 'light' }],
   ['/design', { label: 'portfolio', tone: 'auto' }],
   ['/stack', { label: 'stack', tone: 'auto' }],
   // Тёмные страницы: фон задаёт globals.css (--bg: #09090b).

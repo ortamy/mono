@@ -140,6 +140,9 @@ const PUBLIC_PAGES = [
   'components/auth/auth-screen.tsx',
   'components/docs/DocsBrowser.tsx',
   'components/design/design-shell.tsx',
+  // У /en нет общего layout, поэтому шапку рендерит сама страница-заглушка.
+  'app/en/under-construction/page.tsx',
+  // Грузинским страницам шапку даёт layout, а не каждая страница.
   'app/ka/layout.tsx',
 ];
 const withoutHeader = PUBLIC_PAGES.filter((file) => !read(file).includes('SiteHeader'));

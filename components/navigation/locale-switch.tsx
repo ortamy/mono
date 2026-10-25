@@ -14,7 +14,9 @@ import { cn } from '@/lib/utils';
  * на CSS-переменных `--d-*`.
  *
  * Ссылки строит switchLocalePath: он знает, какие страницы реально существуют
- * в локали, и не ведёт на 404 (например, с /product на KA уводит на /ka/).
+ * в локали. Переведённая страница остаётся на месте, непереведённая уводит на
+ * заглушку (/en/under-construction или /ka/under-construction), а не на 404
+ * и не на чужую страницу вроде /en/agents.
  */
 
 const LANGS: Array<{ code: Lang; label: string }> = [
