@@ -35,8 +35,6 @@ Supabase → ключ, подписка, домен.
   "lang": "ka",
   "mode": "booking",
   "leadButton": null,
-  "knowledge_base": "…",
-  "knowledge_base_ka": "…",
   "demo": false
 }
 ```
@@ -44,9 +42,13 @@ Supabase → ключ, подписка, домен.
 Поля различаются по источнику:
 
 - self-serve добавляет `limit_exhausted`, `remaining`;
-- пилот добавляет `mode`, `leadButton`, `demo`, `knowledge_base_ka`;
+- пилот добавляет `mode`, `leadButton`, `demo`;
 - Supabase-клиент не отдаёт `mode`/`leadButton` (полей в таблице нет) и получает
   дефолтное оформление.
+
+База знаний в публичный конфиг **не входит**: `api_key` лежит в HTML страницы
+клиента, поэтому вместе с ним нельзя отдавать содержимое `knowledge_base`.
+Её читает только сервер в `POST /api/widget/chat` (аудит 2026-10-25, M-4).
 
 `quick_replies` — дубль `quickReplies` для закэшированного старого `widget.js`.
 

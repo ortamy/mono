@@ -24,7 +24,7 @@ interface DeveloperData {
 export default function DeveloperPage() {
   const data = loadJSON<DeveloperData>('developer/developer.json');
   return (
-    <main id="main-content" className="min-h-screen bg-[#09090b] text-white">
+    <main id="main-content" className="min-h-screen bg-agentos-bg text-agentos-ink">
       <SiteHeader />
       <section className="mx-auto max-w-[1100px] px-5 pb-10 pt-10 sm:px-8 sm:pb-16 sm:pt-16 space-y-12">
         {/* Hero */}
@@ -41,8 +41,8 @@ export default function DeveloperPage() {
         <section className="mb-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {['Комиссия Booking', 'Потеря гостей из Google', 'Рутина с переписками'].map((t) => (
-              <div key={t} className="rounded-xl border border-neutral-200 p-4 text-left">
-                <p className="text-sm text-neutral-500 uppercase tracking-wider">{t}</p>
+              <div key={t} className="rounded-xl border border-agentos-line p-4 text-left">
+                <p className="text-sm text-agentos-subtle uppercase tracking-wider">{t}</p>
               </div>
             ))}
           </div>
@@ -64,16 +64,16 @@ export default function DeveloperPage() {
           <h2 className="text-2xl font-medium mb-6 text-[var(--d-ink)]">Пакеты</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {data.packages.map((p, i) => (
-              <div key={p.name} className="rounded-xl border border-neutral-200 p-4 relative flex flex-col">
-                {i === 1 && <span className="absolute top-2 right-2 text-xs bg-neutral-900 text-white px-2 py-1 rounded">Популярный</span>}
+              <div key={p.name} className="rounded-xl border border-agentos-line p-4 relative flex flex-col">
+                {i === 1 && <span className="absolute top-2 right-2 text-xs bg-agentos-ink text-agentos-bg px-2 py-1 rounded">Популярный</span>}
                 <h3 className="font-semibold mb-2">{p.name}</h3>
                 <div className="mb-3">
                   <p className="text-3xl font-bold text-[var(--d-ink)]">{p.price} GEL</p>
-                  <p className="text-sm text-neutral-500 flex flex-wrap gap-4">
+                  <p className="text-sm text-agentos-subtle flex flex-wrap gap-4">
                     ≊ ${p.price_usd} / ≊ {p.price_rub} ₽
                   </p>
                 </div>
-                <ul className="text-neutral-600 text-sm">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
+                <ul className="text-agentos-muted text-sm">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
               </div>
             ))}
           </div>
@@ -89,7 +89,7 @@ export default function DeveloperPage() {
         <section className="mb-12">
           <h2 className="text-2xl font-medium text-[var(--d-ink)]">FAQ</h2>
           {data.faq.map((f) => (
-            <details key={f.q} className="border border-[#27272A] rounded p-3 mb-2">
+            <details key={f.q} className="border border-agentos-line rounded p-3 mb-2">
               <summary className="cursor-pointer">{f.q}</summary>
               <p className="text-[var(--d-muted)] mt-2">{f.a}</p>
             </details>

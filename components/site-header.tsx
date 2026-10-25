@@ -24,22 +24,18 @@ import Logo from '@/components/logo';
 import LocaleSwitch from '@/components/navigation/locale-switch';
 import SiteMenu from '@/components/site-menu';
 import ThemeToggle from '@/components/theme-toggle';
-import { normalizePath, sectionMeta, type ChromeTone } from '@/lib/sections';
+import { normalizePath, sectionMeta } from '@/lib/sections';
 import { ctaFor, headerCopy, navGroups, sectionLinks, TELEGRAM } from '@/lib/header-nav';
 import { langFromPathname } from '@/lib/locale';
 import { cn } from '@/lib/utils';
 
 export interface SiteHeaderProps {
   /**
-   * Тон хрома. По умолчанию считается по маршруту (lib/sections.ts).
-   * Проп нужен только там, где маршрута нет: 404 (неизвестный pathname).
+   * Пропов у шапки больше нет намеренно: цвета приходят из токенов
+   * `--hdr-*`, которые следуют глобальной теме (`data-theme` на <html>),
+   * а раздел, ссылки и CTA считаются по pathname. Поэтому «светлая шапка на
+   * тёмной странице» или «чужой раздел в логотипе» невозможны по конструкции.
    */
-  /**
-   * Тон больше не передаётся: цвета шапки — токены `--hdr-*`, которые следуют
-   * глобальной теме (`data-theme` на <html>). Проп остался только для
-   * страниц, у которых нет маршрута в справочнике (404).
-   */
-  tone?: ChromeTone;
 }
 
 /** Кнопки и ссылки шапки — один размер на все страницы. */

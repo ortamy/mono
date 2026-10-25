@@ -193,18 +193,19 @@ export default function AuditPage() {
         {/* 4. ЗАПАСНОЙ КАНАЛ — тёмная плашка: часть людей формы не заполняет. */}
         <section className="border-b border-agentos-line">
           <div className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
-            <div className="mx-auto max-w-[720px] rounded-[12px] bg-agentos-ink px-6 py-12 text-center sm:px-12">
-              <h2 className="text-[22px] font-bold leading-[1.25] tracking-[-0.8px] text-white sm:text-[24px]">
+            {/* Инверсная плашка: в светлой теме тёмная, в тёмной светлая. */}
+            <div className="mx-auto max-w-[720px] rounded-[12px] bg-agentos-inverse px-6 py-12 text-center text-agentos-inverseInk sm:px-12">
+              <h2 className="text-[22px] font-bold leading-[1.25] tracking-[-0.8px] sm:text-[24px]">
                 Не любите формы?
               </h2>
-              <p className="mt-3 text-[15px] leading-[1.6] text-[#A3A3A3]">
+              <p className="mt-3 text-[15px] leading-[1.6] text-agentos-inverseMuted">
                 Пришлите ссылку в Telegram — разберу в переписке, без анкет и брифа.
               </p>
               <a
                 href="https://t.me/ortamy"
                 target="_blank"
                 rel="noreferrer"
-                className="mt-6 inline-flex h-12 items-center justify-center rounded-[8px] bg-white px-6 text-[15px] font-semibold text-[#0A0A0A] transition-colors hover:bg-[#E5E5E5]"
+                className="mt-6 inline-flex h-12 items-center justify-center rounded-[8px] bg-agentos-inverseInk px-6 text-[15px] font-semibold text-agentos-inverse transition-opacity hover:opacity-85"
               >
                 Написать в Telegram ↗
               </a>

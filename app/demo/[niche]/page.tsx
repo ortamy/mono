@@ -43,54 +43,52 @@ export default async function DemoNichePage({
   ];
 
   return (
-    <main id="main-content" className="min-h-screen bg-[#0A0A0A] text-white">
-      {/* Тон задаём явно: страница тёмная, а /demo (индекс демо) — светлая,
-          и по одному pathname их не различить. */}
-      <SiteHeader tone="dark" />
+    <main id="main-content" className="min-h-screen bg-agentos-bg text-agentos-ink">
+      <SiteHeader />
       
       <section className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
-        <div className="mb-12 border-b border-[#27272A] pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="mb-12 border-b border-agentos-line pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h1 className="font-bold text-2xl sm:text-3xl tracking-[-0.5px]">
               {businessName}
             </h1>
-            <nav className="flex gap-6 mt-4 text-sm text-neutral-400">
-              <Link href={`/demo/${niche}?name=${businessName}#rooms`} className="hover:text-white transition-colors">Номера</Link>
-              <Link href={`/demo/${niche}?name=${businessName}#advantages`} className="hover:text-white transition-colors">Преимущества</Link>
-              <Link href={`/demo/${niche}?name=${businessName}#booking`} className="hover:text-white transition-colors">Контакты</Link>
+            <nav className="flex gap-6 mt-4 text-sm text-agentos-muted">
+              <Link href={`/demo/${niche}?name=${businessName}#rooms`} className="hover:text-agentos-ink transition-colors">Номера</Link>
+              <Link href={`/demo/${niche}?name=${businessName}#advantages`} className="hover:text-agentos-ink transition-colors">Преимущества</Link>
+              <Link href={`/demo/${niche}?name=${businessName}#booking`} className="hover:text-agentos-ink transition-colors">Контакты</Link>
             </nav>
           </div>
           <Link
             href={`/demo/${niche}?name=${businessName}#booking`}
-            className="inline-flex items-center justify-center rounded-full bg-white px-6 py-2 text-sm font-medium text-black hover:bg-neutral-200 transition-colors"
+            className="inline-flex items-center justify-center rounded-full bg-agentos-ink px-6 py-2 text-sm font-medium text-agentos-bg hover:bg-agentos-graphite transition-colors"
           >
             Забронировать
           </Link>
         </div>
 
         <section className="mb-16">
-          <h2 className="mb-4 text-4xl sm:text-5xl font-bold leading-[1.1] tracking-[-1px] text-white">
+          <h2 className="mb-4 text-4xl sm:text-5xl font-bold leading-[1.1] tracking-[-1px] text-agentos-ink">
             {demo?.heading || 'Добро пожаловать'}
           </h2>
-          <p className="text-lg leading-[1.5] text-neutral-400 max-w-2xl">
+          <p className="text-lg leading-[1.5] text-agentos-muted max-w-2xl">
             {demo?.subtitle || 'Комфорт и уют в центре города.'}
           </p>
         </section>
 
         <section id="rooms" className="mb-16">
-          <h2 className="mb-6 text-2xl font-medium text-white tracking-[-0.5px]">Наши номера</h2>
+          <h2 className="mb-6 text-2xl font-medium text-agentos-ink tracking-[-0.5px]">Наши номера</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {packages.map((pkg, idx) => (
-              <div key={idx} className="rounded-xl border border-[#27272A] bg-[#131316] p-5 transition-colors hover:border-neutral-500 flex flex-col">
-                <div className="h-48 w-full rounded-lg bg-neutral-800 flex items-center justify-center mb-4">
-                  <span className="text-neutral-600 text-sm">Фото номера</span>
+              <div key={idx} className="rounded-xl border border-agentos-line bg-agentos-card p-5 transition-colors hover:border-agentos-ink flex flex-col">
+                <div className="h-48 w-full rounded-lg bg-agentos-soft flex items-center justify-center mb-4">
+                  <span className="text-agentos-faint text-sm">Фото номера</span>
                 </div>
                 <h3 className="font-semibold text-lg mb-2">{pkg.title || 'Номер'}</h3>
-                <p className="text-neutral-400 text-sm mb-4 flex-grow">{pkg.desc || 'Описание номера'}</p>
-                <p className="text-white font-medium mb-4">{pkg.name || 'от 150 GEL'}</p>
+                <p className="text-agentos-muted text-sm mb-4 flex-grow">{pkg.desc || 'Описание номера'}</p>
+                <p className="text-agentos-ink font-medium mb-4">{pkg.name || 'от 150 GEL'}</p>
                 <Link
                   href={`/demo/${niche}?name=${businessName}#booking`}
-                  className="inline-flex items-center justify-center rounded-full bg-white px-4 py-2 text-sm font-medium text-black hover:bg-neutral-200 transition-colors"
+                  className="inline-flex items-center justify-center rounded-full bg-agentos-ink px-4 py-2 text-sm font-medium text-agentos-bg hover:bg-agentos-graphite transition-colors"
                 >
                   Забронировать
                 </Link>
@@ -100,14 +98,14 @@ export default async function DemoNichePage({
         </section>
 
         <section id="advantages" className="mb-16">
-          <h2 className="mb-6 text-2xl font-medium text-white tracking-[-0.5px]">Почему мы</h2>
+          <h2 className="mb-6 text-2xl font-medium text-agentos-ink tracking-[-0.5px]">Почему мы</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {ADVANTAGES.map((adv) => {
               const Icon = adv.icon;
               return (
-                <div key={adv.id} className="flex items-center gap-3 p-4 rounded-xl border border-[#27272A] bg-[#131316]">
-                  <Icon className="h-5 w-5 text-white" />
-                  <p className="font-medium text-white">{adv.label}</p>
+                <div key={adv.id} className="flex items-center gap-3 p-4 rounded-xl border border-agentos-line bg-agentos-card">
+                  <Icon className="h-5 w-5 text-agentos-ink" />
+                  <p className="font-medium text-agentos-ink">{adv.label}</p>
                 </div>
               );
             })}
@@ -115,33 +113,33 @@ export default async function DemoNichePage({
         </section>
 
         <section id="booking" className="mb-12">
-          <h2 className="mb-6 text-2xl font-medium text-white tracking-[-0.5px]">Забронировать номер</h2>
+          <h2 className="mb-6 text-2xl font-medium text-agentos-ink tracking-[-0.5px]">Забронировать номер</h2>
           <form className="space-y-4 max-w-md" action="/api/lead/" method="POST">
             <input
               type="text"
               name="name"
               required
-              className="w-full rounded-xl border border-[#27272A] bg-[#171719] px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-400 transition-colors"
+              className="w-full rounded-xl border border-agentos-line bg-agentos-card px-4 py-3 text-agentos-ink placeholder:text-agentos-subtle focus:outline-none focus:border-agentos-ink transition-colors"
               placeholder="Ваше имя"
             />
             <input
               type="tel"
               name="contact"
               required
-              className="w-full rounded-xl border border-[#27272A] bg-[#171719] px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-400 transition-colors"
+              className="w-full rounded-xl border border-agentos-line bg-agentos-card px-4 py-3 text-agentos-ink placeholder:text-agentos-subtle focus:outline-none focus:border-agentos-ink transition-colors"
               placeholder="Телефон или WhatsApp"
             />
             <input
               type="text"
               name="dates"
               required
-              className="w-full rounded-xl border border-[#27272A] bg-[#171719] px-4 py-3 text-white placeholder-neutral-500 focus:outline-none focus:border-neutral-400 transition-colors"
+              className="w-full rounded-xl border border-agentos-line bg-agentos-card px-4 py-3 text-agentos-ink placeholder:text-agentos-subtle focus:outline-none focus:border-agentos-ink transition-colors"
               placeholder="Даты заезда и выезда"
             />
             <input type="hidden" name="source" value={`demo_${niche}`} />
             <button
               type="submit"
-              className="w-full rounded-full bg-white px-6 py-3 text-sm font-medium text-black hover:bg-neutral-200 transition-colors"
+              className="w-full rounded-full bg-agentos-ink px-6 py-3 text-sm font-medium text-agentos-bg hover:bg-agentos-graphite transition-colors"
             >
               Отправить заявку
             </button>

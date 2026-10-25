@@ -29,6 +29,10 @@ const config: Config = {
           // Текстовая версия зелёного: в светлой теме темнее, в тёмной светлее.
           upText: 'var(--agentos-up-text)',
           down: 'var(--agentos-down)',
+          // Инверсный блок (CTA на главной): в светлой теме тёмный, в тёмной светлый.
+          inverse: 'var(--mono-inverse-bg)',
+          inverseInk: 'var(--mono-inverse-ink)',
+          inverseMuted: 'var(--mono-inverse-muted)',
         },
       },
       borderRadius: {

@@ -1,0 +1,94 @@
+// Тема сайта: светлая по умолчанию, тёмная — по переключателю, одна на все страницы.
+//
+// Проверяем именно те места, где тема может «отвязаться»: корневой layout
+// (атрибут и скрипт без вспышки), три слоя токенов (--mono-*, agentos-*,
+// legacy-переменные globals.css), палитра портфолио и единственный
+// переключатель в шапке.
+import { readFileSync } from 'node:fs';
+import { THEME_INIT_SCRIPT, THEME_STORAGE_KEY, normalizeTheme } from '../lib/theme.ts';
+
+let pass = 0;
+let fail = 0;
+const check = (name: string, ok: boolean, extra = '') => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+  ok ? pass++ : fail++;
+};
+
+const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+
+const layout = read('app/layout.tsx');
+const tokens = read('components/ui/tokens.css');
+const design = read('app/design/design.css');
+const globals = read('app/globals.css');
+const tailwind = read('tailwind.config.ts');
+const header = read('components/site-header.tsx');
+const menu = read('components/site-menu.tsx');
+const theme = read('lib/theme.ts');
+
+/* ------------------------------- корень ---------------------------------- */
+
+check('html несёт светлую тему по умолчанию', layout.includes('data-theme="light"'));
+check('html помечен suppressHydrationWarning', layout.includes('suppressHydrationWarning'));
+check('скрипт темы подключён в head', layout.includes('THEME_INIT_SCRIPT') && layout.includes('<head>'));
+check('скрипт темы — до отрисовки, инлайн', THEME_INIT_SCRIPT.includes('document.documentElement.setAttribute'));
+check('скрипт читает сохранённый ключ', THEME_INIT_SCRIPT.includes(THEME_STORAGE_KEY));
+check('нормализация темы: всё кроме dark — light', normalizeTheme('dark') === 'dark' && normalizeTheme(null) === 'light' && normalizeTheme('system') === 'light');
+
+/* ------------------------------- токены ---------------------------------- */
+
+check('светлая тема объявлена в :root', /:root,\s*\[data-theme='light'\]\s*\{[^}]*--mono-bg:\s*#fafafa/i.test(tokens));
+check('тёмная тема — отдельный блок', /\[data-theme='dark'\]\s*\{[^}]*--mono-bg:\s*#09090b/i.test(tokens));
+check('текст в тёмной теме светлый', /\[data-theme='dark'\]\s*\{[^}]*--mono-ink:\s*#fafafa/i.test(tokens));
+check('--agentos-* ссылаются на --mono-*', tokens.includes('--agentos-bg: var(--mono-bg)'));
+check('--hdr-* ссылаются на --mono-*', tokens.includes('--hdr-bg: var(--mono-card)') && tokens.includes('--hdr-ink: var(--mono-ink)'));
+check('инверсный блок объявлен в обеих темах', (tokens.match(/--mono-inverse-bg/g) || []).length === 2);
+check('атрибут data-chrome больше не используется', !tokens.includes('data-chrome') && !header.includes('data-chrome'));
+
+/* --------------------------- Tailwind и legacy ---------------------------- */
+
+check(
+  'цвета Tailwind — переменные, а не хардкод',
+  /ink:\s*'var\(--agentos-ink\)'/.test(tailwind) && /bg:\s*'var\(--agentos-bg\)'/.test(tailwind),
+);
+check('в tailwind нет hex-значений палитры', !/#[0-9a-f]{6}/i.test(tailwind.split('colors:')[1]?.split('borderRadius')[0] ?? ''));
+check(
+  'legacy-переменные globals.css ведут на токены',
+  globals.includes('--bg:var(--mono-bg)') && globals.includes('--white:var(--mono-ink)'),
+);
+check(
+  'globals.css не задаёт тёмный фон напрямую',
+  !/--bg:#09090b/.test(globals),
+);
+check(
+  'портфолио больше не прибито к одной теме',
+  !design.includes('.design-scope,') && !design.includes(".design-scope[data-theme='dark']"),
+);
+check('палитра портфолио живёт под [data-theme]', design.includes("[data-theme='light']") && design.includes("[data-theme='dark']"));
+
+/* ------------------------------ переключатель ---------------------------- */
+
+check('шапка рендерит переключатель темы', header.includes('ThemeToggle'));
+check('в меню дубля нет — переключатель один', !menu.includes('ThemeToggle') && !menu.includes('onToggleTheme'));
+check('переключатель описан в lib/theme.ts', theme.includes('applyTheme') && theme.includes('THEME_STORAGE_KEY'));
+check('старый ключ портфолио читается для совместимости', theme.includes("'design-theme'"));
+
+/* ------------------------- страницы без своей темы ----------------------- */
+
+const PAGES = [
+  'app/page.tsx',
+  'app/about/page.tsx',
+  'app/web/page.tsx',
+  'app/contact/page.tsx',
+  'app/privacy/page.tsx',
+  'app/pricing/page.tsx',
+  'app/login/page.tsx',
+  'app/not-found.tsx',
+  'components/auth/auth-screen.tsx',
+  'components/docs/DocsBrowser.tsx',
+  'components/design/design-shell.tsx',
+];
+const withOwnTheme = PAGES.filter((file) => /data-theme=/.test(read(file)));
+check('страницы не задают тему сами', withOwnTheme.length === 0, withOwnTheme.join(' '));
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

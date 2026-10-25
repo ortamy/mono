@@ -111,8 +111,6 @@ export async function GET(request: Request) {
         // не нужна, поэтому она приходит только если задана в конфиге пилота.
         mode: normalizeWidgetMode(pilot.mode),
         leadButton: normalizeLeadButton(pilot.leadButton),
-        knowledge_base: pilot.knowledge,
-        knowledge_base_ka: pilot.knowledge_ka,
         demo: pilot.demo === true,
       }),
       { status: 200, headers: corsJsonHeaders },
@@ -167,7 +165,6 @@ export async function GET(request: Request) {
         name,
         greeting: appearance.welcomeMessage,
         ...appearancePayload(appearance),
-        knowledge_base: account.knowledge || '',
         limit_exhausted: usage.exhausted,
         remaining: usage.remaining,
       }),
@@ -216,8 +213,10 @@ export async function GET(request: Request) {
     })
   }
 
-  // Домен проверяем до чтения knowledge_base: запрос с чужого Origin не должен
-  // получить ни одного байта базы знаний. Логика общая, в lib/widget-guard.ts.
+  // Домен проверяем до выдачи конфига: публичный api_key легко вытащить из
+  // HTML клиента, поэтому чужой Origin не должен получать даже оформление.
+  // Базу знаний здесь не читаем: она нужна только серверу в /api/widget/chat
+  // и в публичный конфиг не попадает (аудит 2026-10-25, M-4).
   const origin = request.headers.get('origin')
   const referer = request.headers.get('referer')
   if (!isAllowedOrigin(origin, referer, client.domain)) {
@@ -233,20 +232,6 @@ export async function GET(request: Request) {
     })
   }
 
-  // Fetch knowledge base for this client
-  const { data: knowledgeBase, error: kbError } = await supabase
-    .from('knowledge_base')
-    .select('content')
-    .eq('client_id', client.id)
-    .maybeSingle()
-
-  if (kbError) {
-    return new Response(JSON.stringify({ error: 'Failed to fetch knowledge base' }), {
-      status: 500,
-      headers: corsJsonHeaders,
-    })
-  }
-
   // В таблице clients нет колонок оформления (миграции не было), поэтому
   // white-label-поля для Supabase-клиентов пока собираются из умолчаний.
   // Форма ответа та же, что у пилотов: при появлении колонок здесь меняется
@@ -257,7 +242,6 @@ export async function GET(request: Request) {
     name: client.name,
     greeting: appearance.welcomeMessage,
     ...appearancePayload(appearance),
-    knowledge_base: knowledgeBase?.content || '',
   }
 
   return new Response(JSON.stringify(config), {

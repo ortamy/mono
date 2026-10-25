@@ -449,16 +449,18 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* CTA */}
-        <section id="start" className="scroll-mt-20 border-b border-agentos-line bg-agentos-ink text-white">
+        {/* CTA — инверсный блок: в светлой теме тёмный, в тёмной светлый.
+            Цвета на инверсной поверхности — свои токены, иначе в тёмной теме
+            текст оставался бы серым на светлом фоне. */}
+        <section id="start" className="scroll-mt-20 border-b border-agentos-line bg-agentos-inverse text-agentos-inverseInk">
           <div className="mx-auto flex max-w-[1100px] flex-col gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.1em] text-neutral-400">/ Начать</p>
+              <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-inverseMuted">/ Начать</p>
               <h2 className="mt-4 max-w-[620px] text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] sm:text-[42px]">
                 Пусть консьерж отвечает,
-                <span className="block text-neutral-400">пока вы занимаетесь бизнесом</span>
+                <span className="block text-agentos-inverseMuted">пока вы занимаетесь бизнесом</span>
               </h2>
-              <p className="mt-5 max-w-[520px] text-[15px] leading-[1.65] text-neutral-400">
+              <p className="mt-5 max-w-[520px] text-[15px] leading-[1.65] text-agentos-inverseMuted">
                 Зарегистрируйтесь, загрузите базу знаний и вставьте скрипт. Первые {FREE_TRIAL_MESSAGES} диалогов бесплатно.
               </p>
             </div>
@@ -466,13 +468,13 @@ export default function HomePage() {
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
                 href="/demo/dental-house/"
-                className="inline-flex h-12 items-center justify-center rounded-control bg-white px-6 text-[15px] font-medium text-black transition-colors hover:bg-neutral-200"
+                className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-inverseInk px-6 text-[15px] font-medium text-agentos-inverse transition-colors hover:opacity-85"
               >
                 Попробовать
               </Link>
               <Link
                 href="/dashboard/"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-white/20 px-6 text-[15px] font-medium text-white transition-colors hover:bg-white/10"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-[var(--mono-inverse-line)] px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-[var(--mono-inverse-soft)]"
               >
                 Кабинет (демо)
                 <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />

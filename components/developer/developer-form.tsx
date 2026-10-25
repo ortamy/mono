@@ -19,11 +19,11 @@ export default function DeveloperForm() {
   }
   return (
     <form onSubmit={onSubmit} className="space-y-3 max-w-md">
-      <input name="name" placeholder="Имя" required className="w-full bg-[#131316] border border-[#27272A] p-2 rounded text-white placeholder-neutral-500" />
-      <input name="phone" placeholder="Телефон" required className="w-full bg-[#131316] border border-[#27272A] p-2 rounded text-white placeholder-neutral-500" />
-      <input name="house" placeholder="Название гестхауса" required className="w-full bg-[#131316] border border-[#27272A] p-2 rounded text-white placeholder-neutral-500" />
-      <input name="booking" placeholder="Ссылка на Booking (опц.)" className="w-full bg-[#131316] border border-[#27272A] p-2 rounded text-white placeholder-neutral-500" />
-      <button className="px-4 py-2 bg-neutral-900 text-white rounded">Отправить</button>
+      <input name="name" placeholder="Имя" required className="w-full bg-agentos-card border border-agentos-line p-2 rounded text-agentos-ink placeholder:text-agentos-subtle" />
+      <input name="phone" placeholder="Телефон" required className="w-full bg-agentos-card border border-agentos-line p-2 rounded text-agentos-ink placeholder:text-agentos-subtle" />
+      <input name="house" placeholder="Название гестхауса" required className="w-full bg-agentos-card border border-agentos-line p-2 rounded text-agentos-ink placeholder:text-agentos-subtle" />
+      <input name="booking" placeholder="Ссылка на Booking (опц.)" className="w-full bg-agentos-card border border-agentos-line p-2 rounded text-agentos-ink placeholder:text-agentos-subtle" />
+      <button className="px-4 py-2 bg-agentos-ink text-agentos-bg rounded">Отправить</button>
       <p>{status}</p>
     </form>
   );

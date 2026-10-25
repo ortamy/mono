@@ -22,11 +22,11 @@ export default function SiteFooter() {
           </div>
 
           <div>
-            <p className="text-[11px] uppercase tracking-[0.08em] text-[#77777e]">Разделы</p>
+            <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--mono-subtle)]">Разделы</p>
             <ul className="mt-4 space-y-2.5">
               {NAV.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="text-[14px] text-[var(--muted)] transition-colors hover:text-white">
+                  <Link href={l.href} className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
                     {l.label}
                   </Link>
                 </li>
@@ -35,20 +35,20 @@ export default function SiteFooter() {
           </div>
 
           <div>
-            <p className="text-[11px] uppercase tracking-[0.08em] text-[#77777e]">Связь</p>
+            <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--mono-subtle)]">Связь</p>
             <ul className="mt-4 space-y-2.5">
               <li>
-                <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="text-[14px] text-[var(--muted)] transition-colors hover:text-white">
+                <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
                   Telegram @ortamy
                 </a>
               </li>
               <li>
-                <Link href="/contact" className="text-[14px] text-[var(--muted)] transition-colors hover:text-white">
+                <Link href="/contact" className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
                   Контакты
                 </Link>
               </li>
               <li>
-                <Link href="/privacy" className="text-[14px] text-[var(--muted)] transition-colors hover:text-white">
+                <Link href="/privacy" className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
                   Политика конфиденциальности
                 </Link>
               </li>
@@ -56,11 +56,11 @@ export default function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-2 border-t border-[var(--line)] pt-6 text-[12px] text-[#66666d] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col gap-2 border-t border-[var(--line)] pt-6 text-[12px] text-[var(--mono-subtle)] sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} mono. Все права защищены.</span>
           <div className="flex items-center gap-5">
-            <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="transition-colors hover:text-white">Telegram</a>
-            <Link href="/privacy" className="transition-colors hover:text-white">Политика конфиденциальности</Link>
+            <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="transition-colors hover:text-[var(--mono-ink)]">Telegram</a>
+            <Link href="/privacy" className="transition-colors hover:text-[var(--mono-ink)]">Политика конфиденциальности</Link>
           </div>
         </div>
       </div>

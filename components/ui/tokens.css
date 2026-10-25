@@ -45,6 +45,14 @@
   --mono-down: #dc2626;
   --mono-down-text: #b91c1c;
 
+  /* Инверсный блок (тёмная CTA-секция на светлой странице и наоборот):
+     в светлой теме это тёмный блок, в тёмной — светлый. */
+  --mono-inverse-bg: #0a0a0a;
+  --mono-inverse-ink: #fafafa;
+  --mono-inverse-muted: #a1a1aa;
+  --mono-inverse-line: rgba(255, 255, 255, 0.22);
+  --mono-inverse-soft: rgba(255, 255, 255, 0.1);
+
   /* Совместимость: agentos */
   --agentos-bg: var(--mono-bg);
   --agentos-card: var(--mono-card);
@@ -94,6 +102,12 @@
   --mono-up-text: #4ade80;
   --mono-down: #f87171;
   --mono-down-text: #fca5a5;
+
+  --mono-inverse-bg: #fafafa;
+  --mono-inverse-ink: #0a0a0a;
+  --mono-inverse-muted: #52525b;
+  --mono-inverse-line: rgba(10, 10, 10, 0.18);
+  --mono-inverse-soft: rgba(10, 10, 10, 0.06);
 
   --hdr-bg: var(--mono-bg);
   --hdr-ring: rgba(250, 250, 250, 0.45);

@@ -43,6 +43,52 @@
 `ADMIN_PASSWORD`) — только в панели хостинга. В клиентский бандл они не попадают,
 потому что без префикса `NEXT_PUBLIC_`.
 
+### Telegram webhook (обязательно для ответов менеджера)
+
+`POST /api/widget/messages/` работает fail-closed: без `TELEGRAM_WEBHOOK_SECRET`
+роут отвечает `503`. Порядок:
+
+1. Сгенерировать секрет (PowerShell):
+
+```powershell
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$bytes = New-Object byte[] 32
+$rng.GetBytes($bytes)
+$secret = -join ($bytes | ForEach-Object { $_.ToString('x2') })
+$secret
+```
+
+2. Render → **Environment** → добавить `TELEGRAM_WEBHOOK_SECRET` = секрет →
+   **Save**, дождаться статуса **Live**.
+3. Поставить вебхук (токен — значение `TELEGRAM_BOT_TOKEN`):
+
+```powershell
+$bot = 'ВСТАВЬТЕ_TELEGRAM_BOT_TOKEN'
+$secret = 'ВСТАВЬТЕ_СЕКРЕТ'
+$payload = @{
+  url = 'https://mono-79im.onrender.com/api/widget/messages/'
+  secret_token = $secret
+} | ConvertTo-Json -Compress
+
+Invoke-RestMethod -Method Post `
+  -Uri "https://api.telegram.org/bot$bot/setWebhook" `
+  -ContentType 'application/json; charset=utf-8' `
+  -Body ([System.Text.Encoding]::UTF8.GetBytes($payload))
+```
+
+4. Проверить:
+
+```powershell
+Invoke-RestMethod "https://api.telegram.org/bot$bot/getWebhookInfo" | ConvertTo-Json -Depth 5
+```
+
+Должны быть правильный `url` (со слэшем), `pending_update_count: 0` и пустой
+`last_error_message`. `POST` на роут без заголовка
+`X-Telegram-Bot-Api-Secret-Token` должен отвечать `403`.
+
+Не запускайте одновременно `scripts/telegram-manager.mjs`: он использует
+`getUpdates`, а Telegram запрещает polling при установленном вебхуке.
+
 ### Ограничения Render Free
 
 - Диск эфемерный: `data/accounts.json`, `tmp-chat/`, `tmp-metrics/`,
@@ -56,7 +102,12 @@
 1. Выполнить `supabase/landing_leads.sql` (если база новая).
 2. Выполнить `supabase/migrations/001_add_source.sql`.
 3. Выполнить `supabase/migrations/002_system_client.sql`.
-4. Только потом деплоить код, который пишет `source`/`chat_logs`.
+4. Выполнить `supabase/migrations/003_admin_core.sql` — `accounts`,
+   `account_sessions`, `account_chat_logs`, `leads`, `payments`,
+   `admin_actions`, `parser_findings`.
+5. Выполнить `supabase/migrations/004_security_rls.sql` — RLS, `revoke` для
+   `anon`/`authenticated`, гранты `service_role`. Применена на проде 2026-10-25.
+6. Только потом деплоить код, который пишет `source`/`chat_logs`.
 
 Иначе заявка уйдёт в Telegram, но не в БД; логи неизвестных ключей потеряются.
 

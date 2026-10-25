@@ -16,7 +16,7 @@
  *
  * API (см. app/api/widget/*):
  *   GET  /api/widget/config?api_key=…  ->
- *        { name, welcomeMessage, theme, avatarUrl, quickReplies, lang, knowledge_base }
+ *        { name, welcomeMessage, theme, avatarUrl, quickReplies, lang }
  *   POST /api/widget/chat              -> { reply }
  *                                        | { type: 'booking_form', service }
  *                                        | { type: 'booking_card', appointment }
