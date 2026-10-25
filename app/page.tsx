@@ -3,14 +3,17 @@ import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpRight,
+  CalendarCheck,
   Check,
   Code2,
+  Languages,
   LineChart,
   MessageSquare,
   Send,
   ShieldCheck,
   Sparkles,
   Upload,
+  UserCheck,
   UserPlus,
   Zap,
 } from 'lucide-react';
@@ -78,6 +81,21 @@ const FEATURES: { icon: LucideIcon; title: string; desc: string; icons?: LucideI
     title: 'Омниканальность',
     desc: 'Один и тот же AI-консьерж работает в Telegram, WhatsApp и на вашем сайте (виджет).',
     icons: [Send, MessageSquare],
+  },
+  {
+    icon: CalendarCheck,
+    title: 'Запись на приём',
+    desc: 'Бот сам проверяет свободное время и записывает пациента. Без звонков и переписок.',
+  },
+  {
+    icon: UserCheck,
+    title: 'Передача человеку',
+    desc: 'Если вопрос сложный, бот позовёт администратора и передаст ему историю диалога.',
+  },
+  {
+    icon: Languages,
+    title: 'Три языка',
+    desc: 'Понимает грузинский, русский и английский. Отвечает на языке пациента.',
   },
 ];
 
@@ -306,11 +324,11 @@ export default function HomePage() {
         {/* ЧТО ВНУТРИ */}
         <section className="border-b border-agentos-line">
           <div className="mx-auto max-w-[1100px] px-5 py-16 sm:px-8 sm:py-20">
-            <div className="grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map((f) => (
                 <article key={f.title} className="flex h-full flex-col bg-agentos-card p-6">
                   {f.icons ? (
-                    <div className="flex items-center gap-2 mt-3 text-[12px]">
+                    <div className="flex items-center gap-2 text-[12px]">
                       {f.icons.map((Icon, i) => (
                         <Icon
                           key={`${f.title}-${i}`}
