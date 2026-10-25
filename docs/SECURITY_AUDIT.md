@@ -40,7 +40,7 @@
 | H-4 | 🟠 high | Auth / IDOR | `GET /api/widget/messages` отдавал переписку без `api_key` | ✅ исправлено |
 | M-1 | 🟡 medium | Hardening | Нет security-заголовков (CSP, HSTS, nosniff, frame) | ✅ исправлено |
 | M-2 | 🟡 medium | RLS | RLS включён, но политики/гранты не описаны; 8 таблиц без явных грантов | ✅ исправлено, применено на проде 2026-10-25 |
-| M-3 | 🟡 medium | RLS | `clients` / `knowledge_base` / `chat_logs` созданы вне миграций | ⚠️ DDL в `000_legacy_tables.sql`; применить |
+| M-3 | 🟡 medium | RLS | `clients` / `knowledge_base` / `chat_logs` созданы вне миграций | ✅ исправлено и применено 2026-10-25 |
 | M-4 | 🟡 medium | LLM | Публичный конфиг виджета отдаёт базу знаний в браузер | ✅ исправлено 2026-10-25 |
 | M-5 | 🟡 medium | Rate limit | Лимит считается по `api_key + IP` и живёт в памяти инстанса | ⛔ открыто |
 | M-6 | 🟡 medium | Config | `TELEGRAM_WEBHOOK_SECRET` отсутствовал в `.env.example` | ✅ исправлено |
@@ -319,7 +319,7 @@ anon-ключом. Полагаться только на RLS — один ба�
 
 ---
 
-## M-3 · Схема вне миграций (medium, DDL готов; применить на проде)
+## M-3 · Схема вне миграций (medium, исправлено 2026-10-25)
 
 `clients`, `knowledge_base`, `chat_logs` читаются и пишутся в коде
 (`app/api/widget/chat`, `widget/config`, `widget/lead`, `dashboard/knowledge`),
@@ -341,9 +341,9 @@ anon-ключом. Полагаться только на RLS — один ба�
 `client_id` — `uuid`, а не `text`. В TypeScript это остаётся `string` — для
 Supabase-клиента нормально.
 
-**Осталось:** выполнить `000_legacy_tables.sql` в SQL Editor на проде. На
-существующей базе это no-op для таблиц + недостающие индексы; после — повторить
-две проверки из 004 (таблицы без RLS и гранты `anon`).
+**Применено 2026-10-25** в SQL Editor. Проверка вернула 3 строки
+(`chat_logs`, `clients`, `knowledge_base`) с `relrowsecurity = true`; данные
+на месте (`clients` 2, `knowledge_base` 1), `/api/widget/config` отвечает 200.
 
 ---
 
@@ -491,6 +491,7 @@ DOMPurify, а не этот рендерер.
 | `POST /api/widget/messages/` без секрета | `503`; с секретом и без `X-Telegram-Bot-Api-Secret-Token` → `403` |
 | `getWebhookInfo` | `url` = `/api/widget/messages/`, `pending_update_count: 0`, ошибок нет |
 | `004_security_rls.sql` | применена в SQL Editor 2026-10-25; обе проверки пустые |
+| `000_legacy_tables.sql` | применена 2026-10-25; 3 таблицы с `RLS=true`, данные на месте |
 | Приложение после RLS | `/pricing/` 200, `/api/widget/config/` 200; база знаний в конфиг не попадает |
 | Очистка тестовых данных | `accounts`/`account_sessions`/`account_chat_logs`/`leads`/`payments`/`admin_actions`/`chat_logs` = 0; `clients` 2, `knowledge_base` 1 (демо) |
 | M-4 | конфиг больше не возвращает `knowledge_base`; чат работает |
@@ -510,10 +511,8 @@ DOMPurify, а не этот рендерер.
 ## Что осталось (по приоритету)
 
 1. **M-5** — внешний rate-limit (Upstash/Redis), отдельно по `api_key` и по IP.
-2. **M-3** — выполнить `000_legacy_tables.sql` в SQL Editor (DDL уже в репо;
-   на существующей базе — no-op + индексы) и повторить проверки RLS из 004.
-3. **M-1** — CSP с nonce вместо `'unsafe-inline'`.
-4. Ключи не ротировались — см. «Почему без ротации»; вернуться к вопросу, если
+2. **M-1** — CSP с nonce вместо `'unsafe-inline'`.
+3. Ключи не ротировались — см. «Почему без ротации»; вернуться к вопросу, если
    в логах Render появятся POST на `/api/dashboard/knowledge` не из кабинета.
 
 ---
