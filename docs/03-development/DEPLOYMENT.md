@@ -1,11 +1,12 @@
 # Деплой
 
-Проект живёт на двух хостах:
+Проект живёт на одном хосте — Render. GitHub Pages и статическое зеркало не
+используются: канонический сайт, API, виджет, Supabase и Telegram работают
+только там.
 
 | Хост | Что | Зачем |
 |---|---|---|
 | **Render** `https://mono-79im.onrender.com` | Node-сервер, полный Next.js | Канон, API, виджет, Supabase, Telegram |
-| **GitHub Pages** `https://ortamy.github.io/mono/` | Статический экспорт `out/` | Витрина, зеркало; API нет, `noindex` |
 
 ## Render (канон)
 
@@ -111,54 +112,25 @@ Invoke-RestMethod "https://api.telegram.org/bot$bot/getWebhookInfo" | ConvertTo-
 
 Иначе заявка уйдёт в Telegram, но не в БД; логи неизвестных ключей потеряются.
 
-## GitHub Pages (статика)
+## Статический экспорт (не для прода)
 
-Автоматически: пуш в `main` (кроме чисто `.md`) запускает
-`.github/workflows/deploy.yml`:
-
-```text
-checkout → node 20 → npm ci → configure-pages → npm run typecheck
-→ npm run build:static → touch out/.nojekyll → upload out/ → deploy-pages
-```
-
-Локально то же самое:
-
-```bash
-npm run build:static
-```
-
-Что делает `scripts/build-static.mjs`:
+`npm run build:static` по-прежнему собирает `out/`, но это только локальная
+проверка и архив: GitHub Pages отключены, в проде статика не используется.
 
 - ставит `STATIC_EXPORT=true` → `output: 'export'`;
-- временно уводит серверные роуты `widget`, `account`, `admin` в
+- временно уводит серверные роуты `widget`, `account`, `admin`, `dashboard` в
   `app/api/_skip_static_export`, иначе экспорт падает на GET-роутах;
 - после сборки возвращает их на место;
 - перекладывает `out/api/og` → `out/og.png` и выставляет
   `NEXT_PUBLIC_OG_IMAGE=/og.png`.
 
-Переменные сборки Pages:
-
-- `NEXT_PUBLIC_BASE_PATH=/mono` (подкаталог репозитория);
-- `NEXT_PUBLIC_SITE_URL=https://ortamy.github.io/mono` (уже с подкаталогом).
-
-В metadata подкаталог не добавлять повторно: получится `/mono/mono/...`.
-
-### Чего на Pages нет
-
-- POST `/api/lead`, `/api/design-lead`, `/api/widget/*` — формы показывают
-  fallback «Написать в Telegram».
-- Кабинет работает в `mock`-режиме localStorage; данные не уходят на сервер.
-- Админка честно пишет «API недоступен».
-- Виджет на Pages не подключён к API; для живого чата нужен Render.
-
 ## Canonical и SEO
 
 - `CANONICAL_HOST = https://mono-79im.onrender.com` (`lib/site.ts`).
-- `buildMetadata()` всегда ставит canonical на Render, даже если сборка идёт на
-  Pages.
-- Зеркало `github.io` — `noindex, nofollow`, закрыто в `robots.txt`, не в sitemap.
-- `NEXT_PUBLIC_SITE_URL` — публичный корень конкретной сборки, с подкаталогом.
-- OG: сервер отдаёт `/api/og/`; в статике — `/og.png`.
+- `buildMetadata()` всегда ставит canonical на Render.
+- `NEXT_PUBLIC_SITE_URL` — публичный корень сборки; на Render —
+  `https://mono-79im.onrender.com`, без подкаталога.
+- OG: сервер отдаёт `/api/og/`.
 
 ## Чек-лист выкладки
 
@@ -170,13 +142,11 @@ npm run build:static
 - [ ] Smoke: `/`, `/demo/dental-house/`, `/pricing/`, `/dashboard/`.
 - [ ] Виджет: config 200, чат отвечает, заявка приходит в Telegram.
 - [ ] `/api/widget/metrics/daily/` не падает.
-- [ ] На Pages открывается главная, формы показывают Telegram-fallback.
 - [ ] В логах нет `supabase client failed` / `LLM request failed` без резерва.
 
 ## Откат
 
 - Render: redeploy предыдущего коммита.
-- Pages: перезапустить workflow на предыдущем коммите.
 - Миграции откатывать вручную (SQL), код — первым. Не удалять колонку `source`,
   пока старый код ещё пишет её.
 

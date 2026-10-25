@@ -48,16 +48,15 @@ flowchart LR
   D -.->|счёт и подключение| TG
 ```
 
-## Два режима работы
+## Режим работы
 
 | Режим | Где | Что работает | Чего нет |
 |---|---|---|---|
-| **Node-сервер** (канон) | Render, `npm run dev` | Pages, API, Supabase/файлы, Telegram, LLM | — |
-| **Статический экспорт** | GitHub Pages, `out/` | Только страницы и клиентский JS | API нет: формы показывают Telegram-fallback, админка/кабинет — мок |
+| **Node-сервер** (канон) | Render, `npm run dev` | Страницы, API, Supabase/файлы, Telegram, LLM | — |
 
-Это ключевое ограничение: один и тот же код собирается по-разному.
-`scripts/build-static.mjs` временно уводит серверные роуты в
-`app/api/_skip_static_export`, иначе `output: 'export'` падает.
+GitHub Pages и статическое зеркало не используются. `npm run build:static`
+остался только для локальной проверки `out/`: скрипт временно уводит серверные
+роуты в `app/api/_skip_static_export`, иначе `output: 'export'` падает.
 
 ## Путь запроса виджета
 
@@ -84,8 +83,7 @@ createServiceClient() → clients    → Supabase (сейчас недоступ
    `telegram_chat_id`, white-label поля. Добавление клиента = файл + строка в
    `PILOT_CLIENTS` + деплой. Ноль запросов в базу.
 2. **Self-serve.** Ключ `sk_live_<32 base36>`. Аккаунт в `data/accounts.json`,
-   лимит 200 уникальных диалогов, журнал диалогов там же. На Pages — `mock` в
-   localStorage.
+   лимит 200 уникальных диалогов, журнал диалогов там же.
 3. **Supabase.** Историческая схема: `clients` + `knowledge_base` +
    `chat_logs` + `landing_leads`. Проект недоступен, поэтому этот путь сейчас
    резервный.
@@ -123,9 +121,8 @@ createServiceClient() → clients    → Supabase (сейчас недоступ
 ## Хостинг и домены
 
 - **Канон:** `https://mono-79im.onrender.com` (`CANONICAL_HOST` в `lib/site.ts`).
-- **Зеркало:** `https://ortamy.github.io/mono/` — `noindex, nofollow`, закрыто в
-  `robots.txt`, не должно попадать в sitemap.
-- `NEXT_PUBLIC_SITE_URL` — публичный корень конкретной сборки (с подкаталогом).
+  GitHub Pages и статическое зеркало не используются.
+- `NEXT_PUBLIC_SITE_URL` — публичный корень сборки; на Render — без подкаталога.
 - `NEXT_PUBLIC_BASE_PATH` — только маршрутизация Next, в metadata не подмешивать.
 
 ## Наблюдаемость

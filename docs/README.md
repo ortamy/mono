@@ -9,9 +9,9 @@
    B2B-компании: отвечает по базе знаний 24/7, записывает на приём или собирает
    заявку, отправляет её в Telegram, поддерживает white-label и аналитику.
 
-Продукт работает на Next.js 16 (App Router). Канонический хост — Render
-(`https://mono-79im.onrender.com`), статическое зеркало — GitHub Pages
-(`https://ortamy.github.io/mono/`, `noindex`). Self-serve аккаунты на Render
+Продукт работает на Next.js 16 (App Router). Канонический и единственный
+прод-хост — Render (`https://mono-79im.onrender.com`); GitHub Pages и
+статическое зеркало не используются. Self-serve аккаунты на Render
 живут в Supabase (`accounts`, `account_sessions`, `account_chat_logs`);
 файловый стор `data/accounts.json` — fallback для локальной разработки и mock.
 
@@ -23,7 +23,7 @@
 | Назвать цену или проверить лимиты | [01-product/PRICING.md](01-product/PRICING.md) |
 | Понять, как агент отвечает и записывает | [01-product/AI_AGENT_SPEC.md](01-product/AI_AGENT_SPEC.md) |
 | Запустить проект локально | [03-development/SETUP.md](03-development/SETUP.md) |
-| Задеплоить на Render или Pages | [03-development/DEPLOYMENT.md](03-development/DEPLOYMENT.md) |
+| Задеплоить на Render | [03-development/DEPLOYMENT.md](03-development/DEPLOYMENT.md) |
 | Починить сборку, 502 или виджет | [03-development/TROUBLESHOOTING.md](03-development/TROUBLESHOOTING.md) |
 | Посмотреть контракты эндпоинтов | [02-architecture/API_REFERENCE.md](02-architecture/API_REFERENCE.md) |
 | Понять таблицы и файловые сторы | [02-architecture/DATA_MODEL.md](02-architecture/DATA_MODEL.md) |
@@ -57,8 +57,8 @@
 
 - [SETUP.md](03-development/SETUP.md) — `npm install`, `.env.local`, `npm run dev`,
   тесты и типовые команды.
-- [DEPLOYMENT.md](03-development/DEPLOYMENT.md) — Render (Node) и GitHub Pages
-  (статика), переменные окружения, чек-лист выкладки.
+- [DEPLOYMENT.md](03-development/DEPLOYMENT.md) — Render (Node), переменные
+  окружения, чек-лист выкладки.
 - [TROUBLESHOOTING.md](03-development/TROUBLESHOOTING.md) — EPERM при
   `build:static`, 402/502 от OpenRouter, `_skip_static_export`, домены, Telegram.
 

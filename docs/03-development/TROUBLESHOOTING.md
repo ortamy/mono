@@ -215,7 +215,7 @@ curl -s https://openrouter.ai/api/v1/auth/key \
 - `npm run typecheck` показывает файл и строку; CI гоняет его до экспорта.
 - `output: 'export'` падает на GET-роутах без `force-static` — серверные роуты
   уводятся скриптом; не добавляйте новые GET-роуты с query без пометки.
-- `redirects()` в static export отключены — иначе Pages падает.
+- `redirects()` в static export отключены — иначе падает статический экспорт.
 - `app/robots.ts`, `app/sitemap.ts`, `/api/og` помечены `force-static`; не
   убирайте это без проверки `build:static`.
 

@@ -11,8 +11,8 @@
 **Стадия:** закрытая бета / пилот в проде. Сквозной продукт работает, платящих
 клиентов нет; продажи — ручные счета.
 
-**Живой прод:** `https://mono-79im.onrender.com` (Node, Render Free). GitHub
-Pages — историческое зеркало; на 25.10 корень отдавал 404, проверяйте отдельно.
+**Живой прод:** `https://mono-79im.onrender.com` (Node, Render Free) — единственный
+хост. GitHub Pages и статическое зеркало отключены.
 
 **Что готово**
 
@@ -252,7 +252,7 @@ Pages — историческое зеркало; на 25.10 корень от�
 ### 4.5 SEO / метаданные
 
 - `lib/site.ts`: `siteUrl` (из `NEXT_PUBLIC_SITE_URL`, дефолт
-  `https://ortamy.github.io/mono`), `basePath`, `pageUrl()`, `assetUrl()`.
+  `https://mono-79im.onrender.com`), `basePath`, `pageUrl()`, `assetUrl()`.
 - **Иконка сайта — файл `app/icon.svg`**, а не поле `icons` в метаданных: Next сам
   печатает `<link rel="icon">` с учётом `basePath` и хешем для сброса кэша.
   Собранный вручную `assetUrl('/favicon.svg')` давал абсолютный URL из `siteUrl`,
@@ -431,8 +431,8 @@ typecheck сайта. Не добавляйте импорты между `wbgen
 | `SUPABASE_SERVICE_KEY` | **service_role** ключ (обходит RLS). НЕ anon. Только сервер. |
 | `TELEGRAM_BOT_TOKEN` | Токен бота от `@BotFather`. |
 | `TELEGRAM_CHAT_ID` | chat_id получателя (узнать через `getUpdates`). |
-| `NEXT_PUBLIC_SITE_URL` | Публичный корень сайта **вместе с подкаталогом деплоя** (дефолт `https://ortamy.github.io/mono`). В CI приходит из `configure-pages` (`base_url`). |
-| `NEXT_PUBLIC_BASE_PATH` | Подкаталог для маршрутизации Next (`/mono`); в CI — из `configure-pages` (`base_path`). В метаданные **не** подмешивается: подкаталог должен быть внутри `NEXT_PUBLIC_SITE_URL`, иначе в canonical/OG получается `/mono/mono/...`. |
+| `NEXT_PUBLIC_SITE_URL` | Публичный корень сайта (дефолт `https://mono-79im.onrender.com`). На Render задаётся вручную, подкаталога нет. |
+| `NEXT_PUBLIC_BASE_PATH` | Подкаталог для маршрутизации Next; нужен только при публикации в подкаталоге. На Render пусто. В метаданные **не** подмешивается. |
 | `NEXT_PUBLIC_OG_IMAGE` | Путь OG-картинки для статического экспорта (`/og.png`). Ставит `scripts/build-static.mjs`; в серверной сборке не нужен — там картинку отдаёт роут `/api/og`. |
 | `NEXT_PUBLIC_METRIKA_ID` | ID Яндекс.Метрики (если пусто — счётчик не подключается). |
 
@@ -449,7 +449,7 @@ typecheck сайта. Не добавляйте импорты между `wbgen
 |---|---|
 | `npm run dev` | `next dev` — дев-сервер. |
 | `npm run build` | `next build` — прод-сборка (серверный режим, НЕ static export). |
-| `npm run build:static` | `node scripts/build-static.mjs` — статический экспорт в `./out`; его публикует GitHub Pages. |
+| `npm run build:static` | `node scripts/build-static.mjs` — статический экспорт в `./out` для локальной проверки; в проде не используется. |
 | `npm start` | `next start` — запуск прод-сборки (нужен Node-рантайм). |
 | `npm run lint` | `set ESLINT_USE_FLAT_CONFIG=true && eslint .` (flat-config). |
 | `npm run typecheck` | `tsc --noEmit` — проверка типов сайта. |
@@ -461,7 +461,7 @@ typecheck сайта. Не добавляйте импорты между `wbgen
 ### `next.config.mjs`
 
 - `output: 'export'` включается **только** флагом `STATIC_EXPORT=true` — его ставит
-  `scripts/build-static.mjs`, из которого собирается GitHub Pages. Обычный
+  `scripts/build-static.mjs` для локальной проверки статики. Обычный
   `npm run build` остаётся серверным: `app/api/lead` держит секреты Supabase и
   Telegram и требует Node-рантайма. Подробности — в «CI/CD и деплой» ниже.
 - `reactStrictMode: true`.
@@ -469,20 +469,17 @@ typecheck сайта. Не добавляйте импорты между `wbgen
 - `images: { unoptimized: true, remotePatterns: [images.unsplash.com] }` —
   превью кейсов `/design` используют фото с Unsplash, хост разрешён.
 - `basePath` / `assetPrefix` — из `NEXT_PUBLIC_BASE_PATH` для публикации в
-  подкаталоге (на Pages это `/mono`). Отвечают только за маршрутизацию и ассеты;
+  подкаталоге. На Render пусто. Отвечают только за маршрутизацию и ассеты;
   абсолютные URL в метаданных собирает `lib/site.ts` из `NEXT_PUBLIC_SITE_URL`.
 - В статическом экспорте POST-роуты `app/api/*` Next помечает как Dynamic и не
   выкладывает — выносить каталог не нужно, сборка не падает.
 
 ### CI/CD и деплой
 
-- **GitHub Pages — рабочий деплой.** `.github/workflows/deploy.yml` на каждый пуш
-  в `main` (кроме правок только `.md`) делает: `npm ci` → `configure-pages`
-  (`base_url` → `NEXT_PUBLIC_SITE_URL`, `base_path` → `NEXT_PUBLIC_BASE_PATH`) →
-  `npm run build:static` → `upload-pages-artifact ./out` → `deploy-pages`.
-  Сайт: https://ortamy.github.io/mono/ (репозиторий `ortamy/mono`, источник Pages —
-  GitHub Actions).
-- Особенности статического экспорта:
+- **Деплой — Render.** Пуш в `main` запускает авто-деплой сервиса:
+  `npm ci` → `npm run build` → `npm start`. GitHub Pages и статическое зеркало
+  отключены; `.github/workflows/deploy.yml` оставлен как неактивный артефакт.
+- Особенности статического экспорта (локальная проверка, `build:static`):
   - серверных роутов нет: `POST /api/lead` и `/api/design-lead` не выкладываются.
     Формы показывают запасную ссылку «Написать в Telegram», лиды в Supabase и
     Telegram **не уходят**;
@@ -545,10 +542,9 @@ typecheck сайта. Не добавляйте импорты между `wbgen
 
 **Перед запуском трафика:**
 
-1. **Кастомный домен не подключён.** Сайт живёт на `https://ortamy.github.io/mono/`
-   (Pages, подкаталог `basePath`). Для трафика нужен свой домен:
-   `NEXT_PUBLIC_SITE_URL` + `NEXT_PUBLIC_BASE_PATH`, далее DNS/CNAME на Pages
-   либо переезд на хостинг с Node-рантаймом (тогда заявки снова идут в Supabase).
+1. **Кастомный домен не подключён.** Сайт живёт на `https://mono-79im.onrender.com`
+   (Render, Node). Для трафика нужен свой домен: `NEXT_PUBLIC_SITE_URL` и DNS на
+   Render; заявки при этом идут в Supabase.
 2. **Playwright не в зависимостях.** Вёрстка проверялась Playwright из кэша —
    в `package.json` его нет ни в `dependencies`, ни в `devDependencies`. Нужен
    `npm i -D playwright` (+ `npx playwright install chromium`), иначе проверки

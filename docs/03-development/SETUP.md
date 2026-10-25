@@ -73,8 +73,8 @@ npm run dev
 | `/register/` | Self-serve регистрация (server-режим) |
 | `/admin/` | Админка (нужны `ADMIN_*`) |
 
-На Pages/статике серверных роутов нет: кабинет уходит в localStorage-мок,
-админка показывает «API недоступен».
+Серверные роуты работают в Node-режиме (Render, `npm run dev`); статический
+экспорт `out/` — только для локальных проверок и без API.
 
 ## 4. Команды
 
@@ -83,7 +83,7 @@ npm run dev
 | `npm run dev` | Dev-сервер |
 | `npm run build` | Продакшн-сборка Next |
 | `npm start` | Запуск собранного приложения |
-| `npm run build:static` | Статический экспорт в `out/` для Pages |
+| `npm run build:static` | Статический экспорт в `out/` (локальная проверка) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm run test` | Все TS-тесты через `tsx` |
@@ -113,8 +113,7 @@ npx tsx tests/pilot-clients.test.mts
 - Главная и страницы работают: контент из JSON.
 - Виджет демо без `OPENROUTER_API_KEY` покажет заглушку «демо-режим».
 - Заявка без Telegram уйдёт в `tmp-demo-leads/leads.jsonl`, если файл доступен.
-- Кабинет и админка на Render/локально работают с файловым стором; на Pages —
-  мок.
+- Кабинет и админка работают с файловым стором.
 - Метрики пишутся в `tmp-metrics/state.json`.
 
 ## 7. Проверка перед коммитом

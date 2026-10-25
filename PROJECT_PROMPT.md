@@ -43,8 +43,8 @@
 
 Владелец / контакт: Telegram `@ortamy` (https://t.me/ortamy).
 
-Канонический продакшен-хост: https://mono-79im.onrender.com
-Зеркало GitHub Pages (не индексировать): https://ortamy.github.io/mono/
+Канонический и единственный продакшен-хост: https://mono-79im.onrender.com
+GitHub Pages и статическое зеркало отключены.
 
 ==================================================
 2. ПОЗИЦИОНИРОВАНИЕ, ЦА, ТОН
@@ -143,10 +143,9 @@ content/web/              JSON контента страницы /web (прав�
 data/                     конфиг сайта, кейсы, пакеты, стек, политика
 lib/                      nav, meta, site, locale, validation, content loaders
 supabase/                 SQL таблицы лидов + миграции
-scripts/build-static.mjs  статический экспорт для GitHub Pages
+scripts/build-static.mjs  статический экспорт для локальной проверки
 tests/                    api-lead, locale, redirects, packages, funnel-seo, site
 wbgen/                    изолированный генератор карточек WB
-.github/workflows/deploy.yml   деплой статики на GitHub Pages
 ```
 
 Единственный источник навигации: `lib/nav.ts`.
@@ -180,7 +179,7 @@ wbgen/                    изолированный генератор карт
 | `/api/design-lead/` | Заявки портфолио, только Telegram. |
 | `/api/og/` | Динамическая OG-картинка. |
 
-Редиректы (только серверная сборка, в static export отключены, иначе падает GitHub Pages):
+Редиректы (только серверная сборка, в static export отключены, иначе падает статический экспорт):
 
 - `/ru/agents` → `/agents`
 - `/en` → `/en/agents`
@@ -330,7 +329,7 @@ POST `/api/lead/` ← слэш в конце обязателен.
 - `/agents` → `AgentContactForm` → `/api/lead/`
 - `/design` → `/api/design-lead/` (имя, контакт, тип задачи, бюджет, комментарий). Только Telegram, в БД не пишется
 
-На статическом GitHub Pages серверных роутов нет. Форма сама показывает fallback «Написать в Telegram», чтобы лид не потерялся.
+В статическом экспорте серверных роутов нет. Форма сама показывает fallback «Написать в Telegram», чтобы лид не потерялся.
 
 Таблица `landing_leads`: DDL `supabase/landing_leads.sql`, миграция `supabase/migrations/001_add_source.sql`.
 Клиент на сервере с `SUPABASE_SERVICE_KEY` (service_role, обходит RLS). Anon key не использовать.
@@ -354,14 +353,14 @@ Env (шаблон `.env.example`, локально `.env.local`, не в git):
 9. SEO, ХОСТЫ, ДЕПЛОЙ
 ==================================================
 
-Два хоста:
+Один хост:
 
 - канон: `https://mono-79im.onrender.com` (`CANONICAL_HOST` в `lib/site.ts`)
-- зеркало Pages: `https://ortamy.github.io/mono/` — `robots: noindex, nofollow`, в sitemap не должно попадать
+- GitHub Pages и статическое зеркало отключены
 
-`buildMetadata()` в `lib/meta.ts` всегда ставит canonical на Render через `canonicalPageUrl()`, даже если сборка идёт на Pages. Иначе два хоста дерутся в выдаче.
+`buildMetadata()` в `lib/meta.ts` всегда ставит canonical на Render через `canonicalPageUrl()`.
 
-`NEXT_PUBLIC_SITE_URL` уже содержит подкаталог. Не добавлять `NEXT_PUBLIC_BASE_PATH` в `assetUrl()` / canonical — получится `/mono/mono/...`.
+`NEXT_PUBLIC_SITE_URL` — публичный корень сборки; на Render без подкаталога. Не добавлять `NEXT_PUBLIC_BASE_PATH` в `assetUrl()` / canonical — получится `/mono/mono/...`.
 
 Иконка — файл `app/icon.svg`, не поле `icons` в metadata. Ручной `assetUrl('/favicon.svg')` ломал иконку на любом хосте, кроме прописанного в SITE_URL.
 
@@ -373,15 +372,13 @@ Sitemap (`app/sitemap.ts`) и robots помечены `export const dynamic = 'f
 
 Якоря `/#cases` в карту не класть.
 `/agentos` и `/api/` закрыты в robots.
-Зеркало github.io закрыто целиком.
 
 JSON-LD в корневом layout: `@type: Service`, «AI-агенты для e-commerce и SaaS», AggregateOffer из `AGENT_PRICE_RANGE`. При сериализации экранировать `<`.
 
-GitHub Pages:
+Статический экспорт (`npm run build:static`, только локальная проверка):
 
-- workflow `.github/workflows/deploy.yml` на push в `main` (кроме чисто `.md`)
-- `npm ci` → configure-pages → `npm run build:static` → upload `out/`
-- POST API на Pages не работает
+- `output: 'export'`, серверные роуты уводятся в `app/api/_skip_static_export`
+- POST API в статике не работает
 - redirects() в static export отключены, иначе сборка падает
 
 Для продакшена с заявками нужен Node-хостинг: Render (сейчас канон), либо Vercel / Railway / Fly.io. Там обычный `npm run build` + `npm start`.
@@ -477,7 +474,7 @@ npm run test           # tests/api-lead.test.mts
 15. ИЗВЕСТНЫЕ ПРОБЕЛЫ И ОГРАНИЧЕНИЯ
 ==================================================
 
-- Кастомный домен не подключён. Канон — Render, зеркало — GitHub Pages.
+- Кастомный домен не подключён. Канон и единственный хост — Render.
 - Playwright не в зависимостях, вёрстка проверялась из кэша.
 - Кейс «Nexus AI» не собран.
 - `web_cases.json` пуст.

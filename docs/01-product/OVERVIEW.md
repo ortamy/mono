@@ -80,12 +80,13 @@
 
 ## Текущее состояние (октябрь 2026)
 
-- Канонический хост — Render; GitHub Pages — статическое зеркало без API.
+- Канонический и единственный хост — Render; GitHub Pages и статическое зеркало
+  не используются.
 - Пилоты (Dental House, Kitchen Shop, Hotel Support, сам `mono.`) заведены
   JSON-файлами в `content/clients/`; новые клиенты добавляются деплоем.
 - Self-serve аккаунты на Render живут в Supabase (`accounts`, `account_sessions`,
   `account_chat_logs`); файловый стор `data/accounts.json` — fallback для
-  локальной разработки и mock-режима Pages.
+  локальной разработки.
 - Supabase-проект доступен и является основным стором: таблицы `accounts`,
   `leads`, `payments`, `admin_actions` созданы миграцией 003. Пилоты по-прежнему
   читаются из JSON (`content/clients/`), это не мешает self-serve.
