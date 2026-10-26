@@ -1,41 +1,50 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import SiteHeader from '@/components/site-header';
 import ShopFooter from '@/components/shop/shop-footer';
-import { getAllPosts, getPostBySlug, getRelatedPosts } from '@/lib/blog';
+import { getAllPosts, getAllPostsSync, getPostBySlug, getRelatedPosts } from '@/lib/blog';
 import { markdownToHtml } from '@/lib/markdown';
 import { buildMetadata } from '@/lib/meta';
 
-export const dynamic = 'force-static';
+export const revalidate = 60; // ISR: новый пост появляется без пересборки
 
+/**
+ * Список slug'ов на момент сборки.
+ *
+ * Нужен не только для префетча: с `output: 'export'` (GitHub Pages) Next
+ * требует generateStaticParams у любого динамического маршрута и запрещает
+ * пустой массив — см. проверку в next/dist/build/index.js. Поэтому если в
+ * базе ещё нет постов, берём статьи из content/blog: иначе сборка статики
+ * падает на пустой таблице.
+ * На Render страница живёт как ISR, поэтому пост, добавленный после сборки,
+ * отдаётся динамически и подхватывается по revalidate (60 с).
+ */
 export async function generateStaticParams() {
-  return getAllPosts({ includeAll: true }).map((p) => ({ slug: p.slug }));
+  const posts = await getAllPosts();
+  if (posts.length > 0) return posts.map((post) => ({ slug: post.slug }));
+  return getAllPostsSync().map((post) => ({ slug: post.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const post = getPostBySlug(slug, { includeAll: true });
+  const post = await getPostBySlug(slug);
   if (!post) return {};
   return buildMetadata({
-    title: post.title,
-    description: post.description,
+    title: post.seo_title || post.title,
+    description: post.seo_description || post.description,
     path: `/blog/${slug}`,
   });
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const post = getPostBySlug(slug, { includeAll: true });
-  if (!post) {
-    return (
-      <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-        <SiteHeader />
-        <main id="main-content" className="mx-auto max-w-[1160px] px-5 py-20 text-center">
-          <p className="text-[18px] text-agentos-muted">Статья не найдена</p>
-        </main>
-        <ShopFooter />
-      </div>
-    );
-  }
+  const post = await getPostBySlug(slug);
+  /**
+   * Черновик и опечатка в slug должны отдавать 404, а не «мягкую» страницу с
+   * кодом 200: иначе поисковик индексирует пустые адреса, а админка не видит,
+   * что ссылка битая. Текст ошибки берётся из app/not-found.tsx.
+   */
+  if (!post) notFound();
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -48,7 +57,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     publisher: { '@type': 'Organization', name: 'mono.' },
   };
 
-  const related = getRelatedPosts(slug, 3);
+  const related = await getRelatedPosts(slug, 3);
 
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">

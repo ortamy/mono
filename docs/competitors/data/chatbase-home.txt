@@ -1,0 +1,352 @@
+Product
+Solutions
+Resources
+Customers
+Enterprise
+Pricing
+Login
+4.8
+The leading AI agent for CX
+Conversational agents for customer experience
+
+AI agents that meet customers at every stage of their journey, across chat, email, and voice, to resolve issues end to end and increase revenue.
+
+Start free trial
+Get a demo
+One agent for every customer interaction, runs support, sales, and product guidance 24/7
+Customer Support agent
+
+Resolve complex support queries accurately across live chat, email, phone, Slack, and more.
+
+Sales agent
+
+Engage prospects, answer product questions, and guide conversations toward revenue.
+
+Product guidance agent
+
+Help customers find info and understand your products with a clear, on-brand voice.
+
+"Chatbase is a strong signal of how customer support will evolve. It is an early adopter of the agentic approach, which will become increasingly effective, trusted, and prominent."
+
+Marc Manara, Head of Startups
+
+The agent lifecycle
+01
+Build
+Connect your data sources, define your agent's role, and set guardrails. No code required — ready in minutes.
+02
+Test
+Run real customer scenarios before going live. Validate accuracy, brand consistency, and edge case handling across every channel.
+03
+Deploy
+Publish your agent across chat, WhatsApp, email, Slack, and more with a single click. Goes live instantly.
+04
+Optimize
+Track resolution rates, review escalations, and refine instructions. Your agent improves with every conversation.
+Create Agent
+Analytics
+Positive
+713
+Neutral
+361
+Negative
+120
+Unspecified
+53
+100%
+75%
+50%
+25%
+0%
+Apr 11
+Apr 13
+Apr 15
+Apr 17
+Apr 19
+Apr 21
+Apr 23
+User feedback
+Positive
+641
+Negative
+234
+Conversation rating
+242
+142
+108
+86
+4
+
+Aplazo streamlines shopper and merchant support with AI agents across 50K+ merchants
+
+Learn more
+The complete product suite for customer-facing agents. Build, deploy and optimize across every channel, on one platform.
+
+Procedures written in plain language,
+followed step by step with actions built in.
+
+1.
+Ask for the email on the account.
+2.
+Use 
+get_subscription
+ to retrieve the current plan.
+3.
+Confirm which plan the customer wants to upgrade to.
+4.
+Explain the price difference and proration.
+5.
+Check the payment method on file.
+6.
+Use 
+update_subscription
+ to apply the upgrade.
+7.
+Check the customer information.
+Cancel subscription
+Order status lookup
+Upgrade plan
+Cancel subscription
+Order status lookup
+
+Widgets let agents respond with
+interactive components, not just text.
+
+Your package is in transit and will arrive in 2 days.
+
+Your package is
+In-transit
+Updated 2m ago
+AI Agent
+
+Helpdesk built for AI and humans
+working from the same conversation.
+
+Helpdesk
+
+Status
+Requestor
+Ticket details
+Last updated
+New
+Jane Doe
+Payment issue
+I was charged twice for my subscription this month. Can someone look into this ASAP?
+30m
+New
+John Smith
+Login problem
+I can’t log in even after resetting my password twice. Keeps showing an error.
+45m
+On hold
+Alice Jones
+Bug report
+The dashboard freezes every time I try to export a report. Please check.
+50m
+Closed
+Bob Brown
+Account cancellation
+I canceled my plan last week but just got billed again. What’s happening?
+1h
+Closed
+Sara Wilson
+Feature request
+Would love a dark mode option for better readability at night.
+2h
+On hold
+Mark Lee
+Integration help
+Need help setting up the Slack integration — can’t find the API key.
+2h
+On you
+Emily Clark
+Onboarding question
+How do I invite team members to join our workspace?
+3h
+
+Backstage is your agent, offstage.
+Ask it about customers, tell it what to fix.
+
+Summarize issues customers are facing
+Completed 3 actions
+
+Summary of customer issues this week.
+
+Pricing and billing
+435
+Account setup
+312
+API integration
+302
+Product features and usage
+248
+Bug reports and errors
+212
+AI Agent
+Enable escalation with live chat if a user
+sounds upset or has a billing issue
+AI Agent
+
+Analytics on topics, sentiment, and trends.
+
+Positive
+713
+Jul 5
+541
+
+Integrations with CRMs, helpdesks, and more.
+
+Playground for testing models and settings.
+
+Claude Fable 5
+Gemini 3.5 Flash
+GPT-5.6 family
+DeepSeek V4-Pro
+Grok 4.5
+Kimi K2.7
+“Chatbase gave us a powerful, flexible way to launch our AI chatbot without the complexity we saw in other platforms. Guests report strong satisfaction, and the system has been easy for our team to maintain. The customization options let us match our brand voice, and the platform continues to scale with us.”
+
+Mark Kupferman, CMO, Chuck E Cheese
+
+Build once and deploy everywhere
+Chat
+Your customers can talk to your agent on your Website, Meta Apps, Slack and more!
+Email
+Handle inbound support emails automatically. Your agent reads, responds, and resolves — around the clock, without a queue.
+Voice
+Let customers call and get instant answers. Your agent handles questions over voice with natural, conversational responses.
+Create Agent
+Trusted by 10,000+ brands,
+resolving millions of conversations
+How Sandbox VR gives 1,000+ employees instant operational answers across 90 locations
+
+93%
+
+Resolution accuracy
+
+1000+
+
+Questions resolved per week
+
+Read case study
+How Arcadis built a repeatable AI communication model for public infrastructure projects
+
+100%
+
+Official sourced answers
+
+24/7
+
+Citizen access to project info
+
+Read case study
+How Thotis Media guides 7 million French students with a constellation of 18 AI agents
+
+7M
+
+Students guided per year
+
+18
+
+AI agents deployed
+
+Read case study
+4.8
+
+Chatbase is committed to delivering the top customer support platform for those who demand excellence.
+
+Enterprise-grade security
+
+We follow industry-leading compliance standards and best-in-class encryption protocols to keep your customer data safe.
+
+Learn more
+GDPR
+
+Full compliance with EU data protection standards.
+
+SOC 2 Type II
+
+Independently audited for security and reliability.
+
+HIPAA
+
+Built to handle protected health information safely.
+
+Your data stays yours
+
+Your data is only accessible to your AI agent and not used to train models.
+
+Data encryption
+
+Data is encrypted at rest and in transit using standard algorithms.
+
+Secure integrations
+
+We use verified variables to ensure users access their own data.
+
+Built for your industry
+Retail & E-commerce
+Shoppers want sizing, shipping, and returns answered instantly. AI agents trained on your catalog and policies keep them moving to checkout.
+
+AI Agent
+Technology
+Your users want help inside the product, not a ticket queue. Embed an identity-verified AI agent in your app, docs, and Slack.
+Travel & Hospitality
+Guests ask about availability, rates, and check-in at every hour. AI agents answer across chat, email, and voice, connected to your PMS and booking engine.
+Financial Services
+Lost cards, disputed charges, and account changes cannot wait on hold. AI agents resolve them across every channel, inside the guardrails you set.
+The world’s best customer experiences run on Chatbase
+
+Join thousands of teams using Chatbase to build AI agents that deliver exceptional support at scale — across chat, email, and voice.
+
+Create agent
+Get a demo
+Product
+Security
+Chatbase Experts
+Hire an Expert
+Affiliates
+Features
+Product overview
+Widgets
+Helpdesk
+Procedures
+Backstage
+Compare
+Decagon
+Botpress
+Channels
+Chat
+Email
+Voice
+Integrations
+Slack
+Resources
+Customers
+Blog
+Pricing
+Docs
+Changelog
+Guide
+Contact us
+Company
+Trust
+Enterprise
+Careers
+Policy
+Privacy Policy
+Terms & conditions
+DPA
+Cookie Policy
+
+Request AI summary
+
+© 2026 Chatbase Inc.
+
+Hey AI, learn about us
+
+This site uses cookies to measure and improve your experience.
+
+Reject
+Details
+Accept

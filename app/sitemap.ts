@@ -29,8 +29,11 @@ export const dynamic = 'force-static';
  * app/robots.ts его тоже нет: правило `Disallow: /robots` зацепило бы по
  * префиксу сам robots.txt, и краулер перестал бы видеть всю карту сайта.
  */
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
+  // Посты живут в Supabase: карта собирается на билде из БД (или из файлов,
+  // если база недоступна) — см. getAllPosts() в lib/blog.ts.
+  const posts = await getAllPosts();
 
   return [
     { url: canonicalPageUrl('/'), lastModified, changeFrequency: 'weekly', priority: 1 },
@@ -115,7 +118,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         priority: 0.6,
       }),
     ),
-    ...getAllPosts().map(
+    ...posts.map(
       (post): MetadataRoute.Sitemap[number] => ({
         url: canonicalPageUrl(`/blog/${post.slug}`),
         lastModified: new Date(post.updated ?? post.date),
