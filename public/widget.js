@@ -452,7 +452,10 @@
     '.send:focus-visible,.quick button:focus-visible,.form-submit:focus-visible{',
     'outline:2px solid var(--mw-primary);outline-offset:2px}',
 
-    '.panel{position:absolute;right:24px;bottom:96px;width:340px;height:450px;',
+    // Ширина: 380px вместо жёстких 340px — карточка заявки и форма читаются
+    // заметно спокойнее, а min() не даёт окну вылезти за узкий экран, когда
+    // медиа-запрос ниже ещё не включился.
+    '.panel{position:absolute;right:24px;bottom:96px;width:min(380px,calc(100vw - 48px));height:450px;',
     'display:flex;flex-direction:column;overflow:hidden;border-radius:16px;',
     'background:var(--mw-bg);',
     'border:1px solid var(--mw-line);box-shadow:0 24px 60px var(--mw-shadow);',
