@@ -1,0 +1,464 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import type {
+  Agent,
+  CreateTaskInput,
+  Task,
+  TaskRun,
+  TaskType,
+  UpdateTaskInput,
+} from './types';
+
+/**
+ * Хранилище задач и агентов.
+ *
+ * Два режима, как у остальных сторов проекта:
+ *   • Supabase (service_role) — основной путь на проде;
+ *   • JSON-файлы в data/ — локальная разработка и тесты без базы.
+ *
+ * Переключение автоматическое через isSupabaseReady(): пока миграция 008 не
+ * выполнена, админка честно работает на файлах и не падает.
+ */
+
+const DATA_DIR = process.env.MONO_AGENTS_STORE_DIR || join(process.cwd(), 'data');
+const AGENTS_FILE = join(DATA_DIR, 'agents.json');
+const TASKS_FILE = join(DATA_DIR, 'agents-tasks.json');
+const RUNS_FILE = join(DATA_DIR, 'agents-task-runs.json');
+
+/* -------------------------------------------------------------------------- */
+/* Файловый слой                                                              */
+/* -------------------------------------------------------------------------- */
+
+function readJsonArray<T>(file: string): T[] {
+  try {
+    if (!existsSync(file)) return [];
+    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeJsonArray(file: string, value: unknown[]): void {
+  mkdirSync(dirname(file), { recursive: true });
+  const temp = `${file}.tmp`;
+  writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+  renameSync(temp, file);
+}
+
+const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
+  {
+    slug: 'night-shift',
+    name: 'Ночная смена',
+    description: 'Автономный агент: контент, аудит и рутина по расписанию.',
+    status: 'idle',
+  },
+  {
+    slug: 'seo-auditor',
+    name: 'SEO-аудитор',
+    description: 'Проверяет мета-теги, заголовки и структуру страниц app/.',
+    status: 'idle',
+  },
+  {
+    slug: 'link-keeper',
+    name: 'Сторож ссылок',
+    description: 'Ищет битые внутренние ссылки в app/ и components/.',
+    status: 'idle',
+  },
+  {
+    slug: 'competitor-scout',
+    name: 'Разведчик',
+    description: 'Собирает заметки по конкурентам и формирует сводку.',
+    status: 'idle',
+  },
+  {
+    slug: 'operator',
+    name: 'Оператор',
+    description: 'Ручные задачи администратора без расписания.',
+    status: 'idle',
+  },
+];
+
+function ensureFileAgents(): Agent[] {
+  const existing = readJsonArray<Agent>(AGENTS_FILE);
+  if (existing.length > 0) return existing;
+
+  const now = new Date().toISOString();
+  const seeded = SEED_AGENTS.map((seed) => ({ ...seed, id: randomUUID(), createdAt: now }));
+  writeJsonArray(AGENTS_FILE, seeded);
+  return seeded;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Маппинг строк Supabase                                                     */
+/* -------------------------------------------------------------------------- */
+
+interface AgentRow {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  status: 'idle' | 'running';
+  created_at: string;
+}
+
+interface TaskRow {
+  id: string;
+  name: string;
+  agent_id: string;
+  type: TaskType;
+  schedule: 'manual' | 'nightly' | 'weekly';
+  enabled: boolean;
+  config: Record<string, unknown>;
+  last_run_id: string | null;
+  next_run_at: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  agents?: { name: string; slug: string } | null;
+}
+
+interface RunRow {
+  id: string;
+  task_id: string;
+  agent_id: string;
+  status: TaskRun['status'];
+  triggered_by: 'manual' | 'schedule';
+  started_at: string;
+  finished_at: string | null;
+  summary: string;
+  result_md: string;
+  error: string | null;
+  created_at: string;
+  tasks?: { name: string } | null;
+  agents?: { name: string } | null;
+}
+
+function mapAgent(row: AgentRow): Agent {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    status: row.status,
+    createdAt: row.created_at,
+  };
+}
+
+function mapTask(row: TaskRow): Task {
+  return {
+    id: row.id,
+    name: row.name,
+    agentId: row.agent_id,
+    agentName: row.agents?.name,
+    agentSlug: row.agents?.slug,
+    type: row.type,
+    schedule: row.schedule,
+    enabled: row.enabled,
+    config: row.config ?? {},
+    lastRunId: row.last_run_id,
+    nextRunAt: row.next_run_at,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapRun(row: RunRow): TaskRun {
+  return {
+    id: row.id,
+    taskId: row.task_id,
+    agentId: row.agent_id,
+    taskName: row.tasks?.name,
+    agentName: row.agents?.name,
+    status: row.status,
+    triggeredBy: row.triggered_by,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+    summary: row.summary,
+    resultMd: row.result_md,
+    error: row.error,
+    createdAt: row.created_at,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Публичный API                                                              */
+/* -------------------------------------------------------------------------- */
+
+export async function listAgents(): Promise<Agent[]> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+    const { data, error } = await client.from('agents').select('*').order('created_at', { ascending: true });
+    if (error) throw new Error(`agents read failed: ${error.message}`);
+    return ((data || []) as AgentRow[]).map(mapAgent);
+  }
+  return ensureFileAgents();
+}
+
+export async function getAgent(id: string): Promise<Agent | null> {
+  const agents = await listAgents();
+  return agents.find((agent) => agent.id === id) ?? null;
+}
+
+export async function listTasks(): Promise<Task[]> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+    const { data, error } = await client
+      .from('tasks')
+      .select('*, agents ( name, slug )')
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(`tasks read failed: ${error.message}`);
+    return ((data || []) as TaskRow[]).map(mapTask);
+  }
+  return readJsonArray<Task>(TASKS_FILE).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function getTask(id: string): Promise<Task | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    const { data, error } = await client
+      .from('tasks')
+      .select('*, agents ( name, slug )')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new Error(`task read failed: ${error.message}`);
+    return data ? mapTask(data as TaskRow) : null;
+  }
+  return readJsonArray<Task>(TASKS_FILE).find((task) => task.id === id) ?? null;
+}
+
+export async function createTask(input: CreateTaskInput): Promise<Task> {
+  const now = new Date().toISOString();
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const { data, error } = await client
+      .from('tasks')
+      .insert({
+        name: input.name,
+        agent_id: input.agentId,
+        type: input.type,
+        schedule: input.schedule,
+        enabled: input.enabled,
+        config: input.config,
+        created_by: input.createdBy || 'admin',
+      })
+      .select('*, agents ( name, slug )')
+      .single();
+    if (error) throw new Error(`task insert failed: ${error.message}`);
+    return mapTask(data as TaskRow);
+  }
+
+  const agent = await getAgent(input.agentId);
+  const task: Task = {
+    id: randomUUID(),
+    name: input.name,
+    agentId: input.agentId,
+    agentName: agent?.name,
+    agentSlug: agent?.slug,
+    type: input.type,
+    schedule: input.schedule,
+    enabled: input.enabled,
+    config: input.config,
+    lastRunId: null,
+    nextRunAt: null,
+    createdBy: input.createdBy || 'admin',
+    createdAt: now,
+    updatedAt: now,
+  };
+  const tasks = readJsonArray<Task>(TASKS_FILE);
+  writeJsonArray(TASKS_FILE, [task, ...tasks]);
+  return task;
+}
+
+export async function updateTask(id: string, patch: UpdateTaskInput): Promise<Task | null> {
+  const now = new Date().toISOString();
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const row: Record<string, unknown> = {};
+    if (patch.name !== undefined) row.name = patch.name;
+    if (patch.agentId !== undefined) row.agent_id = patch.agentId;
+    if (patch.type !== undefined) row.type = patch.type;
+    if (patch.schedule !== undefined) row.schedule = patch.schedule;
+    if (patch.enabled !== undefined) row.enabled = patch.enabled;
+    if (patch.config !== undefined) row.config = patch.config;
+    if (patch.lastRunId !== undefined) row.last_run_id = patch.lastRunId;
+    if (patch.nextRunAt !== undefined) row.next_run_at = patch.nextRunAt;
+    if (Object.keys(row).length === 0) return getTask(id);
+    const { data, error } = await client
+      .from('tasks')
+      .update(row)
+      .eq('id', id)
+      .select('*, agents ( name, slug )')
+      .maybeSingle();
+    if (error) throw new Error(`task update failed: ${error.message}`);
+    return data ? mapTask(data as TaskRow) : null;
+  }
+
+  const tasks = readJsonArray<Task>(TASKS_FILE);
+  const index = tasks.findIndex((task) => task.id === id);
+  if (index === -1) return null;
+  const agent = patch.agentId ? await getAgent(patch.agentId) : null;
+  const next: Task = {
+    ...tasks[index],
+    ...patch,
+    agentName: agent ? agent.name : tasks[index].agentName,
+    agentSlug: agent ? agent.slug : tasks[index].agentSlug,
+    updatedAt: now,
+  };
+  tasks[index] = next;
+  writeJsonArray(TASKS_FILE, tasks);
+  return next;
+}
+
+export async function deleteTask(id: string): Promise<boolean> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const { error } = await client.from('tasks').delete().eq('id', id);
+    if (error) throw new Error(`task delete failed: ${error.message}`);
+    return true;
+  }
+  const tasks = readJsonArray<Task>(TASKS_FILE);
+  const next = tasks.filter((task) => task.id !== id);
+  writeJsonArray(TASKS_FILE, next);
+  const runs = readJsonArray<TaskRun>(RUNS_FILE).filter((run) => run.taskId !== id);
+  writeJsonArray(RUNS_FILE, runs);
+  return next.length !== tasks.length;
+}
+
+export async function listRuns(options: { taskId?: string; agentId?: string; limit?: number } = {}): Promise<TaskRun[]> {
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+    let query = client
+      .from('task_runs')
+      .select('*, tasks ( name ), agents ( name )')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (options.taskId) query = query.eq('task_id', options.taskId);
+    if (options.agentId) query = query.eq('agent_id', options.agentId);
+    const { data, error } = await query;
+    if (error) throw new Error(`runs read failed: ${error.message}`);
+    return ((data || []) as RunRow[]).map(mapRun);
+  }
+
+  let runs = readJsonArray<TaskRun>(RUNS_FILE).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (options.taskId) runs = runs.filter((run) => run.taskId === options.taskId);
+  if (options.agentId) runs = runs.filter((run) => run.agentId === options.agentId);
+  return runs.slice(0, limit);
+}
+
+export async function findRunningRun(taskId: string): Promise<TaskRun | null> {
+  const runs = await listRuns({ taskId, limit: 20 });
+  return runs.find((run) => run.status === 'running' || run.status === 'queued') ?? null;
+}
+
+export async function createRun(input: {
+  taskId: string;
+  agentId: string;
+  triggeredBy: 'manual' | 'schedule';
+}): Promise<TaskRun> {
+  const now = new Date().toISOString();
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const { data, error } = await client
+      .from('task_runs')
+      .insert({
+        task_id: input.taskId,
+        agent_id: input.agentId,
+        status: 'running',
+        triggered_by: input.triggeredBy,
+      })
+      .select('*')
+      .single();
+    if (error) throw new Error(`run insert failed: ${error.message}`);
+    return mapRun(data as RunRow);
+  }
+
+  const run: TaskRun = {
+    id: randomUUID(),
+    taskId: input.taskId,
+    agentId: input.agentId,
+    status: 'running',
+    triggeredBy: input.triggeredBy,
+    startedAt: now,
+    finishedAt: null,
+    summary: '',
+    resultMd: '',
+    error: null,
+    createdAt: now,
+  };
+  const runs = readJsonArray<TaskRun>(RUNS_FILE);
+  writeJsonArray(RUNS_FILE, [run, ...runs]);
+  return run;
+}
+
+export async function finishRun(
+  id: string,
+  status: 'success' | 'failed' | 'timeout',
+  summary: string,
+  resultMd: string,
+  error: string | null,
+): Promise<TaskRun | null> {
+  const finishedAt = new Date().toISOString();
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const { data, error: updateError } = await client
+      .from('task_runs')
+      .update({
+        status,
+        summary: summary.slice(0, 2000),
+        result_md: resultMd.slice(0, 200_000),
+        error,
+        finished_at: finishedAt,
+      })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (updateError) throw new Error(`run finish failed: ${updateError.message}`);
+    return data ? mapRun(data as RunRow) : null;
+  }
+
+  const runs = readJsonArray<TaskRun>(RUNS_FILE);
+  const index = runs.findIndex((run) => run.id === id);
+  if (index === -1) return null;
+  runs[index] = {
+    ...runs[index],
+    status,
+    summary: summary.slice(0, 2000),
+    resultMd: resultMd.slice(0, 200_000),
+    error,
+    finishedAt,
+  };
+  writeJsonArray(RUNS_FILE, runs);
+  return runs[index];
+}
+
+/** Задачи, которые пора запускать планировщику. */
+export async function listDueTasks(now = new Date()): Promise<Task[]> {
+  const tasks = await listTasks();
+  return tasks.filter(
+    (task) =>
+      task.enabled &&
+      task.schedule !== 'manual' &&
+      Boolean(task.nextRunAt) &&
+      new Date(task.nextRunAt as string).getTime() <= now.getTime(),
+  );
+}

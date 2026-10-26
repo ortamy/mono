@@ -24,6 +24,7 @@
 | Назвать цену или проверить лимиты | [01-product/PRICING.md](01-product/PRICING.md) |
 | Понять, как агент отвечает и записывает | [01-product/AI_AGENT_SPEC.md](01-product/AI_AGENT_SPEC.md) |
 | Запустить проект локально | [03-development/SETUP.md](03-development/SETUP.md) |
+| Управлять задачами агентов | [03-development/AGENTS.md](03-development/AGENTS.md) |
 | Задеплоить на Render | [03-development/DEPLOYMENT.md](03-development/DEPLOYMENT.md) |
 | Переехать на свой домен | [03-development/DOMAIN.md](03-development/DOMAIN.md) |
 | Починить сборку, 502 или виджет | [03-development/TROUBLESHOOTING.md](03-development/TROUBLESHOOTING.md) |
@@ -65,6 +66,8 @@
   Render: DNS, canonical, Telegram webhook, keep-alive.
 - [TROUBLESHOOTING.md](03-development/TROUBLESHOOTING.md) — EPERM при
   `build:static`, 402/502 от OpenRouter, `_skip_static_export`, домены, Telegram.
+- [AGENTS.md](03-development/AGENTS.md) — `/admin/tasks` и `/admin/agents`:
+  модель задач, планировщик, как добавить тип задачи.
 
 ### 04. Маркетинг
 

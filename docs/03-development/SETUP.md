@@ -48,6 +48,8 @@ SUPABASE_SERVICE_KEY=
 # необязательно: /admin
 ADMIN_LOGIN=admin
 ADMIN_PASSWORD=<длинный случайный пароль>
+# необязательно: планировщик задач агентов
+CRON_SECRET=
 ```
 
 Полный список и комментарии — в `.env.example`. После правки `.env.local`

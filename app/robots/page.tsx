@@ -1,59 +1,39 @@
 import type { Metadata } from 'next';
-
-import RobotsDashboard from '@/components/robots/robots-dashboard';
-import RefreshButton from '@/components/robots/refresh-button';
-import SiteHeader from '@/components/site-header';
+import Link from 'next/link';
 
 /**
- * Пульт команды агентов: кто кем управляет и что каждый сделал последним.
+ * Пульт агентов переехал в админку: /admin/agents.
  *
- * Страница собрана под статический экспорт (GitHub Pages): данные лежат в
- * data/robots-log.json и читаются на этапе сборки, серверной части нет, поэтому
- * «Обновить» пока просто перезагружает документ.
+ * Раньше это был статический мок-дашборд с деревом агентов и лентой действий.
+ * Теперь те же данные (агенты + выполненные задачи) живут в Supabase и
+ * показываются в защищённом разделе админки.
  *
- * Интерактив (фильтры, мок-запуск) живёт в RobotsDashboard: клиентская граница
- * опущена как можно ниже, чтобы шапка, футер и metadata остались серверными.
- *
- * Индексация закрыта намеренно: это внутренняя кухня студии, а не витрина.
- * Ссылка на страницу нигде в навигации не публикуется — она живёт по прямой
- * ссылке, как /design до решения о публикации. Из app/sitemap.ts страница
- * исключена по той же причине (см. комментарий там).
+ * Оставляем meta refresh, а не redirect(): страница должна пережить
+ * статический экспорт (GitHub Pages), где серверных редиректов нет.
  */
 export const metadata: Metadata = {
-  title: 'Пульт агентов',
-  description:
-    'Внутренний дашборд: дерево AI-агентов студии, их роли и лента последних действий с результатами.',
+  title: 'Пульт агентов переехал',
+  description: 'Внутренний дашборд агентов теперь живёт в /admin/agents.',
   robots: { index: false, follow: false },
 };
 
 export default function RobotsPage() {
   return (
-    <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <SiteHeader />
-
-      {/* Свойства страницы (источник данных + перезагрузка) — это тулбар
-          страницы, а не шапка: держим его отдельно, чтобы сайт имел одну
-          шапку на всех маршрутах. */}
-      <div className="border-b border-agentos-line bg-agentos-card/60">
-        <div className="mx-auto flex w-full max-w-[1100px] flex-wrap items-center justify-between gap-2 px-5 py-2 sm:px-8">
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-agentos-subtle">
-            <span className="h-1.5 w-1.5 rounded-full bg-agentos-up" aria-hidden="true" />
-            статика · мок-данные
-          </span>
-          <RefreshButton />
-        </div>
+    <main className="flex min-h-screen items-center justify-center bg-agentos-bg px-5 font-agentos text-agentos-ink antialiased">
+      <meta httpEquiv="refresh" content="0;url=/admin/agents/" />
+      <div className="max-w-[420px] text-center">
+        <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-subtle">Внутренний инструмент</p>
+        <h1 className="mt-3 text-[24px] font-semibold tracking-[-0.8px]">Пульт агентов переехал</h1>
+        <p className="mt-3 text-[13.5px] leading-[1.6] text-agentos-muted">
+          Агенты и их выполненные задачи теперь в защищённом разделе админки.
+        </p>
+        <Link
+          href="/admin/agents"
+          className="mt-6 inline-flex h-10 items-center justify-center rounded-[6px] bg-agentos-ink px-5 text-[13px] font-medium text-white transition-opacity hover:opacity-85"
+        >
+          Открыть /admin/agents
+        </Link>
       </div>
-
-      <main id="main-content">
-        <RobotsDashboard />
-      </main>
-
-      <footer className="border-t border-agentos-line">
-        <div className="mx-auto flex w-full max-w-[1100px] flex-wrap items-center justify-between gap-2 px-5 py-5 text-[11px] text-agentos-subtle sm:px-8">
-          <span>mono. · пульт агентов · демонстрационные данные</span>
-          <span>данные: data/robots-log.json</span>
-        </div>
-      </footer>
-    </div>
+    </main>
   );
 }

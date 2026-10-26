@@ -201,6 +201,20 @@ referrals 1 ──── * commissions
 partners 1 ──── * partner_sessions / partner_clicks
 ```
 
+### `agents`, `tasks`, `task_runs` — задачи агентов
+
+Миграция: `008_tasks_agents.sql`. Нужна для `/admin/tasks` и `/admin/agents`;
+без неё разделы работают на файловом fallback (`data/agents*.json`).
+
+| Таблица | Колонки | Заметки |
+|---|---|---|
+| `agents` | `id`, `slug`, `name`, `description`, `status`, `created_at` | Сиды: `night-shift`, `seo-auditor`, `link-keeper`, `competitor-scout`, `operator` |
+| `tasks` | `id`, `name`, `agent_id`, `type`, `schedule`, `enabled`, `config`, `last_run_id`, `next_run_at`, `created_by`, `created_at`, `updated_at` | `type`: `content-draft`, `seo-audit`, `link-check`, `competitor-research`, `manual`; `schedule`: `manual`, `nightly`, `weekly` |
+| `task_runs` | `id`, `task_id`, `agent_id`, `status`, `triggered_by`, `started_at`, `finished_at`, `summary`, `result_md`, `error`, `created_at` | Результат — markdown в `result_md` (≤ 200 КБ), файлы не используются |
+
+`last_run_id` без FK: `tasks` и `task_runs` ссылаются друг на друга, а
+циклический FK усложняет идемпотентную миграцию. Целостность держит приложение.
+
 ## Файловые сторы
 
 ### `content/clients/*.json` — пилот
@@ -257,6 +271,18 @@ LLM показывается заглушка. Такой ключ не долж
 виде. `ChatLogEntry` — `id`, `clientId`, `dialogId`, `role`, `message`,
 `createdAt`; лимит 200 считается по уникальным `dialogId`.
 
+### `data/agents*.json` — задачи агентов (fallback)
+
+| Файл | Что |
+|---|---|
+| `data/agents.json` | Агенты; при первом чтении сидируются пять исполнителей |
+| `data/agents-tasks.json` | Задачи (`Task`) |
+| `data/agents-task-runs.json` | История запусков (`TaskRun`) |
+
+Используются, пока `SUPABASE_URL`/`SUPABASE_SERVICE_KEY` не заданы или миграция
+`008` не выполнена. На Render файлы эфемерны — это режим локальной разработки,
+а не бэкап.
+
 ### `tmp-*` — эфемерные файлы
 
 | Путь | Что | Проблема |
@@ -289,6 +315,9 @@ LLM показывается заглушка. Такой ключ не долж
 9. `007_analytics.sql` — `widget_events` для конверсии виджета. Без неё
    `/admin/analytics` показывает файловый счётчик с пометкой «нужна миграция»,
    а остальные метрики (MRR, воронка, HITL, LLM, парсер) работают.
+10. `008_tasks_agents.sql` — `agents`, `tasks`, `task_runs` для раздела
+    `/admin/tasks`. Без неё задачи живут в `data/agents*.json` (локально), а на
+    проде список будет пустым: файловая ФС Render не переживает деплой.
 
 Правило: миграция сначала, код потом. `create table if not exists` на
 существующей таблице не добавляет колонки — для этого нужен `ALTER`.

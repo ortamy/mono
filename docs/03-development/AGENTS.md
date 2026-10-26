@@ -1,0 +1,84 @@
+# Задачи и агенты (`/admin/tasks`, `/admin/agents`)
+
+Внутренний конструктор фоновых задач: админ создаёт задачу, выбирает агента и
+расписание, запускает вручную или ждёт планировщик. Результат каждого запуска —
+markdown в `task_runs.result_md`, история видна в админке.
+
+Старый статический пульт `/robots` заменён: страница отдаёт meta refresh на
+`/admin/agents`.
+
+## Модель
+
+| Сущность | Где | Что |
+|---|---|---|
+| `agents` | Supabase / `data/agents.json` | Исполнители. Сиды: `night-shift`, `seo-auditor`, `link-keeper`, `competitor-scout`, `operator` |
+| `tasks` | Supabase / `data/agents-tasks.json` | Что запускать: `type`, `schedule`, `enabled`, `config` (JSONB) |
+| `task_runs` | Supabase / `data/agents-task-runs.json` | История: `status`, `summary`, `result_md`, `error` |
+
+Типы задач MVP: `content-draft`, `seo-audit`, `link-check`,
+`competitor-research`, `manual`.
+
+Расписания: `manual` (только кнопкой), `nightly` (02:00 UTC), `weekly`
+(понедельник 02:00 UTC). Произвольный cron не поддерживается намеренно.
+
+## Как создать задачу
+
+1. `/admin/tasks` → «Новая задача».
+2. Имя, агент, тип, расписание, поля конфига.
+3. «Создать». Дальше — «Запустить» или ждать планировщика.
+
+Конфиг валидируется zod-схемой на сервере (`lib/agents/types.ts`,
+`TASK_CONFIG_SCHEMAS`). Невалидный конфиг даёт 400 с `issues`, а не 500.
+
+## Планировщик
+
+1. В env на Render: `CRON_SECRET` (`openssl rand -hex 32`).
+2. В GitHub Secrets: `SITE_URL` (например `https://mono-79im.onrender.com`) и
+   `CRON_SECRET` с тем же значением.
+3. Workflow `.github/workflows/night-shift.yml` раз в 15 минут делает
+   `POST /api/cron/tasks/` с заголовком `x-cron-secret`.
+4. Роут выбирает задачи с `enabled = true`, `schedule <> manual` и
+   `next_run_at <= now()`, выполняет последовательно и пересчитывает
+   `next_run_at`.
+
+Без `CRON_SECRET` роут отвечает 503 (fail-closed). Ручной запуск работает
+всегда.
+
+## Как добавить тип задачи
+
+1. `lib/agents/types.ts`: добавьте значение в `TASK_TYPES`, схему в
+   `TASK_CONFIG_SCHEMAS`, тип в `TaskConfigMap`.
+2. `supabase/migrations/`: новый `ALTER TABLE tasks DROP CONSTRAINT ...` +
+   `ADD CONSTRAINT` с новым `type` (check-констрейнт в `008`).
+3. `lib/agents/handlers.ts`: обработчик `async (task) => ({ summary, markdown })`
+   и строка в `HANDLERS`.
+4. `components/admin/tasks-panel.tsx`: подпись в `TYPE_LABEL` и поля формы в
+   `buildConfig`.
+5. `tests/agents-tasks.test.mts`: проверка парсинга конфига и наличия
+   обработчика (тест «every task type has a handler» упадёт, пока тип не покрыт).
+
+## Ограничения
+
+- Обработчики не исполняют произвольный код из `config`: нет `eval`,
+  `child_process` и динамического `import`.
+- `seo-audit` и `link-check` читают файлы репозитория на сервере; на Render они
+  видят только то, что попало в деплой.
+- `content-draft` вызывает OpenRouter, если задан `OPENROUTER_API_KEY`, иначе
+  отдаёт честный шаблон-каркас с пометкой.
+- `competitor-research` в MVP не скрапит сайты: структурирует ручные заметки.
+- Таймаут одного запуска — 90 секунд. Задача дольше получает `timeout`, а не
+  висит вечно. Очередь воркеров — следующая итерация.
+
+## Проверки
+
+```bash
+npm run typecheck
+npm test                 # включая tests/agents-tasks.test.mts
+npm run build
+```
+
+## Связанные документы
+
+- [Модель данных](../02-architecture/DATA_MODEL.md)
+- [API](../02-architecture/API_REFERENCE.md)
+- [Деплой](DEPLOYMENT.md)

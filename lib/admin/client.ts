@@ -4,6 +4,7 @@ import { publicPath } from '@/lib/site';
 import type { Account } from '@/lib/accounts/types';
 import type { AdminMetrics } from './metrics-types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
+import type { Agent, AgentSummary, CreateTaskInput, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
 import type { AdminOverview, PaidPlan, PaymentMethod } from './types';
 
 /**
@@ -242,4 +243,131 @@ export async function payoutPartner(partnerId: string): Promise<PartnerPayoutRes
     return { ok: false, error: result.error };
   }
   return { ok: true, paid: result.data.paid, snapshot: result.data.snapshot };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Задачи и агенты                                                            */
+/* -------------------------------------------------------------------------- */
+
+type RequestResult<T> =
+  | { kind: 'ok'; data: T }
+  | { kind: 'offline' }
+  | { kind: 'error'; status: number; error: string };
+
+async function request<T>(
+  path: string,
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  body?: unknown,
+): Promise<RequestResult<T>> {
+  let response: Response;
+  try {
+    const url = `${API_BASE}${path.replace(/\/+$/, '')}/`;
+    response = await fetch(url, {
+      method,
+      headers: body ? { 'content-type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+  } catch {
+    return { kind: 'offline' };
+  }
+
+  if (response.status === 404 || response.status === 405 || response.status === 501) {
+    return { kind: 'offline' };
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) return { kind: 'offline' };
+
+  const payload = (await response.json().catch(() => ({}))) as { error?: string };
+  if (!response.ok) {
+    return { kind: 'error', status: response.status, error: payload.error || 'Не удалось выполнить запрос' };
+  }
+  return { kind: 'ok', data: payload as T };
+}
+
+export type AdminTasksResult =
+  | { ok: true; tasks: Task[]; agents: Agent[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Список задач и агентов (для формы создания). */
+export async function fetchAdminTasks(): Promise<AdminTasksResult> {
+  const result = await request<{ ok: true; tasks: Task[]; agents: Agent[] }>('/tasks', 'GET');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, tasks: result.data.tasks, agents: result.data.agents };
+}
+
+export type AdminTaskResult =
+  | { ok: true; task: Task }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export type AdminCreateTaskPayload = Omit<CreateTaskInput, 'createdBy'>;
+
+export async function createAdminTask(payload: AdminCreateTaskPayload): Promise<AdminTaskResult> {
+  const result = await request<{ ok: true; task: Task }>('/tasks', 'POST', payload);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, task: result.data.task };
+}
+
+export async function updateAdminTask(id: string, patch: UpdateTaskInput): Promise<AdminTaskResult> {
+  const result = await request<{ ok: true; task: Task }>(`/tasks/${id}`, 'PATCH', patch);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, task: result.data.task };
+}
+
+export async function deleteAdminTask(id: string): Promise<{ ok: boolean; error?: string }> {
+  const result = await request<{ ok: true }>(`/tasks/${id}`, 'DELETE');
+  if (result.kind === 'offline') return { ok: false, error: 'API админки недоступен.' };
+  if (result.kind === 'error') return { ok: false, error: result.error };
+  return { ok: true };
+}
+
+export type AdminRunResult =
+  | { ok: true; run: TaskRun }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Ручной запуск задачи. Может занять до двух минут. */
+export async function runAdminTask(id: string): Promise<AdminRunResult> {
+  const result = await request<{ ok: true; run: TaskRun }>(`/tasks/${id}/run`, 'POST', {});
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, run: result.data.run };
+}
+
+export type AdminRunsResult =
+  | { ok: true; runs: TaskRun[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminTaskRuns(id: string): Promise<AdminRunsResult> {
+  const result = await request<{ ok: true; runs: TaskRun[] }>(`/tasks/${id}/runs`, 'GET');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, runs: result.data.runs };
+}
+
+export type AdminAgentsResult =
+  | { ok: true; agents: AgentSummary[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminAgents(): Promise<AdminAgentsResult> {
+  const result = await request<{ ok: true; agents: AgentSummary[] }>('/agents', 'GET');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, agents: result.data.agents };
 }

@@ -7,8 +7,10 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BarChart3,
+  Bot,
   Handshake,
   LayoutDashboard,
+  ListChecks,
   Loader2,
   LogOut,
   Search,
@@ -26,6 +28,8 @@ import { ClientsPanel } from './clients-panel';
 import LeadParser from './lead-parser';
 import { OverviewPanel } from './overview-panel';
 import PartnersPanel from './partners-panel';
+import TasksPanel from './tasks-panel';
+import AgentsPanel from './agents-panel';
 
 /**
  * Админка: вкладки — обзор, лиды, клиенты, партнёры и аналитика.
@@ -39,7 +43,7 @@ import PartnersPanel from './partners-panel';
  * исключение по загрузке: запрос уходит только когда вкладку открыли.
  */
 
-type AdminTabId = 'overview' | 'leads' | 'clients' | 'partners' | 'analytics';
+type AdminTabId = 'overview' | 'leads' | 'clients' | 'partners' | 'analytics' | 'tasks' | 'agents';
 
 interface TabDefinition {
   id: AdminTabId;
@@ -90,10 +94,34 @@ const TABS: TabDefinition[] = [
     description:
       'MRR, конверсия Free→Paid, воронка, диалоги, HITL, LLM-токены и активность парсера — из собственной базы.',
   },
+  {
+    id: 'tasks',
+    label: 'Задачи',
+    icon: ListChecks,
+    title: 'Задачи агентов',
+    description:
+      'Что запускать, когда и с каким результатом: расписание, ручной запуск и история выполнений.',
+  },
+  {
+    id: 'agents',
+    label: 'Агенты',
+    icon: Bot,
+    title: 'Агенты',
+    description:
+      'Исполнители задач: кто свободен, кто работает и что каждый сделал в последний раз.',
+  },
 ];
 
-export default function AdminDashboard({ initialTab = 'overview' }: { initialTab?: AdminTabId }) {
-  const router = useRouter();
+/** Куда вернуть администратора после повторного входа. */
+function adminNextPath(path: string): string {
+  if (path.startsWith('/admin/analytics')) return '/admin/analytics';
+  if (path.startsWith('/admin/leads')) return '/admin/leads';
+  if (path.startsWith('/admin/tasks')) return '/admin/tasks';
+  if (path.startsWith('/admin/agents')) return '/admin/agents';
+  return '/admin';
+}
+
+export default function AdminDashboard({ initialTab = 'overview' }: { initialTab?: AdminTabId }) {  const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTabId>(initialTab);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
@@ -124,11 +152,7 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
       if (result.status === 401) {
         // Кука истекла или её удалили на сервере — возвращаемся к форме.
         const path = typeof window !== 'undefined' ? window.location.pathname : '/admin';
-        const next = path.startsWith('/admin/analytics')
-          ? '/admin/analytics'
-          : path.startsWith('/admin/leads')
-            ? '/admin/leads'
-            : '/admin';
+        const next = adminNextPath(path);
         router.replace(`/admin/login?next=${encodeURIComponent(next)}`);
         return;
       }
@@ -155,11 +179,7 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
 
       if (result.status === 401) {
         const path = typeof window !== 'undefined' ? window.location.pathname : '/admin';
-        const next = path.startsWith('/admin/analytics')
-          ? '/admin/analytics'
-          : path.startsWith('/admin/leads')
-            ? '/admin/leads'
-            : '/admin';
+        const next = adminNextPath(path);
         router.replace(`/admin/login?next=${encodeURIComponent(next)}`);
         return;
       }
@@ -171,8 +191,13 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
   );
 
   useEffect(() => {
-    void loadOverview('initial');
-    void loadMetrics('initial');
+    // Загрузку запускаем в следующем тике: синхронный setState в теле эффекта
+    // запрещён правилом react-hooks/set-state-in-effect.
+    const timer = setTimeout(() => {
+      void loadOverview('initial');
+      void loadMetrics('initial');
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadMetrics, loadOverview]);
 
   function refreshAll() {
@@ -370,6 +395,28 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
               error={metricsError}
               onRefresh={refreshAll}
             />
+          </div>
+
+          <div
+            id="admin-panel-tasks"
+            role="tabpanel"
+            aria-labelledby="admin-tab-tasks"
+            tabIndex={-1}
+            hidden={activeTab !== 'tasks'}
+            className="outline-none"
+          >
+            <TasksPanel active={activeTab === 'tasks'} />
+          </div>
+
+          <div
+            id="admin-panel-agents"
+            role="tabpanel"
+            aria-labelledby="admin-tab-agents"
+            tabIndex={-1}
+            hidden={activeTab !== 'agents'}
+            className="outline-none"
+          >
+            <AgentsPanel active={activeTab === 'agents'} />
           </div>
         </main>
 
