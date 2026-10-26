@@ -53,10 +53,13 @@ const skippedRoot = join(root, 'app', 'api', '_skip_static_export');
  *    остаются в сборке и честно показывают «кабинет недоступен».
  *  - affiliate — POST /click объявлен force-dynamic (пишет клик в БД), а
  *   `output: 'export'` не пропускает эту директиву даже у POST-only роута.
+ *  - cron — планировщик задач (GET /api/cron/tasks) объявлен force-dynamic:
+ *    он читает заголовок авторизации и ходит в БД. На статическом хостинге его
+ *    нечем выполнять, а объявление dynamic валит `output: export`.
  * Остальные POST-only роуты (/api/lead) экспорт переживает: Next их просто не
  * публикует.
  */
-const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'analytics', 'dashboard', 'partners', 'affiliate'];
+const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'analytics', 'dashboard', 'partners', 'affiliate', 'cron'];
 
 function routePaths(name) {
   return {
