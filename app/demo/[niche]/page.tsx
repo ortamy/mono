@@ -17,14 +17,13 @@ const ADVANTAGES = [
 ];
 
 /**
- * Демо-ключ виджета по нише. Консьерж отвечает только там, где рядом лежит его
- * база знаний: dental-house (стоматология), отель и ресторан. Остальные шаблоны
+ * Демо-ключ виджета по нише. Живые демо отеля и ресторана переехали в
+ * отдельные страницы (/demo/hotel, /demo/restaurant) и в этот шаблон больше не
+ * входят: здесь консьерж подключён только у стоматологии. Остальные шаблоны
  * остаются статическими — иначе бот говорил бы не по теме страницы.
  */
 const WIDGET_KEYS: Record<string, string> = {
   dentist: 'sk_demo_dental',
-  hotel: 'sk_demo_hotel',
-  restaurant: 'sk_demo_restaurant',
 };
 
 export function generateStaticParams() {
@@ -32,8 +31,6 @@ export function generateStaticParams() {
     { niche: 'guesthouse' },
     { niche: 'dentist' },
     { niche: 'autoservice' },
-    { niche: 'hotel' },
-    { niche: 'restaurant' },
   ];
 }
 

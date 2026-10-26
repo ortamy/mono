@@ -68,15 +68,18 @@
    - `/demo/hotel` — бутик-отель, `book_room`: даты заезда/выезда и гости;
    - `/demo/restaurant` — ресторан, `book_table`: дата, время и гости;
    - `/demo/kitchen-shop` — кухни и фурнитура, размеры/заказ.
-3. Блок «Демо по нишам» — остальные шаблоны из `content/demos`, которых нет в
-   живой витрине: `/demo/guesthouse`, `/demo/dentist`, `/demo/autoservice`.
-   Демо из блока выше сюда не дублируются (`nicheTemplates` в `app/demo/page.tsx`).
+
+Блока «Демо по нишам» на витрине больше нет: она показывает только живые демо
+с консьержем. Шаблоны `/demo/guesthouse`, `/demo/dentist`, `/demo/autoservice`
+(`app/demo/[niche]/page.tsx`) остаются доступными по прямым ссылкам, но на
+`/demo` не выводятся.
 
 **Файлы:**
 
 - `app/demo/page.tsx` — витрина.
 - `app/demo/dental-house/page.tsx`, `hotel-support`, `kitchen-shop`,
-  `app/demo/[niche]/page.tsx`.
+  `app/demo/hotel/page.tsx`, `app/demo/restaurant/page.tsx`.
+- `app/demo/[niche]/page.tsx` — шаблоны ниш без витрины.
 - `content/demos/dental-house.json` — общий источник для страницы и промпта.
 - `content/demos/hotel.json`, `restaurant.json` — страница + база знаний +
   демо-ключ виджета (`mode: hotel` / `restaurant`).

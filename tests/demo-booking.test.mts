@@ -5,7 +5,7 @@
 //   2. book_room/book_table получают канонические аргументы (ISO-дата, HH:MM,
 //      число гостей), а мусор возвращают модели ошибкой, а не бронью;
 //   3. новые режимы попадают в реестр пилотных клиентов и нормализацию mode.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { normalizeWidgetMode } from '../lib/widget-config.ts';
 import { getPilotClient } from '../lib/pilot-clients.ts';
@@ -22,6 +22,8 @@ type DemoCard = { title: string; desc: string; price: string; meta?: string; gro
 type DemoConfig = {
   niche: string;
   brand?: string;
+  phone?: string;
+  hours?: string;
   cards?: DemoCard[];
   advantages?: string[];
   quickReplies?: string[];
@@ -76,16 +78,36 @@ check(
 check('restaurant knowledge has prices', /GEL/.test(restaurant.knowledge ?? ''));
 check('restaurant key is demo', restaurant.api_key === 'sk_demo_restaurant');
 
-// Витрина /demo и generateStaticParams должны знать про новые ниши.
+check('hotel has phone and hours', Boolean(hotel.phone?.trim() && hotel.hours?.trim()));
+check('restaurant has phone and hours', Boolean(restaurant.phone?.trim() && restaurant.hours?.trim()));
+
+// Новые демо — отдельные страницы в формате Dental House, а на витрине /demo
+// остались только живые AI-демо: блок «Демо по нишам» удалён.
+const hotelPagePath = join(process.cwd(), 'app', 'demo', 'hotel', 'page.tsx');
+const restaurantPagePath = join(process.cwd(), 'app', 'demo', 'restaurant', 'page.tsx');
+check('hotel has dedicated demo page', existsSync(hotelPagePath));
+check('restaurant has dedicated demo page', existsSync(restaurantPagePath));
+
+const hotelPage = readFileSync(hotelPagePath, 'utf8');
+check('hotel demo renders rooms from JSON', hotelPage.includes('demo.cards.map'));
+check('hotel demo opens concierge', hotelPage.includes('OpenConciergeButton'));
+check('hotel demo loads widget key', hotelPage.includes('data-api-key={demo.api_key}'));
+
+const restaurantPage = readFileSync(restaurantPagePath, 'utf8');
+check('restaurant demo renders menu from JSON', restaurantPage.includes('demo.cards'));
+check('restaurant demo opens concierge', restaurantPage.includes('OpenConciergeButton'));
+check('restaurant demo loads widget key', restaurantPage.includes('data-api-key={demo.api_key}'));
+
 const nichePage = readFileSync(join(process.cwd(), 'app', 'demo', '[niche]', 'page.tsx'), 'utf8');
-check("generateStaticParams includes hotel", nichePage.includes("{ niche: 'hotel' }"));
-check("generateStaticParams includes restaurant", nichePage.includes("{ niche: 'restaurant' }"));
+check('niche templates no longer generate hotel', !nichePage.includes("{ niche: 'hotel' }"));
+
 const demoHub = readFileSync(join(process.cwd(), 'app', 'demo', 'page.tsx'), 'utf8');
-check('demo hub loads hotel config', demoHub.includes("loadJSON<DemoConfig>('demos/hotel.json')"));
-check('demo hub loads restaurant config', demoHub.includes("loadJSON<DemoConfig>('demos/restaurant.json')"));
 check('demo hub features hotel as live demo', demoHub.includes("href: '/demo/hotel'"));
 check('demo hub features restaurant as live demo', demoHub.includes("href: '/demo/restaurant'"));
-check('demo hub excludes live demos from niche block', demoHub.includes('nicheTemplates'));
+check(
+  'demo hub has no niche section',
+  !demoHub.includes('id="niche-demos"') && !demoHub.includes('nicheTemplates'),
+);
 
 // ── 2. Валидация аргументов инструментов ───────────────────────────────────
 

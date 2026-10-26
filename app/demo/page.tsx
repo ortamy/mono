@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
-  ArrowRight,
   ArrowUpRight,
   BedDouble,
   ChefHat,
@@ -11,8 +10,6 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
-import { loadJSON } from '@/lib/content';
-import type { DemoConfig } from '@/lib/data-types';
 import dentalHouse from '@/content/demos/dental-house.json';
 import hotelDemo from '@/content/demos/hotel.json';
 import restaurantDemo from '@/content/demos/restaurant.json';
@@ -22,16 +19,12 @@ import SiteHeader from '@/components/site-header';
 import ShopFooter from '@/components/shop/shop-footer';
 
 /**
- * Витрина демо-сайтов.
+ * Витрина живых демо-сайтов с AI-консьержем.
  *
- * Здесь собраны два типа примеров:
- *  - живые демо с подключённым widget.js (стоматология, сервис отеля,
- *    бутик-отель, ресторан, кухни) — их страницы отвечают из JSON-базы;
- *  - остальные отраслевые шаблоны /demo/[niche] из content/demos.
- *
+ * Отдельных отраслевых шаблонов «Демо по нишам» здесь больше нет: витрина
+ * показывает только те демо, у которых подключён widget.js и есть база знаний.
  * Названия и подписи берём из тех же JSON, что и сами демо, чтобы витрина не
- * расходилась с содержимым страниц. Демо, попавшее в живую витрину, не
- * дублируется в блоке шаблонов — см. `nicheTemplates`.
+ * расходилась с содержимым страниц.
  */
 const featuredDemos: {
   href: string;
@@ -87,22 +80,6 @@ const featuredDemos: {
     icon: ChefHat,
   },
 ];
-
-const demoConfigs: Record<string, DemoConfig> = {
-  guesthouse: loadJSON<DemoConfig>('demos/guesthouse.json'),
-  dentist: loadJSON<DemoConfig>('demos/dentist.json'),
-  autoservice: loadJSON<DemoConfig>('demos/autoservice.json'),
-  hotel: loadJSON<DemoConfig>('demos/hotel.json'),
-  restaurant: loadJSON<DemoConfig>('demos/restaurant.json'),
-};
-
-/**
- * Шаблоны, которых нет в живой витрине: одно демо не должно показываться на
- * странице дважды. Отель и ресторан теперь выше, в блоке с AI-консьержем.
- */
-const nicheTemplates = Object.keys(demoConfigs).filter(
-  (niche) => !featuredDemos.some((demo) => demo.href === `/demo/${niche}`),
-);
 
 /** «5 примеров», «2 примера», «1 пример» — счётчик в шапке витрины. */
 function examplesCount(count: number): string {
@@ -194,61 +171,6 @@ export default function DemoPage() {
                 </span>
               </Link>
             ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="niche-demos" className="border-t border-agentos-line bg-agentos-soft">
-          <div className="mx-auto max-w-[1160px] px-5 py-16 sm:px-8 sm:py-20">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-agentos-muted">
-                  Шаблоны
-                </p>
-                <h2
-                  id="niche-demos"
-                  className="mt-2 text-[26px] font-semibold tracking-[-0.7px] text-agentos-ink sm:text-[30px]"
-                >
-                  Демо по нишам
-                </h2>
-              </div>
-              <p className="max-w-[420px] text-[14px] leading-[1.6] text-agentos-subtle">
-                Остальные отраслевые шаблоны: структура, тексты и оформление. Живые демо
-                с консьержем — блоком выше.
-              </p>
-            </div>
-
-            <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-              {nicheTemplates.map((niche) => {
-                const config = demoConfigs[niche];
-                return (
-                  <Link
-                    key={niche}
-                    href={`/demo/${niche}`}
-                    aria-label={`Открыть шаблон ${config.name}`}
-                    className="group flex flex-col justify-between gap-6 rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-graphite/30"
-                  >
-                    <div>
-                      <p className="text-[12px] font-medium text-agentos-muted">{config.name}</p>
-                      <h3 className="mt-2 text-[18px] font-semibold tracking-[-0.3px] text-agentos-ink">
-                        {config.heading}
-                      </h3>
-                      <p className="mt-2 text-[13px] leading-[1.6] text-agentos-subtle">
-                        {config.subtitle}
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-agentos-ink">
-                      Открыть шаблон
-                      <ArrowRight
-                        size={15}
-                        strokeWidth={1.8}
-                        className="transition-transform group-hover:translate-x-0.5"
-                        aria-hidden="true"
-                      />
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
           </div>
         </section>
       </main>
