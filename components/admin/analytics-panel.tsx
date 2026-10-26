@@ -199,7 +199,13 @@ function AnalyticsContent({ metrics }: { metrics: AdminMetrics }) {
           delta={metrics.kpi.dialogs.deltaPct}
           deltaLabel="к прошлым 30 дням"
           icon={MessageSquareText}
-        />
+        >
+          <Sparkline
+            points={metrics.series.dialogs}
+            label="Динамика диалогов за 30 дней"
+            compact
+          />
+        </KpiCard>
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">

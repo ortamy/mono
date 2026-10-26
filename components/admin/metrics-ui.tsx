@@ -180,10 +180,12 @@ export function Sparkline({
   points,
   label,
   tone = 'ink',
+  compact = false,
 }: {
   points: readonly DailyMetricPoint[];
   label: string;
   tone?: 'ink' | 'up' | 'down';
+  compact?: boolean;
 }) {
   const gradientId = useId().replace(/:/g, '');
   const values = points.map((point) => point.value);
@@ -207,7 +209,7 @@ export function Sparkline({
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        className="h-[92px] w-full overflow-visible"
+        className={compact ? 'h-11 w-full overflow-visible' : 'h-[92px] w-full overflow-visible'}
         role="img"
         aria-label={label}
       >
@@ -243,11 +245,13 @@ export function Sparkline({
         />
       </svg>
 
-      <div className="mt-1 flex items-center justify-between text-[10px] tabular-nums text-agentos-subtle">
-        <span>{first ? formatMetricDate(first) : '—'}</span>
-        <span>пик {formatNumber(max === 1 && values.every((value) => value === 0) ? 0 : max)}</span>
-        <span>{last ? formatMetricDate(last) : '—'}</span>
-      </div>
+      {!compact && (
+        <div className="mt-1 flex items-center justify-between text-[10px] tabular-nums text-agentos-subtle">
+          <span>{first ? formatMetricDate(first) : '—'}</span>
+          <span>пик {formatNumber(max === 1 && values.every((value) => value === 0) ? 0 : max)}</span>
+          <span>{last ? formatMetricDate(last) : '—'}</span>
+        </div>
+      )}
     </div>
   );
 }
