@@ -17,7 +17,7 @@ const COLUMNS = [
   {
     title: 'Связь',
     links: [
-      { label: 'Telegram @ortamy', href: 'https://t.me/ortamy', external: true },
+      { label: 'Telegram @mono_supporty', href: 'https://t.me/mono_supporty', external: true },
       { label: 'Бесплатный аудит', href: '/audit' },
     ],
   },
@@ -63,7 +63,7 @@ export default function ShopFooter() {
         <div className="mt-12 flex flex-col gap-2 border-t border-agentos-line pt-6 text-[12px] text-agentos-faint sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} mono. Все права защищены.</span>
           <div className="flex items-center gap-5">
-            <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="transition-colors hover:text-agentos-ink">Telegram</a>
+            <a href="https://t.me/mono_supporty" target="_blank" rel="noreferrer" className="transition-colors hover:text-agentos-ink">Telegram</a>
             <Link href="/privacy" className="transition-colors hover:text-agentos-ink">Политика конфиденциальности</Link>
           </div>
         </div>

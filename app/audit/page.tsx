@@ -202,7 +202,7 @@ export default function AuditPage() {
                 Пришлите ссылку в Telegram — разберу в переписке, без анкет и брифа.
               </p>
               <a
-                href="https://t.me/ortamy"
+                href="https://t.me/mono_supporty"
                 target="_blank"
                 rel="noreferrer"
                 className="mt-6 inline-flex h-12 items-center justify-center rounded-[8px] bg-agentos-inverseInk px-6 text-[15px] font-semibold text-agentos-inverse transition-opacity hover:opacity-85"

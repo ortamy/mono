@@ -556,7 +556,7 @@ export default function VoicePage() {
                   className="mt-2 inline-flex items-center gap-2 text-[14px] font-medium text-agentos-ink transition-colors hover:text-agentos-muted"
                 >
                   <Send size={15} strokeWidth={1.8} aria-hidden="true" />
-                  Telegram @ortamy
+                  Telegram @mono_supporty
                 </a>
                 <p className="mt-2 flex w-fit items-center gap-1.5 text-[12px] text-agentos-muted">
                   <Clock size={12} strokeWidth={1.8} aria-hidden="true" />

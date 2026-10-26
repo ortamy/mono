@@ -17,7 +17,7 @@ interface OverviewPanelProps {
   usage: AccountUsage;
 }
 
-const SUPPORT_URL = 'https://t.me/ortamy';
+const SUPPORT_URL = 'https://t.me/mono_supporty';
 
 const PLAN_LABELS: Record<Account['plan'], string> = {
   // Короткие подписи: факты стоят в четыре колонки, и «Старт (бесплатно)»

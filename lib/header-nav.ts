@@ -25,7 +25,7 @@ export interface NavGroup {
   links: HeaderLink[];
 }
 
-export const TELEGRAM = 'https://t.me/ortamy';
+export const TELEGRAM = 'https://t.me/mono_supporty';
 export const EMAIL = 'monoai_support@proton.me';
 
 /* ------------------------------- пункты меню ------------------------------ */

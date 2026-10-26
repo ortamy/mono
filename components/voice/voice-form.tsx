@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { GOALS, trackGoal } from '@/lib/metrika';
 import { voiceFormSchema, type VoiceFormValues } from '@/lib/validation';
 
-const HANDLE = 'ortamy';
+const HANDLE = 'mono_supporty';
 
 const PLANS = [
   { value: 'pilot', label: 'Голосовой пилот — 150 GEL/мес' },

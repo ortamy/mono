@@ -1,7 +1,7 @@
 {
   "provider": "telegram",
   "telegram_chat_id": "",
-  "telegram_handle": "ortamy",
+  "telegram_handle": "mono_supporty",
   "form_title": "Заявка с сайта mono — Web",
   "direction_note": "Направление: Web · Предоплата 50%",
   "submit_label": "Отправить заявку",

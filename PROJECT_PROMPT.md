@@ -41,7 +41,7 @@
 - основной сайт: `app/`, `components/`, `lib/`, `content/`, `data/`;
 - `wbgen/` — офлайн CLI-генератор комплектов карточек WB (SVG → PNG). У него свой `tsconfig.json`, нет импортов из сайта и в сайт.
 
-Владелец / контакт: Telegram `@ortamy` (https://t.me/ortamy).
+Владелец / контакт: Telegram `@mono_supporty` (https://t.me/mono_supporty).
 
 Канонический и единственный продакшен-хост: https://mono-79im.onrender.com
 GitHub Pages и статическое зеркало отключены.
@@ -167,7 +167,7 @@ wbgen/                    изолированный генератор карт
 | `/wbdesign` | Алиас, переиспользует `/mono`. |
 | `/brand` | Айдентика. |
 | `/about` | Обо мне, принципы, инструменты. |
-| `/contact` | Контакты, Telegram `@ortamy`. |
+| `/contact` | Контакты, Telegram `@mono_supporty`. |
 | `/privacy` | Политика из `data/policy.json`. |
 | `/design` | Портфолио UX/UI, своя оболочка light/dark. |
 | `/design/work/[slug]` | Кейс портфолио, SSG из `DESIGN_CASES`. |

@@ -51,4 +51,4 @@ author: "mono."
 
 ---
 
-Обсудить подключение: [Написать в Telegram](https://t.me/ortamy).
+Обсудить подключение: [Написать в Telegram](https://t.me/mono_supporty).

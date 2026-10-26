@@ -60,4 +60,4 @@ Aggregator-бронирование работает, но дорого:
 
 ---
 
-Обсудить сайт для отеля: [Написать в Telegram](https://t.me/ortamy) или [WhatsApp](https://wa.me/995501442150).
+Обсудить сайт для отеля: [Написать в Telegram](https://t.me/mono_supporty) или [WhatsApp](https://wa.me/995501442150).

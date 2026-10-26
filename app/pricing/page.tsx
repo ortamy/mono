@@ -27,7 +27,7 @@ export const metadata: Metadata = {
  * переводом/картой и активация в кабинете. Поэтому единственный CTA ведёт в
  * Telegram, а не на мёртвую внешнюю страницу оплаты.
  */
-const CONTACT_URL = 'https://t.me/ortamy';
+const CONTACT_URL = 'https://t.me/mono_supporty';
 
 export default function PricingPage() {
   return (
@@ -134,7 +134,7 @@ export default function PricingPage() {
             К кабинету
           </Link>
           <a
-            href="https://t.me/ortamy"
+            href="https://t.me/mono_supporty"
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-10 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"

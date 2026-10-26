@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { contactFormSchema, type ContactFormValues } from '@/lib/validation';
 import { GOALS, trackGoal } from '@/lib/metrika';
 
-const HANDLE = 'ortamy';
+const HANDLE = 'mono_supporty';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 

@@ -371,7 +371,7 @@ export default function PartnersPage() {
                 Остались вопросы по условиям или выплатам?
               </p>
               <a
-                href="https://t.me/ortamy"
+                href="https://t.me/mono_supporty"
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-[13px] font-medium text-agentos-ink underline underline-offset-4"

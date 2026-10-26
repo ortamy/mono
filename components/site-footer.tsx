@@ -45,8 +45,8 @@ export default function SiteFooter() {
             <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--mono-subtle)]">Связь</p>
             <ul className="mt-4 space-y-2.5">
               <li>
-                <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
-                  Telegram @ortamy
+                <a href="https://t.me/mono_supporty" target="_blank" rel="noreferrer" className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
+                  Telegram @mono_supporty
                 </a>
               </li>
               <li>
@@ -66,7 +66,7 @@ export default function SiteFooter() {
         <div className="mt-12 flex flex-col gap-2 border-t border-[var(--line)] pt-6 text-[12px] text-[var(--mono-subtle)] sm:flex-row sm:items-center sm:justify-between">
           <span>© {new Date().getFullYear()} mono. Все права защищены.</span>
           <div className="flex items-center gap-5">
-            <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="transition-colors hover:text-[var(--mono-ink)]">Telegram</a>
+            <a href="https://t.me/mono_supporty" target="_blank" rel="noreferrer" className="transition-colors hover:text-[var(--mono-ink)]">Telegram</a>
             <Link href="/privacy" className="transition-colors hover:text-[var(--mono-ink)]">Политика конфиденциальности</Link>
           </div>
         </div>

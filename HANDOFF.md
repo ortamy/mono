@@ -172,7 +172,7 @@
 | `/wbdesign` | `app/wbdesign/page.tsx` | Алиас-редирект на `/mono` (переиспользует его компонент). |
 | `/brand` | `app/brand/page.tsx` | Направление Brand (логотип, стиль, гайдлайны, упаковка). |
 | `/about` | `app/about/page.tsx` | «Обо мне»: принципы работы, инструменты. |
-| `/contact` | `app/contact/page.tsx` | Контакты, кнопка в Telegram `@ortamy`. |
+| `/contact` | `app/contact/page.tsx` | Контакты, кнопка в Telegram `@mono_supporty`. |
 | `/privacy` | `app/privacy/page.tsx` | Политика конфиденциальности из `data/policy.json`. |
 | `/design` | `app/design/page.tsx` | **Отдельное портфолио UX/UI-дизайнера** (своя оболочка, light/dark, свой CSS). |
 | `/design/work/[slug]` | `app/design/work/[slug]/page.tsx` | Страница кейса портфолио, SSG из `DESIGN_CASES`. |
@@ -351,7 +351,7 @@
 
 | Файл | Назначение |
 |---|---|
-| `data/site.json` | Конфиг сайта: мета, контакты (Telegram `@ortamy`), hero, ИИ-услуги (`ai_services`), метрики, направления, CTA. ⚠️ Нигде не читается — «мёртвый» файл; блок `nav` удалён, навигация живёт в `lib/nav.ts`. |
+| `data/site.json` | Конфиг сайта: мета, контакты (Telegram `@mono_supporty`), hero, ИИ-услуги (`ai_services`), метрики, направления, CTA. ⚠️ Нигде не читается — «мёртвый» файл; блок `nav` удалён, навигация живёт в `lib/nav.ts`. |
 | `data/form.json` | Провайдер формы: `telegram` \| `web3forms` \| `off`. |
 | `data/analytics.json` | `enabled`, `ga_id`, список событий. |
 | `data/policy.json` | Текст политики конфиденциальности (оператор, данные, цели, сроки, права). |

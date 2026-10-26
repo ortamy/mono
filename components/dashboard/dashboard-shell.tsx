@@ -70,7 +70,7 @@ const TABS: TabDefinition[] = [
   },
 ];
 
-const SUPPORT_URL = 'https://t.me/ortamy';
+const SUPPORT_URL = 'https://t.me/mono_supporty';
 
 /** Пока аккаунт грузится — нейтральный расход, чтобы панели не падали на `undefined`. */
 const EMPTY_USAGE: AccountUsage = {
