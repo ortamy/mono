@@ -34,6 +34,8 @@ app/api/_skip_static_export
 # ─── Артефакты локальных проверок и скриншоты ───────────────────────
 screenshots/
 tmp-*
+# Харнесс визуальной проверки виджета: стабы API, копия widget.js, скриншоты
+tmp-widget-visual/
 tmp-shots/
 tmp-chrome-profile/
 /*.png
