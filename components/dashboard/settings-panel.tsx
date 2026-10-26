@@ -21,7 +21,7 @@ import {
   type WidgetTheme,
 } from '@/lib/widget-config';
 
-const SUPPORT_URL = 'https://t.me/ortamy';
+const SUPPORT_URL = 'https://t.me/mono_supporty';
 
 const LANG_LABELS: Record<WidgetLang, string> = {
   ru: 'Русский',

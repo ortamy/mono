@@ -391,12 +391,12 @@ export default function PartnerDashboard() {
       <p className="mt-5 text-[12px] leading-[1.6] text-agentos-subtle">
         Выплаты отмечаются вручную после сверки. Вопросы по начислениям —{' '}
         <a
-          href="https://t.me/ortamy"
+          href="https://t.me/mono_supporty"
           target="_blank"
           rel="noreferrer"
           className="font-medium text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink"
         >
-          Telegram @ortamy
+          Telegram @mono_supporty
         </a>
         .
       </p>

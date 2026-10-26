@@ -18,7 +18,7 @@ const DESIGN_COLUMNS = [
   {
     title: 'Связь',
     links: [
-      { label: 'Telegram @ortamy', href: 'https://t.me/ortamy', external: true },
+      { label: 'Telegram @mono_supporty', href: 'https://t.me/mono_supporty', external: true },
       { label: 'monoai_support@proton.me', href: 'mailto:monoai_support@proton.me', external: true },
     ],
   },
@@ -41,7 +41,7 @@ function agentsColumns(lang: AgentsLang) {
       {
         title: 'Contact',
         links: [
-          { label: 'Telegram @ortamy', href: 'https://t.me/ortamy', external: true },
+          { label: 'Telegram @mono_supporty', href: 'https://t.me/mono_supporty', external: true },
           { label: 'monoai_support@proton.me', href: 'mailto:monoai_support@proton.me', external: true },
         ],
       },
@@ -62,7 +62,7 @@ function agentsColumns(lang: AgentsLang) {
     {
       title: 'Связь',
       links: [
-        { label: 'Telegram @ortamy', href: 'https://t.me/ortamy', external: true },
+        { label: 'Telegram @mono_supporty', href: 'https://t.me/mono_supporty', external: true },
         { label: 'monoai_support@proton.me', href: 'mailto:monoai_support@proton.me', external: true },
       ],
     },
@@ -125,7 +125,7 @@ export default function DesignFooter({
         <div className="mt-8 flex flex-col gap-2 border-t border-[var(--d-line)] pt-4 text-[12px] d-faint sm:flex-row sm:items-center sm:justify-between sm:pt-8">
           <span>© {new Date().getFullYear()} {brand}. {rights}</span>
           <div className="flex items-center gap-5">
-            <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="transition-colors hover:text-[var(--d-ink)]">Telegram</a>
+            <a href="https://t.me/mono_supporty" target="_blank" rel="noreferrer" className="transition-colors hover:text-[var(--d-ink)]">Telegram</a>
             {isAgents ? <Link href="/privacy" className="transition-colors hover:text-[var(--d-ink)]">{privacyLabel}</Link> : null}
             <Link href="/" className="transition-colors hover:text-[var(--d-ink)]">{siteLabel}</Link>
           </div>

@@ -8,7 +8,7 @@
 
 import { useState } from 'react';
 
-const HANDLE = 'ortamy';
+const HANDLE = 'mono_supporty';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 

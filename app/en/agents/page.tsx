@@ -128,7 +128,7 @@ export default function EnAgentsPage() {
                 Telegram or WhatsApp is faster if you want to write directly.
               </p>
               <div className="mt-6 flex flex-col gap-3">
-                <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
+                <a href="https://t.me/mono_supporty" target="_blank" rel="noreferrer" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
                   <Send size={16} strokeWidth={1.5} aria-hidden /> Message in Telegram
                 </a>
                 <a href={siteEn.contacts.whatsapp ?? 'https://wa.me/995501442150'} target="_blank" rel="noreferrer" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">

@@ -37,6 +37,7 @@
 | `TELEGRAM_CHAT_ID` | да для заявок | Общий чат студии |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | нет | Только `service_role`, не anon |
 | `ADMIN_LOGIN`, `ADMIN_PASSWORD` | для `/admin` | HttpOnly-сессия |
+| `CRON_SECRET` | да для планировщика | Заголовок `x-cron-secret` в `POST /api/cron/tasks/`; без него роут 503. Тот же секрет — в GitHub Secrets |
 | `TELEGRAM_WEBHOOK_SECRET` | да для вебхука | Защита `POST /api/widget/messages`; без него роут отвечает 503 (fail-closed). Передать в `setWebhook` как `secret_token` |
 | `NEXT_PUBLIC_METRIKA_ID` | нет | Яндекс.Метрика |
 | `WIDGET_FREE_MODEL` | нет | Бесплатная модель-страховка демо |

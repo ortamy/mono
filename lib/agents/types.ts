@@ -1,0 +1,175 @@
+import { z } from 'zod';
+
+/**
+ * Доменные типы задач и агентов админки.
+ *
+ * Одна задача — это «что запускать», один запуск — «что получилось».
+ * Агент — исполнитель: он не хранит логику, логика в обработчике типа задачи.
+ */
+
+export const TASK_TYPES = [
+  'content-draft',
+  'seo-audit',
+  'link-check',
+  'competitor-research',
+  'manual',
+] as const;
+export type TaskType = (typeof TASK_TYPES)[number];
+
+export const TASK_SCHEDULES = ['manual', 'nightly', 'weekly'] as const;
+export type TaskSchedule = (typeof TASK_SCHEDULES)[number];
+
+export const RUN_STATUSES = ['queued', 'running', 'success', 'failed', 'timeout'] as const;
+export type RunStatus = (typeof RUN_STATUSES)[number];
+
+export type AgentStatus = 'idle' | 'running';
+
+export interface Agent {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  status: AgentStatus;
+  createdAt: string;
+}
+
+export interface Task {
+  id: string;
+  name: string;
+  agentId: string;
+  /** Заполняется join-ом для списка; в БД отдельной колонки нет. */
+  agentName?: string;
+  agentSlug?: string;
+  type: TaskType;
+  schedule: TaskSchedule;
+  enabled: boolean;
+  config: Record<string, unknown>;
+  lastRunId: string | null;
+  nextRunAt: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaskRun {
+  id: string;
+  taskId: string;
+  agentId: string;
+  taskName?: string;
+  agentName?: string;
+  status: RunStatus;
+  triggeredBy: 'manual' | 'schedule';
+  startedAt: string;
+  finishedAt: string | null;
+  summary: string;
+  resultMd: string;
+  error: string | null;
+  createdAt: string;
+}
+
+export interface AgentSummary extends Agent {
+  tasksCount: number;
+  runsCount: number;
+  successCount: number;
+  lastRunAt: string | null;
+  recentRuns: TaskRun[];
+}
+
+export interface CreateTaskInput {
+  name: string;
+  agentId: string;
+  type: TaskType;
+  schedule: TaskSchedule;
+  enabled: boolean;
+  config: Record<string, unknown>;
+  createdBy?: string;
+}
+
+export interface UpdateTaskInput {
+  name?: string;
+  agentId?: string;
+  type?: TaskType;
+  schedule?: TaskSchedule;
+  enabled?: boolean;
+  config?: Record<string, unknown>;
+  lastRunId?: string | null;
+  nextRunAt?: string | null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Схемы конфигурации по типу задачи                                          */
+/* -------------------------------------------------------------------------- */
+
+export const contentDraftConfigSchema = z.object({
+  topic: z.string().trim().min(3).max(200),
+  audience: z.string().trim().min(2).max(120).default('клиники и отели Тбилиси'),
+  count: z.number().int().min(1).max(5).default(1),
+  tone: z.string().trim().max(80).optional(),
+});
+
+export const seoAuditConfigSchema = z.object({
+  paths: z.array(z.string().trim().min(1)).max(60).optional(),
+});
+
+export const linkCheckConfigSchema = z.object({
+  scope: z.array(z.enum(['app', 'components'])).max(2).optional(),
+});
+
+export const competitorResearchConfigSchema = z.object({
+  urls: z.array(z.string().trim().max(500)).max(10).default([]),
+  notes: z.string().trim().max(4000).default(''),
+});
+
+export const manualConfigSchema = z.object({
+  instruction: z.string().trim().min(3).max(1000),
+});
+
+export const TASK_CONFIG_SCHEMAS = {
+  'content-draft': contentDraftConfigSchema,
+  'seo-audit': seoAuditConfigSchema,
+  'link-check': linkCheckConfigSchema,
+  'competitor-research': competitorResearchConfigSchema,
+  manual: manualConfigSchema,
+} as const;
+
+export type TaskConfigMap = {
+  'content-draft': z.infer<typeof contentDraftConfigSchema>;
+  'seo-audit': z.infer<typeof seoAuditConfigSchema>;
+  'link-check': z.infer<typeof linkCheckConfigSchema>;
+  'competitor-research': z.infer<typeof competitorResearchConfigSchema>;
+  manual: z.infer<typeof manualConfigSchema>;
+};
+
+/** Проверка и нормализация config: возвращает безопасный объект или бросает. */
+export function parseTaskConfig(type: TaskType, config: unknown): Record<string, unknown> {
+  const schema = TASK_CONFIG_SCHEMAS[type];
+  return schema.parse(config ?? {}) as Record<string, unknown>;
+}
+
+export const createTaskSchema = z.object({
+  name: z.string().trim().min(3).max(120),
+  agentId: z.string().uuid(),
+  type: z.enum(TASK_TYPES),
+  schedule: z.enum(TASK_SCHEDULES).default('manual'),
+  enabled: z.boolean().default(true),
+  config: z.record(z.string(), z.unknown()).default({}),
+});
+
+export const updateTaskSchema = z
+  .object({
+    name: z.string().trim().min(3).max(120).optional(),
+    agentId: z.string().uuid().optional(),
+    type: z.enum(TASK_TYPES).optional(),
+    schedule: z.enum(TASK_SCHEDULES).optional(),
+    enabled: z.boolean().optional(),
+    config: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict();
+
+export function isTaskType(value: string): value is TaskType {
+  return (TASK_TYPES as readonly string[]).includes(value);
+}
+
+export function isTaskSchedule(value: string): value is TaskSchedule {
+  return (TASK_SCHEDULES as readonly string[]).includes(value);
+}

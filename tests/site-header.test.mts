@@ -138,7 +138,9 @@ const PUBLIC_PAGES = [
   'app/pricing/page.tsx',
   'app/privacy/page.tsx',
   'app/product/page.tsx',
-  'app/robots/page.tsx',
+  // /robots — внутренний редирект в /admin/agents, а не публичная страница:
+  // общей шапки у него нет намеренно.
+  // 'app/robots/page.tsx',
   'app/voice/page.tsx',
   'app/web/page.tsx',
   'components/auth/auth-screen.tsx',

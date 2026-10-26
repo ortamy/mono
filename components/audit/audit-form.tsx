@@ -14,7 +14,7 @@ import { GOALS, trackGoal } from '@/lib/metrika';
 import { auditFormSchema, type AuditFormValues } from '@/lib/validation';
 
 /** Telegram-хэндл для запасного канала: заявка не должна потеряться, если API упал. */
-const HANDLE = 'ortamy';
+const HANDLE = 'mono_supporty';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 

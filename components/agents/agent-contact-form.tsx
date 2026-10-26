@@ -9,7 +9,7 @@ import { turnoverBands } from '@/lib/turnover';
 import { GOALS, trackGoal } from '@/lib/metrika';
 import type { AgentsLang } from '@/lib/locale';
 
-const HANDLE = 'ortamy';
+const HANDLE = 'mono_supporty';
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
 const FORM_COPY: Record<AgentsLang, {

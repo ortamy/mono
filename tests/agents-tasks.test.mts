@@ -1,0 +1,129 @@
+// Задачи агентов: расписания, валидация config и файловый стор.
+// Supabase в тестах не настроен, поэтому проверяется fallback-ветка.
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+let pass = 0;
+let fail = 0;
+const check = (name: string, ok: boolean, extra = '') => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+  ok ? pass++ : fail++;
+};
+
+const dir = mkdtempSync(join(tmpdir(), 'mono-agents-'));
+process.env.MONO_AGENTS_STORE_DIR = dir;
+delete process.env.SUPABASE_URL;
+delete process.env.SUPABASE_SERVICE_KEY;
+
+const { computeNextRunAt, isDue, scheduleLabel } = await import('../lib/agents/schedule.ts');
+const { parseTaskConfig, createTaskSchema, TASK_TYPES } = await import('../lib/agents/types.ts');
+const { HANDLERS } = await import('../lib/agents/handlers.ts');
+const store = await import('../lib/agents/store.ts');
+
+try {
+  // --- Расписания -----------------------------------------------------------
+  check('manual has no next run', computeNextRunAt('manual') === null);
+  const nightly = computeNextRunAt('nightly', new Date('2026-10-27T01:00:00Z'));
+  check('nightly lands at 02:00 UTC', nightly === '2026-10-27T02:00:00.000Z', String(nightly));
+  check('nightly is in the future', new Date(nightly as string).getTime() > new Date('2026-10-27T01:00:00Z').getTime());
+  const weekly = computeNextRunAt('weekly', new Date('2026-10-27T03:00:00Z')); // вторник
+  check('weekly lands on Monday 02:00 UTC', weekly === '2026-11-02T02:00:00.000Z', String(weekly));
+  check('isDue false for future', !isDue('2999-01-01T00:00:00Z'));
+  check('isDue true for past', isDue('2000-01-01T00:00:00Z'));
+  check('isDue false for null', !isDue(null));
+  check('schedule labels are human', scheduleLabel('nightly') === 'Каждую ночь');
+
+  // --- Конфиги --------------------------------------------------------------
+  const draft = parseTaskConfig('content-draft', { topic: 'Ночные заявки клиники', count: 2 });
+  check('content-draft config parses', draft.topic === 'Ночные заявки клиники' && draft.count === 2);
+  check('content-draft defaults audience', typeof draft.audience === 'string' && draft.audience.length > 0);
+  let draftRejected = false;
+  try {
+    parseTaskConfig('content-draft', { topic: 'ok' });
+  } catch {
+    draftRejected = true;
+  }
+  check('content-draft rejects short topic', draftRejected);
+
+  const seo = parseTaskConfig('seo-audit', { paths: ['/', '/web'] });
+  check('seo-audit config parses', Array.isArray(seo.paths) && (seo.paths as string[]).length === 2);
+
+  let manualRejected = false;
+  try {
+    parseTaskConfig('manual', {});
+  } catch {
+    manualRejected = true;
+  }
+  check('manual requires instruction', manualRejected);
+
+  check('createTaskSchema rejects bad uuid', !createTaskSchema.safeParse({
+    name: 'Ночной аудит',
+    agentId: 'not-a-uuid',
+    type: 'seo-audit',
+  }).success);
+
+  // --- Реестр обработчиков --------------------------------------------------
+  check('every task type has a handler', TASK_TYPES.every((type) => typeof HANDLERS[type] === 'function'));
+
+  // --- Файловый стор ---------------------------------------------------------
+  const agents = await store.listAgents();
+  check('file store seeds agents', agents.length >= 5, String(agents.length));
+  check('seed includes night-shift', agents.some((agent) => agent.slug === 'night-shift'));
+
+  const task = await store.createTask({
+    name: 'Ночной SEO-аудит',
+    agentId: agents[0].id,
+    type: 'seo-audit',
+    schedule: 'nightly',
+    enabled: true,
+    config: {},
+  });
+  check('task created', Boolean(task.id) && task.name === 'Ночной SEO-аудит');
+
+  const listed = await store.listTasks();
+  check('task is listed', listed.some((row) => row.id === task.id));
+
+  const updated = await store.updateTask(task.id, { enabled: false });
+  check('task toggles', updated?.enabled === false);
+
+  const run = await store.createRun({ taskId: task.id, agentId: task.agentId, triggeredBy: 'manual' });
+  check('run starts as running', run.status === 'running');
+  check('running run is found', (await store.findRunningRun(task.id))?.id === run.id);
+
+  const finished = await store.finishRun(run.id, 'success', 'готово', '# Отчёт', null);
+  check('run finishes', finished?.status === 'success' && finished?.resultMd === '# Отчёт');
+  check('finished run is not running', (await store.findRunningRun(task.id)) === null);
+
+  const runs = await store.listRuns({ taskId: task.id });
+  check('run history returns the run', runs.length === 1 && runs[0].id === run.id);
+
+  await store.updateTask(task.id, { nextRunAt: '2000-01-01T00:00:00.000Z' });
+  const due = await store.listDueTasks(new Date());
+  check('disabled task is not due', !due.some((row) => row.id === task.id));
+
+  await store.updateTask(task.id, { enabled: true });
+  const dueAgain = await store.listDueTasks(new Date());
+  check('enabled overdue task is due', dueAgain.some((row) => row.id === task.id));
+
+  const removed = await store.deleteTask(task.id);
+  check('task deletes', removed === true);
+  check('deleted task is gone', (await store.getTask(task.id)) === null);
+  check('runs are deleted with the task', (await store.listRuns({ taskId: task.id })).length === 0);
+
+  // --- Обработчик SEO-аудита на реальном app/ ------------------------------
+  const handlerTask = {
+    ...task,
+    id: 'handler-task',
+    config: {},
+  };
+  const result = await HANDLERS['seo-audit'](handlerTask as never);
+  check('seo-audit handler returns markdown', result.markdown.includes('SEO-аудит страниц app/'));
+  check('seo-audit handler checks real pages', result.markdown.includes('/blog'));
+} catch (error) {
+  console.error(error);
+  fail++;
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail > 0) process.exit(1);

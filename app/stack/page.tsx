@@ -287,7 +287,7 @@ export default function StackPage() {
               Обсудить проект <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
             </Link>
             <a
-              href="https://t.me/ortamy"
+              href="https://t.me/mono_supporty"
               target="_blank"
               rel="noreferrer"
               className="d-btn d-btn-ghost h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]"

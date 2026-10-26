@@ -340,6 +340,14 @@ Email клиентов в ответ не входит.
 | POST | `/api/admin/login/` | Вход в админку | `ADMIN_LOGIN`/`ADMIN_PASSWORD`, HttpOnly-cookie |
 | POST | `/api/admin/overview/` | Клиенты и аналитика | Только с валидной cookie, иначе 401 |
 | POST | `/api/admin/metrics/` | MRR, воронка, диалоги, HITL, LLM, парсер | Только админ; агрегат из Supabase |
+| GET | `/api/admin/tasks/` | Задачи и агенты для `/admin/tasks` | Только админ-cookie |
+| POST | `/api/admin/tasks/` | Создать задачу | `name`, `agentId`, `type`, `schedule`, `enabled`, `config`; zod |
+| PATCH | `/api/admin/tasks/[id]/` | Изменить/включить/выключить | Частичный patch; config валидируется по типу |
+| DELETE | `/api/admin/tasks/[id]/` | Удалить задачу и историю | Каскад по `task_runs` |
+| POST | `/api/admin/tasks/[id]/run/` | Ручной запуск | 409, если задача уже `running`; таймаут 90 с |
+| GET | `/api/admin/tasks/[id]/runs/` | История запусков | `?limit` до 200 |
+| GET | `/api/admin/agents/` | Агенты со счётчиками и последними run | Только админ-cookie |
+| POST | `/api/cron/tasks/` | Тик планировщика | `x-cron-secret` = `CRON_SECRET`; без секрета 503 |
 | POST | `/api/analytics/track/` | События воронки виджета | Публичный; `widget_opened`, `booking_started`, `booking_completed` |
 | GET | `/api/og/` | OG-картинка 1200×630 | `force-static`, в static export → `/og.png` |
 

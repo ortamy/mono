@@ -150,7 +150,7 @@
 | «Обсудить проект» | `#contact` | `/web`, `/demo` (мёртвый), `/developer` (мёртвый) |
 | «Обсудить проект» | `#request` | `/product` |
 | «Оставить заявку» | `#audit-form` / `#contact-form` | `/audit`, `/contact` |
-| «Написать» | `t.me/ortamy` (внешняя, новая вкладка) | `/agents`, `/design`, `/stack`, `/en/agents` |
+| «Написать» | `t.me/mono_supporty` (внешняя, новая вкладка) | `/agents`, `/design`, `/stack`, `/en/agents` |
 | «Бесплатный аудит» | `/audit` | `/blog`, `/blog/[slug]` |
 | «Message» | `t.me` | `/en/agents` |
 

@@ -210,8 +210,8 @@ export default function DesignPage() {
                 напрямую в Telegram — там быстрее.
               </p>
               <div className="mt-6 flex flex-col gap-3">
-                <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="d-btn d-btn-ghost w-full sm:w-auto">
-                  <Send size={15} strokeWidth={1.5} aria-hidden /> @ortamy
+                <a href="https://t.me/mono_supporty" target="_blank" rel="noreferrer" className="d-btn d-btn-ghost w-full sm:w-auto">
+                  <Send size={15} strokeWidth={1.5} aria-hidden /> @mono_supporty
                 </a>
                 <a href="mailto:monoai_support@proton.me" className="text-[14px] d-muted transition-colors hover:text-[var(--d-ink)]">
                   monoai_support@proton.me
