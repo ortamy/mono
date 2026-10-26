@@ -12,9 +12,16 @@
  * XSS-риски от внешних скриптов (object-src, base-uri, чужие домены), а
  * `'unsafe-inline'` остаётся следующим пунктом для nonce-миграции.
  */
+// В dev React собирает стек через eval; без 'unsafe-eval' гидрация падает и
+// кнопки/виджет выглядят «мёртвыми». В production этот флаг не попадает.
+const isDev = process.env.NODE_ENV === 'development';
+const scriptSrc = isDev
+  ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://mc.yandex.ru https://yandex.ru"
+  : "script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yandex.ru";
+
 const contentSecurityPolicy = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yandex.ru",
+  scriptSrc,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:",
   "font-src 'self' data:",
@@ -34,8 +41,9 @@ const securityHeaders = [
   // Кликджекинг: страницы mono. не предназначены для чужих iframe.
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'Content-Security-Policy', value: contentSecurityPolicy },
-  // Камера/микрофон/геолокация не нужны ни одной странице проекта.
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+  // Микрофон нужен голосовому вводу в демо-консьерже и виджете; камера,
+  // геолокация и платежи по-прежнему не используются.
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(), payment=()' },
   // HSTS только на сервере: статический экспорт заголовки не отдаёт.
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
 ];
