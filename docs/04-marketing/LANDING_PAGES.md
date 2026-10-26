@@ -62,12 +62,15 @@
 **Структура:**
 
 1. Hero «Посмотрите, как сайт отвечает клиентам».
-2. Пять живых демо с подключённым `widget.js`:
+2. Восемь живых демо с подключённым `widget.js`:
    - `/demo/dental-house` — стоматология, RU/KA, запись;
    - `/demo/hotel-support` — отель, заезд/парковка/трансфер;
    - `/demo/hotel` — бутик-отель, `book_room`: даты заезда/выезда и гости;
    - `/demo/restaurant` — ресторан, `book_table`: дата, время и гости;
-   - `/demo/kitchen-shop` — кухни и фурнитура, размеры/заказ.
+   - `/demo/kitchen-shop` — кухни и фурнитура, размеры/заказ;
+   - `/demo/beauty` — салон красоты, `book_slot`: мастер, услуга и время;
+   - `/demo/auto` — автосервис, `request_quote` + `book_slot`: расчёт и запись;
+   - `/demo/winery` — винодельня, `book_slot`: программа, гости и трансфер.
 
 Блока «Демо по нишам» на витрине больше нет: она показывает только живые демо
 с консьержем. Шаблоны `/demo/guesthouse`, `/demo/dentist`, `/demo/autoservice`
@@ -78,11 +81,13 @@
 
 - `app/demo/page.tsx` — витрина.
 - `app/demo/dental-house/page.tsx`, `hotel-support`, `kitchen-shop`,
-  `app/demo/hotel/page.tsx`, `app/demo/restaurant/page.tsx`.
+  `app/demo/hotel/page.tsx`, `app/demo/restaurant/page.tsx`,
+  `app/demo/beauty/page.tsx`, `app/demo/auto/page.tsx`, `app/demo/winery/page.tsx`.
 - `app/demo/[niche]/page.tsx` — шаблоны ниш без витрины.
 - `content/demos/dental-house.json` — общий источник для страницы и промпта.
-- `content/demos/hotel.json`, `restaurant.json` — страница + база знаний +
-  демо-ключ виджета (`mode: hotel` / `restaurant`).
+- `content/demos/hotel.json`, `restaurant.json`, `beauty.json`, `auto.json`,
+  `winery.json` — страница + база знаний + демо-ключ виджета
+  (`mode: hotel` / `restaurant` / `beauty` / `auto` / `winery`).
 - `content/clients/hotel-support.json`, `kitchen-shop.json`.
 - `lib/pilot-clients.ts` — демо-ключи и `demo: true`.
 

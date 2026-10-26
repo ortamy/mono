@@ -28,12 +28,16 @@ export const WIDGET_LANGS: readonly WidgetLang[] = ['ru', 'ka', 'en']
  *                аргументов инструмента и подписи формы — доставка заявки одна.
  * `hotel`      — бронь номера: book_room(check_in_date, check_out_date, guests, phone).
  * `restaurant` — бронь столика: book_table(date, time, guests, name, phone).
+ * `beauty`     — запись в салон: book_slot(service, date, time, name, phone, resource?).
+ * `auto`       — автосервис: request_quote(service, details, phone) и book_slot.
+ * `winery`     — дегустация: book_slot(service, date, time, name, phone, guests?).
  *
- * Отель и ресторан живут отдельными режимами, а не флагом: модель видит только
- * аргументы своего инструмента и не просит у гостя услугу, а у пациента — даты
- * заезда. Подписи карточки брони тоже берутся из режима (public/widget.js).
+ * Отель, ресторан и сервисные ниши живут отдельными режимами, а не флагом:
+ * модель видит только аргументы своего инструмента и не просит у гостя услугу,
+ * а у пациента — даты заезда. Подписи карточки брони тоже берутся из режима
+ * (public/widget.js).
  */
-export type WidgetMode = 'booking' | 'lead' | 'hotel' | 'restaurant'
+export type WidgetMode = 'booking' | 'lead' | 'hotel' | 'restaurant' | 'beauty' | 'auto' | 'winery'
 
 /** Кнопка «Оставить заявку» и подписи её полей. */
 export interface WidgetLeadButton {
@@ -120,6 +124,7 @@ export function normalizeWidgetLang(value: unknown, fallback: WidgetLang = 'ru')
  */
 export function normalizeWidgetMode(value: unknown): WidgetMode {
   if (value === 'lead' || value === 'hotel' || value === 'restaurant') return value
+  if (value === 'beauty' || value === 'auto' || value === 'winery') return value
   return 'booking'
 }
 

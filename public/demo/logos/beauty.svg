@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Aura Beauty">
+  <circle cx="64" cy="64" r="64" fill="#be123c"/>
+  <path d="M64 34c4 12 8 16 20 20-12 4-16 8-20 20-4-12-8-16-20-20 12-4 16-8 20-20Z" fill="#ffffff" opacity=".95"/>
+  <path d="M64 76c2.5 7 5 9.5 12 12-7 2.5-9.5 5-12 12-2.5-7-5-9.5-12-12 7-2.5 9.5-5 12-12Z" fill="#ffffff" opacity=".75"/>
+  <path d="M34 92c8-2 14-2 20 2" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+</svg>

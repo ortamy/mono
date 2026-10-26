@@ -3,16 +3,22 @@ import Link from 'next/link';
 import {
   ArrowUpRight,
   BedDouble,
+  Car,
   ChefHat,
   Hotel,
+  Scissors,
   Sparkles,
   Stethoscope,
   UtensilsCrossed,
+  Wine,
   type LucideIcon,
 } from 'lucide-react';
 import dentalHouse from '@/content/demos/dental-house.json';
 import hotelDemo from '@/content/demos/hotel.json';
 import restaurantDemo from '@/content/demos/restaurant.json';
+import beautyDemo from '@/content/demos/beauty.json';
+import autoDemo from '@/content/demos/auto.json';
+import wineryDemo from '@/content/demos/winery.json';
 import hotelSupport from '@/content/clients/hotel-support.json';
 import kitchenShop from '@/content/clients/kitchen-shop.json';
 import SiteHeader from '@/components/site-header';
@@ -79,6 +85,33 @@ const featuredDemos: {
     category: 'Кухни и фурнитура',
     icon: ChefHat,
   },
+  {
+    href: '/demo/beauty',
+    name: beautyDemo.brand,
+    tagline: beautyDemo.eyebrow,
+    description:
+      'Маникюр, стрижка и массаж. Консьерж называет цены, подбирает мастера и записывает на удобное время.',
+    category: 'Красота и wellness',
+    icon: Scissors,
+  },
+  {
+    href: '/demo/auto',
+    name: autoDemo.brand,
+    tagline: autoDemo.eyebrow,
+    description:
+      'ТО, диагностика и детейлинг. Консьерж принимает заявку на расчёт по описанию машины и записывает на сервис.',
+    category: 'Автосервис',
+    icon: Car,
+  },
+  {
+    href: '/demo/winery',
+    name: wineryDemo.brand,
+    tagline: wineryDemo.eyebrow,
+    description:
+      'Дегустации в квеври и винный двор. Консьерж подбирает программу и бронирует на дату, время и число гостей.',
+    category: 'Винодельня',
+    icon: Wine,
+  },
 ];
 
 /** «5 примеров», «2 примера», «1 пример» — счётчик в шапке витрины. */
@@ -93,7 +126,7 @@ function examplesCount(count: number): string {
 export const metadata: Metadata = {
   title: 'Демо-сайты с AI-консьержем | mono',
   description:
-    'Живые демо-сайты с AI-консьержем: стоматология, отель, ресторан и кухонный магазин. Откройте демо и напишите в чат.',
+    'Живые демо-сайты с AI-консьержем: стоматология, отели, ресторан, кухни, салон красоты, автосервис и винодельня.',
 };
 
 export default function DemoPage() {
@@ -113,8 +146,9 @@ export default function DemoPage() {
           </h1>
 
           <p className="mt-5 max-w-[600px] text-[16px] leading-[1.65] text-agentos-subtle">
-            Пять демо-сайтов с подключённым AI-консьержем: стоматология, отели, ресторан и
-            кухонный магазин. Откройте любое и напишите в чат — виджет ответит по базе знаний клиента.
+            Восемь демо-сайтов с подключённым AI-консьержем: стоматология, отели, ресторан, кухни,
+            салон красоты, автосервис и винодельня. Откройте любое и напишите в чат — виджет ответит
+            по базе знаний клиента.
           </p>
         </section>
 

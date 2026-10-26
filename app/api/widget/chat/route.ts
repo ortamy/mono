@@ -246,6 +246,9 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
   const isLead = context.mode === 'lead'
   const isHotel = context.mode === 'hotel'
   const isRestaurant = context.mode === 'restaurant'
+  const isBeauty = context.mode === 'beauty'
+  const isAuto = context.mode === 'auto'
+  const isWinery = context.mode === 'winery'
 
   // Отель и ресторан бронируют «на дату + гостей»: в landing_leads.product
   // пишем это же, чтобы менеджер не разбирал пустое «Услуга: 2».
@@ -279,7 +282,13 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
       ? '🏨 Бронирование номера'
       : isRestaurant
         ? '🍽 Бронирование столика'
-        : '📅 Заявка'
+        : isBeauty
+          ? '💅 Запись в салон'
+          : isAuto
+            ? '🔧 Заявка в автосервис'
+            : isWinery
+              ? '🍷 Бронирование дегустации'
+              : '📅 Заявка'
 
   const textLines = [
     `<b>${kindLabel} из AI-виджета${context.demo ? ' (демо)' : ''}</b>`,
@@ -300,6 +309,12 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
   } else if (isRestaurant) {
     textLines.push(`Дата и время: ${escapeHtml(appointment.date)}`)
     textLines.push(`Гостей: ${escapeHtml(appointment.service)}`)
+  } else if (isWinery) {
+    textLines.push(`Программа: ${escapeHtml(appointment.service)}`)
+    if (appointment.date) textLines.push(`Дата и время: ${escapeHtml(appointment.date)}`)
+  } else if (isBeauty || isAuto) {
+    textLines.push(`Услуга: ${escapeHtml(appointment.service)}`)
+    if (appointment.date) textLines.push(`Дата и время: ${escapeHtml(appointment.date)}`)
   } else {
     textLines.push(`Услуга: ${escapeHtml(appointment.service)}`)
     textLines.push(`Дата: ${appointment.date ? escapeHtml(appointment.date) : '—'}`)

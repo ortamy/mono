@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Marani 8">
+  <circle cx="64" cy="64" r="64" fill="#7f1d1d"/>
+  <path d="M44 32h40v10a20 20 0 0 1-20 20 20 20 0 0 1-20-20V32Z" fill="#ffffff" opacity=".95"/>
+  <path d="M62 62h4v24h10v6H52v-6h10V62Z" fill="#ffffff" opacity=".9"/>
+  <path d="M46 44h36" stroke="#7f1d1d" stroke-width="4" opacity=".35"/>
+  <path d="M34 100h60" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+</svg>

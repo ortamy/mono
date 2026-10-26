@@ -209,6 +209,14 @@
       restaurantCardNote: 'Ждём вас в указанное время.',
       restaurantDateLabel: 'Дата и время',
       restaurantServiceLabel: 'Гостей',
+      beautyCardTitle: 'Запись оформлена',
+      beautyCardNote: 'Ждём вас. Мастер подтвердит время.',
+      autoCardTitle: 'Заявка оформлена',
+      autoCardNote: 'Свяжемся, чтобы подтвердить время и стоимость.',
+      wineryCardTitle: 'Дегустация забронирована',
+      wineryCardNote: 'Ждём вас в Кахетии. Подтверждение придёт на телефон.',
+      serviceDateLabel: 'Дата и время',
+      wineryServiceLabel: 'Программа',
       leadButton: 'Оставить заявку',
       leadFormTitle: 'Оставить заявку',
       labelGoal: 'Цель',
@@ -258,6 +266,14 @@
       restaurantCardNote: 'გელოდებით მითითებულ დროს.',
       restaurantDateLabel: 'თარიღი და დრო',
       restaurantServiceLabel: 'სტუმრები',
+      beautyCardTitle: 'ვიზიტი დაჯავშნილია',
+      beautyCardNote: 'გელოდებით. ოსტატი დაგიდასტურებთ დროს.',
+      autoCardTitle: 'განაცხადი მიღებულია',
+      autoCardNote: 'დაგიკავშირდებით დროისა და ფასის დასადასტურებლად.',
+      wineryCardTitle: 'დეგუსტაცია დაჯავშნილია',
+      wineryCardNote: 'გელოდებით კახეთში. დადასტურება ტელეფონზე მოგივათ.',
+      serviceDateLabel: 'თარიღი და დრო',
+      wineryServiceLabel: 'პროგრამა',
       leadButton: 'განაცხადის დატოვება',
       leadFormTitle: 'განაცხადის დატოვება',
       labelGoal: 'მიზანი',
@@ -307,6 +323,14 @@
       restaurantCardNote: 'See you at the reserved time.',
       restaurantDateLabel: 'Date and time',
       restaurantServiceLabel: 'Guests',
+      beautyCardTitle: 'Appointment booked',
+      beautyCardNote: 'See you soon. The specialist will confirm the time.',
+      autoCardTitle: 'Request received',
+      autoCardNote: 'We will contact you to confirm the time and price.',
+      wineryCardTitle: 'Tasting booked',
+      wineryCardNote: 'See you in Kakheti. We will confirm by phone.',
+      serviceDateLabel: 'Date and time',
+      wineryServiceLabel: 'Program',
       leadButton: 'Leave a request',
       leadFormTitle: 'Leave a request',
       labelGoal: 'Goal',
@@ -892,8 +916,8 @@
 
     /**
      * Подписи по сценарию: у отеля «Заезд / выезд» и «Гостей», у ресторана
-     * «Дата и время» и «Гостей», у заявки — цель клиента. Формат booking_card
-     * один и тот же, меняется только текст.
+     * «Дата и время» и «Гостей», у салона/авто — «Дата и время», у винодельни —
+     * «Программа». Формат booking_card один и тот же, меняется только текст.
      */
     var titleKey = 'bookingCardTitle';
     var noteKey = 'bookingCardNote';
@@ -910,6 +934,15 @@
       noteKey = 'restaurantCardNote';
       dateKey = 'restaurantDateLabel';
       serviceLabel = t('restaurantServiceLabel');
+    } else if (!leadMode && (bookingMode === 'beauty' || bookingMode === 'auto')) {
+      titleKey = bookingMode === 'beauty' ? 'beautyCardTitle' : 'autoCardTitle';
+      noteKey = bookingMode === 'beauty' ? 'beautyCardNote' : 'autoCardNote';
+      dateKey = 'serviceDateLabel';
+    } else if (!leadMode && bookingMode === 'winery') {
+      titleKey = 'wineryCardTitle';
+      noteKey = 'wineryCardNote';
+      dateKey = 'serviceDateLabel';
+      serviceLabel = t('wineryServiceLabel');
     } else if (leadMode && leadButton) {
       serviceLabel = leadButton.goalLabel;
     }
@@ -1764,7 +1797,11 @@
     var incomingMode = config && config.mode;
     leadMode = Boolean(incomingMode === 'lead');
     bookingMode =
-      incomingMode === 'hotel' || incomingMode === 'restaurant'
+      incomingMode === 'hotel' ||
+      incomingMode === 'restaurant' ||
+      incomingMode === 'beauty' ||
+      incomingMode === 'auto' ||
+      incomingMode === 'winery'
         ? incomingMode
         : 'booking';
 

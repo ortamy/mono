@@ -1,6 +1,9 @@
 import demoClient from '@/content/demos/dental-house.json'
 import hotelDemoClient from '@/content/demos/hotel.json'
 import restaurantDemoClient from '@/content/demos/restaurant.json'
+import beautyDemoClient from '@/content/demos/beauty.json'
+import autoDemoClient from '@/content/demos/auto.json'
+import wineryDemoClient from '@/content/demos/winery.json'
 import kitchenShopClient from '@/content/clients/kitchen-shop.json'
 import hotelSupportClient from '@/content/clients/hotel-support.json'
 import monoMainClient from '@/content/clients/mono-main.json'
@@ -154,6 +157,60 @@ const RESTAURANT_DEMO: PilotClient = {
 }
 
 /**
+ * Демо салона красоты (/demo/beauty). `mode: 'beauty'` включает book_slot:
+ * услуга, дата, время, имя и телефон; мастер — необязательное уточнение.
+ */
+const BEAUTY_DEMO: PilotClient = {
+  api_key: beautyDemoClient.api_key,
+  name: beautyDemoClient.brand,
+  lang: 'ru',
+  mode: 'beauty',
+  quickReplies: beautyDemoClient.quickReplies,
+  welcomeMessage: beautyDemoClient.welcomeMessage,
+  avatarUrl: beautyDemoClient.avatarUrl,
+  theme: beautyDemoClient.theme,
+  greeting: beautyDemoClient.greeting,
+  knowledge: beautyDemoClient.knowledge,
+  demo: true,
+}
+
+/**
+ * Демо автосервиса (/demo/auto). `mode: 'auto'` включает request_quote и
+ * book_slot: сначала заявка на расчёт, потом запись на конкретное время.
+ */
+const AUTO_DEMO: PilotClient = {
+  api_key: autoDemoClient.api_key,
+  name: autoDemoClient.brand,
+  lang: 'ru',
+  mode: 'auto',
+  quickReplies: autoDemoClient.quickReplies,
+  welcomeMessage: autoDemoClient.welcomeMessage,
+  avatarUrl: autoDemoClient.avatarUrl,
+  theme: autoDemoClient.theme,
+  greeting: autoDemoClient.greeting,
+  knowledge: autoDemoClient.knowledge,
+  demo: true,
+}
+
+/**
+ * Демо винодельни (/demo/winery). `mode: 'winery'` включает book_slot с
+ * числом гостей: программа, дата, время, гости, имя и телефон.
+ */
+const WINERY_DEMO: PilotClient = {
+  api_key: wineryDemoClient.api_key,
+  name: wineryDemoClient.brand,
+  lang: 'ru',
+  mode: 'winery',
+  quickReplies: wineryDemoClient.quickReplies,
+  welcomeMessage: wineryDemoClient.welcomeMessage,
+  avatarUrl: wineryDemoClient.avatarUrl,
+  theme: wineryDemoClient.theme,
+  greeting: wineryDemoClient.greeting,
+  knowledge: wineryDemoClient.knowledge,
+  demo: true,
+}
+
+/**
  * Главная сайта mono. Собственный виджет студии: продаёт сайты, дизайн и
  * AI-агентов, поэтому сценарий — заявка (`lead`), а не запись на приём. Дату
  * у клиента не спрашиваем, вместо услуги — цель («сайт», «дизайн», «ИИ-агент»).
@@ -188,6 +245,9 @@ export const PILOT_CLIENTS: PilotClient[] = [
   HOTEL_SUPPORT,
   HOTEL_DEMO,
   RESTAURANT_DEMO,
+  BEAUTY_DEMO,
+  AUTO_DEMO,
+  WINERY_DEMO,
   MONO_MAIN,
 ]
 

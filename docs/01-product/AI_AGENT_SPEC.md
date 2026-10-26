@@ -69,12 +69,15 @@ POST /api/widget/chat
 - `lead`: `request_lead(name, phone, goal)` + `transfer_to_human`.
 - `hotel`: `book_room(check_in_date, check_out_date, guests, phone)` + `transfer_to_human`.
 - `restaurant`: `book_table(date, time, guests, name, phone)` + `transfer_to_human`.
+- `beauty`: `book_slot(service, date, time, name, phone, resource?)` + `transfer_to_human`.
+- `auto`: `request_quote(service, details, phone)` + `book_slot(...)` + `transfer_to_human`.
+- `winery`: `book_slot(service, date, time, name, phone, guests?, notes?)` + `transfer_to_human`.
 
 Модель обязана сначала спросить недостающие поля обычным текстом и только потом
 вызывать инструмент. Подтверждающих вопросов не задаёт: «как только есть все
-поля — сразу вызывай». Отель и ресторан — отдельные режимы, а не флаг: модель
-видит только аргументы своего инструмента и не просит у гостя «услугу», а у
-пациента — даты заезда.
+поля — сразу вызывай». Отель, ресторан и сервисные ниши — отдельные режимы, а не
+флаг: модель видит только аргументы своего инструмента и не просит у гостя
+«услугу», а у пациента — даты заезда.
 
 ## 4. Tool Calling
 
@@ -84,10 +87,13 @@ POST /api/widget/chat
 | `request_lead` | `name`, `phone`, `goal` | Режим `lead`, все 3 поля известны | То же; дата пустая, вместо услуги — цель |
 | `book_room` | `check_in_date`, `check_out_date` (YYYY-MM-DD), `guests`, `phone` | Режим `hotel`, все 4 поля известны | То же; `date` = «заезд … , выезд …», `service` = число гостей |
 | `book_table` | `date` (YYYY-MM-DD), `time` (HH:MM), `guests`, `name`, `phone` | Режим `restaurant`, все 5 полей известны | То же; `date` = «дата, время», `service` = число гостей |
+| `book_slot` | `service`, `date`, `time`, `name`, `phone`, `resource?`, `guests?`, `notes?` | Режимы `beauty`, `winery`, `auto`, все обязательные поля известны | То же; `date` = «дата, время», `service` = услуга + мастер/гости/пожелания |
+| `request_quote` | `service`, `details`, `phone`, `name?` | Режим `auto`: клиент просит цену | То же; `date` пустая, `service` = «Расчёт: услуга · детали» |
 | `transfer_to_human` | `reason` | Просьба человека, жалоба, вопрос вне базы | Сессия `waiting_manager`, уведомление в Telegram |
 
 Валидация аргументов (`appointmentFromArgs`, `requestLeadFromArgs`,
-`roomBookingFromArgs`, `tableBookingFromArgs`):
+`roomBookingFromArgs`, `tableBookingFromArgs`, `slotBookingFromArgs`,
+`quoteFromArgs`):
 
 - пустые поля → инструмент возвращает модели ошибку «не хватает полей», та
   переспрашивает клиента;
@@ -95,6 +101,8 @@ POST /api/widget/chat
 - отель: обе даты приводятся к YYYY-MM-DD, несуществующая дата и выезд не позже
   заезда — ошибка; число гостей 1–30;
 - ресторан: дата в YYYY-MM-DD, время приводится к HH:MM, имя обязательно;
+- `book_slot`: дата и время обязательны, число гостей — цифра 1–30, если передано;
+- `request_quote`: нужны услуга, детали и телефон; дата не запрашивается;
 - все строки обрезаются по длине (имя 120, телефон 60, услуга/цель 160).
 
 Цикл: максимум **3 раунда** «модель → tool → модель» (`MAX_TOOL_ROUNDS`).

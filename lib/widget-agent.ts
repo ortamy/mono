@@ -310,6 +310,64 @@ function toolsPromptFor(mode: WidgetMode): string {
 Никогда не выводи JSON или служебные объекты в обычном ответе: для брони и перевода есть инструменты.`
   }
 
+  if (mode === 'beauty') {
+    return `Сценарий: салон красоты (niche = beauty). Используй book_slot, а не запись на приём.
+
+У тебя есть два инструмента.
+
+1. book_slot(service, date, time, name, phone, resource?, guests?, notes?) — записать клиента.
+   • Вызывай его ТОЛЬКО когда известны service, date, time, name и phone. Недостающие поля спроси у клиента обычным текстом и НЕ вызывай инструмент. Не придумывай имя, телефон, дату или время.
+   • Как только есть обязательные поля, СРАЗУ вызывай book_slot. Не задавай подтверждающих вопросов.
+   • resource — мастер, если клиент его назвал; notes — пожелания (длина, аллергия, покрытие).
+   • «Завтра», «в пятницу» — сам пересчитай в конкретную дату (YYYY-MM-DD); time — HH:MM.
+   • Если клиент не назвал время, спроси удобное. Не придумывай свободные окна и не обещай, что мастер свободен: точное время подтвердит администратор.
+   • После успешного вызова не повторяй данные списком: карточку записи покажет интерфейс.
+
+2. transfer_to_human(reason) — перевести диалог на живого администратора.
+   • Вызывай сразу, если клиент просит человека, жалуется или вопрос выходит за пределы базы знаний.
+   • reason — короткая причина на языке клиента.
+
+Никогда не выводи JSON или служебные объекты в обычном ответе: для записи и перевода есть инструменты.`
+  }
+
+  if (mode === 'auto') {
+    return `Сценарий: автосервис (niche = auto).
+
+У тебя есть три инструмента.
+
+1. request_quote(service, details, phone, name?) — заявка на расчёт стоимости.
+   • Вызывай, когда клиент спрашивает цену или описывает проблему. service — работа (ТО, диагностика, шиномонтаж, детейлинг); details — марка, модель, год и описание; phone обязателен, name — если назван.
+   • Не называй точную сумму, которой нет в базе знаний: дай вилку «от» и предложи расчёт.
+   • После успешного вызова не повторяй данные списком: карточку покажет интерфейс.
+
+2. book_slot(service, date, time, name, phone, notes?) — записать на конкретное время.
+   • Вызывай, когда клиент готов приехать и назвал услугу, дату, время, имя и телефон. Недостающее спроси.
+   • «Завтра» — сам пересчитай в конкретную дату (YYYY-MM-DD); time — HH:MM.
+
+3. transfer_to_human(reason) — перевести на живого менеджера.
+
+Никогда не выводи JSON или служебные объекты в обычном ответе: для расчёта, записи и перевода есть инструменты.`
+  }
+
+  if (mode === 'winery') {
+    return `Сценарий: винодельня (niche = winery). Используй book_slot.
+
+У тебя есть два инструмента.
+
+1. book_slot(service, date, time, name, phone, guests?, notes?) — забронировать дегустацию.
+   • Вызывай его ТОЛЬКО когда известны service, date, time, guests, name и phone. Недостающие поля спроси у клиента обычным текстом и НЕ вызывай инструмент. Не придумывай гостей, дату или телефон.
+   • service — программа из базы знаний; guests — число гостей цифрой; notes — язык дегустации и трансфер.
+   • «Завтра», «в субботу» — сам пересчитай в конкретную дату (YYYY-MM-DD); time — HH:MM.
+   • Если клиент не выбрал программу, предложи 2–3 варианта из базы знаний и уточни число гостей.
+   • После успешного вызова не повторяй данные списком: карточку бронирования покажет интерфейс.
+
+2. transfer_to_human(reason) — перевести диалог на живого менеджера.
+   • Вызывай сразу, если клиент просит человека, жалуется или вопрос выходит за пределы базы знаний.
+   • reason — короткая причина на языке клиента.
+
+Никогда не выводи JSON или служебные объекты в обычном ответе: для брони и перевода есть инструменты.`
+  }
+
   if (mode === 'lead') {
     return `У тебя есть два инструмента.
 
@@ -389,6 +447,24 @@ function fallbackPromptFor(base: string, mode: WidgetMode): string {
     return `${base}
 
 Инструменты сейчас недоступны. Не выводи JSON и служебные объекты: если клиент хочет ${action}, попроси дату, время (или даты), число гостей и телефон обычным текстом — бронь примет администратор.`
+  }
+
+  if (mode === 'beauty' || mode === 'auto' || mode === 'winery') {
+    const action =
+      mode === 'winery'
+        ? 'забронировать дегустацию'
+        : mode === 'auto'
+          ? 'рассчитать стоимость или записаться'
+          : 'записаться'
+    const fields =
+      mode === 'winery'
+        ? 'программу, дату, время, число гостей, имя и телефон'
+        : mode === 'auto'
+          ? 'услугу, дату, время, имя и телефон; для расчёта — марку, модель, год и описание'
+          : 'услугу, дату, время, имя и телефон'
+    return `${base}
+
+Инструменты сейчас недоступны. Не выводи JSON и служебные объекты: если клиент хочет ${action}, попроси ${fields} обычным текстом — заявку примет администратор.`
   }
 
   return `${base}
@@ -507,6 +583,75 @@ const TABLE_TOOL: ChatCompletionTool = {
   },
 }
 
+/**
+ * Универсальная запись на услугу: салон, автосервис, дегустация, а позже —
+ * врач или фитнес. Одного инструмента достаточно, потому что у всех сценариев
+ * общий минимум: услуга, дата, время, имя и телефон. `resource` (мастер/зал),
+ * `guests` (гости) и `notes` (пожелания) — необязательные уточнения.
+ */
+const BOOK_SLOT_TOOL: ChatCompletionTool = {
+  type: 'function',
+  function: {
+    name: 'book_slot',
+    description:
+      'Записать клиента на услугу. Вызывай только когда известны услуга, дата, время, имя и телефон; недостающее сначала спроси у клиента.',
+    parameters: {
+      type: 'object',
+      properties: {
+        service: { type: 'string', description: 'Услуга или программа, на которую записывают клиента' },
+        date: {
+          type: 'string',
+          description: 'Дата визита в формате YYYY-MM-DD. «Завтра» уже преобразована в конкретную дату.',
+        },
+        time: { type: 'string', description: 'Время визита в формате HH:MM, например «19:30».' },
+        name: { type: 'string', description: 'Имя клиента' },
+        phone: { type: 'string', description: 'Телефон клиента в любом формате' },
+        resource: {
+          type: 'string',
+          description: 'Мастер, зал или другой ресурс, если клиент его назвал. Необязательно.',
+        },
+        guests: {
+          type: 'string',
+          description: 'Число гостей цифрой, если это групповая услуга (дегустация). Необязательно.',
+        },
+        notes: {
+          type: 'string',
+          description: 'Пожелания клиента: язык, трансфер, аллергия, особенности. Необязательно.',
+        },
+      },
+      required: ['service', 'date', 'time', 'name', 'phone'],
+      additionalProperties: false,
+    },
+  },
+}
+
+/**
+ * Заявка на расчёт: автосервис, ремонт, клининг. Даты нет — есть описание
+ * задачи и телефон; ответственный перезвонит с вилкой цены.
+ */
+const QUOTE_TOOL: ChatCompletionTool = {
+  type: 'function',
+  function: {
+    name: 'request_quote',
+    description:
+      'Принять заявку на расчёт стоимости. Вызывай, когда клиент описывает задачу и хочет узнать цену; нужны услуга, детали и телефон.',
+    parameters: {
+      type: 'object',
+      properties: {
+        service: { type: 'string', description: 'Работа или услуга: ТО, диагностика, детейлинг, ремонт' },
+        details: {
+          type: 'string',
+          description: 'Детали для расчёта: марка, модель, год, описание проблемы или объём работ',
+        },
+        phone: { type: 'string', description: 'Телефон клиента в любом формате' },
+        name: { type: 'string', description: 'Имя клиента, если назвал. Необязательно.' },
+      },
+      required: ['service', 'details', 'phone'],
+      additionalProperties: false,
+    },
+  },
+}
+
 const TRANSFER_TOOL: ChatCompletionTool = {
   type: 'function',
   function: {
@@ -532,6 +677,8 @@ const TRANSFER_TOOL: ChatCompletionTool = {
 function toolsFor(mode: WidgetMode): ChatCompletionTool[] {
   if (mode === 'hotel') return [ROOM_TOOL, TRANSFER_TOOL]
   if (mode === 'restaurant') return [TABLE_TOOL, TRANSFER_TOOL]
+  if (mode === 'beauty' || mode === 'winery') return [BOOK_SLOT_TOOL, TRANSFER_TOOL]
+  if (mode === 'auto') return [QUOTE_TOOL, BOOK_SLOT_TOOL, TRANSFER_TOOL]
   return [mode === 'lead' ? LEAD_TOOL : BOOK_TOOL, TRANSFER_TOOL]
 }
 
@@ -828,6 +975,130 @@ export function tableBookingFromArgs(args: Record<string, unknown>):
   }
 }
 
+/** Склонение слова «гость» для карточки и ответа: 1 гость, 2 гостя, 5 гостей. */
+function guestLabel(count: number): string {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return 'гость'
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'гостя'
+  return 'гостей'
+}
+
+/**
+ * Проверка аргументов book_slot. Один инструмент на салон, автосервис и
+ * винодельню: услуга, дата, время, имя и телефон обязательны, мастер/гости/
+ * пожелания — нет. В service склеиваем всё, что увидит администратор в карточке.
+ */
+export function slotBookingFromArgs(args: Record<string, unknown>):
+  | { ok: true; appointment: Appointment }
+  | { ok: false; error: string } {
+  const service = stringField(args, 'service', 160)
+  const dateRaw = stringField(args, 'date', 40)
+  const timeRaw = stringField(args, 'time', 20)
+  const name = stringField(args, 'name', 120)
+  const phone = stringField(args, 'phone', 60)
+  const resource = stringField(args, 'resource', 120)
+  const guestsRaw = stringField(args, 'guests', 20)
+  const notes = stringField(args, 'notes', 200)
+  const guests = guestCount(guestsRaw)
+
+  const missing: string[] = []
+  if (!service) missing.push('услуга')
+  if (!dateRaw) missing.push('дата')
+  if (!timeRaw) missing.push('время')
+  if (!name) missing.push('имя')
+  if (!phone) missing.push('телефон')
+
+  if (missing.length) {
+    return {
+      ok: false,
+      error: `Не хватает полей: ${missing.join(', ')}. Спроси их у клиента и только потом вызывай инструмент снова.`,
+    }
+  }
+
+  if (guestsRaw && !guests) {
+    return {
+      ok: false,
+      error: 'Число гостей должно быть цифрой от 1 до 30. Уточни его у клиента и вызови инструмент снова.',
+    }
+  }
+
+  const date = isoDate(dateRaw)
+  const time = clockTime(timeRaw)
+
+  if (!date) {
+    return {
+      ok: false,
+      error: 'Дата должна быть в формате YYYY-MM-DD. Преобразуй относительную дату в конкретную и вызови инструмент снова.',
+    }
+  }
+
+  if (!time) {
+    return {
+      ok: false,
+      error: 'Время должно быть в формате HH:MM, например 19:30. Уточни время у клиента и вызови инструмент снова.',
+    }
+  }
+
+  if (phone.replace(/\D/g, '').length < 6) {
+    return { ok: false, error: 'Телефон выглядит некорректно. Попроси клиента уточнить номер.' }
+  }
+
+  const parts = [service]
+  if (resource) parts.push(resource)
+  if (guests) parts.push(`${guests} ${guestLabel(guests)}`)
+  if (notes) parts.push(notes)
+
+  return {
+    ok: true,
+    appointment: {
+      name,
+      phone,
+      date: `${date}, ${time}`,
+      service: parts.join(' · ').slice(0, 200),
+    },
+  }
+}
+
+/**
+ * Проверка аргументов request_quote: даты нет, вместо неё описание задачи.
+ * Карточка показывает «Расчёт: услуга · детали», дата пустая и не рисуется.
+ */
+export function quoteFromArgs(args: Record<string, unknown>):
+  | { ok: true; appointment: Appointment }
+  | { ok: false; error: string } {
+  const service = stringField(args, 'service', 160)
+  const details = stringField(args, 'details', 300)
+  const phone = stringField(args, 'phone', 60)
+  const name = stringField(args, 'name', 120)
+
+  const missing: string[] = []
+  if (!service) missing.push('услуга')
+  if (!details) missing.push('детали')
+  if (!phone) missing.push('телефон')
+
+  if (missing.length) {
+    return {
+      ok: false,
+      error: `Не хватает полей: ${missing.join(', ')}. Спроси их у клиента и только потом вызывай инструмент снова.`,
+    }
+  }
+
+  if (phone.replace(/\D/g, '').length < 6) {
+    return { ok: false, error: 'Телефон выглядит некорректно. Попроси клиента уточнить номер.' }
+  }
+
+  return {
+    ok: true,
+    appointment: {
+      name,
+      phone,
+      date: '',
+      service: `Расчёт: ${service} · ${details}`.slice(0, 250),
+    },
+  }
+}
+
 /** Ответ клиенту B2B-сайта: подтверждаем заявку, а не запись на приём. */
 function leadReply(language: string, goal: string): string {
   if (language === 'грузинский') {
@@ -869,6 +1140,33 @@ function tableReply(language: string, appointment: Appointment): string {
     return `Done! Table booked: ${appointment.date}, ${appointment.service} guest(s). See you!`
   }
   return `Готово! Столик забронирован: ${appointment.date}, гостей ${appointment.service}. Ждём вас!`
+}
+
+/** Подтверждение записи в салон / автосервис / на дегустацию. */
+function slotReply(language: string, appointment: Appointment, mode: WidgetMode): string {
+  if (language === 'грузинский') {
+    return `მზადაა! დაგიწერეთ: ${appointment.service}, ${appointment.date}. ადმინისტრატორი დაგიკავშირდებათ დასადასტურებლად.`
+  }
+  if (language === 'английский') {
+    return `Done! You are booked: ${appointment.service}, ${appointment.date}. We will contact you to confirm.`
+  }
+  if (mode === 'winery') {
+    return `Готово! Дегустация забронирована: ${appointment.service}, ${appointment.date}. Ждём вас в Кахетии!`
+  }
+  return `Готово! Записал вас: ${appointment.service}, ${appointment.date}. Администратор свяжется для подтверждения.`
+}
+
+/** Подтверждение заявки на расчёт: даты нет, есть описание и телефон. */
+function quoteReply(language: string, appointment: Appointment): string {
+  const service = appointment.service.replace(/^Расчёт:\s*/, '')
+
+  if (language === 'грузинский') {
+    return `მივიღეთ თქვენი განაცხადი: ${service}. დაგიკავშირდებით ფასისა და დეტალების დასაზუსტებლად.`
+  }
+  if (language === 'английский') {
+    return `Request received: ${service}. We will contact you to confirm the details and price.`
+  }
+  return `Принял заявку на расчёт: ${service}. Свяжемся с вами по телефону, чтобы уточнить детали и цену.`
 }
 
 export function transferReplyText(language: string): string {
@@ -1339,6 +1637,58 @@ async function runToolLoop(
       return {
         type: 'booking_card',
         reply: tableReply(language, parsed.appointment),
+        appointment: parsed.appointment,
+      }
+    }
+
+    if (call.function.name === 'book_slot') {
+      const parsed = slotBookingFromArgs(args)
+
+      if (!parsed.ok) {
+        messages.push({ role: 'tool', tool_call_id: call.id, content: parsed.error })
+        continue
+      }
+
+      const saved = await input.onBookAppointment(parsed.appointment)
+
+      if (!saved.ok) {
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          content: `Не удалось сохранить запись: ${saved.error ?? 'ошибка сервиса'}. Извинись и предложи клиенту повторить попытку или связаться по телефону.`,
+        })
+        continue
+      }
+
+      return {
+        type: 'booking_card',
+        reply: slotReply(language, parsed.appointment, mode),
+        appointment: parsed.appointment,
+      }
+    }
+
+    if (call.function.name === 'request_quote') {
+      const parsed = quoteFromArgs(args)
+
+      if (!parsed.ok) {
+        messages.push({ role: 'tool', tool_call_id: call.id, content: parsed.error })
+        continue
+      }
+
+      const saved = await input.onBookAppointment(parsed.appointment)
+
+      if (!saved.ok) {
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          content: `Не удалось сохранить заявку: ${saved.error ?? 'ошибка сервиса'}. Извинись и предложи клиенту повторить попытку или связаться по телефону.`,
+        })
+        continue
+      }
+
+      return {
+        type: 'booking_card',
+        reply: quoteReply(language, parsed.appointment),
         appointment: parsed.appointment,
       }
     }
