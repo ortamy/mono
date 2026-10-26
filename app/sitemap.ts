@@ -66,6 +66,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Страница доступна по прямой ссылке и индексируется, но в главном меню её
     // нет: пока собираем заявки, а не ведём на неё весь трафик.
     { url: canonicalPageUrl('/voice'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
+    // /partners — партнёрская программа: публичный лендинг с условиями и формой.
+    // Кабинет /partners/dashboard и вход /partners/login закрыты noindex и в
+    // карту не входят.
+    { url: canonicalPageUrl('/partners'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
     { url: canonicalPageUrl('/web'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/mono'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/brand'), lastModified, changeFrequency: 'monthly', priority: 0.6 },

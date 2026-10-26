@@ -122,18 +122,42 @@ export default function PartnersPanel({ active }: { active: boolean }) {
 
         <div className="flex items-center gap-2">
           {snapshot && (
-            <span
-              className={cn(
-                'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px] tabular-nums',
-                snapshot.totalOwed > 0
-                  ? 'border-agentos-ink/25 bg-agentos-soft text-agentos-ink'
-                  : 'border-agentos-line bg-agentos-card text-agentos-muted',
-              )}
-              title="Сумма неоплаченных комиссий по всем партнёрам"
-            >
-              <Wallet size={12} strokeWidth={1.8} aria-hidden="true" />
-              К выплате: {money(snapshot.totalOwed)}
-            </span>
+            <>
+              <span
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px]',
+                  snapshot.storageMode === 'supabase'
+                    ? 'border-agentos-up/30 bg-agentos-up/5 text-agentos-upText'
+                    : 'border-agentos-down/30 bg-agentos-down/5 text-agentos-down',
+                )}
+                title={
+                  snapshot.storageMode === 'supabase'
+                    ? 'Партнёры и начисления читаются из Supabase'
+                    : 'Таблицы партнёрки ещё не созданы — используется файловый fallback'
+                }
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    snapshot.storageMode === 'supabase' ? 'bg-agentos-up' : 'bg-agentos-down',
+                  )}
+                  aria-hidden="true"
+                />
+                {snapshot.storageMode === 'supabase' ? 'Supabase' : 'Файл'}
+              </span>
+              <span
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px] tabular-nums',
+                  snapshot.totalOwed > 0
+                    ? 'border-agentos-ink/25 bg-agentos-soft text-agentos-ink'
+                    : 'border-agentos-line bg-agentos-card text-agentos-muted',
+                )}
+                title="Сумма неоплаченных комиссий по всем партнёрам"
+              >
+                <Wallet size={12} strokeWidth={1.8} aria-hidden="true" />
+                К выплате: {money(snapshot.totalOwed)}
+              </span>
+            </>
           )}
           <button
             type="button"
@@ -181,6 +205,17 @@ export default function PartnersPanel({ active }: { active: boolean }) {
         >
           <BadgeCheck size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
           {notice}
+        </div>
+      )}
+
+      {snapshot?.storageMode === 'file' && (
+        <div
+          role="status"
+          className="mt-4 rounded-agentos border border-agentos-down/30 bg-agentos-down/5 px-4 py-3 text-[12px] leading-[1.55] text-agentos-down"
+        >
+          Партнёрские данные пока лежат в файле на инстансе. Выполните{' '}
+          <code className="font-mono text-[11px]">supabase/migrations/006_affiliate.sql</code> в SQL
+          Editor — иначе партнёры и начисления не переживут перезапуск или переезд Render.
         </div>
       )}
 

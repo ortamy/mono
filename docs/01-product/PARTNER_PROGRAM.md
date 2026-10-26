@@ -207,8 +207,9 @@ Supabase. Прод-режим — только Supabase.
 
 ```bash
 npm run typecheck
-npm run test          # tests/affiliate.test.mts — чистая логика кода и комиссии
-npm run build:static  # статическая сборка не должна тянуть серверные роуты
+npm run test             # tests/affiliate.test.mts — чистая логика кода и комиссии
+npm run check:affiliate  # вся цепочка на Route Handler'ах, файловый стор, без боевой БД
+npm run build:static     # статическая сборка не должна тянуть серверные роуты
 ```
 
 Ручной сценарий (локально или на Render):
