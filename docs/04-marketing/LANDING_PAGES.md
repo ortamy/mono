@@ -62,14 +62,15 @@
 **Структура:**
 
 1. Hero «Посмотрите, как сайт отвечает клиентам».
-2. Три живых демо с подключённым `widget.js`:
+2. Пять живых демо с подключённым `widget.js`:
    - `/demo/dental-house` — стоматология, RU/KA, запись;
    - `/demo/hotel-support` — отель, заезд/парковка/трансфер;
+   - `/demo/hotel` — бутик-отель, `book_room`: даты заезда/выезда и гости;
+   - `/demo/restaurant` — ресторан, `book_table`: дата, время и гости;
    - `/demo/kitchen-shop` — кухни и фурнитура, размеры/заказ.
-3. Блок «Демо по нишам» — шаблоны из `content/demos`:
-   `/demo/guesthouse`, `/demo/dentist`, `/demo/autoservice`,
-   `/demo/hotel` (бронь номера), `/demo/restaurant` (бронь столика).
-   У стоматологии, отеля и ресторана подключён AI-виджет.
+3. Блок «Демо по нишам» — остальные шаблоны из `content/demos`, которых нет в
+   живой витрине: `/demo/guesthouse`, `/demo/dentist`, `/demo/autoservice`.
+   Демо из блока выше сюда не дублируются (`nicheTemplates` в `app/demo/page.tsx`).
 
 **Файлы:**
 

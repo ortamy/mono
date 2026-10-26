@@ -3,15 +3,19 @@ import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpRight,
+  BedDouble,
   ChefHat,
   Hotel,
   Sparkles,
   Stethoscope,
+  UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
 import { loadJSON } from '@/lib/content';
 import type { DemoConfig } from '@/lib/data-types';
 import dentalHouse from '@/content/demos/dental-house.json';
+import hotelDemo from '@/content/demos/hotel.json';
+import restaurantDemo from '@/content/demos/restaurant.json';
 import hotelSupport from '@/content/clients/hotel-support.json';
 import kitchenShop from '@/content/clients/kitchen-shop.json';
 import SiteHeader from '@/components/site-header';
@@ -21,14 +25,13 @@ import ShopFooter from '@/components/shop/shop-footer';
  * Витрина демо-сайтов.
  *
  * Здесь собраны два типа примеров:
- *  - живые демо с подключённым widget.js (стоматология, отель, кухни) — их
- *    страницы лежат отдельными роутами /demo/<slug> и отвечают из JSON-базы;
- *  - отраслевые шаблоны /demo/[niche] из content/demos. Часть из них тоже с
- *    AI-виджетом: стоматология, отель и ресторан (ключи ниже, в WIDGET_KEYS
- *    самой страницы-шаблона).
+ *  - живые демо с подключённым widget.js (стоматология, сервис отеля,
+ *    бутик-отель, ресторан, кухни) — их страницы отвечают из JSON-базы;
+ *  - остальные отраслевые шаблоны /demo/[niche] из content/demos.
  *
  * Названия и подписи берём из тех же JSON, что и сами демо, чтобы витрина не
- * расходилась с содержимым страниц.
+ * расходилась с содержимым страниц. Демо, попавшее в живую витрину, не
+ * дублируется в блоке шаблонов — см. `nicheTemplates`.
  */
 const featuredDemos: {
   href: string;
@@ -57,6 +60,24 @@ const featuredDemos: {
     icon: Hotel,
   },
   {
+    href: '/demo/hotel',
+    name: hotelDemo.brand,
+    tagline: hotelDemo.eyebrow,
+    description:
+      'Номера, завтрак и парковка. Консьерж называет цены в GEL и бронирует номер: даты заезда и выезда, гости и телефон.',
+    category: 'Бутик-отель',
+    icon: BedDouble,
+  },
+  {
+    href: '/demo/restaurant',
+    name: restaurantDemo.brand,
+    tagline: restaurantDemo.eyebrow,
+    description:
+      'Меню, винная карта и веранда. Консьерж подбирает блюда и бронирует столик на дату, время и число гостей.',
+    category: 'Ресторан',
+    icon: UtensilsCrossed,
+  },
+  {
     href: '/demo/kitchen-shop',
     name: kitchenShop.name,
     tagline: kitchenShop.tagline,
@@ -75,10 +96,27 @@ const demoConfigs: Record<string, DemoConfig> = {
   restaurant: loadJSON<DemoConfig>('demos/restaurant.json'),
 };
 
+/**
+ * Шаблоны, которых нет в живой витрине: одно демо не должно показываться на
+ * странице дважды. Отель и ресторан теперь выше, в блоке с AI-консьержем.
+ */
+const nicheTemplates = Object.keys(demoConfigs).filter(
+  (niche) => !featuredDemos.some((demo) => demo.href === `/demo/${niche}`),
+);
+
+/** «5 примеров», «2 примера», «1 пример» — счётчик в шапке витрины. */
+function examplesCount(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} пример`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} примера`;
+  return `${count} примеров`;
+}
+
 export const metadata: Metadata = {
   title: 'Демо-сайты с AI-консьержем | mono',
   description:
-    'Живые демо-сайты с AI-консьержем: стоматология, отель и кухонный магазин. Откройте демо и напишите в чат.',
+    'Живые демо-сайты с AI-консьержем: стоматология, отель, ресторан и кухонный магазин. Откройте демо и напишите в чат.',
 };
 
 export default function DemoPage() {
@@ -98,8 +136,8 @@ export default function DemoPage() {
           </h1>
 
           <p className="mt-5 max-w-[600px] text-[16px] leading-[1.65] text-agentos-subtle">
-            Три демо-сайта с подключённым AI-консьержем: стоматология, отель и кухонный магазин.
-            Откройте любой и напишите в чат — виджет ответит по базе знаний клиента.
+            Пять демо-сайтов с подключённым AI-консьержем: стоматология, отели, ресторан и
+            кухонный магазин. Откройте любое и напишите в чат — виджет ответит по базе знаний клиента.
           </p>
         </section>
 
@@ -111,7 +149,9 @@ export default function DemoPage() {
             >
               Демо с AI-консьержем
             </h2>
-            <span className="text-[13px] text-agentos-muted">3 примера · виджет подключён</span>
+            <span className="text-[13px] text-agentos-muted">
+              {examplesCount(featuredDemos.length)} · виджет подключён
+            </span>
           </div>
 
           <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -172,13 +212,13 @@ export default function DemoPage() {
                 </h2>
               </div>
               <p className="max-w-[420px] text-[14px] leading-[1.6] text-agentos-subtle">
-                Статические шаблоны для отеля, ресторана, стоматологии и автосервиса. У отеля,
-                стоматологии и ресторана подключён AI-виджет — откройте карточку и напишите в чат.
+                Остальные отраслевые шаблоны: структура, тексты и оформление. Живые демо
+                с консьержем — блоком выше.
               </p>
             </div>
 
             <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-              {Object.keys(demoConfigs).map((niche) => {
+              {nicheTemplates.map((niche) => {
                 const config = demoConfigs[niche];
                 return (
                   <Link

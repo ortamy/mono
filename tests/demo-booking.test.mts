@@ -83,6 +83,9 @@ check("generateStaticParams includes restaurant", nichePage.includes("{ niche: '
 const demoHub = readFileSync(join(process.cwd(), 'app', 'demo', 'page.tsx'), 'utf8');
 check('demo hub loads hotel config', demoHub.includes("loadJSON<DemoConfig>('demos/hotel.json')"));
 check('demo hub loads restaurant config', demoHub.includes("loadJSON<DemoConfig>('demos/restaurant.json')"));
+check('demo hub features hotel as live demo', demoHub.includes("href: '/demo/hotel'"));
+check('demo hub features restaurant as live demo', demoHub.includes("href: '/demo/restaurant'"));
+check('demo hub excludes live demos from niche block', demoHub.includes('nicheTemplates'));
 
 // ── 2. Валидация аргументов инструментов ───────────────────────────────────
 
