@@ -182,6 +182,10 @@ function adminRowOf(account: StoredAccount, dialogsUsed: number): AdminAccountRo
     dialogLimit: FREE_DIALOGS,
     status,
     createdAt: account.createdAt,
+    // Воронка аналитики: «загрузил базу знаний» — это шаг после регистрации.
+    // onboarding.knowledge оставлен для старых записей, где knowledge пустой,
+    // но флаг уже стоял.
+    knowledgeLoaded: account.knowledge.trim().length > 0 || account.onboarding.knowledge,
   };
 }
 
@@ -837,6 +841,46 @@ export async function logsFor(clientId: string, limit = MAX_LOGS_PER_CLIENT): Pr
 /** Расход лимита: уникальные диалоги в журнале. */
 export async function usageFor(account: Pick<Account, 'id' | 'plan'>): Promise<AccountUsage> {
   return usageOf(await logsFor(account.id), account.plan, FREE_DIALOGS);
+}
+
+/**
+ * Журнал диалогов в форме, удобной для агрегации метрик.
+ *
+ * Отдельно от `logsFor`: тому нужен хвост одного клиента, а аналитике — все
+ * пары client+dialog за период, чтобы посчитать уникальные диалоги и дневной
+ * график. Строки `account_chat_logs` не содержат PII сообщений, только ids.
+ */
+export interface AccountLogAnalyticsRow {
+  clientId: string;
+  dialogId: string;
+  createdAt: string;
+}
+
+export async function listAccountLogsForAnalytics(sinceIso?: string): Promise<AccountLogAnalyticsRow[]> {
+  if (await useSupabase()) {
+    const client = supabaseClientOrThrow();
+    const base = client.from('account_chat_logs').select('client_id, dialog_id, created_at');
+    const filtered = sinceIso ? base.gte('created_at', sinceIso) : base;
+
+    const { data, error } = await filtered
+      .order('created_at', { ascending: true })
+      .limit(10_000);
+    if (error) {
+      console.warn('[accounts] analytics log read failed:', error.message);
+      return [];
+    }
+
+    return ((data || []) as { client_id: string; dialog_id: string; created_at: string }[]).map((row) => ({
+      clientId: row.client_id,
+      dialogId: row.dialog_id,
+      createdAt: row.created_at,
+    }));
+  }
+
+  const since = sinceIso ? Date.parse(sinceIso) : Number.NEGATIVE_INFINITY;
+  return readStore()
+    .chatLogs.filter((entry) => Date.parse(entry.createdAt) >= since)
+    .map((entry) => ({ clientId: entry.clientId, dialogId: entry.dialogId, createdAt: entry.createdAt }));
 }
 
 /** Срез стора для админки: все аккаунты без паролей/солей/ключей. */

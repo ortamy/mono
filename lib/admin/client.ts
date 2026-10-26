@@ -2,6 +2,7 @@
 
 import { publicPath } from '@/lib/site';
 import type { Account } from '@/lib/accounts/types';
+import type { AdminMetrics } from './metrics-types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
 import type { AdminOverview, PaidPlan, PaymentMethod } from './types';
 
@@ -133,6 +134,27 @@ export async function fetchAdminOverview(): Promise<AdminOverviewResult> {
     return { ok: false, status: result.status, error: result.error };
   }
   return { ok: true, overview: result.data.overview };
+}
+
+export type AdminMetricsResult =
+  | { ok: true; metrics: AdminMetrics }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Агрегированные метрики для /admin и /admin/analytics. */
+export async function fetchAdminMetrics(): Promise<AdminMetricsResult> {
+  const result = await post<{ ok: true; metrics: AdminMetrics }>('/metrics');
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API метрик недоступен. Проверьте, что сайт запущен на серверной версии.',
+    };
+  }
+  if (result.kind === 'error') {
+    return { ok: false, status: result.status, error: result.error };
+  }
+  return { ok: true, metrics: result.data.metrics };
 }
 
 export interface ActivatePlanInput {

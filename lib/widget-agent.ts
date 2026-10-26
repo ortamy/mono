@@ -4,6 +4,7 @@ import type {
   ChatCompletionMessageToolCall,
   ChatCompletionTool,
 } from 'openai/resources/chat/completions'
+import { logSystemEvent } from './admin/audit'
 import type { WidgetMode } from './widget-config'
 import { oneLine, wrapUntrusted } from './ai-guard'
 
@@ -703,6 +704,50 @@ async function callDeepSeek(
 }
 
 /**
+ * Запись вызова модели в системный журнал.
+ *
+ * Нужна для блока «LLM» в аналитике: запросы, токены и число переключений на
+ * DeepSeek. Пишем через logSystemEvent, чтобы не раздувать файловый audit-лог и
+ * не ломать тесты, где Supabase подменён.
+ */
+function recordLlmRequest(
+  completion: OpenAI.Chat.Completions.ChatCompletion,
+  provider: LlmProvider,
+  fallback: boolean,
+): void {
+  const usage = completion.usage
+  const promptTokens = usage?.prompt_tokens ?? 0
+  const completionTokens = usage?.completion_tokens ?? 0
+  const totalTokens = usage?.total_tokens ?? promptTokens + completionTokens
+
+  void logSystemEvent({
+    actor: 'system',
+    action: 'llm_request',
+    entityType: 'llm',
+    entityId: provider,
+    details: {
+      provider,
+      model: completion.model,
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      fallback,
+    },
+  })
+}
+
+function recordLlmError(provider: LlmProvider, error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error)
+  void logSystemEvent({
+    actor: 'system',
+    action: 'llm_error',
+    entityType: 'llm',
+    entityId: provider,
+    details: { provider, message: message.slice(0, 300) },
+  })
+}
+
+/**
  * Основная точка вызова модели: сначала OpenRouter, при 402/502 — DeepSeek.
  *
  * `isDemo` — клиент демо-режима: ему разрешена бесплатная модель OpenRouter
@@ -718,6 +763,8 @@ export async function callLLM(
   const mode = options.mode ?? 'booking'
   const openRouterKey = options.openRouterKey ?? process.env.OPENROUTER_API_KEY
 
+  let switchedToFallback = false
+
   if (openRouterKey) {
     try {
       const completion = await callOpenRouter(openRouterKey, messages, {
@@ -725,9 +772,14 @@ export async function callLLM(
         withTools,
         mode,
       })
+      recordLlmRequest(completion, 'openrouter', false)
       return { completion, provider: 'openrouter' }
     } catch (error) {
-      if (!isProviderUnavailable(error)) throw error
+      if (!isProviderUnavailable(error)) {
+        recordLlmError('openrouter', error)
+        throw error
+      }
+      switchedToFallback = true
       console.warn(
         '[widget/agent] OpenRouter unavailable, switching to DeepSeek:',
         error instanceof Error ? error.message.slice(0, 200) : error,
@@ -737,8 +789,14 @@ export async function callLLM(
     console.warn('[widget/agent] OPENROUTER_API_KEY is not set — going straight to DeepSeek')
   }
 
-  const completion = await callDeepSeek(messages, { withTools, mode })
-  return { completion, provider: 'deepseek' }
+  try {
+    const completion = await callDeepSeek(messages, { withTools, mode })
+    recordLlmRequest(completion, 'deepseek', switchedToFallback)
+    return { completion, provider: 'deepseek' }
+  } catch (error) {
+    recordLlmError('deepseek', error)
+    throw error
+  }
 }
 
 function textOutcome(content: string): AgentOutcome {

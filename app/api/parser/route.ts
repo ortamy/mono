@@ -13,7 +13,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { z } from 'zod';
 
-import { isAdminRequest } from '@/lib/admin/auth';
+import { logSystemEvent } from '@/lib/admin/audit';
+import { adminRequestLogin } from '@/lib/admin/auth';
 import {
   MAX_PARSER_URLS,
   normalizeWidgetUrl,
@@ -45,7 +46,8 @@ function fail(message: string, status: number) {
 export async function POST(request: NextRequest) {
   // Парсер — внутренний инструмент админки. Проверка здесь, а не только в UI:
   // иначе клиент мог бы дёрнуть /api/parser напрямую из консоли.
-  if (!isAdminRequest(request)) {
+  const actor = adminRequestLogin(request);
+  if (!actor) {
     return fail('Требуется вход в админку', 401);
   }
 
@@ -93,6 +95,22 @@ export async function POST(request: NextRequest) {
     saveError = error instanceof Error ? error.message : 'не удалось сохранить результаты';
     console.error('[parser] save failed:', saveError);
   }
+
+  // Активность парсера для дашборда: без этого журнала админка видит только
+  // находки, но не «сколько сайтов проверили». Ошибка записи не отменяет
+  // результат скана — она лишь означает, что счётчик не пополнился.
+  void logSystemEvent({
+    actor,
+    action: 'parser_scan',
+    entityType: 'parser',
+    details: {
+      sites: rows.length,
+      widgets: rows.reduce((total, row) => total + row.widgets.length, 0),
+      foundSites: rows.filter((row) => row.widgets.length > 0).length,
+      saved: savedCount,
+      failed: rows.filter((row) => row.status === 'error').length,
+    },
+  });
 
   const response: ParserResponse = {
     ok: true,

@@ -32,8 +32,13 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
 
     function redirectToLogin() {
       setState('redirecting');
-      // Возврат после входа: из /admin/leads обратно на парсер, иначе на «Клиенты».
-      const next = pathname?.endsWith('/admin/leads') ? '/admin/leads' : '/admin';
+      // Возврат после входа: из /admin/analytics и /admin/leads — на тот же
+      // раздел, иначе на обзор.
+      const next = pathname?.startsWith('/admin/analytics')
+        ? '/admin/analytics'
+        : pathname?.startsWith('/admin/leads')
+          ? '/admin/leads'
+          : '/admin';
       router.replace(`/admin/login?next=${encodeURIComponent(next)}`);
     }
 

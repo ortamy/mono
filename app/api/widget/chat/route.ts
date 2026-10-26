@@ -1,6 +1,7 @@
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { createServiceClient } from '@/utils/supabase/client'
+import { logSystemEvent } from '@/lib/admin/audit'
 import { checkRelevance } from '@/lib/jev'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { filterModelOutput, scanUserInput } from '@/lib/ai-guard'
@@ -13,6 +14,7 @@ import {
   usageFor,
 } from '@/lib/accounts/server'
 import { isSelfServeKey } from '@/lib/accounts/types'
+import { recordWidgetEventInDb } from '@/lib/widget-events'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
 import { escapeHtml, sendTelegram } from '@/lib/telegram'
 import type { WidgetMode } from '@/lib/widget-config'
@@ -325,6 +327,20 @@ async function deliverHumanEscalation(reason: string, context: ChatContext, last
     clientName: context.clientName,
     reason,
     lastUserMessage: lastMessage,
+  })
+
+  // HITL-метрика: журнал сессий — файловый и живёт на инстансе, для дашборда
+  // нужна история эскалаций. Пишем в admin_actions как системное событие.
+  void logSystemEvent({
+    actor: 'system',
+    action: 'hitl_escalation',
+    entityType: 'session',
+    entityId: context.sessionId,
+    details: {
+      client: context.clientName,
+      reason: reason.slice(0, 300),
+      message: lastMessage.slice(0, 300),
+    },
   })
 
   const code = sessionCode(context.sessionId)
@@ -680,6 +696,12 @@ export async function POST(request: Request) {
     // Счётчик для ежедневной сводки. Считаем только сообщения, дошедшие до
     // модели: офтоп и отказы лимита — не диалог с клиникой.
     recordWidgetEvent(api_key, 'message')
+    void recordWidgetEventInDb({
+      clientId: null,
+      eventType: 'message',
+      sessionId,
+      metadata: { pilot: true, client: pilot.name },
+    })
 
     const pilotKey = process.env.OPENROUTER_API_KEY
     if (!pilotKey) {
@@ -782,6 +804,15 @@ export async function POST(request: Request) {
     if (!wantsHuman && !wantsLead && !(await checkRelevance(message))) {
       return jsonResponse({ reply: OFF_TOPIC_REPLY }, 200)
     }
+
+    // Метрика диалога: считаем только сообщения, дошедшие до модели.
+    recordWidgetEvent(api_key, 'message')
+    void recordWidgetEventInDb({
+      clientId: account.id,
+      eventType: 'message',
+      sessionId,
+      metadata: { client: account.clinicName || null },
+    })
 
     const openRouterKey = process.env.OPENROUTER_API_KEY
     if (!openRouterKey) {
@@ -887,6 +918,15 @@ export async function POST(request: Request) {
 
     return jsonResponse({ reply }, 200)
   }
+
+  // Legacy-клиенты из таблицы clients не имеют строки в accounts, поэтому
+  // событие пишем без client_id: для общей конверсии оно всё равно полезно.
+  void recordWidgetEventInDb({
+    clientId: null,
+    eventType: 'message',
+    sessionId,
+    metadata: { legacy: true, client: typeof client.name === 'string' ? client.name : null },
+  })
 
   // Fetch knowledge base for this client
   const { data: knowledgeBase, error: kbError } = await supabase

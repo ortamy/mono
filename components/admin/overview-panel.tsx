@@ -5,12 +5,16 @@ import {
   CheckCircle2,
   CircleAlert,
   Gauge,
+  Inbox,
   Loader2,
   MessagesSquare,
   RefreshCw,
   UserPlus,
+  Users,
+  Wallet,
 } from 'lucide-react';
 
+import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import {
   ADMIN_PLAN_LABELS,
   type AdminAccountRow,
@@ -20,6 +24,7 @@ import {
 } from '@/lib/admin/types';
 import { cn } from '@/lib/utils';
 import ActivatePlanDialog from './activate-plan-dialog';
+import { formatGel, formatNumber, formatPercent, KpiCard, ProgressBar } from './metrics-ui';
 import { Card } from './ui';
 
 /**
@@ -121,6 +126,9 @@ function AccountLine({ account, extra }: { account: AdminAccountRow; extra?: Rea
 
 export function OverviewPanel({
   overview,
+  metrics,
+  metricsLoading,
+  metricsError,
   loading,
   refreshing,
   error,
@@ -128,6 +136,9 @@ export function OverviewPanel({
   onNavigate,
 }: {
   overview: AdminOverview | null;
+  metrics: AdminMetrics | null;
+  metricsLoading: boolean;
+  metricsError: string;
   loading: boolean;
   refreshing: boolean;
   error: string;
@@ -210,6 +221,8 @@ export function OverviewPanel({
           </span>
         </div>
       )}
+
+      <OverviewKpis metrics={metrics} loading={metricsLoading} error={metricsError} />
 
       {loading && !overview ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2" aria-hidden="true">
@@ -324,13 +337,6 @@ export function OverviewPanel({
             </AttentionCard>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Metric label="Всего клиентов" value={overview?.stats.totalAccounts ?? 0} />
-            <Metric label="Платных" value={overview?.stats.paidAccounts ?? 0} />
-            <Metric label="Лидов за 24 ч" value={overview?.stats.newLeads24h ?? 0} />
-            <Metric label="Диалогов" value={overview?.stats.dialogsUsed ?? 0} />
-          </div>
-
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-agentos border border-agentos-line bg-agentos-card px-4 py-3 text-[11.5px] text-agentos-muted">
             <span>
               Тарифы: {ADMIN_PLAN_LABELS.free} / {ADMIN_PLAN_LABELS.start} / {ADMIN_PLAN_LABELS.growth} /{' '}
@@ -358,13 +364,85 @@ export function OverviewPanel({
   );
 }
 
-function Metric({ label, value }: { label: string; value: number }) {
+/**
+ * Верхний ряд главной админки: деньги и объём за 30 дней.
+ *
+ * Раньше здесь были только счётчики из overview (всего клиентов / платных /
+ * лидов за 24 ч). Теперь те же цифры, что на /admin/analytics, чтобы главная
+ * отвечала на «как дела» без перехода на вкладку.
+ */
+function OverviewKpis({
+  metrics,
+  loading,
+  error,
+}: {
+  metrics: AdminMetrics | null;
+  loading: boolean;
+  error: string;
+}) {
+  if (loading && !metrics) {
+    return (
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div
+            key={index}
+            className="h-[132px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  if (!metrics) {
+    if (!error) return null;
+    return (
+      <div
+        role="status"
+        className="mt-4 flex items-start gap-2 rounded-agentos border border-agentos-line bg-agentos-soft/60 px-4 py-3 text-[11.5px] leading-[1.55] text-agentos-muted"
+      >
+        <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
+        {error}
+      </div>
+    );
+  }
+
   return (
-    <div className="rounded-agentos border border-agentos-line bg-agentos-card px-4 py-3.5">
-      <p className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">{label}</p>
-      <p className="mt-1 text-[24px] font-semibold leading-none tracking-[-0.9px] tabular-nums text-agentos-ink">
-        {value}
-      </p>
+    <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <KpiCard
+        label="MRR"
+        value={formatGel(metrics.kpi.mrr.current, metrics.kpi.mrr.currency)}
+        delta={metrics.kpi.mrr.deltaPct}
+        deltaLabel={`к прошлому месяцу · ${formatGel(metrics.kpi.mrr.previous, metrics.kpi.mrr.currency)}`}
+        icon={Wallet}
+      />
+      <KpiCard
+        label="Платные клиенты"
+        value={`${formatNumber(metrics.kpi.paidClients.current)} / ${formatNumber(metrics.kpi.paidClients.target)}`}
+        icon={Users}
+      >
+        <ProgressBar
+          value={metrics.kpi.paidClients.current}
+          max={metrics.kpi.paidClients.target}
+          label="Цель 10 клиентов"
+        />
+        <p className="mt-1.5 text-[10.5px] text-agentos-subtle">
+          Free→Paid: {formatPercent(metrics.kpi.paidClients.conversionPct)}
+        </p>
+      </KpiCard>
+      <KpiCard
+        label="Лиды за 30 дней"
+        value={formatNumber(metrics.kpi.leads.current)}
+        delta={metrics.kpi.leads.deltaPct}
+        deltaLabel="к прошлым 30 дням"
+        icon={Inbox}
+      />
+      <KpiCard
+        label="Диалоги за 30 дней"
+        value={formatNumber(metrics.kpi.dialogs.current)}
+        delta={metrics.kpi.dialogs.deltaPct}
+        deltaLabel="к прошлым 30 дням"
+        icon={MessagesSquare}
+      />
     </div>
   );
 }

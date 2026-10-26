@@ -92,11 +92,15 @@ export async function listParserFindings(): Promise<AdminFoundChat[]> {
     await seedFromFileOnce();
     const { data, error } = await serviceClientOrThrow()
       .from('parser_findings')
-      .select('url, widget')
+      .select('url, widget, found_at')
       .order('found_at', { ascending: false });
 
     if (error) throw new Error(`Не удалось прочитать находки парсера: ${error.message}`);
-    return (data || []) as AdminFoundChat[];
+    return ((data || []) as { url: string; widget: string; found_at: string | null }[]).map((row) => ({
+      url: row.url,
+      widget: row.widget,
+      foundAt: row.found_at || undefined,
+    }));
   }
 
   return readFileEntries();

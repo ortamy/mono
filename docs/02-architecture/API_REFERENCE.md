@@ -207,11 +207,32 @@ Telegram webhook: принимает update Bot API и кладёт ответ �
 
 ## POST `/api/widget/metrics/`
 
-Счётчик открытий.
+Legacy-счётчик открытий для закэшированных версий `widget.js`.
 
 **Тело:** `{ "api_key": "…", "event": "open" }`.
-Считаются только известные пилотные ключи и только `open`; остальное — `{ ok: true }`.
+Считаются только известные ключи (пилоты и self-serve) и только `open`; остальное —
+`{ ok: true }`. Пишет файловый счётчик и строку `open` в `widget_events`.
 Rate limit 60/час на ключ+IP. Ошибки не ломают виджет — всегда `200`.
+
+## POST `/api/analytics/track/`
+
+Ключевые события воронки виджета для `lib/analytics.ts` и `public/widget.js`.
+
+**Тело:**
+
+```json
+{
+  "api_key": "sk_live_…",
+  "event": "widget_opened | booking_started | booking_completed",
+  "session_id": "d-123",
+  "metadata": { "kind": "booking", "service": "чистка" }
+}
+```
+
+**200:** `{ "ok": true }`; неизвестный ключ — `{ "ok": false }` с тем же 200
+(не раскрываем существование ключа). Rate limit 120/10 мин на ключ+IP; при
+превышении тоже `200 { "ok": true, "throttled": true }` — виджет не должен
+показывать ошибку. Пишет `widget_events` (`open`, `booking` + `metadata.stage`).
 
 ## GET `/api/widget/metrics/daily/`
 
@@ -318,6 +339,8 @@ Email клиентов в ответ не входит.
 | POST | `/api/admin/partners/payout/` | Отметить выплату партнёру | `partnerId`; audit log |
 | POST | `/api/admin/login/` | Вход в админку | `ADMIN_LOGIN`/`ADMIN_PASSWORD`, HttpOnly-cookie |
 | POST | `/api/admin/overview/` | Клиенты и аналитика | Только с валидной cookie, иначе 401 |
+| POST | `/api/admin/metrics/` | MRR, воронка, диалоги, HITL, LLM, парсер | Только админ; агрегат из Supabase |
+| POST | `/api/analytics/track/` | События воронки виджета | Публичный; `widget_opened`, `booking_started`, `booking_completed` |
 | GET | `/api/og/` | OG-картинка 1200×630 | `force-static`, в static export → `/og.png` |
 
 ## Примеры проверки

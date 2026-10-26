@@ -1,6 +1,6 @@
 import { checkRateLimit } from '@/lib/rate-limit'
-import { getPilotClient } from '@/lib/pilot-clients'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
+import { recordWidgetEventInDb, resolveWidgetClient } from '@/lib/widget-events'
 
 /**
  * Событие открытия виджета.
@@ -49,9 +49,7 @@ export async function POST(request: Request) {
   const body = (payload ?? {}) as { api_key?: unknown; event?: unknown }
   const apiKey = typeof body.api_key === 'string' ? body.api_key.trim() : ''
 
-  // Пишем только за известные ключи: иначе любой желающий набьёт счётчик
-  // мусорными строками и сводка станет нечитаемой.
-  if (!apiKey || !getPilotClient(apiKey)) {
+  if (!apiKey) {
     return new Response(JSON.stringify({ ok: false }), { status: 200, headers: corsJsonHeaders })
   }
 
@@ -71,12 +69,28 @@ export async function POST(request: Request) {
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: corsJsonHeaders })
   }
 
+  // Пишем только за известные ключи: иначе любой желающий набьёт счётчик
+  // мусорными строками и сводка станет нечитаемой. Раньше здесь были только
+  // пилоты — self-serve открытия терялись при переходе на accounts.
+  const resolved = await resolveWidgetClient(apiKey)
+  if (!resolved.known) {
+    return new Response(JSON.stringify({ ok: false }), { status: 200, headers: corsJsonHeaders })
+  }
+
   try {
     recordWidgetEvent(apiKey, 'open')
   } catch (error) {
     // Статистика не стоит сломанного виджета.
     console.warn('[widget/metrics] record failed:', error instanceof Error ? error.message : error)
   }
+
+  // Старые версии виджета (закэшированные в браузерах посетителей) ходят сюда,
+  // поэтому open из legacy-роута тоже попадает в widget_events.
+  await recordWidgetEventInDb({
+    clientId: resolved.clientId,
+    eventType: 'open',
+    metadata: { pilot: resolved.pilot, legacy: true },
+  })
 
   return new Response(JSON.stringify({ ok: true }), { status: 200, headers: corsJsonHeaders })
 }

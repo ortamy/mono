@@ -5,7 +5,8 @@
 В проекте сосуществуют три слоя хранения:
 
 1. **Supabase** — основной стор (`clients`, `knowledge_base`, `chat_logs`,
-   `accounts`, `account_sessions`, `account_chat_logs`, `landing_leads`,
+   `accounts`, `account_sessions`, `account_chat_logs`, `leads`, `payments`,
+   `parser_findings`, `admin_actions`, `widget_events`, `landing_leads`,
    `partners`, `referrals`, `commissions`).
 2. **JSON в репозитории** — пилотные клиенты (`content/clients/*.json`).
 3. **Файлы на диске инстанса** — fallback для self-serve/HITL/метрик, если
@@ -154,6 +155,40 @@ RLS включён на всех пяти таблицах, политик не�
 `app/api/admin/accounts/plan/route.ts` после записи платежа; выплата — в
 `app/api/admin/partners/payout/route.ts`.
 
+### Аналитика (`007_analytics.sql`)
+
+#### `widget_events`
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | `gen_random_uuid()` |
+| `client_id` | UUID FK → `accounts.id` | Nullable: у пилотов нет строки в `accounts` |
+| `event_type` | text | `open`, `message`, `booking` |
+| `session_id` | text | `dialog_id` из виджета, ≤ 120 |
+| `metadata` | jsonb | У `booking` — `stage: started \| completed`, плюс `service`/`goal` |
+| `created_at` | timestamptz | |
+
+Пишется из `/api/analytics/track/` (новый `widget.js`) и
+`/api/widget/metrics/` (закэшированные старые версии). Если таблицы нет,
+аналитика падает в файловый `tmp-metrics/state.json` и честно пишет об этом в
+`warnings`; чат и заявки не ломаются.
+
+#### `admin_actions` — системные события
+
+Кроме действий администратора (`plan_activated`), туда пишутся
+`logSystemEvent`:
+
+| `action` | `details` | Кто пишет |
+|---|---|---|
+| `llm_request` | `provider`, `model`, `promptTokens`, `completionTokens`, `totalTokens`, `fallback` | `lib/widget-agent.ts` |
+| `llm_error` | `provider`, `message` | `lib/widget-agent.ts` |
+| `hitl_escalation` | `client`, `reason`, `message` | `app/api/widget/chat/route.ts` |
+| `parser_scan` | `sites`, `widgets`, `foundSites`, `saved`, `failed` | `app/api/parser/route.ts` |
+
+Это источник для нижнего ряда `/admin/analytics`: HITL, фолбэки OpenRouter →
+DeepSeek, токены и последние ошибки. Файловый audit-лог намеренно не пополняется
+высокочастотными системными событиями.
+
 ### Связи
 
 ```text
@@ -161,6 +196,7 @@ clients 1 ──── 1 knowledge_base
 clients 1 ──── * chat_logs
 landing_leads — отдельно, связь только через api_key/имя (FK нет)
 accounts 1 ──── 1 referrals * ──── 1 partners
+accounts 1 ──── * widget_events (nullable)
 referrals 1 ──── * commissions
 partners 1 ──── * partner_sessions / partner_clicks
 ```
@@ -250,6 +286,9 @@ LLM показывается заглушка. Такой ключ не долж
 8. `006_affiliate.sql` — партнёрская программа: `partners`, `partner_sessions`,
    `partner_clicks`, `referrals`, `commissions`. Без неё приложение работает на
    файловом fallback `data/partners.json`, а не падает.
+9. `007_analytics.sql` — `widget_events` для конверсии виджета. Без неё
+   `/admin/analytics` показывает файловый счётчик с пометкой «нужна миграция»,
+   а остальные метрики (MRR, воронка, HITL, LLM, парсер) работают.
 
 Правило: миграция сначала, код потом. `create table if not exists` на
 существующей таблице не добавляет колонки — для этого нужен `ALTER`.

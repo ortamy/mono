@@ -39,9 +39,11 @@ const skippedRoot = join(root, 'app', 'api', '_skip_static_export');
  * Серверные роуты, которых в статическом экспорте быть не должно.
  *  - widget — GET читает query/заголовки на каждый запрос;
  *  - account — сессии, файловый стор, GET /me читает Authorization;
- *  - admin — вход/сессия/обзор админки: проверяют env и HttpOnly-куку, а
- *    статический хостинг всё равно не может их выполнить. Страницы /admin при
+ *  - admin — вход/сессия/обзор/метрики админки: проверяют env и HttpOnly-куку,
+ *    а статический хостинг всё равно не может их выполнить. Страницы /admin при
  *    этом остаются в сборке и честно показывают «админка недоступна»;
+ *  - analytics — приёмник событий виджета с CORS и force-dynamic: на Pages ему
+ *    некуда писать, а объявление dynamic ломает output: export;
  *  - dashboard — после закрытия неавторизованной записи в базу знаний роут
  *    объявил `dynamic = 'force-dynamic'` (он проверяет сессию и тело запроса),
  *    а `output: 'export'` такое объявление не пропускает. Статический хостинг
@@ -54,7 +56,7 @@ const skippedRoot = join(root, 'app', 'api', '_skip_static_export');
  * Остальные POST-only роуты (/api/lead) экспорт переживает: Next их просто не
  * публикует.
  */
-const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'dashboard', 'partners', 'affiliate'];
+const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'analytics', 'dashboard', 'partners', 'affiliate'];
 
 function routePaths(name) {
   return {

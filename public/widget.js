@@ -889,6 +889,12 @@
    */
   function buildBookingForm(m) {
     var values = m.values || (m.values = {});
+    // Начало записи: форма отрисована. Флаг на сообщении не даёт повторной
+    // перерисовке чата накрутить счётчик.
+    if (!m.startReported) {
+      m.startReported = true;
+      reportEvent('booking_started', { kind: 'booking', service: m.service || '' });
+    }
     var form = document.createElement('form');
     form.className = 'form';
     form.noValidate = true;
@@ -994,6 +1000,7 @@
           });
         })
         .then(function () {
+          reportEvent('booking_completed', { kind: 'booking', service: service });
           m.kind = null;
           m.values = null;
           m.service = null;
@@ -1022,6 +1029,11 @@
    */
   function buildLeadForm(m) {
     var values = m.values || (m.values = {});
+    // Заявка тоже считается воронкой записи: форма — это начало конверсии.
+    if (!m.startReported) {
+      m.startReported = true;
+      reportEvent('booking_started', { kind: 'lead', goal: m.goal || '' });
+    }
     var form = document.createElement('form');
     form.className = 'form';
     form.noValidate = true;
@@ -1127,6 +1139,7 @@
           });
         })
         .then(function () {
+          reportEvent('booking_completed', { kind: 'lead', goal: goal });
           m.kind = null;
           m.values = null;
           m.goal = null;
@@ -1336,24 +1349,20 @@
   }
 
   /**
-   * Один раз за загрузку страницы сообщаем, что виджет открыли.
-   *
-   * Это единственное событие, которое нельзя посчитать на сервере: «открыл и
-   * ничего не спросил» нигде больше не видно, а именно оно показывает, цепляет
-   * ли приветствие. Запрос намеренно без await и без обработки ошибок —
-   * статистика не должна влиять на чат.
+   * Событие воронки для внутренней аналитики. Никогда не влияет на чат:
+   * запрос без await, ошибки проглатываются.
    */
-  var openReported = false;
-
-  function reportOpen() {
-    if (openReported) return;
-    openReported = true;
-
+  function reportEvent(event, metadata) {
     try {
-      fetch(apiBase + '/api/widget/metrics/', {
+      fetch(apiBase + '/api/analytics/track/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ api_key: apiKey, event: 'open' }),
+        body: JSON.stringify({
+          api_key: apiKey,
+          event: event,
+          session_id: dialogId,
+          metadata: metadata || {},
+        }),
         credentials: 'omit',
         keepalive: true,
       }).catch(function () {
@@ -1362,6 +1371,21 @@
     } catch (e) {
       /* fetch может быть недоступен в очень старых браузерах */
     }
+  }
+
+  /**
+   * Один раз за загрузку страницы сообщаем, что виджет открыли.
+   *
+   * Это единственное событие, которое нельзя посчитать на сервере: «открыл и
+   * ничего не спросил» нигде больше не видно, а именно оно показывает, цепляет
+   * ли приветствие.
+   */
+  var openReported = false;
+
+  function reportOpen() {
+    if (openReported) return;
+    openReported = true;
+    reportEvent('widget_opened');
   }
 
   function close() {
@@ -1534,6 +1558,10 @@
               date: typeof appointment.date === 'string' ? appointment.date : '',
               service: typeof appointment.service === 'string' ? appointment.service : '',
             },
+          });
+          reportEvent('booking_completed', {
+            kind: 'booking_card',
+            service: typeof appointment.service === 'string' ? appointment.service : '',
           });
           saveHistory();
           renderMessages();

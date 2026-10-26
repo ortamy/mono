@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import { adminLogout, fetchAdminOverview } from '@/lib/admin/client';
+import { adminLogout, fetchAdminMetrics, fetchAdminOverview } from '@/lib/admin/client';
+import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { AdminOverview } from '@/lib/admin/types';
 import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
@@ -86,7 +87,8 @@ const TABS: TabDefinition[] = [
     label: 'Аналитика',
     icon: BarChart3,
     title: 'Аналитика',
-    description: 'Сводка по базе клиентов и находкам парсера — без внешних отчётов и выгрузок.',
+    description:
+      'MRR, конверсия Free→Paid, воронка, диалоги, HITL, LLM-токены и активность парсера — из собственной базы.',
   },
 ];
 
@@ -94,9 +96,12 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTabId>(initialTab);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [metricsLoading, setMetricsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [metricsError, setMetricsError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
 
   const active = TABS.find((tab) => tab.id === activeTab) ?? TABS[0];
@@ -118,7 +123,13 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
 
       if (result.status === 401) {
         // Кука истекла или её удалили на сервере — возвращаемся к форме.
-        router.replace('/admin/login?next=/admin');
+        const path = typeof window !== 'undefined' ? window.location.pathname : '/admin';
+        const next = path.startsWith('/admin/analytics')
+          ? '/admin/analytics'
+          : path.startsWith('/admin/leads')
+            ? '/admin/leads'
+            : '/admin';
+        router.replace(`/admin/login?next=${encodeURIComponent(next)}`);
         return;
       }
 
@@ -129,9 +140,45 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
     [router],
   );
 
+  const loadMetrics = useCallback(
+    async (mode: 'initial' | 'refresh') => {
+      if (mode === 'initial') setMetricsLoading(true);
+      setMetricsError('');
+
+      const result = await fetchAdminMetrics();
+
+      if (result.ok) {
+        setMetrics(result.metrics);
+        setMetricsLoading(false);
+        return;
+      }
+
+      if (result.status === 401) {
+        const path = typeof window !== 'undefined' ? window.location.pathname : '/admin';
+        const next = path.startsWith('/admin/analytics')
+          ? '/admin/analytics'
+          : path.startsWith('/admin/leads')
+            ? '/admin/leads'
+            : '/admin';
+        router.replace(`/admin/login?next=${encodeURIComponent(next)}`);
+        return;
+      }
+
+      setMetricsError(result.error);
+      setMetricsLoading(false);
+    },
+    [router],
+  );
+
   useEffect(() => {
     void loadOverview('initial');
-  }, [loadOverview]);
+    void loadMetrics('initial');
+  }, [loadMetrics, loadOverview]);
+
+  function refreshAll() {
+    void loadOverview('refresh');
+    void loadMetrics('refresh');
+  }
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const currentIndex = TABS.findIndex((tab) => tab.id === activeTab);
@@ -239,10 +286,13 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
           >
             <OverviewPanel
               overview={overview}
+              metrics={metrics}
+              metricsLoading={metricsLoading}
+              metricsError={metricsError}
               loading={loading}
-              refreshing={refreshing}
+              refreshing={refreshing || metricsLoading}
               error={loadError}
-              onRefresh={() => void loadOverview('refresh')}
+              onRefresh={refreshAll}
               onNavigate={setActiveTab}
             />
           </div>
@@ -314,11 +364,11 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
             className="outline-none"
           >
             <AnalyticsPanel
-              overview={overview}
-              loading={loading}
-              refreshing={refreshing}
-              error={loadError}
-              onRefresh={() => void loadOverview('refresh')}
+              metrics={metrics}
+              loading={metricsLoading}
+              refreshing={refreshing || metricsLoading}
+              error={metricsError}
+              onRefresh={refreshAll}
             />
           </div>
         </main>

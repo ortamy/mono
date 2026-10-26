@@ -1,0 +1,154 @@
+import { accountByApiKey } from '@/lib/accounts/server';
+import { isSelfServeKey } from '@/lib/accounts/types';
+import { getPilotClient } from '@/lib/pilot-clients';
+import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+
+/**
+ * Журнал событий виджета для внутренней аналитики.
+ *
+ * `account_chat_logs` хранит переписку, но не отвечает на вопрос «сколько раз
+ * открыли виджет и сколько открытий дошли до заявки». Поэтому события пишутся
+ * отдельно, в `widget_events` (миграция 007).
+ *
+ * Таблица может отсутствовать: миграции в этом проекте применяются вручную в
+ * SQL Editor. Модуль не должен ронять чат или дашборд из-за этого — запись
+ * молча пропускается, а чтение возвращает `null`, чтобы вызывающий код мог
+ * показать файловый fallback и честную подпись.
+ */
+
+export type WidgetEventType = 'open' | 'message' | 'booking';
+
+export interface WidgetEventInput {
+  /** null — пилотный клиент без строки в accounts. */
+  clientId: string | null;
+  eventType: WidgetEventType;
+  sessionId?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface WidgetEventRecord {
+  clientId: string | null;
+  eventType: WidgetEventType;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+interface WidgetEventRow {
+  client_id: string | null;
+  event_type: WidgetEventType;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface ResolvedWidgetClient {
+  /** Ключ принадлежит пилоту или аккаунту self-serve. */
+  known: boolean;
+  /** id аккаунта в accounts; null у пилотов. */
+  clientId: string | null;
+  pilot: boolean;
+  widgetEnabled: boolean;
+}
+
+/**
+ * Кому принадлежит публичный ключ виджета.
+ *
+ * Нужен трекеру, чтобы не писать события по мусорным ключам и связать событие
+ * с аккаунтом. Ошибка чтения аккаунта не должна ломать статистику: считаем
+ * ключ неизвестным, а не бросаем 500 в браузер посетителя.
+ */
+export async function resolveWidgetClient(apiKey: string): Promise<ResolvedWidgetClient> {
+  const pilot = getPilotClient(apiKey);
+  if (pilot) return { known: true, clientId: null, pilot: true, widgetEnabled: true };
+
+  if (!isSelfServeKey(apiKey)) {
+    return { known: false, clientId: null, pilot: false, widgetEnabled: false };
+  }
+
+  try {
+    const account = await accountByApiKey(apiKey);
+    if (!account) return { known: false, clientId: null, pilot: false, widgetEnabled: false };
+    return {
+      known: true,
+      clientId: account.id,
+      pilot: false,
+      widgetEnabled: account.widgetEnabled,
+    };
+  } catch (error) {
+    console.warn(
+      '[widget-events] client lookup failed:',
+      error instanceof Error ? error.message : error,
+    );
+    return { known: false, clientId: null, pilot: false, widgetEnabled: false };
+  }
+}
+
+let missingTableWarned = false;
+
+function isMissingTable(message: string): boolean {
+  return /42P01|does not exist|Could not find the table|schema cache/i.test(message);
+}
+
+export async function recordWidgetEventInDb(input: WidgetEventInput): Promise<void> {
+  try {
+    if (!(await isSupabaseReady())) return;
+    const client = serviceClient();
+    if (!client) return;
+
+    const { error } = await client.from('widget_events').insert({
+      client_id: input.clientId,
+      event_type: input.eventType,
+      session_id: input.sessionId?.slice(0, 120) || null,
+      metadata: input.metadata || {},
+    });
+
+    if (error) {
+      if (isMissingTable(error.message)) {
+        if (!missingTableWarned) {
+          missingTableWarned = true;
+          console.warn(
+            '[widget-events] table widget_events is missing — run supabase/migrations/007_analytics.sql',
+          );
+        }
+        return;
+      }
+      console.warn('[widget-events] insert failed:', error.message);
+    }
+  } catch (error) {
+    console.warn('[widget-events] insert failed:', error instanceof Error ? error.message : error);
+  }
+}
+
+/**
+ * События за период. `null` — таблицы ещё нет (или чтение не удалось), значит
+ * дашборд должен взять файловый счётчик `lib/widget-metrics.ts`.
+ */
+export async function listWidgetEventsSince(sinceIso: string): Promise<WidgetEventRecord[] | null> {
+  try {
+    if (!(await isSupabaseReady())) return null;
+    const client = serviceClient();
+    if (!client) return null;
+
+    const { data, error } = await client
+      .from('widget_events')
+      .select('client_id, event_type, metadata, created_at')
+      .gte('created_at', sinceIso)
+      .order('created_at', { ascending: true })
+      .limit(20_000);
+
+    if (error) {
+      if (isMissingTable(error.message)) return null;
+      console.warn('[widget-events] read failed:', error.message);
+      return null;
+    }
+
+    return ((data || []) as WidgetEventRow[]).map((row) => ({
+      clientId: row.client_id,
+      eventType: row.event_type,
+      metadata: row.metadata,
+      createdAt: row.created_at,
+    }));
+  } catch (error) {
+    console.warn('[widget-events] read failed:', error instanceof Error ? error.message : error);
+    return null;
+  }
+}

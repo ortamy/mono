@@ -24,6 +24,8 @@ export interface AdminAccountRow {
   dialogLimit: number;
   status: AdminAccountStatus;
   createdAt: string;
+  /** Загружена ли база знаний — шаг воронки «Регистрация → Оплата». */
+  knowledgeLoaded: boolean;
 }
 
 export interface AdminPlanCount {
@@ -86,6 +88,8 @@ export const ADMIN_PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
 export interface AdminFoundChat {
   url: string;
   widget: string;
+  /** Когда нашли (ISO). У файлового fallback даты нет. */
+  foundAt?: string;
 }
 
 export interface AdminOverview {
