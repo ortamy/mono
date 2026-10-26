@@ -16,8 +16,10 @@ import { oneLine, wrapUntrusted } from './ai-guard'
  * markdown или перепутать поле, и виджет показывал пациенту сырой объект вместо
  * ответа. Tool Calling переносит решение в схему, которую проверяет провайдер:
  *
- *   book_appointment(name, phone, date, service) — запись на приём;
+ *   book_appointment(name, phone, date, service) — запись на приём (клиника);
  *   request_lead(name, phone, goal)              — заявка на услугу (B2B);
+ *   book_room(check_in_date, check_out_date, guests, phone) — бронь номера;
+ *   book_table(date, time, guests, name, phone)  — бронь столика;
  *   transfer_to_human(reason)                    — перевод на менеджера.
  *
  * Модуль намеренно не знает, куда сохранять заявку и в какой Telegram-чат
@@ -263,9 +265,51 @@ function tbilisiNow(): string {
 
 /**
  * Блок про инструменты зависит от сценария. Клинике нужна дата приёма, студии —
- * цель задачи: один общий промпт заставлял бы B2B-клиента спрашивать дату.
+ * цель задачи, отелю — две даты и число гостей: один общий промпт заставлял бы
+ * B2B-клиента спрашивать дату, а ресторан — услугу.
  */
 function toolsPromptFor(mode: WidgetMode): string {
+  if (mode === 'hotel') {
+    return `Сценарий: отель (niche = hotel). Используй book_room, а не запись на приём.
+
+У тебя есть два инструмента.
+
+1. book_room(check_in_date, check_out_date, guests, phone) — забронировать номер.
+   • Вызывай его ТОЛЬКО когда известны все четыре поля: дата заезда, дата выезда, число гостей и телефон. Недостающие поля спроси у клиента обычным текстом и НЕ вызывай инструмент. Не придумывай даты, гостей или телефон.
+   • Как только в диалоге есть все четыре поля, СРАЗУ вызывай book_room. Не задавай подтверждающих вопросов.
+   • «Завтра», «на выходные», «с пятницы на два дня» — сам пересчитай в конкретные даты (YYYY-MM-DD) от текущей даты, не спрашивай их повторно.
+   • Если клиент назвал только дату заезда, уточни дату выезда: без неё бронь невозможна.
+   • check_in_date и check_out_date — формат YYYY-MM-DD, выезд позже заезда.
+   • guests — число гостей цифрой, например «2».
+   • После успешного вызова не повторяй данные списком: карточку бронирования покажет интерфейс.
+
+2. transfer_to_human(reason) — перевести диалог на живого менеджера.
+   • Вызывай сразу, если клиент просит человека, администратора или менеджера, если он жалуется, злится или вопрос выходит за пределы базы знаний.
+   • reason — короткая причина на языке клиента.
+
+Никогда не выводи JSON или служебные объекты в обычном ответе: для брони и перевода есть инструменты.`
+  }
+
+  if (mode === 'restaurant') {
+    return `Сценарий: ресторан (niche = restaurant). Используй book_table, а не запись на приём.
+
+У тебя есть два инструмента.
+
+1. book_table(date, time, guests, name, phone) — забронировать столик.
+   • Вызывай его ТОЛЬКО когда известны все пять полей: дата, время, число гостей, имя и телефон. Недостающие поля спроси у клиента обычным текстом и НЕ вызывай инструмент. Не придумывай имя, телефон или время.
+   • Как только в диалоге есть все пять полей, СРАЗУ вызывай book_table. Не задавай подтверждающих вопросов.
+   • «Завтра», «сегодня вечером», «в пятницу» — сам пересчитай в конкретную дату (YYYY-MM-DD) от текущей даты, не спрашивай её повторно.
+   • date — формат YYYY-MM-DD; time — формат HH:MM (например, 19:30); guests — число гостей цифрой.
+   • name — имя гостя, на кого бронь; phone — телефон в любом формате.
+   • После успешного вызова не повторяй данные списком: карточку бронирования покажет интерфейс.
+
+2. transfer_to_human(reason) — перевести диалог на живого менеджера.
+   • Вызывай сразу, если клиент просит человека, администратора или менеджера, если он жалуется, злится или вопрос выходит за пределы базы знаний.
+   • reason — короткая причина на языке клиента.
+
+Никогда не выводи JSON или служебные объекты в обычном ответе: для брони и перевода есть инструменты.`
+  }
+
   if (mode === 'lead') {
     return `У тебя есть два инструмента.
 
@@ -317,7 +361,7 @@ function systemPromptFor(
 
 ГЛАВНОЕ ПРАВИЛО: язык ответа = язык вопроса. Язык текущего вопроса: ${questionLanguage}. Ответь на ${questionLanguage}. Не переключайся на другой язык, даже если часть базы знаний написана на нём. Если язык вопроса неочевиден — отвечай по-русски.
 
-Текущая дата и время (Тбилиси): ${tbilisiNow()}. Для записи на приём относительные даты («завтра», «в пятницу») считай от этой даты и передавай в инструмент в формате YYYY-MM-DD.
+Текущая дата и время (Тбилиси): ${tbilisiNow()}. Для записи на приём и брони относительные даты («завтра», «в пятницу») считай от этой даты и передавай в инструмент в формате YYYY-MM-DD.
 
 ${wrapUntrusted('KNOWLEDGE_RU', knowledge)}${georgianBlock}
 
@@ -338,6 +382,13 @@ function fallbackPromptFor(base: string, mode: WidgetMode): string {
     return `${base}
 
 Инструменты сейчас недоступны. Не выводи JSON и служебные объекты: если клиент готов оставить заявку, попроси имя и телефон обычным текстом — заявку примет менеджер.`
+  }
+
+  if (mode === 'hotel' || mode === 'restaurant') {
+    const action = mode === 'hotel' ? 'забронировать номер' : 'забронировать столик'
+    return `${base}
+
+Инструменты сейчас недоступны. Не выводи JSON и служебные объекты: если клиент хочет ${action}, попроси дату, время (или даты), число гостей и телефон обычным текстом — бронь примет администратор.`
   }
 
   return `${base}
@@ -396,6 +447,66 @@ const LEAD_TOOL: ChatCompletionTool = {
   },
 }
 
+/**
+ * Бронь номера: отель. Аргументы — две даты и число гостей, а не «услуга»:
+ * категорию номера гость обсуждает с консьержем, а администратор подтверждает
+ * при звонке. Имени в схеме нет намеренно: гостя идентифицирует телефон, по
+ * которому администратор всё равно перезвонит.
+ */
+const ROOM_TOOL: ChatCompletionTool = {
+  type: 'function',
+  function: {
+    name: 'book_room',
+    description:
+      'Забронировать номер в отеле. Вызывай только когда известны дата заезда, дата выезда, число гостей и телефон; недостающее сначала спроси у клиента.',
+    parameters: {
+      type: 'object',
+      properties: {
+        check_in_date: {
+          type: 'string',
+          description: 'Дата заезда в формате YYYY-MM-DD. «Завтра» уже преобразована в конкретную дату.',
+        },
+        check_out_date: {
+          type: 'string',
+          description: 'Дата выезда в формате YYYY-MM-DD, строго позже даты заезда.',
+        },
+        guests: { type: 'string', description: 'Число гостей цифрой, например «2».' },
+        phone: { type: 'string', description: 'Телефон гостя в любом формате' },
+      },
+      required: ['check_in_date', 'check_out_date', 'guests', 'phone'],
+      additionalProperties: false,
+    },
+  },
+}
+
+/**
+ * Бронь столика: ресторан. Время — отдельное поле, потому что «в 19:30» и
+ * «на вечер» для ресторана разное; имя обязательно, на него держат стол.
+ */
+const TABLE_TOOL: ChatCompletionTool = {
+  type: 'function',
+  function: {
+    name: 'book_table',
+    description:
+      'Забронировать столик в ресторане. Вызывай только когда известны дата, время, число гостей, имя и телефон; недостающее сначала спроси у клиента.',
+    parameters: {
+      type: 'object',
+      properties: {
+        date: {
+          type: 'string',
+          description: 'Дата брони в формате YYYY-MM-DD. «Завтра» уже преобразована в конкретную дату.',
+        },
+        time: { type: 'string', description: 'Время брони в формате HH:MM, например «19:30».' },
+        guests: { type: 'string', description: 'Число гостей цифрой, например «3».' },
+        name: { type: 'string', description: 'Имя гостя, на которого оформляют бронь' },
+        phone: { type: 'string', description: 'Телефон гостя в любом формате' },
+      },
+      required: ['date', 'time', 'guests', 'name', 'phone'],
+      additionalProperties: false,
+    },
+  },
+}
+
 const TRANSFER_TOOL: ChatCompletionTool = {
   type: 'function',
   function: {
@@ -413,8 +524,14 @@ const TRANSFER_TOOL: ChatCompletionTool = {
   },
 }
 
-/** Набор инструментов по сценарию: лишний инструмент модель всё равно вызывает. */
+/**
+ * Набор инструментов по сценарию: лишний инструмент модель всё равно вызывает.
+ * Отелю не показываем book_table и наоборот — иначе модель подстраивала бы
+ * аргументы брони номера под схему столика.
+ */
 function toolsFor(mode: WidgetMode): ChatCompletionTool[] {
+  if (mode === 'hotel') return [ROOM_TOOL, TRANSFER_TOOL]
+  if (mode === 'restaurant') return [TABLE_TOOL, TRANSFER_TOOL]
   return [mode === 'lead' ? LEAD_TOOL : BOOK_TOOL, TRANSFER_TOOL]
 }
 
@@ -542,6 +659,175 @@ function requestLeadFromArgs(args: Record<string, unknown>):
   return { ok: true, appointment: { name, phone, date: '', service: goal } }
 }
 
+/**
+ * Число гостей: принимаем «2», «2 гостя», «гостей 4» — оставляем только цифры.
+ * 0 и больше 30 считаем ошибкой: первое — модель не назвала количество, второе
+ * почти наверняка галлюцинация или опечатка, а бронь уйдёт администратору.
+ */
+function guestCount(value: string): number {
+  const digits = value.replace(/\D/g, '').slice(0, 2)
+  if (!digits) return 0
+
+  const count = Number(digits)
+  return count >= 1 && count <= 30 ? count : 0
+}
+
+/**
+ * Дата в ISO-виде. Модель обычно присылает YYYY-MM-DD, но иногда отвечает
+ * по-русски — 28.10.2026. Оба варианта приводим к одному, а несуществующую
+ * дату (31 февраля) отбрасываем: Date молча переносит её на март.
+ */
+function isoDate(value: string): string {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  const dotted = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(value)
+
+  if (!iso && !dotted) return ''
+
+  const year = Number(iso ? iso[1] : dotted![3])
+  const month = Number(iso ? iso[2] : dotted![2])
+  const day = Number(iso ? iso[3] : dotted![1])
+
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return ''
+  }
+
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+/** Время в HH:MM: «9:5», «19:30» и «19.30» приводим к одному виду. */
+function clockTime(value: string): string {
+  const match = /^(\d{1,2})[:.](\d{2})$/.exec(value)
+  if (!match) return ''
+
+  const hours = Number(match[1])
+  const minutes = Number(match[2])
+  if (hours > 23 || minutes > 59) return ''
+
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+}
+
+/**
+ * Проверка аргументов book_room. Даты и число гостей валидируются на сервере,
+ * а не доверяются модели: иначе в Telegram уйдёт «завтра» и «несколько».
+ * Форма Appointment остаётся общей (name, phone, date, service): в date лежат
+ * обе даты, в service — число гостей, чтобы карточка и landing_leads не меняли
+ * контракт.
+ */
+export function roomBookingFromArgs(args: Record<string, unknown>):
+  | { ok: true; appointment: Appointment }
+  | { ok: false; error: string } {
+  const checkInRaw = stringField(args, 'check_in_date', 40)
+  const checkOutRaw = stringField(args, 'check_out_date', 40)
+  const guestsRaw = stringField(args, 'guests', 20)
+  const phone = stringField(args, 'phone', 60)
+  const guests = guestCount(guestsRaw)
+
+  const missing: string[] = []
+  if (!checkInRaw) missing.push('дата заезда')
+  if (!checkOutRaw) missing.push('дата выезда')
+  if (!guests) missing.push('число гостей')
+  if (!phone) missing.push('телефон')
+
+  if (missing.length) {
+    return {
+      ok: false,
+      error: `Не хватает полей: ${missing.join(', ')}. Спроси их у клиента и только потом вызывай инструмент снова.`,
+    }
+  }
+
+  const checkIn = isoDate(checkInRaw)
+  const checkOut = isoDate(checkOutRaw)
+
+  if (!checkIn || !checkOut) {
+    return {
+      ok: false,
+      error: 'Даты должны быть в формате YYYY-MM-DD. Преобразуй относительную дату в конкретную и вызови инструмент снова.',
+    }
+  }
+
+  if (checkOut <= checkIn) {
+    return {
+      ok: false,
+      error: 'Дата выезда должна быть позже даты заезда. Уточни даты у клиента и вызови инструмент снова.',
+    }
+  }
+
+  if (phone.replace(/\D/g, '').length < 6) {
+    return { ok: false, error: 'Телефон выглядит некорректно. Попроси клиента уточнить номер.' }
+  }
+
+  return {
+    ok: true,
+    appointment: {
+      name: '',
+      phone,
+      date: `заезд ${checkIn}, выезд ${checkOut}`,
+      service: String(guests),
+    },
+  }
+}
+
+/**
+ * Проверка аргументов book_table. Время обязательно и валидируется: «вечером»
+ * администратору не поможет, а карточка покажет «Дата и время».
+ */
+export function tableBookingFromArgs(args: Record<string, unknown>):
+  | { ok: true; appointment: Appointment }
+  | { ok: false; error: string } {
+  const dateRaw = stringField(args, 'date', 40)
+  const timeRaw = stringField(args, 'time', 20)
+  const guestsRaw = stringField(args, 'guests', 20)
+  const name = stringField(args, 'name', 120)
+  const phone = stringField(args, 'phone', 60)
+  const guests = guestCount(guestsRaw)
+
+  const missing: string[] = []
+  if (!dateRaw) missing.push('дата')
+  if (!timeRaw) missing.push('время')
+  if (!guests) missing.push('число гостей')
+  if (!name) missing.push('имя')
+  if (!phone) missing.push('телефон')
+
+  if (missing.length) {
+    return {
+      ok: false,
+      error: `Не хватает полей: ${missing.join(', ')}. Спроси их у клиента и только потом вызывай инструмент снова.`,
+    }
+  }
+
+  const date = isoDate(dateRaw)
+  const time = clockTime(timeRaw)
+
+  if (!date) {
+    return {
+      ok: false,
+      error: 'Дата должна быть в формате YYYY-MM-DD. Преобразуй относительную дату в конкретную и вызови инструмент снова.',
+    }
+  }
+
+  if (!time) {
+    return {
+      ok: false,
+      error: 'Время должно быть в формате HH:MM, например 19:30. Уточни время у клиента и вызови инструмент снова.',
+    }
+  }
+
+  if (phone.replace(/\D/g, '').length < 6) {
+    return { ok: false, error: 'Телефон выглядит некорректно. Попроси клиента уточнить номер.' }
+  }
+
+  return {
+    ok: true,
+    appointment: {
+      name,
+      phone,
+      date: `${date}, ${time}`,
+      service: String(guests),
+    },
+  }
+}
+
 /** Ответ клиенту B2B-сайта: подтверждаем заявку, а не запись на приём. */
 function leadReply(language: string, goal: string): string {
   if (language === 'грузинский') {
@@ -561,6 +847,28 @@ function bookingReply(language: string, appointment: Appointment): string {
     return `Done! You are booked for ${appointment.service} on ${appointment.date}. We will contact you to confirm.`
   }
   return `Готово! Записал вас: ${appointment.service}, ${appointment.date}. Мы свяжемся с вами для подтверждения.`
+}
+
+/** Подтверждение брони номера: карточка та же, меняется только текст. */
+function roomReply(language: string, appointment: Appointment): string {
+  if (language === 'грузинский') {
+    return `მზადაა! ნომერი დაჯავშნილია: ${appointment.date}, ${appointment.service} სტუმარი. დაგიკავშირდებით დასადასტურებლად.`
+  }
+  if (language === 'английский') {
+    return `Done! Room booked: ${appointment.date}, ${appointment.service} guest(s). We will contact you to confirm.`
+  }
+  return `Готово! Номер забронирован: ${appointment.date}, гостей ${appointment.service}. Мы свяжемся с вами для подтверждения.`
+}
+
+/** Подтверждение брони столика: та же карточка, текст ресторана. */
+function tableReply(language: string, appointment: Appointment): string {
+  if (language === 'грузинский') {
+    return `მზადაა! მაგიდა დაჯავშნილია: ${appointment.date}, ${appointment.service} სტუმარი. გელოდებით!`
+  }
+  if (language === 'английский') {
+    return `Done! Table booked: ${appointment.date}, ${appointment.service} guest(s). See you!`
+  }
+  return `Готово! Столик забронирован: ${appointment.date}, гостей ${appointment.service}. Ждём вас!`
 }
 
 export function transferReplyText(language: string): string {
@@ -816,7 +1124,7 @@ function textOutcome(content: string): AgentOutcome {
  */
 export async function runWidgetAgent(input: AgentInput, apiKey: string): Promise<AgentOutcome> {
   const language = detectLanguage(input.message)
-  const mode: WidgetMode = input.mode === 'lead' ? 'lead' : 'booking'
+  const mode: WidgetMode = input.mode ?? 'booking'
   const prompt = systemPromptFor(input.name, input.knowledge, input.knowledgeKa, language, mode)
 
   const historyMessages: ChatCompletionMessageParam[] = sanitizeHistory(input.history).map((item) => ({
@@ -979,6 +1287,58 @@ async function runToolLoop(
       return {
         type: 'booking_card',
         reply: bookingReply(language, parsed.appointment),
+        appointment: parsed.appointment,
+      }
+    }
+
+    if (call.function.name === 'book_room') {
+      const parsed = roomBookingFromArgs(args)
+
+      if (!parsed.ok) {
+        messages.push({ role: 'tool', tool_call_id: call.id, content: parsed.error })
+        continue
+      }
+
+      const saved = await input.onBookAppointment(parsed.appointment)
+
+      if (!saved.ok) {
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          content: `Не удалось сохранить бронь: ${saved.error ?? 'ошибка сервиса'}. Извинись и предложи клиенту повторить попытку или связаться по телефону.`,
+        })
+        continue
+      }
+
+      return {
+        type: 'booking_card',
+        reply: roomReply(language, parsed.appointment),
+        appointment: parsed.appointment,
+      }
+    }
+
+    if (call.function.name === 'book_table') {
+      const parsed = tableBookingFromArgs(args)
+
+      if (!parsed.ok) {
+        messages.push({ role: 'tool', tool_call_id: call.id, content: parsed.error })
+        continue
+      }
+
+      const saved = await input.onBookAppointment(parsed.appointment)
+
+      if (!saved.ok) {
+        messages.push({
+          role: 'tool',
+          tool_call_id: call.id,
+          content: `Не удалось сохранить бронь: ${saved.error ?? 'ошибка сервиса'}. Извинись и предложи клиенту повторить попытку или связаться по телефону.`,
+        })
+        continue
+      }
+
+      return {
+        type: 'booking_card',
+        reply: tableReply(language, parsed.appointment),
         appointment: parsed.appointment,
       }
     }

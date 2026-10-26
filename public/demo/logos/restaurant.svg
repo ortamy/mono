@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Salobia restaurant">
+  <circle cx="64" cy="64" r="64" fill="#b45309"/>
+  <path d="M38 38v26a8 8 0 0 0 16 0V38h-5v20a3 3 0 0 1-6 0V38h-5Zm20 0v52h6V64h4a10 10 0 0 0 0-20h-10v-6Z" fill="#ffffff" opacity=".95"/>
+  <path d="M82 38c-6 0-10 8-10 18s4 14 10 14v20h6V38h-6Z" fill="#ffffff" opacity=".95"/>
+  <path d="M30 96h68" stroke="#b45309" stroke-width="5" stroke-linecap="round" opacity=".4"/>
+</svg>

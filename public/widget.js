@@ -101,6 +101,14 @@
    */
   var leadMode = false;
 
+  /**
+   * Сценарий брони для подписей карточки: 'booking' — запись на приём,
+   * 'hotel' — номер, 'restaurant' — столик. Значение приходит из config.mode;
+   * от него зависят только заголовок карточки и подписи строк, формат
+   * сообщения booking_card общий.
+   */
+  var bookingMode = 'booking';
+
   var HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
   function normalizeHex(value, fallback) {
@@ -193,6 +201,14 @@
       waitingPlaceholder: 'Напишите менеджеру…',
       bookingCardTitle: 'Заявка оформлена',
       bookingCardNote: 'Мы свяжемся с вами для подтверждения.',
+      hotelCardTitle: 'Номер забронирован',
+      hotelCardNote: 'Ждём вас. Подтверждение придёт на телефон.',
+      hotelDateLabel: 'Заезд / выезд',
+      hotelServiceLabel: 'Гостей',
+      restaurantCardTitle: 'Столик забронирован',
+      restaurantCardNote: 'Ждём вас в указанное время.',
+      restaurantDateLabel: 'Дата и время',
+      restaurantServiceLabel: 'Гостей',
       leadButton: 'Оставить заявку',
       leadFormTitle: 'Оставить заявку',
       labelGoal: 'Цель',
@@ -234,6 +250,14 @@
       waitingPlaceholder: 'მისწერეთ მენეჯერს…',
       bookingCardTitle: 'განაცხადი გაფორმდა',
       bookingCardNote: 'დასადასტურებლად დაგიკავშირდებით.',
+      hotelCardTitle: 'ნომერი დაჯავშნილია',
+      hotelCardNote: 'გელოდებით. დადასტურება ტელეფონზე მოგივათ.',
+      hotelDateLabel: 'შესვლა / გასვლა',
+      hotelServiceLabel: 'სტუმრები',
+      restaurantCardTitle: 'მაგიდა დაჯავშნილია',
+      restaurantCardNote: 'გელოდებით მითითებულ დროს.',
+      restaurantDateLabel: 'თარიღი და დრო',
+      restaurantServiceLabel: 'სტუმრები',
       leadButton: 'განაცხადის დატოვება',
       leadFormTitle: 'განაცხადის დატოვება',
       labelGoal: 'მიზანი',
@@ -275,6 +299,14 @@
       waitingPlaceholder: 'Message the manager…',
       bookingCardTitle: 'Booking confirmed',
       bookingCardNote: 'We will contact you to confirm.',
+      hotelCardTitle: 'Room booked',
+      hotelCardNote: 'See you soon. We will confirm by phone.',
+      hotelDateLabel: 'Check-in / out',
+      hotelServiceLabel: 'Guests',
+      restaurantCardTitle: 'Table booked',
+      restaurantCardNote: 'See you at the reserved time.',
+      restaurantDateLabel: 'Date and time',
+      restaurantServiceLabel: 'Guests',
       leadButton: 'Leave a request',
       leadFormTitle: 'Leave a request',
       labelGoal: 'Goal',
@@ -391,6 +423,10 @@
   var style = document.createElement('style');
   style.textContent = [
     ':host{all:initial}',
+    // box-sizing только внутри shadow DOM: width:100% + padding блока не должны
+    // давать карточкам и формам лишние 24px, из-за которых чат получал
+    // горизонтальный скроллбар.
+    '*,*::before,*::after{box-sizing:border-box}',
     // Атрибут hidden должен побеждать display:flex у кнопки и панели.
     '.launcher[hidden],.panel[hidden]{display:none!important}',
     '.root{position:absolute;inset:0;pointer-events:none;',
@@ -443,7 +479,11 @@
     'display:flex;align-items:center;justify-content:center;border-radius:6px;transition:opacity .2s}',
     '.close:hover{opacity:1}',
 
-    '.messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;',
+    // overflow-x:hidden — иначе браузер сам включает горизонтальную прокрутку
+    // (у overflow-y:auto второй осью становится auto), и любое длинное значение
+    // внутри сообщения рисует в чате горизонтальный скроллбар.
+    '.messages{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px;',
+    'display:flex;flex-direction:column;gap:12px;',
     'scrollbar-width:thin;scrollbar-color:var(--mw-line-strong) transparent}',
     '.messages::-webkit-scrollbar{width:6px}',
     '.messages::-webkit-scrollbar-thumb{background:var(--mw-line-strong);border-radius:3px}',
@@ -517,13 +557,21 @@
     '.cta-btn:focus-visible{outline:2px solid var(--mw-primary);outline-offset:2px}',
 
     /* Rich UI: карточка оформленной записи из tool_call book_appointment */
-    '.booking-card{width:100%;max-width:100%;background:var(--mw-surface);',
+    '.booking-card{width:100%;max-width:100%;min-width:0;background:var(--mw-surface);',
     'border:1px solid rgba(34,197,94,.35);border-radius:14px;padding:12px;',
     'display:flex;flex-direction:column;gap:8px}',
     '.booking-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#4ade80}',
-    '.booking-row{display:flex;justify-content:space-between;gap:12px;font-size:12px;line-height:1.35}',
+    /* Короткие факты (имя, телефон, дата): подпись слева, значение справа.
+       flex:none у подписи и min-width:0 у значения — иначе длинное значение
+       отказывается сжиматься и выезжает за правый край карточки. */
+    '.booking-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;',
+    'font-size:12px;line-height:1.35;min-width:0}',
     '.booking-label{color:var(--mw-text-dim);flex:none}',
-    '.booking-value{color:var(--mw-text);text-align:right;overflow-wrap:anywhere}',
+    '.booking-value{color:var(--mw-text);text-align:right;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}',
+    /* Свободный текст (цель клиента, услуга): подпись сверху, значение во всю
+       ширину и с переносом — длинная цель читается целиком на 340px. */
+    '.booking-block{display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.35;min-width:0}',
+    '.booking-block .booking-value{text-align:left;flex:none}',
     '.booking-note{font-size:11px;color:var(--mw-text-dim);line-height:1.35}',
 
     '@media (max-width:420px){',
@@ -839,27 +887,54 @@
     card.className = 'booking-card';
     card.setAttribute('role', 'status');
 
+    /**
+     * Подписи по сценарию: у отеля «Заезд / выезд» и «Гостей», у ресторана
+     * «Дата и время» и «Гостей», у заявки — цель клиента. Формат booking_card
+     * один и тот же, меняется только текст.
+     */
+    var titleKey = 'bookingCardTitle';
+    var noteKey = 'bookingCardNote';
+    var dateKey = 'labelDate';
+    var serviceLabel = t('labelService');
+
+    if (!leadMode && bookingMode === 'hotel') {
+      titleKey = 'hotelCardTitle';
+      noteKey = 'hotelCardNote';
+      dateKey = 'hotelDateLabel';
+      serviceLabel = t('hotelServiceLabel');
+    } else if (!leadMode && bookingMode === 'restaurant') {
+      titleKey = 'restaurantCardTitle';
+      noteKey = 'restaurantCardNote';
+      dateKey = 'restaurantDateLabel';
+      serviceLabel = t('restaurantServiceLabel');
+    } else if (leadMode && leadButton) {
+      serviceLabel = leadButton.goalLabel;
+    }
+
     var head = document.createElement('div');
     head.className = 'booking-head';
     head.appendChild(ICONS.check(14));
     var headText = document.createElement('span');
-    headText.textContent = t('bookingCardTitle');
+    headText.textContent = t(titleKey);
     head.appendChild(headText);
     card.appendChild(head);
 
-    // В сценарии заявки последняя строка карточки — цель, а не услуга.
-    var serviceLabel = leadMode && leadButton ? leadButton.goalLabel : t('labelService');
+    /**
+     * Третье поле — вёрстка строки: 'row' для коротких фактов (подпись слева,
+     * значение справа) и 'block' для свободного текста вроде цели клиента —
+     * он уходит под подпись и переносится, а не вылезает за край карточки.
+     */
     var rows = [
-      [t('labelName'), appointment.name],
-      [t('labelPhone'), appointment.phone],
-      [t('labelDate'), appointment.date],
-      [serviceLabel, appointment.service],
+      [t('labelName'), appointment.name, 'row'],
+      [t('labelPhone'), appointment.phone, 'row'],
+      [t(dateKey), appointment.date, 'row'],
+      [serviceLabel, appointment.service, 'block'],
     ];
 
     rows.forEach(function (row) {
       if (!row[1]) return;
       var line = document.createElement('div');
-      line.className = 'booking-row';
+      line.className = row[2] === 'block' ? 'booking-block' : 'booking-row';
       var label = document.createElement('span');
       label.className = 'booking-label';
       label.textContent = row[0];
@@ -873,7 +948,7 @@
 
     var note = document.createElement('div');
     note.className = 'booking-note';
-    note.textContent = t('bookingCardNote');
+    note.textContent = t(noteKey);
     card.appendChild(note);
 
     return card;
@@ -1683,7 +1758,12 @@
    */
   function applyLeadConfig(config) {
     var incoming = config && config.leadButton;
-    leadMode = Boolean(config && config.mode === 'lead');
+    var incomingMode = config && config.mode;
+    leadMode = Boolean(incomingMode === 'lead');
+    bookingMode =
+      incomingMode === 'hotel' || incomingMode === 'restaurant'
+        ? incomingMode
+        : 'booking';
 
     if (incoming && typeof incoming === 'object' && typeof incoming.label === 'string' && incoming.label.trim()) {
       leadButton = {

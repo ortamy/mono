@@ -1,4 +1,6 @@
 import demoClient from '@/content/demos/dental-house.json'
+import hotelDemoClient from '@/content/demos/hotel.json'
+import restaurantDemoClient from '@/content/demos/restaurant.json'
 import kitchenShopClient from '@/content/clients/kitchen-shop.json'
 import hotelSupportClient from '@/content/clients/hotel-support.json'
 import monoMainClient from '@/content/clients/mono-main.json'
@@ -34,7 +36,7 @@ export type PilotClient = {
   telegram_chat_id?: string
   /** Язык интерфейса виджета: ru, ka или en. Если пуст — русский. */
   lang?: WidgetLang
-  /** Сценарий заявки: запись на приём (booking) или заявка на услугу (lead). */
+  /** Сценарий заявки: запись (booking), заявка (lead), номер (hotel) или столик (restaurant). */
   mode?: WidgetMode
   /** Кнопка «Оставить заявку» в окне виджета. Пусто — кнопки нет. */
   leadButton?: WidgetLeadButton
@@ -113,6 +115,45 @@ const HOTEL_SUPPORT: PilotClient = {
 }
 
 /**
+ * Демо бутик-отеля (/demo/hotel). База знаний — тот же JSON, из которого
+ * собрана страница: цены и условия на лендинге и в ответах бота совпадают.
+ *
+ * `mode: 'hotel'` включает инструмент book_room и подписи карточки брони
+ * номера; сценарий записи на приём у отеля спрашивал бы «какая услуга».
+ */
+const HOTEL_DEMO: PilotClient = {
+  api_key: hotelDemoClient.api_key,
+  name: hotelDemoClient.brand,
+  lang: 'ru',
+  mode: 'hotel',
+  quickReplies: hotelDemoClient.quickReplies,
+  welcomeMessage: hotelDemoClient.welcomeMessage,
+  avatarUrl: hotelDemoClient.avatarUrl,
+  theme: hotelDemoClient.theme,
+  greeting: hotelDemoClient.greeting,
+  knowledge: hotelDemoClient.knowledge,
+  demo: true,
+}
+
+/**
+ * Демо ресторана (/demo/restaurant). `mode: 'restaurant'` включает book_table:
+ * гостю нужны дата, время, число гостей, имя и телефон, а не «услуга и дата».
+ */
+const RESTAURANT_DEMO: PilotClient = {
+  api_key: restaurantDemoClient.api_key,
+  name: restaurantDemoClient.brand,
+  lang: 'ru',
+  mode: 'restaurant',
+  quickReplies: restaurantDemoClient.quickReplies,
+  welcomeMessage: restaurantDemoClient.welcomeMessage,
+  avatarUrl: restaurantDemoClient.avatarUrl,
+  theme: restaurantDemoClient.theme,
+  greeting: restaurantDemoClient.greeting,
+  knowledge: restaurantDemoClient.knowledge,
+  demo: true,
+}
+
+/**
  * Главная сайта mono. Собственный виджет студии: продаёт сайты, дизайн и
  * AI-агентов, поэтому сценарий — заявка (`lead`), а не запись на приём. Дату
  * у клиента не спрашиваем, вместо услуги — цель («сайт», «дизайн», «ИИ-агент»).
@@ -141,7 +182,14 @@ const MONO_MAIN: PilotClient = {
  * Реестр пилотных клиентов. Новый клиент — новый файл в content/clients/
  * и одна строка здесь.
  */
-export const PILOT_CLIENTS: PilotClient[] = [DENTAL_HOUSE, KITCHEN_SHOP, HOTEL_SUPPORT, MONO_MAIN]
+export const PILOT_CLIENTS: PilotClient[] = [
+  DENTAL_HOUSE,
+  KITCHEN_SHOP,
+  HOTEL_SUPPORT,
+  HOTEL_DEMO,
+  RESTAURANT_DEMO,
+  MONO_MAIN,
+]
 
 /**
  * Ключ виджета на главной. app/page.tsx берёт его отсюда, а не из строки в

@@ -243,7 +243,16 @@ function saveLeadToFile(payload: Record<string, unknown>): boolean {
  * Успех = заявка дошла хотя бы до одного канала.
  */
 async function deliverAppointment(appointment: Appointment, context: ChatContext): Promise<{ ok: boolean; error?: string }> {
-  const details = [appointment.service, appointment.date].filter(Boolean).join(' · ').slice(0, 1000)
+  const isLead = context.mode === 'lead'
+  const isHotel = context.mode === 'hotel'
+  const isRestaurant = context.mode === 'restaurant'
+
+  // Отель и ресторан бронируют «на дату + гостей»: в landing_leads.product
+  // пишем это же, чтобы менеджер не разбирал пустое «Услуга: 2».
+  const details = isHotel || isRestaurant
+    ? `${appointment.date} · гостей ${appointment.service}`.slice(0, 1000)
+    : [appointment.service, appointment.date].filter(Boolean).join(' · ').slice(0, 1000)
+
   const leadRow = {
     name: appointment.name,
     phone: appointment.phone,
@@ -264,20 +273,33 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
     if (error) console.error('[widget/chat] landing_leads insert failed:', error.message)
   }
 
-  const isLead = context.mode === 'lead'
+  const kindLabel = isLead
+    ? '📝 Новая заявка'
+    : isHotel
+      ? '🏨 Бронирование номера'
+      : isRestaurant
+        ? '🍽 Бронирование столика'
+        : '📅 Заявка'
 
   const textLines = [
-    `<b>${isLead ? '📝 Новая заявка' : '📅 Заявка'} из AI-виджета${context.demo ? ' (демо)' : ''}</b>`,
+    `<b>${kindLabel} из AI-виджета${context.demo ? ' (демо)' : ''}</b>`,
     '',
     `Клиент: ${escapeHtml(context.clientName)}`,
-    `Имя: ${escapeHtml(appointment.name)}`,
+    `Имя: ${escapeHtml(appointment.name || '—')}`,
     `Телефон: ${escapeHtml(appointment.phone)}`,
   ]
 
-  // У заявки вместо услуги и даты — цель. Дату не печатаем пустой строкой:
-  // менеджер должен видеть, что её просто нет, а не пропуск в разметке.
+  // У заявки вместо услуги и даты — цель. У брони отеля/ресторана — дата и
+  // число гостей. Пустые строки не печатаем: менеджер должен видеть, что поля
+  // просто нет, а не пропуск в разметке.
   if (isLead) {
     textLines.push(`Цель: ${escapeHtml(appointment.service)}`)
+  } else if (isHotel) {
+    textLines.push(`Заезд / выезд: ${escapeHtml(appointment.date)}`)
+    textLines.push(`Гостей: ${escapeHtml(appointment.service)}`)
+  } else if (isRestaurant) {
+    textLines.push(`Дата и время: ${escapeHtml(appointment.date)}`)
+    textLines.push(`Гостей: ${escapeHtml(appointment.service)}`)
   } else {
     textLines.push(`Услуга: ${escapeHtml(appointment.service)}`)
     textLines.push(`Дата: ${appointment.date ? escapeHtml(appointment.date) : '—'}`)
@@ -302,9 +324,9 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
   if (telegram.ok) {
     // Строкой, а не объектом: Next/Render печатает объект как «{}».
     console.info(
-      `[widget/chat] ${isLead ? 'lead' : 'booking'} delivered to Telegram (client=${
+      `[widget/chat] ${context.mode ?? 'booking'} delivered to Telegram (client=${
         context.clientName
-      }, goal=${appointment.service})`,
+      }, details=${details})`,
     )
   } else {
     console.warn('[widget/chat] Telegram booking notification failed:', telegram.error)
@@ -478,7 +500,7 @@ function outcomeResponse(outcome: AgentOutcome, extra: Record<string, unknown> =
 /** Строка для журнала диалога: карточка и перевод должны читаться человеком. */
 function logTextForOutcome(outcome: AgentOutcome): string {
   if (outcome.type === 'booking_card') {
-    return `[запись: ${outcome.appointment.service} · ${outcome.appointment.date}] ${outcome.reply}`.trim()
+    return `[бронь: ${outcome.appointment.service} · ${outcome.appointment.date}] ${outcome.reply}`.trim()
   }
   if (outcome.type === 'human_escalation') {
     return `[перевод на менеджера: ${outcome.reason}] ${outcome.reply}`.trim()

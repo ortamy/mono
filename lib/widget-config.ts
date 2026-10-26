@@ -22,12 +22,18 @@ export const WIDGET_LANGS: readonly WidgetLang[] = ['ru', 'ka', 'en']
 /**
  * Сценарий виджета.
  *
- * `booking` — запись на приём: агент спрашивает дату и услугу (клиники).
- * `lead`    — заявка на услугу: агент спрашивает цель и не требует дату
- *             (студия, агентство, любой B2B-сайт). Отличаются только набор
- *             аргументов инструмента и подписи формы — доставка заявки одна.
+ * `booking`    — запись на приём: агент спрашивает дату и услугу (клиники).
+ * `lead`       — заявка на услугу: агент спрашивает цель и не требует дату
+ *                (студия, агентство, любой B2B-сайт). Отличаются только набор
+ *                аргументов инструмента и подписи формы — доставка заявки одна.
+ * `hotel`      — бронь номера: book_room(check_in_date, check_out_date, guests, phone).
+ * `restaurant` — бронь столика: book_table(date, time, guests, name, phone).
+ *
+ * Отель и ресторан живут отдельными режимами, а не флагом: модель видит только
+ * аргументы своего инструмента и не просит у гостя услугу, а у пациента — даты
+ * заезда. Подписи карточки брони тоже берутся из режима (public/widget.js).
  */
-export type WidgetMode = 'booking' | 'lead'
+export type WidgetMode = 'booking' | 'lead' | 'hotel' | 'restaurant'
 
 /** Кнопка «Оставить заявку» и подписи её полей. */
 export interface WidgetLeadButton {
@@ -109,9 +115,12 @@ export function normalizeWidgetLang(value: unknown, fallback: WidgetLang = 'ru')
 /**
  * Сценарий виджета: неизвестное значение трактуем как запись на приём —
  * это поведение по умолчанию для всех клиентов, заведённых до white-label.
+ * Отель и ресторан сохраняются как есть: от них зависят инструмент брони и
+ * подписи карточки.
  */
 export function normalizeWidgetMode(value: unknown): WidgetMode {
-  return value === 'lead' ? 'lead' : 'booking'
+  if (value === 'lead' || value === 'hotel' || value === 'restaurant') return value
+  return 'booking'
 }
 
 /**

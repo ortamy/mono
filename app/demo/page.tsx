@@ -23,7 +23,9 @@ import ShopFooter from '@/components/shop/shop-footer';
  * Здесь собраны два типа примеров:
  *  - живые демо с подключённым widget.js (стоматология, отель, кухни) — их
  *    страницы лежат отдельными роутами /demo/<slug> и отвечают из JSON-базы;
- *  - отраслевые шаблоны /demo/[niche] из content/demos, без AI-виджета.
+ *  - отраслевые шаблоны /demo/[niche] из content/demos. Часть из них тоже с
+ *    AI-виджетом: стоматология, отель и ресторан (ключи ниже, в WIDGET_KEYS
+ *    самой страницы-шаблона).
  *
  * Названия и подписи берём из тех же JSON, что и сами демо, чтобы витрина не
  * расходилась с содержимым страниц.
@@ -69,6 +71,8 @@ const demoConfigs: Record<string, DemoConfig> = {
   guesthouse: loadJSON<DemoConfig>('demos/guesthouse.json'),
   dentist: loadJSON<DemoConfig>('demos/dentist.json'),
   autoservice: loadJSON<DemoConfig>('demos/autoservice.json'),
+  hotel: loadJSON<DemoConfig>('demos/hotel.json'),
+  restaurant: loadJSON<DemoConfig>('demos/restaurant.json'),
 };
 
 export const metadata: Metadata = {
@@ -168,8 +172,8 @@ export default function DemoPage() {
                 </h2>
               </div>
               <p className="max-w-[420px] text-[14px] leading-[1.6] text-agentos-subtle">
-                Статические шаблоны для отеля, стоматологии и автосервиса — без AI-виджета, только
-                структура и оформление.
+                Статические шаблоны для отеля, ресторана, стоматологии и автосервиса. У отеля,
+                стоматологии и ресторана подключён AI-виджет — откройте карточку и напишите в чат.
               </p>
             </div>
 

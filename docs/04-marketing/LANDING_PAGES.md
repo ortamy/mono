@@ -66,8 +66,10 @@
    - `/demo/dental-house` — стоматология, RU/KA, запись;
    - `/demo/hotel-support` — отель, заезд/парковка/трансфер;
    - `/demo/kitchen-shop` — кухни и фурнитура, размеры/заказ.
-3. Блок «Демо по нишам» — статические шаблоны без AI:
-   `/demo/guesthouse`, `/demo/dentist`, `/demo/autoservice`.
+3. Блок «Демо по нишам» — шаблоны из `content/demos`:
+   `/demo/guesthouse`, `/demo/dentist`, `/demo/autoservice`,
+   `/demo/hotel` (бронь номера), `/demo/restaurant` (бронь столика).
+   У стоматологии, отеля и ресторана подключён AI-виджет.
 
 **Файлы:**
 
@@ -75,6 +77,8 @@
 - `app/demo/dental-house/page.tsx`, `hotel-support`, `kitchen-shop`,
   `app/demo/[niche]/page.tsx`.
 - `content/demos/dental-house.json` — общий источник для страницы и промпта.
+- `content/demos/hotel.json`, `restaurant.json` — страница + база знаний +
+  демо-ключ виджета (`mode: hotel` / `restaurant`).
 - `content/clients/hotel-support.json`, `kitchen-shop.json`.
 - `lib/pilot-clients.ts` — демо-ключи и `demo: true`.
 

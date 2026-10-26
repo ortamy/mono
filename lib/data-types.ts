@@ -96,21 +96,66 @@ export interface FaqItem {
   a: string;
 }
 
-/** Конфиг динамического демо-лендинга. */ export interface DemoConfig {
+/**
+ * Карточка демо-лендинга: номер отеля или блюдо ресторана.
+ *
+ * Раньше единственным источником карточек были пакеты `package_*`, где ниша
+ * продавалась по тарифам. Для реальных кейсов (номер, блюдо, бокал вина) такого
+ * набора мало: нужны цена за единицу и короткая деталь вроде «2 гостя · завтрак
+ * включён», поэтому появился отдельный список.
+ */
+export interface DemoCard {
+  title: string;
+  desc: string;
+  price: string;
+  /** Короткая деталь под заголовком: «2 гостя · завтрак включён», «150 мл». */
+  meta?: string;
+  /** Группа карточек: «Кухня», «Винная карта». Нет группы — один список. */
+  group?: string;
+}
+
+/** Конфиг динамического демо-лендинга. */
+export interface DemoConfig {
   niche: string;
+  /** Название ниши в витрине: «Бутик-отель», «Ресторан». */
   name: string;
   eyebrow: string;
   heading: string;
   subtitle: string;
-  package_basic: string;
-  package_basic_title: string;
-  package_basic_desc: string;
-  package_pro: string;
-  package_pro_title: string;
-  package_pro_desc: string;
-  package_premium: string;
-  package_premium_title: string;
-  package_premium_desc: string;
+  /** Вывеска бизнеса: «Vera Boutique Hotel». Название по умолчанию на странице. */
+  brand?: string;
+  /** Заголовок блока карточек: «Наши номера» или «Меню». */
+  cards_title?: string;
+  /** Подпись заглушки вместо фото: «Фото номера», «Фото блюда». */
+  card_placeholder?: string;
+  /** Текст кнопки в карточке: «Забронировать», «Забронировать столик». */
+  card_cta?: string;
+  /** Карточки номеров/блюд. Нет карточек — блок собирается из пакетов ниже. */
+  cards?: DemoCard[];
+  /** Заголовок блока преимуществ. */
+  advantages_title?: string;
+  /** Преимущества списком. Нет — показываем стандартный набор отеля. */
+  advantages?: string[];
+  /** Подписи навигации и CTA в шапке — чтобы «Номера» не висели на ресторане. */
+  nav?: { cards?: string; advantages?: string; booking?: string };
+  /** Текст кнопки бронирования в шапке. */
+  header_cta?: string;
+  /** Заголовок блока бронирования. */
+  booking_title?: string;
+  /** Текст кнопки формы бронирования. */
+  booking_cta?: string;
+  /** Placeholder поля дат в форме. */
+  booking_date_placeholder?: string;
+  /* Пакеты старого формата: из них собираются карточки, если `cards` нет. */
+  package_basic?: string;
+  package_basic_title?: string;
+  package_basic_desc?: string;
+  package_pro?: string;
+  package_pro_title?: string;
+  package_pro_desc?: string;
+  package_premium?: string;
+  package_premium_title?: string;
+  package_premium_desc?: string;
   faqs: { q: string; a: string }[];
 }
 
