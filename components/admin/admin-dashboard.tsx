@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BarChart3,
+  Handshake,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -23,19 +24,21 @@ import { AnalyticsPanel } from './analytics-panel';
 import { ClientsPanel } from './clients-panel';
 import LeadParser from './lead-parser';
 import { OverviewPanel } from './overview-panel';
+import PartnersPanel from './partners-panel';
 
 /**
- * Админка: три вкладки — парсер лидов, клиенты и аналитика.
+ * Админка: вкладки — обзор, лиды, клиенты, партнёры и аналитика.
  *
  * Данные клиентов приходят только из защищённого /api/admin/overview после
  * проверки AdminGate. В исходниках страницы нет ни одного аккаунта: статический
  * каркас безопасно отдавать любому посетителю.
  *
  * Панели остаются смонтированными (`hidden`), чтобы результаты парсера и
- * поисковый запрос не пропадали при переключении вкладок.
+ * поисковый запрос не пропадали при переключении вкладок. Партнёры —
+ * исключение по загрузке: запрос уходит только когда вкладку открыли.
  */
 
-type AdminTabId = 'overview' | 'leads' | 'clients' | 'analytics';
+type AdminTabId = 'overview' | 'leads' | 'clients' | 'partners' | 'analytics';
 
 interface TabDefinition {
   id: AdminTabId;
@@ -69,6 +72,14 @@ const TABS: TabDefinition[] = [
     title: 'Клиенты',
     description:
       'Все аккаунты self-serve: клиника, тариф, израсходованные диалоги и состояние виджета.',
+  },
+  {
+    id: 'partners',
+    label: 'Партнёры',
+    icon: Handshake,
+    title: 'Партнёры',
+    description:
+      'Партнёрская программа: кто привёл клиник, сколько начислено и кому уже выплачено.',
   },
   {
     id: 'analytics',
@@ -281,6 +292,17 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
               error={loadError}
               onRefresh={() => void loadOverview('refresh')}
             />
+          </div>
+
+          <div
+            id="admin-panel-partners"
+            role="tabpanel"
+            aria-labelledby="admin-tab-partners"
+            tabIndex={-1}
+            hidden={activeTab !== 'partners'}
+            className="outline-none"
+          >
+            <PartnersPanel active={activeTab === 'partners'} />
           </div>
 
           <div

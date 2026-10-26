@@ -19,7 +19,7 @@ const DESIGN_COLUMNS = [
     title: 'Связь',
     links: [
       { label: 'Telegram @ortamy', href: 'https://t.me/ortamy', external: true },
-      { label: 'hamaschiah@proton.me', href: 'mailto:hamaschiah@proton.me', external: true },
+      { label: 'monoai_support@proton.me', href: 'mailto:monoai_support@proton.me', external: true },
     ],
   },
 ];
@@ -42,7 +42,7 @@ function agentsColumns(lang: AgentsLang) {
         title: 'Contact',
         links: [
           { label: 'Telegram @ortamy', href: 'https://t.me/ortamy', external: true },
-          { label: 'hamaschiah@proton.me', href: 'mailto:hamaschiah@proton.me', external: true },
+          { label: 'monoai_support@proton.me', href: 'mailto:monoai_support@proton.me', external: true },
         ],
       },
     ];
@@ -63,7 +63,7 @@ function agentsColumns(lang: AgentsLang) {
       title: 'Связь',
       links: [
         { label: 'Telegram @ortamy', href: 'https://t.me/ortamy', external: true },
-        { label: 'hamaschiah@proton.me', href: 'mailto:hamaschiah@proton.me', external: true },
+        { label: 'monoai_support@proton.me', href: 'mailto:monoai_support@proton.me', external: true },
       ],
     },
   ];

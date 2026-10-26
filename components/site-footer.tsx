@@ -31,6 +31,13 @@ export default function SiteFooter() {
                   </Link>
                 </li>
               ))}
+              {/* Партнёрская программа — отдельным пунктом: в NAV её нет, чтобы
+                  не менять основное меню, но из подвала на неё должен вести путь. */}
+              <li>
+                <Link href="/partners" className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
+                  Партнёрам — 20%
+                </Link>
+              </li>
             </ul>
           </div>
 

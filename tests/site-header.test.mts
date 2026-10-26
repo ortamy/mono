@@ -32,6 +32,7 @@ check('developer is not web', sectionMeta('/developer').label === 'developer');
 check('developer is a dark page', sectionMeta('/developer').tone === 'dark');
 check('contacts page is dark', sectionMeta('/contact').tone === 'dark');
 check('pricing is light', sectionMeta('/pricing').tone === 'light');
+check('voice is its own light section', sectionMeta('/voice').label === 'voice' && sectionMeta('/voice').tone === 'light');
 check(
   'every registry prefix is a real path',
   SECTION_ROUTES.every(([prefix]) => prefix.startsWith('/') && !prefix.endsWith('/')),
@@ -57,6 +58,7 @@ check('CTA on an agents case goes to /contact', ctaFor('/agents/work/support-fur
 check('CTA on /web scrolls to its own form', ctaFor('/web', 'ru').href === '#contact');
 check('CTA on /audit scrolls to its own form', ctaFor('/audit', 'ru').href === '#audit-form');
 check('CTA on /contact scrolls to its own form', ctaFor('/contact', 'ru').href === '#contact-form');
+check('CTA on /voice scrolls to its own form', ctaFor('/voice', 'ru').href === '#voice-form');
 check('CTA label is the same everywhere in ru', ['/', '/web', '/agents/', '/blog/', '/audit/', '/contact', '/demo', '/developer'].every((path) => ctaFor(path, 'ru').label === 'Обсудить проект'));
 check('en CTA is external (no EN contact page)', ctaFor('/en/agents/', 'en').external === true);
 check('ka CTA stays in the locale', ctaFor('/ka/agents/', 'ka').href === '/ka/contact');
@@ -68,6 +70,7 @@ const CTA_HOSTS: Record<string, string[]> = {
   '/design': ['app/design/page.tsx'],
   '/audit': ['app/audit/page.tsx'],
   '/web': ['components/web/web-form.tsx'],
+  '/voice': ['app/voice/page.tsx'],
 };
 for (const [path, files] of Object.entries(CTA_HOSTS)) {
   const id = CTA_ANCHORS[path].slice(1);
@@ -136,6 +139,7 @@ const PUBLIC_PAGES = [
   'app/privacy/page.tsx',
   'app/product/page.tsx',
   'app/robots/page.tsx',
+  'app/voice/page.tsx',
   'app/web/page.tsx',
   'components/auth/auth-screen.tsx',
   'components/docs/DocsBrowser.tsx',

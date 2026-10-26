@@ -1,0 +1,1145 @@
+import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import {
+  COMMISSION_RATE,
+  commissionAmount,
+  generateReferralCode,
+  normalizeReferralCodeOrNull,
+  referralLink,
+} from '@/lib/affiliate';
+import { listAccountsForAdmin } from '@/lib/accounts/server';
+import { serviceClient, supabaseConfigured } from '@/lib/store/supabase';
+import { siteUrl } from '@/lib/site';
+import type {
+  AdminPartnerRow,
+  AdminPartnersSnapshot,
+  CommissionStatus,
+  Partner,
+  PartnerCommissionView,
+  PartnerDashboardData,
+  PartnerReferralView,
+  PartnerStats,
+  ReferralStatus,
+} from './types';
+import { PARTNER_SESSION_TTL_SECONDS } from './types';
+
+/**
+ * Серверный стор партнёрской программы: партнёры, сессии, рефералы, клики,
+ * комиссии.
+ *
+ * Основное хранилище — Supabase (`partners`, `partner_sessions`,
+ * `partner_clicks`, `referrals`, `commissions`, миграция 006_affiliate.sql).
+ * Файловый fallback (`data/partners.json`) нужен по двум причинам:
+ *   • локальная разработка без Supabase и интеграционная проверка без записи в
+ *     боевую базу;
+ *   • деплой кода раньше миграции: партнёрская программа не должна отвечать 500,
+ *     пока SQL не выполнили. Наличие таблицы `partners` проверяется отдельно от
+ *     `accounts` — миграция 006 может отсутствовать при рабочей 003.
+ *
+ * Модуль импортируется только серверными роутами: `node:crypto`, `node:fs` и
+ * service_role key не должны попасть в клиентский бандл.
+ */
+
+const STORE_PATH = process.env.MONO_PARTNERS_STORE || join(process.cwd(), 'data', 'partners.json');
+
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+interface StoredPartner {
+  id: string;
+  name: string;
+  email: string;
+  /** scrypt в формате `<salt>:<hash>`. */
+  passwordHash: string;
+  referralCode: string;
+  balance: number;
+  createdAt: string;
+}
+
+interface StoredReferral {
+  id: string;
+  partnerId: string;
+  accountId: string;
+  status: ReferralStatus;
+  commissionRate: number;
+  createdAt: string;
+}
+
+interface StoredCommission {
+  id: string;
+  partnerId: string;
+  referralId: string;
+  amount: number;
+  status: CommissionStatus;
+  createdAt: string;
+}
+
+interface StoredClick {
+  id: string;
+  partnerId: string;
+  referralCode: string;
+  path: string;
+  createdAt: string;
+}
+
+interface StoredSession {
+  partnerId: string;
+  createdAt: string;
+}
+
+interface StoreShape {
+  partners: StoredPartner[];
+  referrals: StoredReferral[];
+  commissions: StoredCommission[];
+  clicks: StoredClick[];
+  sessions: Record<string, StoredSession>;
+}
+
+const EMPTY_STORE: StoreShape = { partners: [], referrals: [], commissions: [], clicks: [], sessions: {} };
+
+/**
+ * Очередь записи файлового fallback: две параллельные регистрации не должны
+ * прочитать один JSON и перезаписать друг друга.
+ */
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+function readStore(): StoreShape {
+  if (!existsSync(STORE_PATH)) return { ...EMPTY_STORE };
+
+  try {
+    const parsed = JSON.parse(readFileSync(STORE_PATH, 'utf8')) as Partial<StoreShape>;
+    return {
+      partners: Array.isArray(parsed.partners) ? (parsed.partners as StoredPartner[]) : [],
+      referrals: Array.isArray(parsed.referrals) ? (parsed.referrals as StoredReferral[]) : [],
+      commissions: Array.isArray(parsed.commissions) ? (parsed.commissions as StoredCommission[]) : [],
+      clicks: Array.isArray(parsed.clicks) ? (parsed.clicks as StoredClick[]) : [],
+      sessions: parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {},
+    };
+  } catch (error) {
+    // Битый файл не должен навсегда закрыть кабинет: начинаем с пустого стора,
+    // но пишем причину в лог, иначе данные выглядят «пропавшими без следа».
+    console.error(
+      '[partners] store is not readable, starting empty:',
+      error instanceof Error ? error.message : error,
+    );
+    return { ...EMPTY_STORE };
+  }
+}
+
+function writeStore(store: StoreShape): void {
+  mkdirSync(dirname(STORE_PATH), { recursive: true });
+  const tempPath = `${STORE_PATH}.tmp`;
+  writeFileSync(tempPath, `${JSON.stringify(store, null, 2)}\n`, 'utf8');
+  renameSync(tempPath, STORE_PATH);
+}
+
+function mutate<T>(change: (store: StoreShape) => T | Promise<T>): Promise<T> {
+  const result = writeQueue.then(async () => {
+    const store = readStore();
+    const value = await change(store);
+    writeStore(store);
+    return value;
+  });
+
+  writeQueue = result.catch(() => undefined);
+  return result;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Ошибки, пароли, коды                                                       */
+/* -------------------------------------------------------------------------- */
+
+export class PartnerError extends Error {
+  status: number;
+
+  constructor(message: string, status = 400) {
+    super(message);
+    this.name = 'PartnerError';
+    this.status = status;
+  }
+}
+
+function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+/**
+ * scrypt с солью внутри строки: таблица partners хранит одно поле password_hash,
+ * как и просили в задаче. Формат `<salt>:<hash>`, соль 16 байт hex.
+ */
+function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex');
+  return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`;
+}
+
+function verifyPassword(password: string, stored: string): boolean {
+  const separator = stored.indexOf(':');
+  if (separator <= 0) return false;
+
+  const salt = stored.slice(0, separator);
+  const expected = Buffer.from(stored.slice(separator + 1), 'hex');
+  const actual = scryptSync(password, salt, 64);
+  if (expected.length !== actual.length) return false;
+  return timingSafeEqual(expected, actual);
+}
+
+function newSessionToken(): string {
+  return randomBytes(32).toString('hex');
+}
+
+function publicPartner(partner: StoredPartner): Partner {
+  return {
+    id: partner.id,
+    name: partner.name,
+    email: partner.email,
+    referralCode: partner.referralCode,
+    balance: roundMoney(partner.balance),
+    createdAt: partner.createdAt,
+  };
+}
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Supabase                                                                   */
+/* -------------------------------------------------------------------------- */
+
+interface PartnerRow {
+  id: string;
+  name: string;
+  email: string;
+  password_hash: string;
+  referral_code: string;
+  balance: number | string | null;
+  created_at: string;
+}
+
+interface ReferralRow {
+  id: string;
+  partner_id: string;
+  account_id: string;
+  status: string;
+  commission_rate: number | string;
+  created_at: string;
+}
+
+interface CommissionRow {
+  id: string;
+  partner_id: string;
+  referral_id: string;
+  amount: number | string;
+  status: string;
+  created_at: string;
+}
+
+interface ClickRow {
+  id: string;
+  partner_id: string;
+  referral_code: string;
+  path: string;
+  created_at: string;
+}
+
+/**
+ * Готова ли схема партнёрки в Supabase. Проверяем именно `partners`, а не
+ * общий `isSupabaseReady()`: миграция 006 может быть не выполнена при рабочей
+ * 003, и тогда приложение должно уйти в файловый fallback, а не в 500.
+ */
+let affiliateSchemaReady: boolean | null = null;
+let affiliateProbeAt = 0;
+const AFFILIATE_RETRY_AFTER_MS = 30_000;
+
+async function useSupabase(): Promise<boolean> {
+  if (!supabaseConfigured()) return false;
+  if (affiliateSchemaReady === true) return true;
+  if (affiliateSchemaReady === false && Date.now() - affiliateProbeAt < AFFILIATE_RETRY_AFTER_MS) {
+    return false;
+  }
+
+  const client = serviceClient();
+  if (!client) return false;
+
+  const { error } = await client.from('partners').select('id').limit(1);
+  affiliateSchemaReady = !error;
+
+  if (error) {
+    affiliateProbeAt = Date.now();
+    console.warn(
+      '[partners] Supabase schema is not ready, using file fallback:',
+      error.message,
+      '— выполните supabase/migrations/006_affiliate.sql',
+    );
+  }
+
+  return affiliateSchemaReady;
+}
+
+/** Сброс кэша проверки схемы — для тестов и скриптов миграции. */
+export function resetAffiliateSupabaseCache(): void {
+  affiliateSchemaReady = null;
+  affiliateProbeAt = 0;
+}
+
+function supabaseClientOrThrow() {
+  const client = serviceClient();
+  if (!client) throw new PartnerError('Supabase не настроен', 503);
+  return client;
+}
+
+function partnerFromRow(row: PartnerRow): StoredPartner {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    passwordHash: row.password_hash,
+    referralCode: row.referral_code,
+    balance: Number(row.balance ?? 0),
+    createdAt: row.created_at,
+  };
+}
+
+function referralFromRow(row: ReferralRow): StoredReferral {
+  return {
+    id: row.id,
+    partnerId: row.partner_id,
+    accountId: row.account_id,
+    status: row.status === 'pending' ? 'pending' : 'active',
+    commissionRate: Number(row.commission_rate ?? COMMISSION_RATE),
+    createdAt: row.created_at,
+  };
+}
+
+function commissionFromRow(row: CommissionRow): StoredCommission {
+  return {
+    id: row.id,
+    partnerId: row.partner_id,
+    referralId: row.referral_id,
+    amount: Number(row.amount ?? 0),
+    status: row.status === 'paid' ? 'paid' : 'unpaid',
+    createdAt: row.created_at,
+  };
+}
+
+async function supabasePartnerBy(
+  column: 'id' | 'email' | 'referral_code',
+  value: string,
+): Promise<StoredPartner | null> {
+  const { data, error } = await supabaseClientOrThrow()
+    .from('partners')
+    .select('*')
+    .eq(column, value)
+    .maybeSingle();
+
+  if (error) throw new PartnerError('Не удалось прочитать партнёра из Supabase', 500);
+  return data ? partnerFromRow(data as PartnerRow) : null;
+}
+
+async function insertSupabasePartnerSession(partnerId: string): Promise<string> {
+  const token = newSessionToken();
+  const { error } = await supabaseClientOrThrow()
+    .from('partner_sessions')
+    .insert({ token, partner_id: partnerId, created_at: new Date().toISOString() });
+
+  if (error) throw new PartnerError('Не удалось создать сессию партнёра', 500);
+  return token;
+}
+
+async function insertSupabasePartner(partner: StoredPartner): Promise<void> {
+  const { error } = await supabaseClientOrThrow().from('partners').insert({
+    id: partner.id,
+    name: partner.name,
+    email: partner.email,
+    password_hash: partner.passwordHash,
+    referral_code: partner.referralCode,
+    balance: partner.balance,
+    created_at: partner.createdAt,
+  });
+
+  if (error) {
+    // Один код на всю базу: уникальность referral_code защищает от того, чтобы
+    // два партнёра получали клиентов друг друга.
+    if (error.code === '23505' && /referral_code/i.test(error.message)) {
+      throw new PartnerError('Не удалось подобрать свободный код — попробуйте ещё раз', 409);
+    }
+    if (error.code === '23505') {
+      throw new PartnerError('Партнёр с таким email уже есть — войдите', 409);
+    }
+    throw new PartnerError('Не удалось создать партнёра', 500);
+  }
+}
+
+async function supabaseReferralsOf(partnerId: string): Promise<StoredReferral[]> {
+  const { data, error } = await supabaseClientOrThrow()
+    .from('referrals')
+    .select('*')
+    .eq('partner_id', partnerId)
+    .order('created_at', { ascending: false });
+
+  if (error) throw new PartnerError('Не удалось прочитать привлечённых клиентов', 500);
+  return ((data || []) as ReferralRow[]).map(referralFromRow);
+}
+
+async function supabaseCommissionsOf(partnerId: string): Promise<StoredCommission[]> {
+  const { data, error } = await supabaseClientOrThrow()
+    .from('commissions')
+    .select('*')
+    .eq('partner_id', partnerId)
+    .order('created_at', { ascending: false })
+    .limit(500);
+
+  if (error) throw new PartnerError('Не удалось прочитать начисления', 500);
+  return ((data || []) as CommissionRow[]).map(commissionFromRow);
+}
+
+async function supabaseClickCount(partnerId: string): Promise<number> {
+  const { count, error } = await supabaseClientOrThrow()
+    .from('partner_clicks')
+    .select('id', { count: 'exact', head: true })
+    .eq('partner_id', partnerId);
+
+  // Клики — метрика «приятно иметь»: сбой счётчика не должен ломать кабинет.
+  if (error) {
+    console.warn('[partners] click count failed:', error.message);
+    return 0;
+  }
+  return count ?? 0;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Сборка среза                                                               */
+/* -------------------------------------------------------------------------- */
+
+function statsOf(
+  referrals: StoredReferral[],
+  commissions: StoredCommission[],
+  clicks: number,
+): PartnerStats {
+  let earned = 0;
+  let unpaid = 0;
+  let paid = 0;
+
+  for (let index = 0; index < commissions.length; index += 1) {
+    const commission = commissions[index];
+    earned += commission.amount;
+    if (commission.status === 'paid') paid += commission.amount;
+    else unpaid += commission.amount;
+  }
+
+  return {
+    clicks,
+    referrals: referrals.length,
+    activeReferrals: referrals.filter((referral) => referral.status === 'active').length,
+    earned: roundMoney(earned),
+    unpaid: roundMoney(unpaid),
+    paid: roundMoney(paid),
+  };
+}
+
+function clinicNamesFor(
+  referrals: StoredReferral[],
+  accounts: { id: string; clinicName: string }[],
+): Record<string, string> {
+  const byId: Record<string, string> = {};
+  for (let index = 0; index < accounts.length; index += 1) {
+    const account = accounts[index];
+    byId[account.id] = account.clinicName.trim();
+  }
+
+  const names: Record<string, string> = {};
+  for (let index = 0; index < referrals.length; index += 1) {
+    const referral = referrals[index];
+    names[referral.accountId] = byId[referral.accountId] || 'Клиника без названия';
+  }
+  return names;
+}
+
+function referralViews(
+  referrals: StoredReferral[],
+  clinicNames: Record<string, string>,
+): PartnerReferralView[] {
+  return referrals.map((referral) => ({
+    id: referral.id,
+    clinicName: clinicNames[referral.accountId] || 'Клиника без названия',
+    status: referral.status,
+    commissionRate: referral.commissionRate,
+    createdAt: referral.createdAt,
+  }));
+}
+
+function commissionViews(
+  commissions: StoredCommission[],
+  referrals: StoredReferral[],
+  clinicNames: Record<string, string>,
+): PartnerCommissionView[] {
+  const referralById: Record<string, StoredReferral> = {};
+  for (let index = 0; index < referrals.length; index += 1) {
+    referralById[referrals[index].id] = referrals[index];
+  }
+
+  return commissions.map((commission) => {
+    const referral = referralById[commission.referralId];
+    return {
+      id: commission.id,
+      amount: roundMoney(commission.amount),
+      status: commission.status,
+      clinicName: referral ? clinicNames[referral.accountId] || 'Клиника без названия' : '—',
+      createdAt: commission.createdAt,
+    };
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Регистрация и вход партнёра                                                */
+/* -------------------------------------------------------------------------- */
+
+export interface PartnerRegisterInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface PartnerAuthResult {
+  partner: Partner;
+  token: string;
+}
+
+/** Регистрация: создаёт партнёра, уникальный код и сессию кабинета. */
+export async function registerPartner(input: PartnerRegisterInput): Promise<PartnerAuthResult> {
+  const name = input.name.trim().replace(/\s+/g, ' ').slice(0, 120);
+  const email = normalizeEmail(input.email);
+  const password = input.password;
+
+  if (name.length < 2) throw new PartnerError('Укажите имя — как к вам обращаться');
+  if (!EMAIL_PATTERN.test(email)) throw new PartnerError('Укажите корректный email');
+  if (password.length < 8) throw new PartnerError('Пароль должен быть не короче 8 символов');
+
+  const createdAt = new Date().toISOString();
+
+  if (await useSupabase()) {
+    const existing = await supabasePartnerBy('email', email);
+    if (existing) throw new PartnerError('Партнёр с таким email уже есть — войдите', 409);
+
+    const passwordHash = hashPassword(password);
+
+    // Код генерируется случайно; коллизию ловим по unique(referral_code) и
+    // повторяем. Практически недостижимо, но цикл дешевле, чем «попробуйте
+    // позже» у пользователя.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const partner: StoredPartner = {
+        id: randomUUID(),
+        name,
+        email,
+        passwordHash,
+        referralCode: generateReferralCode(),
+        balance: 0,
+        createdAt,
+      };
+
+      try {
+        await insertSupabasePartner(partner);
+      } catch (error) {
+        if (error instanceof PartnerError && /свободный код/.test(error.message)) continue;
+        throw error;
+      }
+
+      const token = await insertSupabasePartnerSession(partner.id);
+      return { partner: publicPartner(partner), token };
+    }
+
+    throw new PartnerError('Не удалось подобрать свободный код — попробуйте ещё раз', 500);
+  }
+
+  const passwordHash = hashPassword(password);
+
+  return mutate((store) => {
+    if (store.partners.some((partner) => partner.email === email)) {
+      throw new PartnerError('Партнёр с таким email уже есть — войдите', 409);
+    }
+
+    let referralCode = generateReferralCode();
+    for (let attempt = 0; attempt < 5 && store.partners.some((p) => p.referralCode === referralCode); attempt += 1) {
+      referralCode = generateReferralCode();
+    }
+
+    const partner: StoredPartner = {
+      id: randomUUID(),
+      name,
+      email,
+      passwordHash,
+      referralCode,
+      balance: 0,
+      createdAt,
+    };
+
+    store.partners.push(partner);
+
+    const token = newSessionToken();
+    store.sessions[token] = { partnerId: partner.id, createdAt: new Date().toISOString() };
+
+    return { partner: publicPartner(partner), token };
+  });
+}
+
+/** Вход по email и паролю. */
+export async function loginPartner(email: string, password: string): Promise<PartnerAuthResult> {
+  const normalized = normalizeEmail(email);
+
+  if (await useSupabase()) {
+    const partner = await supabasePartnerBy('email', normalized);
+    if (!partner || !verifyPassword(password, partner.passwordHash)) {
+      throw new PartnerError('Неверный email или пароль', 401);
+    }
+
+    const token = await insertSupabasePartnerSession(partner.id);
+    return { partner: publicPartner(partner), token };
+  }
+
+  return mutate((store) => {
+    const partner = store.partners.find((item) => item.email === normalized);
+    if (!partner || !verifyPassword(password, partner.passwordHash)) {
+      throw new PartnerError('Неверный email или пароль', 401);
+    }
+
+    const token = newSessionToken();
+    store.sessions[token] = { partnerId: partner.id, createdAt: new Date().toISOString() };
+    return { partner: publicPartner(partner), token };
+  });
+}
+
+/** Партнёр по токену сессии. null — токен неизвестен/просрочен. */
+export async function partnerBySession(token: string | null): Promise<Partner | null> {
+  if (!token) return null;
+
+  const ttlMs = PARTNER_SESSION_TTL_SECONDS * 1000;
+
+  if (await useSupabase()) {
+    const { data, error } = await supabaseClientOrThrow()
+      .from('partner_sessions')
+      .select('partner_id, created_at')
+      .eq('token', token)
+      .maybeSingle();
+
+    if (error) throw new PartnerError('Не удалось проверить сессию', 500);
+    if (!data) return null;
+
+    const session = data as { partner_id: string; created_at: string };
+    const created = Date.parse(session.created_at);
+
+    // Cookie живёт 30 дней, и серверная сессия должна истекать так же: иначе
+    // украденный токен работал бы бессрочно, даже после истечения cookie.
+    if (!Number.isFinite(created) || Date.now() - created > ttlMs) {
+      await supabaseClientOrThrow()
+        .from('partner_sessions')
+        .delete()
+        .eq('token', token)
+        .then(() => undefined, () => undefined);
+      return null;
+    }
+
+    const partner = await supabasePartnerBy('id', session.partner_id);
+    return partner ? publicPartner(partner) : null;
+  }
+
+  const store = readStore();
+  const session = store.sessions[token];
+  if (!session) return null;
+
+  const created = Date.parse(session.createdAt);
+  if (!Number.isFinite(created) || Date.now() - created > ttlMs) return null;
+
+  const partner = store.partners.find((item) => item.id === session.partnerId);
+  return partner ? publicPartner(partner) : null;
+}
+
+export async function logoutPartner(token: string | null): Promise<void> {
+  if (!token) return;
+
+  if (await useSupabase()) {
+    const { error } = await supabaseClientOrThrow()
+      .from('partner_sessions')
+      .delete()
+      .eq('token', token);
+    if (error) throw new PartnerError('Не удалось завершить сессию', 500);
+    return;
+  }
+
+  await mutate((store) => {
+    delete store.sessions[token];
+  });
+}
+
+/** Партнёр по публичному коду из ссылки. null — код неизвестен. */
+export async function partnerByReferralCode(rawCode: string): Promise<Partner | null> {
+  const code = normalizeReferralCodeOrNull(rawCode);
+  if (!code) return null;
+
+  if (await useSupabase()) {
+    const partner = await supabasePartnerBy('referral_code', code);
+    return partner ? publicPartner(partner) : null;
+  }
+
+  const partner = readStore().partners.find((item) => item.referralCode === code);
+  return partner ? publicPartner(partner) : null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Трекинг                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/** Ссылка для кабинета: собирается из siteUrl, а не из заголовков запроса. */
+export function partnerReferralLink(code: string): string {
+  return referralLink(code, siteUrl);
+}
+
+/**
+ * Клик по реферальной ссылке. Не бросает: аналитика не важнее загрузки
+ * страницы, поэтому любые сбои только логируются.
+ */
+export async function recordReferralClick(rawCode: string, rawPath: string): Promise<boolean> {
+  const code = normalizeReferralCodeOrNull(rawCode);
+  if (!code) return false;
+
+  const path = rawPath.replace(/[\u0000-\u001f]/g, '').slice(0, 200);
+
+  try {
+    const partner = await partnerByReferralCode(code);
+    if (!partner) return false;
+
+    if (await useSupabase()) {
+      const { error } = await supabaseClientOrThrow().from('partner_clicks').insert({
+        id: randomUUID(),
+        partner_id: partner.id,
+        referral_code: code,
+        path,
+        created_at: new Date().toISOString(),
+      });
+      if (error) throw new Error(error.message);
+      return true;
+    }
+
+    await mutate((store) => {
+      store.clicks.push({
+        id: randomUUID(),
+        partnerId: partner.id,
+        referralCode: code,
+        path,
+        createdAt: new Date().toISOString(),
+      });
+      // Счётчик кликов — не отчётность: храним последние 20 000, чтобы файл не
+      // рос бесконечно на долгоживущем инстансе.
+      if (store.clicks.length > 20_000) store.clicks = store.clicks.slice(-20_000);
+    });
+    return true;
+  } catch (error) {
+    console.error(
+      '[partners] click tracking failed:',
+      error instanceof Error ? error.message : error,
+    );
+    return false;
+  }
+}
+
+/**
+ * Связка «клиент → партнёр» при регистрации.
+ *
+ * Один аккаунт привязывается один раз (`unique(account_id)`): если клиент
+ * зарегистрировался раньше по другой ссылке, второй код не переписывает
+ * источник. Возвращает созданный реферал или null.
+ */
+export async function createReferralForAccount(
+  accountId: string,
+  rawCode: string | null,
+): Promise<{ id: string; partnerId: string; commissionRate: number } | null> {
+  const code = normalizeReferralCodeOrNull(rawCode);
+  if (!code) return null;
+
+  const partner = await partnerByReferralCode(code);
+  if (!partner) return null;
+
+  const createdAt = new Date().toISOString();
+
+  if (await useSupabase()) {
+    const { data, error } = await supabaseClientOrThrow()
+      .from('referrals')
+      .insert({
+        id: randomUUID(),
+        partner_id: partner.id,
+        account_id: accountId,
+        status: 'active',
+        commission_rate: COMMISSION_RATE,
+        created_at: createdAt,
+      })
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      // 23505 = аккаунт уже привязан. Это нормальная ситуация, не ошибка.
+      if (error.code === '23505') return null;
+      throw new PartnerError('Не удалось создать связку с партнёром', 500);
+    }
+
+    return data
+      ? { id: (data as { id: string }).id, partnerId: partner.id, commissionRate: COMMISSION_RATE }
+      : null;
+  }
+
+  return mutate((store) => {
+    if (store.referrals.some((referral) => referral.accountId === accountId)) return null;
+
+    const referral: StoredReferral = {
+      id: randomUUID(),
+      partnerId: partner.id,
+      accountId,
+      status: 'active',
+      commissionRate: COMMISSION_RATE,
+      createdAt,
+    };
+    store.referrals.push(referral);
+
+    return { id: referral.id, partnerId: partner.id, commissionRate: referral.commissionRate };
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Комиссии                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export interface CommissionResult {
+  partnerId: string;
+  commissionId: string;
+  amount: number;
+  /** Ставка конкретной связки — для сообщения в Telegram, а не константа. */
+  rate: number;
+}
+
+/**
+ * Начисление партнёру с платежа клиента.
+ *
+ * Вызывается после успешной записи платежа (активация тарифа в админке) и не
+ * бросает исключение наружу в вызывающий роут: платёж уже принят, а ошибка
+ * партнёрского начисления не должна откатывать тариф. Ошибку логируем и
+ * возвращаем null — деньги можно начислить повторно вручную.
+ *
+ * `amount` — сумма платежа без комиссии партнёра. 20% считается от неё.
+ */
+export async function createCommissionForPayment(
+  accountId: string,
+  amount: number,
+): Promise<CommissionResult | null> {
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+
+  if (await useSupabase()) {
+    const { data, error } = await supabaseClientOrThrow()
+      .from('referrals')
+      .select('id, partner_id, commission_rate')
+      .eq('account_id', accountId)
+      .eq('status', 'active')
+      .maybeSingle();
+
+    if (error) {
+      console.error('[partners] referral lookup failed:', error.message);
+      return null;
+    }
+    if (!data) return null;
+
+    const referral = data as { id: string; partner_id: string; commission_rate: number | string };
+    const rate = Number(referral.commission_rate);
+    const commission = commissionAmount(amount, rate);
+    if (commission <= 0) return null;
+
+    const commissionId = randomUUID();
+    const { error: insertError } = await supabaseClientOrThrow().from('commissions').insert({
+      id: commissionId,
+      partner_id: referral.partner_id,
+      referral_id: referral.id,
+      amount: commission,
+      status: 'unpaid',
+      created_at: new Date().toISOString(),
+    });
+
+    if (insertError) {
+      console.error('[partners] commission insert failed:', insertError.message);
+      return null;
+    }
+
+    await incrementSupabaseBalance(referral.partner_id, commission);
+    return { partnerId: referral.partner_id, commissionId, amount: commission, rate };
+  }
+
+  return mutate((store) => {
+    const referral = store.referrals.find(
+      (item) => item.accountId === accountId && item.status === 'active',
+    );
+    if (!referral) return null;
+
+    const commission = commissionAmount(amount, referral.commissionRate);
+    if (commission <= 0) return null;
+
+    const record: StoredCommission = {
+      id: randomUUID(),
+      partnerId: referral.partnerId,
+      referralId: referral.id,
+      amount: commission,
+      status: 'unpaid',
+      createdAt: new Date().toISOString(),
+    };
+    store.commissions.push(record);
+
+    const partner = store.partners.find((item) => item.id === referral.partnerId);
+    if (partner) partner.balance = roundMoney(partner.balance + commission);
+
+    return {
+      partnerId: referral.partnerId,
+      commissionId: record.id,
+      amount: commission,
+      rate: referral.commissionRate,
+    };
+  });
+}
+
+/**
+ * Кэш баланса партнёра. Источник правды — неоплаченные комиссии: если апдейт
+ * баланса не прошёл, админка всё равно покажет правильную задолженность.
+ */
+async function incrementSupabaseBalance(partnerId: string, amount: number): Promise<void> {
+  try {
+    const { data, error } = await supabaseClientOrThrow()
+      .from('partners')
+      .select('balance')
+      .eq('id', partnerId)
+      .maybeSingle();
+
+    if (error || !data) return;
+
+    const current = Number((data as { balance: number | string | null }).balance ?? 0);
+    const { error: updateError } = await supabaseClientOrThrow()
+      .from('partners')
+      .update({ balance: roundMoney(current + amount) })
+      .eq('id', partnerId);
+
+    if (updateError) console.error('[partners] balance update failed:', updateError.message);
+  } catch (error) {
+    console.error(
+      '[partners] balance update failed:',
+      error instanceof Error ? error.message : error,
+    );
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Кабинет партнёра                                                           */
+/* -------------------------------------------------------------------------- */
+
+/** Всё для /partners/dashboard одним запросом: партнёр, статистика, списки. */
+export async function partnerDashboard(partnerId: string): Promise<PartnerDashboardData | null> {
+  if (await useSupabase()) {
+    const partner = await supabasePartnerBy('id', partnerId);
+    if (!partner) return null;
+
+    const [referrals, commissions, clicks, accounts] = await Promise.all([
+      supabaseReferralsOf(partnerId),
+      supabaseCommissionsOf(partnerId),
+      supabaseClickCount(partnerId),
+      listAccountsForAdmin(),
+    ]);
+
+    const clinicNames = clinicNamesFor(referrals, accounts);
+
+    return {
+      partner: publicPartner(partner),
+      stats: statsOf(referrals, commissions, clicks),
+      referralLink: partnerReferralLink(partner.referralCode),
+      referrals: referralViews(referrals, clinicNames),
+      commissions: commissionViews(commissions, referrals, clinicNames),
+      storageMode: 'supabase',
+    };
+  }
+
+  const store = readStore();
+  const partner = store.partners.find((item) => item.id === partnerId);
+  if (!partner) return null;
+
+  const referrals = store.referrals
+    .filter((referral) => referral.partnerId === partnerId)
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  const commissions = store.commissions
+    .filter((commission) => commission.partnerId === partnerId)
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+    .slice(0, 500);
+  const clicks = store.clicks.filter((click) => click.partnerId === partnerId).length;
+
+  const accounts = await listAccountsForAdmin();
+  const clinicNames = clinicNamesFor(referrals, accounts);
+
+  return {
+    partner: publicPartner(partner),
+    stats: statsOf(referrals, commissions, clicks),
+    referralLink: partnerReferralLink(partner.referralCode),
+    referrals: referralViews(referrals, clinicNames),
+    commissions: commissionViews(commissions, referrals, clinicNames),
+    storageMode: 'file',
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Админка                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function adminRows(
+  partners: StoredPartner[],
+  referrals: StoredReferral[],
+  commissions: StoredCommission[],
+  clicks: StoredClick[],
+): AdminPartnerRow[] {
+  return partners
+    .map((partner) => {
+      const ownReferrals = referrals.filter((referral) => referral.partnerId === partner.id);
+      const ownCommissions = commissions.filter((commission) => commission.partnerId === partner.id);
+
+      let earned = 0;
+      let owed = 0;
+      let paid = 0;
+      for (let index = 0; index < ownCommissions.length; index += 1) {
+        const commission = ownCommissions[index];
+        earned += commission.amount;
+        if (commission.status === 'paid') paid += commission.amount;
+        else owed += commission.amount;
+      }
+
+      return {
+        id: partner.id,
+        name: partner.name,
+        email: partner.email,
+        referralCode: partner.referralCode,
+        referrals: ownReferrals.length,
+        activeReferrals: ownReferrals.filter((referral) => referral.status === 'active').length,
+        owed: roundMoney(owed),
+        earned: roundMoney(earned),
+        paid: roundMoney(paid),
+        clicks: clicks.filter((click) => click.partnerId === partner.id).length,
+        createdAt: partner.createdAt,
+      };
+    })
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+}
+
+/** Таблица «Партнёры» для админки. */
+export async function listPartnersForAdmin(): Promise<AdminPartnersSnapshot> {
+  if (await useSupabase()) {
+    const client = supabaseClientOrThrow();
+    const [partnersResult, referralsResult, commissionsResult, clicksResult] = await Promise.all([
+      client.from('partners').select('*').order('created_at', { ascending: false }),
+      client.from('referrals').select('*'),
+      client.from('commissions').select('*'),
+      client.from('partner_clicks').select('id, partner_id, referral_code, path, created_at'),
+    ]);
+
+    if (partnersResult.error) throw new PartnerError('Не удалось прочитать партнёров', 500);
+    if (referralsResult.error) throw new PartnerError('Не удалось прочитать связки партнёров', 500);
+    if (commissionsResult.error) throw new PartnerError('Не удалось прочитать начисления', 500);
+    if (clicksResult.error) {
+      // Клики — необязательная метрика: без них таблица остаётся полезной.
+      console.warn('[partners] clicks read failed:', clicksResult.error.message);
+    }
+
+    const partners = ((partnersResult.data || []) as PartnerRow[]).map(partnerFromRow);
+    const referrals = ((referralsResult.data || []) as ReferralRow[]).map(referralFromRow);
+    const commissions = ((commissionsResult.data || []) as CommissionRow[]).map(commissionFromRow);
+    const clicks = (clicksResult.data || []) as ClickRow[];
+
+    const rows = adminRows(
+      partners,
+      referrals,
+      commissions,
+      clicks.map((click) => ({
+        id: click.id,
+        partnerId: click.partner_id,
+        referralCode: click.referral_code,
+        path: click.path,
+        createdAt: click.created_at,
+      })),
+    );
+
+    return {
+      partners: rows,
+      totalOwed: roundMoney(rows.reduce((sum, row) => sum + row.owed, 0)),
+      generatedAt: new Date().toISOString(),
+      storageMode: 'supabase',
+    };
+  }
+
+  const store = readStore();
+  const rows = adminRows(store.partners, store.referrals, store.commissions, store.clicks);
+
+  return {
+    partners: rows,
+    totalOwed: roundMoney(rows.reduce((sum, row) => sum + row.owed, 0)),
+    generatedAt: new Date().toISOString(),
+    storageMode: 'file',
+  };
+}
+
+/**
+ * «Отметить как выплачено»: все неоплаченные комиссии партнёра становятся paid,
+ * баланс обнуляется. Сумма возвращается для audit log и сообщения в админке.
+ */
+export async function markPartnerPaid(partnerId: string): Promise<{ paid: number }> {
+  if (await useSupabase()) {
+    const { data: partnerRow, error: partnerError } = await supabaseClientOrThrow()
+      .from('partners')
+      .select('id')
+      .eq('id', partnerId)
+      .maybeSingle();
+
+    if (partnerError) throw new PartnerError('Не удалось прочитать партнёра', 500);
+    if (!partnerRow) throw new PartnerError('Партнёр не найден', 404);
+
+    const { data, error } = await supabaseClientOrThrow()
+      .from('commissions')
+      .select('id, amount')
+      .eq('partner_id', partnerId)
+      .eq('status', 'unpaid');
+
+    if (error) throw new PartnerError('Не удалось прочитать задолженность', 500);
+
+    const unpaid = (data || []) as { id: string; amount: number | string }[];
+    const amount = roundMoney(unpaid.reduce((sum, row) => sum + Number(row.amount ?? 0), 0));
+
+    if (unpaid.length > 0) {
+      const { error: markError } = await supabaseClientOrThrow()
+        .from('commissions')
+        .update({ status: 'paid' })
+        .eq('partner_id', partnerId)
+        .eq('status', 'unpaid');
+
+      if (markError) throw new PartnerError('Не удалось отметить выплату', 500);
+    }
+
+    const { error: balanceError } = await supabaseClientOrThrow()
+      .from('partners')
+      .update({ balance: 0 })
+      .eq('id', partnerId);
+
+    if (balanceError) throw new PartnerError('Не удалось обнулить баланс партнёра', 500);
+    return { paid: amount };
+  }
+
+  return mutate((store) => {
+    const partner = store.partners.find((item) => item.id === partnerId);
+    if (!partner) throw new PartnerError('Партнёр не найден', 404);
+
+    let amount = 0;
+    for (let index = 0; index < store.commissions.length; index += 1) {
+      const commission = store.commissions[index];
+      if (commission.partnerId !== partnerId || commission.status !== 'unpaid') continue;
+      amount += commission.amount;
+      commission.status = 'paid';
+    }
+
+    partner.balance = 0;
+    return { paid: roundMoney(amount) };
+  });
+}

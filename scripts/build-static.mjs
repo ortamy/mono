@@ -46,10 +46,15 @@ const skippedRoot = join(root, 'app', 'api', '_skip_static_export');
  *    объявил `dynamic = 'force-dynamic'` (он проверяет сессию и тело запроса),
  *    а `output: 'export'` такое объявление не пропускает. Статический хостинг
  *    всё равно не может его выполнить, поэтому уводим на время сборки.
+ *  - partners — кабинет партнёра читает HttpOnly-куку и ходит в БД; GET /me
+ *    объявлен force-dynamic, экспорт его не публикует. Страницы /partners
+ *    остаются в сборке и честно показывают «кабинет недоступен».
+ *  - affiliate — POST /click объявлен force-dynamic (пишет клик в БД), а
+ *   `output: 'export'` не пропускает эту директиву даже у POST-only роута.
  * Остальные POST-only роуты (/api/lead) экспорт переживает: Next их просто не
  * публикует.
  */
-const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'dashboard'];
+const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'dashboard', 'partners', 'affiliate'];
 
 function routePaths(name) {
   return {

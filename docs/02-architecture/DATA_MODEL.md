@@ -5,7 +5,8 @@
 В проекте сосуществуют три слоя хранения:
 
 1. **Supabase** — основной стор (`clients`, `knowledge_base`, `chat_logs`,
-   `accounts`, `account_sessions`, `account_chat_logs`, `landing_leads`).
+   `accounts`, `account_sessions`, `account_chat_logs`, `landing_leads`,
+   `partners`, `referrals`, `commissions`).
 2. **JSON в репозитории** — пилотные клиенты (`content/clients/*.json`).
 3. **Файлы на диске инстанса** — fallback для self-serve/HITL/метрик, если
    Supabase недоступен (`data/accounts.json`, `tmp-*`).
@@ -82,11 +83,11 @@ DDL: `supabase/landing_leads.sql`; миграция `source`:
 | `phone` | varchar(50) | |
 | `email` | varchar(255) | Может быть null |
 | `telegram` | varchar(100) | |
-| `turnover` | varchar(50) | Для виджета — `'widget'` |
+| `turnover` | varchar(50) | Для виджета — `'widget'`, для `/voice` — `'voice'` |
 | `marketplaces` | jsonb | Для виджета — `[]` |
-| `product` | text | Услуга/цель + дата: `"чистка · 2026-10-25"` |
-| `calculated_savings` | int | Только лендинг; у `/audit` — NULL |
-| `source` | text | `landing`, `audit`, `agents`, `web`, `developer`, `widget` |
+| `product` | text | Услуга/цель + дата: `"чистка · 2026-10-25"`; у `/voice` — клиника и тариф |
+| `calculated_savings` | int | Только лендинг; у `/audit`, `/agents`, `/web`, `/voice` — NULL |
+| `source` | text | `landing`, `audit`, `agents`, `web`, `developer`, `voice`, `widget` |
 | `status` | varchar(50) | По умолчанию `new` |
 | `created_at` | timestamptz | `now()`, защищён от подделки |
 
@@ -94,12 +95,74 @@ DDL: `supabase/landing_leads.sql`; миграция `source`:
 `service_role`, который RLS обходит. Anon-политик нет — таблица недоступна
 снаружи.
 
+### Партнёрская программа (`006_affiliate.sql`)
+
+#### `partners`
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | |
+| `name` | text | Имя партнёра из формы |
+| `email` | text unique | Логин кабинета |
+| `password_hash` | text | scrypt в формате `<salt>:<hash>` |
+| `referral_code` | text unique | 8 символов `A-Z0-9`, без похожих букв |
+| `balance` | numeric(10,2) | Кэш суммы к выплате; источник правды — `commissions` |
+| `created_at` | timestamptz | |
+
+#### `partner_sessions`
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `token` | text PK | 32 байта hex, HttpOnly-cookie `mono_partner` |
+| `partner_id` | UUID FK → `partners.id` | `on delete cascade` |
+| `created_at` | timestamptz | Срок жизни — 30 дней (проверяется приложением) |
+
+#### `partner_clicks`
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | |
+| `partner_id` | UUID FK → `partners.id` | |
+| `referral_code` | text | Код из ссылки |
+| `path` | text | Путь перехода, ≤ 200 |
+| `created_at` | timestamptz | Счётчик кликов, на деньги не влияет |
+
+#### `referrals`
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | |
+| `partner_id` | UUID FK → `partners.id` | |
+| `account_id` | UUID FK → `accounts.id` | **unique** — один клиент = один партнёр |
+| `status` | text | `active` при регистрации; `pending` — резерв |
+| `commission_rate` | numeric(5,2) | 20.00 по умолчанию; фиксируется на связке |
+| `created_at` | timestamptz | |
+
+#### `commissions`
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | |
+| `partner_id` | UUID FK → `partners.id` | |
+| `referral_id` | UUID FK → `referrals.id` | |
+| `amount` | numeric(10,2) | 20% от `payments.amount`, ≥ 0 |
+| `status` | text | `unpaid` / `paid` |
+| `created_at` | timestamptz | |
+
+RLS включён на всех пяти таблицах, политик нет (доступ только `service_role`),
+гранты `anon`/`authenticated` отозваны. Комиссия создаётся в
+`app/api/admin/accounts/plan/route.ts` после записи платежа; выплата — в
+`app/api/admin/partners/payout/route.ts`.
+
 ### Связи
 
 ```text
 clients 1 ──── 1 knowledge_base
 clients 1 ──── * chat_logs
 landing_leads — отдельно, связь только через api_key/имя (FK нет)
+accounts 1 ──── 1 referrals * ──── 1 partners
+referrals 1 ──── * commissions
+partners 1 ──── * partner_sessions / partner_clicks
 ```
 
 ## Файловые сторы
@@ -184,6 +247,9 @@ LLM показывается заглушка. Такой ключ не долж
    `service_role`.
 7. `005_rate_limits.sql` — `rate_limits` + RPC `consume_rate_limit` для общего
    лимита между инстансами.
+8. `006_affiliate.sql` — партнёрская программа: `partners`, `partner_sessions`,
+   `partner_clicks`, `referrals`, `commissions`. Без неё приложение работает на
+   файловом fallback `data/partners.json`, а не падает.
 
 Правило: миграция сначала, код потом. `create table if not exists` на
 существующей таблице не добавляет колонки — для этого нужен `ALTER`.

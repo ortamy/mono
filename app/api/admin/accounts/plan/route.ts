@@ -5,6 +5,7 @@ import { adminRequestLogin } from '@/lib/admin/auth';
 import { logAdminAction } from '@/lib/admin/audit';
 import { AccountError, accountById, updateAccountPlan } from '@/lib/accounts/server';
 import { createPayment } from '@/lib/admin/payments';
+import { createCommissionForPayment } from '@/lib/partners/server';
 import { escapeHtml, sendTelegram } from '@/lib/telegram';
 import { ADMIN_PAID_PLANS, ADMIN_PAYMENT_METHODS } from '@/lib/admin/types';
 
@@ -110,6 +111,26 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    /**
+     * Партнёрское начисление — после записи платежа. Ошибка здесь не отменяет
+     * оплату: деньги уже приняты, тариф активирован, а комиссию можно
+     * пересчитать/доначислить вручную. Поэтому только лог и флаг в ответе.
+     */
+    let affiliateCommission: {
+      partnerId: string;
+      commissionId: string;
+      amount: number;
+      rate: number;
+    } | null = null;
+    try {
+      affiliateCommission = await createCommissionForPayment(accountId, amount);
+    } catch (commissionError) {
+      console.error(
+        '[api/admin/plan] affiliate commission failed:',
+        commissionError instanceof Error ? commissionError.message : commissionError,
+      );
+    }
+
     const telegram = await sendTelegram(
       [
         '<b>Тариф активирован</b>',
@@ -120,6 +141,9 @@ export async function POST(request: NextRequest) {
         `Сумма: ${amount} GEL`,
         `Дата оплаты: ${escapeHtml(paidAt)}`,
         `Способ: ${escapeHtml(methodLabel(method))}`,
+        affiliateCommission
+          ? `Партнёру: ${affiliateCommission.amount} GEL (${affiliateCommission.rate}%)`
+          : '',
         note ? `Заметка: ${escapeHtml(note)}` : '',
       ]
         .filter(Boolean)
@@ -130,6 +154,13 @@ export async function POST(request: NextRequest) {
       ok: true,
       account: updated,
       payment: { id: payment.id, createdAt: payment.createdAt },
+      affiliate: affiliateCommission
+        ? {
+            amount: affiliateCommission.amount,
+            rate: affiliateCommission.rate,
+            commissionId: affiliateCommission.commissionId,
+          }
+        : null,
       telegram,
     });
     response.headers.set('cache-control', 'no-store');

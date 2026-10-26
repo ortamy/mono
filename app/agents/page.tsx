@@ -761,8 +761,8 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
                 <a href={site.contacts.whatsapp ?? 'https://wa.me/995501442150'} target="_blank" rel="noreferrer" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
                   <MessageCircle size={16} strokeWidth={1.5} aria-hidden /> Написать в WhatsApp
                 </a>
-                <a href="mailto:hamaschiah@proton.me" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
-                  <Mail size={16} strokeWidth={1.5} aria-hidden /> hamaschiah@proton.me
+                <a href="mailto:monoai_support@proton.me" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
+                  <Mail size={16} strokeWidth={1.5} aria-hidden /> monoai_support@proton.me
                 </a>
               </div>
             </div>

@@ -11,6 +11,7 @@ const COLUMNS = [
       { label: 'FAQ', href: '/#faq' },
       { label: 'Блог', href: '/blog' },
       { label: 'Бесплатный аудит', href: '/audit' },
+      { label: 'Партнёрам — 20%', href: '/partners' },
     ],
   },
   {

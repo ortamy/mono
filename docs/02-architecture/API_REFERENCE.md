@@ -222,18 +222,100 @@ Rate limit 60/час на ключ+IP. Ошибки не ломают видже
 или `{ "ok": true, "skipped": "already-sent" | "no-activity" }`.
 **502:** Telegram не принял.
 
+## Партнёрская программа
+
+Cookie сессии партнёра — HttpOnly `mono_partner`, 30 дней. Cookie атрибуции
+`mono_ref` ставит `proxy.ts` при `?ref=CODE` тоже на 30 дней. Подробности
+условий — [PARTNER_PROGRAM.md](../01-product/PARTNER_PROGRAM.md).
+
+### POST `/api/partners/register/`
+
+**Тело:** `{ "name": "Студия", "email": "you@studio.ge", "password": "…" }`
+(name 2–120, email ≤ 190, пароль ≥ 8). Rate limit: 10/час на IP.
+
+**201:** `{ "ok": true, "partner": { "id": "…", "referralCode": "AB12CD34", … } }`
++ `Set-Cookie: mono_partner=…; HttpOnly; SameSite=Lax`.
+**Ошибки:** `400` валидация; `409` email уже занят; `429` лимит.
+
+### POST `/api/partners/login/`
+
+**Тело:** `{ "email": "…", "password": "…" }`. 20 попыток / 10 минут на IP.
+**200:** `{ "ok": true, "partner": {…} }` + cookie. **401** — одна формулировка
+на неверный email и пароль. **429** — перебор.
+
+### POST `/api/partners/logout/`
+
+Удаляет серверную сессию и чистит cookie. Всегда `200 { "ok": true }`.
+
+### GET `/api/partners/me/`
+
+Требует cookie партнёра, иначе `401`.
+
+**200:**
+
+```json
+{
+  "ok": true,
+  "data": {
+    "partner": { "id": "…", "name": "…", "email": "…", "referralCode": "AB12CD34", "balance": 40 },
+    "stats": { "clicks": 12, "referrals": 1, "activeReferrals": 1, "earned": 40, "unpaid": 40, "paid": 0 },
+    "referralLink": "https://mono-79im.onrender.com/?ref=AB12CD34",
+    "referrals": [{ "id": "…", "clinicName": "Dental House", "status": "active", "commissionRate": 20, "createdAt": "…" }],
+    "commissions": [{ "id": "…", "amount": 40, "status": "unpaid", "clinicName": "Dental House", "createdAt": "…" }],
+    "storageMode": "supabase"
+  }
+}
+```
+
+Email клиентов в ответ не входит.
+
+### POST `/api/affiliate/click/`
+
+**Тело:** `{ "code": "AB12CD34", "path": "/" }`. Rate limit 60/мин на IP.
+Всегда `200 { "ok": true }`, даже для неизвестного кода: иначе перебором можно
+узнать, какие коды существуют.
+
+### POST `/api/admin/partners/`
+
+Только с валидной админ-cookie, иначе `401`.
+**200:** `{ "ok": true, "snapshot": { "partners": [...], "totalOwed": 0, "storageMode": "supabase", "generatedAt": "…" } }`.
+Строка партнёра: `id`, `name`, `email`, `referralCode`, `referrals`,
+`activeReferrals`, `owed`, `earned`, `paid`, `clicks`, `createdAt`.
+
+### POST `/api/admin/partners/payout/`
+
+**Тело:** `{ "partnerId": "uuid" }`. Только админ.
+Переводит неоплаченные комиссии в `paid`, обнуляет `partners.balance`, пишет
+`admin_actions`.
+
+**200:** `{ "ok": true, "paid": 40, "snapshot": {…} }`.
+
+### Связка при регистрации клиента
+
+`POST /api/account/register/` читает cookie `mono_ref` (или необязательное поле
+`ref` в теле) и создаёт `referrals` со статусом `active`, если код принадлежит
+партнёру. Ответ дополняется `"referral": true`. Ошибка партнёрского шага не
+отменяет регистрацию.
+
 ## Остальные эндпоинты
 
 | Метод | Путь | Назначение | Ключевое |
 |---|---|---|---|
-| POST | `/api/lead/` | Заявки с лендинга, `/audit`, `/agents`, `/web`, `/developer` | `name`, `turnover`, `phone` (кроме `source=web`), `source`; 5/10 мин; Supabase + Telegram |
+| POST | `/api/lead/` | Заявки с лендинга, `/audit`, `/agents`, `/web`, `/developer`, `/voice` | `name`, `turnover`, `phone` (кроме `source=web`), `source`; 5/10 мин; Supabase + Telegram |
 | POST | `/api/design-lead/` | Заявки с портфолио `/design` | `name`, `contact`, `task`, `budget`; только Telegram |
 | POST | `/api/parser/` | Поиск чат-виджетов на списке сайтов | Только админ; `{ urls: [...] }`, до 30 запусков/10 мин |
 | POST | `/api/dashboard/knowledge/` | Сохранение базы знаний из кабинета | `client_id`, `content` ≤ 200 000; service_role |
-| POST | `/api/account/register/` | Регистрация self-serve | `email`, `password` (≥ 8), `clinicName?` |
+| POST | `/api/account/register/` | Регистрация self-serve | `email`, `password` (≥ 8), `clinicName?`, `ref?`; создаёт referral по cookie |
 | POST | `/api/account/login/` | Вход | Bearer-токен |
 | GET/PATCH | `/api/account/me/` | Профиль и white-label | `Authorization: Bearer …` |
 | POST | `/api/account/key/` | Ротация API-ключа | Требует токен |
+| POST | `/api/partners/register/` | Регистрация партнёра | `name`, `email`, `password`; 10/час на IP |
+| POST | `/api/partners/login/` | Вход партнёра | Cookie `mono_partner`, 20/10 мин на IP |
+| POST | `/api/partners/logout/` | Выход партнёра | Удаляет сессию и cookie |
+| GET | `/api/partners/me/` | Кабинет партнёра | Cookie партнёра, иначе 401 |
+| POST | `/api/affiliate/click/` | Счётчик переходов по `?ref=` | Всегда 200; 60/мин на IP |
+| POST | `/api/admin/partners/` | Партнёры и задолженность | Только с админ-cookie |
+| POST | `/api/admin/partners/payout/` | Отметить выплату партнёру | `partnerId`; audit log |
 | POST | `/api/admin/login/` | Вход в админку | `ADMIN_LOGIN`/`ADMIN_PASSWORD`, HttpOnly-cookie |
 | POST | `/api/admin/overview/` | Клиенты и аналитика | Только с валидной cookie, иначе 401 |
 | GET | `/api/og/` | OG-картинка 1200×630 | `force-static`, в static export → `/og.png` |

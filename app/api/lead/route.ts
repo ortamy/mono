@@ -37,10 +37,11 @@ const schema = z.object({
   leadDailyChats: z.string().trim().optional().default(''),
   leadKnowledgeBase: z.string().trim().optional().default(''),
   // Откуда пришла заявка: лендинг главной, страница бесплатного UX-аудита,
-  // страница сборки AI-агентов или витрина услуг /web. Поле необязательное с
-  // дефолтом 'landing' — старые клиенты и тесты не ломаются, а роут понимает,
-  // что аудит-, agents- и web-лиду не нужен расчёт экономии маркетплейса.
-  source: z.enum(['landing', 'audit', 'agents', 'web', 'developer']).optional().default('landing'),
+  // страница сборки AI-агентов, витрина услуг /web, /developer или тестовая
+  // страница голосового администратора /voice. Поле необязательное с дефолтом
+  // 'landing' — старые клиенты и тесты не ломаются, а роут понимает, что
+  // аудит-, agents-, web- и voice-лиду не нужен расчёт экономии маркетплейса.
+  source: z.enum(['landing', 'audit', 'agents', 'web', 'developer', 'voice']).optional().default('landing'),
 }).superRefine((data, ctx) => {
   if (data.source !== 'web' && data.phone.length < 10) {
     ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Укажите телефон' });
@@ -119,20 +120,23 @@ export async function POST(req: NextRequest) {
   const data = parsed.data;
   const savings = savingsForBand(data.turnover);
 
-  // Заявка с /audit — это запрос на разбор продукта, а заявка с /agents —
-  // запрос на AI-агента: площадок у них нет, и «потенциальная экономия
-  // маркетплейса» в уведомлении только путала бы. Поэтому заголовок и хвост
-  // сообщения зависят от source.
+  // Заявка с /audit — это запрос на разбор продукта, с /agents — на AI-агента,
+  // с /voice — на голосового администратора: площадок у них нет, и
+  // «потенциальная экономия маркетплейса» в уведомлении только путала бы.
+  // Поэтому заголовок и хвост сообщения зависят от source.
   const isAudit = data.source === 'audit';
   const isAgents = data.source === 'agents';
   const isWeb = data.source === 'web';
+  const isVoice = data.source === 'voice';
   const title = isAudit
     ? '🎯 Заявка на бесплатный UX-аудит (/audit)'
     : isAgents
       ? '🤖 Заявка на AI-агента (/agents)'
       : isWeb
         ? '🌐 Заявка с витрины услуг (/web)'
-        : '🔥 Новая заявка с лендинга mono';
+        : isVoice
+          ? '🎙️ Заявка на голосового AI-администратора (/voice)'
+          : '🔥 Новая заявка с лендинга mono';
   const lines = [
     `<b>${title}</b>`,
     '',
@@ -140,11 +144,19 @@ export async function POST(req: NextRequest) {
     `Телефон: ${escapeHtml(data.phone || '—')}`,
     `Telegram: ${data.telegram ? escapeHtml(data.telegram) : '—'}`,
     `Email: ${data.email ? escapeHtml(data.email) : '—'}`,
-    `Оборот: ${escapeHtml(turnoverLabel(data.turnover))}`,
-    `Сфера: ${data.leadSphare || '—'}`,
-    `Чаты/день: ${data.leadDailyChats || '—'}`,
-    `База знаний: ${data.leadKnowledgeBase || '—'}`,
   ];
+
+  // У голосовой заявки нет ни оборота магазина, ни маркетплейсов: в форме
+  // клиника и тариф. Оборот для source='voice' — технический маркер 'voice',
+  // печатать его в уведомлении бессмысленно.
+  if (!isVoice) {
+    lines.push(
+      `Оборот: ${escapeHtml(turnoverLabel(data.turnover))}`,
+      `Сфера: ${data.leadSphare || '—'}`,
+      `Чаты/день: ${data.leadDailyChats || '—'}`,
+      `База знаний: ${data.leadKnowledgeBase || '—'}`,
+    );
+  }
 
   if (isAudit) {
     lines.push(`Проект: ${data.product ? escapeHtml(data.product) : '—'}`);
@@ -154,6 +166,8 @@ export async function POST(req: NextRequest) {
     // У заявки с /web нет площадок и нет экономии маркетплейса: там приходят
     // цель по выручке и ссылка на текущий сайт.
     lines.push(`Цель по выручке: ${data.product ? escapeHtml(data.product) : '—'}`);
+  } else if (isVoice) {
+    lines.push(`Клиника и тариф: ${data.product ? escapeHtml(data.product) : '—'}`);
   } else {
     lines.push(
       `Маркетплейсы: ${data.marketplaces.length ? escapeHtml(data.marketplaces.join(', ')) : '—'}`,
@@ -176,9 +190,10 @@ export async function POST(req: NextRequest) {
       // таблице landing_leads, и без колонки их не разделить в дашборде.
       // Требует миграции supabase/migrations/001_add_source.sql.
       source: data.source,
-      // Для /audit и /agents экономия маркетплейса не считается — площадок у
-      // заявки нет, поэтому в БД пишется NULL, а не бессмысленное число.
-      calculated_savings: isAudit || isAgents || isWeb ? null : savings,
+      // Для /audit, /agents, /web и /voice экономия маркетплейса не считается —
+      // площадок у заявки нет, поэтому в БД пишется NULL, а не бессмысленное
+      // число.
+      calculated_savings: isAudit || isAgents || isWeb || isVoice ? null : savings,
       lead_sphere: data.leadSphare,
       lead_daily_chats: data.leadDailyChats,
       lead_knowledge_base: data.leadKnowledgeBase,

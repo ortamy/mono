@@ -213,8 +213,8 @@ export default function DesignPage() {
                 <a href="https://t.me/ortamy" target="_blank" rel="noreferrer" className="d-btn d-btn-ghost w-full sm:w-auto">
                   <Send size={15} strokeWidth={1.5} aria-hidden /> @ortamy
                 </a>
-                <a href="mailto:hamaschiah@proton.me" className="text-[14px] d-muted transition-colors hover:text-[var(--d-ink)]">
-                  hamaschiah@proton.me
+                <a href="mailto:monoai_support@proton.me" className="text-[14px] d-muted transition-colors hover:text-[var(--d-ink)]">
+                  monoai_support@proton.me
                 </a>
               </div>
             </div>

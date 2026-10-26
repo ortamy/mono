@@ -2,6 +2,7 @@
 
 import { publicPath } from '@/lib/site';
 import type { Account } from '@/lib/accounts/types';
+import type { AdminPartnersSnapshot } from '@/lib/partners/types';
 import type { AdminOverview, PaidPlan, PaymentMethod } from './types';
 
 /**
@@ -169,4 +170,54 @@ export async function activatePlan(input: ActivatePlanInput): Promise<ActivatePl
     return { ok: false, error: result.error };
   }
   return { ok: true, account: result.data.account, telegram: result.data.telegram };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Партнёры                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export type AdminPartnersResult =
+  | { ok: true; snapshot: AdminPartnersSnapshot }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Таблица партнёров и задолженность. Отдельный запрос — не часть overview. */
+export async function fetchAdminPartners(): Promise<AdminPartnersResult> {
+  const result = await post<{ ok: true; snapshot: AdminPartnersSnapshot }>('/partners');
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API админки недоступен. Проверьте, что сайт запущен на серверной версии.',
+    };
+  }
+  if (result.kind === 'error') {
+    return { ok: false, status: result.status, error: result.error };
+  }
+  return { ok: true, snapshot: result.data.snapshot };
+}
+
+export interface PartnerPayoutResult {
+  ok: boolean;
+  error?: string;
+  /** Сколько было выплачено этим действием. */
+  paid?: number;
+  snapshot?: AdminPartnersSnapshot;
+  unavailable?: boolean;
+}
+
+/** «Отметить как выплачено»: обнуляет задолженность партнёра. */
+export async function payoutPartner(partnerId: string): Promise<PartnerPayoutResult> {
+  const result = await post<{ ok: true; paid: number; snapshot: AdminPartnersSnapshot }>(
+    '/partners/payout',
+    { partnerId },
+  );
+
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию сайта.' };
+  }
+  if (result.kind === 'error') {
+    return { ok: false, error: result.error };
+  }
+  return { ok: true, paid: result.data.paid, snapshot: result.data.snapshot };
 }

@@ -26,7 +26,7 @@ export interface NavGroup {
 }
 
 export const TELEGRAM = 'https://t.me/ortamy';
-export const EMAIL = 'hamaschiah@proton.me';
+export const EMAIL = 'monoai_support@proton.me';
 
 /* ------------------------------- пункты меню ------------------------------ */
 
@@ -199,6 +199,7 @@ const ON_PAGE_FORM: Record<string, string> = {
   '/design': '#contact',
   '/audit': '#audit-form',
   '/web': '#contact',
+  '/voice': '#voice-form',
 };
 
 /**

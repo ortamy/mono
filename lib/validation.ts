@@ -39,6 +39,29 @@ export const contactFormSchema = z.object({
 export type ContactFormValues = z.input<typeof contactFormSchema>;
 
 /**
+ * Схема формы голосового AI-администратора (/voice).
+ *
+ * Телефон обязателен: внедрение голосового бота обсуждают по звонку, а не по
+ * email. Клиника необязательна — на тесте спроса человек может оставить только
+ * контакт. Тариф приходит в product и разбирается в уведомлении Telegram.
+ */
+export const voiceFormSchema = z.object({
+  name: z.string().trim().min(2, 'Имя должно содержать минимум 2 символа').max(100, 'Имя слишком длинное'),
+  phone: z.string()
+    .trim()
+    .min(1, 'Укажите телефон')
+    .regex(/^\+?\d[\d\s\-()]{6,}$/, 'Некорректный формат телефона'),
+  clinic: z.string().trim().max(160, 'Слишком длинное название').optional().default(''),
+  plan: z.enum(['pilot', 'all', 'discuss']),
+  consent: z.union([z.literal('true'), z.literal('false')]).refine(
+    (val) => val === 'true',
+    { message: 'Нужно согласие на обработку персональных данных' },
+  ),
+});
+
+export type VoiceFormValues = z.input<typeof voiceFormSchema>;
+
+/**
  * Схема для веб-форм (/web): набор полей задаётся конфигом страницы,
  * поэтому схема собирается динамически из списка полей.
  */

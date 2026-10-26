@@ -22,6 +22,7 @@ import type { LucideIcon } from 'lucide-react';
 import SiteHeader from '@/components/site-header';
 import ShopFooter from '@/components/shop/shop-footer';
 import SiteAuditForm from '@/components/marketing/site-audit-form';
+import RefCapture from '@/components/partners/ref-capture';
 import { buildMetadata } from '@/lib/meta';
 import { publicPath, siteUrl } from '@/lib/site';
 import { MONO_MAIN_API_KEY } from '@/lib/pilot-clients';
@@ -177,6 +178,9 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <SiteHeader />
+      {/* Счётчик переходов по партнёрской ссылке: cookie ставит proxy.ts, здесь
+          только клик. Ничего не рендерит. */}
+      <RefCapture />
 
       <main id="main-content">
         {/* HERO */}

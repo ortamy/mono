@@ -156,7 +156,28 @@ const webRow = JSON.parse(captured.supabase[captured.supabase.length - 1].body);
 check('web row: source=web', webRow.source === 'web', String(webRow.source));
 check('web row: no marketplace savings', webRow.calculated_savings === null, String(webRow.calculated_savings));
 
-// 10. Без source телефон по-прежнему обязателен: лендинг и /audit без него ломаются.
+// 10. Заявка со страницы /voice: source: 'voice' — свой заголовок, без оборота
+// и экономии маркетплейса; клиника и тариф приходят в product.
+const r6 = await POST(req(
+  {
+    name: 'Нино',
+    phone: '+995555123456',
+    turnover: 'voice',
+    product: 'Тариф: Голосовой пилот — 150 GEL/мес · Клиника: Dental House',
+    source: 'voice',
+  },
+  { 'x-forwarded-for': '10.10.0.1' },
+));
+check('voice lead -> 200', r6.status === 200, `status=${r6.status}`);
+const voiceText = captured.telegram[captured.telegram.length - 1].text;
+check('voice lead marked in telegram', voiceText.includes('/voice') && voiceText.includes('AI-администратора'));
+check('voice lead keeps clinic and plan', voiceText.includes('Dental House') && voiceText.includes('Голосовой пилот'));
+check('voice lead has no turnover line', !voiceText.includes('Оборот:') && !voiceText.includes('Потенциальная экономия'));
+const voiceRow = JSON.parse(captured.supabase[captured.supabase.length - 1].body);
+check('voice row: source=voice', voiceRow.source === 'voice', String(voiceRow.source));
+check('voice row: no marketplace savings', voiceRow.calculated_savings === null, String(voiceRow.calculated_savings));
+
+// 11. Без source телефон по-прежнему обязателен: лендинг и /audit без него ломаются.
 const noPhone = await POST(req(
   { name: 'Анна', phone: '@anna', turnover: '1-3M', product: 'x', source: 'landing' },
   { 'x-forwarded-for': '10.8.0.1' },
