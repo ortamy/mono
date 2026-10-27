@@ -17,6 +17,7 @@ import { isSelfServeKey } from '@/lib/accounts/types'
 import { recordWidgetEventInDb } from '@/lib/widget-events'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
 import { escapeHtml, sendTelegram } from '@/lib/telegram'
+import { DEFAULT_WORKING_HOURS, upcomingSlots, type Availability } from '@/lib/booking'
 import type { WidgetMode } from '@/lib/widget-config'
 import {
   customerContacts,
@@ -108,7 +109,7 @@ const SYSTEM_CLIENT_ID = '00000000-0000-0000-0000-000000000000'
  * как «бот молчит».
  */
 const demoStubReply = (name: string) =>
-  `Демо-режим: ключ OpenRouter не настроен. База знаний ${name} загружена, форма записи работает — ответы появятся после добавления ключа.`
+  `Демо-режим: ключ OpenRouter не настроен. База знаний ${name} загружена, но ответы и запись появятся после добавления ключа.`
 
 /**
  * Ответ на сообщение, которое Jev признал офтопом.
@@ -329,7 +330,10 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
     if (appointment.date) textLines.push(`Дата и время: ${escapeHtml(appointment.date)}`)
   } else {
     textLines.push(`Услуга: ${escapeHtml(appointment.service)}`)
-    textLines.push(`Дата: ${appointment.date ? escapeHtml(appointment.date) : '—'}`)
+    // Время обязательно с Уровня 1: без него администратору снова пришлось бы
+    // звонить пациенту. Дату и время печатаем одной строкой — так же, как в
+    // карточке виджета.
+    textLines.push(`Дата и время: ${appointment.date ? escapeHtml(appointment.date) : '—'}`)
   }
 
   const text = textLines.join('\n')
@@ -539,6 +543,23 @@ function logTextForOutcome(outcome: AgentOutcome): string {
 }
 
 /**
+ * Свободные окна для сценария записи на приём (lib/booking.ts).
+ *
+ * Считаются на каждый запрос, а не кэшируются: в 17:40 сегодняшние слоты уже
+ * не должны предлагаться. Пока рабочие часы одни для всех (10:00–18:00, будни и
+ * суббота) — поле конфига появится вместе с кабинетом.
+ *
+ * Отель, ресторан и B2B-заявка сюда не ходят: у первых двух время — часть
+ * брони, у третьей даты нет вообще. Для них возвращаем undefined, и промпт
+ * остаётся прежним.
+ */
+function availabilityFor(context: ChatContext): Availability | undefined {
+  if ((context.mode ?? 'booking') !== 'booking') return undefined
+
+  return { days: upcomingSlots({ count: 10, workingHours: DEFAULT_WORKING_HOURS }) }
+}
+
+/**
  * Один агентный ход для любой ветки (пилот, self-serve, Supabase). Побочные
  * эффекты приходят колбэками: агент не знает, куда именно сохранять заявку.
  */
@@ -562,6 +583,7 @@ async function runAgentFor(
       message: input.message,
       history: input.history,
       allowFreeFallback: input.allowFreeFallback,
+      availability: availabilityFor(context),
       mode: context.mode,
       onBookAppointment: (appointment) => deliverAppointment(appointment, context),
       onTransferToHuman: (reason) => deliverHumanEscalation(reason, context, input.message),
