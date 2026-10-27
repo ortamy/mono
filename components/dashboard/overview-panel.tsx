@@ -298,8 +298,12 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
             ))}
           </ol>
 
-          <div className="relative mt-3.5 rounded-[8px] bg-agentos-ink py-3 pl-4 pr-12">
-            <pre className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.7] text-agentos-bg/90">
+          {/* Инверсная пара, а не bg-agentos-ink + text-agentos-bg/90: модификатор
+              прозрачности у цвета из CSS-переменной Tailwind не компилирует, правило
+              text-agentos-bg/90 в CSS не попадало вовсе, и код наследовал цвет
+              кабинета — чёрный текст на чёрной плашке. */}
+          <div className="relative mt-3.5 rounded-[8px] bg-agentos-inverse py-3 pl-4 pr-12">
+            <pre className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.7] text-agentos-inverseInk">
               <code>{installSnippet}</code>
             </pre>
             <CopyButton

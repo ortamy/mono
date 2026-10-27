@@ -389,8 +389,10 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                     вашей клинике и считает диалоги автоматически.
                   </p>
 
-                  <div className="relative mt-4 rounded-[8px] bg-agentos-ink py-3.5 pl-4 pr-12">
-                    <pre className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.7] text-agentos-bg/90">
+                  {/* Инверсная пара, иначе код наследует чёрный цвет на чёрной плашке
+                      (text-agentos-bg/90 не компилируется — opacity на var()). */}
+                  <div className="relative mt-4 rounded-[8px] bg-agentos-inverse py-3.5 pl-4 pr-12">
+                    <pre className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-[12px] leading-[1.7] text-agentos-inverseInk">
                       <code>{snippet}</code>
                     </pre>
                     <CopyButton

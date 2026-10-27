@@ -128,8 +128,10 @@ export function InstallGuideDialog({ snippet }: InstallGuideDialogProps) {
             </Dialog.Close>
           </div>
 
-          <div className="mt-4 rounded-[8px] bg-agentos-ink px-4 py-3">
-            <p className="font-mono text-[11.5px] leading-[1.65] break-all text-agentos-bg/90">{snippet}</p>
+          {/* Та же инверсная пара, что и в overview-panel: text-agentos-bg/90 не
+              компилируется (opacity на var()), и текст скрипта сливался с плашкой. */}
+          <div className="mt-4 rounded-[8px] bg-agentos-inverse px-4 py-3">
+            <p className="font-mono text-[11.5px] leading-[1.65] break-all text-agentos-inverseInk">{snippet}</p>
             <CopyButton
               value={snippet}
               label="Скопировать скрипт"
