@@ -159,14 +159,17 @@ docs/
 ├── README.md
 ├── BRAND_GUIDELINES.md
 ├── ENGINEERING_RULES.md
+├── SECURITY_AUDIT.md
 ├── onboarding-client.md
 ├── ui/               # токены, каталог компонентов и правила UI
 ├── 01-product/       # зачем продукт, сколько стоит, как думает агент
 ├── 02-architecture/  # схема, данные, API
 ├── 03-development/   # запуск, деплой, починка
+├── 04-content/       # контент-планы и черновики блога
 ├── 04-marketing/     # продажи, конкуренты, страницы
-├── competitors/      # скриншоты и анализ Crisp, Tidio, Tawk.to, Chatbase
 ├── 05-archive/       # решения, которые уже приняты
+├── competitors/      # скриншоты и анализ Crisp, Tidio, Tawk.to, Chatbase
+├── night-shift/      # отчёты и материалы ночных смен агентов
 └── ux-audit/         # скриншоты и отчёт UX-аудита
 ```
 

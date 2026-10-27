@@ -28,8 +28,10 @@
 - barrel-файла `components/ui/index.ts` — импорт всегда по прямому пути;
 - полной миграции лендингов на примитивы: большинство секций собраны
   Tailwind-утилитами и legacy-CSS из `app/globals.css`;
-- своих `Radix`-оберток (`Dialog`, `Select`, `Tooltip`): из Radix подключён
-  только `@radix-ui/react-dialog` для меню.
+- своих обёрток над Radix (`Dialog`, `Select`, `Tooltip`): `@radix-ui/react-dialog`
+  используется точечно в диалогах панелей (`components/admin`,
+  `components/robots`, `components/dashboard`). Меню шапки собрано на
+  `framer-motion` и собственном focus trap, без Radix.
 
 Поэтому UI-система — это **токены + правила + несколько примитивов**, а не
 готовая библиотека на все случаи. Новую секцию можно собрать утилитами, но
@@ -75,7 +77,7 @@ export default function Page() {
 ```text
 components/ui/tokens.css          --mono-*   один слой, две темы
         ↓ алиасы
---agentos-*, --hdr-*, --d-*, legacy --bg/--card/--line
+--agentos-*, --hdr-*, --d-* (app/design/design.css), legacy --bg/--card/--line
         ↓
 tailwind.config.ts                agentos.*  →  bg-agentos-*, text-agentos-*
         ↓
@@ -99,6 +101,10 @@ app/**                            страницы, секции, компози
 
 ## 4. Карта документов
 
+Раздел подключён к браузеру документации `/docs`: группа «UI-система» и порядок
+файлов заданы в `lib/docs.ts`. Новый файл в `docs/ui/` появится в сайдбаре
+автоматически, но подпись и место лучше добавить туда же.
+
 | Документ | О чём | Читать, когда |
 |---|---|---|
 | [TOKENS.md](TOKENS.md) | палитра `agentos.*` с HEX, типографика, радиусы, отступы | нужен цвет, кегль, отступ или радиус |
@@ -111,8 +117,8 @@ app/**                            страницы, секции, компози
 
 1. Файл — `components/ui/<name>.tsx`, именованный экспорт
    `export function Name`. Default-экспорты оставлены только у старых
-   компонентов хрома и лендинга (`SiteHeader`, `Logo`, `PageHero`, `Reveal`,
-   `SiteFooter`, `ThemeToggle`, `LocaleSwitch`).
+   компонентов хрома и лендинга (`SiteHeader`, `SiteMenu`, `Logo`, `PageHero`,
+   `Reveal`, `SiteFooter`, `ThemeToggle`, `LocaleSwitch`).
 2. По умолчанию — серверный компонент. `'use client'` только если нужны хуки,
    состояние или браузерный API.
 3. Динамические и условные классы — только через `cn()`; `className`
@@ -146,15 +152,15 @@ app/**                            страницы, секции, компози
 | `SectionHead` | три локальные копии в `app/page.tsx`, `app/product/page.tsx`, `app/concierge/page.tsx` | извлечь в `components/ui/section-head.tsx` при 4-й копии |
 | `PageHero` | 2 страницы (`/brand`, `/web`), legacy-CSS `.page-hero` | перевести на токены при следующей правке |
 | `font-mono` | системный моноширинный стек Tailwind, **не DM Mono** | добавить `fontFamily.mono` (см. [TOKENS.md](TOKENS.md#44-dm-mono-и-известный-разрыв)) |
-| Tailwind-ключи | нет `accent*`, `grid`, `lineStrong`, `downText`, `card` | добавлять аддитивно, не переименовывать |
-| HEX | встречается в `app/` и `components/` (OG, демо, мокапы) | вне §2.1 RULES — нарушение |
+| Tailwind-ключи | нет `accent*`, `grid`, `lineStrong`, `downText`, `surface`, `borderRadius.card`, `fontFamily.mono` | добавлять аддитивно, не переименовывать |
+| HEX | встречается в коде и контенте (`app/`, `components/`, `data/`, `content/`) | в компонентах — только по §2.1 RULES; палитры кейсов и клиентов — не UI |
 
 ## 8. Проверки
 
 ```bash
 npm run typecheck      # типы
 npm run check:buttons  # подписи кнопок ≤ 2 слов
-npm run build:static   # статическая сборка сайта (next export)
+npm run build:static   # статическая сборка (next build + STATIC_EXPORT)
 npm test               # включает tests/theme.test.mts — токены и тема
 ```
 

@@ -126,8 +126,9 @@ import { Input } from '@/components/ui/input';
   (`lib/sections.ts`, `lib/header-nav.ts`, `lib/locale.ts`).
 - Цвета — из `--hdr-*`, поэтому шапка следует теме и не зависит от страницы.
 - Внутри уже смонтированы `SiteMenu`, `ThemeToggle`, `LocaleSwitch`, `Logo`.
-- Монтируется **в каждой странице** (28 мест), а не в корневом layout; для
-  `/ka`-поддерева — в `app/ka/layout.tsx`.
+- Монтируется **в каждой странице** (27 точек: 21 страница + `app/ka/layout.tsx`
+  и 5 компонентов-обёрток), а не в корневом layout; для `/ka`-поддерева — в
+  `app/ka/layout.tsx`.
 
 ```tsx
 import SiteHeader from '@/components/site-header';
@@ -142,7 +143,8 @@ import SiteHeader from '@/components/site-header';
 
 **stable · client.** Полноэкранное меню: focus trap, Escape, блокировка
 скролла, скрытие лаунчера виджета. Пропсы передаёт `SiteHeader`; отдельно не
-монтируется. Использует `framer-motion` и `@radix-ui/react-dialog`.
+монтируется. Собрано на `framer-motion` (анимация) и ручном focus trap; Radix в
+меню не используется.
 
 ### 2.3 SiteFooter — `components/site-footer.tsx`
 
@@ -236,6 +238,9 @@ import PageHero from '@/components/page-hero';
 - `app/page.tsx` (строка ~113) — без своего контейнера;
 - `app/product/page.tsx` — в контейнере `max-w-[1100px]`;
 - `app/concierge/page.tsx` — в контейнере, с `max-w-[620px]` у лида.
+
+Четвёртая копия лежит в устаревшем `app/page.tsx.bak` — на него не
+ориентируйтесь, файл кандидат на удаление.
 
 Канонический вид (вариант с контейнером):
 

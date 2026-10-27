@@ -11,7 +11,7 @@
      ↓
 --agentos-*     совместимые алиасы → Tailwind-классы agentos.*
 --hdr-*         хром шапки (site-header, site-menu)
---d-*           палитра портфолио (/design, /agents, /stack)
+--d-*           палитра портфолио (/design, /agents, /stack) — app/design/design.css
 --bg/--card/--line/--muted/--white   legacy-переменные globals.css
      ↓
 компоненты      только классы agentos.* и var(--mono-*); HEX запрещён
@@ -141,9 +141,10 @@ Tailwind. Пока используйте `var(--...)` или arbitrary-клас
 ### 4.4 DM Mono и известный разрыв
 
 Сейчас `font-mono` в Tailwind — **системный моноширинный стек**, а не DM Mono:
-ключ `fontFamily.mono` не переопределён. Компоненты (`app/product/page.tsx`,
-`app/voice/page.tsx`), которые пишут `font-mono`, фактически получают другой
-шрифт.
+ключ `fontFamily.mono` не переопределён. `font-mono` встречается в 50+ файлах
+(`app/product/page.tsx`, `app/voice/page.tsx`, `components/admin/**`,
+`components/dashboard/**`, `components/docs/Content.tsx` и др.), и все они
+фактически получают другой шрифт.
 
 Пока разрыв не закрыт:
 
