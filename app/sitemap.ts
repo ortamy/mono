@@ -33,7 +33,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
   // Посты живут в Supabase: карта собирается на билде из БД (или из файлов,
   // если база недоступна) — см. getAllPosts() в lib/blog.ts.
-  const posts = await getAllPosts();
+  const [ruPosts, enPosts] = await Promise.all([getAllPosts('ru'), getAllPosts('en')]);
+
+  /**
+   * hreflang для двух версий блога. Это настоящие языковые варианты одной
+   * страницы, поэтому обе записи объявляют друг друга и x-default (русская
+   * версия — основная для Грузии).
+   */
+  const blogLanguages = {
+    ru: canonicalPageUrl('/blog'),
+    en: canonicalPageUrl('/en/blog'),
+    'x-default': canonicalPageUrl('/blog'),
+  };
 
   return [
     { url: canonicalPageUrl('/'), lastModified, changeFrequency: 'weekly', priority: 1 },
@@ -118,14 +129,41 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.6,
       }),
     ),
-    ...posts.map(
+    // Статьи обоих языков. alternates.languages объявляет язык конкретного URL:
+    // у статей нет парных переводов (английские пишутся под свой рынок, а не
+    // переводятся с русского), поэтому связывать пост с постом было бы ложью.
+    // Языковые пары объявлены на уровне двух хабов блога — см. blogLanguages.
+    ...ruPosts.map(
       (post): MetadataRoute.Sitemap[number] => ({
         url: canonicalPageUrl(`/blog/${post.slug}`),
         lastModified: new Date(post.updated ?? post.date),
         changeFrequency: 'monthly',
         priority: 0.6,
+        alternates: { languages: { ru: canonicalPageUrl(`/blog/${post.slug}`) } },
       }),
     ),
-    { url: canonicalPageUrl('/blog'), lastModified, changeFrequency: 'weekly', priority: 0.7 },
+    ...enPosts.map(
+      (post): MetadataRoute.Sitemap[number] => ({
+        url: canonicalPageUrl(`/en/blog/${post.slug}`),
+        lastModified: new Date(post.updated ?? post.date),
+        changeFrequency: 'monthly',
+        priority: 0.6,
+        alternates: { languages: { en: canonicalPageUrl(`/en/blog/${post.slug}`) } },
+      }),
+    ),
+    {
+      url: canonicalPageUrl('/blog'),
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+      alternates: { languages: blogLanguages },
+    },
+    {
+      url: canonicalPageUrl('/en/blog'),
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+      alternates: { languages: blogLanguages },
+    },
   ];
 }

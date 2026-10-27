@@ -19,6 +19,10 @@ const schema = z.object({
   topic: z.string().trim().min(3, 'Опишите тему хотя бы тремя символами').max(300),
   audience: z.string().trim().max(200).optional(),
   keywords: z.array(z.string().trim().max(80)).max(8).optional(),
+  /** Главный запрос из SEO-стратега: H1, первый абзац и один H2 строятся под него. */
+  keyword: z.string().trim().min(2).max(90).optional(),
+  /** Язык статьи: ru — для Грузии, en — для западного рынка. */
+  lang: z.enum(['ru', 'en']).default('ru'),
 });
 
 export async function POST(request: NextRequest) {

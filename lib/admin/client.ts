@@ -6,7 +6,7 @@ import type { AdminMetrics } from './metrics-types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
 import type { Agent, AgentSummary, CreateTaskInput, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
 import type { AdminOverview, PaidPlan, PaymentMethod } from './types';
-import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft } from '@/lib/blog-types';
+import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopicIdea } from '@/lib/blog-types';
 
 /**
  * Клиентский слой админки: только вызовы /api/admin/*.
@@ -20,6 +20,22 @@ import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft } from '@/lib/blog-ty
  */
 
 const API_BASE = publicPath('/api/admin');
+
+/**
+ * URL админского роута с завершающим слэшем (trailingSlash: true).
+ *
+ * Слэш добавляется к pathname, а не ко всей строке: наивное `path + '/'` для
+ * `/blog?includeAll=true` дало бы `?includeAll=true/`, сервер увидел бы
+ * значение `true/` вместо `true`, и черновики в списке блога пропали бы.
+ * Query остаётся в конце без изменений.
+ */
+function adminApiUrl(path: string): string {
+  const queryIndex = path.indexOf('?');
+  const pathname = queryIndex === -1 ? path : path.slice(0, queryIndex);
+  const query = queryIndex === -1 ? '' : path.slice(queryIndex + 1);
+  const base = `${API_BASE}${pathname.replace(/\/+$/, '')}/`;
+  return query ? `${base}?${query}` : base;
+}
 
 export interface AdminSessionState {
   /** Есть ли на этом хосте серверный API админки. */
@@ -52,7 +68,7 @@ async function post<T>(path: string, body?: unknown): Promise<PostResult<T>> {
   try {
     // trailingSlash: true — все роуты Next живут с завершающим слэшем. Без него
     // fetch получает 308 и повторяет POST, тратя лишний round-trip.
-    const url = `${API_BASE}${path.replace(/\/+$/, '')}/`;
+    const url = adminApiUrl(path);
 
     response = await fetch(url, {
       method: 'POST',
@@ -262,7 +278,7 @@ async function request<T>(
 ): Promise<RequestResult<T>> {
   let response: Response;
   try {
-    const url = `${API_BASE}${path.replace(/\/+$/, '')}/`;
+    const url = adminApiUrl(path);
     response = await fetch(url, {
       method,
       headers: body ? { 'content-type': 'application/json' } : undefined,
@@ -414,6 +430,9 @@ export async function generateAdminBlogPost(input: {
   topic: string;
   audience?: string;
   keywords?: string[];
+  /** Главный запрос из SEO-стратега: по нему модель строит H1, H2 и первый абзац. */
+  keyword?: string;
+  lang?: 'ru' | 'en';
 }): Promise<AdminBlogGenerateResult> {
   const result = await request<{ ok: true; draft: BlogDraft }>('/blog/generate', 'POST', input);
   if (result.kind === 'offline') {
@@ -421,4 +440,21 @@ export async function generateAdminBlogPost(input: {
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, draft: result.data.draft };
+}
+
+export type AdminBlogTopicsResult =
+  | { ok: true; topics: BlogTopicIdea[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Пять SEO-тем под нишу и язык. Ничего не сохраняет — только идеи. */
+export async function suggestAdminBlogTopics(input: {
+  niche: BlogNiche;
+  lang: 'ru' | 'en';
+}): Promise<AdminBlogTopicsResult> {
+  const result = await request<{ ok: true; topics: BlogTopicIdea[] }>('/blog/suggest-topics', 'POST', input);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, topics: result.data.topics };
 }

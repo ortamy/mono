@@ -1,14 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileText, Loader2, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
+import { FileText, Loader2, PenLine, Plus, Save, Search, Sparkles, Target, Trash2 } from 'lucide-react';
 
 import {
   fetchAdminBlogPosts,
   generateAdminBlogPost,
   saveAdminBlogPost,
+  suggestAdminBlogTopics,
 } from '@/lib/admin/client';
-import type { AdminBlogPost, BlogStatus } from '@/lib/blog-types';
+import type { AdminBlogPost, BlogLang, BlogNiche, BlogStatus, BlogTopicIdea } from '@/lib/blog-types';
 
 /**
  * Блог: список статей и редактор.
@@ -31,10 +32,14 @@ const EMPTY: AdminBlogPost = {
   content: '',
   cover: '',
   status: 'draft',
+  lang: 'ru',
   keywords: [],
   created_at: '',
   updated_at: '',
 };
+
+/** Подписи языков: в форме и в бейджах списка. */
+const LANG_LABEL: Record<BlogLang, string> = { ru: 'RU', en: 'EN' };
 
 function formatDate(value: string): string {
   if (!value) return '—';
@@ -59,6 +64,7 @@ function draftToPost(draft: {
   seo_description: string;
   content: string;
   keywords: string[];
+  lang: BlogLang;
 }): AdminBlogPost {
   return { ...EMPTY, ...draft, status: 'draft' };
 }
@@ -93,6 +99,16 @@ export default function BlogPanel({ active }: { active: boolean }) {
 
   const [topic, setTopic] = useState('');
   const [audience, setAudience] = useState('');
+
+  // SEO-стратег: ниша и язык независимы от языка открытого черновика — можно
+  // посмотреть английские темы, не переключая редактор. Но «Написать черновик»
+  // синхронизирует язык статьи с выбранным здесь, иначе EN-тема дала бы RU-текст.
+  const [niche, setNiche] = useState<BlogNiche>('dental');
+  const [seoLang, setSeoLang] = useState<BlogLang>('ru');
+  const [topics, setTopics] = useState<BlogTopicIdea[]>([]);
+  const [topicsLoading, setTopicsLoading] = useState(false);
+  const [topicsError, setTopicsError] = useState('');
+  const [draftingTopic, setDraftingTopic] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -135,6 +151,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
       existing.seo_description !== selected.seo_description ||
       existing.content !== selected.content ||
       existing.status !== selected.status ||
+      existing.lang !== selected.lang ||
       existing.keywords.join(',') !== selected.keywords.join(',')
     );
   }, [selected, posts, originalSlug]);
@@ -157,29 +174,74 @@ export default function BlogPanel({ active }: { active: boolean }) {
     setSelected((prev) => ({ ...prev, [key]: value }));
   };
 
-  const onGenerate = async () => {
-    if (topic.trim().length < 3) {
+  /**
+   * Генерация статьи. `overrides` нужен кнопке «Написать черновик»: тема и язык
+   * из карточки ещё не успели попасть в state формы, а генерировать нужно уже
+   * сейчас — иначе модель получила бы старую тему.
+   */
+  const onGenerate = async (overrides?: {
+    topic?: string;
+    lang?: BlogLang;
+    keyword?: string;
+    keywords?: string[];
+  }) => {
+    const topicValue = (overrides?.topic ?? topic).trim();
+    if (topicValue.length < 3) {
       setError('Опишите тему статьи — хотя бы три символа');
       return;
     }
+    const lang = overrides?.lang ?? selected.lang;
+    const keywords = (overrides?.keywords ?? selected.keywords).filter(Boolean);
     setGenerating(true);
     setError('');
     setNotice('');
-    const keywords = selected.keywords.filter(Boolean);
     const result = await generateAdminBlogPost({
-      topic: topic.trim(),
+      topic: topicValue,
       audience: audience.trim() || undefined,
+      // Главный запрос из SEO-стратега: по нему модель строит H1, H2 и первый абзац.
+      keyword: overrides?.keyword,
       keywords: keywords.length > 0 ? keywords : undefined,
+      // Язык берём из формы: админ выбирает EN и получает текст на английском,
+      // а не перевод русского черновика.
+      lang,
     });
     if (result.ok) {
       const draft = result.draft;
       setSelected(draftToPost(draft));
       setOriginalSlug('');
-      setNotice('Черновик готов. Прочитайте текст и нажмите «Сохранить» — в блог он попадёт только после вашей проверки.');
+      setNotice(
+        draft.lang === 'en'
+          ? 'Черновик на английском готов. Проверьте текст и нажмите «Сохранить» — статья уйдёт в /en/blog.'
+          : 'Черновик готов. Прочитайте текст и нажмите «Сохранить» — в блог он попадёт только после вашей проверки.',
+      );
     } else {
       setError(result.error);
     }
     setGenerating(false);
+  };
+
+  const onSuggestTopics = async () => {
+    setTopicsLoading(true);
+    setTopicsError('');
+    const result = await suggestAdminBlogTopics({ niche, lang: seoLang });
+    if (result.ok) {
+      setTopics(result.topics);
+    } else {
+      setTopics([]);
+      setTopicsError(result.error);
+    }
+    setTopicsLoading(false);
+  };
+
+  /** Карточка SEO-темы → форма генератора + немедленный запуск генерации. */
+  const writeDraftFromTopic = async (idea: BlogTopicIdea) => {
+    setTopic(idea.title);
+    // Ключевой запрос сразу виден в форме: после генерации админ сможет
+    // проверить, что он попал в H1/H2, не заглядывая в ответ модели.
+    setSelected((prev) => ({ ...prev, lang: seoLang, keywords: [idea.keyword] }));
+    setDraftingTopic(idea.title);
+    await onGenerate({ topic: idea.title, lang: seoLang, keyword: idea.keyword, keywords: [idea.keyword] });
+    setDraftingTopic('');
   };
 
   const onSave = async () => {
@@ -208,6 +270,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
       content: selected.content,
       cover: selected.cover.trim() || undefined,
       status: selected.status,
+      lang: selected.lang,
       keywords: selected.keywords.filter(Boolean),
     });
 
@@ -302,16 +365,24 @@ export default function BlogPanel({ active }: { active: boolean }) {
                       <span className="flex items-start justify-between gap-2">
                         <span className="min-w-0">
                           <span className="block truncate text-[12.5px] font-medium text-agentos-ink">{post.title}</span>
-                          <span className="mt-0.5 block truncate font-mono text-[10.5px] text-agentos-subtle">/{post.slug}</span>
+                          <span className="mt-0.5 block truncate font-mono text-[10.5px] text-agentos-subtle">
+                            {post.lang === 'en' ? '/en/blog/' : '/blog/'}
+                            {post.slug}
+                          </span>
                         </span>
-                        <span
-                          className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] ${
-                            post.status === 'active'
-                              ? 'border-agentos-up/30 bg-agentos-up/10 text-agentos-upText'
-                              : 'border-agentos-line bg-agentos-bg text-agentos-muted'
-                          }`}
-                        >
-                          {post.status === 'active' ? 'опубликован' : 'черновик'}
+                        <span className="flex shrink-0 flex-col items-end gap-1">
+                          <span
+                            className={`rounded-full border px-1.5 py-0.5 text-[10px] ${
+                              post.status === 'active'
+                                ? 'border-agentos-up/30 bg-agentos-up/10 text-agentos-upText'
+                                : 'border-agentos-line bg-agentos-bg text-agentos-muted'
+                            }`}
+                          >
+                            {post.status === 'active' ? 'опубликован' : 'черновик'}
+                          </span>
+                          <span className="rounded-full border border-agentos-line px-1.5 py-0.5 text-[10px] text-agentos-muted">
+                            {LANG_LABEL[post.lang]}
+                          </span>
                         </span>
                       </span>
                       <span className="mt-1 block text-[10.5px] text-agentos-faint">{formatDate(post.updated_at)}</span>
@@ -325,6 +396,111 @@ export default function BlogPanel({ active }: { active: boolean }) {
 
         {/* Редактор */}
         <div className="min-w-0 space-y-4">
+          {/* SEO-стратег: темы под нишу → карточка → генерация одним кликом */}
+          <div className="rounded-[8px] border border-agentos-line bg-agentos-card p-4">
+            <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-agentos-ink">
+              <Target size={14} aria-hidden="true" />
+              SEO-Стратег
+            </h3>
+            <p className="mt-1 max-w-[560px] text-[11.5px] leading-[1.55] text-agentos-muted">
+              Пять тем под нишу и язык — с частотным запросом и углом подачи. «Написать черновик» сразу отправит тему в генератор.
+            </p>
+
+            <div className="mt-3 flex flex-wrap items-end gap-2">
+              <label className="block">
+                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">Ниша</span>
+                <select
+                  value={niche}
+                  onChange={(event) => {
+                    setNiche(event.target.value as BlogNiche);
+                    // Темы предлагались под другую нишу — старые карточки вводят в заблуждение.
+                    setTopics([]);
+                    setTopicsError('');
+                  }}
+                  className="mt-1 h-9 w-[136px] rounded-[6px] border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                >
+                  <option value="dental">Клиника</option>
+                  <option value="hotel">Отель</option>
+                  <option value="saas">SaaS</option>
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">Язык</span>
+                <select
+                  value={seoLang}
+                  onChange={(event) => {
+                    setSeoLang(event.target.value as BlogLang);
+                    setTopics([]);
+                    setTopicsError('');
+                  }}
+                  className="mt-1 h-9 w-[84px] rounded-[6px] border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                >
+                  <option value="ru">RU</option>
+                  <option value="en">EN</option>
+                </select>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => void onSuggestTopics()}
+                disabled={topicsLoading}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[12.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-60"
+              >
+                {topicsLoading ? (
+                  <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Search size={14} aria-hidden="true" />
+                )}
+                {topicsLoading ? 'Ищем темы…' : 'Предложить темы'}
+              </button>
+            </div>
+
+            {topicsError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-2.5 py-1.5 text-[11.5px] text-agentos-down"
+              >
+                {topicsError}
+              </p>
+            )}
+
+            {topics.length > 0 && (
+              <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                {topics.map((idea) => {
+                  const drafting = draftingTopic === idea.title;
+                  return (
+                    <li
+                      key={`${idea.keyword}-${idea.title}`}
+                      className="flex flex-col rounded-[8px] border border-agentos-line bg-agentos-bg p-3"
+                    >
+                      <p className="text-[12.5px] font-semibold leading-[1.4] text-agentos-ink">{idea.title}</p>
+                      <span className="mt-2 inline-flex w-fit max-w-full items-center gap-1 rounded-full border border-agentos-line bg-agentos-card px-2 py-0.5 text-[10.5px] text-agentos-muted">
+                        <Search size={10} className="shrink-0" aria-hidden="true" />
+                        <span className="break-words">{idea.keyword}</span>
+                      </span>
+                      <p className="mt-2 flex-1 text-[11px] leading-[1.55] text-agentos-subtle">{idea.angle}</p>
+                      <button
+                        type="button"
+                        onClick={() => void writeDraftFromTopic(idea)}
+                        disabled={generating}
+                        aria-label={`Написать черновик: ${idea.title}`}
+                        className="mt-3 inline-flex h-8 w-fit items-center gap-1.5 rounded-[6px] border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-60"
+                      >
+                        {drafting ? (
+                          <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                        ) : (
+                          <PenLine size={12} aria-hidden="true" />
+                        )}
+                        {drafting ? 'Пишем…' : 'Написать черновик'}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+
           <div className="rounded-[8px] border border-agentos-line bg-agentos-card p-4">
             <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-agentos-ink">
               <Sparkles size={14} aria-hidden="true" />
@@ -388,6 +564,18 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 >
                   <option value="draft">Черновик</option>
                   <option value="active">Опубликован</option>
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">Язык</span>
+                <select
+                  value={selected.lang}
+                  onChange={(event) => patch('lang', event.target.value as BlogLang)}
+                  className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                >
+                  <option value="ru">RU — /blog</option>
+                  <option value="en">EN — /en/blog</option>
                 </select>
               </label>
 

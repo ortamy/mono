@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
-import type { BlogPost, BlogFrontmatter } from '@/lib/blog-types';
+import type { BlogLang, BlogPost, BlogFrontmatter } from '@/lib/blog-types';
 import { serviceClient } from '@/lib/store/supabase';
 
 const BLOG_DIR = path.join(process.cwd(), 'content', 'blog');
@@ -15,6 +15,8 @@ interface BlogPostRow {
   content: string;
   cover: string | null;
   status: string;
+  /** Появился в миграции 011. У старых записей может отсутствовать. */
+  lang?: string | null;
   keywords: string[] | null;
   created_at: string;
   updated_at: string;
@@ -27,6 +29,11 @@ export function parseReadingTime(text: string): number {
 
 function str(value: string | null | undefined): string {
   return typeof value === 'string' ? value : '';
+}
+
+/** Язык строки: всё, что не 'en', считаем русским (так жил блог до миграции 011). */
+function rowLang(row: { lang?: string | null }): BlogLang {
+  return row.lang === 'en' ? 'en' : 'ru';
 }
 
 /** Supabase-строка → BlogPost. */
@@ -44,6 +51,7 @@ function mapRowToPost(row: BlogPostRow): BlogPost {
     cover: row.cover ?? undefined,
     content,
     readingTime: parseReadingTime(content),
+    lang: rowLang(row),
     seo_title: row.seo_title,
     seo_description: row.seo_description,
   };
@@ -54,7 +62,7 @@ function readPostFile(filePath: string, includeAll = false): BlogPost | null {
   if (!fs.existsSync(filePath)) return null;
   const raw = fs.readFileSync(filePath, 'utf8');
   const { data, content } = matter(raw);
-  const frontmatter = data as BlogFrontmatter;
+  const frontmatter = data as BlogFrontmatter & { lang?: string };
   if (!frontmatter || !frontmatter.title) return null;
   if (!includeAll && (frontmatter.status === 'archived' || frontmatter.status === 'draft')) return null;
   const slug = path.basename(filePath).replace(/\.mdx?$/, '');
@@ -63,6 +71,8 @@ function readPostFile(filePath: string, includeAll = false): BlogPost | null {
     slug,
     content,
     readingTime: parseReadingTime(content),
+    // Файлы в content/blog — только русские: английский блог живёт в базе.
+    lang: frontmatter.lang === 'en' ? 'en' : 'ru',
   };
 }
 
@@ -80,15 +90,23 @@ function filePosts(includeAll: boolean): BlogPost[] {
 }
 
 /**
- * Синхронный список постов из файлов.
+ * Синхронный список постов из файлов (только русские).
  * Нужен там, где нельзя ждать промис: app/sitemap.ts при force-static.
  */
-export function getAllPostsSync(): BlogPost[] {
-  return filePosts(true).filter((post) => post.status !== 'draft' && post.status !== 'archived');
+export function getAllPostsSync(lang: BlogLang = 'ru'): BlogPost[] {
+  return filePosts(true).filter(
+    (post) => post.lang === lang && post.status !== 'draft' && post.status !== 'archived',
+  );
 }
 
-/** Все посты для публичной части: Supabase, при недоступности — файлы. */
-export async function getAllPosts(): Promise<BlogPost[]> {
+/**
+ * Опубликованные посты одного языка.
+ *
+ * Фильтр по языку делается в JS, а не в SQL (`.eq('lang', …)`) намеренно:
+ * код должен работать и до применения миграции 011, когда колонки ещё нет.
+ * Постов десятки, лишний проход по массиву дешевле падающего запроса.
+ */
+export async function getAllPosts(lang: BlogLang = 'ru'): Promise<BlogPost[]> {
   const supabase = serviceClient();
   if (supabase) {
     const { data, error } = await supabase
@@ -100,15 +118,19 @@ export async function getAllPosts(): Promise<BlogPost[]> {
     if (error) {
       console.error('[blog] getAllPosts failed:', error.message);
     } else if (data) {
-      // Пустая таблица — не ошибка: значит постов ещё нет.
-      return (data as BlogPostRow[]).map(mapRowToPost);
+      return (data as BlogPostRow[]).map(mapRowToPost).filter((post) => post.lang === lang);
     }
   }
-  return filePosts(false);
+  return filePosts(false).filter((post) => post.lang === lang);
 }
 
-/** Один опубликованный пост по slug. */
-export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
+/**
+ * Один опубликованный пост по slug.
+ *
+ * Язык проверяется после выборки: одинаковый slug в двух языках — это две
+ * разные статьи, и /blog/<en-slug> должен отдавать 404, а не англоязычный текст.
+ */
+export async function getPostBySlug(slug: string, lang: BlogLang = 'ru'): Promise<BlogPost | null> {
   const supabase = serviceClient();
   if (supabase) {
     const { data, error } = await supabase
@@ -121,17 +143,18 @@ export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
     if (error) {
       console.error('[blog] getPostBySlug failed:', error.message);
     } else if (data) {
-      return mapRowToPost(data as BlogPostRow);
+      const post = mapRowToPost(data as BlogPostRow);
+      return post.lang === lang ? post : null;
     }
   }
 
-  return (
+  const filePost =
     readPostFile(path.join(BLOG_DIR, `${slug}.mdx`), false) ??
-    readPostFile(path.join(BLOG_DIR, `${slug}.md`), false)
-  );
+    readPostFile(path.join(BLOG_DIR, `${slug}.md`), false);
+  return filePost && filePost.lang === lang ? filePost : null;
 }
 
-/** Все посты для админки, включая черновики. */
+/** Все посты для админки, включая черновики и оба языка. */
 export async function getAllPostsAdmin(): Promise<BlogPost[]> {
   const supabase = serviceClient();
   if (supabase) {
@@ -149,13 +172,17 @@ export async function getAllPostsAdmin(): Promise<BlogPost[]> {
   return filePosts(true);
 }
 
-/** Похожие посты по пересечению keywords. */
-export async function getRelatedPosts(slug: string, limit = 3): Promise<BlogPost[]> {
-  const current = await getPostBySlug(slug);
+/** Похожие посты того же языка по пересечению keywords. */
+export async function getRelatedPosts(
+  slug: string,
+  limit = 3,
+  lang: BlogLang = 'ru',
+): Promise<BlogPost[]> {
+  const current = await getPostBySlug(slug, lang);
   if (!current) return [];
 
   const keywords = current.keywords ?? [];
-  const others = (await getAllPosts()).filter((post) => post.slug !== slug);
+  const others = (await getAllPosts(lang)).filter((post) => post.slug !== slug);
 
   return others
     .map((post) => ({

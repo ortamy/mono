@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { adminRequestLogin } from '@/lib/admin/auth';
 import { createServiceClient } from '@/utils/supabase/client';
-import type { AdminBlogPost, BlogStatus } from '@/lib/blog-types';
+import type { AdminBlogPost, BlogLang, BlogStatus } from '@/lib/blog-types';
 
 const BlogPostSchema = z.object({
   // Slug попадает в URL: кириллица и пробелы дали бы нечитаемые адреса.
@@ -19,6 +19,7 @@ const BlogPostSchema = z.object({
   content: z.string().min(1, 'Контент обязателен'),
   cover: z.string().url().optional().or(z.literal('')),
   status: z.enum(['draft', 'active']),
+  lang: z.enum(['ru', 'en']).default('ru'),
   keywords: z.array(z.string()).optional(),
 });
 
@@ -33,6 +34,7 @@ function toAdminPost(row: Record<string, unknown>): AdminBlogPost {
     content: text(row.content),
     cover: text(row.cover),
     status: row.status === 'draft' ? 'draft' : ('active' as BlogStatus),
+    lang: row.lang === 'en' ? 'en' : ('ru' as BlogLang),
     keywords: Array.isArray(row.keywords) ? row.keywords.map(String) : [],
     created_at: text(row.created_at),
     updated_at: text(row.updated_at),
@@ -72,7 +74,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { slug, title, seo_title, seo_description, content, cover, status, keywords } = parsed.data;
+  const { slug, title, seo_title, seo_description, content, cover, status, lang, keywords } = parsed.data;
 
   const supabase = await getSupabase();
   if (!supabase) {
@@ -91,6 +93,7 @@ export async function POST(request: NextRequest) {
       content,
       cover: cover || null,
       status,
+      lang,
       keywords: keywords || [],
       updated_at: now,
     }, { onConflict: 'slug' })
@@ -99,6 +102,20 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     console.error('[api/admin/blog] upsert failed:', error.message);
+    /**
+     * Колонка `lang` появляется миграцией 011. Без неё PostgREST отвечает
+     * ошибкой схемы, и вместо загадочного 500 админ должен увидеть, что именно
+     * нужно выполнить.
+     */
+    if (/lang/i.test(error.message) && /column|schema|does not exist/i.test(error.message)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'В таблице blog_posts нет колонки lang. Выполните supabase/migrations/011_blog_lang.sql.',
+        },
+        { status: 409 },
+      );
+    }
     return NextResponse.json({ ok: false, error: 'Не удалось сохранить пост' }, { status: 500 });
   }
 
@@ -109,8 +126,9 @@ export async function POST(request: NextRequest) {
    * В статическом экспорте (GitHub Pages) этот роут не публикуется, поэтому
    * вызов безопасен — он просто не выполняется.
    */
-  revalidatePath('/blog');
-  revalidatePath(`/blog/${slug}`);
+  const indexPath = lang === 'en' ? '/en/blog' : '/blog';
+  revalidatePath(indexPath);
+  revalidatePath(`${indexPath}/${slug}`);
 
   return NextResponse.json({ ok: true, post: toAdminPost(data as Record<string, unknown>) });
 }
