@@ -44,19 +44,26 @@ check('dashboard mock shows 142 used', FREE_TRIAL.used === 142, String(FREE_TRIA
 check('dashboard mock limit is 200', FREE_TRIAL.limit === 200, String(FREE_TRIAL.limit));
 check('dashboard mock is not exhausted', FREE_TRIAL_EXHAUSTED === false);
 
-const pageSrc = read('app/page.tsx');
-check('home imports freemium copy', pageSrc.includes('FREEMIUM_COPY'));
-check('home renders freemium headline', pageSrc.includes('FREEMIUM_COPY.title'));
-check('home uses shared plan catalog', pageSrc.includes('WIDGET_PLANS.map'));
-check('home dropped local PLANS array', !/const PLANS = \[/.test(pageSrc));
-check('home renders audit lead magnet', pageSrc.includes('<SiteAuditForm'));
+// Freemium-блок переехал вместе с лендингом продукта: после разделения бренда
+// главная страница (app/page.tsx) — студия, а AI-консьерж живёт на /concierge.
+const pageSrc = read('app/concierge/page.tsx');
+check('product landing imports freemium copy', pageSrc.includes('FREEMIUM_COPY'));
+check('product landing renders freemium headline', pageSrc.includes('FREEMIUM_COPY.title'));
+check('product landing uses shared plan catalog', pageSrc.includes('WIDGET_PLANS.map'));
+check('product landing dropped local PLANS array', !/const PLANS = \[/.test(pageSrc));
+check('product landing renders audit lead magnet', pageSrc.includes('<SiteAuditForm'));
 check('freemium badge on Старт card', pageSrc.includes('plan.free_messages'));
 
 const cardSrc = read('components/dashboard/free-trial-card.tsx');
+// Тексты карточки переехали в словарь RU/EN кабинета (lib/dashboard-i18n.ts,
+// коммит про i18n). Компонент печатает их через t.trial.*, поэтому проверки
+// копии смотрят в словарь, а проверки разметки — в сам компонент.
+const cardCopySrc = read('lib/dashboard-i18n.ts');
 check('progress bar has role', cardSrc.includes('role="progressbar"'));
 check('progress bar reports aria values', cardSrc.includes('aria-valuenow') && cardSrc.includes('aria-valuemax'));
-check('card prints used/limit sentence', cardSrc.includes('Использовано {used} из {limit} бесплатных диалогов'));
-check('card switches to «Подключите тариф»', cardSrc.includes('Подключите тариф'));
+check('card prints used/limit sentence', cardCopySrc.includes('Использовано ${used} из ${limit} бесплатных диалогов'));
+check('card shows the sentence from the dictionary', cardSrc.includes('t.trial.usedOfFree'));
+check('card switches to «Подключите тариф»', cardCopySrc.includes("connectTitle: 'Подключите тариф'"));
 check('card uses shared limit', cardSrc.includes('FREE_TRIAL_MESSAGES'));
 check('card exports its usage shape', cardSrc.includes('export interface FreeTrialUsage'));
 check('card keeps a usable fallback', cardSrc.includes('FALLBACK_USAGE'));
@@ -70,7 +77,8 @@ check('card has no account-layer import', !cardSrc.includes('@/lib/accounts'));
 // «Безлимит» и без прогресс-бара бесплатного лимита.
 check(
   'card keeps paid-state copy',
-  cardSrc.includes('Тариф активен: пробный лимит больше не применяется.') && cardSrc.includes('Безлимит'),
+  cardCopySrc.includes('Тариф активен: пробный лимит больше не применяется.') &&
+    cardCopySrc.includes("unlimited: 'Безлимит'"),
 );
 
 // --- 2. Лид-магнит «Аудит сайта» -------------------------------------------

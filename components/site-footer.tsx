@@ -27,7 +27,11 @@ const COLUMNS: FooterColumn[] = [
   {
     title: 'Продукт',
     links: [
-      { label: 'AI-агенты', href: '/agents' },
+      // «Консьерж» ведёт на отдельный сайт продукта (/concierge), а не на
+      // главную студии: бренд mono. и продукт AI Concierge Widget разделены,
+      // и подвал это показывает так же, как шапка.
+      { label: 'Консьерж', href: '/concierge' },
+      { label: 'Услуги', href: '/agents' },
       { label: 'Web', href: '/web' },
       { label: 'E-commerce', href: '/mono' },
       { label: 'Brand', href: '/brand' },
@@ -96,7 +100,7 @@ export default function SiteFooter() {
             </Link>
 
             <p className="mt-4 max-w-[280px] text-[13px] leading-[1.6] text-agentos-muted">
-              Продуктовый дизайн и ИИ-автоматизация для e-commerce и SaaS. Интерфейсы, которые считаются в метриках.
+              Студия AI-разработки: проектируем и внедряем AI-агентов, автоматизируем бизнес-процессы, создаём сайты, которые считаются в метриках.
             </p>
 
             {/* На планшете бренд занимает всю ширину, поэтому описание и форма

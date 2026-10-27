@@ -32,6 +32,11 @@ check('developer is not web', sectionMeta('/developer').label === 'developer');
 check('developer is a dark page', sectionMeta('/developer').tone === 'dark');
 check('contacts page is dark', sectionMeta('/contact').tone === 'dark');
 check('pricing is light', sectionMeta('/pricing').tone === 'light');
+check(
+  'concierge is its own light section',
+  sectionMeta('/concierge').label === 'concierge' && sectionMeta('/concierge').tone === 'light',
+);
+check('home stays the studio, not the product', sectionMeta('/').label === null && sectionMeta('/concierge').label !== null);
 check('voice is its own light section', sectionMeta('/voice').label === 'voice' && sectionMeta('/voice').tone === 'light');
 check(
   'every registry prefix is a real path',
@@ -43,7 +48,11 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has three groups', ru.length === 3, String(ru.length));
-check('menu covers 11 sections', ru.flatMap((g) => g.links).length === 11);
+// 12 = 4+4+4. После разделения бренда и продукта в меню добавились «Консьерж»
+// (/concierge) и «Услуги» (/agents), а /product остался в группе «Студия».
+check('menu covers 12 sections', ru.flatMap((g) => g.links).length === 12);
+check('menu links the product site', ru.flatMap((g) => g.links).some((l) => l.label === 'Консьерж' && l.href === '/concierge'));
+check('menu links services', ru.flatMap((g) => g.links).some((l) => l.label === 'Услуги' && l.href === '/agents'));
 check('every menu href is a site path', ru.every((g) => g.links.every((l) => l.href.startsWith('/'))));
 check('en menu has the same links', en.flatMap((g) => g.links).map((l) => l.href).join() === ru.flatMap((g) => g.links).map((l) => l.href).join());
 check('inline slot is capped at 4 links', topLinks('ru').length === 4);
@@ -59,6 +68,10 @@ check('CTA on /web scrolls to its own form', ctaFor('/web', 'ru').href === '#con
 check('CTA on /audit scrolls to its own form', ctaFor('/audit', 'ru').href === '#audit-form');
 check('CTA on /contact scrolls to its own form', ctaFor('/contact', 'ru').href === '#contact-form');
 check('CTA on /voice scrolls to its own form', ctaFor('/voice', 'ru').href === '#voice-form');
+// Продуктовый лендинг продаёт подписку, а не заявку студии: его CTA — тот же
+// вход, что и hero-кнопка «Попробовать бесплатно».
+check('CTA on /concierge starts the free trial', ctaFor('/concierge', 'ru').href === '/register');
+check('CTA label on /concierge is the product one', ctaFor('/concierge/', 'ru').label === 'Попробовать бесплатно');
 check('CTA label is the same everywhere in ru', ['/', '/web', '/agents/', '/blog/', '/audit/', '/contact', '/demo', '/developer'].every((path) => ctaFor(path, 'ru').label === 'Обсудить проект'));
 check('en CTA is external (no EN contact page)', ctaFor('/en/agents/', 'en').external === true);
 check('ka CTA stays in the locale', ctaFor('/ka/agents/', 'ka').href === '/ka/contact');
@@ -90,6 +103,7 @@ const ANCHOR_HOSTS: Record<string, string[]> = {
   agents: ['app/agents/page.tsx', 'components/agents/agent-packages-section.tsx'],
   design: ['app/design/page.tsx'],
   audit: ['app/audit/page.tsx'],
+  concierge: ['app/concierge/page.tsx'],
 };
 for (const [section, files] of Object.entries(ANCHOR_HOSTS)) {
   const sources = files.map(read).join('\n');
@@ -129,6 +143,8 @@ const PUBLIC_PAGES = [
   'app/blog/page.tsx',
   'app/blog/[slug]/page.tsx',
   'app/brand/page.tsx',
+  // Лендинг продукта: своя шапка нужна так же, как главной студии.
+  'app/concierge/page.tsx',
   'app/contact/page.tsx',
   'app/demo/page.tsx',
   'app/demo/[niche]/page.tsx',

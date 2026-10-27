@@ -4,23 +4,29 @@ import { ArrowLeft, ArrowUpRight, Check, MessageSquare } from 'lucide-react';
 import SiteHeader from '@/components/site-header';
 import { FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-packages';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
+import { buildMetadata } from '@/lib/meta';
 
 /**
  * Тарифы для клиента: сюда ведёт кнопка «Подключить тариф» из кабинета, когда
- * бесплатные диалоги закончились.
+ * бесплатные диалоги закончились, и кнопка «Все тарифы» с лендинга продукта
+ * (/concierge).
  *
  * Цифры и описания берутся из WIDGET_PLANS (data/agent-packages.ts) — того же
- * каталога, из которого считается лимит в кабинете и промо-блок на главной.
+ * каталога, из которого считается лимит в кабинете и промо-блок на лендинге.
  * Поэтому цена здесь не может разъехаться с той, что клиент видел раньше.
  *
  * Страница серверная: статический экспорт отдаёт её как обычный HTML, а
  * интерактивности, кроме ссылок, здесь нет.
+ *
+ * Canonical строится через buildMetadata: раньше у страницы был только title,
+ * и /pricing оставался без canonical и og:url — а после разделения бренда на
+ * него ссылается лендинг продукта, то есть страница стала точкой входа.
  */
-
-export const metadata: Metadata = {
+export const metadata: Metadata = buildMetadata({
   title: 'Тарифы',
   description: `Тарифы AI-консьержа mono.: бесплатный старт на ${FREE_TRIAL_MESSAGES} диалогов, дальше — подписка под поток обращений.`,
-};
+  path: '/pricing',
+});
 
 /**
  * Самостоятельного checkout пока нет: тариф подключаем вручную — счёт, оплата

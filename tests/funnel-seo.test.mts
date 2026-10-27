@@ -174,6 +174,9 @@ check(
   'sitemap lists /blog and /agents/pipeline',
   sitemapSrc.includes("canonicalPageUrl('/blog')") && sitemapSrc.includes("canonicalPageUrl('/agents/pipeline')"),
 );
+// После разделения бренда и продукта /concierge — полноценный вход, а не якорь
+// на главной: без записи в карте он выпал бы из индекса.
+check('sitemap lists the product landing /concierge', sitemapSrc.includes("canonicalPageUrl('/concierge')"));
 check(
   'agents page links to pipeline',
   agentsSrc.includes('/agents/pipeline'),

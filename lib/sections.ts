@@ -48,6 +48,10 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // FALLBACK, и в шапке пропадала подпись раздела.
   ['/en/blog', { label: 'blog', tone: 'light' }],
   ['/product', { label: 'product', tone: 'light' }],
+  // /concierge — самостоятельный лендинг продукта AI Concierge Widget. В логотипе
+  // он подписан «concierge», чтобы с продуктового сайта было видно, что вы не
+  // на главной студии: бренд и продукт разделены.
+  ['/concierge', { label: 'concierge', tone: 'light' }],
   ['/demo', { label: 'demo', tone: 'light' }],
   ['/pricing', { label: 'pricing', tone: 'light' }],
   ['/robots', { label: 'robots', tone: 'light' }],

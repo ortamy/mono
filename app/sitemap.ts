@@ -48,8 +48,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: canonicalPageUrl('/'), lastModified, changeFrequency: 'weekly', priority: 1 },
-    // /product — прежний лендинг студии (сайты и ИИ-агенты под ключ), переехал
-    // с главной при запуске продукта AI-виджетов.
+    // /concierge — сайт продукта AI Concierge Widget, отделённый от бренда
+    // студии. Стоит сразу после главной: после разделения это вторая точка
+    // входа, и свой canonical страница объявляет сама (buildMetadata, path).
+    { url: canonicalPageUrl('/concierge'), lastModified, changeFrequency: 'weekly', priority: 0.9 },
+    // /pricing — публичный прайс подписки, куда ведёт кнопка «Все тарифы» с
+    // лендинга продукта. Без записи в карте страница оставалась сиротой.
+    { url: canonicalPageUrl('/pricing'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
+    // /product — лендинг студии (сайты и ИИ-агенты под ключ): он не стал
+    // главной после разделения, но остаётся самостоятельным входом в услуги.
     { url: canonicalPageUrl('/product'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
     { url: canonicalPageUrl('/ka'), lastModified, changeFrequency: 'weekly', priority: 1 },
     { url: canonicalPageUrl('/ka/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },

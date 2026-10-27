@@ -4,9 +4,15 @@
  * Всё, что видно в шапке, берётся отсюда — одна точка правды для всех страниц.
  * Правила, которые держат шапку консистентной:
  *
- *  1. Логотип всегда ведёт на «/» — главную с консьержем (см. components/site-header.tsx).
- *  2. CTA всегда одна и та же фраза; меняется только адресат, и он детерминирован:
- *     ближайшая форма заявки на текущей странице, иначе страница контактов.
+ *  1. Логотип всегда ведёт на «/» — главную студии mono. (см. components/site-header.tsx).
+ *     Продукт AI-консьержа живёт отдельно, на /concierge: бренд и продукт
+ *     разделены, поэтому с продуктового лендинга на студию ведёт пункт меню
+ *     «Разработка под ключ» и кросс-ссылка внизу страницы.
+ *  2. CTA почти везде одна и та же фраза («Обсудить проект»), меняется только
+ *     адресат, и он детерминирован: ближайшая форма заявки на текущей странице,
+ *     иначе страница контактов. Исключение одно — /concierge: там продаётся
+ *     подписка, поэтому кнопка называется «Попробовать бесплатно» и ведёт в
+ *     /register, туда же, куда и hero-кнопка лендинга.
  *  3. Контекстные ссылки раздела не могут быть битыми: якоря объявлены здесь
  *     рядом с разделом, и их наличие проверяет tests/site-header.test.mts.
  */
@@ -33,10 +39,13 @@ export const EMAIL = 'monoai_support@proton.me';
 const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
   ru: [
     {
+      // Первые четыре пункта — ещё и запасной инлайн-набор шапки (topLinks):
+      // «Консьерж» и «Услуги» стоят первыми, потому что это два входа в сайт
+      // после разделения бренда (студия) и продукта (SaaS-консьерж).
       title: 'Продукт',
       links: [
-        { label: 'Услуги', href: '/product' },
-        { label: 'AI-агенты', href: '/agents' },
+        { label: 'Консьерж', href: '/concierge' },
+        { label: 'Услуги', href: '/agents' },
         { label: 'E-commerce', href: '/mono' },
         { label: 'Стек', href: '/stack' },
       ],
@@ -44,15 +53,19 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     {
       title: 'Работы',
       links: [
+        { label: 'Портфолио', href: '/design' },
         { label: 'Web', href: '/web' },
         { label: 'Brand', href: '/brand' },
-        { label: 'Портфолио', href: '/design' },
         { label: 'Блог', href: '/blog' },
       ],
     },
     {
       title: 'Студия',
       links: [
+        // /product — лендинг студии «сайты и ИИ-агенты под ключ»: он не исчез,
+        // когда главная стала страницей студии, но ярлык «Услуги» занят
+        // разделом /agents, поэтому подпись описывает суть, а не тип страницы.
+        { label: 'Разработка под ключ', href: '/product' },
         { label: 'Аудит', href: '/audit' },
         { label: 'Обо мне', href: '/about' },
         { label: 'Контакты', href: '/contact' },
@@ -63,8 +76,8 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     {
       title: 'Product',
       links: [
-        { label: 'Services', href: '/product' },
-        { label: 'AI agents', href: '/agents' },
+        { label: 'Concierge', href: '/concierge' },
+        { label: 'Services', href: '/agents' },
         { label: 'E-commerce', href: '/mono' },
         { label: 'Stack', href: '/stack' },
       ],
@@ -72,9 +85,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     {
       title: 'Work',
       links: [
+        { label: 'Portfolio', href: '/design' },
         { label: 'Web', href: '/web' },
         { label: 'Brand', href: '/brand' },
-        { label: 'Portfolio', href: '/design' },
         // Английская шапка ведёт в английский блог: /blog — русский, и клиент
         // с запада попадал в текст, которого не понимает.
         { label: 'Blog', href: '/en/blog' },
@@ -83,6 +96,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     {
       title: 'Studio',
       links: [
+        { label: 'Turnkey build', href: '/product' },
         { label: 'Audit', href: '/audit' },
         { label: 'About', href: '/about' },
         { label: 'Contact', href: '/contact' },
@@ -149,6 +163,22 @@ const SECTION_ANCHORS: Record<string, Record<'ru' | 'en', HeaderLink[]>> = {
       { label: 'Cases', href: '/design' },
     ],
   },
+  // Лендинг продукта: якоря ведут по его собственным блокам, а «Тарифы» —
+  // на тот же #pricing, что и карточки тарифов. Страница тарифов /pricing
+  // существует отдельно (туда ведёт кнопка «Все тарифы»), но в шапке нужен
+  // переход к блоку, а не уход с лендинга.
+  concierge: {
+    ru: [
+      { label: 'Как это работает', href: '#how' },
+      { label: 'Тарифы', href: '#pricing' },
+      { label: 'Аудит сайта', href: '#audit' },
+    ],
+    en: [
+      { label: 'How it works', href: '#how' },
+      { label: 'Pricing', href: '#pricing' },
+      { label: 'Site audit', href: '#audit' },
+    ],
+  },
 };
 
 function anchorsWithBase(links: HeaderLink[], base: string): HeaderLink[] {
@@ -174,6 +204,10 @@ export function sectionLinks(pathname: string, lang: Lang): HeaderLink[] {
 
   if (path === '/audit' || path.startsWith('/audit/')) {
     return SECTION_ANCHORS.audit[locale];
+  }
+
+  if (path === '/concierge' || path.startsWith('/concierge/')) {
+    return SECTION_ANCHORS.concierge[locale];
   }
 
   // /stack раньше показывал якоря агентов (#chatbot, #work…), которых на
@@ -206,6 +240,7 @@ const ON_PAGE_FORM: Record<string, string> = {
 
 /**
  * Одна фраза на весь сайт. Адресат детерминирован:
+ *  - /concierge (продуктовый лендинг) → бесплатный старт /register;
  *  - страница со своей формой (см. ON_PAGE_FORM) → якорь на неё;
  *  - EN → Telegram: английской страницы контактов в проекте нет;
  *  - KA → /ka/contact (страница существует);
@@ -218,6 +253,12 @@ export function ctaFor(pathname: string, lang: Lang): HeaderCta {
   }
   if (lang === 'ka') {
     return { label: 'Обсудить проект', href: '/ka/contact' };
+  }
+  // Студия и продукт продают разное: на лендинге консьержа главное действие —
+  // бесплатный старт (туда же ведёт hero), а заявка студии там была бы уводом
+  // в чужую воронку.
+  if (path === '/concierge' || path.startsWith('/concierge/')) {
+    return { label: 'Попробовать бесплатно', href: '/register' };
   }
   const anchor = ON_PAGE_FORM[path];
   if (anchor) {
