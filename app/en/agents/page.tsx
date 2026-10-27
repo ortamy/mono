@@ -60,7 +60,7 @@ export default function EnAgentsPage() {
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <a href="#contact" className="d-btn d-btn-primary h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
-            Request a pilot
+            Request pilot
           </a>
           <a href="#work" className="d-btn d-btn-ghost h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
             See cases
@@ -129,10 +129,10 @@ export default function EnAgentsPage() {
               </p>
               <div className="mt-6 flex flex-col gap-3">
                 <a href="https://t.me/mono_supporty" target="_blank" rel="noreferrer" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
-                  <Send size={16} strokeWidth={1.5} aria-hidden /> Message in Telegram
+                  <Send size={16} strokeWidth={1.5} aria-hidden /> Telegram
                 </a>
                 <a href={siteEn.contacts.whatsapp ?? 'https://wa.me/995501442150'} target="_blank" rel="noreferrer" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
-                  <MessageCircle size={16} strokeWidth={1.5} aria-hidden /> Message in WhatsApp
+                  <MessageCircle size={16} strokeWidth={1.5} aria-hidden /> WhatsApp
                 </a>
                 <a href="mailto:monoai_support@proton.me" className="d-btn d-btn-ghost flex h-14 min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
                   <Mail size={16} strokeWidth={1.5} aria-hidden /> monoai_support@proton.me

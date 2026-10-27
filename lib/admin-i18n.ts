@@ -1419,7 +1419,7 @@ const en: AdminMessages = {
     emptyError: 'Add at least one URL — one per line.',
     limitError: (max) => `One run can check at most ${max} sites.`,
     checking: (elapsed) => `Checking… ${elapsed}`,
-    start: 'Start the search',
+    start: 'Start search',
     signatures: 'Signatures: JivoSite, Intercom, Crisp, Chatra, Bitrix24, Tawk.to, LiveChat, Zendesk.',
     results: 'Results',
     inProgress: 'Check in progress…',

@@ -186,7 +186,7 @@ export const AGENT_PACKAGES: Record<AgentsLang, AgentPackage[]> = {
         'Test on 50 questions',
         'Report with metrics',
       ],
-      cta: 'Start a pilot',
+      cta: 'Start pilot',
     },
     {
       id: 'standard',
@@ -200,7 +200,7 @@ export const AGENT_PACKAGES: Record<AgentsLang, AgentPackage[]> = {
         'Custom UI if needed',
         'Launch and training',
       ],
-      cta: 'Discuss the project',
+      cta: 'Contact us',
       featured: true,
       badge: 'Popular',
     },
@@ -217,7 +217,7 @@ export const AGENT_PACKAGES: Record<AgentsLang, AgentPackage[]> = {
         'SLA and monitoring',
         'Team training',
       ],
-      cta: 'Discuss the task',
+      cta: 'Contact us',
     },
     {
       id: 'support',

@@ -113,17 +113,17 @@ export default function SiteAuditForm() {
         <div className="mt-6 flex flex-col gap-3 border-t border-agentos-line pt-6 sm:flex-row">
           <Link
             href="/audit"
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-control bg-agentos-ink px-5 text-[14px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+            className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-5 text-[14px] font-medium text-white transition-colors hover:bg-agentos-graphite"
           >
-            Получить полный аудит
+            Получить аудит
             <ArrowRight size={15} strokeWidth={1.7} aria-hidden="true" />
           </Link>
           <button
             type="button"
             onClick={reset}
-            className="inline-flex h-11 items-center justify-center rounded-control border border-agentos-line px-5 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
+            className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-control border border-agentos-line px-5 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
           >
-            Проверить другой сайт
+            Другой сайт
           </button>
         </div>
 

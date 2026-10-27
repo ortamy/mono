@@ -73,7 +73,7 @@ export function PartnerLoginForm() {
       )}
 
       <Button type="submit" size="lg" className="w-full" isLoading={pending} disabled={pending}>
-        {pending ? 'Проверяю…' : 'Войти в кабинет'}
+        {pending ? 'Проверяю…' : 'Войти'}
       </Button>
 
       <p className="mt-4 text-center text-[13px] text-agentos-muted">

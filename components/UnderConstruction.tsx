@@ -46,7 +46,7 @@ const TITLES: Record<UnderConstructionLang, string> = {
 };
 
 const SUBTITLE = 'This page is under construction. Redirecting to Russian version...';
-const CTA_LABEL = 'Перейти на русскую версию';
+const CTA_LABEL = 'Русская версия';
 const NOTE = 'Автоматический переход на русскую версию через несколько секунд.';
 
 export interface UnderConstructionProps {
@@ -99,7 +99,7 @@ export default function UnderConstruction({ lang, fallbackHref = '/', title }: U
             href={fallbackHref}
             // Инверсная пара вместо `bg-agentos-ink text-white`: в тёмной теме
             // ink — это почти белый, и белый текст на нём исчезал бы.
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-control bg-agentos-inverse px-5 text-[13px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85"
+            className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-control bg-agentos-inverse px-5 text-[13px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85"
           >
             {CTA_LABEL}
             <span aria-hidden="true">↗</span>

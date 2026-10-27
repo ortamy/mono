@@ -55,7 +55,7 @@ const FORM_COPY: Record<AgentsLang, {
     sending: 'Отправляем…',
     consentError: 'Отметьте согласие на обработку персональных данных.',
     sendError: 'Не удалось отправить заявку. Напишите в Telegram — текст уже заполнен.',
-    telegramCta: 'Написать в Telegram',
+    telegramCta: 'Telegram',
     fallbackLead: 'Заявка на AI-агента (/agents)',
   },
   en: {
@@ -78,7 +78,7 @@ const FORM_COPY: Record<AgentsLang, {
     sending: 'Sending…',
     consentError: 'Please accept personal data processing.',
     sendError: 'Could not send the request. Message me on Telegram — the text is already filled in.',
-    telegramCta: 'Message on Telegram',
+    telegramCta: 'Telegram',
     fallbackLead: 'AI agent request (/en/agents)',
   },
 };

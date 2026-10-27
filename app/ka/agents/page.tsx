@@ -31,7 +31,7 @@ export default function KaAgentsPage() {
             <li>Тест на 50 вопросах</li>
             <li>Отчет с метриками</li>
           </ul>
-          <a href="#" className="cta">Запустить пилот</a>
+          <a href="#" className="cta whitespace-nowrap">Запустить пилот</a>
         </div>
         <div className="package-card">
           <h3>Стандарт</h3>
@@ -43,7 +43,7 @@ export default function KaAgentsPage() {
             <li>Кастомный интерфейс</li>
             <li>Запуск и обучение</li>
           </ul>
-          <a href="#" className="cta">Обсудить проект</a>
+          <a href="#" className="cta whitespace-nowrap">Обсудить проект</a>
         </div>
         <div className="package-card">
           <h3>Enterprise</h3>
@@ -55,7 +55,7 @@ export default function KaAgentsPage() {
             <li>SLA и мониторинг</li>
             <li>Обучение команды</li>
           </ul>
-          <a href="#" className="cta">Обсудить задачу</a>
+          <a href="#" className="cta whitespace-nowrap">Обсудить задачу</a>
         </div>
         <div className="package-card">
           <h3>Поддержка</h3>
@@ -66,7 +66,7 @@ export default function KaAgentsPage() {
             <li>Добавление сценариев</li>
             <li>Отчет по метрикам</li>
           </ul>
-          <a href="#" className="cta">Подключить поддержку</a>
+          <a href="#" className="cta whitespace-nowrap">Подключить поддержку</a>
         </div>
       </section>
     </main>

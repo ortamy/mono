@@ -78,7 +78,7 @@ export default function FooterNewsletter() {
           }}
           className="mt-2 text-[11px] text-agentos-muted underline decoration-agentos-line underline-offset-2 transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
         >
-          Указать другой email
+          Указать email
         </button>
       </div>
     );
@@ -114,7 +114,7 @@ export default function FooterNewsletter() {
       <button
         type="submit"
         disabled={status === 'loading'}
-        className="mt-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[6px] bg-agentos-ink px-3 text-[13px] font-medium text-agentos-bg transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg active:translate-y-px disabled:cursor-wait disabled:opacity-60"
+        className="mt-2 inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] bg-agentos-ink px-3 text-[13px] font-medium text-agentos-bg transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg active:translate-y-px disabled:cursor-wait disabled:opacity-60"
       >
         {status === 'loading' ? (
           <Loader2 size={13} strokeWidth={2} className="animate-spin" aria-hidden="true" />

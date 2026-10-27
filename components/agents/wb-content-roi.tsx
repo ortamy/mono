@@ -72,7 +72,7 @@ export default function WbContentRoi() {
             </div>
           </dl>
           <p className="mt-4 text-[12px] leading-[1.55] d-faint">Ориентир: −70% рутины, проект — 300 000 ₽ (середина вилки 200–500К).</p>
-          <a href="/agents/#contact" className="d-btn d-btn-primary mt-5 inline-flex h-14 min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold">Получить расчёт и план <ArrowRight size={16} strokeWidth={1.5} aria-hidden /></a>
+          <a href="/agents/#contact" className="d-btn d-btn-primary mt-5 inline-flex h-14 min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold">Получить расчёт <ArrowRight size={16} strokeWidth={1.5} aria-hidden /></a>
         </div>
       </div>
     </section>

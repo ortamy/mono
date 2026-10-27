@@ -205,9 +205,9 @@ export default function AuditPage() {
                 href="https://t.me/mono_supporty"
                 target="_blank"
                 rel="noreferrer"
-                className="mt-6 inline-flex h-12 items-center justify-center rounded-[8px] bg-agentos-inverseInk px-6 text-[15px] font-semibold text-agentos-inverse transition-opacity hover:opacity-85"
+                className="mt-6 inline-flex h-12 items-center justify-center whitespace-nowrap rounded-[8px] bg-agentos-inverseInk px-6 text-[15px] font-semibold text-agentos-inverse transition-opacity hover:opacity-85"
               >
-                Написать в Telegram ↗
+                Telegram ↗
               </a>
             </div>
           </div>

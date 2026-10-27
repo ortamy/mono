@@ -428,9 +428,9 @@ export default function ConciergeLandingPage() {
                 </Link>
                 <Link
                   href="/product"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
+                  className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
                 >
-                  Скачать шаблон базы знаний
+                  Скачать шаблон
                   <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
                 </Link>
               </div>

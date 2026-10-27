@@ -58,7 +58,7 @@ export default function DentalHouseDemoPage() {
             </a>
           </div>
 
-          <OpenConciergeButton className="inline-flex h-10 items-center justify-center rounded-full bg-teal-600 px-5 text-[13px] font-medium text-white transition-colors hover:bg-teal-700">
+          <OpenConciergeButton className="inline-flex h-10 items-center justify-center rounded-full bg-teal-600 px-5 text-[13px] font-medium text-white transition-colors hover:bg-teal-700 whitespace-nowrap">
             Записаться
           </OpenConciergeButton>
         </div>
@@ -83,12 +83,12 @@ export default function DentalHouseDemoPage() {
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <OpenConciergeButton className="inline-flex h-12 items-center justify-center rounded-full bg-teal-600 px-7 text-[15px] font-medium text-white transition-colors hover:bg-teal-700">
-                Записаться на консультацию
+              <OpenConciergeButton className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full bg-teal-600 px-7 text-[15px] font-medium text-white transition-colors hover:bg-teal-700">
+                Записаться
               </OpenConciergeButton>
               <a
                 href={`tel:${demo.phone.replace(/\s/g, '')}`}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-slate-300 px-6 text-[15px] font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-slate-300 px-6 text-[15px] font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap"
               >
                 <Phone size={15} strokeWidth={1.8} aria-hidden="true" />
                 {demo.phone}
@@ -123,7 +123,7 @@ export default function DentalHouseDemoPage() {
                 Профессиональная чистка — от 100 GEL, занимает 45 минут.
               </p>
             </div>
-            <OpenConciergeButton className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-[13px] font-medium text-white transition-colors hover:bg-slate-800">
+            <OpenConciergeButton className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-[13px] font-medium text-white transition-colors hover:bg-slate-800 whitespace-nowrap">
               <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
               Спросить консьержа
             </OpenConciergeButton>

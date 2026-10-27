@@ -80,7 +80,7 @@ export default function AutoDemoPage() {
             </a>
           </div>
 
-          <OpenConciergeButton className="inline-flex h-10 items-center justify-center rounded-full bg-slate-900 px-5 text-[13px] font-medium text-white transition-colors hover:bg-slate-800">
+          <OpenConciergeButton className="inline-flex h-10 items-center justify-center rounded-full bg-slate-900 px-5 text-[13px] font-medium text-white transition-colors hover:bg-slate-800 whitespace-nowrap">
             Рассчитать стоимость
           </OpenConciergeButton>
         </div>
@@ -102,12 +102,12 @@ export default function AutoDemoPage() {
             <p className="mt-5 max-w-[520px] text-[16px] leading-[1.6] text-slate-600">{demo.subtitle}</p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <OpenConciergeButton className="inline-flex h-12 items-center justify-center rounded-full bg-slate-900 px-7 text-[15px] font-medium text-white transition-colors hover:bg-slate-800">
+              <OpenConciergeButton className="inline-flex h-12 items-center justify-center rounded-full bg-slate-900 px-7 text-[15px] font-medium text-white transition-colors hover:bg-slate-800 whitespace-nowrap">
                 Рассчитать стоимость
               </OpenConciergeButton>
               <a
                 href={`tel:${demo.phone.replace(/\s/g, '')}`}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-slate-300 px-6 text-[15px] font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-slate-300 px-6 text-[15px] font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap"
               >
                 <Phone size={15} strokeWidth={1.8} aria-hidden="true" />
                 {demo.phone}
@@ -138,7 +138,7 @@ export default function AutoDemoPage() {
                 {demo.faqs[1].a}
               </p>
             </div>
-            <OpenConciergeButton className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-orange-600 text-[13px] font-medium text-white transition-colors hover:bg-orange-700">
+            <OpenConciergeButton className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-orange-600 text-[13px] font-medium text-white transition-colors hover:bg-orange-700 whitespace-nowrap">
               <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
               Спросить консьержа
             </OpenConciergeButton>
@@ -168,7 +168,7 @@ export default function AutoDemoPage() {
                   key={card.title}
                   className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-shadow hover:shadow-[0_18px_40px_-28px_rgba(15,23,42,0.45)]"
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-900">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-900 whitespace-nowrap">
                     <Wrench size={19} strokeWidth={1.7} aria-hidden="true" />
                   </span>
                   <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.3px] text-slate-900">
@@ -181,7 +181,7 @@ export default function AutoDemoPage() {
                   <div className="mt-5 border-t border-slate-100 pt-4">
                     <span className="text-[15px] font-semibold text-orange-700">{card.price}</span>
                   </div>
-                  <OpenConciergeButton className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-full border border-slate-300 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-50">
+                  <OpenConciergeButton className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-full border border-slate-300 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-50 whitespace-nowrap">
                     Рассчитать
                   </OpenConciergeButton>
                 </article>
@@ -193,7 +193,7 @@ export default function AutoDemoPage() {
                 Не знаете, сколько будет стоить? Опишите машину и проблему — консьерж примет заявку
                 на расчёт.
               </p>
-              <OpenConciergeButton className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-orange-500 px-5 text-[13px] font-medium text-slate-900 transition-colors hover:bg-orange-400">
+              <OpenConciergeButton className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-orange-500 px-5 text-[13px] font-medium text-slate-900 transition-colors hover:bg-orange-400 whitespace-nowrap">
                 <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
                 Получить расчёт
               </OpenConciergeButton>

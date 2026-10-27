@@ -140,7 +140,7 @@ export default function CompetitiveResearchRoi() {
             href="/agents/#contact"
             className="d-btn d-btn-primary mt-5 inline-flex h-14 min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold"
           >
-            Получить расчёт и план <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
+            Получить расчёт <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
           </a>
         </div>
       </div>

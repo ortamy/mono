@@ -329,9 +329,9 @@ export default function HomePage() {
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                   <Link
                     href="/concierge"
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+                    className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
                   >
-                    Перейти на сайт продукта
+                    Сайт продукта
                     <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
                   </Link>
                   <Link
@@ -465,7 +465,7 @@ export default function HomePage() {
                 rel="noreferrer"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-[var(--mono-inverse-line)] px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-[var(--mono-inverse-soft)]"
               >
-                Написать в Telegram
+                Telegram
                 <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
               </a>
             </div>

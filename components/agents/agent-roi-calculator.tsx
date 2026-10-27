@@ -53,7 +53,7 @@ const COPY: Record<AgentsLang, {
     save: 'You save with an agent',
     payback: 'Project payback',
     note: 'Ballpark only: 74% of conversations without a human, project — 150,000 ₽. We lock the exact figure after a diagnostic.',
-    cta: 'Get a quote',
+    cta: 'Get quote',
     perMonth: '/mo',
     lessThanMonth: 'less than a month',
     months: 'mo.',

@@ -169,9 +169,9 @@ export function CompetitiveResearchCompare() {
       </div>
       <a
         href="/agents/#contact"
-        className="d-btn d-btn-ghost mt-4 inline-flex h-12 min-h-[48px] items-center gap-2 px-6 py-3 text-[15px] font-semibold"
+        className="d-btn d-btn-ghost mt-4 inline-flex h-12 min-h-[48px] items-center gap-2 whitespace-nowrap px-6 py-3 text-[15px] font-semibold"
       >
-        <ShieldCheck size={16} strokeWidth={1.5} aria-hidden /> Обсудить под мой рынок <ArrowRight size={15} strokeWidth={1.5} aria-hidden />
+        <ShieldCheck size={16} strokeWidth={1.5} aria-hidden /> Обсудить задачу <ArrowRight size={15} strokeWidth={1.5} aria-hidden />
       </a>
     </section>
   );

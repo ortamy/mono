@@ -40,7 +40,7 @@ export const BLOG_COPY: Record<BlogLang, BlogCopy> = {
     indexTitle: 'Заметки и кейсы',
     indexLead: 'Реальный опыт: цены, сроки, ошибки и решения. Без воды.',
     emptyText: 'Скоро здесь появятся статьи',
-    emptyCta: { label: 'Записаться на аудит', href: '/audit/' },
+    emptyCta: { label: 'Получить аудит', href: '/audit/' },
     readingTime: (minutes) => `${minutes} мин чтения`,
     dateLocale: 'ru-RU',
     backToList: '← Все статьи',
@@ -48,7 +48,7 @@ export const BLOG_COPY: Record<BlogLang, BlogCopy> = {
     articleCta: {
       title: 'Нужен сайт под ваш бизнес?',
       text: 'Разберём задачу и предложим решение. Бесплатный аудит за 15 минут.',
-      primary: { label: 'Записаться на аудит', href: '/audit' },
+      primary: { label: 'Получить аудит', href: '/audit' },
     },
     byLabel: 'Автор',
   },
@@ -58,7 +58,7 @@ export const BLOG_COPY: Record<BlogLang, BlogCopy> = {
     indexLead:
       'How AI concierges recover missed leads and bookings — with numbers, scripts and setup steps you can copy.',
     emptyText: 'Articles are on the way',
-    emptyCta: { label: 'Try the live demo', href: DEMO_URL, external: true },
+    emptyCta: { label: 'Live demo', href: DEMO_URL, external: true },
     readingTime: (minutes) => `${minutes} min read`,
     dateLocale: 'en-US',
     backToList: '← All articles',
@@ -66,8 +66,8 @@ export const BLOG_COPY: Record<BlogLang, BlogCopy> = {
     articleCta: {
       title: 'Want an AI concierge on your site?',
       text: 'Talk to the live demo, or message us and we will scope it for your business.',
-      primary: { label: 'Open the live demo', href: DEMO_URL, external: true },
-      secondary: { label: 'Message on Telegram', href: TELEGRAM_URL, external: true },
+      primary: { label: 'Live demo', href: DEMO_URL, external: true },
+      secondary: { label: 'Telegram', href: TELEGRAM_URL, external: true },
     },
     byLabel: 'By',
   },

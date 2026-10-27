@@ -90,9 +90,9 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
               href={item.url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--d-line)] px-3.5 text-[12px] text-[var(--d-ink)] transition-colors hover:bg-[var(--d-soft)]"
+              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--d-line)] px-3.5 text-[12px] text-[var(--d-ink)] transition-colors hover:bg-[var(--d-soft)]"
             >
-              Открыть живой сайт <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden />
+              Открыть сайт <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden />
             </a>
           ) : null}
         </div>

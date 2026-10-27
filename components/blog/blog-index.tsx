@@ -33,14 +33,14 @@ export function BlogIndex({ posts, lang }: { posts: BlogPost[]; lang: BlogLang }
                 href={copy.emptyCta.href}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-6 inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+                className="mt-6 inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
               >
                 {copy.emptyCta.label}
               </a>
             ) : (
               <Link
                 href={copy.emptyCta.href}
-                className="mt-6 inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+                className="mt-6 inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
               >
                 {copy.emptyCta.label}
               </Link>

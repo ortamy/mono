@@ -98,14 +98,14 @@ export function BlogArticle({
                 href={copy.articleCta.primary.href}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+                className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
               >
                 {copy.articleCta.primary.label}
               </a>
             ) : (
               <Link
                 href={copy.articleCta.primary.href}
-                className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+                className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
               >
                 {copy.articleCta.primary.label}
               </Link>
@@ -115,7 +115,7 @@ export function BlogArticle({
                 href={copy.articleCta.secondary.href}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-12 items-center justify-center rounded-control border border-agentos-line px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
+                className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control border border-agentos-line px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
               >
                 {copy.articleCta.secondary.label}
               </a>

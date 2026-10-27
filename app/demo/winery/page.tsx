@@ -80,7 +80,7 @@ export default function WineryDemoPage() {
             </a>
           </div>
 
-          <OpenConciergeButton className="inline-flex h-10 items-center justify-center rounded-full bg-red-900 px-5 text-[13px] font-medium text-white transition-colors hover:bg-red-950">
+          <OpenConciergeButton className="inline-flex h-10 items-center justify-center rounded-full bg-red-900 px-5 text-[13px] font-medium text-white transition-colors hover:bg-red-950 whitespace-nowrap">
             Забронировать дегустацию
           </OpenConciergeButton>
         </div>
@@ -102,12 +102,12 @@ export default function WineryDemoPage() {
             <p className="mt-5 max-w-[520px] text-[16px] leading-[1.6] text-stone-600">{demo.subtitle}</p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <OpenConciergeButton className="inline-flex h-12 items-center justify-center rounded-full bg-red-900 px-7 text-[15px] font-medium text-white transition-colors hover:bg-red-950">
+              <OpenConciergeButton className="inline-flex h-12 items-center justify-center rounded-full bg-red-900 px-7 text-[15px] font-medium text-white transition-colors hover:bg-red-950 whitespace-nowrap">
                 Забронировать дегустацию
               </OpenConciergeButton>
               <a
                 href={`tel:${demo.phone.replace(/\s/g, '')}`}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-stone-300 px-6 text-[15px] font-medium text-stone-700 transition-colors hover:bg-white"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-stone-300 px-6 text-[15px] font-medium text-stone-700 transition-colors hover:bg-white whitespace-nowrap"
               >
                 <Phone size={15} strokeWidth={1.8} aria-hidden="true" />
                 {demo.phone}
@@ -138,7 +138,7 @@ export default function WineryDemoPage() {
                 {demo.faqs[1].a}
               </p>
             </div>
-            <OpenConciergeButton className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-stone-900 text-[13px] font-medium text-white transition-colors hover:bg-stone-800">
+            <OpenConciergeButton className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-stone-900 text-[13px] font-medium text-white transition-colors hover:bg-stone-800 whitespace-nowrap">
               <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
               Спросить консьержа
             </OpenConciergeButton>
@@ -170,7 +170,7 @@ export default function WineryDemoPage() {
                   key={card.title}
                   className="flex flex-col rounded-2xl border border-stone-200 bg-stone-50 p-6 transition-shadow hover:shadow-[0_18px_40px_-28px_rgba(41,37,36,0.45)]"
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-900">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-900 whitespace-nowrap">
                     <Wine size={19} strokeWidth={1.7} aria-hidden="true" />
                   </span>
                   <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.3px] text-stone-900">
@@ -194,7 +194,7 @@ export default function WineryDemoPage() {
               <p className="text-[13px] leading-[1.6] text-red-900">
                 Не выбрали программу? Консьерж подскажет по числу гостей и языку, а затем оформит бронь.
               </p>
-              <OpenConciergeButton className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-red-900 px-5 text-[13px] font-medium text-white transition-colors hover:bg-red-950">
+              <OpenConciergeButton className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-red-900 px-5 text-[13px] font-medium text-white transition-colors hover:bg-red-950 whitespace-nowrap">
                 <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
                 Подобрать программу
               </OpenConciergeButton>

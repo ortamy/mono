@@ -79,7 +79,7 @@ export default function RestaurantDemoPage() {
       <header className="border-b border-stone-900/10 bg-[#f4ede2]/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-stone-900/20 bg-[#1c1917] font-serif text-lg text-[#f4ede2]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full border border-stone-900/20 bg-[#1c1917] font-serif text-lg text-[#f4ede2] whitespace-nowrap">
               S
             </span>
             <div>
@@ -102,7 +102,7 @@ export default function RestaurantDemoPage() {
             </a>
           </div>
 
-          <OpenConciergeButton className="hidden h-10 shrink-0 items-center justify-center rounded-full bg-[#9a3412] px-5 text-[12px] font-medium text-[#fff7ed] transition-colors hover:bg-[#7c2d12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9a3412]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4ede2] sm:inline-flex">
+          <OpenConciergeButton className="hidden h-10 shrink-0 items-center justify-center rounded-full bg-[#9a3412] px-5 text-[12px] font-medium text-[#fff7ed] transition-colors hover:bg-[#7c2d12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9a3412]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4ede2] sm:inline-flex whitespace-nowrap">
             Забронировать столик
           </OpenConciergeButton>
         </div>
@@ -141,12 +141,12 @@ export default function RestaurantDemoPage() {
               <p className="mt-6 max-w-[46ch] text-[15px] leading-[1.7] text-stone-600">{demo.subtitle}</p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <OpenConciergeButton className="inline-flex h-12 items-center justify-center rounded-full bg-[#9a3412] px-7 text-[14px] font-medium text-[#fff7ed] transition-colors hover:bg-[#7c2d12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9a3412]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4ede2]">
+                <OpenConciergeButton className="inline-flex h-12 items-center justify-center rounded-full bg-[#9a3412] px-7 text-[14px] font-medium text-[#fff7ed] transition-colors hover:bg-[#7c2d12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9a3412]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4ede2] whitespace-nowrap">
                   Забронировать столик
                 </OpenConciergeButton>
                 <a
                   href={`tel:${demo.phone.replace(/\s/g, '')}`}
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-stone-900/20 px-6 text-[14px] font-medium text-stone-700 transition-colors hover:border-stone-900/40 hover:bg-white/50"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-stone-900/20 px-6 text-[14px] font-medium text-stone-700 transition-colors hover:border-stone-900/40 hover:bg-white/50 whitespace-nowrap"
                 >
                   <Phone size={14} strokeWidth={1.8} aria-hidden="true" />
                   {demo.phone}
@@ -226,7 +226,7 @@ export default function RestaurantDemoPage() {
                 Не знаете, что выбрать? Скажите консьержу, что любите, — он соберёт ужин и подберёт
                 вино. Или сразу забронируйте столик на веранде.
               </p>
-              <OpenConciergeButton className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-stone-900/25 px-5 text-[12px] font-medium text-stone-800 transition-colors hover:border-stone-900/50 hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9a3412]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbf7ef]">
+              <OpenConciergeButton className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-stone-900/25 px-5 text-[12px] font-medium text-stone-800 transition-colors hover:border-stone-900/50 hover:bg-white/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9a3412]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbf7ef] whitespace-nowrap">
                 <Sparkles size={13} strokeWidth={1.8} aria-hidden="true" />
                 Спросить консьержа
               </OpenConciergeButton>

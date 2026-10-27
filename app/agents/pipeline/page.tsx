@@ -194,7 +194,7 @@ export default function PipelinePage() {
             href="/audit/"
             className="d-btn d-btn-primary h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[260px]"
           >
-            Хочу такой же пайплайн <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
+            Собрать пайплайн <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
           </Link>
           <Link
             href="/agents#contact"

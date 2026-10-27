@@ -139,7 +139,7 @@ export default function LogsFeed({
             aria-hidden="true"
             className={cn('shrink-0', errorsOnly ? 'text-agentos-down' : 'text-agentos-faint')}
           />
-          Показать только сбои
+          Только сбои
         </button>
       </div>
 

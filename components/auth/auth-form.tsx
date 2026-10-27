@@ -8,7 +8,6 @@ import { Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { signIn, signInDemo, signUp } from '@/lib/accounts/browser';
-import { FREE_DIALOGS } from '@/lib/accounts/types';
 
 /**
  * Форма регистрации и входа.
@@ -122,7 +121,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       )}
 
       <Button type="submit" size="lg" className="w-full" isLoading={pending} disabled={pending}>
-        {pending ? 'Секунду…' : isRegister ? `Создать аккаунт и получить ${FREE_DIALOGS} диалогов` : 'Войти в кабинет'}
+        {pending ? 'Секунду…' : isRegister ? 'Создать аккаунт' : 'Войти'}
       </Button>
 
       <p className="mt-4 text-center text-[13px] text-agentos-muted">
@@ -157,10 +156,10 @@ export function AuthForm({ mode }: AuthFormProps) {
             onClick={handleDemo}
             disabled={demoPending || pending}
             aria-busy={demoPending}
-            className="flex w-full items-center justify-center gap-2 rounded-agentos border border-agentos-line bg-agentos-card px-4 py-3 text-[14px] font-medium text-agentos-graphite transition-colors hover:bg-agentos-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-agentos-ink disabled:pointer-events-none disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-agentos border border-agentos-line bg-agentos-card px-4 py-3 text-[14px] font-medium text-agentos-graphite transition-colors hover:bg-agentos-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-agentos-ink disabled:pointer-events-none disabled:opacity-60"
           >
             <Eye className="h-4 w-4" aria-hidden="true" />
-            {demoPending ? 'Открываю демо-кабинет…' : 'Войти в демо-кабинет'}
+            {demoPending ? 'Открываю демо…' : 'Открыть демо'}
           </button>
 
           <p className="mt-2 text-center text-[12px] italic leading-[1.5] text-agentos-subtle">

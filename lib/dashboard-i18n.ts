@@ -495,14 +495,14 @@ const ru: DashboardMessages = {
     installStepPasteBefore: 'Вставьте его перед закрывающим тегом',
     installStepPasteAfter: 'на каждой странице сайта.',
     installStepDone: 'Готово! Виджет появится в правом нижнем углу.',
-    copySnippet: 'Скопировать скрипт для установки',
+    copySnippet: 'Скопировать код',
     domainBound: (domain) => `Ключ привязан к домену ${domain}.`,
     domainAny: 'Домен не задан: виджет работает на любом сайте.',
     widgetSettings: 'Настройки виджета',
     helpTitle: 'Нужна помощь?',
     helpText:
       'Подключим виджет к сайту, проверим заявки и покажем, как обновлять базу знаний. Обычно это занимает 15 минут.',
-    telegram: 'Написать в Telegram',
+    telegram: 'Telegram',
     showKeyAria: 'Показать API-ключ',
     hideKeyAria: 'Скрыть API-ключ',
     showKey: 'Показать',
@@ -525,7 +525,7 @@ const ru: DashboardMessages = {
     left: (left) => `Осталось ${left}`,
     connectTitle: 'Подключите тариф',
     connectText: ' — консьерж перестанет принимать новые сообщения на сайте.',
-    connectButton: (price) => `Подключить за ${price}/мес`,
+    connectButton: (price) => `Подключить · ${price}/мес`,
     overLimit: 'Сверх лимита — $0,10 за сообщение. Тариф можно подключить в любой момент.',
   },
   knowledge: {
@@ -549,7 +549,7 @@ const ru: DashboardMessages = {
     save: 'Сохранить изменения',
     saving: 'Сохраняем…',
     saveButton: 'Сохранить изменения',
-    savedButton: 'Все изменения сохранены',
+    savedButton: 'Сохранено',
     tips: [
       'Цены и границы «от» по каждой услуге',
       'Часы работы, выходные и адрес',
@@ -609,7 +609,7 @@ const ru: DashboardMessages = {
     filterBooked: 'Записанные',
     title: 'Заявки',
     subtitle: (domain) => `Последние заявки из виджета на ${domain}.`,
-    export: 'Экспорт в CSV',
+    export: 'Экспорт CSV',
     searchLabel: 'Поиск по имени или телефону',
     searchPlaceholder: 'Имя или телефон',
     filterAria: 'Фильтр по статусу',
@@ -761,7 +761,7 @@ const ru: DashboardMessages = {
   onboarding: {
     kicker: 'Настройка кабинета',
     stepOf: (step, total) => `Шаг ${step} из ${total}`,
-    backToCabinet: 'Вернуться в кабинет',
+    backToCabinet: 'В кабинет',
     progressAria: 'Прогресс настройки',
     stepTitles: {
       clinicName: 'Название клиники',
@@ -785,7 +785,7 @@ const ru: DashboardMessages = {
     step2Title: 'Загрузите базу знаний',
     step2Text:
       'Услуги, цены, режим работы, адрес и правила записи. Агент отвечает только по этому тексту — чем конкретнее, тем меньше выдумок.',
-    uploadButton: 'Загрузить .txt или .md',
+    uploadButton: 'Загрузить файл',
     orPaste: 'или вставьте текст ниже',
     knowledgeAria: 'База знаний',
     knowledgePlaceholder:
@@ -986,14 +986,14 @@ const en: DashboardMessages = {
     installStepPasteBefore: 'Paste it before the closing',
     installStepPasteAfter: 'tag on every page of your website.',
     installStepDone: 'Done! The widget appears in the bottom-right corner.',
-    copySnippet: 'Copy the install snippet',
+    copySnippet: 'Copy code',
     domainBound: (domain) => `The key is bound to ${domain}.`,
     domainAny: 'No domain set: the widget works on any website.',
     widgetSettings: 'Widget settings',
     helpTitle: 'Need a hand?',
     helpText:
       'We connect the widget to your website, check the leads and show you how to update the knowledge base. Usually takes 15 minutes.',
-    telegram: 'Message us on Telegram',
+    telegram: 'Telegram',
     showKeyAria: 'Show API key',
     hideKeyAria: 'Hide API key',
     showKey: 'Show',
@@ -1015,7 +1015,7 @@ const en: DashboardMessages = {
     left: (left) => `${left} left`,
     connectTitle: 'Activate a plan',
     connectText: ' — the concierge will stop taking new messages on your website.',
-    connectButton: (price) => `Upgrade for ${price}/mo`,
+    connectButton: (price) => `Upgrade · ${price}/mo`,
     overLimit: 'Beyond the limit: $0.10 per message. You can activate a plan at any time.',
   },
   knowledge: {
@@ -1033,7 +1033,7 @@ const en: DashboardMessages = {
     save: 'Save changes',
     saving: 'Saving…',
     saveButton: 'Save changes',
-    savedButton: 'All changes saved',
+    savedButton: 'Saved',
     tips: [
       'Prices and “from” ranges for every service',
       'Opening hours, days off and address',
@@ -1092,7 +1092,7 @@ const en: DashboardMessages = {
     filterBooked: 'Booked',
     title: 'Leads',
     subtitle: (domain) => `Latest leads from the widget on ${domain}.`,
-    export: 'Export to CSV',
+    export: 'Export CSV',
     searchLabel: 'Search by name or phone',
     searchPlaceholder: 'Name or phone',
     filterAria: 'Filter by status',
@@ -1241,7 +1241,7 @@ const en: DashboardMessages = {
   onboarding: {
     kicker: 'Dashboard setup',
     stepOf: (step, total) => `Step ${step} of ${total}`,
-    backToCabinet: 'Back to dashboard',
+    backToCabinet: 'Dashboard',
     progressAria: 'Setup progress',
     stepTitles: {
       clinicName: 'Clinic name',
@@ -1265,7 +1265,7 @@ const en: DashboardMessages = {
     step2Title: 'Upload the knowledge base',
     step2Text:
       'Services, prices, opening hours, address and booking rules. The agent answers using only this text — the more specific it is, the fewer made-up answers.',
-    uploadButton: 'Upload .txt or .md',
+    uploadButton: 'Upload file',
     orPaste: 'or paste the text below',
     knowledgeAria: 'Knowledge base',
     knowledgePlaceholder:

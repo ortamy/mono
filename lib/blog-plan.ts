@@ -595,7 +595,7 @@ const UPGRADES: BlogPlanEntry[] = [
       { anchor: 'сколько стоит AI-консьерж', slug: 'ai-concierge-price-georgia' },
       { anchor: 'куда утекают заявки клиники', slug: 'klinika-teryayet-zayavki' },
     ],
-    cta: { label: 'Записаться на аудит', href: '/audit/' },
+    cta: { label: 'Получить аудит', href: '/audit/' },
     metaTitle: 'Сколько стоит сайт в Тбилиси в 2026 году',
     metaDescription:
       'Реальные цены на сайты в Тбилиси: от 299 GEL за лендинг до 3000+ USD за студийную работу. Разбор по сегментам, что входит в цену и где переплачивают.',

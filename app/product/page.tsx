@@ -155,9 +155,9 @@ export default function HomePage() {
             <div className="lg:justify-self-end">
               <Link
                 href="/agents"
-                className="inline-flex h-12 items-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+                className="inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
               >
-                Как это работает
+                Как работает
                 <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
               </Link>
             </div>
@@ -235,10 +235,10 @@ export default function HomePage() {
               <a
                 href={TEMPLATE_HREF}
                 download={TEMPLATE_NAME}
-                className="mt-7 inline-flex h-11 items-center justify-center gap-1.5 rounded-control border border-agentos-line px-5 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
+                className="mt-7 inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line px-5 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
               >
                 <Download size={14} strokeWidth={1.5} aria-hidden="true" />
-                Скачать шаблон базы знаний (TXT)
+                Скачать шаблон
               </a>
             </article>
           </div>

@@ -96,7 +96,7 @@ const COPY: Record<AgentsLang, {
     architecture: 'Agent architecture',
     screens: 'Agent screens',
     next: 'Next case',
-    discuss: 'Discuss the project',
+    discuss: 'Contact us',
   },
 };
 

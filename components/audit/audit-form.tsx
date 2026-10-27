@@ -175,9 +175,9 @@ export default function AuditForm() {
 
       <button
         type="submit" disabled={status === 'sending'}
-        className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-control bg-agentos-ink text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:opacity-60"
+        className="mt-6 inline-flex h-12 w-full items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:opacity-60"
       >
-        {status === 'sending' ? 'Отправляем…' : 'Получить бесплатный аудит'}
+        {status === 'sending' ? 'Отправляем…' : 'Получить аудит'}
       </button>
 
       {status === 'error' && (

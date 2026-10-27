@@ -133,9 +133,9 @@ export default function PartnersPage() {
                 </Link>
                 <Link
                   href="/partners/login"
-                  className="inline-flex h-11 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-5 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+                  className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-5 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
                 >
-                  Войти в кабинет
+                  Войти
                 </Link>
               </div>
 

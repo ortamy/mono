@@ -93,8 +93,9 @@ check('audit form labels the URL field', formSrc.includes('Введите URL с
 check('audit form normalizes bare domains', formSrc.includes('function normalizeUrl'));
 check('audit form keeps the mock summary', formSrc.includes('Ваш сайт теряет клиентов: нет онлайн-записи, медленная загрузка. AI-консьерж решает это.'));
 check('audit form links to /audit', formSrc.includes("href=\"/audit\""));
-check('audit form has the full-audit CTA', formSrc.includes('Получить полный аудит'));
-check('audit form can reset', formSrc.includes('Проверить другой сайт'));
+// Правило UI (docs/ENGINEERING_RULES.md §5): подпись кнопки — максимум 2 слова.
+check('audit form has the audit CTA', formSrc.includes('Получить аудит'));
+check('audit form can reset', formSrc.includes('Другой сайт'));
 check('audit form has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(formSrc));
 
 // --- 3. Шаблон базы знаний ------------------------------------------------
@@ -111,7 +112,7 @@ check('template has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(t
 
 const productSrc = read('app/product/page.tsx');
 check('product page builds template path', productSrc.includes('publicPath(\'/templates/dental-base.txt\')'));
-check('product page has download button', productSrc.includes('Скачать шаблон базы знаний (TXT)'));
+check('product page has download button', productSrc.includes('Скачать шаблон'));
 check('product page marks the link as download', productSrc.includes('download={TEMPLATE_NAME}'));
 check('product page shows freemium block', productSrc.includes('FREEMIUM_COPY.title'));
 check('product page mentions free messages', productSrc.includes('бесплатных сообщений в тарифе «Старт»'));
