@@ -27,13 +27,15 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
- * Темы первых трёх статей для западного рынка.
+ * Контент-план английского блога для западного рынка.
  *
- * slug зафиксирован: повторный запуск обновляет те же записи (upsert по slug),
- * а не плодит дубли с новыми адресами. Для SEO это важно — URL не должен
- * меняться от прогона к прогону.
+ * Порядок = воронка: сначала боль (пропущенные звонки), потом сравнение с тем,
+ * что у клиники уже есть, потом цена и доверие. slug зафиксирован: повторный
+ * запуск обновляет те же записи (upsert по slug), а не плодит дубли. Для SEO
+ * это важно — URL не должен меняться от прогона к прогону.
  */
 const TOPICS = [
+  // 1–3: опубликованы 27.10.2026
   {
     slug: 'missed-calls-dental-clinic-ai-receptionist',
     topic: 'How dental clinics lose $10,000/month on missed calls (and how AI fixes it)',
@@ -51,6 +53,41 @@ const TOPICS = [
     topic: 'Direct bookings vs Booking.com: how hotels in 2026 cut commissions with AI',
     audience: 'boutique hotel owners and revenue managers',
     keywords: ['direct bookings vs booking.com', 'hotel commission ai', 'hotel booking automation'],
+  },
+  // 4: низ воронки. Читатель уже согласен, что теряет лиды, и сравнивает цену.
+  {
+    slug: 'ai-concierge-cost-2026',
+    topic: 'How much does an AI concierge cost in 2026? Real numbers for clinics, hotels and SaaS',
+    audience: 'owners and operations managers comparing vendors before a purchase',
+    keywords: [
+      'ai concierge cost',
+      'how much does an ai receptionist cost',
+      'ai chat widget pricing',
+      'ai concierge pricing',
+    ],
+  },
+  // 5: возражение «у нас уже есть автоответчик / колл-центр».
+  {
+    slug: 'ai-receptionist-vs-answering-service',
+    topic: 'AI receptionist vs answering service vs voicemail: what actually books the appointment',
+    audience: 'clinic managers in the US and UK already paying for phone coverage',
+    keywords: [
+      'ai receptionist vs answering service',
+      'virtual receptionist cost',
+      'after hours answering service',
+    ],
+  },
+  // 6: главный страх перед покупкой — «бот наговорит лишнего». Доверие, а не трафик.
+  {
+    slug: 'ai-concierge-guardrails-clinics-hotels',
+    topic: 'What an AI concierge must never say: guardrails and compliance for clinics and hotels',
+    audience: 'clinic and hotel managers evaluating AI, plus their IT and compliance leads',
+    keywords: [
+      'ai chatbot compliance',
+      'ai concierge guardrails',
+      'hipaa chatbot',
+      'ai receptionist privacy',
+    ],
   },
 ];
 
@@ -70,7 +107,15 @@ const baseUrl = (process.env.BASE_URL || 'http://127.0.0.1:3210').replace(/\/$/,
 const login = process.env.ADMIN_LOGIN || fileEnv.ADMIN_LOGIN;
 const password = process.env.ADMIN_PASSWORD || fileEnv.ADMIN_PASSWORD;
 const status = process.env.STATUS === 'draft' ? 'draft' : 'active';
-const only = Number(process.env.ONLY || 0);
+/**
+ * ONLY — какие темы генерировать, по номеру в TOPICS. Принимает и одно число,
+ * и список: `ONLY=4,5,6`. Пусто — все темы (осторожно: старые статьи будут
+ * перезаписаны новым текстом).
+ */
+const only = (process.env.ONLY || '')
+  .split(',')
+  .map((value) => Number(value.trim()))
+  .filter((value) => Number.isInteger(value) && value > 0);
 const dryRun = process.env.DRY_RUN === '1';
 
 if (!login || !password) {
@@ -123,7 +168,7 @@ async function main() {
   console.log('Вход в админку: ok\n');
 
   const selected = TOPICS.map((item, index) => ({ ...item, index })).filter(
-    (item) => !only || item.index === only - 1,
+    (item) => only.length === 0 || only.includes(item.index + 1),
   );
 
   const saved = [];
