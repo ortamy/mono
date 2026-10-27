@@ -1,0 +1,1390 @@
+/**
+ * Словарь кабинета клиента (/dashboard): русский и английский.
+ *
+ * Английская версия — не подстрочник, а текст для владельца клиники:
+ * короче, без канцелярита, с теми же смыслами (что делает агент, где взять
+ * скрипт, сколько диалогов осталось, что виджет выключен).
+ *
+ * Тип `DashboardMessages` описан один раз, а оба словаря объявлены им:
+ * пропущенный ключ или функция с другой арностью — ошибка TypeScript, а не
+ * русское слово посреди английского экрана.
+ *
+ * Интерполяция — функции в словаре (`remaining: (n) => ...`): плюрализация
+ * в русском и английском разная (`1 диалог` / `2 диалога` / `5 диалогов`
+ * против `1 dialog` / `2 dialogs`), и подстановка вида `{n}` её не решает.
+ */
+
+import type { Language } from './i18n';
+
+/** Кусок текста инструкции: обычный текст, инлайн-код или выделение. */
+export type GuideToken = { kind: 'text' | 'code' | 'strong'; value: string };
+
+/** Сценарий установки для одной CMS (текст живёт в словаре, разметка — в компоненте). */
+export interface GuideCopy {
+  name: string;
+  steps: GuideToken[][];
+  note?: GuideToken[];
+}
+
+export interface DashboardMessages {
+  /** Шапка, навигация и подвал кабинета. */
+  nav: {
+    overview: string;
+    knowledge: string;
+    dialogs: string;
+    leads: string;
+    integrations: string;
+    settings: string;
+    setupWizard: string;
+    support: string;
+    backToSite: string;
+    cabinet: string;
+    cabinetCaption: string;
+    cabinetAria: string;
+    sectionsAria: string;
+    sectionsMobileAria: string;
+    accountFallback: string;
+    plan: (plan: string) => string;
+    footerBrand: string;
+    footerSupport: string;
+    demoModeTitle: string;
+    demoModeText: string;
+    languageLabel: string;
+    languageRu: string;
+    languageEn: string;
+    languageSwitched: (label: string) => string;
+  };
+  /** Верхняя полоса с заголовком вкладки. */
+  header: {
+    kicker: string;
+    badgeUnlimited: string;
+    badgeExhausted: string;
+    badgeRemaining: (remaining: number) => string;
+  };
+  /** Описание активной вкладки (заголовок берётся из nav). */
+  tabs: {
+    overview: string;
+    knowledge: string;
+    dialogs: string;
+    leads: string;
+    integrations: string;
+    settings: string;
+  };
+  /** Пустые состояния вкладок. */
+  empty: {
+    dialogsTitle: string;
+    dialogsText: string;
+    leadsTitle: string;
+    leadsText: string;
+  };
+  overview: {
+    planNames: { free: string; start: string; growth: string; enterprise: string };
+    planLabel: string;
+    dialogsLimitLabel: string;
+    apiKeyLabel: string;
+    siteLabel: string;
+    siteNotSet: string;
+    noEmail: string;
+    widgetOff: string;
+    online: string;
+    avgResponse: string;
+    statsSrTitle: string;
+    last30days: string;
+    monthLabel: string;
+    dialogsThisMonth: string;
+    leadsCollected: string;
+    unlimitedByPlan: string;
+    limitExhausted: string;
+    remainingOf: (remaining: number, limit: number) => string;
+    leadsShare: string;
+    leadsAfterFirst: string;
+    statsFootnote: string;
+    installTitle: string;
+    installSubtitle: string;
+    installStepCopy: string;
+    installStepPasteBefore: string;
+    installStepPasteAfter: string;
+    installStepDone: string;
+    copySnippet: string;
+    domainBound: (domain: string) => string;
+    domainAny: string;
+    widgetSettings: string;
+    helpTitle: string;
+    helpText: string;
+    telegram: string;
+    showKeyAria: string;
+    hideKeyAria: string;
+    showKey: string;
+    hideKey: string;
+  };
+  /** Карточка бесплатных диалогов. */
+  trial: {
+    titlePaid: string;
+    titleFree: string;
+    textPaid: string;
+    textFree: string;
+    eyebrowPaid: string;
+    eyebrowFree: string;
+    usedPaid: (used: number) => string;
+    usedOfFree: (used: number, limit: number) => string;
+    unlimited: string;
+    paidNote: string;
+    progressAria: string;
+    limitReached: string;
+    left: (left: number) => string;
+    connectTitle: string;
+    connectText: string;
+    connectButton: string;
+    overLimit: string;
+  };
+  knowledge: {
+    title: string;
+    subtitle: string;
+    dirty: string;
+    saved: string;
+    textLabel: string;
+    placeholder: string;
+    hint: string;
+    savedAt: (time: string) => string;
+    notSavedYet: string;
+    chars: (count: number) => string;
+    upload: string;
+    save: string;
+    saving: string;
+    saveButton: string;
+    savedButton: string;
+    tips: string[];
+    checkEyebrow: string;
+    checkTitle: string;
+    noAnswer: string;
+    toastSaved: string;
+    toastSaveError: string;
+    toastTooBig: string;
+    toastPdf: string;
+    toastEmpty: string;
+    toastLoaded: (name: string, size: string) => string;
+    toastReadError: string;
+    closeToast: string;
+    /** Размер загруженного файла: «2,4 КБ» / «2.4 KB». */
+    fileSize: (bytes: number) => string;
+  };
+  dialogs: {
+    statusBooked: string;
+    statusQuestion: string;
+    statusLost: string;
+    summaryDialogs: string;
+    summaryDialogsHint: string;
+    summaryBooked: string;
+    summaryBookedHint: string;
+    summaryQuestions: string;
+    summaryQuestionsHint: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    listAria: string;
+    emptySearch: string;
+    foundOf: (found: number, total: number) => string;
+    shownOf: (shown: number, total: number) => string;
+    exportLabel: string;
+    bookingForm: string;
+    roleAgent: string;
+    roleClient: string;
+    dialogFrom: (domain: string) => string;
+    configure: string;
+    notSelected: string;
+    notSelectedHint: string;
+    csvDate: string;
+    csvRole: string;
+    csvMessage: string;
+  };
+  leads: {
+    statusNew: string;
+    statusProcessed: string;
+    statusBooked: string;
+    filterAll: string;
+    filterNew: string;
+    filterProcessed: string;
+    filterBooked: string;
+    title: string;
+    subtitle: (domain: string) => string;
+    export: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    filterAria: string;
+    tableCaption: string;
+    thName: string;
+    thPhone: string;
+    thSource: string;
+    thDate: string;
+    thStatus: string;
+    empty: string;
+    foundOf: (found: number, total: number) => string;
+    shownOf: (shown: number, total: number) => string;
+    updatedNow: string;
+    csvName: string;
+  };
+  integrations: {
+    webhookEyebrow: string;
+    webhookTitle: string;
+    webhookStatus: string;
+    webhookText: string;
+    webhookLabel: string;
+    webhookPlaceholder: string;
+    webhookHint: string;
+    webhookSaved: string;
+    webhookTest: string;
+    icsEyebrow: string;
+    icsTitle: string;
+    icsStatus: string;
+    icsText: string;
+    icsLabel: string;
+    icsPlaceholder: string;
+    icsHint: string;
+    icsSaved: string;
+    icsCheck: string;
+    icsCheckEmpty: string;
+    icsCheckOk: (events: number, days: number) => string;
+    icsCheckFail: (detail: string) => string;
+    stubsTitle: string;
+    stubsText: string;
+    stubStatus: string;
+    stubRequest: string;
+    modalTitle: string;
+    modalText: (name: string) => string;
+    modalTelegram: string;
+    modalClose: string;
+    save: string;
+    saving: string;
+    saved: string;
+    saveError: (detail: string) => string;
+    needUrl: string;
+    testOk: string;
+    testFail: (detail: string) => string;
+    testing: string;
+    checking: string;
+    /** Текст ошибки, когда сервер не прислал детали. */
+    unknownError: string;
+    /** Проверка интеграций работает только на серверной сборке. */
+    checkOnProd: string;
+    /** Подсказка под кнопкой проверки ICS-календаря. */
+    icsBusyHint: string;
+  };
+  settings: {
+    profileEyebrow: string;
+    profileTitle: string;
+    profileText: string;
+    clinicLabel: string;
+    clinicPlaceholder: string;
+    saveButton: string;
+    nameSaved: string;
+    domainLabel: string;
+    domainPlaceholder: string;
+    domainSaved: string;
+    domainHint: string;
+    widgetOnTitle: string;
+    widgetOnText: string;
+    widgetToggleAria: string;
+    widgetOnToast: string;
+    widgetOffToast: string;
+    widgetEyebrow: string;
+    widgetTitle: string;
+    widgetText: string;
+    previewWelcomeFallback: string;
+    previewMessage: string;
+    primaryColor: string;
+    primaryColorHint: string;
+    bgColor: string;
+    bgColorHint: string;
+    textColor: string;
+    textColorHint: string;
+    colorPaletteAria: (label: string) => string;
+    colorHexAria: (label: string) => string;
+    logoLabel: string;
+    logoPlaceholder: string;
+    logoHint: string;
+    logoPreviewAlt: string;
+    welcomeLabel: string;
+    welcomeHint: string;
+    welcomePlaceholder: string;
+    widgetLangLabel: string;
+    widgetLangHint: string;
+    widgetLangNames: { ru: string; ka: string; en: string };
+    quickRepliesTitle: string;
+    quickRepliesHint: string;
+    quickReplyAria: (index: number) => string;
+    quickReplyDeleteAria: (text: string, index: number) => string;
+    addButton: string;
+    newReplyPlaceholder: string;
+    saveAppearance: string;
+    saving: string;
+    dirtyNotice: string;
+    demoNote: string;
+    apiKeyEyebrow: string;
+    apiKeyTitle: string;
+    showKeyAria: string;
+    hideKeyAria: string;
+    copyKey: string;
+    keyNote: string;
+    plansLink: string;
+    supportLink: string;
+    regenerate: string;
+    regenerateConfirm: string;
+    regenerateShort: string;
+    cancel: string;
+    keyRotated: string;
+    keyRotateFailed: string;
+    accountTitle: string;
+    freePlanLine: (dialogs: number) => string;
+    paidPlanLine: (plan: string) => string;
+    signOut: string;
+    saveFailed: string;
+    colorFormat: (label: string) => string;
+    logoUrlError: string;
+    welcomeEmpty: string;
+    appearanceSaved: string;
+  };
+  onboarding: {
+    kicker: string;
+    stepOf: (step: number, total: number) => string;
+    backToCabinet: string;
+    progressAria: string;
+    stepTitles: { clinicName: string; knowledge: string; snippet: string };
+    loading: string;
+    noSession: string;
+    noSessionText: string;
+    step1Eyebrow: string;
+    step1Title: string;
+    step1Text: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    example: (name: string) => string;
+    continueButton: string;
+    saving: string;
+    back: string;
+    step2Eyebrow: string;
+    step2Title: string;
+    step2Text: string;
+    uploadButton: string;
+    orPaste: string;
+    knowledgeAria: string;
+    knowledgePlaceholder: string;
+    charsOf: (current: string, total: string) => string;
+    step3Eyebrow: string;
+    step3Title: string;
+    step3Text: string;
+    apiKey: string;
+    rotate: string;
+    keyNote: string;
+    freeDialogsNote: (dialogs: number) => string;
+    finish: string;
+    loadAccountError: string;
+    nameRequired: string;
+    nameSaveError: string;
+    knowledgeRequired: string;
+    knowledgeSaveError: string;
+    finishError: string;
+    keyError: string;
+    fileTooBig: string;
+    fileReadError: string;
+  };
+  installGuide: {
+    trigger: string;
+    title: string;
+    description: string;
+    closeAria: string;
+    copySnippet: string;
+    otherCmsBefore: string;
+    otherCmsAfter: string;
+    guides: GuideCopy[];
+  };
+  copy: {
+    copied: string;
+    failed: string;
+    announceCopied: string;
+    announceFailed: string;
+  };
+  ui: {
+    statusActive: string;
+  };
+  auth: {
+    loading: string;
+  };
+}
+
+const ru: DashboardMessages = {
+  nav: {
+    overview: 'Обзор',
+    knowledge: 'База знаний',
+    dialogs: 'Диалоги',
+    leads: 'Лиды',
+    integrations: 'Интеграции',
+    settings: 'Настройки',
+    setupWizard: 'Мастер настройки',
+    support: 'Поддержка',
+    backToSite: 'На сайт',
+    cabinet: 'Кабинет',
+    cabinetCaption: '/ кабинет',
+    cabinetAria: 'Кабинет клиента',
+    sectionsAria: 'Разделы кабинета',
+    sectionsMobileAria: 'Разделы кабинета — мобильные',
+    accountFallback: 'Ваша клиника',
+    plan: (plan) => `Тариф: ${plan}`,
+    footerBrand: 'mono. · кабинет клиента',
+    footerSupport: 'Поддержка ↗',
+    demoModeTitle: 'Демо-режим витрины.',
+    demoModeText:
+      'Аккаунт, база знаний и ключ хранятся в этом браузере, а не на сервере — поэтому виджет на вашем сайте пока не отвечает. На рабочем домене (Render) тот же флоу создаёт настоящий аккаунт, и скрипт начинает работать.',
+    languageLabel: 'Язык интерфейса',
+    languageRu: 'Русский',
+    languageEn: 'English',
+    languageSwitched: (label) => `Язык интерфейса: ${label}`,
+  },
+  header: {
+    kicker: 'Кабинет клиента',
+    badgeUnlimited: 'Безлимит',
+    badgeExhausted: 'Лимит диалогов исчерпан',
+    badgeRemaining: (remaining) => `Осталось ${remaining} диалогов`,
+  },
+  tabs: {
+    overview: 'Сводка по AI-консьержу: сколько диалогов он провёл и сколько заявок собрал за месяц.',
+    knowledge:
+      'Текст, на который опирается агент. Обновите прайс и правила — ответы изменятся после сохранения.',
+    dialogs: 'Последние сообщения из виджета на сайте — от клиентов и от агента.',
+    leads: 'Заявки из виджета: имя, телефон и статус — от первого контакта до записи.',
+    integrations:
+      'Вебхук для заявок и календарь занятости. Сложные системы подключаем по запросу.',
+    settings: 'Реквизиты аккаунта, API-ключ и параметры виджета.',
+  },
+  empty: {
+    dialogsTitle: 'Диалогов пока нет',
+    dialogsText:
+      'Как только посетитель напишет в виджете на сайте, переписка появится здесь. Скрипт установки — на вкладке «Обзор».',
+    leadsTitle: 'Заявок пока нет',
+    leadsText:
+      'Форма записи приходит из виджета: имя, телефон и дата. Первая заявка появится здесь и уйдёт в Telegram.',
+  },
+  overview: {
+    planNames: {
+      free: 'Старт',
+      start: 'Старт',
+      growth: 'Growth',
+      enterprise: 'Enterprise',
+    },
+    planLabel: 'Тариф',
+    dialogsLimitLabel: 'Лимит диалогов',
+    apiKeyLabel: 'API-ключ',
+    siteLabel: 'Сайт',
+    siteNotSet: 'не указан',
+    noEmail: 'аккаунт без email',
+    widgetOff: 'Виджет выключен',
+    online: 'Онлайн',
+    avgResponse: 'Средний ответ: 8 сек',
+    statsSrTitle: 'Статистика за месяц',
+    last30days: 'За последние 30 дней',
+    monthLabel: 'окт. 2026',
+    dialogsThisMonth: 'Диалогов за месяц',
+    leadsCollected: 'Лидов собрано',
+    unlimitedByPlan: 'Безлимит по тарифу',
+    limitExhausted: 'Лимит исчерпан',
+    remainingOf: (remaining, limit) => `Осталось ${remaining} из ${limit}`,
+    leadsShare: '8,5% от диалогов',
+    leadsAfterFirst: 'Появятся после первых диалогов',
+    statsFootnote: 'По данным виджета, без тестовых сообщений',
+    installTitle: 'Скрипт для установки',
+    installSubtitle: 'Три шага — и виджет начнёт принимать заявки на сайте.',
+    installStepCopy: 'Скопируйте код ниже.',
+    installStepPasteBefore: 'Вставьте его перед закрывающим тегом',
+    installStepPasteAfter: 'на каждой странице сайта.',
+    installStepDone: 'Готово! Виджет появится в правом нижнем углу.',
+    copySnippet: 'Скопировать скрипт для установки',
+    domainBound: (domain) => `Ключ привязан к домену ${domain}.`,
+    domainAny: 'Домен не задан: виджет работает на любом сайте.',
+    widgetSettings: 'Настройки виджета',
+    helpTitle: 'Нужна помощь?',
+    helpText:
+      'Подключим виджет к сайту, проверим заявки и покажем, как обновлять базу знаний. Обычно это занимает 15 минут.',
+    telegram: 'Написать в Telegram',
+    showKeyAria: 'Показать API-ключ',
+    hideKeyAria: 'Скрыть API-ключ',
+    showKey: 'Показать',
+    hideKey: 'Скрыть',
+  },
+  trial: {
+    titlePaid: 'Диалоги',
+    titleFree: 'Бесплатные диалоги',
+    textPaid: 'Тариф активен: пробный лимит больше не применяется.',
+    textFree: 'Пробный лимит тарифа «Старт»: карта не нужна, платить начинаете после него.',
+    eyebrowPaid: 'Тариф подключён',
+    eyebrowFree: 'Freemium',
+    usedPaid: (used) => `Использовано ${used} диалогов`,
+    usedOfFree: (used, limit) => `Использовано ${used} из ${limit} бесплатных диалогов`,
+    unlimited: 'Безлимит',
+    paidNote:
+      'Диалоги не ограничены пробным лимитом — счёт идёт по тарифу, а не по 200 бесплатным.',
+    progressAria: 'Использование бесплатных диалогов',
+    limitReached: 'Лимит исчерпан',
+    left: (left) => `Осталось ${left}`,
+    connectTitle: 'Подключите тариф',
+    connectText: ' — консьерж перестанет принимать новые диалоги на сайте.',
+    connectButton: 'Подключить тариф',
+    overLimit: 'Сверх лимита — 0,10 GEL за диалог. Тариф можно подключить в любой момент.',
+  },
+  knowledge: {
+    title: 'Прайс-лист и правила',
+    subtitle: 'Агент отвечает клиентам только по этому тексту — без домыслов и придуманных цен.',
+    dirty: 'Есть несохранённые изменения',
+    saved: 'Все изменения сохранены',
+    textLabel: 'Текст базы знаний',
+    placeholder: 'Услуги, цены, режим работы, адрес и правила записи…',
+    hint: 'Пишите короткими блоками: агент цитирует их почти дословно.',
+    savedAt: (time) => `Сохранено в ${time}`,
+    notSavedYet: 'Изменения сохраняются в аккаунт клиники',
+    chars: (count) => {
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${count} символ`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} символа`;
+      return `${count} символов`;
+    },
+    upload: 'Загрузить TXT',
+    save: 'Сохранить изменения',
+    saving: 'Сохраняем…',
+    saveButton: 'Сохранить изменения',
+    savedButton: 'Все изменения сохранены',
+    tips: [
+      'Цены и границы «от» по каждой услуге',
+      'Часы работы, выходные и адрес',
+      'Способы записи: телефон, WhatsApp, форма',
+      'Правила переноса и отмены приёма',
+    ],
+    checkEyebrow: 'Проверьте текст',
+    checkTitle: 'Что агент берёт в ответ',
+    noAnswer:
+      'Если ответа нет в тексте, агент честно скажет об этом и предложит оставить телефон.',
+    toastSaved: 'Сохранено',
+    toastSaveError: 'Ошибка сохранения. Проверьте связь и попробуйте ещё раз.',
+    toastTooBig: 'Файл больше 2 МБ — уменьшите его и попробуйте снова.',
+    toastPdf: 'PDF пока не разбирается автоматически: сохраните текст как TXT или вставьте его вручную.',
+    toastEmpty: 'Файл пустой — добавьте текст и попробуйте снова.',
+    toastLoaded: (name, size) => `Загружен файл «${name}» (${size}). Проверьте текст и сохраните.`,
+    toastReadError: 'Не удалось прочитать файл. Попробуйте TXT в кодировке UTF-8.',
+    closeToast: 'Закрыть уведомление',
+    fileSize: (bytes) =>
+      bytes < 1024 ? `${bytes} Б` : `${(bytes / 1024).toFixed(1).replace('.', ',')} КБ`,
+  },
+  dialogs: {
+    statusBooked: 'Записан',
+    statusQuestion: 'Вопрос',
+    statusLost: 'Потерян',
+    summaryDialogs: 'Всего диалогов',
+    summaryDialogsHint: 'за последние 30 дней',
+    summaryBooked: 'Записались',
+    summaryBookedHint: 'отправили форму записи',
+    summaryQuestions: 'Вопросов без записи',
+    summaryQuestionsHint: 'не отправили форму записи',
+    searchLabel: 'Поиск по имени или телефону',
+    searchPlaceholder: 'Имя или телефон',
+    listAria: 'Диалоги',
+    emptySearch: 'Ничего не нашлось. Проверьте имя или телефон.',
+    foundOf: (found, total) => `Найдено: ${found} из ${total}`,
+    shownOf: (shown, total) => `Показаны ${shown} из ${total} диалогов`,
+    exportLabel: 'Экспорт',
+    bookingForm: 'Заявка на запись отправлена',
+    roleAgent: 'Агент',
+    roleClient: 'Пациент',
+    dialogFrom: (domain) => `Диалог из виджета на ${domain}.`,
+    configure: 'Настроить ответы',
+    notSelected: 'Диалог не выбран',
+    notSelectedHint: 'Найдите пациента в списке или измените запрос поиска.',
+    csvDate: 'Дата',
+    csvRole: 'Роль',
+    csvMessage: 'Сообщение',
+  },
+  leads: {
+    statusNew: 'Новый',
+    statusProcessed: 'Обработан',
+    statusBooked: 'Записан',
+    filterAll: 'Все',
+    filterNew: 'Новые',
+    filterProcessed: 'Обработанные',
+    filterBooked: 'Записанные',
+    title: 'Заявки',
+    subtitle: (domain) => `Последние заявки из виджета на ${domain}.`,
+    export: 'Экспорт в CSV',
+    searchLabel: 'Поиск по имени или телефону',
+    searchPlaceholder: 'Имя или телефон',
+    filterAria: 'Фильтр по статусу',
+    tableCaption: 'Заявки из виджета: имя, телефон, источник, дата и статус',
+    thName: 'Имя',
+    thPhone: 'Телефон',
+    thSource: 'Источник',
+    thDate: 'Дата',
+    thStatus: 'Статус',
+    empty: 'Ничего не нашлось. Измените запрос или сбросьте фильтр по статусу.',
+    foundOf: (found, total) => `Найдено: ${found} из ${total}`,
+    shownOf: (shown, total) => `Показаны ${shown} последних из ${total} заявок за месяц.`,
+    updatedNow: 'Обновлено только что',
+    csvName: 'Имя',
+  },
+  integrations: {
+    webhookEyebrow: 'Webhook',
+    webhookTitle: 'Заявки в вашу систему',
+    webhookStatus: 'Работает',
+    webhookText:
+      'При каждой новой заявке из виджета mono. отправляет POST с JSON: имя, телефон, дата, время и услуга.',
+    webhookLabel: 'URL для приёма заявок (Webhook)',
+    webhookPlaceholder: 'https://api.clinic.ge/mono/leads',
+    webhookHint:
+      'Нужен https://. Пустое поле — вебхук выключен. Заявка всё равно сохраняется в кабинете и уходит в Telegram — вебхук лишь дублирует её в вашу систему.',
+    webhookSaved: 'Webhook сохранён.',
+    webhookTest: 'Отправить тестовую заявку',
+    icsEyebrow: 'Календарь',
+    icsTitle: 'Google Calendar / iCal',
+    icsStatus: 'Работает',
+    icsText:
+      'Читаем занятость из вашего календаря и не предлагаем клиентам уже занятое время.',
+    icsLabel: 'Ссылка на ваш календарь (ICS)',
+    icsPlaceholder: 'https://calendar.google.com/calendar/ical/…/basic.ics',
+    icsHint:
+      'В Google Calendar: «Настройки календаря» → «Секретный адрес в формате iCal». Ссылка работает как пароль — храните её как пароль.',
+    icsSaved: 'Ссылка на календарь сохранена.',
+    icsCheck: 'Проверить календарь',
+    icsCheckEmpty: 'Календарь прочитан: в ближайшие две недели занятых событий нет.',
+    icsCheckOk: (events, days) => `Календарь прочитан: событий ${events}, занятых дней ${days}.`,
+    icsCheckFail: (detail) => `Не удалось прочитать календарь: ${detail}`,
+    stubsTitle: 'Сложные системы — по запросу',
+    stubsText:
+      'Подключаем индивидуально под ваш процесс. Оставьте заявку — ответим в Telegram.',
+    stubStatus: 'По запросу',
+    stubRequest: 'Запросить подключение',
+    modalTitle: 'Подключение интеграции',
+    modalText: (name) =>
+      `Мы подключим ${name} за 5 дней. Стоимость — 500 GEL. Напишите нам в Telegram`,
+    modalTelegram: '@mono_supporty',
+    modalClose: 'Закрыть',
+    save: 'Сохранить',
+    saving: 'Сохраняем…',
+    saved: 'Сохранено.',
+    saveError: (detail) => `Не удалось сохранить: ${detail}`,
+    needUrl: 'Сначала сохраните ссылку.',
+    testOk: 'Получатель принял тестовую заявку.',
+    testFail: (detail) => `Не удалось доставить: ${detail}`,
+    testing: 'Проверяем…',
+    checking: 'Читаем календарь…',
+    unknownError: 'неизвестная ошибка',
+    checkOnProd: 'Проверка доступна на рабочем домене.',
+    icsBusyHint: 'Занятые слоты исчезают из предложений бота автоматически.',
+  },
+  settings: {
+    profileEyebrow: 'Профиль',
+    profileTitle: 'Клиника и домен',
+    profileText:
+      'Название попадает в приветствие консьержа, домен ограничивает, откуда виджет принимает запросы.',
+    clinicLabel: 'Название клиники',
+    clinicPlaceholder: 'Например: Dental House',
+    saveButton: 'Сохранить',
+    nameSaved: 'Название сохранено.',
+    domainLabel: 'Домен сайта',
+    domainPlaceholder: 'clinic.example.com',
+    domainSaved: 'Домен сохранён.',
+    domainHint: 'Пустое поле — виджет работает на любом сайте. Домен без https:// и пути.',
+    widgetOnTitle: 'Виджет включён',
+    widgetOnText: 'Выключение скрывает окно чата на сайте, ключ при этом остаётся действительным.',
+    widgetToggleAria: 'Включить виджет',
+    widgetOnToast: 'Виджет включён.',
+    widgetOffToast: 'Виджет выключен.',
+    widgetEyebrow: 'Виджет',
+    widgetTitle: 'Цвета, логотип и тексты',
+    widgetText:
+      'White-label: виджет на сайте клиники берёт отсюда цвета, логотип, приветствие и кнопки. Сохранение применяется сразу после перезагрузки страницы с виджетом.',
+    previewWelcomeFallback: 'Здесь появится приветствие консьержа.',
+    previewMessage: 'Сообщение',
+    primaryColor: 'Основной цвет',
+    primaryColorHint: 'Шапка, кнопка отправки',
+    bgColor: 'Фон окна',
+    bgColorHint: 'Подложка чата',
+    textColor: 'Цвет текста',
+    textColorHint: 'Сообщения и подписи',
+    colorPaletteAria: (label) => `${label}: палитра`,
+    colorHexAria: (label) => `${label}: hex`,
+    logoLabel: 'Логотип клиники (URL)',
+    logoPlaceholder: 'https://clinic.ge/logo.png',
+    logoHint:
+      'Ссылка http(s):// или путь от корня сайта, например /logo.png. Пусто — в шапке будет зелёная точка «онлайн».',
+    logoPreviewAlt: 'Предпросмотр логотипа',
+    welcomeLabel: 'Приветствие',
+    welcomeHint: 'Первое сообщение в чате. Пишите на языке клиники — он же задан ниже.',
+    welcomePlaceholder: 'Здравствуйте! Я AI-консьерж клиники. Чем могу помочь?',
+    widgetLangLabel: 'Язык интерфейса',
+    widgetLangHint:
+      'Подписи формы, placeholder\u2019ы и aria-label. Ответы консьержа — на языке вопроса.',
+    widgetLangNames: {
+      ru: 'Русский',
+      ka: 'ქართული (грузинский)',
+      en: 'English',
+    },
+    quickRepliesTitle: 'Быстрые кнопки',
+    quickRepliesHint: 'Показываются под приветствием. Словами пациента: «Записаться», «Цены», «Адрес».',
+    quickReplyAria: (index) => `Текст кнопки ${index}`,
+    quickReplyDeleteAria: (text, index) => `Удалить кнопку ${text || index}`,
+    addButton: 'Добавить',
+    newReplyPlaceholder: 'Новая кнопка',
+    saveAppearance: 'Сохранить оформление',
+    saving: 'Сохраняем…',
+    dirtyNotice: 'Есть несохранённые изменения',
+    demoNote:
+      'В демо-режиме витрины настройки сохраняются в localStorage браузера; на сервере — в конфиг клиента через API и попадают в /api/widget/config.',
+    apiKeyEyebrow: 'Ключ API',
+    apiKeyTitle: 'Доступ к виджету',
+    showKeyAria: 'Показать ключ',
+    hideKeyAria: 'Скрыть ключ',
+    copyKey: 'Копировать ключ',
+    keyNote:
+      'Ключ подставляется в скрипт установки автоматически. Перевыпуск меняет ключ везде: сайт снова заработает только после замены скрипта.',
+    plansLink: 'Тарифы и оплата',
+    supportLink: 'Поддержка',
+    regenerate: 'Перевыпустить ключ',
+    regenerateConfirm: 'Виджет на сайте перестанет работать до замены скрипта. Продолжить?',
+    regenerateShort: 'Перевыпустить',
+    cancel: 'Отмена',
+    keyRotated: 'Ключ перевыпущен — старый больше не работает.',
+    keyRotateFailed: 'Не удалось перевыпустить ключ.',
+    accountTitle: 'Аккаунт',
+    freePlanLine: (dialogs) => `бесплатный тариф, ${dialogs} диалогов`,
+    paidPlanLine: (plan) => `тариф ${plan}`,
+    signOut: 'Выйти',
+    saveFailed: 'Не удалось сохранить изменения.',
+    colorFormat: (label) => `${label}: нужен цвет в формате #RRGGBB.`,
+    logoUrlError: 'Логотип: ссылка http(s):// или путь от корня сайта, например /logo.png.',
+    welcomeEmpty: 'Приветствие не может быть пустым.',
+    appearanceSaved: 'Оформление виджета сохранено.',
+  },
+  onboarding: {
+    kicker: 'Настройка кабинета',
+    stepOf: (step, total) => `Шаг ${step} из ${total}`,
+    backToCabinet: 'Вернуться в кабинет',
+    progressAria: 'Прогресс настройки',
+    stepTitles: {
+      clinicName: 'Название клиники',
+      knowledge: 'База знаний',
+      snippet: 'Скрипт на сайт',
+    },
+    loading: 'Загружаем аккаунт…',
+    noSession: 'Сессия не найдена',
+    noSessionText: 'Войдите в кабинет заново — настройка продолжится с того же шага.',
+    step1Eyebrow: 'Шаг 1',
+    step1Title: 'Как называется клиника?',
+    step1Text:
+      'Название попадёт в приветствие консьержа, поэтому пишите так, как клиника представляется пациентам.',
+    nameLabel: 'Название',
+    namePlaceholder: 'Например: Dental House',
+    example: (name) => `Пример ответа: «Здравствуйте! Меня зовут ${name} — я AI-консьерж. Чем помочь?»`,
+    continueButton: 'Продолжить',
+    saving: 'Сохраняем…',
+    back: 'Назад',
+    step2Eyebrow: 'Шаг 2',
+    step2Title: 'Загрузите базу знаний',
+    step2Text:
+      'Услуги, цены, режим работы, адрес и правила записи. Агент отвечает только по этому тексту — чем конкретнее, тем меньше выдумок.',
+    uploadButton: 'Загрузить .txt или .md',
+    orPaste: 'или вставьте текст ниже',
+    knowledgeAria: 'База знаний',
+    knowledgePlaceholder:
+      'Например:\nУслуги и цены\n— Чистка зубов — от 100 GEL\n— Имплантация — от 800 GEL\n\nРежим работы\nЕжедневно с 10:00 до 20:00.',
+    charsOf: (current, total) => `${current} / ${total} символов`,
+    step3Eyebrow: 'Шаг 3',
+    step3Title: 'Скопируйте скрипт на сайт',
+    step3Text:
+      'Один тег перед закрывающим </body>. Ключ уже подставлен — он привязан к вашей клинике и считает диалоги автоматически.',
+    apiKey: 'API-ключ',
+    rotate: 'Перевыпустить',
+    keyNote:
+      'Ключ — пароль виджета. Если он попал в чужие руки, перевыпустите: старый сразу перестанет работать.',
+    freeDialogsNote: (dialogs) =>
+      `На бесплатном тарифе доступно ${dialogs} диалогов. Счётчик и остаток будут видны на вкладке «Обзор».`,
+    finish: 'Скрипт скопирован — в кабинет',
+    loadAccountError: 'Не удалось загрузить аккаунт. Обновите страницу.',
+    nameRequired: 'Введите название клиники — оно попадёт в приветствие консьержа.',
+    nameSaveError: 'Не удалось сохранить название.',
+    knowledgeRequired: 'Вставьте текст базы знаний — без него консьерж не сможет отвечать.',
+    knowledgeSaveError: 'Не удалось сохранить базу знаний.',
+    finishError: 'Не удалось завершить онбординг.',
+    keyError: 'Не удалось перевыпустить ключ.',
+    fileTooBig: 'Файл больше 2 МБ — вставьте нужную часть текста вручную.',
+    fileReadError: 'Не удалось прочитать файл.',
+  },
+  installGuide: {
+    trigger: 'Инструкция для WordPress / Tilda / Shopify',
+    title: 'Как вставить скрипт',
+    description: 'Выберите CMS — в каждом случае это 2–3 шага без правок вёрстки.',
+    closeAria: 'Закрыть инструкцию',
+    copySnippet: 'Скопировать скрипт',
+    otherCmsBefore: 'Другая CMS или самописный сайт — вставьте код в шаблон перед',
+    otherCmsAfter:
+      '. Скрипт дождётся загрузки страницы, ошибок в консоли не будет.',
+    guides: [
+      {
+        name: 'WordPress',
+        steps: [
+          [
+            { kind: 'text', value: 'Установите плагин ' },
+            { kind: 'strong', value: 'WPCode' },
+            { kind: 'text', value: ' (подойдёт и «Insert Headers and Footers»).' },
+          ],
+          [
+            { kind: 'text', value: 'Добавьте сниппет типа ' },
+            { kind: 'code', value: 'HTML' },
+            { kind: 'text', value: ' и выберите размещение в футере — ' },
+            { kind: 'code', value: 'Footer' },
+            { kind: 'text', value: '.' },
+          ],
+          [{ kind: 'text', value: 'Вставьте код, включите сниппет и сохраните. Правки темы не нужны.' }],
+        ],
+        note: [
+          { kind: 'text', value: 'Без плагина: «Внешний вид» → «Редактор темы» → ' },
+          { kind: 'code', value: 'footer.php' },
+          { kind: 'text', value: ', вставить перед ' },
+          { kind: 'code', value: '</body>' },
+          { kind: 'text', value: '.' },
+        ],
+      },
+      {
+        name: 'Tilda',
+        steps: [
+          [
+            { kind: 'text', value: 'Откройте «Настройки сайта» → «Ещё» → «HTML-код для вставки внутрь ' },
+            { kind: 'code', value: 'HEAD' },
+            { kind: 'text', value: '».' },
+          ],
+          [{ kind: 'text', value: 'Вставьте код в поле и нажмите «Сохранить».' }],
+          [{ kind: 'text', value: 'Опубликуйте сайт — виджет появится на всех страницах.' }],
+        ],
+        note: [
+          { kind: 'text', value: 'Нужен виджет только на одной странице — используйте блок ' },
+          { kind: 'code', value: 'T123' },
+          { kind: 'text', value: ' (HTML-код). Скрипт сам дождётся загрузки страницы, поэтому ' },
+          { kind: 'code', value: 'HEAD' },
+          { kind: 'text', value: ' безопасен.' },
+        ],
+      },
+      {
+        name: 'Shopify',
+        steps: [
+          [{ kind: 'text', value: '«Онлайн-магазин» → «Темы» → у активной темы «⋯» → «Редактировать код».' }],
+          [
+            { kind: 'text', value: 'В папке ' },
+            { kind: 'code', value: 'Layout' },
+            { kind: 'text', value: ' откройте ' },
+            { kind: 'code', value: 'theme.liquid' },
+            { kind: 'text', value: '.' },
+          ],
+          [
+            { kind: 'text', value: 'Вставьте код перед ' },
+            { kind: 'code', value: '</body>' },
+            { kind: 'text', value: ' и нажмите «Сохранить».' },
+          ],
+        ],
+        note: [{ kind: 'text', value: 'Код заработает на всех страницах магазина, включая оформление заказа.' }],
+      },
+    ],
+  },
+  copy: {
+    copied: 'Скопировано',
+    failed: 'Не удалось скопировать',
+    announceCopied: 'Скопировано в буфер обмена',
+    announceFailed: 'Копирование недоступно — выделите текст вручную',
+  },
+  ui: {
+    statusActive: 'Активен',
+  },
+  auth: {
+    loading: 'Загрузка кабинета…',
+  },
+};
+
+const en: DashboardMessages = {
+  nav: {
+    overview: 'Overview',
+    knowledge: 'Knowledge base',
+    dialogs: 'Conversations',
+    leads: 'Leads',
+    integrations: 'Integrations',
+    settings: 'Settings',
+    setupWizard: 'Setup wizard',
+    support: 'Support',
+    backToSite: 'Back to site',
+    cabinet: 'Dashboard',
+    cabinetCaption: '/ dashboard',
+    cabinetAria: 'Client dashboard',
+    sectionsAria: 'Dashboard sections',
+    sectionsMobileAria: 'Dashboard sections — mobile',
+    accountFallback: 'Your clinic',
+    plan: (plan) => `Plan: ${plan}`,
+    footerBrand: 'mono. · client dashboard',
+    footerSupport: 'Support ↗',
+    demoModeTitle: 'Showcase demo mode.',
+    demoModeText:
+      'The account, knowledge base and API key are stored in this browser, not on the server, so the widget on your website is not answering yet. On the production domain (Render) the same flow creates a real account and the script starts working.',
+    languageLabel: 'Interface language',
+    languageRu: 'Russian',
+    languageEn: 'English',
+    languageSwitched: (label) => `Interface language: ${label}`,
+  },
+  header: {
+    kicker: 'Client dashboard',
+    badgeUnlimited: 'Unlimited',
+    badgeExhausted: 'Conversation limit reached',
+    badgeRemaining: (remaining) => `${remaining} conversations left`,
+  },
+  tabs: {
+    overview: 'How the AI concierge is doing: conversations handled and leads collected this month.',
+    knowledge:
+      'The text the agent relies on. Update prices and policies — answers change right after saving.',
+    dialogs: 'The latest messages from the website widget — from customers and from the agent.',
+    leads: 'Widget leads: name, phone and status — from first contact to booking.',
+    integrations:
+      'A lead webhook and a busy-calendar feed. Complex systems are connected on request.',
+    settings: 'Account details, API key and widget settings.',
+  },
+  empty: {
+    dialogsTitle: 'No conversations yet',
+    dialogsText:
+      'As soon as a visitor writes in the website widget, the conversation appears here. The install snippet is on the Overview tab.',
+    leadsTitle: 'No leads yet',
+    leadsText:
+      'The booking form comes from the widget: name, phone and date. The first lead will show up here and go to Telegram.',
+  },
+  overview: {
+    planNames: {
+      free: 'Start',
+      start: 'Start',
+      growth: 'Growth',
+      enterprise: 'Enterprise',
+    },
+    planLabel: 'Plan',
+    dialogsLimitLabel: 'Conversation limit',
+    apiKeyLabel: 'API key',
+    siteLabel: 'Website',
+    siteNotSet: 'not set',
+    noEmail: 'account without email',
+    widgetOff: 'Widget is off',
+    online: 'Online',
+    avgResponse: 'Average response: 8 sec',
+    statsSrTitle: 'Monthly statistics',
+    last30days: 'Last 30 days',
+    monthLabel: 'Oct 2026',
+    dialogsThisMonth: 'Conversations this month',
+    leadsCollected: 'Leads collected',
+    unlimitedByPlan: 'Unlimited on your plan',
+    limitExhausted: 'Limit reached',
+    remainingOf: (remaining, limit) => `${remaining} of ${limit} left`,
+    leadsShare: '8.5% of conversations',
+    leadsAfterFirst: 'Appear after the first conversations',
+    statsFootnote: 'Widget data, excluding test messages',
+    installTitle: 'Install snippet',
+    installSubtitle: 'Three steps and the widget starts taking leads on your website.',
+    installStepCopy: 'Copy the code below.',
+    installStepPasteBefore: 'Paste it before the closing',
+    installStepPasteAfter: 'tag on every page of your website.',
+    installStepDone: 'Done! The widget appears in the bottom-right corner.',
+    copySnippet: 'Copy the install snippet',
+    domainBound: (domain) => `The key is bound to ${domain}.`,
+    domainAny: 'No domain set: the widget works on any website.',
+    widgetSettings: 'Widget settings',
+    helpTitle: 'Need a hand?',
+    helpText:
+      'We connect the widget to your website, check the leads and show you how to update the knowledge base. Usually takes 15 minutes.',
+    telegram: 'Message us on Telegram',
+    showKeyAria: 'Show API key',
+    hideKeyAria: 'Hide API key',
+    showKey: 'Show',
+    hideKey: 'Hide',
+  },
+  trial: {
+    titlePaid: 'Conversations',
+    titleFree: 'Free conversations',
+    textPaid: 'Your plan is active: the trial limit no longer applies.',
+    textFree: 'Start plan trial limit: no card required, you pay only after it is used up.',
+    eyebrowPaid: 'Plan active',
+    eyebrowFree: 'Freemium',
+    usedPaid: (used) => `${used} conversations used`,
+    usedOfFree: (used, limit) => `${used} of ${limit} free conversations used`,
+    unlimited: 'Unlimited',
+    paidNote: 'Conversations are not capped by the trial limit — you are billed by plan, not by the 200 free ones.',
+    progressAria: 'Free conversation usage',
+    limitReached: 'Limit reached',
+    left: (left) => `${left} left`,
+    connectTitle: 'Activate a plan',
+    connectText: ' — the concierge will stop taking new conversations on your website.',
+    connectButton: 'Activate a plan',
+    overLimit: 'Beyond the limit: 0.10 GEL per conversation. You can activate a plan at any time.',
+  },
+  knowledge: {
+    title: 'Price list and policies',
+    subtitle: 'The agent answers customers using only this text — no guesses, no invented prices.',
+    dirty: 'Unsaved changes',
+    saved: 'All changes saved',
+    textLabel: 'Knowledge base text',
+    placeholder: 'Services, prices, opening hours, address and booking rules…',
+    hint: 'Write in short blocks: the agent quotes them almost verbatim.',
+    savedAt: (time) => `Saved at ${time}`,
+    notSavedYet: 'Changes are saved to the clinic account',
+    chars: (count) => (count === 1 ? '1 character' : `${count} characters`),
+    upload: 'Upload TXT',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saveButton: 'Save changes',
+    savedButton: 'All changes saved',
+    tips: [
+      'Prices and “from” ranges for every service',
+      'Opening hours, days off and address',
+      'Ways to book: phone, WhatsApp, form',
+      'Rescheduling and cancellation rules',
+    ],
+    checkEyebrow: 'Check the text',
+    checkTitle: 'What the agent quotes',
+    noAnswer: 'If the answer is not in the text, the agent says so honestly and offers to leave a phone number.',
+    toastSaved: 'Saved',
+    toastSaveError: 'Could not save. Check your connection and try again.',
+    toastTooBig: 'The file is larger than 2 MB — make it smaller and try again.',
+    toastPdf: 'PDF is not parsed automatically yet: save the text as TXT or paste it manually.',
+    toastEmpty: 'The file is empty — add some text and try again.',
+    toastLoaded: (name, size) => `Loaded “${name}” (${size}). Review the text and save.`,
+    toastReadError: 'Could not read the file. Try a TXT file in UTF-8 encoding.',
+    closeToast: 'Dismiss notification',
+    fileSize: (bytes) =>
+      bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`,
+  },
+  dialogs: {
+    statusBooked: 'Booked',
+    statusQuestion: 'Question',
+    statusLost: 'Lost',
+    summaryDialogs: 'Total conversations',
+    summaryDialogsHint: 'over the last 30 days',
+    summaryBooked: 'Booked',
+    summaryBookedHint: 'sent the booking form',
+    summaryQuestions: 'Questions without booking',
+    summaryQuestionsHint: 'did not send the booking form',
+    searchLabel: 'Search by name or phone',
+    searchPlaceholder: 'Name or phone',
+    listAria: 'Conversations',
+    emptySearch: 'Nothing found. Check the name or phone number.',
+    foundOf: (found, total) => `Found: ${found} of ${total}`,
+    shownOf: (shown, total) => `Showing ${shown} of ${total} conversations`,
+    exportLabel: 'Export',
+    bookingForm: 'Booking request sent',
+    roleAgent: 'Agent',
+    roleClient: 'Customer',
+    dialogFrom: (domain) => `Conversation from the widget on ${domain}.`,
+    configure: 'Tune the answers',
+    notSelected: 'No conversation selected',
+    notSelectedHint: 'Find a customer in the list or change the search query.',
+    csvDate: 'Date',
+    csvRole: 'Role',
+    csvMessage: 'Message',
+  },
+  leads: {
+    statusNew: 'New',
+    statusProcessed: 'Processed',
+    statusBooked: 'Booked',
+    filterAll: 'All',
+    filterNew: 'New',
+    filterProcessed: 'Processed',
+    filterBooked: 'Booked',
+    title: 'Leads',
+    subtitle: (domain) => `Latest leads from the widget on ${domain}.`,
+    export: 'Export to CSV',
+    searchLabel: 'Search by name or phone',
+    searchPlaceholder: 'Name or phone',
+    filterAria: 'Filter by status',
+    tableCaption: 'Widget leads: name, phone, source, date and status',
+    thName: 'Name',
+    thPhone: 'Phone',
+    thSource: 'Source',
+    thDate: 'Date',
+    thStatus: 'Status',
+    empty: 'Nothing found. Change the query or reset the status filter.',
+    foundOf: (found, total) => `Found: ${found} of ${total}`,
+    shownOf: (shown, total) => `Showing the latest ${shown} of ${total} leads this month.`,
+    updatedNow: 'Updated just now',
+    csvName: 'Name',
+  },
+  integrations: {
+    webhookEyebrow: 'Webhook',
+    webhookTitle: 'Leads into your system',
+    webhookStatus: 'Live',
+    webhookText:
+      'Every new widget lead triggers a POST with JSON: name, phone, date, time and service.',
+    webhookLabel: 'Lead intake URL (Webhook)',
+    webhookPlaceholder: 'https://api.clinic.ge/mono/leads',
+    webhookHint:
+      'HTTPS only. Leave empty to disable. The lead is still stored in the dashboard and sent to Telegram — the webhook just mirrors it into your system.',
+    webhookSaved: 'Webhook saved.',
+    webhookTest: 'Send a test lead',
+    icsEyebrow: 'Calendar',
+    icsTitle: 'Google Calendar / iCal',
+    icsStatus: 'Live',
+    icsText: 'We read busy time from your calendar so the bot never offers a slot that is already taken.',
+    icsLabel: 'Your calendar link (ICS)',
+    icsPlaceholder: 'https://calendar.google.com/calendar/ical/…/basic.ics',
+    icsHint:
+      'In Google Calendar: “Calendar settings” → “Secret address in iCal format”. Treat the link as a password.',
+    icsSaved: 'Calendar link saved.',
+    icsCheck: 'Check the calendar',
+    icsCheckEmpty: 'Calendar read: no busy events in the next two weeks.',
+    icsCheckOk: (events, days) => `Calendar read: ${events} events, ${days} busy days.`,
+    icsCheckFail: (detail) => `Could not read the calendar: ${detail}`,
+    stubsTitle: 'Complex systems — on request',
+    stubsText: 'Connected individually for your workflow. Leave a request — we reply on Telegram.',
+    stubStatus: 'On request',
+    stubRequest: 'Request connection',
+    modalTitle: 'Integration connection',
+    modalText: (name) =>
+      `We will connect ${name} within 5 days. Price — 500 GEL. Message us on Telegram`,
+    modalTelegram: '@mono_supporty',
+    modalClose: 'Close',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    saveError: (detail) => `Could not save: ${detail}`,
+    needUrl: 'Save the link first.',
+    testOk: 'The receiver accepted the test lead.',
+    testFail: (detail) => `Delivery failed: ${detail}`,
+    testing: 'Checking…',
+    checking: 'Reading the calendar…',
+    unknownError: 'unknown error',
+    checkOnProd: 'The check is available on the production domain.',
+    icsBusyHint: 'Busy slots disappear from the bot suggestions automatically.',
+  },
+  settings: {
+    profileEyebrow: 'Profile',
+    profileTitle: 'Clinic and domain',
+    profileText:
+      'The name goes into the concierge greeting; the domain restricts where the widget accepts requests from.',
+    clinicLabel: 'Clinic name',
+    clinicPlaceholder: 'For example: Dental House',
+    saveButton: 'Save',
+    nameSaved: 'Name saved.',
+    domainLabel: 'Website domain',
+    domainPlaceholder: 'clinic.example.com',
+    domainSaved: 'Domain saved.',
+    domainHint: 'Leave empty to run the widget on any website. Domain without https:// and path.',
+    widgetOnTitle: 'Widget is on',
+    widgetOnText: 'Switching it off hides the chat window on your website; the key stays valid.',
+    widgetToggleAria: 'Enable the widget',
+    widgetOnToast: 'Widget on.',
+    widgetOffToast: 'Widget off.',
+    widgetEyebrow: 'Widget',
+    widgetTitle: 'Colors, logo and copy',
+    widgetText:
+      'White-label: the widget on the clinic website takes its colors, logo, greeting and buttons from here. Changes apply right after the page with the widget is reloaded.',
+    previewWelcomeFallback: 'The concierge greeting will appear here.',
+    previewMessage: 'Message',
+    primaryColor: 'Primary color',
+    primaryColorHint: 'Header, send button',
+    bgColor: 'Window background',
+    bgColorHint: 'Chat surface',
+    textColor: 'Text color',
+    textColorHint: 'Messages and labels',
+    colorPaletteAria: (label) => `${label}: color picker`,
+    colorHexAria: (label) => `${label}: hex`,
+    logoLabel: 'Clinic logo (URL)',
+    logoPlaceholder: 'https://clinic.ge/logo.png',
+    logoHint:
+      'An http(s):// link or a path from the site root, e.g. /logo.png. Empty — the header shows a green “online” dot.',
+    logoPreviewAlt: 'Logo preview',
+    welcomeLabel: 'Greeting',
+    welcomeHint: 'The first message in the chat. Write it in the clinic language — the one set below.',
+    welcomePlaceholder: 'Hello! I am the clinic AI concierge. How can I help?',
+    widgetLangLabel: 'Interface language',
+    widgetLangHint: 'Form labels, placeholders and aria-labels. The concierge answers in the language of the question.',
+    widgetLangNames: {
+      ru: 'Russian',
+      ka: 'ქართული (Georgian)',
+      en: 'English',
+    },
+    quickRepliesTitle: 'Quick reply buttons',
+    quickRepliesHint: 'Shown under the greeting. Use customer words: “Book”, “Prices”, “Address”.',
+    quickReplyAria: (index) => `Button ${index} text`,
+    quickReplyDeleteAria: (text, index) => `Delete button ${text || index}`,
+    addButton: 'Add',
+    newReplyPlaceholder: 'New button',
+    saveAppearance: 'Save appearance',
+    saving: 'Saving…',
+    dirtyNotice: 'Unsaved changes',
+    demoNote:
+      'In showcase demo mode settings are stored in the browser localStorage; on the server they go to the client config via API and reach /api/widget/config.',
+    apiKeyEyebrow: 'API key',
+    apiKeyTitle: 'Widget access',
+    showKeyAria: 'Show key',
+    hideKeyAria: 'Hide key',
+    copyKey: 'Copy key',
+    keyNote:
+      'The key is inserted into the install snippet automatically. Rotating it changes the key everywhere: the website works again only after the snippet is replaced.',
+    plansLink: 'Plans and billing',
+    supportLink: 'Support',
+    regenerate: 'Rotate key',
+    regenerateConfirm: 'The website widget will stop working until the snippet is replaced. Continue?',
+    regenerateShort: 'Rotate',
+    cancel: 'Cancel',
+    keyRotated: 'Key rotated — the old one no longer works.',
+    keyRotateFailed: 'Could not rotate the key.',
+    accountTitle: 'Account',
+    freePlanLine: (dialogs) => `free plan, ${dialogs} conversations`,
+    paidPlanLine: (plan) => `${plan} plan`,
+    signOut: 'Sign out',
+    saveFailed: 'Could not save the changes.',
+    colorFormat: (label) => `${label}: use a #RRGGBB color value.`,
+    logoUrlError: 'Logo: an http(s):// link or a path from the site root, e.g. /logo.png.',
+    welcomeEmpty: 'The greeting cannot be empty.',
+    appearanceSaved: 'Widget appearance saved.',
+  },
+  onboarding: {
+    kicker: 'Dashboard setup',
+    stepOf: (step, total) => `Step ${step} of ${total}`,
+    backToCabinet: 'Back to dashboard',
+    progressAria: 'Setup progress',
+    stepTitles: {
+      clinicName: 'Clinic name',
+      knowledge: 'Knowledge base',
+      snippet: 'Website snippet',
+    },
+    loading: 'Loading the account…',
+    noSession: 'Session not found',
+    noSessionText: 'Sign in again — setup will continue from the same step.',
+    step1Eyebrow: 'Step 1',
+    step1Title: 'What is the clinic called?',
+    step1Text:
+      'The name goes into the concierge greeting, so write it the way the clinic introduces itself to patients.',
+    nameLabel: 'Name',
+    namePlaceholder: 'For example: Dental House',
+    example: (name) => `Sample answer: “Hello! My name is ${name} — your AI concierge. How can I help?”`,
+    continueButton: 'Continue',
+    saving: 'Saving…',
+    back: 'Back',
+    step2Eyebrow: 'Step 2',
+    step2Title: 'Upload the knowledge base',
+    step2Text:
+      'Services, prices, opening hours, address and booking rules. The agent answers using only this text — the more specific it is, the fewer made-up answers.',
+    uploadButton: 'Upload .txt or .md',
+    orPaste: 'or paste the text below',
+    knowledgeAria: 'Knowledge base',
+    knowledgePlaceholder:
+      'For example:\nServices and prices\n— Dental cleaning — from 100 GEL\n— Implant — from 800 GEL\n\nOpening hours\nDaily 10:00–20:00.',
+    charsOf: (current, total) => `${current} / ${total} characters`,
+    step3Eyebrow: 'Step 3',
+    step3Title: 'Copy the snippet to the website',
+    step3Text:
+      'One tag before the closing </body>. The key is already inserted — it is bound to your clinic and counts conversations automatically.',
+    apiKey: 'API key',
+    rotate: 'Rotate',
+    keyNote:
+      'The key is the widget password. If it leaked, rotate it: the old one stops working immediately.',
+    freeDialogsNote: (dialogs) =>
+      `The free plan includes ${dialogs} conversations. The counter and the remaining balance are on the Overview tab.`,
+    finish: 'Snippet copied — back to dashboard',
+    loadAccountError: 'Could not load the account. Refresh the page.',
+    nameRequired: 'Enter the clinic name — it goes into the concierge greeting.',
+    nameSaveError: 'Could not save the name.',
+    knowledgeRequired: 'Paste the knowledge base text — without it the concierge cannot answer.',
+    knowledgeSaveError: 'Could not save the knowledge base.',
+    finishError: 'Could not finish the setup.',
+    keyError: 'Could not rotate the key.',
+    fileTooBig: 'The file is larger than 2 MB — paste the part you need manually.',
+    fileReadError: 'Could not read the file.',
+  },
+  installGuide: {
+    trigger: 'Guide for WordPress / Tilda / Shopify',
+    title: 'How to add the snippet',
+    description: 'Pick your CMS — it takes 2–3 steps and no layout changes.',
+    closeAria: 'Close the guide',
+    copySnippet: 'Copy the snippet',
+    otherCmsBefore: 'Another CMS or a custom website — paste the code into the template before',
+    otherCmsAfter: '. The script waits for the page to load, so there will be no console errors.',
+    guides: [
+      {
+        name: 'WordPress',
+        steps: [
+          [
+            { kind: 'text', value: 'Install the ' },
+            { kind: 'strong', value: 'WPCode' },
+            { kind: 'text', value: ' plugin (“Insert Headers and Footers” works too).' },
+          ],
+          [
+            { kind: 'text', value: 'Add a snippet of type ' },
+            { kind: 'code', value: 'HTML' },
+            { kind: 'text', value: ' and choose the footer location — ' },
+            { kind: 'code', value: 'Footer' },
+            { kind: 'text', value: '.' },
+          ],
+          [{ kind: 'text', value: 'Paste the code, enable the snippet and save. No theme edits needed.' }],
+        ],
+        note: [
+          { kind: 'text', value: 'Without a plugin: “Appearance” → “Theme File Editor” → ' },
+          { kind: 'code', value: 'footer.php' },
+          { kind: 'text', value: ', paste before ' },
+          { kind: 'code', value: '</body>' },
+          { kind: 'text', value: '.' },
+        ],
+      },
+      {
+        name: 'Tilda',
+        steps: [
+          [
+            { kind: 'text', value: 'Open “Site settings” → “More” → “HTML code for insertion inside ' },
+            { kind: 'code', value: 'HEAD' },
+            { kind: 'text', value: '”.' },
+          ],
+          [{ kind: 'text', value: 'Paste the code into the field and click “Save”.' }],
+          [{ kind: 'text', value: 'Publish the site — the widget appears on every page.' }],
+        ],
+        note: [
+          { kind: 'text', value: 'Need the widget on one page only — use the ' },
+          { kind: 'code', value: 'T123' },
+          { kind: 'text', value: ' block (HTML code). The script waits for the page to load, so ' },
+          { kind: 'code', value: 'HEAD' },
+          { kind: 'text', value: ' is safe.' },
+        ],
+      },
+      {
+        name: 'Shopify',
+        steps: [
+          [{ kind: 'text', value: '“Online Store” → “Themes” → on the active theme “⋯” → “Edit code”.' }],
+          [
+            { kind: 'text', value: 'In the ' },
+            { kind: 'code', value: 'Layout' },
+            { kind: 'text', value: ' folder open ' },
+            { kind: 'code', value: 'theme.liquid' },
+            { kind: 'text', value: '.' },
+          ],
+          [
+            { kind: 'text', value: 'Paste the code before ' },
+            { kind: 'code', value: '</body>' },
+            { kind: 'text', value: ' and click “Save”.' },
+          ],
+        ],
+        note: [
+          { kind: 'text', value: 'The code works on every store page, checkout included.' },
+        ],
+      },
+    ],
+  },
+  copy: {
+    copied: 'Copied',
+    failed: 'Could not copy',
+    announceCopied: 'Copied to clipboard',
+    announceFailed: 'Copying is unavailable — select the text manually',
+  },
+  ui: {
+    statusActive: 'Active',
+  },
+  auth: {
+    loading: 'Loading the dashboard…',
+  },
+};
+
+const MESSAGES: Record<Language, DashboardMessages> = { ru, en };
+
+/** Словарь кабинета для выбранного языка. */
+export function dashboardMessages(lang: Language): DashboardMessages {
+  return MESSAGES[lang] ?? ru;
+}

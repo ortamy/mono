@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 
 import { adminSession } from '@/lib/admin/client';
+import { useAdminI18n } from './i18n';
 
 /**
  * Защита страниц админки.
@@ -25,6 +26,7 @@ type GateState = 'checking' | 'redirecting' | 'ok';
 export default function AdminGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useAdminI18n();
   const [state, setState] = useState<GateState>('checking');
 
   useEffect(() => {
@@ -72,7 +74,7 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     <main className="flex min-h-screen items-center justify-center bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <p className="inline-flex items-center gap-2 text-[13px] text-agentos-muted" role="status" aria-live="polite">
         <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-        Проверяем доступ к админке…
+        {t.gate.checking}
       </p>
     </main>
   );

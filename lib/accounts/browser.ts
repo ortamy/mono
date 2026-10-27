@@ -26,6 +26,7 @@ import {
   widgetAppearanceOf,
   type WidgetPatch,
 } from '../widget-config';
+import { normalizeIntegrationUrl } from '../integrations/url-policy';
 
 /**
  * Клиентский слой авторизации.
@@ -61,6 +62,10 @@ export interface AccountPatch {
   widgetEnabled?: boolean;
   /** White-label оформление: цвета, логотип, приветствие, кнопки, язык. */
   widget?: WidgetPatch;
+  /** Исходящий вебхук заявок; пустая строка выключает. */
+  webhookUrl?: string;
+  /** Ссылка на ICS-календарь; пустая строка выключает чтение занятости. */
+  icsUrl?: string;
   onboarding?: Partial<Account['onboarding']>;
 }
 
@@ -225,7 +230,12 @@ export function cachedAccount(): Account | null {
 
   // Копия могла быть записана до white-label: форма настроек и шапка кабинета
   // ждут полный объект widget, а не undefined.
-  return { ...account, widget: widgetAppearanceOf(account.widget, account.clinicName) };
+  return {
+    ...account,
+    widget: widgetAppearanceOf(account.widget, account.clinicName),
+    webhookUrl: account.webhookUrl ?? '',
+    icsUrl: account.icsUrl ?? '',
+  };
 }
 
 export function sessionToken(): string {
@@ -321,6 +331,8 @@ function mockRegister(input: { email: string; password: string; clinicName?: str
       onboarding: { clinicName: clinicName.length > 0, knowledge: false, snippet: false },
       widgetEnabled: true,
       widget: widgetAppearanceOf(undefined, clinicName),
+      webhookUrl: '',
+      icsUrl: '',
       passwordHash,
       passwordSalt: salt,
     };
@@ -386,6 +398,8 @@ async function mockDemoLogin(): Promise<AuthResult> {
       onboarding: { clinicName: true, knowledge: true, snippet: true },
       widgetEnabled: true,
       widget: widgetAppearanceOf({ quickReplies: DEMO_QUICK_REPLIES }, DEMO_CLINIC_NAME),
+      webhookUrl: '',
+      icsUrl: '',
       passwordHash: await mockHash(DEMO_PASSWORD, salt),
       passwordSalt: salt,
     };
@@ -556,6 +570,12 @@ export async function saveAccount(patch: AccountPatch): Promise<AuthSnapshot> {
   }
   if (typeof patch.widgetEnabled === 'boolean') {
     next.widgetEnabled = patch.widgetEnabled;
+  }
+  if (typeof patch.webhookUrl === 'string') {
+    next.webhookUrl = normalizeIntegrationUrl(patch.webhookUrl, 'webhook');
+  }
+  if (typeof patch.icsUrl === 'string') {
+    next.icsUrl = normalizeIntegrationUrl(patch.icsUrl, 'ics');
   }
   if (patch.widget) {
     const current = widgetAppearanceOf(next.widget, next.clinicName);

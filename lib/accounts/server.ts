@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import type { AdminAccountRow, AdminAccountStatus } from '@/lib/admin/types';
+import { normalizeIntegrationUrl } from '@/lib/integrations/url-policy';
 import {
   FREE_DIALOGS,
   countDialogs,
@@ -142,7 +143,14 @@ function publicAccount(account: StoredAccount): Account {
   // У записей, созданных до white-label, поля widget нет. Нормализуем при
   // чтении, а не в каждом роуте: иначе конфиг виджета и кабинет получили бы
   // разные наборы цвета/кнопок для одного и того же клиента.
-  return { ...rest, widget: widgetAppearanceOf(rest.widget, rest.clinicName) };
+  return {
+    ...rest,
+    widget: widgetAppearanceOf(rest.widget, rest.clinicName),
+    // Поля интеграций появились позже аккаунтов: старые записи читаются как
+    // «интеграция выключена», а не как undefined.
+    webhookUrl: typeof rest.webhookUrl === 'string' ? rest.webhookUrl : '',
+    icsUrl: typeof rest.icsUrl === 'string' ? rest.icsUrl : '',
+  };
 }
 
 function normalizePlan(value: unknown): AccountPlan {
@@ -215,6 +223,23 @@ function applyAccountPatch(account: StoredAccount, patch: AccountPatch): void {
     account.knowledge = patch.knowledge.slice(0, 200_000);
     account.onboarding.knowledge = account.knowledge.trim().length > 0;
   }
+  if (typeof patch.webhookUrl === 'string') {
+    // Бросает IntegrationUrlError с текстом для кабинета: «нужен https»,
+    // «внутренние адреса запрещены». Сохранять заведомо нерабочий URL нельзя —
+    // клиент решит, что интеграция включена.
+    try {
+      account.webhookUrl = normalizeIntegrationUrl(patch.webhookUrl, 'webhook');
+    } catch (error) {
+      throw new AccountError(error instanceof Error ? error.message : 'Некорректный Webhook URL', 400);
+    }
+  }
+  if (typeof patch.icsUrl === 'string') {
+    try {
+      account.icsUrl = normalizeIntegrationUrl(patch.icsUrl, 'ics');
+    } catch (error) {
+      throw new AccountError(error instanceof Error ? error.message : 'Некорректная ссылка на календарь', 400);
+    }
+  }
   if (typeof patch.widgetEnabled === 'boolean') {
     account.widgetEnabled = patch.widgetEnabled;
   }
@@ -249,6 +274,8 @@ interface SupabaseAccountRow {
   onboarding: unknown;
   widget_enabled: boolean | null;
   widget: unknown;
+  webhook_url: string | null;
+  ics_url: string | null;
   password_hash: string;
   password_salt: string;
 }
@@ -283,6 +310,8 @@ function accountFromSupabase(row: SupabaseAccountRow): StoredAccount {
     onboarding: normalizeOnboarding(row.onboarding, { clinicName, knowledge }),
     widgetEnabled: row.widget_enabled !== false,
     widget: widgetAppearanceOf(row.widget as WidgetPatch | null, clinicName),
+    webhookUrl: row.webhook_url || '',
+    icsUrl: row.ics_url || '',
     passwordHash: row.password_hash,
     passwordSalt: row.password_salt,
   };
@@ -302,6 +331,8 @@ function accountToSupabase(account: StoredAccount) {
     onboarding: account.onboarding,
     widget_enabled: account.widgetEnabled,
     widget: account.widget,
+    webhook_url: account.webhookUrl,
+    ics_url: account.icsUrl,
     password_hash: account.passwordHash,
     password_salt: account.passwordSalt,
   };
@@ -504,6 +535,8 @@ function demoAccount(): StoredAccount {
     onboarding: { clinicName: true, knowledge: true, snippet: true },
     widgetEnabled: true,
     widget: widgetAppearanceOf({ quickReplies: DEMO_QUICK_REPLIES }, DEMO_CLINIC_NAME),
+    webhookUrl: '',
+    icsUrl: '',
     passwordHash: hashPassword(DEMO_PASSWORD, salt),
     passwordSalt: salt,
   };
@@ -588,6 +621,8 @@ export async function registerAccount(input: RegisterInput): Promise<{ token: st
     onboarding: { clinicName: clinicName.length > 0, knowledge: false, snippet: false },
     widgetEnabled: true,
     widget: widgetAppearanceOf(undefined, clinicName),
+    webhookUrl: '',
+    icsUrl: '',
     passwordHash: hashPassword(password, salt),
     passwordSalt: salt,
   };
@@ -722,6 +757,10 @@ export interface AccountPatch {
   widgetEnabled?: boolean;
   /** White-label оформление: цвета, логотип, приветствие, кнопки, язык. */
   widget?: WidgetPatch;
+  /** Исходящий вебхук заявок; пустая строка выключает. */
+  webhookUrl?: string;
+  /** Ссылка на ICS-календарь; пустая строка выключает чтение занятости. */
+  icsUrl?: string;
   onboarding?: Partial<Account['onboarding']>;
 }
 
@@ -741,6 +780,8 @@ export async function updateAccount(accountId: string, patch: AccountPatch): Pro
         knowledge: account.knowledge,
         widget_enabled: account.widgetEnabled,
         widget: account.widget,
+        webhook_url: account.webhookUrl,
+        ics_url: account.icsUrl,
         onboarding: account.onboarding,
       })
       .eq('id', accountId)

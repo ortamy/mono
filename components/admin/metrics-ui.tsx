@@ -5,52 +5,65 @@ import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import type { DailyMetricPoint, MetricBlock } from '@/lib/admin/metrics-types';
+import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { useAdminI18n } from './i18n';
 import { Card } from './ui';
 
 /**
  * Общие элементы дашборда: KPI-карточка, дельта, прогресс-бар и sparkline.
  * Один визуальный язык для /admin и /admin/analytics.
+ *
+ * Форматтеры принимают необязательный язык: «1 234,5» в русской версии и
+ * «1,234.5» в английской получаются из одного вызова, а не из ручной замены
+ * запятой на точку на каждом экране. Вызов без языка оставляет прежний
+ * русский формат, поэтому серверные вызовы не меняются.
  */
 
-export function formatNumber(value: number): string {
+export function formatNumber(value: number, lang: Language = 'ru'): string {
   if (!Number.isFinite(value)) return '0';
-  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat(localeTag(lang), { maximumFractionDigits: 0 }).format(value);
 }
 
-export function formatCompact(value: number): string {
+export function formatCompact(value: number, lang: Language = 'ru'): string {
   if (!Number.isFinite(value)) return '0';
-  if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace('.', ',')}M`;
-  if (Math.abs(value) >= 1_000) return `${(value / 1_000).toFixed(1).replace('.', ',')}k`;
-  return formatNumber(value);
+  const decimal = lang === 'en' ? '.' : ',';
+  if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace('.', decimal)}M`;
+  if (Math.abs(value) >= 1_000) return `${(value / 1_000).toFixed(1).replace('.', decimal)}k`;
+  return formatNumber(value, lang);
 }
 
-export function formatGel(value: number, currency = 'GEL'): string {
-  return `${formatNumber(value)} ${currency}`;
+export function formatGel(value: number, currency = 'GEL', lang: Language = 'ru'): string {
+  return `${formatNumber(value, lang)} ${currency}`;
 }
 
-export function formatPercent(value: number, digits = 1): string {
+export function formatPercent(value: number, digits = 1, lang: Language = 'ru'): string {
   if (!Number.isFinite(value)) return '0%';
-  return `${value.toFixed(digits).replace('.', ',')}%`;
+  const decimal = lang === 'en' ? '.' : ',';
+  return `${value.toFixed(digits).replace('.', decimal)}%`;
 }
 
-export function formatMetricDate(dateKey: string): string {
+export function formatMetricDate(dateKey: string, lang: Language = 'ru'): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return dateKey;
-  return `${dateKey.slice(8, 10)}.${dateKey.slice(5, 7)}`;
+  return lang === 'en'
+    ? `${dateKey.slice(5, 7)}/${dateKey.slice(8, 10)}`
+    : `${dateKey.slice(8, 10)}.${dateKey.slice(5, 7)}`;
 }
 
 export function DeltaBadge({
   delta,
-  emptyLabel = 'нет базы',
+  emptyLabel,
 }: {
   delta: number | null;
   emptyLabel?: string;
 }) {
+  const { lang, t } = useAdminI18n();
+
   if (delta === null || !Number.isFinite(delta)) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-agentos-line bg-agentos-bg px-1.5 py-0.5 text-[10px] text-agentos-subtle">
         <Minus size={10} strokeWidth={2} aria-hidden="true" />
-        {emptyLabel}
+        {emptyLabel ?? t.metricsUi.noBase}
       </span>
     );
   }
@@ -66,6 +79,7 @@ export function DeltaBadge({
 
   const positive = delta > 0;
   const Icon = positive ? ArrowUpRight : ArrowDownRight;
+  const percent = formatPercent(Math.abs(delta), 1, lang);
 
   return (
     <span
@@ -75,11 +89,11 @@ export function DeltaBadge({
           ? 'border-agentos-up/30 bg-agentos-up/5 text-agentos-upText'
           : 'border-agentos-down/30 bg-agentos-down/5 text-agentos-down',
       )}
-      title={`${positive ? 'Рост' : 'Снижение'} на ${Math.abs(delta).toFixed(1)}%`}
+      title={positive ? t.metricsUi.deltaUp(percent) : t.metricsUi.deltaDown(percent)}
     >
       <Icon size={10} strokeWidth={2.2} aria-hidden="true" />
       {positive ? '+' : '−'}
-      {Math.abs(delta).toFixed(1).replace('.', ',')}%
+      {percent}
     </span>
   );
 }
@@ -144,6 +158,7 @@ export function ProgressBar({
   tone?: 'ink' | 'up' | 'down';
   label?: string;
 }) {
+  const { lang } = useAdminI18n();
   const safeMax = max > 0 ? max : 1;
   const percent = Math.max(0, Math.min(100, (value / safeMax) * 100));
 
@@ -153,7 +168,7 @@ export function ProgressBar({
         <div className="mb-1 flex items-baseline justify-between gap-2 text-[10.5px] text-agentos-subtle">
           <span>{label}</span>
           <span className="tabular-nums">
-            {formatNumber(value)} / {formatNumber(max)}
+            {formatNumber(value, lang)} / {formatNumber(max, lang)}
           </span>
         </div>
       )}
@@ -187,6 +202,7 @@ export function Sparkline({
   tone?: 'ink' | 'up' | 'down';
   compact?: boolean;
 }) {
+  const { lang, t } = useAdminI18n();
   const gradientId = useId().replace(/:/g, '');
   const values = points.map((point) => point.value);
   const max = Math.max(...values, 1);
@@ -247,21 +263,23 @@ export function Sparkline({
 
       {!compact && (
         <div className="mt-1 flex items-center justify-between text-[10px] tabular-nums text-agentos-subtle">
-          <span>{first ? formatMetricDate(first) : '—'}</span>
-          <span>пик {formatNumber(max === 1 && values.every((value) => value === 0) ? 0 : max)}</span>
-          <span>{last ? formatMetricDate(last) : '—'}</span>
+          <span>{first ? formatMetricDate(first, lang) : '—'}</span>
+          <span>{t.metricsUi.peak(formatNumber(max === 1 && values.every((value) => value === 0) ? 0 : max, lang))}</span>
+          <span>{last ? formatMetricDate(last, lang) : '—'}</span>
         </div>
       )}
     </div>
   );
 }
 
-export function DeltaLine({ block, label = 'к прошлому периоду' }: { block: MetricBlock; label?: string }) {
+export function DeltaLine({ block, label }: { block: MetricBlock; label?: string }) {
+  const { lang, t } = useAdminI18n();
+
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <DeltaBadge delta={block.deltaPct} />
       <span className="text-[10.5px] text-agentos-subtle">
-        {label}: {formatNumber(block.previous)}
+        {label ?? t.metricsUi.vsPrev}: {formatNumber(block.previous, lang)}
       </span>
     </div>
   );

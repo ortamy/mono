@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, CircleAlert, Copy } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useDashboardI18n } from './i18n';
 
 type CopyState = 'idle' | 'copied' | 'error';
 
@@ -59,12 +60,15 @@ interface CopyButtonProps {
 export function CopyButton({
   value,
   label,
-  copiedLabel = 'Скопировано',
+  copiedLabel,
   variant = 'primary',
   iconOnly = false,
   block = false,
   className,
 }: CopyButtonProps) {
+  const { t } = useDashboardI18n();
+  /** Текст состояния «скопировано»: переопределяется пропом, иначе берётся из словаря. */
+  const copiedText = copiedLabel ?? t.copy.copied;
   const [state, setState] = useState<CopyState>('idle');
   const [isCopying, setIsCopying] = useState(false);
   const resetTimer = useRef<number | null>(null);
@@ -112,7 +116,7 @@ export function CopyButton({
         disabled={isCopying}
         aria-busy={isCopying}
         aria-label={iconOnly ? label : undefined}
-        title={iconOnly ? (isCopied ? copiedLabel : label) : undefined}
+        title={iconOnly ? (isCopied ? copiedText : label) : undefined}
         className={cn(
           'inline-flex items-center justify-center rounded-control text-[13px] font-medium transition-all duration-200',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card',
@@ -133,10 +137,10 @@ export function CopyButton({
         ) : (
           <Copy size={iconOnly ? 15 : 14} strokeWidth={1.7} aria-hidden="true" />
         )}
-        {!iconOnly && (isError ? 'Не удалось скопировать' : isCopied ? copiedLabel : label)}
+        {!iconOnly && (isError ? t.copy.failed : isCopied ? copiedText : label)}
       </button>
       <span role="status" className="sr-only">
-        {isCopied ? 'Скопировано в буфер обмена' : isError ? 'Копирование недоступно — выделите текст вручную' : ''}
+        {isCopied ? t.copy.announceCopied : isError ? t.copy.announceFailed : ''}
       </span>
     </span>
   );

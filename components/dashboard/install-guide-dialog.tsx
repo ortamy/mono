@@ -3,7 +3,9 @@
 import type { ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { BookOpen, X } from 'lucide-react';
+import type { GuideToken } from '@/lib/dashboard-i18n';
 import { CopyButton } from './copy-button';
+import { useDashboardI18n } from './i18n';
 
 /**
  * Модалка «Инструкция для WordPress / Tilda / Shopify».
@@ -12,6 +14,11 @@ import { CopyButton } from './copy-button';
  * готовый путь «куда нажать», а не абзац про `</body>`. Поэтому у каждой CMS
  * свой короткий сценарий, а сниппет продублирован прямо в модалке — чтобы не
  * закрывать её и не искать код на странице.
+ *
+ * Тексты инструкций живут в словаре кабинета (lib/dashboard-i18n.ts) в виде
+ * токенов: обычный текст, инлайн-код и выделение. Так английская версия —
+ * не подстрочник поверх русской разметки, а отдельный текст с той же
+ * структурой.
  *
  * Доступность обеспечивает Radix Dialog: фокус-трап, закрытие по Escape и
  * клику по оверлею, возврат фокуса на кнопку-триггер, `role="dialog"` и
@@ -31,68 +38,28 @@ function Code({ children }: { children: ReactNode }) {
   );
 }
 
-interface Guide {
-  name: string;
-  steps: ReactNode[];
-  note?: ReactNode;
+/** Рендер токенов шага: текст, <code> и <strong> в исходном порядке. */
+function Tokens({ tokens }: { tokens: GuideToken[] }) {
+  return (
+    <>
+      {tokens.map((token, index) => {
+        if (token.kind === 'code') return <Code key={index}>{token.value}</Code>;
+        if (token.kind === 'strong') {
+          return (
+            <strong key={index} className="font-medium text-agentos-ink">
+              {token.value}
+            </strong>
+          );
+        }
+        return <span key={index}>{token.value}</span>;
+      })}
+    </>
+  );
 }
 
-const GUIDES: Guide[] = [
-  {
-    name: 'WordPress',
-    steps: [
-      <>
-        Установите плагин <strong className="font-medium text-agentos-ink">WPCode</strong> (подойдёт и
-        «Insert Headers and Footers»).
-      </>,
-      <>
-        Добавьте сниппет типа <Code>HTML</Code> и выберите размещение в футере —{' '}
-        <Code>Footer</Code>.
-      </>,
-      <>Вставьте код, включите сниппет и сохраните. Правки темы не нужны.</>,
-    ],
-    note: (
-      <>
-        Без плагина: «Внешний вид» → «Редактор темы» → <Code>footer.php</Code>, вставить перед{' '}
-        <Code>{'</body>'}</Code>.
-      </>
-    ),
-  },
-  {
-    name: 'Tilda',
-    steps: [
-      <>
-        Откройте «Настройки сайта» → «Ещё» → «HTML-код для вставки внутрь{' '}
-        <Code>HEAD</Code>».
-      </>,
-      <>Вставьте код в поле и нажмите «Сохранить».</>,
-      <>Опубликуйте сайт — виджет появится на всех страницах.</>,
-    ],
-    note: (
-      <>
-        Нужен виджет только на одной странице — используйте блок <Code>T123</Code> (HTML-код).
-        Скрипт сам дождётся загрузки страницы, поэтому <Code>HEAD</Code> безопасен.
-      </>
-    ),
-  },
-  {
-    name: 'Shopify',
-    steps: [
-      <>
-        «Онлайн-магазин» → «Темы» → у активной темы «⋯» → «Редактировать код».
-      </>,
-      <>
-        В папке <Code>Layout</Code> откройте <Code>theme.liquid</Code>.
-      </>,
-      <>
-        Вставьте код перед <Code>{'</body>'}</Code> и нажмите «Сохранить».
-      </>,
-    ],
-    note: <>Код заработает на всех страницах магазина, включая оформление заказа.</>,
-  },
-];
-
 export function InstallGuideDialog({ snippet }: InstallGuideDialogProps) {
+  const { t } = useDashboardI18n();
+
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
@@ -101,7 +68,7 @@ export function InstallGuideDialog({ snippet }: InstallGuideDialogProps) {
           className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[12px] font-medium text-agentos-ink transition-colors duration-200 hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
         >
           <BookOpen size={14} strokeWidth={1.8} aria-hidden="true" />
-          Инструкция для WordPress / Tilda / Shopify
+          {t.installGuide.trigger}
         </button>
       </Dialog.Trigger>
 
@@ -111,16 +78,16 @@ export function InstallGuideDialog({ snippet }: InstallGuideDialogProps) {
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <Dialog.Title className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">
-                Как вставить скрипт
+                {t.installGuide.title}
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-[13px] leading-[1.55] text-agentos-muted">
-                Выберите CMS — в каждом случае это 2–3 шага без правок вёрстки.
+                {t.installGuide.description}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
               <button
                 type="button"
-                aria-label="Закрыть инструкцию"
+                aria-label={t.installGuide.closeAria}
                 className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
               >
                 <X size={16} strokeWidth={1.8} aria-hidden="true" />
@@ -129,19 +96,19 @@ export function InstallGuideDialog({ snippet }: InstallGuideDialogProps) {
           </div>
 
           {/* Та же инверсная пара, что и в overview-panel: text-agentos-bg/90 не
-              компилируется (opacity на var()), и текст скрипта сливался с плашкой. */}
+              компилируется (opacity на var()) и текст скрипта сливался с плашкой. */}
           <div className="mt-4 rounded-[8px] bg-agentos-inverse px-4 py-3">
             <p className="font-mono text-[11.5px] leading-[1.65] break-all text-agentos-inverseInk">{snippet}</p>
             <CopyButton
               value={snippet}
-              label="Скопировать скрипт"
+              label={t.installGuide.copySnippet}
               variant="outline"
               className="mt-2.5"
             />
           </div>
 
           <div className="mt-5 space-y-5">
-            {GUIDES.map((guide) => (
+            {t.installGuide.guides.map((guide) => (
               <section key={guide.name}>
                 <h3 className="text-[11px] font-medium uppercase tracking-[0.1em] text-agentos-subtle">
                   {guide.name}
@@ -155,20 +122,24 @@ export function InstallGuideDialog({ snippet }: InstallGuideDialogProps) {
                       >
                         {index + 1}
                       </span>
-                      <span className="text-[13px] leading-[1.55] text-agentos-graphite">{step}</span>
+                      <span className="text-[13px] leading-[1.55] text-agentos-graphite">
+                        <Tokens tokens={step} />
+                      </span>
                     </li>
                   ))}
                 </ol>
                 {guide.note && (
-                  <p className="mt-2 pl-[28px] text-[12px] leading-[1.5] text-agentos-muted">{guide.note}</p>
+                  <p className="mt-2 pl-[28px] text-[12px] leading-[1.5] text-agentos-muted">
+                    <Tokens tokens={guide.note} />
+                  </p>
                 )}
               </section>
             ))}
           </div>
 
           <p className="mt-5 border-t border-agentos-line pt-4 text-[12px] leading-[1.55] text-agentos-muted">
-            Другая CMS или самописный сайт — вставьте код в шаблон перед{' '}
-            <Code>{'</body>'}</Code>. Скрипт дождётся загрузки страницы, ошибок в консоли не будет.
+            {t.installGuide.otherCmsBefore} <Code>{'</body>'}</Code>
+            {t.installGuide.otherCmsAfter}
           </p>
         </Dialog.Content>
       </Dialog.Portal>

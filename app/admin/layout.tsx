@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
+import { LanguageProvider } from '@/components/i18n/language-provider';
+
 /**
  * Общий каркас раздела /admin.
  *
@@ -9,6 +11,10 @@ import type { ReactNode } from 'react';
  *
  * Защита страниц живёт не здесь, а в `(panel)/layout.tsx`: /admin/login обязан
  * оставаться доступным без сессии, иначе получился бы цикл редиректов.
+ *
+ * LanguageProvider стоит на весь раздел, а не на отдельные страницы: язык —
+ * клиентское состояние (lib/i18n.ts), и при переходе из /admin/login в панель
+ * он не должен сбрасываться. Метаданные при этом остаются серверными.
  */
 
 export const metadata: Metadata = {
@@ -21,5 +27,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return children;
+  return <LanguageProvider>{children}</LanguageProvider>;
 }

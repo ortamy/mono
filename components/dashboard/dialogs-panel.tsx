@@ -14,6 +14,8 @@ import {
 } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { Card } from './ui';
+import { useDashboardI18n } from './i18n';
+import type { DashboardMessages } from '@/lib/dashboard-i18n';
 
 interface DialogsPanelProps {
   onNavigate: (tab: DashboardTabId) => void;
@@ -24,27 +26,33 @@ interface DialogsPanelProps {
  * выставляется только при отправленной форме `booking_form` (см.
  * resolveDialogStatus в dashboard-mock). Цвета семантические и только в бейдже,
  * чтобы не конкурировать с монохромным акцентом кабинета.
+ *
+ * Подпись статуса приходит из словаря: цвет и форма не зависят от языка.
  */
-const STATUS_META: Record<ConversationStatus, { label: string; badge: string; dot: string }> = {
+const STATUS_STYLES: Record<ConversationStatus, { badge: string; dot: string }> = {
   booked: {
-    label: 'Записан',
     badge: 'border-agentos-up/25 bg-agentos-up/10 text-agentos-upText',
     dot: 'bg-agentos-up',
   },
   question: {
-    label: 'Вопрос',
     badge: 'border-agentos-line bg-agentos-soft text-agentos-graphite',
     dot: 'bg-agentos-faint',
   },
   lost: {
-    label: 'Потерян',
     badge: 'border-agentos-down/25 bg-agentos-down/10 text-agentos-down',
     dot: 'bg-agentos-down',
   },
 };
 
+function statusLabel(status: ConversationStatus, t: DashboardMessages): string {
+  if (status === 'booked') return t.dialogs.statusBooked;
+  if (status === 'question') return t.dialogs.statusQuestion;
+  return t.dialogs.statusLost;
+}
+
 function StatusBadge({ status }: { status: ConversationStatus }) {
-  const meta = STATUS_META[status];
+  const { t } = useDashboardI18n();
+  const meta = STATUS_STYLES[status];
 
   return (
     <span
@@ -54,30 +62,27 @@ function StatusBadge({ status }: { status: ConversationStatus }) {
       )}
     >
       <span className={cn('h-1.5 w-1.5 rounded-full', meta.dot)} aria-hidden="true" />
-      {meta.label}
+      {statusLabel(status, t)}
     </span>
   );
 }
-
-/** Три сводные цифры над списком: общий объём, записи и «пустые» вопросы. */
-const SUMMARY = [
-  { label: 'Всего диалогов', value: STATS.dialogs, hint: 'за последние 30 дней' },
-  { label: 'Записались', value: STATS.leads, hint: 'отправили форму записи' },
-  { label: 'Вопросов без записи', value: STATS.dialogs - STATS.leads, hint: 'не отправили форму записи' },
-];
 
 function csvCell(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
 }
 
 /** Экспорт выбранной переписки в CSV с BOM — иначе Excel не увидит кириллицу. */
-function exportCsv(dialog: DialogSummary) {
+function exportCsv(dialog: DialogSummary, t: DashboardMessages) {
   const rows = [
-    ['Дата', 'Роль', 'Сообщение'],
+    [t.dialogs.csvDate, t.dialogs.csvRole, t.dialogs.csvMessage],
     ...MESSAGES.filter((message) => message.dialogId === dialog.id).map((message) => [
       message.dateLabel,
-      message.type === 'booking_form' ? 'Форма записи' : message.role === 'agent' ? 'Агент' : 'Пациент',
-      message.text,
+      message.type === 'booking_form'
+        ? t.dialogs.bookingForm
+        : message.role === 'agent'
+          ? t.dialogs.roleAgent
+          : t.dialogs.roleClient,
+      message.type === 'booking_form' ? t.dialogs.bookingForm : message.text,
     ]),
   ];
   const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
@@ -94,9 +99,21 @@ function exportCsv(dialog: DialogSummary) {
 }
 
 export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
+  const { t } = useDashboardI18n();
   const [selectedId, setSelectedId] = useState<string>(DIALOGS_LIST[0].id);
   const [query, setQuery] = useState('');
   const threadRef = useRef<HTMLOListElement>(null);
+
+  // Три сводные цифры над списком: общий объём, записи и «пустые» вопросы.
+  const summary = [
+    { label: t.dialogs.summaryDialogs, value: STATS.dialogs, hint: t.dialogs.summaryDialogsHint },
+    { label: t.dialogs.summaryBooked, value: STATS.leads, hint: t.dialogs.summaryBookedHint },
+    {
+      label: t.dialogs.summaryQuestions,
+      value: STATS.dialogs - STATS.leads,
+      hint: t.dialogs.summaryQuestionsHint,
+    },
+  ];
 
   const normalizedQuery = query.trim().toLowerCase();
   const queryDigits = query.replace(/\D/g, '');
@@ -151,7 +168,7 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-3">
-        {SUMMARY.map((item) => (
+        {summary.map((item) => (
           <Card key={item.label} className="px-4 py-3">
             <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-agentos-subtle">{item.label}</p>
             <p className="mt-1.5 text-[22px] font-semibold leading-none tracking-[-0.6px] tabular-nums text-agentos-ink">
@@ -170,7 +187,7 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
           <div className="flex min-h-0 flex-col border-b border-agentos-line lg:border-b-0 lg:border-r">
             <div className="border-b border-agentos-line px-4 py-3">
               <label htmlFor="dialog-search" className="sr-only">
-                Поиск по имени или телефону
+                {t.dialogs.searchLabel}
               </label>
               <div className="relative">
                 <Search
@@ -184,13 +201,13 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Имя или телефон"
+                  placeholder={t.dialogs.searchPlaceholder}
                   className="h-9 w-full rounded-control border border-agentos-line bg-agentos-card pl-8 pr-3 text-[13px] text-agentos-ink placeholder:text-agentos-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                 />
               </div>
             </div>
 
-            <ul className="max-h-[300px] flex-1 overflow-y-auto lg:max-h-none" aria-label="Диалоги">
+            <ul className="max-h-[300px] flex-1 overflow-y-auto lg:max-h-none" aria-label={t.dialogs.listAria}>
               {visibleDialogs.map((dialog) => {
                 const isActive = activeDialog?.id === dialog.id;
 
@@ -225,15 +242,15 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
 
               {visibleDialogs.length === 0 && (
                 <li className="px-4 py-8 text-center text-[12px] leading-[1.5] text-agentos-muted">
-                  Ничего не нашлось. Проверьте имя или телефон.
+                  {t.dialogs.emptySearch}
                 </li>
               )}
             </ul>
 
             <p className="border-t border-agentos-line px-4 py-2.5 text-[11px] text-agentos-subtle" aria-live="polite">
               {query
-                ? `Найдено: ${visibleDialogs.length} из ${DIALOGS_LIST.length}`
-                : `Показаны ${DIALOGS_LIST.length} из ${STATS.dialogs} диалогов`}
+                ? t.dialogs.foundOf(visibleDialogs.length, DIALOGS_LIST.length)
+                : t.dialogs.shownOf(DIALOGS_LIST.length, STATS.dialogs)}
             </p>
           </div>
 
@@ -255,11 +272,11 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => exportCsv(activeDialog)}
+                    onClick={() => exportCsv(activeDialog, t)}
                     className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-ink transition-colors duration-200 hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                   >
                     <Download size={13} strokeWidth={1.8} aria-hidden="true" />
-                    Экспорт
+                    {t.dialogs.exportLabel}
                   </button>
                 </div>
 
@@ -273,7 +290,9 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                         <li key={message.id} className="flex justify-center">
                           <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-up/25 bg-agentos-up/10 px-3 py-1.5 text-[11px] font-medium text-agentos-upText">
                             <CalendarCheck size={13} strokeWidth={1.8} aria-hidden="true" />
-                            {message.text}
+                            {/* Системная плашка, а не реплика пациента: текст берём из
+                                словаря, иначе в английской версии она осталась бы русской. */}
+                            {t.dialogs.bookingForm}
                             <span className="font-mono text-[10px] opacity-70">{message.dateLabel}</span>
                           </span>
                         </li>
@@ -295,7 +314,7 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                               className={cn('h-1.5 w-1.5 rounded-full', isAgent ? 'bg-agentos-ink' : 'bg-agentos-faint')}
                               aria-hidden="true"
                             />
-                            {isAgent ? 'Агент' : 'Пациент'}
+                            {isAgent ? t.dialogs.roleAgent : t.dialogs.roleClient}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span className="font-mono tabular-nums">{message.dateLabel}</span>
@@ -316,24 +335,22 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                 </ol>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-agentos-line px-5 py-3 sm:px-6">
-                  <p className="text-[11px] leading-[1.5] text-agentos-subtle">
-                    Диалог из виджета на {CLIENT.domain}.
-                  </p>
+                  <p className="text-[11px] leading-[1.5] text-agentos-subtle">{t.dialogs.dialogFrom(CLIENT.domain)}</p>
                   <button
                     type="button"
                     onClick={() => onNavigate('knowledge')}
                     className="inline-flex items-center gap-1 py-1.5 -my-1.5 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:decoration-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                   >
-                    Настроить ответы
+                    {t.dialogs.configure}
                     <ArrowUpRight size={12} strokeWidth={1.8} aria-hidden="true" />
                   </button>
                 </div>
               </>
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-16 text-center">
-                <p className="text-[14px] font-medium text-agentos-ink">Диалог не выбран</p>
+                <p className="text-[14px] font-medium text-agentos-ink">{t.dialogs.notSelected}</p>
                 <p className="max-w-[280px] text-[12px] leading-[1.55] text-agentos-muted">
-                  Найдите пациента в списке или измените запрос поиска.
+                  {t.dialogs.notSelectedHint}
                 </p>
               </div>
             )}

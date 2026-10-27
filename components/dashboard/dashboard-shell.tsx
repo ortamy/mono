@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
+  Cable,
   LayoutDashboard,
   LifeBuoy,
   MessageSquare,
@@ -17,57 +18,33 @@ import type { DashboardTabId } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { currentSnapshot, type AuthSnapshot } from '@/lib/accounts/browser';
 import { FREE_DIALOGS, onboardingDone, type AccountUsage } from '@/lib/accounts/types';
+import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { DialogsPanel } from './dialogs-panel';
 import { KnowledgePanel } from './knowledge-panel';
 import { LeadsTable } from './leads-table';
 import { OverviewPanel } from './overview-panel';
 import { OnboardingFlow } from './onboarding-flow';
 import { SettingsPanel } from './settings-panel';
+import { IntegrationsPanel } from './integrations-panel';
+import { useDashboardI18n } from './i18n';
 
 interface TabDefinition {
   id: DashboardTabId;
-  label: string;
   icon: LucideIcon;
-  title: string;
-  description: string;
 }
 
+/**
+ * Вкладки кабинета: здесь только идентификатор и иконка.
+ * Подписи и описания живут в словаре (lib/dashboard-i18n.ts), поэтому
+ * переключение языка не пересоздаёт навигацию, а просто меняет тексты.
+ */
 const TABS: TabDefinition[] = [
-  {
-    id: 'overview',
-    label: 'Обзор',
-    icon: LayoutDashboard,
-    title: 'Обзор',
-    description: 'Сводка по AI-консьержу: сколько диалогов он провёл и сколько заявок собрал за месяц.',
-  },
-  {
-    id: 'knowledge',
-    label: 'База знаний',
-    icon: BookOpen,
-    title: 'База знаний',
-    description: 'Текст, на который опирается агент. Обновите прайс и правила — ответы изменятся после сохранения.',
-  },
-  {
-    id: 'dialogs',
-    label: 'Диалоги',
-    icon: MessageSquare,
-    title: 'Диалоги',
-    description: 'Последние сообщения из виджета на сайте — от клиентов и от агента.',
-  },
-  {
-    id: 'leads',
-    label: 'Лиды',
-    icon: Users,
-    title: 'Лиды',
-    description: 'Заявки из виджета: имя, телефон и статус — от первого контакта до записи.',
-  },
-  {
-    id: 'settings',
-    label: 'Настройки',
-    icon: Settings,
-    title: 'Настройки',
-    description: 'Реквизиты аккаунта, API-ключ и параметры виджета.',
-  },
+  { id: 'overview', icon: LayoutDashboard },
+  { id: 'knowledge', icon: BookOpen },
+  { id: 'dialogs', icon: MessageSquare },
+  { id: 'leads', icon: Users },
+  { id: 'integrations', icon: Cable },
+  { id: 'settings', icon: Settings },
 ];
 
 const SUPPORT_URL = 'https://t.me/mono_supporty';
@@ -91,9 +68,19 @@ const EMPTY_USAGE: AccountUsage = {
  * Онбординг открывается поверх кабинета, если хотя бы один из трёх шагов не
  * пройден (`onboardingDone` в lib/accounts/types.ts). Прогресс шагов хранится
  * в аккаунте, поэтому возврат и перезагрузка его не сбрасывают.
+ *
+ * Язык интерфейса (RU/EN) — состояние контекста, а не адрес: переключатель в
+ * шапке меняет тексты на месте, выбор сохраняется в localStorage
+ * (components/i18n/language-provider.tsx).
  */
-export default function DashboardShell() {
-  const [activeTab, setActiveTab] = useState<DashboardTabId>('overview');
+export default function DashboardShell({
+  initialTab = 'overview',
+}: {
+  /** Стартовая вкладка: /dashboard/integrations открывает панель интеграций. */
+  initialTab?: DashboardTabId;
+}) {
+  const { t } = useDashboardI18n();
+  const [activeTab, setActiveTab] = useState<DashboardTabId>(initialTab);
   const [snapshot, setSnapshot] = useState<AuthSnapshot | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [forcedOnboarding, setForcedOnboarding] = useState(false);
@@ -189,19 +176,29 @@ export default function DashboardShell() {
         <header className="border-b border-agentos-line">
           <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-end justify-between gap-4 px-5 pb-6 pt-6 sm:px-8 sm:pt-7">
             <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-subtle">Кабинет клиента</p>
+              <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-subtle">{t.header.kicker}</p>
               <h1 className="mt-2 text-[26px] font-semibold leading-[1.1] tracking-[-1px] text-agentos-ink sm:text-[32px]">
-                {active.title}
+                {t.nav[activeTab]}
               </h1>
-              <p className="mt-2 max-w-[560px] text-[14px] leading-[1.6] text-agentos-muted">{active.description}</p>
+              <p className="mt-2 max-w-[560px] text-[14px] leading-[1.6] text-agentos-muted">{t.tabs[activeTab]}</p>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
-              <span
-                className={cn('h-1.5 w-1.5 rounded-full', usage.exhausted ? 'bg-agentos-down' : 'bg-agentos-up')}
-                aria-hidden="true"
-              />
-              {paid ? 'Безлимит' : usage.exhausted ? 'Лимит диалогов исчерпан' : `Осталось ${usage.remaining} диалогов`}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Переключатель языка стоит рядом с состоянием аккаунта, а не в
+                  меню: это единственный контрол шапки, которым пользуются повторно.
+                  Язык меняет тексты на месте — адрес и сессия остаются прежними. */}
+              <LanguageToggle label={t.nav.languageLabel} />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
+                <span
+                  className={cn('h-1.5 w-1.5 rounded-full', usage.exhausted ? 'bg-agentos-down' : 'bg-agentos-up')}
+                  aria-hidden="true"
+                />
+                {paid
+                  ? t.header.badgeUnlimited
+                  : usage.exhausted
+                    ? t.header.badgeExhausted
+                    : t.header.badgeRemaining(usage.remaining)}
+              </span>
+            </div>
           </div>
         </header>
 
@@ -213,10 +210,7 @@ export default function DashboardShell() {
           <div className="border-b border-agentos-line bg-agentos-card/60">
             <div className="mx-auto w-full max-w-[1120px] px-5 py-2.5 sm:px-8">
               <p className="text-[12px] leading-[1.6] text-agentos-muted">
-                <span className="font-medium text-agentos-ink">Демо-режим витрины.</span> Аккаунт,
-                база знаний и ключ хранятся в этом браузере, а не на сервере — поэтому виджет на
-                вашем сайте пока не отвечает. На рабочем домене (Render) тот же флоу создаёт
-                настоящий аккаунт, и скрипт начинает работать.
+                <span className="font-medium text-agentos-ink">{t.nav.demoModeTitle}</span> {t.nav.demoModeText}
               </p>
             </div>
           </div>
@@ -258,10 +252,7 @@ export default function DashboardShell() {
             {usage.used > 0 ? (
               <DialogsPanel onNavigate={navigate} />
             ) : (
-              <EmptyPanel
-                title="Диалогов пока нет"
-                description="Как только посетитель напишет в виджете на сайте, переписка появится здесь. Скрипт установки — на вкладке «Обзор»."
-              />
+              <EmptyPanel title={t.empty.dialogsTitle} description={t.empty.dialogsText} />
             )}
           </div>
           <div
@@ -275,11 +266,22 @@ export default function DashboardShell() {
             {usage.used > 0 ? (
               <LeadsTable />
             ) : (
-              <EmptyPanel
-                title="Заявок пока нет"
-                description="Форма записи приходит из виджета: имя, телефон и дата. Первая заявка появится здесь и уйдёт в Telegram."
-              />
+              <EmptyPanel title={t.empty.leadsTitle} description={t.empty.leadsText} />
             )}
+          </div>
+          <div
+            id="panel-integrations"
+            role="tabpanel"
+            aria-labelledby="tab-integrations"
+            tabIndex={-1}
+            hidden={activeTab !== 'integrations'}
+            className="outline-none"
+          >
+            <IntegrationsPanel
+              key={account?.id ?? 'pending'}
+              account={account}
+              onSaved={refresh}
+            />
           </div>
           <div
             id="panel-settings"
@@ -298,14 +300,14 @@ export default function DashboardShell() {
 
         <footer className="border-t border-agentos-line">
           <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-2 px-5 py-4 text-[11px] text-agentos-subtle sm:px-8">
-            <span>mono. · кабинет клиента</span>
+            <span>{t.nav.footerBrand}</span>
             <a
               href={SUPPORT_URL}
               target="_blank"
               rel="noreferrer"
               className="-my-1 py-2 transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
             >
-              Поддержка ↗
+              {t.nav.footerSupport}
             </a>
           </div>
         </footer>
@@ -353,12 +355,13 @@ function DesktopSidebar({
   plan?: string;
   onReplayOnboarding: () => void;
 }) {
-  const name = clinicName?.trim() || 'Ваша клиника';
+  const { t } = useDashboardI18n();
+  const name = clinicName?.trim() || t.nav.accountFallback;
   const initial = name.slice(0, 1).toUpperCase();
 
   return (
     <aside
-      aria-label="Кабинет клиента"
+      aria-label={t.nav.cabinetAria}
       className="sticky top-0 hidden h-dvh w-[268px] shrink-0 flex-col border-r border-agentos-line bg-agentos-card lg:flex"
     >
       <div className="flex h-[68px] shrink-0 items-center border-b border-agentos-line px-5">
@@ -366,7 +369,8 @@ function DesktopSidebar({
           href="/"
           className="text-[17px] font-semibold tracking-[-0.6px] transition-opacity duration-200 hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-card"
         >
-          mono.<span className="text-agentos-muted"> / кабинет</span>
+          mono.
+          <span className="text-agentos-muted"> {t.nav.cabinetCaption}</span>
         </Link>
       </div>
 
@@ -381,7 +385,7 @@ function DesktopSidebar({
           <span className="min-w-0">
             <span className="block truncate text-[13px] font-medium leading-tight text-agentos-ink">{name}</span>
             <span className="mt-0.5 block truncate text-[11px] leading-tight text-agentos-subtle">
-              {domain || `Тариф: ${plan || 'free'}`}
+              {domain || t.nav.plan(plan || 'free')}
             </span>
           </span>
         </div>
@@ -391,10 +395,12 @@ function DesktopSidebar({
           задаёт display:flex и gap:32px, из-за чего подпись «Кабинет» и список ссылок
           вставали в строку, а не друг под другом. */}
       <nav className="flex flex-1 flex-col gap-0 overflow-y-auto px-3 py-5">
-        <p className="px-3 pb-2 text-[10px] font-medium uppercase tracking-[0.14em] text-agentos-subtle">Кабинет</p>
+        <p className="px-3 pb-2 text-[10px] font-medium uppercase tracking-[0.14em] text-agentos-subtle">
+          {t.nav.cabinet}
+        </p>
         <div
           role="tablist"
-          aria-label="Разделы кабинета"
+          aria-label={t.nav.sectionsAria}
           aria-orientation="vertical"
           className="flex w-full flex-col gap-0.5"
           onKeyDown={onKeyDown}
@@ -430,7 +436,7 @@ function DesktopSidebar({
                     isActive ? 'text-agentos-ink' : 'text-agentos-subtle group-hover:text-agentos-ink',
                   )}
                 />
-                <span className="flex-1">{tab.label}</span>
+                <span className="flex-1">{t.nav[tab.id]}</span>
                 {isActive && <span className="h-1 w-1 rounded-full bg-agentos-ink" aria-hidden="true" />}
               </button>
             );
@@ -443,13 +449,11 @@ function DesktopSidebar({
           className="mt-2 flex w-full items-center gap-2.5 rounded-[6px] px-3 py-2 text-left text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
         >
           <BookOpen size={15} strokeWidth={1.7} aria-hidden="true" />
-          Мастер настройки
+          {t.nav.setupWizard}
         </button>
       </nav>
 
       <div className="shrink-0 border-t border-agentos-line p-3">
-        {/* Переключатель языка из кабинета убран: локали дашборда нет (/en/dashboard
-            -> 404), и контрол уводил на /en/agents — другой раздел другого сайта. */}
         <a
           href={SUPPORT_URL}
           target="_blank"
@@ -457,7 +461,7 @@ function DesktopSidebar({
           className="flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
         >
           <LifeBuoy size={15} strokeWidth={1.7} aria-hidden="true" />
-          Поддержка
+          {t.nav.support}
           <ArrowUpRight size={13} strokeWidth={1.7} aria-hidden="true" className="ml-auto text-agentos-subtle" />
         </a>
         <Link
@@ -465,7 +469,7 @@ function DesktopSidebar({
           className="flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
         >
           <ArrowLeft size={15} strokeWidth={1.7} aria-hidden="true" />
-          На сайт
+          {t.nav.backToSite}
         </Link>
         <p className="px-3 pt-3 text-[10px] text-agentos-subtle">© 2026 mono.</p>
       </div>
@@ -482,6 +486,7 @@ function MobileNav({
   onSelect: (tab: DashboardTabId) => void;
   monogram?: string;
 }) {
+  const { t } = useDashboardI18n();
   const listRef = useRef<HTMLElement>(null);
 
   /**
@@ -501,18 +506,24 @@ function MobileNav({
           href="/"
           className="text-[16px] font-semibold tracking-[-0.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
         >
-          mono.<span className="text-agentos-muted"> / кабинет</span>
+          mono.
+          <span className="text-agentos-muted"> {t.nav.cabinetCaption}</span>
         </Link>
-        <span
-          className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-agentos-ink text-[11px] font-semibold text-white"
-          aria-hidden="true"
-        >
-          {(monogram?.trim() || 'M').slice(0, 1).toUpperCase()}
-        </span>
+        {/* На телефоне сайдбара нет, поэтому переключатель языка живёт в верхней
+            полосе — рядом с монограммой аккаунта. */}
+        <div className="flex items-center gap-2">
+          <LanguageToggle label={t.nav.languageLabel} />
+          <span
+            className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-agentos-ink text-[11px] font-semibold text-white"
+            aria-hidden="true"
+          >
+            {(monogram?.trim() || 'M').slice(0, 1).toUpperCase()}
+          </span>
+        </div>
       </div>
       <nav
         ref={listRef}
-        aria-label="Разделы кабинета — мобильные"
+        aria-label={t.nav.sectionsMobileAria}
         className="flex gap-1 overflow-x-auto px-3 pb-2"
       >
         {TABS.map((tab) => {
@@ -535,7 +546,7 @@ function MobileNav({
               )}
             >
               <Icon size={14} strokeWidth={1.7} aria-hidden="true" />
-              {tab.label}
+              {t.nav[tab.id]}
             </button>
           );
         })}

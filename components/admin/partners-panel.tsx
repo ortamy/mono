@@ -13,7 +13,9 @@ import {
 
 import { fetchAdminPartners, payoutPartner } from '@/lib/admin/client';
 import type { AdminPartnerRow, AdminPartnersSnapshot } from '@/lib/partners/types';
+import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { useAdminI18n } from './i18n';
 import { Card } from './ui';
 
 /**
@@ -28,16 +30,17 @@ import { Card } from './ui';
  * случаться от одного случайного клика.
  */
 
-const money = (value: number) =>
-  `${value.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} GEL`;
+const money = (value: number, lang: Language) =>
+  `${value.toLocaleString(localeTag(lang), { minimumFractionDigits: 0, maximumFractionDigits: 2 })} GEL`;
 
-const shortDate = (iso: string) => {
+const shortDate = (iso: string, lang: Language) => {
   const time = Date.parse(iso);
   if (Number.isNaN(time)) return '—';
-  return new Date(time).toLocaleDateString('ru-RU', { day: '2-digit', month: 'short', year: 'numeric' });
+  return new Date(time).toLocaleDateString(localeTag(lang), { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
 export default function PartnersPanel({ active }: { active: boolean }) {
+  const { lang, t } = useAdminI18n();
   const [snapshot, setSnapshot] = useState<AdminPartnersSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -81,16 +84,14 @@ export default function PartnersPanel({ active }: { active: boolean }) {
     const result = await payoutPartner(row.id);
 
     if (!result.ok) {
-      setError(result.error || 'Не удалось отметить выплату');
+      setError(result.error || t.partners.payoutError);
       setBusyId(null);
       setConfirmId(null);
       return;
     }
 
     if (result.snapshot) setSnapshot(result.snapshot);
-    setNotice(
-      `${row.name}: выплачено ${money(result.paid ?? 0)}. Задолженность обнулена.`,
-    );
+    setNotice(t.partners.paidNotice(row.name, money(result.paid ?? 0, lang)));
     setBusyId(null);
     setConfirmId(null);
   }
@@ -105,18 +106,17 @@ export default function PartnersPanel({ active }: { active: boolean }) {
             id="admin-heading-partners"
             className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink"
           >
-            Партнёры
+            {t.partners.heading}
           </h2>
           <p className="mt-1 max-w-[640px] text-[12.5px] leading-[1.6] text-agentos-muted">
-            Партнёрская программа: кто привёл клиник, сколько начислено и сколько осталось
-            выплатить. Партнёры регистрируются на{' '}
+            {t.partners.subtitleBefore}
             <Link
               href="/partners"
               className="text-agentos-ink underline underline-offset-2 transition-colors hover:text-agentos-graphite"
             >
               /partners
             </Link>
-            .
+            {t.partners.subtitleAfter}
           </p>
         </div>
 
@@ -132,8 +132,8 @@ export default function PartnersPanel({ active }: { active: boolean }) {
                 )}
                 title={
                   snapshot.storageMode === 'supabase'
-                    ? 'Партнёры и начисления читаются из Supabase'
-                    : 'Таблицы партнёрки ещё не созданы — используется файловый fallback'
+                    ? t.partners.storageSupabaseTitle
+                    : t.partners.storageFileTitle
                 }
               >
                 <span
@@ -143,7 +143,7 @@ export default function PartnersPanel({ active }: { active: boolean }) {
                   )}
                   aria-hidden="true"
                 />
-                {snapshot.storageMode === 'supabase' ? 'Supabase' : 'Файл'}
+                {snapshot.storageMode === 'supabase' ? t.partners.storageSupabase : t.partners.storageFile}
               </span>
               <span
                 className={cn(
@@ -152,10 +152,10 @@ export default function PartnersPanel({ active }: { active: boolean }) {
                     ? 'border-agentos-ink/25 bg-agentos-soft text-agentos-ink'
                     : 'border-agentos-line bg-agentos-card text-agentos-muted',
                 )}
-                title="Сумма неоплаченных комиссий по всем партнёрам"
+                title={t.partners.owedTitle}
               >
                 <Wallet size={12} strokeWidth={1.8} aria-hidden="true" />
-                К выплате: {money(snapshot.totalOwed)}
+                {t.partners.owed(money(snapshot.totalOwed, lang))}
               </span>
             </>
           )}
@@ -174,7 +174,7 @@ export default function PartnersPanel({ active }: { active: boolean }) {
               aria-hidden="true"
               className={refreshing ? 'animate-spin' : undefined}
             />
-            Обновить
+            {t.common.refresh}
           </button>
         </div>
       </div>
@@ -186,14 +186,14 @@ export default function PartnersPanel({ active }: { active: boolean }) {
         >
           <span className="flex items-start gap-2">
             <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
-            {error}
+            {t.errors.map(error)}
           </span>
           <button
             type="button"
             onClick={() => void load('refresh')}
             className="rounded-[3px] font-medium underline underline-offset-2 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30"
           >
-            Повторить
+            {t.common.retry}
           </button>
         </div>
       )}
@@ -213,9 +213,9 @@ export default function PartnersPanel({ active }: { active: boolean }) {
           role="status"
           className="mt-4 rounded-agentos border border-agentos-down/30 bg-agentos-down/5 px-4 py-3 text-[12px] leading-[1.55] text-agentos-down"
         >
-          Партнёрские данные пока лежат в файле на инстансе. Выполните{' '}
-          <code className="font-mono text-[11px]">supabase/migrations/006_affiliate.sql</code> в SQL
-          Editor — иначе партнёры и начисления не переживут перезапуск или переезд Render.
+          {t.partners.fileNoticeBefore}
+          <code className="font-mono text-[11px]">{t.partners.fileNoticeCode}</code>
+          {t.partners.fileNoticeAfter}
         </div>
       )}
 
@@ -223,17 +223,16 @@ export default function PartnersPanel({ active }: { active: boolean }) {
         {loading ? (
           <div className="flex items-center justify-center gap-2 px-4 py-14 text-[12.5px] text-agentos-muted">
             <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-            Загружаю партнёров…
+            {t.partners.loading}
           </div>
         ) : partners.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-agentos border border-agentos-line bg-agentos-bg text-agentos-subtle">
               <Handshake size={17} strokeWidth={1.7} aria-hidden="true" />
             </span>
-            <p className="mt-3 text-[13px] font-medium text-agentos-ink">Партнёров пока нет</p>
+            <p className="mt-3 text-[13px] font-medium text-agentos-ink">{t.partners.emptyTitle}</p>
             <p className="mx-auto mt-1 max-w-[420px] text-[12.5px] leading-[1.6] text-agentos-muted">
-              Первый партнёр появится здесь после регистрации на /partners. Его ссылка и начисления
-              начнут учитываться сразу.
+              {t.partners.emptyText}
             </p>
           </div>
         ) : (
@@ -241,11 +240,11 @@ export default function PartnersPanel({ active }: { active: boolean }) {
             <table className="w-full min-w-[760px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-agentos-line text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">
-                  <th scope="col" className="px-4 py-2.5 font-medium sm:px-5">Партнёр</th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">Привлечено клиентов</th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Задолженность</th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Выплачено</th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium sm:px-5">Действие</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium sm:px-5">{t.partners.thPartner}</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">{t.partners.thReferrals}</th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">{t.partners.thOwed}</th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">{t.partners.thPaid}</th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium sm:px-5">{t.partners.thAction}</th>
                 </tr>
               </thead>
               <tbody>
@@ -255,23 +254,23 @@ export default function PartnersPanel({ active }: { active: boolean }) {
                       <p className="text-[13px] font-medium text-agentos-ink">{row.name}</p>
                       <p className="mt-0.5 text-[11.5px] text-agentos-muted">{row.email}</p>
                       <p className="mt-0.5 font-mono text-[10.5px] uppercase tracking-[0.06em] text-agentos-faint">
-                        {row.referralCode} · с {shortDate(row.createdAt)}
+                        {row.referralCode} · {t.partners.since(shortDate(row.createdAt, lang))}
                       </p>
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-[13px] tabular-nums text-agentos-ink">{row.referrals}</p>
                       <p className="mt-0.5 text-[11px] text-agentos-subtle">
-                        активных: {row.activeReferrals} · кликов: {row.clicks}
+                        {t.partners.referralsLine(row.activeReferrals, row.clicks)}
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right text-[13px] font-semibold tabular-nums text-agentos-ink">
-                      {money(row.owed)}
+                      {money(row.owed, lang)}
                       <span className="mt-0.5 block text-[10.5px] font-normal text-agentos-subtle">
-                        начислено {money(row.earned)}
+                        {t.partners.earned(money(row.earned, lang))}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right text-[13px] tabular-nums text-agentos-muted">
-                      {money(row.paid)}
+                      {money(row.paid, lang)}
                     </td>
                     <td className="px-4 py-3 text-right sm:px-5">
                       {confirmId === row.id ? (
@@ -285,7 +284,7 @@ export default function PartnersPanel({ active }: { active: boolean }) {
                             {busyId === row.id && (
                               <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
                             )}
-                            Подтвердить {money(row.owed)}
+                            {t.partners.confirm(money(row.owed, lang))}
                           </button>
                           <button
                             type="button"
@@ -293,7 +292,7 @@ export default function PartnersPanel({ active }: { active: boolean }) {
                             disabled={busyId === row.id}
                             className="inline-flex h-8 items-center rounded-control border border-agentos-line bg-agentos-card px-2 text-[11.5px] text-agentos-muted transition-colors hover:text-agentos-ink disabled:opacity-60"
                           >
-                            Отмена
+                            {t.common.cancel}
                           </button>
                         </span>
                       ) : (
@@ -304,11 +303,11 @@ export default function PartnersPanel({ active }: { active: boolean }) {
                             setConfirmId(row.id);
                           }}
                           disabled={row.owed <= 0}
-                          title={row.owed <= 0 ? 'Задолженности нет' : undefined}
+                          title={row.owed <= 0 ? t.partners.noOwedTitle : undefined}
                           className="inline-flex h-8 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Wallet size={12} strokeWidth={1.8} aria-hidden="true" />
-                          Отметить как выплачено
+                          {t.partners.markPaid}
                         </button>
                       )}
                     </td>
@@ -321,8 +320,7 @@ export default function PartnersPanel({ active }: { active: boolean }) {
       </Card>
 
       <p className="mt-3 text-[11.5px] leading-[1.55] text-agentos-subtle">
-        «Отметить как выплачено» переводит все неоплаченные начисления партнёра в статус
-        «выплачено» и обнуляет его баланс. Действие фиксируется в журнале админки.
+        {t.partners.footnote}
       </p>
     </section>
   );

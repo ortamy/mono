@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import DashboardShell from '@/components/dashboard/dashboard-shell';
 import AuthGate from '@/components/dashboard/auth-gate';
+import { LanguageProvider } from '@/components/i18n/language-provider';
 
 /**
  * Кабинет клиента.
@@ -18,8 +19,10 @@ export const metadata: Metadata = {
 
 export default function DashboardPage() {
   return (
-    <AuthGate>
-      <DashboardShell />
-    </AuthGate>
+    <LanguageProvider>
+      <AuthGate>
+        <DashboardShell />
+      </AuthGate>
+    </LanguageProvider>
   );
 }

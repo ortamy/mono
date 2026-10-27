@@ -10,6 +10,8 @@ import {
   suggestAdminBlogTopics,
 } from '@/lib/admin/client';
 import type { AdminBlogPost, BlogLang, BlogNiche, BlogStatus, BlogTopicIdea } from '@/lib/blog-types';
+import { localeTag, type Language } from '@/lib/i18n';
+import { useAdminI18n } from './i18n';
 
 /**
  * Блог: список статей и редактор.
@@ -22,6 +24,9 @@ import type { AdminBlogPost, BlogLang, BlogNiche, BlogStatus, BlogTopicIdea } fr
  * AI-генератор только заполняет форму: он ничего не публикует. Сначала
  * черновик читает человек, потом жмёт «Сохранить» — иначе в блог утекал бы
  * непроверенный текст.
+ *
+ * Тексты статей, темы и замечания критика приходят с сервера как данные —
+ * их не переводим; интерфейс вокруг них берётся из lib/admin-i18n.ts.
  */
 
 const EMPTY: AdminBlogPost = {
@@ -38,13 +43,13 @@ const EMPTY: AdminBlogPost = {
   updated_at: '',
 };
 
-/** Подписи языков: в форме и в бейджах списка. */
+/** Подписи языков: в форме и в бейджах списка. RU/EN — коды языка статьи, не текст. */
 const LANG_LABEL: Record<BlogLang, string> = { ru: 'RU', en: 'EN' };
 
-function formatDate(value: string): string {
+function formatDate(value: string, lang: Language): string {
   if (!value) return '—';
   try {
-    return new Date(value).toLocaleString('ru-RU', {
+    return new Date(value).toLocaleString(localeTag(lang), {
       day: '2-digit',
       month: '2-digit',
       year: '2-digit',
@@ -87,6 +92,7 @@ function slugifyClient(title: string): string {
 }
 
 export default function BlogPanel({ active }: { active: boolean }) {
+  const { lang, t } = useAdminI18n();
   const [posts, setPosts] = useState<AdminBlogPost[]>([]);
   const [selected, setSelected] = useState<AdminBlogPost>(EMPTY);
   const [originalSlug, setOriginalSlug] = useState<string>('');
@@ -189,7 +195,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
   }) => {
     const topicValue = (overrides?.topic ?? topic).trim();
     if (topicValue.length < 3) {
-      setError('Опишите тему статьи — хотя бы три символа');
+      setError(t.blog.topicError);
       return;
     }
     const lang = overrides?.lang ?? selected.lang;
@@ -211,11 +217,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
       const draft = result.draft;
       setSelected(draftToPost(draft));
       setOriginalSlug('');
-      setNotice(
-        draft.lang === 'en'
-          ? 'Черновик на английском готов. Проверьте текст и нажмите «Сохранить» — статья уйдёт в /en/blog.'
-          : 'Черновик готов. Прочитайте текст и нажмите «Сохранить» — в блог он попадёт только после вашей проверки.',
-      );
+      setNotice(draft.lang === 'en' ? t.blog.noticeEn : t.blog.noticeRu);
     } else {
       setError(result.error);
     }
@@ -249,15 +251,15 @@ export default function BlogPanel({ active }: { active: boolean }) {
   const onSave = async () => {
     const slug = (selected.slug || slugifyClient(selected.title)).trim();
     if (!slug) {
-      setError('Не удалось получить slug: заполните заголовок латиницей или укажите slug вручную');
+      setError(t.blog.slugError);
       return;
     }
     if (!selected.title.trim()) {
-      setError('Заголовок обязателен');
+      setError(t.blog.titleError);
       return;
     }
     if (!selected.content.trim()) {
-      setError('Текст статьи обязателен');
+      setError(t.blog.contentError);
       return;
     }
 
@@ -285,10 +287,10 @@ export default function BlogPanel({ active }: { active: boolean }) {
       });
       setNotice(
         result.post.status === 'active'
-          ? 'Опубликовано. Статья уже на сайте (кэш сброшен).'
+          ? t.blog.noticeActive
           : result.post.status === 'needs_revision'
-            ? 'Сохранено как «Требует правок» — на сайте не появится, пока не исправите.'
-            : 'Сохранено как черновик — на сайте не появится, пока не переключите статус.',
+            ? t.blog.noticeRevision
+            : t.blog.noticeDraft,
       );
     } else {
       setError(result.error);
@@ -303,10 +305,10 @@ export default function BlogPanel({ active }: { active: boolean }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="admin-heading-blog" className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">
-            Блог
+            {t.blog.heading}
           </h2>
           <p className="mt-1 max-w-[640px] text-[12.5px] leading-[1.6] text-agentos-muted">
-            Статьи хранятся в Supabase и попадают на сайт сразу после сохранения. AI пишет черновик, публикует человек.
+            {t.blog.subtitle}
           </p>
         </div>
         <div className="flex gap-2">
@@ -316,7 +318,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
             className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink"
           >
             <Plus size={14} aria-hidden="true" />
-            Новая статья
+            {t.blog.newArticle}
           </button>
           <button
             type="button"
@@ -324,14 +326,14 @@ export default function BlogPanel({ active }: { active: boolean }) {
             className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink"
           >
             <FileText size={14} aria-hidden="true" />
-            Обновить
+            {t.common.refresh}
           </button>
         </div>
       </div>
 
       {error && (
         <p role="alert" className="mb-4 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] text-agentos-down">
-          {error}
+          {t.errors.map(error)}
         </p>
       )}
       {notice && (
@@ -345,12 +347,12 @@ export default function BlogPanel({ active }: { active: boolean }) {
         <aside className="lg:sticky lg:top-20 lg:self-start">
           {loading ? (
             <p className="inline-flex items-center gap-2 py-6 text-[12.5px] text-agentos-muted">
-              <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Загружаем статьи…
+              <Loader2 size={14} className="animate-spin" aria-hidden="true" /> {t.blog.loading}
             </p>
           ) : posts.length === 0 ? (
             <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-4 py-6 text-center">
               <p className="text-[12.5px] text-agentos-muted">
-                Статей пока нет. Сгенерируйте черновик или создайте пустую статью.
+                {t.blog.empty}
               </p>
             </div>
           ) : (
@@ -372,7 +374,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                           {post.lang === 'en' ? '/en/blog/' : '/blog/'}
                           {post.slug}
                         </span>
-                        <span className="mt-1 block text-[10.5px] text-agentos-faint">{formatDate(post.updated_at)}</span>
+                        <span className="mt-1 block text-[10.5px] text-agentos-faint">{formatDate(post.updated_at, lang)}</span>
                       </button>
 
                       <div className="flex shrink-0 flex-col items-end gap-1">
@@ -386,10 +388,10 @@ export default function BlogPanel({ active }: { active: boolean }) {
                           }`}
                         >
                           {post.status === 'active'
-                            ? 'опубликован'
+                            ? t.blog.shortStatuses.published
                             : post.status === 'needs_revision'
-                              ? 'на правках'
-                              : 'черновик'}
+                              ? t.blog.shortStatuses.inReview
+                              : t.blog.shortStatuses.draft}
                         </span>
                         <span className="rounded-full border border-agentos-line px-1.5 py-0.5 text-[10px] text-agentos-muted">
                           {LANG_LABEL[post.lang]}
@@ -399,16 +401,16 @@ export default function BlogPanel({ active }: { active: boolean }) {
                             type="button"
                             onClick={() => setOpenIssues(issuesOpen ? null : post.slug)}
                             aria-expanded={issuesOpen}
-                            title="Показать замечания критика"
+                            title={t.blog.showIssuesTitle}
                             className="inline-flex items-center gap-1 rounded-full border border-agentos-down/30 bg-agentos-down/10 px-1.5 py-0.5 text-[10px] font-medium text-agentos-down transition-colors hover:bg-agentos-down/20"
                           >
-                            Требует правок
+                            {t.blog.statuses.needs_revision}
                             <span aria-hidden="true">{issuesOpen ? '▴' : '▾'}</span>
                           </button>
                         )}
                         {post.review_status === 'pass' && (
                           <span className="rounded-full border border-agentos-up/30 bg-agentos-up/10 px-1.5 py-0.5 text-[10px] font-medium text-agentos-upText">
-                            Проверено
+                            {t.blog.reviewed}
                           </span>
                         )}
                       </div>
@@ -427,7 +429,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                           </ul>
                         ) : (
                           <p className="text-[11px] leading-[1.5] text-agentos-muted">
-                            Критик не сохранил замечания — перепроверьте статью вручную.
+                            {t.blog.issuesMissing}
                           </p>
                         )}
                       </div>
@@ -445,15 +447,15 @@ export default function BlogPanel({ active }: { active: boolean }) {
           <div className="rounded-[8px] border border-agentos-line bg-agentos-card p-4">
             <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-agentos-ink">
               <Target size={14} aria-hidden="true" />
-              SEO-Стратег
+              {t.blog.seoTitle}
             </h3>
             <p className="mt-1 max-w-[560px] text-[11.5px] leading-[1.55] text-agentos-muted">
-              Пять тем под нишу и язык — с частотным запросом и углом подачи. «Написать черновик» сразу отправит тему в генератор.
+              {t.blog.seoText}
             </p>
 
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <label className="block">
-                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">Ниша</span>
+                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">{t.blog.niche}</span>
                 <select
                   value={niche}
                   onChange={(event) => {
@@ -464,14 +466,14 @@ export default function BlogPanel({ active }: { active: boolean }) {
                   }}
                   className="mt-1 h-9 w-[136px] rounded-[6px] border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 >
-                  <option value="dental">Клиника</option>
-                  <option value="hotel">Отель</option>
+                  <option value="dental">{t.blog.niches.dental}</option>
+                  <option value="hotel">{t.blog.niches.hotel}</option>
                   <option value="saas">SaaS</option>
                 </select>
               </label>
 
               <label className="block">
-                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">Язык</span>
+                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">{t.blog.language}</span>
                 <select
                   value={seoLang}
                   onChange={(event) => {
@@ -497,7 +499,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 ) : (
                   <Search size={14} aria-hidden="true" />
                 )}
-                {topicsLoading ? 'Ищем темы…' : 'Предложить темы'}
+                {topicsLoading ? t.blog.searchingTopics : t.blog.suggestTopics}
               </button>
             </div>
 
@@ -506,7 +508,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 role="alert"
                 className="mt-3 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-2.5 py-1.5 text-[11.5px] text-agentos-down"
               >
-                {topicsError}
+                {t.errors.map(topicsError)}
               </p>
             )}
 
@@ -529,7 +531,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                         type="button"
                         onClick={() => void writeDraftFromTopic(idea)}
                         disabled={generating}
-                        aria-label={`Написать черновик: ${idea.title}`}
+                        aria-label={t.blog.writeDraftAria(idea.title)}
                         className="mt-3 inline-flex h-8 w-fit items-center gap-1.5 rounded-[6px] border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-60"
                       >
                         {drafting ? (
@@ -537,7 +539,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                         ) : (
                           <PenLine size={12} aria-hidden="true" />
                         )}
-                        {drafting ? 'Пишем…' : 'Написать черновик'}
+                        {drafting ? t.blog.writingDraft : t.blog.writeDraft}
                       </button>
                     </li>
                   );
@@ -549,22 +551,22 @@ export default function BlogPanel({ active }: { active: boolean }) {
           <div className="rounded-[8px] border border-agentos-line bg-agentos-card p-4">
             <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-agentos-ink">
               <Sparkles size={14} aria-hidden="true" />
-              Сгенерировать AI-пост
+              {t.blog.generateTitle}
             </h3>
             <p className="mt-1 text-[11.5px] leading-[1.55] text-agentos-muted">
-              Тема и аудитория уходят в модель; обратно приходит черновик со структурой, SEO-заголовком и описанием.
+              {t.blog.generateText}
             </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,220px)]">
               <input
                 value={topic}
                 onChange={(event) => setTopic(event.target.value)}
-                placeholder="Тема: сколько стоит сайт для стоматологии в Тбилиси"
+                placeholder={t.blog.topicPlaceholder}
                 className="h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
               />
               <input
                 value={audience}
                 onChange={(event) => setAudience(event.target.value)}
-                placeholder="Аудитория (необязательно)"
+                placeholder={t.blog.audiencePlaceholder}
                 className="h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
               />
             </div>
@@ -575,14 +577,14 @@ export default function BlogPanel({ active }: { active: boolean }) {
               className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-agentos-ink px-3 text-[12.5px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:opacity-60"
             >
               {generating ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
-              {generating ? 'Генерируем…' : 'Сгенерировать'}
+              {generating ? t.blog.generating : t.blog.generate}
             </button>
           </div>
 
           {selected.review_status === 'fail' && (
             <div className="rounded-[8px] border border-agentos-down/30 bg-agentos-down/5 p-4">
               <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-agentos-down">
-                Критик нашёл замечания
+                {t.blog.criticTitle}
               </h3>
               {selected.review_issues && selected.review_issues.length > 0 ? (
                 <ul className="mt-2 space-y-1">
@@ -595,11 +597,11 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 </ul>
               ) : (
                 <p className="mt-2 text-[11.5px] leading-[1.55] text-agentos-muted">
-                  Замечания не сохранились — перепроверьте статью вручную.
+                  {t.blog.criticMissing}
                 </p>
               )}
               <p className="mt-2 text-[11px] leading-[1.5] text-agentos-muted">
-                Исправьте текст и сохраните статью. Отметка критика обновится при следующей генерации.
+                {t.blog.criticFix}
               </p>
             </div>
           )}
@@ -607,7 +609,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
           <div className="rounded-[8px] border border-agentos-line bg-agentos-card p-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2">
-                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">Заголовок</span>
+                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">{t.blog.fieldTitle}</span>
                 <input
                   value={selected.title}
                   onChange={(event) => patch('title', event.target.value)}
@@ -616,42 +618,42 @@ export default function BlogPanel({ active }: { active: boolean }) {
               </label>
 
               <label className="block">
-                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">Slug</span>
+                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">{t.blog.slug}</span>
                 <input
                   value={selected.slug}
                   onChange={(event) => patch('slug', event.target.value)}
-                  placeholder={slugifyClient(selected.title) || 'url-stati'}
+                  placeholder={slugifyClient(selected.title) || t.blog.slugPlaceholder}
                   className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 font-mono text-[12px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 />
               </label>
 
               <label className="block">
-                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">Статус</span>
+                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">{t.blog.statusField}</span>
                 <select
                   value={selected.status}
                   onChange={(event) => patch('status', event.target.value as BlogStatus)}
                   className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 >
-                  <option value="draft">Черновик</option>
-                  <option value="active">Опубликован</option>
-                  <option value="needs_revision">Требует правок</option>
+                  <option value="draft">{t.blog.statuses.draft}</option>
+                  <option value="active">{t.blog.statuses.active}</option>
+                  <option value="needs_revision">{t.blog.statuses.needs_revision}</option>
                 </select>
               </label>
 
               <label className="block">
-                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">Язык</span>
+                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">{t.blog.language}</span>
                 <select
                   value={selected.lang}
                   onChange={(event) => patch('lang', event.target.value as BlogLang)}
                   className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 >
-                  <option value="ru">RU — /blog</option>
-                  <option value="en">EN — /en/blog</option>
+                  <option value="ru">{t.blog.langRuOption}</option>
+                  <option value="en">{t.blog.langEnOption}</option>
                 </select>
               </label>
 
               <label className="block sm:col-span-2">
-                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">SEO Title</span>
+                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">{t.blog.seoTitleField}</span>
                 <input
                   value={selected.seo_title}
                   onChange={(event) => patch('seo_title', event.target.value)}
@@ -660,7 +662,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
               </label>
 
               <label className="block sm:col-span-2">
-                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">SEO Description</span>
+                <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">{t.blog.seoDescriptionField}</span>
                 <textarea
                   value={selected.seo_description}
                   onChange={(event) => patch('seo_description', event.target.value)}
@@ -671,7 +673,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
 
               <label className="block sm:col-span-2">
                 <span className="text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">
-                  Ключевые слова (через запятую)
+                  {t.blog.keywords}
                 </span>
                 <input
                   value={selected.keywords.join(', ')}
@@ -690,8 +692,8 @@ export default function BlogPanel({ active }: { active: boolean }) {
 
               <label className="block sm:col-span-2">
                 <span className="flex items-center justify-between text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">
-                  Текст (Markdown)
-                  <span className="normal-case tracking-normal text-agentos-faint">{wordCount} слов</span>
+                  {t.blog.content}
+                  <span className="normal-case tracking-normal text-agentos-faint">{t.blog.words(wordCount)}</span>
                 </span>
                 <textarea
                   value={selected.content}
@@ -705,8 +707,12 @@ export default function BlogPanel({ active }: { active: boolean }) {
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-agentos-line pt-3">
               <p className="text-[11px] text-agentos-faint">
-                {dirty ? 'Есть несохранённые изменения' : 'Изменений нет'}
-                {originalSlug ? ` · создано ${formatDate(posts.find((p) => p.slug === originalSlug)?.created_at ?? '')}` : ''}
+                {dirty ? t.blog.dirty : t.blog.clean}
+                {originalSlug
+                  ? t.blog.created(
+                      formatDate(posts.find((p) => p.slug === originalSlug)?.created_at ?? '', lang),
+                    )
+                  : ''}
               </p>
               <div className="flex gap-2">
                 {originalSlug && (
@@ -719,7 +725,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                     className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink"
                   >
                     <Trash2 size={14} aria-hidden="true" />
-                    Отменить правки
+                    {t.blog.undo}
                   </button>
                 )}
                 <button
@@ -729,7 +735,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                   className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-agentos-ink px-3 text-[12.5px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:opacity-60"
                 >
                   {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}
-                  {saving ? 'Сохраняем…' : 'Сохранить'}
+                  {saving ? t.blog.saving : t.blog.save}
                 </button>
               </div>
             </div>

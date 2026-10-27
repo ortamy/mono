@@ -9,6 +9,7 @@ import { CopyButton } from './copy-button';
 import { FreeTrialCard } from './free-trial-card';
 import { InstallGuideDialog } from './install-guide-dialog';
 import { Card, Eyebrow, StatusPill } from './ui';
+import { useDashboardI18n } from './i18n';
 
 interface OverviewPanelProps {
   onNavigate: (tab: DashboardTabId) => void;
@@ -18,31 +19,6 @@ interface OverviewPanelProps {
 }
 
 const SUPPORT_URL = 'https://t.me/mono_supporty';
-
-const PLAN_LABELS: Record<Account['plan'], string> = {
-  // Короткие подписи: факты стоят в четыре колонки, и «Старт (бесплатно)»
-  // на ноутбуке обрезалось многоточием, ломая строку значений.
-  free: 'Старт',
-  start: 'Старт',
-  growth: 'Growth',
-  enterprise: 'Enterprise',
-};
-
-/**
- * Три шага установки. Раньше это был один абзац про `</body>` — владелец
- * клиники не понимал, куда именно его вставлять и что произойдёт дальше.
- */
-const INSTALL_STEPS: ReactNode[] = [
-  'Скопируйте код ниже.',
-  <>
-    Вставьте его перед закрывающим тегом{' '}
-    <code className="rounded-[3px] bg-agentos-soft px-1 py-0.5 font-mono text-[11px] text-agentos-graphite">
-      &lt;/body&gt;
-    </code>{' '}
-    на каждой странице сайта.
-  </>,
-  'Готово! Виджет появится в правом нижнем углу.',
-];
 
 /** Тонкий график без осей: показывает форму роста, точные цифры стоят рядом. */
 function Sparkline({ values, className }: { values: readonly number[]; className?: string }) {
@@ -103,6 +79,7 @@ function monogramOf(name: string): string {
 }
 
 export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPanelProps) {
+  const { t } = useDashboardI18n();
   const installSnippet = buildInstallSnippet(apiKey);
   const [showKey, setShowKey] = useState(false);
   // Как в настройках, показываем только префикс: sk_live_•••••. Полный ключ
@@ -110,15 +87,39 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
   const keyParts = apiKey.split('_');
   const maskedKey = keyParts.length > 2 ? `${keyParts.slice(0, 2).join('_')}_•••••` : '•••••';
 
-  const clinicName = account?.clinicName?.trim() || 'Ваша клиника';
+  const clinicName = account?.clinicName?.trim() || t.nav.accountFallback;
   // Платный тариф не расходует пробный лимит: показывать «Осталось 0 из 200»
   // клиенту, который уже заплатил, — хуже, чем не показывать ничего.
   const paid = usage.plan !== 'free';
+  // `id` — стабильный ключ рендера и признак поля: сравнивать локализованную
+  // подпись с 'API-ключ' нельзя, иначе в английской версии пропадёт маскирование.
   const facts = [
-    { label: 'Тариф', value: PLAN_LABELS[account?.plan ?? 'free'] },
-    { label: 'Лимит диалогов', value: paid ? 'Безлимит' : String(FREE_DIALOGS) },
-    { label: 'API-ключ', value: apiKey, mono: true },
-    { label: 'Сайт', value: account?.domain || 'не указан' },
+    { id: 'plan', label: t.overview.planLabel, value: t.overview.planNames[account?.plan ?? 'free'], mono: false },
+    {
+      id: 'limit',
+      label: t.overview.dialogsLimitLabel,
+      value: paid ? t.trial.unlimited : String(FREE_DIALOGS),
+      mono: false,
+    },
+    { id: 'key', label: t.overview.apiKeyLabel, value: apiKey, mono: true },
+    { id: 'site', label: t.overview.siteLabel, value: account?.domain || t.overview.siteNotSet, mono: false },
+  ] as const;
+
+  /**
+   * Три шага установки. Раньше это был один абзац про `</body>` — владелец
+   * клиники не понимал, куда именно его вставлять и что произойдёт дальше.
+   * Текст живёт в словаре, разметка вокруг тега — здесь.
+   */
+  const installSteps: ReactNode[] = [
+    t.overview.installStepCopy,
+    <>
+      {t.overview.installStepPasteBefore}{' '}
+      <code className="rounded-[3px] bg-agentos-soft px-1 py-0.5 font-mono text-[11px] text-agentos-graphite">
+        &lt;/body&gt;
+      </code>{' '}
+      {t.overview.installStepPasteAfter}
+    </>,
+    t.overview.installStepDone,
   ];
 
   return (
@@ -139,19 +140,19 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
                 <h2 className="text-[22px] font-semibold leading-none tracking-[-0.7px] text-agentos-ink">
                   {clinicName}
                 </h2>
-                <StatusPill />
+                <StatusPill label={t.ui.statusActive} />
               </div>
               <p className="mt-2 truncate text-[13px] leading-[1.5] text-agentos-muted">
-                {account?.email || 'аккаунт без email'}
+                {account?.email || t.overview.noEmail}
               </p>
               <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
                 <span className="inline-flex items-center gap-1.5 font-medium text-agentos-graphite">
                   <span className="h-1.5 w-1.5 rounded-full bg-agentos-up" aria-hidden="true" />
-                  {account?.widgetEnabled === false ? 'Виджет выключен' : 'Онлайн'}
+                  {account?.widgetEnabled === false ? t.overview.widgetOff : t.overview.online}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-agentos-muted">
                   <Clock3 size={12} strokeWidth={1.7} className="text-agentos-subtle" aria-hidden="true" />
-                  Средний ответ: 8 сек
+                  {t.overview.avgResponse}
                 </span>
               </div>
             </div>
@@ -159,11 +160,11 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
 
           <dl className="mt-auto grid grid-cols-2 gap-x-5 gap-y-3 border-t border-agentos-line px-5 py-4 sm:grid-cols-4 sm:px-6">
             {facts.map((fact) => {
-              const isApiKey = fact.label === 'API-ключ';
+              const isApiKey = fact.id === 'key';
               const value = isApiKey && !showKey ? maskedKey : fact.value;
 
               return (
-                <div key={fact.label} className="min-w-0">
+                <div key={fact.id} className="min-w-0">
                   <dt className="text-[11px] text-agentos-subtle">{fact.label}</dt>
                   <dd className="mt-1 flex min-w-0 items-center gap-1.5" title={value}>
                     <span
@@ -179,7 +180,7 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
                         type="button"
                         onClick={() => setShowKey((current) => !current)}
                         aria-pressed={showKey}
-                        aria-label={showKey ? 'Скрыть API-ключ' : 'Показать API-ключ'}
+                        aria-label={showKey ? t.overview.hideKeyAria : t.overview.showKeyAria}
                         className="inline-flex shrink-0 items-center gap-1 rounded-[3px] py-2 -my-2 text-[10.5px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                       >
                         {showKey ? (
@@ -187,7 +188,7 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
                         ) : (
                           <Eye size={11} strokeWidth={1.8} aria-hidden="true" />
                         )}
-                        {showKey ? 'Скрыть' : 'Показать'}
+                        {showKey ? t.overview.hideKey : t.overview.showKey}
                       </button>
                     )}
                   </dd>
@@ -201,9 +202,9 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
           {/* Заголовок только для скринридера: в globals.css есть лендинговое
               правило h1,h2 { font-size: clamp(38px,5.2vw,70px) }, из-за которого
               скрытый заголовок раздувался до 70px. Явный размер его перекрывает. */}
-          <h2 className="sr-only text-[15px]">Статистика за месяц</h2>
+          <h2 className="sr-only text-[15px]">{t.overview.statsSrTitle}</h2>
           <div className="flex items-center gap-3 border-b border-agentos-line px-5 py-3.5 sm:px-6">
-            <Eyebrow>За последние 30 дней</Eyebrow>
+            <Eyebrow>{t.overview.last30days}</Eyebrow>
             <div className="ml-auto flex items-center gap-3">
               {/* На lg карточка узкая (две колонки): график там не помещается и
                   переносил бы подпись периода на две строки. */}
@@ -211,7 +212,7 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
                 values={[38, 44, 41, 52, 49, 58, 63, 59, 71, 68, 79, 86]}
                 className="hidden h-7 w-[84px] xl:block"
               />
-              <span className="shrink-0 font-mono text-[11px] text-agentos-subtle">окт. 2026</span>
+              <span className="shrink-0 font-mono text-[11px] text-agentos-subtle">{t.overview.monthLabel}</span>
             </div>
           </div>
 
@@ -219,7 +220,9 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
               левой: внизу оставалась пустая полоса, а цифры «висели» по центру. */}
           <dl className="grid flex-1 grid-cols-2 divide-x divide-agentos-line">
             <div className="flex min-w-0 flex-col justify-center px-5 py-4 sm:px-6">
-              <dt className="text-[12px] font-medium leading-[1.4] text-agentos-graphite">Диалогов за месяц</dt>
+              <dt className="text-[12px] font-medium leading-[1.4] text-agentos-graphite">
+                {t.overview.dialogsThisMonth}
+              </dt>
               <dd className="mt-2">
                 <div className="flex items-center gap-2.5">
                   <StatIcon>
@@ -231,21 +234,20 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
                 </div>
                 <span className="mt-1.5 block text-[11px] leading-[1.5] text-agentos-subtle">
                   {paid ? (
-                    <span className="font-medium text-agentos-upText">Безлимит по тарифу</span>
+                    <span className="font-medium text-agentos-upText">{t.overview.unlimitedByPlan}</span>
                   ) : usage.exhausted ? (
-                    <span className="font-medium text-agentos-down">Лимит исчерпан</span>
+                    <span className="font-medium text-agentos-down">{t.overview.limitExhausted}</span>
                   ) : (
-                    <>
-                      <span className="font-medium text-agentos-upText">Осталось {usage.remaining}</span>{' '}
-                      из {usage.limit}
-                    </>
+                    <span className="font-medium text-agentos-upText">
+                      {t.overview.remainingOf(usage.remaining, usage.limit)}
+                    </span>
                   )}
                 </span>
               </dd>
             </div>
 
             <div className="flex min-w-0 flex-col justify-center px-5 py-4 sm:px-6">
-              <dt className="text-[12px] font-medium leading-[1.4] text-agentos-graphite">Лидов собрано</dt>
+              <dt className="text-[12px] font-medium leading-[1.4] text-agentos-graphite">{t.overview.leadsCollected}</dt>
               <dd className="mt-2">
                 <div className="flex items-center gap-2.5">
                   <StatIcon>
@@ -256,14 +258,14 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
                   </span>
                 </div>
                 <span className="mt-1.5 block text-[11px] leading-[1.5] text-agentos-subtle">
-                  {usage.used > 0 ? '8,5% от диалогов' : 'Появятся после первых диалогов'}
+                  {usage.used > 0 ? t.overview.leadsShare : t.overview.leadsAfterFirst}
                 </span>
               </dd>
             </div>
           </dl>
 
           <p className="border-t border-agentos-line px-5 py-2.5 text-[11px] text-agentos-subtle sm:px-6">
-            По данным виджета, без тестовых сообщений
+            {t.overview.statsFootnote}
           </p>
         </Card>
       </div>
@@ -275,9 +277,11 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-3.5 sm:px-6">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Скрипт для установки</h2>
+            <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
+              {t.overview.installTitle}
+            </h2>
             <p className="mt-1 max-w-[560px] text-[13px] leading-[1.55] text-agentos-muted">
-              Три шага — и виджет начнёт принимать заявки на сайте.
+              {t.overview.installSubtitle}
             </p>
           </div>
           <InstallGuideDialog snippet={installSnippet} />
@@ -285,7 +289,7 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
 
         <div className="px-5 pb-4 sm:px-6">
           <ol className="space-y-2.5">
-            {INSTALL_STEPS.map((step, index) => (
+            {installSteps.map((step, index) => (
               <li key={index} className="flex items-start gap-2.5">
                 <span
                   className="mt-[1px] flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-agentos-line bg-agentos-bg text-[11px] font-medium tabular-nums text-agentos-graphite"
@@ -310,7 +314,7 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
               iconOnly
               variant="outline"
               value={installSnippet}
-              label="Скопировать скрипт для установки"
+              label={t.overview.copySnippet}
               className="absolute right-2 top-2"
             />
           </div>
@@ -318,20 +322,18 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
           {/* Две кнопки копирования нужны только на узком экране: там иконочная
               внутри блока кода слишком мелкая для пальца. На десктопе дублирующая
               полоса ниже — лишний шум, поэтому она скрыта с sm. */}
-          <CopyButton block value={installSnippet} label="Скопировать скрипт для установки" className="mt-3 sm:hidden" />
+          <CopyButton block value={installSnippet} label={t.overview.copySnippet} className="mt-3 sm:hidden" />
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] leading-[1.5] text-agentos-subtle">
-              {account?.domain
-                ? `Ключ привязан к домену ${account.domain}.`
-                : 'Домен не задан: виджет работает на любом сайте.'}
+              {account?.domain ? t.overview.domainBound(account.domain) : t.overview.domainAny}
             </p>
             <button
               type="button"
               onClick={() => onNavigate('settings')}
               className="inline-flex items-center gap-1 py-1.5 -my-1.5 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:decoration-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
             >
-              Настройки виджета
+              {t.overview.widgetSettings}
               <ArrowUpRight size={12} strokeWidth={1.8} aria-hidden="true" />
             </button>
           </div>
@@ -347,10 +349,8 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
             <LifeBuoy size={16} strokeWidth={1.6} />
           </span>
           <div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Нужна помощь?</h2>
-            <p className="mt-1 max-w-[520px] text-[13px] leading-[1.55] text-agentos-muted">
-              Подключим виджет к сайту, проверим заявки и покажем, как обновлять базу знаний. Обычно это занимает 15 минут.
-            </p>
+            <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">{t.overview.helpTitle}</h2>
+            <p className="mt-1 max-w-[520px] text-[13px] leading-[1.55] text-agentos-muted">{t.overview.helpText}</p>
           </div>
         </div>
         <a
@@ -359,7 +359,7 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
           rel="noreferrer"
           className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
         >
-          Написать в Telegram
+          {t.overview.telegram}
           <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
         </a>
       </Card>

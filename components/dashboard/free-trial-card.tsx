@@ -11,6 +11,10 @@
  * Когда использовано не меньше лимита, полоса краснеет, подпись меняется на
  * «Лимит исчерпан», а рядом появляется кнопка «Подключить тариф»: упереться в
  * 100% молча — худший вариант, клиент не понимает, почему консьерж замолчал.
+ *
+ * Тексты — из общего словаря кабинета (lib/dashboard-i18n.ts): карточка
+ * показывает цифры и суммы, поэтому в английской версии меняются и подпись
+ * «Использовано X из Y», и «Осталось X», и сумма сверх лимита.
  */
 
 import Link from 'next/link';
@@ -19,6 +23,7 @@ import { FREE_TRIAL_MESSAGES } from '@/data/agent-packages';
 import { FREE_TRIAL } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { Card, Eyebrow } from './ui';
+import { useDashboardI18n } from './i18n';
 
 /**
  * Использование пробного лимита.
@@ -48,6 +53,7 @@ const FALLBACK_USAGE: FreeTrialUsage = {
 };
 
 export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
+  const { t } = useDashboardI18n();
   const limit = usage.limit || FREE_TRIAL_MESSAGES;
   const used = Math.min(usage.used, limit);
   const exhausted = usage.exhausted;
@@ -68,40 +74,33 @@ export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
           </span>
           <div className="min-w-0">
             <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
-              {paid ? 'Диалоги' : 'Бесплатные диалоги'}
+              {paid ? t.trial.titlePaid : t.trial.titleFree}
             </h2>
             <p className="mt-1 text-[12px] leading-[1.5] text-agentos-muted">
-              {paid
-                ? 'Тариф активен: пробный лимит больше не применяется.'
-                : 'Пробный лимит тарифа «Старт»: карта не нужна, платить начинаете после него.'}
+              {paid ? t.trial.textPaid : t.trial.textFree}
             </p>
           </div>
         </div>
-        <Eyebrow className="pt-1">{paid ? 'Тариф подключён' : 'Freemium'}</Eyebrow>
+        <Eyebrow className="pt-1">{paid ? t.trial.eyebrowPaid : t.trial.eyebrowFree}</Eyebrow>
       </div>
 
       <div className="px-5 py-4 sm:px-6">
         {paid ? (
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <p className="text-[13px] leading-[1.5] text-agentos-graphite">
-                Использовано {usage.used} диалогов
-              </p>
-              <p className="text-[12px] font-medium tabular-nums text-agentos-upText">Безлимит</p>
+              <p className="text-[13px] leading-[1.5] text-agentos-graphite">{t.trial.usedPaid(usage.used)}</p>
+              <p className="text-[12px] font-medium tabular-nums text-agentos-upText">{t.trial.unlimited}</p>
             </div>
-            <p className="mt-3 text-[12px] leading-[1.5] text-agentos-subtle">
-              Диалоги не ограничены пробным лимитом — счёт идёт по тарифу, а не по 200
-              бесплатным.
-            </p>
+            <p className="mt-3 text-[12px] leading-[1.5] text-agentos-subtle">{t.trial.paidNote}</p>
           </>
         ) : (
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <p className="text-[13px] leading-[1.5] text-agentos-graphite">
-                Использовано {used} из {limit} бесплатных диалогов
+                {t.trial.usedOfFree(used, limit)}
               </p>
               <p className="text-[12px] tabular-nums text-agentos-subtle">
-                {exhausted ? 'Лимит исчерпан' : `Осталось ${left}`}
+                {exhausted ? t.trial.limitReached : t.trial.left(left)}
               </p>
             </div>
 
@@ -112,7 +111,7 @@ export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
               aria-valuemin={0}
               aria-valuemax={limit}
               aria-valuenow={used}
-              aria-label="Использование бесплатных диалогов"
+              aria-label={t.trial.progressAria}
               className="mt-3 h-2 w-full overflow-hidden rounded-full bg-agentos-soft"
             >
               <div
@@ -129,22 +128,20 @@ export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
                 <p className="flex items-start gap-2 text-[13px] leading-[1.5] text-agentos-graphite">
                   <TriangleAlert size={15} strokeWidth={1.7} className="mt-0.5 shrink-0 text-agentos-down" aria-hidden="true" />
                   <span>
-                    <span className="font-medium text-agentos-ink">Подключите тариф</span> — консьерж перестанет
-                    принимать новые диалоги на сайте.
+                    <span className="font-medium text-agentos-ink">{t.trial.connectTitle}</span>
+                    {t.trial.connectText}
                   </span>
                 </p>
                 <Link
                   href="/pricing"
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                 >
-                  Подключить тариф
+                  {t.trial.connectButton}
                   <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
                 </Link>
               </div>
             ) : (
-              <p className="mt-3 text-[12px] leading-[1.5] text-agentos-subtle">
-                Сверх лимита — 0,10 GEL за диалог. Тариф можно подключить в любой момент.
-              </p>
+              <p className="mt-3 text-[12px] leading-[1.5] text-agentos-subtle">{t.trial.overLimit}</p>
             )}
           </>
         )}

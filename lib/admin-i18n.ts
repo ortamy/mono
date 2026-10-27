@@ -1,0 +1,1647 @@
+/**
+ * Словарь админки (/admin): русский и английский.
+ *
+ * Устроен так же, как lib/dashboard-i18n.ts: один интерфейс AdminMessages,
+ * два полных словаря и функция adminMessages(lang). Пропущенный ключ или
+ * функция с другой арностью — ошибка TypeScript, а не русское слово посреди
+ * английского экрана.
+ *
+ * Английская версия — не подстрочник, а текст для владельца продукта:
+ * короче, без канцелярита, с теми же смыслами (что требует внимания сегодня,
+ * кто из клиентов упёрся в лимит, что показывает воронка).
+ *
+ * Подписи, которые приходят с сервера (шаги воронки, часть warnings в
+ * lib/admin/metrics.ts), сервер не трогает: в словаре лежит EN-карта по
+ * известным русским строкам, а неизвестное остаётся как есть — см.
+ * metricLabels в конце интерфейса.
+ *
+ * Интерполяция — функции: плюрализация в русском и английском разная
+ * («1 аккаунт» / «2 аккаунта» / «5 аккаунтов» против «1 account» /
+ * «2 accounts»), и подстановка вида `{n}` её не решает.
+ */
+
+import type { Language } from './i18n';
+
+/** Вкладки админки: ключи совпадают с id в components/admin/admin-dashboard.tsx. */
+export type AdminTabKey = 'overview' | 'leads' | 'clients' | 'partners' | 'analytics' | 'tasks' | 'agents' | 'blog';
+
+/** Ключи тарифов, статусов и способов оплаты — те же union'ы, что в lib/admin/types.ts. */
+export type AdminPlanKey = 'free' | 'start' | 'growth' | 'enterprise';
+export type AdminStatusKey = 'active' | 'trial' | 'limit' | 'disabled';
+export type AdminPaymentMethodKey = 'bank_transfer' | 'cash' | 'card' | 'other';
+
+/** Заголовок вкладки, её подпись в навигации и описание в шапке. */
+export interface AdminTabCopy {
+  label: string;
+  title: string;
+  description: string;
+}
+
+export interface AdminMessages {
+  /** Общие кнопки и ссылки, которые повторяются в нескольких панелях. */
+  common: {
+    refresh: string;
+    retry: string;
+    cancel: string;
+    close: string;
+    backToSite: string;
+    clientDashboard: string;
+    languageLabel: string;
+  };
+  /**
+   * Известные ошибки клиентского слоя (lib/admin/client.ts) — он вне зоны
+   * правки этой задачи, поэтому переводим на рендере по точному тексту,
+   * а незнакомую ошибку показываем как пришла.
+   */
+  errors: {
+    map: (text: string) => string;
+  };
+  /** Подписи тарифов: серверные константы не меняем, переводим по ключу. */
+  plans: Record<AdminPlanKey, string>;
+  /** Подписи состояний аккаунта (ADMIN_STATUS_META в lib/admin/types.ts). */
+  statuses: Record<AdminStatusKey, string>;
+  /** Способы оплаты (ADMIN_PAYMENT_METHODS в lib/admin/types.ts). */
+  paymentMethods: Record<AdminPaymentMethodKey, string>;
+  /** Относительное время в карточках «Требует внимания». */
+  time: {
+    justNow: string;
+    minutesAgo: (minutes: number) => string;
+    hoursAgo: (hours: number) => string;
+    daysAgo: (days: number) => string;
+  };
+  /** Каркас админки: вкладки, шапка, сайдбар, мобильная навигация, подвал. */
+  shell: {
+    kicker: string;
+    title: string;
+    tabs: Record<AdminTabKey, AdminTabCopy>;
+    storageSupabase: string;
+    storageFile: string;
+    storageSupabaseTitle: string;
+    storageFileTitle: string;
+    access: string;
+    leadsHint: string;
+    leadsBadge: string;
+    sidebarAria: string;
+    panelTitle: string;
+    panelCaption: string;
+    sections: string;
+    sectionsAria: string;
+    sectionsMobileAria: string;
+    logout: string;
+    logoutAria: string;
+    logoutTitle: string;
+    footerBrand: string;
+    copyright: string;
+  };
+  /** Заглушка AdminGate. */
+  gate: {
+    checking: string;
+  };
+  /** Форма входа /admin/login. */
+  login: {
+    title: string;
+    intro: string;
+    loginLabel: string;
+    passwordLabel: string;
+    showPassword: string;
+    hidePassword: string;
+    requiredError: string;
+    failedDefault: string;
+    submit: string;
+    submitting: string;
+    unavailableBefore: string;
+    unavailableCode: string;
+    unavailableAfter: string;
+    notStaff: string;
+    clientCabinetLink: string;
+  };
+  /** Вкладка «Обзор»: сигналы и KPI. */
+  overview: {
+    heading: string;
+    subtitle: string;
+    updated: (time: string) => string;
+    fileNoticeBefore: string;
+    fileNoticeCode: string;
+    fileNoticeAfter: string;
+    allCalm: string;
+    newRegistrations: { title: string; hint: string; empty: string };
+    limitAccounts: { title: string; hint: string; empty: string };
+    waitingManager: { title: string; hint: string; empty: string };
+    widgetDisabled: { title: string; hint: string; empty: string };
+    moreInClients: (count: number) => string;
+    clinicNotSet: string;
+    visitorWaiting: string;
+    plansLine: (names: string) => string;
+    allClients: string;
+    updating: string;
+  };
+  /** Верхний ряд KPI (общий для обзора и аналитики). */
+  kpi: {
+    mrr: string;
+    paidClients: string;
+    paidGoal: string;
+    leads30: string;
+    dialogs30: string;
+    toPrevMonth: (amount: string) => string;
+    toPrev30: string;
+    freeToPaid: (percent: string) => string;
+  };
+  /** Общие элементы метрик: дельта, пик на графике. */
+  metricsUi: {
+    noBase: string;
+    deltaUp: (percent: string) => string;
+    deltaDown: (percent: string) => string;
+    peak: (value: string) => string;
+    vsPrev: string;
+  };
+  /** Вкладка «Аналитика». */
+  analytics: {
+    heading: string;
+    subtitle: string;
+    storageSupabase: string;
+    storageFile: string;
+    emptyTitle: string;
+    emptyText: string;
+    updating: string;
+    conversionFreeToPaid: (percent: string) => string;
+    registrationsTitle: string;
+    registrationsSubtitle: string;
+    registrationsSparkline: string;
+    registrationsDelta: string;
+    dialogsSparkline: string;
+    funnelTitle: string;
+    funnelSubtitle: string;
+    funnelStart: string;
+    funnelNoLoss: string;
+    funnelToStep: (label: string) => string;
+    widgetTitle: string;
+    widgetSubtitle: string;
+    noData: string;
+    widgetTableNoteBefore: string;
+    widgetTableNoteCode: string;
+    widgetTableNoteAfter: string;
+    widgetOpens: string;
+    widgetMessages: string;
+    widgetForms: string;
+    widgetBookings: string;
+    widgetBookingsTotal: string;
+    widgetPercentNoteBefore: string;
+    widgetPercentNoteCode: string;
+    widgetPercentNoteAfter: string;
+    openToBooking: string;
+    formToBooking: string;
+    llmTitle: string;
+    llmSubtitle: string;
+    llmRequests: string;
+    llmTokens: string;
+    llmFallbacks: string;
+    llmErrors: string;
+    promptCompletion: string;
+    hitl30: string;
+    waitingNow: string;
+    parserTitle: string;
+    parserSubtitle: string;
+    parserSites: string;
+    parserWidgets: string;
+    parserScans: string;
+    parserByWidget: string;
+    parserRecent: string;
+    errorsTitle: string;
+    errorsSubtitle: string;
+    errorsNone: string;
+    thTime: string;
+    thSource: string;
+    thError: string;
+    warningsTitle: string;
+    snapshot: (date: string, days: number) => string;
+    dataSupabase: string;
+    dataFiles: string;
+  };
+  /** Вкладка «Клиенты». */
+  clients: {
+    heading: string;
+    subtitleBefore: string;
+    subtitleCode: string;
+    subtitleAfter: string;
+    accountCount: (count: number) => string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    statusFilterAria: string;
+    filters: Record<AdminStatusKey | 'all', string>;
+    shownOf: (visible: number, total: number) => string;
+    emptyTitle: string;
+    emptyText: string;
+    notFoundTitle: string;
+    notFoundText: string;
+    resetFilters: string;
+    tableCaption: string;
+    thEmail: string;
+    thClinic: string;
+    thPlan: string;
+    thDialogs: string;
+    thStatus: string;
+    thActions: string;
+    since: (date: string) => string;
+    clinic: string;
+    domain: string;
+    unlimited: string;
+    activated: (plan: string, email: string) => string;
+    activatedTelegram: (plan: string, email: string, error: string) => string;
+    telegramUnknown: string;
+    updating: string;
+  };
+  /** Модалка «Активировать тариф». */
+  activatePlan: {
+    trigger: string;
+    title: string;
+    subtitle: (name: string, plan: string) => string;
+    closeAria: string;
+    planLabel: string;
+    planOption: (label: string, amount: number) => string;
+    amountLabel: string;
+    dateLabel: string;
+    methodLabel: string;
+    noteLabel: string;
+    noteOptional: string;
+    notePlaceholder: string;
+    hint: string;
+    amountError: string;
+    dateError: string;
+    submitError: string;
+    submitting: string;
+    submit: string;
+  };
+  /** Вкладка «Лиды (Парсер)». */
+  leadParser: {
+    statuses: Record<'success' | 'empty' | 'error', string>;
+    summary: (total: number, found: number, errors: number) => string;
+    checked: string;
+    withWidget: string;
+    withoutWidget: string;
+    errors: string;
+    formTitle: string;
+    formSubtitle: string;
+    urlsAria: string;
+    hint: string;
+    insertExample: string;
+    invalidUrls: (preview: string, hasMore: boolean) => string;
+    emptyError: string;
+    limitError: (max: number) => string;
+    checking: (elapsed: string) => string;
+    start: string;
+    signatures: string;
+    results: string;
+    inProgress: string;
+    siteCount: (count: number) => string;
+    clear: string;
+    apiUnavailable: (status: number) => string;
+    apiError: (status: number) => string;
+    cancelled: string;
+    failed: string;
+    notSaved: (reason: string) => string;
+    saveError: string;
+    saved: (count: number) => string;
+    emptyTitle: string;
+    emptyText: string;
+    tableCaption: string;
+    thUrl: string;
+    thWidget: string;
+    thStatus: string;
+    widget: string;
+    underOneSecond: string;
+    seconds: (value: string) => string;
+  };
+  /** Вкладка «Агенты». */
+  agents: {
+    heading: string;
+    subtitle: string;
+    neverRun: string;
+    loading: string;
+    empty: string;
+    running: string;
+    idle: string;
+    tasks: string;
+    runs: string;
+    success: string;
+    lastRun: (date: string) => string;
+    noRuns: string;
+    taskFallback: string;
+  };
+  /** Вкладка «Задачи». */
+  tasks: {
+    typeNames: Record<'content-draft' | 'seo-audit' | 'link-check' | 'competitor-research' | 'manual', string>;
+    scheduleNames: Record<'manual' | 'nightly' | 'weekly', string>;
+    runStatuses: Record<'queued' | 'running' | 'success' | 'failed' | 'timeout', string>;
+    triggers: Record<'manual' | 'schedule', string>;
+    heading: string;
+    subtitle: string;
+    newTask: string;
+    formName: string;
+    namePlaceholder: string;
+    agent: string;
+    type: string;
+    schedule: string;
+    topic: string;
+    topicPlaceholder: string;
+    drafts: string;
+    paths: string;
+    pathsPlaceholder: string;
+    urls: string;
+    notes: string;
+    notesPlaceholder: string;
+    instruction: string;
+    instructionPlaceholder: string;
+    enabled: string;
+    create: string;
+    nameError: string;
+    agentError: string;
+    loading: string;
+    empty: string;
+    thTask: string;
+    thAgent: string;
+    thSchedule: string;
+    thStatus: string;
+    thActions: string;
+    nextRun: (date: string) => string;
+    enabledBadge: string;
+    disabledBadge: string;
+    runNowTitle: string;
+    run: string;
+    disable: string;
+    enable: string;
+    history: string;
+    delete: string;
+    confirmDelete: (name: string) => string;
+    deleteError: string;
+    runsLoading: string;
+    noRuns: string;
+    showResult: string;
+  };
+  /** Вкладка «Блог». */
+  blog: {
+    statuses: Record<'draft' | 'active' | 'needs_revision', string>;
+    shortStatuses: { published: string; inReview: string; draft: string };
+    heading: string;
+    subtitle: string;
+    newArticle: string;
+    loading: string;
+    empty: string;
+    showIssuesTitle: string;
+    reviewed: string;
+    issuesMissing: string;
+    seoTitle: string;
+    seoText: string;
+    niche: string;
+    niches: Record<'dental' | 'hotel' | 'saas', string>;
+    language: string;
+    searchingTopics: string;
+    suggestTopics: string;
+    writeDraftAria: (title: string) => string;
+    writingDraft: string;
+    writeDraft: string;
+    generateTitle: string;
+    generateText: string;
+    topicPlaceholder: string;
+    audiencePlaceholder: string;
+    generating: string;
+    generate: string;
+    criticTitle: string;
+    criticMissing: string;
+    criticFix: string;
+    fieldTitle: string;
+    slug: string;
+    slugPlaceholder: string;
+    statusField: string;
+    langRuOption: string;
+    langEnOption: string;
+    seoTitleField: string;
+    seoDescriptionField: string;
+    keywords: string;
+    content: string;
+    words: (count: number) => string;
+    dirty: string;
+    clean: string;
+    created: (date: string) => string;
+    undo: string;
+    saving: string;
+    save: string;
+    topicError: string;
+    slugError: string;
+    titleError: string;
+    contentError: string;
+    noticeEn: string;
+    noticeRu: string;
+    noticeActive: string;
+    noticeRevision: string;
+    noticeDraft: string;
+  };
+  /** Вкладка «Партнёры». */
+  partners: {
+    heading: string;
+    subtitleBefore: string;
+    subtitleAfter: string;
+    storageSupabase: string;
+    storageFile: string;
+    storageSupabaseTitle: string;
+    storageFileTitle: string;
+    owedTitle: string;
+    owed: (amount: string) => string;
+    fileNoticeBefore: string;
+    fileNoticeCode: string;
+    fileNoticeAfter: string;
+    loading: string;
+    emptyTitle: string;
+    emptyText: string;
+    thPartner: string;
+    thReferrals: string;
+    thOwed: string;
+    thPaid: string;
+    thAction: string;
+    since: (date: string) => string;
+    referralsLine: (active: number, clicks: number) => string;
+    earned: (amount: string) => string;
+    confirm: (amount: string) => string;
+    noOwedTitle: string;
+    markPaid: string;
+    payoutError: string;
+    paidNotice: (name: string, amount: string) => string;
+    footnote: string;
+  };
+  /**
+   * Подписи, приходящие с сервера: шаги воронки и предупреждения метрик.
+   * Серверный payload не меняем — переводим по известным русским строкам,
+   * неизвестную строку оставляем как есть.
+   */
+  metricLabels: {
+    funnel: (label: string) => string;
+    warning: (text: string) => string;
+  };
+}
+
+const API_ERRORS_EN: Record<string, string> = {
+  'Не удалось выполнить запрос': 'Could not complete the request',
+  'API админки недоступен. На статической сборке (GitHub Pages) серверных роутов нет — откройте сайт на Render или запустите npm run dev.':
+    'The admin API is unavailable here. The static build (GitHub Pages) has no server routes — open the site on Render or run npm run dev locally.',
+  'API админки недоступен. Проверьте, что сайт запущен на серверной версии.':
+    'The admin API is unavailable. Make sure the site is running on the server version.',
+  'API метрик недоступен. Проверьте, что сайт запущен на серверной версии.':
+    'The metrics API is unavailable. Make sure the site is running on the server version.',
+  'API админки недоступен. Откройте серверную версию сайта.':
+    'The admin API is unavailable. Open the server version of the site.',
+  'API админки недоступен. Откройте серверную версию.': 'The admin API is unavailable. Open the server version.',
+  'API админки недоступен.': 'The admin API is unavailable.',
+};
+
+const FUNNEL_LABELS_EN: Record<string, string> = {
+  'Регистрация': 'Registration',
+  'Загрузка базы знаний': 'Knowledge base upload',
+  'Первый диалог': 'First conversation',
+  'Оплата': 'Payment',
+};
+
+const WARNINGS_EN: Record<string, string> = {
+  'Supabase недоступен: часть метрик собрана из файлового fallback.':
+    'Supabase is unavailable: some metrics come from the file fallback.',
+  'Сканы парсера начали логироваться только с этой версии — «проверено сайтов» пока равно числу сайтов с находками.':
+    'Parser scans have only been logged since this version — “sites checked” currently equals the number of sites with findings.',
+  'Журнал системных событий пуст: HITL, фолбэки LLM и токены начнут считаться после первых вызовов.':
+    'The system event log is empty: HITL, LLM fallbacks and tokens will be counted after the first calls.',
+};
+
+const ru: AdminMessages = {
+  common: {
+    refresh: 'Обновить',
+    retry: 'Повторить',
+    cancel: 'Отмена',
+    close: 'Закрыть',
+    backToSite: 'На сайт',
+    clientDashboard: 'Клиентский кабинет',
+    languageLabel: 'Язык интерфейса',
+  },
+  errors: {
+    map: (text) => text,
+  },
+  plans: {
+    free: 'Free',
+    start: 'Старт',
+    growth: 'Рост',
+    enterprise: 'Enterprise',
+  },
+  statuses: {
+    active: 'Активен',
+    trial: 'Пробный период',
+    limit: 'Лимит исчерпан',
+    disabled: 'Виджет выключен',
+  },
+  paymentMethods: {
+    bank_transfer: 'Банковский перевод',
+    cash: 'Наличные',
+    card: 'Карта',
+    other: 'Другое',
+  },
+  time: {
+    justNow: 'только что',
+    minutesAgo: (minutes) => `${minutes} мин назад`,
+    hoursAgo: (hours) => `${hours} ч назад`,
+    daysAgo: (days) => `${days} дн назад`,
+  },
+  shell: {
+    kicker: 'Внутренние инструменты · админка',
+    title: 'Панель управления mono',
+    tabs: {
+      overview: {
+        label: 'Обзор',
+        title: 'Обзор',
+        description:
+          'Что требует внимания сегодня: новые регистрации, исчерпанный лимит, выключенные виджеты и очередь эскалаций.',
+      },
+      leads: {
+        label: 'Лиды (Парсер)',
+        title: 'Лиды (Парсер)',
+        description:
+          'Проверяем сайты на уже установленные чат-виджеты и находим поводы предложить замену на AI-консьержа.',
+      },
+      clients: {
+        label: 'Клиенты',
+        title: 'Клиенты',
+        description:
+          'Все аккаунты self-serve: клиника, тариф, израсходованные диалоги и состояние виджета.',
+      },
+      partners: {
+        label: 'Партнёры',
+        title: 'Партнёры',
+        description:
+          'Партнёрская программа: кто привёл клиник, сколько начислено и кому уже выплачено.',
+      },
+      analytics: {
+        label: 'Аналитика',
+        title: 'Аналитика',
+        description:
+          'MRR, конверсия Free→Paid, воронка, диалоги, HITL, LLM-токены и активность парсера — из собственной базы.',
+      },
+      tasks: {
+        label: 'Задачи',
+        title: 'Задачи агентов',
+        description:
+          'Что запускать, когда и с каким результатом: расписание, ручной запуск и история выполнений.',
+      },
+      agents: {
+        label: 'Агенты',
+        title: 'Агенты',
+        description:
+          'Исполнители задач: кто свободен, кто работает и что каждый сделал в последний раз.',
+      },
+      blog: {
+        label: 'Блог',
+        title: 'Блог',
+        description:
+          'Статьи в Supabase: AI-черновик, ручная правка, публикация. Пост попадает на сайт сразу после сохранения.',
+      },
+    },
+    storageSupabase: 'Хранилище: Supabase',
+    storageFile: 'Хранилище: файл',
+    storageSupabaseTitle: 'Аккаунты, лиды и находки парсера читаются из Supabase',
+    storageFileTitle:
+      'Supabase недоступен или миграция не выполнена — используется файловый fallback',
+    access: 'Доступ: администратор',
+    leadsHint: 'Сайт с плохим ботом — повод предложить замену. Проверка идёт по исходному HTML.',
+    leadsBadge: 'Только внутренние проверки',
+    sidebarAria: 'Админка mono',
+    panelTitle: 'Панель управления',
+    panelCaption: 'Внутренний доступ',
+    sections: 'Разделы',
+    sectionsAria: 'Разделы админки',
+    sectionsMobileAria: 'Разделы админки — мобильные',
+    logout: 'Выйти',
+    logoutAria: 'Выйти из админки',
+    logoutTitle: 'Выйти',
+    footerBrand: 'mono. · внутренние инструменты',
+    copyright: '© 2026 mono.',
+  },
+  gate: {
+    checking: 'Проверяем доступ к админке…',
+  },
+  login: {
+    title: 'Вход в админку',
+    intro:
+      'Доступ только для сотрудников mono. Логин и пароль задаются переменными окружения на сервере.',
+    loginLabel: 'Логин',
+    passwordLabel: 'Пароль',
+    showPassword: 'Показать пароль',
+    hidePassword: 'Скрыть пароль',
+    requiredError: 'Введите логин и пароль',
+    failedDefault: 'Не удалось войти',
+    submit: 'Войти',
+    submitting: 'Проверяем…',
+    unavailableBefore:
+      'API админки недоступен на этом хосте. На статической сборке (GitHub Pages) серверных роутов нет — откройте сайт на Render или запустите ',
+    unavailableCode: 'npm run dev',
+    unavailableAfter:
+      ' локально. Проверьте, что в окружении заданы ADMIN_LOGIN и ADMIN_PASSWORD.',
+    notStaff: 'Не сотрудник?',
+    clientCabinetLink: 'Кабинет клиента',
+  },
+  overview: {
+    heading: 'Требует внимания',
+    subtitle: 'Сигналы за последние 24 часа и очередь, где нужен человек. Начните с верхних карточек.',
+    updated: (time) => `Обновлено ${time}`,
+    fileNoticeBefore:
+      'Supabase-схема ещё не инициализирована: аккаунты, лиды, платежи и находки пишутся в локальный файл. Выполните ',
+    fileNoticeCode: 'supabase/migrations/003_admin_core.sql',
+    fileNoticeAfter:
+      ' в SQL Editor — после этого шапка сменится на «Хранилище: Supabase» без перезапуска.',
+    allCalm: 'Всё спокойно: новых сигналов и очереди нет.',
+    newRegistrations: {
+      title: 'Новые регистрации',
+      hint: 'За последние 24 часа',
+      empty: 'Новых аккаунтов за сутки нет.',
+    },
+    limitAccounts: {
+      title: 'Лимит исчерпан',
+      hint: 'Пора предложить тариф',
+      empty: 'Никто не упёрся в бесплатный лимит.',
+    },
+    waitingManager: {
+      title: 'Ждут менеджера',
+      hint: 'HITL-очередь',
+      empty: 'Очередь эскалаций пуста.',
+    },
+    widgetDisabled: {
+      title: 'Виджет выключен',
+      hint: 'Клиент не получает ответы',
+      empty: 'Все виджеты включены.',
+    },
+    moreInClients: (count) => `Ещё ${count} в клиентах`,
+    clinicNotSet: 'Клиника не указана',
+    visitorWaiting: 'Посетитель ждёт ответа',
+    plansLine: (names) =>
+      `Тарифы: ${names}. Активация — в карточке «Лимит исчерпан» или во вкладке «Клиенты».`,
+    allClients: 'Все клиенты',
+    updating: 'Обновляем сигналы…',
+  },
+  kpi: {
+    mrr: 'MRR',
+    paidClients: 'Платные клиенты',
+    paidGoal: 'Цель 10 клиентов',
+    leads30: 'Лиды за 30 дней',
+    dialogs30: 'Диалоги за 30 дней',
+    toPrevMonth: (amount) => `к прошлому месяцу · ${amount}`,
+    toPrev30: 'к прошлым 30 дням',
+    freeToPaid: (percent) => `Free→Paid: ${percent}`,
+  },
+  metricsUi: {
+    noBase: 'нет базы',
+    deltaUp: (percent) => `Рост на ${percent}`,
+    deltaDown: (percent) => `Снижение на ${percent}`,
+    peak: (value) => `пик ${value}`,
+    vsPrev: 'к прошлому периоду',
+  },
+  analytics: {
+    heading: 'Аналитика',
+    subtitle:
+      'Внутренние метрики из Supabase: деньги, воронка, диалоги, HITL и системные события. Без внешних счётчиков.',
+    storageSupabase: 'Supabase',
+    storageFile: 'Файловый fallback',
+    emptyTitle: 'Метрик пока нет',
+    emptyText:
+      'API вернул пустой ответ. Проверьте, что сайт запущен на серверной версии, а миграция 003 выполнена в Supabase.',
+    updating: 'Обновляем метрики…',
+    conversionFreeToPaid: (percent) => `Конверсия Free→Paid: ${percent}`,
+    registrationsTitle: 'Регистрации',
+    registrationsSubtitle: 'Новые аккаунты за последние 30 дней',
+    registrationsSparkline: 'График регистраций за 30 дней',
+    registrationsDelta: 'в прошлых 30 днях',
+    dialogsSparkline: 'Динамика диалогов за 30 дней',
+    funnelTitle: 'Воронка',
+    funnelSubtitle: 'Регистрация → база знаний → первый диалог → оплата',
+    funnelStart: 'начало воронки',
+    funnelNoLoss: 'потерь нет',
+    funnelToStep: (label) => `к шагу «${label}»`,
+    widgetTitle: 'Конверсия виджета',
+    widgetSubtitle: 'Открытие → сообщение → форма → заявка',
+    noData: 'нет данных',
+    widgetTableNoteBefore: 'Таблица ',
+    widgetTableNoteCode: 'widget_events',
+    widgetTableNoteAfter: ' ещё не создана — показан файловый счётчик. Выполните миграцию 007.',
+    widgetOpens: 'Открытия',
+    widgetMessages: 'Сообщения',
+    widgetForms: 'Формы',
+    widgetBookings: 'Заявки',
+    widgetBookingsTotal: 'Заявки (накоп.)',
+    widgetPercentNoteBefore: 'Проценты появятся после миграции ',
+    widgetPercentNoteCode: '007_analytics.sql',
+    widgetPercentNoteAfter:
+      ': старый файловый счётчик накопительный и не делит открытия по периодам.',
+    openToBooking: 'Из открытия в заявку:',
+    formToBooking: 'Из формы в заявку:',
+    llmTitle: 'LLM и HITL',
+    llmSubtitle: 'Запросы к модели, токены и эскалации менеджеру',
+    llmRequests: 'Запросов',
+    llmTokens: 'Токенов',
+    llmFallbacks: 'Фолбэков 402',
+    llmErrors: 'Ошибок API',
+    promptCompletion: 'prompt / completion',
+    hitl30: 'HITL за 30 дней:',
+    waitingNow: 'Ждут сейчас:',
+    parserTitle: 'Активность парсера',
+    parserSubtitle: 'Проверено сайтов и найдено чужих виджетов',
+    parserSites: 'Сайтов',
+    parserWidgets: 'Виджетов',
+    parserScans: 'Сканов',
+    parserByWidget: 'По типам виджетов',
+    parserRecent: 'Последние находки',
+    errorsTitle: 'Последние ошибки API',
+    errorsSubtitle: 'LLM и системные сбои из журнала admin_actions',
+    errorsNone: 'Ошибок за период нет.',
+    thTime: 'Время',
+    thSource: 'Источник',
+    thError: 'Ошибка',
+    warningsTitle: 'Что стоит знать',
+    snapshot: (date, days) => `Снимок: ${date} · период ${days} дней`,
+    dataSupabase: 'Данные из Supabase',
+    dataFiles: 'Часть данных из файлов',
+  },
+  clients: {
+    heading: 'Клиенты',
+    subtitleBefore: 'Аккаунты из ',
+    subtitleCode: 'data/accounts.json',
+    subtitleAfter: '. Пароли и ключи в таблицу не попадают.',
+    accountCount: (count) => {
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${count} аккаунт`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} аккаунта`;
+      return `${count} аккаунтов`;
+    },
+    searchLabel: 'Поиск по email, клинике или домену',
+    searchPlaceholder: 'Поиск по email, клинике или домену',
+    statusFilterAria: 'Фильтр по статусу',
+    filters: {
+      all: 'Все статусы',
+      active: 'Активные',
+      trial: 'Пробные',
+      limit: 'Лимит исчерпан',
+      disabled: 'Виджет выключен',
+    },
+    shownOf: (visible, total) => `${visible} из ${total}`,
+    emptyTitle: 'Аккаунтов пока нет',
+    emptyText:
+      'Как только клиент зарегистрируется, его аккаунт появится в этой таблице — с тарифом и расходом диалогов.',
+    notFoundTitle: 'Ничего не найдено',
+    notFoundText:
+      'По этому запросу и статусу аккаунтов нет. Сбросьте фильтры, чтобы увидеть весь список.',
+    resetFilters: 'Сбросить фильтры',
+    tableCaption: 'Список аккаунтов клиентов',
+    thEmail: 'Email',
+    thClinic: 'Название клиники',
+    thPlan: 'Тариф',
+    thDialogs: 'Потрачено диалогов',
+    thStatus: 'Статус',
+    thActions: 'Действия',
+    since: (date) => `с ${date}`,
+    clinic: 'Клиника',
+    domain: 'Домен',
+    unlimited: 'без лимита',
+    activated: (plan, email) => `Тариф «${plan}» активирован для ${email}.`,
+    activatedTelegram: (plan, email, error) =>
+      `Тариф «${plan}» активирован для ${email}. Уведомление в Telegram не ушло: ${error}.`,
+    telegramUnknown: 'неизвестная ошибка',
+    updating: 'Обновляем список…',
+  },
+  activatePlan: {
+    trigger: 'Тариф',
+    title: 'Активировать тариф',
+    subtitle: (name, plan) => `${name} · сейчас ${plan}`,
+    closeAria: 'Закрыть',
+    planLabel: 'Тариф',
+    planOption: (label, amount) => `${label} — ${amount} GEL / месяц`,
+    amountLabel: 'Сумма, GEL',
+    dateLabel: 'Дата оплаты',
+    methodLabel: 'Способ оплаты',
+    noteLabel: 'Заметка',
+    noteOptional: '— необязательно',
+    notePlaceholder: 'Например: оплата за ноябрь, счёт №14',
+    hint: 'Тариф изменится сразу. Платёж попадёт в журнал, а в Telegram уйдёт уведомление с суммой и способом оплаты.',
+    amountError: 'Укажите корректную сумму',
+    dateError: 'Укажите дату оплаты',
+    submitError: 'Не удалось активировать тариф',
+    submitting: 'Активируем…',
+    submit: 'Активировать тариф',
+  },
+  leadParser: {
+    statuses: {
+      success: 'Успех',
+      empty: 'Без виджета',
+      error: 'Ошибка',
+    },
+    summary: (total, found, errors) =>
+      `Проверка завершена: сайтов ${total}, с виджетом ${found}, ошибок ${errors}.`,
+    checked: 'Проверено',
+    withWidget: 'С виджетом',
+    withoutWidget: 'Без виджета',
+    errors: 'Ошибки',
+    formTitle: 'Сайты для проверки',
+    formSubtitle: 'По одному URL в строке. Проверяем только HTML страницы.',
+    urlsAria: 'Список URL — каждый с новой строки',
+    hint: 'Таймаут 10 с · пауза 1 с между сайтами',
+    insertExample: 'Вставить пример',
+    invalidUrls: (preview, hasMore) => `Не удалось распознать URL: ${preview}${hasMore ? ' и ещё…' : ''}`,
+    emptyError: 'Добавьте хотя бы один URL — по одному в строке.',
+    limitError: (max) => `За один запуск можно проверить не больше ${max} сайтов.`,
+    checking: (elapsed) => `Проверяю… ${elapsed}`,
+    start: 'Начать поиск',
+    signatures: 'Сигнатуры: JivoSite, Intercom, Crisp, Chatra, Bitrix24, Tawk.to, LiveChat, Zendesk.',
+    results: 'Результаты',
+    inProgress: 'Идёт проверка…',
+    siteCount: (count) => {
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${count} сайт`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} сайта`;
+      return `${count} сайтов`;
+    },
+    clear: 'Очистить',
+    apiUnavailable: (status) =>
+      `API парсера недоступен (HTTP ${status}). На статическом стенде серверные роуты не работают.`,
+    apiError: (status) => `Ошибка API (HTTP ${status})`,
+    cancelled: 'Поиск отменён. Запросы, которые уже ушли на сайты, допишутся в файл.',
+    failed: 'Не удалось выполнить поиск',
+    notSaved: (reason) => `Результаты не сохранены: ${reason}`,
+    saveError: 'ошибка записи файла',
+    saved: (count) => `Найденные виджеты сохранены в data/found-chats.json (+${count}).`,
+    emptyTitle: 'Пока пусто',
+    emptyText:
+      'Вставьте список сайтов слева и запустите проверку. Найденные виджеты появятся здесь и сохранятся в data/found-chats.json.',
+    tableCaption: 'Результаты проверки сайтов на чат-виджеты',
+    thUrl: 'URL',
+    thWidget: 'Найденный виджет',
+    thStatus: 'Статус',
+    widget: 'Виджет',
+    underOneSecond: '<1 с',
+    seconds: (value) => `${value} с`,
+  },
+  agents: {
+    heading: 'Агенты',
+    subtitle: 'Кто выполняет задачи и что уже сделал. Карточка показывает счётчики и последние запуски.',
+    neverRun: 'ещё не запускался',
+    loading: 'Загружаем агентов…',
+    empty: 'Агентов нет. Выполните миграцию 008 или создайте файл data/agents.json.',
+    running: 'работает',
+    idle: 'свободен',
+    tasks: 'Задач',
+    runs: 'Запусков',
+    success: 'Успех',
+    lastRun: (date) => `Последний запуск: ${date}`,
+    noRuns: 'Запусков ещё не было.',
+    taskFallback: 'Задача',
+  },
+  tasks: {
+    typeNames: {
+      'content-draft': 'Черновик статьи',
+      'seo-audit': 'SEO-аудит',
+      'link-check': 'Проверка ссылок',
+      'competitor-research': 'Разведка конкурентов',
+      manual: 'Ручная задача',
+    },
+    scheduleNames: {
+      manual: 'Вручную',
+      nightly: 'Каждую ночь',
+      weekly: 'По понедельникам',
+    },
+    runStatuses: {
+      queued: 'в очереди',
+      running: 'выполняется',
+      success: 'успех',
+      failed: 'ошибка',
+      timeout: 'таймаут',
+    },
+    triggers: {
+      manual: 'вручную',
+      schedule: 'по расписанию',
+    },
+    heading: 'Задачи агентов',
+    subtitle: 'Расписание, ручной запуск и история. Результат каждой задачи сохраняется в карточке выполнения.',
+    newTask: 'Новая задача',
+    formName: 'Название',
+    namePlaceholder: 'Ночной SEO-аудит',
+    agent: 'Агент',
+    type: 'Тип',
+    schedule: 'Расписание',
+    topic: 'Тема',
+    topicPlaceholder: 'Почему клиника теряет пациентов ночью',
+    drafts: 'Черновиков',
+    paths: 'Маршруты (пусто — все страницы app/)',
+    pathsPlaceholder: '/, /web, /agents',
+    urls: 'URL конкурентов (по одному в строке)',
+    notes: 'Заметки',
+    notesPlaceholder: 'Что уже известно: цены, фичи, слабые места',
+    instruction: 'Инструкция',
+    instructionPlaceholder: 'Что нужно сделать и как понять, что готово',
+    enabled: 'Включена',
+    create: 'Создать',
+    nameError: 'Название — минимум 3 символа',
+    agentError: 'Выберите агента',
+    loading: 'Загружаем задачи…',
+    empty: 'Задач пока нет. Создайте первую — например, SEO-аудит.',
+    thTask: 'Задача',
+    thAgent: 'Агент',
+    thSchedule: 'Расписание',
+    thStatus: 'Статус',
+    thActions: 'Действия',
+    nextRun: (date) => `след. ${date}`,
+    enabledBadge: 'включена',
+    disabledBadge: 'выключена',
+    runNowTitle: 'Запустить сейчас',
+    run: 'Запустить',
+    disable: 'Выключить',
+    enable: 'Включить',
+    history: 'История',
+    delete: 'Удалить',
+    confirmDelete: (name) => `Удалить задачу «${name}» и всю её историю?`,
+    deleteError: 'Не удалось удалить',
+    runsLoading: 'Загружаем историю…',
+    noRuns: 'Запусков ещё не было.',
+    showResult: 'Показать результат',
+  },
+  blog: {
+    statuses: {
+      draft: 'Черновик',
+      active: 'Опубликован',
+      needs_revision: 'Требует правок',
+    },
+    shortStatuses: {
+      published: 'опубликован',
+      inReview: 'на правках',
+      draft: 'черновик',
+    },
+    heading: 'Блог',
+    subtitle:
+      'Статьи хранятся в Supabase и попадают на сайт сразу после сохранения. AI пишет черновик, публикует человек.',
+    newArticle: 'Новая статья',
+    loading: 'Загружаем статьи…',
+    empty: 'Статей пока нет. Сгенерируйте черновик или создайте пустую статью.',
+    showIssuesTitle: 'Показать замечания критика',
+    reviewed: 'Проверено',
+    issuesMissing: 'Критик не сохранил замечания — перепроверьте статью вручную.',
+    seoTitle: 'SEO-Стратег',
+    seoText:
+      'Пять тем под нишу и язык — с частотным запросом и углом подачи. «Написать черновик» сразу отправит тему в генератор.',
+    niche: 'Ниша',
+    niches: {
+      dental: 'Клиника',
+      hotel: 'Отель',
+      saas: 'SaaS',
+    },
+    language: 'Язык',
+    searchingTopics: 'Ищем темы…',
+    suggestTopics: 'Предложить темы',
+    writeDraftAria: (title) => `Написать черновик: ${title}`,
+    writingDraft: 'Пишем…',
+    writeDraft: 'Написать черновик',
+    generateTitle: 'Сгенерировать AI-пост',
+    generateText:
+      'Тема и аудитория уходят в модель; обратно приходит черновик со структурой, SEO-заголовком и описанием.',
+    topicPlaceholder: 'Тема: сколько стоит сайт для стоматологии в Тбилиси',
+    audiencePlaceholder: 'Аудитория (необязательно)',
+    generating: 'Генерируем…',
+    generate: 'Сгенерировать',
+    criticTitle: 'Критик нашёл замечания',
+    criticMissing: 'Замечания не сохранились — перепроверьте статью вручную.',
+    criticFix: 'Исправьте текст и сохраните статью. Отметка критика обновится при следующей генерации.',
+    fieldTitle: 'Заголовок',
+    slug: 'Slug',
+    slugPlaceholder: 'url-stati',
+    statusField: 'Статус',
+    langRuOption: 'RU — /blog',
+    langEnOption: 'EN — /en/blog',
+    seoTitleField: 'SEO Title',
+    seoDescriptionField: 'SEO Description',
+    keywords: 'Ключевые слова (через запятую)',
+    content: 'Текст (Markdown)',
+    words: (count) => {
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${count} слово`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} слова`;
+      return `${count} слов`;
+    },
+    dirty: 'Есть несохранённые изменения',
+    clean: 'Изменений нет',
+    created: (date) => ` · создано ${date}`,
+    undo: 'Отменить правки',
+    saving: 'Сохраняем…',
+    save: 'Сохранить',
+    topicError: 'Опишите тему статьи — хотя бы три символа',
+    slugError: 'Не удалось получить slug: заполните заголовок латиницей или укажите slug вручную',
+    titleError: 'Заголовок обязателен',
+    contentError: 'Текст статьи обязателен',
+    noticeEn:
+      'Черновик на английском готов. Проверьте текст и нажмите «Сохранить» — статья уйдёт в /en/blog.',
+    noticeRu:
+      'Черновик готов. Прочитайте текст и нажмите «Сохранить» — в блог он попадёт только после вашей проверки.',
+    noticeActive: 'Опубликовано. Статья уже на сайте (кэш сброшен).',
+    noticeRevision: 'Сохранено как «Требует правок» — на сайте не появится, пока не исправите.',
+    noticeDraft: 'Сохранено как черновик — на сайте не появится, пока не переключите статус.',
+  },
+  partners: {
+    heading: 'Партнёры',
+    subtitleBefore:
+      'Партнёрская программа: кто привёл клиник, сколько начислено и сколько осталось выплатить. Партнёры регистрируются на ',
+    subtitleAfter: '.',
+    storageSupabase: 'Supabase',
+    storageFile: 'Файл',
+    storageSupabaseTitle: 'Партнёры и начисления читаются из Supabase',
+    storageFileTitle: 'Таблицы партнёрки ещё не созданы — используется файловый fallback',
+    owedTitle: 'Сумма неоплаченных комиссий по всем партнёрам',
+    owed: (amount) => `К выплате: ${amount}`,
+    fileNoticeBefore:
+      'Партнёрские данные пока лежат в файле на инстансе. Выполните ',
+    fileNoticeCode: 'supabase/migrations/006_affiliate.sql',
+    fileNoticeAfter:
+      ' в SQL Editor — иначе партнёры и начисления не переживут перезапуск или переезд Render.',
+    loading: 'Загружаю партнёров…',
+    emptyTitle: 'Партнёров пока нет',
+    emptyText:
+      'Первый партнёр появится здесь после регистрации на /partners. Его ссылка и начисления начнут учитываться сразу.',
+    thPartner: 'Партнёр',
+    thReferrals: 'Привлечено клиентов',
+    thOwed: 'Задолженность',
+    thPaid: 'Выплачено',
+    thAction: 'Действие',
+    since: (date) => `с ${date}`,
+    referralsLine: (active, clicks) => `активных: ${active} · кликов: ${clicks}`,
+    earned: (amount) => `начислено ${amount}`,
+    confirm: (amount) => `Подтвердить ${amount}`,
+    noOwedTitle: 'Задолженности нет',
+    markPaid: 'Отметить как выплачено',
+    payoutError: 'Не удалось отметить выплату',
+    paidNotice: (name, amount) => `${name}: выплачено ${amount}. Задолженность обнулена.`,
+    footnote:
+      '«Отметить как выплачено» переводит все неоплаченные начисления партнёра в статус «выплачено» и обнуляет его баланс. Действие фиксируется в журнале админки.',
+  },
+  metricLabels: {
+    funnel: (label) => label,
+    warning: (text) => text,
+  },
+};
+
+const en: AdminMessages = {
+  common: {
+    refresh: 'Refresh',
+    retry: 'Retry',
+    cancel: 'Cancel',
+    close: 'Close',
+    backToSite: 'Back to site',
+    clientDashboard: 'Client dashboard',
+    languageLabel: 'Interface language',
+  },
+  errors: {
+    map: (text) => API_ERRORS_EN[text] ?? text,
+  },
+  plans: {
+    free: 'Free',
+    start: 'Start',
+    growth: 'Growth',
+    enterprise: 'Enterprise',
+  },
+  statuses: {
+    active: 'Active',
+    trial: 'Trial',
+    limit: 'Limit reached',
+    disabled: 'Widget off',
+  },
+  paymentMethods: {
+    bank_transfer: 'Bank transfer',
+    cash: 'Cash',
+    card: 'Card',
+    other: 'Other',
+  },
+  time: {
+    justNow: 'just now',
+    minutesAgo: (minutes) => `${minutes} min ago`,
+    hoursAgo: (hours) => `${hours} h ago`,
+    daysAgo: (days) => `${days} d ago`,
+  },
+  shell: {
+    kicker: 'Internal tools · admin',
+    title: 'mono control panel',
+    tabs: {
+      overview: {
+        label: 'Overview',
+        title: 'Overview',
+        description:
+          'What needs attention today: new signups, exhausted limits, disabled widgets and the escalation queue.',
+      },
+      leads: {
+        label: 'Leads (parser)',
+        title: 'Leads (parser)',
+        description:
+          'We check websites for chat widgets already installed and find reasons to offer an AI concierge replacement.',
+      },
+      clients: {
+        label: 'Clients',
+        title: 'Clients',
+        description:
+          'Every self-serve account: clinic, plan, conversations used and widget status.',
+      },
+      partners: {
+        label: 'Partners',
+        title: 'Partners',
+        description:
+          'Partner program: who brought clinics, how much was accrued and who has already been paid.',
+      },
+      analytics: {
+        label: 'Analytics',
+        title: 'Analytics',
+        description:
+          'MRR, Free→Paid conversion, funnel, conversations, HITL, LLM tokens and parser activity — from our own database.',
+      },
+      tasks: {
+        label: 'Tasks',
+        title: 'Agent tasks',
+        description:
+          'What to run, when and with what result: schedule, manual runs and execution history.',
+      },
+      agents: {
+        label: 'Agents',
+        title: 'Agents',
+        description:
+          'Task executors: who is idle, who is running and what each did last time.',
+      },
+      blog: {
+        label: 'Blog',
+        title: 'Blog',
+        description:
+          'Articles in Supabase: AI draft, manual edit, publish. A post goes live right after saving.',
+      },
+    },
+    storageSupabase: 'Storage: Supabase',
+    storageFile: 'Storage: file',
+    storageSupabaseTitle: 'Accounts, leads and parser findings are read from Supabase',
+    storageFileTitle: 'Supabase is unavailable or the migration is missing — using the file fallback',
+    access: 'Access: administrator',
+    leadsHint: 'A website with a weak bot is a reason to offer a replacement. We check the raw HTML.',
+    leadsBadge: 'Internal checks only',
+    sidebarAria: 'mono admin',
+    panelTitle: 'Control panel',
+    panelCaption: 'Internal access',
+    sections: 'Sections',
+    sectionsAria: 'Admin sections',
+    sectionsMobileAria: 'Admin sections — mobile',
+    logout: 'Sign out',
+    logoutAria: 'Sign out of the admin panel',
+    logoutTitle: 'Sign out',
+    footerBrand: 'mono. · internal tools',
+    copyright: '© 2026 mono.',
+  },
+  gate: {
+    checking: 'Checking admin access…',
+  },
+  login: {
+    title: 'Admin sign-in',
+    intro:
+      'For mono staff only. The login and password are set with environment variables on the server.',
+    loginLabel: 'Login',
+    passwordLabel: 'Password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    requiredError: 'Enter your login and password',
+    failedDefault: 'Could not sign in',
+    submit: 'Sign in',
+    submitting: 'Checking…',
+    unavailableBefore:
+      'The admin API is unavailable on this host. The static build (GitHub Pages) has no server routes — open the site on Render or run ',
+    unavailableCode: 'npm run dev',
+    unavailableAfter: ' locally. Make sure ADMIN_LOGIN and ADMIN_PASSWORD are set in the environment.',
+    notStaff: 'Not a staff member?',
+    clientCabinetLink: 'Client dashboard',
+  },
+  overview: {
+    heading: 'Needs attention',
+    subtitle:
+      'Signals from the last 24 hours and the queue where a human is needed. Start with the top cards.',
+    updated: (time) => `Updated ${time}`,
+    fileNoticeBefore:
+      'The Supabase schema is not initialized yet: accounts, leads, payments and findings are written to a local file. Run ',
+    fileNoticeCode: 'supabase/migrations/003_admin_core.sql',
+    fileNoticeAfter:
+      ' in the SQL Editor — after that the header switches to “Storage: Supabase” without a restart.',
+    allCalm: 'All quiet: no new signals and no queue.',
+    newRegistrations: {
+      title: 'New signups',
+      hint: 'In the last 24 hours',
+      empty: 'No new accounts in the last day.',
+    },
+    limitAccounts: {
+      title: 'Limit reached',
+      hint: 'Time to offer a plan',
+      empty: 'Nobody has hit the free limit.',
+    },
+    waitingManager: {
+      title: 'Waiting for a manager',
+      hint: 'HITL queue',
+      empty: 'The escalation queue is empty.',
+    },
+    widgetDisabled: {
+      title: 'Widget is off',
+      hint: 'The client gets no answers',
+      empty: 'All widgets are on.',
+    },
+    moreInClients: (count) => `${count} more in Clients`,
+    clinicNotSet: 'Clinic not specified',
+    visitorWaiting: 'The visitor is waiting for an answer',
+    plansLine: (names) =>
+      `Plans: ${names}. Activation is in the “Limit reached” card or on the “Clients” tab.`,
+    allClients: 'All clients',
+    updating: 'Updating signals…',
+  },
+  kpi: {
+    mrr: 'MRR',
+    paidClients: 'Paying clients',
+    paidGoal: 'Goal: 10 clients',
+    leads30: 'Leads, 30 days',
+    dialogs30: 'Conversations, 30 days',
+    toPrevMonth: (amount) => `vs last month · ${amount}`,
+    toPrev30: 'vs the previous 30 days',
+    freeToPaid: (percent) => `Free→Paid: ${percent}`,
+  },
+  metricsUi: {
+    noBase: 'no base',
+    deltaUp: (percent) => `Up ${percent}`,
+    deltaDown: (percent) => `Down ${percent}`,
+    peak: (value) => `peak ${value}`,
+    vsPrev: 'vs the previous period',
+  },
+  analytics: {
+    heading: 'Analytics',
+    subtitle:
+      'Internal metrics from Supabase: money, funnel, conversations, HITL and system events. No external counters.',
+    storageSupabase: 'Supabase',
+    storageFile: 'File fallback',
+    emptyTitle: 'No metrics yet',
+    emptyText:
+      'The API returned an empty response. Check that the site runs on the server version and migration 003 is applied in Supabase.',
+    updating: 'Updating metrics…',
+    conversionFreeToPaid: (percent) => `Free→Paid conversion: ${percent}`,
+    registrationsTitle: 'Signups',
+    registrationsSubtitle: 'New accounts in the last 30 days',
+    registrationsSparkline: 'Signups chart, 30 days',
+    registrationsDelta: 'in the previous 30 days',
+    dialogsSparkline: 'Conversations trend, 30 days',
+    funnelTitle: 'Funnel',
+    funnelSubtitle: 'Signup → knowledge base → first conversation → payment',
+    funnelStart: 'start of the funnel',
+    funnelNoLoss: 'no loss',
+    funnelToStep: (label) => `to the “${label}” step`,
+    widgetTitle: 'Widget conversion',
+    widgetSubtitle: 'Open → message → form → lead',
+    noData: 'no data',
+    widgetTableNoteBefore: 'The ',
+    widgetTableNoteCode: 'widget_events',
+    widgetTableNoteAfter: ' table does not exist yet — showing the file counter. Run migration 007.',
+    widgetOpens: 'Opens',
+    widgetMessages: 'Messages',
+    widgetForms: 'Forms',
+    widgetBookings: 'Leads',
+    widgetBookingsTotal: 'Leads (total)',
+    widgetPercentNoteBefore: 'Percentages appear after migration ',
+    widgetPercentNoteCode: '007_analytics.sql',
+    widgetPercentNoteAfter:
+      ': the old file counter is cumulative and does not split opens by period.',
+    openToBooking: 'From open to lead:',
+    formToBooking: 'From form to lead:',
+    llmTitle: 'LLM and HITL',
+    llmSubtitle: 'Model requests, tokens and escalations to a manager',
+    llmRequests: 'Requests',
+    llmTokens: 'Tokens',
+    llmFallbacks: '402 fallbacks',
+    llmErrors: 'API errors',
+    promptCompletion: 'prompt / completion',
+    hitl30: 'HITL, 30 days:',
+    waitingNow: 'Waiting now:',
+    parserTitle: 'Parser activity',
+    parserSites: 'Sites',
+    parserWidgets: 'Widgets',
+    parserScans: 'Scans',
+    parserSubtitle: 'Sites checked and third-party widgets found',
+    parserByWidget: 'By widget type',
+    parserRecent: 'Latest findings',
+    errorsTitle: 'Latest API errors',
+    errorsSubtitle: 'LLM and system failures from the admin_actions log',
+    errorsNone: 'No errors in this period.',
+    thTime: 'Time',
+    thSource: 'Source',
+    thError: 'Error',
+    warningsTitle: 'Worth knowing',
+    snapshot: (date, days) => `Snapshot: ${date} · ${days}-day period`,
+    dataSupabase: 'Data from Supabase',
+    dataFiles: 'Some data from files',
+  },
+  clients: {
+    heading: 'Clients',
+    subtitleBefore: 'Accounts from ',
+    subtitleCode: 'data/accounts.json',
+    subtitleAfter: '. Passwords and keys never reach this table.',
+    accountCount: (count) => (count === 1 ? '1 account' : `${count} accounts`),
+    searchLabel: 'Search by email, clinic or domain',
+    searchPlaceholder: 'Search by email, clinic or domain',
+    statusFilterAria: 'Filter by status',
+    filters: {
+      all: 'All statuses',
+      active: 'Active',
+      trial: 'Trial',
+      limit: 'Limit reached',
+      disabled: 'Widget off',
+    },
+    shownOf: (visible, total) => `${visible} of ${total}`,
+    emptyTitle: 'No accounts yet',
+    emptyText:
+      'As soon as a client signs up, the account appears in this table with its plan and conversation usage.',
+    notFoundTitle: 'Nothing found',
+    notFoundText:
+      'No accounts match this query and status. Reset the filters to see the full list.',
+    resetFilters: 'Reset filters',
+    tableCaption: 'Client accounts list',
+    thEmail: 'Email',
+    thClinic: 'Clinic name',
+    thPlan: 'Plan',
+    thDialogs: 'Conversations used',
+    thStatus: 'Status',
+    thActions: 'Actions',
+    since: (date) => `since ${date}`,
+    clinic: 'Clinic',
+    domain: 'Domain',
+    unlimited: 'unlimited',
+    activated: (plan, email) => `The “${plan}” plan is now active for ${email}.`,
+    activatedTelegram: (plan, email, error) =>
+      `The “${plan}” plan is now active for ${email}. The Telegram notification failed: ${error}.`,
+    telegramUnknown: 'unknown error',
+    updating: 'Updating the list…',
+  },
+  activatePlan: {
+    trigger: 'Plan',
+    title: 'Activate a plan',
+    subtitle: (name, plan) => `${name} · currently ${plan}`,
+    closeAria: 'Close',
+    planLabel: 'Plan',
+    planOption: (label, amount) => `${label} — ${amount} GEL / month`,
+    amountLabel: 'Amount, GEL',
+    dateLabel: 'Payment date',
+    methodLabel: 'Payment method',
+    noteLabel: 'Note',
+    noteOptional: '— optional',
+    notePlaceholder: 'For example: November payment, invoice #14',
+    hint: 'The plan changes immediately. The payment is logged and a Telegram notification with the amount and payment method is sent.',
+    amountError: 'Enter a valid amount',
+    dateError: 'Enter the payment date',
+    submitError: 'Could not activate the plan',
+    submitting: 'Activating…',
+    submit: 'Activate plan',
+  },
+  leadParser: {
+    statuses: {
+      success: 'Success',
+      empty: 'No widget',
+      error: 'Error',
+    },
+    summary: (total, found, errors) =>
+      `Check complete: ${total} sites, ${found} with a widget, ${errors} errors.`,
+    checked: 'Checked',
+    withWidget: 'With a widget',
+    withoutWidget: 'Without a widget',
+    errors: 'Errors',
+    formTitle: 'Sites to check',
+    formSubtitle: 'One URL per line. We only check the page HTML.',
+    urlsAria: 'URL list — one per line',
+    hint: '10 s timeout · 1 s pause between sites',
+    insertExample: 'Insert an example',
+    invalidUrls: (preview, hasMore) => `Could not recognise the URL: ${preview}${hasMore ? ' and more…' : ''}`,
+    emptyError: 'Add at least one URL — one per line.',
+    limitError: (max) => `One run can check at most ${max} sites.`,
+    checking: (elapsed) => `Checking… ${elapsed}`,
+    start: 'Start the search',
+    signatures: 'Signatures: JivoSite, Intercom, Crisp, Chatra, Bitrix24, Tawk.to, LiveChat, Zendesk.',
+    results: 'Results',
+    inProgress: 'Check in progress…',
+    siteCount: (count) => (count === 1 ? '1 site' : `${count} sites`),
+    clear: 'Clear',
+    apiUnavailable: (status) =>
+      `The parser API is unavailable (HTTP ${status}). Server routes do not work on the static stand.`,
+    apiError: (status) => `API error (HTTP ${status})`,
+    cancelled: 'The search was cancelled. Requests already sent to sites will still be written to the file.',
+    failed: 'Could not run the search',
+    notSaved: (reason) => `Results were not saved: ${reason}`,
+    saveError: 'file write error',
+    saved: (count) => `Found widgets saved to data/found-chats.json (+${count}).`,
+    emptyTitle: 'Nothing here yet',
+    emptyText:
+      'Paste a list of sites on the left and start the check. Found widgets will appear here and be saved to data/found-chats.json.',
+    tableCaption: 'Results of checking sites for chat widgets',
+    thUrl: 'URL',
+    thWidget: 'Widget found',
+    thStatus: 'Status',
+    widget: 'Widget',
+    underOneSecond: '<1 s',
+    seconds: (value) => `${value} s`,
+  },
+  agents: {
+    heading: 'Agents',
+    subtitle: 'Who runs the tasks and what has been done. Each card shows counters and the latest runs.',
+    neverRun: 'never run',
+    loading: 'Loading agents…',
+    empty: 'No agents. Run migration 008 or create data/agents.json.',
+    running: 'running',
+    idle: 'idle',
+    tasks: 'Tasks',
+    runs: 'Runs',
+    success: 'Success',
+    lastRun: (date) => `Last run: ${date}`,
+    noRuns: 'No runs yet.',
+    taskFallback: 'Task',
+  },
+  tasks: {
+    typeNames: {
+      'content-draft': 'Article draft',
+      'seo-audit': 'SEO audit',
+      'link-check': 'Link check',
+      'competitor-research': 'Competitor research',
+      manual: 'Manual task',
+    },
+    scheduleNames: {
+      manual: 'Manual',
+      nightly: 'Every night',
+      weekly: 'Every Monday',
+    },
+    runStatuses: {
+      queued: 'queued',
+      running: 'running',
+      success: 'success',
+      failed: 'failed',
+      timeout: 'timeout',
+    },
+    triggers: {
+      manual: 'manually',
+      schedule: 'on schedule',
+    },
+    heading: 'Agent tasks',
+    subtitle: 'Schedule, manual runs and history. Each task result is kept in the run card.',
+    newTask: 'New task',
+    formName: 'Name',
+    namePlaceholder: 'Nightly SEO audit',
+    agent: 'Agent',
+    type: 'Type',
+    schedule: 'Schedule',
+    topic: 'Topic',
+    topicPlaceholder: 'Why clinics lose patients at night',
+    drafts: 'Drafts',
+    paths: 'Paths (empty — all app/ pages)',
+    pathsPlaceholder: '/, /web, /agents',
+    urls: 'Competitor URLs (one per line)',
+    notes: 'Notes',
+    notesPlaceholder: 'What is already known: prices, features, weak spots',
+    instruction: 'Instruction',
+    instructionPlaceholder: 'What to do and how to tell it is done',
+    enabled: 'Enabled',
+    create: 'Create',
+    nameError: 'The name needs at least 3 characters',
+    agentError: 'Choose an agent',
+    loading: 'Loading tasks…',
+    empty: 'No tasks yet. Create the first one — an SEO audit, for example.',
+    thTask: 'Task',
+    thAgent: 'Agent',
+    thSchedule: 'Schedule',
+    thStatus: 'Status',
+    thActions: 'Actions',
+    nextRun: (date) => `next ${date}`,
+    enabledBadge: 'enabled',
+    disabledBadge: 'disabled',
+    runNowTitle: 'Run now',
+    run: 'Run',
+    disable: 'Disable',
+    enable: 'Enable',
+    history: 'History',
+    delete: 'Delete',
+    confirmDelete: (name) => `Delete the task “${name}” and its entire history?`,
+    deleteError: 'Could not delete the task',
+    runsLoading: 'Loading history…',
+    noRuns: 'No runs yet.',
+    showResult: 'Show the result',
+  },
+  blog: {
+    statuses: {
+      draft: 'Draft',
+      active: 'Published',
+      needs_revision: 'Needs revision',
+    },
+    shortStatuses: {
+      published: 'published',
+      inReview: 'in review',
+      draft: 'draft',
+    },
+    heading: 'Blog',
+    subtitle:
+      'Articles live in Supabase and go live right after saving. AI writes the draft, a human publishes it.',
+    newArticle: 'New article',
+    loading: 'Loading articles…',
+    empty: 'No articles yet. Generate a draft or create an empty article.',
+    showIssuesTitle: 'Show the reviewer’s notes',
+    reviewed: 'Reviewed',
+    issuesMissing: 'The reviewer did not save any notes — double-check the article manually.',
+    seoTitle: 'SEO strategist',
+    seoText:
+      'Five topics for a niche and language, each with a search query and an angle. “Write a draft” sends the topic to the generator right away.',
+    niche: 'Niche',
+    niches: {
+      dental: 'Clinic',
+      hotel: 'Hotel',
+      saas: 'SaaS',
+    },
+    language: 'Language',
+    searchingTopics: 'Looking for topics…',
+    suggestTopics: 'Suggest topics',
+    writeDraftAria: (title) => `Write a draft: ${title}`,
+    writingDraft: 'Writing…',
+    writeDraft: 'Write a draft',
+    generateTitle: 'Generate an AI post',
+    generateText:
+      'The topic and audience go to the model; a draft comes back with structure, an SEO title and a description.',
+    topicPlaceholder: 'Topic: how much a dental website costs in Tbilisi',
+    audiencePlaceholder: 'Audience (optional)',
+    generating: 'Generating…',
+    generate: 'Generate',
+    criticTitle: 'The reviewer found issues',
+    criticMissing: 'The notes were not saved — double-check the article manually.',
+    criticFix: 'Fix the text and save the article. The reviewer mark updates on the next generation.',
+    fieldTitle: 'Title',
+    slug: 'Slug',
+    slugPlaceholder: 'article-url',
+    statusField: 'Status',
+    langRuOption: 'RU — /blog',
+    langEnOption: 'EN — /en/blog',
+    seoTitleField: 'SEO Title',
+    seoDescriptionField: 'SEO Description',
+    keywords: 'Keywords (comma-separated)',
+    content: 'Text (Markdown)',
+    words: (count) => (count === 1 ? '1 word' : `${count} words`),
+    dirty: 'Unsaved changes',
+    clean: 'No changes',
+    created: (date) => ` · created ${date}`,
+    undo: 'Undo changes',
+    saving: 'Saving…',
+    save: 'Save',
+    topicError: 'Describe the topic — at least three characters',
+    slugError: 'Could not build a slug: add a Latin title or enter the slug manually',
+    titleError: 'The title is required',
+    contentError: 'The article text is required',
+    noticeEn:
+      'The English draft is ready. Review it and hit “Save” — the article goes to /en/blog.',
+    noticeRu:
+      'The draft is ready. Read it and hit “Save” — it reaches the blog only after your review.',
+    noticeActive: 'Published. The article is already on the site (cache cleared).',
+    noticeRevision: 'Saved as “Needs revision” — it will not appear on the site until you fix it.',
+    noticeDraft: 'Saved as a draft — it will not appear on the site until you change the status.',
+  },
+  partners: {
+    heading: 'Partners',
+    subtitleBefore:
+      'Partner program: who brought clinics, how much was accrued and how much is left to pay. Partners sign up at ',
+    subtitleAfter: '.',
+    storageSupabase: 'Supabase',
+    storageFile: 'File',
+    storageSupabaseTitle: 'Partners and accruals are read from Supabase',
+    storageFileTitle: 'Partner tables are not created yet — using the file fallback',
+    owedTitle: 'Total unpaid commissions across all partners',
+    owed: (amount) => `Owed: ${amount}`,
+    fileNoticeBefore:
+      'Partner data still lives in a file on the instance. Run ',
+    fileNoticeCode: 'supabase/migrations/006_affiliate.sql',
+    fileNoticeAfter:
+      ' in the SQL Editor — otherwise partners and accruals will not survive a restart or a Render move.',
+    loading: 'Loading partners…',
+    emptyTitle: 'No partners yet',
+    emptyText:
+      'The first partner appears here after signing up at /partners. Their link and accruals start counting immediately.',
+    thPartner: 'Partner',
+    thReferrals: 'Clients brought',
+    thOwed: 'Owed',
+    thPaid: 'Paid out',
+    thAction: 'Action',
+    since: (date) => `since ${date}`,
+    referralsLine: (active, clicks) => `active: ${active} · clicks: ${clicks}`,
+    earned: (amount) => `earned ${amount}`,
+    confirm: (amount) => `Confirm ${amount}`,
+    noOwedTitle: 'Nothing owed',
+    markPaid: 'Mark as paid',
+    payoutError: 'Could not mark the payout',
+    paidNotice: (name, amount) => `${name}: paid ${amount}. Balance cleared.`,
+    footnote:
+      '“Mark as paid” moves all unpaid accruals of the partner to “paid” and resets the balance. The action is recorded in the admin log.',
+  },
+  metricLabels: {
+    funnel: (label) => FUNNEL_LABELS_EN[label] ?? label,
+    warning: (text) => WARNINGS_EN[text] ?? text,
+  },
+};
+
+/** Словарь админки для выбранного языка. */
+export const adminMessages = (lang: Language): AdminMessages => (lang === 'en' ? en : ru);

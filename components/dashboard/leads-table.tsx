@@ -5,20 +5,20 @@ import { Download, Search } from 'lucide-react';
 import { CLIENT, LEADS, STATS, type LeadSource, type LeadStatus } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { Card } from './ui';
+import { useDashboardI18n } from './i18n';
+import type { DashboardMessages } from '@/lib/dashboard-i18n';
 
-const STATUS: Record<LeadStatus, { label: string; pill: string; dot: string }> = {
+/** Оформление статуса заявки. Подписи — в словаре кабинета. */
+const STATUS_STYLES: Record<LeadStatus, { pill: string; dot: string }> = {
   new: {
-    label: 'Новый',
     pill: 'border-agentos-line bg-agentos-soft text-agentos-ink',
     dot: 'bg-agentos-ink',
   },
   processed: {
-    label: 'Обработан',
     pill: 'border-agentos-line bg-agentos-bg text-agentos-graphite',
     dot: 'bg-agentos-graphite',
   },
   booked: {
-    label: 'Записан',
     pill: 'border-agentos-up/30 bg-agentos-up/10 text-agentos-upText',
     dot: 'bg-agentos-up',
   },
@@ -30,15 +30,15 @@ const SOURCE_LABEL: Record<LeadSource, string> = {
   web: 'web',
 };
 
-const STATUS_FILTERS: { id: LeadStatus | 'all'; label: string }[] = [
-  { id: 'all', label: 'Все' },
-  { id: 'new', label: 'Новые' },
-  { id: 'processed', label: 'Обработанные' },
-  { id: 'booked', label: 'Записанные' },
-];
+function statusLabel(status: LeadStatus, t: DashboardMessages): string {
+  if (status === 'new') return t.leads.statusNew;
+  if (status === 'processed') return t.leads.statusProcessed;
+  return t.leads.statusBooked;
+}
 
 function StatusBadge({ status }: { status: LeadStatus }) {
-  const style = STATUS[status];
+  const { t } = useDashboardI18n();
+  const style = STATUS_STYLES[status];
 
   return (
     <span
@@ -48,7 +48,7 @@ function StatusBadge({ status }: { status: LeadStatus }) {
       )}
     >
       <span className={cn('h-1.5 w-1.5 rounded-full', style.dot)} aria-hidden="true" />
-      {style.label}
+      {statusLabel(status, t)}
     </span>
   );
 }
@@ -66,17 +66,18 @@ function csvCell(value: string): string {
 /**
  * Экспорт заявок в CSV. BOM нужен Excel: без него кириллица открывается
  * кракозябрами. Экспортируем то, что видно на экране (с учётом фильтров), —
- * иначе файл расходился бы с таблицей.
+ * иначе файл расходился бы с таблицей. Шапка и статусы — на языке интерфейса,
+ * потому что это часть выгрузки, а не данные.
  */
-function exportCsv(leads: typeof LEADS) {
+function exportCsv(leads: typeof LEADS, t: DashboardMessages) {
   const rows = [
-    ['Имя', 'Телефон', 'Источник', 'Дата', 'Статус'],
+    [t.leads.csvName, t.leads.thPhone, t.leads.thSource, t.leads.thDate, t.leads.thStatus],
     ...leads.map((lead) => [
       lead.name,
       lead.phone,
       SOURCE_LABEL[lead.source],
       lead.dateLabel,
-      STATUS[lead.status].label,
+      statusLabel(lead.status, t),
     ]),
   ];
   const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
@@ -93,8 +94,18 @@ function exportCsv(leads: typeof LEADS) {
 }
 
 export function LeadsTable() {
+  const { t } = useDashboardI18n();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<LeadStatus | 'all'>('all');
+
+  // Фильтр — группа переключателей, а не select: состояний четыре,
+  // и все они видны сразу, без лишнего клика в выпадашку.
+  const statusFilters: { id: LeadStatus | 'all'; label: string }[] = [
+    { id: 'all', label: t.leads.filterAll },
+    { id: 'new', label: t.leads.filterNew },
+    { id: 'processed', label: t.leads.filterProcessed },
+    { id: 'booked', label: t.leads.filterBooked },
+  ];
 
   const normalizedQuery = query.trim().toLowerCase();
   const queryDigits = query.replace(/\D/g, '');
@@ -120,26 +131,24 @@ export function LeadsTable() {
     <Card className="overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-agentos-line px-5 py-3.5 sm:px-6">
         <div>
-          <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Заявки</h2>
-          <p className="mt-1 text-[13px] leading-[1.55] text-agentos-muted">
-            Последние заявки из виджета на {CLIENT.domain}.
-          </p>
+          <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">{t.leads.title}</h2>
+          <p className="mt-1 text-[13px] leading-[1.55] text-agentos-muted">{t.leads.subtitle(CLIENT.domain)}</p>
         </div>
         <button
           type="button"
-          onClick={() => exportCsv(visibleLeads)}
+          onClick={() => exportCsv(visibleLeads, t)}
           disabled={visibleLeads.length === 0}
           className="ml-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[12px] font-medium text-agentos-ink transition-colors duration-200 hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-agentos-card"
         >
           <Download size={14} strokeWidth={1.8} aria-hidden="true" />
-          Экспорт в CSV
+          {t.leads.export}
         </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-b border-agentos-line px-5 py-2.5 sm:px-6">
         <div className="relative min-w-[180px] flex-1 sm:max-w-[260px]">
           <label htmlFor="lead-search" className="sr-only">
-            Поиск по имени или телефону
+            {t.leads.searchLabel}
           </label>
           <Search
             size={14}
@@ -152,15 +161,13 @@ export function LeadsTable() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Имя или телефон"
+            placeholder={t.leads.searchPlaceholder}
             className="h-9 w-full rounded-control border border-agentos-line bg-agentos-card pl-8 pr-3 text-[13px] text-agentos-ink placeholder:text-agentos-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
           />
         </div>
 
-        {/* Фильтр — группа переключателей, а не select: состояний четыре,
-            и все они видны сразу, без лишнего клика в выпадашку. */}
-        <div role="group" aria-label="Фильтр по статусу" className="flex flex-wrap gap-1">
-          {STATUS_FILTERS.map((filter) => {
+        <div role="group" aria-label={t.leads.filterAria} className="flex flex-wrap gap-1">
+          {statusFilters.map((filter) => {
             const isActive = filter.id === status;
 
             return (
@@ -188,23 +195,23 @@ export function LeadsTable() {
           чтобы пять колонок не сжимались в нечитаемое. */}
       <div className="hidden xl:block">
         <table className="w-full border-collapse text-left">
-          <caption className="sr-only">Заявки из виджета: имя, телефон, источник, дата и статус</caption>
+          <caption className="sr-only">{t.leads.tableCaption}</caption>
           <thead>
             <tr className="border-b border-agentos-line bg-agentos-bg/60 text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">
               <th scope="col" className="px-5 py-2 font-medium sm:px-6">
-                Имя
+                {t.leads.thName}
               </th>
               <th scope="col" className="w-[160px] px-3 py-2 font-medium">
-                Телефон
+                {t.leads.thPhone}
               </th>
               <th scope="col" className="w-[92px] px-3 py-2 font-medium">
-                Источник
+                {t.leads.thSource}
               </th>
               <th scope="col" className="w-[104px] px-3 py-2 font-medium">
-                Дата
+                {t.leads.thDate}
               </th>
               <th scope="col" className="w-[116px] px-5 py-2 text-right font-medium sm:px-6">
-                Статус
+                {t.leads.thStatus}
               </th>
             </tr>
           </thead>
@@ -238,7 +245,7 @@ export function LeadsTable() {
 
         {visibleLeads.length === 0 && (
           <p className="px-5 py-10 text-center text-[12px] leading-[1.5] text-agentos-muted sm:px-6">
-            Ничего не нашлось. Измените запрос или сбросьте фильтр по статусу.
+            {t.leads.empty}
           </p>
         )}
       </div>
@@ -270,21 +277,19 @@ export function LeadsTable() {
         })}
 
         {visibleLeads.length === 0 && (
-          <li className="px-5 py-10 text-center text-[12px] leading-[1.5] text-agentos-muted">
-            Ничего не нашлось. Измените запрос или сбросьте фильтр по статусу.
-          </li>
+          <li className="px-5 py-10 text-center text-[12px] leading-[1.5] text-agentos-muted">{t.leads.empty}</li>
         )}
       </ul>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-agentos-line px-5 py-2.5 sm:px-6">
         <p className="text-[11px] leading-[1.5] text-agentos-subtle" aria-live="polite">
           {filled
-            ? `Найдено: ${visibleLeads.length} из ${LEADS.length}`
-            : `Показаны ${LEADS.length} последних из ${STATS.leads} заявок за месяц.`}
+            ? t.leads.foundOf(visibleLeads.length, LEADS.length)
+            : t.leads.shownOf(LEADS.length, STATS.leads)}
         </p>
         <span className="inline-flex items-center gap-1.5 text-[11px] text-agentos-subtle">
           <span className="h-1.5 w-1.5 rounded-full bg-agentos-up" aria-hidden="true" />
-          Обновлено только что
+          {t.leads.updatedNow}
         </span>
       </div>
     </Card>

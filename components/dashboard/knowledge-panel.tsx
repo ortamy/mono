@@ -4,35 +4,15 @@ import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } fro
 import { Check, CheckCircle2, CircleAlert, Loader2, Paperclip, X, XCircle } from 'lucide-react';
 import type { Account } from '@/lib/accounts/types';
 import { saveAccount } from '@/lib/accounts/browser';
+import { localeTag } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Card, Eyebrow } from './ui';
-
-const TIPS = [
-  'Цены и границы «от» по каждой услуге',
-  'Часы работы, выходные и адрес',
-  'Способы записи: телефон, WhatsApp, форма',
-  'Правила переноса и отмены приёма',
-];
+import { useDashboardI18n } from './i18n';
 
 const MAX_KNOWLEDGE = 200_000;
 
 type FileNotice = { tone: 'ok' | 'error'; text: string };
 type Toast = { tone: 'ok' | 'error'; text: string };
-
-/** Русские формы слова «символ» для счётчика под полем. */
-function charsWord(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-
-  if (mod10 === 1 && mod100 !== 11) return 'символ';
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'символа';
-  return 'символов';
-}
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} Б`;
-  return `${(bytes / 1024).toFixed(1).replace('.', ',')} КБ`;
-}
 
 interface KnowledgePanelProps {
   account: Account | null;
@@ -41,6 +21,7 @@ interface KnowledgePanelProps {
 }
 
 export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
+  const { t, lang } = useDashboardI18n();
   const initial = account?.knowledge ?? '';
   const [content, setContent] = useState(initial);
   /** Снимок последнего успешно сохранённого текста, а не исходный текст. */
@@ -91,7 +72,8 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
   /**
    * Сохранение базы знаний в аккаунт: lib/accounts/browser.ts сам выбирает
    * серверный роут или мок-режим. Время форматируется только после успеха,
-   * иначе SSR и клиент разошлись бы в разметке.
+   * иначе SSR и клиент разошлись бы в разметке. Локаль времени берётся из
+   * текущего языка кабинета: «14:05» и «2:05 PM» — одно и то же событие.
    */
   async function save() {
     if (saving || !dirty) return;
@@ -103,12 +85,12 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
       await saveAccount({ knowledge: content });
       setDirty(false);
       setSavedContent(content);
-      setSavedAt(new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
+      setSavedAt(new Date().toLocaleTimeString(localeTag(lang), { hour: '2-digit', minute: '2-digit' }));
       setFileNotice(null);
-      setToast({ tone: 'ok', text: 'Сохранено' });
+      setToast({ tone: 'ok', text: t.knowledge.toastSaved });
       await onSaved();
     } catch {
-      setToast({ tone: 'error', text: 'Ошибка сохранения. Проверьте связь и попробуйте ещё раз.' });
+      setToast({ tone: 'error', text: t.knowledge.toastSaveError });
     } finally {
       setSaving(false);
     }
@@ -127,23 +109,20 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
    */
   async function loadFile(file: File) {
     if (file.size > 2 * 1024 * 1024) {
-      setFileNotice({ tone: 'error', text: 'Файл больше 2 МБ — уменьшите его и попробуйте снова.' });
+      setFileNotice({ tone: 'error', text: t.knowledge.toastTooBig });
       return;
     }
 
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (isPdf) {
-      setFileNotice({
-        tone: 'error',
-        text: 'PDF пока не разбирается автоматически: сохраните текст как TXT или вставьте его вручную.',
-      });
+      setFileNotice({ tone: 'error', text: t.knowledge.toastPdf });
       return;
     }
 
     try {
       const text = await file.text();
       if (!text.trim()) {
-        setFileNotice({ tone: 'error', text: 'Файл пустой — добавьте текст и попробуйте снова.' });
+        setFileNotice({ tone: 'error', text: t.knowledge.toastEmpty });
         return;
       }
 
@@ -152,11 +131,11 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
       setDirty(trimmed !== savedContent);
       setFileNotice({
         tone: 'ok',
-        text: `Загружен файл «${file.name}» (${formatSize(file.size)}). Проверьте текст и сохраните.`,
+        text: t.knowledge.toastLoaded(file.name, t.knowledge.fileSize(file.size)),
       });
       textareaRef.current?.focus();
     } catch {
-      setFileNotice({ tone: 'error', text: 'Не удалось прочитать файл. Попробуйте TXT в кодировке UTF-8.' });
+      setFileNotice({ tone: 'error', text: t.knowledge.toastReadError });
     }
   }
 
@@ -174,9 +153,9 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-agentos-line px-5 py-3.5 sm:px-6">
           <div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Прайс-лист и правила</h2>
+            <h2 className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">{t.knowledge.title}</h2>
             <p className="mt-1 max-w-[460px] text-[13px] leading-[1.55] text-agentos-muted">
-              Агент отвечает клиентам только по этому тексту — без домыслов и придуманных цен.
+              {t.knowledge.subtitle}
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 text-[11px] text-agentos-subtle">
@@ -184,7 +163,7 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
               className={cn('h-1.5 w-1.5 rounded-full', dirty ? 'bg-agentos-ink' : 'bg-agentos-up')}
               aria-hidden="true"
             />
-            {dirty ? 'Есть несохранённые изменения' : 'Все изменения сохранены'}
+            {dirty ? t.knowledge.dirty : t.knowledge.saved}
           </span>
         </div>
 
@@ -193,7 +172,7 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
             htmlFor="knowledge-base"
             className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-agentos-subtle"
           >
-            Текст базы знаний
+            {t.knowledge.textLabel}
           </label>
           <textarea
             id="knowledge-base"
@@ -207,16 +186,16 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
             onKeyDown={handleKeyDown}
             rows={12}
             aria-describedby="knowledge-hint"
-            placeholder="Услуги, цены, режим работы, адрес и правила записи…"
+            placeholder={t.knowledge.placeholder}
             className="min-h-[300px] w-full resize-y rounded-[8px] border border-agentos-line bg-agentos-bg px-4 py-3.5 text-[14px] leading-[1.75] text-agentos-ink outline-none transition-colors duration-200 placeholder:text-agentos-subtle focus:border-agentos-graphite focus:bg-agentos-card focus-visible:ring-2 focus-visible:ring-agentos-ink/10"
           />
 
           <div className="mt-2 flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
             <p id="knowledge-hint" className="text-[11px] leading-[1.5] text-agentos-subtle">
-              Пишите короткими блоками: агент цитирует их почти дословно.
+              {t.knowledge.hint}
             </p>
             <span className="shrink-0 font-mono text-[11px] tabular-nums text-agentos-subtle">
-              {charCount} {charsWord(charCount)}
+              {t.knowledge.chars(charCount)}
             </span>
           </div>
 
@@ -240,7 +219,7 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-agentos-line px-5 py-3.5 sm:px-6">
           <p className="text-[11px] leading-[1.5] text-agentos-subtle">
-            {savedAt ? `Сохранено в ${savedAt}` : 'Изменения сохраняются в аккаунт клиники'}
+            {savedAt ? t.knowledge.savedAt(savedAt) : t.knowledge.notSavedYet}
           </p>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
             <span className="hidden text-[11px] text-agentos-subtle sm:inline">Ctrl / ⌘ + Enter</span>
@@ -261,7 +240,7 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
               className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-4 text-[13px] font-medium text-agentos-ink transition-colors duration-200 hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card sm:w-auto"
             >
               <Paperclip size={14} strokeWidth={1.8} aria-hidden="true" />
-              Загрузить TXT
+              {t.knowledge.upload}
             </button>
             <button
               type="button"
@@ -271,7 +250,7 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
               className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-all duration-200 hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-agentos-soft disabled:text-agentos-subtle disabled:active:scale-100 sm:w-auto"
             >
               {saving && <Loader2 size={14} strokeWidth={2} className="animate-spin" aria-hidden="true" />}
-              {saving ? 'Сохраняем…' : dirty ? 'Сохранить изменения' : 'Все изменения сохранены'}
+              {saving ? t.knowledge.saving : dirty ? t.knowledge.save : t.knowledge.savedButton}
             </button>
           </div>
         </div>
@@ -279,13 +258,13 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
 
       <Card className="h-fit lg:sticky lg:top-6">
         <div className="border-b border-agentos-line px-5 py-3.5 sm:px-6">
-          <Eyebrow>Проверьте текст</Eyebrow>
+          <Eyebrow>{t.knowledge.checkEyebrow}</Eyebrow>
           <h2 className="mt-2 text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
-            Что агент берёт в ответ
+            {t.knowledge.checkTitle}
           </h2>
         </div>
         <ul className="space-y-3 px-5 py-4 sm:px-6">
-          {TIPS.map((tip) => (
+          {t.knowledge.tips.map((tip) => (
             <li key={tip} className="flex items-start gap-2.5 text-[13px] leading-[1.55] text-agentos-graphite">
               <Check size={14} strokeWidth={2} className="mt-[3px] shrink-0 text-agentos-ink" aria-hidden="true" />
               {tip}
@@ -293,7 +272,7 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
           ))}
         </ul>
         <p className="border-t border-agentos-line px-5 py-3.5 text-[12px] leading-[1.6] text-agentos-muted sm:px-6">
-          Если ответа нет в тексте, агент честно скажет об этом и предложит оставить телефон.
+          {t.knowledge.noAnswer}
         </p>
       </Card>
 
@@ -325,7 +304,7 @@ export function KnowledgePanel({ account, onSaved }: KnowledgePanelProps) {
           <button
             type="button"
             onClick={() => setToast(null)}
-            aria-label="Закрыть уведомление"
+            aria-label={t.knowledge.closeToast}
             className="-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30"
           >
             <X size={13} strokeWidth={2} aria-hidden="true" />

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Eye, EyeOff, LogOut, RefreshCw } from 'lucide-react';
 import { CopyButton } from './copy-button';
 import { Card, Eyebrow } from './ui';
+import { useDashboardI18n } from './i18n';
 import { regenerateApiKey, saveAccount, signOut } from '@/lib/accounts/browser';
 import { FREE_DIALOGS, maskApiKey, type Account } from '@/lib/accounts/types';
 import {
@@ -22,12 +23,6 @@ import {
 } from '@/lib/widget-config';
 
 const SUPPORT_URL = 'https://t.me/mono_supporty';
-
-const LANG_LABELS: Record<WidgetLang, string> = {
-  ru: 'Русский',
-  ka: 'ქართული (грузинский)',
-  en: 'English',
-};
 
 /** `<input type="color">` принимает только полный #rrggbb, а руками можно ввести #fff. */
 function expandHex(value: string): string {
@@ -64,9 +59,14 @@ interface SettingsPanelProps {
  * Всё сохраняется в аккаунт (`saveAccount`), а не в состояние компонента:
  * иначе после перезагрузки страницы владелец клиники видел бы старые значения
  * и не понимал, применились ли изменения на сайте.
+ *
+ * Подписи, подсказки и уведомления приходят из словаря кабинета: панель
+ * самая текстовая в кабинете, и в английской версии меняется всё — от
+ * названия полей до подтверждения перевыпуска ключа.
  */
 export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
   const router = useRouter();
+  const { t } = useDashboardI18n();
 
   const [clinicName, setClinicName] = useState(account?.clinicName ?? '');
   const [domain, setDomain] = useState(account?.domain ?? '');
@@ -128,27 +128,24 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
    */
   async function saveWidget() {
     const colors: [string, string][] = [
-      ['Основной цвет', widget.theme.primaryColor],
-      ['Фон', widget.theme.bgColor],
-      ['Текст', widget.theme.textColor],
+      [t.settings.primaryColor, widget.theme.primaryColor],
+      [t.settings.bgColor, widget.theme.bgColor],
+      [t.settings.textColor, widget.theme.textColor],
     ];
     const badColor = colors.find(([, value]) => !isHexColor(value));
     if (badColor) {
-      setNotice({ tone: 'error', text: `${badColor[0]}: нужен цвет в формате #RRGGBB.` });
+      setNotice({ tone: 'error', text: t.settings.colorFormat(badColor[0]) });
       return;
     }
 
     const avatar = widget.avatarUrl.trim();
     if (avatar && normalizeAvatarUrl(avatar) !== avatar) {
-      setNotice({
-        tone: 'error',
-        text: 'Логотип: ссылка http(s):// или путь от корня сайта, например /logo.png.',
-      });
+      setNotice({ tone: 'error', text: t.settings.logoUrlError });
       return;
     }
 
     if (!widget.welcomeMessage.trim()) {
-      setNotice({ tone: 'error', text: 'Приветствие не может быть пустым.' });
+      setNotice({ tone: 'error', text: t.settings.welcomeEmpty });
       return;
     }
 
@@ -162,7 +159,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
     );
 
     setWidget(normalized);
-    const saved = await persist({ widget: normalized }, 'Оформление виджета сохранено.');
+    const saved = await persist({ widget: normalized }, t.settings.appearanceSaved);
     if (saved) setSavedWidget(normalized);
   }
 
@@ -177,7 +174,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
     } catch (cause) {
       setNotice({
         tone: 'error',
-        text: cause instanceof Error ? cause.message : 'Не удалось сохранить изменения.',
+        text: cause instanceof Error ? cause.message : t.settings.saveFailed,
       });
       return false;
     } finally {
@@ -192,11 +189,11 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
     try {
       await regenerateApiKey();
       await onSaved();
-      setNotice({ tone: 'ok', text: 'Ключ перевыпущен — старый больше не работает.' });
+      setNotice({ tone: 'ok', text: t.settings.keyRotated });
     } catch (cause) {
       setNotice({
         tone: 'error',
-        text: cause instanceof Error ? cause.message : 'Не удалось перевыпустить ключ.',
+        text: cause instanceof Error ? cause.message : t.settings.keyRotateFailed,
       });
     } finally {
       setSaving(false);
@@ -212,17 +209,17 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
     <div className="space-y-3">
       <Card>
         <div className="border-b border-agentos-line px-5 py-3.5 sm:px-6">
-          <Eyebrow>Профиль</Eyebrow>
-          <h2 className="mt-1 text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Клиника и домен</h2>
-          <p className="mt-1 text-[12px] leading-[1.5] text-agentos-muted">
-            Название попадает в приветствие консьержа, домен ограничивает, откуда виджет принимает запросы.
-          </p>
+          <Eyebrow>{t.settings.profileEyebrow}</Eyebrow>
+          <h2 className="mt-1 text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
+            {t.settings.profileTitle}
+          </h2>
+          <p className="mt-1 text-[12px] leading-[1.5] text-agentos-muted">{t.settings.profileText}</p>
         </div>
 
         <div className="space-y-4 px-5 py-4 sm:px-6">
           <div>
             <label htmlFor="settings-clinic" className="block text-[12px] font-medium text-agentos-graphite">
-              Название клиники
+              {t.settings.clinicLabel}
             </label>
             <div className="mt-1.5 flex flex-wrap gap-2">
               <input
@@ -231,23 +228,23 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                 value={clinicName}
                 maxLength={120}
                 onChange={(event) => setClinicName(event.target.value)}
-                placeholder="Например: Dental House"
+                placeholder={t.settings.clinicPlaceholder}
                 className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[13px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
               />
               <button
                 type="button"
                 disabled={saving || clinicName.trim() === (account?.clinicName ?? '')}
-                onClick={() => persist({ clinicName: clinicName.trim() }, 'Название сохранено.')}
+                onClick={() => persist({ clinicName: clinicName.trim() }, t.settings.nameSaved)}
                 className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-4 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:cursor-not-allowed disabled:bg-agentos-soft disabled:text-agentos-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
               >
-                Сохранить
+                {t.settings.saveButton}
               </button>
             </div>
           </div>
 
           <div>
             <label htmlFor="settings-domain" className="block text-[12px] font-medium text-agentos-graphite">
-              Домен сайта
+              {t.settings.domainLabel}
             </label>
             <div className="mt-1.5 flex flex-wrap gap-2">
               <input
@@ -256,40 +253,39 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                 value={domain}
                 maxLength={190}
                 onChange={(event) => setDomain(event.target.value)}
-                placeholder="clinic.example.com"
+                placeholder={t.settings.domainPlaceholder}
                 className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[13px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
               />
               <button
                 type="button"
                 disabled={saving || domain.trim() === (account?.domain ?? '')}
-                onClick={() => persist({ domain }, 'Домен сохранён.')}
+                onClick={() => persist({ domain }, t.settings.domainSaved)}
                 className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-4 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:cursor-not-allowed disabled:bg-agentos-soft disabled:text-agentos-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
               >
-                Сохранить
+                {t.settings.saveButton}
               </button>
             </div>
-            <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-subtle">
-              Пустое поле — виджет работает на любом сайте. Домен без https:// и пути.
-            </p>
+            <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-subtle">{t.settings.domainHint}</p>
           </div>
 
           <div className="flex items-start justify-between gap-3 rounded-[8px] border border-agentos-line bg-agentos-bg px-3.5 py-3">
             <div className="min-w-0">
-              <p className="text-[13px] font-medium text-agentos-ink">Виджет включён</p>
-              <p className="mt-0.5 text-[11px] leading-[1.5] text-agentos-muted">
-                Выключение скрывает окно чата на сайте, ключ при этом остаётся действительным.
-              </p>
+              <p className="text-[13px] font-medium text-agentos-ink">{t.settings.widgetOnTitle}</p>
+              <p className="mt-0.5 text-[11px] leading-[1.5] text-agentos-muted">{t.settings.widgetOnText}</p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={widgetEnabled}
-              aria-label="Включить виджет"
+              aria-label={t.settings.widgetToggleAria}
               disabled={saving}
               onClick={() => {
                 const next = !widgetEnabled;
                 setWidgetEnabled(next);
-                void persist({ widgetEnabled: next }, next ? 'Виджет включён.' : 'Виджет выключен.');
+                void persist(
+                  { widgetEnabled: next },
+                  next ? t.settings.widgetOnToast : t.settings.widgetOffToast,
+                );
               }}
               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:opacity-60 ${
                 widgetEnabled ? 'bg-agentos-ink' : 'bg-agentos-line'
@@ -308,14 +304,11 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
 
       <Card>
         <div className="border-b border-agentos-line px-5 py-3.5 sm:px-6">
-          <Eyebrow>Виджет</Eyebrow>
+          <Eyebrow>{t.settings.widgetEyebrow}</Eyebrow>
           <h2 className="mt-1 text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
-            Цвета, логотип и тексты
+            {t.settings.widgetTitle}
           </h2>
-          <p className="mt-1 text-[12px] leading-[1.5] text-agentos-muted">
-            White-label: виджет на сайте клиники берёт отсюда цвета, логотип, приветствие и кнопки.
-            Сохранение применяется сразу после перезагрузки страницы с виджетом.
-          </p>
+          <p className="mt-1 text-[12px] leading-[1.5] text-agentos-muted">{t.settings.widgetText}</p>
         </div>
 
         <div className="space-y-5 px-5 py-4 sm:px-6">
@@ -344,7 +337,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                 </span>
               )}
               <span className="truncate text-[12px] font-medium">
-                {account?.clinicName?.trim() || 'Ваша клиника'}
+                {account?.clinicName?.trim() || t.nav.accountFallback}
               </span>
               <span className="ml-auto text-[14px] leading-none opacity-70" aria-hidden="true">
                 ×
@@ -359,7 +352,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                 className="max-w-[88%] whitespace-pre-wrap rounded-[12px] rounded-tl-[4px] px-3 py-2 text-[12px] leading-[1.45]"
                 style={{ backgroundColor: `${expandHex(widget.theme.textColor)}14` }}
               >
-                {widget.welcomeMessage.trim() || 'Здесь появится приветствие консьержа.'}
+                {widget.welcomeMessage.trim() || t.settings.previewWelcomeFallback}
               </p>
 
               {widget.quickReplies.filter((text) => text.trim()).length > 0 && (
@@ -385,7 +378,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                 className="flex items-center gap-2 rounded-full px-2.5 py-1.5"
                 style={{ border: `1px solid ${expandHex(widget.theme.textColor)}33` }}
               >
-                <span className="text-[11px] opacity-60">Сообщение</span>
+                <span className="text-[11px] opacity-60">{t.settings.previewMessage}</span>
                 <span
                   className="ml-auto flex h-5 w-5 items-center justify-center rounded-full text-[11px]"
                   style={{
@@ -403,22 +396,28 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
           <div className="grid gap-3 sm:grid-cols-3">
             <ColorField
               id="widget-primary-color"
-              label="Основной цвет"
-              hint="Шапка, кнопка отправки"
+              label={t.settings.primaryColor}
+              hint={t.settings.primaryColorHint}
+              paletteLabel={t.settings.colorPaletteAria}
+              hexLabel={t.settings.colorHexAria}
               value={widget.theme.primaryColor}
               onChange={(value) => updateTheme('primaryColor', value)}
             />
             <ColorField
               id="widget-bg-color"
-              label="Фон окна"
-              hint="Подложка чата"
+              label={t.settings.bgColor}
+              hint={t.settings.bgColorHint}
+              paletteLabel={t.settings.colorPaletteAria}
+              hexLabel={t.settings.colorHexAria}
               value={widget.theme.bgColor}
               onChange={(value) => updateTheme('bgColor', value)}
             />
             <ColorField
               id="widget-text-color"
-              label="Цвет текста"
-              hint="Сообщения и подписи"
+              label={t.settings.textColor}
+              hint={t.settings.textColorHint}
+              paletteLabel={t.settings.colorPaletteAria}
+              hexLabel={t.settings.colorHexAria}
               value={widget.theme.textColor}
               onChange={(value) => updateTheme('textColor', value)}
             />
@@ -426,7 +425,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
 
           <div>
             <label htmlFor="settings-avatar" className="block text-[12px] font-medium text-agentos-graphite">
-              Логотип клиники (URL)
+              {t.settings.logoLabel}
             </label>
             <div className="mt-1.5 flex items-center gap-2">
               <input
@@ -435,28 +434,25 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                 value={widget.avatarUrl}
                 maxLength={500}
                 onChange={(event) => setWidget((current) => ({ ...current, avatarUrl: event.target.value }))}
-                placeholder="https://clinic.ge/logo.png"
+                placeholder={t.settings.logoPlaceholder}
                 className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[13px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
               />
               {avatarPreview && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={avatarPreview}
-                  alt="Предпросмотр логотипа"
+                  alt={t.settings.logoPreviewAlt}
                   className="h-10 w-10 shrink-0 rounded-full border border-agentos-line object-cover"
                 />
               )}
             </div>
-            <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-subtle">
-              Ссылка http(s):// или путь от корня сайта, например <code>/logo.png</code>. Пусто —
-              в шапке будет зелёная точка «онлайн».
-            </p>
+            <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-subtle">{t.settings.logoHint}</p>
           </div>
 
           <div>
             <div className="flex items-baseline justify-between gap-2">
               <label htmlFor="settings-welcome" className="block text-[12px] font-medium text-agentos-graphite">
-                Приветствие
+                {t.settings.welcomeLabel}
               </label>
               <span className="text-[11px] text-agentos-subtle">
                 {widget.welcomeMessage.length} / {MAX_WELCOME_MESSAGE}
@@ -468,17 +464,15 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
               rows={3}
               maxLength={MAX_WELCOME_MESSAGE}
               onChange={(event) => setWidget((current) => ({ ...current, welcomeMessage: event.target.value }))}
-              placeholder="Здравствуйте! Я AI-консьерж клиники. Чем могу помочь?"
+              placeholder={t.settings.welcomePlaceholder}
               className="mt-1.5 w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-2.5 text-[13px] leading-[1.5] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
             />
-            <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-subtle">
-              Первое сообщение в чате. Пишите на языке клиники — он же задан ниже.
-            </p>
+            <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-subtle">{t.settings.welcomeHint}</p>
           </div>
 
           <div>
             <label htmlFor="settings-lang" className="block text-[12px] font-medium text-agentos-graphite">
-              Язык интерфейса
+              {t.settings.widgetLangLabel}
             </label>
             <select
               id="settings-lang"
@@ -490,25 +484,23 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
             >
               {WIDGET_LANGS.map((lang) => (
                 <option key={lang} value={lang}>
-                  {LANG_LABELS[lang]}
+                  {t.settings.widgetLangNames[lang]}
                 </option>
               ))}
             </select>
-            <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-subtle">
-              Подписи формы, placeholder&apos;ы и aria-label. Ответы консьержа — на языке вопроса.
-            </p>
+            <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-subtle">{t.settings.widgetLangHint}</p>
           </div>
 
           <div>
             <div className="flex items-baseline justify-between gap-2">
-              <span className="block text-[12px] font-medium text-agentos-graphite">Быстрые кнопки</span>
+              <span className="block text-[12px] font-medium text-agentos-graphite">
+                {t.settings.quickRepliesTitle}
+              </span>
               <span className="text-[11px] text-agentos-subtle">
                 {widget.quickReplies.length} / {MAX_QUICK_REPLIES}
               </span>
             </div>
-            <p className="mt-1 text-[11px] leading-[1.5] text-agentos-subtle">
-              Показываются под приветствием. Словами пациента: «Записаться», «Цены», «Адрес».
-            </p>
+            <p className="mt-1 text-[11px] leading-[1.5] text-agentos-subtle">{t.settings.quickRepliesHint}</p>
 
             {widget.quickReplies.length > 0 && (
               <div className="mt-2 space-y-2">
@@ -518,14 +510,14 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                       type="text"
                       value={text}
                       maxLength={MAX_QUICK_REPLY_LENGTH}
-                      aria-label={`Текст кнопки ${index + 1}`}
+                      aria-label={t.settings.quickReplyAria(index + 1)}
                       onChange={(event) => updateQuickReply(index, event.target.value)}
                       className="h-9 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
                     />
                     <button
                       type="button"
                       onClick={() => removeQuickReply(index)}
-                      aria-label={`Удалить кнопку ${text || index + 1}`}
+                      aria-label={t.settings.quickReplyDeleteAria(text, index + 1)}
                       className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-[15px] leading-none text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                     >
                       ×
@@ -548,7 +540,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                       addQuickReply();
                     }
                   }}
-                  placeholder="Новая кнопка"
+                  placeholder={t.settings.newReplyPlaceholder}
                   className="h-9 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
                 />
                 <button
@@ -557,7 +549,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                   disabled={!newReply.trim()}
                   className="inline-flex h-9 items-center rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                 >
-                  Добавить
+                  {t.settings.addButton}
                 </button>
               </div>
             )}
@@ -570,23 +562,22 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
               onClick={() => void saveWidget()}
               className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-4 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:cursor-not-allowed disabled:bg-agentos-soft disabled:text-agentos-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
             >
-              {saving ? 'Сохраняем…' : 'Сохранить оформление'}
+              {saving ? t.settings.saving : t.settings.saveAppearance}
             </button>
             {widgetDirty && !saving && (
-              <span className="text-[11px] text-agentos-subtle">Есть несохранённые изменения</span>
+              <span className="text-[11px] text-agentos-subtle">{t.settings.dirtyNotice}</span>
             )}
           </div>
-          <p className="text-[11px] leading-[1.5] text-agentos-subtle">
-            В демо-режиме витрины настройки сохраняются в localStorage браузера; на сервере — в
-            конфиг клиента через API и попадают в <code>/api/widget/config</code>.
-          </p>
+          <p className="text-[11px] leading-[1.5] text-agentos-subtle">{t.settings.demoNote}</p>
         </div>
       </Card>
 
       <Card>
         <div className="border-b border-agentos-line px-5 py-3.5 sm:px-6">
-          <Eyebrow>Ключ API</Eyebrow>
-          <h2 className="mt-1 text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">Доступ к виджету</h2>
+          <Eyebrow>{t.settings.apiKeyEyebrow}</Eyebrow>
+          <h2 className="mt-1 text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
+            {t.settings.apiKeyTitle}
+          </h2>
         </div>
 
         <div className="space-y-4 px-5 py-4 sm:px-6">
@@ -598,7 +589,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
               type="button"
               onClick={() => setShowKey((current) => !current)}
               aria-pressed={showKey}
-              aria-label={showKey ? 'Скрыть ключ' : 'Показать ключ'}
+              aria-label={showKey ? t.settings.hideKeyAria : t.settings.showKeyAria}
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
             >
               {showKey ? (
@@ -607,20 +598,17 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                 <Eye size={15} strokeWidth={1.8} aria-hidden="true" />
               )}
             </button>
-            <CopyButton value={apiKey} label="Копировать ключ" variant="outline" iconOnly className="shrink-0" />
+            <CopyButton value={apiKey} label={t.settings.copyKey} variant="outline" iconOnly className="shrink-0" />
           </div>
 
-          <p className="text-[12px] leading-[1.55] text-agentos-muted">
-            Ключ подставляется в скрипт установки автоматически. Перевыпуск меняет ключ везде: сайт
-            снова заработает только после замены скрипта.
-          </p>
+          <p className="text-[12px] leading-[1.55] text-agentos-muted">{t.settings.keyNote}</p>
 
           <div className="flex flex-wrap gap-2">
             <Link
               href="/pricing"
               className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
             >
-              Тарифы и оплата
+              {t.settings.plansLink}
               <ArrowUpRight size={13} strokeWidth={1.8} aria-hidden="true" />
             </Link>
             <a
@@ -629,7 +617,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
               rel="noreferrer"
               className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
             >
-              Поддержка
+              {t.settings.supportLink}
               <ArrowUpRight size={13} strokeWidth={1.8} aria-hidden="true" />
             </a>
           </div>
@@ -642,27 +630,25 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
               className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
             >
               <RefreshCw size={13} strokeWidth={1.8} aria-hidden="true" />
-              Перевыпустить ключ
+              {t.settings.regenerate}
             </button>
           ) : (
             <div className="rounded-control border border-agentos-line bg-agentos-bg px-3.5 py-3">
-              <p className="text-[12px] leading-[1.55] text-agentos-graphite">
-                Виджет на сайте перестанет работать до замены скрипта. Продолжить?
-              </p>
+              <p className="text-[12px] leading-[1.55] text-agentos-graphite">{t.settings.regenerateConfirm}</p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={handleRegenerateKey}
                   className="inline-flex h-8 items-center rounded-control bg-agentos-down px-3 text-[12px] font-medium text-white transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30"
                 >
-                  Перевыпустить
+                  {t.settings.regenerateShort}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmingKey(false)}
                   className="inline-flex h-8 items-center rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
                 >
-                  Отмена
+                  {t.settings.cancel}
                 </button>
               </div>
             </div>
@@ -672,10 +658,12 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
 
       <Card className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-agentos-ink">Аккаунт</p>
+          <p className="text-[13px] font-medium text-agentos-ink">{t.settings.accountTitle}</p>
           <p className="mt-0.5 truncate text-[12px] text-agentos-muted">
             {account?.email} ·{' '}
-            {account?.plan === 'free' ? `бесплатный тариф, ${FREE_DIALOGS} диалогов` : `тариф ${account?.plan}`}
+            {account?.plan === 'free'
+              ? t.settings.freePlanLine(FREE_DIALOGS)
+              : t.settings.paidPlanLine(account?.plan ?? '')}
           </p>
         </div>
         <button
@@ -684,7 +672,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
           className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
         >
           <LogOut size={13} strokeWidth={1.8} aria-hidden="true" />
-          Выйти
+          {t.settings.signOut}
         </button>
       </Card>
 
@@ -713,12 +701,18 @@ function ColorField({
   id,
   label,
   hint,
+  paletteLabel,
+  hexLabel,
   value,
   onChange,
 }: {
   id: string;
   label: string;
   hint: string;
+  /** Шаблон подписи палитры: «{label}: палитра». */
+  paletteLabel: (label: string) => string;
+  /** Шаблон подписи hex-поля: «{label}: hex». */
+  hexLabel: (label: string) => string;
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -733,7 +727,7 @@ function ColorField({
           type="color"
           value={expandHex(value)}
           onChange={(event) => onChange(event.target.value)}
-          aria-label={`${label}: палитра`}
+          aria-label={paletteLabel(label)}
           className="h-9 w-10 shrink-0 cursor-pointer rounded-[6px] border border-agentos-line bg-agentos-card p-0.5"
         />
         <input
@@ -741,7 +735,7 @@ function ColorField({
           value={value}
           maxLength={7}
           onChange={(event) => onChange(event.target.value)}
-          aria-label={`${label}: hex`}
+          aria-label={hexLabel(label)}
           className="h-9 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-2.5 font-mono text-[12px] uppercase text-agentos-ink outline-none transition-colors focus:border-agentos-ink"
         />
       </div>

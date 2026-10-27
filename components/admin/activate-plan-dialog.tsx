@@ -8,11 +8,11 @@ import { activatePlan } from '@/lib/admin/client';
 import {
   ADMIN_PAID_PLANS,
   ADMIN_PAYMENT_METHODS,
-  ADMIN_PLAN_LABELS,
   type AdminAccountRow,
   type PaidPlan,
   type PaymentMethod,
 } from '@/lib/admin/types';
+import { useAdminI18n } from './i18n';
 
 /**
  * Модалка «Активировать тариф».
@@ -41,6 +41,7 @@ export default function ActivatePlanDialog({
   account: AdminAccountRow;
   onActivated?: (plan: PaidPlan, telegram?: { ok: boolean; error?: string }) => void;
 }) {
+  const { t } = useAdminI18n();
   const [open, setOpen] = useState(false);
   const defaultPlan: PaidPlan = account.plan === 'free' ? 'start' : account.plan;
   const [plan, setPlan] = useState<PaidPlan>(defaultPlan);
@@ -80,11 +81,11 @@ export default function ActivatePlanDialog({
 
     const numericAmount = Number(amount.replace(',', '.'));
     if (!Number.isFinite(numericAmount) || numericAmount < 0) {
-      setError('Укажите корректную сумму');
+      setError(t.activatePlan.amountError);
       return;
     }
     if (!paidAt) {
-      setError('Укажите дату оплаты');
+      setError(t.activatePlan.dateError);
       return;
     }
 
@@ -101,7 +102,7 @@ export default function ActivatePlanDialog({
     });
 
     if (!result.ok) {
-      setError(result.error ?? 'Не удалось активировать тариф');
+      setError(result.error ?? t.activatePlan.submitError);
       setSubmitting(false);
       return;
     }
@@ -119,7 +120,7 @@ export default function ActivatePlanDialog({
           className="inline-flex h-8 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
         >
           <CreditCard size={13} strokeWidth={1.8} aria-hidden="true" />
-          Тариф
+          {t.activatePlan.trigger}
         </button>
       </Dialog.Trigger>
 
@@ -129,17 +130,19 @@ export default function ActivatePlanDialog({
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <Dialog.Title className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">
-                Активировать тариф
+                {t.activatePlan.title}
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-[12.5px] leading-[1.55] text-agentos-muted">
-                {account.clinicName.trim() || account.email} · сейчас{' '}
-                {account.plan === 'free' ? 'Free' : ADMIN_PLAN_LABELS[account.plan]}
+                {t.activatePlan.subtitle(
+                  account.clinicName.trim() || account.email,
+                  account.plan === 'free' ? t.plans.free : t.plans[account.plan],
+                )}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
               <button
                 type="button"
-                aria-label="Закрыть"
+                aria-label={t.activatePlan.closeAria}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
               >
                 <X size={15} strokeWidth={1.8} aria-hidden="true" />
@@ -150,7 +153,7 @@ export default function ActivatePlanDialog({
           <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
             <div>
               <label htmlFor={`plan-${account.id}`} className="block text-[12px] font-medium text-agentos-graphite">
-                Тариф
+                {t.activatePlan.planLabel}
               </label>
               <select
                 id={`plan-${account.id}`}
@@ -161,7 +164,7 @@ export default function ActivatePlanDialog({
               >
                 {ADMIN_PAID_PLANS.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.label} — {item.amount} GEL / месяц
+                    {t.activatePlan.planOption(t.plans[item.id], item.amount)}
                   </option>
                 ))}
               </select>
@@ -170,7 +173,7 @@ export default function ActivatePlanDialog({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor={`amount-${account.id}`} className="block text-[12px] font-medium text-agentos-graphite">
-                  Сумма, GEL
+                  {t.activatePlan.amountLabel}
                 </label>
                 <input
                   id={`amount-${account.id}`}
@@ -186,7 +189,7 @@ export default function ActivatePlanDialog({
               </div>
               <div>
                 <label htmlFor={`paidAt-${account.id}`} className="block text-[12px] font-medium text-agentos-graphite">
-                  Дата оплаты
+                  {t.activatePlan.dateLabel}
                 </label>
                 <input
                   id={`paidAt-${account.id}`}
@@ -201,7 +204,7 @@ export default function ActivatePlanDialog({
 
             <div>
               <label htmlFor={`method-${account.id}`} className="block text-[12px] font-medium text-agentos-graphite">
-                Способ оплаты
+                {t.activatePlan.methodLabel}
               </label>
               <select
                 id={`method-${account.id}`}
@@ -212,7 +215,7 @@ export default function ActivatePlanDialog({
               >
                 {ADMIN_PAYMENT_METHODS.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.label}
+                    {t.paymentMethods[item.id]}
                   </option>
                 ))}
               </select>
@@ -220,7 +223,8 @@ export default function ActivatePlanDialog({
 
             <div>
               <label htmlFor={`note-${account.id}`} className="block text-[12px] font-medium text-agentos-graphite">
-                Заметка <span className="font-normal text-agentos-subtle">— необязательно</span>
+                {t.activatePlan.noteLabel}{' '}
+                <span className="font-normal text-agentos-subtle">{t.activatePlan.noteOptional}</span>
               </label>
               <textarea
                 id={`note-${account.id}`}
@@ -229,14 +233,13 @@ export default function ActivatePlanDialog({
                 disabled={submitting}
                 rows={2}
                 maxLength={1000}
-                placeholder="Например: оплата за ноябрь, счёт №14"
+                placeholder={t.activatePlan.notePlaceholder}
                 className="mt-1.5 block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.55] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
               />
             </div>
 
             <p className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[11.5px] leading-[1.55] text-agentos-subtle">
-              Тариф изменится сразу. Платёж попадёт в журнал, а в Telegram уйдёт уведомление
-              с суммой и способом оплаты.
+              {t.activatePlan.hint}
             </p>
 
             {error && (
@@ -245,7 +248,7 @@ export default function ActivatePlanDialog({
                 className="flex items-start gap-2 rounded-control border border-agentos-down/30 bg-agentos-down/5 px-3 py-2.5 text-[12px] leading-[1.55] text-agentos-down"
               >
                 <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
-                <span>{error}</span>
+                <span>{t.errors.map(error)}</span>
               </div>
             )}
 
@@ -257,12 +260,12 @@ export default function ActivatePlanDialog({
               {submitting ? (
                 <>
                   <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-                  Активируем…
+                  {t.activatePlan.submitting}
                 </>
               ) : (
                 <>
                   <BadgeCheck size={15} strokeWidth={1.8} aria-hidden="true" />
-                  Активировать тариф
+                  {t.activatePlan.submit}
                 </>
               )}
             </button>

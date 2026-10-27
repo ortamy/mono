@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, CircleAlert, Eye, EyeOff, Loader2, LockKeyhole } from 'lucide-react';
 
+import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { adminLogin, adminSession } from '@/lib/admin/client';
+import { useAdminI18n } from './i18n';
 
 /**
  * Форма входа в админку.
@@ -30,6 +32,7 @@ function resolveNextPath(): string {
 
 export default function AdminLoginForm() {
   const router = useRouter();
+  const { t } = useAdminI18n();
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -67,7 +70,7 @@ export default function AdminLoginForm() {
 
     const trimmedLogin = login.trim();
     if (!trimmedLogin || !password) {
-      setError('Введите логин и пароль');
+      setError(t.login.requiredError);
       return;
     }
 
@@ -83,7 +86,7 @@ export default function AdminLoginForm() {
       return;
     }
 
-    setError(result.error ?? 'Не удалось войти');
+    setError(result.error ?? t.login.failedDefault);
     // Подсказка про статический хостинг уже показана до отправки; после
     // неудачной попытки важнее текст ошибки, а не два похожих абзаца подряд.
     setUnavailable(false);
@@ -93,20 +96,23 @@ export default function AdminLoginForm() {
   return (
     <main className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <div className="mx-auto flex min-h-screen w-full max-w-[1080px] flex-col px-5 py-7 sm:px-8">
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between gap-3">
           <Link
             href="/"
             className="text-[16px] font-semibold tracking-[-0.5px] transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
           >
             mono.<span className="text-agentos-muted"> / admin</span>
           </Link>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-[12px] text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
-          >
-            <ArrowLeft size={13} strokeWidth={1.7} aria-hidden="true" />
-            На сайт
-          </Link>
+          <div className="flex items-center gap-3">
+            <LanguageToggle label={t.common.languageLabel} />
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-[12px] text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            >
+              <ArrowLeft size={13} strokeWidth={1.7} aria-hidden="true" />
+              {t.common.backToSite}
+            </Link>
+          </div>
         </header>
 
         <div className="flex flex-1 items-center justify-center py-10">
@@ -119,10 +125,9 @@ export default function AdminLoginForm() {
                 <LockKeyhole size={18} strokeWidth={1.7} />
               </span>
 
-              <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.6px]">Вход в админку</h1>
+              <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.6px]">{t.login.title}</h1>
               <p className="mt-1.5 text-[13px] leading-[1.6] text-agentos-muted">
-                Доступ только для сотрудников mono. Логин и пароль задаются переменными окружения
-                на сервере.
+                {t.login.intro}
               </p>
 
               {/* method="post" — страховка до гидратации: без JS форма не должна
@@ -130,7 +135,7 @@ export default function AdminLoginForm() {
               <form onSubmit={handleSubmit} method="post" className="mt-6 space-y-4" noValidate>
                 <div>
                   <label htmlFor="admin-login" className="block text-[12px] font-medium text-agentos-graphite">
-                    Логин
+                    {t.login.loginLabel}
                   </label>
                   <input
                     id="admin-login"
@@ -152,7 +157,7 @@ export default function AdminLoginForm() {
 
                 <div>
                   <label htmlFor="admin-password" className="block text-[12px] font-medium text-agentos-graphite">
-                    Пароль
+                    {t.login.passwordLabel}
                   </label>
                   <div className="relative mt-1.5">
                     <input
@@ -173,8 +178,8 @@ export default function AdminLoginForm() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((value) => !value)}
-                      aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
-                      title={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                      aria-label={showPassword ? t.login.hidePassword : t.login.showPassword}
+                      title={showPassword ? t.login.hidePassword : t.login.showPassword}
                       className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-agentos-subtle transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-inset"
                     >
                       {showPassword ? (
@@ -192,16 +197,15 @@ export default function AdminLoginForm() {
                     className="flex items-start gap-2 rounded-control border border-agentos-down/30 bg-agentos-down/5 px-3 py-2.5 text-[12px] leading-[1.55] text-agentos-down"
                   >
                     <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
-                    <span>{error}</span>
+                    <span>{t.errors.map(error)}</span>
                   </div>
                 )}
 
                 {unavailable && (
                   <p className="rounded-control border border-agentos-line bg-agentos-soft/60 px-3 py-2.5 text-[11.5px] leading-[1.55] text-agentos-subtle">
-                    API админки недоступен на этом хосте. На статической сборке (GitHub Pages)
-                    серверных роутов нет — откройте сайт на Render или запустите{' '}
-                    <code className="font-mono">npm run dev</code> локально. Проверьте, что в
-                    окружении заданы ADMIN_LOGIN и ADMIN_PASSWORD.
+                    {t.login.unavailableBefore}
+                    <code className="font-mono">{t.login.unavailableCode}</code>
+                    {t.login.unavailableAfter}
                   </p>
                 )}
 
@@ -213,17 +217,20 @@ export default function AdminLoginForm() {
                   {submitting ? (
                     <>
                       <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-                      Проверяем…
+                      {t.login.submitting}
                     </>
                   ) : (
-                    'Войти'
+                    t.login.submit
                   )}
                 </button>
               </form>
             </div>
 
             <p className="mt-4 text-center text-[11px] leading-[1.6] text-agentos-subtle">
-              Не сотрудник? <Link href="/dashboard" className="underline underline-offset-2 hover:text-agentos-ink">Кабинет клиента</Link>
+              {t.login.notStaff}{' '}
+              <Link href="/dashboard" className="underline underline-offset-2 hover:text-agentos-ink">
+                {t.login.clientCabinetLink}
+              </Link>
             </p>
           </div>
         </div>

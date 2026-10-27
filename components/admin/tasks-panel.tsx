@@ -22,16 +22,10 @@ import {
   updateAdminTask,
 } from '@/lib/admin/client';
 import type { Agent, Task, TaskRun, TaskSchedule, TaskType } from '@/lib/agents/types';
-import { scheduleLabel } from '@/lib/agents/schedule';
+import type { AdminMessages } from '@/lib/admin-i18n';
+import { localeTag, type Language } from '@/lib/i18n';
 import { markdownToHtml } from '@/lib/markdown';
-
-const TYPE_LABEL: Record<TaskType, string> = {
-  'content-draft': 'Черновик статьи',
-  'seo-audit': 'SEO-аудит',
-  'link-check': 'Проверка ссылок',
-  'competitor-research': 'Разведка конкурентов',
-  manual: 'Ручная задача',
-};
+import { useAdminI18n } from './i18n';
 
 const TYPES: TaskType[] = ['content-draft', 'seo-audit', 'link-check', 'competitor-research', 'manual'];
 const SCHEDULES: TaskSchedule[] = ['manual', 'nightly', 'weekly'];
@@ -43,10 +37,10 @@ function statusClass(status: TaskRun['status'] | 'idle'): string {
   return 'border-agentos-line bg-agentos-card text-agentos-muted';
 }
 
-function formatDate(value: string | null): string {
+function formatDate(value: string | null, lang: Language, t: AdminMessages): string {
   if (!value) return '—';
   try {
-    return new Date(value).toLocaleString('ru-RU', {
+    return new Date(value).toLocaleString(localeTag(lang), {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',
@@ -58,6 +52,7 @@ function formatDate(value: string | null): string {
 }
 
 export default function TasksPanel({ active }: { active: boolean }) {
+  const { lang, t } = useAdminI18n();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -166,11 +161,11 @@ export default function TasksPanel({ active }: { active: boolean }) {
   async function handleCreate() {
     setFormError('');
     if (name.trim().length < 3) {
-      setFormError('Название — минимум 3 символа');
+      setFormError(t.tasks.nameError);
       return;
     }
     if (!agentId) {
-      setFormError('Выберите агента');
+      setFormError(t.tasks.agentError);
       return;
     }
 
@@ -179,7 +174,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
     setSaving(false);
 
     if (!result.ok) {
-      setFormError(result.error);
+      setFormError(t.errors.map(result.error));
       return;
     }
     setShowForm(false);
@@ -233,12 +228,12 @@ export default function TasksPanel({ active }: { active: boolean }) {
   }
 
   async function handleDelete(task: Task) {
-    if (!window.confirm(`Удалить задачу «${task.name}» и всю её историю?`)) return;
+    if (!window.confirm(t.tasks.confirmDelete(task.name))) return;
     setBusyId(task.id);
     const result = await deleteAdminTask(task.id);
     setBusyId(null);
     if (!result.ok) {
-      setError(result.error || 'Не удалось удалить');
+      setError(result.error || t.tasks.deleteError);
       return;
     }
     setTasks((rows) => rows.filter((row) => row.id !== task.id));
@@ -249,10 +244,10 @@ export default function TasksPanel({ active }: { active: boolean }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="admin-heading-tasks" className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">
-            Задачи агентов
+            {t.tasks.heading}
           </h2>
           <p className="mt-1 max-w-[640px] text-[12.5px] leading-[1.6] text-agentos-muted">
-            Расписание, ручной запуск и история. Результат каждой задачи сохраняется в карточке выполнения.
+            {t.tasks.subtitle}
           </p>
         </div>
         <button
@@ -264,13 +259,13 @@ export default function TasksPanel({ active }: { active: boolean }) {
           className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-agentos-ink px-3.5 text-[12px] font-medium text-white transition-opacity hover:opacity-85"
         >
           {showForm ? <X size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
-          {showForm ? 'Закрыть' : 'Новая задача'}
+          {showForm ? t.common.close : t.tasks.newTask}
         </button>
       </div>
 
       {error && (
         <p role="alert" className="mb-4 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] text-agentos-down">
-          {error}
+          {t.errors.map(error)}
         </p>
       )}
 
@@ -278,16 +273,16 @@ export default function TasksPanel({ active }: { active: boolean }) {
         <div className="mb-5 rounded-[8px] border border-agentos-line bg-agentos-card p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-[12px] text-agentos-muted">
-              Название
+              {t.tasks.formName}
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Ночной SEO-аудит"
+                placeholder={t.tasks.namePlaceholder}
                 className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
               />
             </label>
             <label className="block text-[12px] text-agentos-muted">
-              Агент
+              {t.tasks.agent}
               <select
                 value={agentId}
                 onChange={(event) => setAgentId(event.target.value)}
@@ -301,7 +296,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
               </select>
             </label>
             <label className="block text-[12px] text-agentos-muted">
-              Тип
+              {t.tasks.type}
               <select
                 value={type}
                 onChange={(event) => setType(event.target.value as TaskType)}
@@ -309,13 +304,13 @@ export default function TasksPanel({ active }: { active: boolean }) {
               >
                 {TYPES.map((item) => (
                   <option key={item} value={item}>
-                    {TYPE_LABEL[item]}
+                    {t.tasks.typeNames[item]}
                   </option>
                 ))}
               </select>
             </label>
             <label className="block text-[12px] text-agentos-muted">
-              Расписание
+              {t.tasks.schedule}
               <select
                 value={schedule}
                 onChange={(event) => setSchedule(event.target.value as TaskSchedule)}
@@ -323,7 +318,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
               >
                 {SCHEDULES.map((item) => (
                   <option key={item} value={item}>
-                    {scheduleLabel(item)}
+                    {t.tasks.scheduleNames[item]}
                   </option>
                 ))}
               </select>
@@ -334,16 +329,16 @@ export default function TasksPanel({ active }: { active: boolean }) {
             {type === 'content-draft' && (
               <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
                 <label className="block text-[12px] text-agentos-muted">
-                  Тема
+                  {t.tasks.topic}
                   <input
                     value={topic}
                     onChange={(event) => setTopic(event.target.value)}
-                    placeholder="Почему клиника теряет пациентов ночью"
+                    placeholder={t.tasks.topicPlaceholder}
                     className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
                   />
                 </label>
                 <label className="block text-[12px] text-agentos-muted">
-                  Черновиков
+                  {t.tasks.drafts}
                   <input
                     type="number"
                     min={1}
@@ -357,12 +352,12 @@ export default function TasksPanel({ active }: { active: boolean }) {
             )}
             {type === 'seo-audit' && (
               <label className="block text-[12px] text-agentos-muted">
-                Маршруты (пусто — все страницы app/)
+                {t.tasks.paths}
                 <textarea
                   value={paths}
                   onChange={(event) => setPaths(event.target.value)}
                   rows={2}
-                  placeholder="/, /web, /agents"
+                  placeholder={t.tasks.pathsPlaceholder}
                   className="mt-1 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
                 />
               </label>
@@ -370,7 +365,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
             {type === 'competitor-research' && (
               <div className="grid gap-3">
                 <label className="block text-[12px] text-agentos-muted">
-                  URL конкурентов (по одному в строке)
+                  {t.tasks.urls}
                   <textarea
                     value={urls}
                     onChange={(event) => setUrls(event.target.value)}
@@ -380,12 +375,12 @@ export default function TasksPanel({ active }: { active: boolean }) {
                   />
                 </label>
                 <label className="block text-[12px] text-agentos-muted">
-                  Заметки
+                  {t.tasks.notes}
                   <textarea
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
                     rows={3}
-                    placeholder="Что уже известно: цены, фичи, слабые места"
+                    placeholder={t.tasks.notesPlaceholder}
                     className="mt-1 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
                   />
                 </label>
@@ -393,12 +388,12 @@ export default function TasksPanel({ active }: { active: boolean }) {
             )}
             {type === 'manual' && (
               <label className="block text-[12px] text-agentos-muted">
-                Инструкция
+                {t.tasks.instruction}
                 <textarea
                   value={instruction}
                   onChange={(event) => setInstruction(event.target.value)}
                   rows={3}
-                  placeholder="Что нужно сделать и как понять, что готово"
+                  placeholder={t.tasks.instructionPlaceholder}
                   className="mt-1 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
                 />
               </label>
@@ -413,7 +408,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
                 onChange={(event) => setEnabled(event.target.checked)}
                 className="h-3.5 w-3.5 accent-[var(--agentos-ink)]"
               />
-              Включена
+              {t.tasks.enabled}
             </label>
             <div className="flex items-center gap-2">
               {formError && <span className="text-[12px] text-agentos-down">{formError}</span>}
@@ -424,7 +419,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
                 className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-agentos-ink px-3.5 text-[12px] font-medium text-white transition-opacity hover:opacity-85 disabled:opacity-50"
               >
                 {saving && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}
-                Создать
+                {t.tasks.create}
               </button>
             </div>
           </div>
@@ -433,22 +428,22 @@ export default function TasksPanel({ active }: { active: boolean }) {
 
       {loading ? (
         <p className="inline-flex items-center gap-2 py-8 text-[13px] text-agentos-muted">
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" /> Загружаем задачи…
+          <Loader2 size={14} className="animate-spin" aria-hidden="true" /> {t.tasks.loading}
         </p>
       ) : tasks.length === 0 ? (
         <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-5 py-10 text-center">
-          <p className="text-[13px] text-agentos-muted">Задач пока нет. Создайте первую — например, SEO-аудит.</p>
+          <p className="text-[13px] text-agentos-muted">{t.tasks.empty}</p>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-[8px] border border-agentos-line bg-agentos-card">
           <table className="w-full min-w-[760px] border-collapse text-left text-[12.5px]">
             <thead>
               <tr className="border-b border-agentos-line text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">
-                <th className="px-4 py-2.5 font-medium">Задача</th>
-                <th className="px-4 py-2.5 font-medium">Агент</th>
-                <th className="px-4 py-2.5 font-medium">Расписание</th>
-                <th className="px-4 py-2.5 font-medium">Статус</th>
-                <th className="px-4 py-2.5 font-medium">Действия</th>
+                <th className="px-4 py-2.5 font-medium">{t.tasks.thTask}</th>
+                <th className="px-4 py-2.5 font-medium">{t.tasks.thAgent}</th>
+                <th className="px-4 py-2.5 font-medium">{t.tasks.thSchedule}</th>
+                <th className="px-4 py-2.5 font-medium">{t.tasks.thStatus}</th>
+                <th className="px-4 py-2.5 font-medium">{t.tasks.thActions}</th>
               </tr>
             </thead>
             <tbody>
@@ -461,6 +456,8 @@ export default function TasksPanel({ active }: { active: boolean }) {
                   runsOpen={runsFor === task.id}
                   runs={runsFor === task.id ? runs : []}
                   runsLoading={runsFor === task.id && runsLoading}
+                  lang={lang}
+                  t={t}
                   onRun={() => void handleRun(task)}
                   onToggle={() => void handleToggle(task)}
                   onHistory={() => void handleHistory(task)}
@@ -482,6 +479,8 @@ function TaskRow({
   runsOpen,
   runs,
   runsLoading,
+  lang,
+  t,
   onRun,
   onToggle,
   onHistory,
@@ -493,6 +492,8 @@ function TaskRow({
   runsOpen: boolean;
   runs: TaskRun[];
   runsLoading: boolean;
+  lang: Language;
+  t: AdminMessages;
   onRun: () => void;
   onToggle: () => void;
   onHistory: () => void;
@@ -503,22 +504,24 @@ function TaskRow({
       <tr className="border-b border-agentos-line/70 align-top last:border-b-0">
         <td className="px-4 py-3">
           <p className="font-medium text-agentos-ink">{task.name}</p>
-          <p className="mt-0.5 text-[11.5px] text-agentos-subtle">{TYPE_LABEL[task.type]}</p>
+          <p className="mt-0.5 text-[11.5px] text-agentos-subtle">{t.tasks.typeNames[task.type]}</p>
         </td>
         <td className="px-4 py-3 text-agentos-muted">{agentName}</td>
         <td className="px-4 py-3">
           <span className="rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[11px] text-agentos-muted">
-            {scheduleLabel(task.schedule)}
+            {t.tasks.scheduleNames[task.schedule]}
           </span>
           {task.nextRunAt && (
-            <p className="mt-1 text-[11px] text-agentos-faint">след. {formatDate(task.nextRunAt)}</p>
+            <p className="mt-1 text-[11px] text-agentos-faint">
+              {t.tasks.nextRun(formatDate(task.nextRunAt, lang, t))}
+            </p>
           )}
         </td>
         <td className="px-4 py-3">
           <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] ${statusClass(task.enabled ? 'success' : 'idle')}`}>
-            {task.enabled ? 'включена' : 'выключена'}
+            {task.enabled ? t.tasks.enabledBadge : t.tasks.disabledBadge}
           </span>
-          <p className="mt-1 text-[11px] text-agentos-faint">{formatDate(task.updatedAt)}</p>
+          <p className="mt-1 text-[11px] text-agentos-faint">{formatDate(task.updatedAt, lang, t)}</p>
         </td>
         <td className="px-4 py-3">
           <div className="flex flex-wrap items-center gap-1">
@@ -526,17 +529,17 @@ function TaskRow({
               type="button"
               onClick={onRun}
               disabled={busy}
-              title="Запустить сейчас"
+              title={t.tasks.runNowTitle}
               className="inline-flex h-8 items-center gap-1 rounded-[5px] border border-agentos-line px-2 text-[11.5px] text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-50"
             >
               {busy ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
-              Запустить
+              {t.tasks.run}
             </button>
             <button
               type="button"
               onClick={onToggle}
               disabled={busy}
-              title={task.enabled ? 'Выключить' : 'Включить'}
+              title={task.enabled ? t.tasks.disable : t.tasks.enable}
               className="inline-flex h-8 w-8 items-center justify-center rounded-[5px] border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft disabled:opacity-50"
             >
               <Power size={12} aria-hidden="true" />
@@ -544,7 +547,7 @@ function TaskRow({
             <button
               type="button"
               onClick={onHistory}
-              title="История"
+              title={t.tasks.history}
               aria-expanded={runsOpen}
               className="inline-flex h-8 w-8 items-center justify-center rounded-[5px] border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft"
             >
@@ -554,7 +557,7 @@ function TaskRow({
               type="button"
               onClick={onDelete}
               disabled={busy}
-              title="Удалить"
+              title={t.tasks.delete}
               className="inline-flex h-8 w-8 items-center justify-center rounded-[5px] border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-down/10 hover:text-agentos-down disabled:opacity-50"
             >
               <Trash2 size={12} aria-hidden="true" />
@@ -567,21 +570,21 @@ function TaskRow({
           <td colSpan={5} className="px-4 py-3">
             {runsLoading ? (
               <p className="inline-flex items-center gap-2 text-[12px] text-agentos-muted">
-                <Loader2 size={12} className="animate-spin" aria-hidden="true" /> Загружаем историю…
+                <Loader2 size={12} className="animate-spin" aria-hidden="true" /> {t.tasks.runsLoading}
               </p>
             ) : runs.length === 0 ? (
-              <p className="text-[12px] text-agentos-muted">Запусков ещё не было.</p>
+              <p className="text-[12px] text-agentos-muted">{t.tasks.noRuns}</p>
             ) : (
               <ul className="space-y-3">
                 {runs.map((run) => (
                   <li key={run.id} className="rounded-[6px] border border-agentos-line bg-agentos-card p-3">
                     <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-agentos-muted">
                       <span className={`inline-flex items-center rounded-full border px-2 py-0.5 ${statusClass(run.status)}`}>
-                        {run.status}
+                        {t.tasks.runStatuses[run.status]}
                       </span>
-                      <span>{formatDate(run.startedAt)}</span>
+                      <span>{formatDate(run.startedAt, lang, t)}</span>
                       <span>·</span>
-                      <span>{run.triggeredBy === 'schedule' ? 'по расписанию' : 'вручную'}</span>
+                      <span>{t.tasks.triggers[run.triggeredBy]}</span>
                       <ChevronDown size={12} className="ml-auto text-agentos-faint" aria-hidden="true" />
                     </div>
                     {run.summary && <p className="mt-1.5 text-[12.5px] text-agentos-ink">{run.summary}</p>}
@@ -589,7 +592,7 @@ function TaskRow({
                     {run.resultMd && (
                       <details className="mt-2">
                         <summary className="cursor-pointer text-[12px] text-agentos-muted hover:text-agentos-ink">
-                          Показать результат
+                          {t.tasks.showResult}
                         </summary>
                         <div
                           className="mt-2 max-h-[420px] overflow-y-auto rounded-[6px] border border-agentos-line bg-agentos-bg p-3"

@@ -17,9 +17,11 @@ import { useRouter } from 'next/navigation';
 
 import { currentSnapshot, signOut } from '@/lib/accounts/browser';
 import type { AuthSnapshot } from '@/lib/accounts/browser';
+import { useDashboardI18n } from './i18n';
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const { t } = useDashboardI18n();
   const [snapshot, setSnapshot] = useState<AuthSnapshot | null>(null);
   const [checking, setChecking] = useState(true);
 
@@ -56,7 +58,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     // раньше, чем согласие на авторизацию загрузилось и попало в localStorage.
     return (
       <div className="flex min-h-screen items-center justify-center bg-agentos-bg font-agentos text-agentos-ink">
-        <p className="text-[14px] text-agentos-muted">Загрузка кабинета…</p>
+        <p className="text-[14px] text-agentos-muted">{t.auth.loading}</p>
       </div>
     );
   }

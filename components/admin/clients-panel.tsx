@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { BadgeCheck, CircleAlert, Loader2, RefreshCw, Search, Users } from 'lucide-react';
 
 import {
-  ADMIN_PLAN_LABELS,
   ADMIN_STATUS_META,
   type AdminAccountRow,
   type AdminAccountStatus,
@@ -12,6 +11,7 @@ import {
 } from '@/lib/admin/types';
 import { cn } from '@/lib/utils';
 import ActivatePlanDialog from './activate-plan-dialog';
+import { useAdminI18n } from './i18n';
 import { Card } from './ui';
 
 /**
@@ -20,14 +20,17 @@ import { Card } from './ui';
  * Данные приходят пропсом из защищённого /api/admin/overview — компонент не
  * делает собственных запросов и не знает, откуда взялся список. Фильтры
  * локальные: база небольшая, серверный поиск здесь только усложнил бы код.
+ *
+ * Подписи тарифов и статусов переводятся по ключу: ADMIN_PLAN_LABELS и
+ * ADMIN_STATUS_META — общие с сервером константы, их текст не меняем.
  */
 
-const STATUS_FILTERS: { id: AdminAccountStatus | 'all'; label: string }[] = [
-  { id: 'all', label: 'Все статусы' },
-  { id: 'active', label: 'Активные' },
-  { id: 'trial', label: 'Пробные' },
-  { id: 'limit', label: 'Лимит исчерпан' },
-  { id: 'disabled', label: 'Виджет выключен' },
+const STATUS_FILTER_IDS: (AdminAccountStatus | 'all')[] = [
+  'all',
+  'active',
+  'trial',
+  'limit',
+  'disabled',
 ];
 
 export function ClientsPanel({
@@ -43,6 +46,7 @@ export function ClientsPanel({
   error: string;
   onRefresh: () => void;
 }) {
+  const { t } = useAdminI18n();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<AdminAccountStatus | 'all'>('all');
   const [notice, setNotice] = useState('');
@@ -67,13 +71,11 @@ export function ClientsPanel({
   const filtered = query.trim().length > 0 || status !== 'all';
 
   function handleActivated(email: string, plan: PaidPlan, telegram?: { ok: boolean; error?: string }) {
-    const label = ADMIN_PLAN_LABELS[plan];
+    const label = t.plans[plan];
     setNotice(
       telegram && !telegram.ok
-        ? `Тариф «${label}» активирован для ${email}. Уведомление в Telegram не ушло: ${
-            telegram.error ?? 'неизвестная ошибка'
-          }.`
-        : `Тариф «${label}» активирован для ${email}.`,
+        ? t.clients.activatedTelegram(label, email, telegram.error ?? t.clients.telegramUnknown)
+        : t.clients.activated(label, email),
     );
     onRefresh();
   }
@@ -83,17 +85,18 @@ export function ClientsPanel({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="admin-heading-clients" className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">
-            Клиенты
+            {t.clients.heading}
           </h2>
           <p className="mt-1 text-[12.5px] leading-[1.6] text-agentos-muted">
-            Аккаунты из <code className="font-mono text-[11.5px]">data/accounts.json</code>. Пароли и ключи
-            в таблицу не попадают.
+            {t.clients.subtitleBefore}
+            <code className="font-mono text-[11.5px]">{t.clients.subtitleCode}</code>
+            {t.clients.subtitleAfter}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="inline-flex h-8 items-center rounded-full border border-agentos-line bg-agentos-card px-2.5 text-[11px] tabular-nums text-agentos-muted">
-            {rows.length} {rows.length === 1 ? 'аккаунт' : rows.length < 5 ? 'аккаунта' : 'аккаунтов'}
+            {t.clients.accountCount(rows.length)}
           </span>
           <button
             type="button"
@@ -107,7 +110,7 @@ export function ClientsPanel({
               aria-hidden="true"
               className={refreshing ? 'animate-spin' : undefined}
             />
-            Обновить
+            {t.common.refresh}
           </button>
         </div>
       </div>
@@ -119,14 +122,14 @@ export function ClientsPanel({
         >
           <span className="flex items-start gap-2">
             <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
-            {error}
+            {t.errors.map(error)}
           </span>
           <button
             type="button"
             onClick={onRefresh}
             className="rounded-[3px] font-medium underline underline-offset-2 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30"
           >
-            Повторить
+            {t.common.retry}
           </button>
         </div>
       )}
@@ -151,20 +154,20 @@ export function ClientsPanel({
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-agentos-faint"
             />
             <label htmlFor="admin-clients-search" className="sr-only">
-              Поиск по email, клинике или домену
+              {t.clients.searchLabel}
             </label>
             <input
               id="admin-clients-search"
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Поиск по email, клинике или домену"
+              placeholder={t.clients.searchPlaceholder}
               className="h-9 w-full rounded-control border border-agentos-line bg-agentos-bg pl-9 pr-3 text-[12.5px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
             />
           </div>
 
           <label htmlFor="admin-clients-status" className="sr-only">
-            Фильтр по статусу
+            {t.clients.statusFilterAria}
           </label>
           <select
             id="admin-clients-status"
@@ -172,16 +175,16 @@ export function ClientsPanel({
             onChange={(event) => setStatus(event.target.value as AdminAccountStatus | 'all')}
             className="h-9 rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[12px] text-agentos-graphite focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
           >
-            {STATUS_FILTERS.map((filter) => (
-              <option key={filter.id} value={filter.id}>
-                {filter.label}
+            {STATUS_FILTER_IDS.map((id) => (
+              <option key={id} value={id}>
+                {t.clients.filters[id]}
               </option>
             ))}
           </select>
 
           {filtered && (
             <span className="text-[11px] tabular-nums text-agentos-subtle">
-              {visibleRows.length} из {rows.length}
+              {t.clients.shownOf(visibleRows.length, rows.length)}
             </span>
           )}
         </div>
@@ -190,13 +193,13 @@ export function ClientsPanel({
           <TableSkeleton />
         ) : rows.length === 0 ? (
           <EmptyState
-            title="Аккаунтов пока нет"
-            description="Как только клиент зарегистрируется, его аккаунт появится в этой таблице — с тарифом и расходом диалогов."
+            title={t.clients.emptyTitle}
+            description={t.clients.emptyText}
           />
         ) : visibleRows.length === 0 ? (
           <EmptyState
-            title="Ничего не найдено"
-            description="По этому запросу и статусу аккаунтов нет. Сбросьте фильтры, чтобы увидеть весь список."
+            title={t.clients.notFoundTitle}
+            description={t.clients.notFoundText}
             action={
               <button
                 type="button"
@@ -206,7 +209,7 @@ export function ClientsPanel({
                 }}
                 className="mt-3 inline-flex h-9 items-center rounded-control border border-agentos-line px-3 text-[12px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
               >
-                Сбросить фильтры
+                {t.clients.resetFilters}
               </button>
             }
           />
@@ -214,15 +217,15 @@ export function ClientsPanel({
           <>
             <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[860px] border-collapse text-left">
-                <caption className="sr-only">Список аккаунтов клиентов</caption>
+                <caption className="sr-only">{t.clients.tableCaption}</caption>
                 <thead>
                   <tr className="border-b border-agentos-line bg-agentos-bg/60">
-                    <Th>Email</Th>
-                    <Th>Название клиники</Th>
-                    <Th>Тариф</Th>
-                    <Th className="text-right">Потрачено диалогов</Th>
-                    <Th>Статус</Th>
-                    <Th>Действия</Th>
+                    <Th>{t.clients.thEmail}</Th>
+                    <Th>{t.clients.thClinic}</Th>
+                    <Th>{t.clients.thPlan}</Th>
+                    <Th className="text-right">{t.clients.thDialogs}</Th>
+                    <Th>{t.clients.thStatus}</Th>
+                    <Th>{t.clients.thActions}</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -256,7 +259,7 @@ export function ClientsPanel({
       {loading && rows.length > 0 && (
         <p className="mt-3 inline-flex items-center gap-2 text-[11.5px] text-agentos-subtle">
           <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-          Обновляем список…
+          {t.clients.updating}
         </p>
       )}
     </section>
@@ -284,11 +287,15 @@ function ClientRow({
   row: AdminAccountRow;
   onActivated: (plan: PaidPlan, telegram?: { ok: boolean; error?: string }) => void;
 }) {
+  const { t } = useAdminI18n();
+
   return (
     <tr className="border-b border-agentos-line/80 align-top last:border-0 hover:bg-agentos-soft/40">
       <td className="px-4 py-3.5 sm:px-5">
         <p className="text-[12.5px] font-medium leading-[1.5] text-agentos-ink">{row.email}</p>
-        <p className="mt-0.5 text-[10.5px] tabular-nums text-agentos-subtle">с {row.createdAt.slice(0, 10)}</p>
+        <p className="mt-0.5 text-[10.5px] tabular-nums text-agentos-subtle">
+          {t.clients.since(row.createdAt.slice(0, 10))}
+        </p>
       </td>
 
       <td className="px-4 py-3.5 sm:px-5">
@@ -323,38 +330,42 @@ function ClientCard({
   row: AdminAccountRow;
   onActivated: (plan: PaidPlan, telegram?: { ok: boolean; error?: string }) => void;
 }) {
+  const { t } = useAdminI18n();
+
   return (
     <li className="px-4 py-3.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="break-all text-[12.5px] font-medium leading-[1.5] text-agentos-ink">{row.email}</p>
-          <p className="mt-0.5 text-[10.5px] tabular-nums text-agentos-subtle">с {row.createdAt.slice(0, 10)}</p>
+          <p className="mt-0.5 text-[10.5px] tabular-nums text-agentos-subtle">
+            {t.clients.since(row.createdAt.slice(0, 10))}
+          </p>
         </div>
         <StatusBadge status={row.status} />
       </div>
 
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5">
         <div className="min-w-0">
-          <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">Клиника</dt>
+          <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">{t.clients.clinic}</dt>
           <dd className="mt-0.5 truncate text-[12px] leading-[1.5] text-agentos-graphite">
             {row.clinicName.trim() || '—'}
           </dd>
         </div>
         <div>
-          <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">Тариф</dt>
+          <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">{t.clients.thPlan}</dt>
           <dd className="mt-0.5">
             <PlanPill plan={row.plan} />
           </dd>
         </div>
         <div>
-          <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">Потрачено диалогов</dt>
+          <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">{t.clients.thDialogs}</dt>
           <dd className="mt-0.5">
             <DialogsValue row={row} />
           </dd>
         </div>
         {row.domain && (
           <div className="min-w-0">
-            <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">Домен</dt>
+            <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">{t.clients.domain}</dt>
             <dd className="mt-0.5 truncate text-[12px] leading-[1.5] text-agentos-graphite">{row.domain}</dd>
           </div>
         )}
@@ -368,14 +379,17 @@ function ClientCard({
 }
 
 function PlanPill({ plan }: { plan: AdminAccountRow['plan'] }) {
+  const { t } = useAdminI18n();
+
   return (
     <span className="inline-flex items-center rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[11px] font-medium text-agentos-graphite">
-      {ADMIN_PLAN_LABELS[plan]}
+      {t.plans[plan]}
     </span>
   );
 }
 
 function StatusBadge({ status }: { status: AdminAccountRow['status'] }) {
+  const { t } = useAdminI18n();
   const meta = ADMIN_STATUS_META[status];
 
   return (
@@ -386,19 +400,21 @@ function StatusBadge({ status }: { status: AdminAccountRow['status'] }) {
       )}
     >
       <span className={cn('h-1.5 w-1.5 rounded-full', meta.dot)} aria-hidden="true" />
-      {meta.label}
+      {t.statuses[status]}
     </span>
   );
 }
 
 function DialogsValue({ row }: { row: AdminAccountRow }) {
+  const { t } = useAdminI18n();
+
   return (
     <>
       <span className="text-[13px] font-medium tabular-nums text-agentos-ink">{row.dialogsUsed}</span>
       {row.plan === 'free' ? (
         <span className="text-[11px] tabular-nums text-agentos-subtle"> / {row.dialogLimit}</span>
       ) : (
-        <span className="ml-1.5 text-[11px] text-agentos-subtle">без лимита</span>
+        <span className="ml-1.5 text-[11px] text-agentos-subtle">{t.clients.unlimited}</span>
       )}
     </>
   );

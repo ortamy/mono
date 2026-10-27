@@ -26,8 +26,11 @@ import {
   type ParserRow,
   type ParserStatus,
 } from '@/lib/chat-widgets';
+import type { Language } from '@/lib/i18n';
 import { publicPath } from '@/lib/site';
 import { cn } from '@/lib/utils';
+import { useAdminI18n } from './i18n';
+import type { AdminMessages } from '@/lib/admin-i18n';
 import { Card } from './ui';
 
 const EXAMPLE_URLS = [
@@ -36,10 +39,11 @@ const EXAMPLE_URLS = [
   'https://google.com',
 ].join('\n');
 
-const STATUS_META: Record<ParserStatus, { label: string; dot: string }> = {
-  success: { label: 'Успех', dot: 'bg-agentos-up' },
-  empty: { label: 'Без виджета', dot: 'bg-agentos-faint' },
-  error: { label: 'Ошибка', dot: 'bg-agentos-down' },
+/** Точки статуса; подписи — из словаря, чтобы строка переводилась на рендере. */
+const STATUS_DOTS: Record<ParserStatus, string> = {
+  success: 'bg-agentos-up',
+  empty: 'bg-agentos-faint',
+  error: 'bg-agentos-down',
 };
 
 type Phase = 'idle' | 'running' | 'done';
@@ -77,18 +81,20 @@ function prettyUrl(url: string): string {
   return url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
 }
 
-function formatElapsed(ms: number): string {
+function formatElapsed(ms: number, t: AdminMessages): string {
   const seconds = Math.floor(ms / 1000);
-  if (seconds < 60) return `${seconds} с`;
+  if (seconds < 60) return t.leadParser.seconds(String(seconds));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-function formatDuration(ms: number): string {
-  if (ms < 1000) return '<1 с';
-  return `${(ms / 1000).toFixed(1)} с`;
+function formatDuration(ms: number, lang: Language, t: AdminMessages): string {
+  if (ms < 1000) return t.leadParser.underOneSecond;
+  const decimal = lang === 'en' ? '.' : ',';
+  return t.leadParser.seconds((ms / 1000).toFixed(1).replace('.', decimal));
 }
 
 export default function ChatWidgetsFinder() {
+  const { lang, t } = useAdminI18n();
   const [text, setText] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
   const [rows, setRows] = useState<ParserRow[]>([]);
@@ -124,15 +130,15 @@ export default function ChatWidgetsFinder() {
 
     if (parsedInput.invalid.length > 0) {
       const preview = parsedInput.invalid.slice(0, 3).join(', ');
-      setFormError(`Не удалось распознать URL: ${preview}${parsedInput.invalid.length > 3 ? ' и ещё…' : ''}`);
+      setFormError(t.leadParser.invalidUrls(preview, parsedInput.invalid.length > 3));
       return;
     }
     if (urlCount === 0) {
-      setFormError('Добавьте хотя бы один URL — по одному в строке.');
+      setFormError(t.leadParser.emptyError);
       return;
     }
     if (overLimit) {
-      setFormError(`За один запуск можно проверить не больше ${MAX_PARSER_URLS} сайтов.`);
+      setFormError(t.leadParser.limitError(MAX_PARSER_URLS));
       return;
     }
 
@@ -163,31 +169,29 @@ export default function ChatWidgetsFinder() {
 
       const contentType = response.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
-        throw new Error(
-          `API парсера недоступен (HTTP ${response.status}). На статическом стенде серверные роуты не работают.`,
-        );
+        throw new Error(t.leadParser.apiUnavailable(response.status));
       }
 
       const payload = (await response.json()) as ParserResponse;
       if (!response.ok || !payload.ok) {
-        throw new Error(payload.error || `Ошибка API (HTTP ${response.status})`);
+        throw new Error(payload.error || t.leadParser.apiError(response.status));
       }
 
       setRows(payload.rows);
       setPhase('done');
 
       if (!payload.saved) {
-        setNotice(`Результаты не сохранены: ${payload.saveError ?? 'ошибка записи файла'}`);
+        setNotice(t.leadParser.notSaved(payload.saveError ?? t.leadParser.saveError));
       } else if (payload.savedCount > 0) {
-        setNotice(`Найденные виджеты сохранены в data/found-chats.json (+${payload.savedCount}).`);
+        setNotice(t.leadParser.saved(payload.savedCount));
       }
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === 'AbortError') {
-        setRequestError('Поиск отменён. Запросы, которые уже ушли на сайты, допишутся в файл.');
+        setRequestError(t.leadParser.cancelled);
         setPhase('idle');
         setRows([]);
       } else {
-        setRequestError(caught instanceof Error ? caught.message : 'Не удалось выполнить поиск');
+        setRequestError(caught instanceof Error ? caught.message : t.leadParser.failed);
         setPhase('idle');
       }
     } finally {
@@ -215,16 +219,16 @@ export default function ChatWidgetsFinder() {
     <div className="space-y-4">
       <p className="sr-only" role="status" aria-live="polite">
         {phase === 'done'
-          ? `Проверка завершена: сайтов ${rows.length}, с виджетом ${foundCount}, ошибок ${errorCount}.`
+          ? t.leadParser.summary(rows.length, foundCount, errorCount)
           : ''}
       </p>
 
       {phase === 'done' && rows.length > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Metric label="Проверено" value={rows.length} />
-          <Metric label="С виджетом" value={foundCount} />
-          <Metric label="Без виджета" value={emptyCount} />
-          <Metric label="Ошибки" value={errorCount} tone={errorCount > 0 ? 'down' : undefined} />
+          <Metric label={t.leadParser.checked} value={rows.length} />
+          <Metric label={t.leadParser.withWidget} value={foundCount} />
+          <Metric label={t.leadParser.withoutWidget} value={emptyCount} />
+          <Metric label={t.leadParser.errors} value={errorCount} tone={errorCount > 0 ? 'down' : undefined} />
         </div>
       )}
 
@@ -233,9 +237,9 @@ export default function ChatWidgetsFinder() {
           <form onSubmit={handleSubmit} className="p-5 sm:p-6" noValidate>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink">Сайты для проверки</h2>
+              <h2 className="text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink">{t.leadParser.formTitle}</h2>
               <p className="mt-1 text-[12px] leading-[1.5] text-agentos-muted">
-                По одному URL в строке. Проверяем только HTML страницы.
+                {t.leadParser.formSubtitle}
               </p>
             </div>
             <span
@@ -251,7 +255,7 @@ export default function ChatWidgetsFinder() {
           </div>
 
           <label htmlFor="parser-urls" className="sr-only">
-            Список URL — каждый с новой строки
+            {t.leadParser.urlsAria}
           </label>
           <textarea
             id="parser-urls"
@@ -271,7 +275,7 @@ export default function ChatWidgetsFinder() {
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p id="parser-hint" className="text-[11px] leading-[1.5] text-agentos-subtle">
-              Таймаут 10 с · пауза 1 с между сайтами
+              {t.leadParser.hint}
             </p>
             <button
               type="button"
@@ -282,7 +286,7 @@ export default function ChatWidgetsFinder() {
               disabled={isRunning}
               className="-my-1 rounded-[3px] py-1 text-[11px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:opacity-50"
             >
-              Вставить пример
+              {t.leadParser.insertExample}
             </button>
           </div>
 
@@ -301,12 +305,12 @@ export default function ChatWidgetsFinder() {
             {isRunning ? (
               <>
                 <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-                Проверяю… {formatElapsed(elapsedMs)}
+                {t.leadParser.checking(formatElapsed(elapsedMs, t))}
               </>
             ) : (
               <>
                 <Search size={15} strokeWidth={1.8} aria-hidden="true" />
-                Начать поиск
+                {t.leadParser.start}
               </>
             )}
           </button>
@@ -317,12 +321,12 @@ export default function ChatWidgetsFinder() {
               onClick={cancel}
               className="mt-2 h-9 w-full rounded-control border border-agentos-line text-[12px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
             >
-              Отменить
+              {t.common.cancel}
             </button>
           )}
 
           <p className="mt-4 border-t border-agentos-line pt-3 text-[11px] leading-[1.6] text-agentos-subtle">
-            Сигнатуры: JivoSite, Intercom, Crisp, Chatra, Bitrix24, Tawk.to, LiveChat, Zendesk.
+            {t.leadParser.signatures}
           </p>
           </form>
         </Card>
@@ -330,16 +334,16 @@ export default function ChatWidgetsFinder() {
         <Card className="min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-agentos-line px-5 py-4 sm:px-6">
             <div className="flex items-center gap-2.5">
-              <h2 className="text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink">Результаты</h2>
+              <h2 className="text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink">{t.leadParser.results}</h2>
               {isRunning && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[10.5px] text-agentos-muted">
                   <Loader2 size={11} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-                  <span role="status">Идёт проверка…</span>
+                  <span role="status">{t.leadParser.inProgress}</span>
                 </span>
               )}
               {phase === 'done' && (
                 <span className="rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[10.5px] tabular-nums text-agentos-subtle">
-                  {rows.length} {rows.length === 1 ? 'сайт' : rows.length < 5 ? 'сайта' : 'сайтов'}
+                  {t.leadParser.siteCount(rows.length)}
                 </span>
               )}
             </div>
@@ -349,7 +353,7 @@ export default function ChatWidgetsFinder() {
                 onClick={reset}
                 className="-my-1 rounded-[3px] py-1 text-[11px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
               >
-                Очистить
+                {t.leadParser.clear}
               </button>
             )}
           </div>
@@ -414,6 +418,8 @@ function SkeletonResults({ count }: { count: number }) {
 }
 
 function EmptyState() {
+  const { t } = useAdminI18n();
+
   return (
     <div className="px-6 py-14 text-center sm:py-16">
       <span
@@ -422,39 +428,40 @@ function EmptyState() {
       >
         <Search size={18} strokeWidth={1.6} />
       </span>
-      <p className="mt-4 text-[14px] font-medium text-agentos-ink">Пока пусто</p>
+      <p className="mt-4 text-[14px] font-medium text-agentos-ink">{t.leadParser.emptyTitle}</p>
       <p className="mx-auto mt-1.5 max-w-[380px] text-[12.5px] leading-[1.6] text-agentos-muted">
-        Вставьте список сайтов слева и запустите проверку. Найденные виджеты появятся здесь и
-        сохранятся в data/found-chats.json.
+        {t.leadParser.emptyText}
       </p>
     </div>
   );
 }
 
 function ResultsTable({ rows }: { rows: ParserRow[] }) {
+  const { t } = useAdminI18n();
+
   return (
     <div className="overflow-x-auto max-sm:overflow-visible">
       <table className="w-full min-w-[600px] border-collapse text-left max-sm:min-w-0">
-        <caption className="sr-only">Результаты проверки сайтов на чат-виджеты</caption>
+        <caption className="sr-only">{t.leadParser.tableCaption}</caption>
         <thead className="max-sm:hidden">
           <tr className="border-b border-agentos-line bg-agentos-bg/60">
             <th
               scope="col"
               className="px-5 py-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-agentos-subtle sm:px-6"
             >
-              URL
+              {t.leadParser.thUrl}
             </th>
             <th
               scope="col"
               className="px-5 py-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-agentos-subtle sm:px-6"
             >
-              Найденный виджет
+              {t.leadParser.thWidget}
             </th>
             <th
               scope="col"
               className="px-5 py-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-agentos-subtle sm:px-6"
             >
-              Статус
+              {t.leadParser.thStatus}
             </th>
           </tr>
         </thead>
@@ -469,7 +476,8 @@ function ResultsTable({ rows }: { rows: ParserRow[] }) {
 }
 
 function ResultRow({ row }: { row: ParserRow }) {
-  const meta = STATUS_META[row.status];
+  const { lang, t } = useAdminI18n();
+  const dot = STATUS_DOTS[row.status];
 
   return (
     <tr className="border-b border-agentos-line/80 align-top last:border-0 hover:bg-agentos-soft/40 max-sm:block max-sm:py-1.5">
@@ -488,7 +496,7 @@ function ResultRow({ row }: { row: ParserRow }) {
             </a>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10.5px] text-agentos-subtle">
               {row.httpStatus ? <span>HTTP {row.httpStatus}</span> : null}
-              {typeof row.durationMs === 'number' ? <span>{formatDuration(row.durationMs)}</span> : null}
+              {typeof row.durationMs === 'number' ? <span>{formatDuration(row.durationMs, lang, t)}</span> : null}
             </p>
           </div>
         </div>
@@ -496,7 +504,7 @@ function ResultRow({ row }: { row: ParserRow }) {
 
       <td className="px-5 py-3.5 sm:px-6 max-sm:flex max-sm:items-start max-sm:gap-3 max-sm:px-4 max-sm:py-1">
         <span className="hidden w-[64px] shrink-0 pt-0.5 text-[10px] uppercase tracking-[0.1em] text-agentos-subtle max-sm:block">
-          Виджет
+          {t.leadParser.widget}
         </span>
         {row.widgets.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
@@ -516,12 +524,12 @@ function ResultRow({ row }: { row: ParserRow }) {
 
       <td className="px-5 py-3.5 sm:px-6 max-sm:flex max-sm:items-start max-sm:gap-3 max-sm:px-4 max-sm:py-1">
         <span className="hidden w-[64px] shrink-0 pt-0.5 text-[10px] uppercase tracking-[0.1em] text-agentos-subtle max-sm:block">
-          Статус
+          {t.leadParser.thStatus}
         </span>
         <div className="flex items-start gap-1.5">
-          <span className={cn('mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full', meta.dot)} aria-hidden="true" />
+          <span className={cn('mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full', dot)} aria-hidden="true" />
           <div className="min-w-0">
-            <p className="text-[12px] font-medium text-agentos-graphite">{meta.label}</p>
+            <p className="text-[12px] font-medium text-agentos-graphite">{t.leadParser.statuses[row.status]}</p>
             {row.error && (
               <p
                 className="mt-0.5 max-w-[220px] text-[10.5px] leading-[1.5] text-agentos-subtle"

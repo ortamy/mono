@@ -16,14 +16,15 @@ import {
 
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import {
-  ADMIN_PLAN_LABELS,
   type AdminAccountRow,
   type AdminOverview,
   type AdminWaitingSession,
   type PaidPlan,
 } from '@/lib/admin/types';
+import type { AdminMessages } from '@/lib/admin-i18n';
 import { cn } from '@/lib/utils';
 import ActivatePlanDialog from './activate-plan-dialog';
+import { useAdminI18n } from './i18n';
 import { formatGel, formatNumber, formatPercent, KpiCard, ProgressBar } from './metrics-ui';
 import { Card } from './ui';
 
@@ -38,16 +39,28 @@ import { Card } from './ui';
 
 type OverviewTab = 'clients' | 'leads' | 'analytics';
 
-function timeAgo(iso: string): string {
+function timeAgo(iso: string, time: AdminMessages['time']): string {
   const diff = Date.now() - Date.parse(iso);
-  if (!Number.isFinite(diff) || diff < 0) return 'только что';
+  if (!Number.isFinite(diff) || diff < 0) return time.justNow;
   const minutes = Math.floor(diff / 60_000);
-  if (minutes < 1) return 'только что';
-  if (minutes < 60) return `${minutes} мин назад`;
+  if (minutes < 1) return time.justNow;
+  if (minutes < 60) return time.minutesAgo(minutes);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} ч назад`;
+  if (hours < 24) return time.hoursAgo(hours);
   const days = Math.floor(hours / 24);
-  return `${days} дн назад`;
+  return time.daysAgo(days);
+}
+
+/**
+ * Аккаунт появился за последние сутки.
+ *
+ * `Date.now()` живёт в обычной функции, а не в теле компонента: правило
+ * react-hooks/purity запрещает нечистые вызовы прямо на рендере.
+ */
+function isRecentAccount(iso: string): boolean {
+  const created = Date.parse(iso);
+  if (!Number.isFinite(created)) return false;
+  return Date.now() - created <= 24 * 60 * 60 * 1000;
 }
 
 function AttentionCard({
@@ -111,12 +124,14 @@ function AttentionCard({
 }
 
 function AccountLine({ account, extra }: { account: AdminAccountRow; extra?: React.ReactNode }) {
+  const { t } = useAdminI18n();
+
   return (
     <li className="flex items-start justify-between gap-3 border-t border-agentos-line/70 py-2 first:border-t-0 first:pt-0">
       <div className="min-w-0">
         <p className="truncate text-[12px] font-medium text-agentos-ink">{account.email}</p>
         <p className="mt-0.5 truncate text-[10.5px] text-agentos-subtle">
-          {account.clinicName.trim() || 'Клиника не указана'} · {timeAgo(account.createdAt)}
+          {account.clinicName.trim() || t.overview.clinicNotSet} · {timeAgo(account.createdAt, t.time)}
         </p>
       </div>
       {extra}
@@ -145,14 +160,15 @@ export function OverviewPanel({
   onRefresh: () => void;
   onNavigate: (tab: OverviewTab) => void;
 }) {
+  const { t } = useAdminI18n();
   const accounts = overview?.accounts ?? [];
-  const since = Date.now() - 24 * 60 * 60 * 1000;
-  const newAccounts = accounts.filter((account) => Date.parse(account.createdAt) >= since);
+  const newAccounts = accounts.filter((account) => isRecentAccount(account.createdAt));
   const limitAccounts = accounts.filter((account) => account.status === 'limit');
   const disabledAccounts = accounts.filter((account) => account.status === 'disabled');
   const waitingSessions: AdminWaitingSession[] = overview?.waitingSessions ?? [];
   const attentionCount =
     newAccounts.length + limitAccounts.length + disabledAccounts.length + waitingSessions.length;
+  const planNames = [t.plans.free, t.plans.start, t.plans.growth, t.plans.enterprise].join(' / ');
 
   function handleActivated(_plan: PaidPlan, _telegram?: { ok: boolean; error?: string }) {
     onRefresh();
@@ -167,18 +183,18 @@ export function OverviewPanel({
               id="admin-heading-overview"
               className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink"
             >
-              Требует внимания
+              {t.overview.heading}
             </h2>
             <span className="inline-flex items-center rounded-full border border-agentos-line bg-agentos-card px-2 py-0.5 text-[10.5px] tabular-nums text-agentos-muted">
               {attentionCount}
             </span>
           </div>
           <p className="mt-1 text-[12.5px] leading-[1.6] text-agentos-muted">
-            Сигналы за последние 24 часа и очередь, где нужен человек. Начните с верхних карточек.
+            {t.overview.subtitle}
           </p>
           {overview && (
             <p className="mt-1 text-[10.5px] text-agentos-faint">
-              Обновлено {timeAgo(overview.generatedAt)}
+              {t.overview.updated(timeAgo(overview.generatedAt, t.time))}
             </p>
           )}
         </div>
@@ -194,7 +210,7 @@ export function OverviewPanel({
             aria-hidden="true"
             className={refreshing ? 'animate-spin' : undefined}
           />
-          Обновить
+          {t.common.refresh}
         </button>
       </div>
 
@@ -204,7 +220,7 @@ export function OverviewPanel({
           className="mt-4 flex items-start gap-2 rounded-agentos border border-agentos-down/30 bg-agentos-down/5 px-4 py-3 text-[12px] leading-[1.55] text-agentos-down"
         >
           <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
-          {error}
+          {t.errors.map(error)}
         </div>
       )}
 
@@ -215,9 +231,9 @@ export function OverviewPanel({
         >
           <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>
-            Supabase-схема ещё не инициализирована: аккаунты, лиды, платежи и находки пишутся в
-            локальный файл. Выполните <code className="font-mono text-[11px]">supabase/migrations/003_admin_core.sql</code>{' '}
-            в SQL Editor — после этого шапка сменится на «Хранилище: Supabase» без перезапуска.
+            {t.overview.fileNoticeBefore}
+            <code className="font-mono text-[11px]">{t.overview.fileNoticeCode}</code>
+            {t.overview.fileNoticeAfter}
           </span>
         </div>
       )}
@@ -238,18 +254,18 @@ export function OverviewPanel({
           {attentionCount === 0 && overview && (
             <div className="mt-4 flex items-center gap-2 rounded-agentos border border-agentos-up/30 bg-agentos-up/5 px-4 py-3 text-[12px] text-agentos-upText">
               <CheckCircle2 size={15} strokeWidth={1.8} aria-hidden="true" />
-              Всё спокойно: новых сигналов и очереди нет.
+              {t.overview.allCalm}
             </div>
           )}
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <AttentionCard
               icon={UserPlus}
-              title="Новые регистрации"
-              hint="За последние 24 часа"
+              title={t.overview.newRegistrations.title}
+              hint={t.overview.newRegistrations.hint}
               count={newAccounts.length}
               tone="neutral"
-              empty="Новых аккаунтов за сутки нет."
+              empty={t.overview.newRegistrations.empty}
             >
               <ul className="space-y-0">
                 {newAccounts.slice(0, 4).map((account) => (
@@ -262,7 +278,7 @@ export function OverviewPanel({
                   onClick={() => onNavigate('clients')}
                   className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                 >
-                  Ещё {newAccounts.length - 4} в клиентах
+                  {t.overview.moreInClients(newAccounts.length - 4)}
                   <ArrowRight size={12} strokeWidth={1.8} aria-hidden="true" />
                 </button>
               )}
@@ -270,11 +286,11 @@ export function OverviewPanel({
 
             <AttentionCard
               icon={Gauge}
-              title="Лимит исчерпан"
-              hint="Пора предложить тариф"
+              title={t.overview.limitAccounts.title}
+              hint={t.overview.limitAccounts.hint}
               count={limitAccounts.length}
               tone="danger"
-              empty="Никто не упёрся в бесплатный лимит."
+              empty={t.overview.limitAccounts.empty}
             >
               <ul className="space-y-0">
                 {limitAccounts.slice(0, 4).map((account) => (
@@ -293,11 +309,11 @@ export function OverviewPanel({
 
             <AttentionCard
               icon={MessagesSquare}
-              title="Ждут менеджера"
-              hint="HITL-очередь"
+              title={t.overview.waitingManager.title}
+              hint={t.overview.waitingManager.hint}
               count={waitingSessions.length}
               tone="warning"
-              empty="Очередь эскалаций пуста."
+              empty={t.overview.waitingManager.empty}
             >
               <ul className="space-y-0">
                 {waitingSessions.slice(0, 4).map((session) => (
@@ -310,11 +326,11 @@ export function OverviewPanel({
                         {session.clientName?.trim() || session.apiKey}
                       </p>
                       <span className="shrink-0 text-[10px] text-agentos-subtle">
-                        {timeAgo(session.updatedAt)}
+                        {timeAgo(session.updatedAt, t.time)}
                       </span>
                     </div>
                     <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-[1.45] text-agentos-subtle">
-                      {session.lastUserMessage?.trim() || session.reason || 'Посетитель ждёт ответа'}
+                      {session.lastUserMessage?.trim() || session.reason || t.overview.visitorWaiting}
                     </p>
                   </li>
                 ))}
@@ -323,11 +339,11 @@ export function OverviewPanel({
 
             <AttentionCard
               icon={CircleAlert}
-              title="Виджет выключен"
-              hint="Клиент не получает ответы"
+              title={t.overview.widgetDisabled.title}
+              hint={t.overview.widgetDisabled.hint}
               count={disabledAccounts.length}
               tone="warning"
-              empty="Все виджеты включены."
+              empty={t.overview.widgetDisabled.empty}
             >
               <ul className="space-y-0">
                 {disabledAccounts.slice(0, 4).map((account) => (
@@ -338,16 +354,13 @@ export function OverviewPanel({
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-agentos border border-agentos-line bg-agentos-card px-4 py-3 text-[11.5px] text-agentos-muted">
-            <span>
-              Тарифы: {ADMIN_PLAN_LABELS.free} / {ADMIN_PLAN_LABELS.start} / {ADMIN_PLAN_LABELS.growth} /{' '}
-              {ADMIN_PLAN_LABELS.enterprise}. Активация — в карточке «Лимит исчерпан» или во вкладке «Клиенты».
-            </span>
+            <span>{t.overview.plansLine(planNames)}</span>
             <button
               type="button"
               onClick={() => onNavigate('clients')}
               className="inline-flex items-center gap-1 font-medium text-agentos-ink transition-colors hover:text-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
             >
-              Все клиенты
+              {t.overview.allClients}
               <ArrowRight size={12} strokeWidth={1.8} aria-hidden="true" />
             </button>
           </div>
@@ -357,7 +370,7 @@ export function OverviewPanel({
       {loading && overview && (
         <p className="mt-4 inline-flex items-center gap-2 text-[11.5px] text-agentos-subtle">
           <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-          Обновляем сигналы…
+          {t.overview.updating}
         </p>
       )}
     </section>
@@ -380,6 +393,8 @@ function OverviewKpis({
   loading: boolean;
   error: string;
 }) {
+  const { lang, t } = useAdminI18n();
+
   if (loading && !metrics) {
     return (
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
@@ -401,7 +416,7 @@ function OverviewKpis({
         className="mt-4 flex items-start gap-2 rounded-agentos border border-agentos-line bg-agentos-soft/60 px-4 py-3 text-[11.5px] leading-[1.55] text-agentos-muted"
       >
         <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
-        {error}
+        {t.errors.map(error)}
       </div>
     );
   }
@@ -409,38 +424,38 @@ function OverviewKpis({
   return (
     <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <KpiCard
-        label="MRR"
-        value={formatGel(metrics.kpi.mrr.current, metrics.kpi.mrr.currency)}
+        label={t.kpi.mrr}
+        value={formatGel(metrics.kpi.mrr.current, metrics.kpi.mrr.currency, lang)}
         delta={metrics.kpi.mrr.deltaPct}
-        deltaLabel={`к прошлому месяцу · ${formatGel(metrics.kpi.mrr.previous, metrics.kpi.mrr.currency)}`}
+        deltaLabel={t.kpi.toPrevMonth(formatGel(metrics.kpi.mrr.previous, metrics.kpi.mrr.currency, lang))}
         icon={Wallet}
       />
       <KpiCard
-        label="Платные клиенты"
-        value={`${formatNumber(metrics.kpi.paidClients.current)} / ${formatNumber(metrics.kpi.paidClients.target)}`}
+        label={t.kpi.paidClients}
+        value={`${formatNumber(metrics.kpi.paidClients.current, lang)} / ${formatNumber(metrics.kpi.paidClients.target, lang)}`}
         icon={Users}
       >
         <ProgressBar
           value={metrics.kpi.paidClients.current}
           max={metrics.kpi.paidClients.target}
-          label="Цель 10 клиентов"
+          label={t.kpi.paidGoal}
         />
         <p className="mt-1.5 text-[10.5px] text-agentos-subtle">
-          Free→Paid: {formatPercent(metrics.kpi.paidClients.conversionPct)}
+          {t.kpi.freeToPaid(formatPercent(metrics.kpi.paidClients.conversionPct, 1, lang))}
         </p>
       </KpiCard>
       <KpiCard
-        label="Лиды за 30 дней"
-        value={formatNumber(metrics.kpi.leads.current)}
+        label={t.kpi.leads30}
+        value={formatNumber(metrics.kpi.leads.current, lang)}
         delta={metrics.kpi.leads.deltaPct}
-        deltaLabel="к прошлым 30 дням"
+        deltaLabel={t.kpi.toPrev30}
         icon={Inbox}
       />
       <KpiCard
-        label="Диалоги за 30 дней"
-        value={formatNumber(metrics.kpi.dialogs.current)}
+        label={t.kpi.dialogs30}
+        value={formatNumber(metrics.kpi.dialogs.current, lang)}
         delta={metrics.kpi.dialogs.deltaPct}
-        deltaLabel="к прошлым 30 дням"
+        deltaLabel={t.kpi.toPrev30}
         icon={MessagesSquare}
       />
     </div>

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
+import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { adminLogout, fetchAdminMetrics, fetchAdminOverview } from '@/lib/admin/client';
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { AdminOverview } from '@/lib/admin/types';
@@ -27,6 +28,7 @@ import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
 import BlogPanel from './blog-panel';
 import { ClientsPanel } from './clients-panel';
+import { useAdminI18n } from './i18n';
 import LeadParser from './lead-parser';
 import { OverviewPanel } from './overview-panel';
 import PartnersPanel from './partners-panel';
@@ -43,83 +45,27 @@ import AgentsPanel from './agents-panel';
  * Панели остаются смонтированными (`hidden`), чтобы результаты парсера и
  * поисковый запрос не пропадали при переключении вкладок. Партнёры —
  * исключение по загрузке: запрос уходит только когда вкладку открыли.
+ *
+ * Подписи вкладок, шапки и подвала — из lib/admin-i18n.ts: переключение
+ * RU/EN меняет текст на месте, не меняя адрес и не пересоздавая панели.
  */
 
 type AdminTabId = 'overview' | 'leads' | 'clients' | 'partners' | 'analytics' | 'tasks' | 'agents' | 'blog';
 
 interface TabDefinition {
   id: AdminTabId;
-  label: string;
   icon: LucideIcon;
-  title: string;
-  description: string;
 }
 
 const TABS: TabDefinition[] = [
-  {
-    id: 'overview',
-    label: 'Обзор',
-    icon: LayoutDashboard,
-    title: 'Обзор',
-    description:
-      'Что требует внимания сегодня: новые регистрации, исчерпанный лимит, выключенные виджеты и очередь эскалаций.',
-  },
-  {
-    id: 'leads',
-    label: 'Лиды (Парсер)',
-    icon: Search,
-    title: 'Лиды (Парсер)',
-    description:
-      'Проверяем сайты на уже установленные чат-виджеты и находим поводы предложить замену на AI-консьержа.',
-  },
-  {
-    id: 'clients',
-    label: 'Клиенты',
-    icon: Users,
-    title: 'Клиенты',
-    description:
-      'Все аккаунты self-serve: клиника, тариф, израсходованные диалоги и состояние виджета.',
-  },
-  {
-    id: 'partners',
-    label: 'Партнёры',
-    icon: Handshake,
-    title: 'Партнёры',
-    description:
-      'Партнёрская программа: кто привёл клиник, сколько начислено и кому уже выплачено.',
-  },
-  {
-    id: 'analytics',
-    label: 'Аналитика',
-    icon: BarChart3,
-    title: 'Аналитика',
-    description:
-      'MRR, конверсия Free→Paid, воронка, диалоги, HITL, LLM-токены и активность парсера — из собственной базы.',
-  },
-  {
-    id: 'tasks',
-    label: 'Задачи',
-    icon: ListChecks,
-    title: 'Задачи агентов',
-    description:
-      'Что запускать, когда и с каким результатом: расписание, ручной запуск и история выполнений.',
-  },
-  {
-    id: 'agents',
-    label: 'Агенты',
-    icon: Bot,
-    title: 'Агенты',
-    description:
-      'Исполнители задач: кто свободен, кто работает и что каждый сделал в последний раз.',
-  },
-  {
-    id: 'blog',
-    label: 'Блог',
-    icon: FileText,
-    title: 'Блог',
-    description:
-      'Статьи в Supabase: AI-черновик, ручная правка, публикация. Пост попадает на сайт сразу после сохранения.',
-  },
+  { id: 'overview', icon: LayoutDashboard },
+  { id: 'leads', icon: Search },
+  { id: 'clients', icon: Users },
+  { id: 'partners', icon: Handshake },
+  { id: 'analytics', icon: BarChart3 },
+  { id: 'tasks', icon: ListChecks },
+  { id: 'agents', icon: Bot },
+  { id: 'blog', icon: FileText },
 ];
 
 /** Куда вернуть администратора после повторного входа. */
@@ -132,7 +78,9 @@ function adminNextPath(path: string): string {
   return '/admin';
 }
 
-export default function AdminDashboard({ initialTab = 'overview' }: { initialTab?: AdminTabId }) {  const router = useRouter();
+export default function AdminDashboard({ initialTab = 'overview' }: { initialTab?: AdminTabId }) {
+  const router = useRouter();
+  const { t } = useAdminI18n();
   const [activeTab, setActiveTab] = useState<AdminTabId>(initialTab);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
@@ -143,7 +91,7 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
   const [metricsError, setMetricsError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const active = TABS.find((tab) => tab.id === activeTab) ?? TABS[0];
+  const activeTabCopy = t.shell.tabs[activeTab];
 
   const loadOverview = useCallback(
     async (mode: 'initial' | 'refresh') => {
@@ -268,13 +216,13 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
           <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-end justify-between gap-4 px-5 pb-6 pt-6 sm:px-8 sm:pt-7">
             <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-subtle">
-                Внутренние инструменты · админка
+                {t.shell.kicker}
               </p>
               <h1 className="mt-2 text-[26px] font-semibold leading-[1.1] tracking-[-1px] text-agentos-ink sm:text-[32px]">
-                Панель управления mono
+                {t.shell.title}
               </h1>
               <p className="mt-2 max-w-[600px] text-[14px] leading-[1.6] text-agentos-muted">
-                {active.description}
+                {activeTabCopy.description}
               </p>
             </div>
 
@@ -289,8 +237,8 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                   )}
                   title={
                     overview.storageMode === 'supabase'
-                      ? 'Аккаунты, лиды и находки парсера читаются из Supabase'
-                      : 'Supabase недоступен или миграция не выполнена — используется файловый fallback'
+                      ? t.shell.storageSupabaseTitle
+                      : t.shell.storageFileTitle
                   }
                 >
                   <span
@@ -300,13 +248,14 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                     )}
                     aria-hidden="true"
                   />
-                  {overview.storageMode === 'supabase' ? 'Хранилище: Supabase' : 'Хранилище: файл'}
+                  {overview.storageMode === 'supabase' ? t.shell.storageSupabase : t.shell.storageFile}
                 </span>
               )}
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
                 <ShieldCheck size={12} strokeWidth={1.8} className="text-agentos-upText" aria-hidden="true" />
-                Доступ: администратор
+                {t.shell.access}
               </span>
+              <LanguageToggle label={t.common.languageLabel} />
             </div>
           </div>
         </header>
@@ -348,15 +297,15 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
                     id="admin-heading-leads"
                     className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink"
                   >
-                    {TABS[1].title}
+                    {t.shell.tabs.leads.title}
                   </h2>
                   <p className="mt-1 text-[12.5px] leading-[1.6] text-agentos-muted">
-                    Сайт с плохим ботом — повод предложить замену. Проверка идёт по исходному HTML.
+                    {t.shell.leadsHint}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
                   <span className="h-1.5 w-1.5 rounded-full bg-agentos-up" aria-hidden="true" />
-                  Только внутренние проверки
+                  {t.shell.leadsBadge}
                 </span>
               </div>
               <LeadParser />
@@ -444,12 +393,12 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
 
         <footer className="border-t border-agentos-line">
           <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-2 px-5 py-4 text-[11px] text-agentos-subtle sm:px-8">
-            <span>mono. · внутренние инструменты</span>
+            <span>{t.shell.footerBrand}</span>
             <Link
               href="/dashboard"
               className="inline-flex items-center gap-1 transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
             >
-              Клиентский кабинет
+              {t.common.clientDashboard}
               <ArrowUpRight size={12} strokeWidth={1.7} aria-hidden="true" />
             </Link>
           </div>
@@ -472,9 +421,11 @@ function DesktopSidebar({
   onLogout: () => void;
   loggingOut: boolean;
 }) {
+  const { t } = useAdminI18n();
+
   return (
     <aside
-      aria-label="Админка mono"
+      aria-label={t.shell.sidebarAria}
       className="sticky top-0 hidden h-dvh w-[268px] shrink-0 flex-col border-r border-agentos-line bg-agentos-card lg:flex"
     >
       <div className="flex h-[68px] shrink-0 flex-col justify-center border-b border-agentos-line px-5">
@@ -496,10 +447,10 @@ function DesktopSidebar({
           </span>
           <span className="min-w-0">
             <span className="block truncate text-[13px] font-medium leading-tight text-agentos-ink">
-              Панель управления
+              {t.shell.panelTitle}
             </span>
             <span className="mt-0.5 block truncate text-[11px] leading-tight text-agentos-subtle">
-              Внутренний доступ
+              {t.shell.panelCaption}
             </span>
           </span>
         </div>
@@ -507,11 +458,11 @@ function DesktopSidebar({
 
       <nav className="flex flex-1 flex-col gap-0 overflow-y-auto px-3 py-5">
         <p className="px-3 pb-2 text-[10px] font-medium uppercase tracking-[0.14em] text-agentos-subtle">
-          Разделы
+          {t.shell.sections}
         </p>
         <div
           role="tablist"
-          aria-label="Разделы админки"
+          aria-label={t.shell.sectionsAria}
           aria-orientation="vertical"
           className="flex w-full flex-col gap-0.5"
           onKeyDown={onKeyDown}
@@ -547,7 +498,7 @@ function DesktopSidebar({
                     isActive ? 'text-agentos-ink' : 'text-agentos-subtle group-hover:text-agentos-ink',
                   )}
                 />
-                <span className="flex-1">{tab.label}</span>
+                <span className="flex-1">{t.shell.tabs[tab.id].label}</span>
                 {isActive && <span className="h-1 w-1 rounded-full bg-agentos-ink" aria-hidden="true" />}
               </button>
             );
@@ -561,7 +512,7 @@ function DesktopSidebar({
           className="flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
         >
           <LayoutDashboard size={15} strokeWidth={1.7} aria-hidden="true" />
-          Клиентский кабинет
+          {t.common.clientDashboard}
           <ArrowUpRight size={13} strokeWidth={1.7} aria-hidden="true" className="ml-auto text-agentos-subtle" />
         </Link>
         <Link
@@ -569,7 +520,7 @@ function DesktopSidebar({
           className="flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
         >
           <ArrowLeft size={15} strokeWidth={1.7} aria-hidden="true" />
-          На сайт
+          {t.common.backToSite}
         </Link>
         <button
           type="button"
@@ -582,9 +533,9 @@ function DesktopSidebar({
           ) : (
             <LogOut size={15} strokeWidth={1.7} aria-hidden="true" />
           )}
-          Выйти
+          {t.shell.logout}
         </button>
-        <p className="px-3 pt-3 text-[10px] text-agentos-subtle">© 2026 mono.</p>
+        <p className="px-3 pt-3 text-[10px] text-agentos-subtle">{t.shell.copyright}</p>
       </div>
     </aside>
   );
@@ -601,31 +552,36 @@ function MobileHeader({
   onLogout: () => void;
   loggingOut: boolean;
 }) {
+  const { t } = useAdminI18n();
+
   return (
     <div className="sticky top-0 z-30 border-b border-agentos-line bg-agentos-bg/90 backdrop-blur lg:hidden">
-      <div className="flex h-14 items-center justify-between px-4">
+      <div className="flex h-14 items-center justify-between gap-2 px-4">
         <Link
           href="/admin"
           className="text-[16px] font-semibold tracking-[-0.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
         >
           mono.<span className="text-agentos-muted"> / admin</span>
         </Link>
-        <button
-          type="button"
-          onClick={onLogout}
-          disabled={loggingOut}
-          aria-label="Выйти из админки"
-          title="Выйти"
-          className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-agentos-line text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
-        >
-          {loggingOut ? (
-            <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-          ) : (
-            <LogOut size={15} strokeWidth={1.7} aria-hidden="true" />
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <LanguageToggle label={t.common.languageLabel} />
+          <button
+            type="button"
+            onClick={onLogout}
+            disabled={loggingOut}
+            aria-label={t.shell.logoutAria}
+            title={t.shell.logoutTitle}
+            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-agentos-line text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
+          >
+            {loggingOut ? (
+              <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            ) : (
+              <LogOut size={15} strokeWidth={1.7} aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
-      <nav aria-label="Разделы админки — мобильные" className="flex gap-1 overflow-x-auto px-3 pb-2">
+      <nav aria-label={t.shell.sectionsMobileAria} className="flex gap-1 overflow-x-auto px-3 pb-2">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = tab.id === activeTab;
@@ -645,7 +601,7 @@ function MobileHeader({
               )}
             >
               <Icon size={14} strokeWidth={1.7} aria-hidden="true" />
-              {tab.label}
+              {t.shell.tabs[tab.id].label}
             </button>
           );
         })}

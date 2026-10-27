@@ -5,8 +5,10 @@ import { Check, ChevronLeft, MessageSquare, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, Eyebrow } from './ui';
 import { CopyButton } from './copy-button';
+import { useDashboardI18n } from './i18n';
 import { buildInstallSnippet } from '@/lib/dashboard-mock';
 import { currentSnapshot, regenerateApiKey, saveAccount } from '@/lib/accounts/browser';
+import { localeTag } from '@/lib/i18n';
 import {
   FREE_DIALOGS,
   maskApiKey,
@@ -26,18 +28,15 @@ import {
  * поэтому клиент может вернуться на любой шаг, не теряя предыдущие.
  * Работает и в серверном режиме, и в мок-режиме — разницу скрывает
  * lib/accounts/browser.ts.
+ *
+ * Язык приходит из общего контекста кабинета: словарь тот же, что у панелей,
+ * поэтому переключение RU/EN в шапке меняет и мастер настройки.
  */
 
 const MAX_KNOWLEDGE = 200_000;
 const MAX_CLINIC_NAME = 120;
 
 const STEP_ORDER: (keyof OnboardingState)[] = ['clinicName', 'knowledge', 'snippet'];
-
-const STEP_TITLES: Record<keyof OnboardingState, string> = {
-  clinicName: 'Название клиники',
-  knowledge: 'База знаний',
-  snippet: 'Скрипт на сайт',
-};
 
 interface OnboardingFlowProps {
   /** Вызывается, когда все три шага пройдены. */
@@ -50,6 +49,7 @@ interface OnboardingFlowProps {
 }
 
 export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
+  const { t, lang } = useDashboardI18n();
   const [account, setAccount] = useState<Account | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [clinicName, setClinicName] = useState('');
@@ -78,13 +78,16 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
       })
       .catch(() => {
         if (cancelled) return;
-        setError('Не удалось загрузить аккаунт. Обновите страницу.');
+        setError(t.onboarding.loadAccountError);
         setLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
+    // Текст ошибки нужен только в момент сбоя; перезапускать загрузку при
+    // смене языка нельзя — это сбросило бы введённые данные.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const applyAccount = useCallback((next: Account) => setAccount(next), []);
@@ -93,7 +96,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
   async function submitClinicName() {
     const value = clinicName.trim();
     if (!value) {
-      setError('Введите название клиники — оно попадёт в приветствие консьержа.');
+      setError(t.onboarding.nameRequired);
       return;
     }
     setSaving(true);
@@ -103,7 +106,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
       if (snapshot.account) applyAccount(snapshot.account);
       setStepIndex(1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Не удалось сохранить название.');
+      setError(cause instanceof Error ? cause.message : t.onboarding.nameSaveError);
     } finally {
       setSaving(false);
     }
@@ -113,7 +116,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
   async function submitKnowledge() {
     const value = knowledge.trim();
     if (!value) {
-      setError('Вставьте текст базы знаний — без него консьерж не сможет отвечать.');
+      setError(t.onboarding.knowledgeRequired);
       return;
     }
     setSaving(true);
@@ -123,7 +126,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
       if (snapshot.account) applyAccount(snapshot.account);
       setStepIndex(2);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Не удалось сохранить базу знаний.');
+      setError(cause instanceof Error ? cause.message : t.onboarding.knowledgeSaveError);
     } finally {
       setSaving(false);
     }
@@ -137,7 +140,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
       await saveAccount({ onboarding: { snippet: true } });
       onComplete();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Не удалось завершить онбординг.');
+      setError(cause instanceof Error ? cause.message : t.onboarding.finishError);
     } finally {
       setSaving(false);
     }
@@ -151,7 +154,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
       const next = await regenerateApiKey();
       applyAccount(next);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Не удалось перевыпустить ключ.');
+      setError(cause instanceof Error ? cause.message : t.onboarding.keyError);
     } finally {
       setSaving(false);
     }
@@ -160,7 +163,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
   /** Чтение .txt/.md файла в базу знаний: у владельца клиники она уже есть файлом. */
   function readFile(file: File) {
     if (file.size > 2_000_000) {
-      setError('Файл больше 2 МБ — вставьте нужную часть текста вручную.');
+      setError(t.onboarding.fileTooBig);
       return;
     }
     const reader = new FileReader();
@@ -169,7 +172,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
       setKnowledge(text);
       setError(null);
     };
-    reader.onerror = () => setError('Не удалось прочитать файл.');
+    reader.onerror = () => setError(t.onboarding.fileReadError);
     reader.readAsText(file);
   }
 
@@ -182,10 +185,10 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
       <div className="mx-auto w-full max-w-[680px] px-5 py-10 sm:py-14">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-agentos-subtle">
-            Настройка кабинета
+            {t.onboarding.kicker}
           </p>
           <p className="text-[12px] tabular-nums text-agentos-muted">
-            Шаг {Math.min(stepIndex + 1, STEP_ORDER.length)} из {STEP_ORDER.length}
+            {t.onboarding.stepOf(Math.min(stepIndex + 1, STEP_ORDER.length), STEP_ORDER.length)}
           </p>
           {onClose && (
             <button
@@ -193,7 +196,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
               onClick={onClose}
               className="inline-flex h-7 items-center rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
             >
-              Вернуться в кабинет
+              {t.onboarding.backToCabinet}
             </button>
           )}
         </div>
@@ -204,7 +207,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
           aria-valuemin={0}
           aria-valuemax={STEP_ORDER.length}
           aria-valuenow={completed}
-          aria-label="Прогресс настройки"
+          aria-label={t.onboarding.progressAria}
           className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-agentos-soft"
         >
           <div
@@ -243,7 +246,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                   >
                     {done ? <Check size={10} strokeWidth={3} /> : index + 1}
                   </span>
-                  {STEP_TITLES[key]}
+                  {t.onboarding.stepTitles[key]}
                 </button>
               </li>
             );
@@ -252,29 +255,28 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
 
         <Card className="mt-5">
           {loading ? (
-            <div className="px-5 py-16 text-center text-[13px] text-agentos-muted">Загружаем аккаунт…</div>
+            <div className="px-5 py-16 text-center text-[13px] text-agentos-muted">
+              {t.onboarding.loading}
+            </div>
           ) : !account ? (
             <div className="px-5 py-12 text-center">
-              <p className="text-[14px] font-medium text-agentos-ink">Сессия не найдена</p>
-              <p className="mt-1.5 text-[13px] text-agentos-muted">
-                Войдите в кабинет заново — настройка продолжится с того же шага.
-              </p>
+              <p className="text-[14px] font-medium text-agentos-ink">{t.onboarding.noSession}</p>
+              <p className="mt-1.5 text-[13px] text-agentos-muted">{t.onboarding.noSessionText}</p>
             </div>
           ) : (
             <>
               {stepIndex === 0 && (
                 <div className="px-5 py-6 sm:px-7">
-                  <Eyebrow>Шаг 1</Eyebrow>
+                  <Eyebrow>{t.onboarding.step1Eyebrow}</Eyebrow>
                   <h2 className="mt-1.5 text-[20px] font-semibold tracking-[-0.4px] text-agentos-ink">
-                    Как называется клиника?
+                    {t.onboarding.step1Title}
                   </h2>
                   <p className="mt-2 max-w-[520px] text-[13px] leading-[1.6] text-agentos-muted">
-                    Название попадёт в приветствие консьержа, поэтому пишите так, как клиника
-                    представляется пациентам.
+                    {t.onboarding.step1Text}
                   </p>
 
                   <label htmlFor="onboarding-clinic" className="mt-5 block text-[12px] font-medium text-agentos-graphite">
-                    Название
+                    {t.onboarding.nameLabel}
                   </label>
                   <input
                     id="onboarding-clinic"
@@ -285,12 +287,11 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                     onKeyDown={(event) => {
                       if (event.key === 'Enter') submitClinicName();
                     }}
-                    placeholder="Например: Dental House"
+                    placeholder={t.onboarding.namePlaceholder}
                     className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-card px-3 text-[14px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink focus-visible:ring-2 focus-visible:ring-agentos-ink/20"
                   />
                   <p className="mt-2 text-[11px] text-agentos-subtle">
-                    Пример ответа: «Здравствуйте! Меня зовут {clinicName.trim() || 'клиника'} — я
-                    AI-консьерж. Чем помочь?»
+                    {t.onboarding.example(clinicName.trim() || t.nav.accountFallback)}
                   </p>
 
                   <div className="mt-6 flex items-center justify-end">
@@ -300,7 +301,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                       disabled={saving}
                       className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                     >
-                      {saving ? 'Сохраняем…' : 'Продолжить'}
+                      {saving ? t.onboarding.saving : t.onboarding.continueButton}
                     </button>
                   </div>
                 </div>
@@ -308,13 +309,12 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
 
               {stepIndex === 1 && (
                 <div className="px-5 py-6 sm:px-7">
-                  <Eyebrow>Шаг 2</Eyebrow>
+                  <Eyebrow>{t.onboarding.step2Eyebrow}</Eyebrow>
                   <h2 className="mt-1.5 text-[20px] font-semibold tracking-[-0.4px] text-agentos-ink">
-                    Загрузите базу знаний
+                    {t.onboarding.step2Title}
                   </h2>
                   <p className="mt-2 max-w-[520px] text-[13px] leading-[1.6] text-agentos-muted">
-                    Услуги, цены, режим работы, адрес и правила записи. Агент отвечает только по
-                    этому тексту — чем конкретнее, тем меньше выдумок.
+                    {t.onboarding.step2Text}
                   </p>
 
                   <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -335,13 +335,13 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                       className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                     >
                       <Upload size={14} strokeWidth={1.8} aria-hidden="true" />
-                      Загрузить .txt или .md
+                      {t.onboarding.uploadButton}
                     </button>
-                    <span className="text-[11px] text-agentos-subtle">или вставьте текст ниже</span>
+                    <span className="text-[11px] text-agentos-subtle">{t.onboarding.orPaste}</span>
                   </div>
 
                   <label htmlFor="onboarding-knowledge" className="sr-only">
-                    База знаний
+                    {t.onboarding.knowledgeAria}
                   </label>
                   <textarea
                     id="onboarding-knowledge"
@@ -349,12 +349,14 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                     maxLength={MAX_KNOWLEDGE}
                     onChange={(event) => setKnowledge(event.target.value)}
                     rows={10}
-                    placeholder={'Например:\nУслуги и цены\n— Чистка зубов — от 100 GEL\n— Имплантация — от 800 GEL\n\nРежим работы\nЕжедневно с 10:00 до 20:00.'}
+                    placeholder={t.onboarding.knowledgePlaceholder}
                     className="mt-3 w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-3 text-[13px] leading-[1.6] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink focus-visible:ring-2 focus-visible:ring-agentos-ink/20"
                   />
                   <p className="mt-1.5 text-right text-[11px] tabular-nums text-agentos-subtle">
-                    {knowledge.length.toLocaleString('ru-RU')} / {MAX_KNOWLEDGE.toLocaleString('ru-RU')}{' '}
-                    символов
+                    {t.onboarding.charsOf(
+                      knowledge.length.toLocaleString(localeTag(lang)),
+                      MAX_KNOWLEDGE.toLocaleString(localeTag(lang)),
+                    )}
                   </p>
 
                   <div className="mt-5 flex items-center justify-between gap-3">
@@ -364,7 +366,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                       className="inline-flex h-10 items-center gap-1 rounded-control px-2 text-[13px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                     >
                       <ChevronLeft size={14} strokeWidth={2} aria-hidden="true" />
-                      Назад
+                      {t.onboarding.back}
                     </button>
                     <button
                       type="button"
@@ -372,7 +374,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                       disabled={saving}
                       className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                     >
-                      {saving ? 'Сохраняем…' : 'Продолжить'}
+                      {saving ? t.onboarding.saving : t.onboarding.continueButton}
                     </button>
                   </div>
                 </div>
@@ -380,13 +382,12 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
 
               {stepIndex === 2 && (
                 <div className="px-5 py-6 sm:px-7">
-                  <Eyebrow>Шаг 3</Eyebrow>
+                  <Eyebrow>{t.onboarding.step3Eyebrow}</Eyebrow>
                   <h2 className="mt-1.5 text-[20px] font-semibold tracking-[-0.4px] text-agentos-ink">
-                    Скопируйте скрипт на сайт
+                    {t.onboarding.step3Title}
                   </h2>
                   <p className="mt-2 max-w-[520px] text-[13px] leading-[1.6] text-agentos-muted">
-                    Один тег перед закрывающим {'</body>'}. Ключ уже подставлен — он привязан к
-                    вашей клинике и считает диалоги автоматически.
+                    {t.onboarding.step3Text}
                   </p>
 
                   {/* Инверсная пара, иначе код наследует чёрный цвет на чёрной плашке
@@ -399,39 +400,33 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                       iconOnly
                       variant="outline"
                       value={snippet}
-                      label="Скопировать скрипт для установки"
+                      label={t.overview.copySnippet}
                       className="absolute right-2 top-2"
                     />
                   </div>
-                  <CopyButton block value={snippet} label="Скопировать скрипт для установки" className="mt-3" />
+                  <CopyButton block value={snippet} label={t.overview.copySnippet} className="mt-3" />
 
                   <div className="mt-5 rounded-[8px] border border-agentos-line bg-agentos-bg px-3.5 py-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[12px] font-medium text-agentos-ink">API-ключ</p>
+                      <p className="text-[12px] font-medium text-agentos-ink">{t.onboarding.apiKey}</p>
                       <button
                         type="button"
                         onClick={rotateKey}
                         disabled={saving}
                         className="text-[11px] font-medium text-agentos-muted underline decoration-agentos-line underline-offset-2 transition-colors hover:text-agentos-ink hover:decoration-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                       >
-                        Перевыпустить
+                        {t.onboarding.rotate}
                       </button>
                     </div>
                     <code className="mt-1 block break-all font-mono text-[11.5px] text-agentos-graphite">
                       {maskApiKey(account.apiKey)}
                     </code>
-                    <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-muted">
-                      Ключ — пароль виджета. Если он попал в чужие руки, перевыпустите: старый
-                      сразу перестанет работать.
-                    </p>
+                    <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-muted">{t.onboarding.keyNote}</p>
                   </div>
 
                   <p className="mt-4 flex items-start gap-2 text-[12px] leading-[1.55] text-agentos-subtle">
                     <MessageSquare size={13} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      На бесплатном тарифе доступно {FREE_DIALOGS} диалогов. Счётчик и остаток
-                      будут видны на вкладке «Обзор».
-                    </span>
+                    <span>{t.onboarding.freeDialogsNote(FREE_DIALOGS)}</span>
                   </p>
 
                   <div className="mt-5 flex items-center justify-between gap-3 border-t border-agentos-line pt-5">
@@ -441,7 +436,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                       className="inline-flex h-10 items-center gap-1 rounded-control px-2 text-[13px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                     >
                       <ChevronLeft size={14} strokeWidth={2} aria-hidden="true" />
-                      Назад
+                      {t.onboarding.back}
                     </button>
                     <button
                       type="button"
@@ -449,7 +444,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                       disabled={saving}
                       className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                     >
-                      {saving ? 'Сохраняем…' : 'Скрипт скопирован — в кабинет'}
+                      {saving ? t.onboarding.saving : t.onboarding.finish}
                     </button>
                   </div>
                 </div>

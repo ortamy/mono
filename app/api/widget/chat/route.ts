@@ -18,6 +18,8 @@ import { recordWidgetEventInDb } from '@/lib/widget-events'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
 import { escapeHtml, sendTelegram } from '@/lib/telegram'
 import { DEFAULT_WORKING_HOURS, upcomingSlots, type Availability } from '@/lib/booking'
+import { fetchBusySlots } from '@/lib/integrations/calendar'
+import { deliverLeadWebhook } from '@/lib/integrations/webhook'
 import type { WidgetMode } from '@/lib/widget-config'
 import {
   customerContacts,
@@ -204,6 +206,10 @@ type ChatContext = {
    * инструмента, который получит модель.
    */
   mode?: WidgetMode
+  /** Исходящий вебхук аккаунта: POST с заявкой. Пусто — выключен. */
+  webhookUrl?: string
+  /** ICS-календарь аккаунта: из него читается занятость. Пусто — выключен. */
+  icsUrl?: string
 }
 
 /** История диалога от виджета: имя и телефон собираются по нескольким репликам. */
@@ -352,6 +358,23 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
     source: 'widget_tool',
   }) : false
 
+  // Исходящий вебхук клиники: тот же контракт, что в договорённости —
+  // { name, phone, date, time, service }. Ошибка вебхука не отменяет заявку:
+  // она уже в базе/Telegram, а клиент увидит статус в кабинете.
+  const webhook = context.webhookUrl
+    ? await deliverLeadWebhook(context.webhookUrl, {
+        name: appointment.name,
+        phone: appointment.phone,
+        date: appointment.date.split(',')[0]?.trim() ?? '',
+        time: appointment.time ?? '',
+        service: appointment.service,
+      })
+    : null
+
+  if (webhook && !webhook.ok) {
+    console.warn('[widget/chat] webhook delivery failed:', webhook.error)
+  }
+
   if (telegram.ok) {
     // Строкой, а не объектом: Next/Render печатает объект как «{}».
     console.info(
@@ -363,7 +386,7 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
     console.warn('[widget/chat] Telegram booking notification failed:', telegram.error)
   }
 
-  if (savedToDb || telegram.ok || savedToFile) return { ok: true }
+  if (savedToDb || telegram.ok || savedToFile || webhook?.ok) return { ok: true }
 
   return { ok: false, error: telegram.error ?? 'нет доступного канала доставки' }
 }
@@ -546,17 +569,30 @@ function logTextForOutcome(outcome: AgentOutcome): string {
  * Свободные окна для сценария записи на приём (lib/booking.ts).
  *
  * Считаются на каждый запрос, а не кэшируются: в 17:40 сегодняшние слоты уже
- * не должны предлагаться. Пока рабочие часы одни для всех (10:00–18:00, будни и
- * суббота) — поле конфига появится вместе с кабинетом.
+ * не должны предлагаться. Если у аккаунта задан ICS-календарь, его занятость
+ * вычитается из сетки — бот не предложит время, куда администратор уже
+ * записал пациента руками. Ошибка календаря не блокирует запись: работаем по
+ * своим слотам и пишем предупреждение в лог.
  *
  * Отель, ресторан и B2B-заявка сюда не ходят: у первых двух время — часть
  * брони, у третьей даты нет вообще. Для них возвращаем undefined, и промпт
  * остаётся прежним.
  */
-function availabilityFor(context: ChatContext): Availability | undefined {
+async function availabilityFor(context: ChatContext): Promise<Availability | undefined> {
   if ((context.mode ?? 'booking') !== 'booking') return undefined
 
-  return { days: upcomingSlots({ count: 10, workingHours: DEFAULT_WORKING_HOURS }) }
+  let takenByDate: Record<string, { start: string; end: string }[]> | undefined
+
+  if (context.icsUrl) {
+    const busy = await fetchBusySlots(context.icsUrl)
+    if (busy.ok) {
+      takenByDate = busy.byDate
+    } else {
+      console.warn('[widget/chat] calendar unavailable:', busy.error)
+    }
+  }
+
+  return { days: upcomingSlots({ count: 10, workingHours: DEFAULT_WORKING_HOURS, takenByDate }) }
 }
 
 /**
@@ -583,7 +619,7 @@ async function runAgentFor(
       message: input.message,
       history: input.history,
       allowFreeFallback: input.allowFreeFallback,
-      availability: availabilityFor(context),
+      availability: await availabilityFor(context),
       mode: context.mode,
       onBookAppointment: (appointment) => deliverAppointment(appointment, context),
       onTransferToHuman: (reason) => deliverHumanEscalation(reason, context, input.message),
@@ -597,7 +633,14 @@ function contextFor(
   apiKey: string,
   sessionId: string,
   clientName: string,
-  options: { chatId?: string; supabase?: SupabaseClient; demo?: boolean; mode?: WidgetMode } = {},
+  options: {
+    chatId?: string
+    supabase?: SupabaseClient
+    demo?: boolean
+    mode?: WidgetMode
+    webhookUrl?: string
+    icsUrl?: string
+  } = {},
 ): ChatContext {
   return {
     apiKey,
@@ -607,6 +650,8 @@ function contextFor(
     supabase: options.supabase,
     demo: options.demo,
     mode: options.mode,
+    webhookUrl: options.webhookUrl,
+    icsUrl: options.icsUrl,
   }
 }
 
@@ -935,6 +980,8 @@ export async function POST(request: Request) {
 
     const context = contextFor(api_key, sessionId, account.clinicName || 'клиники', {
       demo: false,
+      webhookUrl: account.webhookUrl,
+      icsUrl: account.icsUrl,
     })
 
     const waiting = await handleWaitingSession(context, message)

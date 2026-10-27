@@ -61,6 +61,16 @@ export interface Account {
    * Supabase; у старых записей поля нет — publicAccount заполняет умолчание.
    */
   widget: WidgetAppearance;
+  /**
+   * Исходящий вебхук: при каждой новой заявке из виджета сюда уходит POST с
+   * JSON `{ name, phone, date, time, service }`. Пустая строка — выключен.
+   */
+  webhookUrl: string;
+  /**
+   * Ссылка на ICS-календарь клиники (Google/Apple/Outlook). По ней читается
+   * занятость, чтобы бот не предлагал уже занятые слоты. Пусто — выключено.
+   */
+  icsUrl: string;
 }
 
 /** Запись журнала диалога. Форма повторяет таблицу `chat_logs` в Supabase. */

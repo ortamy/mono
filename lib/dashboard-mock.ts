@@ -11,7 +11,7 @@ import { FREE_TRIAL_MESSAGES } from '@/data/agent-packages';
  * прежними — они получают данные пропсами из components/dashboard/dashboard-shell.
  */
 
-export type DashboardTabId = 'overview' | 'knowledge' | 'dialogs' | 'leads' | 'settings';
+export type DashboardTabId = 'overview' | 'knowledge' | 'dialogs' | 'leads' | 'integrations' | 'settings';
 
 export type DialogRole = 'client' | 'agent';
 

@@ -37,6 +37,9 @@ const patchSchema = z.object({
   domain: z.string().max(190).optional(),
   knowledge: z.string().max(200_000).optional(),
   widgetEnabled: z.boolean().optional(),
+  /** Интеграции: проверку формата делает AccountPatch (url-policy). */
+  webhookUrl: z.string().trim().max(500).optional(),
+  icsUrl: z.string().trim().max(500).optional(),
   widget: z
     .object({
       theme: z
