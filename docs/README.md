@@ -24,6 +24,8 @@
 | Назвать цену или проверить лимиты | [01-product/PRICING.md](01-product/PRICING.md) |
 | Понять, как агент отвечает и записывает | [01-product/AI_AGENT_SPEC.md](01-product/AI_AGENT_SPEC.md) |
 | Запустить проект локально | [03-development/SETUP.md](03-development/SETUP.md) |
+| Верстать страницу или править UI | [ui/RULES.md](ui/RULES.md) — обязательно, затем [ui/COMPONENTS.md](ui/COMPONENTS.md) |
+| Найти цвет, кегль, отступ или радиус | [ui/TOKENS.md](ui/TOKENS.md) |
 | Управлять задачами агентов | [03-development/AGENTS.md](03-development/AGENTS.md) |
 | Задеплоить на Render | [03-development/DEPLOYMENT.md](03-development/DEPLOYMENT.md) |
 | Переехать на свой домен | [03-development/DOMAIN.md](03-development/DOMAIN.md) |
@@ -73,6 +75,17 @@
 - [AGENTS.md](03-development/AGENTS.md) — `/admin/tasks` и `/admin/agents`:
   модель задач, планировщик, как добавить тип задачи.
 
+### UI-система
+
+- [ui/README.md](ui/README.md) — обзор дизайн-системы: подход shadcn/ui на
+  собственных токенах, слои, карта компонентов, состояние внедрения и проверки.
+- [ui/TOKENS.md](ui/TOKENS.md) — палитра `agentos.*` с HEX для светлой и тёмной
+  темы, типографика Inter и DM Mono, радиусы, отступы, сетка и правила темы.
+- [ui/COMPONENTS.md](ui/COMPONENTS.md) — каталог компонентов: `Button`, `Card`,
+  `Input`, хром сайта и базовые компоненты лендинга — пути, пропсы и примеры.
+- [ui/RULES.md](ui/RULES.md) — строгие правила UI/UX: кнопки (≤ 2 слов), цвета
+  только из токенов, обе темы, `cn()`, иконки `lucide-react`, чек-лист PR.
+
 ### 04. Маркетинг
 
 - [SALES_SCRIPTS.md](04-marketing/SALES_SCRIPTS.md) — готовые сообщения для
@@ -109,8 +122,10 @@
 ## Правила для ИИ-агентов (DSH, Cline)
 
 1. **Читай только нужное.** Не загружай всю папку `docs/`. Открой индекс, выбери
-   один-два файла по задаче. Про UI — `04-marketing/LANDING_PAGES.md`, про баг с
-   базой — `03-development/TROUBLESHOOTING.md` и `02-architecture/DATA_MODEL.md`.
+   один-два файла по задаче. Про UI — сначала `ui/RULES.md`, затем
+   `ui/COMPONENTS.md`; про страницы и офферы — `04-marketing/LANDING_PAGES.md`;
+   про баг с базой — `03-development/TROUBLESHOOTING.md` и
+   `02-architecture/DATA_MODEL.md`.
 2. **Обновляй документацию в том же коммите.** Меняешь цену, лимит, эндпоинт,
    поле конфига или переменную окружения — правь соответствующий `.md` здесь.
    Документация, отставшая от кода, хуже отсутствующей.
@@ -133,7 +148,8 @@
 | Агент, tools и промпты | `lib/widget-agent.ts` |
 | Схема Supabase | `supabase/*.sql`, `lib/supabase-types.ts` |
 | Переменные окружения | `.env.example` |
-| Правила проекта | `docs/ENGINEERING_RULES.md`, `.clinerules` |
+| Компоненты, токены и правила UI | `components/ui/*`, `tailwind.config.ts`, `docs/ui/*` |
+| Правила проекта | `docs/ENGINEERING_RULES.md`, `docs/ui/RULES.md`, `.clinerules` |
 | Бренд, цвет, типографика, голос | `docs/BRAND_GUIDELINES.md` |
 
 ## Структура папки
@@ -144,6 +160,7 @@ docs/
 ├── BRAND_GUIDELINES.md
 ├── ENGINEERING_RULES.md
 ├── onboarding-client.md
+├── ui/               # токены, каталог компонентов и правила UI
 ├── 01-product/       # зачем продукт, сколько стоит, как думает агент
 ├── 02-architecture/  # схема, данные, API
 ├── 03-development/   # запуск, деплой, починка
@@ -160,6 +177,9 @@ docs/
 - [ ] Изменилась схема или файловый стор → `02-architecture/DATA_MODEL.md`.
 - [ ] Новая env-переменная → `03-development/SETUP.md`, `DEPLOYMENT.md`, `.env.example`.
 - [ ] Новая страница или оффер → `04-marketing/LANDING_PAGES.md`.
-- [ ] Изменился цвет, кегль, логотип или тон → `BRAND_GUIDELINES.md`.
+- [ ] Изменился цвет, кегль, логотип или тон → `BRAND_GUIDELINES.md`; цвет,
+      радиус или отступ в коде → `ui/TOKENS.md`.
+- [ ] Новый или изменённый компонент → `ui/COMPONENTS.md`.
+- [ ] Изменилось правило UI или добавилось исключение → `ui/RULES.md`.
 - [ ] Новое архитектурное решение → новый файл в `05-archive/`.
 - [ ] Проверь ссылки в этом README.

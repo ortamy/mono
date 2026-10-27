@@ -13,6 +13,26 @@ When applied to an existing project, follow this sequence:
 2. **Diagnose** — Run through the audit below. List every generic pattern, weak point, and missing state you find.
 3. **Fix** — Apply targeted upgrades working with the existing stack. Do not rewrite from scratch. Improve what's there.
 
+## mono. brand overrides — read before applying anything below
+
+This skill is generic. In `mono.` it is subordinate to the project design system:
+**before any markup, read [`docs/ui/RULES.md`](../../../docs/ui/RULES.md)** (mandatory),
+then [`docs/ui/TOKENS.md`](../../../docs/ui/TOKENS.md) and
+[`docs/ui/COMPONENTS.md`](../../../docs/ui/COMPONENTS.md).
+
+Hard local rules that override generic advice in this skill:
+
+- **No new fonts.** Inter for text, DM Mono for labels/numbers/code. No Geist,
+  Outfit, Satoshi, serif pairs.
+- **No new accents, gradients, tinted shadows, noise/grain or "ambient" glow.**
+  Only tokens `agentos.*`; palette is 90/9/1 neutral, inversion is the only accent.
+- **No placeholder image services** (picsum etc.) and no stock imagery: only real
+  screenshots and mockups in frames.
+- **Buttons:** label ≤ 2 words, always `whitespace-nowrap`, never wrap.
+- **Class merging only via `cn()`** from `lib/utils.ts`; icons only from
+  `lucide-react`; every component must work in light and dark theme.
+- If a recommendation below conflicts with `docs/ui/RULES.md`, the project rules win.
+
 ## Design Audit
 
 ### Typography

@@ -1,0 +1,322 @@
+# Каталог компонентов
+
+> Источник истины — код. Здесь — назначение, путь, пропсы и рабочий пример.
+> Новый компонент без строки в этом файле считается незадокументированным.
+
+Легенда: **stable** — можно использовать и не менять без причины;
+**draft** — работает, но API может поменяться; **legacy** — оставлен для
+совместимости, новый код так не пишет.
+
+## 1. Примитивы `components/ui/`
+
+Импорт — всегда по прямому пути, barrel-файла нет.
+
+### 1.1 Button — `components/ui/button.tsx`
+
+**stable · client.** Основная кнопка форм и кабинета. Несёт на себе правило
+подписи: `whitespace-nowrap`, без переноса.
+
+| Проп | Тип | По умолчанию |
+|---|---|---|
+| `variant` | `'primary' \| 'secondary' \| 'ghost' \| 'outline'` | `primary` |
+| `size` | `'sm' \| 'md' \| 'lg'` | `md` |
+| `isLoading` | `boolean` | `false` |
+| `className` | `string` | — |
+| остальные | `React.ButtonHTMLAttributes<HTMLButtonElement>` | — |
+
+Размеры: `sm` — 36 px, `md` — 44 px, `lg` — 56 px. `type` по умолчанию
+`button`; для формы передайте `type="submit"`. `isLoading` показывает спиннер и
+блокирует кнопку.
+
+```tsx
+import { Button } from '@/components/ui/button';
+
+<Button type="submit" size="md" isLoading={pending} className="w-full">
+  Войти
+</Button>
+```
+
+Варианты:
+
+| `variant` | Классы |
+|---|---|
+| `primary` | `bg-agentos-ink text-white hover:bg-agentos-graphite` |
+| `secondary` | `bg-agentos-soft text-agentos-ink hover:bg-agentos-card` |
+| `ghost` | `text-agentos-ink hover:bg-agentos-soft` |
+| `outline` | `border border-agentos-line text-agentos-ink hover:bg-agentos-soft` |
+
+`primary` использует `text-white`: в тёмной теме читаемость возвращает шим в
+`tokens.css` (`.bg-agentos-ink.text-white` → `--mono-accent-ink`). В новом коде
+предпочитайте `text-agentos-inverseInk`.
+
+### 1.2 Card — `components/ui/card.tsx`
+
+**stable · server.** Карточка дизайн-системы: `bg-agentos-card`,
+`border-agentos-line`, `rounded-agentos`.
+
+| Проп | Тип | По умолчанию |
+|---|---|---|
+| `padding` | `'none' \| 'sm' \| 'md' \| 'lg'` | `md` (`p-6`) |
+| `className` | `string` | — |
+| остальные | `React.HTMLAttributes<HTMLDivElement>` | — |
+
+```tsx
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+
+<Card className="space-y-3">
+  <p className="text-agentos-muted">Отвечает 24/7 и присылает заявки в Telegram.</p>
+  <Button>Открыть демо</Button>
+</Card>
+```
+
+Сейчас у компонента **0 импортов** — он готов для новых страниц, но им ещё не
+заменены ручные карточки. Это безопасное внедрение, а не мёртвый код.
+
+> **Внимание: два разных `Card`.** Второй —
+> `@/components/dashboard/ui` — рендерит `<section>` без пропа `padding` и
+> используется в кабинете, `/pricing` и `/partners`. Не смешивайте импорты:
+> для маркетинговой карточки — `@/components/ui/card`, для карточки-секции
+> кабинета — `@/components/dashboard/ui`.
+
+### 1.3 Input — `components/ui/input.tsx`
+
+**stable · client.** Поле с label, ошибкой и подсказкой. Генерирует `id` через
+`useId`, если `id` не передан.
+
+| Проп | Тип | По умолчанию |
+|---|---|---|
+| `label` | `string` | — |
+| `error` | `string` | — |
+| `helper` | `string` | — |
+| `className` | `string` | — (уходит на **обёртку**, не на `<input>`) |
+| остальные | `React.InputHTMLAttributes<HTMLInputElement>` | — |
+
+```tsx
+import { Input } from '@/components/ui/input';
+
+<Input
+  label="E-mail"
+  type="email"
+  placeholder="you@studio.com"
+  error={errors.email}
+  helper="Ответим в течение дня"
+/>
+```
+
+`error` заменяет `helper`, красит границу в `down` и печатает сообщение с
+`role="alert"`. Фокус — `border-agentos-ink`.
+
+### 1.4 tokens.css — `components/ui/tokens.css`
+
+Не компонент, а корневой stylesheet: цвета, темы, радиусы, отступы, шрифты и
+несколько legacy-утилит (`.bg-agentos-*`, `.rounded-*`). Подключён в
+`app/layout.tsx` **до** `globals.css`. Руками не импортируется.
+
+## 2. Хром сайта
+
+### 2.1 SiteHeader — `components/site-header.tsx`
+
+**stable · client.** Единственная шапка сайта. Заменила пять реализаций,
+включая удалённый `components/navigation/unified-header.tsx`
+([редизайн шапок](../ux-audit/headers-redesign-2026-10-25.md)). Если нужна
+шапка — подключайте её, а не собирайте новую.
+
+- Пропсов нет намеренно: раздел, ссылки, язык и CTA считаются по `pathname`
+  (`lib/sections.ts`, `lib/header-nav.ts`, `lib/locale.ts`).
+- Цвета — из `--hdr-*`, поэтому шапка следует теме и не зависит от страницы.
+- Внутри уже смонтированы `SiteMenu`, `ThemeToggle`, `LocaleSwitch`, `Logo`.
+- Монтируется **в каждой странице** (28 мест), а не в корневом layout; для
+  `/ka`-поддерева — в `app/ka/layout.tsx`.
+
+```tsx
+import SiteHeader from '@/components/site-header';
+
+<div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
+  <SiteHeader />
+  <main id="main-content">…</main>
+</div>
+```
+
+### 2.2 SiteMenu — `components/site-menu.tsx`
+
+**stable · client.** Полноэкранное меню: focus trap, Escape, блокировка
+скролла, скрытие лаунчера виджета. Пропсы передаёт `SiteHeader`; отдельно не
+монтируется. Использует `framer-motion` и `@radix-ui/react-dialog`.
+
+### 2.3 SiteFooter — `components/site-footer.tsx`
+
+**stable · server.** Подвал: четыре колонки ссылок, логотип, `FooterNewsletter`.
+Пропсов нет.
+
+```tsx
+import SiteFooter from '@/components/site-footer';
+
+<SiteFooter />
+```
+
+### 2.4 Logo — `components/logo.tsx`
+
+**stable · server.** Словесный знак «mono. / раздел». Цвет задаёт вызывающая
+сторона, поэтому компонент не привязан к теме.
+
+| Проп | Тип | По умолчанию |
+|---|---|---|
+| `brand` | `string` | `'mono.'` |
+| `section` | `string` | — |
+| `className` | `string` | — |
+| `mutedClassName` | `string` | — (точка и раздел) |
+| `sectionClassName` | `string` | — (только раздел) |
+
+```tsx
+import Logo from '@/components/logo';
+
+<Logo className="text-[17px] font-semibold" mutedClassName="text-agentos-muted" section="agents" />
+```
+
+### 2.5 ThemeToggle — `components/theme-toggle.tsx`
+
+**stable · client.** Переключатель светлой/тёмной темы, пишет `data-theme` и
+localStorage через `lib/theme.ts`. Подписи обязательны (язык страницы).
+
+```tsx
+import ThemeToggle from '@/components/theme-toggle';
+
+<ThemeToggle labelDark="Тёмная тема" labelLight="Светлая тема" />
+```
+
+### 2.6 LocaleSwitch — `components/navigation/locale-switch.tsx`
+
+**stable · client.** Переключатель RU / EN / KA. Ссылки строит
+`switchLocalePath`, поэтому переведённая страница остаётся на месте, а
+непереведённая уводит на заглушку, не на 404.
+
+Пропсы: `label?`, `className?`, `size?` (`'sm' | 'md'`), `onNavigate?`;
+устаревший `tone?` игнорируется.
+
+## 3. Базовые компоненты лендинга
+
+### 3.1 PageHero — `components/page-hero.tsx`
+
+**legacy · server.** Готовый hero страницы на CSS-классах `.page-hero`,
+`.eyebrow`, `.page-sub`, `.hero-actions`, `.button` из `app/globals.css`.
+Используется на `/brand` и `/web`. Новые страницы лучше собирать
+Tailwind-утилитами с токенами, но если нужен единый вид этих двух страниц —
+берите компонент.
+
+| Проп | Тип |
+|---|---|
+| `eyebrow` | `string` |
+| `title` | `ReactNode` |
+| `sub` | `string` |
+| `anchor` | `string?` |
+| `cta` | `{ href: string; label: string; primary?: boolean }?` |
+| `secondaryCta` | `{ href: string; label: string }?` |
+
+```tsx
+import PageHero from '@/components/page-hero';
+
+<PageHero
+  eyebrow="/ web"
+  title={<>Сайты, которые продают</>}
+  sub="Лендинги и сайты для гестхаусов и клиник — за 7 дней."
+  cta={{ href: '/contact', label: 'Оставить заявку', primary: true }}
+  secondaryCta={{ href: '/design', label: 'Смотреть кейсы' }}
+/>
+```
+
+Подписи CTA — по общему лимиту в 2 слова; `.button` уже держит
+`white-space: nowrap`.
+
+### 3.2 SectionHead — локальный паттерн, не компонент
+
+**draft · копия в трёх файлах.** Единого экспортируемого `SectionHead` нет:
+функция объявлена локально в
+
+- `app/page.tsx` (строка ~113) — без своего контейнера;
+- `app/product/page.tsx` — в контейнере `max-w-[1100px]`;
+- `app/concierge/page.tsx` — в контейнере, с `max-w-[620px]` у лида.
+
+Канонический вид (вариант с контейнером):
+
+```tsx
+function SectionHead({ label, title, lead }: { label: string; title: React.ReactNode; lead?: string }) {
+  return (
+    <div className="mx-auto max-w-[1100px] px-5 sm:px-8">
+      <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">{label}</p>
+      <h2 className="mt-4 text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] text-agentos-ink sm:text-[42px]">
+        {title}
+      </h2>
+      {lead && <p className="mt-5 max-w-[620px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">{lead}</p>}
+    </div>
+  );
+}
+```
+
+Правило: **при четвёртой копии** извлеките функцию в
+`components/ui/section-head.tsx`, переведите три страницы на импорт и обновите
+этот раздел. Пока копии расходятся, менять разметку нужно во всех трёх местах.
+
+### 3.3 Reveal — `components/reveal.tsx`
+
+**stable · client.** Появление блока при скролле (IntersectionObserver +
+`.reveal` из `globals.css`). Уважает `prefers-reduced-motion` через CSS.
+
+```tsx
+import Reveal from '@/components/reveal';
+
+<Reveal className="mt-12">…</Reveal>
+```
+
+## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
+
+**stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.
+
+| Компонент | Что делает |
+|---|---|
+| `Card` | карточка-`<section>`: `rounded-agentos border-agentos-line bg-agentos-card` |
+| `Eyebrow` | надзаголовок: 11 px, капс, `tracking-[0.1em]`, `text-agentos-subtle` |
+| `StatusPill` | статус подписки: pill, зелёная только точка, текст графитовый |
+
+```tsx
+import { Card, Eyebrow, StatusPill } from '@/components/dashboard/ui';
+
+<Card className="p-6">
+  <Eyebrow>Подписка</Eyebrow>
+  <StatusPill label="Активна" />
+</Card>
+```
+
+## 5. Брендовые исключения
+
+| Компонент | Путь | Почему исключение |
+|---|---|---|
+| `Logo` | `components/logo.tsx` | словесный знак, не иконка |
+| `RobotMark` | `components/brand/robot-mark.tsx` | кастомная брендовая SVG-марка консьержа (`size`, `ink`, `cutout`, `title`) |
+
+Это единственные SVG-компоненты UI-слоя помимо `lucide-react`; SVG внутри
+мокапов портфолио и демо — контент макета (см. §6). Иконки приложения — файлы
+`public/favicon.svg` и `app/icon.svg`.
+
+## 6. Что не входит в дизайн-систему
+
+- `app/demo/**` — мокапы сайтов клиентов (отель, ресторан): у них свои
+  бренд-цвета, их правила намеренно не действуют.
+- `components/design/**`, `components/agents/**` — портфолио и демо агентов:
+  палитра `--d-*`, собственные превью и HEX внутри мокапов.
+- `components/widget/**` — встраиваемый виджет на чужом сайте: изолированный
+  CSS и свои токены.
+- `components/admin/**`, `components/dashboard/*` — панели: используют токены,
+  но собственные таблицы, формы и состояния.
+
+## 7. Чек-лист нового компонента
+
+- [ ] Путь `components/ui/<name>.tsx`, именованный экспорт.
+- [ ] `'use client'` только при необходимости хуков/состояния.
+- [ ] `cn()` для классов, `className` — последним аргументом.
+- [ ] Только токены `agentos.*` / `var(--mono-*)`, без HEX.
+- [ ] Обе темы, 375 px и 1280 px, hover/focus/disabled.
+- [ ] Иконки `lucide-react`, `aria-hidden` для декоративных.
+- [ ] Если это кнопка — подпись ≤ 2 слов и `whitespace-nowrap`.
+- [ ] Запись в этом файле: путь, пропсы, пример.
+- [ ] `npm run typecheck && npm run check:buttons`.
