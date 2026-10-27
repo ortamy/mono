@@ -176,16 +176,43 @@
     target.setProperty('--mw-bg', theme.bgColor);
     target.setProperty('--mw-text', theme.textColor);
     target.setProperty('--mw-text-soft', rgba(theme.textColor, 0.72));
-    target.setProperty('--mw-text-dim', rgba(theme.textColor, 0.55));
-    target.setProperty('--mw-line', rgba(theme.textColor, 0.16));
-    target.setProperty('--mw-line-strong', rgba(theme.textColor, 0.26));
+    target.setProperty('--mw-text-dim', rgba(theme.textColor, 0.48));
+    target.setProperty('--mw-line', rgba(theme.textColor, 0.1));
+    target.setProperty('--mw-line-strong', rgba(theme.textColor, 0.2));
     target.setProperty('--mw-surface', rgba(theme.textColor, 0.05));
-    target.setProperty('--mw-surface-strong', rgba(theme.textColor, 0.1));
-    target.setProperty('--mw-hover', rgba(theme.textColor, 0.12));
+    target.setProperty('--mw-surface-strong', rgba(theme.textColor, 0.08));
+    target.setProperty('--mw-hover', rgba(theme.textColor, 0.08));
     target.setProperty('--mw-primary-soft', rgba(theme.primaryColor, 0.14));
-    target.setProperty('--mw-shadow', lightBackground ? 'rgba(15,23,42,.18)' : 'rgba(0,0,0,.55)');
-    target.setProperty('--mw-shadow-soft', lightBackground ? 'rgba(15,23,42,.16)' : 'rgba(0,0,0,.36)');
+    target.setProperty('--mw-shadow', lightBackground ? 'rgba(15,23,42,.18)' : 'rgba(0,0,0,.62)');
+    target.setProperty('--mw-shadow-soft', lightBackground ? 'rgba(15,23,42,.16)' : 'rgba(0,0,0,.28)');
     target.setProperty('--mw-scheme', lightBackground ? 'light' : 'dark');
+
+    /*
+     * Светлая тема клиента (например, Dental House с bg #ffffff): шапка остаётся
+     * чернильной, но пузыри и поле ввода инвертируются — белый пузырь на белом
+     * фоне был бы невидим, а белая кнопка отправки слилась бы с полем.
+     */
+    target.setProperty('--mw-bubble-bot', lightBackground ? '#f1f1f4' : '#1e1e24');
+    target.setProperty('--mw-bubble-bot-text', lightBackground ? theme.textColor : '#ffffff');
+    target.setProperty('--mw-bubble-user', lightBackground ? '#0a0a0a' : '#ffffff');
+    target.setProperty('--mw-bubble-user-text', lightBackground ? '#ffffff' : '#0a0a0a');
+    target.setProperty('--mw-field', lightBackground ? '#f1f1f4' : '#1e1e24');
+    target.setProperty('--mw-field-line', lightBackground ? 'rgba(10,10,10,.06)' : 'rgba(255,255,255,.06)');
+    target.setProperty('--mw-chip-line', lightBackground ? 'rgba(10,10,10,.18)' : 'rgba(255,255,255,.20)');
+    target.setProperty('--mw-chip-hover', lightBackground ? 'rgba(10,10,10,.05)' : 'rgba(255,255,255,.08)');
+    target.setProperty('--mw-send-bg', lightBackground ? '#0a0a0a' : '#ffffff');
+    target.setProperty('--mw-send-ink', lightBackground ? '#ffffff' : '#0a0a0a');
+    target.setProperty(
+      '--mw-send-ink-dim',
+      lightBackground ? 'rgba(255,255,255,.42)' : 'rgba(10,10,10,.32)',
+    );
+    target.setProperty('--mw-danger', lightBackground ? '#dc2626' : '#f87171');
+    target.setProperty('--mw-danger-text', lightBackground ? '#991b1b' : '#fecaca');
+    target.setProperty('--mw-danger-soft', rgba(lightBackground ? '#dc2626' : '#f87171', 0.1));
+    target.setProperty('--mw-danger-line', rgba(lightBackground ? '#dc2626' : '#f87171', 0.28));
+    target.setProperty('--mw-success', lightBackground ? '#15803d' : '#4ade80');
+    target.setProperty('--mw-success-soft', rgba(lightBackground ? '#15803d' : '#22c55e', 0.12));
+    target.setProperty('--mw-success-line', rgba(lightBackground ? '#15803d' : '#22c55e', 0.3));
   }
 
   var STRINGS = {
@@ -226,7 +253,7 @@
       leadThanks: 'Спасибо! Заявка ушла менеджеру — свяжусь с вами.',
       message: 'Сообщение',
       send: 'Отправить',
-      online: 'Онлайн',
+      helperStatus: 'Всегда на связи',
       voiceStart: 'Сказать голосом',
       voiceStop: 'Остановить запись',
       voiceListening: 'Слушаю… Говорите',
@@ -299,7 +326,7 @@
       leadThanks: 'გმადლობთ! განაცხადი მენეჯერს გაეგზავნა — დაგიკავშირდებით.',
       message: 'შეტყობინება',
       send: 'გაგზავნა',
-      online: 'ონლაინ',
+      helperStatus: 'ყოველთვის კავშირზე',
       voiceStart: 'ხმით თქმა',
       voiceStop: 'ჩაწერის შეჩერება',
       voiceListening: 'ვისმენ… ილაპარაკეთ',
@@ -372,7 +399,7 @@
       leadThanks: 'Thank you! Your request was sent to the manager.',
       message: 'Message',
       send: 'Send',
-      online: 'Online',
+      helperStatus: 'Always here to help',
       voiceStart: 'Speak',
       voiceStop: 'Stop recording',
       voiceListening: 'Listening… Speak now',
@@ -514,77 +541,97 @@
     // Значения по умолчанию: applyTheme() переопределяет их инлайн-стилем,
     // но первый кадр (до ответа конфига) не должен быть прозрачным.
     '--mw-primary:#0d9488;--mw-on-primary:#ffffff;--mw-bg:#0a0a0a;--mw-text:#ffffff;',
-    '--mw-text-soft:rgba(255,255,255,.72);--mw-text-dim:rgba(255,255,255,.55);',
-    '--mw-line:rgba(255,255,255,.16);--mw-line-strong:rgba(255,255,255,.26);',
-    '--mw-surface:rgba(255,255,255,.05);--mw-surface-strong:rgba(255,255,255,.1);',
-    '--mw-hover:rgba(255,255,255,.12);--mw-primary-soft:rgba(13,148,136,.14);',
-    '--mw-shadow:rgba(0,0,0,.55);--mw-shadow-soft:rgba(0,0,0,.28);--mw-scheme:dark;',
-    "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;}",
+    '--mw-text-soft:rgba(255,255,255,.72);--mw-text-dim:rgba(255,255,255,.48);',
+    '--mw-line:rgba(255,255,255,.10);--mw-line-strong:rgba(255,255,255,.20);',
+    '--mw-surface:rgba(255,255,255,.05);--mw-surface-strong:rgba(255,255,255,.08);',
+    '--mw-hover:rgba(255,255,255,.08);--mw-primary-soft:rgba(13,148,136,.14);',
+    '--mw-shadow:rgba(0,0,0,.62);--mw-shadow-soft:rgba(0,0,0,.28);--mw-scheme:dark;',
+    // Палитра премиальной тёмной темы. Шапка и кнопка запуска всегда чернильные,
+    // даже если сайт клиента светлый: робот-консьерж остаётся единым брендом,
+    // а фон окна, пузыри и поле ввода подстраиваются в applyTheme().
+    '--mw-head-bg:#0a0a0a;--mw-head-text:#fafafa;--mw-head-muted:rgba(255,255,255,.52);',
+    '--mw-head-line:rgba(255,255,255,.10);--mw-avatar-bg:#141417;--mw-avatar-ink:#ffffff;',
+    '--mw-bubble-bot:#1e1e24;--mw-bubble-bot-text:#ffffff;',
+    '--mw-bubble-user:#ffffff;--mw-bubble-user-text:#0a0a0a;',
+    '--mw-field:#1e1e24;--mw-field-line:rgba(255,255,255,.06);',
+    '--mw-chip-line:rgba(255,255,255,.20);--mw-chip-hover:rgba(255,255,255,.08);',
+    '--mw-send-bg:#ffffff;--mw-send-ink:#0a0a0a;--mw-send-ink-dim:rgba(10,10,10,.35);',
+    '--mw-online:#22c55e;--mw-warn:#fbbf24;--mw-danger:#f87171;--mw-danger-text:#fecaca;',
+    '--mw-danger-soft:rgba(248,113,113,.12);--mw-danger-line:rgba(248,113,113,.32);',
+    '--mw-success:#4ade80;--mw-success-soft:rgba(34,197,94,.12);--mw-success-line:rgba(34,197,94,.32);',
+    "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;",
+    '-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}',
     '.launcher,.panel{pointer-events:auto}',
 
-    '.launcher{position:absolute;right:24px;bottom:24px;width:56px;height:56px;',
-    'border-radius:9999px;border:1px solid var(--mw-line);',
-    'background:var(--mw-primary);',
-    'color:var(--mw-on-primary);display:flex;align-items:center;justify-content:center;cursor:pointer;',
-    'box-shadow:0 8px 24px var(--mw-shadow-soft);transition:filter .25s ease,transform .25s ease}',
-    '.launcher:after{content:"";position:absolute;inset:-7px;border-radius:inherit;',
-    'border:1px solid var(--mw-primary);opacity:.22;animation:mw-halo 3.2s ease-out 1;pointer-events:none}',
-    '@keyframes mw-halo{0%{transform:scale(.92);opacity:.28}70%,100%{transform:scale(1.18);opacity:0}}',
-    '.launcher:hover{filter:brightness(.92);transform:translateY(-1px)}',
-    '.launcher:focus-visible,.close:focus-visible{',
-    'outline:2px solid var(--mw-on-primary);outline-offset:2px}',
-    '.send:focus-visible,.quick button:focus-visible,.form-submit:focus-visible{',
+    '.launcher{position:absolute;right:24px;bottom:24px;width:60px;height:60px;',
+    'border-radius:9999px;border:1px solid rgba(255,255,255,.12);',
+    'background:var(--mw-avatar-bg);color:#ffffff;display:flex;align-items:center;justify-content:center;',
+    'cursor:pointer;overflow:hidden;padding:0;',
+    'box-shadow:0 18px 44px -18px rgba(0,0,0,.7);transition:transform .22s ease,box-shadow .22s ease,background .22s ease}',
+    '.launcher:hover{transform:translateY(-2px);background:#19191e;box-shadow:0 24px 52px -20px rgba(0,0,0,.78)}',
+    '.launcher:active{transform:translateY(0) scale(.96)}',
+    '.launcher svg{display:block}',
+    '.launcher-logo{width:100%;height:100%;object-fit:cover;display:block}',
+    '.launcher-logo[hidden],.launcher-mark[hidden]{display:none!important}',
+    '.launcher:focus-visible,.close:focus-visible{outline:2px solid #ffffff;outline-offset:2px}',
+    '.send:focus-visible,.quick button:focus-visible,.form-submit:focus-visible,.cta-btn:focus-visible,.mic:focus-visible{',
     'outline:2px solid var(--mw-primary);outline-offset:2px}',
 
-    // Ширина: 380px вместо жёстких 340px — карточка заявки и форма читаются
-    // заметно спокойнее, а min() не даёт окну вылезти за узкий экран, когда
-    // медиа-запрос ниже ещё не включился.
-    '.panel{position:absolute;right:24px;bottom:96px;width:min(400px,calc(100vw - 48px));',
-    'height:min(600px,calc(100vh - 120px));',
-    'display:flex;flex-direction:column;overflow:hidden;border-radius:20px;',
+    // Ширина 400px: карточка заявки и форма читаются спокойно, а min() не даёт
+    // окну вылезти за узкий экран, когда медиа-запрос ниже ещё не включился.
+    '.panel{position:absolute;right:24px;bottom:100px;width:min(400px,calc(100vw - 32px));',
+    'height:min(620px,calc(100vh - 128px));',
+    'display:flex;flex-direction:column;overflow:hidden;border-radius:24px;',
     'background:var(--mw-bg);',
-    'border:1px solid var(--mw-line);box-shadow:0 24px 80px var(--mw-shadow);',
+    'border:1px solid var(--mw-line);box-shadow:0 32px 90px -30px var(--mw-shadow);',
     'color:var(--mw-text);color-scheme:var(--mw-scheme);',
-    'transform-origin:bottom right;animation:mw-in .18s ease-out}',
-    '@keyframes mw-in{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}',
+    'transform-origin:bottom right;animation:mw-in .2s cubic-bezier(.22,1,.36,1)}',
+    '@keyframes mw-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}',
 
+    // Шапка всегда тёмная: чёрный фон, тонкая полупрозрачная граница и
+    // робот-аватар. Белая тема клиента меняет только тело окна.
     '.head{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;',
-    'padding:12px 16px;background:var(--mw-primary);color:var(--mw-on-primary);',
-    'border-bottom:1px solid var(--mw-line);flex:none}',
-    // Мягкий блик в шапке: глубина без градиентной «AI-заливки» на весь экран.
-    '.head:after{content:"";position:absolute;right:-36px;top:-62px;width:150px;height:150px;',
-    'border-radius:9999px;background:rgba(255,255,255,.14);pointer-events:none}',
+    'gap:12px;padding:13px 14px 13px 15px;background:var(--mw-head-bg);color:var(--mw-head-text);',
+    'border-bottom:1px solid var(--mw-head-line);flex:none}',
     '.status,.close{position:relative;z-index:1}',
-    '.status{display:flex;align-items:center;gap:8px;min-width:0}',
-    '.titles{display:flex;flex-direction:column;min-width:0;gap:1px;line-height:1.2}',
-    '.sub{font-size:11px;font-weight:400;color:var(--mw-on-primary);opacity:.85;',
-    'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}',
-    '.sub[data-visible="1"]{display:block}',
-    '.avatar{width:26px;height:26px;border-radius:9999px;object-fit:cover;flex:none;',
-    'border:1px solid var(--mw-on-primary);background:var(--mw-primary-soft)}',
-    '.avatar[hidden]{display:none}',
-    '.dot{width:8px;height:8px;border-radius:9999px;background:#22c55e;flex:none;',
-    'box-shadow:0 0 0 2px var(--mw-primary);animation:mw-pulse 2s ease-in-out infinite}',
-    '@keyframes mw-pulse{0%,100%{opacity:1}50%{opacity:.45}}',
-    '.title{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.close{background:none;border:0;cursor:pointer;color:var(--mw-on-primary);opacity:.72;padding:4px;',
-    'display:flex;align-items:center;justify-content:center;border-radius:6px;transition:opacity .2s}',
-    '.close:hover{opacity:1}',
+    '.status{display:flex;align-items:center;gap:11px;min-width:0}',
+    '.avatar{width:40px;height:40px;flex:none;border-radius:9999px;background:var(--mw-avatar-bg);',
+    'display:flex;align-items:center;justify-content:center;overflow:hidden;',
+    'box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}',
+    '.avatar svg{display:block}',
+    '.robot-ink{fill:var(--mw-avatar-ink)}',
+    '.robot-cut{fill:var(--mw-avatar-bg)}',
+    '.robot-cut-stroke{fill:none;stroke:var(--mw-avatar-bg)}',
+    '.titles{display:flex;flex-direction:column;gap:3px;min-width:0}',
+    '.title{font-size:14px;font-weight:600;letter-spacing:-.01em;line-height:1.2;color:var(--mw-head-text);',
+    'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.subtitle{display:flex;align-items:center;gap:6px;min-width:0}',
+    '.dot{width:6px;height:6px;border-radius:9999px;background:var(--mw-online);flex:none;',
+    'transition:background .2s ease}',
+    '.head[data-state="waiting"] .dot{background:var(--mw-warn)}',
+    '.sub{font-size:11px;line-height:1.3;color:var(--mw-head-muted);',
+    'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.close{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:9999px;background:transparent;',
+    'color:var(--mw-head-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;',
+    'transition:background .2s ease,color .2s ease,transform .18s ease}',
+    '.close:hover{background:rgba(255,255,255,.08);color:#ffffff}',
+    '.close:active{transform:scale(.94)}',
 
     // overflow-x:hidden — иначе браузер сам включает горизонтальную прокрутку
     // (у overflow-y:auto второй осью становится auto), и любое длинное значение
     // внутри сообщения рисует в чате горизонтальный скроллбар.
-    '.messages{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px;',
-    'display:flex;flex-direction:column;gap:12px;',
+    '.messages{flex:1;overflow-y:auto;overflow-x:hidden;padding:18px 16px 14px;',
+    'display:flex;flex-direction:column;gap:10px;',
     'scrollbar-width:thin;scrollbar-color:var(--mw-line-strong) transparent}',
     '.messages::-webkit-scrollbar{width:6px}',
     '.messages::-webkit-scrollbar-thumb{background:var(--mw-line-strong);border-radius:3px}',
 
-    '.msg{max-width:85%;padding:10px 16px;font-size:14px;line-height:1.45;',
+    // Плоские пузыри без теней: 16px (rounded-2xl) и один «хвостовой» угол 4px.
+    '.msg{max-width:84%;padding:11px 14px;font-size:14px;line-height:1.5;',
     'white-space:pre-wrap;overflow-wrap:anywhere;border-radius:16px}',
-    '.msg.user{margin-left:auto;background:var(--mw-primary);color:var(--mw-on-primary);border-top-right-radius:4px}',
-    '.msg.assistant{margin-right:auto;background:var(--mw-surface-strong);color:var(--mw-text);border-top-left-radius:4px}',
-    '.msg.error{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.35);color:#fecaca}',
+    '.msg.user{margin-left:auto;background:var(--mw-bubble-user);color:var(--mw-bubble-user-text);border-top-right-radius:4px}',
+    '.msg.assistant{margin-right:auto;background:var(--mw-bubble-bot);color:var(--mw-bubble-bot-text);border-top-left-radius:4px}',
+    '.msg.error{background:var(--mw-danger-soft);border:1px solid var(--mw-danger-line);color:var(--mw-danger-text)}',
     /* Модель иногда отвечает markdown-списком. Рендерим его структурой,
        а не сырыми звёздочками: текст остаётся textContent, HTML не вставляем. */
     '.msg-rich{white-space:normal}',
@@ -595,17 +642,17 @@
     '.msg-rich strong{font-weight:600}',
     /* Системное событие Human-in-the-Loop: «Администратор подключился». */
     '.msg.system{align-self:center;max-width:100%;font-size:12px;line-height:1.4;text-align:center;',
-    'padding:6px 12px;border-radius:9999px;background:rgba(34,197,94,.12);',
-    'border:1px solid rgba(34,197,94,.35);color:#4ade80;white-space:normal}',
-    '.msg.manager{margin-right:auto;background:var(--mw-surface-strong);color:var(--mw-text);',
-    'border-top-left-radius:4px;border-left:2px solid #22c55e}',
+    'padding:6px 12px;border-radius:9999px;background:var(--mw-success-soft);',
+    'border:1px solid var(--mw-success-line);color:var(--mw-success);white-space:normal}',
+    '.msg.manager{margin-right:auto;background:var(--mw-bubble-bot);color:var(--mw-bubble-bot-text);',
+    'border-top-left-radius:4px;border-left:2px solid var(--mw-success)}',
     '.msg-tag{display:block;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;',
-    'color:#4ade80;margin-bottom:2px}',
+    'color:var(--mw-success);margin-bottom:2px}',
 
     /* Оценка ответа: две маленькие иконки под репликой бота. */
     '.feedback{display:flex;align-items:center;gap:2px;align-self:flex-start;',
-    'margin:-6px 0 0 4px;min-height:22px}',
-    '.feedback button{width:24px;height:24px;padding:0;border:0;border-radius:6px;',
+    'margin:-4px 0 0 2px;min-height:24px}',
+    '.feedback button{width:26px;height:26px;padding:0;border:0;border-radius:8px;',
     'background:transparent;color:var(--mw-text-dim);display:flex;align-items:center;',
     'justify-content:center;cursor:pointer;transition:background .2s ease,color .2s ease}',
     '.feedback button:hover:not(:disabled){background:var(--mw-hover);color:var(--mw-text)}',
@@ -615,24 +662,32 @@
     '.feedback-status{font-size:10px;line-height:1.3;color:var(--mw-text-dim);margin-left:2px}',
 
     '.typing{display:flex;align-items:center;gap:4px;margin-right:auto;',
-    'background:var(--mw-surface-strong);padding:12px 16px;border-radius:16px;border-top-left-radius:4px}',
-    '.typing-text{font-size:12px;color:var(--mw-text-soft);margin-right:4px}',
-    '.typing i{width:6px;height:6px;border-radius:9999px;background:var(--mw-text-dim);display:block}',
+    'background:var(--mw-bubble-bot);color:var(--mw-bubble-bot-text);',
+    'padding:13px 16px;border-radius:16px;border-top-left-radius:4px}',
+    '.typing-text{font-size:12px;color:var(--mw-text-dim);margin-right:4px}',
+    '.typing i{width:5px;height:5px;border-radius:9999px;background:var(--mw-bubble-bot-text);opacity:.5;display:block}',
     '.typing i:nth-child(2){animation-delay:.2s}',
     '.typing i:nth-child(3){animation-delay:.4s}',
     '.typing i{animation:mw-blink 1.2s infinite ease-in-out}',
-    '@keyframes mw-blink{0%,80%,100%{opacity:.25}40%{opacity:1}}',
+    '@keyframes mw-blink{0%,80%,100%{opacity:.2}40%{opacity:.75}}',
 
-    '.quick{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 4px}',
-    '.quick button{border:1px solid var(--mw-line-strong);background:none;color:var(--mw-text);',
-    'border-radius:9999px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:inherit;',
-    'transition:background .2s ease;text-align:left}',
-    '.quick button:hover{background:var(--mw-hover)}',
+    // Быстрые ответы: вертикальный список кнопок с тонкой обводкой, без заливки.
+    '.quick{display:flex;flex-direction:column;gap:8px;padding:2px 0 4px}',
+    '.quick button{width:100%;display:flex;align-items:center;gap:10px;',
+    'border:1px solid var(--mw-chip-line);background:transparent;color:var(--mw-text);',
+    'border-radius:12px;padding:10px 13px;font-size:12.5px;line-height:1.35;cursor:pointer;font-family:inherit;',
+    'transition:background .18s ease,border-color .18s ease,transform .18s ease;text-align:left}',
+    '.quick button:after{content:"";width:6px;height:6px;margin-left:auto;flex:none;',
+    'border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;',
+    'transform:rotate(45deg);opacity:.35;transition:opacity .18s ease}',
+    '.quick button:hover{background:var(--mw-chip-hover);border-color:var(--mw-line-strong)}',
+    '.quick button:hover:after{opacity:.7}',
+    '.quick button:active{transform:scale(.99)}',
 
     /* Teaser рядом с лаунчером: не автооткрывает чат и живёт в зоне кнопки. */
-    '.teaser{position:absolute;right:24px;bottom:96px;max-width:262px;pointer-events:auto;',
-    'padding:11px 34px 11px 14px;border-radius:16px;background:var(--mw-bg);color:var(--mw-text);',
-    'border:1px solid var(--mw-line);box-shadow:0 16px 40px var(--mw-shadow-soft);',
+    '.teaser{position:absolute;right:24px;bottom:100px;max-width:262px;pointer-events:auto;',
+    'padding:12px 34px 12px 14px;border-radius:16px;background:var(--mw-bg);color:var(--mw-text);',
+    'border:1px solid var(--mw-line);box-shadow:0 20px 48px -24px var(--mw-shadow);',
     'animation:mw-in .2s ease-out}',
     '.teaser[hidden]{display:none!important}',
     '.teaser:after{content:"";position:absolute;right:20px;bottom:-6px;width:12px;height:12px;',
@@ -648,82 +703,86 @@
     '.teaser-close:hover{background:var(--mw-hover);color:var(--mw-text)}',
     '.teaser-close:focus-visible{outline:2px solid var(--mw-primary);outline-offset:1px}',
 
-    '.composer{flex:none;padding:12px;border-top:1px solid var(--mw-line);',
-    'background:var(--mw-surface)}',
-    '.consent{padding:0 2px 8px;font-size:10px;line-height:1.35;color:var(--mw-text-dim)}',
+    '.composer{flex:none;padding:12px 12px 14px;border-top:1px solid var(--mw-line);',
+    'background:var(--mw-bg)}',
+    '.consent{padding:0 4px 9px;font-size:10px;line-height:1.4;color:var(--mw-text-dim)}',
     '.consent a{color:var(--mw-text-soft);text-decoration:underline;text-underline-offset:2px}',
     '.consent a:hover{color:var(--mw-text)}',
     '.consent a:focus-visible{outline:2px solid var(--mw-primary);outline-offset:2px}',
-    '.field{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;',
-    'background:var(--mw-surface);border:1px solid var(--mw-line)}',
+    // Поле ввода — тёмная (в светлой теме — серая) «пилюля» с белой кнопкой.
+    '.field{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;border-radius:9999px;',
+    'background:var(--mw-field);border:1px solid var(--mw-field-line);',
+    'transition:border-color .2s ease}',
+    '.field:focus-within{border-color:var(--mw-line-strong)}',
     '.input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:var(--mw-text);',
-    'font-size:14px;font-family:inherit;padding:4px 0}',
+    'font-size:14px;font-family:inherit;padding:6px 0;line-height:1.4}',
     '.input::placeholder{color:var(--mw-text-dim)}',
-    '.send{width:32px;height:32px;flex:none;border-radius:9999px;border:0;cursor:pointer;',
-    'background:var(--mw-primary);color:var(--mw-on-primary);display:flex;align-items:center;justify-content:center;',
-    'transition:filter .2s ease,opacity .2s ease,transform .2s ease}',
-    '.send:hover:not(:disabled){filter:brightness(.92)}',
+    '.send{width:38px;height:38px;flex:none;border-radius:9999px;border:0;cursor:pointer;',
+    'background:var(--mw-send-bg);color:var(--mw-send-ink);display:flex;align-items:center;justify-content:center;',
+    'transition:opacity .2s ease,transform .18s ease}',
+    '.send:hover:not(:disabled){opacity:.88}',
     '.send:active:not(:disabled){transform:scale(.94)}',
-    '.send:disabled{opacity:.45;cursor:not-allowed}',
+    // Пустое поле: кнопка остаётся белой (как в референсе), гаснет только
+    // стрелка — заливка не превращается в серое пятно на тёмном поле.
+    '.send:disabled{background:var(--mw-send-bg);color:var(--mw-send-ink-dim);cursor:not-allowed}',
 
     /* Голосовой ввод: кнопка микрофона и живые подсказки над полем. */
-    '.mic{width:32px;height:32px;flex:none;border-radius:9999px;border:1px solid var(--mw-line);cursor:pointer;',
-    'background:var(--mw-surface);color:var(--mw-text);display:flex;align-items:center;justify-content:center;',
-    'transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease}',
+    '.mic{width:34px;height:34px;flex:none;border-radius:9999px;border:0;cursor:pointer;',
+    'background:transparent;color:var(--mw-text-dim);display:flex;align-items:center;justify-content:center;',
+    'transition:background .2s ease,color .2s ease,transform .18s ease}',
     '.mic[hidden]{display:none!important}',
-    '.mic:hover:not(:disabled){background:var(--mw-hover);border-color:var(--mw-line-strong)}',
+    '.mic:hover:not(:disabled){background:var(--mw-hover);color:var(--mw-text)}',
     '.mic:active:not(:disabled){transform:scale(.92)}',
-    '.mic:focus-visible{outline:2px solid var(--mw-primary);outline-offset:2px}',
     '.mic:disabled{opacity:.4;cursor:not-allowed}',
-    '.mic.is-listening{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.4);color:#f87171;animation:mw-mic 1.4s ease-in-out infinite}',
-    '@keyframes mw-mic{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.34)}50%{box-shadow:0 0 0 5px rgba(239,68,68,0)}}',
-    '.voice-bar{display:flex;align-items:center;gap:7px;padding:0 2px 8px;min-height:16px;',
+    '.mic.is-listening{background:var(--mw-danger-soft);color:var(--mw-danger);animation:mw-mic 1.4s ease-in-out infinite}',
+    '@keyframes mw-mic{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,.34)}50%{box-shadow:0 0 0 5px rgba(248,113,113,0)}}',
+    '.voice-bar{display:flex;align-items:center;gap:7px;padding:0 4px 8px;min-height:16px;',
     'font-size:11px;line-height:1.35;color:var(--mw-text-dim)}',
     '.voice-bar[hidden]{display:none!important}',
     '.voice-bar[data-tone="listening"]{color:var(--mw-text-soft)}',
-    '.voice-bar[data-tone="error"]{color:#fca5a5}',
+    '.voice-bar[data-tone="error"]{color:var(--mw-danger-text)}',
     '.voice-dot{width:6px;height:6px;border-radius:9999px;background:currentColor;flex:none}',
-    '.voice-bar[data-tone="listening"] .voice-dot{background:#f87171;animation:mw-pulse 1.2s ease-in-out infinite}',
+    '.voice-bar[data-tone="listening"] .voice-dot{background:var(--mw-danger);animation:mw-pulse 1.2s ease-in-out infinite}',
+    '@keyframes mw-pulse{0%,100%{opacity:1}50%{opacity:.45}}',
     '.voice-text{min-width:0}',
 
     /* Rich UI: форма записи, которую API просит показать вместо текста */
     '.form{width:100%;max-width:100%;background:var(--mw-surface);border:1px solid var(--mw-line);',
-    'border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}',
+    'border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}',
     '.form-head{font-size:12px;color:var(--mw-text-soft);line-height:1.3}',
     '.form-row{display:flex;flex-direction:column;gap:4px}',
     '.form-label{font-size:11px;color:var(--mw-text-dim)}',
-    '.form-input{width:100%;box-sizing:border-box;background:var(--mw-surface);border:1px solid var(--mw-line);',
-    'border-radius:8px;padding:8px 10px;font-size:13px;color:var(--mw-text);font-family:inherit;outline:none;',
+    '.form-input{width:100%;box-sizing:border-box;background:var(--mw-field);border:1px solid var(--mw-field-line);',
+    'border-radius:10px;padding:9px 11px;font-size:13px;color:var(--mw-text);font-family:inherit;outline:none;',
     'color-scheme:var(--mw-scheme)}',
     '.form-input:focus{border-color:var(--mw-primary)}',
     '.form-input::placeholder{color:var(--mw-text-dim)}',
-    '.form-submit{height:36px;border:0;border-radius:8px;background:var(--mw-primary);color:var(--mw-on-primary);',
+    '.form-submit{height:38px;border:0;border-radius:10px;background:var(--mw-primary);color:var(--mw-on-primary);',
     'font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;transition:filter .2s ease}',
     '.form-submit:hover:not(:disabled){filter:brightness(.92)}',
     '.form-submit:disabled{opacity:.55;cursor:not-allowed}',
-    '.form-error{font-size:11px;color:#fecaca;line-height:1.35}',
+    '.form-error{font-size:11px;color:var(--mw-danger-text);line-height:1.35}',
 
     /* CTA «Оставить заявку»: живёт в композере, видна только в сценарии lead */
     '.cta{padding:0 0 8px}',
     '.cta[hidden]{display:none!important}',
-    '.cta-btn{width:100%;height:36px;border:1px solid var(--mw-line-strong);border-radius:10px;',
-    'background:var(--mw-surface-strong);color:var(--mw-text);font-family:inherit;font-size:13px;',
+    '.cta-btn{width:100%;height:38px;border:1px solid var(--mw-line-strong);border-radius:12px;',
+    'background:transparent;color:var(--mw-text);font-family:inherit;font-size:13px;',
     'font-weight:600;cursor:pointer;transition:background .2s ease}',
     '.cta-btn:hover{background:var(--mw-hover)}',
-    '.cta-btn:focus-visible{outline:2px solid var(--mw-primary);outline-offset:2px}',
 
     /* Rich UI: карточка оформленной записи из tool_call book_appointment */
-    '.booking-card{width:100%;max-width:100%;min-width:0;background:var(--mw-surface);',
-    'border:1px solid rgba(34,197,94,.35);border-radius:14px;padding:12px;',
-    'display:flex;flex-direction:column;gap:8px}',
-    '.booking-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#4ade80}',
+    '.booking-card{width:100%;max-width:100%;min-width:0;background:var(--mw-bubble-bot);',
+    'border:1px solid var(--mw-success-line);border-radius:16px;padding:14px;',
+    'display:flex;flex-direction:column;gap:8px;color:var(--mw-bubble-bot-text)}',
+    '.booking-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--mw-success)}',
     /* Короткие факты (имя, телефон, дата): подпись слева, значение справа.
        flex:none у подписи и min-width:0 у значения — иначе длинное значение
        отказывается сжиматься и выезжает за правый край карточки. */
     '.booking-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;',
     'font-size:12px;line-height:1.35;min-width:0}',
     '.booking-label{color:var(--mw-text-dim);flex:none}',
-    '.booking-value{color:var(--mw-text);text-align:right;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}',
+    '.booking-value{color:var(--mw-bubble-bot-text);text-align:right;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}',
     /* Свободный текст (цель клиента, услуга): подпись сверху, значение во всю
        ширину и с переносом — длинная цель читается целиком на 340px. */
     '.booking-block{display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.35;min-width:0}',
@@ -732,11 +791,11 @@
 
     '@media (max-width:420px){',
     '.launcher{right:16px;bottom:16px}',
-    '.panel{right:16px;left:16px;bottom:80px;width:auto;height:min(600px,calc(100vh - 96px))}',
-    '.teaser{right:16px;bottom:80px;max-width:calc(100vw - 32px)}',
+    '.panel{right:16px;left:16px;bottom:84px;width:auto;height:min(620px,calc(100vh - 100px))}',
+    '.teaser{right:16px;bottom:84px;max-width:calc(100vw - 32px)}',
     '}',
     '@media (prefers-reduced-motion:reduce){',
-    '.panel,.dot,.typing i,.launcher:after,.mic.is-listening{animation:none}',
+    '.panel,.dot,.typing i,.mic.is-listening,.launcher{animation:none;transition:none}',
     '}',
   ].join('');
 
@@ -764,19 +823,6 @@
   }
 
   var ICONS = {
-    // Sparkles (lucide)
-    sparkles: function (s) {
-      return svg(
-        [
-          'M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z',
-          'M20 3v4',
-          'M22 5h-4',
-          'M4 17v2',
-          'M5 18H3',
-        ],
-        s,
-      );
-    },
     close: function (s) {
       return svg(['M18 6 6 18', 'm6 6 12 12'], s);
     },
@@ -809,6 +855,59 @@
     },
   };
 
+  /* --- Робот-джентльмен: инлайн-SVG, единый знак AI-консьержа ---
+     Геометрия в viewBox 0 0 64 64: антенна, квадратная голова, круглые глаза,
+     усы с поднятыми кончиками и бабочка. Тёмные «вырезы» (зрачки и линия над
+     усами) заливаются цветом подложки, поэтому знак одинаково чётко читается
+     и на 40px в шапке, и крупно на лендинге, и на Retina-экранах. */
+  var ROBOT_PATHS = {
+    mustache:
+      'M8 44 C8 39 13 36.5 19 36.5 C25 36.5 30 39 32 41.5 C34 39 39 36.5 45 36.5 C51 36.5 56 39 56 44 C56 49 50 52 43 51.5 C37 51 33 48 32 46 C31 48 27 51 21 51.5 C14 52 8 49 8 44 Z',
+    smileGap:
+      'M8.5 41.5 C14 37.5 24 37 31 40 C31.5 40.4 32.5 40.4 33 40 C40 37 50 37.5 55.5 41.5',
+    bowLeft: 'M21 55 L21 63 L30.5 59 Z',
+    bowRight: 'M43 55 L43 63 L33.5 59 Z',
+  };
+
+  function robotMark(size) {
+    var el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    el.setAttribute('viewBox', '0 0 64 64');
+    el.setAttribute('width', size);
+    el.setAttribute('height', size);
+    el.setAttribute('fill', 'none');
+    el.setAttribute('aria-hidden', 'true');
+    el.setAttribute('focusable', 'false');
+    el.setAttribute('shape-rendering', 'geometricPrecision');
+
+    function shape(tag, attrs, className) {
+      var node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      Object.keys(attrs).forEach(function (key) {
+        node.setAttribute(key, attrs[key]);
+      });
+      node.setAttribute('class', className);
+      el.appendChild(node);
+      return node;
+    }
+
+    shape('circle', { cx: 32, cy: 5.5, r: 4 }, 'robot-ink');
+    shape('rect', { x: 30.4, y: 8.5, width: 3.2, height: 5, rx: 1.6 }, 'robot-ink');
+    shape('rect', { x: 13, y: 13, width: 38, height: 26, rx: 9.5 }, 'robot-ink');
+    shape('rect', { x: 7.6, y: 22.5, width: 3.4, height: 9.5, rx: 1.7 }, 'robot-ink');
+    shape('rect', { x: 53, y: 22.5, width: 3.4, height: 9.5, rx: 1.7 }, 'robot-ink');
+    shape('path', { d: ROBOT_PATHS.mustache }, 'robot-ink');
+    shape('path', { d: ROBOT_PATHS.bowLeft }, 'robot-ink');
+    shape('path', { d: ROBOT_PATHS.bowRight }, 'robot-ink');
+    shape('circle', { cx: 32, cy: 59, r: 2.5 }, 'robot-ink');
+    shape('circle', { cx: 24, cy: 24.5, r: 4.2 }, 'robot-cut');
+    shape('circle', { cx: 40, cy: 24.5, r: 4.2 }, 'robot-cut');
+    shape(
+      'path',
+      { d: ROBOT_PATHS.smileGap, 'stroke-width': 2.2, 'stroke-linecap': 'round' },
+      'robot-cut-stroke',
+    );
+    return el;
+  }
+
   /* ------------------------------------------------------------------ */
   /* 4. Элементы интерфейса                                             */
   /* ------------------------------------------------------------------ */
@@ -817,7 +916,21 @@
   launcher.className = 'launcher';
   launcher.type = 'button';
   launcher.setAttribute('aria-label', t('openChat'));
-  launcher.appendChild(ICONS.sparkles(24));
+
+  /**
+   * Кнопка запуска: робот по умолчанию. Если клиент задал logo (avatarUrl),
+   * показываем его — белый лейбл не теряет брендинг, а битая ссылка мягко
+   * возвращает робота.
+   */
+  var launcherMark = robotMark(40);
+  launcherMark.setAttribute('class', 'launcher-mark');
+  var launcherLogo = document.createElement('img');
+  launcherLogo.className = 'launcher-logo';
+  launcherLogo.alt = '';
+  launcherLogo.decoding = 'async';
+  launcherLogo.setAttribute('hidden', '');
+  launcher.appendChild(launcherMark);
+  launcher.appendChild(launcherLogo);
 
   var panel = document.createElement('div');
   panel.className = 'panel';
@@ -851,70 +964,75 @@
 
   var head = document.createElement('div');
   head.className = 'head';
+  head.setAttribute('data-state', 'online');
 
   var status = document.createElement('div');
   status.className = 'status';
-  var avatar = document.createElement('img');
+
+  // Робот-джентльмен — постоянное лицо консьержа в шапке. Логотип клиники из
+  // config.avatarUrl живёт на кнопке запуска: шапка остаётся узнаваемой, а
+  // white-label не теряет брендинг.
+  var avatar = document.createElement('div');
   avatar.className = 'avatar';
-  avatar.alt = '';
-  avatar.decoding = 'async';
-  avatar.hidden = true;
+  avatar.setAttribute('aria-hidden', 'true');
+  avatar.appendChild(robotMark(40));
+
   var dot = document.createElement('span');
   dot.className = 'dot';
+
   var title = document.createElement('span');
   title.className = 'title';
   title.textContent = t('widgetTitle');
 
-  // Подпись статуса: «Ожидает менеджера» после перевода на человека.
+  // Подпись статуса: «Всегда на связи», после эскалации — «Ожидает менеджера».
   var subtitle = document.createElement('span');
   subtitle.className = 'sub';
   subtitle.setAttribute('aria-live', 'polite');
+  subtitle.textContent = t('helperStatus');
+
+  var subtitleRow = document.createElement('span');
+  subtitleRow.className = 'subtitle';
+  subtitleRow.appendChild(dot);
+  subtitleRow.appendChild(subtitle);
 
   var titles = document.createElement('div');
   titles.className = 'titles';
   titles.appendChild(title);
-  titles.appendChild(subtitle);
+  titles.appendChild(subtitleRow);
 
   status.appendChild(avatar);
-  status.appendChild(dot);
   status.appendChild(titles);
 
-  // Две строки в шапке всегда: имя клиники и понятный статус. Подпись
-  // «Ожидает менеджера» включается позже через setWaitingManager().
-  subtitle.textContent = t('online');
-  subtitle.setAttribute('data-visible', '1');
-
   /**
-   * Логотип клиники из config.avatarUrl. Если картинка не загрузилась (битая
-   * ссылка, блокировка хотлинка), остаётся зелёная точка «онлайн» — шапка не
-   * должна показывать пустой кружок. Ошибка картинки не влияет на чат.
+   * Логотип клиники на кнопке запуска. Картинка из кэша может уже быть
+   * загружена — load после установки src приходит не всегда, поэтому
+   * проверяем complete/naturalWidth. Ошибка картинки не влияет на чат.
    */
-  avatar.addEventListener('error', function () {
-    avatar.hidden = true;
-    dot.hidden = false;
-  });
-  avatar.addEventListener('load', function () {
-    avatar.hidden = false;
-    dot.hidden = true;
-  });
-
   function setAvatar(url) {
     var source = resolveAssetUrl(url);
     if (!source) {
-      avatar.hidden = true;
-      avatar.removeAttribute('src');
-      dot.hidden = false;
+      launcherLogo.setAttribute('hidden', '');
+      launcherLogo.removeAttribute('src');
+      launcherMark.removeAttribute('hidden');
       return;
     }
 
-    avatar.src = source;
-    // Картинка из кэша может уже быть загружена: load после установки src
-    // в этом случае не всегда приходит.
-    if (avatar.complete && avatar.naturalWidth > 0) {
-      avatar.hidden = false;
-      dot.hidden = true;
+    launcherLogo.src = source;
+    if (launcherLogo.complete && launcherLogo.naturalWidth > 0) {
+      launcherLogo.removeAttribute('hidden');
+      launcherMark.setAttribute('hidden', '');
     }
   }
+
+  launcherLogo.addEventListener('error', function () {
+    launcherLogo.setAttribute('hidden', '');
+    launcherLogo.removeAttribute('src');
+    launcherMark.removeAttribute('hidden');
+  });
+  launcherLogo.addEventListener('load', function () {
+    launcherLogo.removeAttribute('hidden');
+    launcherMark.setAttribute('hidden', '');
+  });
 
   var closeBtn = document.createElement('button');
   closeBtn.className = 'close';
@@ -946,7 +1064,6 @@
     quickReplyTexts.forEach(function (text) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'quick';
       b.textContent = text;
       b.addEventListener('click', function () {
         sendMessage(text);
@@ -1884,8 +2001,8 @@
       /* приватный режим — режим живёт только в памяти */
     }
 
-    subtitle.textContent = waitingManager ? t('waitingManager') : t('online');
-    subtitle.setAttribute('data-visible', '1');
+    subtitle.textContent = waitingManager ? t('waitingManager') : t('helperStatus');
+    head.setAttribute('data-state', waitingManager ? 'waiting' : 'online');
 
     input.placeholder = voiceListening
       ? t('voicePlaceholder')
@@ -2351,8 +2468,8 @@
     teaserClose.setAttribute('aria-label', t('teaserClose'));
     micBtn.setAttribute('aria-label', voiceListening ? t('voiceStop') : t('voiceStart'));
     micBtn.title = voiceListening ? t('voiceStop') : t('voiceStart');
-    subtitle.textContent = waitingManager ? t('waitingManager') : t('online');
-    subtitle.setAttribute('data-visible', '1');
+    subtitle.textContent = waitingManager ? t('waitingManager') : t('helperStatus');
+    head.setAttribute('data-state', waitingManager ? 'waiting' : 'online');
     // Имя клиники важнее дефолтного «AI Консьерж»: после config оно уже
     // известно, и смена языка не должна его затирать.
     title.textContent = widgetName || t('widgetTitle');
