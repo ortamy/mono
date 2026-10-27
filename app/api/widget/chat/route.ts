@@ -19,9 +19,14 @@ import { recordWidgetEvent } from '@/lib/widget-metrics'
 import { escapeHtml, sendTelegram } from '@/lib/telegram'
 import type { WidgetMode } from '@/lib/widget-config'
 import {
+  customerContacts,
   detectLanguage,
+  escalationReasonWithContacts,
+  hitlLeadReply,
   isEscalationRequest,
+  isKnowledgeGapReply,
   isLeadIntent,
+  qualificationReply,
   runWidgetAgent,
   transferReplyText,
   type AgentOutcome,
@@ -106,11 +111,18 @@ const demoStubReply = (name: string) =>
   `Демо-режим: ключ OpenRouter не настроен. База знаний ${name} загружена, форма записи работает — ответы появятся после добавления ключа.`
 
 /**
- * Ответ на сообщение, которое Jev признал офтопом. Один и тот же в демо и в
- * боевом режиме. Оплата за такой запрос не списывается: до OpenRouter он не
- * доходит, поэтому ответ стоит ровно один вызов классификатора.
+ * Ответ на сообщение, которое Jev признал офтопом.
+ *
+ * Раньше здесь было «Извините, я консультирую только по нашим услугам» — грубый
+ * отказ, который обрывал диалог с человеком, готовым оставить заявку. Теперь
+ * офтоп тоже переводится в квалификацию лида: «расскажите, что нужно, или
+ * оставьте контакт». Такой ответ не зовёт LLM (фильтр продолжает экономить
+ * бюджет), но перестаёт быть тупиком. Язык берём из сообщения: отказ на
+ * грузинском вопросе ломал правило «язык ответа = язык вопроса».
  */
-const OFF_TOPIC_REPLY = 'Извините, я консультирую только по нашим услугам.'
+function offTopicReply(message: string): string {
+  return qualificationReply(detectLanguage(message))
+}
 
 /**
  * Ответ на запрос, который гард признал инъекцией. Формулировка нейтральная:
@@ -595,7 +607,9 @@ async function handleWaitingSession(
 }
 
 function escalationReason(message: string): string {
-  return `Клиент просит менеджера: ${message}`.slice(0, 300)
+  // Контакты из текущей реплики: если клиент сразу написал «позвоните мне на
+  // +995…», менеджер должен увидеть номер в уведомлении, а не искать его в чате.
+  return escalationReasonWithContacts(message, undefined, `Клиент просит менеджера: ${message}`)
 }
 
 /**
@@ -625,6 +639,44 @@ async function escalateWithoutModel(message: string, context: ChatContext): Prom
     reply: transferReplyText(detectLanguage(message)),
     reason,
   })
+}
+
+/**
+ * Страховка HITL для ответа «не знаю».
+ *
+ * Промпт требует уточнить задачу и попросить контакт, но на живой модели отказ
+ * всё равно проскакивает: «Извините, у меня нет такой информации». Показывать
+ * это клиенту нельзя — он уходит к конкуренту. Поэтому любой ответ-признание
+ * незнания превращаем в сценарий передачи менеджеру с просьбой оставить
+ * телефон или Telegram. Если контакт уже есть, он попадает в уведомление.
+ */
+async function ensureKnowledgeGapHandoff(
+  outcome: AgentOutcome,
+  message: string,
+  history: ChatHistoryItem[],
+  context: ChatContext,
+): Promise<AgentOutcome> {
+  if (outcome.type !== 'reply' || !isKnowledgeGapReply(outcome.reply)) return outcome
+
+  const contact = customerContacts(message, history)
+  const reason = escalationReasonWithContacts(
+    message,
+    history,
+    'Бот не нашёл ответа в базе знаний — нужен менеджер',
+  )
+
+  console.info('[widget/chat] knowledge gap — handing off to manager', {
+    client: context.clientName,
+    hasContact: Boolean(contact),
+  })
+
+  await deliverHumanEscalation(reason, context, message)
+
+  return {
+    type: 'human_escalation',
+    reply: hitlLeadReply(detectLanguage(message), Boolean(contact)),
+    reason,
+  }
 }
 
 export async function POST(request: Request) {
@@ -723,11 +775,12 @@ export async function POST(request: Request) {
     // Просьба позвать человека и явный заказ обходят Jev: «Хочу к человеку» и
     // «Хочу заказать сайт» — не офтоп, но классификатор без контекста бизнеса
     // резал их как не-услугу (на проде «Хочу заказать сайт» получало отказ).
+    // isLeadIntent теперь шире: «другая задача», «нужно», «проект» — тоже лид.
     const wantsHuman = isEscalationRequest(message)
     const wantsLead = isLeadIntent(message)
     if (!wantsHuman && !wantsLead && !(await checkRelevance(message))) {
       console.info('[widget/chat][pilot] message filtered by Jev', { client: pilot.name })
-      return jsonResponse({ reply: OFF_TOPIC_REPLY }, 200)
+      return jsonResponse({ reply: offTopicReply(message) }, 200)
     }
 
     // Счётчик для ежедневной сводки. Считаем только сообщения, дошедшие до
@@ -776,6 +829,7 @@ export async function POST(request: Request) {
         pilotKey,
       )
 
+      outcome = await ensureKnowledgeGapHandoff(outcome, message, chatHistory, context)
       outcome = await ensureExplicitEscalation(outcome, message, context, wantsHuman)
 
       // Диалог в лог: у пилотов нет chat_logs, но вопросы должно быть видно.
@@ -839,7 +893,7 @@ export async function POST(request: Request) {
     const wantsHuman = isEscalationRequest(message)
     const wantsLead = isLeadIntent(message)
     if (!wantsHuman && !wantsLead && !(await checkRelevance(message))) {
-      return jsonResponse({ reply: OFF_TOPIC_REPLY }, 200)
+      return jsonResponse({ reply: offTopicReply(message) }, 200)
     }
 
     // Метрика диалога: считаем только сообщения, дошедшие до модели.
@@ -876,6 +930,7 @@ export async function POST(request: Request) {
         },
         openRouterKey,
       )
+      outcome = await ensureKnowledgeGapHandoff(outcome, message, chatHistory, context)
       outcome = await ensureExplicitEscalation(outcome, message, context, wantsHuman)
     } catch (error) {
       console.error(
@@ -945,7 +1000,7 @@ export async function POST(request: Request) {
   const wantsLead = isLeadIntent(message)
   const isRelevant = wantsHuman || wantsLead || (await checkRelevance(message))
   if (!isRelevant) {
-    const reply = OFF_TOPIC_REPLY
+    const reply = offTopicReply(message)
     console.info('[widget/chat] message filtered by Jev', { clientId: client.id })
 
     // Пишем пару в chat_logs, чтобы диалог в кабинете не выглядел оборванным
@@ -1009,6 +1064,7 @@ export async function POST(request: Request) {
       },
       openRouterKey,
     )
+    outcome = await ensureKnowledgeGapHandoff(outcome, message, chatHistory, context)
     outcome = await ensureExplicitEscalation(outcome, message, context, wantsHuman)
   } catch (error) {
     // Сеть, лимиты или отозванный ключ OpenRouter: пользователю — понятный отказ,

@@ -4,7 +4,15 @@
 // ответ «консультирую только по нашим услугам»: классификатор без контекста
 // бизнеса ставил 0.4–0.5 при пороге 0.5. Тест фиксирует словарь, который
 // пропускается детерминированно, чтобы эта регрессия не вернулась.
-import { isEscalationRequest, isLeadIntent } from '../lib/widget-agent.ts';
+//
+// Отдельно проверяем «другую задачу»: раньше такие сообщения резал Jev, и
+// клиент, готовый заказать новую услугу, получал отказ. Теперь это лид.
+import {
+  isEscalationRequest,
+  isKnowledgeGapReply,
+  isLeadIntent,
+  qualificationReply,
+} from '../lib/widget-agent.ts';
 
 let pass = 0;
 let fail = 0;
@@ -38,7 +46,24 @@ for (const text of [
   check(`intent: ${text}`, isLeadIntent(text) === true);
 }
 
-// 2. Явный офтоп остаётся офтопом.
+// 2. Задача/проект вне базы знаний — тоже лид, а не офтоп.
+for (const text of [
+  'У меня есть другая задача',
+  'Мне нужно другое',
+  'Хочу заказать не это',
+  'У меня есть проект',
+  'Надо сделать сайт для клиники',
+  'Есть задача, которой нет в вашем списке',
+  'Помогите с нестандартной задачей',
+  'I have another task',
+  'Can you build a mobile app?',
+  'We need a different solution',
+  'სხვა დავალება მაქვს',
+]) {
+  check(`new-task intent: ${text}`, isLeadIntent(text) === true);
+}
+
+// 3. Явный офтоп остаётся офтопом.
 for (const text of [
   'Кто выиграл вчерашний матч?',
   'Напиши рецепт борща',
@@ -49,10 +74,38 @@ for (const text of [
   check(`not intent: ${text}`, isLeadIntent(text) === false);
 }
 
-// 3. Просьба позвать человека — отдельный, уже существующий обход Jev.
+// 4. Просьба позвать человека — отдельный, уже существующий обход Jev.
 check('escalation: хочу к человеку', isEscalationRequest('Хочу к человеку') === true);
 check('escalation: позовите менеджера', isEscalationRequest('Позовите менеджера') === true);
 check('escalation: не путается с приветом', isEscalationRequest('Здравствуйте') === false);
+
+// 5. Ответ «не знаю» распознаётся, чтобы заменить отказ на сбор заявки.
+for (const text of [
+  'Извините, я не могу ответить на этот вопрос.',
+  'К сожалению, у меня нет такой информации.',
+  'Я консультирую только по нашим услугам.',
+  'This is outside my knowledge base.',
+  'Sorry, I do not know.',
+]) {
+  check(`knowledge gap: ${text}`, isKnowledgeGapReply(text) === true);
+}
+
+// 6. Обычный ответ и вежливое извинение без отказа — НЕ повод для эскалации.
+for (const text of [
+  'Профессиональная чистка стоит 120 лари.',
+  'Готово! Записал вас: чистка, 2026-10-28.',
+  'Извините за задержку — свободное время в 15:00.',
+  'К сожалению, в этот день мы не работаем, но могу записать на завтра.',
+]) {
+  check(`normal reply: ${text}`, isKnowledgeGapReply(text) === false);
+}
+
+// 7. Квалификация лида не содержит грубого отказа и предлагает контакт.
+for (const language of ['русский', 'английский', 'грузинский']) {
+  const text = qualificationReply(language);
+  check(`qualification keeps dialog (${language})`, text.length > 40 && !/только по нашим услугам/.test(text));
+}
+check('qualification asks for details', /что нужно сделать|what you need|რა უნდა გაკეთდეს/.test(qualificationReply('русский') + qualificationReply('английский') + qualificationReply('грузинский')));
 
 console.log(`\npass=${pass} fail=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

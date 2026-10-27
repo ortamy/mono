@@ -53,14 +53,23 @@ const RELEVANCE_THRESHOLD = 0.5
  * получали 0.03–0.24 и уходили в отказ «консультирую только по нашим
  * услугам». Поэтому в вопрос добавлены общие для бизнеса темы (услуги,
  * товары, размеры, наличие, заказ, статус заказа) и явный список офтопа.
+ *
+ * Отдельно разрешены задачи, которых нет в базе знаний: «у меня есть другая
+ * задача», «нужно другое», «хочу заказать не это». Для продаж это лид, а не
+ * офтоп, и отказ на таком сообщении стоит дороже одного вызова LLM. Поэтому
+ * классификатор обязан пропускать любое деловое намерение, даже если тема не
+ * описана в профиле бизнеса.
  * Замер на jev-latest: тематические сообщения (клиника и магазин) — 0.96..0.99,
  * офтоп (рецепты, код, стихи, погода, спорт) — 0.02..0.10.
  */
 const RELEVANCE_INSTRUCTIONS =
-  'Is this message about the business, its services or products, prices, sizes, availability, ' +
-  'location, working hours, ordering or booking, order status, a customer concern, or a ' +
-  'greeting/thanks? Answer true for anything a business concierge could help with; false for ' +
-  'clearly unrelated topics like coding, recipes, news, or poetry.'
+  'Is this message from a potential customer about the business, its services or products, prices, ' +
+  'sizes, availability, location, working hours, ordering or booking, order status, a customer ' +
+  'concern, or a greeting/thanks? Answer true for anything a business concierge could help with. ' +
+  'Also answer true when the person describes a task, project or need they want the business to do, ' +
+  'asks whether the business can do something, or asks for a price — even if that exact service is ' +
+  'not mentioned in the business profile: business intent of any kind counts as relevant. Answer ' +
+  'false only for clearly unrelated topics like coding, recipes, news, or poetry.'
 
 /** Ответ Jev на один вопрос типа `noul`. */
 interface JevNoulAnswer {

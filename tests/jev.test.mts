@@ -53,6 +53,14 @@ try {
     body?.questions?.is_relevant?.type === 'noul' &&
       typeof body?.questions?.is_relevant?.instructions === 'string',
   );
+  // Задача/проект вне базы знаний — лид, а не офтоп: инструкция обязана прямо
+  // разрешать такие сообщения, иначе классификатор снова начнёт их резать.
+  check(
+    'allows business intent outside the knowledge base',
+    /task, project or need|business intent/i.test(
+      String(body?.questions?.is_relevant?.instructions ?? ''),
+    ),
+  );
 
   // 3. Низкая вероятность — офтоп.
   stubFetch(() => noulResponse(0.08));
