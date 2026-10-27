@@ -208,8 +208,8 @@ partners 1 ──── * partner_sessions / partner_clicks
 
 | Таблица | Колонки | Заметки |
 |---|---|---|
-| `agents` | `id`, `slug`, `name`, `description`, `status`, `created_at` | Сиды: `night-shift`, `seo-auditor`, `link-keeper`, `competitor-scout`, `operator` |
-| `tasks` | `id`, `name`, `agent_id`, `type`, `schedule`, `enabled`, `config`, `last_run_id`, `next_run_at`, `created_by`, `created_at`, `updated_at` | `type`: `content-draft`, `seo-audit`, `link-check`, `competitor-research`, `manual`; `schedule`: `manual`, `nightly`, `weekly` |
+| `agents` | `id`, `slug`, `name`, `description`, `status`, `created_at` | Сиды: `night-shift`, `seo-auditor`, `link-keeper`, `competitor-scout`, `knowledge-keeper`, `operator` |
+| `tasks` | `id`, `name`, `agent_id`, `type`, `schedule`, `enabled`, `config`, `last_run_id`, `next_run_at`, `created_by`, `created_at`, `updated_at` | `type`: `content-draft`, `seo-audit`, `link-check`, `competitor-research`, `education-sync`, `manual`; `schedule`: `manual`, `nightly`, `weekly` |
 | `task_runs` | `id`, `task_id`, `agent_id`, `status`, `triggered_by`, `started_at`, `finished_at`, `summary`, `result_md`, `error`, `created_at` | Результат — markdown в `result_md` (≤ 200 КБ), файлы не используются |
 
 `last_run_id` без FK: `tasks` и `task_runs` ссылаются друг на друга, а

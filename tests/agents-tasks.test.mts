@@ -66,6 +66,9 @@ try {
   // --- Реестр обработчиков --------------------------------------------------
   check('every task type has a handler', TASK_TYPES.every((type) => typeof HANDLERS[type] === 'function'));
 
+  const educationConfig = parseTaskConfig('education-sync', {}) as { maxAgeDays?: number };
+  check('education-sync config defaults to 90 days', educationConfig.maxAgeDays === 90);
+
   // --- Файловый стор ---------------------------------------------------------
   const agents = await store.listAgents();
   check('file store seeds agents', agents.length >= 5, String(agents.length));
@@ -120,6 +123,26 @@ try {
   const result = await HANDLERS['seo-audit'](handlerTask as never);
   check('seo-audit handler returns markdown', result.markdown.includes('SEO-аудит страниц app/'));
   check('seo-audit handler checks real pages', result.markdown.includes('/blog'));
+
+  // --- Хранитель знаний: отчёт об актуальности «Обучения» -------------------
+  const educationResult = await HANDLERS['education-sync']({
+    ...handlerTask,
+    type: 'education-sync',
+    config: {},
+  } as never);
+  check(
+    'education-sync returns freshness report',
+    educationResult.markdown.includes('Обучение: отчёт об актуальности'),
+  );
+  check(
+    'education-sync lists materials as a checklist',
+    educationResult.markdown.includes('## ТЗ на обновление') &&
+      educationResult.markdown.includes('content/education/'),
+  );
+  check(
+    'education-sync summary mentions materials',
+    educationResult.summary.includes('Обучение:'),
+  );
 } catch (error) {
   console.error(error);
   fail++;

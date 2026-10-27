@@ -11,12 +11,12 @@ markdown в `task_runs.result_md`, история видна в админке.
 
 | Сущность | Где | Что |
 |---|---|---|
-| `agents` | Supabase / `data/agents.json` | Исполнители. Сиды: `night-shift`, `seo-auditor`, `link-keeper`, `competitor-scout`, `operator` |
+| `agents` | Supabase / `data/agents.json` | Исполнители. Сиды: `night-shift`, `seo-auditor`, `link-keeper`, `competitor-scout`, `knowledge-keeper`, `operator` |
 | `tasks` | Supabase / `data/agents-tasks.json` | Что запускать: `type`, `schedule`, `enabled`, `config` (JSONB) |
 | `task_runs` | Supabase / `data/agents-task-runs.json` | История: `status`, `summary`, `result_md`, `error` |
 
 Типы задач MVP: `content-draft`, `seo-audit`, `link-check`,
-`competitor-research`, `manual`.
+`competitor-research`, `education-sync`, `manual`.
 
 Расписания: `manual` (только кнопкой), `nightly` (02:00 UTC), `weekly`
 (понедельник 02:00 UTC). Произвольный cron не поддерживается намеренно.
@@ -29,6 +29,22 @@ markdown в `task_runs.result_md`, история видна в админке.
 
 Конфиг валидируется zod-схемой на сервере (`lib/agents/types.ts`,
 `TASK_CONFIG_SCHEMAS`). Невалидный конфиг даёт 400 с `issues`, а не 500.
+
+## Хранитель знаний (`education-sync`)
+
+Задача типа `education-sync` — отчёт об актуальности раздела «Обучение». Агент
+`knowledge-keeper` читает `content/education`, `.env.example` и `package.json` и
+пишет в `task_runs.result_md`:
+
+- материалы, у которых `reviewed` старше `maxAgeDays` (по умолчанию 90);
+- env-переменные и npm-скрипты, которые нигде не упомянуты в обучении;
+- `sources` из frontmatter, указывающие на несуществующие файлы;
+- готовый чек-лист «ТЗ на обновление».
+
+Агент **ничего не меняет**: правки в `content/education/*.mdx` вносит человек
+или кодовый агент после ревью. Так цена ошибки в инструкции остаётся нулевой.
+Расписание — `weekly` или ручной запуск; порог задаётся в `config.maxAgeDays`
+(30–365). Миграция типа задачи — `supabase/migrations/015_education_sync.sql`.
 
 ## Планировщик
 

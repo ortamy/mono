@@ -75,6 +75,12 @@ const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
     status: 'idle',
   },
   {
+    slug: 'knowledge-keeper',
+    name: 'Хранитель знаний',
+    description: 'Следит за актуальностью раздела «Обучение» и готовит ТЗ на обновление.',
+    status: 'idle',
+  },
+  {
     slug: 'operator',
     name: 'Оператор',
     description: 'Ручные задачи администратора без расписания.',

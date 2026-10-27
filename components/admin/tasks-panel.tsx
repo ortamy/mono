@@ -27,7 +27,14 @@ import { localeTag, type Language } from '@/lib/i18n';
 import { markdownToHtml } from '@/lib/markdown';
 import { useAdminI18n } from './i18n';
 
-const TYPES: TaskType[] = ['content-draft', 'seo-audit', 'link-check', 'competitor-research', 'manual'];
+const TYPES: TaskType[] = [
+  'content-draft',
+  'seo-audit',
+  'link-check',
+  'competitor-research',
+  'education-sync',
+  'manual',
+];
 const SCHEDULES: TaskSchedule[] = ['manual', 'nightly', 'weekly'];
 
 function statusClass(status: TaskRun['status'] | 'idle'): string {
@@ -151,6 +158,9 @@ export default function TasksPanel({ active }: { active: boolean }) {
           urls: urls.split(/[\n,]/).map((item) => item.trim()).filter(Boolean),
           notes,
         };
+      case 'education-sync':
+        // Порог проверки по умолчанию — 90 дней (educationSyncConfigSchema).
+        return { maxAgeDays: 90 };
       case 'manual':
         return { instruction };
       default:

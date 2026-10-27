@@ -47,6 +47,8 @@ export interface EducationDoc {
   /** Готовая ссылка на файл в GitHub (ветка main). */
   githubUrl: string;
   tags: string[];
+  /** Пути из frontmatter `sources`: какие файлы проекта материал описывает. */
+  sources: string[];
   /** Вступление до первого `##` — показывается над аккордеонами. */
   introHtml: string;
   sections: EducationSection[];

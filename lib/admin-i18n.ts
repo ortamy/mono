@@ -338,7 +338,15 @@ export interface AdminMessages {
   };
   /** Вкладка «Задачи». */
   tasks: {
-    typeNames: Record<'content-draft' | 'seo-audit' | 'link-check' | 'competitor-research' | 'manual', string>;
+    typeNames: Record<
+      | 'content-draft'
+      | 'seo-audit'
+      | 'link-check'
+      | 'competitor-research'
+      | 'education-sync'
+      | 'manual',
+      string
+    >;
     scheduleNames: Record<'manual' | 'nightly' | 'weekly', string>;
     runStatuses: Record<'queued' | 'running' | 'success' | 'failed' | 'timeout', string>;
     triggers: Record<'manual' | 'schedule', string>;
@@ -942,6 +950,7 @@ const ru: AdminMessages = {
       'seo-audit': 'SEO-аудит',
       'link-check': 'Проверка ссылок',
       'competitor-research': 'Разведка конкурентов',
+      'education-sync': 'Актуальность обучения',
       manual: 'Ручная задача',
     },
     scheduleNames: {
@@ -1540,6 +1549,7 @@ const en: AdminMessages = {
       'seo-audit': 'SEO audit',
       'link-check': 'Link check',
       'competitor-research': 'Competitor research',
+      'education-sync': 'Education freshness',
       manual: 'Manual task',
     },
     scheduleNames: {

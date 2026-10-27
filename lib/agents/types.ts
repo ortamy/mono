@@ -12,6 +12,7 @@ export const TASK_TYPES = [
   'seo-audit',
   'link-check',
   'competitor-research',
+  'education-sync',
   'manual',
 ] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
@@ -124,11 +125,17 @@ export const manualConfigSchema = z.object({
   instruction: z.string().trim().min(3).max(1000),
 });
 
+/** Отчёт об актуальности раздела «Обучение»: порог проверки в днях. */
+export const educationSyncConfigSchema = z.object({
+  maxAgeDays: z.number().int().min(30).max(365).default(90),
+});
+
 export const TASK_CONFIG_SCHEMAS = {
   'content-draft': contentDraftConfigSchema,
   'seo-audit': seoAuditConfigSchema,
   'link-check': linkCheckConfigSchema,
   'competitor-research': competitorResearchConfigSchema,
+  'education-sync': educationSyncConfigSchema,
   manual: manualConfigSchema,
 } as const;
 
@@ -137,6 +144,7 @@ export type TaskConfigMap = {
   'seo-audit': z.infer<typeof seoAuditConfigSchema>;
   'link-check': z.infer<typeof linkCheckConfigSchema>;
   'competitor-research': z.infer<typeof competitorResearchConfigSchema>;
+  'education-sync': z.infer<typeof educationSyncConfigSchema>;
   manual: z.infer<typeof manualConfigSchema>;
 };
 

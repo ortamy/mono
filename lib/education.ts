@@ -152,13 +152,17 @@ function headingOf(source: string): string {
 }
 
 /** Не указанная дата считается «требует проверки»: материал без владельца не должен выглядеть свежим. */
-export function isReviewDue(reviewed: string | null, now: Date = new Date()): boolean {
+export function isReviewDue(
+  reviewed: string | null,
+  now: Date = new Date(),
+  days: number = REVIEW_DUE_DAYS,
+): boolean {
   if (!reviewed) return true;
 
   const time = Date.parse(`${reviewed}T00:00:00Z`);
   if (Number.isNaN(time)) return true;
 
-  return now.getTime() - time > REVIEW_DUE_DAYS * 24 * 60 * 60 * 1000;
+  return now.getTime() - time > days * 24 * 60 * 60 * 1000;
 }
 
 /** `2026-10-28` → `28.10.2026`; форматируем на сервере, чтобы не ловить hydration mismatch. */
@@ -182,6 +186,14 @@ function reviewedOf(value: unknown): string | null {
 function readTags(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === 'string').map((item) => item.trim());
+}
+
+function readSources(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
 function buildDoc(fullPath: string, now: Date): EducationDoc {
@@ -208,6 +220,7 @@ function buildDoc(fullPath: string, now: Date): EducationDoc {
     typeof data.owner === 'string' && data.owner.trim() ? data.owner.trim() : 'Не назначен';
   const reviewed = reviewedOf(data.reviewed);
   const tags = readTags(data.tags);
+  const sources = readSources(data.sources);
   const reviewDue = isReviewDue(reviewed, now);
 
   const { intro, sections } = splitEducationDoc(content);
@@ -232,6 +245,7 @@ function buildDoc(fullPath: string, now: Date): EducationDoc {
     sourcePath,
     githubUrl: `https://github.com/${GITHUB_REPO}/blob/${GITHUB_BRANCH}/${sourcePath}`,
     tags,
+    sources,
     introHtml: markdownToHtml(intro),
     sections: rendered,
   };

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, type Dirent } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
+import { buildEducationSyncReport } from './education-sync';
 import type { Task } from './types';
 
 /**
@@ -375,6 +376,12 @@ const manualHandler: TaskHandler = async (task) => {
 };
 
 /* -------------------------------------------------------------------------- */
+/* education-sync: актуальность раздела «Обучение»                            */
+/* -------------------------------------------------------------------------- */
+
+const educationSyncHandler: TaskHandler = async (task) => buildEducationSyncReport(task);
+
+/* -------------------------------------------------------------------------- */
 /* Реестр                                                                     */
 /* -------------------------------------------------------------------------- */
 
@@ -383,6 +390,7 @@ export const HANDLERS: Record<Task['type'], TaskHandler> = {
   'seo-audit': seoAuditHandler,
   'link-check': linkCheckHandler,
   'competitor-research': competitorResearchHandler,
+  'education-sync': educationSyncHandler,
   manual: manualHandler,
 };
 
