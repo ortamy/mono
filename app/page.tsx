@@ -21,6 +21,7 @@ import type { LucideIcon } from 'lucide-react';
 
 import SiteHeader from '@/components/site-header';
 import ShopFooter from '@/components/shop/shop-footer';
+import IntegrationsSection from '@/components/web/integrations-section';
 import SiteAuditForm from '@/components/marketing/site-audit-form';
 import RefCapture from '@/components/partners/ref-capture';
 import { buildMetadata } from '@/lib/meta';
@@ -353,6 +354,9 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* ИНТЕГРАЦИИ — честные статусы: работает / в разработке / по запросу */}
+        <IntegrationsSection />
 
         {/* FREEMIUM + ЛИД-МАГНИТ «АУДИТ САЙТА» */}
         <section id="audit" className="scroll-mt-20 border-b border-agentos-line">
