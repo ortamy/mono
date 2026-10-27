@@ -28,7 +28,7 @@ export type AdminTabKey = 'overview' | 'leads' | 'clients' | 'partners' | 'analy
 /** Ключи тарифов, статусов и способов оплаты — те же union'ы, что в lib/admin/types.ts. */
 export type AdminPlanKey = 'free' | 'start' | 'growth' | 'enterprise';
 export type AdminStatusKey = 'active' | 'trial' | 'limit' | 'disabled';
-export type AdminPaymentMethodKey = 'bank_transfer' | 'cash' | 'card' | 'other';
+export type AdminPaymentMethodKey = 'bank_transfer' | 'cash' | 'card' | 'crypto' | 'other';
 
 /** Заголовок вкладки, её подпись в навигации и описание в шапке. */
 export interface AdminTabCopy {
@@ -537,6 +537,7 @@ const ru: AdminMessages = {
     bank_transfer: 'Банковский перевод',
     cash: 'Наличные',
     card: 'Карта',
+    crypto: 'Криптовалюта',
     other: 'Другое',
   },
   time: {
@@ -1114,6 +1115,7 @@ const en: AdminMessages = {
     bank_transfer: 'Bank transfer',
     cash: 'Cash',
     card: 'Card',
+    crypto: 'Crypto',
     other: 'Other',
   },
   time: {

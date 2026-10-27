@@ -49,6 +49,8 @@ description: Аудит безопасности Next.js App Router + React + Ty
 | `app/api/account/*` | `Authorization: Bearer` | файл/Supabase | доступ к чужому кабинету |
 | `app/api/dashboard/knowledge` | admin-cookie или Bearer | `knowledge_base` | prompt poisoning чужого бота |
 | `app/api/admin/*` | HttpOnly `admin_token` (HMAC) | несколько | полный доступ |
+| `app/api/payments/confirmo/create` | `Authorization: Bearer` (сессия кабинета) + rate-limit по аккаунту | — (вызов провайдера, счёт в Confirmo) | счёт на чужой аккаунт / слив ключа провайдера |
+| `app/api/payments/confirmo/callback` | `CONFIRMO_WEBHOOK_SECRET` (`bp-signature`, fail-closed) + перепроверка счёта | `accounts.plan`, `payments` | включение тарифа без оплаты |
 | `app/api/parser` | `isAdminRequest` | чтение | — |
 
 При добавлении роута — добавить строку в таблицу. Роут, которого нет в таблице,
