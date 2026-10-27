@@ -184,6 +184,7 @@
     target.setProperty('--mw-hover', rgba(theme.textColor, 0.12));
     target.setProperty('--mw-primary-soft', rgba(theme.primaryColor, 0.14));
     target.setProperty('--mw-shadow', lightBackground ? 'rgba(15,23,42,.18)' : 'rgba(0,0,0,.55)');
+    target.setProperty('--mw-shadow-soft', lightBackground ? 'rgba(15,23,42,.16)' : 'rgba(0,0,0,.36)');
     target.setProperty('--mw-scheme', lightBackground ? 'light' : 'dark');
   }
 
@@ -225,6 +226,22 @@
       leadThanks: 'Спасибо! Заявка ушла менеджеру — свяжусь с вами.',
       message: 'Сообщение',
       send: 'Отправить',
+      online: 'Онлайн',
+      voiceStart: 'Сказать голосом',
+      voiceStop: 'Остановить запись',
+      voiceListening: 'Слушаю… Говорите',
+      voicePlaceholder: 'Говорите — текст появится здесь',
+      voiceDone: 'Готово. Проверьте текст и отправьте.',
+      voiceDenied: 'Нет доступа к микрофону. Разрешите его в настройках браузера.',
+      voiceNoSpeech: 'Не расслышал. Попробуйте ещё раз.',
+      voiceError: 'Не удалось распознать речь. Попробуйте ещё раз.',
+      consentPrefix: 'Отправляя сообщение, вы соглашаетесь с',
+      consentLink: 'политикой конфиденциальности',
+      teaserText: 'Есть вопросы? Я онлайн!',
+      teaserClose: 'Закрыть подсказку',
+      feedbackUp: 'Ответ полезен',
+      feedbackDown: 'Ответ не полезен',
+      feedbackThanks: 'Спасибо за оценку',
       formService: function (service) {
         return service ? 'Запись: ' + service : 'Оставьте контакты — мы свяжемся с вами';
       },
@@ -282,6 +299,22 @@
       leadThanks: 'გმადლობთ! განაცხადი მენეჯერს გაეგზავნა — დაგიკავშირდებით.',
       message: 'შეტყობინება',
       send: 'გაგზავნა',
+      online: 'ონლაინ',
+      voiceStart: 'ხმით თქმა',
+      voiceStop: 'ჩაწერის შეჩერება',
+      voiceListening: 'ვისმენ… ილაპარაკეთ',
+      voicePlaceholder: 'ილაპარაკეთ — ტექსტი აქ გამოჩნდება',
+      voiceDone: 'მზადაა. შეამოწმეთ ტექსტი და გაგზავნეთ.',
+      voiceDenied: 'მიკროფონზე წვდომა არ არის. დაუშვით ის ბრაუზერის პარამეტრებში.',
+      voiceNoSpeech: 'ვერ მოვისმინე. სცადეთ თავიდან.',
+      voiceError: 'მეტყველების ამოცნობა ვერ მოხერხდა. სცადეთ თავიდან.',
+      consentPrefix: 'შეტყობინების გაგზავნით თქვენ ეთანხმებით',
+      consentLink: 'კონფიდენციალურობის პოლიტიკას',
+      teaserText: 'კითხვები გაქვთ? მე ონლაინ ვარ!',
+      teaserClose: 'მინიშნების დახურვა',
+      feedbackUp: 'პასუხი სასარგებლოა',
+      feedbackDown: 'პასუხი არ არის სასარგებლო',
+      feedbackThanks: 'გმადლობთ შეფასებისთვის',
       formService: function (service) {
         return service ? 'ჩაწერა: ' + service : 'დატოვეთ კონტაქტი — ჩვენ დაგიკავშირდებით';
       },
@@ -339,6 +372,22 @@
       leadThanks: 'Thank you! Your request was sent to the manager.',
       message: 'Message',
       send: 'Send',
+      online: 'Online',
+      voiceStart: 'Speak',
+      voiceStop: 'Stop recording',
+      voiceListening: 'Listening… Speak now',
+      voicePlaceholder: 'Speak — the text will appear here',
+      voiceDone: 'Done. Check the text and send it.',
+      voiceDenied: 'Microphone access is blocked. Allow it in your browser settings.',
+      voiceNoSpeech: 'I did not catch that. Try again.',
+      voiceError: 'Could not recognise speech. Try again.',
+      consentPrefix: 'By sending a message, you agree to our',
+      consentLink: 'privacy policy',
+      teaserText: 'Any questions? I am online!',
+      teaserClose: 'Close prompt',
+      feedbackUp: 'Helpful answer',
+      feedbackDown: 'Not helpful',
+      feedbackThanks: 'Thanks for the feedback',
       formService: function (service) {
         return service ? 'Booking: ' + service : 'Leave your contact details and we will get back to you';
       },
@@ -374,13 +423,19 @@
 
   /**
    * @typedef {{ role: 'user'|'assistant'|'system'|'manager', text: string, error?: boolean,
-   *   kind?: 'form'|'booking_card', id?: string, from?: string, appointment?: object }} Message
+   *   kind?: 'form'|'booking_card', id?: string, feedback?: 'up'|'down', from?: string,
+   *   appointment?: object }} Message
    */
 
   /** @type {Message[]} */
   var messages = [];
 
   var MESSAGE_ROLES = ['user', 'assistant', 'system', 'manager'];
+
+  /** Клиентский id реплики: по нему 👍/👎 связываются с ответом в Supabase. */
+  function createMessageId() {
+    return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+  }
 
   /** @returns {Message[]} */
   function loadHistory() {
@@ -407,7 +462,9 @@
               service: typeof m.appointment.service === 'string' ? m.appointment.service : '',
             };
           }
-          if (typeof m.id === 'string') item.id = m.id;
+          if (typeof m.id === 'string' && m.id) item.id = m.id;
+          else if (m.role === 'assistant' || m.role === 'manager') item.id = createMessageId();
+          if (m.feedback === 'up' || m.feedback === 'down') item.feedback = m.feedback;
           if (typeof m.from === 'string') item.from = m.from;
           return item;
         })
@@ -461,15 +518,18 @@
     '--mw-line:rgba(255,255,255,.16);--mw-line-strong:rgba(255,255,255,.26);',
     '--mw-surface:rgba(255,255,255,.05);--mw-surface-strong:rgba(255,255,255,.1);',
     '--mw-hover:rgba(255,255,255,.12);--mw-primary-soft:rgba(13,148,136,.14);',
-    '--mw-shadow:rgba(0,0,0,.55);--mw-scheme:dark;',
+    '--mw-shadow:rgba(0,0,0,.55);--mw-shadow-soft:rgba(0,0,0,.28);--mw-scheme:dark;',
     "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;}",
     '.launcher,.panel{pointer-events:auto}',
 
-    '.launcher{position:absolute;right:24px;bottom:24px;width:48px;height:48px;',
+    '.launcher{position:absolute;right:24px;bottom:24px;width:56px;height:56px;',
     'border-radius:9999px;border:1px solid var(--mw-line);',
     'background:var(--mw-primary);',
     'color:var(--mw-on-primary);display:flex;align-items:center;justify-content:center;cursor:pointer;',
-    'box-shadow:0 10px 30px var(--mw-shadow);transition:filter .25s ease,transform .25s ease}',
+    'box-shadow:0 8px 24px var(--mw-shadow-soft);transition:filter .25s ease,transform .25s ease}',
+    '.launcher:after{content:"";position:absolute;inset:-7px;border-radius:inherit;',
+    'border:1px solid var(--mw-primary);opacity:.22;animation:mw-halo 3.2s ease-out 1;pointer-events:none}',
+    '@keyframes mw-halo{0%{transform:scale(.92);opacity:.28}70%,100%{transform:scale(1.18);opacity:0}}',
     '.launcher:hover{filter:brightness(.92);transform:translateY(-1px)}',
     '.launcher:focus-visible,.close:focus-visible{',
     'outline:2px solid var(--mw-on-primary);outline-offset:2px}',
@@ -479,20 +539,25 @@
     // Ширина: 380px вместо жёстких 340px — карточка заявки и форма читаются
     // заметно спокойнее, а min() не даёт окну вылезти за узкий экран, когда
     // медиа-запрос ниже ещё не включился.
-    '.panel{position:absolute;right:24px;bottom:96px;width:min(380px,calc(100vw - 48px));height:450px;',
-    'display:flex;flex-direction:column;overflow:hidden;border-radius:16px;',
+    '.panel{position:absolute;right:24px;bottom:96px;width:min(400px,calc(100vw - 48px));',
+    'height:min(600px,calc(100vh - 120px));',
+    'display:flex;flex-direction:column;overflow:hidden;border-radius:20px;',
     'background:var(--mw-bg);',
-    'border:1px solid var(--mw-line);box-shadow:0 24px 60px var(--mw-shadow);',
+    'border:1px solid var(--mw-line);box-shadow:0 24px 80px var(--mw-shadow);',
     'color:var(--mw-text);color-scheme:var(--mw-scheme);',
     'transform-origin:bottom right;animation:mw-in .18s ease-out}',
     '@keyframes mw-in{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}',
 
-    '.head{display:flex;align-items:center;justify-content:space-between;',
+    '.head{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;',
     'padding:12px 16px;background:var(--mw-primary);color:var(--mw-on-primary);',
     'border-bottom:1px solid var(--mw-line);flex:none}',
+    // Мягкий блик в шапке: глубина без градиентной «AI-заливки» на весь экран.
+    '.head:after{content:"";position:absolute;right:-36px;top:-62px;width:150px;height:150px;',
+    'border-radius:9999px;background:rgba(255,255,255,.14);pointer-events:none}',
+    '.status,.close{position:relative;z-index:1}',
     '.status{display:flex;align-items:center;gap:8px;min-width:0}',
-    '.titles{display:flex;flex-direction:column;min-width:0;line-height:1.2}',
-    '.sub{font-size:10px;font-weight:400;color:var(--mw-on-primary);opacity:.85;',
+    '.titles{display:flex;flex-direction:column;min-width:0;gap:1px;line-height:1.2}',
+    '.sub{font-size:11px;font-weight:400;color:var(--mw-on-primary);opacity:.85;',
     'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}',
     '.sub[data-visible="1"]{display:block}',
     '.avatar{width:26px;height:26px;border-radius:9999px;object-fit:cover;flex:none;',
@@ -520,6 +585,14 @@
     '.msg.user{margin-left:auto;background:var(--mw-primary);color:var(--mw-on-primary);border-top-right-radius:4px}',
     '.msg.assistant{margin-right:auto;background:var(--mw-surface-strong);color:var(--mw-text);border-top-left-radius:4px}',
     '.msg.error{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.35);color:#fecaca}',
+    /* Модель иногда отвечает markdown-списком. Рендерим его структурой,
+       а не сырыми звёздочками: текст остаётся textContent, HTML не вставляем. */
+    '.msg-rich{white-space:normal}',
+    '.msg-rich p{margin:0}',
+    '.msg-rich p+p{margin-top:6px}',
+    '.msg-rich ul,.msg-rich ol{margin:4px 0 0;padding-left:18px}',
+    '.msg-rich li{margin:2px 0}',
+    '.msg-rich strong{font-weight:600}',
     /* Системное событие Human-in-the-Loop: «Администратор подключился». */
     '.msg.system{align-self:center;max-width:100%;font-size:12px;line-height:1.4;text-align:center;',
     'padding:6px 12px;border-radius:9999px;background:rgba(34,197,94,.12);',
@@ -528,6 +601,18 @@
     'border-top-left-radius:4px;border-left:2px solid #22c55e}',
     '.msg-tag{display:block;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;',
     'color:#4ade80;margin-bottom:2px}',
+
+    /* Оценка ответа: две маленькие иконки под репликой бота. */
+    '.feedback{display:flex;align-items:center;gap:2px;align-self:flex-start;',
+    'margin:-6px 0 0 4px;min-height:22px}',
+    '.feedback button{width:24px;height:24px;padding:0;border:0;border-radius:6px;',
+    'background:transparent;color:var(--mw-text-dim);display:flex;align-items:center;',
+    'justify-content:center;cursor:pointer;transition:background .2s ease,color .2s ease}',
+    '.feedback button:hover:not(:disabled){background:var(--mw-hover);color:var(--mw-text)}',
+    '.feedback button:focus-visible{outline:2px solid var(--mw-primary);outline-offset:1px}',
+    '.feedback button.is-selected{background:var(--mw-primary-soft);color:var(--mw-primary)}',
+    '.feedback button:disabled{cursor:default;opacity:.75}',
+    '.feedback-status{font-size:10px;line-height:1.3;color:var(--mw-text-dim);margin-left:2px}',
 
     '.typing{display:flex;align-items:center;gap:4px;margin-right:auto;',
     'background:var(--mw-surface-strong);padding:12px 16px;border-radius:16px;border-top-left-radius:4px}',
@@ -544,8 +629,31 @@
     'transition:background .2s ease;text-align:left}',
     '.quick button:hover{background:var(--mw-hover)}',
 
+    /* Teaser рядом с лаунчером: не автооткрывает чат и живёт в зоне кнопки. */
+    '.teaser{position:absolute;right:24px;bottom:96px;max-width:262px;pointer-events:auto;',
+    'padding:11px 34px 11px 14px;border-radius:16px;background:var(--mw-bg);color:var(--mw-text);',
+    'border:1px solid var(--mw-line);box-shadow:0 16px 40px var(--mw-shadow-soft);',
+    'animation:mw-in .2s ease-out}',
+    '.teaser[hidden]{display:none!important}',
+    '.teaser:after{content:"";position:absolute;right:20px;bottom:-6px;width:12px;height:12px;',
+    'background:var(--mw-bg);border-right:1px solid var(--mw-line);border-bottom:1px solid var(--mw-line);',
+    'transform:rotate(45deg);pointer-events:none}',
+    '.teaser-body{border:0;background:none;padding:0;font:inherit;font-size:13px;line-height:1.4;',
+    'color:inherit;text-align:left;cursor:pointer}',
+    '.teaser-body:hover{color:var(--mw-primary)}',
+    '.teaser-body:focus-visible{outline:2px solid var(--mw-primary);outline-offset:2px}',
+    '.teaser-close{position:absolute;top:5px;right:5px;width:24px;height:24px;padding:0;border:0;',
+    'border-radius:6px;background:transparent;color:var(--mw-text-dim);display:flex;',
+    'align-items:center;justify-content:center;cursor:pointer;transition:background .2s ease,color .2s ease}',
+    '.teaser-close:hover{background:var(--mw-hover);color:var(--mw-text)}',
+    '.teaser-close:focus-visible{outline:2px solid var(--mw-primary);outline-offset:1px}',
+
     '.composer{flex:none;padding:12px;border-top:1px solid var(--mw-line);',
     'background:var(--mw-surface)}',
+    '.consent{padding:0 2px 8px;font-size:10px;line-height:1.35;color:var(--mw-text-dim)}',
+    '.consent a{color:var(--mw-text-soft);text-decoration:underline;text-underline-offset:2px}',
+    '.consent a:hover{color:var(--mw-text)}',
+    '.consent a:focus-visible{outline:2px solid var(--mw-primary);outline-offset:2px}',
     '.field{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;',
     'background:var(--mw-surface);border:1px solid var(--mw-line)}',
     '.input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:var(--mw-text);',
@@ -553,9 +661,30 @@
     '.input::placeholder{color:var(--mw-text-dim)}',
     '.send{width:32px;height:32px;flex:none;border-radius:9999px;border:0;cursor:pointer;',
     'background:var(--mw-primary);color:var(--mw-on-primary);display:flex;align-items:center;justify-content:center;',
-    'transition:filter .2s ease,opacity .2s ease}',
+    'transition:filter .2s ease,opacity .2s ease,transform .2s ease}',
     '.send:hover:not(:disabled){filter:brightness(.92)}',
+    '.send:active:not(:disabled){transform:scale(.94)}',
     '.send:disabled{opacity:.45;cursor:not-allowed}',
+
+    /* Голосовой ввод: кнопка микрофона и живые подсказки над полем. */
+    '.mic{width:32px;height:32px;flex:none;border-radius:9999px;border:1px solid var(--mw-line);cursor:pointer;',
+    'background:var(--mw-surface);color:var(--mw-text);display:flex;align-items:center;justify-content:center;',
+    'transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease}',
+    '.mic[hidden]{display:none!important}',
+    '.mic:hover:not(:disabled){background:var(--mw-hover);border-color:var(--mw-line-strong)}',
+    '.mic:active:not(:disabled){transform:scale(.92)}',
+    '.mic:focus-visible{outline:2px solid var(--mw-primary);outline-offset:2px}',
+    '.mic:disabled{opacity:.4;cursor:not-allowed}',
+    '.mic.is-listening{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.4);color:#f87171;animation:mw-mic 1.4s ease-in-out infinite}',
+    '@keyframes mw-mic{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.34)}50%{box-shadow:0 0 0 5px rgba(239,68,68,0)}}',
+    '.voice-bar{display:flex;align-items:center;gap:7px;padding:0 2px 8px;min-height:16px;',
+    'font-size:11px;line-height:1.35;color:var(--mw-text-dim)}',
+    '.voice-bar[hidden]{display:none!important}',
+    '.voice-bar[data-tone="listening"]{color:var(--mw-text-soft)}',
+    '.voice-bar[data-tone="error"]{color:#fca5a5}',
+    '.voice-dot{width:6px;height:6px;border-radius:9999px;background:currentColor;flex:none}',
+    '.voice-bar[data-tone="listening"] .voice-dot{background:#f87171;animation:mw-pulse 1.2s ease-in-out infinite}',
+    '.voice-text{min-width:0}',
 
     /* Rich UI: форма записи, которую API просит показать вместо текста */
     '.form{width:100%;max-width:100%;background:var(--mw-surface);border:1px solid var(--mw-line);',
@@ -603,10 +732,11 @@
 
     '@media (max-width:420px){',
     '.launcher{right:16px;bottom:16px}',
-    '.panel{right:16px;left:16px;bottom:80px;width:auto;height:min(450px,calc(100vh - 120px))}',
+    '.panel{right:16px;left:16px;bottom:80px;width:auto;height:min(600px,calc(100vh - 96px))}',
+    '.teaser{right:16px;bottom:80px;max-width:calc(100vw - 32px)}',
     '}',
     '@media (prefers-reduced-motion:reduce){',
-    '.panel,.dot,.typing i{animation:none}',
+    '.panel,.dot,.typing i,.launcher:after,.mic.is-listening{animation:none}',
     '}',
   ].join('');
 
@@ -653,6 +783,27 @@
     send: function (s) {
       return svg(['m22 2-7 20-4-9-9-4Z', 'M22 2 11 13'], s);
     },
+    mic: function (s) {
+      return svg(['M12 19v3', 'M8 19h8', 'M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3Z'], s);
+    },
+    thumbUp: function (s) {
+      return svg(
+        [
+          'M7 10v12',
+          'M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z',
+        ],
+        s,
+      );
+    },
+    thumbDown: function (s) {
+      return svg(
+        [
+          'M17 14V2',
+          'M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z',
+        ],
+        s,
+      );
+    },
     check: function (s) {
       return svg(['M20 6 9 17l-5-5'], s);
     },
@@ -666,7 +817,7 @@
   launcher.className = 'launcher';
   launcher.type = 'button';
   launcher.setAttribute('aria-label', t('openChat'));
-  launcher.appendChild(ICONS.sparkles(20));
+  launcher.appendChild(ICONS.sparkles(24));
 
   var panel = document.createElement('div');
   panel.className = 'panel';
@@ -674,6 +825,29 @@
   panel.setAttribute('aria-label', 'AI-консьерж');
   panel.setAttribute('aria-modal', 'false');
   panel.hidden = true;
+
+  /**
+   * Проактивная подсказка. Появляется через 15 секунд, только если чат ещё не
+   * открывали; не открывает панель сама и не повторяется в рамках сессии.
+   */
+  var teaser = document.createElement('div');
+  teaser.className = 'teaser';
+  teaser.hidden = true;
+  teaser.setAttribute('role', 'status');
+
+  var teaserBody = document.createElement('button');
+  teaserBody.className = 'teaser-body';
+  teaserBody.type = 'button';
+  teaserBody.textContent = t('teaserText');
+
+  var teaserClose = document.createElement('button');
+  teaserClose.className = 'teaser-close';
+  teaserClose.type = 'button';
+  teaserClose.setAttribute('aria-label', t('teaserClose'));
+  teaserClose.appendChild(ICONS.close(14));
+
+  teaser.appendChild(teaserBody);
+  teaser.appendChild(teaserClose);
 
   var head = document.createElement('div');
   head.className = 'head';
@@ -704,6 +878,11 @@
   status.appendChild(avatar);
   status.appendChild(dot);
   status.appendChild(titles);
+
+  // Две строки в шапке всегда: имя клиники и понятный статус. Подпись
+  // «Ожидает менеджера» включается позже через setWaitingManager().
+  subtitle.textContent = t('online');
+  subtitle.setAttribute('data-visible', '1');
 
   /**
    * Логотип клиники из config.avatarUrl. Если картинка не загрузилась (битая
@@ -791,6 +970,27 @@
   composer.className = 'composer';
 
   /**
+   * Полоса согласия над полем ввода. Ссылка ведёт на политику самого сервиса
+   * (apiBase), а не на домен клиента: виджет white-label, но данные уходят нам.
+   */
+  var consent = document.createElement('div');
+  consent.className = 'consent';
+  var consentText = document.createElement('span');
+  var consentLink = document.createElement('a');
+  consentLink.target = '_blank';
+  consentLink.rel = 'noopener noreferrer';
+  consent.appendChild(consentText);
+
+  function renderConsent() {
+    consentText.textContent = t('consentPrefix') + ' ';
+    consentLink.textContent = t('consentLink');
+    consentLink.href = (apiBase || '') + '/privacy/';
+    consentLink.setAttribute('aria-label', t('consentLink'));
+    consentText.appendChild(consentLink);
+  }
+  renderConsent();
+
+  /**
    * Кнопка «Оставить заявку». Показывается только когда клиент включил её в
    * конфиге (leadButton). Открывает форму с именем, телефоном и целью — она
    * уходит в /api/widget/lead, без вызова модели.
@@ -835,14 +1035,178 @@
     sendMessage(input.value);
   });
 
+  /**
+   * Голосовой ввод. Работает поверх Web Speech API и не меняет серверный
+   * контракт: распознанный текст попадает в то же поле, что и набранный
+   * вручную, — человек всегда может проверить и исправить его перед отправкой.
+   *
+   * Кнопка скрыта в браузерах без SpeechRecognition. В Shadow DOM это
+   * безопасно: снаружи остаётся обычный текстовый чат.
+   */
+  var VOICE_LANG = { ru: 'ru-RU', ka: 'ka-GE', en: 'en-US' };
+  var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var recognition = null;
+  var voiceListening = false;
+  var voiceBase = '';
+  var voiceFinalText = '';
+  var voiceHadFinal = false;
+  var voiceHadError = false;
+  var voiceNoticeTimer = null;
+
+  var micBtn = document.createElement('button');
+  micBtn.className = 'mic';
+  micBtn.type = 'button';
+  micBtn.setAttribute('aria-label', t('voiceStart'));
+  micBtn.setAttribute('aria-pressed', 'false');
+  micBtn.appendChild(ICONS.mic(16));
+
+  var voiceBar = document.createElement('div');
+  voiceBar.className = 'voice-bar';
+  voiceBar.hidden = true;
+  voiceBar.setAttribute('role', 'status');
+  voiceBar.setAttribute('aria-live', 'polite');
+  var voiceDot = document.createElement('span');
+  voiceDot.className = 'voice-dot';
+  voiceDot.setAttribute('aria-hidden', 'true');
+  var voiceText = document.createElement('span');
+  voiceText.className = 'voice-text';
+  voiceBar.appendChild(voiceDot);
+  voiceBar.appendChild(voiceText);
+
+  function hideVoiceNotice() {
+    if (voiceNoticeTimer !== null) {
+      window.clearTimeout(voiceNoticeTimer);
+      voiceNoticeTimer = null;
+    }
+    voiceBar.hidden = true;
+  }
+
+  function showVoiceNotice(text, tone) {
+    if (voiceNoticeTimer !== null) {
+      window.clearTimeout(voiceNoticeTimer);
+      voiceNoticeTimer = null;
+    }
+    voiceBar.hidden = false;
+    voiceBar.setAttribute('data-tone', tone || 'info');
+    voiceText.textContent = text;
+    if (tone !== 'listening') {
+      voiceNoticeTimer = window.setTimeout(hideVoiceNotice, 4200);
+    }
+  }
+
+  function setVoiceListening(value) {
+    voiceListening = !!value;
+    micBtn.classList.toggle('is-listening', voiceListening);
+    micBtn.setAttribute('aria-pressed', voiceListening ? 'true' : 'false');
+    micBtn.setAttribute('aria-label', voiceListening ? t('voiceStop') : t('voiceStart'));
+    micBtn.title = voiceListening ? t('voiceStop') : t('voiceStart');
+    input.placeholder = voiceListening
+      ? t('voicePlaceholder')
+      : waitingManager
+        ? t('waitingPlaceholder')
+        : t('message');
+    if (voiceListening) showVoiceNotice(t('voiceListening'), 'listening');
+  }
+
+  function stopVoice() {
+    if (recognition && voiceListening) {
+      try {
+        recognition.stop();
+      } catch (e) {
+        setVoiceListening(false);
+      }
+    }
+  }
+
+  function startVoice() {
+    if (!recognition) return;
+    if (voiceListening) {
+      stopVoice();
+      return;
+    }
+    if (isLoading) return;
+
+    voiceBase = input.value.trim();
+    voiceFinalText = '';
+    voiceHadFinal = false;
+    voiceHadError = false;
+    hideVoiceNotice();
+
+    try {
+      recognition.lang = VOICE_LANG[lang] || 'ru-RU';
+      recognition.start();
+    } catch (e) {
+      setVoiceListening(false);
+      voiceHadError = true;
+      showVoiceNotice(t('voiceError'), 'error');
+    }
+  }
+
+  if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = function () {
+      setVoiceListening(true);
+    };
+
+    recognition.onresult = function (event) {
+      var interim = '';
+      var finalPart = '';
+      for (var i = event.resultIndex; i < event.results.length; i += 1) {
+        var result = event.results[i];
+        if (result.isFinal) finalPart += result[0].transcript;
+        else interim += result[0].transcript;
+      }
+      if (finalPart) {
+        voiceFinalText += finalPart;
+        voiceHadFinal = true;
+      }
+      var spoken = (voiceBase ? voiceBase + ' ' : '') + voiceFinalText + interim;
+      input.value = spoken.replace(/\s+/g, ' ').trim();
+      syncSendState();
+      if (finalPart) {
+        showVoiceNotice(t('voiceDone'), 'done');
+        input.focus();
+      }
+    };
+
+    recognition.onerror = function (event) {
+      voiceHadError = true;
+      setVoiceListening(false);
+      if (event && (event.error === 'not-allowed' || event.error === 'service-not-allowed')) {
+        showVoiceNotice(t('voiceDenied'), 'error');
+      } else if (event && event.error === 'no-speech') {
+        showVoiceNotice(t('voiceNoSpeech'), 'error');
+      } else if (!event || event.error !== 'aborted') {
+        showVoiceNotice(t('voiceError'), 'error');
+      }
+    };
+
+    recognition.onend = function () {
+      setVoiceListening(false);
+      if (!voiceHadFinal && !voiceHadError) showVoiceNotice(t('voiceNoSpeech'), 'error');
+    };
+
+    micBtn.addEventListener('click', startVoice);
+  } else {
+    micBtn.hidden = true;
+  }
+
   field.appendChild(input);
+  field.appendChild(micBtn);
   field.appendChild(sendBtn);
   composer.appendChild(cta);
+  composer.appendChild(consent);
+  composer.appendChild(voiceBar);
   composer.appendChild(field);
 
   panel.appendChild(head);
   panel.appendChild(messagesEl);
   panel.appendChild(composer);
+  root.appendChild(teaser);
   root.appendChild(launcher);
   root.appendChild(panel);
   shadow.appendChild(style);
@@ -858,6 +1222,155 @@
   /* ------------------------------------------------------------------ */
   /* 5. Рендер                                                          */
   /* ------------------------------------------------------------------ */
+
+  /**
+   * Безопасный мини-markdown для ответов консьержа: **жирный**, списки и
+   * пустые строки. HTML не собираем через innerHTML — только textContent,
+   * поэтому имя или сумма из ответа модели не могут стать разметкой.
+   */
+  function appendInlineMarkup(parent, text) {
+    var pattern = /\*\*([^*]+)\*\*/g;
+    var lastIndex = 0;
+    var match;
+    while ((match = pattern.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      }
+      var strong = document.createElement('strong');
+      strong.textContent = match[1];
+      parent.appendChild(strong);
+      lastIndex = pattern.lastIndex;
+    }
+    if (lastIndex < text.length) {
+      parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+  }
+
+  function renderRichText(parent, text) {
+    var lines = String(text).replace(/\r/g, '').split('\n');
+    var list = null;
+
+    lines.forEach(function (line) {
+      var bullet = line.match(/^\s*[-*•]\s+(.+)$/);
+      var numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+      var listTag = bullet ? 'ul' : numbered ? 'ol' : '';
+      var itemText = bullet ? bullet[1] : numbered ? numbered[1] : '';
+
+      if (listTag) {
+        if (!list || list.tagName.toLowerCase() !== listTag) {
+          list = document.createElement(listTag);
+          parent.appendChild(list);
+        }
+        var item = document.createElement('li');
+        appendInlineMarkup(item, itemText);
+        list.appendChild(item);
+        return;
+      }
+
+      list = null;
+      var clean = line.replace(/^\s*#{1,6}\s+/, '').trim();
+      if (!clean) return;
+
+      var paragraph = document.createElement('p');
+      appendInlineMarkup(paragraph, clean);
+      parent.appendChild(paragraph);
+    });
+
+    if (!parent.childNodes.length) parent.textContent = text;
+  }
+
+  /**
+   * 👍/👎 под ответом. Оценка оптимистичная: сразу фиксируем выбор в истории,
+   * а если запрос не дошёл — возвращаем кнопки в исходное состояние.
+   */
+  function buildFeedback(m) {
+    if (!m.id) m.id = createMessageId();
+
+    var row = document.createElement('div');
+    row.className = 'feedback';
+
+    var up = document.createElement('button');
+    up.type = 'button';
+    up.setAttribute('aria-label', t('feedbackUp'));
+    up.title = t('feedbackUp');
+    up.appendChild(ICONS.thumbUp(14));
+
+    var down = document.createElement('button');
+    down.type = 'button';
+    down.setAttribute('aria-label', t('feedbackDown'));
+    down.title = t('feedbackDown');
+    down.appendChild(ICONS.thumbDown(14));
+
+    var status = document.createElement('span');
+    status.className = 'feedback-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+
+    function paint() {
+      var rated = m.feedback === 'up' || m.feedback === 'down';
+      up.classList.toggle('is-selected', m.feedback === 'up');
+      down.classList.toggle('is-selected', m.feedback === 'down');
+      up.disabled = rated;
+      down.disabled = rated;
+      up.setAttribute('aria-pressed', m.feedback === 'up' ? 'true' : 'false');
+      down.setAttribute('aria-pressed', m.feedback === 'down' ? 'true' : 'false');
+    }
+
+    function vote(rating) {
+      if (m.feedback === 'up' || m.feedback === 'down') return;
+      m.feedback = rating;
+      saveHistory();
+      paint();
+
+      try {
+        fetch(apiBase + '/api/widget/feedback/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            api_key: apiKey,
+            message_id: m.id,
+            rating: rating,
+            dialog_id: dialogId,
+          }),
+          credentials: 'omit',
+          keepalive: true,
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error('feedback ' + res.status);
+            status.textContent = t('feedbackThanks');
+            window.setTimeout(function () {
+              status.textContent = '';
+            }, 2400);
+          })
+          .catch(function () {
+            m.feedback = '';
+            saveHistory();
+            paint();
+          });
+      } catch (e) {
+        m.feedback = '';
+        saveHistory();
+        paint();
+      }
+    }
+
+    up.addEventListener('click', function () {
+      vote('up');
+    });
+    down.addEventListener('click', function () {
+      vote('down');
+    });
+
+    appendFeedbackButtons(row, up, down, status);
+    paint();
+    return row;
+  }
+
+  function appendFeedbackButtons(row, up, down, status) {
+    row.appendChild(up);
+    row.appendChild(down);
+    row.appendChild(status);
+  }
 
   function renderMessages() {
     messagesEl.textContent = '';
@@ -886,12 +1399,20 @@
         tag.className = 'msg-tag';
         tag.textContent = t('managerName');
         bubble.appendChild(tag);
-        bubble.appendChild(document.createTextNode(m.text));
+        bubble.classList.add('msg-rich');
+        renderRichText(bubble, m.text);
+      } else if (m.role === 'assistant' && !m.error) {
+        bubble.classList.add('msg-rich');
+        renderRichText(bubble, m.text);
       } else {
         bubble.textContent = m.text;
       }
 
       messagesEl.appendChild(bubble);
+
+      if (m.role === 'assistant' && !m.error) {
+        messagesEl.appendChild(buildFeedback(m));
+      }
     });
 
     if (messages.length <= 1 && !isLoading) {
@@ -1310,6 +1831,7 @@
 
   function syncSendState() {
     sendBtn.disabled = isLoading || !input.value.trim();
+    if (micBtn) micBtn.disabled = isLoading;
   }
 
   function setLoading(value) {
@@ -1324,6 +1846,7 @@
   }
 
   function push(message) {
+    if (!message.id) message.id = createMessageId();
     messages.push(message);
     saveHistory();
     renderMessages();
@@ -1361,11 +1884,14 @@
       /* приватный режим — режим живёт только в памяти */
     }
 
-    subtitle.textContent = waitingManager ? t('waitingManager') : '';
-    if (waitingManager) subtitle.setAttribute('data-visible', '1');
-    else subtitle.removeAttribute('data-visible');
+    subtitle.textContent = waitingManager ? t('waitingManager') : t('online');
+    subtitle.setAttribute('data-visible', '1');
 
-    input.placeholder = waitingManager ? t('waitingPlaceholder') : t('message');
+    input.placeholder = voiceListening
+      ? t('voicePlaceholder')
+      : waitingManager
+        ? t('waitingPlaceholder')
+        : t('message');
 
     if (waitingManager) startManagerPolling();
     else stopManagerPolling();
@@ -1450,8 +1976,62 @@
   /* 6. Открытие / закрытие                                             */
   /* ------------------------------------------------------------------ */
 
+  var teaserTimer = null;
+  var teaserStorageKey = 'mono-widget-teaser:' + apiKey;
+
+  function teaserSeen() {
+    try {
+      return window.sessionStorage.getItem(teaserStorageKey) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function markTeaserSeen() {
+    try {
+      window.sessionStorage.setItem(teaserStorageKey, '1');
+    } catch (e) {
+      /* приватный режим — подсказка просто может появиться снова */
+    }
+  }
+
+  function hideTeaser() {
+    if (teaserTimer !== null) {
+      window.clearTimeout(teaserTimer);
+      teaserTimer = null;
+    }
+    teaser.hidden = true;
+  }
+
+  function showTeaser() {
+    teaserTimer = null;
+    if (isOpen || teaserSeen()) return;
+    teaser.hidden = false;
+    markTeaserSeen();
+  }
+
+  function scheduleTeaser() {
+    if (isOpen || teaserSeen()) return;
+    if (teaserTimer !== null) window.clearTimeout(teaserTimer);
+    // 15 секунд: посетитель успевает прочитать первый экран, но не теряет
+    // диалог, если ушёл раньше. Панель не открываем — только подсказка.
+    teaserTimer = window.setTimeout(showTeaser, 15000);
+  }
+
+  teaserBody.addEventListener('click', function () {
+    markTeaserSeen();
+    hideTeaser();
+    open();
+  });
+  teaserClose.addEventListener('click', function () {
+    markTeaserSeen();
+    hideTeaser();
+  });
+
   function open() {
     if (isOpen) return;
+    markTeaserSeen();
+    hideTeaser();
     isOpen = true;
     panel.hidden = false;
     launcher.hidden = true;
@@ -1501,6 +2081,7 @@
 
   function close() {
     if (!isOpen) return;
+    stopVoice();
     isOpen = false;
     panel.hidden = true;
     launcher.hidden = false;
@@ -1758,10 +2339,20 @@
     closeBtn.setAttribute('aria-label', t('closeChat'));
     typing.setAttribute('aria-label', t('typing'));
     typingLabel.textContent = t('typingLabel');
-    input.placeholder = waitingManager ? t('waitingPlaceholder') : t('message');
+    input.placeholder = voiceListening
+      ? t('voicePlaceholder')
+      : waitingManager
+        ? t('waitingPlaceholder')
+        : t('message');
     input.setAttribute('aria-label', t('message'));
     sendBtn.setAttribute('aria-label', t('send'));
-    subtitle.textContent = waitingManager ? t('waitingManager') : '';
+    renderConsent();
+    teaserBody.textContent = t('teaserText');
+    teaserClose.setAttribute('aria-label', t('teaserClose'));
+    micBtn.setAttribute('aria-label', voiceListening ? t('voiceStop') : t('voiceStart'));
+    micBtn.title = voiceListening ? t('voiceStop') : t('voiceStart');
+    subtitle.textContent = waitingManager ? t('waitingManager') : t('online');
+    subtitle.setAttribute('data-visible', '1');
     // Имя клиники важнее дефолтного «AI Консьерж»: после config оно уже
     // известно, и смена языка не должна его затирать.
     title.textContent = widgetName || t('widgetTitle');
@@ -1904,6 +2495,7 @@
     });
 
     syncSendState();
+    scheduleTeaser();
   }
 
   if (document.readyState === 'loading') {
@@ -1928,6 +2520,17 @@
     requestLead: function (goal) {
       open();
       openLeadForm(goal);
+    },
+    /**
+     * Открыть чат и сразу отправить готовую фразу. Нужно для голосовых
+     * сценариев на сайте: распознали речь на своей кнопке — передали текст
+     * консьержу, не заставляя человека повторять его в чате.
+     */
+    ask: function (text) {
+      var value = String(text || '').trim();
+      if (!value) return;
+      open();
+      sendMessage(value);
     },
     reset: function () {
       messages = [];

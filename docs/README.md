@@ -32,6 +32,7 @@
 | Понять таблицы и файловые сторы | [02-architecture/DATA_MODEL.md](02-architecture/DATA_MODEL.md) |
 | Написать клинике в WhatsApp | [04-marketing/SALES_SCRIPTS.md](04-marketing/SALES_SCRIPTS.md) |
 | Сравнить с VJUH, Tilda и другими | [04-marketing/COMPETITORS.md](04-marketing/COMPETITORS.md) |
+| Разобрать UI/UX Crisp, Tidio, Tawk.to, Chatbase | [competitors/ANALYSIS.md](competitors/ANALYSIS.md) |
 | Править `/developer`, `/demo`, `/agents` | [04-marketing/LANDING_PAGES.md](04-marketing/LANDING_PAGES.md) |
 | Узнать, почему отказались от Caveman | [05-archive/001-why-caveman-rejected.md](05-archive/001-why-caveman-rejected.md) |
 | Понять резерв OpenRouter → DeepSeek | [05-archive/002-why-deepseek-fallback.md](05-archive/002-why-deepseek-fallback.md) |
@@ -77,6 +78,12 @@
   статус-кво «администратор в WhatsApp», где мы проигрываем.
 - [LANDING_PAGES.md](04-marketing/LANDING_PAGES.md) — `/developer`, `/demo`,
   `/agents`: аудитория, секции, CTA, файлы и правила правок.
+
+### Конкурентный анализ UI/UX
+
+- [competitors/ANALYSIS.md](competitors/ANALYSIS.md) — Crisp, Tidio, Tawk.to,
+  Chatbase: скриншоты виджетов и тарифов, что забираем в UI и функционал, чего
+  не повторяем.
 
 ### 05. Архив решений
 
@@ -138,6 +145,7 @@ docs/
 ├── 02-architecture/  # схема, данные, API
 ├── 03-development/   # запуск, деплой, починка
 ├── 04-marketing/     # продажи, конкуренты, страницы
+├── competitors/      # скриншоты и анализ Crisp, Tidio, Tawk.to, Chatbase
 ├── 05-archive/       # решения, которые уже приняты
 └── ux-audit/         # скриншоты и отчёт UX-аудита
 ```

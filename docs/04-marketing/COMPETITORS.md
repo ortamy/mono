@@ -163,6 +163,7 @@ Tilda, VJUH ──────────── статус-кво ───�
 
 ## Связанные документы
 
+- [UI/UX-разбор Crisp, Tidio, Tawk.to, Chatbase](../competitors/ANALYSIS.md)
 - [Скрипты продаж](SALES_SCRIPTS.md)
 - [Тарифы](../01-product/PRICING.md)
 - [Страницы](LANDING_PAGES.md)

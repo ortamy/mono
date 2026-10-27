@@ -1,0 +1,1173 @@
+{
+  "id": "tawkto",
+  "name": "Tawk.to",
+  "urls": {
+    "pricing": "https://www.tawk.to/why-free/"
+  },
+  "shots": [
+    "tawkto-home.png",
+    "tawkto-home-hero.png",
+    "tawkto-widget-open.png",
+    "tawkto-widget-open-crop.png",
+    "tawkto-home-full.png",
+    "tawkto-pricing.png",
+    "tawkto-pricing-full.png"
+  ],
+  "errors": [],
+  "consentHome": null,
+  "widgetHome": {
+    "candidates": [
+      {
+        "selector": "iframe[title*=\"chat\" i]",
+        "tag": "iframe",
+        "id": "tQlmxzvUxlYPA3uYF5wapr",
+        "src": "about:blank",
+        "box": {
+          "x": 1356,
+          "y": 820,
+          "w": 64,
+          "h": 60
+        },
+        "insetFromRight": 20,
+        "insetFromBottom": 20,
+        "position": "fixed",
+        "zIndex": "1000003",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": null,
+        "title": "Chat widget",
+        "text": "",
+        "html": "<iframe id=\"tQlmxzvUxlYPA3uYF5wapr\" src=\"about:blank\" title=\"Chat widget\" frameborder=\"0\" scrolling=\"no\" width=\"64px\" height=\"60px\" class=\"\" referrerpolicy=\"no-referrer-when-downgrade\" style=\"outline: none !important; visibility: visible !important; resize: none !important; box-shadow: none !important; overflow: visible !important; background: none transparent !important; opacity: 1 !important; inset: auto 20px 20px auto !important; position: fixed !important; border: 0px !important; min-height: 60px !important; min-width: 64px !important; max-height: 60px !important; max-width: 64px !important; padding: 0px !important; margin: 0px !important; transition-property: none !important; transform: none !important; width: 64px !important; height: 60px !important; display: block !important; z-index: 1000003 !important; cursor: none !important; float: none !important; border-radius: unset !import"
+      },
+      {
+        "selector": "iframe[title*=\"chat\" i]",
+        "tag": "iframe",
+        "id": "toqW3SwIU3JC8Q4Al0-kYS",
+        "src": "about:blank",
+        "box": {
+          "x": 1060,
+          "y": 448,
+          "w": 360,
+          "h": 362
+        },
+        "insetFromRight": 20,
+        "insetFromBottom": 90,
+        "position": "fixed",
+        "zIndex": "auto",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": null,
+        "title": "Chat widget",
+        "text": "",
+        "html": "<iframe id=\"toqW3SwIU3JC8Q4Al0-kYS\" src=\"about:blank\" title=\"Chat widget\" frameborder=\"0\" scrolling=\"no\" width=\"360px\" height=\"362px\" class=\"\" referrerpolicy=\"no-referrer-when-downgrade\" style=\"bottom: 90px; outline: none !important; visibility: visible !important; resize: none !important; box-shadow: none !important; overflow: visible !important; background: none transparent !important; opacity: 1 !important; top: auto !important; right: 20px !important; left: auto !important; position: fixed !important; border: 0px !important; min-height: 362px !important; min-width: 360px !important; max-height: 362px !important; max-width: 360px !important; padding: 0px !important; margin: 0px !important; transition-property: none !important; transform: none !important; width: 360px !important; height: 362px !important; display: block !important; z-index: auto !important; cursor: none !important; flo"
+      }
+    ],
+    "fixed": [
+      {
+        "selector": "heuristic:iframe#tQlmxzvUxlYPA3uYF5wapr",
+        "tag": "iframe",
+        "id": "tQlmxzvUxlYPA3uYF5wapr",
+        "src": "about:blank",
+        "box": {
+          "x": 1356,
+          "y": 820,
+          "w": 64,
+          "h": 60
+        },
+        "insetFromRight": 20,
+        "insetFromBottom": 20,
+        "position": "fixed",
+        "zIndex": "1000003",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": null,
+        "title": "Chat widget",
+        "text": "",
+        "html": "<iframe id=\"tQlmxzvUxlYPA3uYF5wapr\" src=\"about:blank\" title=\"Chat widget\" frameborder=\"0\" scrolling=\"no\" width=\"64px\" height=\"60px\" class=\"\" referrerpolicy=\"no-referrer-when-downgrade\" style=\"outline: none !important; visibility: visible !important; resize: none !important; box-shadow: none !important; overflow: visible !important; background: none transparent !important; opacity: 1 !important; inset: auto 20px 20px auto !important; position: fixed !important; border: 0px !important; min-height: 60px !important; min-width: 64px !important; max-height: 60px !important; max-width: 64px !important; padding: 0px !important; margin: 0px !important; transition-property: none !important; transform: none !important; width: 64px !important; height: 60px !important; display: block !important; z-index: 1000003 !important; cursor: none !important; float: none !important; border-radius: unset !import"
+      },
+      {
+        "selector": "heuristic:iframe#toqW3SwIU3JC8Q4Al0-kYS",
+        "tag": "iframe",
+        "id": "toqW3SwIU3JC8Q4Al0-kYS",
+        "src": "about:blank",
+        "box": {
+          "x": 1060,
+          "y": 448,
+          "w": 360,
+          "h": 362
+        },
+        "insetFromRight": 20,
+        "insetFromBottom": 90,
+        "position": "fixed",
+        "zIndex": "auto",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": null,
+        "title": "Chat widget",
+        "text": "",
+        "html": "<iframe id=\"toqW3SwIU3JC8Q4Al0-kYS\" src=\"about:blank\" title=\"Chat widget\" frameborder=\"0\" scrolling=\"no\" width=\"360px\" height=\"362px\" class=\"\" referrerpolicy=\"no-referrer-when-downgrade\" style=\"bottom: 90px; outline: none !important; visibility: visible !important; resize: none !important; box-shadow: none !important; overflow: visible !important; background: none transparent !important; opacity: 1 !important; top: auto !important; right: 20px !important; left: auto !important; position: fixed !important; border: 0px !important; min-height: 362px !important; min-width: 360px !important; max-height: 362px !important; max-width: 360px !important; padding: 0px !important; margin: 0px !important; transition-property: none !important; transform: none !important; width: 360px !important; height: 362px !important; display: block !important; z-index: auto !important; cursor: none !important; flo"
+      },
+      {
+        "selector": "heuristic:div",
+        "tag": "div",
+        "id": null,
+        "src": null,
+        "box": {
+          "x": 723,
+          "y": 1705,
+          "w": 549,
+          "h": 393
+        },
+        "insetFromRight": 168,
+        "insetFromBottom": -1198,
+        "position": "sticky",
+        "zIndex": "auto",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(9, 9, 11)",
+        "border": "0px solid rgb(9, 9, 11)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": null,
+        "title": null,
+        "text": "TAWK.TO · DASHBOARD SHARED INBOX 4 UNREAD Anna K. WEB Is this refundable if it doesn't fit? 2m Tomás R. WHATSAPP typing… 5m Priya N. FORM Requested a wholesale ",
+        "html": "<div class=\"sticky top-[max(6rem,calc(50vh-200px))]\"><div aria-hidden=\"true\" class=\"pointer-events-none absolute -inset-10 hidden rounded-[30px] dark:block\" style=\"background:radial-gradient(ellipse at 60% 40%, rgba(3,168,78,0.12), transparent 65%);filter:blur(10px)\"></div><div class=\"relative overflow-hidden rounded-2xl border border-border-subtle\" style=\"background:var(--bg-card);box-shadow:var(--graphic-shadow)\"><div class=\"flex items-center gap-1.5 border-b border-border-subtle bg-bg-secondary/40 px-3.5 py-2.5\"><span class=\"h-2 w-2 rounded-full bg-text-muted/30\"></span><span class=\"h-2 w-2 rounded-full bg-text-muted/30\"></span><span class=\"h-2 w-2 rounded-full bg-text-muted/30\"></span><span class=\"mx-auto font-mono text-[9px] uppercase tracking-[0.12em] text-text-muted\">tawk.to · dashboard</span></div><div class=\"relative h-[330px]\"><div class=\"absolute inset-0 p-5 transition-all dur"
+      }
+    ],
+    "iframes": [
+      {
+        "src": "about:blank",
+        "title": "Chat widget",
+        "box": {
+          "x": 1356,
+          "y": 820,
+          "w": 64,
+          "h": 60
+        }
+      },
+      {
+        "src": "about:blank",
+        "title": "Chat widget",
+        "box": {
+          "x": 1060,
+          "y": 448,
+          "w": 360,
+          "h": 362
+        }
+      }
+    ]
+  },
+  "widgetOpenAttempts": [
+    {
+      "selector": "iframe[title*=\"chat\" i]",
+      "clicked": true
+    },
+    {
+      "selector": "iframe[title*=\"chat\" i]",
+      "opened": true,
+      "panels": 1,
+      "iframes": [
+        {
+          "src": "about:blank",
+          "w": 64,
+          "h": 60
+        },
+        {
+          "src": null,
+          "w": 400,
+          "h": 700
+        },
+        {
+          "src": "about:blank",
+          "w": 400,
+          "h": 45
+        },
+        {
+          "src": "about:blank",
+          "w": 0,
+          "h": 0
+        }
+      ]
+    }
+  ],
+  "widgetOpened": true,
+  "widgetState": {
+    "candidates": [
+      {
+        "selector": "iframe[title*=\"chat\" i]",
+        "tag": "iframe",
+        "id": "tQlmxzvUxlYPA3uYF5wapr",
+        "src": "about:blank",
+        "box": {
+          "x": 1356,
+          "y": 820,
+          "w": 64,
+          "h": 60
+        },
+        "insetFromRight": 20,
+        "insetFromBottom": 20,
+        "position": "fixed",
+        "zIndex": "1000003",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": null,
+        "title": "Chat widget",
+        "text": "",
+        "html": "<iframe id=\"tQlmxzvUxlYPA3uYF5wapr\" src=\"about:blank\" title=\"Chat widget\" frameborder=\"0\" scrolling=\"no\" width=\"64px\" height=\"60px\" class=\"\" referrerpolicy=\"no-referrer-when-downgrade\" style=\"outline: none !important; visibility: visible !important; resize: none !important; box-shadow: none !important; overflow: visible !important; background: none transparent !important; opacity: 1 !important; inset: auto 20px 20px auto !important; position: fixed !important; border: 0px !important; min-height: 60px !important; min-width: 64px !important; max-height: 60px !important; max-width: 64px !important; padding: 0px !important; margin: 0px !important; transition-property: none !important; transform: none !important; width: 64px !important; height: 60px !important; display: block !important; z-index: 1000003 !important; cursor: none !important; float: none !important; border-radius: unset !import"
+      },
+      {
+        "selector": "iframe[title*=\"chat\" i]",
+        "tag": "iframe",
+        "id": "tHxm8eqCQgz1D6tYUZvW1Y",
+        "src": null,
+        "box": {
+          "x": 1020,
+          "y": 102,
+          "w": 400,
+          "h": 700
+        },
+        "insetFromRight": 20,
+        "insetFromBottom": 98,
+        "position": "fixed",
+        "zIndex": "1000003",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "borderRadius": "18px",
+        "boxShadow": "rgba(0, 0, 0, 0.08) 10px 10px 40px 0px, rgba(26, 26, 26, 0.12) 5px 14px 80px 0px",
+        "ariaLabel": null,
+        "title": "Chat widget",
+        "text": "",
+        "html": "<iframe id=\"tHxm8eqCQgz1D6tYUZvW1Y\" srcdoc=\"&lt;html&gt;&lt;/html&gt;\" title=\"Chat widget\" frameborder=\"0\" scrolling=\"no\" width=\"400px\" height=\"700px\" class=\"\" referrerpolicy=\"no-referrer-when-downgrade\" style=\"outline: none !important; visibility: visible !important; resize: none !important; box-shadow: rgba(0, 0, 0, 0.08) 10px 10px 40px 0px, rgba(26, 26, 26, 0.12) 5px 14px 80px 0px !important; overflow: visible !important; background: none transparent !important; opacity: 1 !important; inset: auto 20px 98px auto !important; position: fixed !important; border: 0px !important; min-height: 700px !important; min-width: 400px !important; max-height: 700px !important; max-width: 400px !important; padding: 0px !important; margin: 0px !important; transition-property: none !important; transform: none !important; width: 400px !important; height: 700px !important; display: block !important; z-ind"
+      }
+    ],
+    "fixed": [
+      {
+        "selector": "heuristic:iframe#tQlmxzvUxlYPA3uYF5wapr",
+        "tag": "iframe",
+        "id": "tQlmxzvUxlYPA3uYF5wapr",
+        "src": "about:blank",
+        "box": {
+          "x": 1356,
+          "y": 820,
+          "w": 64,
+          "h": 60
+        },
+        "insetFromRight": 20,
+        "insetFromBottom": 20,
+        "position": "fixed",
+        "zIndex": "1000003",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": null,
+        "title": "Chat widget",
+        "text": "",
+        "html": "<iframe id=\"tQlmxzvUxlYPA3uYF5wapr\" src=\"about:blank\" title=\"Chat widget\" frameborder=\"0\" scrolling=\"no\" width=\"64px\" height=\"60px\" class=\"\" referrerpolicy=\"no-referrer-when-downgrade\" style=\"outline: none !important; visibility: visible !important; resize: none !important; box-shadow: none !important; overflow: visible !important; background: none transparent !important; opacity: 1 !important; inset: auto 20px 20px auto !important; position: fixed !important; border: 0px !important; min-height: 60px !important; min-width: 64px !important; max-height: 60px !important; max-width: 64px !important; padding: 0px !important; margin: 0px !important; transition-property: none !important; transform: none !important; width: 64px !important; height: 60px !important; display: block !important; z-index: 1000003 !important; cursor: none !important; float: none !important; border-radius: unset !import"
+      },
+      {
+        "selector": "heuristic:iframe#tcUCfQjrO1FX-2OiDjR614",
+        "tag": "iframe",
+        "id": "tcUCfQjrO1FX-2OiDjR614",
+        "src": "about:blank",
+        "box": {
+          "x": 1020,
+          "y": 825,
+          "w": 400,
+          "h": 45
+        },
+        "insetFromRight": 20,
+        "insetFromBottom": 30,
+        "position": "fixed",
+        "zIndex": "1000002",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": null,
+        "title": "Visit tawk.to",
+        "text": "",
+        "html": "<iframe id=\"tcUCfQjrO1FX-2OiDjR614\" src=\"about:blank\" title=\"Visit tawk.to\" frameborder=\"0\" scrolling=\"no\" height=\"30px\" class=\"\" referrerpolicy=\"no-referrer-when-downgrade\" style=\"outline: none !important; visibility: visible !important; resize: none !important; box-shadow: none !important; overflow: visible !important; background: none transparent !important; opacity: 1 !important; inset: auto 20px 30px auto !important; position: fixed !important; border: 0px !important; min-height: 45px !important; min-width: 400px !important; max-height: 45px !important; max-width: 400px !important; padding: 0px !important; margin: 0px !important; transition-property: none !important; transform: none !important; width: 400px !important; height: 45px !important; display: block !important; z-index: 1000002 !important; cursor: none !important; float: none !important; border-radius: unset !important; poi"
+      },
+      {
+        "selector": "heuristic:div",
+        "tag": "div",
+        "id": null,
+        "src": null,
+        "box": {
+          "x": 723,
+          "y": 3633,
+          "w": 549,
+          "h": 393
+        },
+        "insetFromRight": 168,
+        "insetFromBottom": -3126,
+        "position": "sticky",
+        "zIndex": "auto",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(9, 9, 11)",
+        "border": "0px solid rgb(9, 9, 11)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": null,
+        "title": null,
+        "text": "TAWK.TO · DASHBOARD SHARED INBOX 4 UNREAD Anna K. WEB Is this refundable if it doesn't fit? 2m Tomás R. WHATSAPP typing… 5m Priya N. FORM Requested a wholesale ",
+        "html": "<div class=\"sticky top-[max(6rem,calc(50vh-200px))]\"><div aria-hidden=\"true\" class=\"pointer-events-none absolute -inset-10 hidden rounded-[30px] dark:block\" style=\"background:radial-gradient(ellipse at 60% 40%, rgba(3,168,78,0.12), transparent 65%);filter:blur(10px)\"></div><div class=\"relative overflow-hidden rounded-2xl border border-border-subtle\" style=\"background:var(--bg-card);box-shadow:var(--graphic-shadow)\"><div class=\"flex items-center gap-1.5 border-b border-border-subtle bg-bg-secondary/40 px-3.5 py-2.5\"><span class=\"h-2 w-2 rounded-full bg-text-muted/30\"></span><span class=\"h-2 w-2 rounded-full bg-text-muted/30\"></span><span class=\"h-2 w-2 rounded-full bg-text-muted/30\"></span><span class=\"mx-auto font-mono text-[9px] uppercase tracking-[0.12em] text-text-muted\">tawk.to · dashboard</span></div><div class=\"relative h-[330px]\"><div class=\"absolute inset-0 p-5 transition-all dur"
+      },
+      {
+        "selector": "heuristic:iframe#tHxm8eqCQgz1D6tYUZvW1Y",
+        "tag": "iframe",
+        "id": "tHxm8eqCQgz1D6tYUZvW1Y",
+        "src": null,
+        "box": {
+          "x": 1020,
+          "y": 102,
+          "w": 400,
+          "h": 700
+        },
+        "insetFromRight": 20,
+        "insetFromBottom": 98,
+        "position": "fixed",
+        "zIndex": "1000003",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "borderRadius": "18px",
+        "boxShadow": "rgba(0, 0, 0, 0.08) 10px 10px 40px 0px, rgba(26, 26, 26, 0.12) 5px 14px 80px 0px",
+        "ariaLabel": null,
+        "title": "Chat widget",
+        "text": "",
+        "html": "<iframe id=\"tHxm8eqCQgz1D6tYUZvW1Y\" srcdoc=\"&lt;html&gt;&lt;/html&gt;\" title=\"Chat widget\" frameborder=\"0\" scrolling=\"no\" width=\"400px\" height=\"700px\" class=\"\" referrerpolicy=\"no-referrer-when-downgrade\" style=\"outline: none !important; visibility: visible !important; resize: none !important; box-shadow: rgba(0, 0, 0, 0.08) 10px 10px 40px 0px, rgba(26, 26, 26, 0.12) 5px 14px 80px 0px !important; overflow: visible !important; background: none transparent !important; opacity: 1 !important; inset: auto 20px 98px auto !important; position: fixed !important; border: 0px !important; min-height: 700px !important; min-width: 400px !important; max-height: 700px !important; max-width: 400px !important; padding: 0px !important; margin: 0px !important; transition-property: none !important; transform: none !important; width: 400px !important; height: 700px !important; display: block !important; z-ind"
+      }
+    ],
+    "iframes": [
+      {
+        "src": "about:blank",
+        "title": "Chat widget",
+        "box": {
+          "x": 1356,
+          "y": 820,
+          "w": 64,
+          "h": 60
+        }
+      },
+      {
+        "src": null,
+        "title": "Chat widget",
+        "box": {
+          "x": 1020,
+          "y": 102,
+          "w": 400,
+          "h": 700
+        }
+      },
+      {
+        "src": "about:blank",
+        "title": "Visit tawk.to",
+        "box": {
+          "x": 1020,
+          "y": 825,
+          "w": 400,
+          "h": 45
+        }
+      }
+    ]
+  },
+  "widgetPanelBox": {
+    "x": 1020,
+    "y": 102,
+    "width": 400,
+    "height": 700
+  },
+  "home": {
+    "url": "https://www.tawk.to/",
+    "title": "tawk.to - Free Live Chat Software for Your Website",
+    "description": "One free inbox for all your customer channels. Live chat, ticketing, knowledge base, AI assist, and CRM — all in one place. Trusted by 6M+ businesses.",
+    "headings": [
+      {
+        "tag": "h1",
+        "text": "How millions of companies engage support billions of customers."
+      },
+      {
+        "tag": "h3",
+        "text": "Inbox"
+      },
+      {
+        "tag": "h3",
+        "text": "CRM"
+      },
+      {
+        "tag": "h3",
+        "text": "Pipeline"
+      },
+      {
+        "tag": "h3",
+        "text": "Automations"
+      },
+      {
+        "tag": "h3",
+        "text": "Knowledge Base"
+      },
+      {
+        "tag": "h3",
+        "text": "Activities"
+      },
+      {
+        "tag": "h3",
+        "text": "Chat Widget"
+      },
+      {
+        "tag": "h3",
+        "text": "Feedback"
+      },
+      {
+        "tag": "h2",
+        "text": "Drowning in tools"
+      },
+      {
+        "tag": "h2",
+        "text": "Valuable businesses, value relationships"
+      },
+      {
+        "tag": "h2",
+        "text": "Finally, everything’s connected"
+      },
+      {
+        "tag": "h3",
+        "text": "Every enquiry, one dashboard"
+      },
+      {
+        "tag": "h3",
+        "text": "Conversations turn into contacts"
+      },
+      {
+        "tag": "h3",
+        "text": "Turn a name into a full profile"
+      },
+      {
+        "tag": "h3",
+        "text": "Move anything through your stages"
+      },
+      {
+        "tag": "h3",
+        "text": "See what’s done and what’s next"
+      },
+      {
+        "tag": "h3",
+        "text": "Track each issue through to done"
+      },
+      {
+        "tag": "h3",
+        "text": "Customers shape what you build next"
+      },
+      {
+        "tag": "h2",
+        "text": "AI that thinks like you, and learns from you."
+      },
+      {
+        "tag": "h2",
+        "text": "One snippet. Live in minutes."
+      },
+      {
+        "tag": "h2",
+        "text": "One platform that grows with you, trusted from the corner shop to the Fortune 500"
+      },
+      {
+        "tag": "h2",
+        "text": "Frequently asked questions"
+      },
+      {
+        "tag": "h2",
+        "text": "Frequently asked questions"
+      },
+      {
+        "tag": "h2",
+        "text": "A complete solution for AI and human agents"
+      },
+      {
+        "tag": "h3",
+        "text": "Products"
+      },
+      {
+        "tag": "h3",
+        "text": "Resources"
+      },
+      {
+        "tag": "h3",
+        "text": "Company"
+      },
+      {
+        "tag": "h3",
+        "text": "Get tawk.to"
+      },
+      {
+        "tag": "h3",
+        "text": "Legal"
+      }
+    ],
+    "metrics": [
+      "Over 3 billion people interact via tawk.to every month",
+      "100% Free - Read why",
+      "2:45 PM",
+      "2:46 PM",
+      "2:48 PM",
+      "· 01 / THE PROBLEM",
+      "+61 4•• ••• 219 — left a voicemail",
+      "#4821 · swapped to M",
+      "Open value $8,600",
+      "$1,200",
+      "$900",
+      "$2,400",
+      "$1,600",
+      "$2,500",
+      "12 comments · Anna K. · Brightloom",
+      "· 04 / AI AND YOUR TEAM",
+      "s1.src = 'https://embed.tawk.to/PROPERTY_ID/default';",
+      "↑ 42%",
+      "94%",
+      "52%",
+      "24%",
+      "14%",
+      "10%",
+      "+6",
+      "0M+",
+      "0B+",
+      "0+",
+      "© 2026 tawk.to. All rights reserved."
+    ],
+    "priceCards": [
+      "tawk.to · dashboardPipelinewholesaleOpen value $8,6006 openNew2Corner Studio$1,200The Daily Co$900Qualified3Brightloom · Anna$2,400Bloom & Co$1,600Won1Harbour Studio$2,500",
+      "PipelinewholesaleOpen value $8,6006 openNew2Corner Studio$1,200The Daily Co$900Qualified3Brightloom · Anna$2,400Bloom & Co$1,600Won1Harbour Studio$2,500",
+      "Open value $8,6006 open",
+      "New2Corner Studio$1,200The Daily Co$900Qualified3Brightloom · Anna$2,400Bloom & Co$1,600Won1Harbour Studio$2,500",
+      "New2Corner Studio$1,200The Daily Co$900",
+      "Corner Studio$1,200",
+      "$1,200",
+      "The Daily Co$900",
+      "$900",
+      "Qualified3Brightloom · Anna$2,400Bloom & Co$1,600",
+      "Brightloom · Anna$2,400",
+      "$2,400",
+      "Bloom & Co$1,600",
+      "$1,600",
+      "Won1Harbour Studio$2,500",
+      "Harbour Studio$2,500",
+      "$2,500",
+      "PIPELINE WHOLESALE Open value $8,600 6 open NEW 2 Corner Studio $1,200 The Daily Co $900 QUALIFIED 3 Brightloom · Anna $2,400 Bloom & Co $1,600 WON 1 Harbour Studio $2,500",
+      "Open value $8,600 6 open",
+      "NEW 2 Corner Studio $1,200 The Daily Co $900 QUALIFIED 3 Brightloom · Anna $2,400 Bloom & Co $1,600 WON 1 Harbour Studio $2,500",
+      "NEW 2 Corner Studio $1,200 The Daily Co $900",
+      "Corner Studio $1,200",
+      "The Daily Co $900",
+      "QUALIFIED 3 Brightloom · Anna $2,400 Bloom & Co $1,600",
+      "Brightloom · Anna $2,400",
+      "Bloom & Co $1,600",
+      "WON 1 Harbour Studio $2,500",
+      "Harbour Studio $2,500"
+    ],
+    "cta": [
+      "Home",
+      "Products",
+      "Resources",
+      "Add-ons",
+      "Why Free?",
+      "Log in",
+      "Get Started",
+      "Read why",
+      "Inbox",
+      "CRM",
+      "Pipeline",
+      "Automations",
+      "Knowledge Base",
+      "Feedback",
+      "Activities",
+      "Chat Widget",
+      "Got it",
+      "I can't find my order confirmation",
+      "Reply",
+      "Whisper",
+      "Smart reply",
+      "EXPLORE",
+      "Copy",
+      "All8",
+      "Pricing3",
+      "Setup2",
+      "Features2",
+      "Security1",
+      "01Is tawk.to really free?",
+      "02How many agents can we add?",
+      "03Are there limits on chat volume?",
+      "04How long does it take to set up?",
+      "05What kind of support do you offer?",
+      "06Can I use tawk.to on mobile?",
+      "07Can I customize the chat widget?",
+      "08Is my data secure?",
+      "Chat with our team →",
+      "All · 8",
+      "Pricing · 3",
+      "Setup · 2",
+      "Features · 2",
+      "Security · 1",
+      "01 Is tawk.to really free?",
+      "02 How many agents can we add?",
+      "03 Are there limits on chat volume?",
+      "04 How long does it take to set up?",
+      "05 What kind of support do you offer?",
+      "06 Can I use tawk.to on mobile?",
+      "07 Can I customize the chat widget?",
+      "08 Is my data secure?",
+      "Get started",
+      "Live Chat",
+      "Omnichannel Inbox",
+      "Chat Pages",
+      "Automation",
+      "Help Center",
+      "FAQs",
+      "Blog",
+      "Academy",
+      "Webinars",
+      "Developers",
+      "Status",
+      "Community",
+      "Careers - Join Us!",
+      "Customers",
+      "Partners",
+      "Translate",
+      "Contact Us",
+      "llms.txt",
+      "Web Browser",
+      "Windows",
+      "macOS",
+      "iOS & Android",
+      "Privacy & Terms",
+      "Data Protection",
+      "Security",
+      "Report Abuse"
+    ],
+    "ctaLinks": [
+      {
+        "text": "Home",
+        "href": "/"
+      },
+      {
+        "text": "Add-ons",
+        "href": "/add-ons/"
+      },
+      {
+        "text": "Why Free?",
+        "href": "/why-free/"
+      },
+      {
+        "text": "Log in",
+        "href": "https://dashboard.tawk.to/login"
+      },
+      {
+        "text": "Get Started",
+        "href": "https://dashboard.tawk.to/signup"
+      },
+      {
+        "text": "Log in",
+        "href": "https://dashboard.tawk.to/login"
+      },
+      {
+        "text": "Get Started",
+        "href": "https://dashboard.tawk.to/signup"
+      },
+      {
+        "text": "Read why",
+        "href": "/why-free/"
+      },
+      {
+        "text": "EXPLORE",
+        "href": "/industries/healthcare/"
+      },
+      {
+        "text": "Chat with our team →",
+        "href": "/contact-us/"
+      },
+      {
+        "text": "Chat with our team →",
+        "href": "/contact-us/"
+      },
+      {
+        "text": "Get started",
+        "href": "https://dashboard.tawk.to/signup"
+      },
+      {
+        "text": "Live Chat",
+        "href": "/products/live-chat/"
+      },
+      {
+        "text": "Omnichannel Inbox",
+        "href": "/products/inbox/"
+      },
+      {
+        "text": "Chat Pages",
+        "href": "/products/chat-pages/"
+      },
+      {
+        "text": "Knowledge Base",
+        "href": "/products/knowledge-base/"
+      },
+      {
+        "text": "CRM",
+        "href": "/products/crm/"
+      },
+      {
+        "text": "Pipeline",
+        "href": "/products/pipeline/"
+      },
+      {
+        "text": "Activities",
+        "href": "/products/activities/"
+      },
+      {
+        "text": "Feedback",
+        "href": "/products/feedback/"
+      },
+      {
+        "text": "Automation",
+        "href": "/products/automation/"
+      },
+      {
+        "text": "Add-ons",
+        "href": "/add-ons/"
+      },
+      {
+        "text": "Help Center",
+        "href": "https://help.tawk.to/"
+      },
+      {
+        "text": "FAQs",
+        "href": "/faqs/"
+      },
+      {
+        "text": "Blog",
+        "href": "/resources/blog/"
+      },
+      {
+        "text": "Academy",
+        "href": "/academy/"
+      },
+      {
+        "text": "Webinars",
+        "href": "/webinars/"
+      },
+      {
+        "text": "Developers",
+        "href": "/resources/developers/"
+      },
+      {
+        "text": "Status",
+        "href": "https://status.tawk.to/"
+      },
+      {
+        "text": "Community",
+        "href": "https://community.tawk.to/"
+      },
+      {
+        "text": "Why Free?",
+        "href": "/why-free/"
+      },
+      {
+        "text": "Careers - Join Us!",
+        "href": "/careers/"
+      },
+      {
+        "text": "Customers",
+        "href": "/stories/"
+      },
+      {
+        "text": "Partners",
+        "href": "/resources/become-a-partner/"
+      },
+      {
+        "text": "Translate",
+        "href": "/translate/"
+      },
+      {
+        "text": "Contact Us",
+        "href": "/contact-us/"
+      },
+      {
+        "text": "llms.txt",
+        "href": "/llms.txt"
+      },
+      {
+        "text": "Web Browser",
+        "href": "https://dashboard.tawk.to"
+      },
+      {
+        "text": "Windows",
+        "href": "/windows/"
+      },
+      {
+        "text": "macOS",
+        "href": "/macos/"
+      },
+      {
+        "text": "iOS & Android",
+        "href": "/mobile-apps/"
+      },
+      {
+        "text": "Privacy & Terms",
+        "href": "/legal/"
+      },
+      {
+        "text": "Data Protection",
+        "href": "/data-protection/"
+      },
+      {
+        "text": "Security",
+        "href": "/security/"
+      },
+      {
+        "text": "Report Abuse",
+        "href": "/legal/report-abuse/"
+      }
+    ],
+    "widgetScripts": [
+      "https://embed.tawk.to/_s/v4/app/6acdb8c93b0/js/twk-main.js",
+      "https://embed.tawk.to/521727297ca1334016000005/18nms7gql"
+    ],
+    "text": "Home\nProducts\nResources\nAdd-ons\nWhy Free?\nEnglish\nEnglish\nРусский\nItaliano\nEspañol\nFrançais\nPortuguês (Brasil)\nTürkçe\nالعربية\n▾\nLog in\nGet Started\nHow millions of companies \nengage\nsupport\n billions of customers.\n\nEverything you need to create exceptional customer experiences at every touchpoint throughout the customer journey.\n\nGet Started\n\nOver 3 billion people interact via tawk.to every month\n\n100% Free - Read why\n\nInbox\nCRM\nPipeline\nAutomations\nKnowledge Base\nFeedback\nActivities\nChat Widget\n\nPsst, this is clickable...\n\nIt’s the real product. Open any tab and have a play.\n\nGot it\n\nSarah K\n\nI can't find my order confirmation\n\nJames L\n\nDo you offer enterprise pricing?\n\nAmir Hassan\n\nDamaged item received\n\nLena Müller\n\nCan I customize the widget colors?\n\nRyan Mitchell\n\nRE : API integration\n\nSophie Carter\n\nNeed help with widget setup\n\nEmily Watson\n\nBilling inquiry\n\nJames Rivera\n\nFeature request\n\nSarah K\nI can't find my order confirmation\nToday\n\nHi, I placed an order yesterday but never got a confirmation email.\n\n2:45 PM\n\nI'm sorry to hear that! Let me look into it for you.\n\n2:46 PM\n\nI can't find my order confirmation\n\n2:48 PM\n\nReply\nWhisper\nSmart reply\nTRUSTED BY TEAMS AT\n· 01 / THE PROBLEM\nDrowning in tools\n\nChat in one app. Contacts in another. Tasks in a third. Socials everywhere. Messages pour in from every direction, and because nothing talks to anything, replies slip, follow-ups stall, and customers are left waiting.\n\n3\nChat app\n\n3 new messages\n\nContacts sheet\n\nLast edited 6 days ago\n\n12\nEmail\n\n12 unread\n\nTask board\n\nCard stuck in review\n\n2\nSocials\n\n2 DMs unanswered\n\nNotes\n\nDraft never sent\n\n· 02 / WHO IT’S FOR\nValuable businesses, value relationships\n\nMillions of businesses run on tawk.to.\n\nECOMMERCE\nHOME SERVICES\nREAL ESTATE\nHOSPITALITY\nHEALTHCARE\nEXPLORE\n\nConversations that go unanswered look the same everywhere.\n\n· 03 / COMPLETE CONTROL\nFinally, everything’s connected\n\nEvery deal, meeting, ticket and idea links back to the one contact record. One system, start to finish.\n\n· 01\nEvery enquiry, one dashboard\n\nYou stop juggling apps just to keep up.\n\nFORMS\nCHAT\nEMAIL\nCHANNELS\nVOICE\n· 02\nConversations turn into contacts\n\nTalk to someone once, and their history sits on the contact for next time.\n\nORGANIZATIONS\nSEGMENTS\nTAGS\n· 03\nTurn a name into a full profile\n\nCompany, role and verified details fill in, so you know who you’re dealing with.\n\nINDUSTRY\nSOCIALS\nLOCATION\n· 04\nMove anything through your stages\n\nA deal, an order, an application, each one moves along, and you see where it stands.\n\nBOARD VIEW\nTOTALS\nFILTERS\n· 05\nSee what’s done and what’s next\n\nCalls, notes and tasks all land on the contact, so the next step is clear.\n\nREMINDERS\nDUE DATES\nACTIVITY LOG\n· 06\nTrack each issue through to done\n\nWhen an enquiry is a problem, not a sale, it becomes a ticket on the same contact and stays open until resolved.\n\nASSIGNEES\nPRIORITIES\nSTATUSES\n· 07\nCustomers shape what you build next\n\nThe people you support come back with ideas, so you turn the most-voted into a public roadmap, then a changelog when they ship.\n\nPLANNED\nIN PROGRESS\nSHIPPED\nTAWK.TO · DASHBOARD\nSHARED INBOX\n4 UNREAD\nAnna K.\nWEB\nIs this refundable if it doesn't fit?\n2m\nTomás R.\nWHATSAPP\ntyping…\n5m\nPriya N.\nFORM\nRequested a wholesale quote\n12m\nMissed call\nVOICE\n+61 4•• ••• 219 — left a voicemail\n18m\nCONTACT RECORD\nAUTO-BUILT\nAnna K.\nanna@brightloom.co\nFirst seen\nLive chat · Mar 2026\nConversations\n7 across 3 channels\nLast order\n#4821 · swapped to M\nNotes\nPrefers email follow-up\nPROFILE\nENRICHED\nAnna K.\nBrightloom\nCompany\nBrightloom\nRole\nOwner\nEmail\nanna@brightloom.co✓ VERIFIED\nIndustry\nApparel & retail\nLocation\nAustin, US · in / X\nPIPELINE\nWHOLESALE\nOpen value $8,600\n6 open\nNEW\n2\nCorner Studio\n$1,200\nThe Daily Co\n$900\nQUALIFIED\n3\nBrightloom · Anna\n$2,400\nBloom & Co\n$1,600\nWON\n1\nHarbour Studio\n$2,500\nACTIVITY\nANNA K.\n✓\nCall · talked through wholesale pricing\n✓\nNote · wants 5kg bags, fortnightly\nTask · send wholesale quote\nTOMORROW\nCheck in after delivery\nFRI\nTICKET #4821\nOPEN\nOrder arrived damaged\nAnna K.\nSam K.\nHigh priority\nANNA K. · WHATSAPP\nTwo of the items arrived damaged. Photos attached.\nSAM K. · REPLY\nSo sorry Anna — replacements ship today and I've credited the two.\nIDEAS PORTAL\nPUBLIC\n▲\n128\nSaved carts & reorder\n12 comments · Anna K. · Brightloom\nPLANNED\nSaved carts\nCSV export\nIN PROGRESS\nBulk discounts\nSHIPPED\nReorder button\nSize guide\nSHARED INBOX · EVERY CHANNEL\n\nAll the tools you need. For every step of the customer journey.\n\n· 04 / AI AND YOUR TEAM\nAI that thinks like you, and learns from you.\n\nInstant answers around the clock. The AI resolves routine questions instantly, any hour, across multiple languages.\nYour team does the part no machine can: they review its answers, correct the ones that miss, and feed it the knowledge it draws from. Every correction makes the next answer better. And when a conversation actually needs a person, a person takes it, with full history and full context right when they need it.\n\nREAL TEAMS, RIGHT NOW\n\nThe crew that builds tawk.to answers customer conversations every day. We make the tools we want to use ourselves.\n\nKNOWLEDGE\nShipping.pdf\nhelp.site/faq\ndrop to add\nReturns.pdf\nWhat’s your returns policy?\nDo I pay for return shipping?\nCan I exchange instead?\nReturns.pdf\nMaya\n· 05 / SETUP\nOne snippet. Live in minutes.\n\nPaste it and you’re live, free. The rest happens in your dashboard: customise the chat, switch on your channels, add your team. No developer needed.\n\nINDEX.HTML\nCopy\n1\n<!-- Start of tawk.to Script -->\n2\n<script type=\"text/javascript\">\n3\n  var Tawk_API = Tawk_API || {}, Tawk_LoadStart = new Date();\n4\n  (function() {\n5\n    var s1 = document.createElement(\"script\");\n6\n    s1.async = true;\n7\n    s1.src = 'https://embed.tawk.to/PROPERTY_ID/default';\n8\n    s1.charset = 'UTF-8';\n9\n    s1.setAttribute('crossorigin', '*');\n10\n    document.body.appendChild(s1);\n11\n  })();\n12\n</script>\n13\n<!-- End of tawk.to Script -->\nWIDGET LIVE IN ~2 MIN\nLIVE DASHBOARD\nTODAY\nREPLIES\n147\n↑ 42%\nAVG RESPONSE\n28s\nRESOLVED\n94%\nSATISFACTION\n4.9\nCHANNEL MIX\n4 channels\nWEB\n52%\nWHATSAPP\n24%\nEMAIL\n14%\nSMS\n10%\nAGENTS ONLINE\n4 / 4\n+6\nUPDATED JUST NOW\nNO DEVS\nCopy, paste, done.\n\nOne snippet of JavaScript. No build step, no ticket to engineering, no redeploy.\n\nSquarespace\nShopify\nWordPress\nEVERYWHERE\nRespond from any device.\n\nNative apps for iOS, Android, macOS and Windows. Pick up a conversation where you left off, on any screen.\n\nWEB\nIOS\nANDROID\nMAC\nWIN\n· 06 / AROUND THE WORLD\n0M+\nBUSINESSES\n0B+\nPEOPLE REACHED / MO\n0+\nCOUNTRIES\n0+\nLANGUAGES\n· 07 / PROOF AT SCALE\nOne platform that grows with you, trusted from the corner shop to the Fortune 500\n\nMillions of businesses run on tawk.to, a solo founder answering chats between jobs, and the support teams at names you’d know, all on the same free platform. Over three billion people interact via tawk.to every month.\n\nLIVE REACH\nIT’S ALWAYS BUSINESS HOURS SOMEWHERE\n2,162,011\nPEOPLE REACHED TODAY · VIA THE WIDGET\n· 08 / WHY FREE\n\n“You shouldn’t have to pay to speak with your own customers.” — Robert, Founder, tawk.to\n\nR\nRobert · FOUNDER, TAWK.TO\n✓✓\nDELIVERED · SINCE 2013\n\nThat’s the whole reason: tawk.to.\n\n· 09 / FAQ\nFrequently asked questions\nCATEGORIES\nAll\n· 8\nPricing\n· 3\nSetup\n· 2\nFeatures\n· 2\nSecurity\n· 1\nStill have questions?\nChat with our team →\n01\nIs tawk.to really free?\n02\nHow many agents can we add?\n03\nAre there limits on chat volume?\n04\nHow long does it take to set up?\n05\nWhat kind of support do you offer?\n06\nCan I use tawk.to on mobile?\n07\nCan I customize the chat widget?\n08\nIs my data secure?\n· 10 / START\nA complete solution for\nAI and human agents\n\nAutomate the boring stuff, empower your team with the tools they need. Forever free, setup and live in minutes.\n\nGet started\n· 2 MIN SETUP\n· NO CREDIT CARD\nProducts\nLive Chat\nOmnichannel Inbox\nChat Pages\nKnowledge Base\nCRM\nPipeline\nActivities\nFeedback\nAutomation\nAdd-ons\nResources\nHelp Center\nFAQs\nBlog\nAcademy\nWebinars\nDevelopers\nStatus\nCommunity\nCompany\nWhy Free?\nCareers - Join Us!\nCustomers\nPartners\nTranslate\nContact Us\nllms.txt\nGet tawk.to\nWeb Browser\nWindows\nmacOS\niOS & Android\nLegal\nPrivacy & Terms\nData Protection\nSecurity\nReport Abuse\n\n© 2026 tawk.to. All rights reserved."
+  },
+  "consentPricing": null,
+  "pricing": {
+    "url": "https://www.tawk.to/why-free/",
+    "title": "Why is tawk.to free? | tawk.to",
+    "description": "An open letter from our founder on how tawk.to stays 100% free while powering 1.7B+ monthly interactions — the business model, the math, and the mission behind it.",
+    "headings": [
+      {
+        "tag": "h1",
+        "text": "Why is tawk.to free?"
+      },
+      {
+        "tag": "h2",
+        "text": "So, why offer a free product?"
+      },
+      {
+        "tag": "h2",
+        "text": "Revenue by proximity to your customers, how does that work exactly?"
+      },
+      {
+        "tag": "h2",
+        "text": "So, how does tawk.to actually generate revenue?"
+      },
+      {
+        "tag": "h2",
+        "text": "How can a 3rd party agent answer on behalf of my business?"
+      },
+      {
+        "tag": "h2",
+        "text": "How can you scale a Hired-Agent service for $1/hr? That isn't a scalable model."
+      },
+      {
+        "tag": "h2",
+        "text": "Model 1 - The traditional SaaS model"
+      },
+      {
+        "tag": "h2",
+        "text": "Model 2 - The tawk.to model"
+      },
+      {
+        "tag": "h2",
+        "text": "You're now #1, where to from here? What's the mission?"
+      },
+      {
+        "tag": "h2",
+        "text": "In summary:"
+      },
+      {
+        "tag": "h2",
+        "text": "People Prefer to Message"
+      },
+      {
+        "tag": "h3",
+        "text": "Products"
+      },
+      {
+        "tag": "h3",
+        "text": "Resources"
+      },
+      {
+        "tag": "h3",
+        "text": "Company"
+      },
+      {
+        "tag": "h3",
+        "text": "Get tawk.to"
+      },
+      {
+        "tag": "h3",
+        "text": "Legal"
+      }
+    ],
+    "metrics": [
+      "1\ttawk.to\t20.07%",
+      "2\tZendesk\t12.25%",
+      "3\tFacebook\t9.63%",
+      "4\tLive Chat\t6.36%",
+      "5\tTidio\t5.44%",
+      "6\tIntercom\t4.34%",
+      "7\tZoho\t3.60%",
+      "8\tPure Chat\t3.49%",
+      "9\tDrift\t3.25%",
+      "10\tOlark\t3.11%",
+      "How can you scale a Hired-Agent service for $1/hr? That isn't a scalable model.",
+      "Model 2 - The tawk.to model",
+      "So.. do you want to spend $131,400/year or $8736/year?",
+      "© 2026 tawk.to. All rights reserved."
+    ],
+    "priceCards": [
+      "1. If you would like to remove the tiny \"Powered by tawk.to\" branding from our products, we charge $29/month. Don't remove it, and it is free for life.",
+      "2. If you want to automate your live chat, we offer AI Assist – an AI powered Chatbot for your website. Using the data in your Knowledge Base and a set of Shortcut FAQs, the bot will answer chats on your behalf 24x7x365 from as little as $29/month. We also have a forever-free plan for sites with limited chat volume.",
+      "3. And for those that have a more complicated use-case or don't want an AI Powered bot or to have to sit and answer chats all day, we will do it for you for $1/hour. Yes, you read that right – $1/hr for professionally trained, incredibly talented, native speaking human live agents, whom are thoroughly trained to answer chats on behalf of your business 24×7–365.",
+      "How can you scale a Hired-Agent service for $1/hr? That isn't a scalable model.",
+      "Hire Chat Agents – Many businesses simply don't have the time or manpower to sit there answering chats all day. So for just $1 per hour we train chat agents for you, and answer on behalf of your business.",
+      "Virtual Assistants – For clients that require dedicated resources, we now offer dedicated virtual assistants from just $7/hr. From designers, to admin, hr, book keeping and data entry – Free up your time, get organized, and simplify your work day."
+    ],
+    "cta": [
+      "Home",
+      "Products",
+      "Resources",
+      "Add-ons",
+      "Why Free?",
+      "Log in",
+      "Get Started",
+      "connect with me",
+      "Sign Up Free",
+      "Live Chat",
+      "Omnichannel Inbox",
+      "Chat Pages",
+      "Knowledge Base",
+      "CRM",
+      "Pipeline",
+      "Activities",
+      "Feedback",
+      "Automation",
+      "Help Center",
+      "FAQs",
+      "Blog",
+      "Academy",
+      "Webinars",
+      "Developers",
+      "Status",
+      "Community",
+      "Careers - Join Us!",
+      "Customers",
+      "Partners",
+      "Translate",
+      "Contact Us",
+      "llms.txt",
+      "Web Browser",
+      "Windows",
+      "macOS",
+      "iOS & Android",
+      "Privacy & Terms",
+      "Data Protection",
+      "Security",
+      "Report Abuse"
+    ],
+    "ctaLinks": [
+      {
+        "text": "Home",
+        "href": "/"
+      },
+      {
+        "text": "Add-ons",
+        "href": "/add-ons/"
+      },
+      {
+        "text": "Why Free?",
+        "href": "/why-free/"
+      },
+      {
+        "text": "Log in",
+        "href": "https://dashboard.tawk.to/login"
+      },
+      {
+        "text": "Get Started",
+        "href": "https://dashboard.tawk.to/signup"
+      },
+      {
+        "text": "Log in",
+        "href": "https://dashboard.tawk.to/login"
+      },
+      {
+        "text": "connect with me",
+        "href": "https://www.linkedin.com/in/rdassisi/"
+      },
+      {
+        "text": "Sign Up Free",
+        "href": "https://dashboard.tawk.to/signup"
+      },
+      {
+        "text": "Live Chat",
+        "href": "/products/live-chat/"
+      },
+      {
+        "text": "Omnichannel Inbox",
+        "href": "/products/inbox/"
+      },
+      {
+        "text": "Chat Pages",
+        "href": "/products/chat-pages/"
+      },
+      {
+        "text": "Knowledge Base",
+        "href": "/products/knowledge-base/"
+      },
+      {
+        "text": "CRM",
+        "href": "/products/crm/"
+      },
+      {
+        "text": "Pipeline",
+        "href": "/products/pipeline/"
+      },
+      {
+        "text": "Activities",
+        "href": "/products/activities/"
+      },
+      {
+        "text": "Feedback",
+        "href": "/products/feedback/"
+      },
+      {
+        "text": "Automation",
+        "href": "/products/automation/"
+      },
+      {
+        "text": "Add-ons",
+        "href": "/add-ons/"
+      },
+      {
+        "text": "Help Center",
+        "href": "https://help.tawk.to/"
+      },
+      {
+        "text": "FAQs",
+        "href": "/faqs/"
+      },
+      {
+        "text": "Blog",
+        "href": "/resources/blog/"
+      },
+      {
+        "text": "Academy",
+        "href": "/academy/"
+      },
+      {
+        "text": "Webinars",
+        "href": "/webinars/"
+      },
+      {
+        "text": "Developers",
+        "href": "/resources/developers/"
+      },
+      {
+        "text": "Status",
+        "href": "https://status.tawk.to/"
+      },
+      {
+        "text": "Community",
+        "href": "https://community.tawk.to/"
+      },
+      {
+        "text": "Why Free?",
+        "href": "/why-free/"
+      },
+      {
+        "text": "Careers - Join Us!",
+        "href": "/careers/"
+      },
+      {
+        "text": "Customers",
+        "href": "/stories/"
+      },
+      {
+        "text": "Partners",
+        "href": "/resources/become-a-partner/"
+      },
+      {
+        "text": "Translate",
+        "href": "/translate/"
+      },
+      {
+        "text": "Contact Us",
+        "href": "/contact-us/"
+      },
+      {
+        "text": "llms.txt",
+        "href": "/llms.txt"
+      },
+      {
+        "text": "Web Browser",
+        "href": "https://dashboard.tawk.to"
+      },
+      {
+        "text": "Windows",
+        "href": "/windows/"
+      },
+      {
+        "text": "macOS",
+        "href": "/macos/"
+      },
+      {
+        "text": "iOS & Android",
+        "href": "/mobile-apps/"
+      },
+      {
+        "text": "Privacy & Terms",
+        "href": "/legal/"
+      },
+      {
+        "text": "Data Protection",
+        "href": "/data-protection/"
+      },
+      {
+        "text": "Security",
+        "href": "/security/"
+      },
+      {
+        "text": "Report Abuse",
+        "href": "/legal/report-abuse/"
+      }
+    ],
+    "widgetScripts": [
+      "https://embed.tawk.to/_s/v4/app/6acdb8c93b0/js/twk-main.js",
+      "https://embed.tawk.to/521727297ca1334016000005/18nms7gql"
+    ],
+    "text": "Home\nProducts\nResources\nAdd-ons\nWhy Free?\nEnglish\nEnglish\nРусский\nItaliano\nEspañol\nFrançais\nPortuguês (Brasil)\nTürkçe\nالعربية\n▾\nLog in\nGet Started\nWhy is tawk.to free?\n\nIt's probably not what you think..\n\nPrimarily, let me thank you for taking the time to learn about us, we are honored that you're considering tawk.to.\n\nI'm Robert, tawk.to's founder, I'll help to clarify the following:\n\n1.\n\"How does tawk.to generate revenue?\" – (with a short backstory for good measure!)\n2.\nHow we have managed to remain free, and scale to millions of users servicing billions of end consumers.\n3.\nWho we are, and what our aspirations are for the future.\n4.\nOur mission and purpose, and explain how truly important you are in helping us to meet them both.\n5.\nand I'll provide my details should you have further questions.\nSo, why offer a free product?\n\nWhen we first launched in October of 2013, tawk.to would most certainly have been considered a late entrant.\n\nThe incumbents that came before us paved the way – though that didn't scare us, as what was available in the market, simply didn't fit our use-case, and more importantly, truly didn't solve the problem(s) that businesses were actually facing.\n\nWe started this journey as unsatisfied live chat software customers subscribed to vendors that wouldn't listen to our feedback.\n\n“Never under estimate a late entrant - they get to start by learning from all of your mistakes.”\n\nAt the time, we figured that there were other companies out there that felt the same way we did :\n\nthat the SaaS pricing our competitors charged wasn't attractive for many use-cases.\nthat the reliability and accountability of vendors just wasn't up to par for a tool as important as communicating with customers.\nthat there were so many beneficial features missing, as competitor apps were built around revenue models of \"charging per seat\", as opposed to an agent-centric model like tawk.to, which made more sense to us.\nthat there were no multi-tenant chat applications in the market, that offered the ability to manage multiple separate customer bases with one login.\nthat the cost of paying for the software itself is not the biggest barrier for businesses to offer live chat as a channel, but instead it is the cost of staffing to answer chats 24×7 that is so prohibitive.\nthat just because there are hundreds of known competitors, it didn't mean we had to target their customers to gain market share, we could enter and help to grow the size of the pie, not the size of our slice.\nthat it was bizarre that when we visited the websites of many competitors , they were and still are – almost always offline. If you're going to offer live chat as your core product, and not use it yourself, there's clearly a problem.\n\n“Don't fool yourself into thinking your competitors know more than you do, opinions and ideas are like elbows - everyone has two. Do your research to gain some insight, back it up with your gut feel.. and most of all, be prepared to be patient.. very.. patient. It takes a least a decade to build an 'overnight' success.”\n\nRANKING\tTECHNOLOGY\tMARKET SHARE\n1\ttawk.to\t20.07%\n2\tZendesk\t12.25%\n3\tFacebook\t9.63%\n4\tLive Chat\t6.36%\n5\tTidio\t5.44%\n6\tIntercom\t4.34%\n7\tZoho\t3.60%\n8\tPure Chat\t3.49%\n9\tDrift\t3.25%\n10\tOlark\t3.11%\n\nAccording to Datanyze and BuiltWith, (the independent entities that track market share in the Live Chat market), there are currently 206 live chat competitors.\n\nSo how could we enter (late) in a market that is so crowded, and still compete?\n\nEspecially when :\n\nWe weren't the first to market.\nWe're not VC funded.\nWe're not based in Silicon Valley.\nOur founder didn't go to Stanford or Harvard.\nOur competitors are multi-billion $, publicly traded companies.\n\nQuite simple:\n\n“If you want to be an anomaly , then you best start acting like an anomaly”\n\nAs per the table above, tawk.to is now the #1 most widely used live chat application in the world, we've captured 20+% of the market, we're the fastest growing company in the space and 1.7+ Billion people interact with a tawk.to widget each and every month — that's 1 in every 3 people online.\n\nConsidering we have never done a single press interview, never published a press release, spend almost nothing on advertising and never speak at public events or conferences.. that's not too bad, right?\n\nSo how did we achieve that you ask?\n\n“If you're focused on your competitors, then you're not focused on your customer - commit to getting as close as possible to your customer, truly fall in love with the problem you solve for them, and you can't lose.”\n\nVery simple :\n\nWe made you, our customer, our partner – and we made it our mission and our purpose to bring you closer to your customers – to help you grow your business, and evolve with you on your entrepreneurial journey.\n\nThe thing is.. you made us who and what we are.\n\nYour feedback, your ideas, your input, your patience and your loyalty — tawk.to has been molded and shaped, into what you wanted it to be. You are our maker.\n\nWhen your customers message you, you are tawk.to.\n\nAnd to tawk.to, you are everything.\n\nAs a result, millions of forward-thinking business users now use tawk.to to get closer to their customers.\n\nThere was no way we were going to enter an incredibly competitive and crowded space, and just try and build a better mousetrap. That's entrepreneurial suicide.\n\nSo we ignored our competitors, and focused on our customers – a strategy many would consider as 'putting the blinders on' – we call it the secret to our success.\n\nAnd believe me when I tell you, I know that sounds like hyperbole, though when simple things like just being available to help customers get the widget installed, became a massive differentiator we knew we were on to something.\n\nAs a result tawk.to offers 24×7–365 live support. We never close, you can always reach us.\n\nRevenue by proximity to your customers, how does that work exactly?\n\nLet me explain:\n\nJust being free was never going to be enough – tawk.to had to be the best.\n\nWhen first planning out our model, we figured that :\n\nwe wanted to build an agent centric model, so that an agent could share properties with different colleagues without having to have two completely separate accounts. Something nobody else does.\nwe wanted to build team collaboration (think slack + zendesk) all in one dashboard, by offering Direct Messaging, Groups/Channels & chat all in one.\nwe wanted everyone to use our software without having to fork over silly amounts of $ i.e. truly free.\nour support had to be available 24×7–365, with a commitment towards absolutely delighting our users. Check out our customer stories.\nwe wanted to only ever monetize at the junction where our customers derive value and benefit, not just by limiting access to certain features or putting time limits on products.\n\n“A customer will pay for a feature for a month, they'll pay for benefits for a lifetime.”\n\nSo, how does tawk.to actually generate revenue?\n\nSo now you're asking yourself.. how do we manage to ship a feature packed product – in 27 different languages, to billions of consumers whilst providing 24×7–365 live support to millions of business users completely for free, and still manage to keep our lights on?\n\n1.\nIf you would like to remove the tiny \"Powered by tawk.to\" branding from our products, we charge $29/month. Don't remove it, and it is free for life.\n2.\nIf you want to automate your live chat, we offer AI Assist – an AI powered Chatbot for your website. Using the data in your Knowledge Base and a set of Shortcut FAQs, the bot will answer chats on your behalf 24x7x365 from as little as $29/month. We also have a forever-free plan for sites with limited chat volume.\n3.\nAnd for those that have a more complicated use-case or don't want an AI Powered bot or to have to sit and answer chats all day, we will do it for you for $1/hour. Yes, you read that right – $1/hr for professionally trained, incredibly talented, native speaking human live agents, whom are thoroughly trained to answer chats on behalf of your business 24×7–365.\n\nNow.. there are probably three things you're thinking :\n\nYOU'RE PROBABLY THINKING\nHow can a 3rd party agent answer on behalf of my business?\n\nThey don't know my business. It would take forever for them to learn everything.\n\nThat is a very common misconception. Let's do a quick exercise to illustrate:\n\nIf I asked you:\n\nHow tall is the empire state building in New York?\n\nYou most probably can't answer that question from memory. Though in about 5 seconds, you could provide me with a very accurate answer via Google.\n\nSee what you did there?\n\n“An agent doesn't need to remember every possible answer, they just need to know where to find the answer.”\n\nSee, by the sheer nature of our business we simply had to invest heavily in building a chat system that focuses on the Agent Experience – as our entire business depends on our agents answering on behalf of hundreds of different customer use-cases, from all over the world 24×7–365.\n\nWhich is why we truly believe, we have one of the best business messaging applications anywhere. In software development terms, that is called \"eating your own dog food\".\n\nBy answering on behalf of different customers, of all shapes and sizes, we gain access and dive deep on many different use-cases that we really wouldn't otherwise get exposure to. This has helped us to constantly iterate the software so that all of our free users benefit also. Which mind you, is 99% of all of our users.\n\nWe don't sell chat software, we give the best, and most tried and tested software in a 'real-world', massive scale environment away completely free of charge.\n\nEverybody wins.\n\nThe next question/comment/remark you may have is:\n\nHow can you scale a Hired-Agent service for $1/hr? That isn't a scalable model.\n\nActually, it is. You just can't see it – and that's the magic.\n\n“The most attractive businesses in the world, are the businesses that nobody else deems attractive. That's what gets us excited.”\n\nMany SaaS providers attempt to build 'hands off', scalable software – and then they all inevitably focus on \"Churn\" ( the term the SaaS world uses to describe the difference between the % of users signing up to your service, versus leaving your service )\n\nThey then compete on features, and compete on price, to a race to the bottom.\n\nWe compete on value. And only on value.\n\nWe also believe that many business owners don't actually want live chat software. What they actually want is more leads, more sales and to ensure their customers have a great CX. We know that statement is an incredibly bizzare thing to say, from the producer of the world's most widely used chat application.\n\nThough that is the truth.\n\nThe world has changed, and consumer expectations have changed with it. We all expect businesses to respond to us as quickly as our friends and family do, and to be where we are, which is in messaging.\n\nMost business owners simply don't have the bandwidth to sit there answering chats all day, so for those that do; we offer completely free chat software. And for those that don't, we solve that problem for $1/hr.\n\nCompare the following :\n\nModel 1 - The traditional SaaS model\n\nA subscription driven traditional Live Chat SaaS company that sells software for $40/seat/month. They sell you a subscription to the software, and compete with other SaaS companies on features. The more often they communicate with you, and provide you support, the lower their margins.\n\nIf they manage to sell you 1 seat, and keep you subscribed for 12 months, the LVC (Lifetime Value of a Customer) is $480. So they can't afford to spend too much time with you over a 12 month period, or their model is unprofitable.\n\nYou then need to staff the chat, which if you intend to run 24×7 and you pay say $15/hr for a decent agent, it is going to cost you : $131,400/year just to have 1 agent available.\n\nModel 2 - The tawk.to model\n\nA value-driven model like tawk.to where we give you our software away for free, and as a result have obtained mass adoption. Should you decide to subscribe to our hired chat agent service (zero pressure to do so), then we will train an agent for you on your business, and it will cost $1/hr.\n\nSo.. do you want to spend $131,400/year or $8736/year?\n\nAnd do you want to deal with a software provider that loses money if they speak to you too often, or do you want to deal with tawk.to where delivering world-class customer support is the core of our business?\n\nYou're now #1, where to from here? What's the mission?\n\nEvery living organism on this planet exists to be in service to something else.\n\nThe sun gives light and heat. The bees pollinate flowers and give us honey. Some animals give their life so others can thrive. Our purpose here, just like every other living thing in this crazy world that we all coexist in, is to simply give as much as we can. Whether that be tools, jobs, time, money, care, opportunity, empathy, compassion, advice or forgiveness.\n\nOur mission at tawk.to is simply to give:\n\n“Equal Access to Opportunity. All businesses, regardless of size or location, should have access to the best tools to communicate and transact with their customers, and we solely monetize at the junction where our customers derive value and benefit, not just by giving or limiting access to certain features.”\n\nUltimately, we believe that you should never have to pay to communicate with your customers, they are your customers – and if you're using tawk.to; you never will.\n\nAs a result we have now launched and are working on the following products and services:\n\nLive Chat (what we became famous for)\nChat Pages – Turn links in to conversations, perfect for businesses that don't have a website.\nKnowledge Base – a completely free hosted help center, so that customers can find answers themselves.\nTicketing – Free smart ticketing software that gives you the context you need to help solve customer problems within the first response.\nContacts (CRM) – Manage all your contacts and events across all channels, get a full view of the customer journey from top down.\nIn-Chat Payments (Alpha out now) – Transact with your customers directly in the chat widget.\nMessaging (Beta, out soon!) – Truly be where your customers are with integrations with Facebook, Google RCS, Telegram, SMS and social. Respond from one dashboard, across all asynchronous messaging channels.\nPhone (Beta soon!) – Make voice calls and SMS directly within the dashboard.\nHire Chat Agents – Many businesses simply don't have the time or manpower to sit there answering chats all day. So for just $1 per hour we train chat agents for you, and answer on behalf of your business.\nVirtual Assistants – For clients that require dedicated resources, we now offer dedicated virtual assistants from just $7/hr. From designers, to admin, hr, book keeping and data entry – Free up your time, get organized, and simplify your work day.\nAI Assist – Add an AI Agent to your website or connect to your emails, SMS & Messaging. Create and Automate your customer communications and access the limitless power of AI right inside tawk.to.\nIn summary:\n\nThat was a long read, but hopefully you now know us a little better.\n\nNow, if you are thinking of building your own company, even in the live chat space, and you think that you can do a better job than what is available in the market, and have an idea of how to differentiate your service offering to gain (or grow) market share; then we say go for it!\n\nDon't listen to the naysayers, they don't know any more than you do – and often less.\n\nAs one of our startup hero's once said :\n\n“The media wants overnight successes (so they have someone to tear down). Ignore them. Ignore the early adopter critics that never have enough to play with. Ignore your investors that want proven tactics and predictable instant results. Listen instead to your real customers, to your vision and make something for the long haul. Because that's how long it's going to take.”\n\n— Seth Godin, entrepreneur.\n\nI'll go as far as to say that I'm available to give you some advice on how to go about it, this pie is big enough for everyone to eat – connect with me, I'd be most happy to have a chat with you. Don't let competitors in a market place scare you. I'm an open book, we can all share ideas – and I may learn something from you.\n\nMany entrepreneurs fear that a crowded market place means there is no room for new entrants and that unscalable business models aren't worth pursuing; though tawk.to has proven the opposite to be true.\n\nIf everyone else is telling you your idea will not work, it isn't scalable, or the model simply isn't sexy. Ignore them. With careful planning; a solid strategy for growth and a tight USP you can compete as well as anyone else – regardless of when you decide to enter.\n\nYou need only look as far as Nokia? Kodak? Blackberry? and Yahoo? to recognize that just because a brand was market leader at one point in time, it doesn't mean 2 girls/guys in a garage can't build, launch & compete.\n\nPeople Prefer to Message\n\nYour customers have spoken loud and clear, messaging is their channel of choice – and you need to be where your customers are, when they need you the most.\n\nSign Up Free\n· EASY SET-UP\n· FREE FOREVER\n· SECURE\nProducts\nLive Chat\nOmnichannel Inbox\nChat Pages\nKnowledge Base\nCRM\nPipeline\nActivities\nFeedback\nAutomation\nAdd-ons\nResources\nHelp Center\nFAQs\nBlog\nAcademy\nWebinars\nDevelopers\nStatus\nCommunity\nCompany\nWhy Free?\nCareers - Join Us!\nCustomers\nPartners\nTranslate\nContact Us\nllms.txt\nGet tawk.to\nWeb Browser\nWindows\nmacOS\niOS & Android\nLegal\nPrivacy & Terms\nData Protection\nSecurity\nReport Abuse\n\n© 2026 tawk.to. All rights reserved."
+  },
+  "ms": 44423
+}

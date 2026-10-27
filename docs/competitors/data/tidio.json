@@ -1,0 +1,1294 @@
+{
+  "id": "tidio",
+  "name": "Tidio",
+  "urls": {
+    "pricing": "https://www.tidio.com/pricing/"
+  },
+  "shots": [
+    "tidio-home.png",
+    "tidio-home-hero.png",
+    "tidio-widget-open.png",
+    "tidio-home-full.png",
+    "tidio-pricing.png",
+    "tidio-pricing-full.png"
+  ],
+  "errors": [],
+  "consentHome": null,
+  "widgetHome": {
+    "candidates": [],
+    "fixed": [],
+    "iframes": [
+      {
+        "src": "https://consentcdn.cookiebot.com/sdk/bc-v5.min.html",
+        "title": "Blank",
+        "box": {
+          "x": 0,
+          "y": -17230,
+          "w": 4,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "widgetOpenAttempts": [
+    {
+      "selector": "#tidio-chat button",
+      "clicked": true
+    },
+    {
+      "selector": "#tidio-chat button",
+      "opened": true,
+      "panels": 0,
+      "iframes": [
+        {
+          "src": null,
+          "w": 0,
+          "h": 0
+        },
+        {
+          "src": "https://consentcdn.cookiebot.com/sdk/bc-v5.min.html",
+          "w": 4,
+          "h": 4
+        },
+        {
+          "src": null,
+          "w": 0,
+          "h": 0
+        }
+      ]
+    }
+  ],
+  "widgetOpened": true,
+  "widgetState": {
+    "candidates": [],
+    "fixed": [],
+    "iframes": [
+      {
+        "src": "https://consentcdn.cookiebot.com/sdk/bc-v5.min.html",
+        "title": "Blank",
+        "box": {
+          "x": 0,
+          "y": -9999,
+          "w": 4,
+          "h": 4
+        }
+      }
+    ]
+  },
+  "home": {
+    "url": "https://www.tidio.com/",
+    "title": "AI Customer Service That Turns Chats Into Revenue | Tidio",
+    "description": "See what your customer conversations earn. Lyro resolves questions instantly and turns the rest into sales, leads, and bookings you can attribute.",
+    "headings": [
+      {
+        "tag": "h1",
+        "text": "AI customer service that automates support and proactively drives sales"
+      },
+      {
+        "tag": "h2",
+        "text": "Trusted by 300,000+ businesses"
+      },
+      {
+        "tag": "h2",
+        "text": "People don't buy when they're in doubt. You shouldn't be answering “When will my order arrive?” all day"
+      },
+      {
+        "tag": "h3",
+        "text": "Support teams are overloaded"
+      },
+      {
+        "tag": "h3",
+        "text": "Most chat tools wait passively"
+      },
+      {
+        "tag": "h3",
+        "text": "Support is fragmented across channels"
+      },
+      {
+        "tag": "h2",
+        "text": "Centralize support automation and proactive sales"
+      },
+      {
+        "tag": "h3",
+        "text": "Automate repetitive support"
+      },
+      {
+        "tag": "h3",
+        "text": "Turn questions into purchases"
+      },
+      {
+        "tag": "h3",
+        "text": "Start conversations proactively"
+      },
+      {
+        "tag": "h3",
+        "text": "Give humans a complete Help Desk"
+      },
+      {
+        "tag": "h2",
+        "text": "Your reps and AI agent work together to sell more"
+      },
+      {
+        "tag": "h3",
+        "text": "Proactively start conversations when intent is highest"
+      },
+      {
+        "tag": "h3",
+        "text": "Your team takes over when human judgment matters"
+      },
+      {
+        "tag": "h3",
+        "text": "Deeply integrated with your Shopify and WooCommerce data"
+      },
+      {
+        "tag": "h2",
+        "text": "From product question to purchase"
+      },
+      {
+        "tag": "h3",
+        "text": "1. Start the conversation"
+      },
+      {
+        "tag": "h3",
+        "text": "2. Understand the question"
+      },
+      {
+        "tag": "h3",
+        "text": "3. Personalized recommendations"
+      },
+      {
+        "tag": "h3",
+        "text": "4. Close the sale"
+      },
+      {
+        "tag": "h2",
+        "text": "Need a fully custom AI Agent?"
+      },
+      {
+        "tag": "h2",
+        "text": "Everything you need to automate support and drive ecommerce sales"
+      },
+      {
+        "tag": "h3",
+        "text": "Lyro resolves repetitive questions on its own"
+      },
+      {
+        "tag": "h2",
+        "text": "Support automation your customers can trust"
+      },
+      {
+        "tag": "h3",
+        "text": "Answers based on your data"
+      },
+      {
+        "tag": "h3",
+        "text": "Brand-safe responses"
+      },
+      {
+        "tag": "h3",
+        "text": "Human handoff when needed"
+      },
+      {
+        "tag": "h3",
+        "text": "Performance visibility"
+      },
+      {
+        "tag": "h3",
+        "text": "GDPR"
+      },
+      {
+        "tag": "h3",
+        "text": "AI Pact"
+      },
+      {
+        "tag": "h3",
+        "text": "CCPA"
+      },
+      {
+        "tag": "h3",
+        "text": "SOC2"
+      },
+      {
+        "tag": "h2",
+        "text": "ROI from time saved and AI-assisted revenue"
+      },
+      {
+        "tag": "h3",
+        "text": "AI-assisted revenue overview"
+      },
+      {
+        "tag": "h2",
+        "text": "Most support tools cost you money. Tidio earns it back."
+      },
+      {
+        "tag": "h2",
+        "text": "More than a chatbot. More focused than a traditional helpdesk."
+      },
+      {
+        "tag": "h2",
+        "text": "Launch your AI customer service in minutes"
+      },
+      {
+        "tag": "h2",
+        "text": "Trusted by ecommerce teams who want less busywork and more growth"
+      },
+      {
+        "tag": "h2",
+        "text": "What we're asked most about Lyro AI"
+      },
+      {
+        "tag": "h3",
+        "text": "Do I need a credit card to start?"
+      },
+      {
+        "tag": "h3",
+        "text": "How fast can I launch Tidio?"
+      },
+      {
+        "tag": "h3",
+        "text": "Can Tidio recommend products?"
+      },
+      {
+        "tag": "h3",
+        "text": "Can Tidio automate order questions?"
+      },
+      {
+        "tag": "h3",
+        "text": "Which channels does the Help Desk support?"
+      },
+      {
+        "tag": "h3",
+        "text": "What happens when AI cannot answer?"
+      },
+      {
+        "tag": "h3",
+        "text": "Can human agents take over conversations?"
+      },
+      {
+        "tag": "h3",
+        "text": "Is Tidio only for ecommerce?"
+      },
+      {
+        "tag": "h2",
+        "text": "Ready to automate support and proactively drive more sales?"
+      }
+    ],
+    "metrics": [
+      "4.6 on G2 · 1,900+ reviews",
+      "under $120. I carry a 15\" laptop.",
+      "20L Backpack ($99). It has a padded 15\"",
+      "Trusted by 300,000+ businesses",
+      "80%",
+      "75%",
+      "300K+",
+      "$184K",
+      "75% average resolution rate across our customers",
+      "+22% vs previous month",
+      "+18% vs previous month",
+      "$184,210",
+      "+31% vs previous month",
+      "$0",
+      "$50K",
+      "$100K",
+      "$150K",
+      "$432,692",
+      "Earns you: $184K monthly revenue attributed to Lyro conversations",
+      "89%",
+      "21%",
+      "Join 300k+ businesses that use Tidio"
+    ],
+    "priceCards": [
+      "Lyro AI Enter your message... I nee I need a backpack for work, ideally under $120. I carry a 15\" laptop. Lyro is typing... Based on that, I’d recommend the Metro 20L Backpack ($99). It has a padded 15\" laptop compartment, dedicated bottle pocket, and enough space for your daily essentials without feeling bulky. It’s also our most popular work backpack in this price range. Add to cart",
+      "I need a backpack for work, ideally under $120. I carry a 15\" laptop. Lyro is typing... Based on that, I’d recommend the Metro 20L Backpack ($99). It has a padded 15\" laptop compartment, dedicated bottle pocket, and enough space for your daily essentials without feeling bulky. It’s also our most popular work backpack in this price range. Add to cart",
+      "I need a backpack for work, ideally under $120. I carry a 15\" laptop.",
+      "Based on that, I’d recommend the Metro 20L Backpack ($99). It has a padded 15\" laptop compartment, dedicated bottle pocket, and enough space for your daily essentials without feeling bulky. It’s also our most popular work backpack in this price range.",
+      "75% average resolution rate our customers see with Lyro 300K+ businesses run their customer service on Tidio $184K monthly revenue attributed to Lyro conversations",
+      "$184K monthly revenue attributed to Lyro conversations",
+      "AI-assisted revenue overview Last 30 days Support hours saved 826h +22% vs previous month Conversations automated 12,418 +18% vs previous month Revenue attributed $184,210 +31% vs previous month Revenue attributed $0 $50K $100K $150K Day 30 $184,210 Day 1 Day 8 Day 15 Day 22 Day 30",
+      "Support hours saved 826h +22% vs previous month Conversations automated 12,418 +18% vs previous month Revenue attributed $184,210 +31% vs previous month",
+      "Revenue attributed $184,210 +31% vs previous month",
+      "$0 $50K $100K $150K Day 30 $184,210 Day 1 Day 8 Day 15 Day 22 Day 30",
+      "$0 $50K $100K $150K",
+      "Day 30 $184,210",
+      "$184,210",
+      "ROI CALCULATOR How many conversations do your agents manage per month? 5,000 0 10,000 Annual cost per service agent $ How many agents work for you? Annual savings on customer service $432,692 Total time saved by your team monthly (in hours) 1,250 h Start for free",
+      "Annual savings on customer service $432,692 Total time saved by your team monthly (in hours) 1,250 h Start for free",
+      "Annual savings on customer service $432,692 Total time saved by your team monthly (in hours) 1,250 h",
+      "Annual savings on customer service $432,692",
+      "check Full platform: AI agent, Help Desk, Sales Flows and product cards in one tool check Earns you: $184K monthly revenue attributed to Lyro conversations check Built for ecommerce: live Shopify and WooCommerce order and product data Start for free See all comparisons chevron_right",
+      "check Earns you: $184K monthly revenue attributed to Lyro conversations"
+    ],
+    "cta": [
+      "notifications Notifications 3 unread",
+      "Log in",
+      "arrow_outward",
+      "TidioReply faster to tickets across all channelscheck",
+      "Ayroarrow_outwardHire AI to handle customer service",
+      "Lyro AI Agentchevron_right",
+      "arrow_outwardLearn more about Lyro AI Agent",
+      "verifiedTrust & Quality",
+      "hubBuild & Integrate",
+      "reviewsProduct Recommendations",
+      "handshakeLyro Guidance",
+      "ads_clickLyro Smart Actions (API & MCP)",
+      "web_trafficPlayground - See Lyro in Action",
+      "calculateLyro AI Savings Calculator",
+      "conversion_pathFree AI Copilot Chrome Extension",
+      "arrow_outwardLearn more about Help Desk",
+      "local_activityTicketing",
+      "interestsMultichannel",
+      "chat_bubbleLive Chat",
+      "checklistHelp Desk Checklist",
+      "recommendBest Practices",
+      "trophyTidio vs. Gorgias",
+      "arrow_outwardLearn more about Flows",
+      "local_mallReplicate In-store Shopping Online",
+      "bubbleWin Leads and Sales with Automation & AI",
+      "calculateFlows ROI Calculator",
+      "tacticSales Tactics for Ecommerce Growth",
+      "arrow_outwardLearn more about Analytics",
+      "Shopify",
+      "WordPress",
+      "arrow_outwardSee all integrations",
+      "Whatsapp",
+      "Instagram",
+      "Messenger",
+      "keyboard_returnSee customer story",
+      "live_tvWatch Demo",
+      "mailContact Sales",
+      "Pricing",
+      "bookScale Customer Acquisition in Ecommerce with AI",
+      "bookHow AI Agents Reshape Customer Support in Fintech",
+      "bookHow to Leverage AI in Customer Service",
+      "arrow_outwardSee all Ebooks",
+      "collections_bookmarkThe Successful Help Desk Checklist",
+      "podcastsPodcasts",
+      "subscriptionsWebinars",
+      "calculateROI Calculator",
+      "schoolTidio Academy",
+      "arrow_outwardSee all Resources",
+      "Tidio vs. Manychat",
+      "Tidio vs. LiveChat",
+      "Tidio vs. Intercom",
+      "Tidio vs. Gorgias",
+      "Tidio vs. Zendesk",
+      "Tidio vs. Salesloft Drift",
+      "Tidio vs. Chatfuel",
+      "Tidio vs. Tawk.to",
+      "Tidio vs. Crisp",
+      "Tidio vs. Ada",
+      "Tidio vs. Freshdesk",
+      "Tidio vs. Help Scout",
+      "Tidio vs. Re:amaze",
+      "Tidio vs. Kustomer",
+      "Tidio vs. Jivochat",
+      "AI Agent Playground",
+      "arrow_outwardDiscover Lyro AI Agent",
+      "arrow_outwardGo to Help Center",
+      "manufacturingInstall Tidio",
+      "flagGet started",
+      "paletteWidget customization",
+      "folder_managedManage Your Project",
+      "Lyro AI Agent",
+      "family_historyFlows",
+      "mark_chat_readHelp Desk",
+      "draftsTidio Features",
+      "appsIntegrations",
+      "draftsBilling & Subscription",
+      "devicesMobile & Desktop Apps",
+      "contact_supportFAQ",
+      "arrow_outwardGo to Tidio Blog",
+      "Best AI Chatbots"
+    ],
+    "ctaLinks": [
+      {
+        "text": "Log in",
+        "href": "https://www.tidio.com/panel/login"
+      },
+      {
+        "text": "arrow_outward",
+        "href": "https://www.getayro.ai/?utm_source=tidio-homepage&utm_medium=navbar&utm_campaign=product-switcher&utm_term=ayro"
+      },
+      {
+        "text": "arrow_outward",
+        "href": "https://www.tidioagents.ai/?utm_source=tidio-homepage&utm_medium=navbar&utm_campaign=product-switcher&utm_term=tidio-labs&__hstc=28288803.38c85461e870801341f9d4c71fc89975.1793057423248.1793057423248.1793057423248.1&__hssc=28288803.1.1793057423249&__hsfp=71fa5e455b0cad0025199d452c562234"
+      },
+      {
+        "text": "arrow_outward",
+        "href": "https://gethubi.ai/?utm_source=tidio-homepage&utm_medium=navbar&utm_campaign=product-switcher&utm_term=hubi"
+      },
+      {
+        "text": "TidioReply faster to tickets across all channelscheck",
+        "href": "https://www.tidio.com"
+      },
+      {
+        "text": "Ayroarrow_outwardHire AI to handle customer service",
+        "href": "https://www.getayro.ai/?utm_source=tidio-homepage&utm_medium=navbar&utm_campaign=product-switcher&utm_term=ayro"
+      },
+      {
+        "text": "Lyro AI Agentchevron_right",
+        "href": "/ai-agent/"
+      },
+      {
+        "text": "arrow_outwardLearn more about Lyro AI Agent",
+        "href": "/ai-agent/"
+      },
+      {
+        "text": "verifiedTrust & Quality",
+        "href": "/ai-agent/trust-and-quality/"
+      },
+      {
+        "text": "hubBuild & Integrate",
+        "href": "/ai-agent/build-and-integrate/"
+      },
+      {
+        "text": "reviewsProduct Recommendations",
+        "href": "/ai-agent/product-recommendations/"
+      },
+      {
+        "text": "handshakeLyro Guidance",
+        "href": "/ai-agent/lyro-guidance/"
+      },
+      {
+        "text": "ads_clickLyro Smart Actions (API & MCP)",
+        "href": "/ai-agent/lyro-actions/"
+      },
+      {
+        "text": "web_trafficPlayground - See Lyro in Action",
+        "href": "/ai-agent/playground/"
+      },
+      {
+        "text": "calculateLyro AI Savings Calculator",
+        "href": "https://roi-calculator.tidio.com/?utm_source=homepage&utm_medium=navbar&utm_campaign=lyro_tab"
+      },
+      {
+        "text": "conversion_pathFree AI Copilot Chrome Extension",
+        "href": "https://copilot.tidio.com/?utm_source=homepage&utm_medium=navbar&utm_campaign=navbar"
+      },
+      {
+        "text": "arrow_outwardLearn more about Help Desk",
+        "href": "/help-desk/"
+      },
+      {
+        "text": "local_activityTicketing",
+        "href": "/ticketing/"
+      },
+      {
+        "text": "interestsMultichannel",
+        "href": "/multichannel/"
+      },
+      {
+        "text": "chat_bubbleLive Chat",
+        "href": "/live-chat/"
+      },
+      {
+        "text": "checklistHelp Desk Checklist",
+        "href": "/resources/ebooks/help-desk-checklist/"
+      },
+      {
+        "text": "recommendBest Practices",
+        "href": "/blog/help-desk-best-practices/"
+      },
+      {
+        "text": "trophyTidio vs. Gorgias",
+        "href": "/vs/gorgias/"
+      },
+      {
+        "text": "arrow_outwardLearn more about Flows",
+        "href": "/flows/"
+      },
+      {
+        "text": "local_mallReplicate In-store Shopping Online",
+        "href": "/resources/ebooks/in-store-experiences-online-ebook/"
+      },
+      {
+        "text": "bubbleWin Leads and Sales with Automation & AI",
+        "href": "/resources/ebooks/sales-automation-ebook/"
+      },
+      {
+        "text": "calculateFlows ROI Calculator",
+        "href": "https://roi-calculator.tidio.com/?utm_source=homepage&utm_medium=navbar&utm_campaign=product-tab"
+      },
+      {
+        "text": "tacticSales Tactics for Ecommerce Growth",
+        "href": "/blog/ecommerce-growth-strategy/"
+      },
+      {
+        "text": "arrow_outwardLearn more about Analytics",
+        "href": "/analytics/"
+      },
+      {
+        "text": "Shopify",
+        "href": "/integrations/shopify/"
+      },
+      {
+        "text": "WordPress",
+        "href": "/integrations/wordpress/"
+      },
+      {
+        "text": "arrow_outwardSee all integrations",
+        "href": "/integrations/"
+      },
+      {
+        "text": "Whatsapp",
+        "href": "/integrations/whatsapp/"
+      },
+      {
+        "text": "Instagram",
+        "href": "/integrations/instagram/"
+      },
+      {
+        "text": "Messenger",
+        "href": "/integrations/messenger/"
+      },
+      {
+        "text": "keyboard_returnSee customer story",
+        "href": "/customers/cove/"
+      },
+      {
+        "text": "live_tvWatch Demo",
+        "href": "/watch-demo/"
+      },
+      {
+        "text": "mailContact Sales",
+        "href": "/contact-sales/?hs_track=navbar"
+      },
+      {
+        "text": "keyboard_returnSee customer story",
+        "href": "/customers/"
+      },
+      {
+        "text": "live_tvWatch Demo",
+        "href": "/watch-demo/"
+      },
+      {
+        "text": "mailContact Sales",
+        "href": "/contact-sales/?hs_track=navbar"
+      },
+      {
+        "text": "keyboard_returnSee customer story",
+        "href": "/customers/endeksa/"
+      },
+      {
+        "text": "live_tvWatch Demo",
+        "href": "/watch-demo/"
+      },
+      {
+        "text": "mailContact Sales",
+        "href": "/contact-sales/?hs_track=navbar"
+      },
+      {
+        "text": "keyboard_returnSee customer story",
+        "href": "/customers/integratec/"
+      },
+      {
+        "text": "live_tvWatch Demo",
+        "href": "/watch-demo/"
+      },
+      {
+        "text": "mailContact Sales",
+        "href": "/contact-sales/?hs_track=navbar"
+      },
+      {
+        "text": "Pricing",
+        "href": "/pricing/"
+      },
+      {
+        "text": "bookScale Customer Acquisition in Ecommerce with AI",
+        "href": "/resources/ebooks/ecommerce-ai-agents/"
+      },
+      {
+        "text": "bookHow AI Agents Reshape Customer Support in Fintech",
+        "href": "/resources/ebooks/fintech-ai-agents/"
+      },
+      {
+        "text": "bookHow to Leverage AI in Customer Service",
+        "href": "/resources/ebooks/ai-assisted-customer-service-ebook/"
+      },
+      {
+        "text": "arrow_outwardSee all Ebooks",
+        "href": "/resources/ebooks/"
+      },
+      {
+        "text": "collections_bookmarkThe Successful Help Desk Checklist",
+        "href": "/resources/ebooks/help-desk-checklist/"
+      },
+      {
+        "text": "podcastsPodcasts",
+        "href": "/resources/podcasts/"
+      },
+      {
+        "text": "subscriptionsWebinars",
+        "href": "/resources/webinars/"
+      },
+      {
+        "text": "calculateROI Calculator",
+        "href": "https://roi-calculator.tidio.com/?utm_source=homepage&utm_medium=navbar&utm_campaign=resources-tab"
+      },
+      {
+        "text": "schoolTidio Academy",
+        "href": "https://academy.tidio.com/"
+      },
+      {
+        "text": "arrow_outwardSee all Resources",
+        "href": "/resources/?=v1"
+      },
+      {
+        "text": "Tidio vs. Manychat",
+        "href": "/vs/manychat/"
+      },
+      {
+        "text": "Tidio vs. LiveChat",
+        "href": "/vs/live-chat/"
+      }
+    ],
+    "widgetScripts": [
+      "https://connect.facebook.net/signals/config/226400474514596?v=2.9.427&r=stable&domain=www.tidio.com&hme=766752a074f0cb0756dd3275a46fdecbcfe3de1ab8f573546734b619e44d384f&ex_m=118%2C241%2C171%2C27%2C82%2C83%2C162%2C78%2C77%2C11%2C181%2C102%2C20%2C153%2C141%2C46%2C85%2C90%2C149%2C176%2C183%2C8%2C4%2C5%2C7%2C6%2C3%2C103%2C115%2C32%2C17%2C31%2C18%2C33%2C34%2C35%2C37%2C55%2C163%2C87%2C126%2C22%2C24%2C51%2C47%2C49%2C48%2C95%2C104%2C108%2C124%2C160%2C164%2C53%2C125%2C29%2C26%2C133%2C79%2C43%2C166%2C165%2C167%2C157%2C155%2C30%2C42%2C66%2C123%2C178%2C80%2C21%2C128%2C93%2C76%2C23%2C97%2C98%2C130%2C96%2C151%2C150%2C154%2C109%2C177%2C180%2C41%2C56%2C127%2C54%2C161%2C72%2C185%2C110%2C184%2C210%2C255%2C84%2C274%2C273%2C272%2C14%2C25%2C28%2C40%2C62%2C117%2C68%2C10%2C73%2C111%2C112%2C113%2C119%2C144%2C38%2C36%2C146%2C147%2C148%2C143%2C142%2C172%2C86%2C175%2C173%2C174%2C57%2C69%2C67%2C137%2C19%2C179%2C52%2C324%2C325%2C326%2C323%2C340%2C362%2C248%2C237%2C70%2C238%2C236%2C365%2C356%2C59%2C249%2C121%2C145%2C92%2C135%2C61%2C134%2C140%2C139%2C65%2C74%2C168%2C88%2C89%2C129%2C44%2C39%2C60%2C63%2C114%2C182%2C1%2C138%2C16%2C136%2C12%2C2%2C64%2C105%2C15%2C75%2C71%2C132%2C101%2C100%2C187%2C188%2C106%2C107%2C9%2C116%2C186%2C58%2C158%2C99%2C91%2C81%2C131%2C120%2C169%2C50%2C159%2C0%2C94%2C152%2C156%2C170%2C45%2C122%2C13%2C189",
+      "https://consent.cookiebot.com/861c1b39-c9d3-4683-8e87-f8bfdf277ab2/cc.js?renew=false&referer=www.tidio.com&dnt=false&init=false&culture=en&georegions=%5B%7B%22r%22%3A%22US%22%2C%22i%22%3A%22413d7e56-4be1-412e-9e11-166a1381b987%22%7D%5D",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/polyfills-42372ed130431b0a.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5437.3ad8020fbccdf339.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/6645.3a43853d1e2b3cad.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2328.19e02031b67f28b9.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/7202.98cbc4c73aa37e0e.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/webpack-1964d5872ff23f1a.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/framework-897195964c3fecc9.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/main-9689ff42eb6ce87c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/_app-6fd9836b904c9d39.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/8626-f3393f39a9c58e57.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/357-9bf04640a51fc3e3.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2867-2267fefa8242cdbd.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/9076-12b4cde8137686f7.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/9720-8ec9310d52e958c6.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2351-ec5292864b4c8e76.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/9421-6abb1269f7892943.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/7786-e5f790dd3060f465.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/4637-9767c7f6a16f51cb.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/4577-4e0aba0b448d7c18.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/8610-9844d9e05c77ef55.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5649-cafc978446560f7f.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1054-c59077935898408c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5426-55d124f50cc27f7d.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1432-19b947d169145326.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/6190-8f6a918b612da2d1.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/home-variant-b-04c185df4ad49576.js",
+      "https://homepage-cdn.tidio.com/_next/static/881caccc/_buildManifest.js",
+      "https://homepage-cdn.tidio.com/_next/static/881caccc/_ssgManifest.js",
+      "https://tracking.g2crowd.com/attribution_tracking/conversions/5547.js?p=https://www.tidio.com/&e=undefined",
+      "https://googleads.g.doubleclick.net/pagead/viewthroughconversion/878456734/?random=1793057420400&cv=11&fst=1793057420400&bg=ffffff&guid=ON&async=1&gtm=45be6an1v9102908102z8848697057za20gzb848697057zd848697057xeaxf1&gcd=13r3r3r3r5l1&dma=0&tag_exp=115938466~115938468~118897920~118897930~119793972~120213116~120385422~120469145~120469153~121246026~121246034&u_w=1440&u_h=900&url=https%3A%2F%2Fwww.tidio.com%2F&rcb=16&frm=0&tiba=AI%20Customer%20Service%20That%20Turns%20Chats%20Into%20Revenue%20%7C%20Tidio&did=dMWZhNz&gdid=dMWZhNz&hn=www.googleadservices.com&npa=0&us_privacy=1---&pscdl=noapi&auid=1348242249.1793057419&uaa=x86&uab=64&uafvl=Google%2520Chrome%3B155.0.8059.85%7CChromium%3B155.0.8059.85%7CNot(A%253ABrand%3B24.0.0.0&uamb=0&uam=&uap=Windows&uapv=10.0&uaw=0&_tu=CA&data=ads_data_redaction%3Dtrue&ept=9&rfmt=3&fmt=4",
+      "https://googleads.g.doubleclick.net/pagead/viewthroughconversion/878456734/?random=1793057421278&cv=11&fst=1793057421278&bg=ffffff&guid=ON&async=1&en=gtag.config&gtm=45be6an1v9102908102za20ozb848697057zd848697057xecxf1&gcd=13r3r3r3r5l1&dma=0&tag_exp=115938466~115938468~118897920~118897930~119793972~120213116~120385422~120469145~120469153~121246026~121246034&u_w=1440&u_h=900&url=https%3A%2F%2Fwww.tidio.com%2F&rcb=16&frm=0&tiba=AI%20Customer%20Service%20That%20Turns%20Chats%20Into%20Revenue%20%7C%20Tidio&did=dMWZhNz%2CdZTQ1Zm&gdid=dMWZhNz.dZTQ1Zm&hn=www.googleadservices.com&npa=0&us_privacy=1---&pscdl=noapi&auid=1348242249.1793057419&uaa=x86&uab=64&uafvl=Google%2520Chrome%3B155.0.8059.85%7CChromium%3B155.0.8059.85%7CNot(A%253ABrand%3B24.0.0.0&uamb=0&uam=&uap=Windows&uapv=10.0&uaw=0&_tu=CA&data=event%3Dgtag.config&ept=9&rfmt=3&fmt=4",
+      "https://scripts.clarity.ms/0.8.72/clarity.tidio.js",
+      "//code.tidio.co/w0i4b7fdeerfqqn4w8lwb7ahjasjnrmd.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/8992-ae2ee587b703503c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/9002-a45dce06966ca58c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5469-1505c83c8f89ee5b.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1303-1eaa200dbe2f2319.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/contact-sales-2a920fa7266683c2.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1378-55f4ea8829b2a2d9.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/features-cc5b6e59d9215099.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/watch-demo-7b9a1088651a455f.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/6092-88de4e5c4569dafb.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5301-8f0f386933b989df.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2628-9bdcc559be8161f4.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/resources-05de0c85d04c51f6.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5811-cf86e2d8e0ac6b6d.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/7291-7137c76b58ec2820.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/live-chat-3270404909280222.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1542-9f3d7f141aaf71de.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/pricing-82147cc67d785b87.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5077-ee1da0a92750175f.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1101-4b3c5f3c12a88893.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2126-2939c0de65d913e8.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2737-4f728fb74e8c2a62.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent-4cb3ca957258c51d.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/build-and-integrate-06e634b792bdf5b7.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/trust-and-quality-a15c9e3de5a5d250.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/product-recommendations-0567836555a315bc.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/lyro-guidance-a0a56a0cc6b83e8b.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/lyro-actions-182d2b73c1d65d36.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/playground-5f122c64218170e7.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/203-c61c673cb4a3e97c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/7509-94e91198b8a792ce.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/shared-inbox-bf3dbfca7cb240b9.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/visitors-list-d8ff198bbb66272d.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5321-b7718c23b0722574.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2441-ecd21272c3b82ca5.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/analytics-ba951118dbe1a17d.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/4171-7dcf2f6cebd6e336.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/8487-143e2071a10d5765.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/vs/live-chat-8ad0ae4529511fce.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/help-desk-08f4afb98ce13cb3.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/flows-c519f6c85b82fe70.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/custom-ai-agents-fd5081158dcc4b5b.js"
+    ],
+    "text": "See the results\nTidio ranks #1 in G2's AI Agent Evaluations\narrow_right_alt\n\nEN\n\nnotifications\nNotifications\n3\nunread\nLog in\narrow_outwardarrow_outwardarrow_outward\nLyro AI Agent\nProduct\nPricing\nSolutions\nResources\nStart for free\nContact sales\n\n4.6 on G2 · 1,900+ reviews\n\n4.8 · Shopify App Store\n\nAI customer service that automates support and proactively drives sales\n\nAnswer repetitive questions instantly, help shoppers choose the right products, and hand complex cases to your team. One AI-powered platform for every conversation.\n\nStart free trial\nWatch demo\n\nNo credit card required. Set up in minutes.\n\nLyro AI\nEnter your message...\nI nee\nI need a backpack for work, ideally\nunder $120. I carry a 15\" laptop.\nLyro is typing...\nBased on that, I’d recommend the Metro\n20L Backpack ($99). It has a padded 15\"\nlaptop compartment, dedicated bottle\npocket, and enough space for your daily\nessentials without feeling bulky. It’s also\nour most popular work backpack in this\nprice range.\nAdd to cart\n\nTrusted by 300,000+ businesses\n\nSome of the biggest brands run customer service on Tidio. See what changed for companies like ADT Security, Praktiker, and Gecko Hospitality.\n\nRead all customer stories\nchevron_right\n\n80%\n\nLyro AI Agent resolution rate across 10,000 chats a month\n\nVisit case study\narrow_outward\narrow_right_alt\narrow_right_alt\narrow_right_alt\narrow_right_alt\narrow_right_alt\nPeople don't buy when they're in doubt.\nYou shouldn't be answering\n“When will my order arrive?” all day\nSupport teams are overloaded\n\nShipping, returns, and order-status questions eat time meant for complex cases.\n\nMost chat tools wait passively\n\nIf the shopper doesn't reach out first, they might leave the store and never make a purchase.\n\nSupport is fragmented across channels\n\nEmail, chat, and social conversations live in separate tools, so support gets slow.\n\nCentralize support automation and proactive sales\n\nLyro answers instantly and recommends tailored products. Sales Flows trigger conversations at key moments, and your team can take over when needed.\n\nAutomate repetitive support\n\nLyro answers with your verified store data.\n\ncheck\nFAQs\ncheck\nOrder status\ncheck\nProduct details\ncheck\nWebsite\ncheck\nBrand guidelines\nMore about Lyro\nchevron_right\nTurn questions into purchases\n\nLyro recommends products right in the chat.\n\ncheck\nProactive rules\ncheck\nProduct cards\ncheck\nPurchase attribution\nMore about product recommendations\nchevron_right\nStart conversations proactively\n\nSales Flows open the chat at the right moment.\n\ncheck\nBehavioral triggers\ncheck\nCategory events\ncheck\nCart nudges\ncheck\nExit intent\nMore about Sales Flows\nchevron_right\nGive humans a complete Help Desk\n\nCentralize all customer messages in one inbox.\n\ncheck\nEmail\ncheck\nLive chat\ncheck\nWhatsApp\ncheck\nInstagram\ncheck\nFacebook Messenger\nMore about Help Desk\nchevron_right\n\n75%\n\naverage resolution rate our customers see with Lyro\n\n300K+\n\nbusinesses run their customer service on Tidio\n\n$184K\n\nmonthly revenue attributed to Lyro conversations\n\nYour reps and AI agent work together to sell more\nProactively start conversations when intent is highest\n\nDon't wait for shoppers to ask. Open the conversation on the right page, at the right moment.\n\nSee Sales Flows in action\nchevron_right\nYour team takes over when human judgment matters\n\nOne inbox for chat, email, WhatsApp, and socials. AI tools help agents reply faster.\n\nSee the Help Desk\nchevron_right\nDeeply integrated with your Shopify and WooCommerce data\n\nLyro answers with live product and order data, so customers get accurate, purchase-ready answers.\n\nConnect your store\nWatch demo\n\nFrom product question to purchase\n\nGuide shoppers from uncertainty to checkout in one conversation\n\n1. Start the conversation\n\nShopper lands on the product page and their buying intent opens a conversation.\n\n2. Understand the question\n\nThe shopper asks a product question before buying.\n\n3. Personalized recommendations\n\nLyro recommends tailored products and shows them in the conversation.\n\n4. Close the sale\n\nThe shopper buys, and the revenue is attributed to the conversation.\n\nStart free trial\nNeed a fully custom AI Agent?\n\nLyro answers FAQs, order questions, return requests, and product details using your verified knowledge base and store data. Repetitive tickets disappear; complex cases go to humans with context.\n\ncheck\nCustom AI model training\ncheck\nPriority SLA\ncheck\nSOC 2 & HIPAA compliance\ncheck\nUnlimited AI Actions & Guidances\ncheck\nCustom reporting\ncheck\nCustom integrations\nContact sales\n\nEverything you need to automate support and drive ecommerce sales\n\nLyro AI Agent\nProduct Cards\nSales Flows\nHelp Desk\nLyro Smart Actions\nAnalytics\nLyro resolves repetitive questions on its own\n\nLyro answers from your help center, policies, and store data, and it knows when to hand a conversation to a person.\n\ncheck_circle\n75% average resolution rate across our customers\n\nSupport automation your customers can trust\n\nLyro answers based on your verified business data, follows your brand voice, and hands over complex cases when human help is needed.\n\nAnswers based on your data\n\nTrain Lyro on your website, help center, FAQs, and ecommerce data.\n\nBrand-safe responses\n\nTone, guidance, and escalation rules stay on brand.\n\nHuman handoff when needed\n\nYour team stays in control of sensitive, complex, or high-value conversations.\n\nPerformance visibility\n\nTrack what Lyro resolves, where it needs improvement, and how conversations impact your business.\n\nGDPR\n\nFull support for EU data protection laws, with tools for consent, deletion, and access control.\n\nAI Pact\n\nOur commitment to safe, ethical, and transparent use of AI, aligned with EU and global standards.\n\nCCPA\n\nPrivacy features that meet California's consumer data regulations.\n\nSOC2\n\nCertified controls for data security, availability, integrity, privacy, and confidentiality.\n\nROI from time saved and AI-assisted revenue\n\nSee how much automated conversations are earning you.\n\nAI-assisted revenue overview\n\nLast 30 days\n\nSupport hours saved\n\n826h\n\n+22% vs previous month\n\nConversations automated\n\n12,418\n\n+18% vs previous month\n\nRevenue attributed\n\n$184,210\n\n+31% vs previous month\n\nRevenue attributed\n\n$0\n$50K\n$100K\n$150K\n\nDay 30\n\n$184,210\n\nDay 1\nDay 8\nDay 15\nDay 22\nDay 30\n\nROI CALCULATOR\n\nHow many conversations do your agents manage per month?\n5,000\n0\n10,000\nAnnual cost per service agent\n$\nHow many agents work for you?\n\nAnnual savings on customer service\n\n$432,692\n\nTotal time saved by your team monthly (in hours)\n\n1,250 h\n\nStart for free\n\nMost support tools cost you money. Tidio earns it back.\n\nHelpdesks deflect tickets and report CSAT. Chat widgets wait for shoppers to ask. Tidio answers instantly, recommends products, and attributes revenue to every conversation. One platform, not a plugin.\n\ncheck\nFull platform: AI agent, Help Desk, Sales Flows and product cards in one tool\ncheck\nEarns you: $184K monthly revenue attributed to Lyro conversations\ncheck\nBuilt for ecommerce: live Shopify and WooCommerce order and product data\nStart for free\nSee all comparisons\nchevron_right\n\nShopify Ecosystem\n\nFull platform\nPoint tool\nHelpdesks with a plugin\nRevenue platforms\nTicket deflectors\nSales bots\nTidio vs Zendesk\nchevron_right\nTidio\nCosts you\nEarns you\n\nMore than a chatbot. More focused than a traditional helpdesk.\n\nCapability\n\tTraditional helpdesk\tGeneric AI chatbot\tTidio\nSupport automation\t\nPartially\nMostly manual\n\t\nPartially\nBasic FAQ automation\n\t\ncheck\nYes\nAI agent resolves repetitive support\n\nEcommerce sales\t\nclose\nNo\nNot built for sales\n\t\nPartially\nLimited product context\n\t\ncheck\nYes\nProduct recommendations and engaging Product Cards\n\nProactive engagement\t\nclose\nNo\nReactive\n\t\nPartially\nUsually reactive\n\t\ncheck\nYes\nSales Flows on high-intent pages\n\nHuman control\t\ncheck\nYes\nStrong\n\t\nPartially\nOften limited\n\t\ncheck\nYes\nAI automation with human handoff\n\nRevenue visibility\t\nclose\nNo\nLimited\n\t\nclose\nNo\nLimited\n\t\ncheck\nYes\nProduct engagement and attributed sales\nLaunch your AI customer service in minutes\nStart for free\nchevron_right\n1\n\nConnect Shopify, WooCommerce, or your website.\n\n2\n\nTrain Lyro on your help center and product data.\n\n3\n\nActivate chat and Sales Flows.\n\n4\n\nMeasure conversations, automation, and revenue.\n\nTrusted by ecommerce teams who want less busywork and more growth\n\nTidio stood out with rapid deployment, hands-on support, and smart self-learning via Lyro, letting us scale service fast, at a great price point.\n\nStefano Sironi\n\nCo-Founder & CEO of Axioma\n\n89%\n\nconversations automated\n\n21%\n\nsales bot engagement\n\nWhat we're asked most about Lyro AI\n\nDo I need a credit card to start?\nNo credit card required. Set up in minutes.\nHow fast can I launch Tidio?\nMost teams go live the same day. Connect your store or website, let Lyro learn from your help center and product data, and turn on the chat widget. There is nothing to install on your servers.\nCan Tidio recommend products?\nYes. Lyro uses your live catalog to suggest products that match the shopper's question and shows them as product cards inside the conversation, with prices and a link straight to the product or cart.\nCan Tidio automate order questions?\nYes. With Shopify or WooCommerce connected, Lyro checks order status, shares tracking details, and explains return or shipping policies using your real data, so shoppers get an accurate answer without waiting for an agent.\nWhich channels does the Help Desk support?\nThe Help Desk brings live chat, email, WhatsApp, Messenger, and Instagram into one shared inbox. Your team works every conversation from one place, with ticket statuses, assignments, and AI summaries.\nWhat happens when AI cannot answer?\nLyro only answers from the sources you approve. When a question falls outside them, or when a shopper asks for a person, the conversation is handed to your team with the full history, so nobody has to repeat themselves.\nCan human agents take over conversations?\nYes. Agents can jump into any conversation at any time, and you can set rules for which topics always go to a person, such as refunds, complaints, or high-value orders.\nIs Tidio only for ecommerce?\nNo. Ecommerce teams get the deepest integrations, like live product and order data, but Tidio also runs customer service for SaaS, services, education, and finance businesses. If your customers ask questions, Lyro can answer them.\n\nReady to automate support and proactively drive more sales?\n\nStart your free trial and turn customer questions into faster support and more sales.\n\nStart for free\nchevron_right\n\nNo credit card required\n\nTIDIO\nAbout\nFAQ\nContact\nPartner Programs\nCareers\nSecurity\nTrust\nReviews\nNewsroom\nHey AI, learn about us\nPRODUCT\nPricing\nLyro AI Agent\nHelp Desk\nLive Chat\nFlows\nAll features\nIntegrations\nStart for free\nContact sales\nRESOURCES\nCustomer Stories\nWatch Demo\nAI Playground\nROI Calculator\nEbooks\nBlog\nCOMPARE\nTidio vs. Manychat\nTidio vs. LiveChat\nTidio vs. Intercom\nTidio vs. Gorgias\nTidio vs. Zendesk\nTidio vs. Salesloft Drift\nTidio vs. Chatfuel\nTidio vs. Tawk.to\nAll comparisons\nSUPPORT\nHelp Center\nDevelopers\nStatus Page\nProduct Updates\nRoadmap\nMobile SDK\nContact sales\nPricing\n★\n★\n★\n★\n★\n★\n★\n★\n★\n★\n4.6 on G2\n4.7 on Capterra\n4.7 on Shopify\n4.7 on Wordpress\n\nJoin 300k+ businesses that use Tidio\n\nImprove your business with sales, support, and customer service automation\n\nStart for free\n\nAvailable on:\n\nBrowser\nAndroid\niOS\nWindows\nMac\nCHATBOT\nBest AI Chatbots\nHow to Create a Chatbot\nBest Chatbot Apps\nBest Chatbot Builders\nBest AI Chatbot Platforms\nLIVE CHAT\nFree Live Chat Software\nHow to Add Live Chat to a Website\nEcommerce Live Chat\nLive Chat Statistics\nLive Chat for Sales\nCUSTOMER SERVICE\nBest Help Desk Software\nChat Widgets for Websites\nLive Chat for Customer Service\nWordPress Chatbot Plugins\nCustomer Service Chatbots\nSALES\nEcommerce Chatbots\nReal Estate Chatbots\nSales Chatbots\nChatbots for Business\nAI Chatbot Examples\nPLATFORMS\nShopify Live Chat Apps\nShopify Chatbot Apps\nWordPress Chat Plugins\nSquarespace Chat Plugins\nMagento Live Chat Extensions\nCHANNELS\nInstagram Chatbots\nFacebook Messenger Chatbot\nWhatsApp Chatbot\nInstagram Bots for Reactions\nWhatsApp Automations\n\nTidio 2026. All rights reserved.\n\nEN\n\nPrivacy Policy\nTerms and Conditions\nManage my privacy settings\nsupport@tidio.net"
+  },
+  "consentPricing": null,
+  "pricing": {
+    "url": "https://www.tidio.com/pricing/",
+    "title": "Tidio Pricing—Find the Best Plan for Your Business Needs",
+    "description": "Try Tidio for free. Then stay on the free plan forever or upgrade your account and enjoy all of Tidio’s premium features.",
+    "headings": [
+      {
+        "tag": "h1",
+        "text": "Your AI-powered plans"
+      },
+      {
+        "tag": "h2",
+        "text": "Calculate your costs based on your monthly usage needs"
+      },
+      {
+        "tag": "h2",
+        "text": "Compare plans"
+      },
+      {
+        "tag": "h2",
+        "text": "More automation, less effort with customer service add-ons"
+      },
+      {
+        "tag": "h2",
+        "text": "Calculate your costs based on your monthly usage needs"
+      },
+      {
+        "tag": "h2",
+        "text": "The world’s most demanding brands trust Tidio with their customers"
+      },
+      {
+        "tag": "h3",
+        "text": "What is a Conversation?"
+      },
+      {
+        "tag": "h3",
+        "text": "What is a “Billable conversation”?"
+      },
+      {
+        "tag": "h3",
+        "text": "Will I pay for unwanted conversations?"
+      },
+      {
+        "tag": "h3",
+        "text": "Will I pay for multiple messages within one conversation?"
+      },
+      {
+        "tag": "h3",
+        "text": "How does the free trial work?"
+      },
+      {
+        "tag": "h3",
+        "text": "Can I change my subscription anytime I want?"
+      },
+      {
+        "tag": "h3",
+        "text": "Can I add Tidio live chat to more than one website/store?"
+      },
+      {
+        "tag": "h3",
+        "text": "Can I send live chat messages?"
+      },
+      {
+        "tag": "h3",
+        "text": "What is Lyro AI Agent?"
+      },
+      {
+        "tag": "h3",
+        "text": "What is a Lyro conversation?"
+      },
+      {
+        "tag": "h3",
+        "text": "Can I purchase Lyro AI Agent or Flows as a standalone product?"
+      },
+      {
+        "tag": "h3",
+        "text": "How can I use Flows?"
+      },
+      {
+        "tag": "h3",
+        "text": "What’s the difference between Flows and Lyro AI Agent?"
+      },
+      {
+        "tag": "h3",
+        "text": "When will my Lyro conversation limit refresh?"
+      },
+      {
+        "tag": "h3",
+        "text": "When will my Flows limit refresh?"
+      },
+      {
+        "tag": "h3",
+        "text": "How does the ticketing system work?"
+      },
+      {
+        "tag": "h3",
+        "text": "How many support agents can I add to my Tidio project?"
+      }
+    ],
+    "metrics": [
+      "Guaranteed 50% Lyro AI resolution rate",
+      "$0/mo.",
+      "$24.17/mo.",
+      "Starts at $49.17/mo.",
+      "Starts at $300/mo.",
+      "10+",
+      "Resolves 75% of conversations on average for our customers",
+      "Join 300k+ businesses that use Tidio"
+    ],
+    "priceCards": [
+      "Recommended plan Monthly Annually (2 months free) Free Plan 50 Billable conversations $ 0 /mo. Lyro AI Agent 50 Lyro AI conversations (one-time) $ 0 /mo. Flows 100 visitors reached $ 0 /mo. Total price $ 0 /mo. 7-day free trial",
+      "Free Plan 50 Billable conversations $ 0 /mo. Lyro AI Agent 50 Lyro AI conversations (one-time) $ 0 /mo. Flows 100 visitors reached $ 0 /mo. Total price $ 0 /mo. 7-day free trial",
+      "Free Plan 50 Billable conversations $ 0 /mo. Lyro AI Agent 50 Lyro AI conversations (one-time) $ 0 /mo. Flows 100 visitors reached $ 0 /mo.",
+      "Free Plan 50 Billable conversations $ 0 /mo.",
+      "50 Billable conversations $ 0 /mo.",
+      "$ 0 /mo.",
+      "$ 0",
+      "Lyro AI Agent 50 Lyro AI conversations (one-time) $ 0 /mo.",
+      "50 Lyro AI conversations (one-time) $ 0 /mo.",
+      "Flows 100 visitors reached $ 0 /mo.",
+      "100 visitors reached $ 0 /mo.",
+      "Total price $ 0 /mo.",
+      "Starter Handle all customer conversations in one tool. Reply faster with smarter features. $ 24.17 /mo. 100 Billable conversations 7-day free trial This plan includes: 50 Lyro AI Agent conversations (one-off) 100 Flows visitors reached Live chat & Ticketing Live visitors list Operating hours Basic analytics Live chat channels",
+      "$ 24.17 /mo.",
+      "$ 24.17",
+      "Growth Popular Deliver faster replies with smart automation and seamless collaboration. Starts at $ 49.17 /mo. From 250 Billable conversations 7-day free trial Everything in Starter, plus: Advanced analytics User permissions Automatic chat assignment Automatic reply Live typing preview Viewed pages history Macros",
+      "$ 49.17 /mo.",
+      "$ 49.17",
+      "Get premium features, priority support, and advanced team management for $300/mo. Pay separately for AI and human conversations at lower rates as you scale.",
+      "$ 300 /mo.",
+      "$ 300",
+      "$ 32.50 /mo.",
+      "$ 32.50",
+      "Flows Increase conversions by 26% with contextual Flows. Boost your lead gen and sales funnels with Flows - no-code conversion paths that trigger at crucial moments in the customer journey. Read more Collect data Quote request Handle missed conversations Available as a stand-alone product Starts at $ 24.17 /mo. From 2 000 visitors reached 7-day free trial",
+      "Recommended planMonthlyAnnually (2 months free)Free Plan50 Billable conversations$0/mo.Lyro AI Agent50 Lyro AI conversations (one-time)$0/mo.Flows100 visitors reached$0/mo.Total price$0/mo.7-day free trial",
+      "Free Plan50 Billable conversations$0/mo.Lyro AI Agent50 Lyro AI conversations (one-time)$0/mo.Flows100 visitors reached$0/mo.Total price$0/mo.7-day free trial",
+      "Free Plan50 Billable conversations$0/mo.Lyro AI Agent50 Lyro AI conversations (one-time)$0/mo.Flows100 visitors reached$0/mo.",
+      "Free Plan50 Billable conversations$0/mo.",
+      "50 Billable conversations$0/mo.",
+      "$0/mo."
+    ],
+    "cta": [
+      "notifications Notifications 3 unread",
+      "Log in",
+      "arrow_outward",
+      "TidioReply faster to tickets across all channelscheck",
+      "Ayroarrow_outwardHire AI to handle customer service",
+      "Lyro AI Agentchevron_right",
+      "arrow_outwardLearn more about Lyro AI Agent",
+      "verifiedTrust & Quality",
+      "hubBuild & Integrate",
+      "reviewsProduct Recommendations",
+      "handshakeLyro Guidance",
+      "ads_clickLyro Smart Actions (API & MCP)",
+      "web_trafficPlayground - See Lyro in Action",
+      "calculateLyro AI Savings Calculator",
+      "conversion_pathFree AI Copilot Chrome Extension",
+      "arrow_outwardLearn more about Help Desk",
+      "local_activityTicketing",
+      "interestsMultichannel",
+      "chat_bubbleLive Chat",
+      "checklistHelp Desk Checklist",
+      "recommendBest Practices",
+      "trophyTidio vs. Gorgias",
+      "arrow_outwardLearn more about Flows",
+      "local_mallReplicate In-store Shopping Online",
+      "bubbleWin Leads and Sales with Automation & AI",
+      "calculateFlows ROI Calculator",
+      "tacticSales Tactics for Ecommerce Growth",
+      "arrow_outwardLearn more about Analytics",
+      "Shopify",
+      "WordPress",
+      "arrow_outwardSee all integrations",
+      "Whatsapp",
+      "Instagram",
+      "Messenger",
+      "keyboard_returnSee customer story",
+      "live_tvWatch Demo",
+      "mailContact Sales",
+      "Pricing",
+      "bookScale Customer Acquisition in Ecommerce with AI",
+      "bookHow AI Agents Reshape Customer Support in Fintech",
+      "bookHow to Leverage AI in Customer Service",
+      "arrow_outwardSee all Ebooks",
+      "collections_bookmarkThe Successful Help Desk Checklist",
+      "podcastsPodcasts",
+      "subscriptionsWebinars",
+      "calculateROI Calculator",
+      "schoolTidio Academy",
+      "arrow_outwardSee all Resources",
+      "Tidio vs. Manychat",
+      "Tidio vs. LiveChat",
+      "Tidio vs. Intercom",
+      "Tidio vs. Gorgias",
+      "Tidio vs. Zendesk",
+      "Tidio vs. Salesloft Drift",
+      "Tidio vs. Chatfuel",
+      "Tidio vs. Tawk.to",
+      "Tidio vs. Crisp",
+      "Tidio vs. Ada",
+      "Tidio vs. Freshdesk",
+      "Tidio vs. Help Scout",
+      "Tidio vs. Re:amaze",
+      "Tidio vs. Kustomer",
+      "Tidio vs. Jivochat",
+      "AI Agent Playground",
+      "arrow_outwardDiscover Lyro AI Agent",
+      "arrow_outwardGo to Help Center",
+      "manufacturingInstall Tidio",
+      "flagGet started",
+      "paletteWidget customization",
+      "folder_managedManage Your Project",
+      "Lyro AI Agent",
+      "family_historyFlows",
+      "mark_chat_readHelp Desk",
+      "draftsTidio Features",
+      "appsIntegrations",
+      "draftsBilling & Subscription",
+      "devicesMobile & Desktop Apps",
+      "contact_supportFAQ",
+      "arrow_outwardGo to Tidio Blog",
+      "Best AI Chatbots"
+    ],
+    "ctaLinks": [
+      {
+        "text": "Log in",
+        "href": "https://www.tidio.com/panel/login"
+      },
+      {
+        "text": "arrow_outward",
+        "href": "https://www.getayro.ai/?utm_source=tidio-homepage&utm_medium=navbar&utm_campaign=product-switcher&utm_term=ayro"
+      },
+      {
+        "text": "arrow_outward",
+        "href": "https://www.tidioagents.ai/?utm_source=tidio-homepage&utm_medium=navbar&utm_campaign=product-switcher&utm_term=tidio-labs"
+      },
+      {
+        "text": "arrow_outward",
+        "href": "https://gethubi.ai/?utm_source=tidio-homepage&utm_medium=navbar&utm_campaign=product-switcher&utm_term=hubi"
+      },
+      {
+        "text": "TidioReply faster to tickets across all channelscheck",
+        "href": "https://www.tidio.com"
+      },
+      {
+        "text": "Ayroarrow_outwardHire AI to handle customer service",
+        "href": "https://www.getayro.ai/?utm_source=tidio-homepage&utm_medium=navbar&utm_campaign=product-switcher&utm_term=ayro"
+      },
+      {
+        "text": "Lyro AI Agentchevron_right",
+        "href": "/ai-agent/"
+      },
+      {
+        "text": "arrow_outwardLearn more about Lyro AI Agent",
+        "href": "/ai-agent/"
+      },
+      {
+        "text": "verifiedTrust & Quality",
+        "href": "/ai-agent/trust-and-quality/"
+      },
+      {
+        "text": "hubBuild & Integrate",
+        "href": "/ai-agent/build-and-integrate/"
+      },
+      {
+        "text": "reviewsProduct Recommendations",
+        "href": "/ai-agent/product-recommendations/"
+      },
+      {
+        "text": "handshakeLyro Guidance",
+        "href": "/ai-agent/lyro-guidance/"
+      },
+      {
+        "text": "ads_clickLyro Smart Actions (API & MCP)",
+        "href": "/ai-agent/lyro-actions/"
+      },
+      {
+        "text": "web_trafficPlayground - See Lyro in Action",
+        "href": "/ai-agent/playground/"
+      },
+      {
+        "text": "calculateLyro AI Savings Calculator",
+        "href": "https://roi-calculator.tidio.com/?utm_source=homepage&utm_medium=navbar&utm_campaign=lyro_tab"
+      },
+      {
+        "text": "conversion_pathFree AI Copilot Chrome Extension",
+        "href": "https://copilot.tidio.com/?utm_source=homepage&utm_medium=navbar&utm_campaign=navbar"
+      },
+      {
+        "text": "arrow_outwardLearn more about Help Desk",
+        "href": "/help-desk/"
+      },
+      {
+        "text": "local_activityTicketing",
+        "href": "/ticketing/"
+      },
+      {
+        "text": "interestsMultichannel",
+        "href": "/multichannel/"
+      },
+      {
+        "text": "chat_bubbleLive Chat",
+        "href": "/live-chat/"
+      },
+      {
+        "text": "checklistHelp Desk Checklist",
+        "href": "/resources/ebooks/help-desk-checklist/"
+      },
+      {
+        "text": "recommendBest Practices",
+        "href": "/blog/help-desk-best-practices/"
+      },
+      {
+        "text": "trophyTidio vs. Gorgias",
+        "href": "/vs/gorgias/"
+      },
+      {
+        "text": "arrow_outwardLearn more about Flows",
+        "href": "/flows/"
+      },
+      {
+        "text": "local_mallReplicate In-store Shopping Online",
+        "href": "/resources/ebooks/in-store-experiences-online-ebook/"
+      },
+      {
+        "text": "bubbleWin Leads and Sales with Automation & AI",
+        "href": "/resources/ebooks/sales-automation-ebook/"
+      },
+      {
+        "text": "calculateFlows ROI Calculator",
+        "href": "https://roi-calculator.tidio.com/?utm_source=homepage&utm_medium=navbar&utm_campaign=product-tab"
+      },
+      {
+        "text": "tacticSales Tactics for Ecommerce Growth",
+        "href": "/blog/ecommerce-growth-strategy/"
+      },
+      {
+        "text": "arrow_outwardLearn more about Analytics",
+        "href": "/analytics/"
+      },
+      {
+        "text": "Shopify",
+        "href": "/integrations/shopify/"
+      },
+      {
+        "text": "WordPress",
+        "href": "/integrations/wordpress/"
+      },
+      {
+        "text": "arrow_outwardSee all integrations",
+        "href": "/integrations/"
+      },
+      {
+        "text": "Whatsapp",
+        "href": "/integrations/whatsapp/"
+      },
+      {
+        "text": "Instagram",
+        "href": "/integrations/instagram/"
+      },
+      {
+        "text": "Messenger",
+        "href": "/integrations/messenger/"
+      },
+      {
+        "text": "keyboard_returnSee customer story",
+        "href": "/customers/cove/"
+      },
+      {
+        "text": "live_tvWatch Demo",
+        "href": "/watch-demo/"
+      },
+      {
+        "text": "mailContact Sales",
+        "href": "/contact-sales/?hs_track=navbar"
+      },
+      {
+        "text": "keyboard_returnSee customer story",
+        "href": "/customers/"
+      },
+      {
+        "text": "live_tvWatch Demo",
+        "href": "/watch-demo/"
+      },
+      {
+        "text": "mailContact Sales",
+        "href": "/contact-sales/?hs_track=navbar"
+      },
+      {
+        "text": "keyboard_returnSee customer story",
+        "href": "/customers/endeksa/"
+      },
+      {
+        "text": "live_tvWatch Demo",
+        "href": "/watch-demo/"
+      },
+      {
+        "text": "mailContact Sales",
+        "href": "/contact-sales/?hs_track=navbar"
+      },
+      {
+        "text": "keyboard_returnSee customer story",
+        "href": "/customers/integratec/"
+      },
+      {
+        "text": "live_tvWatch Demo",
+        "href": "/watch-demo/"
+      },
+      {
+        "text": "mailContact Sales",
+        "href": "/contact-sales/?hs_track=navbar"
+      },
+      {
+        "text": "Pricing",
+        "href": "/pricing/"
+      },
+      {
+        "text": "bookScale Customer Acquisition in Ecommerce with AI",
+        "href": "/resources/ebooks/ecommerce-ai-agents/"
+      },
+      {
+        "text": "bookHow AI Agents Reshape Customer Support in Fintech",
+        "href": "/resources/ebooks/fintech-ai-agents/"
+      },
+      {
+        "text": "bookHow to Leverage AI in Customer Service",
+        "href": "/resources/ebooks/ai-assisted-customer-service-ebook/"
+      },
+      {
+        "text": "arrow_outwardSee all Ebooks",
+        "href": "/resources/ebooks/"
+      },
+      {
+        "text": "collections_bookmarkThe Successful Help Desk Checklist",
+        "href": "/resources/ebooks/help-desk-checklist/"
+      },
+      {
+        "text": "podcastsPodcasts",
+        "href": "/resources/podcasts/"
+      },
+      {
+        "text": "subscriptionsWebinars",
+        "href": "/resources/webinars/"
+      },
+      {
+        "text": "calculateROI Calculator",
+        "href": "https://roi-calculator.tidio.com/?utm_source=homepage&utm_medium=navbar&utm_campaign=resources-tab"
+      },
+      {
+        "text": "schoolTidio Academy",
+        "href": "https://academy.tidio.com/"
+      },
+      {
+        "text": "arrow_outwardSee all Resources",
+        "href": "/resources/?=v1"
+      },
+      {
+        "text": "Tidio vs. Manychat",
+        "href": "/vs/manychat/"
+      },
+      {
+        "text": "Tidio vs. LiveChat",
+        "href": "/vs/live-chat/"
+      }
+    ],
+    "widgetScripts": [
+      "https://connect.facebook.net/signals/config/226400474514596?v=2.9.427&r=stable&domain=www.tidio.com&hme=766752a074f0cb0756dd3275a46fdecbcfe3de1ab8f573546734b619e44d384f&ex_m=118%2C241%2C171%2C27%2C82%2C83%2C162%2C78%2C77%2C11%2C181%2C102%2C20%2C153%2C141%2C46%2C85%2C90%2C149%2C176%2C183%2C8%2C4%2C5%2C7%2C6%2C3%2C103%2C115%2C32%2C17%2C31%2C18%2C33%2C34%2C35%2C37%2C55%2C163%2C87%2C126%2C22%2C24%2C51%2C47%2C49%2C48%2C95%2C104%2C108%2C124%2C160%2C164%2C53%2C125%2C29%2C26%2C133%2C79%2C43%2C166%2C165%2C167%2C157%2C155%2C30%2C42%2C66%2C123%2C178%2C80%2C21%2C128%2C93%2C76%2C23%2C97%2C98%2C130%2C96%2C151%2C150%2C154%2C109%2C177%2C180%2C41%2C56%2C127%2C54%2C161%2C72%2C185%2C110%2C184%2C210%2C255%2C84%2C274%2C273%2C272%2C14%2C25%2C28%2C40%2C62%2C117%2C68%2C10%2C73%2C111%2C112%2C113%2C119%2C144%2C38%2C36%2C146%2C147%2C148%2C143%2C142%2C172%2C86%2C175%2C173%2C174%2C57%2C69%2C67%2C137%2C19%2C179%2C52%2C324%2C325%2C326%2C323%2C340%2C362%2C248%2C237%2C70%2C238%2C236%2C365%2C356%2C59%2C249%2C121%2C145%2C92%2C135%2C61%2C134%2C140%2C139%2C65%2C74%2C168%2C88%2C89%2C129%2C44%2C39%2C60%2C63%2C114%2C182%2C1%2C138%2C16%2C136%2C12%2C2%2C64%2C105%2C15%2C75%2C71%2C132%2C101%2C100%2C187%2C188%2C106%2C107%2C9%2C116%2C186%2C58%2C158%2C99%2C91%2C81%2C131%2C120%2C169%2C50%2C159%2C0%2C94%2C152%2C156%2C170%2C45%2C122%2C13%2C189",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/polyfills-42372ed130431b0a.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/6474.d91c6ba1bfd2326a.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5437.3ad8020fbccdf339.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/6645.3a43853d1e2b3cad.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2328.19e02031b67f28b9.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/7202.98cbc4c73aa37e0e.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/webpack-1964d5872ff23f1a.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/framework-897195964c3fecc9.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/main-9689ff42eb6ce87c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/_app-6fd9836b904c9d39.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/8626-f3393f39a9c58e57.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/357-9bf04640a51fc3e3.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2867-2267fefa8242cdbd.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/9076-12b4cde8137686f7.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/9720-8ec9310d52e958c6.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/9002-a45dce06966ca58c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/7786-e5f790dd3060f465.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/4637-9767c7f6a16f51cb.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/4577-4e0aba0b448d7c18.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/8610-9844d9e05c77ef55.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5811-cf86e2d8e0ac6b6d.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1542-9f3d7f141aaf71de.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/pricing-82147cc67d785b87.js",
+      "https://homepage-cdn.tidio.com/_next/static/881caccc/_buildManifest.js",
+      "https://homepage-cdn.tidio.com/_next/static/881caccc/_ssgManifest.js",
+      "https://tracking.g2crowd.com/attribution_tracking/conversions/5547.js?p=https://www.tidio.com/pricing/&e=undefined",
+      "https://googleads.g.doubleclick.net/pagead/viewthroughconversion/878456734/?random=1793057450215&cv=11&fst=1793057450215&bg=ffffff&guid=ON&async=1&gtm=45be6an1v9102908102z8848697057za20gzb848697057zd848697057xeaxf1&gcd=13v3v3v3v5l1&dma=0&tag_exp=115938465~115938468~118897920~118897930~120213116~120385422~120469145~120469153~121246026~121246034&u_w=1440&u_h=900&url=https%3A%2F%2Fwww.tidio.com%2Fpricing%2F&rcb=11&frm=0&tiba=Tidio%20Pricing%E2%80%94Find%20the%20Best%20Plan%20for%20Your%20Business%20Needs&did=dMWZhNz&gdid=dMWZhNz&hn=www.googleadservices.com&npa=0&us_privacy=1---&pscdl=noapi&auid=1348242249.1793057419&uaa=x86&uab=64&uafvl=Google%2520Chrome%3B155.0.8059.85%7CChromium%3B155.0.8059.85%7CNot(A%253ABrand%3B24.0.0.0&uamb=0&uam=&uap=Windows&uapv=10.0&uaw=0&_tu=CA&data=ads_data_redaction%3Dfalse&ept=9&rfmt=3&fmt=4",
+      "https://googleads.g.doubleclick.net/pagead/viewthroughconversion/878456734/?random=1793057452077&cv=11&fst=1793057452077&bg=ffffff&guid=ON&async=1&en=gtag.config&gtm=45be6an1v9102908102za20ozb848697057zd848697057xecxf1&gcd=13v3v3v3v5l1&dma=0&tag_exp=115938465~115938468~118897920~118897930~120213116~120385422~120469145~120469153~121246026~121246034&u_w=1440&u_h=900&url=https%3A%2F%2Fwww.tidio.com%2Fpricing%2F&rcb=11&frm=0&tiba=Tidio%20Pricing%E2%80%94Find%20the%20Best%20Plan%20for%20Your%20Business%20Needs&did=dMWZhNz%2CdZTQ1Zm&gdid=dMWZhNz.dZTQ1Zm&hn=www.googleadservices.com&npa=0&us_privacy=1---&pscdl=noapi&auid=1348242249.1793057419&uaa=x86&uab=64&uafvl=Google%2520Chrome%3B155.0.8059.85%7CChromium%3B155.0.8059.85%7CNot(A%253ABrand%3B24.0.0.0&uamb=0&uam=&uap=Windows&uapv=10.0&uaw=0&_tu=CA&data=event%3Dgtag.config&ept=9&rfmt=3&fmt=4",
+      "https://scripts.clarity.ms/0.8.72/clarity.tidio.js",
+      "//code.tidio.co/w0i4b7fdeerfqqn4w8lwb7ahjasjnrmd.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2351-ec5292864b4c8e76.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/8992-ae2ee587b703503c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/9421-6abb1269f7892943.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5649-cafc978446560f7f.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1054-c59077935898408c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/7291-7137c76b58ec2820.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/live-chat-3270404909280222.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5469-1505c83c8f89ee5b.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1303-1eaa200dbe2f2319.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/contact-sales-2a920fa7266683c2.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5077-ee1da0a92750175f.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1101-4b3c5f3c12a88893.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2126-2939c0de65d913e8.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2737-4f728fb74e8c2a62.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent-4cb3ca957258c51d.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/trust-and-quality-a15c9e3de5a5d250.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/build-and-integrate-06e634b792bdf5b7.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/product-recommendations-0567836555a315bc.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/lyro-guidance-a0a56a0cc6b83e8b.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/lyro-actions-182d2b73c1d65d36.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/ai-agent/playground-5f122c64218170e7.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1378-55f4ea8829b2a2d9.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/features-cc5b6e59d9215099.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/6092-88de4e5c4569dafb.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/203-c61c673cb4a3e97c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/7509-94e91198b8a792ce.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/shared-inbox-bf3dbfca7cb240b9.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/visitors-list-d8ff198bbb66272d.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5426-55d124f50cc27f7d.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/1432-19b947d169145326.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/6190-8f6a918b612da2d1.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/home-variant-b-04c185df4ad49576.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5321-b7718c23b0722574.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2441-ecd21272c3b82ca5.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/analytics-ba951118dbe1a17d.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/4171-7dcf2f6cebd6e336.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/8487-143e2071a10d5765.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/vs/live-chat-8ad0ae4529511fce.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/watch-demo-7b9a1088651a455f.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/5301-8f0f386933b989df.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2628-9bdcc559be8161f4.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/resources-05de0c85d04c51f6.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/faq-f4ed3b8fcc0b26de.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/partners-4ec59fff4cdcfe4c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/contact-a868529587759b86.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/help-desk-08f4afb98ce13cb3.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/flows-c519f6c85b82fe70.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/about-4524396998f6e1e0.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/security-83822b89083f0e90.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/reviews-1552eb336a6d3af1.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/4354-6ca4af96b36ea4ce.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/integrations-9495b9f356f02ef6.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/resources/ebooks-012beb8856c3299c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/9260-7005d1d218691288.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/blog-7630a6a5444b12a8.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/vs/manychat-45ca4efed40b2559.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/vs/intercom-2e4dc2de64f54f39.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/vs/gorgias-cd725cb69d0c1b8e.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/vs/zendesk-be9db16e096651eb.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/vs/salesloft-drift-cf9accb538b61435.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/vs/chatfuel-103e9cf1b9936a37.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/vs/tawk-to-557c080a3651ba11.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/2129-f438cf7e9efba097.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/7530-cb4cac8205794627.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/mobile-sdk-b0a2d93f8dbffa73.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/newsroom-44bb48630da199ea.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/llm-info-0645ecb33f0a3a6c.js",
+      "https://homepage-cdn.tidio.com/_next/static/chunks/pages/%5Blocale%5D/resources/comparisons-d31042b910f79001.js"
+    ],
+    "text": "EN\n\nnotifications\nNotifications\n3\nunread\nLog in\narrow_outwardarrow_outwardarrow_outward\nLyro AI Agent\nProduct\nPricing\nSolutions\nResources\nStart for free\nContact sales\nYour AI-powered plans\nLyro AI Agent + Tidio Help Desk\nCombine AI and human conversations on the Tidio Platform\nFlows automation for support & sales\nUnified analytics and reporting\nLyro AI Agent only\nAdd an AI Agent to Zendesk, Salesforce, or any other help desk software\nAI handles repetitive queries\nPay only for AI conversations\nCalculate your costs based on your monthly usage needs\nBillable conversations\nLive conversations and tickets for your team\n50\n\n50\n\n100\n\n250\n\n400\n\n600\n\n800\n\n1 000\n\n1 500\n\n2 000\n\nMore\n\nLyro AI conversations\nAutomated by AI agent\n0\n\n0\n\n50\n\n100\n\n150\n\n200\n\n300\n\n500\n\n750\n\n1 000\n\nMore\n\nVisitors reached with Flows\nProactive chat automation\n100\n\n100\n\n2 000\n\n3 000\n\n5 000\n\n10 000\n\n15 000\n\n20 000\n\n30 000\n\n40 000\n\n50 000\n\n75 000\n\n100 000\n\nMore\n\nRecommended plan\nMonthly\nAnnually (2 months free)\nFree Plan\n50 Billable conversations\n$\n\n0\n\n/mo.\n\nLyro AI Agent\n50 Lyro AI conversations (one-time)\n$\n\n0\n\n/mo.\n\nFlows\n100 visitors reached\n$\n\n0\n\n/mo.\n\nTotal price\n$\n\n0\n\n/mo.\n\n7-day free trial\nCompare plans\nMonthly\nAnnually (2 months free)\nStarter\nHandle all customer conversations in one tool. Reply faster with smarter features.\n$\n\n24.17\n\n/mo.\n\n100 Billable conversations\n7-day free trial\nThis plan includes:\n50 Lyro AI Agent conversations (one-off)\n100 Flows visitors reached\nLive chat & Ticketing\nLive visitors list\nOperating hours\nBasic analytics\nLive chat channels\nGrowth\nPopular\nDeliver faster replies with smart automation and seamless collaboration.\nStarts at\n$\n\n49.17\n\n/mo.\n\nFrom 250 Billable conversations\n7-day free trial\nEverything in Starter, plus:\nAdvanced analytics\nUser permissions\nAutomatic chat assignment\nAutomatic reply\nLive typing preview\nViewed pages history\nMacros\nPlus\nGet premium features, priority support, and advanced team management for $300/mo. Pay separately for AI and human conversations at lower rates as you scale.\nStarts at\n$\n\n300\n\n/mo.\n\n+ monthly usage\nCustom Billable conversations\nContact sales\nEverything in Growth, plus:\nPremium support\nDedicated Success Manager\nDiscounted usage rates\nDepartments\nMultiproject\nCustom branding\nTicketing automations\nLive chat support\nOpenAPI\nCustom limits\nCustom number of seats\nLarger attachments\nPay by wire transfer\nPremium\nPartner with our team for guaranteed ongoing AI deployment, expert insights, and custom solutions at volume.\nContact for pricing\nCustom Billable conversations\nContact sales\nEverything in Plus, and:\nFrom 3 000 Lyro AI conversations\nGuaranteed 50% Lyro AI resolution rate\nPay-per-resolution billing\nMobile SDK\nAI insights & CSAT\nSuper admin role\nCustom analytics\nAdvanced Copilot\nSecurity & services\nLyro AI as a managed service\nSlack support\nCompliance\nSSO\n\nView all features\n\nMore automation, less effort with customer service add-ons\n\nLyro AI Agent\n\nOur customers average a 75% resolution rate with Lyro, the AI agent. Answer common questions and perform recurring tasks automatically so your team can focus on growing your business. Read more\n\nHuman handoff\n\nCustomizable communication style\n\nKnowledge-based responses\n\nAvailable as a stand-alone product\n\nStarts at\n\n$\n\n32.50\n\n/mo.\n\nFrom 50 Lyro AI conversations\n\n7-day free trial\nCalculate savings\n\nFlows\n\nIncrease conversions by 26% with contextual Flows. Boost your lead gen and sales funnels with Flows - no-code conversion paths that trigger at crucial moments in the customer journey. Read more\n\nCollect data\n\nQuote request\n\nHandle missed conversations\n\nAvailable as a stand-alone product\n\nStarts at\n\n$\n\n24.17\n\n/mo.\n\nFrom 2 000 visitors reached\n\n7-day free trial\nThe world’s most demanding brands trust Tidio with their customers\nFree\n$0/mo.\nGet started\nStarter\n$24.17/mo.\nGet started\nGrowth\nPopular\nStarts at $49.17/mo.\nGet started\nPlus\nStarts at $300/mo.\n+ monthly usage\nContact sales\nPremium\nContact for pricing\nContact sales\nCustomer support quota\nBillable conversations\n50\n100\nUp to 2 000\nCustom\nCustom\nSeats\n10\n10\n10\nCustom\nCustom\nLive chat & Ticketing\nLive Chat\nTicketing\nEmail management system\nLive video calls\nTicketing automations\nLyro AI Agent\nLyro AI Agent conversations\nYour first 50 conversations are free (lifetime). You can upgrade your monthly limit to 50 - 1 000.\nCustom\nCustom\nActions\nYour first Action is free. Full access is available with the purchase of a paid Lyro AI Agent quota (50-1 000 conversations).\nUp to 10\n10+\nFAQ upload\nFAQ scraper\nWebsite scraper\nImport Zendesk articles\nGuidance\n5\n5\n5\nUp to 10\n10+\nLyro product recommendation\nAvailable with the purchase of a paid Lyro AI Agent quota (50-1 000 conversations).\nLyro Connect\nLyro custom name\n100mb file upload size\nLyro AI as a managed service\nGuaranteed 50% Lyro AI resolution rate\nPay-per-resolution billing\nAnalysis & monitoring\nCopilot\nCopilot\nAdvanced Copilot\nFlows\nVisitors reached via Flows\nYour first 100 visitors reached via Flows are free. You can upgrade your monthly limit to 2 000 - 100 000.\nCustom\nCustom\nSales Flows templates\nFAQ Flows templates\nVisual Flows builder\nFeatures\nTidio AI reply assistant\nBasic analytics\nMultilanguage\nLive visitors list\nOperating hours\nChat page\nAdvanced analytics\nLive typing preview\nViewed pages history\nVisitors info\nVisitor notes\nOffline auto-reply\nAutomatic chat assignment\nAutomated satisfaction survey\nAutomated conversation solving\nMacros\nPermissions\nNative Shopify actions\nMultiproject\nDepartments\nOpenAPI\nCustom channels\nCustom analytics\nSuper admin role\nMobile SDK\nIntegrations\nMessenger integration\nInstagram integration\nWhatsApp integration\nEmail integration\nApp integrations\nApps\nDesktop app\nMobile app\nServices\nSupport over email\nSupport over live chat\nFlows building and strategy assistance\nPremium support\nDedicated Success Manager\nDiscounted usage rates\nTraining sessions\nAccount reviews\nPriority Service + Premium Support\nCompliance\nSSO\nSlack support\nDedicated services team\nPay by wire transfer\nCustomization\nBasic widget customization\nNo Tidio branding\nAdd-on (16.67 USD/mo.)\nCustom branding\nFrequently Asked Questions\nWhat is a Conversation?\nConversation is any live chat, ticket, email or social media channel conversation. A visitor, operator or an automated flow may initiate a conversation.\n \nRemember that not all conversations are counted as “Billable conversations”\nWhat is a “Billable conversation”?\n\"Billable conversation\" refers to any live chat, ticket, email or social media channel conversation that includes a message from a human agent (you). Unanswered messages initiated by visitors/customers are not counted, ensuring you're billed only for relevant interactions.\n \nResponses from Flows and Lyro AI Agent are not counted as ‘agent replies’.\nWill I pay for unwanted conversations?\nNo. A conversation is only billed as a Billable conversation once you reply using Tidio or proactively initiate a conversation with your visitor. If you don’t respond to a customer conversation – if it’s spam or simply a message that doesn’t require a reply – the conversation won’t count toward your monthly limit.\nWill I pay for multiple messages within one conversation?\nA conversation that receives a response by a human agent or is initiated by a human agent will only be counted as one Billable conversation regardless of how many messages are sent or received on the thread.\nHow does the free trial work?\nDuring the free 7-day trial, you can test all Tidio features and plans and see how to improve customer service and accelerate sales. You don’t need to provide us with your credit card information to access the free trial.\n \nAt the end of the trial, your account will automatically be downgraded to the Free plan unless you upgrade your subscription to a paid option.\n \nIt means that you can use the full feature set of any Customer Service, Lyro AI Agent or Flows plan within your first 7 days with Tidio.\nCan I change my subscription anytime I want?\nYes, you can. You can downgrade or upgrade your subscription at any time.\n \nPlease note that any subscription changes will come into effect at the start of your next billing cycle meaning that you will keep your premium features until the end of the existing cycle.\nCan I add Tidio live chat to more than one website/store?\nYes, you can add Tidio to multiple sites and/or stores.\n \nPlease note, however, that the live chat widget will share all the appearance and behavior settings across all your websites/stores. This means it will have the same color scheme, it will go online/offline according to the same DND hours, it will display the same offline messages, etc. If you want to have a different behavior for every website, talk to us.\nCan I send live chat messages?\nYes. The Customer Service plans enable you to proactively engage your website visitors through the live chat widget.\nWhat is Lyro AI Agent?\nLyro is an AI agent that resolves 75% of conversations on average for our customers. It turns customer questions into conversations and delivers personalized replies.\n \nUnlike Flows, which follow set rules and pathways, Lyro uses machine learning to understand questions and draws on your support content to create detailed responses.\nWhat is a Lyro conversation?\nA Lyro conversation is a customer interaction initiated through any channel integrated with Tidio that has at least one reply from our AI Agent.\n \nEven if Lyro replies a dozen times or more to solve the customer’s problem, or if the customer leaves the chat window and returns to it at a later time, that still counts as a single conversation.\nCan I purchase Lyro AI Agent or Flows as a standalone product?\nYes, each of our three core products - Lyro AI Agent, Customer Service and Flows - can be purchased individually or as part of a bundled plan in any configuration. This means you can choose to buy only the Lyro AI product or Flows and still benefit from the free limit of human conversations included in all subscriptions.\nHow can I use Flows?\nWith any Customer Service plan, you can add Flows templates to your website or manually create as many automated workflows as you want with our drag-and-drop Flows builder.\n \nAlthough your Flows can have an unlimited number of chats, the Free Customer Service plan limits them to interact with only 100 unique visitors per month. However, you can interact with up to 100 000 visitors per month by purchasing extra quota and a custom number of visitors with the Plus plan.\nWhat’s the difference between Flows and Lyro AI Agent?\nFlows\n\nAutomate marketing messages to help convert visitors or increase order value\nAnswer predefined questions\nRequire manual configuration\nStart when a visitor takes a specific action and can proactively engage users\nFollow the rules and conversational paths you set\nRun on our platform\n\nLyro AI Agent\n\nResolves 75% of conversations on average for our customers\nAnswers customer questions and performs recurring tasks\nUses your support content and natural language processing to understand questions and provide answers\nUnderstands customer intent and uses your content to personalize replies\nIs not limited to predefined questions. Lyro can answer follow-up questions using the information you provide\nRuns on our platform and integrates with other customer service tools\n\nFlows follow the paths you design, while Lyro AI Agent uses artificial intelligence to understand questions and hold conversations. Lyro can provide more details when a customer needs them. Flows can guide visitors toward a purchase.\n \nYou don’t have to choose between Lyro AI Agent and Flows. Use both to answer questions and engage visitors.\nWhen will my Lyro conversation limit refresh?\nEvery Tidio account starts with 50 Lyro conversations, but you need to upgrade to the Lyro AI Agent plan to refresh it monthly.\n \nYou can access higher Lyro conversation limits with the Lyro AI Agent and Plus plans. If you’re using the Lyro AI Agent or Plus plans, your limit refreshes 30 days from the moment you make the payment.\nWhen will my Flows limit refresh?\nThe limit refreshes every 30 days. If you are on the paid plan, the limit will refresh after 30 days, starting from the moment you have made your payment.\n \nIf you are on the Free plan, the limit will refresh after 30 days, starting from the moment you have created your account or from the moment when your last paid subscription has finished.\nHow does the ticketing system work?\nTidio’s AI-powered ticketing system enables you to transform incoming support emails, live chat conversations, and social media messages into tickets and assign them to available operators.\n \nYou can monitor tickets and add notes or custom tags to follow up on conversations.\n \nTidio automatically analyzes your conversations and organizes them based on customer intent so your support team can easily spot and prioritize important requests.\nHow many support agents can I add to my Tidio project?\nYou can add up to 10 agents on self-serve plans and custom numbers on the Plus package.\n\nTidio\n\n>\n\nPricing\n\nTIDIO\nAbout\nFAQ\nContact\nPartner Programs\nCareers\nSecurity\nTrust\nReviews\nNewsroom\nHey AI, learn about us\nPRODUCT\nPricing\nLyro AI Agent\nHelp Desk\nLive Chat\nFlows\nAll features\nIntegrations\nStart for free\nContact sales\nRESOURCES\nCustomer Stories\nWatch Demo\nAI Playground\nROI Calculator\nEbooks\nBlog\nCOMPARE\nTidio vs. Manychat\nTidio vs. LiveChat\nTidio vs. Intercom\nTidio vs. Gorgias\nTidio vs. Zendesk\nTidio vs. Salesloft Drift\nTidio vs. Chatfuel\nTidio vs. Tawk.to\nAll comparisons\nSUPPORT\nHelp Center\nDevelopers\nStatus Page\nProduct Updates\nRoadmap\nMobile SDK\nContact sales\nPricing\n★\n★\n★\n★\n★\n★\n★\n★\n★\n★\n4.6 on G2\n4.7 on Capterra\n4.7 on Shopify\n4.7 on Wordpress\n\nJoin 300k+ businesses that use Tidio\n\nImprove your business with sales, support, and customer service automation\n\nStart for free\n\nAvailable on:\n\nBrowser\nAndroid\niOS\nWindows\nMac\nCHATBOT\nBest AI Chatbots\nHow to Create a Chatbot\nBest Chatbot Apps\nBest Chatbot Builders\nBest AI Chatbot Platforms\nLIVE CHAT\nFree Live Chat Software\nHow to Add Live Chat to a Website\nEcommerce Live Chat\nLive Chat Statistics\nLive Chat for Sales\nCUSTOMER SERVICE\nBest Help Desk Software\nChat Widgets for Websites\nLive Chat for Customer Service\nWordPress Chatbot Plugins\nCustomer Service Chatbots\nSALES\nEcommerce Chatbots\nReal Estate Chatbots\nSales Chatbots\nChatbots for Business\nAI Chatbot Examples\nPLATFORMS\nShopify Live Chat Apps\nShopify Chatbot Apps\nWordPress Chat Plugins\nSquarespace Chat Plugins\nMagento Live Chat Extensions\nCHANNELS\nInstagram Chatbots\nFacebook Messenger Chatbot\nWhatsApp Chatbot\nInstagram Bots for Reactions\nWhatsApp Automations\n\nTidio 2026. All rights reserved.\n\nEN\n\nPrivacy Policy\nTerms and Conditions\nManage my privacy settings\nsupport@tidio.net"
+  },
+  "ms": 48982
+}

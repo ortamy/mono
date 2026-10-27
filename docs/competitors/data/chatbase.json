@@ -1,0 +1,1290 @@
+{
+  "id": "chatbase",
+  "name": "Chatbase",
+  "urls": {
+    "pricing": "https://www.chatbase.co/pricing"
+  },
+  "shots": [
+    "chatbase-home.png",
+    "chatbase-home-hero.png",
+    "chatbase-widget-open.png",
+    "chatbase-widget-open-crop.png",
+    "chatbase-home-full.png",
+    "chatbase-pricing.png",
+    "chatbase-pricing-full.png"
+  ],
+  "errors": [],
+  "consentHome": null,
+  "widgetHome": {
+    "candidates": [
+      {
+        "selector": "#chatbase-bubble-button",
+        "tag": "button",
+        "id": "chatbase-bubble-button",
+        "src": null,
+        "box": {
+          "x": 1369,
+          "y": 829,
+          "w": 55,
+          "h": 55
+        },
+        "insetFromRight": 16,
+        "insetFromBottom": 16,
+        "position": "fixed",
+        "zIndex": "46",
+        "background": "rgb(0, 0, 0)",
+        "backgroundImage": null,
+        "color": "lab(2.51107 0.242703 -0.886115)",
+        "border": "0px none lab(2.51107 0.242703 -0.886115)",
+        "borderRadius": "9999px",
+        "boxShadow": "rgba(0, 0, 0, 0.2) 0px 4px 8px 0px",
+        "ariaLabel": "Open Chatbase AI Agent",
+        "title": null,
+        "text": "",
+        "html": "<button type=\"button\" id=\"chatbase-bubble-button\" aria-label=\"Open Chatbase AI Agent\" aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-controls=\"chatbase-bubble-window\" data-base-open-aria-label=\"Open Chatbase AI Agent\" data-close-aria-label=\"Close Chatbase AI Agent\" style=\"position: fixed; border: 0px; bottom: 16px; right: 1rem; width: 55px; height: 55px; border-radius: 9999px; background-color: rgb(0, 0, 0); box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px; cursor: pointer; z-index: 2147483645; pointer-events: auto; transition: 0.2s ease-in-out; display: block; left: unset;\" data-open-aria-label=\"Open Chatbase AI Agent\" data-bubble-hidden=\"false\"><div style=\"display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; z-index: 2147483646; border-radius: 9999px; background-color: transparent; margin: 0px;\"><svg width=\"50%\" height=\"50%\" viewBox=\"0 0 24 24\" fill="
+      },
+      {
+        "selector": "[id^=\"chatbase\"]",
+        "tag": "button",
+        "id": "chatbase-bubble-button",
+        "src": null,
+        "box": {
+          "x": 1369,
+          "y": 829,
+          "w": 55,
+          "h": 55
+        },
+        "insetFromRight": 16,
+        "insetFromBottom": 16,
+        "position": "fixed",
+        "zIndex": "46",
+        "background": "rgb(0, 0, 0)",
+        "backgroundImage": null,
+        "color": "lab(2.51107 0.242703 -0.886115)",
+        "border": "0px none lab(2.51107 0.242703 -0.886115)",
+        "borderRadius": "9999px",
+        "boxShadow": "rgba(0, 0, 0, 0.2) 0px 4px 8px 0px",
+        "ariaLabel": "Open Chatbase AI Agent",
+        "title": null,
+        "text": "",
+        "html": "<button type=\"button\" id=\"chatbase-bubble-button\" aria-label=\"Open Chatbase AI Agent\" aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-controls=\"chatbase-bubble-window\" data-base-open-aria-label=\"Open Chatbase AI Agent\" data-close-aria-label=\"Close Chatbase AI Agent\" style=\"position: fixed; border: 0px; bottom: 16px; right: 1rem; width: 55px; height: 55px; border-radius: 9999px; background-color: rgb(0, 0, 0); box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px; cursor: pointer; z-index: 2147483645; pointer-events: auto; transition: 0.2s ease-in-out; display: block; left: unset;\" data-open-aria-label=\"Open Chatbase AI Agent\" data-bubble-hidden=\"false\"><div style=\"display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; z-index: 2147483646; border-radius: 9999px; background-color: transparent; margin: 0px;\"><svg width=\"50%\" height=\"50%\" viewBox=\"0 0 24 24\" fill="
+      }
+    ],
+    "fixed": [
+      {
+        "selector": "heuristic:button#chatbase-bubble-button",
+        "tag": "button",
+        "id": "chatbase-bubble-button",
+        "src": null,
+        "box": {
+          "x": 1369,
+          "y": 829,
+          "w": 55,
+          "h": 55
+        },
+        "insetFromRight": 16,
+        "insetFromBottom": 16,
+        "position": "fixed",
+        "zIndex": "46",
+        "background": "rgb(0, 0, 0)",
+        "backgroundImage": null,
+        "color": "lab(2.51107 0.242703 -0.886115)",
+        "border": "0px none lab(2.51107 0.242703 -0.886115)",
+        "borderRadius": "9999px",
+        "boxShadow": "rgba(0, 0, 0, 0.2) 0px 4px 8px 0px",
+        "ariaLabel": "Open Chatbase AI Agent",
+        "title": null,
+        "text": "",
+        "html": "<button type=\"button\" id=\"chatbase-bubble-button\" aria-label=\"Open Chatbase AI Agent\" aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-controls=\"chatbase-bubble-window\" data-base-open-aria-label=\"Open Chatbase AI Agent\" data-close-aria-label=\"Close Chatbase AI Agent\" style=\"position: fixed; border: 0px; bottom: 16px; right: 1rem; width: 55px; height: 55px; border-radius: 9999px; background-color: rgb(0, 0, 0); box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px; cursor: pointer; z-index: 2147483645; pointer-events: auto; transition: 0.2s ease-in-out; display: block; left: unset;\" data-open-aria-label=\"Open Chatbase AI Agent\" data-bubble-hidden=\"false\"><div style=\"display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; z-index: 2147483646; border-radius: 9999px; background-color: transparent; margin: 0px;\"><svg width=\"50%\" height=\"50%\" viewBox=\"0 0 24 24\" fill="
+      }
+    ],
+    "iframes": []
+  },
+  "widgetOpenAttempts": [
+    {
+      "selector": "#chatbase-bubble-button",
+      "clicked": true
+    },
+    {
+      "selector": "#chatbase-bubble-button",
+      "opened": true,
+      "panels": 1,
+      "iframes": []
+    }
+  ],
+  "widgetOpened": true,
+  "widgetState": {
+    "candidates": [
+      {
+        "selector": "#chatbase-bubble-button",
+        "tag": "button",
+        "id": "chatbase-bubble-button",
+        "src": null,
+        "box": {
+          "x": 1367,
+          "y": 827,
+          "w": 59,
+          "h": 59
+        },
+        "insetFromRight": 14,
+        "insetFromBottom": 14,
+        "position": "fixed",
+        "zIndex": "46",
+        "background": "rgb(0, 0, 0)",
+        "backgroundImage": null,
+        "color": "lab(2.51107 0.242703 -0.886115)",
+        "border": "0px none lab(2.51107 0.242703 -0.886115)",
+        "borderRadius": "9999px",
+        "boxShadow": "rgba(0, 0, 0, 0.2) 0px 4px 8px 0px",
+        "ariaLabel": "Close Chatbase AI Agent",
+        "title": null,
+        "text": "",
+        "html": "<button type=\"button\" id=\"chatbase-bubble-button\" aria-label=\"Close Chatbase AI Agent\" aria-expanded=\"true\" aria-haspopup=\"dialog\" aria-controls=\"chatbase-bubble-window\" data-base-open-aria-label=\"Open Chatbase AI Agent\" data-close-aria-label=\"Close Chatbase AI Agent\" style=\"position: fixed; border: 0px; bottom: 16px; right: 1rem; width: 55px; height: 55px; border-radius: 9999px; background-color: rgb(0, 0, 0); box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px; cursor: pointer; z-index: 2147483645; pointer-events: auto; transition: 0.2s ease-in-out; display: block; left: unset; transform: scale(1.08);\" data-open-aria-label=\"Open Chatbase AI Agent\" data-bubble-hidden=\"false\"><div style=\"display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; z-index: 2147483646; border-radius: 9999px; background-color: transparent; margin: 0px;\">\n  <svg id=\"closeIcon\" xmlns=\"h"
+      },
+      {
+        "selector": "[id^=\"chatbase\"]",
+        "tag": "button",
+        "id": "chatbase-bubble-button",
+        "src": null,
+        "box": {
+          "x": 1367,
+          "y": 827,
+          "w": 59,
+          "h": 59
+        },
+        "insetFromRight": 14,
+        "insetFromBottom": 14,
+        "position": "fixed",
+        "zIndex": "46",
+        "background": "rgb(0, 0, 0)",
+        "backgroundImage": null,
+        "color": "lab(2.51107 0.242703 -0.886115)",
+        "border": "0px none lab(2.51107 0.242703 -0.886115)",
+        "borderRadius": "9999px",
+        "boxShadow": "rgba(0, 0, 0, 0.2) 0px 4px 8px 0px",
+        "ariaLabel": "Close Chatbase AI Agent",
+        "title": null,
+        "text": "",
+        "html": "<button type=\"button\" id=\"chatbase-bubble-button\" aria-label=\"Close Chatbase AI Agent\" aria-expanded=\"true\" aria-haspopup=\"dialog\" aria-controls=\"chatbase-bubble-window\" data-base-open-aria-label=\"Open Chatbase AI Agent\" data-close-aria-label=\"Close Chatbase AI Agent\" style=\"position: fixed; border: 0px; bottom: 16px; right: 1rem; width: 55px; height: 55px; border-radius: 9999px; background-color: rgb(0, 0, 0); box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px; cursor: pointer; z-index: 2147483645; pointer-events: auto; transition: 0.2s ease-in-out; display: block; left: unset; transform: scale(1.08);\" data-open-aria-label=\"Open Chatbase AI Agent\" data-bubble-hidden=\"false\"><div style=\"display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; z-index: 2147483646; border-radius: 9999px; background-color: transparent; margin: 0px;\">\n  <svg id=\"closeIcon\" xmlns=\"h"
+      },
+      {
+        "selector": "[id^=\"chatbase\"]",
+        "tag": "div",
+        "id": "chatbase-bubble-window",
+        "src": null,
+        "box": {
+          "x": 1018,
+          "y": 50,
+          "w": 406,
+          "h": 765
+        },
+        "insetFromRight": 16,
+        "insetFromBottom": 85,
+        "position": "fixed",
+        "zIndex": "46",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "lab(2.51107 0.242703 -0.886115)",
+        "border": "0px none lab(2.51107 0.242703 -0.886115)",
+        "borderRadius": "20px",
+        "boxShadow": "rgba(0, 0, 0, 0) 0px 260px 73px 0px, rgba(0, 0, 0, 0.01) 0px 166px 67px 0px, rgba(0, 0, 0, 0.02) 0px 94px 56px 0px, rgba(0, 0, 0, 0.03) 0px 42px 42px 0px, rgba(0, 0, 0, 0.04) 0px 10px 23px 0px",
+        "ariaLabel": "Chatbase AI Agent",
+        "title": null,
+        "text": "",
+        "html": "<div id=\"chatbase-bubble-window\" role=\"dialog\" aria-label=\"Chatbase AI Agent\" aria-modal=\"false\" style=\"border-width: medium; border-style: none; border-color: currentcolor; border-image: none; position: fixed; flex-direction: column; justify-content: space-between; bottom: 85px; right: 1rem; width: 406px; height: min(85dvh, 100dvh - 101px); max-height: 824px; border-radius: 20px; display: flex; z-index: 2147483646; pointer-events: auto; overflow: hidden; left: unset;\"><div style=\"display: none; justify-content: center; height: 100%; width: 100%; align-items: center; position: absolute; background-color: white;\"><svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" style=\"width:24px;height:24px;\">\n    <style>\n      @keyframes chatbase-spin { 100% { transform: rotate(360deg); } }\n      @keyframes chatbase-dash { 0% { stroke-dasharray: 1, 150; stroke-dashoffset: 0; } 50% { stroke-das"
+      },
+      {
+        "selector": "iframe[title*=\"chat\" i]",
+        "tag": "iframe",
+        "id": null,
+        "src": "https://www.chatbase.co/chatbot-iframe/z2c2HSfKnCTh5J4650V0I?theme=dark&hostLang=en",
+        "box": {
+          "x": 1018,
+          "y": 50,
+          "w": 406,
+          "h": 765
+        },
+        "insetFromRight": 16,
+        "insetFromBottom": 85,
+        "position": "absolute",
+        "zIndex": "auto",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "lab(2.51107 0.242703 -0.886115)",
+        "border": "0px none lab(2.51107 0.242703 -0.886115)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": null,
+        "title": "Chatbase AI Agent",
+        "text": "",
+        "html": "<iframe allow=\"microphone\" referrerpolicy=\"no-referrer-when-downgrade\" title=\"Chatbase AI Agent\" src=\"https://www.chatbase.co/chatbot-iframe/z2c2HSfKnCTh5J4650V0I?theme=dark&amp;hostLang=en\" style=\"height: 100%; width: 100%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; display: flex; visibility: visible; position: absolute;\"></iframe>"
+      },
+      {
+        "selector": "iframe[src*=\"chatbase\" i]",
+        "tag": "iframe",
+        "id": null,
+        "src": "https://www.chatbase.co/chatbot-iframe/z2c2HSfKnCTh5J4650V0I?theme=dark&hostLang=en",
+        "box": {
+          "x": 1018,
+          "y": 50,
+          "w": 406,
+          "h": 765
+        },
+        "insetFromRight": 16,
+        "insetFromBottom": 85,
+        "position": "absolute",
+        "zIndex": "auto",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "lab(2.51107 0.242703 -0.886115)",
+        "border": "0px none lab(2.51107 0.242703 -0.886115)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": null,
+        "title": "Chatbase AI Agent",
+        "text": "",
+        "html": "<iframe allow=\"microphone\" referrerpolicy=\"no-referrer-when-downgrade\" title=\"Chatbase AI Agent\" src=\"https://www.chatbase.co/chatbot-iframe/z2c2HSfKnCTh5J4650V0I?theme=dark&amp;hostLang=en\" style=\"height: 100%; width: 100%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; display: flex; visibility: visible; position: absolute;\"></iframe>"
+      }
+    ],
+    "fixed": [
+      {
+        "selector": "heuristic:button#chatbase-bubble-button",
+        "tag": "button",
+        "id": "chatbase-bubble-button",
+        "src": null,
+        "box": {
+          "x": 1367,
+          "y": 827,
+          "w": 59,
+          "h": 59
+        },
+        "insetFromRight": 14,
+        "insetFromBottom": 14,
+        "position": "fixed",
+        "zIndex": "46",
+        "background": "rgb(0, 0, 0)",
+        "backgroundImage": null,
+        "color": "lab(2.51107 0.242703 -0.886115)",
+        "border": "0px none lab(2.51107 0.242703 -0.886115)",
+        "borderRadius": "9999px",
+        "boxShadow": "rgba(0, 0, 0, 0.2) 0px 4px 8px 0px",
+        "ariaLabel": "Close Chatbase AI Agent",
+        "title": null,
+        "text": "",
+        "html": "<button type=\"button\" id=\"chatbase-bubble-button\" aria-label=\"Close Chatbase AI Agent\" aria-expanded=\"true\" aria-haspopup=\"dialog\" aria-controls=\"chatbase-bubble-window\" data-base-open-aria-label=\"Open Chatbase AI Agent\" data-close-aria-label=\"Close Chatbase AI Agent\" style=\"position: fixed; border: 0px; bottom: 16px; right: 1rem; width: 55px; height: 55px; border-radius: 9999px; background-color: rgb(0, 0, 0); box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px; cursor: pointer; z-index: 2147483645; pointer-events: auto; transition: 0.2s ease-in-out; display: block; left: unset; transform: scale(1.08);\" data-open-aria-label=\"Open Chatbase AI Agent\" data-bubble-hidden=\"false\"><div style=\"display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; z-index: 2147483646; border-radius: 9999px; background-color: transparent; margin: 0px;\">\n  <svg id=\"closeIcon\" xmlns=\"h"
+      }
+    ],
+    "iframes": [
+      {
+        "src": "https://www.chatbase.co/chatbot-iframe/z2c2HSfKnCTh5J4650V0I?theme=dark&hostLang=en",
+        "title": "Chatbase AI Agent",
+        "box": {
+          "x": 1018,
+          "y": 50,
+          "w": 406,
+          "h": 765
+        }
+      }
+    ]
+  },
+  "widgetPanelBox": {
+    "x": 1018,
+    "y": 50,
+    "width": 406,
+    "height": 765
+  },
+  "home": {
+    "url": "https://www.chatbase.co/",
+    "title": "AI Agents for Customer Experience & Support | Chatbase",
+    "description": "Chatbase is the AI customer experience platform. Its AI agents resolve complex queries and reduce ticket volume in every channel for over 10,000 businesses.",
+    "headings": [
+      {
+        "tag": "h1",
+        "text": "Conversational agents for customer experience"
+      },
+      {
+        "tag": "h2",
+        "text": "One agent for every customer interaction, runs support, sales, and product guidance 24/7"
+      },
+      {
+        "tag": "h3",
+        "text": "Customer Support agent"
+      },
+      {
+        "tag": "h3",
+        "text": "Sales agent"
+      },
+      {
+        "tag": "h3",
+        "text": "Product guidance agent"
+      },
+      {
+        "tag": "h2",
+        "text": "The agent lifecycle"
+      },
+      {
+        "tag": "h2",
+        "text": "The agent lifecycle"
+      },
+      {
+        "tag": "h2",
+        "text": "The complete product suite for customer-facing agents. Build, deploy and optimize across every channel, on one platform."
+      },
+      {
+        "tag": "h2",
+        "text": "Build once and deploy everywhere"
+      },
+      {
+        "tag": "h2",
+        "text": "Build once and deploy everywhere"
+      },
+      {
+        "tag": "h2",
+        "text": "Trusted by 10,000+ brands, resolving millions of conversations"
+      },
+      {
+        "tag": "h3",
+        "text": "How Sandbox VR gives 1,000+ employees instant operational answers across 90 locations"
+      },
+      {
+        "tag": "h3",
+        "text": "How Arcadis built a repeatable AI communication model for public infrastructure projects"
+      },
+      {
+        "tag": "h3",
+        "text": "How Thotis Media guides 7 million French students with a constellation of 18 AI agents"
+      },
+      {
+        "tag": "h2",
+        "text": "Enterprise-grade security"
+      },
+      {
+        "tag": "h3",
+        "text": "GDPR"
+      },
+      {
+        "tag": "h3",
+        "text": "SOC 2 Type II"
+      },
+      {
+        "tag": "h3",
+        "text": "HIPAA"
+      },
+      {
+        "tag": "h3",
+        "text": "Your data stays yours"
+      },
+      {
+        "tag": "h3",
+        "text": "Data encryption"
+      },
+      {
+        "tag": "h3",
+        "text": "Secure integrations"
+      },
+      {
+        "tag": "h2",
+        "text": "Built for your industry"
+      },
+      {
+        "tag": "h2",
+        "text": "The world’s best customer experiences run on Chatbase"
+      },
+      {
+        "tag": "h3",
+        "text": "Product"
+      },
+      {
+        "tag": "h3",
+        "text": "Features"
+      },
+      {
+        "tag": "h3",
+        "text": "Compare"
+      },
+      {
+        "tag": "h3",
+        "text": "Channels"
+      },
+      {
+        "tag": "h3",
+        "text": "Integrations"
+      },
+      {
+        "tag": "h3",
+        "text": "Resources"
+      },
+      {
+        "tag": "h3",
+        "text": "Company"
+      },
+      {
+        "tag": "h3",
+        "text": "Policy"
+      },
+      {
+        "tag": "h3",
+        "text": "Product"
+      },
+      {
+        "tag": "h3",
+        "text": "Features"
+      },
+      {
+        "tag": "h3",
+        "text": "Compare"
+      },
+      {
+        "tag": "h3",
+        "text": "Channels"
+      },
+      {
+        "tag": "h3",
+        "text": "Integrations"
+      },
+      {
+        "tag": "h3",
+        "text": "Resources"
+      },
+      {
+        "tag": "h3",
+        "text": "Company"
+      },
+      {
+        "tag": "h3",
+        "text": "Policy"
+      }
+    ],
+    "metrics": [
+      "100%",
+      "75%",
+      "50%",
+      "25%",
+      "0%",
+      "Aplazo streamlines shopper and merchant support with AI agents across 50K+ merchants",
+      "DeepSeek V4-Pro",
+      "Grok 4.5",
+      "Trusted by 10,000+ brands,",
+      "How Sandbox VR gives 1,000+ employees instant operational answers across 90 locations",
+      "93%",
+      "1000+",
+      "7M"
+    ],
+    "priceCards": [],
+    "cta": [
+      "Product",
+      "Solutions",
+      "Resources",
+      "Customers",
+      "Enterprise",
+      "Pricing",
+      "Login",
+      "Start free trial",
+      "Get a demo",
+      "Create Agent",
+      "01Build",
+      "02Test",
+      "03Deploy",
+      "04Optimize",
+      "Learn more",
+      "Chat",
+      "Email",
+      "Voice",
+      "Read case study",
+      "Retail & E-commerce",
+      "Technology",
+      "Travel & Hospitality",
+      "Financial Services",
+      "Create agent",
+      "Security",
+      "Chatbase Experts",
+      "Hire an Expert",
+      "Affiliates",
+      "Product overview",
+      "Widgets",
+      "Helpdesk",
+      "Procedures",
+      "Backstage",
+      "Decagon",
+      "Botpress",
+      "Slack",
+      "Blog",
+      "Docs",
+      "Changelog",
+      "Guide",
+      "Contact us",
+      "Trust",
+      "Careers",
+      "Privacy Policy",
+      "Terms & conditions",
+      "DPA",
+      "Cookie Policy",
+      "Hey AI, learn about us",
+      "Features",
+      "Compare",
+      "Channels",
+      "Integrations",
+      "Company",
+      "Policy",
+      "Chatbase",
+      "Reject",
+      "Details",
+      "Accept",
+      "✕"
+    ],
+    "ctaLinks": [
+      {
+        "text": "Customers",
+        "href": "/customers"
+      },
+      {
+        "text": "Enterprise",
+        "href": "/enterprise"
+      },
+      {
+        "text": "Pricing",
+        "href": "/pricing"
+      },
+      {
+        "text": "Login",
+        "href": "/auth/signin"
+      },
+      {
+        "text": "Start free trial",
+        "href": "/dashboard?next=create-new-chatbot"
+      },
+      {
+        "text": "Get a demo",
+        "href": "/enterprise"
+      },
+      {
+        "text": "Create Agent",
+        "href": "/dashboard?next=create-new-chatbot"
+      },
+      {
+        "text": "Create Agent",
+        "href": "/dashboard?next=create-new-chatbot"
+      },
+      {
+        "text": "Learn more",
+        "href": "/customers/aplazo"
+      },
+      {
+        "text": "Create Agent",
+        "href": "/dashboard?next=create-new-chatbot"
+      },
+      {
+        "text": "Create Agent",
+        "href": "/dashboard?next=create-new-chatbot"
+      },
+      {
+        "text": "Read case study",
+        "href": "/customers/sandbox-vr"
+      },
+      {
+        "text": "Read case study",
+        "href": "/customers/arcadis"
+      },
+      {
+        "text": "Read case study",
+        "href": "/customers/thotis-media"
+      },
+      {
+        "text": "Learn more",
+        "href": "/security"
+      },
+      {
+        "text": "Retail & E-commerce",
+        "href": "/industry/retail"
+      },
+      {
+        "text": "Technology",
+        "href": "/industry/tech"
+      },
+      {
+        "text": "Travel & Hospitality",
+        "href": "/industry/travel"
+      },
+      {
+        "text": "Financial Services",
+        "href": "/industry/financial-services"
+      },
+      {
+        "text": "Create agent",
+        "href": "/dashboard?next=create-new-chatbot"
+      },
+      {
+        "text": "Get a demo",
+        "href": "/enterprise"
+      },
+      {
+        "text": "Security",
+        "href": "/security"
+      },
+      {
+        "text": "Chatbase Experts",
+        "href": "/experts"
+      },
+      {
+        "text": "Hire an Expert",
+        "href": "/experts/hire"
+      },
+      {
+        "text": "Affiliates",
+        "href": "https://partners.dub.co/chatbase"
+      },
+      {
+        "text": "Product overview",
+        "href": "/features/product-overview"
+      },
+      {
+        "text": "Widgets",
+        "href": "/features/widgets"
+      },
+      {
+        "text": "Helpdesk",
+        "href": "/features/helpdesk"
+      },
+      {
+        "text": "Procedures",
+        "href": "/features/procedures"
+      },
+      {
+        "text": "Backstage",
+        "href": "/features/backstage"
+      },
+      {
+        "text": "Decagon",
+        "href": "/compare/decagon"
+      },
+      {
+        "text": "Botpress",
+        "href": "/compare/botpress"
+      },
+      {
+        "text": "Chat",
+        "href": "/chat"
+      },
+      {
+        "text": "Email",
+        "href": "/email"
+      },
+      {
+        "text": "Voice",
+        "href": "/voice"
+      },
+      {
+        "text": "Slack",
+        "href": "/integrations/slack"
+      },
+      {
+        "text": "Customers",
+        "href": "/customers"
+      },
+      {
+        "text": "Blog",
+        "href": "/blog"
+      },
+      {
+        "text": "Pricing",
+        "href": "/pricing"
+      },
+      {
+        "text": "Docs",
+        "href": "https://www.chatbase.co/docs/developer-guides/overview"
+      },
+      {
+        "text": "Changelog",
+        "href": "/changelog"
+      },
+      {
+        "text": "Guide",
+        "href": "https://www.chatbase.co/docs/user-guides/quick-start/introduction"
+      },
+      {
+        "text": "Contact us",
+        "href": "/help"
+      },
+      {
+        "text": "Trust",
+        "href": "https://trust.chatbase.co/"
+      },
+      {
+        "text": "Enterprise",
+        "href": "/enterprise"
+      },
+      {
+        "text": "Careers",
+        "href": "https://jobs.ashbyhq.com/chatbase"
+      },
+      {
+        "text": "Privacy Policy",
+        "href": "/legal/privacy"
+      },
+      {
+        "text": "Terms & conditions",
+        "href": "/legal/terms"
+      },
+      {
+        "text": "DPA",
+        "href": "/legal/dpa"
+      },
+      {
+        "text": "Cookie Policy",
+        "href": "/legal/cookie-policy"
+      },
+      {
+        "text": "Hey AI, learn about us",
+        "href": "/llm-info"
+      },
+      {
+        "text": "Hey AI, learn about us",
+        "href": "/llm-info"
+      }
+    ],
+    "widgetScripts": [
+      "https://googleads.g.doubleclick.net/pagead/viewthroughconversion/11270364812/?random=1793057526175&cv=11&fst=1793057526175&bg=ffffff&guid=ON&async=1&en=gtag.config&gtm=45be6an1v9137898348za208zd9137898348xecxf1&gcd=13l3l3l3l1l1&dma=0&tag_exp=115938466~115938469~118897920~118897930~120213116~120385423~120469145~120469153~121246026~121246034~123620777&u_w=1440&u_h=900&url=https%3A%2F%2Fwww.chatbase.co%2F&rcb=17&frm=0&tiba=AI%20Agents%20for%20Customer%20Experience%20%26%20Support%20%7C%20Chatbase&hn=www.googleadservices.com&npa=0&pscdl=noapi&auid=1711258608.1793057526&uaa=x86&uab=64&uafvl=Google%2520Chrome%3B155.0.8059.85%7CChromium%3B155.0.8059.85%7CNot(A%253ABrand%3B24.0.0.0&uamb=0&uam=&uap=Windows&uapv=10.0&uaw=0&data=event%3Dgtag.config&ept=9&rfmt=3&fmt=4",
+      "https://www.chatbase.co/embed.min.js",
+      "https://www.chatbase.co/chatbot-iframe/z2c2HSfKnCTh5J4650V0I?theme=dark&hostLang=en",
+      "https://connect.facebook.net/signals/config/2178469352913388?v=2.9.427&r=stable&domain=www.chatbase.co&hme=766752a074f0cb0756dd3275a46fdecbcfe3de1ab8f573546734b619e44d384f&ex_m=118%2C241%2C171%2C27%2C82%2C83%2C162%2C78%2C77%2C11%2C181%2C102%2C20%2C153%2C141%2C46%2C85%2C90%2C149%2C176%2C183%2C8%2C4%2C5%2C7%2C6%2C3%2C103%2C115%2C32%2C17%2C31%2C18%2C33%2C34%2C35%2C37%2C55%2C163%2C87%2C126%2C22%2C24%2C51%2C47%2C49%2C48%2C95%2C104%2C108%2C124%2C160%2C164%2C53%2C125%2C29%2C26%2C133%2C79%2C43%2C166%2C165%2C167%2C157%2C155%2C30%2C42%2C66%2C123%2C178%2C80%2C21%2C128%2C93%2C76%2C23%2C97%2C98%2C130%2C96%2C151%2C150%2C154%2C109%2C177%2C180%2C41%2C56%2C127%2C54%2C161%2C72%2C185%2C110%2C184%2C210%2C255%2C84%2C274%2C273%2C272%2C14%2C25%2C28%2C40%2C62%2C117%2C68%2C10%2C73%2C111%2C112%2C113%2C119%2C144%2C38%2C36%2C146%2C147%2C148%2C143%2C142%2C172%2C86%2C175%2C173%2C174%2C57%2C69%2C67%2C137%2C19%2C179%2C52%2C324%2C325%2C326%2C323%2C340%2C362%2C248%2C237%2C70%2C238%2C236%2C365%2C356%2C59%2C249%2C121%2C145%2C92%2C135%2C61%2C134%2C140%2C139%2C65%2C74%2C168%2C88%2C89%2C129%2C44%2C39%2C60%2C63%2C114%2C182%2C1%2C138%2C16%2C136%2C12%2C2%2C64%2C105%2C15%2C75%2C71%2C132%2C101%2C100%2C187%2C188%2C106%2C107%2C9%2C116%2C186%2C58%2C158%2C99%2C91%2C81%2C131%2C120%2C169%2C50%2C159%2C0%2C94%2C152%2C156%2C170%2C45%2C122%2C13%2C189"
+    ],
+    "text": "Product\nSolutions\nResources\nCustomers\nEnterprise\nPricing\nLogin\n4.8\nThe leading AI agent for CX\nConversational agents for customer experience\n\nAI agents that meet customers at every stage of their journey, across chat, email, and voice, to resolve issues end to end and increase revenue.\n\nStart free trial\nGet a demo\nOne agent for every customer interaction, runs support, sales, and product guidance 24/7\nCustomer Support agent\n\nResolve complex support queries accurately across live chat, email, phone, Slack, and more.\n\nSales agent\n\nEngage prospects, answer product questions, and guide conversations toward revenue.\n\nProduct guidance agent\n\nHelp customers find info and understand your products with a clear, on-brand voice.\n\n\"Chatbase is a strong signal of how customer support will evolve. It is an early adopter of the agentic approach, which will become increasingly effective, trusted, and prominent.\"\n\nMarc Manara, Head of Startups\n\nThe agent lifecycle\n01\nBuild\nConnect your data sources, define your agent's role, and set guardrails. No code required — ready in minutes.\n02\nTest\nRun real customer scenarios before going live. Validate accuracy, brand consistency, and edge case handling across every channel.\n03\nDeploy\nPublish your agent across chat, WhatsApp, email, Slack, and more with a single click. Goes live instantly.\n04\nOptimize\nTrack resolution rates, review escalations, and refine instructions. Your agent improves with every conversation.\nCreate Agent\nAnalytics\nPositive\n713\nNeutral\n361\nNegative\n120\nUnspecified\n53\n100%\n75%\n50%\n25%\n0%\nApr 11\nApr 13\nApr 15\nApr 17\nApr 19\nApr 21\nApr 23\nUser feedback\nPositive\n643\nNegative\n235\nConversation rating\n242\n142\n108\n87\n4\n\nAplazo streamlines shopper and merchant support with AI agents across 50K+ merchants\n\nLearn more\nThe complete product suite for customer-facing agents. Build, deploy and optimize across every channel, on one platform.\n\nProcedures written in plain language,\nfollowed step by step with actions built in.\n\n1.\nAsk for the email on the account.\n2.\nUse \nget_subscription\n to retrieve the current plan.\n3.\nConfirm which plan the customer wants to upgrade to.\n4.\nExplain the price difference and proration.\n5.\nCheck the payment method on file.\n6.\nUse \nupdate_subscription\n to apply the upgrade.\n7.\nCheck the customer information.\nCancel subscription\nOrder status lookup\nUpgrade plan\nCancel subscription\nOrder status lookup\n\nWidgets let agents respond with\ninteractive components, not just text.\n\nYour package is in transit and will arrive in 2 days.\n\nYour package is\nIn-transit\nUpdated 2m ago\nAI Agent\n\nHelpdesk built for AI and humans\nworking from the same conversation.\n\nHelpdesk\n\nStatus\nRequestor\nTicket details\nLast updated\nNew\nJane Doe\nPayment issue\nI was charged twice for my subscription this month. Can someone look into this ASAP?\n30m\nNew\nJohn Smith\nLogin problem\nI can’t log in even after resetting my password twice. Keeps showing an error.\n45m\nOn hold\nAlice Jones\nBug report\nThe dashboard freezes every time I try to export a report. Please check.\n50m\nClosed\nBob Brown\nAccount cancellation\nI canceled my plan last week but just got billed again. What’s happening?\n1h\nClosed\nSara Wilson\nFeature request\nWould love a dark mode option for better readability at night.\n2h\nOn hold\nMark Lee\nIntegration help\nNeed help setting up the Slack integration — can’t find the API key.\n2h\nOn you\nEmily Clark\nOnboarding question\nHow do I invite team members to join our workspace?\n3h\n\nBackstage is your agent, offstage.\nAsk it about customers, tell it what to fix.\n\nSummarize issues customers are facing\nCompleted 3 actions\n\nSummary of customer issues this week.\n\nPricing and billing\n435\nAccount setup\n312\nAPI integration\n302\nProduct features and usage\n248\nBug reports and errors\n212\nAI Agent\nEnable escalation with live chat if a user\nsounds upset or has a billing issue\nAI Agent\n\nAnalytics on topics, sentiment, and trends.\n\nPositive\n713\nJul 5\n541\n\nIntegrations with CRMs, helpdesks, and more.\n\nPlayground for testing models and settings.\n\nClaude Fable 5\nGemini 3.5 Flash\nGPT-5.6 family\nDeepSeek V4-Pro\nGrok 4.5\nKimi K2.7\n“Chatbase gave us a powerful, flexible way to launch our AI chatbot without the complexity we saw in other platforms. Guests report strong satisfaction, and the system has been easy for our team to maintain. The customization options let us match our brand voice, and the platform continues to scale with us.”\n\nMark Kupferman, CMO, Chuck E Cheese\n\nRhymthmbox\ngetrhythm\nWhat can you do?\nI can build, train, and deploy AI agents across your channels.\nBuild once and deploy everywhere\nChat\nYour customers can talk to your agent on your Website, Meta Apps, Slack and more!\nEmail\nHandle inbound support emails automatically. Your agent reads, responds, and resolves — around the clock, without a queue.\nVoice\nLet customers call and get instant answers. Your agent handles questions over voice with natural, conversational responses.\nCreate Agent\nTrusted by 10,000+ brands,\nresolving millions of conversations\nHow Sandbox VR gives 1,000+ employees instant operational answers across 90 locations\n\n93%\n\nResolution accuracy\n\n1000+\n\nQuestions resolved per week\n\nRead case study\nHow Arcadis built a repeatable AI communication model for public infrastructure projects\n\n100%\n\nOfficial sourced answers\n\n24/7\n\nCitizen access to project info\n\nRead case study\nHow Thotis Media guides 7 million French students with a constellation of 18 AI agents\n\n7M\n\nStudents guided per year\n\n18\n\nAI agents deployed\n\nRead case study\n4.8\n\nChatbase is committed to delivering the top customer support platform for those who demand excellence.\n\nEnterprise-grade security\n\nWe follow industry-leading compliance standards and best-in-class encryption protocols to keep your customer data safe.\n\nLearn more\nGDPR\n\nFull compliance with EU data protection standards.\n\nSOC 2 Type II\n\nIndependently audited for security and reliability.\n\nHIPAA\n\nBuilt to handle protected health information safely.\n\nYour data stays yours\n\nYour data is only accessible to your AI agent and not used to train models.\n\nData encryption\n\nData is encrypted at rest and in transit using standard algorithms.\n\nSecure integrations\n\nWe use verified variables to ensure users access their own data.\n\nBuilt for your industry\nRetail & E-commerce\nShoppers want sizing, shipping, and returns answered instantly. AI agents trained on your catalog and policies keep them moving to checkout.\n\nAI Agent\nTechnology\nYour users want help inside the product, not a ticket queue. Embed an identity-verified AI agent in your app, docs, and Slack.\nTravel & Hospitality\nGuests ask about availability, rates, and check-in at every hour. AI agents answer across chat, email, and voice, connected to your PMS and booking engine.\nFinancial Services\nLost cards, disputed charges, and account changes cannot wait on hold. AI agents resolve them across every channel, inside the guardrails you set.\nThe world’s best customer experiences run on Chatbase\n\nJoin thousands of teams using Chatbase to build AI agents that deliver exceptional support at scale — across chat, email, and voice.\n\nCreate agent\nGet a demo\nProduct\nSecurity\nChatbase Experts\nHire an Expert\nAffiliates\nFeatures\nProduct overview\nWidgets\nHelpdesk\nProcedures\nBackstage\nCompare\nDecagon\nBotpress\nChannels\nChat\nEmail\nVoice\nIntegrations\nSlack\nResources\nCustomers\nBlog\nPricing\nDocs\nChangelog\nGuide\nContact us\nCompany\nTrust\nEnterprise\nCareers\nPolicy\nPrivacy Policy\nTerms & conditions\nDPA\nCookie Policy\n\nRequest AI summary\n\n© 2026 Chatbase Inc.\n\nHey AI, learn about us\n\nThis site uses cookies to measure and improve your experience.\n\nReject\nDetails\nAccept"
+  },
+  "consentPricing": null,
+  "pricing": {
+    "url": "https://www.chatbase.co/pricing",
+    "title": "Pricing - Chatbase",
+    "description": "Pricing for AI customer support agents. Choose the perfect plan for your conversational AI platform. Transform customer interactions with intelligent support.",
+    "headings": [
+      {
+        "tag": "h1",
+        "text": "Pricing"
+      },
+      {
+        "tag": "h2",
+        "text": "Get more out of your plans"
+      },
+      {
+        "tag": "h3",
+        "text": "Auto recharge credits"
+      },
+      {
+        "tag": "h3",
+        "text": "Remove 'Powered By Chatbase'"
+      },
+      {
+        "tag": "h3",
+        "text": "Extra agents"
+      },
+      {
+        "tag": "h3",
+        "text": "Extra storage"
+      },
+      {
+        "tag": "h2",
+        "text": "Compare plans"
+      },
+      {
+        "tag": "h2",
+        "text": "Enterprise-grade security"
+      },
+      {
+        "tag": "h3",
+        "text": "GDPR"
+      },
+      {
+        "tag": "h3",
+        "text": "SOC 2 Type II"
+      },
+      {
+        "tag": "h3",
+        "text": "HIPAA"
+      },
+      {
+        "tag": "h3",
+        "text": "Your data stays yours"
+      },
+      {
+        "tag": "h3",
+        "text": "Data encryption"
+      },
+      {
+        "tag": "h3",
+        "text": "Secure integrations"
+      },
+      {
+        "tag": "h2",
+        "text": "Frequently asked questions"
+      },
+      {
+        "tag": "h3",
+        "text": "Which plan is right for my company?"
+      },
+      {
+        "tag": "h3",
+        "text": "How do message credits work?"
+      },
+      {
+        "tag": "h3",
+        "text": "When are my message credits renewed?"
+      },
+      {
+        "tag": "h3",
+        "text": "How do auto-recharge message credits work?"
+      },
+      {
+        "tag": "h3",
+        "text": "What is the difference between subscription credits and auto-recharge credits?"
+      },
+      {
+        "tag": "h3",
+        "text": "How many users can use my agent?"
+      },
+      {
+        "tag": "h3",
+        "text": "How do I know final the size of my document?"
+      },
+      {
+        "tag": "h3",
+        "text": "How much data can I give one agent?"
+      },
+      {
+        "tag": "h3",
+        "text": "How does Enterprise pricing work?"
+      },
+      {
+        "tag": "h3",
+        "text": "Does Chatbase support custom integrations?"
+      },
+      {
+        "tag": "h3",
+        "text": "What does working with Chatbase look like for enterprises?"
+      },
+      {
+        "tag": "h3",
+        "text": "Does Chatbase train AI models on customer data?"
+      },
+      {
+        "tag": "h2",
+        "text": "Trusted by 10,000+ brands"
+      },
+      {
+        "tag": "h3",
+        "text": "How Sandbox VR gives 1,000+ employees instant operational answers across 90 locations"
+      },
+      {
+        "tag": "h3",
+        "text": "How Arcadis built a repeatable AI communication model for public infrastructure projects"
+      },
+      {
+        "tag": "h3",
+        "text": "How Thotis Media guides 7 million French students with a constellation of 18 AI agents"
+      },
+      {
+        "tag": "h2",
+        "text": "The world’s best customer experiences run on Chatbase"
+      },
+      {
+        "tag": "h3",
+        "text": "Product"
+      },
+      {
+        "tag": "h3",
+        "text": "Features"
+      },
+      {
+        "tag": "h3",
+        "text": "Compare"
+      },
+      {
+        "tag": "h3",
+        "text": "Channels"
+      },
+      {
+        "tag": "h3",
+        "text": "Integrations"
+      },
+      {
+        "tag": "h3",
+        "text": "Resources"
+      },
+      {
+        "tag": "h3",
+        "text": "Company"
+      },
+      {
+        "tag": "h3",
+        "text": "Policy"
+      },
+      {
+        "tag": "h3",
+        "text": "Product"
+      },
+      {
+        "tag": "h3",
+        "text": "Features"
+      },
+      {
+        "tag": "h3",
+        "text": "Compare"
+      },
+      {
+        "tag": "h3",
+        "text": "Channels"
+      },
+      {
+        "tag": "h3",
+        "text": "Integrations"
+      },
+      {
+        "tag": "h3",
+        "text": "Resources"
+      },
+      {
+        "tag": "h3",
+        "text": "Company"
+      },
+      {
+        "tag": "h3",
+        "text": "Policy"
+      }
+    ],
+    "metrics": [
+      "20% off",
+      "$32",
+      "Save $96 yearly",
+      "$120",
+      "Save $360 yearly",
+      "$400",
+      "Save $1,200 yearly",
+      "$40",
+      "$1188",
+      "$300",
+      "Trusted by 10,000+ brands",
+      "How Sandbox VR gives 1,000+ employees instant operational answers across 90 locations",
+      "93%",
+      "1000+",
+      "100%",
+      "7M"
+    ],
+    "priceCards": [
+      "Hobby $32 $32 /month billed yearly Save $96 yearly The ideal entry point to Chatbase. 700 message credits/month Start 7-day trial Access to advanced models 2 members Basic Integrations Basic analytics Allow file attachments in chat",
+      "Hobby $32 $32 /month billed yearly Save $96 yearly The ideal entry point to Chatbase. 700 message credits/month Start 7-day trial",
+      "Hobby $32 $32 /month billed yearly Save $96 yearly",
+      "$32 $32 /month billed yearly Save $96 yearly",
+      "$32 $32 /month billed yearly",
+      "Basic $120 $120 /month billed yearly Save $360 yearly For small teams launching their first agent. 4,000 message credits/month Start 7-day trial Everything in Hobby, plus 3 members Advanced integrations Chatbase helpdesk inbox Voice API access",
+      "Basic $120 $120 /month billed yearly Save $360 yearly For small teams launching their first agent. 4,000 message credits/month Start 7-day trial",
+      "Basic $120 $120 /month billed yearly Save $360 yearly",
+      "$120 $120 /month billed yearly Save $360 yearly",
+      "$120 $120 /month billed yearly",
+      "Business Popular $400 $400 /month billed yearly Save $1,200 yearly For teams with a growing customer base. 15,000 message credits/month Start 7-day trial Everything in Basic, plus 5 members Advanced analytics Sources suggestions Tickets as a source",
+      "Business Popular $400 $400 /month billed yearly Save $1,200 yearly For teams with a growing customer base. 15,000 message credits/month Start 7-day trial",
+      "Business Popular $400 $400 /month billed yearly Save $1,200 yearly",
+      "$400 $400 /month billed yearly Save $1,200 yearly",
+      "$400 $400 /month billed yearly",
+      "Auto recharge credits When your credits fall below the threshold you set, we'll automatically add credits that don't expire to your account, ensuring uninterrupted service. $40 per 1000 message credits Get add-on",
+      "$40 per 1000 message credits Get add-on",
+      "$40 per 1000 message credits",
+      "Remove 'Powered By Chatbase' Remove the Chatbase branding from your deployed agents. $1188 /year Get add-on",
+      "$1188 /year Get add-on",
+      "$1188 /year",
+      "Extra agents Add extra agents to your workspace. $300 per AI agent /year Get add-on",
+      "$300 per AI agent /year Get add-on",
+      "$300 per AI agent /year",
+      "Extra storage Add extra storage to your agents $300 per 10 MB /year Get add-on",
+      "$300 per 10 MB /year Get add-on",
+      "$300 per 10 MB /year",
+      "Yearly20% off$32$40$32$32/monthbilled yearly",
+      "$32$40$32$32/monthbilled yearly",
+      "Hobby $32 $32 /month billed yearly"
+    ],
+    "cta": [
+      "Product",
+      "Solutions",
+      "Resources",
+      "Customers",
+      "Enterprise",
+      "Pricing",
+      "Login",
+      "Start 7-day trial",
+      "Access to advanced models",
+      "Basic Integrations",
+      "Advanced integrations",
+      "Chatbase helpdesk inbox",
+      "Voice",
+      "Advanced analytics",
+      "Sources suggestions",
+      "Tickets as a source",
+      "Book a demo",
+      "Chatbase Enterprise agent",
+      "Enterprise Backstage and reporting",
+      "Flexible billing options",
+      "Get add-on",
+      "Training content size",
+      "Personalization",
+      "Telephony",
+      "Auto-resync agents",
+      "Limited models",
+      "Advanced OpenAI models",
+      "Advanced Anthropic models",
+      "Advanced Gemini models",
+      "Advanced DeepSeek models",
+      "Advanced MoonshotAI models",
+      "Advanced Mistral models",
+      "Advanced Z.ai models",
+      "Learn more",
+      "Which plan is right for my company?",
+      "How do message credits work?",
+      "When are my message credits renewed?",
+      "How do auto-recharge message credits work?",
+      "How many users can use my agent?",
+      "How do I know final the size of my document?",
+      "How much data can I give one agent?",
+      "How does Enterprise pricing work?",
+      "Does Chatbase support custom integrations?",
+      "What does working with Chatbase look like for enterprises?",
+      "Does Chatbase train AI models on customer data?",
+      "Read case study",
+      "Get a demo",
+      "Create agent",
+      "Security",
+      "Chatbase Experts",
+      "Hire an Expert",
+      "Affiliates",
+      "Product overview",
+      "Widgets",
+      "Helpdesk",
+      "Procedures",
+      "Backstage",
+      "Decagon",
+      "Botpress",
+      "Chat",
+      "Email",
+      "Slack",
+      "Blog",
+      "Docs",
+      "Changelog",
+      "Guide",
+      "Contact us",
+      "Trust",
+      "Careers",
+      "Privacy Policy",
+      "Terms & conditions",
+      "DPA",
+      "Cookie Policy",
+      "Hey AI, learn about us",
+      "Features",
+      "Compare",
+      "Channels",
+      "Integrations",
+      "Company",
+      "Policy"
+    ],
+    "ctaLinks": [
+      {
+        "text": "Customers",
+        "href": "/customers"
+      },
+      {
+        "text": "Enterprise",
+        "href": "/enterprise"
+      },
+      {
+        "text": "Pricing",
+        "href": "/pricing"
+      },
+      {
+        "text": "Login",
+        "href": "/auth/signin"
+      },
+      {
+        "text": "Start 7-day trial",
+        "href": "/dashboard?next=/settings/plans"
+      },
+      {
+        "text": "Start 7-day trial",
+        "href": "/dashboard?next=/settings/plans"
+      },
+      {
+        "text": "Start 7-day trial",
+        "href": "/dashboard?next=/settings/plans"
+      },
+      {
+        "text": "Book a demo",
+        "href": "/enterprise#contact"
+      },
+      {
+        "text": "Get add-on",
+        "href": "/dashboard?next=/settings/plans#add-ons"
+      },
+      {
+        "text": "Get add-on",
+        "href": "/dashboard?next=/settings/plans#add-ons"
+      },
+      {
+        "text": "Get add-on",
+        "href": "/dashboard?next=/settings/plans#add-ons"
+      },
+      {
+        "text": "Get add-on",
+        "href": "/dashboard?next=/settings/plans#add-ons"
+      },
+      {
+        "text": "Learn more",
+        "href": "/security"
+      },
+      {
+        "text": "Read case study",
+        "href": "/customers/sandbox-vr"
+      },
+      {
+        "text": "Read case study",
+        "href": "/customers/arcadis"
+      },
+      {
+        "text": "Read case study",
+        "href": "/customers/thotis-media"
+      },
+      {
+        "text": "Get a demo",
+        "href": "/enterprise"
+      },
+      {
+        "text": "Create agent",
+        "href": "/dashboard?next=create-new-chatbot"
+      },
+      {
+        "text": "Security",
+        "href": "/security"
+      },
+      {
+        "text": "Chatbase Experts",
+        "href": "/experts"
+      },
+      {
+        "text": "Hire an Expert",
+        "href": "/experts/hire"
+      },
+      {
+        "text": "Affiliates",
+        "href": "https://partners.dub.co/chatbase"
+      },
+      {
+        "text": "Product overview",
+        "href": "/features/product-overview"
+      },
+      {
+        "text": "Widgets",
+        "href": "/features/widgets"
+      },
+      {
+        "text": "Helpdesk",
+        "href": "/features/helpdesk"
+      },
+      {
+        "text": "Procedures",
+        "href": "/features/procedures"
+      },
+      {
+        "text": "Backstage",
+        "href": "/features/backstage"
+      },
+      {
+        "text": "Decagon",
+        "href": "/compare/decagon"
+      },
+      {
+        "text": "Botpress",
+        "href": "/compare/botpress"
+      },
+      {
+        "text": "Chat",
+        "href": "/chat"
+      },
+      {
+        "text": "Email",
+        "href": "/email"
+      },
+      {
+        "text": "Voice",
+        "href": "/voice"
+      },
+      {
+        "text": "Slack",
+        "href": "/integrations/slack"
+      },
+      {
+        "text": "Customers",
+        "href": "/customers"
+      },
+      {
+        "text": "Blog",
+        "href": "/blog"
+      },
+      {
+        "text": "Pricing",
+        "href": "/pricing"
+      },
+      {
+        "text": "Docs",
+        "href": "https://www.chatbase.co/docs/developer-guides/overview"
+      },
+      {
+        "text": "Changelog",
+        "href": "/changelog"
+      },
+      {
+        "text": "Guide",
+        "href": "https://www.chatbase.co/docs/user-guides/quick-start/introduction"
+      },
+      {
+        "text": "Contact us",
+        "href": "/help"
+      },
+      {
+        "text": "Trust",
+        "href": "https://trust.chatbase.co/"
+      },
+      {
+        "text": "Enterprise",
+        "href": "/enterprise"
+      },
+      {
+        "text": "Careers",
+        "href": "https://jobs.ashbyhq.com/chatbase"
+      },
+      {
+        "text": "Privacy Policy",
+        "href": "/legal/privacy"
+      },
+      {
+        "text": "Terms & conditions",
+        "href": "/legal/terms"
+      },
+      {
+        "text": "DPA",
+        "href": "/legal/dpa"
+      },
+      {
+        "text": "Cookie Policy",
+        "href": "/legal/cookie-policy"
+      },
+      {
+        "text": "Hey AI, learn about us",
+        "href": "/llm-info"
+      },
+      {
+        "text": "Hey AI, learn about us",
+        "href": "/llm-info"
+      }
+    ],
+    "widgetScripts": [
+      "https://googleads.g.doubleclick.net/pagead/viewthroughconversion/11270364812/?random=1793057549553&cv=11&fst=1793057549553&bg=ffffff&guid=ON&async=1&en=gtag.config&gtm=45be6an1v9137898348za208zd9137898348xecxf1&gcd=13l3l3l3l1l1&dma=0&tag_exp=115938465~115938469~118897920~118897930~120213116~120385422~120469145~120469153~121246026~121246034~123620775&u_w=1440&u_h=900&url=https%3A%2F%2Fwww.chatbase.co%2Fpricing&rcb=4&frm=0&tiba=Pricing%20-%20Chatbase&hn=www.googleadservices.com&npa=0&pscdl=noapi&auid=1711258608.1793057526&uaa=x86&uab=64&uafvl=Google%2520Chrome%3B155.0.8059.85%7CChromium%3B155.0.8059.85%7CNot(A%253ABrand%3B24.0.0.0&uamb=0&uam=&uap=Windows&uapv=10.0&uaw=0&data=event%3Dgtag.config&ept=9&rfmt=3&fmt=4",
+      "https://www.chatbase.co/embed.min.js",
+      "https://connect.facebook.net/signals/config/2178469352913388?v=2.9.427&r=stable&domain=www.chatbase.co&hme=766752a074f0cb0756dd3275a46fdecbcfe3de1ab8f573546734b619e44d384f&ex_m=118%2C241%2C171%2C27%2C82%2C83%2C162%2C78%2C77%2C11%2C181%2C102%2C20%2C153%2C141%2C46%2C85%2C90%2C149%2C176%2C183%2C8%2C4%2C5%2C7%2C6%2C3%2C103%2C115%2C32%2C17%2C31%2C18%2C33%2C34%2C35%2C37%2C55%2C163%2C87%2C126%2C22%2C24%2C51%2C47%2C49%2C48%2C95%2C104%2C108%2C124%2C160%2C164%2C53%2C125%2C29%2C26%2C133%2C79%2C43%2C166%2C165%2C167%2C157%2C155%2C30%2C42%2C66%2C123%2C178%2C80%2C21%2C128%2C93%2C76%2C23%2C97%2C98%2C130%2C96%2C151%2C150%2C154%2C109%2C177%2C180%2C41%2C56%2C127%2C54%2C161%2C72%2C185%2C110%2C184%2C210%2C255%2C84%2C274%2C273%2C272%2C14%2C25%2C28%2C40%2C62%2C117%2C68%2C10%2C73%2C111%2C112%2C113%2C119%2C144%2C38%2C36%2C146%2C147%2C148%2C143%2C142%2C172%2C86%2C175%2C173%2C174%2C57%2C69%2C67%2C137%2C19%2C179%2C52%2C324%2C325%2C326%2C323%2C340%2C362%2C248%2C237%2C70%2C238%2C236%2C365%2C356%2C59%2C249%2C121%2C145%2C92%2C135%2C61%2C134%2C140%2C139%2C65%2C74%2C168%2C88%2C89%2C129%2C44%2C39%2C60%2C63%2C114%2C182%2C1%2C138%2C16%2C136%2C12%2C2%2C64%2C105%2C15%2C75%2C71%2C132%2C101%2C100%2C187%2C188%2C106%2C107%2C9%2C116%2C186%2C58%2C158%2C99%2C91%2C81%2C131%2C120%2C169%2C50%2C159%2C0%2C94%2C152%2C156%2C170%2C45%2C122%2C13%2C189"
+    ],
+    "text": "Product\nSolutions\nResources\nCustomers\nEnterprise\nPricing\nLogin\nPricing\nYearly\n20% off\nHobby\n$32\n$32\n/month\nbilled yearly\nSave $96 yearly\n\nThe ideal entry point to Chatbase.\n\n700 message credits/month\nStart 7-day trial\nAccess to advanced models\n2 members\nBasic Integrations\nBasic analytics\nAllow file attachments in chat\nBasic\n$120\n$120\n/month\nbilled yearly\nSave $360 yearly\n\nFor small teams launching their first agent.\n\n4,000 message credits/month\nStart 7-day trial\n\nEverything in Hobby, plus\n\n3 members\nAdvanced integrations\nChatbase helpdesk inbox\nVoice\nAPI access\nBusiness\nPopular\n$400\n$400\n/month\nbilled yearly\nSave $1,200 yearly\n\nFor teams with a growing customer base.\n\n15,000 message credits/month\nStart 7-day trial\n\nEverything in Basic, plus\n\n5 members\nAdvanced analytics\nSources suggestions\nTickets as a source\nEnterprise\nCustom\nCustom pricing\n\nFor companies deploying AI agents at scale.\n\nCustom usage with flexible billing\nBook a demo\nChatbase Enterprise agent\nEnterprise Backstage and reporting\nFlexible billing options\nHigher limits\nSSO\nHIPAA-eligible\nAudit logs\nCustom roles & permissions\nWhite-labeling\nSLAs\nSuccess manager (CSM)\nPriority support\nGet more out of your plans\nAuto recharge credits\n\nWhen your credits fall below the threshold you set, we'll automatically add credits that don't expire to your account, ensuring uninterrupted service.\n\n$40\nper 1000 message credits\nGet add-on\nRemove 'Powered By Chatbase'\n\nRemove the Chatbase branding from your deployed agents.\n\n$1188\n/year\nGet add-on\nExtra agents\n\nAdd extra agents to your workspace.\n\n$300\nper AI agent /year\nGet add-on\nExtra storage\n\nAdd extra storage to your agents\n\n$300\nper 10 MB /year\nGet add-on\nCompare plans\nYearly\n20% off\n\t\nHobby\n$32\n$32\n/month\nbilled yearly\n\t\nBasic\n$120\n$120\n/month\nbilled yearly\n\t\nBusiness\nPopular\n$400\n$400\n/month\nbilled yearly\n\nConfiguration\nMessage credits (monthly)\t700\t4,000\t15,000\nTest credits (monthly)\t200\t500\t1,000\nAgents\t1\t1\t1\nAI Actions per agent\t5\t8\t12\nProcedures per agent\t2\t4\t6\nTraining content size\t40 MB\t40 MB\t40 MB\nWorkspace seats\t2 members\t3 members\t5 members\nPersonalization\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nAttachments\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nOutbound campaigns\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nVoice\nVoice\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nTelephony\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nConcurrent Calls\t-\nNot included\n\t10\t20\nTraining\nAuto-resync agents\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nSources suggestions\t-\nNot included\n\t-\nNot included\n\t\nIncluded\n\nTickets as a source\t-\nNot included\n\t-\nNot included\n\t\nIncluded\n\nActivity\nBasic analytics\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nAdvanced analytics\t-\nNot included\n\t-\nNot included\n\t\nIncluded\n\nIntegrations & API\nAPI access\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nStripe\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nZendesk\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nZendesk Messaging\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nSalesforce\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nIntercom\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nHubSpot\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nZoho Desk\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nFreshdesk\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nFreshchat\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nHelpscout\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nGorgias\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nOdoo\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nSunshine\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nZapier\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nTwilio\t-\nNot included\n\t\nIncluded\n\t\nIncluded\n\nShopify\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nSlack\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nWhatsApp\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nMessenger\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nInstagram\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nCalendly\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nWordpress\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nModel\nLimited models\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nAdvanced OpenAI models\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nAdvanced Anthropic models\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nAdvanced Gemini models\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nAdvanced DeepSeek models\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nAdvanced MoonshotAI models\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nAdvanced Mistral models\t\nIncluded\n\t\nIncluded\n\t\nIncluded\n\nAdvanced Z.ai models\t\nIncluded\n\t\nIncluded\n\t\nIncluded\nEnterprise-grade security\n\nWe follow industry-leading compliance standards and best-in-class encryption protocols to keep your customer data safe.\n\nLearn more\nGDPR\n\nFull compliance with EU data protection standards.\n\nSOC 2 Type II\n\nIndependently audited for security and reliability.\n\nHIPAA\n\nBuilt to handle protected health information safely.\n\nYour data stays yours\n\nYour data is only accessible to your AI agent and not used to train models.\n\nData encryption\n\nData is encrypted at rest and in transit using standard algorithms.\n\nSecure integrations\n\nWe use verified variables to ensure users access their own data.\n\nFrequently asked questions\nWhich plan is right for my company?\nHow do message credits work?\nWhen are my message credits renewed?\nHow do auto-recharge message credits work?\nWhat is the difference between subscription credits and auto-recharge credits?\nHow many users can use my agent?\nHow do I know final the size of my document?\nHow much data can I give one agent?\nHow does Enterprise pricing work?\nDoes Chatbase support custom integrations?\nWhat does working with Chatbase look like for enterprises?\nDoes Chatbase train AI models on customer data?\nTrusted by 10,000+ brands\nHow Sandbox VR gives 1,000+ employees instant operational answers across 90 locations\n\n93%\n\nResolution accuracy\n\n1000+\n\nQuestions resolved per week\n\nRead case study\nHow Arcadis built a repeatable AI communication model for public infrastructure projects\n\n100%\n\nOfficial sourced answers\n\n24/7\n\nCitizen access to project info\n\nRead case study\nHow Thotis Media guides 7 million French students with a constellation of 18 AI agents\n\n7M\n\nStudents guided per year\n\n18\n\nAI agents deployed\n\nRead case study\n4.8\n\nChatbase is committed to delivering the top customer support platform for those who demand excellence.\n\nThe world’s best customer experiences run on Chatbase\n\nJoin thousands of teams using Chatbase to build AI agents that deliver exceptional support at scale — across chat, email, and voice.\n\nGet a demo\nCreate agent\nProduct\nSecurity\nChatbase Experts\nHire an Expert\nAffiliates\nFeatures\nProduct overview\nWidgets\nHelpdesk\nProcedures\nBackstage\nCompare\nDecagon\nBotpress\nChannels\nChat\nEmail\nVoice\nIntegrations\nSlack\nResources\nCustomers\nBlog\nPricing\nDocs\nChangelog\nGuide\nContact us\nCompany\nTrust\nEnterprise\nCareers\nPolicy\nPrivacy Policy\nTerms & conditions\nDPA\nCookie Policy\n\nRequest AI summary\n\n© 2026 Chatbase Inc.\n\nHey AI, learn about us\n\nThis site uses cookies to measure and improve your experience.\n\nReject\nDetails\nAccept"
+  },
+  "ms": 44215
+}

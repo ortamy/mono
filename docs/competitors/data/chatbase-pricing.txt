@@ -1,0 +1,573 @@
+Product
+Solutions
+Resources
+Customers
+Enterprise
+Pricing
+Login
+Pricing
+Yearly
+20% off
+Hobby
+$32
+$32
+/month
+billed yearly
+Save $96 yearly
+
+The ideal entry point to Chatbase.
+
+700 message credits/month
+Start 7-day trial
+Access to advanced models
+2 members
+Basic Integrations
+Basic analytics
+Allow file attachments in chat
+Basic
+$120
+$120
+/month
+billed yearly
+Save $360 yearly
+
+For small teams launching their first agent.
+
+4,000 message credits/month
+Start 7-day trial
+
+Everything in Hobby, plus
+
+3 members
+Advanced integrations
+Chatbase helpdesk inbox
+Voice
+API access
+Business
+Popular
+$400
+$400
+/month
+billed yearly
+Save $1,200 yearly
+
+For teams with a growing customer base.
+
+15,000 message credits/month
+Start 7-day trial
+
+Everything in Basic, plus
+
+5 members
+Advanced analytics
+Sources suggestions
+Tickets as a source
+Enterprise
+Custom
+Custom pricing
+
+For companies deploying AI agents at scale.
+
+Custom usage with flexible billing
+Book a demo
+Chatbase Enterprise agent
+Enterprise Backstage and reporting
+Flexible billing options
+Higher limits
+SSO
+HIPAA-eligible
+Audit logs
+Custom roles & permissions
+White-labeling
+SLAs
+Success manager (CSM)
+Priority support
+Get more out of your plans
+Auto recharge credits
+
+When your credits fall below the threshold you set, we'll automatically add credits that don't expire to your account, ensuring uninterrupted service.
+
+$40
+per 1000 message credits
+Get add-on
+Remove 'Powered By Chatbase'
+
+Remove the Chatbase branding from your deployed agents.
+
+$1188
+/year
+Get add-on
+Extra agents
+
+Add extra agents to your workspace.
+
+$300
+per AI agent /year
+Get add-on
+Extra storage
+
+Add extra storage to your agents
+
+$300
+per 10 MB /year
+Get add-on
+Compare plans
+Yearly
+20% off
+	
+Hobby
+$32
+$32
+/month
+billed yearly
+	
+Basic
+$120
+$120
+/month
+billed yearly
+	
+Business
+Popular
+$400
+$400
+/month
+billed yearly
+
+Configuration
+Message credits (monthly)	700	4,000	15,000
+Test credits (monthly)	200	500	1,000
+Agents	1	1	1
+AI Actions per agent	5	8	12
+Procedures per agent	2	4	6
+Training content size	40 MB	40 MB	40 MB
+Workspace seats	2 members	3 members	5 members
+Personalization	-
+Not included
+	
+Included
+	
+Included
+
+Attachments	
+Included
+	
+Included
+	
+Included
+
+Outbound campaigns	-
+Not included
+	
+Included
+	
+Included
+
+Voice
+Voice	-
+Not included
+	
+Included
+	
+Included
+
+Telephony	-
+Not included
+	
+Included
+	
+Included
+
+Concurrent Calls	-
+Not included
+	10	20
+Training
+Auto-resync agents	-
+Not included
+	
+Included
+	
+Included
+
+Sources suggestions	-
+Not included
+	-
+Not included
+	
+Included
+
+Tickets as a source	-
+Not included
+	-
+Not included
+	
+Included
+
+Activity
+Basic analytics	
+Included
+	
+Included
+	
+Included
+
+Advanced analytics	-
+Not included
+	-
+Not included
+	
+Included
+
+Integrations & API
+API access	-
+Not included
+	
+Included
+	
+Included
+
+Stripe	-
+Not included
+	
+Included
+	
+Included
+
+Zendesk	-
+Not included
+	
+Included
+	
+Included
+
+Zendesk Messaging	-
+Not included
+	
+Included
+	
+Included
+
+Salesforce	-
+Not included
+	
+Included
+	
+Included
+
+Intercom	-
+Not included
+	
+Included
+	
+Included
+
+HubSpot	-
+Not included
+	
+Included
+	
+Included
+
+Zoho Desk	-
+Not included
+	
+Included
+	
+Included
+
+Freshdesk	-
+Not included
+	
+Included
+	
+Included
+
+Freshchat	-
+Not included
+	
+Included
+	
+Included
+
+Helpscout	-
+Not included
+	
+Included
+	
+Included
+
+Gorgias	-
+Not included
+	
+Included
+	
+Included
+
+Odoo	-
+Not included
+	
+Included
+	
+Included
+
+Sunshine	-
+Not included
+	
+Included
+	
+Included
+
+Zapier	-
+Not included
+	
+Included
+	
+Included
+
+Twilio	-
+Not included
+	
+Included
+	
+Included
+
+Shopify	
+Included
+	
+Included
+	
+Included
+
+Slack	
+Included
+	
+Included
+	
+Included
+
+WhatsApp	
+Included
+	
+Included
+	
+Included
+
+Messenger	
+Included
+	
+Included
+	
+Included
+
+Instagram	
+Included
+	
+Included
+	
+Included
+
+Calendly	
+Included
+	
+Included
+	
+Included
+
+Wordpress	
+Included
+	
+Included
+	
+Included
+
+Model
+Limited models	
+Included
+	
+Included
+	
+Included
+
+Advanced OpenAI models	
+Included
+	
+Included
+	
+Included
+
+Advanced Anthropic models	
+Included
+	
+Included
+	
+Included
+
+Advanced Gemini models	
+Included
+	
+Included
+	
+Included
+
+Advanced DeepSeek models	
+Included
+	
+Included
+	
+Included
+
+Advanced MoonshotAI models	
+Included
+	
+Included
+	
+Included
+
+Advanced Mistral models	
+Included
+	
+Included
+	
+Included
+
+Advanced Z.ai models	
+Included
+	
+Included
+	
+Included
+Enterprise-grade security
+
+We follow industry-leading compliance standards and best-in-class encryption protocols to keep your customer data safe.
+
+Learn more
+GDPR
+
+Full compliance with EU data protection standards.
+
+SOC 2 Type II
+
+Independently audited for security and reliability.
+
+HIPAA
+
+Built to handle protected health information safely.
+
+Your data stays yours
+
+Your data is only accessible to your AI agent and not used to train models.
+
+Data encryption
+
+Data is encrypted at rest and in transit using standard algorithms.
+
+Secure integrations
+
+We use verified variables to ensure users access their own data.
+
+Frequently asked questions
+Which plan is right for my company?
+How do message credits work?
+When are my message credits renewed?
+How do auto-recharge message credits work?
+What is the difference between subscription credits and auto-recharge credits?
+How many users can use my agent?
+How do I know final the size of my document?
+How much data can I give one agent?
+How does Enterprise pricing work?
+Does Chatbase support custom integrations?
+What does working with Chatbase look like for enterprises?
+Does Chatbase train AI models on customer data?
+Trusted by 10,000+ brands
+How Sandbox VR gives 1,000+ employees instant operational answers across 90 locations
+
+93%
+
+Resolution accuracy
+
+1000+
+
+Questions resolved per week
+
+Read case study
+How Arcadis built a repeatable AI communication model for public infrastructure projects
+
+100%
+
+Official sourced answers
+
+24/7
+
+Citizen access to project info
+
+Read case study
+How Thotis Media guides 7 million French students with a constellation of 18 AI agents
+
+7M
+
+Students guided per year
+
+18
+
+AI agents deployed
+
+Read case study
+4.8
+
+Chatbase is committed to delivering the top customer support platform for those who demand excellence.
+
+The world’s best customer experiences run on Chatbase
+
+Join thousands of teams using Chatbase to build AI agents that deliver exceptional support at scale — across chat, email, and voice.
+
+Get a demo
+Create agent
+Product
+Security
+Chatbase Experts
+Hire an Expert
+Affiliates
+Features
+Product overview
+Widgets
+Helpdesk
+Procedures
+Backstage
+Compare
+Decagon
+Botpress
+Channels
+Chat
+Email
+Voice
+Integrations
+Slack
+Resources
+Customers
+Blog
+Pricing
+Docs
+Changelog
+Guide
+Contact us
+Company
+Trust
+Enterprise
+Careers
+Policy
+Privacy Policy
+Terms & conditions
+DPA
+Cookie Policy
+
+Request AI summary
+
+© 2026 Chatbase Inc.
+
+Hey AI, learn about us
+
+This site uses cookies to measure and improve your experience.
+
+Reject
+Details
+Accept

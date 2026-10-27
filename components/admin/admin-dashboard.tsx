@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Bot,
+  FileText,
   Handshake,
   LayoutDashboard,
   ListChecks,
@@ -24,6 +25,7 @@ import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { AdminOverview } from '@/lib/admin/types';
 import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
+import BlogPanel from './blog-panel';
 import { ClientsPanel } from './clients-panel';
 import LeadParser from './lead-parser';
 import { OverviewPanel } from './overview-panel';
@@ -43,7 +45,7 @@ import AgentsPanel from './agents-panel';
  * исключение по загрузке: запрос уходит только когда вкладку открыли.
  */
 
-type AdminTabId = 'overview' | 'leads' | 'clients' | 'partners' | 'analytics' | 'tasks' | 'agents';
+type AdminTabId = 'overview' | 'leads' | 'clients' | 'partners' | 'analytics' | 'tasks' | 'agents' | 'blog';
 
 interface TabDefinition {
   id: AdminTabId;
@@ -110,6 +112,14 @@ const TABS: TabDefinition[] = [
     description:
       'Исполнители задач: кто свободен, кто работает и что каждый сделал в последний раз.',
   },
+  {
+    id: 'blog',
+    label: 'Блог',
+    icon: FileText,
+    title: 'Блог',
+    description:
+      'Статьи в Supabase: AI-черновик, ручная правка, публикация. Пост попадает на сайт сразу после сохранения.',
+  },
 ];
 
 /** Куда вернуть администратора после повторного входа. */
@@ -118,6 +128,7 @@ function adminNextPath(path: string): string {
   if (path.startsWith('/admin/leads')) return '/admin/leads';
   if (path.startsWith('/admin/tasks')) return '/admin/tasks';
   if (path.startsWith('/admin/agents')) return '/admin/agents';
+  if (path.startsWith('/admin/blog')) return '/admin/blog';
   return '/admin';
 }
 
@@ -417,6 +428,17 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
             className="outline-none"
           >
             <AgentsPanel active={activeTab === 'agents'} />
+          </div>
+
+          <div
+            id="admin-panel-blog"
+            role="tabpanel"
+            aria-labelledby="admin-tab-blog"
+            tabIndex={-1}
+            hidden={activeTab !== 'blog'}
+            className="outline-none"
+          >
+            <BlogPanel active={activeTab === 'blog'} />
           </div>
         </main>
 

@@ -6,6 +6,7 @@ import type { AdminMetrics } from './metrics-types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
 import type { Agent, AgentSummary, CreateTaskInput, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
 import type { AdminOverview, PaidPlan, PaymentMethod } from './types';
+import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft } from '@/lib/blog-types';
 
 /**
  * Клиентский слой админки: только вызовы /api/admin/*.
@@ -370,4 +371,54 @@ export async function fetchAdminAgents(): Promise<AdminAgentsResult> {
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, agents: result.data.agents };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Блог                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export type AdminBlogPostsResult =
+  | { ok: true; posts: AdminBlogPost[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Все посты блога, включая черновики: админке нужен полный список. */
+export async function fetchAdminBlogPosts(): Promise<AdminBlogPostsResult> {
+  const result = await request<{ ok: true; posts: AdminBlogPost[] }>('/blog?includeAll=true', 'GET');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, posts: result.data.posts };
+}
+
+export type AdminBlogSaveResult =
+  | { ok: true; post: AdminBlogPost }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Создать или обновить пост (upsert по slug). */
+export async function saveAdminBlogPost(input: AdminBlogSaveInput): Promise<AdminBlogSaveResult> {
+  const result = await request<{ ok: true; post: AdminBlogPost }>('/blog', 'POST', input);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, post: result.data.post };
+}
+
+export type AdminBlogGenerateResult =
+  | { ok: true; draft: BlogDraft }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Черновик статьи от LLM. Может занять до полутора минут. */
+export async function generateAdminBlogPost(input: {
+  topic: string;
+  audience?: string;
+  keywords?: string[];
+}): Promise<AdminBlogGenerateResult> {
+  const result = await request<{ ok: true; draft: BlogDraft }>('/blog/generate', 'POST', input);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, draft: result.data.draft };
 }

@@ -4,14 +4,10 @@ import ShopFooter from '@/components/shop/shop-footer';
 import { getAllPosts } from '@/lib/blog';
 import { buildMetadata } from '@/lib/meta';
 
-export const metadata = buildMetadata({
-  title: 'Блог',
-  description: 'Заметки о сайтах, дизайне и автоматизации. Реальные кейсы и цифры.',
-  path: '/blog',
-});
+export const revalidate = 60; // ISR: новые посты появляются без пересборки
 
-export default function BlogPage() {
-  const posts = getAllPosts();
+export default async function BlogPage() {
+  const posts = await getAllPosts();
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <SiteHeader />

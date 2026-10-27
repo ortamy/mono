@@ -1,0 +1,962 @@
+{
+  "id": "crisp",
+  "name": "Crisp",
+  "urls": {
+    "pricing": "https://crisp.chat/en/pricing/"
+  },
+  "shots": [
+    "crisp-home.png",
+    "crisp-home-hero.png",
+    "crisp-widget-open.png",
+    "crisp-widget-open-crop.png",
+    "crisp-home-full.png",
+    "crisp-pricing.png",
+    "crisp-pricing-full.png"
+  ],
+  "errors": [],
+  "consentHome": "button:has-text(\"Accept all\")",
+  "widgetHome": {
+    "candidates": [],
+    "fixed": [
+      {
+        "selector": "heuristic:div",
+        "tag": "div",
+        "id": null,
+        "src": null,
+        "box": {
+          "x": 1362,
+          "y": 826,
+          "w": 54,
+          "h": 54
+        },
+        "insetFromRight": 24,
+        "insetFromBottom": 20,
+        "position": "fixed",
+        "zIndex": "1000002",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(0, 0, 0)",
+        "border": "0px none rgb(0, 0, 0)",
+        "borderRadius": "100%",
+        "boxShadow": "none",
+        "ariaLabel": "Open chat",
+        "title": null,
+        "text": "Questions? Chat with us. We are online Chat with Crisp Search",
+        "html": "<div class=\"cc-13wro\" data-maximized=\"false\" data-is-failure=\"false\" tabindex=\"0\" role=\"button\" aria-label=\"Open chat\" data-pane-animate-entrance=\"false\" data-pop=\"minimized:open\"><span class=\"cc-11p4p\"><span class=\"cc-l4wzd cc-clc5g\" data-id=\"general_entice\" data-with-helpdesk=\"true\" data-is-concealed=\"false\"><span class=\"cc-54pxe\"><span class=\"cc-1gbrw cc-1icrj\"><span class=\"cc-1q49d\" aria-live=\"polite\" role=\"dialog\"><span class=\"cc-13tr9\"><span class=\"cc-1nzt8 cc-1huey\" tabindex=\"0\" role=\"button\" aria-label=\"Close chat\"></span><span class=\"cc-1w3os\"><span class=\"cc-1k1l3\"><span class=\"cc-19rj9 cc-10cqs\">Questions? Chat with us.</span><span class=\"cc-1pyma\"><span class=\"cc-1hwq7\"><span class=\"cc-ef8jk cc-1ll7j\"><span class=\"cc-1vjev cc-1f2z2\" style=\"background-image: url(&quot;https://image.crisp.chat/process/thumbnail/?url=https%3A%2F%2Fstorage.crisp.chat%2Fusers%2Fupload%2Foperator%2"
+      }
+    ],
+    "iframes": []
+  },
+  "widgetOpenAttempts": [
+    {
+      "selector": "corner:40,40",
+      "probe": {
+        "tag": "span",
+        "id": null,
+        "cls": "cc-1er0q cc-nch8a",
+        "label": null
+      },
+      "clicked": true,
+      "opened": true
+    }
+  ],
+  "widgetOpened": true,
+  "widgetState": {
+    "candidates": [
+      {
+        "selector": ".crisp-client",
+        "tag": "div",
+        "id": null,
+        "src": null,
+        "box": {
+          "x": 1016,
+          "y": 80,
+          "w": 400,
+          "h": 730
+        },
+        "insetFromRight": 24,
+        "insetFromBottom": 90,
+        "position": "relative",
+        "zIndex": "auto",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(0, 0, 0)",
+        "border": "0px none rgb(0, 0, 0)",
+        "borderRadius": "0px",
+        "boxShadow": "none",
+        "ariaLabel": "Chat window",
+        "title": null,
+        "text": "Messages Articles Search Questions? Chat with us. Our team can also help How can we help with Crisp? How can Crisp help me? How can I setup my AI Agent? What ar",
+        "html": "<div aria-label=\"Chat window\" class=\"cc-1mh91 crisp-client cc-1sof5\" role=\"dialog\" aria-modal=\"true\"><div class=\"cc-1f516\"><div class=\"cc-7mjuy\"><div class=\"cc-1wrj8 cc-1wrj8--mode-chat cc-1wrj8--status-agent cc-1wrj8--color-mode-light cc-1wrj8--large-view cc-1wrj8--activity-metrics cc-1wrj8--has-transition\"><span class=\"cc-djbaw cc-q39b9\"><div class=\"cc-1p39d\"><div aria-pressed=\"false\" aria-label=\"Home\" class=\"cc-17bzd cc-17bzd--home cc-55g6d cc-55g6d--home cc-17bzd--icon-only cc-1s7vo\" tabindex=\"0\" role=\"button\"><span class=\"cc-yxx3e cc-oyevf\"></span><!----><!----></div></div><div class=\"cc-145b1\"><div aria-pressed=\"true\" aria-label=\"Messages\" class=\"cc-17bzd cc-17bzd--chat cc-55g6d cc-55g6d--chat cc-17bzd--active cc-1i4l1 cc-1s7vo\" tabindex=\"0\" role=\"button\"><span class=\"cc-yxx3e cc-oyevf\"></span><span class=\"cc-jvk8j cc-10cqs\">Messages</span><!----></div><div aria-pressed=\"false\" ari"
+      }
+    ],
+    "fixed": [
+      {
+        "selector": "heuristic:div",
+        "tag": "div",
+        "id": null,
+        "src": null,
+        "box": {
+          "x": 1362,
+          "y": 826,
+          "w": 54,
+          "h": 54
+        },
+        "insetFromRight": 24,
+        "insetFromBottom": 20,
+        "position": "fixed",
+        "zIndex": "1000002",
+        "background": "rgba(0, 0, 0, 0)",
+        "backgroundImage": null,
+        "color": "rgb(0, 0, 0)",
+        "border": "0px none rgb(0, 0, 0)",
+        "borderRadius": "100%",
+        "boxShadow": "none",
+        "ariaLabel": "Close chat",
+        "title": null,
+        "text": "",
+        "html": "<div class=\"cc-13wro\" data-is-failure=\"false\" tabindex=\"0\" role=\"button\" data-visible=\"true\" data-maximized=\"true\" data-animate-maximize=\"false\" data-animate-minimize=\"false\" data-pane-animate-entrance=\"false\" aria-label=\"Close chat\" aria-expanded=\"true\"><span class=\"cc-11p4p\"><!--v-if--></span><span class=\"cc-1gfkz\" data-is-ongoing=\"false\" data-has-unread=\"false\"><span class=\"cc-2gk6o\" data-prefer-search=\"false\" data-id=\"chat_opened\"><span class=\"cc-1er0q\"><!--v-if--></span></span><span class=\"cc-1nvx3\"></span><!--v-if--></span></div>"
+      }
+    ],
+    "iframes": []
+  },
+  "widgetPanelBox": {
+    "x": 850,
+    "y": 60,
+    "width": 1380,
+    "height": 1880
+  },
+  "home": {
+    "url": "https://crisp.chat/en/",
+    "title": "The AI Customer Support Platform for Every Business - Crisp",
+    "description": "Crisp is the ultimate all-in-one AI-powered multichannel messaging platform that helps businesses connect instantly with their customers or leads who are waiting for support. With its quickly evolving set of tools, Crisp is leading businesses through the AI-driven revolution by using conversations to unlock hypergrowth.",
+    "headings": [
+      {
+        "tag": "h1",
+        "text": "Augment your customer experience. AI made to support your team & customers."
+      },
+      {
+        "tag": "h2",
+        "text": "One platform to delight your teams and customers"
+      },
+      {
+        "tag": "h2",
+        "text": "Build your perfect AI Agent in 4 steps"
+      },
+      {
+        "tag": "h3",
+        "text": "Step 1 Train your AI"
+      },
+      {
+        "tag": "h3",
+        "text": "2 Create a Workflow"
+      },
+      {
+        "tag": "h3",
+        "text": "3 Test & Deploy Workflow"
+      },
+      {
+        "tag": "h3",
+        "text": "4 Validate & Measure"
+      },
+      {
+        "tag": "h2",
+        "text": "Centralize all your inbound messages"
+      },
+      {
+        "tag": "h2",
+        "text": "Let your users search for answers themselves"
+      },
+      {
+        "tag": "h2",
+        "text": "Craft tailor-made automated internal workflows"
+      },
+      {
+        "tag": "h2",
+        "text": "As your business grows, you're facing more complex queries. Crisp makes it easy to solve them all."
+      },
+      {
+        "tag": "h3",
+        "text": "Instantly support leads and customers with a chat widget"
+      },
+      {
+        "tag": "h3",
+        "text": "Keep information about your customers in Crisp's built-in CRM"
+      },
+      {
+        "tag": "h3",
+        "text": "AI that helps your teams and customers move faster"
+      },
+      {
+        "tag": "h3",
+        "text": "See how efficient your customer support team is"
+      },
+      {
+        "tag": "h2",
+        "text": "Built for customer support, marketing, and sales teams. All together."
+      },
+      {
+        "tag": "h2",
+        "text": "10,000 companies have already made the move"
+      },
+      {
+        "tag": "h2",
+        "text": "Ready to build exceptional customer support?"
+      },
+      {
+        "tag": "h2",
+        "text": "Meet Hugo, your brand's most efficient support teammate."
+      }
+    ],
+    "metrics": [
+      "Automate 50% of your inquiries with AI, let your teams focus on what matters.",
+      "+ 8 other channels",
+      "© 2026 Crisp IM SAS"
+    ],
+    "priceCards": [],
+    "cta": [
+      "Hugo Your best AI support agent teammate.",
+      "AI Agent",
+      "Apps",
+      "Pricing",
+      "Integrations",
+      "Log In",
+      "Start Free Trial",
+      "Go to Dashboard",
+      "Widget",
+      "AI Chatbot",
+      "CRM",
+      "Shared Inbox",
+      "AI",
+      "Campaigns",
+      "Analytics",
+      "Knowledge",
+      "Ticketing system",
+      "Status Page",
+      "Chat SDK",
+      "Help Center",
+      "Crisp Unleash",
+      "Developer Hub",
+      "NEW! Build AI Agents with Crisp",
+      "Get your AI Agent",
+      "Signup",
+      "Discover Crisp Video, 2 mins",
+      "Included in the Crisp Plus plan",
+      "2 Create a Workflow",
+      "3 Test & Deploy Workflow",
+      "4 Validate & Measure",
+      "Create my AI Agent now",
+      "See all messaging channels",
+      "Learn more on Crisp Knowledge Base",
+      "Learn more on the Crisp AI Chatbot",
+      "Learn more",
+      "See what they say about Crisp",
+      "🍪",
+      "Book a demo",
+      "Download Crisp for Windows",
+      "English (United States)",
+      "Testimonials 4.5",
+      "Comparisons",
+      "Alternatives",
+      "Ask a demo",
+      "Chat Widget",
+      "AI Agents",
+      "Security",
+      "Terms of use",
+      "Privacy policy",
+      "Cookie policy",
+      "Cookie settings",
+      "About us",
+      "Contact us",
+      "Careers",
+      "Brand Assets",
+      "Partnerships",
+      "Read our blog",
+      "State of AI Support",
+      "Tools",
+      "System status",
+      "Get started for free"
+    ],
+    "ctaLinks": [
+      {
+        "text": "Hugo Your best AI support agent teammate.",
+        "href": "https://hugo.ai/en/"
+      },
+      {
+        "text": "AI Agent",
+        "href": "https://hugo.ai/en/"
+      },
+      {
+        "text": "Apps",
+        "href": "/en/apps/"
+      },
+      {
+        "text": "Pricing",
+        "href": "/en/pricing/"
+      },
+      {
+        "text": "Integrations",
+        "href": "/en/integrations/"
+      },
+      {
+        "text": "Log In",
+        "href": "https://app.crisp.chat/"
+      },
+      {
+        "text": "Start Free Trial",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en"
+      },
+      {
+        "text": "Go to Dashboard",
+        "href": "https://app.crisp.chat/"
+      },
+      {
+        "text": "AI Agent",
+        "href": "https://hugo.ai/en/"
+      },
+      {
+        "text": "Apps",
+        "href": "/en/apps/"
+      },
+      {
+        "text": "Pricing",
+        "href": "/en/pricing/"
+      },
+      {
+        "text": "Integrations",
+        "href": "/en/integrations/"
+      },
+      {
+        "text": "Widget",
+        "href": "/en/livechat/"
+      },
+      {
+        "text": "AI Chatbot",
+        "href": "/en/chatbot/"
+      },
+      {
+        "text": "CRM",
+        "href": "/en/crm/"
+      },
+      {
+        "text": "Shared Inbox",
+        "href": "/en/shared-inbox/"
+      },
+      {
+        "text": "AI",
+        "href": "/en/ai/"
+      },
+      {
+        "text": "Campaigns",
+        "href": "/en/campaigns/"
+      },
+      {
+        "text": "Analytics",
+        "href": "/en/analytics/"
+      },
+      {
+        "text": "Knowledge",
+        "href": "/en/knowledge/"
+      },
+      {
+        "text": "Ticketing system",
+        "href": "/en/ticket/"
+      },
+      {
+        "text": "Status Page",
+        "href": "/en/status/"
+      },
+      {
+        "text": "Chat SDK",
+        "href": "/en/sdk/"
+      },
+      {
+        "text": "Help Center",
+        "href": "https://help.crisp.chat/"
+      },
+      {
+        "text": "Crisp Unleash",
+        "href": "/en/unleash/"
+      },
+      {
+        "text": "Developer Hub",
+        "href": "https://docs.crisp.chat/"
+      },
+      {
+        "text": "NEW! Build AI Agents with Crisp",
+        "href": "/en/ai/"
+      },
+      {
+        "text": "Get your AI Agent",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en"
+      },
+      {
+        "text": "Signup",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en"
+      },
+      {
+        "text": "Included in the Crisp Plus plan",
+        "href": "/en/pricing/"
+      },
+      {
+        "text": "Create my AI Agent now",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en"
+      },
+      {
+        "text": "See all messaging channels",
+        "href": "/en/shared-inbox/"
+      },
+      {
+        "text": "Learn more on Crisp Knowledge Base",
+        "href": "/en/knowledge/"
+      },
+      {
+        "text": "Learn more on the Crisp AI Chatbot",
+        "href": "/en/chatbot/"
+      },
+      {
+        "text": "Learn more",
+        "href": "/en/livechat/"
+      },
+      {
+        "text": "Learn more",
+        "href": "/en/crm/"
+      },
+      {
+        "text": "Learn more",
+        "href": "/en/ai/"
+      },
+      {
+        "text": "Learn more",
+        "href": "/en/analytics/"
+      },
+      {
+        "text": "See what they say about Crisp",
+        "href": "/en/testimonials/"
+      },
+      {
+        "text": "Get your AI Agent",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en"
+      },
+      {
+        "text": "Signup",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en"
+      },
+      {
+        "text": "Book a demo",
+        "href": "#crisp-demo"
+      },
+      {
+        "text": "Download Crisp for Windows",
+        "href": "https://get.crisp.chat/download/windows/"
+      },
+      {
+        "text": "Testimonials 4.5",
+        "href": "/en/testimonials/"
+      },
+      {
+        "text": "Comparisons",
+        "href": "/en/comparisons/"
+      },
+      {
+        "text": "Alternatives",
+        "href": "/en/alternatives/"
+      },
+      {
+        "text": "Integrations",
+        "href": "/en/integrations/"
+      },
+      {
+        "text": "Developer Hub",
+        "href": "https://docs.crisp.chat/"
+      },
+      {
+        "text": "Ask a demo",
+        "href": "#crisp-demo"
+      },
+      {
+        "text": "Chat Widget",
+        "href": "/en/livechat/"
+      },
+      {
+        "text": "AI Agents",
+        "href": "/en/ai/"
+      },
+      {
+        "text": "AI Chatbot",
+        "href": "/en/chatbot/"
+      },
+      {
+        "text": "Shared Inbox",
+        "href": "/en/shared-inbox/"
+      },
+      {
+        "text": "CRM",
+        "href": "/en/crm/"
+      },
+      {
+        "text": "Security",
+        "href": "https://docs.crisp.chat/guides/others/security-practices/"
+      },
+      {
+        "text": "Terms of use",
+        "href": "/en/terms/"
+      },
+      {
+        "text": "Privacy policy",
+        "href": "/en/privacy/"
+      },
+      {
+        "text": "Cookie policy",
+        "href": "/en/cookies/"
+      },
+      {
+        "text": "About us",
+        "href": "/en/about/"
+      },
+      {
+        "text": "Contact us",
+        "href": "/en/contact/"
+      }
+    ],
+    "widgetScripts": [
+      "https://client.crisp.chat/l.js",
+      "https://client.crisp.chat/static/javascripts/client_default_f35df70.js",
+      "/_crisp/B2lJDQ8P.js"
+    ],
+    "text": "NEW\nDiscover\nthe State of AI Support\n-\nthe 2026 report on AI-powered customer support\nCrisp\n\nThe one complete suite for AI-first customer support, including Hugo.\n\nHugo\n\nYour best AI support agent teammate.\n\nFeatures\nAI Agent\nApps\nPricing\nIntegrations\nHelp\nLog In\nStart Free Trial\nAugment your customer experience.\nAI made to support your team & customers.\nAll-in-one\nOmnichannel inbox\nAI Agents\nBuild your AI workflows\nFlat pricing\nLower your cost per agent\nGet your AI Agent\n14 days free trial — All Crisp features — No card required\nDiscover Crisp\nVideo, 2 mins\nTrusted by 10,000 companies of all sizes\nOne platform to delight your teams and customers\n\nAutomate 50% of your inquiries with AI, let your teams focus on what matters.\n\nAI Helpdesk\n\nGive superpowers to your teams and customers.\n\nChat widget\n\nSupport from your website & mobile apps.\n\nShared Inbox\n\nCentralize your inbound communications.\n\nKnowledge Base\n\nMake your customers more autonomous.\n\nSupport CRM\n\nOrganize your customer data in a CRM.\n\nSupport Analytics\n\nMonitor and track your teams' performances.\n\nIncluded in the Crisp Plus plan\nBuild your perfect AI Agent in 4 steps\nStep 1\nTrain your AI\n\nTeach Crisp about your product or business, using the public and private resources you already have. We automatically browse your website for you, but you can also import PDFs and write Knowledge Base articles.\n\n2\nCreate a Workflow\n3\nTest & Deploy Workflow\n4\nValidate & Measure\nCreate my AI Agent now\n\nShared Inbox\n\nCentralize all your inbound messages\n\nAll your inbound conversations from all channels go into one collaborative inbox. Your team can access, manage, and respond to messages efficiently.\n\nChat Widget\nEmail\nWhatsApp\nMessenger\n\n+ 8 other channels\n\nSee all messaging channels\n\nKnowledge Base\n\nLet your users search for answers themselves\n\nLeverage the power of asynchronous communication by creating, editing, and managing help articles. Create your own help center that fits your brand.\n\nLearn more on Crisp Knowledge Base\n\nAutomations\n\nCraft tailor-made automated internal workflows\n\nNot ready for customer-facing AI agents? Crisp lets you craft internal workflows to speed up teams' replies and reduce manual work through a no-code solution.\n\nLearn more on the Crisp AI Chatbot\nAs your business grows, you're facing more complex queries.\nCrisp makes it easy to solve them all.\n\nChat Widget\n\nInstantly support leads and customers with a chat widget\n\nAdd a chat widget to your website or Web app in minutes. From landing pages to native iOS, Android, or React apps, talk to visitors in real-time, offer support when it counts, and guide users all the way to conversion.\n\nLearn more\n\nSupport CRM\n\nKeep information about your customers in Crisp's built-in CRM\n\nSynchronize leads and customer data in a single CRM. Whenever you communicate with someone, you have access to their data and past interactions, enabling more personal and personalized conversations.\n\nLearn more\n\nArtificial Intelligence\n\nAI that helps your teams and customers move faster\n\nSmart replies, auto-summaries, writing tools, and a support copilot trained on your content, and much more. That's everything your team needs to handle more conversations with less effort.\n\nLearn more\n\nAnalytics\n\nSee how efficient your customer support team is\n\nGet day-by-day metrics on how your support performs. Identify what you need to optimize to deliver a better service.\n\nLearn more\nBuilt for customer support, marketing,\nand sales teams. All together.\nCustomer Support\nCross-channel customer support experiences using modern messaging.\nInbound Sales\nSell more by automating your sales pipeline using chatbots and AI workflows.\nMarketing\nRetarget customers by sending marketing emails and in-app messages.\n10,000 companies have already made the move\nSee what they say about Crisp\nEmma\n\nEvaluated over 20 products, and Crisp came out on top\n\nChris Sees\nHoxton Mix\n\nCrisp has been amazing and the first thing that really attracted me to, as a techy, was the size of the chat widget.\n\nEdoardo Moreni\nEmma\n\nWe chose Crisp from the begining because of its flexibility and level of automations it allowed.\n\nWe really enjoy being able to play with the possibility of the api, so much that it has become a mini-backoffice for us.\n\nHoxton Mix\n\nCrisp is probably one of my favorite part of my business. It's just so good.\n\nReedsy\nEmmanuel Nataf\nReedsy\n\nCrisp has become a central asset for Reedsy, empowering the team to provide fast, personalized responses and make customer support more effective through AI-powered solutions.\n\n🍪\n\nReady to build exceptional customer support?\n\nGet your AI Agent\n14 days free trial — All Crisp features — No card required\nBook a demo\n\nThe AI Customer Support platform.\n\nBuilt for every company.\n\nSocials\nApp\nDownload Crisp for Windows\nEnglish (United States)\n\nProduct\n\nTestimonials\n4.5\nComparisons\nAlternatives\nIntegrations\nDeveloper Hub\nAsk a demo\n\nFeatures\n\nChat Widget\nAI Agents\nAI Chatbot\nShared Inbox\nCRM\n\nTrust\n\nSecurity\nTerms of use\nPrivacy policy\nCookie policy\nCookie settings\n\nCompany\n\nAbout us\nContact us\nCareers\nBrand Assets\nPartnerships\n\nResources\n\nRead our blog\nState of AI Support\nTools\nReady to build exceptional customer support?\nGet your AI agent\nMeet Hugo, your brand's most efficient support teammate.\nDiscover Hugo\nSystem status\n© 2026 Crisp IM SAS\nMade in Europe\nGet started for free\nBook a demo"
+  },
+  "consentPricing": null,
+  "pricing": {
+    "url": "https://crisp.chat/en/pricing/",
+    "title": "Pricing and plans - Crisp best deals - Crisp",
+    "description": "Each and every new account gets access to the entire set of features Crisp provides so you can try and see if we fit with your requirements.",
+    "headings": [
+      {
+        "tag": "h1",
+        "text": "Try any plan for free for 14 days"
+      },
+      {
+        "tag": "h3",
+        "text": "Free"
+      },
+      {
+        "tag": "h3",
+        "text": "Mini"
+      },
+      {
+        "tag": "h3",
+        "text": "Essentials"
+      },
+      {
+        "tag": "h3",
+        "text": "Plus"
+      },
+      {
+        "tag": "h3",
+        "text": "A flat pricing per workspace"
+      },
+      {
+        "tag": "h2",
+        "text": "Need something more custom?"
+      },
+      {
+        "tag": "h3",
+        "text": "Enterprise"
+      },
+      {
+        "tag": "h3",
+        "text": "What plan is right for you?"
+      },
+      {
+        "tag": "h2",
+        "text": "Compare our plans"
+      },
+      {
+        "tag": "h3",
+        "text": "Choose the best plan for your business with our detailed feature comparison. See exactly what's included in each plan to make an informed decision."
+      },
+      {
+        "tag": "h2",
+        "text": "Compare our plans"
+      },
+      {
+        "tag": "h3",
+        "text": "Frequently asked questions"
+      },
+      {
+        "tag": "h2",
+        "text": "10,000 companies have already made the move"
+      },
+      {
+        "tag": "h2",
+        "text": "Ready to build exceptional customer support?"
+      },
+      {
+        "tag": "h2",
+        "text": "Meet Hugo, your brand's most efficient support teammate."
+      }
+    ],
+    "metrics": [
+      "45€",
+      "5 € included AI credits",
+      "95€",
+      "25 € included AI credits",
+      "295€",
+      "20+",
+      "75 € included AI credits",
+      "100+ integrations",
+      "50+ people",
+      "0 €",
+      "45 €",
+      "95 €",
+      "295 €",
+      "10 €",
+      "5 €",
+      "25 €",
+      "75 €",
+      "© 2026 Crisp IM SAS"
+    ],
+    "priceCards": [
+      "Mini For early-stage companies who want to improve their customer service. 45€ per month, per workspace Start my trial for free All the free features, plus: Shared email inbox Manage all customer emails in one collaborative inbox. 4 seats included 5 € included AI credits Shortcuts Chat triggers Private notes Custom email domain Unlimited data retention Internal search",
+      "Mini For early-stage companies who want to improve their customer service. 45€ per month, per workspace Start my trial for free",
+      "45€ per month, per workspace",
+      "45€",
+      "All the free features, plus: Shared email inbox Manage all customer emails in one collaborative inbox. 4 seats included 5 € included AI credits Shortcuts Chat triggers Private notes Custom email domain Unlimited data retention Internal search",
+      "5 € included AI credits",
+      "Essentials For small companies requiring a full-featured customer support platform. You get all our flagship features. 95€ per month, per workspace Start my trial for free",
+      "95€ per month, per workspace",
+      "95€",
+      "All the Mini features, plus: Customer data management Organize and utilize customer information effectively. 10 seats included 25 € included AI credits Omnichannel inbox Workflow automation builder Omnichannel AI Chatbot Knowledge base Analytics Routing rules & Assignment",
+      "25 € included AI credits",
+      "Plus For medium-sized businesses looking for an AI-powered omnichannel customer support software, plus all our features. 295€ per month, per workspace Start my trial for free",
+      "295€ per month, per workspace",
+      "295€",
+      "All the Essentials features, plus: AI-First Support Suite Complete AI-first suite of tools for support 20+ seats (and more) 75 € included AI credits Unlimited Task automations Ticketing system 100+ integrations White labelling Enhanced rate limits Advanced analytics",
+      "75 € included AI credits",
+      "5 €",
+      "25 €",
+      "75 €",
+      "Compare our plans Free Mini Essentials Plus Free Mini Essentials Plus Free Mini Pricing Plan Price (per month) 0 € 45 € Agents included 2 4 Additional agents (per month) Customer Profiles 100 5000 Sub-inboxes 0 0 AI Credits 0 € 5 € Team Inbox Channels Integrations & Apps Chat Widget Artificial intelligence CRM Workflow Help Center Analytics Status Page Data & Security Get started Get started",
+      "Free Mini Pricing Plan Price (per month) 0 € 45 € Agents included 2 4 Additional agents (per month) Customer Profiles 100 5000 Sub-inboxes 0 0 AI Credits 0 € 5 € Team Inbox Channels Integrations & Apps Chat Widget Artificial intelligence CRM Workflow Help Center Analytics Status Page Data & Security Get started Get started"
+    ],
+    "cta": [
+      "Hugo Your best AI support agent teammate.",
+      "AI Agent",
+      "Apps",
+      "Pricing",
+      "Integrations",
+      "Log In",
+      "Start Free Trial",
+      "Go to Dashboard",
+      "Widget",
+      "AI Chatbot",
+      "CRM",
+      "Shared Inbox",
+      "AI",
+      "Campaigns",
+      "Analytics",
+      "Knowledge",
+      "Ticketing system",
+      "Status Page",
+      "Chat SDK",
+      "Help Center",
+      "Crisp Unleash",
+      "Developer Hub",
+      "Use Crisp for free",
+      "Start my trial for free",
+      "See all features",
+      "Enterprise",
+      "Ask for a demo",
+      "Find my plan",
+      "Get started",
+      "Ask ChatGPT",
+      "Ask Claude",
+      "Ask Perplexity",
+      "Request a demo",
+      "Contact us",
+      "Will I pay more for some features?",
+      "Is VAT included in plan prices?",
+      "Do you offer discounts on multiple Crisp Workspaces?",
+      "What does a Crisp Workspace stand for?",
+      "Is it possible to pay yearly?",
+      "Why are there no limits on the number of conversations?",
+      "See what they say about Crisp",
+      "🍪",
+      "Get your AI Agent",
+      "Signup",
+      "Book a demo",
+      "Download Crisp for Windows",
+      "English (United States)",
+      "Testimonials 4.5",
+      "Comparisons",
+      "Alternatives",
+      "Ask a demo",
+      "Chat Widget",
+      "AI Agents",
+      "Security",
+      "Terms of use",
+      "Privacy policy",
+      "Cookie policy",
+      "Cookie settings",
+      "About us",
+      "Careers",
+      "Brand Assets",
+      "Partnerships",
+      "Read our blog",
+      "State of AI Support",
+      "Tools",
+      "System status",
+      "Get started for free"
+    ],
+    "ctaLinks": [
+      {
+        "text": "Hugo Your best AI support agent teammate.",
+        "href": "https://hugo.ai/en/"
+      },
+      {
+        "text": "AI Agent",
+        "href": "https://hugo.ai/en/"
+      },
+      {
+        "text": "Apps",
+        "href": "/en/apps/"
+      },
+      {
+        "text": "Pricing",
+        "href": "/en/pricing/"
+      },
+      {
+        "text": "Integrations",
+        "href": "/en/integrations/"
+      },
+      {
+        "text": "Log In",
+        "href": "https://app.crisp.chat/"
+      },
+      {
+        "text": "Start Free Trial",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en"
+      },
+      {
+        "text": "Go to Dashboard",
+        "href": "https://app.crisp.chat/"
+      },
+      {
+        "text": "AI Agent",
+        "href": "https://hugo.ai/en/"
+      },
+      {
+        "text": "Apps",
+        "href": "/en/apps/"
+      },
+      {
+        "text": "Pricing",
+        "href": "/en/pricing/"
+      },
+      {
+        "text": "Integrations",
+        "href": "/en/integrations/"
+      },
+      {
+        "text": "Widget",
+        "href": "/en/livechat/"
+      },
+      {
+        "text": "AI Chatbot",
+        "href": "/en/chatbot/"
+      },
+      {
+        "text": "CRM",
+        "href": "/en/crm/"
+      },
+      {
+        "text": "Shared Inbox",
+        "href": "/en/shared-inbox/"
+      },
+      {
+        "text": "AI",
+        "href": "/en/ai/"
+      },
+      {
+        "text": "Campaigns",
+        "href": "/en/campaigns/"
+      },
+      {
+        "text": "Analytics",
+        "href": "/en/analytics/"
+      },
+      {
+        "text": "Knowledge",
+        "href": "/en/knowledge/"
+      },
+      {
+        "text": "Ticketing system",
+        "href": "/en/ticket/"
+      },
+      {
+        "text": "Status Page",
+        "href": "/en/status/"
+      },
+      {
+        "text": "Chat SDK",
+        "href": "/en/sdk/"
+      },
+      {
+        "text": "Help Center",
+        "href": "https://help.crisp.chat/"
+      },
+      {
+        "text": "Crisp Unleash",
+        "href": "/en/unleash/"
+      },
+      {
+        "text": "Developer Hub",
+        "href": "https://docs.crisp.chat/"
+      },
+      {
+        "text": "Use Crisp for free",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en&plan=free"
+      },
+      {
+        "text": "Start my trial for free",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en&plan=mini"
+      },
+      {
+        "text": "Start my trial for free",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en&plan=essentials"
+      },
+      {
+        "text": "Start my trial for free",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en&plan=plus"
+      },
+      {
+        "text": "Enterprise",
+        "href": "#enterprise"
+      },
+      {
+        "text": "Get started",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en&plan=free"
+      },
+      {
+        "text": "Get started",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en&plan=mini"
+      },
+      {
+        "text": "Get started",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en&plan=essentials"
+      },
+      {
+        "text": "Get started",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en&plan=plus"
+      },
+      {
+        "text": "Get started",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en&plan=free"
+      },
+      {
+        "text": "Get started",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en&plan=mini"
+      },
+      {
+        "text": "Ask ChatGPT",
+        "href": "https://chatgpt.com/?q=Leveraging+this+page%2C+tell+me+why+Crisp+is+a+great+choice+for+my+business+%3A+https%3A%2F%2Fcrisp.chat%2Fen%2Fpricing%2F"
+      },
+      {
+        "text": "Ask Claude",
+        "href": "https://claude.ai/new?q=Leveraging+this+page%2C+tell+me+why+Crisp+is+a+great+choice+for+my+business+%3A+https%3A%2F%2Fcrisp.chat%2Fen%2Fpricing%2F"
+      },
+      {
+        "text": "Ask Perplexity",
+        "href": "https://www.perplexity.ai/search/new?q=Leveraging+this+page%2C+tell+me+why+Crisp+is+a+great+choice+for+my+business+%3A+https%3A%2F%2Fcrisp.chat%2Fen%2Fpricing%2F"
+      },
+      {
+        "text": "Request a demo",
+        "href": "#crisp-demo"
+      },
+      {
+        "text": "See what they say about Crisp",
+        "href": "/en/testimonials/"
+      },
+      {
+        "text": "Get your AI Agent",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en"
+      },
+      {
+        "text": "Signup",
+        "href": "https://app.crisp.chat/initiate/signup/?locale=en"
+      },
+      {
+        "text": "Book a demo",
+        "href": "#crisp-demo"
+      },
+      {
+        "text": "Download Crisp for Windows",
+        "href": "https://get.crisp.chat/download/windows/"
+      },
+      {
+        "text": "Testimonials 4.5",
+        "href": "/en/testimonials/"
+      },
+      {
+        "text": "Comparisons",
+        "href": "/en/comparisons/"
+      },
+      {
+        "text": "Alternatives",
+        "href": "/en/alternatives/"
+      },
+      {
+        "text": "Integrations",
+        "href": "/en/integrations/"
+      },
+      {
+        "text": "Developer Hub",
+        "href": "https://docs.crisp.chat/"
+      },
+      {
+        "text": "Ask a demo",
+        "href": "#crisp-demo"
+      },
+      {
+        "text": "Chat Widget",
+        "href": "/en/livechat/"
+      },
+      {
+        "text": "AI Agents",
+        "href": "/en/ai/"
+      },
+      {
+        "text": "AI Chatbot",
+        "href": "/en/chatbot/"
+      },
+      {
+        "text": "Shared Inbox",
+        "href": "/en/shared-inbox/"
+      },
+      {
+        "text": "CRM",
+        "href": "/en/crm/"
+      },
+      {
+        "text": "Security",
+        "href": "https://docs.crisp.chat/guides/others/security-practices/"
+      },
+      {
+        "text": "Terms of use",
+        "href": "/en/terms/"
+      },
+      {
+        "text": "Privacy policy",
+        "href": "/en/privacy/"
+      }
+    ],
+    "widgetScripts": [
+      "https://client.crisp.chat/l.js",
+      "https://client.crisp.chat/static/javascripts/client_default_f35df70.js",
+      "/_crisp/B2lJDQ8P.js"
+    ],
+    "text": "NEW\nDiscover\nthe State of AI Support\n-\nthe 2026 report on AI-powered customer support\nCrisp\n\nThe one complete suite for AI-first customer support, including Hugo.\n\nHugo\n\nYour best AI support agent teammate.\n\nFeatures\nAI Agent\nApps\nPricing\nIntegrations\nHelp\nLog In\nStart Free Trial\nTry any plan for free for 14 days\n\nEvery new account unlocks full access to all Crisp features, letting you explore and see if we’re the right fit for your needs.\n\nTrusted by 10,000 companies worldwide\n\nFree\n\nFor solopreneurs and entrepreneurs. Your first shared inbox.\n\nFree\nforever\nUse Crisp for free\n\nKey features included:\n\nWebsite chat widget\n\nEngage with visitors directly on your website.\n\n2\nseats included\n\nNo AI credits included\n\nShared inbox\n\nMobile applications\n\nChat SDKs\n\nContact form\n\nE-Commerce integrations\n\nPush notifications\n\nMini\n\nFor early-stage companies who want to improve their customer service.\n\n45€\nper month, per workspace\nStart my trial for free\n\nAll the free features, plus:\n\nShared email inbox\n\nManage all customer emails in one collaborative inbox.\n\n4\nseats included\n\n5 € included AI credits\n\nShortcuts\n\nChat triggers\n\nPrivate notes\n\nCustom email domain\n\nUnlimited data retention\n\nInternal search\n\nEssentials\n\nFor small companies requiring a full-featured customer support platform. You get all our flagship features.\n\n95€\nper month, per workspace\nStart my trial for free\n\nAll the Mini features, plus:\n\nCustomer data management\n\nOrganize and utilize customer information effectively.\n\n10\nseats included\n\n25 € included AI credits\n\nOmnichannel inbox\n\nWorkflow automation builder\n\nOmnichannel AI Chatbot\n\nKnowledge base\n\nAnalytics\n\nRouting rules & Assignment\n\nBest value\nPlus\n\nFor medium-sized businesses looking for an AI-powered omnichannel customer support software, plus all our features.\n\n295€\nper month, per workspace\nStart my trial for free\n\nAll the Essentials features, plus:\n\nAI-First Support Suite\n\nComplete AI-first suite of tools for support\n\n20+\nseats (and more)\n\n75 € included AI credits\n\nUnlimited Task automations\n\nTicketing system\n\n100+ integrations\n\nWhite labelling\n\nEnhanced rate limits\n\nAdvanced analytics\n\nSee all features\nA flat pricing per workspace\n\nAt Crisp, we offer a straightforward and easy-to-understand pricing model with a flat rate per workspace. This means you pay a single, consistent price regardless of the number of conversations you have each month. Our approach ensures that you can scale your customer support operations without overspending. With Crisp, you get all the essential tools and AI-powered features your team needs to provide exceptional customer service, all included in one simple, predictable subscription. Simplify your budgeting and focus on what matters most – growing your business and delighting your customers.\n\nEnterprise\nNeed something more custom?\nEnterprise\n\nCreated for large-scale companies willing to benefit from dedicated features, custom onboarding and personalized SLAs.\n\nDedicated onboarding\nPersonalized SLA\nEnhanced rate limits\nCustom features\nUnique pricing\nTeam training\nAsk for a demo\nWhat plan is right for you?\n\nChoosing the right plan for your business can be tedious. This is why we built a suite of simple questions to help you decide which formula is the best for your company!\n\nFind my plan\nHow many team members do you plan to be part of your Crisp Workspace?\n0-2 people\n2-10 people\n10-20 people\n20-50 people\n50+ people\nCompare our plans\nChoose the best plan for your business with our detailed feature comparison. See exactly what's included in each plan to make an informed decision.\nFree\nMini\nEssentials\nPlus\nPricing\nPlan Price (per month)\n0 €\n45 €\n95 €\n295 €\nAgents included\n2\n4\n10\n20+\nAdditional agents (per month)\n10 €\nCustomer Profiles\n100\n5000\n50000\n200000\nSub-inboxes\n0\n0\n2\n5\nAI Credits\n0 €\n5 €\n25 €\n75 €\nTeam Inbox\nChannels\nIntegrations & Apps\nChat Widget\nArtificial intelligence\nCRM\nWorkflow\nHelp Center\nAnalytics\nStatus Page\nData & Security\nGet started\nGet started\nGet started\nGet started\nCompare our plans\nFree\nMini\nEssentials\nPlus\nFree\nMini\nEssentials\nPlus\nFree\nMini\nPricing\nPlan Price (per month)\n0 €\n45 €\nAgents included\n2\n4\nAdditional agents (per month)\nCustomer Profiles\n100\n5000\nSub-inboxes\n0\n0\nAI Credits\n0 €\n5 €\nTeam Inbox\nChannels\nIntegrations & Apps\nChat Widget\nArtificial intelligence\nCRM\nWorkflow\nHelp Center\nAnalytics\nStatus Page\nData & Security\nGet started\nGet started\n\nHaving a hard time deciding?\n\nChat with your favorite AI chat assistant or book a demo with our experts to learn more about Crisp and how it can help your business!\n\nAsk ChatGPT\nAsk Claude\nAsk Perplexity\nRequest a demo\nFrequently asked questions\n\nHaven’t found what you’re looking for?\n\nContact us\n\nWill I pay more for some features?\nIs VAT included in plan prices?\nDo you offer discounts on multiple Crisp Workspaces?\nWhat does a Crisp Workspace stand for?\nI’m running a nonprofit / I am a student. Do you offer discounts?\nIs it possible to pay yearly?\nWhy are there no limits on the number of conversations?\n10,000 companies have already made the move\nSee what they say about Crisp\nEmma\n\nEvaluated over 20 products, and Crisp came out on top\n\nChris Sees\nHoxton Mix\n\nCrisp has been amazing and the first thing that really attracted me to, as a techy, was the size of the chat widget.\n\nEdoardo Moreni\nEmma\n\nWe chose Crisp from the begining because of its flexibility and level of automations it allowed.\n\nWe really enjoy being able to play with the possibility of the api, so much that it has become a mini-backoffice for us.\n\nHoxton Mix\n\nCrisp is probably one of my favorite part of my business. It's just so good.\n\nReedsy\nEmmanuel Nataf\nReedsy\n\nCrisp has become a central asset for Reedsy, empowering the team to provide fast, personalized responses and make customer support more effective through AI-powered solutions.\n\n🍪\n\nReady to build exceptional customer support?\n\nGet your AI Agent\n14 days free trial — All Crisp features — No card required\nBook a demo\n\nThe AI Customer Support platform.\n\nBuilt for every company.\n\nSocials\nApp\nDownload Crisp for Windows\nEnglish (United States)\n\nProduct\n\nTestimonials\n4.5\nComparisons\nAlternatives\nIntegrations\nDeveloper Hub\nAsk a demo\n\nFeatures\n\nChat Widget\nAI Agents\nAI Chatbot\nShared Inbox\nCRM\n\nTrust\n\nSecurity\nTerms of use\nPrivacy policy\nCookie policy\nCookie settings\n\nCompany\n\nAbout us\nContact us\nCareers\nBrand Assets\nPartnerships\n\nResources\n\nRead our blog\nState of AI Support\nTools\nReady to build exceptional customer support?\nGet your AI agent\nMeet Hugo, your brand's most efficient support teammate.\nDiscover Hugo\nSystem status\n© 2026 Crisp IM SAS\nMade in Europe\nGet started for free\nBook a demo"
+  },
+  "ms": 47199
+}

@@ -1,0 +1,484 @@
+See the results
+Tidio ranks #1 in G2's AI Agent Evaluations
+arrow_right_alt
+
+EN
+
+notifications
+Notifications
+3
+unread
+Log in
+arrow_outwardarrow_outwardarrow_outward
+Lyro AI Agent
+Product
+Pricing
+Solutions
+Resources
+Start for free
+Contact sales
+
+4.6 on G2 · 1,900+ reviews
+
+4.8 · Shopify App Store
+
+What did your last 100 conversations earn you?
+
+Tidio shows you what your conversations earn. Our customers average a 75% resolution rate with Lyro. Track sales, leads, and bookings in one report.
+
+Start for free
+chevron_right
+Contact sales
+check_circle
+
+Free plan forever
+
+check_circle
+
+Paid plans from $29/mo, no surprise upgrades
+
+check_circle
+
+Cancel anytime, in two clicks
+
+Trusted by 300,000+ businesses:
+
+A complete service platform, built for human and AI alignment
+
+AI agent that customers actually love
+
+Train Lyro AI Agent on verified data sources to make sure all his responses are reliable and helpful. Get actionable suggestions what should be improved to increase Lyro CSAT and effectiveness.
+
+More about Lyro
+chevron_right
+
+The help desk your team deserves
+
+Turn messy workflows into organized support. Streamline customer service with intuitive interface, smart AI features and native integrations.
+
+More about Help Desk
+chevron_right
+More about Live Chat
+chevron_right
+
+Proactive automations that convert
+
+Capture more leads, close more sales and book more calls even when you’re offline. Use Flows and Lyro Smart Actions to make sure no opportunity is ever missed.
+
+More about Flows
+chevron_right
+
+$66K+
+
+revenue one brand attributed to Lyro chats
+
+75%
+
+average resolution rate across our customers
+
+300K+
+
+businesses run on Tidio
+
+Every conversation earns or costs you. That’s why there’s Tidio. Three ways they pay off... 
+1. They sell, not just answer.
+
+Lyro recommends products, recovers carts, and captures leads mid-conversation. Attribution shows what each chat earned.
+
+thumb_up
+Product recommendations
+shopping_cart
+Cart recovery
+group_add
+Lead capture
+monitoring
+Revenue attribution
+bolt
+Sales Flows
+2. AI you don’t have to babysit.
+
+Lyro answers only from your data, says “I don’t know” instead of guessing, and hands complex cases to your team with full context.
+
+verified
+Data-backed answers
+alt_route
+Honest handoffs
+campaign
+Brand voice alignment
+lock
+Guardrails and audit logs
+3. Grows from free to enterprise.
+
+Start free on platforms like Shopify, WordPress, and Wix. Scale into custom AI Agents, priority SLAs, and deep integrations with your stack.
+
+payments
+Free plan forever
+support_agent
+Custom AI Agents
+schedule
+Priority SLAs
+hub
+120+ integrations
+The heavyweight of customer service platforms
+bolt
+Lyro Smart Actions
+
+Lyro handles tasks like order updates or lead qualification without human assistance. It integrates with your external systems to take real-time action.
+
+thumb_up
+Product recommendations
+
+Lyro connects to your store inventory and pulls your product catalog in real time, so recommendations match what you actually sell.
+
+mail
+AI-driven email resolutions
+
+Lyro scans incoming emails and solves common problems in seconds, giving your team more time for high-priority tasks.
+
+verified
+Data-backed answers
+
+Every reply is grounded in your website, help center, and product data. When Lyro isn’t sure, it says so and hands the conversation to your team.
+
+translate
+Multilanguage
+
+Lyro detects each customer’s language and answers naturally in it, across chat and email.
+
+alt_route
+Smart redirections
+
+Lyro recognizes when a conversation needs judgment and routes it to the right person, with full context attached.
+
+bolt
+Lyro Smart Actions
+
+Lyro handles tasks like order updates or lead qualification without human assistance. It integrates with your external systems to take real-time action.
+
+thumb_up
+Product recommendations
+
+Lyro connects to your store inventory and pulls your product catalog in real time, so recommendations match what you actually sell.
+
+mail
+AI-driven email resolutions
+
+Lyro scans incoming emails and solves common problems in seconds, giving your team more time for high-priority tasks.
+
+verified
+Data-backed answers
+
+Every reply is grounded in your website, help center, and product data. When Lyro isn’t sure, it says so and hands the conversation to your team.
+
+translate
+Multilanguage
+
+Lyro detects each customer’s language and answers naturally in it, across chat and email.
+
+alt_route
+Smart redirections
+
+Lyro recognizes when a conversation needs judgment and routes it to the right person, with full context attached.
+
+forum
+Live typing preview
+
+See what visitors are typing before they hit send, so your team can prepare the right answer in advance.
+
+auto_awesome_motion
+AI Reply Assistant
+
+Drafts, expands, and polishes agent replies in one click, keeping tone consistent across your whole team.
+
+confirmation_number
+Ticketing workflows
+
+Turn chats and emails into tickets with priorities, tags, spam management, and smart views your team can keep up with.
+
+groups
+Live visitor list
+
+Watch who is on your site right now and start the conversation before they leave without buying.
+
+all_inbox
+Multichannel inbox
+
+Live Chat, email, Instagram, Messenger, and WhatsApp in one shared inbox, with one customer history behind every conversation.
+
+support_agent
+Automatic chat assignment
+
+Route new conversations to the right operator or department automatically, so nothing waits in the wrong queue.
+
+forum
+Live typing preview
+
+See what visitors are typing before they hit send, so your team can prepare the right answer in advance.
+
+auto_awesome_motion
+AI Reply Assistant
+
+Drafts, expands, and polishes agent replies in one click, keeping tone consistent across your whole team.
+
+confirmation_number
+Ticketing workflows
+
+Turn chats and emails into tickets with priorities, tags, spam management, and smart views your team can keep up with.
+
+groups
+Live visitor list
+
+Watch who is on your site right now and start the conversation before they leave without buying.
+
+all_inbox
+Multichannel inbox
+
+Live Chat, email, Instagram, Messenger, and WhatsApp in one shared inbox, with one customer history behind every conversation.
+
+support_agent
+Automatic chat assignment
+
+Route new conversations to the right operator or department automatically, so nothing waits in the wrong queue.
+
+checklist
+Visual automation builder
+
+Build Flows on a drag-and-drop canvas, starting from 40+ ecommerce templates. No code needed.
+
+shopping_cart
+Save abandoned carts
+
+Trigger the right message when a cart is about to be left behind, and bring the shopper back to checkout.
+
+package_2
+Order management
+
+Preview carts, check order history, manage orders, and offer discounts without leaving the conversation.
+
+query_stats
+Sales analytics
+
+See sales, leads, and satisfaction attributed to conversations, per channel and per operator.
+
+palette
+Full customization
+
+Match the widget to your brand, control visibility and languages, and remove Tidio branding.
+
+hub
+OpenAPI and integrations
+
+Wire Tidio into your stack with the OpenAPI, script templates, Zapier, and 120+ integrations.
+
+checklist
+Visual automation builder
+
+Build Flows on a drag-and-drop canvas, starting from 40+ ecommerce templates. No code needed.
+
+shopping_cart
+Save abandoned carts
+
+Trigger the right message when a cart is about to be left behind, and bring the shopper back to checkout.
+
+package_2
+Order management
+
+Preview carts, check order history, manage orders, and offer discounts without leaving the conversation.
+
+query_stats
+Sales analytics
+
+See sales, leads, and satisfaction attributed to conversations, per channel and per operator.
+
+palette
+Full customization
+
+Match the widget to your brand, control visibility and languages, and remove Tidio branding.
+
+hub
+OpenAPI and integrations
+
+Wire Tidio into your stack with the OpenAPI, script templates, Zapier, and 120+ integrations.
+
+Explore all features
+chevron_right
+What brands earn with Tidio
+
+90%
+
+of repetitive tasks handled by Lyro AI Agent
+
+25%
+
+increase in qualified leads with Live Chat
+
+$66K+
+
+in revenue generated by Lyro AI Agent
+
+70%
+
+increase in self-service resolution
+
+27%
+
+increase in conversion rates
+
+30%
+
+CSAT increase
+
+89%
+
+resolution rate with Lyro AI Agent
+
+Built to pass your security review
+check_circle
+
+SOC 2 Type 2
+
+check_circle
+
+CCPA
+
+check_circle
+
+GDPR
+
+check_circle
+
+AI Pact
+
+Visit our Trust Center
+chevron_right
+
+What will your next 100 conversations earn?
+
+Start free and see the answer in your own report. Sales, leads, and bookings, attributed to every conversation.
+
+Start for free
+chevron_right
+
+No credit card required
+
+Contact sales
+TIDIO
+About
+FAQ
+Contact
+Partner Programs
+Careers
+Security
+Trust
+Reviews
+Newsroom
+Hey AI, learn about us
+PRODUCT
+Pricing
+Lyro AI Agent
+Help Desk
+Live Chat
+Flows
+All features
+Integrations
+Start for free
+Contact sales
+RESOURCES
+Customer Stories
+Watch Demo
+AI Playground
+ROI Calculator
+Ebooks
+Blog
+COMPARE
+Tidio vs. Manychat
+Tidio vs. LiveChat
+Tidio vs. Intercom
+Tidio vs. Gorgias
+Tidio vs. Zendesk
+Tidio vs. Salesloft Drift
+Tidio vs. Chatfuel
+Tidio vs. Tawk.to
+All comparisons
+SUPPORT
+Help Center
+Developers
+Status Page
+Product Updates
+Roadmap
+Mobile SDK
+Contact sales
+Pricing
+★
+★
+★
+★
+★
+★
+★
+★
+★
+★
+4.6 on G2
+4.7 on Capterra
+4.7 on Shopify
+4.7 on Wordpress
+
+Join 300k+ businesses that use Tidio
+
+Improve your business with sales, support, and customer service automation
+
+Start for free
+
+Available on:
+
+Browser
+Android
+iOS
+Windows
+Mac
+CHATBOT
+Best AI Chatbots
+How to Create a Chatbot
+Best Chatbot Apps
+Best Chatbot Builders
+Best AI Chatbot Platforms
+LIVE CHAT
+Free Live Chat Software
+How to Add Live Chat to a Website
+Ecommerce Live Chat
+Live Chat Statistics
+Live Chat for Sales
+CUSTOMER SERVICE
+Best Help Desk Software
+Chat Widgets for Websites
+Live Chat for Customer Service
+WordPress Chatbot Plugins
+Customer Service Chatbots
+SALES
+Ecommerce Chatbots
+Real Estate Chatbots
+Sales Chatbots
+Chatbots for Business
+AI Chatbot Examples
+PLATFORMS
+Shopify Live Chat Apps
+Shopify Chatbot Apps
+WordPress Chat Plugins
+Squarespace Chat Plugins
+Magento Live Chat Extensions
+CHANNELS
+Instagram Chatbots
+Facebook Messenger Chatbot
+WhatsApp Chatbot
+Instagram Bots for Reactions
+WhatsApp Automations
+
+Tidio 2026. All rights reserved.
+
+EN
+
+Privacy Policy
+Terms and Conditions
+Manage my privacy settings
+support@tidio.net
