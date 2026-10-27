@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import demo from '@/content/clients/kitchen-shop.json';
 import OpenConciergeButton from '@/components/demo/open-concierge-button';
+import WidgetLauncher from '@/components/widget/widget-launcher';
 
 /**
  * Демо-сайт кухонного магазина Kitchen Shop с живым AI-консьержем.
@@ -350,7 +351,7 @@ export default function KitchenShopDemoPage() {
         Реальный виджет. Демо-ключ sk_demo_kitchen включён в lib/pilot-clients.ts:
         серверный демо-режим отвечает из content/clients/kitchen-shop.json, без Supabase.
       */}
-      <script src="/widget.js" data-api-key="sk_demo_kitchen" defer />
+      <WidgetLauncher apiKey="sk_demo_kitchen" />
     </div>
   );
 }

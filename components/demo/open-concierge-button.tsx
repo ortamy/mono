@@ -13,10 +13,21 @@ type Props = {
   children: React.ReactNode;
 };
 
+type WidgetWindow = Window & {
+  MonoWidget?: { open?: () => void };
+  __monoWidgetOpenPending?: boolean;
+};
+
 export default function OpenConciergeButton({ className, children }: Props) {
   function open() {
-    const api = (window as unknown as { MonoWidget?: { open?: () => void } }).MonoWidget;
-    api?.open?.();
+    const win = window as unknown as WidgetWindow;
+    if (win.MonoWidget?.open) {
+      win.MonoWidget.open();
+      return;
+    }
+    // Скрипт виджета ещё грузится: запоминаем намерение, и виджет откроет чат
+    // сразу после монтирования (см. components/widget/widget-launcher.tsx).
+    win.__monoWidgetOpenPending = true;
   }
 
   return (

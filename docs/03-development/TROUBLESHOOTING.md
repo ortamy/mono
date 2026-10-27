@@ -110,6 +110,15 @@ curl -s https://openrouter.ai/api/v1/auth/key \
 | Ключ | `sk_demo_dental`, `sk_live_mono_main` или `sk_live_<32 base36>` |
 | Флаг | `widgetEnabled: false` в аккаунте → 403 |
 | Подписка | `status !== 'active'` или истёк `subscription_ends_at` → 403 |
+| Первый кадр (свои страницы) | В HTML уже есть `<button data-mono-launcher>`; если его нет — сломан компонент, а не скрипт |
+
+> На своих страницах (`/concierge`, `/demo/*`) виджет подключается не голым
+> `<script>`, а компонентом `components/widget/widget-launcher.tsx`. Он отдаёт
+> кнопку сразу в серверном HTML (иначе лаунчер ждал загрузки 120 КБ скрипта), а
+> сам скрипт ставит из `useEffect` — при клиентской навигации Next вставляет
+> `<script>` из RSC-дерева, но не выполняет его, из-за чего раньше кнопка
+> появлялась только после перезагрузки. После старта `public/widget.js` прячет
+> серверную кнопку (`mount()`) и показывает свой лаунчер из Shadow DOM.
 
 `origin: null` (file://, sandbox-iframe) считается чужим — для локальных
 проверок используйте `localhost` и добавьте его в `domains`.

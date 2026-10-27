@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { BedDouble, Car, Check, Clock, Coffee, MapPin, Mountain, Phone, Sparkles } from 'lucide-react';
 import demo from '@/content/demos/hotel.json';
 import OpenConciergeButton from '@/components/demo/open-concierge-button';
+import WidgetLauncher from '@/components/widget/widget-launcher';
 
 /**
  * Демо-сайт бутик-отеля Vera с живым AI-консьержем.
@@ -251,7 +252,7 @@ export default function HotelDemoPage() {
         Живой виджет. Демо-ключ sk_demo_hotel включён в lib/pilot-clients.ts:
         серверный демо-режим отвечает из content/demos/hotel.json, без Supabase.
       */}
-      <script src="/widget.js" data-api-key={demo.api_key} defer />
+      <WidgetLauncher apiKey={demo.api_key} />
     </div>
   );
 }

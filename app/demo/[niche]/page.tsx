@@ -5,6 +5,7 @@ import type { DemoCard, DemoConfig } from '@/lib/data-types';
 import DemoBusinessName from '@/components/demo/demo-business-name';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
+import WidgetLauncher from '@/components/widget/widget-launcher';
 
 export const dynamic = 'force-static';
 
@@ -217,9 +218,7 @@ export default async function DemoNichePage({ params }: { params: Promise<{ nich
         lib/pilot-clients.ts, база знаний — с content/demos/{niche}.json.
         Скрипт общий — public/widget.js.
       */}
-      {WIDGET_KEYS[niche] ? (
-        <script src="/widget.js" data-api-key={WIDGET_KEYS[niche]} defer />
-      ) : null}
+      {WIDGET_KEYS[niche] ? <WidgetLauncher apiKey={WIDGET_KEYS[niche]} /> : null}
     </main>
   );
 }

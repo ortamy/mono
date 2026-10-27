@@ -62,9 +62,21 @@ export default function SiteMenu({
     const widgetDisplay = widget ? widget.style.display : '';
     if (widget) widget.style.display = 'none';
 
+    // Серверная кнопка-заглушка живёт в light DOM (components/widget/widget-launcher.tsx)
+    // и до старта виджета не прячется вместе с хостом. Без этого она перекрыла
+    // бы полноэкранное меню: у неё z-index 2147483000.
+    const launcher = document.querySelector<HTMLElement>('[data-mono-launcher]');
+    const launcherDisplay = launcher ? launcher.style.display : '';
+    if (launcher) launcher.style.display = 'none';
+
     return () => {
       document.body.style.overflow = bodyOverflow;
       if (widget) widget.style.display = widgetDisplay;
+      // Если виджет уже смонтировался, заглушку возвращать нельзя — иначе
+      // в углу окажутся два лаунчера.
+      if (launcher) {
+        launcher.style.display = document.querySelector('[data-mono-widget]') ? 'none' : launcherDisplay;
+      }
     };
   }, [open]);
 

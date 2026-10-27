@@ -2537,6 +2537,13 @@
   }
 
   function mount() {
+    // Кнопку-заглушку отрисовал сервер (components/widget/widget-launcher.tsx),
+    // чтобы лаунчер был виден с первого кадра. Прячем её в том же синхронном
+    // кадре, где появляется настоящий лаунчер из Shadow DOM, — без мигания и
+    // без двух кнопок в углу.
+    var staticLauncher = document.querySelector('[data-mono-launcher]');
+    if (staticLauncher) staticLauncher.style.display = 'none';
+
     document.body.appendChild(host);
 
     var stored = loadHistory();
@@ -2613,12 +2620,22 @@
 
     syncSendState();
     scheduleTeaser();
+
+    // Клик по серверной кнопке до загрузки скрипта: виджет открывает чат сразу
+    // после монтирования, чтобы посетителю не пришлось кликать второй раз.
+    if (window.__monoWidgetOpenPending) {
+      window.__monoWidgetOpenPending = false;
+      open();
+    }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mount, { once: true });
-  } else {
+  // Монтируемся сразу, как только есть body: ждать DOMContentLoaded незачем.
+  // На тяжёлой странице парсинг задерживает событие на секунды, а лаунчер
+  // самодостаточен и не зависит от остальной разметки.
+  if (document.body) {
     mount();
+  } else {
+    document.addEventListener('DOMContentLoaded', mount, { once: true });
   }
 
   // Небольшой публичный API — пригодится для кнопок «открыть чат» на сайте.

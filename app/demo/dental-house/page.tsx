@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Check, Clock, MapPin, Phone, ShieldCheck, Sparkles } from 'lucide-react';
 import demo from '@/content/demos/dental-house.json';
 import OpenConciergeButton from '@/components/demo/open-concierge-button';
+import WidgetLauncher from '@/components/widget/widget-launcher';
 
 /**
  * Демо-сайт клиники Dental House с живым AI-консьержем.
@@ -219,7 +220,7 @@ export default function DentalHouseDemoPage() {
         Реальный виджет вместо прежнего фейкового AiWidget. Демо-ключ
         sk_demo_dental включает серверный демо-режим: данные из JSON, без Supabase.
       */}
-      <script src="/widget.js" data-api-key="sk_demo_dental" defer />
+      <WidgetLauncher apiKey="sk_demo_dental" />
     </div>
   );
 }

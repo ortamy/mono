@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Car, Check, Clock, Gauge, MapPin, Phone, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
 import demo from '@/content/demos/auto.json';
 import OpenConciergeButton from '@/components/demo/open-concierge-button';
+import WidgetLauncher from '@/components/widget/widget-launcher';
 
 /**
  * Демо-сайт автосервиса Garage 21 с живым AI-консьержем.
@@ -256,7 +257,7 @@ export default function AutoDemoPage() {
         Живой виджет. Демо-ключ sk_demo_auto включён в lib/pilot-clients.ts:
         серверный демо-режим отвечает из content/demos/auto.json, без Supabase.
       */}
-      <script src="/widget.js" data-api-key={demo.api_key} defer />
+      <WidgetLauncher apiKey={demo.api_key} />
     </div>
   );
 }

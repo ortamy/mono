@@ -28,8 +28,9 @@ import RobotMark from '@/components/brand/robot-mark';
 import SiteAuditForm from '@/components/marketing/site-audit-form';
 import RefCapture from '@/components/partners/ref-capture';
 import { buildMetadata } from '@/lib/meta';
-import { publicPath, siteUrl } from '@/lib/site';
+import { siteUrl } from '@/lib/site';
 import { MONO_MAIN_API_KEY } from '@/lib/pilot-clients';
+import WidgetLauncher from '@/components/widget/widget-launcher';
 import { FREEMIUM_COPY, FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-packages';
 
 /**
@@ -603,7 +604,7 @@ export default function ConciergeLandingPage() {
         Render и localhost, режим заявки с кнопкой «Оставить заявку». Заявки
         уходят в тот же Telegram (TELEGRAM_CHAT_ID), что и демо.
       */}
-      <script src={publicPath('/widget.js')} data-api-key={MONO_MAIN_API_KEY} defer />
+      <WidgetLauncher apiKey={MONO_MAIN_API_KEY} />
     </div>
   );
 }
