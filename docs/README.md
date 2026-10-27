@@ -56,6 +56,9 @@
   `chat_logs`, `landing_leads`, файловые сторы и миграции.
 - [API_REFERENCE.md](02-architecture/API_REFERENCE.md) — `/api/widget/chat`,
   `/api/widget/config`, `/api/widget/lead`, сообщения менеджера и метрики.
+- [INTEGRATIONS_ROADMAP.md](02-architecture/INTEGRATIONS_ROADMAP.md) — аудит
+  рынка и приоритеты интеграций: матрица P0/P1/P2, топ-2 P0 (календарь и
+  WhatsApp) в деталях, что не делаем и как проверить без клиента.
 
 ### 03. Разработка
 
