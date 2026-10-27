@@ -16,9 +16,9 @@
  * с theme="light": без неё отдельные элементы (например пузыри чата) тянут
  * --d-* из .design-scope и в тёмной теме становятся нечитаемыми.
  *
- * Модуль — серверный. График (recharts) живёт отдельно в agent-quality-chart.tsx
- * ('use client'), иначе recharts вызывает React.createContext, которого нет в
- * серверном графе, и prerender падает с `createContext is not a function`.
+ * Модуль — серверный. График обращений вынесен в agent-quality-chart.tsx:
+ * он собирается на CSS-столбиках (без chart-библиотек — recharts вызывал
+ * React.createContext и валил prerender) и переиспользуется отдельно от экрана.
  */
 import type { ReactNode } from 'react';
 import type { AgentPreviewKey } from '@/data/agent-cases';
@@ -30,7 +30,6 @@ import {
   AgentBadge,
   AgentButton,
   AgentCard,
-  AgentStars,
   StatBlock,
   TerminalPanel,
   type TerminalRow,
@@ -59,6 +58,7 @@ import {
   Search,
   Send,
   Shield,
+  Star,
   TrendingDown,
   Truck,
   Wifi,
@@ -443,11 +443,13 @@ function SupportLogs() {
 }
 
 /**
- * График качества ответов вынесен в agent-quality-chart.tsx ('use client') —
- * recharts использует React.createContext, недоступный в серверном графе.
+ * Дашборд качества: метрики, недельный график, темы обращений и отзыв клиента.
+ *
+ * Три панели одной высоты: сетка тянет колонки (items-stretch), внутри — flex-col
+ * и h-full, поэтому график, топ тем и отзыв заканчиваются на одной линии.
+ * Экран живёт в рамке 16:10 и на 375px, все размеры — в cqw: пропорции одинаковы
+ * на любой ширине, поэтому контент не «съезжает» и не режется.
  */
-
-/** Дашборд качества: метрики, темы обращений, отзыв клиента. */
 function SupportDashboard() {
   const topics: [string, string, number][] = [
     ['Статус заказа', '41%', 41],
@@ -465,73 +467,98 @@ function SupportDashboard() {
   ];
   return (
     <Screen>
-      <ScreenHeader brand="Мебель-Дом" period="февраль 2026" />
-      {/* Колонка контента растянута на всю высоту кадра: метрики сверху, панели — на остаток. */}
-      <div className="mt-[1.6cqw] flex h-[calc(100%-7cqw)] flex-col gap-[1cqw] px-[2cqw] pb-[2cqw]">
-        {/* KPI одной высоты: значение фиксированной строкой, изменение — мелко под ним. */}
-        <div className="grid shrink-0 grid-cols-3 gap-[1.2cqw]">
-          {kpis.map(({ label, value, change }) => (
-            <div key={label} className="rounded-[0.6cqw] border p-[1cqw]" style={{ borderColor: AGENT_THEME.hairline, background: AGENT_THEME.paper }}>
-              <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-                {label}
-              </div>
-              <div className="mt-[0.3cqw] h-[2.9cqw] leading-[2.9cqw] tabular-nums" style={{ fontFamily: SANS, fontSize: '2.6cqw', fontWeight: 600, color: AGENT_THEME.ink, letterSpacing: '-0.03em' }}>
-                {value}
-              </div>
-              <div className="mt-[0.3cqw] truncate tabular-nums" style={{ fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.slate }}>
-                {change}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="grid h-full min-h-0 flex-1 grid-cols-[1.35fr_1fr_1fr] gap-[1.2cqw]">
-          {/* График на всю высоту колонки — без пустоты справа. */}
-          <div className="flex h-full min-h-0 flex-col">
-            <QualityChart />
-          </div>
-          <AgentCard className="flex h-full min-h-0 flex-col gap-[0.55cqw] overflow-hidden">
-            <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-              Топ тем · 7
-            </div>
-            {topics.map(([label, value, w], i) => (
-              <div key={label} className="flex flex-col gap-[0.3cqw] py-[0.3cqw]" style={i > 0 ? { borderTop: `1px solid ${AGENT_THEME.hairline}` } : undefined}>
-                <div className="flex items-center justify-between" style={{ fontSize: '1.1cqw' }}>
-                  <span className="truncate" style={{ fontFamily: SANS, color: AGENT_THEME.charcoal }}>{label}</span>
-                  <span className="shrink-0 tabular-nums" style={{ fontFamily: MONO, color: AGENT_THEME.ink, fontWeight: 500 }}>
-                    {value}
-                  </span>
+      {/* Шапка фиксирована, панели делят остаток высоты кадра — без магической
+          высоты и пустой полосы внизу. */}
+      <div className="flex h-full flex-col">
+        <ScreenHeader brand="Мебель-Дом" period="февраль 2026" />
+        <div className="mt-[1.3cqw] flex min-h-0 flex-1 flex-col gap-[0.8cqw] px-[2cqw] pb-[1.5cqw]">
+          {/* KPI одной высоты: значение фиксированной строкой, изменение — мелко под ним. */}
+          <div className="grid shrink-0 grid-cols-3 gap-[1.2cqw]">
+            {kpis.map(({ label, value, change }) => (
+              <div key={label} className="rounded-[0.6cqw] border p-[0.9cqw]" style={{ borderColor: AGENT_THEME.hairline, background: AGENT_THEME.paper }}>
+                <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
+                  {label}
                 </div>
-                <div className="h-[0.5cqw] w-full rounded-full" style={{ background: AGENT_THEME.soft }}>
-                  <div className="h-full rounded-full" style={{ width: `${(w / 41) * 100}%`, background: AGENT_THEME.ink }} />
+                <div className="mt-[0.2cqw] h-[2.9cqw] leading-[2.9cqw] tabular-nums" style={{ fontFamily: SANS, fontSize: '2.6cqw', fontWeight: 600, color: AGENT_THEME.ink, letterSpacing: '-0.03em' }}>
+                  {value}
+                </div>
+                <div className="mt-[0.2cqw] truncate tabular-nums" style={{ fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.slate }}>
+                  {change}
                 </div>
               </div>
             ))}
-          </AgentCard>
-          <div className="flex h-full min-h-0 flex-col gap-[0.8cqw]">
-            <AgentCard className="flex h-full min-h-0 flex-1 flex-col justify-between gap-[0.7cqw] overflow-hidden">
-              <div style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
-                Отзыв клиента
+          </div>
+          {/* Панели: одна высота у всех колонок (items-stretch), карточки — h-full. */}
+          <div className="grid min-h-0 flex-1 grid-cols-[1.3fr_0.95fr_1.1fr] items-stretch gap-[1cqw]">
+            {/* График обращений на всю высоту колонки — без пустоты справа. */}
+            <QualityChart />
+            <AgentCard className="flex h-full min-h-0 flex-col gap-[0.55cqw] overflow-hidden">
+              <div className="shrink-0" style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
+                Топ тем · 7
               </div>
-              <div className="flex items-center gap-[0.8cqw]">
-                <AgentAvatar name="Ольга Ковалёва" size="2cqw" />
-                <div className="min-w-0">
-                  <div className="truncate" style={{ fontFamily: SANS, fontSize: '1.1cqw', fontWeight: 600 }}>Ольга Ковалёва, покупатель</div>
-                  <AgentStars filled={5} size="0.95cqw" />
-                </div>
-              </div>
-              <p style={{ fontFamily: SANS, fontSize: '1.12cqw', color: AGENT_THEME.charcoal, lineHeight: 1.5 }}>
-                «Заказала диван в WhatsApp — ответили за секунды и показали, где заказ. Оператор вообще не понадобился, фото ткани прислали сразу.»
-              </p>
-              <div className="flex items-center justify-between gap-[0.6cqw] tabular-nums" style={{ fontFamily: MONO, fontSize: '0.95cqw', color: AGENT_THEME.slate }}>
-                <span>заказ №1842</span>
-                <span>WhatsApp · 12:40</span>
+              {/* Строки тем делят остаток высоты карточки и центрируются в своей
+                  полосе — hairline-разделитель остаётся у своей строки. */}
+              <div className="flex min-h-0 flex-1 flex-col">
+                {topics.map(([label, value, w], i) => (
+                  <div key={label} className="flex flex-1 flex-col justify-center gap-[0.3cqw] py-[0.3cqw]" style={i > 0 ? { borderTop: `1px solid ${AGENT_THEME.hairline}` } : undefined}>
+                    <div className="flex items-center justify-between" style={{ fontSize: '1.1cqw' }}>
+                      <span className="truncate" style={{ fontFamily: SANS, color: AGENT_THEME.charcoal }}>{label}</span>
+                      <span className="shrink-0 tabular-nums" style={{ fontFamily: MONO, color: AGENT_THEME.ink, fontWeight: 500 }}>
+                        {value}
+                      </span>
+                    </div>
+                    <div className="h-[0.5cqw] w-full rounded-full" style={{ background: AGENT_THEME.soft }}>
+                      <div className="h-full rounded-full" style={{ width: `${(w / 41) * 100}%`, background: AGENT_THEME.ink }} />
+                    </div>
+                  </div>
+                ))}
               </div>
             </AgentCard>
-            <div
-              className="shrink-0 rounded-[0.5cqw] px-[1cqw] py-[0.6cqw] tabular-nums"
-              style={{ background: AGENT_THEME.soft, fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.charcoal }}
-            >
-              Обновлено 12:40 · 7 дней · 248 диалогов · 4.7 рейтинг
+            <div className="flex h-full min-h-0 flex-col gap-[0.7cqw]">
+              <AgentCard className="flex min-h-0 flex-1 flex-col justify-between gap-[0.5cqw] overflow-hidden">
+                {/* Оценка и звёзды — элемент доверия в шапке отзыва. */}
+                <div className="flex shrink-0 items-center justify-between gap-[0.6cqw]">
+                  <span style={{ fontFamily: MONO, fontSize: '1cqw', letterSpacing: '0.1em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
+                    Отзыв клиента
+                  </span>
+                  <span className="flex shrink-0 items-center gap-[0.15cqw]" role="img" aria-label="Оценка 5 из 5">
+                    {[0, 1, 2, 3, 4].map((i) => (
+                      <Star key={i} className="h-[0.95cqw] w-[0.95cqw]" style={{ color: AGENT_THEME.ink }} fill="currentColor" strokeWidth={0} aria-hidden />
+                    ))}
+                  </span>
+                </div>
+                {/* Текст отзыва: длинный, переносится по словам и не выходит за карточку. */}
+                <p className="min-w-0 break-words text-pretty overflow-hidden" style={{ fontFamily: SANS, fontSize: '1.4cqw', lineHeight: 1.55, color: AGENT_THEME.charcoal }}>
+                  «Заказала диван в WhatsApp — ответили за секунды и показали, где заказ. Оператор вообще не понадобился: фото ткани прислали сразу, доставку в Казань посчитали на месте. Спасибо, теперь только к вам.»
+                </p>
+                {/* Ответ агента: показывает, что диалог закрыт без человека. */}
+                <div className="shrink-0 rounded-[0.4cqw] px-[0.8cqw] py-[0.6cqw]" style={{ background: AGENT_THEME.soft }}>
+                  <div style={{ fontFamily: MONO, fontSize: '0.85cqw', letterSpacing: '0.06em', textTransform: 'uppercase', color: AGENT_THEME.slate }}>
+                    Ответ агента · 12:41
+                  </div>
+                  <p className="mt-[0.25cqw] break-words" style={{ fontFamily: SANS, fontSize: '1.05cqw', lineHeight: 1.45, color: AGENT_THEME.ink }}>
+                    Ольга, заказ №1842 у курьера — доставим сегодня до 18:00.
+                  </p>
+                </div>
+                {/* Автор и канал: внизу, мелким шрифтом. */}
+                <div className="flex shrink-0 items-center gap-[0.7cqw] border-t pt-[0.5cqw]" style={{ borderColor: AGENT_THEME.hairline }}>
+                  <AgentAvatar name="Ольга Ковалёва" size="1.9cqw" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate" style={{ fontFamily: SANS, fontSize: '1.05cqw', fontWeight: 600, color: AGENT_THEME.ink }}>
+                      Ольга Ковалёва, покупатель
+                    </div>
+                    <div className="truncate tabular-nums" style={{ fontFamily: MONO, fontSize: '0.9cqw', color: AGENT_THEME.slate }}>
+                      WhatsApp · 12:40
+                    </div>
+                  </div>
+                </div>
+              </AgentCard>
+              <div
+                className="shrink-0 truncate rounded-[0.5cqw] px-[1cqw] py-[0.6cqw] tabular-nums"
+                style={{ background: AGENT_THEME.soft, fontFamily: MONO, fontSize: '1cqw', color: AGENT_THEME.charcoal }}
+              >
+                Обновлено 12:40 · 7 дней · 248 диалогов
+              </div>
             </div>
           </div>
         </div>
