@@ -252,15 +252,15 @@ export default function ConciergeLandingPage() {
               <div className="mt-9 flex flex-col items-center gap-4 sm:flex-row">
                 <Link
                   href="/register"
-                  className="inline-flex h-12 w-full items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite sm:w-auto"
+                  className="inline-flex h-12 w-full items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite sm:w-auto"
                 >
-                  Попробовать бесплатно
+                  Начать бесплатно
                 </Link>
                 <Link
                   href="/login"
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft sm:w-auto"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft sm:w-auto"
                 >
-                  Посмотреть демо-кабинет
+                  Открыть демо
                   <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
                 </Link>
               </div>
@@ -561,15 +561,15 @@ export default function ConciergeLandingPage() {
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
                 href="/register"
-                className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-inverseInk px-6 text-[15px] font-medium text-agentos-inverse transition-colors hover:opacity-85"
+                className="inline-flex h-12 w-full items-center justify-center whitespace-nowrap rounded-control bg-agentos-inverseInk px-6 text-[15px] font-medium text-agentos-inverse transition-colors hover:opacity-85 sm:w-auto"
               >
-                Попробовать бесплатно
+                Начать бесплатно
               </Link>
               <Link
                 href="/login"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-[var(--mono-inverse-line)] px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-[var(--mono-inverse-soft)]"
+                className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-control border border-[var(--mono-inverse-line)] px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-[var(--mono-inverse-soft)] sm:w-auto"
               >
-                Кабинет (демо)
+                Открыть демо
                 <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
               </Link>
             </div>
