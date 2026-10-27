@@ -131,7 +131,9 @@ const adminSrc = read('../components/admin/admin-dashboard.tsx');
 check('admin has partners tab', adminSrc.includes("id: 'partners'") && adminSrc.includes('PartnersPanel'));
 
 const footerSrc = read('../components/shop/shop-footer.tsx') + read('../components/site-footer.tsx');
-check('site footer links to /partners', footerSrc.includes('href="/partners"'));
+// Ссылки подвала вынесены в массив COLUMNS, поэтому проверяем и JSX-форму
+// href="/partners", и объектную href: '/partners'.
+check('site footer links to /partners', /href\s*[:=]\s*['"]\/partners['"]/.test(footerSrc));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

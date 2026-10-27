@@ -90,6 +90,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: canonicalPageUrl('/about'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
     { url: canonicalPageUrl('/contact'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
     { url: canonicalPageUrl('/privacy'), lastModified, changeFrequency: 'yearly', priority: 0.3 },
+    { url: canonicalPageUrl('/terms'), lastModified, changeFrequency: 'yearly', priority: 0.3 },
     // Страницы кейсов AI-агентов (/agents/work/*): решение от 10.10.2026 —
     // кейсы индексируем. Приоритет ниже самого раздела /agents: это отдельные
     // проекты, а не точки входа. Список берётся из AGENT_CASES, чтобы новый

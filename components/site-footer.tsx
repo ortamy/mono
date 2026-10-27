@@ -1,73 +1,175 @@
 import Link from 'next/link';
-import { NAV } from '@/lib/nav';
+import { ArrowUpRight } from 'lucide-react';
 import Logo from '@/components/logo';
+import FooterNewsletter from '@/components/footer-newsletter';
+import { EMAIL, TELEGRAM } from '@/lib/header-nav';
+
+interface FooterLink {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+
+interface FooterColumn {
+  title: string;
+  links: FooterLink[];
+}
 
 /**
- * Подвал тёмных страниц (web, brand, about, contact, privacy).
- * Сетка как у shop/design: полоса на всю ширину, контент max-w-[1100px],
- * три колонки → одна на узком экране, нижняя полоса копирайта.
+ * Четыре навигационные колонки подвала.
+ *
+ * Ссылки сгруппированы по задаче, а не по типу страницы: «Продукт» — что
+ * продаём, «Решения» — готовые сценарии для отраслей, «Ресурсы» — материалы,
+ * «Компания и право» — кто мы и обязательные документы. Так посетитель находит
+ * нужное за один взгляд, а не сканирует плоский список из двенадцати пунктов.
+ */
+const COLUMNS: FooterColumn[] = [
+  {
+    title: 'Продукт',
+    links: [
+      { label: 'AI-агенты', href: '/agents' },
+      { label: 'Web', href: '/web' },
+      { label: 'E-commerce', href: '/mono' },
+      { label: 'Brand', href: '/brand' },
+      { label: 'Голосовой AI', href: '/voice' },
+    ],
+  },
+  {
+    title: 'Решения',
+    links: [
+      { label: 'Для клиник', href: '/demo/dentist/' },
+      { label: 'Для отелей', href: '/demo/hotel/' },
+      { label: 'Для ресторанов', href: '/demo/restaurant/' },
+      { label: 'Для салонов', href: '/demo/beauty/' },
+    ],
+  },
+  {
+    title: 'Ресурсы',
+    links: [
+      { label: 'Блог', href: '/blog' },
+      { label: 'Стек', href: '/stack' },
+      { label: 'Аудит', href: '/audit' },
+    ],
+  },
+  {
+    title: 'Компания и право',
+    links: [
+      { label: 'Обо мне', href: '/about' },
+      { label: 'Портфолио', href: '/design' },
+      { label: 'Партнёрам', href: '/partners' },
+      { label: 'Политика конфиденциальности', href: '/privacy' },
+      { label: 'Условия использования', href: '/terms' },
+      { label: 'Telegram @mono_supporty', href: TELEGRAM, external: true },
+    ],
+  },
+];
+
+/**
+ * Единый подвал сайта: бренд с подпиской + четыре колонки ссылок.
+ *
+ * Сетка: одна колонка на телефоне, две на планшете (бренд занимает обе),
+ * пять на десктопе. Названия колонок намеренно мелкие и приглушённые — это
+ * ориентиры, а не заголовки, поэтому вес отдан самим ссылкам.
+ *
+ * Цвета берутся только из agentos-токенов, поэтому подвал одинаково работает
+ * в светлой и тёмной теме и не спорит с фоном страницы.
  */
 export default function SiteFooter() {
   return (
-    <footer className="w-full border-t border-[var(--line)]">
-      <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-16">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
-          <div>
-            <Link href="/" className="site-logo whitespace-nowrap" aria-label="mono. — на главную">
-              <Logo />
+    <footer className="relative w-full overflow-hidden border-t border-agentos-line bg-agentos-bg text-agentos-ink">
+      {/* Мягкое свечение сверху связывает подвал с контентом и убирает
+          ощущение плоской серой полосы. В тёмной теме работает так же. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--agentos-soft),transparent_65%)]"
+      />
+
+      <div className="relative mx-auto w-full max-w-[1100px] px-5 pb-8 pt-14 sm:px-8 sm:pb-10 sm:pt-16">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="sm:col-span-2 lg:col-span-1">
+            <Link
+              href="/"
+              aria-label="mono. — на главную"
+              className="inline-flex rounded-[2px] text-[20px] font-semibold tracking-[-0.8px] text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
+            >
+              <Logo mutedClassName="text-agentos-faint" />
             </Link>
-            <p className="mt-3 max-w-[320px] text-[13px] leading-[1.6] text-[var(--muted)]">
+
+            <p className="mt-4 max-w-[280px] text-[13px] leading-[1.6] text-agentos-muted">
               Продуктовый дизайн и ИИ-автоматизация для e-commerce и SaaS. Интерфейсы, которые считаются в метриках.
             </p>
+
+            {/* На планшете бренд занимает всю ширину, поэтому описание и форма
+                встают в две колонки — иначе правая половина строки пустует.
+                На десктопе и телефоне блок снова вертикальный. */}
+            <div className="mt-7 grid gap-6 sm:grid-cols-2 sm:gap-10 lg:grid-cols-1 lg:gap-0">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-agentos-muted">
+                  Письма mono.
+                </p>
+                <p className="mt-2 text-[12px] leading-[1.55] text-agentos-subtle">
+                  Разборы интерфейсов и внедрений AI — раз в месяц.
+                </p>
+              </div>
+              <div className="w-full sm:max-w-[300px] lg:mt-4">
+                <FooterNewsletter />
+              </div>
+            </div>
           </div>
 
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--mono-subtle)]">Разделы</p>
-            <ul className="mt-4 space-y-2.5">
-              {NAV.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-              {/* Партнёрская программа — отдельным пунктом: в NAV её нет, чтобы
-                  не менять основное меню, но из подвала на неё должен вести путь. */}
-              <li>
-                <Link href="/partners" className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
-                  Партнёрам — 20%
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--mono-subtle)]">Связь</p>
-            <ul className="mt-4 space-y-2.5">
-              <li>
-                <a href="https://t.me/mono_supporty" target="_blank" rel="noreferrer" className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
-                  Telegram @mono_supporty
-                </a>
-              </li>
-              <li>
-                <Link href="/contact" className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
-                  Контакты
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy" className="text-[14px] text-[var(--muted)] transition-colors hover:text-[var(--mono-ink)]">
-                  Политика конфиденциальности
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {COLUMNS.map((column) => (
+            <nav key={column.title} aria-label={column.title} className="block">
+              <h2 className="text-xs font-medium uppercase tracking-wider text-agentos-muted">{column.title}</h2>
+              <ul className="mt-4 flex flex-col gap-3">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    {link.external ? (
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="group inline-flex items-start gap-1.5 rounded-[2px] text-[13px] leading-[1.5] text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
+                      >
+                        {link.label}
+                        <ArrowUpRight
+                          size={11}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                          className="mt-[3px] shrink-0 text-agentos-faint transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                        />
+                      </a>
+                    ) : (
+                      <Link
+                        href={link.href}
+                        className="inline-flex rounded-[2px] text-[13px] leading-[1.5] text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
+                      >
+                        {link.label}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
 
-        <div className="mt-12 flex flex-col gap-2 border-t border-[var(--line)] pt-6 text-[12px] text-[var(--mono-subtle)] sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} mono. Все права защищены.</span>
-          <div className="flex items-center gap-5">
-            <a href="https://t.me/mono_supporty" target="_blank" rel="noreferrer" className="transition-colors hover:text-[var(--mono-ink)]">Telegram</a>
-            <Link href="/privacy" className="transition-colors hover:text-[var(--mono-ink)]">Политика конфиденциальности</Link>
+        <div className="mt-12 flex flex-col gap-3 border-t border-agentos-line pt-6 text-[12px] text-agentos-subtle sm:mt-14 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} mono. Все права защищены.</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a
+              href={`mailto:${EMAIL}`}
+              className="rounded-[2px] transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
+            >
+              {EMAIL}
+            </a>
+            <a
+              href={TELEGRAM}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-[2px] transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
+            >
+              Telegram
+            </a>
           </div>
         </div>
       </div>
