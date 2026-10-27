@@ -11,7 +11,7 @@ import { PartnerError, listPartnersForAdmin, markPartnerPaid } from '@/lib/partn
  * Действие денежное, поэтому: админ-сессия обязательна, id партнёра — только из
  * тела с валидацией UUID, все неоплаченные комиссии помечаются paid, баланс
  * обнуляется, в audit log пишется сумма. Сумма возвращается в ответе, чтобы
- * админка показала «выплачено N GEL», а не молча обновила таблицу.
+ * админка показала «выплачено $N», а не молча обновила таблицу.
  */
 
 export const runtime = 'nodejs';
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       action: 'partner_paid',
       entityType: 'partner',
       entityId: parsed.data.partnerId,
-      details: { amount: paid, currency: 'GEL' },
+      details: { amount: paid, currency: 'USD' },
     });
 
     const response = NextResponse.json({ ok: true, paid, snapshot });

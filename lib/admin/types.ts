@@ -70,11 +70,11 @@ export type PaidPlan = Exclude<AccountPlan, 'free'>;
 
 export type PaymentMethod = 'bank_transfer' | 'cash' | 'card' | 'other';
 
-/** Тарифы и суммы по умолчанию для модалки активации. */
+/** Тарифы и суммы по умолчанию для модалки активации. Цены — в USD. */
 export const ADMIN_PAID_PLANS: { id: PaidPlan; label: string; amount: number }[] = [
-  { id: 'start', label: 'Старт', amount: 100 },
-  { id: 'growth', label: 'Рост', amount: 200 },
-  { id: 'enterprise', label: 'Enterprise', amount: 500 },
+  { id: 'start', label: 'Старт', amount: 49 },
+  { id: 'growth', label: 'Рост', amount: 99 },
+  { id: 'enterprise', label: 'Премиум', amount: 199 },
 ];
 
 export const ADMIN_PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
@@ -105,7 +105,7 @@ export const ADMIN_PLAN_LABELS: Record<AccountPlan, string> = {
   free: 'Free',
   start: 'Старт',
   growth: 'Рост',
-  enterprise: 'Enterprise',
+  enterprise: 'Премиум',
 };
 
 /** Все тарифы в порядке возрастания: график не должен «прыгать» при нулях. */

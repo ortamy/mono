@@ -45,7 +45,7 @@ export default function ActivatePlanDialog({
   const [open, setOpen] = useState(false);
   const defaultPlan: PaidPlan = account.plan === 'free' ? 'start' : account.plan;
   const [plan, setPlan] = useState<PaidPlan>(defaultPlan);
-  const [amount, setAmount] = useState(String(ADMIN_PAID_PLANS.find((item) => item.id === defaultPlan)?.amount ?? 100));
+  const [amount, setAmount] = useState(String(ADMIN_PAID_PLANS.find((item) => item.id === defaultPlan)?.amount ?? 49));
   const [paidAt, setPaidAt] = useState(todayTbilisi());
   const [method, setMethod] = useState<PaymentMethod>('bank_transfer');
   const [note, setNote] = useState('');
@@ -54,7 +54,7 @@ export default function ActivatePlanDialog({
 
   function reset() {
     setPlan(defaultPlan);
-    setAmount(String(ADMIN_PAID_PLANS.find((item) => item.id === defaultPlan)?.amount ?? 100));
+    setAmount(String(ADMIN_PAID_PLANS.find((item) => item.id === defaultPlan)?.amount ?? 49));
     setPaidAt(todayTbilisi());
     setMethod('bank_transfer');
     setNote('');

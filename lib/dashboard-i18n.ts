@@ -117,7 +117,7 @@ export interface DashboardMessages {
     showKey: string;
     hideKey: string;
   };
-  /** Карточка бесплатных диалогов. */
+  /** Карточка бесплатных сообщений. */
   trial: {
     titlePaid: string;
     titleFree: string;
@@ -134,7 +134,7 @@ export interface DashboardMessages {
     left: (left: number) => string;
     connectTitle: string;
     connectText: string;
-    connectButton: string;
+    connectButton: (price: string) => string;
     overLimit: string;
   };
   knowledge: {
@@ -464,10 +464,10 @@ const ru: DashboardMessages = {
   },
   overview: {
     planNames: {
-      free: 'Старт',
+      free: 'Free',
       start: 'Старт',
-      growth: 'Growth',
-      enterprise: 'Enterprise',
+      growth: 'Рост',
+      enterprise: 'Премиум',
     },
     planLabel: 'Тариф',
     dialogsLimitLabel: 'Лимит диалогов',
@@ -509,24 +509,24 @@ const ru: DashboardMessages = {
     hideKey: 'Скрыть',
   },
   trial: {
-    titlePaid: 'Диалоги',
-    titleFree: 'Бесплатные диалоги',
+    titlePaid: 'Сообщения',
+    titleFree: 'Бесплатные сообщения',
     textPaid: 'Тариф активен: пробный лимит больше не применяется.',
-    textFree: 'Пробный лимит тарифа «Старт»: карта не нужна, платить начинаете после него.',
+    textFree: '200 бесплатных сообщений без карты — платить начинаете после лимита.',
     eyebrowPaid: 'Тариф подключён',
     eyebrowFree: 'Freemium',
-    usedPaid: (used) => `Использовано ${used} диалогов`,
-    usedOfFree: (used, limit) => `Использовано ${used} из ${limit} бесплатных диалогов`,
+    usedPaid: (used) => `Использовано ${used} сообщений`,
+    usedOfFree: (used, limit) => `Использовано ${used} из ${limit} бесплатных сообщений`,
     unlimited: 'Безлимит',
     paidNote:
-      'Диалоги не ограничены пробным лимитом — счёт идёт по тарифу, а не по 200 бесплатным.',
-    progressAria: 'Использование бесплатных диалогов',
+      'Сообщения не ограничены пробным лимитом — счёт идёт по тарифу, а не по 200 бесплатным.',
+    progressAria: 'Использование бесплатных сообщений',
     limitReached: 'Лимит исчерпан',
     left: (left) => `Осталось ${left}`,
     connectTitle: 'Подключите тариф',
-    connectText: ' — консьерж перестанет принимать новые диалоги на сайте.',
-    connectButton: 'Подключить тариф',
-    overLimit: 'Сверх лимита — 0,10 GEL за диалог. Тариф можно подключить в любой момент.',
+    connectText: ' — консьерж перестанет принимать новые сообщения на сайте.',
+    connectButton: (price) => `Подключить за ${price}/мес`,
+    overLimit: 'Сверх лимита — $0,10 за сообщение. Тариф можно подключить в любой момент.',
   },
   knowledge: {
     title: 'Прайс-лист и правила',
@@ -658,7 +658,7 @@ const ru: DashboardMessages = {
     stubRequest: 'Запросить подключение',
     modalTitle: 'Подключение интеграции',
     modalText: (name) =>
-      `Мы подключим ${name} за 5 дней. Стоимость — 500 GEL. Напишите нам в Telegram`,
+      `Мы подключим ${name} за 5 дней. Стоимость — $199. Напишите нам в Telegram`,
     modalTelegram: '@mono_supporty',
     modalClose: 'Закрыть',
     save: 'Сохранить',
@@ -955,10 +955,10 @@ const en: DashboardMessages = {
   },
   overview: {
     planNames: {
-      free: 'Start',
-      start: 'Start',
+      free: 'Free',
+      start: 'Starter',
       growth: 'Growth',
-      enterprise: 'Enterprise',
+      enterprise: 'Premium',
     },
     planLabel: 'Plan',
     dialogsLimitLabel: 'Conversation limit',
@@ -1000,23 +1000,23 @@ const en: DashboardMessages = {
     hideKey: 'Hide',
   },
   trial: {
-    titlePaid: 'Conversations',
-    titleFree: 'Free conversations',
+    titlePaid: 'Messages',
+    titleFree: 'Free messages',
     textPaid: 'Your plan is active: the trial limit no longer applies.',
-    textFree: 'Start plan trial limit: no card required, you pay only after it is used up.',
+    textFree: '200 free messages, no card required — you pay only after the limit.',
     eyebrowPaid: 'Plan active',
     eyebrowFree: 'Freemium',
-    usedPaid: (used) => `${used} conversations used`,
-    usedOfFree: (used, limit) => `${used} of ${limit} free conversations used`,
+    usedPaid: (used) => `${used} messages used`,
+    usedOfFree: (used, limit) => `${used} of ${limit} free messages used`,
     unlimited: 'Unlimited',
-    paidNote: 'Conversations are not capped by the trial limit — you are billed by plan, not by the 200 free ones.',
-    progressAria: 'Free conversation usage',
+    paidNote: 'Messages are not capped by the trial limit — you are billed by plan, not by the 200 free ones.',
+    progressAria: 'Free message usage',
     limitReached: 'Limit reached',
     left: (left) => `${left} left`,
     connectTitle: 'Activate a plan',
-    connectText: ' — the concierge will stop taking new conversations on your website.',
-    connectButton: 'Activate a plan',
-    overLimit: 'Beyond the limit: 0.10 GEL per conversation. You can activate a plan at any time.',
+    connectText: ' — the concierge will stop taking new messages on your website.',
+    connectButton: (price) => `Upgrade for ${price}/mo`,
+    overLimit: 'Beyond the limit: $0.10 per message. You can activate a plan at any time.',
   },
   knowledge: {
     title: 'Price list and policies',
@@ -1139,7 +1139,7 @@ const en: DashboardMessages = {
     stubRequest: 'Request connection',
     modalTitle: 'Integration connection',
     modalText: (name) =>
-      `We will connect ${name} within 5 days. Price — 500 GEL. Message us on Telegram`,
+      `We will connect ${name} within 5 days. Price — $199. Message us on Telegram`,
     modalTelegram: '@mono_supporty',
     modalClose: 'Close',
     save: 'Save',

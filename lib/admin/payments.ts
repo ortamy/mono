@@ -54,7 +54,7 @@ function writeFilePayments(payments: AdminPayment[]): void {
 }
 
 export async function createPayment(input: PaymentInput): Promise<AdminPayment> {
-  const currency = input.currency || 'GEL';
+  const currency = input.currency || 'USD';
 
   if (await isSupabaseReady()) {
     const client = serviceClient();

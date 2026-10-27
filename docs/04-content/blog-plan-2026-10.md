@@ -97,7 +97,7 @@ Sitemap на проде пока без новых URL: он объявлен `f
 | Комиссия Booking.com зависит от договора; бенчмарк ~15% | [Booking Partner Help](https://partner.booking.com/en-gb/help/payments-payouts-invoices/invoices/understanding-your-commission) | official |
 | 39% диалогов на сайте — вне рабочих часов | [Drift (цитата в Gartner)](https://gcom.pdo.aws.gartner.com/peer-community/post/some-really-interesting-insights-came-recent-drift-conversational-ai-research-month-statistic-stood-after-analysed-30million) | vendor |
 | 45% лидов приходят вне рабочих часов | [Verse.ai](https://verse.ai/blog/what-is-speed-to-lead-improve-response-time/) | vendor |
-| Тарифы 100/200/500 GEL, 200 диалогов бесплатно | [`data/agent-packages.ts`](../../data/agent-packages.ts) · [/pricing](/pricing) | official |
+| Тарифы $49/$99/$199, 200 бесплатных сообщений | [`data/agent-packages.ts`](../../data/agent-packages.ts) · [/pricing](/pricing) | official |
 
 Осторожно: «78% покупают у первого ответившего» — нет первоисточника, в
 статьях не используем (вместо него HBR 7x и XANT 8x).

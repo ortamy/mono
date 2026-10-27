@@ -116,7 +116,7 @@ createServiceClient() → clients    → Supabase (сейчас недоступ
 | TypeSafe Jev | `TYPESAFE_API_KEY`, `TYPESAFE_API_URL` | Фильтр выключен (fail-open) |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Заявка в файл, 502 если и файл не сработал |
 | Supabase | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | Приложение падает в файловый стор; админка показывает режим «Файл» |
-| Оплата | вручную через Telegram | Счёт в GEL, активация тарифа в админке |
+| Оплата | вручную через Telegram | Счёт в USD, активация тарифа в админке |
 
 ## Хостинг и домены
 

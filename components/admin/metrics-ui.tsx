@@ -33,8 +33,9 @@ export function formatCompact(value: number, lang: Language = 'ru'): string {
   return formatNumber(value, lang);
 }
 
-export function formatGel(value: number, currency = 'GEL', lang: Language = 'ru'): string {
-  return `${formatNumber(value, lang)} ${currency}`;
+export function formatMoney(value: number, currency = 'USD', lang: Language = 'ru'): string {
+  const formatted = formatNumber(value, lang);
+  return currency === 'USD' ? `$${formatted}` : `${formatted} ${currency}`;
 }
 
 export function formatPercent(value: number, digits = 1, lang: Language = 'ru'): string {

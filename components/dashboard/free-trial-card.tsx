@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Freemium-прогресс в кабинете: «Использовано 142 из 200 бесплатных диалогов».
+ * Freemium-прогресс в кабинете: «Использовано 142 из 200 бесплатных сообщений».
  *
  * Лимит берётся из тарифа «Старт» (`FREE_TRIAL_MESSAGES`), а не пишется числом:
  * иначе цифра на сайте, в тарифах и в кабинете разъедется при первом изменении.
@@ -9,7 +9,7 @@
  * не должна зависеть от того, появился ли уже слой аккаунтов.
  *
  * Когда использовано не меньше лимита, полоса краснеет, подпись меняется на
- * «Лимит исчерпан», а рядом появляется кнопка «Подключить тариф»: упереться в
+ * «Лимит исчерпан», а рядом появляется кнопка «Подключить за $49/мес»: упереться в
  * 100% молча — худший вариант, клиент не понимает, почему консьерж замолчал.
  *
  * Тексты — из общего словаря кабинета (lib/dashboard-i18n.ts): карточка
@@ -19,7 +19,7 @@
 
 import Link from 'next/link';
 import { ArrowUpRight, MessageSquare, TriangleAlert } from 'lucide-react';
-import { FREE_TRIAL_MESSAGES } from '@/data/agent-packages';
+import { FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-packages';
 import { FREE_TRIAL } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { Card, Eyebrow } from './ui';
@@ -51,6 +51,12 @@ const FALLBACK_USAGE: FreeTrialUsage = {
   exhausted: FREE_TRIAL.limit > 0 && FREE_TRIAL.used >= FREE_TRIAL.limit,
   paid: false,
 };
+
+/**
+ * Цена апселла берётся из каталога тарифов, а не пишется строкой: «Upgrade for
+ * $49/mo» на карточке и $49 на /pricing обязаны совпадать после любой правки.
+ */
+const STARTER_PRICE = WIDGET_PLANS.find((plan) => plan.id === 'start')?.price ?? '$49';
 
 export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
   const { t } = useDashboardI18n();
@@ -136,7 +142,7 @@ export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
                   href="/pricing"
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                 >
-                  {t.trial.connectButton}
+                  {t.trial.connectButton(STARTER_PRICE)}
                   <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
                 </Link>
               </div>

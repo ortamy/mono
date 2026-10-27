@@ -96,7 +96,7 @@ const FAQ = [
   },
   {
     q: 'Как считается 20%?',
-    a: 'От суммы каждого платежа за тариф. Например, клиника оплачивает «Рост» за 200 GEL — вам начисляется 40 GEL. Начисление появляется сразу после фиксации платежа в админке.',
+    a: 'От суммы каждого платежа за тариф. Например, клиника оплачивает «Рост» за $99 — вам начисляется $19.80. Начисление появляется сразу после фиксации платежа в админке.',
   },
   {
     q: 'Когда и как платят?',
@@ -170,15 +170,15 @@ export default function PartnersPage() {
 
               <dl className="mt-5 space-y-3">
                 {[
-                  { plan: 'Старт', price: 100, fee: 20 },
-                  { plan: 'Рост', price: 200, fee: 40 },
-                  { plan: 'Enterprise', price: 500, fee: 100 },
+                  { plan: 'Старт', price: 49, fee: 9.8 },
+                  { plan: 'Рост', price: 99, fee: 19.8 },
+                  { plan: 'Премиум', price: 199, fee: 39.8 },
                 ].map((row) => (
                   <div key={row.plan} className="flex items-baseline justify-between gap-3 border-b border-agentos-line pb-3 last:border-b-0 last:pb-0">
                     <dt className="text-[13px] text-agentos-muted">
-                      {row.plan} · <span className="tabular-nums">{row.price} GEL/мес</span>
+                      {row.plan} · <span className="tabular-nums">${row.price}/мес</span>
                     </dt>
-                    <dd className="text-[15px] font-semibold tabular-nums text-agentos-ink">{row.fee} GEL</dd>
+                    <dd className="text-[15px] font-semibold tabular-nums text-agentos-ink">${row.fee.toFixed(2)}</dd>
                   </div>
                 ))}
               </dl>

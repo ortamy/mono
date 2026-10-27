@@ -44,9 +44,9 @@ import { FREEMIUM_COPY, FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-p
  */
 
 export const metadata: Metadata = buildMetadata({
-  title: 'AI-консьерж для клиник и отелей — заявки в Telegram, интеграции, голосовой ввод',
+  title: 'AI-консьерж для клиник и отелей — от $49/мес',
   description:
-    'AI-консьерж для клиник и отелей. Заявки в Telegram, интеграции, голосовой ввод. Отвечает 24/7 по вашей базе знаний, собирает заявки и работает без кода.',
+    'AI-консьерж для клиник и отелей. Заявки в Telegram, интеграции, голосовой ввод. Отвечает 24/7 по вашей базе знаний, собирает заявки и работает без кода. Тарифы в USD: $49 / $99 / $199 в месяц.',
   path: '/concierge',
 });
 
@@ -266,7 +266,7 @@ export default function ConciergeLandingPage() {
               </div>
 
               <ul className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-agentos-muted">
-                {['Без карты', 'Отмена в один клик', `${FREE_TRIAL_MESSAGES} диалогов бесплатно`].map((item) => (
+                {['Без карты', 'Отмена в один клик', `${FREE_TRIAL_MESSAGES} бесплатных сообщений`].map((item) => (
                   <li key={item} className="inline-flex items-center gap-1.5">
                     <Check size={13} strokeWidth={2} className="text-agentos-ink" aria-hidden="true" />
                     {item}
@@ -447,10 +447,10 @@ export default function ConciergeLandingPage() {
             <SectionHead
               label="/ Сколько стоит администратор"
               title="Сколько стоит администратор в Тбилиси?"
-              lead="От 1500 GEL/мес. Наш AI-консьерж — от 100 GEL/мес."
+              lead="От $550/мес. Наш AI-консьерж — от $49/мес."
             />
             <p className="mt-6 max-w-[620px] text-[15px] leading-[1.6] text-agentos-muted">
-              Администратор в Тбилиси — от 1500 GEL в месяц. Наши клиники экономят до 90% на зарплате и получают 24/7 поддержку без перерывов.
+              Администратор в Тбилиси — от $550 в месяц. Наши клиники экономят до 90% на зарплате и получают 24/7 поддержку без перерывов.
             </p>
           </div>
         </section>
@@ -461,7 +461,7 @@ export default function ConciergeLandingPage() {
             <SectionHead
               label="/ Тарифы"
               title="Подписка без сюрпризов"
-              lead={`Платите за сообщения, а не за «место в очереди». Первые ${FREE_TRIAL_MESSAGES} диалогов — бесплатно, карта не нужна.`}
+              lead={`Платите за сообщения, а не за «место в очереди». Первые ${FREE_TRIAL_MESSAGES} бесплатных сообщений, карта не нужна.`}
             />
 
             <div className="mt-12 grid gap-4 lg:grid-cols-3">
@@ -477,7 +477,7 @@ export default function ConciergeLandingPage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       {plan.free_messages ? (
                         <span className="rounded-full border border-agentos-line bg-agentos-soft px-2.5 py-1 text-[11px] font-medium text-agentos-graphite">
-                          {plan.free_messages} диалогов бесплатно
+                          {plan.free_messages} сообщений бесплатно
                         </span>
                       ) : null}
                       {plan.popular && (
@@ -537,7 +537,7 @@ export default function ConciergeLandingPage() {
             </div>
 
             <p className="mt-8 max-w-[640px] text-[13px] leading-[1.6] text-agentos-faint">
-              Оплата в GEL картой или переводом. Сообщения сверх лимита — по 0,10 GEL за диалог, без автопродления пакетов.
+              Оплата в USD картой или переводом. Сообщения сверх лимита — по $0,10 за диалог, без автопродления пакетов.
             </p>
           </div>
         </section>
@@ -554,7 +554,7 @@ export default function ConciergeLandingPage() {
                 <span className="block text-agentos-inverseMuted">пока вы занимаетесь бизнесом</span>
               </h2>
               <p className="mt-5 max-w-[520px] text-[15px] leading-[1.65] text-agentos-inverseMuted">
-                Зарегистрируйтесь, загрузите базу знаний и вставьте скрипт. Первые {FREE_TRIAL_MESSAGES} диалогов бесплатно.
+                Зарегистрируйтесь, загрузите базу знаний и вставьте скрипт. Первые {FREE_TRIAL_MESSAGES} сообщений бесплатно.
               </p>
             </div>
 

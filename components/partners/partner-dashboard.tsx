@@ -39,7 +39,7 @@ import { cn } from '@/lib/utils';
  */
 
 const money = (value: number) =>
-  `${value.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} GEL`;
+  `$${value.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
 const shortDate = (iso: string) => {
   const time = Date.parse(iso);

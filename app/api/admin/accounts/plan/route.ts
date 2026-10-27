@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
         from: previousPlan,
         to: plan,
         amount,
-        currency: 'GEL',
+        currency: 'USD',
         paidAt,
         method,
         paymentId: payment.id,
@@ -138,11 +138,11 @@ export async function POST(request: NextRequest) {
         `Клиника: ${escapeHtml(account.clinicName || 'без названия')}`,
         `Email: ${escapeHtml(account.email)}`,
         `Тариф: ${escapeHtml(planLabel(plan))}`,
-        `Сумма: ${amount} GEL`,
+        `Сумма: $${amount}`,
         `Дата оплаты: ${escapeHtml(paidAt)}`,
         `Способ: ${escapeHtml(methodLabel(method))}`,
         affiliateCommission
-          ? `Партнёру: ${affiliateCommission.amount} GEL (${affiliateCommission.rate}%)`
+          ? `Партнёру: $${affiliateCommission.amount} (${affiliateCommission.rate}%)`
           : '',
         note ? `Заметка: ${escapeHtml(note)}` : '',
       ]

@@ -23,8 +23,8 @@ import { buildMetadata } from '@/lib/meta';
  * него ссылается лендинг продукта, то есть страница стала точкой входа.
  */
 export const metadata: Metadata = buildMetadata({
-  title: 'Тарифы',
-  description: `Тарифы AI-консьержа mono.: бесплатный старт на ${FREE_TRIAL_MESSAGES} диалогов, дальше — подписка под поток обращений.`,
+  title: 'Тарифы AI-консьержа — Starter $49, Growth $99, Premium $199',
+  description: `Тарифы AI-консьержа mono. в USD: Старт — $49/мес, Рост — $99/мес, Премиум — $199/мес. Бесплатный старт на ${FREE_TRIAL_MESSAGES} сообщений, дальше — подписка под поток обращений.`,
   path: '/pricing',
 });
 
@@ -56,7 +56,7 @@ export default function PricingPage() {
             Выберите тариф для клиники
           </h1>
           <p className="mt-4 text-[15px] leading-[1.65] text-agentos-muted">
-            Бесплатный старт — {FREE_TRIAL_MESSAGES} диалогов без карты. Когда лимит
+            Бесплатный старт — {FREE_TRIAL_MESSAGES} сообщений без карты. Когда лимит
             заканчивается, консьерж останавливается: тариф возвращает его в работу и снимает
             ограничение.
           </p>
@@ -91,7 +91,7 @@ export default function PricingPage() {
 
               {typeof plan.free_messages === 'number' && (
                 <p className="mt-3 px-5 text-[12px] font-medium text-agentos-graphite">
-                  {plan.free_messages} диалогов бесплатно до оплаты
+                  {plan.free_messages} сообщений бесплатно до оплаты
                 </p>
               )}
 
@@ -159,7 +159,7 @@ export default function PricingPage() {
             <p className="mt-3 text-[13px] leading-[1.65] text-agentos-muted">
               Напишите в Telegram: подтвердим тариф, выставим счёт на компанию или ИП и
               после оплаты включим тариф в кабинете. Ограничение бесплатного лимита снимется
-              само — скрипт на сайте менять не нужно. Оплата — переводом по счёту в GEL;
+              само — скрипт на сайте менять не нужно. Оплата — переводом по счёту в USD;
               картой — по ссылке банка, которую пришлём вместе со счётом.
             </p>
           </div>

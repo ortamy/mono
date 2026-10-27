@@ -184,7 +184,7 @@ export default function HomePage() {
 
               <ul className="mt-5 flex-1 space-y-2.5">
                 {[
-                  `${FREE_TRIAL_MESSAGES} диалогов в тарифе «Старт»`,
+                  `${FREE_TRIAL_MESSAGES} бесплатных сообщений в тарифе «Старт»`,
                   'Карта не нужна на старте',
                   'Остаток лимита виден в кабинете',
                 ].map((item) => (

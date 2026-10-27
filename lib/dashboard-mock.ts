@@ -71,7 +71,7 @@ export const CLIENT = {
   niche: 'Стоматологическая клиника',
   city: 'Тбилиси',
   plan: 'Growth',
-  planPrice: '149 GEL / мес',
+  planPrice: '$99 / мес',
   paidUntil: '23 ноября 2026',
   apiKey: 'sk_test_dental_123',
   email: 'hello@dentalhouse.ge',

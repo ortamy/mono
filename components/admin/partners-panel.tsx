@@ -31,7 +31,7 @@ import { Card } from './ui';
  */
 
 const money = (value: number, lang: Language) =>
-  `${value.toLocaleString(localeTag(lang), { minimumFractionDigits: 0, maximumFractionDigits: 2 })} GEL`;
+  `$${value.toLocaleString(localeTag(lang), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
 const shortDate = (iso: string, lang: Language) => {
   const time = Date.parse(iso);

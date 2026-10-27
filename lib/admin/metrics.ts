@@ -33,14 +33,14 @@ import { ADMIN_PAID_PLANS, ADMIN_PLAN_ORDER } from './types';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RANGE_DAYS = 30;
 const PAID_CLIENTS_TARGET = 10;
-const CURRENCY = 'GEL';
+const CURRENCY = 'USD';
 const TIME_ZONE = 'Asia/Tbilisi';
 
 const PLAN_PRICES: Record<AccountPlan, number> = {
   free: 0,
-  start: ADMIN_PAID_PLANS.find((plan) => plan.id === 'start')?.amount ?? 100,
-  growth: ADMIN_PAID_PLANS.find((plan) => plan.id === 'growth')?.amount ?? 200,
-  enterprise: ADMIN_PAID_PLANS.find((plan) => plan.id === 'enterprise')?.amount ?? 500,
+  start: ADMIN_PAID_PLANS.find((plan) => plan.id === 'start')?.amount ?? 49,
+  growth: ADMIN_PAID_PLANS.find((plan) => plan.id === 'growth')?.amount ?? 99,
+  enterprise: ADMIN_PAID_PLANS.find((plan) => plan.id === 'enterprise')?.amount ?? 199,
 };
 
 function tbilisiDateKey(date: Date): string {

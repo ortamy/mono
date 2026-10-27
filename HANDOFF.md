@@ -23,7 +23,7 @@
 - Supabase — основной стор на проде: `accounts`, `account_sessions`,
   `account_chat_logs`, `clients`, `knowledge_base`, `chat_logs`, `leads`,
   `payments`, `admin_actions`, `parser_findings`, `landing_leads`.
-- Оплата: вручную — счёт в GEL + активация тарифа в админке. Кнопки `/pricing`
+- Оплата: вручную — счёт в USD + активация тарифа в админке. Кнопки `/pricing`
   ведут в Telegram; Lemon Squeezy удалён (был мёртвый 404).
 
 **Безопасность (аудит 2026-10-25, `docs/SECURITY_AUDIT.md`)**

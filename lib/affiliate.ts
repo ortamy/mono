@@ -112,7 +112,7 @@ export function referralLink(code: string, base: string): string {
 
 /**
  * Комиссия с платежа. Округление до копеек — как numeric(10,2) в Supabase,
- * иначе 20% от 33.33 GEL дали бы 6.666 и расхождение с балансом.
+ * иначе 20% от 33.33 USD дали бы 6.666 и расхождение с балансом.
  */
 export function commissionAmount(amount: number, rate: number = COMMISSION_RATE): number {
   if (!Number.isFinite(amount) || amount <= 0) return 0;

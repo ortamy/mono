@@ -25,7 +25,7 @@ import { useAdminI18n } from './i18n';
 import {
   DeltaLine,
   formatCompact,
-  formatGel,
+  formatMoney,
   formatNumber,
   formatPercent,
   KpiCard,
@@ -176,9 +176,9 @@ function AnalyticsContent({ metrics }: { metrics: AdminMetrics }) {
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard
           label={t.kpi.mrr}
-          value={formatGel(metrics.kpi.mrr.current, metrics.kpi.mrr.currency, lang)}
+          value={formatMoney(metrics.kpi.mrr.current, metrics.kpi.mrr.currency, lang)}
           delta={metrics.kpi.mrr.deltaPct}
-          deltaLabel={t.kpi.toPrevMonth(formatGel(metrics.kpi.mrr.previous, metrics.kpi.mrr.currency, lang))}
+          deltaLabel={t.kpi.toPrevMonth(formatMoney(metrics.kpi.mrr.previous, metrics.kpi.mrr.currency, lang))}
           icon={Wallet}
         />
         <KpiCard
