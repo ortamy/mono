@@ -1,0 +1,89 @@
+---
+title: "Telegram: бот, чат и вебхук"
+description: "BotFather, chat_id, отправка заявок, вебхук для ответов менеджера и разбор ошибок доставки."
+group: "services"
+order: 30
+owner: "Инфраструктура"
+reviewed: "2026-10-28"
+tags: ["telegram", "webhook", "bot", "chat_id", "заявки"]
+sources:
+  - ".env.example"
+  - "docs/03-development/DEPLOYMENT.md"
+  - "lib/telegram.ts"
+---
+
+# Telegram: бот, чат и вебхук
+
+Через Telegram уходят заявки клиники и ответы менеджера посетителю. Если бот
+молчит, страдает основной канал продаж — проверяем его раньше, чем виджет.
+
+## Настройка бота
+
+1. Открыть [@BotFather](https://t.me/BotFather) → `/newbot` → получить токен.
+2. Добавить бота в чат клиники или в общий чат студии.
+3. Узнать `chat_id`: написать боту в этот чат и открыть
+   `https://api.telegram.org/bot<TOKEN>/getUpdates` → `result[].message.chat.id`.
+   У групп и каналов id **отрицательный**: `-100…`.
+4. Записать в env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
+5. Для клиники: `telegram_chat_id` в её JSON/аккаунте переопределяет общий чат.
+
+Проверка отправки:
+
+```powershell
+$body = @{ chat_id = $chat; text = 'mono: проверка канала заявок' } | ConvertTo-Json -Compress
+Invoke-RestMethod -Method Post `
+  -Uri "https://api.telegram.org/bot$bot/sendMessage" `
+  -ContentType 'application/json; charset=utf-8' `
+  -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
+```
+
+## Вебхук для ответов менеджера
+
+Вебхук нужен, чтобы ответ из Telegram уходил клиенту в виджет. Без
+`TELEGRAM_WEBHOOK_SECRET` роут `POST /api/widget/messages/` отвечает `503`
+(fail-closed).
+
+```powershell
+$payload = @{
+  url = 'https://mono-79im.onrender.com/api/widget/messages/'
+  secret_token = '<TELEGRAM_WEBHOOK_SECRET>'
+} | ConvertTo-Json -Compress
+
+Invoke-RestMethod -Method Post `
+  -Uri "https://api.telegram.org/bot$bot/setWebhook" `
+  -ContentType 'application/json; charset=utf-8' `
+  -Body ([System.Text.Encoding]::UTF8.GetBytes($payload))
+```
+
+Проверка:
+
+```powershell
+Invoke-RestMethod "https://api.telegram.org/bot$bot/getWebhookInfo" | ConvertTo-Json -Depth 5
+```
+
+Норма: правильный `url` со слэшем на конце, `pending_update_count: 0`, пустой
+`last_error_message`. `POST` на роут без заголовка
+`X-Telegram-Bot-Api-Secret-Token` обязан отвечать `403`.
+
+> Вебхук и `scripts/telegram-manager.mjs` (getUpdates) несовместимы. Запущенный
+> polling при установленном вебхуке — частая причина «менеджер ответил, а клиент
+> не получил».
+
+## Типичные ошибки
+
+| Ответ Telegram | Причина | Что делать |
+|---|---|---|
+| `chat not found` | бот не добавлен в чат или id неверный | добавить бота, перепроверить id |
+| `bot was blocked by the user` | клиент заблокировал бота | попросить разблокировать |
+| `Forbidden` | бот исключён из чата | вернуть бота |
+| `401 Unauthorized` на `getMe` | токен отозван | выпустить новый у BotFather |
+| Заявка есть в файле, но не в Telegram | токен/чат не заданы | проверить env, `tmp-demo-leads/leads.jsonl` |
+| Ответы менеджера не доходят | нет вебхука/секрета | поставить вебхук, проверить 403 |
+
+## Что не делать
+
+- Не пересылать токен в чат клиники или в переписку — только в env.
+- Не назначать один чат на всех клиентов, если у них разные клиники: заявки
+  смешаются. Исключение — общий чат студии на старте.
+- Не отключать проверку секрета «чтобы быстрее проверить»: роут станет открыт
+  любому, кто знает URL.

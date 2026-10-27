@@ -25,7 +25,7 @@ import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { adminLogout, fetchAdminMetrics, fetchAdminOverview } from '@/lib/admin/client';
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { AdminOverview } from '@/lib/admin/types';
-import type { EducationDoc } from '@/lib/education-types';
+import type { EducationGroup } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
 import BlogPanel from './blog-panel';
@@ -102,8 +102,12 @@ export default function AdminDashboard({
   education,
 }: {
   initialTab?: AdminTabId;
-  /** Материалы раздела «Обучение», собранные на сервере на этапе сборки. */
-  education: EducationDoc[];
+  /**
+   * Материалы «Обучения», сгруппированные на сервере на этапе сборки. Есть
+   * только на /admin/education: остальные страницы не тянут markdown в payload,
+   * а клик по вкладке уводит на отдельный адрес.
+   */
+  education?: EducationGroup[];
 }) {
   const router = useRouter();
   const { t } = useAdminI18n();
@@ -190,6 +194,17 @@ export default function AdminDashboard({
     void loadMetrics('refresh');
   }
 
+  function handleSelectTab(tab: AdminTabId) {
+    // «Обучение» — единственная вкладка со своим контентом: на остальных
+    // страницах уводим на /admin/education, чтобы не тащить 400 КБ markdown
+    // в payload каждой страницы админки.
+    if (tab === 'education' && !education?.length) {
+      router.push('/admin/education');
+      return;
+    }
+    setActiveTab(tab);
+  }
+
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const currentIndex = TABS.findIndex((tab) => tab.id === activeTab);
     let nextIndex = currentIndex;
@@ -208,7 +223,7 @@ export default function AdminDashboard({
 
     event.preventDefault();
     const nextTab = TABS[nextIndex];
-    setActiveTab(nextTab.id);
+    handleSelectTab(nextTab.id);
     document.getElementById(`admin-tab-${nextTab.id}`)?.focus();
   }
 
@@ -224,7 +239,7 @@ export default function AdminDashboard({
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased lg:flex">
       <DesktopSidebar
         activeTab={activeTab}
-        onSelect={setActiveTab}
+        onSelect={handleSelectTab}
         onKeyDown={handleTabKeyDown}
         onLogout={handleLogout}
         loggingOut={loggingOut}
@@ -233,7 +248,7 @@ export default function AdminDashboard({
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileHeader
           activeTab={activeTab}
-          onSelect={setActiveTab}
+          onSelect={handleSelectTab}
           onLogout={handleLogout}
           loggingOut={loggingOut}
         />
@@ -424,7 +439,7 @@ export default function AdminDashboard({
             hidden={activeTab !== 'education'}
             className="outline-none"
           >
-            <EducationPanel docs={education} />
+            <EducationPanel groups={education ?? []} />
           </div>
         </main>
 

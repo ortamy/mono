@@ -1,30 +1,53 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { BookOpen, ChevronDown, MessagesSquare, Search, Settings, Wrench, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookOpen,
+  ChevronDown,
+  Link2,
+  MessagesSquare,
+  Pencil,
+  Search,
+  Settings,
+  Wrench,
+  X,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import type { EducationDoc, EducationSection } from '@/lib/education-types';
+import type { EducationDoc, EducationGroup, EducationSection } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 
 /**
- * Вкладка «Обучение»: слева материалы, справа инструкция с поиском и
- * аккордеонами.
+ * Вкладка «Обучение»: слева материалы, сгруппированные по темам, справа
+ * инструкция с поиском и аккордеонами.
  *
  * Контент приходит готовым из Server Component (`lib/education.ts` рендерит
  * markdown на этапе сборки), поэтому здесь нет ни запросов, ни `fs` — панель
  * работает в статическом экспорте так же, как на Render. `dangerouslySetInnerHTML`
  * безопасен: `markdownToHtml` экранирует весь HTML до вставки тегов.
  *
- * Состояние раскрытия — один массив id на все материалы: поиск раскрывает
- * найденное, переключение материала оставляет открытым первый пункт. Эффектов
- * нет: всё меняется в обработчиках, а не после рендера.
+ * Навигация: `<select>` на мобильных (15+ материалов в строку не влезают) и
+ * группы в сайдбаре на десктопе. Якорь `#education-panel-<section>` открывает
+ * нужный материал и пункт: ссылкой можно поделиться, её копирует кнопка в
+ * заголовке раскрытого аккордеона.
  */
 
 const DOC_ICONS: Record<string, LucideIcon> = {
   troubleshooting: Wrench,
   'agent-setup': Settings,
+  'service-supabase': Settings,
+  'service-render': Settings,
+  'service-telegram': MessagesSquare,
+  'service-openrouter': Settings,
+  'service-deepseek': Settings,
+  'service-jev': Settings,
+  'service-confirmo': Settings,
+  'service-calendar': Settings,
+  'service-metrika': Settings,
+  'service-github-actions': Settings,
+  'product-overview': BookOpen,
+  'product-pricing': BookOpen,
   'sales-scripts': MessagesSquare,
 };
 
@@ -36,34 +59,48 @@ function normalize(value: string): string {
 }
 
 /** Совпадение требует все слова запроса: «ключ telegram» не разбрасывает выдачу. */
-function findMatches(docs: EducationDoc[], terms: string[]): { doc: EducationDoc; section: EducationSection }[] {
+function findMatches(
+  docs: EducationDoc[],
+  terms: string[],
+): { doc: EducationDoc; section: EducationSection }[] {
   if (terms.length === 0) return [];
 
   return docs.flatMap((doc) =>
     doc.sections
       .filter((section) => {
-        const haystack = normalize(`${section.title} ${section.text}`);
+        const haystack = normalize(`${section.title} ${section.text} ${doc.groupTitle}`);
         return terms.every((term) => haystack.includes(term));
       })
       .map((section) => ({ doc, section })),
   );
 }
 
-export default function EducationPanel({ docs }: { docs: EducationDoc[] }) {
+/** `#education-panel-<id>` → `<id>`; остальные хеши игнорируем. */
+function sectionIdFromHash(hash: string): string {
+  const cleaned = hash.replace(/^#/, '');
+  return cleaned.startsWith('education-panel-') ? cleaned.slice('education-panel-'.length) : '';
+}
+
+export default function EducationPanel({ groups }: { groups: EducationGroup[] }) {
   const { t } = useAdminI18n();
   const copy = t.education;
 
-  const [activeSlug, setActiveSlug] = useState(docs[0]?.slug ?? '');
+  const docs = useMemo(() => groups.flatMap((group) => group.docs), [groups]);
+  const firstDoc = docs[0];
+
+  const [activeSlug, setActiveSlug] = useState(firstDoc?.slug ?? '');
   const [query, setQuery] = useState('');
   const [openIds, setOpenIds] = useState<string[]>(() =>
-    docs[0]?.sections[0] ? [docs[0].sections[0].id] : [],
+    firstDoc?.sections[0] ? [firstDoc.sections[0].id] : [],
   );
+  const [copiedId, setCopiedId] = useState('');
+  const copyTimer = useRef<number | null>(null);
 
   const terms = useMemo(() => normalize(query).split(' ').filter(Boolean), [query]);
   const searching = terms.length > 0;
   const results = useMemo(() => findMatches(docs, terms), [docs, terms]);
 
-  const activeDoc = docs.find((doc) => doc.slug === activeSlug) ?? docs[0];
+  const activeDoc = docs.find((doc) => doc.slug === activeSlug) ?? firstDoc;
   const totalSections = docs.reduce((sum, doc) => sum + doc.sections.length, 0);
 
   const visibleItems: { doc: EducationDoc; section: EducationSection }[] = activeDoc
@@ -71,6 +108,40 @@ export default function EducationPanel({ docs }: { docs: EducationDoc[] }) {
       ? results
       : activeDoc.sections.map((section) => ({ doc: activeDoc, section }))
     : [];
+
+  // Deep link: открываем материал и пункт из хеша. Обработчик же ловит переходы
+  // по ссылкам вида `#education-panel-…` внутри инструкций. setState — внутри
+  // setTimeout, чтобы не нарушать правило react-hooks/set-state-in-effect.
+  useEffect(() => {
+    function applyHash() {
+      const sectionId = sectionIdFromHash(window.location.hash);
+      if (!sectionId) return;
+
+      const target = docs.find((doc) => doc.sections.some((section) => section.id === sectionId));
+      if (!target) return;
+
+      setActiveSlug(target.slug);
+      setOpenIds([sectionId]);
+      window.setTimeout(() => {
+        document.getElementById(`education-panel-${sectionId}`)?.scrollIntoView({ block: 'start' });
+      }, 60);
+    }
+
+    const timer = window.setTimeout(applyHash, 0);
+    window.addEventListener('hashchange', applyHash);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('hashchange', applyHash);
+    };
+  }, [docs]);
+
+  useEffect(
+    () => () => {
+      if (copyTimer.current) window.clearTimeout(copyTimer.current);
+    },
+    [],
+  );
 
   function selectDoc(slug: string) {
     setActiveSlug(slug);
@@ -84,7 +155,7 @@ export default function EducationPanel({ docs }: { docs: EducationDoc[] }) {
     const nextTerms = normalize(value).split(' ').filter(Boolean);
     if (nextTerms.length === 0) {
       // Поиск очистили — возвращаем привычное состояние: первый пункт открыт.
-      setOpenIds(activeDoc.sections[0] ? [activeDoc.sections[0].id] : []);
+      setOpenIds(activeDoc?.sections[0] ? [activeDoc.sections[0].id] : []);
       return;
     }
     // Найденное раскрываем сразу: иначе поиск выдаёт список заголовков, и
@@ -96,6 +167,20 @@ export default function EducationPanel({ docs }: { docs: EducationDoc[] }) {
     setOpenIds((previous) =>
       previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id],
     );
+  }
+
+  async function copySectionLink(sectionId: string) {
+    const url = `${window.location.origin}${window.location.pathname}#education-panel-${sectionId}`;
+
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      return;
+    }
+
+    setCopiedId(sectionId);
+    if (copyTimer.current) window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopiedId(''), 2000);
   }
 
   if (!activeDoc) {
@@ -143,58 +228,89 @@ export default function EducationPanel({ docs }: { docs: EducationDoc[] }) {
         </span>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[232px_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
         <nav
           aria-label={copy.docsLabel}
-          className="flex min-w-0 flex-col gap-0 lg:sticky lg:top-4 lg:self-start"
+          className="hidden min-w-0 flex-col gap-4 lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto"
         >
-          <p className="px-1 pb-2 text-[10px] font-medium uppercase tracking-[0.14em] text-agentos-subtle">
+          <p className="px-1 text-[10px] font-medium uppercase tracking-[0.14em] text-agentos-subtle">
             {copy.docsLabel}
           </p>
-          <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0">
-            {docs.map((doc) => {
-              const Icon = DOC_ICONS[doc.slug] ?? FALLBACK_ICON;
-              const isActive = !searching && doc.slug === activeDoc.slug;
+          {groups.map((group) => (
+            <div key={group.id} className="min-w-0">
+              <p className="px-1 pb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-agentos-subtle">
+                {group.title}
+              </p>
+              <div className="flex flex-col gap-0.5">
+                {group.docs.map((doc) => {
+                  const Icon = DOC_ICONS[doc.slug] ?? FALLBACK_ICON;
+                  const isActive = !searching && doc.slug === activeDoc.slug;
 
-              return (
-                <button
-                  key={doc.slug}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => selectDoc(doc.slug)}
-                  className={cn(
-                    'group flex shrink-0 items-center gap-2.5 rounded-control px-2.5 py-2 text-left text-[12.5px] transition-colors duration-200',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
-                    'lg:w-full lg:shrink',
-                    isActive
-                      ? 'bg-agentos-soft font-medium text-agentos-ink'
-                      : 'text-agentos-muted hover:bg-agentos-soft/60 hover:text-agentos-ink',
-                  )}
-                >
-                  <Icon
-                    size={15}
-                    strokeWidth={1.7}
-                    aria-hidden="true"
-                    className={cn(
-                      'shrink-0 transition-colors duration-200',
-                      isActive ? 'text-agentos-ink' : 'text-agentos-subtle group-hover:text-agentos-ink',
-                    )}
-                  />
-                  <span className="min-w-0 flex-1 truncate">{doc.title}</span>
-                  <span
-                    className={cn(
-                      'shrink-0 font-mono text-[10.5px] tabular-nums',
-                      isActive ? 'text-agentos-muted' : 'text-agentos-faint',
-                    )}
-                  >
-                    {doc.sections.length}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-3 px-1 text-[11px] leading-[1.6] text-agentos-subtle">{copy.sourceNote}</p>
+                  return (
+                    <button
+                      key={doc.slug}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => selectDoc(doc.slug)}
+                      className={cn(
+                        'group flex w-full items-center gap-2.5 rounded-control px-2.5 py-2 text-left text-[12.5px] transition-colors duration-200',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+                        isActive
+                          ? 'bg-agentos-soft font-medium text-agentos-ink'
+                          : 'text-agentos-muted hover:bg-agentos-soft/60 hover:text-agentos-ink',
+                      )}
+                    >
+                      <Icon
+                        size={15}
+                        strokeWidth={1.7}
+                        aria-hidden="true"
+                        className={cn(
+                          'shrink-0 transition-colors duration-200',
+                          isActive
+                            ? 'text-agentos-ink'
+                            : 'text-agentos-subtle group-hover:text-agentos-ink',
+                        )}
+                      />
+                      <span className="min-w-0 flex-1 truncate">{doc.title}</span>
+                      <span
+                        className={cn(
+                          'shrink-0 font-mono text-[10.5px] tabular-nums',
+                          isActive ? 'text-agentos-muted' : 'text-agentos-faint',
+                        )}
+                      >
+                        {doc.sections.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <p className="px-1 text-[11px] leading-[1.6] text-agentos-subtle">{copy.sourceNote}</p>
         </nav>
+
+        <div className="lg:hidden">
+          <label htmlFor="admin-education-doc" className="sr-only">
+            {copy.docsLabel}
+          </label>
+          <select
+            id="admin-education-doc"
+            value={activeDoc.slug}
+            onChange={(event) => selectDoc(event.target.value)}
+            className="h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+          >
+            {groups.map((group) => (
+              <optgroup key={group.id} label={group.title}>
+                {group.docs.map((doc) => (
+                  <option key={doc.slug} value={doc.slug}>
+                    {doc.title}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <p className="mt-2 px-1 text-[11px] leading-[1.6] text-agentos-subtle">{copy.sourceNote}</p>
+        </div>
 
         <div className="min-w-0 rounded-agentos border border-agentos-line bg-agentos-card">
           <div className="border-b border-agentos-line p-4 sm:p-5">
@@ -214,6 +330,37 @@ export default function EducationPanel({ docs }: { docs: EducationDoc[] }) {
                 </p>
               </div>
             </div>
+
+            {!searching && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-agentos-subtle">
+                <span>{activeDoc.groupTitle}</span>
+                <span aria-hidden="true">·</span>
+                <span>{copy.ownerLine(activeDoc.owner)}</span>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      activeDoc.reviewDue ? 'bg-agentos-down' : 'bg-agentos-up',
+                    )}
+                    aria-hidden="true"
+                  />
+                  {activeDoc.reviewDue || !activeDoc.reviewedLabel
+                    ? copy.reviewDue
+                    : copy.reviewedOn(activeDoc.reviewedLabel)}
+                </span>
+                <a
+                  href={activeDoc.githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={copy.editOnGitHubTitle}
+                  className="ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-control text-[11px] text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                >
+                  <Pencil size={12} strokeWidth={1.7} aria-hidden="true" />
+                  {copy.editOnGitHub}
+                </a>
+              </div>
+            )}
 
             <div className="mt-4">
               <label htmlFor="admin-education-search" className="sr-only">
@@ -249,16 +396,14 @@ export default function EducationPanel({ docs }: { docs: EducationDoc[] }) {
                 )}
               </div>
               <p className="mt-2 text-[11px] text-agentos-subtle" role="status" aria-live="polite">
-                {searching
-                  ? copy.results(results.length)
-                  : copy.sectionsCount(activeDoc.sections.length)}
+                {searching ? copy.results(results.length) : copy.sectionsCount(activeDoc.sections.length)}
               </p>
             </div>
           </div>
 
           {!searching && activeDoc.introHtml && (
             <div
-              className="border-b border-agentos-line px-4 py-4 text-[13px] sm:px-5 [&_blockquote:first-child]:mt-0 [&_p:first-child]:mt-0"
+              className="break-words border-b border-agentos-line px-4 py-4 text-[13px] sm:px-5 [&_blockquote:first-child]:mt-0 [&_p:first-child]:mt-0"
               // HTML собран markdownToHtml: исходный HTML экранирован, теги — наши.
               dangerouslySetInnerHTML={{ __html: activeDoc.introHtml }}
             />
@@ -279,14 +424,14 @@ export default function EducationPanel({ docs }: { docs: EducationDoc[] }) {
 
                 return (
                   <li key={section.id}>
-                    <h4>
+                    <h4 className="flex items-center gap-0">
                       <button
                         type="button"
                         id={`${panelId}-button`}
                         aria-expanded={open}
                         aria-controls={panelId}
                         onClick={() => toggleSection(section.id)}
-                        className="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors duration-200 hover:bg-agentos-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-inset sm:px-5"
+                        className="flex min-w-0 flex-1 items-start gap-3 px-4 py-3.5 text-left transition-colors duration-200 hover:bg-agentos-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-inset sm:px-5"
                       >
                         <span
                           className="mt-0.5 flex h-5 shrink-0 items-center rounded-[4px] bg-agentos-soft px-1.5 font-mono text-[10.5px] tabular-nums text-agentos-subtle"
@@ -300,7 +445,7 @@ export default function EducationPanel({ docs }: { docs: EducationDoc[] }) {
                           </span>
                           {searching && (
                             <span className="mt-0.5 block text-[11px] text-agentos-subtle">
-                              {doc.title}
+                              {doc.groupTitle} · {doc.title}
                             </span>
                           )}
                         </span>
@@ -314,6 +459,22 @@ export default function EducationPanel({ docs }: { docs: EducationDoc[] }) {
                           )}
                         />
                       </button>
+
+                      {open && (
+                        <button
+                          type="button"
+                          onClick={() => void copySectionLink(section.id)}
+                          aria-label={copy.copyLink}
+                          title={copy.copyLink}
+                          className="mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-agentos-subtle transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                        >
+                          <Link2 size={14} strokeWidth={1.8} aria-hidden="true" />
+                        </button>
+                      )}
+
+                      <span className="sr-only" role="status" aria-live="polite">
+                        {copiedId === section.id ? copy.linkCopied : ''}
+                      </span>
                     </h4>
 
                     {/* Панель остаётся в DOM (`hidden`), чтобы aria-controls
@@ -326,7 +487,7 @@ export default function EducationPanel({ docs }: { docs: EducationDoc[] }) {
                       className="px-4 pb-5 pt-1 sm:px-5"
                     >
                       <div
-                        className="max-w-[720px] [&_blockquote:first-child]:mt-0 [&_div:first-child]:mt-0 [&_h3:first-child]:mt-0 [&_h4:first-child]:mt-0 [&_ol:first-child]:mt-0 [&_p:first-child]:mt-0 [&_pre:first-child]:mt-0 [&_ul:first-child]:mt-0"
+                        className="max-w-[720px] break-words [&_blockquote:first-child]:mt-0 [&_div:first-child]:mt-0 [&_h3:first-child]:mt-0 [&_h4:first-child]:mt-0 [&_ol:first-child]:mt-0 [&_p:first-child]:mt-0 [&_pre:first-child]:mt-0 [&_ul:first-child]:mt-0"
                         // Тот же markdownToHtml, что у блога и /docs: HTML внутри уже экранирован.
                         dangerouslySetInnerHTML={{ __html: section.html }}
                       />

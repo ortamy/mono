@@ -1,0 +1,62 @@
+---
+title: "GitHub Actions: cron и проверки"
+description: "Секреты SITE_URL и CRON_SECRET, планировщик задач, keep-alive, security- и education-проверки."
+group: "services"
+order: 100
+owner: "Инфраструктура"
+reviewed: "2026-10-28"
+tags: ["github actions", "cron", "секреты", "ci", "keep-alive"]
+sources:
+  - ".github/workflows/night-shift.yml"
+  - ".github/workflows/keep-alive.yml"
+  - ".github/workflows/security.yml"
+  - ".github/workflows/education.yml"
+  - ".env.example"
+---
+
+# GitHub Actions: cron и проверки
+
+Часть фоновой работы живёт не на Render, а в GitHub Actions: пинг бесплатного
+инстанса, планировщик задач агентов, проверки безопасности и обучения.
+
+## Секреты
+
+| Секрет | Где нужен | Значение |
+|---|---|---|
+| `SITE_URL` | GitHub Secrets | `https://mono-79im.onrender.com` |
+| `CRON_SECRET` | GitHub Secrets **и** env Render | одна и та же случайная строка |
+| `TELEGRAM_*` | env Render | для уведомлений из workflow не нужны |
+
+`CRON_SECRET` передаётся заголовком `x-cron-secret`. Без него
+`POST /api/cron/tasks/` отвечает `503` (fail-closed): ручной запуск из админки
+работает, планировщик — нет.
+
+## Что запускается
+
+| Workflow | Когда | Что делает |
+|---|---|---|
+| `night-shift.yml` | каждые 15 минут | выбирает задачи с `enabled`, `schedule <> manual`, `next_run_at <= now()` и выполняет |
+| `keep-alive.yml` | каждые 10 минут | пингует главную, чтобы Render не засыпал; раз в день — сводка |
+| `security.yml` | PR, push в main, раз в неделю | статический security-скан, trufflehog, `npm audit` |
+| `education.yml` | изменения в `content/education` и источниках | проверка структуры и тестов разбора |
+
+## Проверка и ручной запуск
+
+1. GitHub → Actions → нужный workflow → **Run workflow**.
+2. Смотреть лог шага: `night-shift` печатает, какие задачи выбраны и их статус.
+3. Если `403/503` от нашего API — проверить `CRON_SECRET` в двух местах
+   (GitHub и Render) и что значения совпадают.
+4. После смены секрета — перезапустить workflow, а не ждать расписания.
+
+## Типичные ошибки
+
+| Симптом | Причина | Действие |
+|---|---|---|
+| `night-shift` зелёный, задач нет | нет задач с расписанием или `next_run_at` в будущем | `/admin/tasks` → расписание и `enabled` |
+| `503` от cron | нет `CRON_SECRET` на Render | добавить env, redeploy |
+| `403` от cron | секрет в GitHub не совпадает | обновить GitHub Secret |
+| `keep-alive` падает | сайт недоступен | проверить Render, затем workflow |
+| education-проверка красная | битый frontmatter/секрет/ссылка | запустить локально `npx tsx scripts/check-education.mts` |
+
+> Секреты Actions не логируются, но и не «хранятся в коде». Не добавляйте
+> `CRON_SECRET` в `.env.local` клиента — он нужен только серверу и CI.

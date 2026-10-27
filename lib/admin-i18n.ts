@@ -461,6 +461,13 @@ export interface AdminMessages {
     sourceNote: string;
     emptyTitle: string;
     emptyText: string;
+    ownerLine: (owner: string) => string;
+    reviewedOn: (date: string) => string;
+    reviewDue: string;
+    editOnGitHub: string;
+    editOnGitHubTitle: string;
+    copyLink: string;
+    linkCopied: string;
   };
   /** Вкладка «Партнёры». */
   partners: {
@@ -1096,6 +1103,13 @@ const ru: AdminMessages = {
     emptyTitle: 'Материалы не подключены',
     emptyText:
       'В content/education/ нет markdown-файлов. Добавьте troubleshooting.mdx, agent-setup.mdx и sales-scripts.mdx.',
+    ownerLine: (owner) => `Ответственный: ${owner}`,
+    reviewedOn: (date) => `Проверено ${date}`,
+    reviewDue: 'Требует проверки',
+    editOnGitHub: 'Править',
+    editOnGitHubTitle: 'Открыть файл материала в GitHub',
+    copyLink: 'Скопировать ссылку',
+    linkCopied: 'Ссылка скопирована',
   },
   partners: {
     heading: 'Партнёры',
@@ -1681,6 +1695,13 @@ const en: AdminMessages = {
     emptyTitle: 'No materials',
     emptyText:
       'content/education/ has no markdown files. Add troubleshooting.mdx, agent-setup.mdx and sales-scripts.mdx.',
+    ownerLine: (owner) => `Owner: ${owner}`,
+    reviewedOn: (date) => `Reviewed ${date}`,
+    reviewDue: 'Needs review',
+    editOnGitHub: 'Edit',
+    editOnGitHubTitle: 'Open the material file on GitHub',
+    copyLink: 'Copy link',
+    linkCopied: 'Link copied',
   },
   partners: {
     heading: 'Partners',

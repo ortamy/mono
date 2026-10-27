@@ -1,0 +1,65 @@
+---
+title: "Confirmo: криптоплатежи"
+description: "Ключи, вебхук с подписью, hosted checkout, возвраты и что делать, если тариф не активировался."
+group: "services"
+order: 70
+owner: "Инфраструктура"
+reviewed: "2026-10-28"
+tags: ["confirmo", "оплата", "крипта", "вебхук", "возврат"]
+sources:
+  - ".env.example"
+  - "docs/CONFIRMO_PAYMENTS.md"
+  - "app/api/payments/confirmo/callback/route.ts"
+---
+
+# Confirmo: криптоплатежи
+
+Confirmo принимает оплату тарифов в крипте: клиент платит из hosted checkout,
+мы получаем стейблкоин на баланс. Подписка — **разовый счёт**, автопродления
+нет; продление — повторный счёт.
+
+## Настройка
+
+1. dashboard.confirmo.com → Settings → API Keys → ключ с правами read+write.
+2. Записать в env:
+   - `CONFIRMO_API_KEY=…`
+   - `CONFIRMO_WEBHOOK_SECRET=…` — пароль вебхука (Settings → Security),
+     это **не** API-ключ;
+   - `CONFIRMO_API_BASE_URL=https://confirmo.com` (менять только для теста);
+   - `CONFIRMO_SETTLEMENT_CURRENCY=USDT` (или `USDC`).
+3. Публичный HTTPS обязателен: `notifyUrl` и `returnUrl` строятся из
+   `NEXT_PUBLIC_SITE_URL`, а Confirmo не доставляет вебхуки на `localhost`.
+4. После сохранения env — redeploy.
+
+## Как проходит платёж
+
+1. Клиент в кабинете или на `/pricing` нажимает оплату → создаётся счёт
+   (`POST /api/payments/confirmo/create`).
+2. Confirmo открывает hosted checkout; клиент платит.
+3. Confirmo присылает `POST /api/payments/confirmo/callback` с подписью
+   `bp-signature = sha256(тело запроса + CONFIRMO_WEBHOOK_SECRET)`.
+4. Подпись верна → пишется строка в `payments` (`method = 'crypto'`), тариф
+   активируется, в Telegram уходит уведомление.
+5. Повторный вебхук по тому же счёту — `duplicate`, второй платёж не пишется.
+
+## Проверка
+
+- Логи Render: `200 { ok: true }` у callback.
+- Таблица `payments`: строка с `plan`, `amount`, `method = 'crypto'`.
+- Кабинет клиента: активный тариф; в Telegram — «Тариф оплачен криптой».
+- Если API-ключ не задан, роут создания отвечает `503` (fail-closed), а кабинет
+  честно пишет «Приём криптоплатежей не настроен».
+
+## Возвраты и проблемы
+
+| Симптом | Причина | Действие |
+|---|---|---|
+| Счёт оплачен, тариф не включился | вебхук не дошёл | проверить логи callback, подпись, публичный HTTPS |
+| callback `503` | нет `CONFIRMO_WEBHOOK_SECRET` | задать секрет, redeploy |
+| callback `401/403` | подпись не совпала | сверить пароль вебхука, не API-ключ |
+| Двойное начисление | повтор вебхука | проверить `note`/`duplicate`, второй раз не активировать |
+| Возврат | заявка клиента | дашборд Confirmo → Payments → Refund (крипта), банковский — переводом |
+
+Безопасность: секрет вебхука и API-ключ — только в env; при подозрении на
+утечку перевыпустить оба, обновить Render, redeploy. Не логировать тело
+вебхука с персональными данными.

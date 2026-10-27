@@ -1,0 +1,79 @@
+---
+title: "Supabase: база, ключи и миграции"
+description: "Проект, service_role, порядок миграций, проверка REST и переход с файлового fallback на базу."
+group: "services"
+order: 10
+owner: "Инфраструктура"
+reviewed: "2026-10-28"
+tags: ["supabase", "миграции", "env", "rls", "база"]
+sources:
+  - ".env.example"
+  - "supabase/migrations"
+  - "docs/02-architecture/DATA_MODEL.md"
+  - "docs/03-development/TROUBLESHOOTING.md"
+---
+
+# Supabase: база, ключи и миграции
+
+Supabase — основной стор аккаунтов, лидов, платежей, метрик, партнёров и задач
+агентов. Пока переменных нет, приложение работает на файловом fallback
+(`data/*.json`): для локальной разработки это нормально, для прода — потеря
+данных при каждом рестарте Render.
+
+> **service_role, не anon.** Сервер пишет в обход RLS. Ключ `anon` не даст
+> доступ к таблицам и создаст ложное ощущение, что «Supabase сломан».
+
+## Настройка проекта
+
+1. Создать проект в Supabase → дождаться статуса Active.
+2. Project Settings → Data API → **Project URL** → `SUPABASE_URL`.
+3. Project Settings → API Keys → **service_role** (secret) → `SUPABASE_SERVICE_KEY`.
+4. Применить миграции **по порядку** из `supabase/migrations`:
+
+| Шаг | Файл | Что даёт |
+|---|---|---|
+| 1 | `000_legacy_tables.sql` | `clients`, `knowledge_base`, `chat_logs`; без него падает `002` |
+| 2 | `001_add_source.sql` | колонка `source` у лидов |
+| 3 | `002_system_client.sql` | системный клиент для неизвестных ключей |
+| 4 | `003_admin_core.sql` | `accounts`, `account_sessions`, `leads`, `payments`, `admin_actions` |
+| 5 | `004_security_rls.sql` | RLS и гранты `service_role` |
+| 6 | `005_rate_limits.sql` | общий rate-limit между инстансами |
+| 7 | `006_affiliate.sql` | партнёрка |
+| 8 | `007_analytics.sql` | `widget_events` |
+| 9 | `008_tasks_agents.sql` | `agents`, `tasks`, `task_runs` |
+
+5. Задеплоить код (или перезапустить `npm run dev`), чтобы сервер прочитал env.
+
+## Проверка
+
+```bash
+curl -s "$SUPABASE_URL/rest/v1/accounts?select=id&limit=1" \
+  -H "apikey: $SUPABASE_SERVICE_KEY" \
+  -H "Authorization: Bearer $SUPABASE_SERVICE_KEY"
+```
+
+- `200` и JSON-массив — база готова (пустой массив — тоже норма: аккаунтов ещё нет).
+- `401 / 403` — ключ неверный или это `anon` вместо `service_role`.
+- `42P01` / `PGRST205` — таблицы нет: миграция не применена.
+- В `/admin` бейдж «Хранилище: Supabase». Если «Хранилище: файл» — смотрите
+  ошибку в логах (`[admin]` / `supabase client failed`).
+
+## Типичные ошибки
+
+| Симптом | Причина | Что делать |
+|---|---|---|
+| Админка пустая, режим «Файл» | env не заданы или схема не создана | проверить ключи и миграции |
+| `permission denied for table …` | применён `anon`-ключ или нет грантов `service_role` | взять service_role, применить `004` |
+| `duplicate key value violates unique constraint "clients_api_key_key"` | ключ виджета уже занят | выдать новый `api_key` |
+| Данные «пропадают» после рестарта | работали на файловом сторе на Render | перейти на Supabase, диск Render эфемерный |
+| Значения с пробелом/кавычками | скопированы из панели с лишним символом | перезаписать env, redeploy |
+
+## Безопасность и откат
+
+- `SUPABASE_SERVICE_KEY` живёт только в env сервера. В клиентский бандл он не
+  попадает, потому что у переменной нет префикса `NEXT_PUBLIC_`.
+- При подозрении на утечку: Project Settings → API Keys → отозвать старый
+  service-ключ, выпустить новый, обновить env на Render, redeploy, проверить логи.
+- Вернуться на файловый стор можно, убрав env: новые записи пойдут в
+  `data/accounts.json`, но **старые останутся в базе** — это ручная миграция,
+  а не переключатель.

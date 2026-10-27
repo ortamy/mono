@@ -1,0 +1,9 @@
+[
+  { "id": "incidents", "title": "Критические ситуации", "order": 10 },
+  { "id": "onboarding", "title": "Онбординг клиента", "order": 20 },
+  { "id": "services", "title": "Настройка сервисов", "order": 30 },
+  { "id": "product", "title": "Продукт", "order": 40 },
+  { "id": "sales", "title": "Продажи", "order": 50 },
+  { "id": "marketing", "title": "Маркетинг", "order": 60 },
+  { "id": "operations", "title": "Процессы", "order": 70 }
+]

@@ -1,0 +1,59 @@
+name: Education
+
+# Проверка раздела «Обучение»: структура content/education, frontmatter,
+# даты проверки, секреты в примерах и расхождение с env/скриптами проекта.
+#
+# Запускается, когда меняется сам раздел или источники, на которые он
+# опирается (env, миграции, документация). Полный drift-отчёт печатается в
+# лог, но не блокирует: цель гейта — не пустить битую структуру и секреты.
+
+on:
+  pull_request:
+    paths:
+      - 'content/education/**'
+      - 'lib/education.ts'
+      - 'lib/education-types.ts'
+      - 'lib/education-groups.json'
+      - '.env.example'
+      - 'supabase/migrations/**'
+      - 'docs/**'
+      - 'scripts/check-education.mts'
+  push:
+    branches: [main]
+    paths:
+      - 'content/education/**'
+      - 'lib/education*.ts'
+      - 'lib/education-groups.json'
+      - '.env.example'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: education-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: content/education
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Проверка структуры и примеров
+        run: npx tsx scripts/check-education.mts
+
+      - name: Тесты разбора
+        run: npx tsx tests/education.test.mts

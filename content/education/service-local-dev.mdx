@@ -1,0 +1,74 @@
+---
+title: "Локальный запуск и env-матрица"
+description: "Первый запуск, npm-скрипты, переменные для dev и прода и типичные локальные ошибки."
+group: "services"
+order: 5
+owner: "Инфраструктура"
+reviewed: "2026-10-28"
+tags: ["локально", "env", "npm", "typecheck", "build:static"]
+sources:
+  - ".env.example"
+  - "package.json"
+  - "docs/03-development/SETUP.md"
+  - "docs/03-development/TROUBLESHOOTING.md"
+---
+
+# Локальный запуск и env-матрица
+
+Локально проект поднимается без Supabase и Telegram: данные уходят в
+`data/*.json`, заявки — в `tmp-demo-leads/leads.jsonl`. Это нормальный режим
+разработки, но не проверка прода.
+
+## Первый запуск
+
+1. Node 20 и npm. `npm ci` — ставит зависимости строго по lock-файлу.
+2. Скопировать `.env.example` в `.env.local` и заполнить хотя бы:
+   `OPENROUTER_API_KEY`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`.
+3. `npm run dev` → `http://localhost:3000` (Turbopack).
+4. Проверить `/admin/login` (вход с ADMIN_*-кредами) и
+   `/demo/dental-house/` (виджет открывается, бот отвечает).
+5. Для базы: `SUPABASE_URL` + `SUPABASE_SERVICE_KEY`; без них админка покажет
+   «Хранилище: файл».
+
+## Команды
+
+| Команда | Что делает | Когда нужна |
+|---|---|---|
+| `npm run dev` | dev-сервер (Turbopack) | каждый день |
+| `npm run build` | прод-сборка (webpack) | перед PR |
+| `npm run build:static` | статический экспорт в `out/` | проверка GitHub Pages-режима |
+| `npm run typecheck` | `tsc --noEmit` | перед коммитом |
+| `npm test` | набор API/виджет-тестов | перед PR |
+| `npm run lint` | ESLint | перед PR |
+| `npm run check:buttons` | подписи кнопок ≤ 2 слов | после UI-правок |
+| `npm run check:affiliate` | партнёрские начисления | после правок партнёрки |
+| `npm run wbgen` | генератор сайтов | отдельные задачи |
+| `npm run shots:competitors` | скриншоты конкурентов | маркетинг |
+
+## Переменные: dev и прод
+
+| Переменная | Dev | Прод (Render) | Зачем |
+|---|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | `https://mono-79im.onrender.com` | публичный корень |
+| `NEXT_PUBLIC_CANONICAL_URL` | пусто | домен при переезде | canonical/sitemap |
+| `NEXT_PUBLIC_BASE_PATH` | пусто | пусто | только для статики в подкаталоге |
+| `NEXT_PUBLIC_METRIKA_ID` | пусто | реальный ID | счётчик Метрики |
+| `NEXT_PUBLIC_AGENTATION` | `off`, если тулбар мешает | не задаётся | dev-инструмент обратной связи |
+| `NEXT_PUBLIC_AGENTATION_ENDPOINT` | `http://localhost:4747` при MCP | не задаётся | адрес агента замечаний |
+
+Секреты (`OPENROUTER_API_KEY`, `TELEGRAM_BOT_TOKEN`, `SUPABASE_SERVICE_KEY`,
+`ADMIN_PASSWORD`, `CONFIRMO_*`) — только в `.env.local` и в панели Render.
+
+## Частые локальные проблемы
+
+| Симптом | Причина | Решение |
+|---|---|---|
+| `EPERM` при `build:static` | запущен `next dev`/`next build`, каталог занят | остановить процессы, повторить |
+| После `build:static` dev ведёт себя странно | `.next` содержит прод-артефакты | перезапустить `npm run dev` |
+| Админка «API недоступен» | открыт статический экспорт | открыть dev/Render |
+| Порт 3000 занят | висит старый процесс | `npm run dev -- -p 3001` |
+| Виджет не грузится локально | домен не разрешён | добавить `localhost` в `domains` клиента |
+| «Файл» вместо Supabase | env не заданы | заполнить `.env.local`, перезапустить |
+
+> Статический экспорт — это проверка и архив, а не прод. На статике нет API,
+> админки и виджета: не тестируйте там оплату и заявки.
