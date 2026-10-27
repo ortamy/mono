@@ -9,6 +9,7 @@ import {
   BarChart3,
   Bot,
   FileText,
+  GraduationCap,
   Handshake,
   LayoutDashboard,
   ListChecks,
@@ -24,10 +25,12 @@ import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { adminLogout, fetchAdminMetrics, fetchAdminOverview } from '@/lib/admin/client';
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { AdminOverview } from '@/lib/admin/types';
+import type { EducationDoc } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
 import BlogPanel from './blog-panel';
 import { ClientsPanel } from './clients-panel';
+import EducationPanel from './education-panel';
 import { useAdminI18n } from './i18n';
 import LeadParser from './lead-parser';
 import { OverviewPanel } from './overview-panel';
@@ -36,11 +39,16 @@ import TasksPanel from './tasks-panel';
 import AgentsPanel from './agents-panel';
 
 /**
- * Админка: вкладки — обзор, лиды, клиенты, партнёры и аналитика.
+ * Админка: вкладки — обзор, лиды, клиенты, партнёры, аналитика, задачи, агенты,
+ * блог и обучение.
  *
  * Данные клиентов приходят только из защищённого /api/admin/overview после
  * проверки AdminGate. В исходниках страницы нет ни одного аккаунта: статический
  * каркас безопасно отдавать любому посетителю.
+ *
+ * «Обучение» — исключение по источнику: markdown-инструкции приходят пропом из
+ * Server Component (`lib/education.ts` читает `content/education/*.mdx` на
+ * этапе сборки). Поэтому вкладка работает и без API, и в статическом экспорте.
  *
  * Панели остаются смонтированными (`hidden`), чтобы результаты парсера и
  * поисковый запрос не пропадали при переключении вкладок. Партнёры —
@@ -50,7 +58,16 @@ import AgentsPanel from './agents-panel';
  * RU/EN меняет текст на месте, не меняя адрес и не пересоздавая панели.
  */
 
-type AdminTabId = 'overview' | 'leads' | 'clients' | 'partners' | 'analytics' | 'tasks' | 'agents' | 'blog';
+export type AdminTabId =
+  | 'overview'
+  | 'leads'
+  | 'clients'
+  | 'partners'
+  | 'analytics'
+  | 'tasks'
+  | 'agents'
+  | 'blog'
+  | 'education';
 
 interface TabDefinition {
   id: AdminTabId;
@@ -66,6 +83,7 @@ const TABS: TabDefinition[] = [
   { id: 'tasks', icon: ListChecks },
   { id: 'agents', icon: Bot },
   { id: 'blog', icon: FileText },
+  { id: 'education', icon: GraduationCap },
 ];
 
 /** Куда вернуть администратора после повторного входа. */
@@ -75,10 +93,18 @@ function adminNextPath(path: string): string {
   if (path.startsWith('/admin/tasks')) return '/admin/tasks';
   if (path.startsWith('/admin/agents')) return '/admin/agents';
   if (path.startsWith('/admin/blog')) return '/admin/blog';
+  if (path.startsWith('/admin/education')) return '/admin/education';
   return '/admin';
 }
 
-export default function AdminDashboard({ initialTab = 'overview' }: { initialTab?: AdminTabId }) {
+export default function AdminDashboard({
+  initialTab = 'overview',
+  education,
+}: {
+  initialTab?: AdminTabId;
+  /** Материалы раздела «Обучение», собранные на сервере на этапе сборки. */
+  education: EducationDoc[];
+}) {
   const router = useRouter();
   const { t } = useAdminI18n();
   const [activeTab, setActiveTab] = useState<AdminTabId>(initialTab);
@@ -388,6 +414,17 @@ export default function AdminDashboard({ initialTab = 'overview' }: { initialTab
             className="outline-none"
           >
             <BlogPanel active={activeTab === 'blog'} />
+          </div>
+
+          <div
+            id="admin-panel-education"
+            role="tabpanel"
+            aria-labelledby="admin-tab-education"
+            tabIndex={-1}
+            hidden={activeTab !== 'education'}
+            className="outline-none"
+          >
+            <EducationPanel docs={education} />
           </div>
         </main>
 

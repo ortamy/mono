@@ -24,9 +24,10 @@ function resolveNextPath(): string {
   if (typeof window === 'undefined') return '/admin';
 
   const raw = new URLSearchParams(window.location.search).get('next') ?? '';
-  // Разрешаем только два известных адреса админки: открытый редирект через
+  // Разрешаем только известные адреса админки: открытый редирект через
   // ?next=https://evil.example не должен работать.
   if (raw.endsWith('/admin/leads')) return '/admin/leads';
+  if (raw.endsWith('/admin/education')) return '/admin/education';
   return '/admin';
 }
 

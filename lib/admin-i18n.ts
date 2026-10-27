@@ -23,7 +23,16 @@
 import type { Language } from './i18n';
 
 /** Вкладки админки: ключи совпадают с id в components/admin/admin-dashboard.tsx. */
-export type AdminTabKey = 'overview' | 'leads' | 'clients' | 'partners' | 'analytics' | 'tasks' | 'agents' | 'blog';
+export type AdminTabKey =
+  | 'overview'
+  | 'leads'
+  | 'clients'
+  | 'partners'
+  | 'analytics'
+  | 'tasks'
+  | 'agents'
+  | 'blog'
+  | 'education';
 
 /** Ключи тарифов, статусов и способов оплаты — те же union'ы, что в lib/admin/types.ts. */
 export type AdminPlanKey = 'free' | 'start' | 'growth' | 'enterprise';
@@ -435,6 +444,24 @@ export interface AdminMessages {
     noticeRevision: string;
     noticeDraft: string;
   };
+  /** Вкладка «Обучение»: инструкции, поиск и аккордеоны. */
+  education: {
+    heading: string;
+    subtitle: string;
+    docsLabel: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    clearSearch: string;
+    searchHeading: string;
+    searchHint: string;
+    results: (count: number) => string;
+    noResultsTitle: string;
+    noResultsText: string;
+    sectionsCount: (count: number) => string;
+    sourceNote: string;
+    emptyTitle: string;
+    emptyText: string;
+  };
   /** Вкладка «Партнёры». */
   partners: {
     heading: string;
@@ -597,6 +624,12 @@ const ru: AdminMessages = {
         title: 'Блог',
         description:
           'Статьи в Supabase: AI-черновик, ручная правка, публикация. Пост попадает на сайт сразу после сохранения.',
+      },
+      education: {
+        label: 'Обучение',
+        title: 'Обучение',
+        description:
+          'Критические ситуации, онбординг клиентов и скрипты продаж — пошагово, с поиском по всем материалам.',
       },
     },
     storageSupabase: 'Хранилище: Supabase',
@@ -1044,6 +1077,26 @@ const ru: AdminMessages = {
     noticeRevision: 'Сохранено как «Требует правок» — на сайте не появится, пока не исправите.',
     noticeDraft: 'Сохранено как черновик — на сайте не появится, пока не переключите статус.',
   },
+  education: {
+    heading: 'Обучение',
+    subtitle:
+      'Внутренние инструкции: критические ситуации, онбординг клиентов и скрипты продаж. Ищите по слову — «502», «Telegram», «возврат».',
+    docsLabel: 'Материалы',
+    searchLabel: 'Поиск по инструкциям',
+    searchPlaceholder: 'Например: 502, ключ, возврат',
+    clearSearch: 'Очистить поиск',
+    searchHeading: 'Поиск по инструкциям',
+    searchHint: 'Ищем по всем материалам раздела — заголовкам, шагам и командам.',
+    results: (count) => (count === 0 ? 'Ничего не найдено' : `Найдено разделов: ${count}`),
+    noResultsTitle: 'Ничего не найдено',
+    noResultsText: 'Попробуйте другое слово: «502», «Telegram», «возврат», «домен».',
+    sectionsCount: (count) => `Разделов: ${count}`,
+    sourceNote:
+      'Источник: content/education/*.mdx. Правки в репозитории попадают в раздел после деплоя.',
+    emptyTitle: 'Материалы не подключены',
+    emptyText:
+      'В content/education/ нет markdown-файлов. Добавьте troubleshooting.mdx, agent-setup.mdx и sales-scripts.mdx.',
+  },
   partners: {
     heading: 'Партнёры',
     subtitleBefore:
@@ -1175,6 +1228,12 @@ const en: AdminMessages = {
         title: 'Blog',
         description:
           'Articles in Supabase: AI draft, manual edit, publish. A post goes live right after saving.',
+      },
+      education: {
+        label: 'Learning',
+        title: 'Learning',
+        description:
+          'Incidents, client onboarding and sales scripts — step by step, searchable across every material.',
       },
     },
     storageSupabase: 'Storage: Supabase',
@@ -1602,6 +1661,26 @@ const en: AdminMessages = {
     noticeActive: 'Published. The article is already on the site (cache cleared).',
     noticeRevision: 'Saved as “Needs revision” — it will not appear on the site until you fix it.',
     noticeDraft: 'Saved as a draft — it will not appear on the site until you change the status.',
+  },
+  education: {
+    heading: 'Learning',
+    subtitle:
+      'Internal instructions: incidents, client onboarding and sales scripts. Search by a single word — “502”, “Telegram”, “refund”.',
+    docsLabel: 'Materials',
+    searchLabel: 'Search the instructions',
+    searchPlaceholder: 'e.g. 502, key, refund',
+    clearSearch: 'Clear search',
+    searchHeading: 'Search the instructions',
+    searchHint: 'Searching across every material: headings, steps and commands.',
+    results: (count) => (count === 0 ? 'Nothing found' : `Sections found: ${count}`),
+    noResultsTitle: 'Nothing found',
+    noResultsText: 'Try another word: “502”, “Telegram”, “refund”, “domain”.',
+    sectionsCount: (count) => `Sections: ${count}`,
+    sourceNote:
+      'Source: content/education/*.mdx. Repository edits appear after deploy. Instructions are in Russian.',
+    emptyTitle: 'No materials',
+    emptyText:
+      'content/education/ has no markdown files. Add troubleshooting.mdx, agent-setup.mdx and sales-scripts.mdx.',
   },
   partners: {
     heading: 'Partners',

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import AdminDashboard from '@/components/admin/admin-dashboard';
+import AdminDashboard from '@/components/admin/admin-dashboard-server';
 
 /**
  * Отдельный адрес парсера: /admin/leads открывает ту же админку сразу на
