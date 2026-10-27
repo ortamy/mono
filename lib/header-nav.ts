@@ -75,7 +75,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'Web', href: '/web' },
         { label: 'Brand', href: '/brand' },
         { label: 'Portfolio', href: '/design' },
-        { label: 'Blog', href: '/blog' },
+        // Английская шапка ведёт в английский блог: /blog — русский, и клиент
+        // с запада попадал в текст, которого не понимает.
+        { label: 'Blog', href: '/en/blog' },
       ],
     },
     {
