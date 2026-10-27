@@ -18,7 +18,7 @@ const BlogPostSchema = z.object({
   seo_description: z.string().max(300).optional(),
   content: z.string().min(1, 'Контент обязателен'),
   cover: z.string().url().optional().or(z.literal('')),
-  status: z.enum(['draft', 'active']),
+  status: z.enum(['draft', 'active', 'needs_revision']),
   lang: z.enum(['ru', 'en']).default('ru'),
   keywords: z.array(z.string()).optional(),
 });
@@ -26,6 +26,10 @@ const BlogPostSchema = z.object({
 /** Строка таблицы blog_posts → форма админки. NULL приводим к пустым строкам. */
 function toAdminPost(row: Record<string, unknown>): AdminBlogPost {
   const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+  const status: BlogStatus =
+    row.status === 'draft' ? 'draft' : row.status === 'needs_revision' ? 'needs_revision' : 'active';
+  const reviewStatus =
+    row.review_status === 'pass' || row.review_status === 'fail' ? row.review_status : null;
   return {
     slug: text(row.slug),
     title: text(row.title),
@@ -33,11 +37,13 @@ function toAdminPost(row: Record<string, unknown>): AdminBlogPost {
     seo_description: text(row.seo_description),
     content: text(row.content),
     cover: text(row.cover),
-    status: row.status === 'draft' ? 'draft' : ('active' as BlogStatus),
+    status,
     lang: row.lang === 'en' ? 'en' : ('ru' as BlogLang),
     keywords: Array.isArray(row.keywords) ? row.keywords.map(String) : [],
     created_at: text(row.created_at),
     updated_at: text(row.updated_at),
+    review_status: reviewStatus,
+    review_issues: Array.isArray(row.review_issues) ? row.review_issues.map(String) : null,
   };
 }
 

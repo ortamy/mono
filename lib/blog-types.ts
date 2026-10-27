@@ -25,10 +25,14 @@ export type BlogPost = BlogFrontmatter & {
   seo_title?: string | null;
   /** SEO-описание для generateMetadata; если пуст — используем description */
   seo_description?: string | null;
+  /** Статус автоматической проверки: pass | fail | null */
+  review_status?: string | null;
+  /** Список проблем, найденных критиком */
+  review_issues?: string[] | null;
 };
 
 /** Статусы, которые разрешает CHECK-констрейнт таблицы blog_posts. */
-export type BlogStatus = 'draft' | 'active';
+export type BlogStatus = 'draft' | 'active' | 'needs_revision';
 
 /**
  * Запись блога в том виде, в каком её видит админка.
@@ -49,6 +53,10 @@ export interface AdminBlogPost {
   keywords: string[];
   created_at: string;
   updated_at: string;
+  /** Статус автоматической проверки: pass | fail | null (ещё не проверялась) */
+  review_status?: 'pass' | 'fail' | null;
+  /** Список проблем, найденных критиком */
+  review_issues?: string[] | null;
 }
 
 /** Ниши, под которые SEO-стратег предлагает темы. */

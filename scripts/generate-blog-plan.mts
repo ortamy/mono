@@ -29,6 +29,7 @@ import {
   ensureInternalLinks,
   planLinkUrl,
 } from '../lib/blog-quality';
+import { reviewDraft } from '../lib/blog-critic';
 
 /* -------------------------------------------------------------------------- */
 /* Окружение                                                                  */
@@ -517,10 +518,25 @@ async function main(): Promise<void> {
           continue;
         }
 
+        // Сразу после генерации отдаём черновик критику (LLM-as-a-Judge):
+        // галлюцинации, противоречия источникам, рекламный тон. Результат
+        // пишется в те же колонки review_status/review_issues (миграция 013),
+        // а провал меняет статус статьи на needs_revision — в блог она не
+        // попадёт, пока человек не разберёт замечания.
+        const review = await reviewDraft(draft, entry.facts);
+        console.log(`  критик: ${review.status}${review.issues.length ? `, замечаний ${review.issues.length}` : ''}`);
+        for (const issue of review.issues.slice(0, 5)) console.log(`    - ${issue}`);
+
         if (DRY_RUN) {
-          writeFileSync(`tmp-dry-${entry.slug}.md`, `# ${draft.title}\n\n${draft.content}\n`);
+          writeFileSync(
+            `tmp-dry-${entry.slug}.md`,
+            `<!-- review_status: ${review.status} -->\n` +
+              (review.issues.length ? `<!-- review_issues: ${review.issues.join(' | ')} -->\n` : '') +
+              `# ${draft.title}\n\n${draft.content}\n`,
+          );
           console.log(`  DRY RUN: не сохраняем, текст в tmp-dry-${entry.slug}.md`);
         } else {
+          const articleStatus = review.status === 'pass' ? STATUS : 'needs_revision';
           const { error } = await supabase.from('blog_posts').upsert(
             {
               slug: entry.slug,
@@ -528,9 +544,11 @@ async function main(): Promise<void> {
               seo_title: draft.seo_title,
               seo_description: draft.seo_description,
               content: draft.content,
-              status: STATUS,
+              status: articleStatus,
               lang: entry.lang,
               keywords: draft.keywords,
+              review_status: review.status,
+              review_issues: review.issues,
               updated_at: new Date().toISOString(),
             },
             { onConflict: 'slug' },
@@ -550,7 +568,11 @@ async function main(): Promise<void> {
             });
             break;
           }
-          console.log(`  сохранено как ${STATUS}: ${draft.title}`);
+          console.log(
+            `  сохранено как ${articleStatus}` +
+              (review.status === 'fail' ? ' (требует правок)' : '') +
+              `: ${draft.title}`,
+          );
         }
 
         if (report.warnings.length > 0) console.log(`  warnings: ${report.warnings.join('; ')}`);

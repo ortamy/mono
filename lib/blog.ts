@@ -20,6 +20,10 @@ interface BlogPostRow {
   keywords: string[] | null;
   created_at: string;
   updated_at: string;
+  /** Появился в миграции 013. Статус автоматической проверки. */
+  review_status?: 'pass' | 'fail' | null;
+  /** Появился в миграции 013. Список проблем критика. */
+  review_issues?: string[] | null;
 }
 
 export function parseReadingTime(text: string): number {
@@ -36,6 +40,12 @@ function rowLang(row: { lang?: string | null }): BlogLang {
   return row.lang === 'en' ? 'en' : 'ru';
 }
 
+/** Получение статуса проверки. */
+function getReviewStatus(reviewStatus: string | null | undefined): 'pass' | 'fail' | null {
+  if (!reviewStatus || reviewStatus === 'null') return null;
+  return reviewStatus === 'pass' || reviewStatus === 'fail' ? reviewStatus : null;
+}
+
 /** Supabase-строка → BlogPost. */
 function mapRowToPost(row: BlogPostRow): BlogPost {
   const content = str(row.content);
@@ -46,7 +56,12 @@ function mapRowToPost(row: BlogPostRow): BlogPost {
     date: row.created_at,
     updated: row.updated_at,
     keywords: Array.isArray(row.keywords) ? row.keywords : [],
-    status: row.status === 'draft' ? 'draft' : row.status === 'archived' ? 'archived' : 'active',
+    status:
+      row.status === 'draft' || row.status === 'needs_revision'
+        ? 'draft'
+        : row.status === 'archived'
+          ? 'archived'
+          : 'active',
     author: 'mono',
     cover: row.cover ?? undefined,
     content,
@@ -54,6 +69,8 @@ function mapRowToPost(row: BlogPostRow): BlogPost {
     lang: rowLang(row),
     seo_title: row.seo_title,
     seo_description: row.seo_description,
+    review_status: getReviewStatus(row.review_status),
+    review_issues: Array.isArray(row.review_issues) ? row.review_issues : null,
   };
 }
 

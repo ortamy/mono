@@ -96,6 +96,8 @@ export default function BlogPanel({ active }: { active: boolean }) {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  /** Slug статьи, у которой раскрыт список замечаний критика. */
+  const [openIssues, setOpenIssues] = useState<string | null>(null);
 
   const [topic, setTopic] = useState('');
   const [audience, setAudience] = useState('');
@@ -284,7 +286,9 @@ export default function BlogPanel({ active }: { active: boolean }) {
       setNotice(
         result.post.status === 'active'
           ? 'Опубликовано. Статья уже на сайте (кэш сброшен).'
-          : 'Сохранено как черновик — на сайте не появится, пока не переключите статус.',
+          : result.post.status === 'needs_revision'
+            ? 'Сохранено как «Требует правок» — на сайте не появится, пока не исправите.'
+            : 'Сохранено как черновик — на сайте не появится, пока не переключите статус.',
       );
     } else {
       setError(result.error);
@@ -353,40 +357,81 @@ export default function BlogPanel({ active }: { active: boolean }) {
             <ul className="divide-y divide-agentos-line overflow-hidden rounded-[8px] border border-agentos-line bg-agentos-card">
               {posts.map((post) => {
                 const isActive = post.slug === originalSlug;
+                const issues = Array.isArray(post.review_issues) ? post.review_issues : [];
+                const issuesOpen = openIssues === post.slug;
                 return (
-                  <li key={post.slug}>
-                    <button
-                      type="button"
-                      onClick={() => pick(post)}
-                      className={`w-full px-3 py-2.5 text-left transition-colors ${
-                        isActive ? 'bg-agentos-soft' : 'hover:bg-agentos-soft/60'
-                      }`}
-                    >
-                      <span className="flex items-start justify-between gap-2">
-                        <span className="min-w-0">
-                          <span className="block truncate text-[12.5px] font-medium text-agentos-ink">{post.title}</span>
-                          <span className="mt-0.5 block truncate font-mono text-[10.5px] text-agentos-subtle">
-                            {post.lang === 'en' ? '/en/blog/' : '/blog/'}
-                            {post.slug}
-                          </span>
+                  <li key={post.slug} className={isActive ? 'bg-agentos-soft' : undefined}>
+                    <div className="flex w-full items-start gap-2 px-3 py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => pick(post)}
+                        className="min-w-0 flex-1 text-left transition-colors"
+                      >
+                        <span className="block truncate text-[12.5px] font-medium text-agentos-ink">{post.title}</span>
+                        <span className="mt-0.5 block truncate font-mono text-[10.5px] text-agentos-subtle">
+                          {post.lang === 'en' ? '/en/blog/' : '/blog/'}
+                          {post.slug}
                         </span>
-                        <span className="flex shrink-0 flex-col items-end gap-1">
-                          <span
-                            className={`rounded-full border px-1.5 py-0.5 text-[10px] ${
-                              post.status === 'active'
-                                ? 'border-agentos-up/30 bg-agentos-up/10 text-agentos-upText'
+                        <span className="mt-1 block text-[10.5px] text-agentos-faint">{formatDate(post.updated_at)}</span>
+                      </button>
+
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span
+                          className={`rounded-full border px-1.5 py-0.5 text-[10px] ${
+                            post.status === 'active'
+                              ? 'border-agentos-up/30 bg-agentos-up/10 text-agentos-upText'
+                              : post.status === 'needs_revision'
+                                ? 'border-agentos-down/30 bg-agentos-down/10 text-agentos-down'
                                 : 'border-agentos-line bg-agentos-bg text-agentos-muted'
-                            }`}
-                          >
-                            {post.status === 'active' ? 'опубликован' : 'черновик'}
-                          </span>
-                          <span className="rounded-full border border-agentos-line px-1.5 py-0.5 text-[10px] text-agentos-muted">
-                            {LANG_LABEL[post.lang]}
-                          </span>
+                          }`}
+                        >
+                          {post.status === 'active'
+                            ? 'опубликован'
+                            : post.status === 'needs_revision'
+                              ? 'на правках'
+                              : 'черновик'}
                         </span>
-                      </span>
-                      <span className="mt-1 block text-[10.5px] text-agentos-faint">{formatDate(post.updated_at)}</span>
-                    </button>
+                        <span className="rounded-full border border-agentos-line px-1.5 py-0.5 text-[10px] text-agentos-muted">
+                          {LANG_LABEL[post.lang]}
+                        </span>
+                        {post.review_status === 'fail' && (
+                          <button
+                            type="button"
+                            onClick={() => setOpenIssues(issuesOpen ? null : post.slug)}
+                            aria-expanded={issuesOpen}
+                            title="Показать замечания критика"
+                            className="inline-flex items-center gap-1 rounded-full border border-agentos-down/30 bg-agentos-down/10 px-1.5 py-0.5 text-[10px] font-medium text-agentos-down transition-colors hover:bg-agentos-down/20"
+                          >
+                            Требует правок
+                            <span aria-hidden="true">{issuesOpen ? '▴' : '▾'}</span>
+                          </button>
+                        )}
+                        {post.review_status === 'pass' && (
+                          <span className="rounded-full border border-agentos-up/30 bg-agentos-up/10 px-1.5 py-0.5 text-[10px] font-medium text-agentos-upText">
+                            Проверено
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {post.review_status === 'fail' && issuesOpen && (
+                      <div className="border-t border-agentos-line bg-agentos-bg/60 px-3 py-2">
+                        {issues.length > 0 ? (
+                          <ul className="space-y-1">
+                            {issues.map((issue, index) => (
+                              <li key={index} className="flex gap-1.5 text-[11px] leading-[1.5] text-agentos-down">
+                                <span aria-hidden="true">•</span>
+                                <span>{issue}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-[11px] leading-[1.5] text-agentos-muted">
+                            Критик не сохранил замечания — перепроверьте статью вручную.
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </li>
                 );
               })}
@@ -534,6 +579,31 @@ export default function BlogPanel({ active }: { active: boolean }) {
             </button>
           </div>
 
+          {selected.review_status === 'fail' && (
+            <div className="rounded-[8px] border border-agentos-down/30 bg-agentos-down/5 p-4">
+              <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-agentos-down">
+                Критик нашёл замечания
+              </h3>
+              {selected.review_issues && selected.review_issues.length > 0 ? (
+                <ul className="mt-2 space-y-1">
+                  {selected.review_issues.map((issue, index) => (
+                    <li key={index} className="flex gap-1.5 text-[11.5px] leading-[1.55] text-agentos-ink">
+                      <span aria-hidden="true">•</span>
+                      <span>{issue}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-[11.5px] leading-[1.55] text-agentos-muted">
+                  Замечания не сохранились — перепроверьте статью вручную.
+                </p>
+              )}
+              <p className="mt-2 text-[11px] leading-[1.5] text-agentos-muted">
+                Исправьте текст и сохраните статью. Отметка критика обновится при следующей генерации.
+              </p>
+            </div>
+          )}
+
           <div className="rounded-[8px] border border-agentos-line bg-agentos-card p-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block sm:col-span-2">
@@ -564,6 +634,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 >
                   <option value="draft">Черновик</option>
                   <option value="active">Опубликован</option>
+                  <option value="needs_revision">Требует правок</option>
                 </select>
               </label>
 
