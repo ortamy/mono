@@ -385,7 +385,51 @@ async function getJson(url: string): Promise<Record<string, unknown>> {
     throw new BlockBeeError('BlockBee вернул не JSON', response.status);
   }
 
-  return parsed as Record<string, unknown>;
+  return assertProviderSuccess(parsed as Record<string, unknown>, response.status);
+}
+
+/**
+ * BlockBee умеет отвечать «мягкой» ошибкой: HTTP 200 и тело
+ * `{"status":"error","error":"..."}`.
+ *
+ * Так приходит, например, отказ по неподтверждённому домену:
+ * `Domain 'host' is not verified for this profile`. Если считать такой ответ
+ * успехом, вызывающая сторона упадёт на отсутствующем `address_in` и вернёт
+ * клиенту бессмысленное «провайдер не ответил» — именно это и случилось на
+ * первом живом запуске. Поэтому `status: "error"` превращается в блокирующую
+ * ошибку с текстом провайдера (ключ из текста вырезается).
+ */
+export function assertProviderSuccess(
+  payload: Record<string, unknown>,
+  status = 200,
+): Record<string, unknown> {
+  const flag = payload.status;
+  if (typeof flag === 'string' && flag.toLowerCase() === 'error') {
+    const message = typeof payload.error === 'string' && payload.error.trim()
+      ? payload.error.trim()
+      : 'BlockBee вернул ошибку без описания';
+    throw new BlockBeeError(scrub(message.slice(0, 300)), status);
+  }
+
+  return payload;
+}
+
+/**
+ * Отказ из-за неподтверждённого домена.
+ *
+ * Отдельная проверка нужна, чтобы превратить техническое сообщение провайдера в
+ * понятную причину: клиенту — «приём платежей не настроен», админу — что именно
+ * подтвердить. Домен на общем хостинге (onrender.com, vercel.app и т.п.)
+ * подтверждается только HTTPS-файлом, TXT-запись там недоступна.
+ */
+export function isDomainVerificationError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const text = error.message.toLowerCase();
+  return (
+    text.includes('is not verified') ||
+    text.includes('ip address urls are not allowed') ||
+    text.includes('domain verification is temporarily unavailable')
+  );
 }
 
 export interface CreateAddressInput {

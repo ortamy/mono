@@ -87,6 +87,21 @@ const nextConfig = {
           const { agentsRedirects } = await import('./lib/agents-redirects.mjs');
           return agentsRedirects();
         },
+        /**
+         * Подтверждение домена для BlockBee: путь `/.well-known/...` нельзя
+         * объявить папкой в `app/` (точка в имени), а `public/` на разных
+         * хостингах отдаёт такие файлы по-разному. Rewrite отдаёт его роутом
+         * `/api/verify/blockbee`, и `trailingSlash` не добавляет слэш: rewrite
+         * срабатывает до нормализации пути.
+         */
+        async rewrites() {
+          return [
+            {
+              source: '/.well-known/blockbee-verification.txt',
+              destination: '/api/verify/blockbee',
+            },
+          ];
+        },
       }),
 };
 

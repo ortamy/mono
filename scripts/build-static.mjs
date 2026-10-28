@@ -62,7 +62,7 @@ const skippedRoot = join(root, 'app', 'api', '_skip_static_export');
  * Остальные POST-only роуты (/api/lead) экспорт переживает: Next их просто не
  * публикует.
  */
-const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'analytics', 'dashboard', 'partners', 'affiliate', 'payments', 'cron'];
+const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'analytics', 'dashboard', 'partners', 'affiliate', 'payments', 'verify', 'cron'];
 
 function routePaths(name) {
   return {

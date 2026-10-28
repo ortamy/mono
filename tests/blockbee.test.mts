@@ -10,6 +10,7 @@ import {
   DEFAULT_BLOCKBEE_PUBLIC_KEY,
   PAYMENT_TOKEN_TTL_MS,
   TRC20_USDT,
+  assertProviderSuccess,
   blockbeeApiBase,
   blockbeeConfirmations,
   blockbeeConfigured,
@@ -18,6 +19,7 @@ import {
   blockbeeTicker,
   createPaymentToken,
   isAcceptedTicker,
+  isDomainVerificationError,
   isTronAddress,
   parseBlockbeeNotification,
   parsePaymentToken,
@@ -341,6 +343,83 @@ check('закрытие неизвестного интента не броса�
   }
 }));
 
+/* ------------------------- мягкие ошибки провайдера ------------------------ */
+
+check(
+  'успешный ответ проходит как есть',
+  assertProviderSuccess({ status: 'success', address_in: 'T1' }).address_in === 'T1',
+);
+check(
+  'status="error" становится исключением',
+  (() => {
+    try {
+      assertProviderSuccess({ status: 'error', error: 'Domain \'x\' is not verified' });
+      return false;
+    } catch (error) {
+      return error instanceof BlockBeeError;
+    }
+  })(),
+);
+check(
+  'текст провайдера доходит до вызывающей стороны',
+  (() => {
+    try {
+      assertProviderSuccess({ status: 'error', error: 'Domain \'mono.example\' is not verified for this profile.' });
+      return false;
+    } catch (error) {
+      return error instanceof Error && error.message.includes('is not verified');
+    }
+  })(),
+);
+check(
+  'ERROR в верхнем регистре тоже ошибка',
+  (() => {
+    try {
+      assertProviderSuccess({ status: 'ERROR', error: 'boom' });
+      return false;
+    } catch {
+      return true;
+    }
+  })(),
+);
+check(
+  'ошибка без описания не превращается в пустую',
+  (() => {
+    try {
+      assertProviderSuccess({ status: 'error' });
+      return false;
+    } catch (error) {
+      return error instanceof Error && error.message.length > 10;
+    }
+  })(),
+);
+check(
+  'ключ вырезается из текста ошибки провайдера',
+  (() => {
+    try {
+      assertProviderSuccess({ status: 'error', error: 'bad apikey test-api-key here' });
+      return false;
+    } catch (error) {
+      return error instanceof Error && !error.message.includes('test-api-key') && error.message.includes('ключ скрыт');
+    }
+  })(),
+);
+check(
+  'неподтверждённый домен распознаётся',
+  isDomainVerificationError(
+    new BlockBeeError("Domain 'mono-79im.onrender.com' is not verified for this profile. Verify it in the BlockBee Dashboard."),
+  ),
+);
+check(
+  'отказ по IP распознаётся как доменный',
+  isDomainVerificationError(new BlockBeeError('IP address URLs are not allowed. Use a verified domain.')),
+);
+check(
+  'обычная ошибка не считается доменной',
+  !isDomainVerificationError(new BlockBeeError('BlockBee вернул не JSON')),
+);
+check('null не считается доменной ошибкой', !isDomainVerificationError(null));
+
 /* --------------------------- файлы интеграции ------------------------------ */
 
 const envExample = readMaybe('../.env.example');
@@ -387,6 +466,19 @@ check('модалка не доверяет браузеру статус', chec
 
 const buildStatic = readMaybe('../scripts/build-static.mjs');
 check('статический экспорт уводит /api/payments', buildStatic.includes("'payments'"));
+
+const verifyRoute = readMaybe('../app/api/verify/blockbee/route.ts');
+check('роут подтверждения домена существует', verifyRoute.length > 0);
+check('домен-роут читает токен из env', verifyRoute.includes('BLOCKBEE_DOMAIN_VERIFICATION'));
+check('домен-роут отвечает текстом', verifyRoute.includes('text/plain'));
+
+const nextConfig = readMaybe('../next.config.mjs');
+check('rewrite для .well-known объявлен', nextConfig.includes('/.well-known/blockbee-verification.txt'));
+check('rewrite ведёт на роут подтверждения', nextConfig.includes('/api/verify/blockbee'));
+check('статический экспорт уводит /api/verify', buildStatic.includes("'verify'"));
+
+const envExampleFull = readMaybe('../.env.example');
+check('env: токен подтверждения домена описан', envExampleFull.includes('BLOCKBEE_DOMAIN_VERIFICATION'));
 
 /* ---------------------------------- итог ----------------------------------- */
 

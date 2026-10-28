@@ -10,14 +10,16 @@ import {
   blockbeeTicker,
   createBlockbeeAddress,
   createPaymentToken,
+  isDomainVerificationError,
   isTronAddress,
   parsePaymentToken,
 } from '@/lib/payments/blockbee';
+import { notifyPaymentProblem } from '@/lib/payments/activate';
 import { createPaymentIntent } from '@/lib/payments/intents';
 import { cryptoPlanById, parseCryptoPlanId, usdToStable } from '@/lib/payments/plans';
 import { paymentQrDataUri } from '@/lib/payments/qr';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { pageUrl } from '@/lib/site';
+import { pageUrl, siteUrl } from '@/lib/site';
 
 /**
  * POST /api/payments/blockbee/create — адрес для оплаты тарифа криптой.
@@ -43,6 +45,13 @@ const CREATE_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 5 };
 
 /** Счёт живёт столько же, сколько интент: адрес не должен «висеть» сутками. */
 const INTENT_TTL_MINUTES = 30;
+
+/**
+ * Как часто напоминать админу про неподтверждённый домен. Клиент может жать
+ * кнопку несколько раз подряд, а один и тот же инцидент в чате нужен один раз.
+ */
+const DOMAIN_ALERT_COOLDOWN_MS = 60 * 60 * 1000;
+let lastDomainAlertAt = 0;
 
 const bodySchema = z.object({
   planId: z.string().trim().min(1, 'Укажите тариф').max(32),
@@ -190,8 +199,43 @@ export async function POST(request: NextRequest) {
     if (error instanceof BlockBeeError) {
       // Детали — в лог (уже без ключа), клиенту — понятное «попробуйте ещё раз».
       console.warn('[api/payments/blockbee/create] provider error:', error.status, error.message);
+
+      /*
+       * Отказ по неподтверждённому домену — не сбой провайдера, а наша
+       * настройка: BlockBee принимает callback только на домене, который
+       * подтверждён в его дашборде. Для клиента это то же «оплата недоступна»,
+       * но админу нужно знать причину, иначе он будет искать проблему в ключе.
+       * Уведомление шлём не чаще раза в час, чтобы серия попыток не забила чат.
+       */
+      if (isDomainVerificationError(error)) {
+        if (Date.now() - lastDomainAlertAt > DOMAIN_ALERT_COOLDOWN_MS) {
+          lastDomainAlertAt = Date.now();
+          await notifyPaymentProblem('BlockBee: домен callback-URL не подтверждён', {
+            домен: siteUrl,
+            'как исправить':
+              'Dashboard → Profile settings → Domains → Add, затем HTTPS-файл /.well-known/blockbee-verification.txt',
+          });
+        }
+
+        return NextResponse.json(
+          {
+            ok: false,
+            code: 'DOMAIN_NOT_VERIFIED',
+            error: 'Приём криптоплатежей не настроен',
+          },
+          { status: 503 },
+        );
+      }
+
       return NextResponse.json(
-        { ok: false, error: 'Платёжный провайдер не ответил. Попробуйте ещё раз.' },
+        {
+          ok: false,
+          code: 'PROVIDER_ERROR',
+          // Числовой статус провайдера — не секрет и сильно ускоряет разбор
+          // инцидента: 401 — ключ, 503 — сервис недоступен, 0 — сеть.
+          providerStatus: error.status,
+          error: 'Платёжный провайдер не ответил. Попробуйте ещё раз.',
+        },
         { status: 502 },
       );
     }
