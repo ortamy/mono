@@ -221,6 +221,56 @@ export async function listOpenIntents(olderThan: Date, limit = 50): Promise<Paym
     .slice(0, limit);
 }
 
+/**
+ * Счёт, который можно отдать повторно: тот же аккаунт, тот же тариф, ещё не
+ * оплачен и не истёк.
+ *
+ * Зачем: каждый вызов create создаёт новый forwarder-адрес у провайдера. Без
+ * переиспользования переключение тарифов в модалке («Старт → Рост → Старт»)
+ * тратит три адреса и упирается в rate-limit за десять секунд. Отдавать тот же
+ * адрес безопасно: он принадлежит тому же аккаунту и выставлен на тот же тариф,
+ * а клиент видит в модалке тот же QR.
+ */
+export async function findReusableIntent(
+  accountId: string,
+  planId: CryptoPlanId,
+  maxAgeMs: number,
+): Promise<PaymentIntent | null> {
+  const threshold = new Date(Date.now() - maxAgeMs).toISOString();
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+
+    const { data, error } = await client
+      .from('payment_intents')
+      .select('*')
+      .eq('account_id', accountId)
+      .eq('plan', planId)
+      .eq('status', 'open')
+      .gt('created_at', threshold)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (error) throw new Error(error.message);
+    const row = Array.isArray(data) ? data[0] : null;
+    return row ? intentFromRow(row as IntentRow) : null;
+  }
+
+  const since = Date.parse(threshold);
+  const candidates = readFileIntents()
+    .filter(
+      (item) =>
+        item.accountId === accountId &&
+        item.planId === planId &&
+        item.status === 'open' &&
+        Date.parse(item.createdAt) > since,
+    )
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+
+  return candidates[0] ?? null;
+}
+
 /** Закрывает интент. Ошибку записи глотаем: она не отменяет активацию тарифа. */
 export async function closeIntent(id: string, status: IntentStatus): Promise<void> {
   const settledAt = new Date().toISOString();

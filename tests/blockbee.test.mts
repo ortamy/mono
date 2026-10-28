@@ -34,7 +34,7 @@ import {
   usdToStable,
 } from '../lib/payments/plans.ts';
 import { paymentNote } from '../lib/payments/activate.ts';
-import { closeIntent, INTENT_TTL_MINUTES } from '../lib/payments/intents.ts';
+import { closeIntent, findReusableIntent, INTENT_TTL_MINUTES } from '../lib/payments/intents.ts';
 import { paymentQrDataUri } from '../lib/payments/qr.ts';
 
 let pass = 0;
@@ -334,6 +334,14 @@ check('без адреса QR пустой', (await paymentQrDataUri('')) === ''
 /* --------------------------- интенты и сроки ------------------------------- */
 
 check('срок жизни счёта — 30 минут', INTENT_TTL_MINUTES === 30);
+check(
+  'переиспользование счёта экспортировано',
+  typeof findReusableIntent === 'function',
+);
+check(
+  'переиспользование неизвестного аккаунта — null',
+  (await findReusableIntent('00000000-0000-0000-0000-000000000000', 'start', 60_000)) === null,
+);
 check('закрытие неизвестного интента не бросает', (async () => {
   try {
     await closeIntent('00000000-0000-0000-0000-000000000000', 'expired');
@@ -434,6 +442,9 @@ check('роут create существует', createRoute.length > 0);
 check('create проверяет сессию', createRoute.includes('accountByToken'));
 check('create не берёт accountId из тела', !/accountId\s*:/.test(createRoute.split('bodySchema')[1] || ''));
 check('create ограничивает частоту', createRoute.includes('checkRateLimit'));
+check('create переиспользует открытый счёт', createRoute.includes('findReusableIntent'));
+check('переиспользование не тратит лимит', createRoute.indexOf('findReusableIntent') < createRoute.indexOf('checkRateLimit'));
+check('429 сообщает время ожидания', createRoute.includes('retryAfter / 60'));
 check('create отвечает 503 без ключа', createRoute.includes('NOT_CONFIGURED'));
 check('create отдаёт QR', createRoute.includes('paymentQrDataUri'));
 

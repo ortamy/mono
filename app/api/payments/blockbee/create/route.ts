@@ -15,7 +15,7 @@ import {
   parsePaymentToken,
 } from '@/lib/payments/blockbee';
 import { notifyPaymentProblem } from '@/lib/payments/activate';
-import { createPaymentIntent } from '@/lib/payments/intents';
+import { createPaymentIntent, findReusableIntent } from '@/lib/payments/intents';
 import { cryptoPlanById, parseCryptoPlanId, usdToStable } from '@/lib/payments/plans';
 import { paymentQrDataUri } from '@/lib/payments/qr';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -37,11 +37,19 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * Пять счетов за десять минут на аккаунт. Оплата — редкое действие, а скрипт,
- * дёргающий создание счёта, зря нагружает и нас, и провайдера: каждый вызов
- * создаёт новый forwarder-адрес.
+ * Счетов за окно на аккаунт. Реальных пользователей ограничивает не это число, а
+ * переиспользование счёта ниже: уникальных адресов у человека максимум три (по
+ * числу тарифов), остальное — повторные клики. Лимит остаётся страховкой от
+ * скрипта, который выписывает forwarder-адреса пачками.
  */
-const CREATE_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 5 };
+const CREATE_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 8 };
+
+/**
+ * Сколько живёт счёт, который можно отдать повторно. Чуть меньше TTL интента
+ * (30 минут): клиенту не должна достаться «почти истёкшая» касса с таймером на
+ * две минуты.
+ */
+const REUSE_WINDOW_MS = 25 * 60 * 1000;
 
 /** Счёт живёт столько же, сколько интент: адрес не должен «висеть» сутками. */
 const INTENT_TTL_MINUTES = 30;
@@ -103,14 +111,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Неизвестный тариф' }, { status: 400 });
   }
 
-  const limit = await checkRateLimit(`payments:blockbee:create:${account.id}`, CREATE_RATE_LIMIT);
-  if (limit.limited) {
-    return NextResponse.json(
-      { ok: false, error: 'Слишком много попыток. Попробуйте позже.' },
-      { status: 429, headers: { 'retry-after': String(limit.retryAfter) } },
-    );
-  }
-
   // Fail-closed: без ключа адрес не выставить, а притворяться, что «сейчас
   // откроется оплата», хуже честного 503 — клиент пойдёт искать проблему на
   // стороне своего кошелька.
@@ -118,6 +118,61 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { ok: false, code: 'NOT_CONFIGURED', error: 'Приём криптоплатежей не настроен' },
       { status: 503 },
+    );
+  }
+
+  /*
+   * Переиспользование счёта — ДО rate-limit и до запроса к провайдеру.
+   *
+   * Переключение тарифов в модалке («Старт → Рост → Старт») иначе выписывает
+   * новый адрес на каждый клик: пользователь упирается в лимит за десять секунд,
+   * а BlockBee плодит forwarder-адреса. Тот же аккаунт и тот же тариф безопасно
+   * получить повторно — клиент увидит тот же QR.
+   */
+  const reusable = await findReusableIntent(account.id, plan.id, REUSE_WINDOW_MS).catch(
+    (error: unknown) => {
+      console.warn(
+        '[api/payments/blockbee/create] reuse lookup failed:',
+        error instanceof Error ? error.message : error,
+      );
+      return null;
+    },
+  );
+
+  if (reusable) {
+    const labels = TICKER_LABELS[blockbeeTicker()];
+    const response = NextResponse.json({
+      ok: true,
+      address: reusable.addressIn,
+      coin: reusable.coin,
+      asset: labels.asset,
+      network: labels.network,
+      amountUsd: reusable.amountUsd,
+      plan: plan.id,
+      planTitle: plan.title,
+      qr: await paymentQrDataUri(reusable.addressIn),
+      expiresAt: reusable.expiresAt,
+      minimumCoin: 0,
+      reused: true,
+    });
+    response.headers.set('cache-control', 'no-store');
+    return response;
+  }
+
+  const limit = await checkRateLimit(`payments:blockbee:create:${account.id}`, CREATE_RATE_LIMIT);
+  if (limit.limited) {
+    return NextResponse.json(
+      {
+        // Клиенту нужно знать, сколько ждать: без числа сообщение «попробуйте
+        // позже» заставляет жать кнопку ещё раз и продлевать ожидание.
+        ok: false,
+        code: 'RATE_LIMITED',
+        error:
+          limit.retryAfter >= 60
+            ? `Слишком много попыток. Попробуйте через ${Math.ceil(limit.retryAfter / 60)} мин.`
+            : `Слишком много попыток. Попробуйте через ${limit.retryAfter} сек.`,
+      },
+      { status: 429, headers: { 'retry-after': String(limit.retryAfter) } },
     );
   }
 
