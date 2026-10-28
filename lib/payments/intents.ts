@@ -27,6 +27,14 @@ export const INTENT_TTL_MINUTES = 30;
 /** Сколько интентов держим в файловом сторе: сверка смотрит только свежие. */
 const MAX_FILE_INTENTS = 2000;
 
+/**
+ * Минимальный остаток срока у счёта, который можно отдать повторно.
+ *
+ * Иначе клиент, переключивший тариф на десятой минуте, получил бы адрес с
+ * таймером «1 минута» — платить в спешке и без нужды.
+ */
+export const MIN_REUSE_VALIDITY_MS = 10 * 60 * 1000;
+
 export type IntentStatus = 'open' | 'paid' | 'expired' | 'underpaid';
 
 export interface PaymentIntent {
@@ -237,6 +245,9 @@ export async function findReusableIntent(
   maxAgeMs: number,
 ): Promise<PaymentIntent | null> {
   const threshold = new Date(Date.now() - maxAgeMs).toISOString();
+  // Отдавать счёт, которому осталось две минуты, — значит показать клиенту
+  // таймер «1 минута» и подтолкнуть его платить в спешке. Требуем запас.
+  const minValidUntil = new Date(Date.now() + MIN_REUSE_VALIDITY_MS).toISOString();
 
   if (await isSupabaseReady()) {
     const client = serviceClient();
@@ -249,6 +260,7 @@ export async function findReusableIntent(
       .eq('plan', planId)
       .eq('status', 'open')
       .gt('created_at', threshold)
+      .gt('expires_at', minValidUntil)
       .order('created_at', { ascending: false })
       .limit(1);
 
@@ -258,13 +270,15 @@ export async function findReusableIntent(
   }
 
   const since = Date.parse(threshold);
+  const validUntil = Date.parse(minValidUntil);
   const candidates = readFileIntents()
     .filter(
       (item) =>
         item.accountId === accountId &&
         item.planId === planId &&
         item.status === 'open' &&
-        Date.parse(item.createdAt) > since,
+        Date.parse(item.createdAt) > since &&
+        Date.parse(item.expiresAt) > validUntil,
     )
     .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 
