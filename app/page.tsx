@@ -20,15 +20,14 @@ import RefCapture from '@/components/partners/ref-capture';
 import FounderBlock from '@/components/marketing/founder-block';
 import { buildMetadata } from '@/lib/meta';
 import { TELEGRAM } from '@/lib/header-nav';
-import { AGENT_CASES } from '@/data/agent-cases';
 
 /**
  * Главная страница студии mono.: разработка AI-решений под ключ.
  *
  * Продуктовый лендинг AI-консьержа живёт на /concierge (виджет подключается
  * только там), тарифы — на /concierge и /pricing. Здесь — витрина студии:
- * услуги, собственный продукт и портфолио агентов из общего источника данных
- * data/agent-cases.ts, поэтому карточки не расходятся со страницами кейсов.
+ * услуги и собственный продукт. Блок портфолио с главной убран, кейсы агентов
+ * живут в разделе /agents (#work), ссылка на них — в hero и в блоке метрик.
  */
 export const metadata: Metadata = buildMetadata({
   title: 'Разработка AI-решений под ключ',
@@ -106,9 +105,6 @@ const CONCIERGE_FEATURES: { icon: LucideIcon; title: string; desc: string }[] = 
   },
 ];
 
-/** Первые пять кейсов портфолио; за остальными ведёт ссылка «Все кейсы». */
-const CASES = AGENT_CASES.slice(0, 5);
-
 /** Шапка секции: без своего контейнера — используется внутри уже отбитого
  *  контейнера секции, поэтому заголовок выровнен с сеткой карточек ниже. */
 function SectionHead({ label, title, lead }: { label: string; title: React.ReactNode; lead?: string }) {
@@ -165,7 +161,7 @@ export default function HomePage() {
                   <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
                 </Link>
                 <Link
-                  href="#portfolio"
+                  href="/agents#work"
                   className="inline-flex h-12 items-center justify-center rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
                 >
                   Смотреть кейсы
@@ -374,65 +370,6 @@ export default function HomePage() {
                 </p>
               </div>
             </article>
-          </div>
-        </section>
-
-        {/* ПОРТФОЛИО — карточки кейсов из общего источника data/agent-cases.ts */}
-        <section id="portfolio" className="scroll-mt-20 border-b border-agentos-line">
-          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
-            <SectionHead
-              label="/ Портфолио"
-              title="Кейсы агентов в проде"
-              lead="Поддержка, продажи, контент, аналитика и разведка. У каждого кейса — свои данные, интеграции и метрика, ради которой он собран."
-            />
-
-            <div className="mt-12 grid gap-4 sm:grid-cols-2">
-              {CASES.map((item, index) => (
-                <Link
-                  key={item.slug}
-                  href={`/agents/work/${item.slug}`}
-                  className={`group flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-ink ${
-                    index === 0 ? 'sm:col-span-2' : ''
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-[11px] uppercase tracking-[0.08em] text-agentos-faint">{item.agentType}</span>
-                    <ArrowUpRight
-                      size={16}
-                      strokeWidth={1.5}
-                      className="text-agentos-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-agentos-ink"
-                      aria-hidden="true"
-                    />
-                  </div>
-
-                  <h3 className="mt-3 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">{item.title}</h3>
-                  <p
-                    className={`mt-2 text-[14px] leading-[1.6] text-agentos-muted ${
-                      index === 0 ? 'max-w-[640px]' : 'line-clamp-2'
-                    }`}
-                  >
-                    {item.subtitle}
-                  </p>
-
-                  <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-5">
-                    {item.metrics.slice(0, 2).map((metric) => (
-                      <span key={metric.label} className="inline-flex items-baseline gap-1.5">
-                        <span className="text-[15px] font-semibold tabular-nums text-agentos-ink">{metric.value}</span>
-                        <span className="text-[12px] text-agentos-faint">{metric.label}</span>
-                      </span>
-                    ))}
-                  </div>
-                </Link>
-              ))}
-            </div>
-
-            <Link
-              href="/agents#work"
-              className="mt-8 inline-flex items-center gap-1.5 text-[14px] font-medium text-agentos-ink underline underline-offset-4"
-            >
-              Все кейсы
-              <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
-            </Link>
           </div>
         </section>
 
