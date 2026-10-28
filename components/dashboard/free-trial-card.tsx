@@ -23,6 +23,7 @@ import { FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-packages';
 import { FREE_TRIAL } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { Card, Eyebrow } from './ui';
+import { CryptoCheckout } from './crypto-checkout';
 import { useDashboardI18n } from './i18n';
 
 /**
@@ -57,6 +58,7 @@ const FALLBACK_USAGE: FreeTrialUsage = {
  * $49/mo» на карточке и $49 на /pricing обязаны совпадать после любой правки.
  */
 const STARTER_PRICE = WIDGET_PLANS.find((plan) => plan.id === 'start')?.price ?? '$49';
+const STARTER_TITLE = WIDGET_PLANS.find((plan) => plan.id === 'start')?.title ?? 'Старт';
 
 export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
   const { t } = useDashboardI18n();
@@ -151,6 +153,14 @@ export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
             )}
           </>
         )}
+
+        {/* Оплата криптой — рядом с прогрессом лимита, а не на отдельной странице:
+            клиент принимает решение «подключить тариф» именно здесь. */}
+        {!paid ? (
+          <div className="mt-3.5 flex flex-wrap items-center justify-end gap-2 border-t border-agentos-line pt-3">
+            <CryptoCheckout planId="start" planTitle={STARTER_TITLE} planPrice={STARTER_PRICE} />
+          </div>
+        ) : null}
       </div>
     </Card>
   );

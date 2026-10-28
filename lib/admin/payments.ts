@@ -107,3 +107,37 @@ export async function createPayment(input: PaymentInput): Promise<AdminPayment> 
   await task;
   return payment;
 }
+
+/**
+ * Платёж по заметке — проверка идемпотентности перед записью.
+ *
+ * Заметка у криптоплатежей равна идентификатору счёта у провайдера, поэтому
+ * «уже есть» однозначно означает «этот платёж обработан». Ошибку чтения не
+ * глотаем: не зная, обработан ли платёж, вызывающая сторона должна выбрать
+ * повтор, а не молча записать второй и включить тариф дважды.
+ */
+export async function findPaymentByNote(note: string): Promise<{ id: string } | null> {
+  const trimmed = note.slice(0, 1000);
+  if (!trimmed) return null;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase не настроен');
+
+    const { data, error } = await client
+      .from('payments')
+      .select('id')
+      .eq('note', trimmed)
+      .limit(1);
+
+    if (error) throw new Error(error.message);
+
+    const row = Array.isArray(data) ? data[0] : null;
+    return row && typeof (row as { id?: unknown }).id === 'string'
+      ? { id: (row as { id: string }).id }
+      : null;
+  }
+
+  const payment = readFilePayments().find((item) => item.note === trimmed);
+  return payment ? { id: payment.id } : null;
+}

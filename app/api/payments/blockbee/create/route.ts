@@ -1,0 +1,208 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
+
+import { AccountError, accountByToken } from '@/lib/accounts/server';
+import type { Account } from '@/lib/accounts/types';
+import {
+  BlockBeeError,
+  TICKER_LABELS,
+  blockbeeConfigured,
+  blockbeeTicker,
+  createBlockbeeAddress,
+  createPaymentToken,
+  isTronAddress,
+  parsePaymentToken,
+} from '@/lib/payments/blockbee';
+import { createPaymentIntent } from '@/lib/payments/intents';
+import { cryptoPlanById, parseCryptoPlanId, usdToStable } from '@/lib/payments/plans';
+import { paymentQrDataUri } from '@/lib/payments/qr';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { pageUrl } from '@/lib/site';
+
+/**
+ * POST /api/payments/blockbee/create — адрес для оплаты тарифа криптой.
+ *
+ * Сессия проверяется ПЕРВОЙ, а аккаунт берётся из неё, а не из тела запроса:
+ * иначе клиент мог бы выписать счёт на чужой аккаунт, и после оплаты тариф
+ * активировался бы не тому, кто платил. Id аккаунта в теле не принимаем вообще.
+ *
+ * В отличие от шлюзов с hosted-checkout, BlockBee отдаёт только адрес: экран
+ * оплаты рисует кабинет (`components/dashboard/crypto-checkout.tsx`). Поэтому
+ * ответ содержит и адрес, и QR, и срок жизни счёта.
+ */
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/**
+ * Пять счетов за десять минут на аккаунт. Оплата — редкое действие, а скрипт,
+ * дёргающий создание счёта, зря нагружает и нас, и провайдера: каждый вызов
+ * создаёт новый forwarder-адрес.
+ */
+const CREATE_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 5 };
+
+/** Счёт живёт столько же, сколько интент: адрес не должен «висеть» сутками. */
+const INTENT_TTL_MINUTES = 30;
+
+const bodySchema = z.object({
+  planId: z.string().trim().min(1, 'Укажите тариф').max(32),
+});
+
+/** Токен сессии из `Authorization: Bearer …` — та же схема, что в /api/account. */
+function tokenFrom(request: NextRequest): string | null {
+  const header = request.headers.get('authorization') || '';
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match ? match[1].trim() : null;
+}
+
+export async function POST(request: NextRequest) {
+  let account: Account | null;
+  try {
+    account = await accountByToken(tokenFrom(request));
+  } catch (error) {
+    if (error instanceof AccountError) {
+      return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
+    }
+    console.error('[api/payments/blockbee/create]', error instanceof Error ? error.message : error);
+    return NextResponse.json({ ok: false, error: 'Не удалось проверить сессию' }, { status: 500 });
+  }
+
+  if (!account) {
+    return NextResponse.json(
+      { ok: false, error: 'Сессия не найдена — войдите заново' },
+      { status: 401 },
+    );
+  }
+
+  let payload: unknown;
+  try {
+    payload = await request.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Ожидается JSON' }, { status: 400 });
+  }
+
+  const parsed = bodySchema.safeParse(payload);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { ok: false, error: parsed.error.issues[0]?.message ?? 'Проверьте тариф' },
+      { status: 400 },
+    );
+  }
+
+  const plan = cryptoPlanById(parseCryptoPlanId(parsed.data.planId));
+  if (!plan) {
+    return NextResponse.json({ ok: false, error: 'Неизвестный тариф' }, { status: 400 });
+  }
+
+  const limit = await checkRateLimit(`payments:blockbee:create:${account.id}`, CREATE_RATE_LIMIT);
+  if (limit.limited) {
+    return NextResponse.json(
+      { ok: false, error: 'Слишком много попыток. Попробуйте позже.' },
+      { status: 429, headers: { 'retry-after': String(limit.retryAfter) } },
+    );
+  }
+
+  // Fail-closed: без ключа адрес не выставить, а притворяться, что «сейчас
+  // откроется оплата», хуже честного 503 — клиент пойдёт искать проблему на
+  // стороне своего кошелька.
+  if (!blockbeeConfigured()) {
+    return NextResponse.json(
+      { ok: false, code: 'NOT_CONFIGURED', error: 'Приём криптоплатежей не настроен' },
+      { status: 503 },
+    );
+  }
+
+  // Адрес выплаты не обязателен (BlockBee возьмёт его из дашборда), но если он
+  // задан и это не TRON-адрес, лучше узнать об этом сейчас, чем после оплаты.
+  if (process.env.BLOCKBEE_ADDRESS_OUT && !isTronAddress(process.env.BLOCKBEE_ADDRESS_OUT)) {
+    console.warn(
+      '[api/payments/blockbee/create] BLOCKBEE_ADDRESS_OUT не похож на TRON-адрес — используется адрес из дашборда BlockBee',
+    );
+  }
+
+  const token = createPaymentToken({ accountId: account.id, planId: plan.id });
+  const verified = parsePaymentToken(token);
+  if (!verified) {
+    // Значит, секрет токена отсутствует или непригоден: счёт выставить нельзя.
+    console.error('[api/payments/blockbee/create] payment token is not verifiable');
+    return NextResponse.json(
+      { ok: false, code: 'NOT_CONFIGURED', error: 'Приём криптоплатежей не настроен' },
+      { status: 503 },
+    );
+  }
+
+  /*
+   * Callback-URL уникален для каждого счёта (в нём токен): по документации
+   * BlockBee на повторный запрос с тем же callback возвращает тот же адрес —
+   * двойной клик клиента не наплодит счетов. Ссылку строим от публичного корня
+   * сайта, а не от request.url: за прокси Render присылает внутренний адрес, и
+   * вебхук пришёл бы на недоступный хост.
+   */
+  const callbackUrl = `${pageUrl('/api/payments/blockbee/callback')}?t=${encodeURIComponent(token)}`;
+
+  try {
+    const created = await createBlockbeeAddress({
+      callbackUrl,
+      ticker: blockbeeTicker(),
+    });
+
+    const amountUsd = usdToStable(plan.amount);
+    const expiresAt = new Date(Date.now() + INTENT_TTL_MINUTES * 60_000).toISOString();
+
+    // Интент нужен сверке, но его сбой не должен отменять показ адреса клиенту.
+    try {
+      await createPaymentIntent({
+        token,
+        accountId: account.id,
+        planId: plan.id,
+        coin: created.ticker,
+        addressIn: created.addressIn,
+        amountUsd,
+        ttlMinutes: INTENT_TTL_MINUTES,
+      });
+    } catch (error) {
+      console.warn(
+        '[api/payments/blockbee/create] intent not stored:',
+        error instanceof Error ? error.message : error,
+        '— проверьте миграцию 017_payment_intents.sql',
+      );
+    }
+
+    const labels = TICKER_LABELS[created.ticker];
+    const response = NextResponse.json({
+      ok: true,
+      address: created.addressIn,
+      coin: created.ticker,
+      asset: labels.asset,
+      network: labels.network,
+      amountUsd,
+      plan: plan.id,
+      planTitle: plan.title,
+      qr: await paymentQrDataUri(created.addressIn),
+      expiresAt,
+      // Подсказка клиенту: сколько минимум принимает провайдер в этой сети.
+      minimumCoin: created.minimumTransactionCoin,
+    });
+    // Адрес одноразовый и привязан к сессии: кэшировать его нельзя.
+    response.headers.set('cache-control', 'no-store');
+    return response;
+  } catch (error) {
+    if (error instanceof BlockBeeError) {
+      // Детали — в лог (уже без ключа), клиенту — понятное «попробуйте ещё раз».
+      console.warn('[api/payments/blockbee/create] provider error:', error.status, error.message);
+      return NextResponse.json(
+        { ok: false, error: 'Платёжный провайдер не ответил. Попробуйте ещё раз.' },
+        { status: 502 },
+      );
+    }
+
+    console.error(
+      '[api/payments/blockbee/create]',
+      error instanceof Error ? error.message : error,
+    );
+    return NextResponse.json(
+      { ok: false, error: 'Не удалось создать счёт на оплату' },
+      { status: 500 },
+    );
+  }
+}

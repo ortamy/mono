@@ -56,10 +56,13 @@ const skippedRoot = join(root, 'app', 'api', '_skip_static_export');
  *  - cron — планировщик задач (GET /api/cron/tasks) объявлен force-dynamic:
  *    он читает заголовок авторизации и ходит в БД. На статическом хостинге его
  *    нечем выполнять, а объявление dynamic валит `output: export`.
+ *  - payments — криптооплата (BlockBee): create читает Authorization и пишет
+ *    счета в БД, callback принимает вебхук, роут сверки живёт под /api/cron.
+ *    Ни один из них не имеет смысла без сервера и секретов.
  * Остальные POST-only роуты (/api/lead) экспорт переживает: Next их просто не
  * публикует.
  */
-const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'analytics', 'dashboard', 'partners', 'affiliate', 'cron'];
+const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'analytics', 'dashboard', 'partners', 'affiliate', 'payments', 'cron'];
 
 function routePaths(name) {
   return {

@@ -1,0 +1,248 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import type { CryptoPlanId } from './plans';
+
+/**
+ * Открытые счета на оплату криптой — «намерения», а не платежи.
+ *
+ * Зачем отдельная таблица, а не строка в `payments`: `payments` — это книга
+ * выручки, её читает админка (`lib/admin/payments.ts`) для MRR и сводок. Если
+ * класть туда неоплаченные счета, аналитика начнёт считать деньги, которых не
+ * было. Здесь живёт только то, что нужно для сверки: какой адрес выдан, какому
+ * аккаунту, на какой тариф и не истёк ли срок.
+ *
+ * Хранилище — Supabase (`payment_intents`, миграция 017) с файловым fallback,
+ * как у остальных сторов проекта.
+ */
+
+const FILE_PATH =
+  process.env.MONO_PAYMENT_INTENTS_STORE || join(process.cwd(), 'data', 'payment-intents.json');
+
+/** Счёт живёт 30 минут: за это время клиент успевает оплатить, а адрес не «висит» вечно. */
+export const INTENT_TTL_MINUTES = 30;
+
+/** Сколько интентов держим в файловом сторе: сверка смотрит только свежие. */
+const MAX_FILE_INTENTS = 2000;
+
+export type IntentStatus = 'open' | 'paid' | 'expired' | 'underpaid';
+
+export interface PaymentIntent {
+  id: string;
+  /** Токен счёта из callback-URL: по нему вебхук находит интент. */
+  token: string;
+  accountId: string;
+  planId: CryptoPlanId;
+  /** Тикер BlockBee (`trc20_usdt`). */
+  coin: string;
+  /** Адрес, выданный провайдером на этот счёт. */
+  addressIn: string;
+  /** Сколько ждём в USD (цена тарифа). */
+  amountUsd: number;
+  status: IntentStatus;
+  createdAt: string;
+  expiresAt: string;
+  settledAt?: string;
+}
+
+export interface CreateIntentInput {
+  token: string;
+  accountId: string;
+  planId: CryptoPlanId;
+  coin: string;
+  addressIn: string;
+  amountUsd: number;
+  ttlMinutes?: number;
+}
+
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+function readFileIntents(): PaymentIntent[] {
+  if (!existsSync(FILE_PATH)) return [];
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(FILE_PATH, 'utf8'));
+    return Array.isArray(parsed) ? (parsed as PaymentIntent[]) : [];
+  } catch (error) {
+    console.warn(
+      '[payments/intents] store is not readable:',
+      error instanceof Error ? error.message : error,
+    );
+    return [];
+  }
+}
+
+function writeFileIntents(intents: PaymentIntent[]): void {
+  mkdirSync(dirname(FILE_PATH), { recursive: true });
+  const tempPath = `${FILE_PATH}.tmp`;
+  writeFileSync(tempPath, `${JSON.stringify(intents, null, 2)}\n`, 'utf8');
+  renameSync(tempPath, FILE_PATH);
+}
+
+function mutate<T>(change: (intents: PaymentIntent[]) => T): Promise<T> {
+  const result = writeQueue.then(() => {
+    const intents = readFileIntents();
+    const value = change(intents);
+    writeFileIntents(intents.slice(-MAX_FILE_INTENTS));
+    return value;
+  });
+  writeQueue = result.catch(() => undefined);
+  return result;
+}
+
+interface IntentRow {
+  id: string;
+  token: string;
+  account_id: string;
+  plan: string;
+  coin: string;
+  address_in: string;
+  amount_usd: number | string;
+  status: string;
+  created_at: string;
+  expires_at: string;
+  settled_at: string | null;
+}
+
+function intentFromRow(row: IntentRow): PaymentIntent {
+  return {
+    id: row.id,
+    token: row.token,
+    accountId: row.account_id,
+    planId: (row.plan as CryptoPlanId) ?? 'start',
+    coin: row.coin,
+    addressIn: row.address_in,
+    amountUsd: Number(row.amount_usd) || 0,
+    status: (row.status as IntentStatus) ?? 'open',
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    settledAt: row.settled_at ?? undefined,
+  };
+}
+
+function intentToRow(intent: PaymentIntent) {
+  return {
+    id: intent.id,
+    token: intent.token,
+    account_id: intent.accountId,
+    plan: intent.planId,
+    coin: intent.coin,
+    address_in: intent.addressIn,
+    amount_usd: intent.amountUsd,
+    status: intent.status,
+    created_at: intent.createdAt,
+    expires_at: intent.expiresAt,
+    settled_at: intent.settledAt ?? null,
+  };
+}
+
+/** Регистрирует выданный адрес. Ошибка записи не должна отменять показ адреса клиенту. */
+export async function createPaymentIntent(input: CreateIntentInput): Promise<PaymentIntent> {
+  const createdAt = new Date();
+  const intent: PaymentIntent = {
+    id: randomUUID(),
+    token: input.token,
+    accountId: input.accountId,
+    planId: input.planId,
+    coin: input.coin,
+    addressIn: input.addressIn,
+    amountUsd: input.amountUsd,
+    status: 'open',
+    createdAt: createdAt.toISOString(),
+    expiresAt: new Date(
+      createdAt.getTime() + (input.ttlMinutes ?? INTENT_TTL_MINUTES) * 60_000,
+    ).toISOString(),
+  };
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase не настроен');
+
+    const { error } = await client.from('payment_intents').insert(intentToRow(intent));
+    // 23505 — тот же токен уже записан (двойной вызов create). Это не ошибка:
+    // адрес и сумма у повторного запроса те же.
+    if (error && error.code !== '23505') throw new Error(error.message);
+    return intent;
+  }
+
+  await mutate((intents) => {
+    if (!intents.some((item) => item.token === intent.token)) intents.push(intent);
+  });
+  return intent;
+}
+
+/** Интент по токену из callback-URL. */
+export async function findIntentByToken(token: string): Promise<PaymentIntent | null> {
+  if (!token) return null;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+
+    const { data, error } = await client
+      .from('payment_intents')
+      .select('*')
+      .eq('token', token)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? intentFromRow(data as IntentRow) : null;
+  }
+
+  return readFileIntents().find((item) => item.token === token) ?? null;
+}
+
+/**
+ * Открытые счета, выданные раньше порога.
+ *
+ * Свежие не берём намеренно: у них вебхук ещё в пути, и сверка сходила бы за
+ * провайдера в тот момент, когда он и так спешит.
+ */
+export async function listOpenIntents(olderThan: Date, limit = 50): Promise<PaymentIntent[]> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+
+    const { data, error } = await client
+      .from('payment_intents')
+      .select('*')
+      .eq('status', 'open')
+      .lt('created_at', olderThan.toISOString())
+      .order('created_at', { ascending: true })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    return ((data || []) as IntentRow[]).map(intentFromRow);
+  }
+
+  const threshold = olderThan.getTime();
+  return readFileIntents()
+    .filter((item) => item.status === 'open' && Date.parse(item.createdAt) < threshold)
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+    .slice(0, limit);
+}
+
+/** Закрывает интент. Ошибку записи глотаем: она не отменяет активацию тарифа. */
+export async function closeIntent(id: string, status: IntentStatus): Promise<void> {
+  const settledAt = new Date().toISOString();
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return;
+
+    const { error } = await client
+      .from('payment_intents')
+      .update({ status, settled_at: settledAt })
+      .eq('id', id);
+    if (error) {
+      console.warn('[payments/intents] close failed:', error.message);
+    }
+    return;
+  }
+
+  await mutate((intents) => {
+    const found = intents.find((item) => item.id === id);
+    if (!found) return;
+    found.status = status;
+    found.settledAt = settledAt;
+  });
+}

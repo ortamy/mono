@@ -1,0 +1,251 @@
+import { NextResponse, type NextRequest } from 'next/server';
+
+import {
+  fetchBlockbeePaymentInfo,
+  isAcceptedTicker,
+  parseBlockbeeNotification,
+  parsePaymentToken,
+  verifyBlockbeeSignature,
+  type BlockbeeNotification,
+  type BlockbeeTicker,
+} from '@/lib/payments/blockbee';
+import { paymentNote, activatePlan, notifyPaymentProblem } from '@/lib/payments/activate';
+import { closeIntent, findIntentByToken } from '@/lib/payments/intents';
+import { cryptoPlanById, isAmountSufficient } from '@/lib/payments/plans';
+import { pageUrl } from '@/lib/site';
+
+/**
+ * Вебхук BlockBee: адрес оплачен.
+ *
+ * Правила, без которых этот роут опаснее, чем полезен:
+ *
+ * 1. **Подпись проверяется до разбора тела.** BlockBee подписывает RSA-SHA256:
+ *    для GET — полный URL, для POST — сырое тело. Поэтому сначала проверка, и
+ *    только потом JSON/query разбор: иначе поддельный вебхук успел бы завести
+ *    объекты до отказа.
+ * 2. **Сумма решает, а не подтверждает.** У BlockBee нет счёта с суммой — есть
+ *    адрес. Значит любой платёж на адрес придёт как `pending=0`, включая $1 за
+ *    тариф $199. Поэтому сумма сверяется с каталогом и при недоплате тариф НЕ
+ *    включается, а админу уходит сообщение с txid.
+ * 3. **Ответ `*ok*` останавливает повторы.** BlockBee повторяет любой не-2xx.
+ *    Поэтому 5xx отдаём только там, где повтор действительно поможет (лежит БД,
+ *    провайдер ещё не подтвердил перевод), а «повторять бессмысленно» (чужой
+ *    токен, неизвестный тикер, адрес не совпал) — 200 плюс предупреждение.
+ * 4. **Идемпотентность по адресу счёта** (`payments.note`), а не по памяти
+ *    процесса: повтор вебхука после рестарта не должен включить тариф дважды, а
+ *    сверка cron должна опознать уже обработанный счёт, зная только адрес.
+ */
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/** BlockBee ждёт ровно этот текст, иначе повторяет уведомление. */
+function ack(): NextResponse {
+  return new NextResponse('*ok*', {
+    status: 200,
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+
+function fail(status: number, message: string): NextResponse {
+  return new NextResponse(message, {
+    status,
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+
+/**
+ * Проверка подписи.
+ *
+ * Для GET подписан полный URL запроса. Собираем его от публичного корня, а не от
+ * `request.url`: за прокси Render присылает внутренний хост, и проверка падала бы
+ * на каждом платеже. Второй попыткой берём `request.url` — на случай, если
+ * провайдер вызвал другой путь (например, без слэша на конце).
+ */
+function signatureValid(request: NextRequest, rawBody: string): boolean {
+  const signature = request.headers.get('x-ca-signature');
+  if (!signature) return false;
+
+  if (request.method !== 'GET') {
+    return verifyBlockbeeSignature({ payload: rawBody, signatureBase64: signature });
+  }
+
+  const search = request.nextUrl.search || '';
+  const candidates = [
+    `${pageUrl('/api/payments/blockbee/callback')}${search}`,
+    request.url,
+  ];
+
+  return candidates.some((payload) =>
+    verifyBlockbeeSignature({ payload, signatureBase64: signature }),
+  );
+}
+
+/** Сколько реально пришло: `value_coin` до комиссии провайдера. */
+function paidUsd(notification: BlockbeeNotification, priceFromProvider: number): number {
+  if (Number.isFinite(notification.valueCoin)) {
+    // Стейблкоин: 1:1 к USD. Если провайдер прислал цену USDT в USD, умножаем —
+    // но только когда она осмысленная, иначе считаем паритетом.
+    const price = Number.isFinite(priceFromProvider) && priceFromProvider > 0 ? priceFromProvider : 1;
+    return notification.valueCoin * price;
+  }
+  return Number.NaN;
+}
+
+async function handle(request: NextRequest): Promise<NextResponse> {
+  const rawBody = request.method === 'GET' ? '' : await request.text().catch(() => '');
+
+  if (!signatureValid(request, rawBody)) {
+    // Подпись не сошлась — это либо не BlockBee, либо у нас сломан конфиг.
+    console.warn('[api/payments/blockbee/callback] signature mismatch');
+    return fail(401, 'invalid signature');
+  }
+
+  // GET: всё в query. POST: query (токен) + form-urlencoded тело.
+  const params =
+    request.method === 'GET'
+      ? new URLSearchParams(request.nextUrl.searchParams)
+      : new URLSearchParams(`${request.nextUrl.searchParams.toString()}&${rawBody}`);
+
+  const notification = parseBlockbeeNotification(params);
+  if (!notification) {
+    // Без uuid/address_in/txid уведомление ничего не идентифицирует, повтором
+    // это не лечится.
+    await notifyPaymentProblem('Вебхук BlockBee без обязательных полей', {
+      query: params.toString().slice(0, 500),
+    });
+    return ack();
+  }
+
+  // Мемпул: деньги ещё не подтверждены. Тариф не включаем, повтор не нужен —
+  // подтверждение придёт отдельным вебхуком.
+  if (notification.pending) {
+    console.info('[api/payments/blockbee/callback] pending payment seen:', notification.uuid);
+    return ack();
+  }
+
+  if (!isAcceptedTicker(notification.coin)) {
+    await notifyPaymentProblem('Неизвестный тикер в платеже', {
+      coin: notification.coin,
+      uuid: notification.uuid,
+    });
+    return ack();
+  }
+
+  const token = params.get('t');
+  const claims = parsePaymentToken(token);
+  if (!claims) {
+    await notifyPaymentProblem('Токен счёта недействителен (чужой или просроченный)', {
+      uuid: notification.uuid,
+      txid: notification.txidIn,
+      address: notification.addressIn,
+    });
+    return ack();
+  }
+
+  const plan = cryptoPlanById(claims.planId);
+  if (!plan) {
+    await notifyPaymentProblem('Неизвестный тариф в токене счёта', {
+      plan: claims.planId,
+      uuid: notification.uuid,
+    });
+    return ack();
+  }
+
+  /*
+   * Адрес оплаты из вебхука сверяем с выданным на этот счёт. Совпадение не
+   * доказывает подлинность (его доказывает подпись), но ловит класс ошибок
+   * «вебхук от другого счёта доехал до нашего callback-URL»: такое лучше
+   * разобрать руками, чем включить тариф не тому.
+   */
+  const intent = await findIntentByToken(token ?? '').catch(() => null);
+  if (intent && intent.addressIn && intent.addressIn !== notification.addressIn) {
+    await notifyPaymentProblem('Адрес в вебхуке не совпал с выданным', {
+      expected: intent.addressIn,
+      actual: notification.addressIn,
+      uuid: notification.uuid,
+    });
+    return ack();
+  }
+
+  /*
+   * Перепроверка у провайдера. Сбой запроса не блокирует активацию: подпись уже
+   * проверена, а провайдер мог не отдать /info/ из-за таймаута. А вот явное
+   * «ещё не подтверждено» от провайдера — повод попросить повтор: деньги
+   * появятся через минуту, и вебхук придёт снова.
+   */
+  const info = await fetchBlockbeePaymentInfo({
+    addressIn: notification.addressIn,
+    ticker: notification.coin as BlockbeeTicker,
+  });
+  if (info) {
+    const infoPending = info.pending === 1 || info.pending === '1' || info.pending === true;
+    if (infoPending) {
+      return fail(503, 'not confirmed yet');
+    }
+  }
+
+  const received = paidUsd(notification, notification.price);
+  /*
+   * Ключ идемпотентности — адрес счёта, а не uuid транзакции.
+   *
+   * Причина: сверка (cron) знает только адрес и больше ничего, а вебхук может не
+   * дойти. Если бы вебхук писал `note` по uuid, а сверка — по адресу, то платёж,
+   * обработанный обоими путями, дал бы две активации. Адрес же однозначно
+   * идентифицирует счёт: он выдаётся на инвойс и не переиспользуется.
+   */
+  const note = paymentNote('blockbee', notification.addressIn);
+
+  if (!isAmountSufficient(received, plan.amount)) {
+    // Недоплата: денег пришло меньше прайса. Тариф не включаем — решает админ.
+    if (intent) await closeIntent(intent.id, 'underpaid').catch(() => undefined);
+
+    await notifyPaymentProblem('Недоплата: тариф не активирован', {
+      tariff: `${plan.title} ($${plan.amount})`,
+      received: Number.isFinite(received) ? `$${Math.round(received * 100) / 100}` : 'неизвестно',
+      txid: notification.txidIn,
+      uuid: notification.uuid,
+      'адрес оплаты': notification.addressIn,
+      'адрес выплаты': notification.addressOut,
+    });
+    return ack();
+  }
+
+  try {
+    const result = await activatePlan({
+      accountId: claims.accountId,
+      planId: plan.id,
+      provider: 'blockbee',
+      providerPaymentId: notification.uuid,
+      // В выручку идёт цена тарифа: переплата — не повод записать в MRR другую
+      // сумму. Фактически полученное уходит в details audit log.
+      amountUsd: plan.amount,
+      paidAt: new Date().toISOString(),
+      note,
+      source: 'webhook',
+    });
+
+    if (result.status === 'duplicate') {
+      console.info('[api/payments/blockbee/callback] duplicate webhook:', note);
+    }
+
+    if (intent) await closeIntent(intent.id, 'paid').catch(() => undefined);
+
+    return ack();
+  } catch (error) {
+    // Упали на записи в БД — просим повтор: он безопасен, активация идемпотентна.
+    console.error(
+      '[api/payments/blockbee/callback]',
+      error instanceof Error ? error.message : error,
+    );
+    return fail(500, 'activation failed');
+  }
+}
+
+export async function GET(request: NextRequest) {
+  return handle(request);
+}
+
+export async function POST(request: NextRequest) {
+  return handle(request);
+}

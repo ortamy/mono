@@ -1,0 +1,199 @@
+import { accountById, updateAccountPlan } from '@/lib/accounts/server';
+import { logSystemEvent } from '@/lib/admin/audit';
+import { createPayment, findPaymentByNote } from '@/lib/admin/payments';
+import type { PaidPlan } from '@/lib/admin/types';
+import { escapeHtml, sendTelegram } from '@/lib/telegram';
+import { cryptoPlanById, type CryptoPlanId } from './plans';
+
+/**
+ * Активация оплаченного тарифа — единственное место, где платёж превращается в
+ * подписку.
+ *
+ * Модуль провайдер-нейтральный: отличие BlockBee от Confirmo (и от любого
+ * следующего шлюза) — только в том, как пришло подтверждение. Что делать после
+ * него, решается здесь и одинаково для всех: аккаунт получает тариф, в книгу
+ * выручки ложится строка платежа, в audit log — след, админу — сообщение.
+ *
+ * Идемпотентность держится на `note`, а не на памяти процесса: провайдер может
+ * повторить вебхук через сутки и после рестарта, а `payments.note` переживает и
+ * то, и другое. Поэтому же в миграции 017 появляется unique-индекс на `note`.
+ */
+
+/** Известные шлюзы. Новый провайдер добавляется сюда, а не в условие `if`. */
+export type PaymentProviderId = 'blockbee' | 'confirmo';
+
+export const PROVIDER_LABELS: Record<PaymentProviderId, string> = {
+  blockbee: 'BlockBee',
+  confirmo: 'Confirmo',
+};
+
+export interface ActivatePlanInput {
+  accountId: string;
+  planId: CryptoPlanId;
+  provider: PaymentProviderId;
+  /** id платежа на стороне провайдера: uuid у BlockBee, id счёта у Confirmo. */
+  providerPaymentId: string;
+  /** Фактически полученная сумма в USD (до комиссии сети, после комиссии шлюза). */
+  amountUsd: number;
+  /** ISO-время оплаты. */
+  paidAt: string;
+  /** Ключ идемпотентности: обязан быть одинаковым при повторе вебхука. */
+  note: string;
+  /** true — сумма/статус вызывают сомнение: тариф включаем, админа предупреждаем. */
+  manual?: boolean;
+  /** Откуда узнали об оплате: вебхук или cron-сверка. */
+  source?: 'webhook' | 'reconcile';
+}
+
+export interface ActivatePlanResult {
+  status: 'activated' | 'duplicate';
+  paymentId: string | null;
+}
+
+/** Заметка платежа: одновременно человекочитаемый след и ключ идемпотентности. */
+export function paymentNote(provider: PaymentProviderId, providerPaymentId: string): string {
+  const label = PROVIDER_LABELS[provider] ?? provider;
+  return `${label} payment ${providerPaymentId}`.slice(0, 200);
+}
+
+function roundMoney(value: number): number {
+  return Math.round((Number.isFinite(value) ? value : 0) * 100) / 100;
+}
+
+/** `paid_at` в БД — тип date, поэтому время отбрасываем; мусор заменяем на сегодня. */
+function dateOnly(paidAt: string): string {
+  const parsed = Date.parse(paidAt);
+  const date = Number.isFinite(parsed) ? new Date(parsed) : new Date();
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Включает тариф и пишет платёж.
+ *
+ * Порядок важен: сначала проверяем дубликат, потому что повторный вебхук не
+ * должен ни переписать plan, ни добавить вторую строку в выручку.
+ *
+ * Ошибка записи платежа НЕ откатывает тариф: клиент уже заплатил, и оставлять
+ * его без доступа из-за сбоя вставки хуже, чем разобраться с записью вручную.
+ * Поэтому запись платежа идёт после активации, а её ошибка летит в лог и в
+ * Telegram, но не в ответ провайдеру (иначе он будет ретраить вечно).
+ */
+export async function activatePlan(input: ActivatePlanInput): Promise<ActivatePlanResult> {
+  const note = input.note.slice(0, 1000);
+  const existing = await findPaymentByNote(note);
+  if (existing) {
+    return { status: 'duplicate', paymentId: existing.id };
+  }
+
+  const plan = cryptoPlanById(input.planId);
+  if (!plan) {
+    throw new Error(`Неизвестный тариф в платеже: ${input.planId}`);
+  }
+
+  await updateAccountPlan(input.accountId, plan.id);
+
+  let paymentId: string | null = null;
+  try {
+    const payment = await createPayment({
+      accountId: input.accountId,
+      plan: plan.id as PaidPlan,
+      amount: roundMoney(input.amountUsd),
+      currency: 'USD',
+      paidAt: dateOnly(input.paidAt),
+      method: 'crypto',
+      note,
+      createdBy: `payments:${input.provider}`,
+    });
+    paymentId = payment.id;
+  } catch (error) {
+    console.error(
+      '[payments/activate] payment row not written:',
+      error instanceof Error ? error.message : error,
+    );
+    await sendTelegram(
+      [
+        '⚠️ <b>Тариф включён, но платёж не записан</b>',
+        `Аккаунт: <code>${escapeHtml(input.accountId)}</code>`,
+        `Тариф: ${escapeHtml(plan.title)}`,
+        `Провайдер: ${escapeHtml(PROVIDER_LABELS[input.provider] ?? input.provider)}`,
+        `Ключ: <code>${escapeHtml(note)}</code>`,
+        'Проверьте таблицу payments и журнал приложения.',
+      ].join('\n'),
+    ).catch(() => undefined);
+  }
+
+  await logSystemEvent({
+    actor: `system:payments:${input.provider}`,
+    action: 'plan.activated',
+    entityType: 'account',
+    entityId: input.accountId,
+    details: {
+      plan: plan.id,
+      amountUsd: roundMoney(input.amountUsd),
+      provider: input.provider,
+      providerPaymentId: input.providerPaymentId,
+      note,
+      manual: Boolean(input.manual),
+      source: input.source ?? 'webhook',
+    },
+  }).catch((error: unknown) => {
+    console.warn(
+      '[payments/activate] audit log failed:',
+      error instanceof Error ? error.message : error,
+    );
+  });
+
+  await notifyPaymentActivated(input, plan.title).catch((error: unknown) => {
+    console.warn(
+      '[payments/activate] telegram notify failed:',
+      error instanceof Error ? error.message : error,
+    );
+  });
+
+  return { status: 'activated', paymentId };
+}
+
+/**
+ * Сообщение админу. Сумма и провайдер — в тексте, id — в `<code>`, потому что по
+ * нему потом ищут платёж. Telegram-разметка экранируется на каждой подстановке:
+ * иначе «&» в названии тарифа ломает сообщение.
+ */
+export async function notifyPaymentActivated(
+  input: ActivatePlanInput,
+  planTitle: string,
+): Promise<void> {
+  const account = await accountById(input.accountId).catch(() => null);
+  const who = account ? `${account.clinicName || 'без названия'} · ${account.email}` : input.accountId;
+
+  const lines = [
+    '💳 <b>Тариф оплачен криптой</b>',
+    `Тариф: <b>${escapeHtml(planTitle)}</b> — $${escapeHtml(String(roundMoney(input.amountUsd)))}`,
+    `Провайдер: ${escapeHtml(PROVIDER_LABELS[input.provider] ?? input.provider)}`,
+    `Клиент: ${escapeHtml(who)}`,
+    `Платёж: <code>${escapeHtml(input.providerPaymentId)}</code>`,
+  ];
+
+  if (input.manual) {
+    lines.push('⚠️ Сумма ниже прайса или статус не сошёлся — проверьте вручную.');
+  }
+  if (input.source === 'reconcile') {
+    lines.push('ℹ️ Активировано сверкой: вебхук не дошёл.');
+  }
+
+  await sendTelegram(lines.join('\n'));
+}
+
+/**
+ * Сообщение о проблеме, из-за которой платёж не активирован.
+ *
+ * Отдельно от активации: админу нужно знать и про «деньги пришли, а тариф не
+ * включился», и про «вебхук пришёл с чужой подписью» — это разные инциденты.
+ */
+export async function notifyPaymentProblem(reason: string, details: Record<string, string> = {}): Promise<void> {
+  const lines = ['⚠️ <b>Платёж не активирован</b>', `Причина: ${escapeHtml(reason)}`];
+  for (const [key, value] of Object.entries(details)) {
+    lines.push(`${escapeHtml(key)}: <code>${escapeHtml(value)}</code>`);
+  }
+
+  await sendTelegram(lines.join('\n')).catch(() => undefined);
+}

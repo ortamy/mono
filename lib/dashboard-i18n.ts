@@ -137,6 +137,31 @@ export interface DashboardMessages {
     connectButton: (price: string) => string;
     overLimit: string;
   };
+  /**
+   * Оплата криптой (BlockBee). Отдельная секция, а не часть `trial`: тексты
+   * касаются денег и сети, и в английской версии они не должны собираться из
+   * русских обрывков.
+   */
+  crypto: {
+    button: string;
+    title: string;
+    subtitle: (plan: string, price: string) => string;
+    amountLabel: string;
+    addressLabel: string;
+    networkLabel: string;
+    qrAlt: string;
+    copy: string;
+    copied: string;
+    waiting: string;
+    /** Платёж подтверждён и тариф включён сервером. */
+    paid: string;
+    polling: string;
+    error: string;
+    notConfigured: string;
+    close: string;
+    expire: (minutes: number) => string;
+    warning: string;
+  };
   knowledge: {
     title: string;
     subtitle: string;
@@ -527,6 +552,26 @@ const ru: DashboardMessages = {
     connectText: ' — консьерж перестанет принимать новые сообщения на сайте.',
     connectButton: (price) => `Подключить · ${price}/мес`,
     overLimit: 'Сверх лимита — $0,10 за сообщение. Тариф можно подключить в любой момент.',
+  },
+  crypto: {
+    button: 'Оплатить криптой',
+    title: 'Оплата криптой',
+    subtitle: (plan, price) =>
+      `Тариф «${plan}» — ${price} в USDT или USDC. Деньги идут напрямую на кошелёк проекта.`,
+    amountLabel: 'К оплате',
+    addressLabel: 'Адрес кошелька',
+    networkLabel: 'Сеть и актив',
+    qrAlt: 'QR-код адреса для оплаты',
+    copy: 'Скопировать адрес',
+    copied: 'Адрес скопирован',
+    waiting: 'Отправьте точную сумму на адрес выше — тариф включится сам, как только сеть подтвердит перевод.',
+    paid: 'Оплата прошла: тариф подключён. Обновите страницу, если статус в кабинете ещё прежний.',
+    polling: 'Проверяем блокчейн…',
+    error: 'Не удалось создать счёт. Попробуйте ещё раз.',
+    notConfigured: 'Приём криптоплатежей пока не настроен — напишите в поддержку.',
+    close: 'Закрыть',
+    expire: (minutes) => `Адрес действует ${minutes} минут.`,
+    warning: 'Отправляйте только в указанной сети: перевод в другой сети дойдёт до чужого адреса.',
   },
   knowledge: {
     title: 'Прайс-лист и правила',
@@ -1017,6 +1062,26 @@ const en: DashboardMessages = {
     connectText: ' — the concierge will stop taking new messages on your website.',
     connectButton: (price) => `Upgrade · ${price}/mo`,
     overLimit: 'Beyond the limit: $0.10 per message. You can activate a plan at any time.',
+  },
+  crypto: {
+    button: 'Pay with crypto',
+    title: 'Pay with crypto',
+    subtitle: (plan, price) =>
+      `The ${plan} plan costs ${price} in USDT or USDC. Funds go straight to the project wallet.`,
+    amountLabel: 'Amount due',
+    addressLabel: 'Wallet address',
+    networkLabel: 'Network and asset',
+    qrAlt: 'Payment address QR code',
+    copy: 'Copy address',
+    copied: 'Address copied',
+    waiting: 'Send the exact amount to the address above — the plan activates as soon as the network confirms it.',
+    paid: 'Payment received: the plan is active. Refresh the page if the dashboard still shows the old status.',
+    polling: 'Checking the blockchain…',
+    error: 'Could not create the invoice. Please try again.',
+    notConfigured: 'Crypto payments are not configured yet — please contact support.',
+    close: 'Close',
+    expire: (minutes) => `This address is valid for ${minutes} minutes.`,
+    warning: 'Send in the stated network only: a transfer on another network goes to an unreachable address.',
   },
   knowledge: {
     title: 'Price list and policies',

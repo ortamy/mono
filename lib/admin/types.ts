@@ -68,7 +68,12 @@ export type AdminStorageMode = 'supabase' | 'file';
 /** Платный тариф, который можно активировать из админки. */
 export type PaidPlan = Exclude<AccountPlan, 'free'>;
 
-export type PaymentMethod = 'bank_transfer' | 'cash' | 'card' | 'other';
+/**
+ * Способ оплаты. `crypto` — платежи через BlockBee: они приходят сами, но в
+ * книге выручки должны быть отличимы от ручных переводов, иначе сверка с
+ * блокчейном превращается в догадки.
+ */
+export type PaymentMethod = 'bank_transfer' | 'cash' | 'card' | 'crypto' | 'other';
 
 /** Тарифы и суммы по умолчанию для модалки активации. Цены — в USD. */
 export const ADMIN_PAID_PLANS: { id: PaidPlan; label: string; amount: number }[] = [
@@ -81,6 +86,7 @@ export const ADMIN_PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
   { id: 'bank_transfer', label: 'Банковский перевод' },
   { id: 'cash', label: 'Наличные' },
   { id: 'card', label: 'Карта' },
+  { id: 'crypto', label: 'Крипта (USDT/USDC)' },
   { id: 'other', label: 'Другое' },
 ];
 
