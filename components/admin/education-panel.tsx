@@ -23,6 +23,7 @@ import {
   normalizeEducationSearch,
 } from '@/lib/education-search';
 import { cn } from '@/lib/utils';
+import { publicPath } from '@/lib/site';
 import { useAdminI18n } from './i18n';
 
 /**
@@ -59,6 +60,12 @@ const DOC_ICONS: Record<string, LucideIcon> = {
 };
 
 const FALLBACK_ICON = BookOpen;
+
+/**
+ * Тот же вид URL, что у `lib/admin/client.ts`: basePath + слэш на конце.
+ * Без слэша Next ответит 308 и только потом выполнит POST.
+ */
+const FEEDBACK_URL = `${publicPath('/api/admin/education/feedback')}/`;
 
 /** Индекс поиска: один haystack на раздел, собирается один раз на монтирование. */
 interface SearchEntry {
@@ -247,7 +254,7 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
     setFeedback((previous) => ({ ...previous, [section.id]: 'sending' }));
 
     try {
-      const response = await fetch('/api/admin/education/feedback', {
+      const response = await fetch(FEEDBACK_URL, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
