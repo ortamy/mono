@@ -6,6 +6,7 @@ import AgentCaseCard from '@/components/agents/agent-case-card';
 import AgentContactForm from '@/components/agents/agent-contact-form';
 import AgentPackagesSection from '@/components/agents/agent-packages-section';
 import AgentRoiCalculator from '@/components/agents/agent-roi-calculator';
+import FounderBlock from '@/components/marketing/founder-block';
 import { loadDataJSON } from '@/lib/content';
 import { StackIcon } from '@/components/agents/agent-stack-logos';
 import type { AgentsHeroVariant, SiteConfig } from '@/lib/data-types';
@@ -568,6 +569,10 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
         </div>
       </section>
       ) : null}
+
+      {/* СЛОВО ОСНОВАТЕЛЯ — до тарифов: человек, который собирает агента,
+          важнее для решения, чем таблица с ценами. */}
+      <FounderBlock />
 
       <AgentPackagesSection lang="ru" />
 

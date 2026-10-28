@@ -17,6 +17,7 @@ import type { LucideIcon } from 'lucide-react';
 import SiteHeader from '@/components/site-header';
 import ShopFooter from '@/components/shop/shop-footer';
 import RefCapture from '@/components/partners/ref-capture';
+import FounderBlock from '@/components/marketing/founder-block';
 import { buildMetadata } from '@/lib/meta';
 import { TELEGRAM } from '@/lib/header-nav';
 import { AGENT_CASES } from '@/data/agent-cases';
@@ -434,6 +435,10 @@ export default function HomePage() {
             </Link>
           </div>
         </section>
+
+        {/* СЛОВО ОСНОВАТЕЛЯ — лицо и личная ответственность перед финальной
+            формой: последний аргумент доверия перед «Обсудить проект». */}
+        <FounderBlock />
 
         {/* CTA — инверсный блок: в светлой теме тёмный, в тёмной светлый.
             Цвета на инверсной поверхности — свои токены, иначе в тёмной теме

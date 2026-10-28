@@ -26,6 +26,7 @@ import ShopFooter from '@/components/shop/shop-footer';
 import IntegrationsSection from '@/components/web/integrations-section';
 import RobotMark from '@/components/brand/robot-mark';
 import SiteAuditForm from '@/components/marketing/site-audit-form';
+import FounderBlock from '@/components/marketing/founder-block';
 import RefCapture from '@/components/partners/ref-capture';
 import { buildMetadata } from '@/lib/meta';
 import { siteUrl } from '@/lib/site';
@@ -455,6 +456,10 @@ export default function ConciergeLandingPage() {
             </p>
           </div>
         </section>
+
+        {/* СЛОВО ОСНОВАТЕЛЯ — человек за продуктом перед тарифами: доверие
+            должно быть уже сформировано, когда клиент доходит до цены. */}
+        <FounderBlock />
 
         {/* ТАРИФЫ */}
         <section id="pricing" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">

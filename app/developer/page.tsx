@@ -3,6 +3,7 @@ import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import HotelDemoPreview from '@/components/developer/hotel-demo-preview';
 import DeveloperForm from '@/components/developer/developer-form';
+import FounderBlock from '@/components/marketing/founder-block';
 
 export const dynamic = 'force-static';
 
@@ -57,6 +58,13 @@ export default function DeveloperPage() {
         {/* Демо-превью */}
         <section className="mb-12">
           <HotelDemoPreview />
+        </section>
+
+        {/* Слово основателя — до пакетов: личная ответственность снимает
+            главный страх «отдам деньги и останусь один с сайтом». Блок
+            embedded: страница уже даёт контейнер и вертикальный ритм. */}
+        <section className="mb-12">
+          <FounderBlock embedded />
         </section>
 
         {/* Пакеты */}
