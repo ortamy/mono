@@ -33,18 +33,21 @@ markdown в `task_runs.result_md`, история видна в админке.
 ## Хранитель знаний (`education-sync`)
 
 Задача типа `education-sync` — отчёт об актуальности раздела «Обучение». Агент
-`knowledge-keeper` читает `content/education`, `.env.example` и `package.json` и
-пишет в `task_runs.result_md`:
+`knowledge-keeper` читает `content/education`, `.env.example`, `package.json` и
+таблицу `education_feedback` и пишет в `task_runs.result_md`:
 
 - материалы, у которых `reviewed` старше `maxAgeDays` (по умолчанию 90);
 - env-переменные и npm-скрипты, которые нигде не упомянуты в обучении;
 - `sources` из frontmatter, указывающие на несуществующие файлы;
+- разделы, которым чаще всего ставили «не помогло» за последние 90 дней;
 - готовый чек-лист «ТЗ на обновление».
 
 Агент **ничего не меняет**: правки в `content/education/*.mdx` вносит человек
 или кодовый агент после ревью. Так цена ошибки в инструкции остаётся нулевой.
 Расписание — `weekly` или ручной запуск; порог задаётся в `config.maxAgeDays`
-(30–365). Миграция типа задачи — `supabase/migrations/015_education_sync.sql`.
+(30–365). Миграции: `015_education_sync.sql` (тип задачи и агент),
+`016_education_feedback.sql` (оценки разделов). Без 016 отчёт просто не содержит
+блок обратной связи — остальные проверки работают.
 
 ## Планировщик
 

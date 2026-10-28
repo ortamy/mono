@@ -19,6 +19,7 @@ delete process.env.SUPABASE_SERVICE_KEY;
 const { computeNextRunAt, isDue, scheduleLabel } = await import('../lib/agents/schedule.ts');
 const { parseTaskConfig, createTaskSchema, TASK_TYPES } = await import('../lib/agents/types.ts');
 const { HANDLERS } = await import('../lib/agents/handlers.ts');
+const { summarizeEducationFeedback } = await import('../lib/agents/education-sync.ts');
 const store = await import('../lib/agents/store.ts');
 
 try {
@@ -142,6 +143,44 @@ try {
   check(
     'education-sync summary mentions materials',
     educationResult.summary.includes('Обучение:'),
+  );
+
+  // --- Сводка обратной связи по обучению ------------------------------------
+  const feedbackSummary = summarizeEducationFeedback([
+    {
+      doc_slug: 'troubleshooting',
+      section_id: 'troubleshooting-1',
+      helpful: false,
+      comment: 'устарело',
+      created_at: '2026-10-28T00:00:00Z',
+    },
+    {
+      doc_slug: 'troubleshooting',
+      section_id: 'troubleshooting-1',
+      helpful: false,
+      comment: null,
+      created_at: '2026-10-27T00:00:00Z',
+    },
+    {
+      doc_slug: 'service-render',
+      section_id: 'service-render-1',
+      helpful: true,
+      comment: null,
+      created_at: '2026-10-26T00:00:00Z',
+    },
+  ]);
+  check(
+    'feedback summary counts votes',
+    feedbackSummary.helpful === 1 && feedbackSummary.unhelpful === 2,
+  );
+  check(
+    'feedback summary groups by section',
+    feedbackSummary.sections[0]?.sectionId === 'troubleshooting-1' &&
+      feedbackSummary.sections[0]?.count === 2,
+  );
+  check(
+    'feedback summary keeps comments',
+    feedbackSummary.sections[0]?.comments.includes('устарело') === true,
   );
 } catch (error) {
   console.error(error);
