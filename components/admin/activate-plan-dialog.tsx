@@ -4,24 +4,53 @@ import { useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { BadgeCheck, CircleAlert, CreditCard, Loader2, X } from 'lucide-react';
 
+import { nextPlanExpiry } from '@/lib/accounts/lifecycle';
 import { activatePlan } from '@/lib/admin/client';
 import {
+  ADMIN_MAX_PLAN_PERIODS,
   ADMIN_PAID_PLANS,
+  ADMIN_PAYMENT_CURRENCIES,
   ADMIN_PAYMENT_METHODS,
   type AdminAccountRow,
   type PaidPlan,
+  type PaymentCurrency,
   type PaymentMethod,
 } from '@/lib/admin/types';
+import { localeTag, type Language } from '@/lib/i18n';
 import { useAdminI18n } from './i18n';
 
 /**
  * Модалка «Активировать тариф».
  *
  * Через неё проходит единственный платёжный сценарий: выбрать тариф, сумму,
- * дату и способ оплаты. Сервер меняет plan, пишет payments и audit log и
- * отправляет уведомление в Telegram. После успеха родитель обновляет обзор,
- * чтобы новая строка статуса появилась без перезагрузки страницы.
+ * дату, валюту, число периодов и способ оплаты. Сервер меняет plan, пишет
+ * payments и audit log и отправляет уведомление в Telegram. После успеха
+ * родитель обновляет обзор, чтобы новая строка статуса появилась без
+ * перезагрузки страницы.
+ *
+ * «Оплачено до» считается здесь же — тем же правилом, что и на сервере
+ * (`nextPlanExpiry`: от большего из «дата оплаты» и текущего срока), чтобы
+ * администратор видел результат до нажатия кнопки и не спорил с базой.
  */
+
+/** Сколько периодов можно оплатить одной активацией. */
+const PERIOD_OPTIONS = Array.from({ length: ADMIN_MAX_PLAN_PERIODS }, (_, index) => index + 1);
+
+/**
+ * Дата срока для превью. Считаем в UTC: и `paidAt` (дата без времени), и
+ * `plan_expires_at` в базе — это UTC-полночь, поэтому показ в локальной зоне
+ * сдвигал бы день на границе суток.
+ */
+function previewDate(iso: string, lang: Language): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return iso;
+  return new Date(ms).toLocaleDateString(localeTag(lang), {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
 
 function todayTbilisi(): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -41,22 +70,28 @@ export default function ActivatePlanDialog({
   account: AdminAccountRow;
   onActivated?: (plan: PaidPlan, telegram?: { ok: boolean; error?: string }) => void;
 }) {
-  const { t } = useAdminI18n();
+  const { lang, t } = useAdminI18n();
   const [open, setOpen] = useState(false);
   const defaultPlan: PaidPlan = account.plan === 'free' ? 'start' : account.plan;
   const [plan, setPlan] = useState<PaidPlan>(defaultPlan);
   const [amount, setAmount] = useState(String(ADMIN_PAID_PLANS.find((item) => item.id === defaultPlan)?.amount ?? 49));
   const [paidAt, setPaidAt] = useState(todayTbilisi());
   const [method, setMethod] = useState<PaymentMethod>('bank_transfer');
+  const [currency, setCurrency] = useState<PaymentCurrency>('USD');
+  const [periods, setPeriods] = useState(1);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  const previewIso = nextPlanExpiry(account.planExpiresAt, paidAt, periods);
 
   function reset() {
     setPlan(defaultPlan);
     setAmount(String(ADMIN_PAID_PLANS.find((item) => item.id === defaultPlan)?.amount ?? 49));
     setPaidAt(todayTbilisi());
     setMethod('bank_transfer');
+    setCurrency('USD');
+    setPeriods(1);
     setNote('');
     setError('');
     setSubmitting(false);
@@ -98,6 +133,8 @@ export default function ActivatePlanDialog({
       amount: numericAmount,
       paidAt,
       method,
+      currency,
+      periods,
       note: note.trim() || undefined,
     });
 
@@ -202,6 +239,51 @@ export default function ActivatePlanDialog({
               </div>
             </div>
 
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor={`currency-${account.id}`}
+                  className="block text-[12px] font-medium text-agentos-graphite"
+                >
+                  {t.ops.activate.currencyLabel}
+                </label>
+                <select
+                  id={`currency-${account.id}`}
+                  value={currency}
+                  onChange={(event) => setCurrency(event.target.value as PaymentCurrency)}
+                  disabled={submitting}
+                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] font-mono text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                >
+                  {ADMIN_PAYMENT_CURRENCIES.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor={`periods-${account.id}`}
+                  className="block text-[12px] font-medium text-agentos-graphite"
+                >
+                  {t.ops.activate.periodsLabel}
+                </label>
+                <select
+                  id={`periods-${account.id}`}
+                  value={periods}
+                  onChange={(event) => setPeriods(Number(event.target.value))}
+                  disabled={submitting}
+                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] tabular-nums text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                >
+                  {PERIOD_OPTIONS.map((value) => (
+                    <option key={value} value={value}>
+                      {value === 1 ? t.ops.activate.periodsOne : `${value}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <div>
               <label htmlFor={`method-${account.id}`} className="block text-[12px] font-medium text-agentos-graphite">
                 {t.activatePlan.methodLabel}
@@ -237,6 +319,12 @@ export default function ActivatePlanDialog({
                 className="mt-1.5 block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.55] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
               />
             </div>
+
+            {previewIso && (
+              <p className="rounded-control border border-agentos-ink/20 bg-agentos-soft px-3 py-2.5 text-[11.5px] font-medium leading-[1.55] text-agentos-ink">
+                {t.ops.activate.periodPreview(previewDate(previewIso, lang))}
+              </p>
+            )}
 
             <p className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[11.5px] leading-[1.55] text-agentos-subtle">
               {t.activatePlan.hint}

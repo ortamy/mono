@@ -24,6 +24,7 @@ import {
 import type { AdminMessages } from '@/lib/admin-i18n';
 import { cn } from '@/lib/utils';
 import ActivatePlanDialog from './activate-plan-dialog';
+import { HitlActions } from './hitl-actions';
 import { useAdminI18n } from './i18n';
 import { formatMoney, formatNumber, formatPercent, KpiCard, ProgressBar } from './metrics-ui';
 import { Card } from './ui';
@@ -332,6 +333,7 @@ export function OverviewPanel({
                     <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-[1.45] text-agentos-subtle">
                       {session.lastUserMessage?.trim() || session.reason || t.overview.visitorWaiting}
                     </p>
+                    <HitlActions session={session} onChanged={onRefresh} />
                   </li>
                 ))}
               </ul>

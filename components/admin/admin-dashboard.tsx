@@ -8,8 +8,11 @@ import {
   ArrowUpRight,
   BarChart3,
   Bot,
+  CreditCard,
   FileText,
   GraduationCap,
+  Inbox,
+  MessagesSquare,
   Handshake,
   LayoutDashboard,
   ListChecks,
@@ -30,7 +33,9 @@ import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
 import BlogPanel from './blog-panel';
 import { ClientsPanel } from './clients-panel';
-import EducationPanel from './education-panel';
+import { DialogsPanel } from './dialogs-panel';
+import { LeadsPanel } from './leads-panel';
+import { PaymentsPanel } from './payments-panel';import EducationPanel from './education-panel';
 import { useAdminI18n } from './i18n';
 import LeadParser from './lead-parser';
 import { OverviewPanel } from './overview-panel';
@@ -61,6 +66,9 @@ import AgentsPanel from './agents-panel';
 export type AdminTabId =
   | 'overview'
   | 'leads'
+  | 'parser'
+  | 'payments'
+  | 'dialogs'
   | 'clients'
   | 'partners'
   | 'analytics'
@@ -76,7 +84,10 @@ interface TabDefinition {
 
 const TABS: TabDefinition[] = [
   { id: 'overview', icon: LayoutDashboard },
-  { id: 'leads', icon: Search },
+  { id: 'leads', icon: Inbox },
+  { id: 'parser', icon: Search },
+  { id: 'payments', icon: CreditCard },
+  { id: 'dialogs', icon: MessagesSquare },
   { id: 'clients', icon: Users },
   { id: 'partners', icon: Handshake },
   { id: 'analytics', icon: BarChart3 },
@@ -90,6 +101,8 @@ const TABS: TabDefinition[] = [
 function adminNextPath(path: string): string {
   if (path.startsWith('/admin/analytics')) return '/admin/analytics';
   if (path.startsWith('/admin/leads')) return '/admin/leads';
+  if (path.startsWith('/admin/payments')) return '/admin/payments';
+  if (path.startsWith('/admin/dialogs')) return '/admin/dialogs';
   if (path.startsWith('/admin/tasks')) return '/admin/tasks';
   if (path.startsWith('/admin/agents')) return '/admin/agents';
   if (path.startsWith('/admin/blog')) return '/admin/blog';
@@ -331,14 +344,25 @@ export default function AdminDashboard({
             hidden={activeTab !== 'leads'}
             className="outline-none"
           >
-            <section aria-labelledby="admin-heading-leads">
+            <LeadsPanel active={activeTab === 'leads'} />
+          </div>
+
+          <div
+            id="admin-panel-parser"
+            role="tabpanel"
+            aria-labelledby="admin-tab-parser"
+            tabIndex={-1}
+            hidden={activeTab !== 'parser'}
+            className="outline-none"
+          >
+            <section aria-labelledby="admin-heading-parser">
               <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <h2
-                    id="admin-heading-leads"
+                    id="admin-heading-parser"
                     className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink"
                   >
-                    {t.shell.tabs.leads.title}
+                    {t.shell.tabs.parser.title}
                   </h2>
                   <p className="mt-1 text-[12.5px] leading-[1.6] text-agentos-muted">
                     {t.shell.leadsHint}
@@ -351,6 +375,28 @@ export default function AdminDashboard({
               </div>
               <LeadParser />
             </section>
+          </div>
+
+          <div
+            id="admin-panel-payments"
+            role="tabpanel"
+            aria-labelledby="admin-tab-payments"
+            tabIndex={-1}
+            hidden={activeTab !== 'payments'}
+            className="outline-none"
+          >
+            <PaymentsPanel active={activeTab === 'payments'} />
+          </div>
+
+          <div
+            id="admin-panel-dialogs"
+            role="tabpanel"
+            aria-labelledby="admin-tab-dialogs"
+            tabIndex={-1}
+            hidden={activeTab !== 'dialogs'}
+            className="outline-none"
+          >
+            <DialogsPanel active={activeTab === 'dialogs'} />
           </div>
 
           <div

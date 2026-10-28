@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import type { AdminAccountRow, AdminAccountStatus } from '@/lib/admin/types';
 import { normalizeIntegrationUrl } from '@/lib/integrations/url-policy';
+import { nextPlanExpiry, planPhaseOf } from './lifecycle';
 import {
   FREE_DIALOGS,
   countDialogs,
@@ -150,6 +151,13 @@ function publicAccount(account: StoredAccount): Account {
     // «интеграция выключена», а не как undefined.
     webhookUrl: typeof rest.webhookUrl === 'string' ? rest.webhookUrl : '',
     icsUrl: typeof rest.icsUrl === 'string' ? rest.icsUrl : '',
+    // Поля миграции 018 появились позже аккаунтов. Отсутствие blocked в старом
+    // JSON не должно читаться как «заблокирован» — только как false.
+    blocked: rest.blocked === true,
+    blockedReason: typeof rest.blockedReason === 'string' ? rest.blockedReason : '',
+    blockedAt: typeof rest.blockedAt === 'string' ? rest.blockedAt : null,
+    planStartedAt: typeof rest.planStartedAt === 'string' ? rest.planStartedAt : null,
+    planExpiresAt: typeof rest.planExpiresAt === 'string' ? rest.planExpiresAt : null,
   };
 }
 
@@ -167,11 +175,22 @@ function normalizeOnboarding(value: unknown, account: Pick<Account, 'clinicName'
 }
 
 function adminRowOf(account: StoredAccount, dialogsUsed: number): AdminAccountRow {
+  const expiresAt = account.planExpiresAt ?? null;
+  const phase = planPhaseOf({ plan: account.plan, expiresAt });
+
   let status: AdminAccountStatus;
-  if (!account.widgetEnabled) {
+  if (account.blocked === true) {
+    // Блокировка администратора — первое, что должно быть видно: это решение
+    // человека, а не состояние виджета, и оно важнее всех остальных.
+    status = 'blocked';
+  } else if (!account.widgetEnabled) {
     // Выключенный виджет важнее исчерпанного лимита: клиент сам остановил
     // бота, и в таблице это должно быть видно, а не выглядеть как упор в лимит.
     status = 'disabled';
+  } else if (phase === 'expired') {
+    // Именно этот статус администратор ищет глазами раз в месяц: оплачено,
+    // но срок вышел, а тариф всё ещё стоит.
+    status = 'expired';
   } else if (account.plan !== 'free') {
     status = 'active';
   } else if (dialogsUsed >= FREE_DIALOGS) {
@@ -194,6 +213,17 @@ function adminRowOf(account: StoredAccount, dialogsUsed: number): AdminAccountRo
     // onboarding.knowledge оставлен для старых записей, где knowledge пустой,
     // но флаг уже стоял.
     knowledgeLoaded: account.knowledge.trim().length > 0 || account.onboarding.knowledge,
+    blocked: account.blocked === true,
+    blockedReason: account.blockedReason ?? '',
+    planExpiresAt: expiresAt,
+    // Срок из книги платежей подставит сборка обзора: у этого модуля нет
+    // доступа к payments, а тянуть админский стор сюда — нарушение слоёв.
+    paidUntil: expiresAt,
+    paidUntilDerived: false,
+    lastPaidAt: null,
+    lastPaymentAmount: null,
+    lastPaymentCurrency: null,
+    lastPaymentMethod: null,
   };
 }
 
@@ -205,7 +235,7 @@ function applyAccountPatch(account: StoredAccount, patch: AccountPatch): void {
     account.onboarding.clinicName = account.clinicName.length > 0;
 
     // Пока приветствие не переписали вручную, оно собирается из названия
-    // клиники. Иначе переименование в «Настройках» оставляло бы в виджете
+    // компании. Иначе переименование в «Настройках» оставляло бы в виджете
     // старое имя — и владелец не понимал, почему правка не применилась.
     const current = widgetAppearanceOf(account.widget, previousName);
     const wasDefault = current.welcomeMessage === defaultWelcomeMessage(previousName, current.lang);
@@ -278,6 +308,12 @@ interface SupabaseAccountRow {
   ics_url: string | null;
   password_hash: string;
   password_salt: string;
+  /** Миграция 018. У записей, прочитанных до неё, полей нет — undefined. */
+  blocked?: boolean | null;
+  blocked_reason?: string | null;
+  blocked_at?: string | null;
+  plan_started_at?: string | null;
+  plan_expires_at?: string | null;
 }
 
 interface SupabaseChatLogRow {
@@ -312,6 +348,11 @@ function accountFromSupabase(row: SupabaseAccountRow): StoredAccount {
     widget: widgetAppearanceOf(row.widget as WidgetPatch | null, clinicName),
     webhookUrl: row.webhook_url || '',
     icsUrl: row.ics_url || '',
+    blocked: row.blocked === true,
+    blockedReason: row.blocked_reason || '',
+    blockedAt: row.blocked_at || null,
+    planStartedAt: row.plan_started_at || null,
+    planExpiresAt: row.plan_expires_at || null,
     passwordHash: row.password_hash,
     passwordSalt: row.password_salt,
   };
@@ -333,6 +374,11 @@ function accountToSupabase(account: StoredAccount) {
     widget: account.widget,
     webhook_url: account.webhookUrl,
     ics_url: account.icsUrl,
+    blocked: account.blocked === true,
+    blocked_reason: account.blockedReason || null,
+    blocked_at: account.blockedAt ?? null,
+    plan_started_at: account.planStartedAt ?? null,
+    plan_expires_at: account.planExpiresAt ?? null,
     password_hash: account.passwordHash,
     password_salt: account.passwordSalt,
   };
@@ -534,6 +580,11 @@ function demoAccount(): StoredAccount {
     // уже заполнены, показывать шаги «загрузите базу» незачем.
     onboarding: { clinicName: true, knowledge: true, snippet: true },
     widgetEnabled: true,
+    blocked: false,
+    blockedReason: '',
+    blockedAt: null,
+    planStartedAt: null,
+    planExpiresAt: null,
     widget: widgetAppearanceOf({ quickReplies: DEMO_QUICK_REPLIES }, DEMO_CLINIC_NAME),
     webhookUrl: '',
     icsUrl: '',
@@ -543,7 +594,7 @@ function demoAccount(): StoredAccount {
 }
 
 /**
- * Журнал демо-клиники в файловом сторе. Пишется только когда у аккаунта нет ни
+ * Журнал демо-компании в файловом сторе. Пишется только когда у аккаунта нет ни
  * одной записи: иначе каждый вход добавлял бы дубли диалогов.
  */
 function seedDemoLogs(store: StoreShape, accountId: string): void {
@@ -620,6 +671,11 @@ export async function registerAccount(input: RegisterInput): Promise<{ token: st
     createdAt: new Date().toISOString(),
     onboarding: { clinicName: clinicName.length > 0, knowledge: false, snippet: false },
     widgetEnabled: true,
+    blocked: false,
+    blockedReason: '',
+    blockedAt: null,
+    planStartedAt: null,
+    planExpiresAt: null,
     widget: widgetAppearanceOf(undefined, clinicName),
     webhookUrl: '',
     icsUrl: '',
@@ -806,11 +862,29 @@ export async function updateAccount(accountId: string, patch: AccountPatch): Pro
  * привилегированное действие, и случайно передать plan из клиентского PATCH
  * нельзя.
  */
-export async function updateAccountPlan(accountId: string, plan: AccountPlan): Promise<Account> {
+export interface PlanActivation {
+  /** Начало оплаченного периода (ISO). */
+  startedAt: string;
+  /** Оплачено до (ISO) или null — срок не задан. */
+  expiresAt: string | null;
+}
+
+export async function updateAccountPlan(
+  accountId: string,
+  plan: AccountPlan,
+  activation?: PlanActivation,
+): Promise<Account> {
+  // Срок подписки пишется тем же UPDATE, что и тариф. Две отдельные записи
+  // означали бы окно, в котором план уже платный, а срока ещё нет — и админка
+  // успела бы показать клиента «оплаченным навсегда».
+  const lifecycle = activation
+    ? { plan_started_at: activation.startedAt, plan_expires_at: activation.expiresAt }
+    : {};
+
   if (await useSupabase()) {
     const { data, error } = await supabaseClientOrThrow()
       .from('accounts')
-      .update({ plan })
+      .update({ plan, ...lifecycle })
       .eq('id', accountId)
       .select('*')
       .maybeSingle();
@@ -822,12 +896,57 @@ export async function updateAccountPlan(accountId: string, plan: AccountPlan): P
     const account = store.accounts.find((item) => item.id === accountId);
     if (!account) throw new AccountError('Аккаунт не найден', 404);
     account.plan = plan;
+    if (activation) {
+      account.planStartedAt = activation.startedAt;
+      account.planExpiresAt = activation.expiresAt;
+    }
     return publicAccount(account);
   });
 }
 
 /**
- * Новый ключ. Старый перестаёт работать сразу: скрипт на сайте клиники
+ * Административная блокировка.
+ *
+ * Отдельная функция, а не AccountPatch: `widgetEnabled` — выключатель самого
+ * клиента, и смешивать его с мерой администратора нельзя. Клиент может снять
+ * свою галочку, но не чужую блокировку; причина хранится рядом, потому что
+ * «заблокирован» без причины клиенту ничего не объясняет.
+ */
+export async function setAccountBlocked(
+  accountId: string,
+  blocked: boolean,
+  reason = '',
+): Promise<Account> {
+  const cleanReason = blocked ? reason.trim().slice(0, 300) : '';
+  const blockedAt = blocked ? new Date().toISOString() : null;
+
+  if (await useSupabase()) {
+    const { data, error } = await supabaseClientOrThrow()
+      .from('accounts')
+      .update({
+        blocked,
+        blocked_reason: cleanReason || null,
+        blocked_at: blockedAt,
+      })
+      .eq('id', accountId)
+      .select('*')
+      .maybeSingle();
+    if (error || !data) throw new AccountError('Не удалось изменить блокировку', 500);
+    return publicAccount(accountFromSupabase(data as SupabaseAccountRow));
+  }
+
+  return mutate((store) => {
+    const account = store.accounts.find((item) => item.id === accountId);
+    if (!account) throw new AccountError('Аккаунт не найден', 404);
+    account.blocked = blocked;
+    account.blockedReason = cleanReason;
+    account.blockedAt = blockedAt;
+    return publicAccount(account);
+  });
+}
+
+/**
+ * Новый ключ. Старый перестаёт работать сразу: скрипт на сайте компании
  * отвалится, пока владелец не вставит новый — поэтому в кабинете это действие
  * подтверждается.
  */
@@ -904,24 +1023,63 @@ export async function listAccountLogsForAnalytics(sinceIso?: string): Promise<Ac
     const filtered = sinceIso ? base.gte('created_at', sinceIso) : base;
 
     const { data, error } = await filtered
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
       .limit(10_000);
     if (error) {
       console.warn('[accounts] analytics log read failed:', error.message);
       return [];
     }
 
-    return ((data || []) as { client_id: string; dialog_id: string; created_at: string }[]).map((row) => ({
-      clientId: row.client_id,
-      dialogId: row.dialog_id,
-      createdAt: row.created_at,
-    }));
+    return ((data || []) as { client_id: string; dialog_id: string; created_at: string }[])
+      .map((row) => ({
+        clientId: row.client_id,
+        dialogId: row.dialog_id,
+        createdAt: row.created_at,
+      }))
+      .reverse();
   }
 
   const since = sinceIso ? Date.parse(sinceIso) : Number.NEGATIVE_INFINITY;
   return readStore()
     .chatLogs.filter((entry) => Date.parse(entry.createdAt) >= since)
     .map((entry) => ({ clientId: entry.clientId, dialogId: entry.dialogId, createdAt: entry.createdAt }));
+}
+
+/**
+ * Свежие строки журнала для экрана «Диалоги».
+ *
+ * Отличается от `listAccountLogsForAnalytics`: тому нужны только пары
+ * client+dialog для агрегации, а экрану — сами сообщения. Слияние с аккаунтами
+ * делает роут: этому модулю незачем знать про админские DTO.
+ */
+export type RecentChatLogRow = ChatLogEntry;
+
+export async function listRecentChatLogs(limit = 400): Promise<RecentChatLogRow[]> {
+  const safeLimit = Math.min(Math.max(limit, 1), 2000);
+
+  if (await useSupabase()) {
+    const { data, error } = await supabaseClientOrThrow()
+      .from('account_chat_logs')
+      .select('id, client_id, dialog_id, role, message, created_at')
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+
+    if (error) {
+      console.warn('[accounts] recent log read failed:', error.message);
+      return [];
+    }
+
+    return ((data || []) as SupabaseChatLogRow[]).map((row) => ({
+      id: row.id,
+      clientId: row.client_id,
+      dialogId: row.dialog_id,
+      role: row.role,
+      message: row.message,
+      createdAt: row.created_at,
+    }));
+  }
+
+  return readStore().chatLogs.slice(-safeLimit).reverse();
 }
 
 /** Срез стора для админки: все аккаунты без паролей/солей/ключей. */
@@ -1018,3 +1176,4 @@ function pruneLogs(store: StoreShape): void {
 export function fallbackDialogId(apiKey: string, seed: string): string {
   return createHash('sha1').update(`${apiKey}:${seed}`).digest('hex').slice(0, 16);
 }
+

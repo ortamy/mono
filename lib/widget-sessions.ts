@@ -288,6 +288,34 @@ export function removeActiveSession(sessionId?: string): void {
 }
 
 /**
+ * Закрыть обращение: сессия перестаёт ждать менеджера.
+ *
+ * До этой функции статус ставился только в `waiting_manager` и никогда не
+ * возвращался в `active`. Очередь росла монотонно: `prune` вытеснял старые
+ * сессии по лимиту 50, то есть через месяц админка показывала не «кто ждёт», а
+ * «кто когда-то ждал», и живые обращения терялись среди закрытых.
+ *
+ * Ответы менеджера не стираем: история переписки остаётся в сессии, поэтому
+ * повторное обращение того же посетителя поднимает её с контекстом.
+ */
+export function closeSession(sessionId: string): ChatSession | null {
+  const store = readStore()
+  const session = store.sessions[sessionId]
+  if (!session) return null
+
+  // Идемпотентно: повторное закрытие уже закрытой сессии — не ошибка.
+  if (session.status !== 'waiting_manager') return session
+
+  session.status = 'active'
+  session.updatedAt = new Date().toISOString()
+
+  if (store.activeSessionId === sessionId) delete store.activeSessionId
+
+  writeStore(store)
+  return session
+}
+
+/**
  * Ответ менеджера из Telegram. Без sessionId доставляем только если ждущая
  * сессия ровно одна: выбирать «последнюю ждущую» при нескольких — значит
  * отправить ответ не тому клиенту (M-8). Возвращает null, если адресат не

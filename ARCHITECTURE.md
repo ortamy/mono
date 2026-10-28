@@ -149,15 +149,28 @@ tmp-*/ out/ .next/         локальные артефакты сборок и
 
 ### 3.2 Админка `/admin`
 
-- **Защита только на API.** `app/admin/**` — статический каркас + клиентский `AdminGate`
-  (`POST /api/admin/session`); серверный redirect отсутствует, HTML отдаётся всем. Любая новая server-side
-  выборка в admin-страницу = утечка.
-- Разделы (один SPA, вкладки): overview, leads (парсер), clients, partners, analytics, tasks, agents, blog, education.
+- **Защита на двух уровнях.** Страницы `/admin/**`, кроме `/admin/login`, режет `proxy.ts` (Next-16 proxy,
+  Node-рантайм): нет валидной HMAC-куки — 307 на `/admin/login?next=<path>`. Это тот же guard, что и в роутах,
+  но для HTML: раньше каркас отдавался всем, и редирект происходил только после выполнения JS. Клиентский
+  `AdminGate` остался вторым барьером (и единственным в статическом экспорте, где proxy не работает).
+- Разделы (один SPA, вкладки): overview, **leads (заявки из `leads`)**, **parser (поиск чужих виджетов)**,
+  **payments (книга выручки + счета BlockBee)**, **dialogs (журнал `account_chat_logs`)**, clients, partners,
+  analytics, tasks, agents, blog, education. До MVP заявки и диалоги в интерфейсе не показывались вовсе,
+  а вкладка «Лиды» была парсером.
 - Сессия: cookie `admin_token`, HMAC-SHA256 по `base64url(JSON{sub,iat,exp})`, TTL 12 ч, ключ =
   `${ADMIN_LOGIN}::${ADMIN_PASSWORD}::mono-admin-cookie-v1` → **смена пароля инвалидирует все сессии**, отозвать
   отдельный токен нельзя. Креды — plaintext в env, сравнение через `timingSafeEqual`.
 - Проверка в каждом роуте: `isAdminRequest` / `adminRequestLogin` (без ролей и скоупов). Централизованной проверки нет —
   соглашение об именах `require*`/`assert*` рассчитано на статические анализаторы.
+- **Жизненный цикл подписки** (миграция 018): `accounts.plan_started_at` / `plan_expires_at` + `blocked` /
+  `blocked_reason` / `blocked_at`. Правила — `lib/accounts/lifecycle.ts` (30-дневный период, продление от
+  `max(дата оплаты, текущий срок)`, пустой срок = бессрочно, как в legacy `hasActiveSubscription`). Срок
+  пишется тем же UPDATE, что и тариф; у записей до миграции админка выводит его из `payments` и помечает
+  расчётным (`paidUntilDerived`). Блокировка — мера администратора: `/api/widget/chat|lead` отвечают 403,
+  кабинет продолжает работать.
+- **Книга выручки читается.** `lib/admin/payments.listPayments` + `POST /api/admin/payments`; суммы
+  группируются по валютам (USD и GEL не складываются). Счета BlockBee — `POST /api/admin/payment-intents`
+  со статусами `open/paid/expired/underpaid` и флагом «требует человека».
 - Метрики (`lib/admin/metrics.ts`, окно 30 дней, `Asia/Tbilisi`): MRR = Σ план-цена по `accounts`
   (start 49 / growth 99 / enterprise 199), воронка «регистрация → база знаний → первый диалог → оплата»,
   HITL из `admin_actions('hitl_escalation')` + текущая очередь, LLM-токены/фолбэки из `admin_actions('llm_request')`,
@@ -242,7 +255,7 @@ tmp-*/ out/ .next/         локальные артефакты сборок и
 
 ## 5. Схема базы данных
 
-26 таблиц, 18 миграций (`000`…`017`) + исходный `supabase/landing_leads.sql`. Правило: **миграция сначала, код потом**
+27 таблиц, 19 миграций (`000`…`018`) + исходный `supabase/landing_leads.sql`. Правило: **миграция сначала, код потом**
 (`create table if not exists` не добавляет колонки).
 
 ### 5.1 Таблицы по доменам
@@ -251,7 +264,7 @@ tmp-*/ out/ .next/         локальные артефакты сборок и
 |---|---|---|
 | Виджет (legacy) | `clients`, `knowledge_base`, `chat_logs` | `clients.api_key` unique; `knowledge_base` — 1 документ на клиента (unique `client_id`); системный клиент `000…000` владеет логами неизвестных ключей |
 | Лиды | `landing_leads`, `leads`, `parser_findings` | `landing_leads.source` — text **без CHECK**, фактические значения: `landing/audit/agents/web/developer/voice/widget`; `turnover` — маркер воронки (`widget`, `voice`); `created_at` защищён `default now()`. `leads` — заявки виджета (`status` new→contacted→booked→won→lost, `visit_date text`, `payload jsonb`); `parser_findings` unique `(url, widget)` |
-| Аккаунты | `accounts`, `account_sessions`, `account_chat_logs` | `accounts`: `email unique`, `api_key unique`, `plan check(free/start/growth/enterprise)`, `knowledge`, `widget_enabled`, `widget jsonb`, `onboarding jsonb`, `password_hash/salt`, `webhook_url`, `ics_url`; `account_chat_logs.id` — text (демо-id детерминированы) + `dialog_id` |
+| Аккаунты | `accounts`, `account_sessions`, `account_chat_logs` | `accounts`: `email unique`, `api_key unique`, `plan check(free/start/growth/enterprise)`, `knowledge`, `widget_enabled`, `widget jsonb`, `onboarding jsonb`, `password_hash/salt`, `webhook_url`, `ics_url`; с миграции 018 — `plan_started_at`/`plan_expires_at` (срок подписки) и `blocked`/`blocked_reason`/`blocked_at` (административная блокировка); `account_chat_logs.id` — text (демо-id детерминированы) + `dialog_id` |
 | Платежи | `payments`, `payment_intents` | `payments.note` — unique partial index = ключ идемпотентности; `provider/provider_payment_id/value_forwarded`; `payment_intents` — выданные адреса, `token unique`, `status open/paid/expired/underpaid`, **не выручка** |
 | Партнёрка | `partners`, `partner_sessions`, `partner_clicks`, `referrals`, `commissions` | `referrals.account_id` unique (один клиент = один партнёр); `commission_rate` фиксируется на связке; `commissions.status unpaid/paid` |
 | Аналитика | `widget_events`, `admin_actions` | `widget_events.event_type check(open/message/booking)`, `client_id` nullable (у пилотов нет строки в `accounts`); `admin_actions` — действия админа **и** системные события (`llm_request`, `llm_error`, `hitl_escalation`, `parser_scan`) |
@@ -395,7 +408,7 @@ POST /api/analytics/track {event:'booking_completed'} → widget_events(booking,
 5. Разделение `booking`/`lead`: у B2B-клиента бот не должен спрашивать дату.
 
 **Риски по коду (для бэклога):**
-- HTML `/admin` и `/dashboard` публичны; вся защита — в API, каждый роут обязан сам вызвать guard.
+- HTML `/dashboard` публичен, вся защита — в API. `/admin/**` закрыт в `proxy.ts` (миграция не нужна), но каждый admin-роут всё равно обязан вызвать guard: `lib/admin/guard.ts` (`withAdmin`) добавлен, старые роуты ещё на прямом `isAdminRequest`.
 - Нет централизованного middleware авторизации; забытый хелпер = открытый эндпоинт.
 - Сессии клиента бессрочны и лежат в `localStorage` (XSS = вечный доступ); админ-сессию нельзя отозвать иначе как сменой пароля.
 - `/api/account/login` без rate-limit; админ-login лимитируется `Map` процесса (не разделяется между инстансами).

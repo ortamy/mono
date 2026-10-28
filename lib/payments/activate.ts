@@ -1,4 +1,5 @@
 import { accountById, updateAccountPlan } from '@/lib/accounts/server';
+import { nextPlanExpiry } from '@/lib/accounts/lifecycle';
 import { logSystemEvent } from '@/lib/admin/audit';
 import { createPayment, findPaymentByNote } from '@/lib/admin/payments';
 import type { PaidPlan } from '@/lib/admin/types';
@@ -95,7 +96,16 @@ export async function activatePlan(input: ActivatePlanInput): Promise<ActivatePl
     throw new Error(`Неизвестный тариф в платеже: ${input.planId}`);
   }
 
-  await updateAccountPlan(input.accountId, plan.id);
+  // Срок подписки считается от текущего: криптооплата продлевает тариф, а не
+  // включает его «навсегда». Раньше у платного аккаунта не было даты вообще, и
+  // MRR рос монотонно — клиент, ушедший в прошлом месяце, оставался в выручке.
+  const account = await accountById(input.accountId);
+  const expiresAt = nextPlanExpiry(account?.planExpiresAt ?? null, input.paidAt, 1);
+
+  await updateAccountPlan(input.accountId, plan.id, {
+    startedAt: new Date().toISOString(),
+    expiresAt,
+  });
 
   let paymentId: string | null = null;
   try {
@@ -114,6 +124,13 @@ export async function activatePlan(input: ActivatePlanInput): Promise<ActivatePl
     });
     paymentId = payment.id;
   } catch (error) {
+    // Порядок «сначала план, потом платёж» оставлен намеренно: если платёж не
+    // записался, повтор вебхука найдёт по `note` дубликат и активацию заново не
+    // сделает — то есть платёж-first на текущем коде оставил бы деньги без
+    // тарифа навсегда. Но молча вернуть «activated» нельзя: BlockBee тогда
+    // решит, что доставил, и ретраев не будет, а в книге выручки не останется
+    // строки. Поэтому предупреждаем и отдаём ошибку наверх — вебхук ответит
+    // не-2xx, придёт повтор, и строка допишется.
     console.error(
       '[payments/activate] payment row not written:',
       error instanceof Error ? error.message : error,
@@ -128,16 +145,26 @@ export async function activatePlan(input: ActivatePlanInput): Promise<ActivatePl
         'Проверьте таблицу payments и журнал приложения.',
       ].join('\n'),
     ).catch(() => undefined);
+
+    throw error;
   }
 
+  // Имя действия и структура details совпадают с админской активацией
+  // (`plan_activated` + `details.to`) намеренно. Раньше здесь стояло
+  // `plan.activated` + `details.plan`, а метрика фильтровала по первому имени и
+  // читала `details.to` — из-за чего крипто-активации не попадали в
+  // исторический снимок MRR, и дельта «к началу месяца» считалась без них.
   await logSystemEvent({
     actor: `system:payments:${input.provider}`,
-    action: 'plan.activated',
+    action: 'plan_activated',
     entityType: 'account',
     entityId: input.accountId,
     details: {
-      plan: plan.id,
+      from: account?.plan ?? null,
+      to: plan.id,
       amountUsd: roundMoney(input.amountUsd),
+      currency: 'USD',
+      expiresAt,
       provider: input.provider,
       providerPaymentId: input.providerPaymentId,
       note,

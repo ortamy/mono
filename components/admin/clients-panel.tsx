@@ -1,15 +1,18 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { BadgeCheck, CircleAlert, Loader2, RefreshCw, Search, Users } from 'lucide-react';
+import { BadgeCheck, CircleAlert, IdCard, Loader2, RefreshCw, Search, Users } from 'lucide-react';
 
+import { EXPIRING_SOON_DAYS, daysUntilExpiry } from '@/lib/accounts/lifecycle';
 import {
   ADMIN_STATUS_META,
   type AdminAccountRow,
   type AdminAccountStatus,
   type PaidPlan,
 } from '@/lib/admin/types';
+import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { AccountDrawer } from './account-drawer';
 import ActivatePlanDialog from './activate-plan-dialog';
 import { useAdminI18n } from './i18n';
 import { Card } from './ui';
@@ -23,6 +26,10 @@ import { Card } from './ui';
  *
  * Подписи тарифов и статусов переводятся по ключу: ADMIN_PLAN_LABELS и
  * ADMIN_STATUS_META — общие с сервером константы, их текст не меняем.
+ *
+ * «Оплачено до» — единственная дата, которую администратор ищет глазами:
+ * просрочка и последняя неделя подсвечены, а расчётный срок (выведенный из
+ * платежей) помечен звёздочкой, чтобы не выдавать вывод за факт.
  */
 
 const STATUS_FILTER_IDS: (AdminAccountStatus | 'all')[] = [
@@ -30,8 +37,27 @@ const STATUS_FILTER_IDS: (AdminAccountStatus | 'all')[] = [
   'active',
   'trial',
   'limit',
+  'expired',
+  'blocked',
   'disabled',
 ];
+
+/** Дата без времени из БД (`YYYY-MM-DD`) — полдень локального времени. */
+function toTime(value: string): number | null {
+  const text = value.length === 10 ? `${value}T12:00:00` : value;
+  const ms = Date.parse(text);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function dayLabel(value: string, lang: Language): string {
+  const ms = toTime(value);
+  if (ms === null) return value;
+  return new Date(ms).toLocaleDateString(localeTag(lang), {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 export function ClientsPanel({
   rows,
@@ -50,6 +76,7 @@ export function ClientsPanel({
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<AdminAccountStatus | 'all'>('all');
   const [notice, setNotice] = useState('');
+  const [drawerId, setDrawerId] = useState<string | null>(null);
 
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -69,6 +96,12 @@ export function ClientsPanel({
   );
 
   const filtered = query.trim().length > 0 || status !== 'all';
+
+  /**
+   * Карточка берёт строку из свежих пропсов, а не из снимка на момент клика:
+   * после `onRefresh()` новый срок и статус блокировки видны сразу.
+   */
+  const drawerRow = drawerId ? rows.find((row) => row.id === drawerId) ?? null : null;
 
   function handleActivated(email: string, plan: PaidPlan, telegram?: { ok: boolean; error?: string }) {
     const label = t.plans[plan];
@@ -216,13 +249,14 @@ export function ClientsPanel({
         ) : (
           <>
             <div className="hidden overflow-x-auto sm:block">
-              <table className="w-full min-w-[860px] border-collapse text-left">
+              <table className="w-full min-w-[980px] border-collapse text-left">
                 <caption className="sr-only">{t.clients.tableCaption}</caption>
                 <thead>
                   <tr className="border-b border-agentos-line bg-agentos-bg/60">
                     <Th>{t.clients.thEmail}</Th>
                     <Th>{t.clients.thClinic}</Th>
                     <Th>{t.clients.thPlan}</Th>
+                    <Th>{t.ops.account.paidUntil}</Th>
                     <Th className="text-right">{t.clients.thDialogs}</Th>
                     <Th>{t.clients.thStatus}</Th>
                     <Th>{t.clients.thActions}</Th>
@@ -234,6 +268,7 @@ export function ClientsPanel({
                       key={row.id}
                       row={row}
                       onActivated={(plan, telegram) => handleActivated(row.email, plan, telegram)}
+                      onOpen={() => setDrawerId(row.id)}
                     />
                   ))}
                 </tbody>
@@ -242,13 +277,14 @@ export function ClientsPanel({
 
             {/* На телефоне пять колонок не помещаются: вместо горизонтальной
                 прокрутки раскладываем строку карточкой — все требуемые поля
-                (клиника, тариф, диалоги, статус) остаются видимыми. */}
+                (компания, тариф, диалоги, статус) остаются видимыми. */}
             <ul className="divide-y divide-agentos-line sm:hidden">
               {visibleRows.map((row) => (
                 <ClientCard
                   key={row.id}
                   row={row}
                   onActivated={(plan, telegram) => handleActivated(row.email, plan, telegram)}
+                  onOpen={() => setDrawerId(row.id)}
                 />
               ))}
             </ul>
@@ -261,6 +297,15 @@ export function ClientsPanel({
           <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
           {t.clients.updating}
         </p>
+      )}
+
+      {drawerRow && (
+        <AccountDrawer
+          key={drawerRow.id}
+          row={drawerRow}
+          onClose={() => setDrawerId(null)}
+          onChanged={onRefresh}
+        />
       )}
     </section>
   );
@@ -283,16 +328,23 @@ function Th({ children, className }: { children: React.ReactNode; className?: st
 function ClientRow({
   row,
   onActivated,
+  onOpen,
 }: {
   row: AdminAccountRow;
   onActivated: (plan: PaidPlan, telegram?: { ok: boolean; error?: string }) => void;
+  onOpen: () => void;
 }) {
   const { t } = useAdminI18n();
 
   return (
     <tr className="border-b border-agentos-line/80 align-top last:border-0 hover:bg-agentos-soft/40">
       <td className="px-4 py-3.5 sm:px-5">
-        <p className="text-[12.5px] font-medium leading-[1.5] text-agentos-ink">{row.email}</p>
+        <p
+          className={cn('break-all text-[12.5px] font-medium leading-[1.5] text-agentos-ink', row.blocked && 'opacity-60')}
+          title={row.blocked ? t.ops.account.blockedBanner((row.blockedReason ?? '').trim() || '—') : undefined}
+        >
+          {row.email}
+        </p>
         <p className="mt-0.5 text-[10.5px] tabular-nums text-agentos-subtle">
           {t.clients.since(row.createdAt.slice(0, 10))}
         </p>
@@ -307,6 +359,10 @@ function ClientRow({
         <PlanPill plan={row.plan} />
       </td>
 
+      <td className="px-4 py-3.5 sm:px-5">
+        <PaidUntil row={row} />
+      </td>
+
       <td className="px-4 py-3.5 text-right sm:px-5">
         <DialogsValue row={row} />
       </td>
@@ -316,7 +372,10 @@ function ClientRow({
       </td>
 
       <td className="px-4 py-3.5 sm:px-5">
-        <ActivatePlanDialog account={row} onActivated={onActivated} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <ActivatePlanDialog account={row} onActivated={onActivated} />
+          <OpenCardButton onClick={onOpen} />
+        </div>
       </td>
     </tr>
   );
@@ -326,9 +385,11 @@ function ClientRow({
 function ClientCard({
   row,
   onActivated,
+  onOpen,
 }: {
   row: AdminAccountRow;
   onActivated: (plan: PaidPlan, telegram?: { ok: boolean; error?: string }) => void;
+  onOpen: () => void;
 }) {
   const { t } = useAdminI18n();
 
@@ -336,7 +397,12 @@ function ClientCard({
     <li className="px-4 py-3.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="break-all text-[12.5px] font-medium leading-[1.5] text-agentos-ink">{row.email}</p>
+          <p
+            className={cn('break-all text-[12.5px] font-medium leading-[1.5] text-agentos-ink', row.blocked && 'opacity-60')}
+            title={row.blocked ? t.ops.account.blockedBanner((row.blockedReason ?? '').trim() || '—') : undefined}
+          >
+            {row.email}
+          </p>
           <p className="mt-0.5 text-[10.5px] tabular-nums text-agentos-subtle">
             {t.clients.since(row.createdAt.slice(0, 10))}
           </p>
@@ -358,6 +424,14 @@ function ClientCard({
           </dd>
         </div>
         <div>
+          <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">
+            {t.ops.account.paidUntil}
+          </dt>
+          <dd className="mt-0.5">
+            <PaidUntil row={row} />
+          </dd>
+        </div>
+        <div>
           <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">{t.clients.thDialogs}</dt>
           <dd className="mt-0.5">
             <DialogsValue row={row} />
@@ -371,10 +445,75 @@ function ClientCard({
         )}
       </dl>
 
-      <div className="mt-3 flex justify-end">
+      <div className="mt-3 flex flex-wrap justify-end gap-1.5">
         <ActivatePlanDialog account={row} onActivated={onActivated} />
+        <OpenCardButton onClick={onOpen} />
       </div>
     </li>
+  );
+}
+
+/** «Карточка»: открывает панель клиента с платежами и блокировкой. */
+function OpenCardButton({ onClick }: { onClick: () => void }) {
+  const { t } = useAdminI18n();
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+    >
+      <IdCard size={13} strokeWidth={1.8} aria-hidden="true" />
+      {t.ops.account.open}
+    </button>
+  );
+}
+
+/**
+ * Срок подписки. Просроченная дата красная, последняя неделя — с подписью
+ * «оплачено до» на мягкой подложке: отдельного токена-предупреждения в
+ * палитре нет, поэтому акцент даёт `soft`, а не жёлтый цвет.
+ */
+function PaidUntil({ row }: { row: AdminAccountRow }) {
+  const { lang, t } = useAdminI18n();
+  const value = row.paidUntil ?? null;
+
+  if (!value) {
+    return <span className="text-[11px] text-agentos-subtle">{t.ops.account.noPaidUntil}</span>;
+  }
+
+  const days = daysUntilExpiry(value);
+  const expired = days !== null && days <= 0;
+  const expiring = days !== null && days > 0 && days <= EXPIRING_SOON_DAYS;
+  const date = dayLabel(value, lang);
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <span
+        className={cn(
+          'whitespace-nowrap text-[11.5px] tabular-nums',
+          expired ? 'text-agentos-down' : 'text-agentos-graphite',
+        )}
+        title={t.ops.account.periodInfo(date)}
+      >
+        {date}
+        {row.paidUntilDerived && (
+          <span title={t.ops.account.paidUntilDerived} aria-hidden="true">
+            {' *'}
+          </span>
+        )}
+      </span>
+      {expired ? (
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-agentos-down/40 bg-agentos-down/10 px-1.5 py-0.5 text-[10px] font-medium text-agentos-down">
+          <span className="h-1.5 w-1.5 rounded-full bg-agentos-down" aria-hidden="true" />
+          {t.statuses.expired}
+        </span>
+      ) : expiring ? (
+        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-agentos-ink/20 bg-agentos-soft px-1.5 py-0.5 text-[10px] font-medium text-agentos-graphite">
+          {t.ops.account.paidUntil}
+        </span>
+      ) : null}
+    </div>
   );
 }
 

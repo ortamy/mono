@@ -157,3 +157,190 @@ export async function findPaymentByNote(note: string): Promise<{ id: string } | 
   const payment = readFilePayments().find((item) => item.note === trimmed);
   return payment ? { id: payment.id } : null;
 }
+/* -------------------------------------------------------------------------- */
+/* Чтение книги                                                               */
+/* -------------------------------------------------------------------------- */
+
+export interface PaymentQuery {
+  /** За сколько последних дней. 0 или undefined — всё время. */
+  days?: number;
+  accountId?: string;
+  limit?: number;
+}
+
+/** Суммы по валютам: складывать USD и GEL в одно число нельзя. */
+export interface PaymentTotals {
+  count: number;
+  byCurrency: { currency: string; amount: number }[];
+}
+
+export interface PaymentListResult {
+  payments: AdminPayment[];
+  totals: PaymentTotals;
+}
+
+/** Кэп на выборку: админке не нужна вся история за три года на одном экране. */
+const MAX_PAYMENTS = 1000;
+
+function summarize(payments: readonly AdminPayment[]): PaymentTotals {
+  const sums = new Map<string, number>();
+
+  for (const payment of payments) {
+    const currency = payment.currency || 'USD';
+    sums.set(currency, (sums.get(currency) ?? 0) + (Number.isFinite(payment.amount) ? payment.amount : 0));
+  }
+
+  return {
+    count: payments.length,
+    byCurrency: Array.from(sums.entries())
+      .map(([currency, amount]) => ({ currency, amount: Math.round(amount * 100) / 100 }))
+      .sort((left, right) => right.amount - left.amount),
+  };
+}
+
+function sinceDate(days: number | undefined): string | null {
+  if (!days || !Number.isFinite(days) || days <= 0) return null;
+  return new Date(Date.now() - Math.floor(days) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/**
+ * Книга платежей для админки.
+ *
+ * До этой функции `payments` была write-only: платёж записывался при активации
+ * тарифа и больше нигде не читался. Вопрос «сколько я получил в октябре и от
+ * кого» не имел ответа в интерфейсе.
+ *
+ * Фильтр по дате идёт по `paid_at` (дата перевода), а не `created_at` (когда
+ * нажали кнопку): администратор вводит дату платежа руками, и она может быть
+ * задним числом. Сортировка тоже по `paid_at`, при равенстве — по `created_at`.
+ */
+export async function listPayments(query: PaymentQuery = {}): Promise<PaymentListResult> {
+  const limit = Math.min(Math.max(query.limit ?? 500, 1), MAX_PAYMENTS);
+  const since = sinceDate(query.days);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase не настроен');
+
+    let request = client
+      .from('payments')
+      .select('*')
+      .order('paid_at', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(limit);
+
+    if (query.accountId) request = request.eq('account_id', query.accountId);
+    if (since) request = request.gte('paid_at', since);
+
+    const { data, error } = await request;
+    if (error) throw new Error(error.message);
+
+    const payments = ((data || []) as PaymentRow[]).map(paymentFromRow);
+    return { payments, totals: summarize(payments) };
+  }
+
+  const sinceMs = since ? Date.parse(since) : null;
+  const payments = readFilePayments()
+    .filter((payment) => {
+      if (query.accountId && payment.accountId !== query.accountId) return false;
+      if (sinceMs === null) return true;
+      const paidMs = Date.parse(payment.paidAt);
+      return Number.isFinite(paidMs) ? paidMs >= sinceMs : true;
+    })
+    .sort((left, right) => {
+      const byPaid = right.paidAt.localeCompare(left.paidAt);
+      return byPaid !== 0 ? byPaid : right.createdAt.localeCompare(left.createdAt);
+    })
+    .slice(0, limit);
+
+  return { payments, totals: summarize(payments) };
+}
+
+/**
+ * Похожий платёж, записанный только что.
+ *
+ * Защита от двойного клика по «Активировать тариф»: уникальный индекс на
+ * `payments.note` ручные платежи не ловит (note у них пустой), а повторная
+ * активация ещё раз начислит партнёрскую комиссию. Окно короткое — минута:
+ * два реальных перевода от одного клиента в одну минуту на одну сумму
+ * практически невозможны, а ложный отказ стоит одного повторного нажатия.
+ */
+export async function findRecentDuplicatePayment(input: {
+  accountId: string;
+  plan: string;
+  amount: number;
+  paidAt: string;
+  withinSeconds?: number;
+}): Promise<{ id: string } | null> {
+  const windowMs = Math.max(1, input.withinSeconds ?? 60) * 1000;
+  const cutoff = Date.now() - windowMs;
+  const sameAmount = (value: unknown) => Math.abs(Number(value) - input.amount) < 0.005;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase не настроен');
+
+    const { data, error } = await client
+      .from('payments')
+      .select('id, account_id, plan, amount, paid_at, created_at')
+      .eq('account_id', input.accountId)
+      .eq('plan', input.plan)
+      .eq('paid_at', input.paidAt)
+      .gte('created_at', new Date(cutoff).toISOString())
+      .limit(5);
+
+    if (error) throw new Error(error.message);
+
+    const match = ((data || []) as { id: string; amount: number | string }[]).find((row) =>
+      sameAmount(row.amount),
+    );
+    return match ? { id: match.id } : null;
+  }
+
+  const match = readFilePayments().find((payment) => {
+    if (payment.accountId !== input.accountId) return false;
+    if (payment.plan !== input.plan) return false;
+    if (payment.paidAt !== input.paidAt) return false;
+    if (!sameAmount(payment.amount)) return false;
+    return Date.parse(payment.createdAt) >= cutoff;
+  });
+
+  return match ? { id: match.id } : null;
+}
+
+interface PaymentRow {
+  id: string;
+  account_id: string | null;
+  plan: string;
+  amount: number | string;
+  currency: string | null;
+  paid_at: string;
+  method: string;
+  note: string | null;
+  provider: string | null;
+  provider_payment_id: string | null;
+  value_forwarded: number | string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+function paymentFromRow(row: PaymentRow): AdminPayment {
+  return {
+    id: row.id,
+    accountId: row.account_id ?? '',
+    plan: row.plan as PaidPlan,
+    amount: Number(row.amount) || 0,
+    currency: row.currency || 'USD',
+    paidAt: row.paid_at,
+    method: (row.method as PaymentMethod) || 'other',
+    note: row.note ?? undefined,
+    createdBy: row.created_by ?? undefined,
+    provider: row.provider ?? undefined,
+    providerPaymentId: row.provider_payment_id ?? undefined,
+    valueForwarded:
+      row.value_forwarded === null || row.value_forwarded === undefined
+        ? undefined
+        : Number(row.value_forwarded),
+    createdAt: row.created_at,
+  };
+}

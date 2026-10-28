@@ -130,6 +130,31 @@ function allowedManagerChats(): string[] {
  * (scripts/telegram-manager.mjs), вебхук там не нужен, поэтому закрытый роут
  * ничего не ломает.
  */
+/**
+ * Уже обработанные update_id.
+ *
+ * Telegram повторяет апдейт, если вебхук ответил не-2xx или не уложился в
+ * таймаут, — и без этой проверки менеджер получал два одинаковых ответа в
+ * диалог (видно клиенту как «бот ответил дважды»). Множество в памяти процесса:
+ * при нескольких инстансах дубль возможен, но там и сессии уже не файловые.
+ * Ограничено, чтобы долгоживущий процесс не копил id бесконечно.
+ */
+const seenUpdateIds = new Set<number>()
+const MAX_SEEN_UPDATES = 500
+
+function isDuplicateUpdate(update: unknown): boolean {
+  const id = (update as { update_id?: unknown } | null)?.update_id
+  if (typeof id !== 'number' || !Number.isFinite(id)) return false
+  if (seenUpdateIds.has(id)) return true
+
+  seenUpdateIds.add(id)
+  if (seenUpdateIds.size > MAX_SEEN_UPDATES) {
+    const oldest = seenUpdateIds.values().next().value
+    if (oldest !== undefined) seenUpdateIds.delete(oldest)
+  }
+  return false
+}
+
 export async function POST(request: Request) {
   const secret = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim()
 
@@ -151,6 +176,13 @@ export async function POST(request: Request) {
     update = await request.json()
   } catch {
     return jsonResponse({ ok: false, error: 'Некорректный JSON' }, 400)
+  }
+
+  // 200, а не 4xx: для Telegram это «доставлено», и он перестанет повторять.
+  // Отдельный маркер в теле — чтобы отличать дубль от обычной обработки в логах.
+  if (isDuplicateUpdate(update)) {
+    console.info('[widget/messages] duplicate update ignored')
+    return jsonResponse({ ok: true, duplicate: true }, 200)
   }
 
   // Второй барьер после секрета: update должен прийти из чата, который мы

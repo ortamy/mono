@@ -5,7 +5,19 @@ import type { Account } from '@/lib/accounts/types';
 import type { AdminMetrics } from './metrics-types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
 import type { Agent, AgentSummary, CreateTaskInput, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
-import type { AdminOverview, PaidPlan, PaymentMethod } from './types';
+import type {
+  AdminChatMessage,
+  AdminDialogRow,
+  AdminIntentRow,
+  AdminIntentSummary,
+  AdminLeadRow,
+  AdminOverview,
+  AdminPaymentRow,
+  AdminPaymentSummary,
+  PaidPlan,
+  PaymentCurrency,
+  PaymentMethod,
+} from './types';
 import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopicIdea } from '@/lib/blog-types';
 
 /**
@@ -182,6 +194,10 @@ export interface ActivatePlanInput {
   paidAt: string;
   method: PaymentMethod;
   note?: string;
+  /** Валюта ручного перевода: перевод из TBC приходит в лари, а не в долларах. */
+  currency?: PaymentCurrency;
+  /** Сколько периодов оплачено (1 = месяц). Продлевает срок подписки. */
+  periods?: number;
 }
 
 export interface ActivatePlanResult {
@@ -457,4 +473,173 @@ export async function suggestAdminBlogTopics(input: {
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, topics: result.data.topics };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Деньги и поддержка (MVP Admin)                                              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Книга выручки. Отдельный запрос, а не часть overview: платежей за год может
+ * быть несколько сотен, и держать их в общем срезе — значит платить за них на
+ * каждой загрузке вкладки «Клиенты».
+ */
+export type AdminPaymentsResult =
+  | { ok: true; payments: AdminPaymentRow[]; summary: AdminPaymentSummary }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminPayments(params: { days?: number; accountId?: string } = {}): Promise<AdminPaymentsResult> {
+  const result = await post<{ ok: true; payments: AdminPaymentRow[]; summary: AdminPaymentSummary }>(
+    '/payments',
+    params,
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, payments: result.data.payments, summary: result.data.summary };
+}
+
+/** Счета на криптооплату BlockBee со статусами. */
+export type AdminIntentsResult =
+  | { ok: true; intents: AdminIntentRow[]; summary: AdminIntentSummary }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminIntents(): Promise<AdminIntentsResult> {
+  const result = await post<{ ok: true; intents: AdminIntentRow[]; summary: AdminIntentSummary }>('/payment-intents');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, intents: result.data.intents, summary: result.data.summary };
+}
+
+export interface BlockAccountInput {
+  accountId: string;
+  blocked: boolean;
+  reason?: string;
+}
+
+export interface BlockAccountResult {
+  ok: boolean;
+  error?: string;
+  account?: Account;
+}
+
+/** Блокировка клиента: виджет отвечает 403, кабинет продолжает работать. */
+export async function blockAccount(input: BlockAccountInput): Promise<BlockAccountResult> {
+  const result = await post<{ ok: true; account: Account }>('/accounts/block', input);
+  if (result.kind === 'offline') {
+    return { ok: false, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, error: result.error };
+  return { ok: true, account: result.data.account };
+}
+
+/** Реальные заявки из таблицы `leads`. */
+export type AdminLeadsResult =
+  | { ok: true; leads: AdminLeadRow[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminLeads(
+  params: { status?: string; days?: number; limit?: number; accountId?: string } = {},
+): Promise<AdminLeadsResult> {
+  const result = await post<{ ok: true; leads: AdminLeadRow[] }>('/leads', params);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, leads: result.data.leads };
+}
+
+export interface UpdateLeadInput {
+  id: string;
+  status?: string;
+  notes?: string;
+}
+
+export type UpdateLeadResult =
+  | { ok: true; lead: AdminLeadRow }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function updateAdminLead(input: UpdateLeadInput): Promise<UpdateLeadResult> {
+  const result = await post<{ ok: true; lead: AdminLeadRow }>('/leads/update', input);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, lead: result.data.lead };
+}
+
+/** Список последних диалогов (self-serve аккаунты). */
+export type AdminDialogsResult =
+  | { ok: true; dialogs: AdminDialogRow[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminDialogs(
+  params: { limit?: number; accountId?: string } = {},
+): Promise<AdminDialogsResult> {
+  const result = await post<{ ok: true; dialogs: AdminDialogRow[] }>('/dialogs', params);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, dialogs: result.data.dialogs };
+}
+
+export type AdminThreadResult =
+  | { ok: true; messages: AdminChatMessage[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Расшифровка одного диалога. */
+export async function fetchAdminThread(input: {
+  accountId: string;
+  dialogId: string;
+}): Promise<AdminThreadResult> {
+  const result = await post<{ ok: true; messages: AdminChatMessage[] }>('/dialogs/thread', input);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, messages: result.data.messages };
+}
+
+/* -------------------------------------------------------------------------- */
+/* HITL: очередь менеджера                                                    */
+/* -------------------------------------------------------------------------- */
+
+export type AdminHitlResult =
+  | { ok: true; status?: string }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Ответ посетителю из админки.
+ *
+ * Доставляется тем же путём, что ответ из Telegram: сообщение попадает в
+ * сессию, виджет забирает его поллингом раз в 3 секунды. Отличие только в
+ * источнике (`from: admin:<login>`), чтобы в истории было видно, кто ответил.
+ */
+export async function replyToHitl(input: { sessionId: string; text: string }): Promise<AdminHitlResult> {
+  const result = await post<{ ok: true; status: string }>('/hitl', {
+    action: 'reply',
+    sessionId: input.sessionId,
+    text: input.text,
+  });
+
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, status: result.data.status };
+}
+
+/** Закрыть обращение: оно уходит из очереди, история остаётся в сессии. */
+export async function closeHitlSession(sessionId: string): Promise<AdminHitlResult> {
+  const result = await post<{ ok: true; status: string }>('/hitl', { action: 'close', sessionId });
+
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, status: result.data.status };
 }

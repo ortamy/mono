@@ -310,3 +310,60 @@ export async function closeIntent(id: string, status: IntentStatus): Promise<voi
     found.settledAt = settledAt;
   });
 }
+/* -------------------------------------------------------------------------- */
+/* Админка: список счетов                                                     */
+/* -------------------------------------------------------------------------- */
+
+/** Сколько минут открытый счёт считаем «зависшим» и показываем админу. */
+export const INTENT_ATTENTION_MINUTES = 30;
+
+/**
+ * Требует ли счёт человека.
+ *
+ * Два случая: недоплата (деньги пришли, но меньше цены тарифа — решение
+ * принимать вручную) и открытый счёт, которому больше получаса (клиент начал
+ * платить и не закончил; возможно, ждёт поддержки). `expired` и `paid` — факт,
+ * а не задача: их показывает статус, но в блок внимания они не попадают.
+ */
+export function intentNeedsAttention(intent: PaymentIntent, now = Date.now()): boolean {
+  if (intent.status === 'underpaid') return true;
+  if (intent.status !== 'open') return false;
+
+  const createdMs = Date.parse(intent.createdAt);
+  if (!Number.isFinite(createdMs)) return false;
+  return now - createdMs >= INTENT_ATTENTION_MINUTES * 60 * 1000;
+}
+
+/**
+ * Счета для админского экрана криптоплатежей.
+ *
+ * До этого функция читалась только сверкой (`listOpenIntents`) и по одному
+ * токену (`findIntentByToken`): статусы `underpaid`/`expired` не были видны
+ * нигде, кроме Telegram. Недоплата — это деньги, которые уже пришли; не
+ * увидеть её в админке значит потерять.
+ */
+export async function listIntentsForAdmin(limit = 200): Promise<PaymentIntent[]> {
+  const safeLimit = Math.min(Math.max(limit, 1), 1000);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+
+    const { data, error } = await client
+      .from('payment_intents')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+
+    if (error) {
+      console.warn('[payments/intents] admin list failed:', error.message);
+      return [];
+    }
+
+    return ((data || []) as IntentRow[]).map(intentFromRow);
+  }
+
+  return readFileIntents()
+    .slice(-safeLimit)
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+}

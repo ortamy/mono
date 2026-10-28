@@ -20,12 +20,16 @@
  * «2 accounts»), и подстановка вида `{n}` её не решает.
  */
 
+import { ADMIN_OPS_EN, ADMIN_OPS_RU, type AdminOpsMessages } from './admin-i18n-ops';
 import type { Language } from './i18n';
 
 /** Вкладки админки: ключи совпадают с id в components/admin/admin-dashboard.tsx. */
 export type AdminTabKey =
   | 'overview'
   | 'leads'
+  | 'parser'
+  | 'payments'
+  | 'dialogs'
   | 'clients'
   | 'partners'
   | 'analytics'
@@ -36,7 +40,7 @@ export type AdminTabKey =
 
 /** Ключи тарифов, статусов и способов оплаты — те же union'ы, что в lib/admin/types.ts. */
 export type AdminPlanKey = 'free' | 'start' | 'growth' | 'enterprise';
-export type AdminStatusKey = 'active' | 'trial' | 'limit' | 'disabled';
+export type AdminStatusKey = 'active' | 'trial' | 'limit' | 'disabled' | 'expired' | 'blocked';
 export type AdminPaymentMethodKey = 'bank_transfer' | 'cash' | 'card' | 'crypto' | 'other';
 
 /** Заголовок вкладки, её подпись в навигации и описание в шапке. */
@@ -47,6 +51,12 @@ export interface AdminTabCopy {
 }
 
 export interface AdminMessages {
+  /**
+   * Операционные вкладки MVP: платежи, крипто-счета, заявки, диалоги, карточка
+   * клиента. Живут отдельным модулем (lib/admin-i18n-ops.ts), чтобы этот файл
+   * не превращался в свалку из двух тысяч строк.
+   */
+  ops: AdminOpsMessages;
   /** Общие кнопки и ссылки, которые повторяются в нескольких панелях. */
   common: {
     refresh: string;
@@ -559,6 +569,7 @@ const WARNINGS_EN: Record<string, string> = {
 };
 
 const ru: AdminMessages = {
+  ops: ADMIN_OPS_RU,
   common: {
     refresh: 'Обновить',
     retry: 'Повторить',
@@ -582,6 +593,8 @@ const ru: AdminMessages = {
     trial: 'Пробный период',
     limit: 'Лимит исчерпан',
     disabled: 'Виджет выключен',
+    expired: 'Оплата истекла',
+    blocked: 'Заблокирован',
   },
   paymentMethods: {
     bank_transfer: 'Банковский перевод',
@@ -607,22 +620,40 @@ const ru: AdminMessages = {
           'Что требует внимания сегодня: новые регистрации, исчерпанный лимит, выключенные виджеты и очередь эскалаций.',
       },
       leads: {
-        label: 'Лиды (Парсер)',
-        title: 'Лиды (Парсер)',
+        label: 'Заявки',
+        title: 'Заявки',
+        description:
+          'Реальные заявки из виджета: имя, телефон, услуга и статус обработки. Это деньги клиента, а не находки парсера.',
+      },
+      parser: {
+        label: 'Парсер',
+        title: 'Парсер виджетов',
         description:
           'Проверяем сайты на уже установленные чат-виджеты и находим поводы предложить замену на AI-консьержа.',
+      },
+      payments: {
+        label: 'Платежи',
+        title: 'Платежи',
+        description:
+          'Книга выручки: ручные переводы и криптоплатежи с источником, валютой и сроком подписки. Здесь же счета BlockBee.',
+      },
+      dialogs: {
+        label: 'Диалоги',
+        title: 'Диалоги',
+        description:
+          'Что посетители спрашивали и что ответил бот. Журнал пишется только для аккаунтов с ключом sk_live_.',
       },
       clients: {
         label: 'Клиенты',
         title: 'Клиенты',
         description:
-          'Все аккаунты self-serve: клиника, тариф, израсходованные диалоги и состояние виджета.',
+          'Все аккаунты self-serve: компания, тариф, израсходованные диалоги и состояние виджета.',
       },
       partners: {
         label: 'Партнёры',
         title: 'Партнёры',
         description:
-          'Партнёрская программа: кто привёл клиник, сколько начислено и кому уже выплачено.',
+          'Партнёрская программа: кто привёл компаний, сколько начислено и кому уже выплачено.',
       },
       analytics: {
         label: 'Аналитика',
@@ -729,7 +760,7 @@ const ru: AdminMessages = {
       empty: 'Все виджеты включены.',
     },
     moreInClients: (count) => `Ещё ${count} в клиентах`,
-    clinicNotSet: 'Клиника не указана',
+    clinicNotSet: 'Компания не указана',
     visitorWaiting: 'Посетитель ждёт ответа',
     plansLine: (names) =>
       `Тарифы: ${names}. Активация — в карточке «Лимит исчерпан» или во вкладке «Клиенты».`,
@@ -742,7 +773,7 @@ const ru: AdminMessages = {
     paidGoal: 'Цель 10 клиентов',
     leads30: 'Лиды за 30 дней',
     dialogs30: 'Диалоги за 30 дней',
-    toPrevMonth: (amount) => `к прошлому месяцу · ${amount}`,
+    toPrevMonth: (amount) => `к началу месяца · ${amount}`,
     toPrev30: 'к прошлым 30 дням',
     freeToPaid: (percent) => `Free→Paid: ${percent}`,
   },
@@ -830,8 +861,8 @@ const ru: AdminMessages = {
       if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} аккаунта`;
       return `${count} аккаунтов`;
     },
-    searchLabel: 'Поиск по email, клинике или домену',
-    searchPlaceholder: 'Поиск по email, клинике или домену',
+    searchLabel: 'Поиск по email, компании или домену',
+    searchPlaceholder: 'Поиск по email, компании или домену',
     statusFilterAria: 'Фильтр по статусу',
     filters: {
       all: 'Все статусы',
@@ -839,6 +870,8 @@ const ru: AdminMessages = {
       trial: 'Пробные',
       limit: 'Лимит исчерпан',
       disabled: 'Виджет выключен',
+      expired: 'Оплата истекла',
+      blocked: 'Заблокированные',
     },
     shownOf: (visible, total) => `${visible} из ${total}`,
     emptyTitle: 'Аккаунтов пока нет',
@@ -850,13 +883,13 @@ const ru: AdminMessages = {
     resetFilters: 'Сбросить фильтры',
     tableCaption: 'Список аккаунтов клиентов',
     thEmail: 'Email',
-    thClinic: 'Название клиники',
+    thClinic: 'Название компании',
     thPlan: 'Тариф',
     thDialogs: 'Потрачено диалогов',
     thStatus: 'Статус',
     thActions: 'Действия',
     since: (date) => `с ${date}`,
-    clinic: 'Клиника',
+    clinic: 'Компания',
     domain: 'Домен',
     unlimited: 'без лимита',
     activated: (plan, email) => `Тариф «${plan}» активирован для ${email}.`,
@@ -986,7 +1019,7 @@ const ru: AdminMessages = {
     type: 'Тип',
     schedule: 'Расписание',
     topic: 'Тема',
-    topicPlaceholder: 'Почему клиника теряет пациентов ночью',
+    topicPlaceholder: 'Почему бизнес теряет клиентов ночью',
     drafts: 'Черновиков',
     paths: 'Маршруты (пусто — все страницы app/)',
     pathsPlaceholder: '/, /web, /agents',
@@ -1059,7 +1092,7 @@ const ru: AdminMessages = {
     generateTitle: 'Сгенерировать AI-пост',
     generateText:
       'Тема и аудитория уходят в модель; обратно приходит черновик со структурой, SEO-заголовком и описанием.',
-    topicPlaceholder: 'Тема: сколько стоит сайт для стоматологии в Тбилиси',
+    topicPlaceholder: 'Тема: сколько стоит сайт для бизнеса в Тбилиси',
     audiencePlaceholder: 'Аудитория (необязательно)',
     generating: 'Генерируем…',
     generate: 'Сгенерировать',
@@ -1139,7 +1172,7 @@ const ru: AdminMessages = {
   partners: {
     heading: 'Партнёры',
     subtitleBefore:
-      'Партнёрская программа: кто привёл клиник, сколько начислено и сколько осталось выплатить. Партнёры регистрируются на ',
+      'Партнёрская программа: кто привёл компаний, сколько начислено и сколько осталось выплатить. Партнёры регистрируются на ',
     subtitleAfter: '.',
     storageSupabase: 'Supabase',
     storageFile: 'Файл',
@@ -1179,6 +1212,7 @@ const ru: AdminMessages = {
 };
 
 const en: AdminMessages = {
+  ops: ADMIN_OPS_EN,
   common: {
     refresh: 'Refresh',
     retry: 'Retry',
@@ -1202,6 +1236,8 @@ const en: AdminMessages = {
     trial: 'Trial',
     limit: 'Limit reached',
     disabled: 'Widget off',
+    expired: 'Payment expired',
+    blocked: 'Blocked',
   },
   paymentMethods: {
     bank_transfer: 'Bank transfer',
@@ -1227,22 +1263,40 @@ const en: AdminMessages = {
           'What needs attention today: new signups, exhausted limits, disabled widgets and the escalation queue.',
       },
       leads: {
-        label: 'Leads (parser)',
-        title: 'Leads (parser)',
+        label: 'Leads',
+        title: 'Leads',
+        description:
+          'Real widget leads: name, phone, service and handling status. This is client revenue, not parser findings.',
+      },
+      parser: {
+        label: 'Parser',
+        title: 'Widget parser',
         description:
           'We check websites for chat widgets already installed and find reasons to offer an AI concierge replacement.',
+      },
+      payments: {
+        label: 'Payments',
+        title: 'Payments',
+        description:
+          'Revenue ledger: manual transfers and crypto payments with source, currency and subscription term. BlockBee invoices live here too.',
+      },
+      dialogs: {
+        label: 'Dialogs',
+        title: 'Dialogs',
+        description:
+          'What visitors asked and what the bot answered. The log exists only for accounts with sk_live_ keys.',
       },
       clients: {
         label: 'Clients',
         title: 'Clients',
         description:
-          'Every self-serve account: clinic, plan, conversations used and widget status.',
+          'Every self-serve account: company, plan, conversations used and widget status.',
       },
       partners: {
         label: 'Partners',
         title: 'Partners',
         description:
-          'Partner program: who brought clinics, how much was accrued and who has already been paid.',
+          'Partner program: who brought companies, how much was accrued and who has already been paid.',
       },
       analytics: {
         label: 'Analytics',
@@ -1348,7 +1402,7 @@ const en: AdminMessages = {
       empty: 'All widgets are on.',
     },
     moreInClients: (count) => `${count} more in Clients`,
-    clinicNotSet: 'Clinic not specified',
+    clinicNotSet: 'Company not specified',
     visitorWaiting: 'The visitor is waiting for an answer',
     plansLine: (names) =>
       `Plans: ${names}. Activation is in the “Limit reached” card or on the “Clients” tab.`,
@@ -1361,7 +1415,7 @@ const en: AdminMessages = {
     paidGoal: 'Goal: 10 clients',
     leads30: 'Leads, 30 days',
     dialogs30: 'Conversations, 30 days',
-    toPrevMonth: (amount) => `vs last month · ${amount}`,
+    toPrevMonth: (amount) => `vs month start · ${amount}`,
     toPrev30: 'vs the previous 30 days',
     freeToPaid: (percent) => `Free→Paid: ${percent}`,
   },
@@ -1443,8 +1497,8 @@ const en: AdminMessages = {
     subtitleCode: 'data/accounts.json',
     subtitleAfter: '. Passwords and keys never reach this table.',
     accountCount: (count) => (count === 1 ? '1 account' : `${count} accounts`),
-    searchLabel: 'Search by email, clinic or domain',
-    searchPlaceholder: 'Search by email, clinic or domain',
+    searchLabel: 'Search by email, company or domain',
+    searchPlaceholder: 'Search by email, company or domain',
     statusFilterAria: 'Filter by status',
     filters: {
       all: 'All statuses',
@@ -1452,6 +1506,8 @@ const en: AdminMessages = {
       trial: 'Trial',
       limit: 'Limit reached',
       disabled: 'Widget off',
+      expired: 'Payment expired',
+      blocked: 'Blocked',
     },
     shownOf: (visible, total) => `${visible} of ${total}`,
     emptyTitle: 'No accounts yet',
@@ -1463,13 +1519,13 @@ const en: AdminMessages = {
     resetFilters: 'Reset filters',
     tableCaption: 'Client accounts list',
     thEmail: 'Email',
-    thClinic: 'Clinic name',
+    thClinic: 'Company name',
     thPlan: 'Plan',
     thDialogs: 'Conversations used',
     thStatus: 'Status',
     thActions: 'Actions',
     since: (date) => `since ${date}`,
-    clinic: 'Clinic',
+    clinic: 'Company',
     domain: 'Domain',
     unlimited: 'unlimited',
     activated: (plan, email) => `The “${plan}” plan is now active for ${email}.`,
@@ -1593,7 +1649,7 @@ const en: AdminMessages = {
     type: 'Type',
     schedule: 'Schedule',
     topic: 'Topic',
-    topicPlaceholder: 'Why clinics lose patients at night',
+    topicPlaceholder: 'Why businesses lose clients at night',
     drafts: 'Drafts',
     paths: 'Paths (empty — all app/ pages)',
     pathsPlaceholder: '/, /web, /agents',
@@ -1666,7 +1722,7 @@ const en: AdminMessages = {
     generateTitle: 'Generate an AI post',
     generateText:
       'The topic and audience go to the model; a draft comes back with structure, an SEO title and a description.',
-    topicPlaceholder: 'Topic: how much a dental website costs in Tbilisi',
+    topicPlaceholder: 'Topic: how much a business website costs in Tbilisi',
     audiencePlaceholder: 'Audience (optional)',
     generating: 'Generating…',
     generate: 'Generate',
@@ -1740,7 +1796,7 @@ const en: AdminMessages = {
   partners: {
     heading: 'Partners',
     subtitleBefore:
-      'Partner program: who brought clinics, how much was accrued and how much is left to pay. Partners sign up at ',
+      'Partner program: who brought companies, how much was accrued and how much is left to pay. Partners sign up at ',
     subtitleAfter: '.',
     storageSupabase: 'Supabase',
     storageFile: 'File',

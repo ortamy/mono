@@ -8,8 +8,15 @@ import type { AccountPlan } from '@/lib/accounts/types';
  * подписи — ни `fs`, ни `crypto`, ни `next/server`.
  */
 
-/** Состояние аккаунта в таблице клиентов. */
-export type AdminAccountStatus = 'active' | 'trial' | 'limit' | 'disabled';
+/**
+ * Состояние аккаунта в таблице клиентов.
+ *
+ * Порядок разбора в `adminRowOf`: blocked → disabled → expired → active →
+ * limit → trial. Административная блокировка важнее выключенного виджета
+ * (клиент сам выключил, но мы его ещё и заблокировали), а просрочка важнее
+ * «просто оплачен» — именно её администратор ищет глазами.
+ */
+export type AdminAccountStatus = 'active' | 'trial' | 'limit' | 'disabled' | 'expired' | 'blocked';
 
 /** Строка таблицы «Клиенты». Пароль, соль и API-ключ сюда не попадают. */
 export interface AdminAccountRow {
@@ -26,6 +33,28 @@ export interface AdminAccountRow {
   createdAt: string;
   /** Загружена ли база знаний — шаг воронки «Регистрация → Оплата». */
   knowledgeLoaded: boolean;
+  /** Административная блокировка: виджет отвечает 403. */
+  blocked: boolean;
+  /** Причина для клиента; пусто — не указана. */
+  blockedReason: string;
+  /** Записанный срок подписки. null — не активировали или запись до миграции 018. */
+  planExpiresAt: string | null;
+  /**
+   * Фактический срок: записанный `plan_expires_at`, а если его нет — выведенный
+   * из книги платежей (максимальная дата оплаты + период). Вывод помечен
+   * `paidUntilDerived`, чтобы админка не выдавала расчёт за факт.
+   */
+  paidUntil: string | null;
+  /** true — срок выведен из платежей, а не записан при активации. */
+  paidUntilDerived: boolean;
+  /** Дата последнего платежа из книги выручки. */
+  lastPaidAt: string | null;
+  /** Сумма последнего платежа (в его валюте). */
+  lastPaymentAmount: number | null;
+  /** Валюта последнего платежа: USD или GEL. */
+  lastPaymentCurrency: string | null;
+  /** Способ последнего платежа. */
+  lastPaymentMethod: PaymentMethod | null;
 }
 
 export interface AdminPlanCount {
@@ -50,6 +79,14 @@ export interface AdminStats {
   /** Заявки из виджета за последние 24 часа. */
   newLeads24h: number;
   byPlan: AdminPlanCount[];
+  /** Заблокированные администратором аккаунты. */
+  blockedAccounts: number;
+  /** Оплаченные, но срок вышел: их и догоняет администратор. */
+  expiredAccounts: number;
+  /** Срок истекает в ближайшие EXPIRING_SOON_DAYS дней. */
+  expiringAccounts: number;
+  /** Страховка: платный тариф без срока (запись до миграции 018). */
+  openEndedAccounts: number;
 }
 
 /** Ожидающая менеджера сессия для блока «Требует внимания». */
@@ -60,6 +97,16 @@ export interface AdminWaitingSession {
   reason?: string;
   lastUserMessage?: string;
   updatedAt: string;
+  /** Короткий код `#a1b2c3` — по нему менеджер отвечает из Telegram. */
+  code?: string;
+  /** Сколько минут посетитель ждёт ответа. */
+  waitingMinutes?: number;
+  /**
+   * Чат менеджера и id уведомлений: по ним строится ссылка на тред в
+   * Telegram. Без них админка знала «кто ждёт», но не давала перейти к ответу.
+   */
+  telegramChatId?: string;
+  telegramMessageIds?: number[];
 }
 
 /** Откуда админка читает данные: Supabase или локальный файл. */
@@ -74,6 +121,9 @@ export type PaidPlan = Exclude<AccountPlan, 'free'>;
  * блокчейном превращается в догадки.
  */
 export type PaymentMethod = 'bank_transfer' | 'cash' | 'card' | 'crypto' | 'other';
+
+/** Валюта ручного платежа. USD — прайс витрины, GEL — перевод через TBC. */
+export type PaymentCurrency = 'USD' | 'GEL';
 
 /** Тарифы и суммы по умолчанию для модалки активации. Цены — в USD. */
 export const ADMIN_PAID_PLANS: { id: PaidPlan; label: string; amount: number }[] = [
@@ -90,6 +140,11 @@ export const ADMIN_PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
   { id: 'other', label: 'Другое' },
 ];
 
+export const ADMIN_PAYMENT_CURRENCIES: PaymentCurrency[] = ['USD', 'GEL'];
+
+/** Сколько периодов можно оплатить одной активацией (месяцев вперёд). */
+export const ADMIN_MAX_PLAN_PERIODS = 12;
+
 /** Находка парсера — для блока «Аналитика». */
 export interface AdminFoundChat {
   url: string;
@@ -105,6 +160,105 @@ export interface AdminOverview {
   waitingSessions: AdminWaitingSession[];
   storageMode: AdminStorageMode;
   generatedAt: string;
+}
+
+/** Строка книги выручки (`payments`) в форме для админки. */
+export interface AdminPaymentRow {
+  id: string;
+  accountId: string | null;
+  accountEmail: string;
+  accountName: string;
+  plan: PaidPlan;
+  amount: number;
+  currency: string;
+  /** Дата оплаты, YYYY-MM-DD (так хранится в БД). */
+  paidAt: string;
+  method: PaymentMethod;
+  note: string;
+  /** Шлюз: blockbee | confirmo | null (ручной перевод). */
+  provider: string | null;
+  providerPaymentId: string | null;
+  /** Сколько реально пришло после комиссии шлюза. */
+  valueForwarded: number | null;
+  createdBy: string | null;
+  createdAt: string;
+}
+
+/** Итоги по книге: используются в шапке вкладки «Платежи». */
+export interface AdminPaymentSummary {
+  count: number;
+  /** Суммы по валютам: смешивать USD и GEL в одно число нельзя. */
+  byCurrency: { currency: string; amount: number }[];
+}
+
+/** Счёт на криптооплату (BlockBee) в форме для админки. */
+export interface AdminIntentRow {
+  id: string;
+  accountId: string | null;
+  accountEmail: string;
+  accountName: string;
+  plan: PaidPlan;
+  coin: string;
+  addressIn: string;
+  amountUsd: number;
+  status: 'open' | 'paid' | 'expired' | 'underpaid';
+  createdAt: string;
+  expiresAt: string;
+  settledAt: string | null;
+  /** Сколько минут счёту — «висит» считается от этого. */
+  ageMinutes: number;
+  /**
+   * true — счёт требует человека: недоплата или открытый счёт, которому больше
+   * 30 минут. Остальные статусы информационные.
+   */
+  needsAttention: boolean;
+}
+
+export interface AdminIntentSummary {
+  open: number;
+  paid: number;
+  expired: number;
+  underpaid: number;
+  needsAttention: number;
+}
+
+/** Заявка из виджета (`leads`) в форме для админки. */
+export interface AdminLeadRow {
+  id: string;
+  accountId: string | null;
+  accountName: string;
+  accountEmail: string;
+  name: string;
+  phone: string;
+  service: string;
+  goal: string;
+  /** Желаемая дата визита (свободный текст: дата, иногда с временем). */
+  visitDate: string;
+  source: string;
+  status: 'new' | 'contacted' | 'booked' | 'won' | 'lost';
+  notes: string;
+  createdAt: string;
+}
+
+/** Одно сообщение расшифровки диалога. */
+export interface AdminChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  message: string;
+  createdAt: string;
+}
+
+/** Диалог в списке «Диалоги». */
+export interface AdminDialogRow {
+  dialogId: string;
+  accountId: string;
+  accountEmail: string;
+  accountName: string;
+  startedAt: string;
+  lastAt: string;
+  messageCount: number;
+  lastMessage: string;
+  lastRole: 'user' | 'assistant';
 }
 
 export const ADMIN_PLAN_LABELS: Record<AccountPlan, string> = {
@@ -140,5 +294,15 @@ export const ADMIN_STATUS_META: Record<
     label: 'Виджет выключен',
     dot: 'bg-agentos-faint',
     pill: 'border-agentos-line bg-agentos-bg text-agentos-subtle',
+  },
+  expired: {
+    label: 'Оплата истекла',
+    dot: 'bg-agentos-down',
+    pill: 'border-agentos-down/40 bg-agentos-down/10 text-agentos-down',
+  },
+  blocked: {
+    label: 'Заблокирован',
+    dot: 'bg-agentos-down',
+    pill: 'border-agentos-down/50 bg-agentos-down/15 text-agentos-down',
   },
 };

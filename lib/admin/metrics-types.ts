@@ -99,6 +99,14 @@ export interface AdminMetrics {
     leads: MetricBlock;
     dialogs: MetricBlock;
     registrations: MetricBlock;
+    /**
+     * Аккаунты, у которых был хотя бы один диалог за окно.
+     *
+     * Отдельно от `paidClients`: платный аккаунт без диалогов — это деньги,
+     * которые скоро закончатся, а «активные» показывают, пользуются ли
+     * продуктом вообще.
+     */
+    activeAccounts: MetricBlock;
   };
   series: {
     registrations: DailyMetricPoint[];
@@ -107,6 +115,17 @@ export interface AdminMetrics {
   };
   funnel: FunnelStep[];
   plans: PlanMetric[];
+  /**
+   * Фактически полученное по книге платежей за окно.
+   *
+   * Отдельно от MRR, потому что это разные величины: MRR — сколько платят в
+   * месяц по тарифам, а здесь — сколько денег реально пришло, по валютам.
+   * Сложить USD и GEL в одно число нельзя, поэтому массив, а не скаляр.
+   */
+  revenue: {
+    payments: number;
+    byCurrency: { currency: string; amount: number }[];
+  };
   widget: WidgetMetricSummary;
   parser: ParserMetricSummary;
   system: SystemMetricSummary;

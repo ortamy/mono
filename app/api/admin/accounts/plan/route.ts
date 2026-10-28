@@ -4,17 +4,32 @@ import { z } from 'zod';
 import { adminRequestLogin } from '@/lib/admin/auth';
 import { logAdminAction } from '@/lib/admin/audit';
 import { AccountError, accountById, updateAccountPlan } from '@/lib/accounts/server';
-import { createPayment } from '@/lib/admin/payments';
+import { nextPlanExpiry } from '@/lib/accounts/lifecycle';
+import { createPayment, findRecentDuplicatePayment } from '@/lib/admin/payments';
 import { createCommissionForPayment } from '@/lib/partners/server';
 import { escapeHtml, sendTelegram } from '@/lib/telegram';
-import { ADMIN_PAID_PLANS, ADMIN_PAYMENT_METHODS } from '@/lib/admin/types';
+import { ADMIN_MAX_PLAN_PERIODS, ADMIN_PAID_PLANS, ADMIN_PAYMENT_METHODS } from '@/lib/admin/types';
 
 /**
  * POST /api/admin/accounts/plan — активация тарифа.
  *
- * Это не косметическая правка plan: действие фиксирует платёж, пишет audit log
- * и уведомляет Telegram. Если платёж не записался, план откатывается к
- * предыдущему — иначе в базе был бы оплаченный тариф без следа денег.
+ * Это не косметическая правка plan: действие фиксирует платёж, продлевает срок
+ * подписки, пишет audit log и уведомляет Telegram. Если платёж не записался,
+ * план и срок откатываются к предыдущим — иначе в базе был бы оплаченный тариф
+ * без следа денег.
+ *
+ * Три правки по итогам аудита MVP:
+ *   1. Способ `crypto` больше не отвергается: UI предлагал его с самого начала,
+ *      а схема принимала четыре значения из пяти, и выбор «Крипта» давал 400.
+ *   2. Появилась валюта. Клиенты платят через TBC в лари, а книга выручки
+ *      писала всё в USD: перевод в ₾ учитывался как доллары и завышал отчёт.
+ *   3. Появился срок. Раньше оплата включала тариф «навсегда» — вопрос «кто не
+ *      оплатил этот месяц» не имел ответа, а MRR только рос.
+ *
+ * Идемпотентность: у ручного платежа пустой `note`, поэтому уникальный индекс
+ * на нём не защищает. Двойной клик по «Активировать» создавал вторую строку в
+ * книге и второе партнёрское начисление — теперь похожий платёж за минуту
+ * отвергается.
  */
 
 export const runtime = 'nodejs';
@@ -28,7 +43,11 @@ const schema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Дата должна быть в формате YYYY-MM-DD')
     .refine((value) => !Number.isNaN(Date.parse(value)), 'Некорректная дата'),
-  method: z.enum(['bank_transfer', 'cash', 'card', 'other']),
+  method: z.enum(['bank_transfer', 'cash', 'card', 'crypto', 'other']),
+  /** Валюта перевода. По умолчанию USD — цены витрины в долларах. */
+  currency: z.enum(['USD', 'GEL']).default('USD'),
+  /** Сколько периодов (месяцев) оплачено. Один период — 30 дней. */
+  periods: z.number().int().min(1).max(ADMIN_MAX_PLAN_PERIODS).default(1),
   note: z.string().trim().max(1000).optional(),
 });
 
@@ -38,6 +57,19 @@ function planLabel(plan: string): string {
 
 function methodLabel(method: string): string {
   return ADMIN_PAYMENT_METHODS.find((item) => item.id === method)?.label ?? method;
+}
+
+/** YYYY-MM-DD в локали Тбилиси — для сообщения в Telegram. */
+function dateLabel(iso: string | null): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tbilisi',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
 }
 
 export async function POST(request: NextRequest) {
@@ -61,7 +93,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { accountId, plan, amount, paidAt, method, note } = parsed.data;
+  const { accountId, plan, amount, paidAt, method, currency, periods, note } = parsed.data;
 
   try {
     const account = await accountById(accountId);
@@ -69,8 +101,28 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Аккаунт не найден' }, { status: 404 });
     }
 
+    const duplicate = await findRecentDuplicatePayment({ accountId, plan, amount, paidAt });
+    if (duplicate) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'Такой платёж уже записан минуту назад — обновите страницу, чтобы увидеть его',
+        },
+        { status: 409 },
+      );
+    }
+
     const previousPlan = account.plan;
-    const updated = await updateAccountPlan(accountId, plan);
+    const previousStartedAt = account.planStartedAt ?? null;
+    const previousExpiresAt = account.planExpiresAt ?? null;
+
+    // Продление от max(дата оплаты, текущий срок): оплата заранее не сгорает,
+    // оплата с опозданием не дарит просроченные дни.
+    const expiresAt = nextPlanExpiry(previousExpiresAt, paidAt, periods);
+    const updated = await updateAccountPlan(accountId, plan, {
+      startedAt: new Date().toISOString(),
+      expiresAt,
+    });
 
     let payment;
     try {
@@ -78,15 +130,19 @@ export async function POST(request: NextRequest) {
         accountId,
         plan,
         amount,
+        currency,
         paidAt,
         method,
         note,
         createdBy: actor,
       });
     } catch (paymentError) {
-      // Плана без платежа быть не должно: откатываем, чтобы админ повторил
-      // действие, а не искал вручную, почему деньги «не сошлись».
-      await updateAccountPlan(accountId, previousPlan).catch((rollbackError) => {
+      // Плана без платежа быть не должно: откатываем и тариф, и срок, чтобы
+      // админ повторил действие, а не искал вручную, почему деньги «не сошлись».
+      await updateAccountPlan(accountId, previousPlan, {
+        startedAt: previousStartedAt ?? new Date().toISOString(),
+        expiresAt: previousExpiresAt,
+      }).catch((rollbackError) => {
         console.error(
           '[api/admin/plan] rollback failed:',
           rollbackError instanceof Error ? rollbackError.message : rollbackError,
@@ -104,9 +160,11 @@ export async function POST(request: NextRequest) {
         from: previousPlan,
         to: plan,
         amount,
-        currency: 'USD',
+        currency,
+        periods,
         paidAt,
         method,
+        expiresAt,
         paymentId: payment.id,
       },
     });
@@ -135,10 +193,12 @@ export async function POST(request: NextRequest) {
       [
         '<b>Тариф активирован</b>',
         '',
-        `Клиника: ${escapeHtml(account.clinicName || 'без названия')}`,
+        `Компания: ${escapeHtml(account.clinicName || 'без названия')}`,
         `Email: ${escapeHtml(account.email)}`,
         `Тариф: ${escapeHtml(planLabel(plan))}`,
-        `Сумма: $${amount}`,
+        `Сумма: ${amount} ${escapeHtml(currency)}`,
+        `Периодов: ${periods}`,
+        `Оплачено до: ${escapeHtml(dateLabel(expiresAt))}`,
         `Дата оплаты: ${escapeHtml(paidAt)}`,
         `Способ: ${escapeHtml(methodLabel(method))}`,
         affiliateCommission
@@ -154,6 +214,7 @@ export async function POST(request: NextRequest) {
       ok: true,
       account: updated,
       payment: { id: payment.id, createdAt: payment.createdAt },
+      period: { startedAt: updated.planStartedAt ?? null, expiresAt: updated.planExpiresAt ?? null },
       affiliate: affiliateCommission
         ? {
             amount: affiliateCommission.amount,

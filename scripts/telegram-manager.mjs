@@ -200,6 +200,27 @@ export function storeManagerReply(message) {
     return null;
   }
 
+  // Тот же отказ, что в lib/widget-sessions.appendManagerMessage: отвечать можно
+  // только в сессию, которая реально ждёт. Без проверки скрипт (второй писатель
+  // файла сессий) дописывал ответ в уже закрытое обращение, и менеджер видел
+  // «отправлено» там, где клиент ничего не получит.
+  if (session.status !== 'waiting_manager') {
+    log(`сессия ${session.sessionId} уже не ждёт менеджера — ответ не сохранён`);
+    return null;
+  }
+
+  // Allowlist чата: ответ из постороннего чата (пересланное сообщение, другой
+  // бот) не должен попадать клиенту. Если список пуст, проверка пропускается —
+  // так же ведёт себя вебхук.
+  const allowedChats = [process.env.TELEGRAM_CHAT_ID, session.telegramChatId]
+    .map((value) => (value === undefined || value === null ? '' : String(value).trim()))
+    .filter(Boolean);
+  const incomingChat = message.chat && message.chat.id !== undefined ? String(message.chat.id) : '';
+  if (incomingChat && allowedChats.length > 0 && allowedChats.indexOf(incomingChat) === -1) {
+    log(`сообщение из постороннего чата ${incomingChat} проигнорировано`);
+    return null;
+  }
+
   if (codeMatch) {
     text = text.slice(codeMatch[0].length).trim();
     if (!text) return null;

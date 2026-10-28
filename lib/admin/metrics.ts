@@ -1,6 +1,8 @@
 import { listAccountLogsForAnalytics, listAccountsForAdmin } from '@/lib/accounts/server';
 import type { AccountPlan } from '@/lib/accounts/types';
 import { listLeads } from '@/lib/leads/server';
+import { planPhaseOf } from '@/lib/accounts/lifecycle';
+import { listPayments } from './payments';
 import { listParserFindings } from '@/lib/parser-findings';
 import { PILOT_CLIENTS } from '@/lib/pilot-clients';
 import { storageMode } from '@/lib/store/supabase';
@@ -354,7 +356,7 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
   const monthStartMs = currentMonthStartMs(now);
   const dateKeys = lastDateKeys(now, RANGE_DAYS);
 
-  const [mode, accounts, logs, leads, findings, actions, widgetEvents] = await Promise.all([
+  const [mode, accounts, logs, leads, findings, actions, widgetEvents, payments] = await Promise.all([
     safeLoad('режим хранилища', storageMode(), 'file' as const, warnings),
     safeLoad('клиенты', listAccountsForAdmin(), [], warnings),
     safeLoad('журнал диалогов', listAccountLogsForAnalytics(new Date(previousFromMs).toISOString()), [], warnings),
@@ -362,6 +364,14 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     safeLoad('находки парсера', listParserFindings(), [], warnings),
     safeLoad('журнал действий', listAdminActions(5000), [], warnings),
     safeLoad('события виджета', listWidgetEventsSince(new Date(previousFromMs).toISOString()), null, warnings),
+    // Ошибка чтения книги не роняет дашборд: блок выручки просто будет пустым,
+    // а в warnings попадёт причина.
+    safeLoad(
+      'книга платежей',
+      listPayments({ limit: 1000 }).then((result) => result.payments),
+      [],
+      warnings,
+    ),
   ]);
 
   let waitingNow = 0;
@@ -374,7 +384,15 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
   }
 
   const planActions = actions.filter((action) => action.action === 'plan_activated');
-  const currentMrr = accounts.reduce((total, account) => total + planPrice(account.plan), 0);
+
+  // MRR считаем только по действующим подпискам. Раньше сюда попадали все
+  // платные аккаунты без разбора срока: клиент, оплативший один месяц, приносил
+  // «выручку» в дашборде навсегда, и метрика могла только расти. Просроченные
+  // видны отдельно в блоке внимания и в статусах клиентов.
+  const billableAccounts = accounts.filter(
+    (account) => planPhaseOf({ plan: account.plan, expiresAt: account.paidUntil }) !== 'expired',
+  );
+  const currentMrr = billableAccounts.reduce((total, account) => total + planPrice(account.plan), 0);
   const previous = snapshotAt(accounts, planActions, monthStartMs);
   const paidClients = accounts.filter((account) => account.plan !== 'free').length;
   const freeClients = accounts.length - paidClients;
@@ -387,6 +405,44 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
   const dialogs = firstSeenDialogs(logs);
   const dialogsInRange = dialogs.filter((dialog) => inRange(dialog.createdAt, fromMs, nowMs));
   const dialogsPrevious = dialogs.filter((dialog) => inRange(dialog.createdAt, previousFromMs, fromMs));
+
+  // Активный = был диалог за окно. `firstSeenDialogs` уже сгруппировал строки
+  // журнала, но клиент в них потерян — поэтому считаем по исходным записям.
+  const activeClientIds = new Set(
+    logs.filter((row) => inRange(row.createdAt, fromMs, nowMs)).map((row) => row.clientId),
+  );
+  const activeAccountsInRange = accounts.filter((account) => activeClientIds.has(account.id)).length;
+  const activeAccountsPrevious = new Set(
+    logs.filter((row) => inRange(row.createdAt, previousFromMs, fromMs)).map((row) => row.clientId),
+  ).size;
+
+  // Выручка по книге: только платежи с датой оплаты внутри окна. Валюта
+  // сохраняется как есть — USD и GEL не складываются.
+  const revenueRows = payments.filter((payment) => inRange(payment.paidAt, fromMs, nowMs));
+  const revenueByCurrency = new Map<string, number>();
+  for (const payment of revenueRows) {
+    const currency = payment.currency || 'USD';
+    revenueByCurrency.set(currency, (revenueByCurrency.get(currency) ?? 0) + payment.amount);
+  }
+  // Сверка: MRR — что должны платить в месяц по тарифам, выручка — что реально
+  // пришло. Расхождение больше 10% почти всегда означает забытую активацию или
+  // платёж, записанный в чужой валюте, и его дешевле увидеть здесь, чем искать
+  // в конце месяца.
+  const usdRevenueInRange = revenueByCurrency.get('USD') ?? 0;
+  if (currentMrr > 0 && usdRevenueInRange > 0) {
+    const divergencePct = Math.abs(currentMrr - usdRevenueInRange) / currentMrr;
+    if (divergencePct > 0.1) {
+      warnings.push(
+        `MRR $${Math.round(currentMrr)} и поступления по книге за 30 дней $${Math.round(usdRevenueInRange)} расходятся на ${Math.round(divergencePct * 100)}% — сверьте активации и платежи.`,
+      );
+    }
+  }
+
+  if (revenueByCurrency.size > 1) {
+    warnings.push(
+      'Выручка пришла в разных валютах: MRR считается только в USD, суммы в GEL показаны отдельно и в него не входят.',
+    );
+  }
 
   const leadsInRange = leads.filter((lead) => inRange(lead.createdAt, fromMs, nowMs));
   const leadsPrevious = leads.filter((lead) => inRange(lead.createdAt, previousFromMs, fromMs));
@@ -478,6 +534,11 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
         previous: registrationsPrevious.length,
         deltaPct: deltaPct(registrationsInRange.length, registrationsPrevious.length),
       },
+      activeAccounts: {
+        current: activeAccountsInRange,
+        previous: activeAccountsPrevious,
+        deltaPct: deltaPct(activeAccountsInRange, activeAccountsPrevious),
+      },
     },
     series: {
       registrations: bucketSeries(registrationsInRange, dateKeys),
@@ -485,7 +546,13 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
       leads: bucketSeries(leadsInRange, dateKeys),
     },
     funnel: buildFunnel(accounts),
-    plans: buildPlans(accounts),
+    plans: buildPlans(billableAccounts),
+    revenue: {
+      payments: revenueRows.length,
+      byCurrency: Array.from(revenueByCurrency.entries())
+        .map(([currency, amount]) => ({ currency, amount: Math.round(amount * 100) / 100 }))
+        .sort((left, right) => right.amount - left.amount),
+    },
     widget,
     parser,
     system,

@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import { LeadError } from './errors';
 
 /**
  * Заявки из виджета. Раньше self-serve заявки жили только в Telegram и
@@ -228,4 +229,116 @@ export async function countNewLeads(hours = 24): Promise<number> {
   }
 
   return readFileLeads().filter((lead) => lead.createdAt >= since).length;
+}
+/* -------------------------------------------------------------------------- */
+/* Админка: выборка и правка                                                  */
+/* -------------------------------------------------------------------------- */
+
+export const LEAD_STATUSES = ['new', 'contacted', 'booked', 'won', 'lost'] as const;
+export type LeadStatusValue = (typeof LEAD_STATUSES)[number];
+
+export function isLeadStatus(value: unknown): value is LeadStatusValue {
+  return typeof value === 'string' && (LEAD_STATUSES as readonly string[]).includes(value);
+}
+
+export interface LeadQuery {
+  status?: string;
+  accountId?: string;
+  /** За сколько последних дней. 0 или undefined — всё время. */
+  days?: number;
+  limit?: number;
+}
+
+/**
+ * Заявки с фильтрами для админского экрана.
+ *
+ * Отличие от `listLeads`: тот отдаёт «последние N вообще» и используется
+ * метриками, а здесь нужен фильтр по статусу и периоду — иначе разбирать
+ * десятки заявок глазами в одном списке невозможно.
+ *
+ * Фильтр по статусу применяется в БД, а не в памяти: заявок со временем станет
+ * больше, чем разумно тянуть в процесс.
+ */
+export async function listLeadsFiltered(query: LeadQuery = {}): Promise<AdminLead[]> {
+  const limit = Math.min(Math.max(query.limit ?? 300, 1), 2000);
+  const status = isLeadStatus(query.status) ? query.status : null;
+  const since =
+    query.days && query.days > 0
+      ? new Date(Date.now() - Math.floor(query.days) * 24 * 60 * 60 * 1000).toISOString()
+      : null;
+
+  if (await isSupabaseReady()) {
+    await seedLeadsFromFileOnce();
+    const client = serviceClient();
+    if (!client) return [];
+
+    let request = client.from('leads').select('*').order('created_at', { ascending: false }).limit(limit);
+    if (status) request = request.eq('status', status);
+    if (query.accountId) request = request.eq('account_id', query.accountId);
+    if (since) request = request.gte('created_at', since);
+
+    const { data, error } = await request;
+    if (error) throw new Error(error.message);
+    return ((data || []) as LeadRow[]).map(mapRow);
+  }
+
+  const sinceMs = since ? Date.parse(since) : null;
+  return readFileLeads()
+    .filter((lead) => {
+      if (status && lead.status !== status) return false;
+      if (query.accountId && lead.accountId !== query.accountId) return false;
+      if (sinceMs === null) return true;
+      return Date.parse(lead.createdAt) >= sinceMs;
+    })
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+    .slice(0, limit);
+}
+
+export interface LeadPatch {
+  status?: string;
+  notes?: string;
+}
+
+/**
+ * Правка заявки из админки: статус и заметка.
+ *
+ * Статус — единственное, что превращает таблицу заявок в рабочий инструмент:
+ * без него нельзя отличить «перезвонили, записали» от «ещё не трогали».
+ * Разрешённые значения проверяются здесь же, у роута иное значение отвергается.
+ */
+export async function updateLead(id: string, patch: LeadPatch): Promise<AdminLead> {
+  const update: { status?: LeadStatusValue; notes?: string | null } = {};
+
+  if (patch.status !== undefined) {
+    if (!isLeadStatus(patch.status)) throw new LeadError('Неизвестный статус заявки', 400);
+    update.status = patch.status;
+  }
+  if (patch.notes !== undefined) {
+    update.notes = patch.notes.trim().slice(0, 2000) || null;
+  }
+  if (Object.keys(update).length === 0) throw new LeadError('Нечего сохранять', 400);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase не настроен');
+
+    const { data, error } = await client.from('leads').update(update).eq('id', id).select('*').maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new LeadError('Заявка не найдена', 404);
+    return mapRow(data as LeadRow);
+  }
+
+  // Файловый стор: та же очередь записи, что у `saveLead`. Читаем под очередью,
+  // иначе параллельная заявка перезапишет правку статуса.
+  const task = writeQueue.then(() => {
+    const leads = readFileLeads();
+    const lead = leads.find((item) => item.id === id);
+    if (!lead) throw new LeadError('Заявка не найдена', 404);
+    if (update.status) lead.status = update.status;
+    if (update.notes !== undefined) lead.notes = update.notes;
+    writeFileLeads(leads);
+    return lead;
+  });
+  writeQueue = task.catch(() => undefined);
+  return task;
 }
