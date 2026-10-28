@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import Logo from '@/components/logo';
 import FooterNewsletter from '@/components/footer-newsletter';
 import { EMAIL, TELEGRAM } from '@/lib/header-nav';
+import type { Lang } from '@/lib/locale';
 
 interface FooterLink {
   label: string;
@@ -22,51 +23,125 @@ interface FooterColumn {
  * продаём, «Решения» — готовые сценарии для отраслей, «Ресурсы» — материалы,
  * «Компания и право» — кто мы и обязательные документы. Так посетитель находит
  * нужное за один взгляд, а не сканирует плоский список из двенадцати пунктов.
+ *
+ * Английская версия собирается из своих колонок, а не переводом меню на месте:
+ * в EN-подвале не может быть ссылки на русскую страницу (/demo/*, /stack,
+ * /terms), иначе клиент с запада попадает в текст, которого не понимает.
  */
-const COLUMNS: FooterColumn[] = [
-  {
-    title: 'Продукт',
-    links: [
-      // «Консьерж» ведёт на отдельный сайт продукта (/concierge), а не на
-      // главную студии: бренд mono. и продукт AI Concierge Widget разделены,
-      // и подвал это показывает так же, как шапка.
-      { label: 'Консьерж', href: '/concierge' },
-      { label: 'Услуги', href: '/agents' },
-      { label: 'Web', href: '/web' },
-      { label: 'E-commerce', href: '/mono' },
-      { label: 'Brand', href: '/brand' },
-      { label: 'Голосовой AI', href: '/voice' },
-    ],
+const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
+  ru: [
+    {
+      title: 'Продукт',
+      links: [
+        // «Консьерж» ведёт на отдельный сайт продукта (/concierge), а не на
+        // главную студии: бренд mono. и продукт AI Concierge Widget разделены,
+        // и подвал это показывает так же, как шапка.
+        { label: 'Консьерж', href: '/concierge' },
+        { label: 'Услуги', href: '/agents' },
+        { label: 'Web', href: '/web' },
+        { label: 'E-commerce', href: '/mono' },
+        { label: 'Brand', href: '/brand' },
+        { label: 'Голосовой AI', href: '/voice' },
+      ],
+    },
+    {
+      title: 'Решения',
+      links: [
+        { label: 'Для клиник', href: '/demo/dentist/' },
+        { label: 'Для отелей', href: '/demo/hotel/' },
+        { label: 'Для ресторанов', href: '/demo/restaurant/' },
+        { label: 'Для салонов', href: '/demo/beauty/' },
+      ],
+    },
+    {
+      title: 'Ресурсы',
+      links: [
+        { label: 'Блог', href: '/blog' },
+        { label: 'Стек', href: '/stack' },
+        { label: 'Аудит', href: '/audit' },
+      ],
+    },
+    {
+      title: 'Компания и право',
+      links: [
+        { label: 'Обо мне', href: '/about' },
+        { label: 'Портфолио', href: '/design' },
+        { label: 'Партнёрам', href: '/partners' },
+        { label: 'Политика конфиденциальности', href: '/privacy' },
+        { label: 'Условия использования', href: '/terms' },
+        { label: 'Telegram @mono_supporty', href: TELEGRAM, external: true },
+      ],
+    },
+  ],
+  en: [
+    {
+      title: 'Product',
+      links: [
+        { label: 'Concierge', href: '/en/concierge' },
+        { label: 'AI agents', href: '/en/agents' },
+        { label: 'Pricing', href: '/en/pricing' },
+      ],
+    },
+    {
+      title: 'Services',
+      links: [
+        { label: 'Websites', href: '/en/web' },
+        { label: 'E-commerce', href: '/en/mono' },
+        { label: 'Brand identity', href: '/en/brand' },
+      ],
+    },
+    {
+      title: 'Resources',
+      links: [
+        { label: 'Blog', href: '/en/blog' },
+        { label: 'Cases', href: '/en/agents#work' },
+        { label: 'Contact', href: '/en/contact' },
+      ],
+    },
+    {
+      title: 'Company & legal',
+      links: [
+        { label: 'About', href: '/en/about' },
+        { label: 'Privacy policy', href: '/en/privacy' },
+        { label: 'Telegram @mono_supporty', href: TELEGRAM, external: true },
+      ],
+    },
+  ],
+};
+
+/** Подписи подвала, зависящие от языка. */
+const COPY: Record<'ru' | 'en', {
+  logoAria: string;
+  tagline: string;
+  lettersTitle: string;
+  lettersText: string;
+  rights: string;
+}> = {
+  ru: {
+    logoAria: 'mono. — на главную',
+    tagline:
+      'Студия AI-разработки: проектируем и внедряем AI-агентов, автоматизируем бизнес-процессы, создаём сайты, которые считаются в метриках.',
+    lettersTitle: 'Письма mono.',
+    lettersText: 'Разборы интерфейсов и внедрений AI — раз в месяц.',
+    rights: 'Все права защищены.',
   },
-  {
-    title: 'Решения',
-    links: [
-      { label: 'Для клиник', href: '/demo/dentist/' },
-      { label: 'Для отелей', href: '/demo/hotel/' },
-      { label: 'Для ресторанов', href: '/demo/restaurant/' },
-      { label: 'Для салонов', href: '/demo/beauty/' },
-    ],
+  en: {
+    logoAria: 'mono. — home',
+    tagline:
+      'AI engineering studio: we design and ship AI agents, automate business processes and build websites that are measured, not guessed.',
+    lettersTitle: 'Letters from mono.',
+    lettersText: 'Interface teardowns and AI implementation notes — once a month.',
+    rights: 'All rights reserved.',
   },
-  {
-    title: 'Ресурсы',
-    links: [
-      { label: 'Блог', href: '/blog' },
-      { label: 'Стек', href: '/stack' },
-      { label: 'Аудит', href: '/audit' },
-    ],
-  },
-  {
-    title: 'Компания и право',
-    links: [
-      { label: 'Обо мне', href: '/about' },
-      { label: 'Портфолио', href: '/design' },
-      { label: 'Партнёрам', href: '/partners' },
-      { label: 'Политика конфиденциальности', href: '/privacy' },
-      { label: 'Условия использования', href: '/terms' },
-      { label: 'Telegram @mono_supporty', href: TELEGRAM, external: true },
-    ],
-  },
-];
+};
+
+interface SiteFooterProps {
+  /**
+   * Язык подвала. Русские страницы не передают проп и получают 'ru'; английские
+   * — lang="en", иначе подвал уводил бы клиента на русские разделы.
+   */
+  lang?: Lang;
+}
 
 /**
  * Единый подвал сайта: бренд с подпиской + четыре колонки ссылок.
@@ -78,7 +153,14 @@ const COLUMNS: FooterColumn[] = [
  * Цвета берутся только из agentos-токенов, поэтому подвал одинаково работает
  * в светлой и тёмной теме и не спорит с фоном страницы.
  */
-export default function SiteFooter() {
+export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
+  const locale: 'ru' | 'en' = lang === 'en' ? 'en' : 'ru';
+  const copy = COPY[locale];
+  const columns = COLUMNS[locale];
+  // Логотип ведёт на главную того же языка: с /en/* клиент не должен попадать
+  // на русскую главную — это выглядело бы как потеря языка при переходе.
+  const homeHref = locale === 'en' ? '/en/' : '/';
+
   return (
     <footer className="relative w-full overflow-hidden border-t border-agentos-line bg-agentos-bg text-agentos-ink">
       {/* Мягкое свечение сверху связывает подвал с контентом и убирает
@@ -92,16 +174,14 @@ export default function SiteFooter() {
         <div className="grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
           <div className="sm:col-span-2 lg:col-span-1">
             <Link
-              href="/"
-              aria-label="mono. — на главную"
+              href={homeHref}
+              aria-label={copy.logoAria}
               className="inline-flex rounded-[2px] text-[20px] font-semibold tracking-[-0.8px] text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
             >
               <Logo mutedClassName="text-agentos-faint" />
             </Link>
 
-            <p className="mt-4 max-w-[280px] text-[13px] leading-[1.6] text-agentos-muted">
-              Студия AI-разработки: проектируем и внедряем AI-агентов, автоматизируем бизнес-процессы, создаём сайты, которые считаются в метриках.
-            </p>
+            <p className="mt-4 max-w-[280px] text-[13px] leading-[1.6] text-agentos-muted">{copy.tagline}</p>
 
             {/* На планшете бренд занимает всю ширину, поэтому описание и форма
                 встают в две колонки — иначе правая половина строки пустует.
@@ -109,19 +189,17 @@ export default function SiteFooter() {
             <div className="mt-7 grid gap-6 sm:grid-cols-2 sm:gap-10 lg:grid-cols-1 lg:gap-0">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-agentos-muted">
-                  Письма mono.
+                  {copy.lettersTitle}
                 </p>
-                <p className="mt-2 text-[12px] leading-[1.55] text-agentos-subtle">
-                  Разборы интерфейсов и внедрений AI — раз в месяц.
-                </p>
+                <p className="mt-2 text-[12px] leading-[1.55] text-agentos-subtle">{copy.lettersText}</p>
               </div>
               <div className="w-full sm:max-w-[300px] lg:mt-4">
-                <FooterNewsletter />
+                <FooterNewsletter lang={locale} />
               </div>
             </div>
           </div>
 
-          {COLUMNS.map((column) => (
+          {columns.map((column) => (
             <nav key={column.title} aria-label={column.title} className="block">
               <h2 className="text-xs font-medium uppercase tracking-wider text-agentos-muted">{column.title}</h2>
               <ul className="mt-4 flex flex-col gap-3">
@@ -158,7 +236,7 @@ export default function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-agentos-line pt-6 text-[12px] text-agentos-subtle sm:mt-14 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} mono. Все права защищены.</p>
+          <p>© {new Date().getFullYear()} mono. {copy.rights}</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <a
               href={`mailto:${EMAIL}`}

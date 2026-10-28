@@ -38,6 +38,34 @@ check(
 );
 check('home stays the studio, not the product', sectionMeta('/').label === null && sectionMeta('/concierge').label !== null);
 check('voice is its own light section', sectionMeta('/voice').label === 'voice' && sectionMeta('/voice').tone === 'light');
+
+/* -------------------- EN-копии в справочнике разделов --------------------- */
+
+// Английские страницы подписаны тем же разделом, что и русские двойники:
+// locale не должен подменять раздел («mono. / en» вместо «mono. / concierge»).
+check('en home is the studio home', sectionMeta('/en').label === null);
+check('en home is light', sectionMeta('/en').tone === 'light');
+const EN_SECTIONS: Array<[string, string, string]> = [
+  ['/en/concierge', 'concierge', 'light'],
+  ['/en/pricing', 'pricing', 'light'],
+  ['/en/contact', 'contact', 'dark'],
+  ['/en/about', 'about', 'dark'],
+  ['/en/privacy', 'privacy', 'dark'],
+  ['/en/web', 'web', 'dark'],
+  ['/en/mono', 'e-commerce', 'dark'],
+  ['/en/brand', 'brand', 'dark'],
+  ['/en/blog', 'blog', 'light'],
+  ['/en/agents', 'agents', 'auto'],
+];
+for (const [path, label, tone] of EN_SECTIONS) {
+  const meta = sectionMeta(path);
+  check(`en section ${path} → ${label}/${tone}`, meta.label === label && meta.tone === tone, `${meta.label}/${meta.tone}`);
+}
+check(
+  'en nested page inherits its own EN section',
+  sectionMeta('/en/agents/work/support-furniture/').label === 'agents' &&
+    sectionMeta('/en/mono/checkout/').label === 'e-commerce',
+);
 check(
   'every registry prefix is a real path',
   SECTION_ROUTES.every(([prefix]) => prefix.startsWith('/') && !prefix.endsWith('/')),
@@ -54,8 +82,31 @@ check('menu covers 12 sections', ru.flatMap((g) => g.links).length === 12);
 check('menu links the product site', ru.flatMap((g) => g.links).some((l) => l.label === 'Консьерж' && l.href === '/concierge'));
 check('menu links services', ru.flatMap((g) => g.links).some((l) => l.label === 'Услуги' && l.href === '/agents'));
 check('every menu href is a site path', ru.every((g) => g.links.every((l) => l.href.startsWith('/'))));
-check('en menu has the same links', en.flatMap((g) => g.links).map((l) => l.href).join() === ru.flatMap((g) => g.links).map((l) => l.href).join());
 check('inline slot is capped at 4 links', topLinks('ru').length === 4);
+
+/* ------------------------- английское меню и CTA -------------------------- */
+
+const enLinks = en.flatMap((g) => g.links);
+check('en menu has three groups', en.length === 3, String(en.length));
+check('en menu covers 12 sections', enLinks.length === 12, String(enLinks.length));
+// Главное правило английской шапки: ни одной ссылки на русскую страницу.
+// Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
+// клиент с запада попадал в русский текст.
+check('every EN menu href stays under /en/', enLinks.every((l) => l.href.startsWith('/en/')), enLinks.map((l) => l.href).join(' '));
+check('EN menu inline slot is EN too', topLinks('en').length === 4 && topLinks('en').every((l) => l.href.startsWith('/en/')));
+check(
+  'EN menu links the EN product pages',
+  ['/en/concierge', '/en/agents', '/en/mono', '/en/pricing'].every((href) => enLinks.some((l) => l.href === href)),
+);
+check(
+  'EN menu links the EN studio pages',
+  ['/en/about', '/en/contact', '/en/privacy', '/en/'].every((href) => enLinks.some((l) => l.href === href)),
+);
+check(
+  'EN menu points cases at the EN agents page',
+  enLinks.some((l) => l.href === '/en/agents#work'),
+);
+check('EN menu has no RU-only routes', !enLinks.some((l) => ['/stack', '/design', '/product', '/audit', '/blog', '/concierge', '/agents'].includes(l.href)));
 
 /* -------------------------------- CTA-ссылки ------------------------------ */
 
@@ -73,7 +124,29 @@ check('CTA on /voice scrolls to its own form', ctaFor('/voice', 'ru').href === '
 check('CTA on /concierge starts the free trial', ctaFor('/concierge', 'ru').href === '/register');
 check('CTA label on /concierge is the product one', ctaFor('/concierge/', 'ru').label === 'Попробовать бесплатно');
 check('CTA label is the same everywhere in ru', ['/', '/web', '/agents/', '/blog/', '/audit/', '/contact', '/demo', '/developer'].every((path) => ctaFor(path, 'ru').label === 'Обсудить проект'));
-check('en CTA is external (no EN contact page)', ctaFor('/en/agents/', 'en').external === true);
+// Английская страница контактов теперь существует: CTA — внутренняя ссылка, а
+// не внешний Telegram (раньше кнопка уводила из сайта именно за неимением EN
+// контактов). Исключение — продуктовый лендинг: там продаётся подписка.
+check(
+  'EN CTA goes to the EN contact page',
+  ctaFor('/en/agents/', 'en').href === '/en/contact' && ctaFor('/en/agents/', 'en').external !== true,
+  ctaFor('/en/agents/', 'en').href,
+);
+check('EN CTA on the EN home goes to /en/contact', ctaFor('/en/', 'en').href === '/en/contact');
+check(
+  'EN CTA on /en/concierge starts the free trial',
+  ctaFor('/en/concierge', 'en').label === 'Start free' && ctaFor('/en/concierge', 'en').href === '/register',
+);
+check(
+  'EN CTA label is the same on all non-product pages',
+  ['/en/', '/en/agents/', '/en/blog/', '/en/web', '/en/mono', '/en/brand', '/en/about', '/en/contact', '/en/privacy', '/en/pricing'].every(
+    (path) => ctaFor(path, 'en').label === 'Discuss project',
+  ),
+);
+check(
+  'EN CTA never leaves the site',
+  ['/en/', '/en/agents/', '/en/concierge/', '/en/pricing/'].every((path) => !ctaFor(path, 'en').external),
+);
 check('ka CTA stays in the locale', ctaFor('/ka/agents/', 'ka').href === '/ka/contact');
 
 /** Якорь формы должен реально существовать на своей странице. */
@@ -122,16 +195,68 @@ check(
     sectionLinks('/stack', 'ru').length === 4,
 );
 
-/* --------------------------- логотип всегда «/» --------------------------- */
+/* ------------------------ контекстные ссылки EN-страниц -------------------- */
+
+// /en/concierge — двойник /concierge: те же три якоря, что и на русском
+// лендинге, но с английскими подписями. Если бы ветка не распознавала /en/…,
+// в шапке оказались бы ссылки меню на чужие разделы.
+check(
+  'EN concierge keeps its own how/pricing/audit anchors',
+  sectionLinks('/en/concierge', 'en').map((l) => l.href).join() === '#how,#pricing,#audit',
+  sectionLinks('/en/concierge', 'en').map((l) => l.href).join(),
+);
+check(
+  'EN concierge anchors are labelled in English',
+  sectionLinks('/en/concierge', 'en').map((l) => l.label).join() === 'How it works,Pricing,Site audit',
+  sectionLinks('/en/concierge', 'en').map((l) => l.label).join(),
+);
+check(
+  'RU concierge stays Russian',
+  sectionLinks('/concierge', 'ru').map((l) => l.label).join() === 'Как это работает,Тарифы,Аудит сайта',
+  sectionLinks('/concierge', 'ru').map((l) => l.label).join(),
+);
+// /en/pricing — витрина тарифов без якорей: общий EN-набор ссылок.
+check(
+  'EN pricing falls back to the EN menu links',
+  sectionLinks('/en/pricing', 'en').length === 4 && sectionLinks('/en/pricing', 'en').every((l) => l.href.startsWith('/en/')),
+  sectionLinks('/en/pricing', 'en').map((l) => l.href).join(),
+);
+check(
+  'EN agents case anchors live on the EN agents home',
+  sectionLinks('/en/agents/work/foo/', 'en').every((l) => l.href.startsWith('/en/agents/')),
+  sectionLinks('/en/agents/work/foo/', 'en').map((l) => l.href).join(),
+);
+
+/* --------------------- логотип ведёт на главную своего языка --------------- */
 
 const headerSrc = read('components/site-header.tsx');
-check('header logo links to the home page', /<Link\s+href="\/"/.test(headerSrc));
+// Логотип остаётся «на главную», но язык учитывается: с /en/* он ведёт на /en/,
+// иначе клиент с запада по клику на бренд терял английскую версию.
+check(
+  'header logo links to the language home',
+  headerSrc.includes('homeHref') && headerSrc.includes('href={homeHref}') && headerSrc.includes("'/en/'"),
+);
 check(
   'logo href does not depend on the section',
   !headerSrc.includes('agentsHomePath') && !headerSrc.includes('href={logoHref}'),
 );
-check('menu logo links to the home page', read('components/site-menu.tsx').includes('href="/"'));
-check('footer logo links to the home page', read('components/site-footer.tsx').includes('href="/"'));
+const menuSrc = read('components/site-menu.tsx');
+check(
+  'menu logo links to the language home',
+  menuSrc.includes('homeHref') && menuSrc.includes('href={homeHref}') && menuSrc.includes("'/en/'"),
+);
+// Подвал теперь языко-зависимый: с EN-страницы логотип ведёт на /en/, а не на
+// русскую главную, иначе переход по логотипу выглядел бы как потеря языка.
+// Поэтому литерала href="/" в файле больше нет — проверяем вычисленный homeHref.
+const footerSrc = read('components/site-footer.tsx');
+check(
+  'footer logo links to the language home',
+  footerSrc.includes('homeHref') && footerSrc.includes('href={homeHref}') && footerSrc.includes("'/en/'"),
+);
+check(
+  'footer accepts a lang prop',
+  /lang\?: Lang/.test(footerSrc) && footerSrc.includes("lang = 'ru'"),
+);
 check('design footer links to the site home', read('components/design/design-footer.tsx').includes('href="/"'));
 
 /* ------------------------- одна шапка на всех страницах ------------------- */
@@ -164,11 +289,46 @@ const PUBLIC_PAGES = [
   'components/design/design-shell.tsx',
   // У /en нет общего layout, поэтому шапку рендерит сама страница-заглушка.
   'app/en/under-construction/page.tsx',
+  // Английские страницы: у /en тоже нет общего layout, шапку и подвал рендерит
+  // каждая страница сама (как и на русской главной). Их наличие и метаданные
+  // сторожит отдельный tests/en-pages.test.mts.
+  'app/en/page.tsx',
+  'app/en/about/page.tsx',
+  'app/en/brand/page.tsx',
+  'app/en/concierge/page.tsx',
+  'app/en/contact/page.tsx',
+  'app/en/mono/page.tsx',
+  'app/en/pricing/page.tsx',
+  'app/en/privacy/page.tsx',
+  'app/en/web/page.tsx',
   // Грузинским страницам шапку даёт layout, а не каждая страница.
   'app/ka/layout.tsx',
 ];
-const withoutHeader = PUBLIC_PAGES.filter((file) => !read(file).includes('SiteHeader'));
+// Страницы блога не рендерят шапку сами, а отдают контент своему shell-компоненту
+// (BlogIndex/BlogArticle), который и вставляет SiteHeader. Проверяем цепочку,
+// а не только верхний файл: иначе контракт «есть страница — есть шапка» ложно
+// краснел на страницах с общим layout-компонентом.
+const PAGE_SHELLS: Record<string, string> = {
+  'app/blog/page.tsx': 'components/blog/blog-index.tsx',
+  'app/blog/[slug]/page.tsx': 'components/blog/blog-article.tsx',
+};
+const rendersSharedHeader = (file: string) => {
+  if (!exists(file)) return true; // отсутствие сторожит tests/en-pages.test.mts
+  if (read(file).includes('SiteHeader')) return true;
+  const shell = PAGE_SHELLS[file];
+  return Boolean(shell && exists(shell) && read(shell).includes('SiteHeader'));
+};
+// Файлов, которых ещё нет на диске (страницы пишутся параллельно), не валим:
+// их существование сторожит tests/en-pages.test.mts, а здесь важен контракт
+// «есть страница — есть общая шапка».
+const missingPublicPages = PUBLIC_PAGES.filter((file) => !exists(file));
+const withoutHeader = PUBLIC_PAGES.filter((file) => !rendersSharedHeader(file));
 check('every public page renders the shared header', withoutHeader.length === 0, withoutHeader.join(' '));
+check(
+  'no EN page disappears from the header contract',
+  missingPublicPages.every((file) => file.startsWith('app/en/')),
+  missingPublicPages.join(' '),
+);
 
 const OLD_HEADERS = [
   'components/navigation/unified-header.tsx',

@@ -63,6 +63,12 @@ export default function SiteHeader(_props: SiteHeaderProps) {
   const links = sectionLinks(pathname, lang);
   const cta = ctaFor(pathname, lang);
   const current = normalizePath(pathname);
+  /**
+   * Логотип ведёт на главную того же языка. С /en/* адрес «/» уводил бы на
+   * русскую студию — это выглядело как потеря языка при первом же клике по
+   * бренду. На русских страницах остаётся канонический «/».
+   */
+  const homeHref = lang === 'en' ? '/en/' : '/';
 
   // После закрытия возвращаем фокус на бургер: иначе он теряется в body.
   useEffect(() => {
@@ -76,7 +82,7 @@ export default function SiteHeader(_props: SiteHeaderProps) {
     <header className="sticky top-0 z-40 border-b border-[var(--hdr-line)] bg-[var(--hdr-bg)] text-[var(--hdr-ink)]">
       <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-4 px-5 sm:px-8">
         <Link
-          href="/"
+          href={homeHref}
           aria-label={copy.logoAria}
           className="whitespace-nowrap text-[17px] font-semibold tracking-[-0.6px] text-[var(--hdr-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]"
         >

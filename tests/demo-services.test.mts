@@ -182,7 +182,7 @@ for (const [label, href] of [
   check(`${label} demo page exists`, existsSync(path));
   const page = readFileSync(path, 'utf8');
   check(`${label} demo opens concierge`, page.includes('OpenConciergeButton'));
-  check(`${label} demo loads widget key`, page.includes('data-api-key={demo.api_key}'));
+  check(`${label} demo loads widget key`, page.includes('<WidgetLauncher apiKey={demo.api_key}'));
   check(`${label} demo is noindex`, page.includes('index: false'));
   const hub = readFileSync(join(process.cwd(), 'app', 'demo', 'page.tsx'), 'utf8');
   check(`${label} is on the demo hub`, hub.includes(`href: '${href}'`));

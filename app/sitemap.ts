@@ -46,15 +46,49 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     'x-default': canonicalPageUrl('/blog'),
   };
 
+  /**
+   * Страницы, у которых есть настоящая английская копия под /en/.
+   *
+   * Обе версии объявляют друг друга через alternates.languages и x-default
+   * (русская — основная для Грузии), а генерируются из одной таблицы: иначе при
+   * добавлении перевода легко забыть вторую строку и получить страницу-сироту
+   * без hreflang. Непереведённые разделы (/product, /stack, /audit, /design…)
+   * в таблицу не входят — у них английской копии нет.
+   */
+  const TRANSLATED: Array<{
+    ru: string;
+    en: string;
+    changeFrequency: 'weekly' | 'monthly' | 'yearly';
+    priority: number;
+  }> = [
+    { ru: '/', en: '/en', changeFrequency: 'weekly', priority: 1 },
+    { ru: '/concierge', en: '/en/concierge', changeFrequency: 'weekly', priority: 0.9 },
+    { ru: '/pricing', en: '/en/pricing', changeFrequency: 'monthly', priority: 0.5 },
+    { ru: '/agents', en: '/en/agents', changeFrequency: 'monthly', priority: 0.7 },
+    { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
+    { ru: '/mono', en: '/en/mono', changeFrequency: 'monthly', priority: 0.7 },
+    { ru: '/brand', en: '/en/brand', changeFrequency: 'monthly', priority: 0.6 },
+    { ru: '/about', en: '/en/about', changeFrequency: 'monthly', priority: 0.5 },
+    { ru: '/contact', en: '/en/contact', changeFrequency: 'monthly', priority: 0.5 },
+    { ru: '/privacy', en: '/en/privacy', changeFrequency: 'yearly', priority: 0.3 },
+  ];
+
+  const translatedEntries: MetadataRoute.Sitemap = TRANSLATED.flatMap(({ ru, en, changeFrequency, priority }) => {
+    const languages = {
+      ru: canonicalPageUrl(ru),
+      en: canonicalPageUrl(en),
+      'x-default': canonicalPageUrl(ru),
+    };
+    return [
+      { url: canonicalPageUrl(ru), lastModified, changeFrequency, priority, alternates: { languages } },
+      { url: canonicalPageUrl(en), lastModified, changeFrequency, priority, alternates: { languages } },
+    ];
+  });
+
   return [
-    { url: canonicalPageUrl('/'), lastModified, changeFrequency: 'weekly', priority: 1 },
-    // /concierge — сайт продукта AI Concierge Widget, отделённый от бренда
-    // студии. Стоит сразу после главной: после разделения это вторая точка
-    // входа, и свой canonical страница объявляет сама (buildMetadata, path).
-    { url: canonicalPageUrl('/concierge'), lastModified, changeFrequency: 'weekly', priority: 0.9 },
-    // /pricing — публичный прайс подписки, куда ведёт кнопка «Все тарифы» с
-    // лендинга продукта. Без записи в карте страница оставалась сиротой.
-    { url: canonicalPageUrl('/pricing'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
+    // Пары RU ↔ EN: главная, продукт, тарифы, услуги, право и контакты.
+    // Стоят первыми — это точки входа, а не отдельные проекты.
+    ...translatedEntries,
     // /product — лендинг студии (сайты и ИИ-агенты под ключ): он не стал
     // главной после разделения, но остаётся самостоятельным входом в услуги.
     { url: canonicalPageUrl('/product'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
@@ -75,9 +109,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // есть в карте и в canonical самой страницы, запрета индексации нет —
     // см. app/design/layout.tsx.
     { url: canonicalPageUrl('/design'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
-    // /agents — услуга по сборке AI-агентов: самостоятельный вход в портфолио.
-    { url: canonicalPageUrl('/agents'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
-    { url: canonicalPageUrl('/en/agents'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/agents/pipeline'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
     // /stack — справочник по стеку сборки агентов: на него ссылается блок
     // «Стек» на /agents, поэтому страница индексируется вместе с услугой.
@@ -91,12 +122,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Кабинет /partners/dashboard и вход /partners/login закрыты noindex и в
     // карту не входят.
     { url: canonicalPageUrl('/partners'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
-    { url: canonicalPageUrl('/web'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
-    { url: canonicalPageUrl('/mono'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
-    { url: canonicalPageUrl('/brand'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
-    { url: canonicalPageUrl('/about'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
-    { url: canonicalPageUrl('/contact'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
-    { url: canonicalPageUrl('/privacy'), lastModified, changeFrequency: 'yearly', priority: 0.3 },
     { url: canonicalPageUrl('/terms'), lastModified, changeFrequency: 'yearly', priority: 0.3 },
     // Страницы кейсов AI-агентов (/agents/work/*): решение от 10.10.2026 —
     // кейсы индексируем. Приоритет ниже самого раздела /agents: это отдельные

@@ -141,7 +141,7 @@ export function BlogArticle({
           </section>
         )}
       </main>
-      <ShopFooter />
+      <ShopFooter lang={lang} />
     </div>
   );
 }

@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "title": "AI solutions built end to end",
+    "description": "We design and ship AI agents, automate business processes and build websites that are measured in metrics: scenario, data, integrations and launch."
+  },
+  "hero": {
+    "eyebrow": "AI solutions studio",
+    "title_a": "AI solutions",
+    "title_b": "built end to end",
+    "lead": "We design and ship AI agents, automate business processes and build websites that are measured in metrics — not discussed in meetings.",
+    "primary_cta": { "label": "Discuss project", "href": "/en/contact" },
+    "secondary_cta": { "label": "See cases", "href": "#portfolio" },
+    "bullets": [
+      "Scenario and metrics fixed up front",
+      "Integrations with your systems",
+      "Support after launch"
+    ]
+  },
+  "process": {
+    "label": "How we work",
+    "badge": "end to end",
+    "steps": [
+      { "num": "01", "title": "Design", "desc": "Scenario, data, metrics" },
+      { "num": "02", "title": "Build", "desc": "RAG, tools, integrations" },
+      { "num": "03", "title": "Ship", "desc": "CRM, 1C, channels, monitoring" },
+      { "num": "04", "title": "Measure", "desc": "Metrics in numbers" }
+    ],
+    "note": "From the first prototype to production metrics — one team and one owner."
+  },
+  "stats": {
+    "label": "Case results",
+    "items": [
+      { "value": "−68%", "label": "manual replies in support" },
+      { "value": "8 sec", "label": "agent first response" },
+      { "value": "74%", "label": "dialogs closed without a human" }
+    ],
+    "note_before": "Metrics from agent cases. All cases — in ",
+    "link_label": "the portfolio on /en/agents",
+    "link_href": "/en/agents#work",
+    "note_after": "."
+  },
+  "services": {
+    "eyebrow": "/ Services",
+    "title": "What we take on",
+    "lead": "Three tracks that work together: the agent answers customers, integrations carry the lead into the CRM, the website brings the traffic.",
+    "items": [
+      {
+        "id": "agents",
+        "title": "Custom AI agents",
+        "desc": "Support, sales, content and analytics agents: scenario, knowledge base, tools and answer quality control.",
+        "points": ["RAG over your data", "Tools and API calls", "Evaluation and escalation"],
+        "href": "/en/agents",
+        "cta": "About agents"
+      },
+      {
+        "id": "integrations",
+        "title": "Integrations (CRM, 1C, API)",
+        "desc": "We connect the agent to what you already use: leads go to the CRM and 1C, data is read through APIs.",
+        "points": ["amoCRM and Bitrix24", "1C and inventory", "Webhooks and APIs"],
+        "href": "/en/concierge",
+        "cta": "See integrations"
+      },
+      {
+        "id": "web",
+        "title": "Web development (Next.js)",
+        "desc": "Sites and interfaces on Next.js: fast, indexable, with analytics and lead forms — metrics are counted, not argued about.",
+        "points": ["App Router and SSR/SSG", "SEO and metadata", "Analytics and lead forms"],
+        "href": "/en/web",
+        "cta": "About web"
+      }
+    ]
+  },
+  "product": {
+    "eyebrow": "/ Our product",
+    "title": "AI concierge for clinics and hotels",
+    "lead": "Our own product: it answers guests and patients around the clock, captures leads and never loses a contact after hours.",
+    "badge": "Studio product",
+    "badge_secondary": "for clinics and hotels",
+    "article_title": "A concierge that knows your services and prices",
+    "article_text": "Replies from your knowledge base: services, prices, opening hours, booking rules. A lead with a contact goes straight to the administrator's Telegram — no email, no lost messages.",
+    "bullets": [
+      "Answers 24/7 from the knowledge base — no made-up facts",
+      "Captures leads and sends them to Telegram",
+      "Voice input: the client does not have to type",
+      "Works on the website, in Telegram and WhatsApp"
+    ],
+    "primary_cta": { "label": "Product site", "href": "/en/concierge" },
+    "secondary_cta": { "label": "Demo", "href": "/en/concierge#start" },
+    "side_label": "Inside the concierge",
+    "side_status": "24/7",
+    "features": [
+      { "id": "answers", "title": "Answers 24/7", "desc": "From the clinic or hotel knowledge base — no guessing" },
+      { "id": "leads", "title": "Leads to Telegram", "desc": "Straight into the administrator chat, no contact lost" },
+      { "id": "voice", "title": "Voice input", "desc": "The guest pressed, spoke, got an answer" }
+    ],
+    "note": "Installation is one line on your site. The knowledge base is uploaded in the dashboard."
+  },
+  "portfolio": {
+    "eyebrow": "/ Portfolio",
+    "title": "Agent cases in production",
+    "lead": "Support, sales, content, analytics and research. Each case has its own data, integrations and the metric it was built for.",
+    "all_label": "All cases",
+    "all_href": "/en/agents#work"
+  },
+  "cta": {
+    "eyebrow": "/ Let's talk",
+    "title_a": "Discuss your project",
+    "title_b": "and hear what moves the needle fastest",
+    "lead": "We will unpack the task, propose a scenario and estimate the timeline. If the task is not ours, we will say so directly.",
+    "primary": { "label": "Discuss project", "href": "/en/contact" },
+    "secondary": { "label": "Telegram", "href": "https://t.me/mono_supporty", "external": true }
+  }
+}

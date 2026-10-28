@@ -26,6 +26,18 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // Портфолио и лендинг агентов: тема переключается внутри .design-scope.
   ['/agents', { label: 'agents', tone: 'auto' }],
   ['/en/agents', { label: 'agents', tone: 'auto' }],
+  // Английские копии страниц продукта и студии: подпись в логотипе та же, что у
+  // русского двойника, иначе при переходе на EN «mono. / concierge» превращался
+  // бы в «mono. / en» и раздел терялся. Тон — как у RU-страницы, потому что
+  // обёртку и тему EN-копия наследует от неё.
+  ['/en/concierge', { label: 'concierge', tone: 'light' }],
+  ['/en/pricing', { label: 'pricing', tone: 'light' }],
+  ['/en/contact', { label: 'contact', tone: 'dark' }],
+  ['/en/about', { label: 'about', tone: 'dark' }],
+  ['/en/privacy', { label: 'privacy', tone: 'dark' }],
+  ['/en/web', { label: 'web', tone: 'dark' }],
+  ['/en/mono', { label: 'e-commerce', tone: 'dark' }],
+  ['/en/brand', { label: 'brand', tone: 'dark' }],
   // Заглушка непереведённой английской версии: в логотипе «mono. / en», как
   // «mono. / ka» на грузинских страницах (обе — про язык, а не про раздел).
   ['/en/under-construction', { label: 'en', tone: 'light' }],

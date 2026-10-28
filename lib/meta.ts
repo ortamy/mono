@@ -23,6 +23,18 @@ export interface PageMeta {
 }
 
 /**
+ * og:locale выводится из пути, а не задаётся каждой страницей руками: иначе при
+ * добавлении перевода легко забыть поле, и англоязычная страница уезжала бы в
+ * соцсети с русской локалью. Канонический язык сайта — русский, поэтому
+ * умолчание ru_RU.
+ */
+function ogLocaleFor(path: string): string {
+  if (/^\/en(\/|$)/.test(path)) return 'en_US';
+  if (/^\/ka(\/|$)/.test(path)) return 'ka_GE';
+  return 'ru_RU';
+}
+
+/**
  * Единый builder метаданных страницы: canonical, openGraph и twitter-карточка
  * с абсолютными URL. metadataBase задаётся в корневом layout.
  * Canonical всегда указывает на CANONICAL_HOST (Render или свой домен), даже
@@ -44,6 +56,7 @@ export function buildMetadata({ title, description, path = '/', languages }: Pag
       type: 'website',
       url,
       siteName: 'mono.',
+      locale: ogLocaleFor(path),
       images: [{ url: image, width: 1200, height: 630, alt: OG_ALT }],
     },
     twitter: {

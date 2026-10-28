@@ -9,13 +9,45 @@ type Status = 'idle' | 'loading' | 'success' | 'error';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
+ * Тексты формы подписки. Подвал английских страниц передаёт lang="en":
+ * иначе под формой «Letters from mono.» стояли бы русские ошибки и подсказки.
+ */
+const COPY = {
+  ru: {
+    label: 'Email для подписки на письма mono.',
+    invalid: 'Проверьте адрес — в нём опечатка.',
+    serviceDown: 'Сервис подписки временно недоступен.',
+    failed: 'Не удалось оформить подписку.',
+    successTitle: 'Подписка оформлена',
+    successText: (email: string) => `Первое письмо придёт на ${email}. Отписаться можно в любом письме.`,
+    changeEmail: 'Указать email',
+    submit: 'Подписаться',
+    sending: 'Отправляем',
+    hint: 'Письмо раз в месяц. Без рекламы и передачи адреса третьим лицам.',
+  },
+  en: {
+    label: 'Email for the mono. newsletter',
+    invalid: 'Check the address — there is a typo in it.',
+    serviceDown: 'The subscription service is temporarily unavailable.',
+    failed: 'Could not subscribe. Please try again.',
+    successTitle: 'You are subscribed',
+    successText: (email: string) => `The first email will arrive at ${email}. Unsubscribe in any email.`,
+    changeEmail: 'Change email',
+    submit: 'Subscribe',
+    sending: 'Sending',
+    hint: 'One email a month. No ads, and we never share your address.',
+  },
+} as const;
+
+/**
  * Форма подписки в подвале.
  *
  * Отправляет только email и только на /api/newsletter — секреты Supabase и
  * Telegram остаются на сервере. Состояния (загрузка, ошибка, успех) объявляются
  * через aria-live, поэтому скринридер не теряет ответ после нажатия кнопки.
  */
-export default function FooterNewsletter() {
+export default function FooterNewsletter({ lang = 'ru' }: { lang?: 'ru' | 'en' }) {
+  const copy = COPY[lang === 'en' ? 'en' : 'ru'];
   const inputId = useId();
   const hintId = useId();
   const statusId = useId();
@@ -33,7 +65,7 @@ export default function FooterNewsletter() {
     const value = email.trim();
     if (!EMAIL_RE.test(value)) {
       setStatus('error');
-      setMessage('Проверьте адрес — в нём опечатка.');
+      setMessage(copy.invalid);
       inputRef.current?.focus();
       return;
     }
@@ -48,14 +80,16 @@ export default function FooterNewsletter() {
         body: JSON.stringify({ email: value }),
       });
       const payload = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) throw new Error(payload.error || 'Сервис подписки временно недоступен.');
+      if (!response.ok) throw new Error(payload.error || copy.serviceDown);
 
       setSubmittedEmail(value);
       setStatus('success');
       setEmail('');
     } catch (error) {
       setStatus('error');
-      setMessage(error instanceof Error && error.message ? error.message : 'Не удалось оформить подписку.');
+      // Ошибка от сервера приходит по-русски: на английской странице честнее
+      // показать свой нейтральный текст, чем русское сообщение API.
+      setMessage(lang === 'en' ? copy.failed : error instanceof Error && error.message ? error.message : copy.failed);
     }
   }
 
@@ -64,10 +98,10 @@ export default function FooterNewsletter() {
       <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-3.5 py-3" role="status" aria-live="polite">
         <p className="flex items-center gap-2 text-[12px] font-medium text-agentos-ink">
           <Check size={13} strokeWidth={2} className="text-agentos-upText" aria-hidden="true" />
-          Подписка оформлена
+          {copy.successTitle}
         </p>
         <p className="mt-1.5 text-[12px] leading-[1.5] text-agentos-subtle">
-          Первое письмо придёт на {submittedEmail}. Отписаться можно в любом письме.
+          {copy.successText(submittedEmail)}
         </p>
         <button
           type="button"
@@ -78,7 +112,7 @@ export default function FooterNewsletter() {
           }}
           className="mt-2 text-[11px] text-agentos-muted underline decoration-agentos-line underline-offset-2 transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
         >
-          Указать email
+          {copy.changeEmail}
         </button>
       </div>
     );
@@ -87,7 +121,7 @@ export default function FooterNewsletter() {
   return (
     <form onSubmit={handleSubmit} noValidate>
       <label htmlFor={inputId} className="sr-only">
-        Email для подписки на письма mono.
+        {copy.label}
       </label>
       <input
         ref={inputRef}
@@ -121,7 +155,7 @@ export default function FooterNewsletter() {
         ) : (
           <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
         )}
-        {status === 'loading' ? 'Отправляем' : 'Подписаться'}
+        {status === 'loading' ? copy.sending : copy.submit}
       </button>
 
       {message ? (
@@ -130,9 +164,7 @@ export default function FooterNewsletter() {
         </p>
       ) : null}
 
-      <p id={hintId} className="mt-2 text-[11px] leading-[1.45] text-agentos-subtle">
-        Письмо раз в месяц. Без рекламы и передачи адреса третьим лицам.
-      </p>
+      <p id={hintId} className="mt-2 text-[11px] leading-[1.45] text-agentos-subtle">{copy.hint}</p>
     </form>
   );
 }

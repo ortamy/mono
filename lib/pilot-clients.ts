@@ -7,6 +7,7 @@ import wineryDemoClient from '@/content/demos/winery.json'
 import kitchenShopClient from '@/content/clients/kitchen-shop.json'
 import hotelSupportClient from '@/content/clients/hotel-support.json'
 import monoMainClient from '@/content/clients/mono-main.json'
+import monoMainEnClient from '@/content/clients/mono-main-en.json'
 import type { WidgetLang, WidgetLeadButton, WidgetMode, WidgetTheme } from './widget-config'
 
 /**
@@ -236,6 +237,30 @@ const MONO_MAIN: PilotClient = {
 }
 
 /**
+ * Английская главная студии (/en, /en/concierge). Отдельный ключ, а не lang в
+ * сниппете: виджет запрашивает оформление и язык у /api/widget/config по
+ * api_key, и один и тот же ключ не может отвечать по-русски и по-английски.
+ *
+ * База знаний английская и в USD: клиенту с запада бессмысленно читать ответы
+ * про «от 180 000 ₽». Домен тот же, что у русского клиента, — это тот же сайт.
+ */
+const MONO_MAIN_EN: PilotClient = {
+  api_key: monoMainEnClient.api_key,
+  name: monoMainEnClient.name,
+  domain: monoMainEnClient.domain,
+  domains: monoMainEnClient.domains,
+  lang: 'en',
+  mode: 'lead',
+  leadButton: monoMainEnClient.leadButton,
+  quickReplies: monoMainEnClient.quickReplies,
+  welcomeMessage: monoMainEnClient.welcomeMessage,
+  avatarUrl: monoMainEnClient.avatarUrl,
+  theme: monoMainEnClient.theme,
+  greeting: monoMainEnClient.greeting,
+  knowledge: monoMainEnClient.knowledge,
+}
+
+/**
  * Реестр пилотных клиентов. Новый клиент — новый файл в content/clients/
  * и одна строка здесь.
  */
@@ -249,6 +274,7 @@ export const PILOT_CLIENTS: PilotClient[] = [
   AUTO_DEMO,
   WINERY_DEMO,
   MONO_MAIN,
+  MONO_MAIN_EN,
 ]
 
 /**
@@ -256,6 +282,9 @@ export const PILOT_CLIENTS: PilotClient[] = [
  * разметке: сменили ключ в JSON — сниппет на странице обновился сам.
  */
 export const MONO_MAIN_API_KEY = MONO_MAIN.api_key
+
+/** Ключ английского виджета: /en и /en/concierge подключают его, а не RU-ключ. */
+export const MONO_MAIN_EN_API_KEY = MONO_MAIN_EN.api_key
 
 const BY_KEY = new Map(PILOT_CLIENTS.map((client) => [client.api_key, client]))
 

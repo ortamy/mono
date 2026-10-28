@@ -27,7 +27,14 @@ const schema = z.object({
   contact: z.string().trim().min(2, 'Укажите контакт').max(255),
   task: z.string().trim().max(2000).optional().default(''),
   budget: z.string().trim().max(100).optional().default(''),
-  source: z.enum(['home', 'contact', 'design']).optional().default('design'),
+  // source различает точки входа: русские страницы шлют home/contact/design,
+  // английские — en_landing (/en, /en/contact), en_concierge (/en/concierge) и
+  // en_web (/en/web). Без этого заявка с /en приходила бы безликой «с дизайна»,
+  // и было бы не видно, что клиент пришёл из английской версии.
+  source: z
+    .enum(['home', 'contact', 'design', 'en_landing', 'en_concierge', 'en_web'])
+    .optional()
+    .default('design'),
 });
 
 /** Мягкое ограничение частоты: один IP — не чаще 5 заявок в 10 минут. */
@@ -91,7 +98,13 @@ export async function POST(req: NextRequest) {
       ? 'главной'
       : data.source === 'contact'
         ? 'контактов /contact'
-        : 'портфолио /design';
+        : data.source === 'en_landing'
+          ? 'английской версии (/en)'
+          : data.source === 'en_concierge'
+            ? 'английского лендинга консьержа (/en/concierge)'
+            : data.source === 'en_web'
+              ? 'английской витрины услуг (/en/web)'
+              : 'портфолио /design';
 
   const telegram = await sendToTelegram(
     [

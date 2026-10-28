@@ -316,3 +316,96 @@ export interface AnalyticsConfig {
   ga_id: string;
   events: string[];
 }
+
+/* ------------------------------------------------------------------------- */
+/* Английская главная (/en).                                                  */
+/*                                                                            */
+/* Отдельная форма, а не SiteConfig: русский site.json описывает старую       */
+/* главную с блоками ai_services/competencies/directions, которых на текущей  */
+/* главной студии уже нет. Английская страница повторяет то, что реально      */
+/* рендерится, поэтому её JSON — самостоятельный контракт, а не перевод       */
+/* устаревшей структуры. Иконки в JSON не хранятся: страница выбирает их по   */
+/* `id` (agents / integrations / web, answers / leads / voice).              */
+/* ------------------------------------------------------------------------- */
+
+export interface SiteEnServiceItem {
+  id: 'agents' | 'integrations' | 'web';
+  title: string;
+  desc: string;
+  points: string[];
+  href: string;
+  cta: string;
+}
+
+export interface SiteEnProductFeature {
+  id: 'answers' | 'leads' | 'voice';
+  title: string;
+  desc: string;
+}
+
+export interface SiteEnConfig {
+  meta: {
+    title: string;
+    description: string;
+  };
+  hero: {
+    eyebrow: string;
+    title_a: string;
+    title_b: string;
+    lead: string;
+    primary_cta: Cta;
+    secondary_cta: Cta;
+    bullets: string[];
+  };
+  process: {
+    label: string;
+    badge: string;
+    steps: { num: string; title: string; desc: string }[];
+    note: string;
+  };
+  stats: {
+    label: string;
+    items: MetricItem[];
+    note_before: string;
+    link_label: string;
+    link_href: string;
+    note_after: string;
+  };
+  services: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    items: SiteEnServiceItem[];
+  };
+  product: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    badge: string;
+    badge_secondary: string;
+    article_title: string;
+    article_text: string;
+    bullets: string[];
+    primary_cta: Cta;
+    secondary_cta: Cta;
+    side_label: string;
+    side_status: string;
+    features: SiteEnProductFeature[];
+    note: string;
+  };
+  portfolio: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    all_label: string;
+    all_href: string;
+  };
+  cta: {
+    eyebrow: string;
+    title_a: string;
+    title_b: string;
+    lead: string;
+    primary: Cta;
+    secondary: Cta & { external?: boolean };
+  };
+}

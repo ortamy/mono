@@ -9,6 +9,7 @@ import { OG_ALT, OG_IMAGE, SITE_DESCRIPTION_DEFAULT, SITE_TITLE_DEFAULT } from '
 import { METRIKA_ID, metrikaEnabled } from '@/lib/metrika';
 import { AGENT_PRICE_RANGE } from '@/data/agent-packages';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
+import { LANG_INIT_SCRIPT } from '@/lib/locale';
 import DevAgentation from '@/components/dev/dev-agentation';
 import HtmlLangSync from '@/components/html-lang-sync';
 
@@ -85,9 +86,21 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="ru" data-theme="light" suppressHydrationWarning>
       <head>
         <script id="mono-theme-init" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* Язык документа до отрисовки: статический HTML общий для всех локалей,
+            поэтому <html lang> выставляется по pathname здесь же. Без этого
+            /en/* отдавались с lang="ru" до гидратации. */}
+        <script id="mono-lang-init" dangerouslySetInnerHTML={{ __html: LANG_INIT_SCRIPT }} />
       </head>
       <body>
-        <a className="skip-link" href="#main-content">Перейти к содержанию</a>
+        {/* Skip-link двуязычный: язык выбирает HtmlLangSync по pathname. В
+            серверном HTML виден русский вариант (страницы по умолчанию
+            русские), на /en/* после гидратации — английский. Один общий layout
+            не может знать локаль на этапе статической генерации, поэтому
+            переключаем hidden, а не дублируем layout. */}
+        <a className="skip-link" href="#main-content">
+          <span data-skip-lang="ru">Перейти к содержанию</span>
+          <span data-skip-lang="en" hidden>Skip to content</span>
+        </a>
         <HtmlLangSync />
         {children}
         <DevAgentation />

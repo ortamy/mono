@@ -1,7 +1,7 @@
 // Проверка хелперов локали /agents: RU без префикса, EN под /en/agents.
-// Плюс переключатель локали: непереведённая страница ведёт на заглушку, а не
-// на /en/agents (это был реальный баг: с /pricing клик по EN открывал раздел
-// агентов).
+// Плюс переключатель локали: переведённая страница ведёт на свой /en-двойник,
+// непереведённая — на заглушку /en/under-construction (а не на /en/agents, как
+// было раньше: с /pricing клик по EN открывал чужой раздел).
 import assert from 'node:assert/strict';
 import {
   agentsHomePath,
@@ -73,20 +73,59 @@ try {
       underConstructionPath('ka') === '/ka/under-construction/',
   );
 
-  check(
-    'с /pricing на EN — заглушка, а не /en/agents',
-    switchLocalePath('/pricing/', 'en') === '/en/under-construction/',
-    switchLocalePath('/pricing/', 'en'),
-  );
+  /* ------------------- переведённые страницы → /en-двойники ------------------ */
+
+  // Пара «RU-страница → её английская копия». Ровно эти EN-маршруты собраны в
+  // app/en: главная, продукт (concierge/pricing), студия (about/contact/privacy),
+  // услуги (web/mono/brand), плюс уже жившие агенты и блог.
+  const EN_TWINS: Array<[string, string]> = [
+    ['/', '/en/'],
+    ['/concierge/', '/en/concierge/'],
+    ['/concierge', '/en/concierge/'],
+    ['/pricing/', '/en/pricing/'],
+    ['/about/', '/en/about/'],
+    ['/web/', '/en/web/'],
+    ['/mono/', '/en/mono/'],
+    ['/brand/', '/en/brand/'],
+    ['/contact/', '/en/contact/'],
+    ['/privacy/', '/en/privacy/'],
+    ['/agents/', '/en/agents/'],
+    ['/agents/work/foo/', '/en/agents/work/foo/'],
+    ['/blog/', '/en/blog/'],
+    ['/blog/hello-world/', '/en/blog/hello-world/'],
+  ];
+  for (const [ruPath, enPath] of EN_TWINS) {
+    check(`с ${ruPath} на EN — ${enPath}`, switchLocalePath(ruPath, 'en') === enPath, switchLocalePath(ruPath, 'en'));
+  }
+
+  /* --------- непереведённые страницы честно уходят на заглушку EN ---------- */
+
+  // /product, /stack, /audit, /terms, /design, /voice, /partners, /developer и
+  // /demo/* английской копии не имеют: переключатель не должен вести на 404 или
+  // на чужую страницу вроде /en/agents.
+  const UNTRANSLATED = [
+    '/product/',
+    '/stack/',
+    '/audit/',
+    '/terms/',
+    '/design/',
+    '/voice/',
+    '/partners/',
+    '/developer/',
+    '/demo/dentist/',
+    '/unknown-page/',
+  ];
+  for (const ruPath of UNTRANSLATED) {
+    check(
+      `с ${ruPath} на EN — заглушка`,
+      switchLocalePath(ruPath, 'en') === '/en/under-construction/',
+      switchLocalePath(ruPath, 'en'),
+    );
+  }
+
   check(
     'с /pricing на KA — заглушка',
     switchLocalePath('/pricing/', 'ka') === '/ka/under-construction/',
-    switchLocalePath('/pricing/', 'ka'),
-  );
-  check(
-    'с главной на EN — заглушка (английской главной нет)',
-    switchLocalePath('/', 'en') === '/en/under-construction/',
-    switchLocalePath('/', 'en'),
   );
   check('с главной на KA — грузинская главная', switchLocalePath('/', 'ka') === '/ka/');
   check(
@@ -105,16 +144,36 @@ try {
     switchLocalePath('/en/under-construction/', 'ru') === '/',
     switchLocalePath('/en/under-construction/', 'ru'),
   );
+
+  /* ---------------- назад в RU: префикс локали просто срезается ------------ */
+
   check(
     'назад в RU — просто без префикса',
     switchLocalePath('/ka/about/', 'ru') === '/about/' &&
       switchLocalePath('/en/agents/', 'ru') === '/agents/',
   );
+  check(
+    'назад с EN-копии продукта — на RU-страницу, не на заглушку',
+    switchLocalePath('/en/concierge/', 'ru') === '/concierge/',
+    switchLocalePath('/en/concierge/', 'ru'),
+  );
+  check(
+    'назад с EN-копии услуги и блога — на RU-двойника',
+    switchLocalePath('/en/web/', 'ru') === '/web/' &&
+      switchLocalePath('/en/blog/hello-world/', 'ru') === '/blog/hello-world/',
+  );
+  check('назад с EN-главной — на RU-главную', switchLocalePath('/en/', 'ru') === '/', switchLocalePath('/en/', 'ru'));
   check('переключение на текущий язык — no-op', switchLocalePath('/pricing/', 'ru') === '/pricing/');
+  check('EN-страница на EN — no-op', switchLocalePath('/en/pricing/', 'en') === '/en/pricing/');
   check(
     'якорь сохраняется при переключении',
     switchLocalePath('/agents/#work', 'en') === '/en/agents/#work',
     switchLocalePath('/agents/#work', 'en'),
+  );
+  check(
+    'якорь сохраняется и на EN-двойнике',
+    switchLocalePath('/pricing/#plans', 'en') === '/en/pricing/#plans' &&
+      switchLocalePath('/en/pricing/#plans', 'ru') === '/pricing/#plans',
   );
 } catch (error) {
   fail++;

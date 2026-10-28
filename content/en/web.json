@@ -1,0 +1,140 @@
+{
+  "hero": {
+    "eyebrow": "/ WEB · A SYSTEM, NOT A WEBSITE",
+    "h1": ["A website that", "brings you leads"],
+    "sub": "Not a template and not a page builder. A customer acquisition system with a measurable result.",
+    "primary_cta": { "label": "Get quote", "href": "#contact" },
+    "secondary_cta": { "label": "See packages", "href": "#packages" }
+  },
+  "trust": [
+    {
+      "title": "No subscription",
+      "text": "You pay once. Hosting for the first year is included. After that — your own server or a renewal quote."
+    },
+    {
+      "title": "No hidden fees",
+      "text": "Domain, photo production and ad budget are separate and agreed up front. No “and one more thing” after the start."
+    },
+    {
+      "title": "The site is yours",
+      "text": "After the handover you get the sources, the repository and the accesses. Unlike a page builder, this is not a rental."
+    }
+  ],
+  "audience": {
+    "intro": "We work with projects that can pay for themselves.",
+    "ideal": [
+      { "label": "Beauty and aesthetic clinics", "min": "3+ specialists, $8k+ monthly revenue" },
+      { "label": "Auto services", "min": "5+ service bays, $20k+ monthly revenue" },
+      { "label": "Private clinics", "min": "$35k+ monthly revenue" },
+      { "label": "Fitness studios", "min": "$12k+ monthly revenue" }
+    ],
+    "not_fit": "Micro-businesses under $3k monthly revenue — we will offer a partner package or honestly decline."
+  },
+  "packages": [
+    {
+      "id": "start",
+      "name": "Quick start",
+      "price": "from $900",
+      "badge": "",
+      "for": "Businesses under $10k monthly revenue",
+      "includes": [
+        "One-page landing",
+        "Lead form and Telegram integration",
+        "Basic SEO",
+        "Hosting for 1 year"
+      ],
+      "roi": "At an average order of $60 and 5–10 new clients a month, it pays back in about a month",
+      "term": "5–7 days",
+      "cta": "Get quote"
+    },
+    {
+      "id": "growth",
+      "name": "Growth",
+      "price": "from $2,500",
+      "badge": "Most chosen",
+      "for": "Businesses with $10k–60k monthly revenue",
+      "includes": [
+        "Multi-page website (5–7 pages)",
+        "Online booking and a calculator",
+        "CRM integration",
+        "Analytics and goal tracking",
+        "Basic ad campaign",
+        "1 month of support"
+      ],
+      "roi": "20–35 new clients a month on studio cases; payback in 1–2 months",
+      "term": "2–3 weeks",
+      "cta": "Discuss project"
+    },
+    {
+      "id": "scale",
+      "name": "Scaling",
+      "price": "from $5,000",
+      "badge": "",
+      "for": "Businesses with $60k+ monthly revenue",
+      "includes": [
+        "Everything in Growth",
+        "Multilingual site",
+        "Customer account area",
+        "1C / CRM integration",
+        "Advanced analytics",
+        "A/B testing",
+        "3 months of support and reporting"
+      ],
+      "roi": "An investment in digital infrastructure with 2–3 months payback",
+      "term": "4–6 weeks",
+      "cta": "Discuss project"
+    }
+  ],
+  "addons": [
+    { "name": "Online booking", "price": "from $400", "note": "Calendar, slots, Telegram notifications" },
+    { "name": "Second language", "price": "from $600", "note": "EN + GE or RU. Structure and SEO per language" },
+    { "name": "CRM integration", "price": "from $800", "note": "amoCRM, Bitrix24 or your own API" },
+    { "name": "Copywriting", "price": "from $250", "note": "Offer-driven copy, not filler text" },
+    { "name": "Extra page", "price": "from $250", "note": "A service, a niche or an inner landing page" }
+  ],
+  "process": [
+    { "num": "01", "title": "Discovery", "term": "1–2 days", "desc": "We look at the funnel, analytics and competitors, and agree on the metric the site must move." },
+    { "num": "02", "title": "Structure", "term": "2–3 days", "desc": "Page map, offer and user scenarios — before any visual work." },
+    { "num": "03", "title": "Design", "term": "4–7 days", "desc": "Design system, key screens and mobile layout, reviewed in two iterations." },
+    { "num": "04", "title": "Build", "term": "4–10 days", "desc": "Next.js build, forms, integrations, analytics and SEO metadata." },
+    { "num": "05", "title": "Launch and measure", "term": "1–2 days", "desc": "Deploy, indexing, goal tracking. You see the numbers, not promises." }
+  ],
+  "guarantees": [
+    { "title": "Fixed quote", "text": "The estimate is signed before the start. New scope is a separate line, never a surprise." },
+    { "title": "Edits included", "text": "Two rounds of edits are part of every package. We finish on the agreed task, not on an invoice." },
+    { "title": "Launched, not abandoned", "text": "The site goes live with analytics and a lead form that actually sends leads to your chat." }
+  ],
+  "faq": [
+    {
+      "q": "How long does a website take?",
+      "a": "A one-page landing takes 5–7 days; a multi-page business site 2–3 weeks; a larger project with integrations and an account area 4–6 weeks. The timeline is fixed in the quote."
+    },
+    {
+      "q": "What is included in the price?",
+      "a": "Discovery, structure, design, the Next.js build, lead forms, basic SEO, analytics and the first year of hosting. The domain, photo production and ad budget are separate — and always agreed up front."
+    },
+    {
+      "q": "Can you make the site bilingual?",
+      "a": "Yes. Russian, English and Georgian are supported with a proper path-based structure and hreflang, not two menu labels. This is a separate add-on."
+    },
+    {
+      "q": "Do I own the site after launch?",
+      "a": "Yes — the repository, sources and accesses are yours after handover. There is no subscription and nothing to rent."
+    },
+    {
+      "q": "What if I need changes after launch?",
+      "a": "Every package includes a support period: 1 month in Growth and 3 months in Scaling. After that, changes are quoted per scope."
+    },
+    {
+      "q": "Can the site include an AI concierge?",
+      "a": "Yes. The AI concierge is our own product: it answers visitors 24/7 from your knowledge base and sends leads to Telegram. Pricing starts at $49 per month."
+    }
+  ],
+  "cta": {
+    "eyebrow": "/ Let's build",
+    "title": "Tell us about the task",
+    "lead": "Send a link to your current site or describe the business. You will get a structure, a timeline and a fixed quote — not a sales call.",
+    "primary": { "label": "Get quote", "href": "#contact" },
+    "secondary": { "label": "See pricing", "href": "/en/pricing" }
+  }
+}

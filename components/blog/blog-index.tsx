@@ -78,7 +78,7 @@ export function BlogIndex({ posts, lang }: { posts: BlogPost[]; lang: BlogLang }
           </ul>
         )}
       </main>
-      <ShopFooter />
+      <ShopFooter lang={lang} />
     </div>
   );
 }

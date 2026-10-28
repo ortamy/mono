@@ -22,8 +22,9 @@ import {
  * output: 'export') proxy отключён, поэтому защита действует только на
  * серверном рантайме (npm start на Vercel/Render/Railway и локально).
  *
- * Здесь же 301 для локали агентов: `/ru/agents` → `/agents`, `/en` → `/en/agents`.
- * Сам `/en/agents` не редиректим — это живая страница, иначе получится петля.
+ * Здесь же 301 для локали агентов: `/ru/agents` → `/agents`. Корень `/en` не
+ * редиректим: это самостоятельная английская главная (app/en/page.tsx), а не
+ * алиас лендинга агентов.
  *
  * И реферальный трекинг партнёрской программы: `/?ref=CODE` ставит HttpOnly
  * cookie `mono_ref` на 30 дней. Cookie хранит только код (он и так публичен), а
@@ -66,10 +67,6 @@ export function proxy(request: NextRequest) {
   if (pathname === '/ru/agents' || pathname === '/ru/agents/' || pathname.startsWith('/ru/agents/')) {
     const rest = pathname.slice('/ru/agents'.length);
     return redirectPermanently(request, `/agents${rest || '/'}`, refCode);
-  }
-
-  if (pathname === '/en' || pathname === '/en/') {
-    return redirectPermanently(request, '/en/agents/', refCode);
   }
 
   return applyReferralCookie(NextResponse.next(), refCode);

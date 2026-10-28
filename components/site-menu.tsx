@@ -21,6 +21,7 @@ import Logo from '@/components/logo';
 import LocaleSwitch from '@/components/navigation/locale-switch';
 import { cn } from '@/lib/utils';
 import { normalizePath } from '@/lib/sections';
+import { langFromPathname } from '@/lib/locale';
 import { EMAIL, TELEGRAM, type HeaderCopy, type HeaderCta, type NavGroup } from '@/lib/header-nav';
 
 interface SiteMenuProps {
@@ -51,6 +52,8 @@ export default function SiteMenu({
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const current = normalizePath(pathname);
+  // Логотип в меню ведёт туда же, что и в шапке: на главную того же языка.
+  const homeHref = langFromPathname(pathname) === 'en' ? '/en/' : '/';
 
   // Блокировка скролла + скрытие виджета на время открытого меню.
   useEffect(() => {
@@ -137,7 +140,7 @@ export default function SiteMenu({
           <div className="shrink-0 border-b border-[var(--hdr-line)]">
             <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-4 px-5 sm:px-8">
               <Link
-                href="/"
+                href={homeHref}
                 onClick={onClose}
                 className="whitespace-nowrap text-[17px] font-semibold tracking-[-0.6px] text-[var(--hdr-ink)]"
                 aria-label={copy.logoAria}

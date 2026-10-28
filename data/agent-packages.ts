@@ -104,6 +104,67 @@ const START_PLAN = WIDGET_PLANS.find((plan) => plan.id === 'start');
  */
 export const FREE_TRIAL_MESSAGES = START_PLAN?.free_messages ?? 0;
 
+/**
+ * Английский каталог подписки для /en/concierge и /en/pricing.
+ *
+ * Отдельный массив, а не перевод WIDGET_PLANS на месте: русский каталог читают
+ * кабинет, промо-блок и тесты, и подмешивать в него английские подписи нельзя.
+ * Продукт один, поэтому цены те же ($49 / $99 / $199), а лимит бесплатных
+ * диалогов берётся из FREE_TRIAL_MESSAGES — цифра не может разъехаться с
+ * русской версией.
+ *
+ * CTA ведут в /register (бесплатный старт) и /en/contact (ручная активация
+ * тарифа): английского кабинета и самостоятельного checkout пока нет, поэтому
+ * обе страницы описывают оплату счётом, а не оплату картой на сайте.
+ */
+export const WIDGET_PLANS_EN: WidgetPlan[] = [
+  {
+    id: 'start',
+    title: 'Start',
+    price: '$49',
+    term: '/ month',
+    desc: 'For one website and the first leads.',
+    free_messages: FREE_TRIAL_MESSAGES,
+    features: [
+      '1 website',
+      '200 dialogues per month',
+      'Basic knowledge base',
+      'Leads to Telegram',
+      'Email support',
+    ],
+    cta: { label: 'Start free', href: '/register' },
+  },
+  {
+    id: 'growth',
+    title: 'Growth',
+    price: '$99',
+    term: '/ month',
+    desc: 'For a business with a steady flow of requests.',
+    features: [
+      'Unlimited dialogues',
+      'ICS calendar',
+      'Webhooks',
+      'Priority support',
+    ],
+    cta: { label: 'Start free', href: '/register' },
+    popular: true,
+  },
+  {
+    id: 'enterprise',
+    title: 'Premium',
+    price: '$199',
+    term: '/ month',
+    desc: 'For chains and teams with an SLA.',
+    features: [
+      'White-label',
+      'Custom integrations',
+      'Unlimited dialogues',
+      'SLA',
+    ],
+    cta: { label: 'Contact us', href: '/en/contact' },
+  },
+];
+
 /** Копия freemium-блока: рядом с лимитом, чтобы текст и цифра не разъезжались. */
 export const FREEMIUM_COPY = {
   eyebrow: 'Freemium',

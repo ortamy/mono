@@ -2,7 +2,8 @@
  * Локаль раздела /agents и маркетинговых страниц.
  *
  * Русский лендинг остаётся каноническим `/agents` (без /ru).
- * Английская копия живёт под `/en/agents`, грузинская — под `/ka/*`.
+ * Английские копии живут под `/en/*` (главная, продукт, студия, услуги, агенты,
+ * блог), грузинские — под `/ka/*`.
  * Хелперы нормализуют trailing slash так же, как next.config (trailingSlash: true).
  *
  * Непереведённые страницы не отдают 404 и не подменяются чужой страницей:
@@ -104,9 +105,36 @@ function hasKaRoute(base: string): boolean {
   return base.startsWith('/agents/work/');
 }
 
-/** В английской локали переведён только раздел агентов (/en/agents/*). */
+/**
+ * Английские копии, которые реально собраны в app/en (пути без префикса /en).
+ *
+ * Список явный, а не «всё, что начинается на /en»: переключатель локали должен
+ * вести только туда, где страница существует. Переведённые разделы — главная,
+ * продукт (/concierge, /pricing), студия (/about, /contact, /privacy) и услуги
+ * (/web, /mono, /brand) плюс уже жившие под /en разделы агентов и блога.
+ * Всё остальное (/product, /stack, /audit, /terms, /design, /voice, /partners,
+ * /developer, /demo/*) английской копии не имеет и уводит на заглушку
+ * /en/under-construction/ — это честнее, чем 404 или чужая страница.
+ */
+const EN_BASE_ROUTES = [
+  '/',
+  '/concierge/',
+  '/pricing/',
+  '/contact/',
+  '/privacy/',
+  '/about/',
+  '/web/',
+  '/mono/',
+  '/brand/',
+  '/agents/',
+  '/blog/',
+];
+
 function hasEnRoute(base: string): boolean {
-  return base.startsWith('/agents/');
+  if (EN_BASE_ROUTES.includes(base)) return true;
+  // Поддеревья переведены целиком: кейсы агентов и статьи EN-блога сохраняют
+  // slug в английской версии, поэтому /agents/work/foo → /en/agents/work/foo.
+  return base.startsWith('/agents/work/') || base.startsWith('/blog/');
 }
 
 /** Сегмент, под которым живут сами заглушки (без префикса локали). */
@@ -166,3 +194,19 @@ export function switchLocalePath(pathname: string, targetLang: Lang): string {
 export function agentsHomePathKa(): string {
   return '/ka/agents/';
 }
+
+/**
+ * Ранний синхронизатор языка: инлайновый скрипт в <head> (app/layout.tsx).
+ *
+ * Root layout общий для всех локалей, а атрибут <html lang> в Next можно задать
+ * только там. Из-за этого статический HTML английских страниц отдавался с
+ * lang="ru", и до гидратации скринридер и краулеры видели неверный язык, а
+ * skip-link — русский текст на /en. Скрипт выполняется до отрисовки body и
+ * сразу выставляет lang по pathname; он же переключает двуязычный skip-link,
+ * как только появляется DOM.
+ *
+ * Дублирует langFromPathname нарочно: это отдельный инлайновый скрипт, он не
+ * может импортировать TS-модуль. Правило то же: /en и /en/... — en, /ka и
+ * /ka/... — ka, всё остальное — ru.
+ */
+export const LANG_INIT_SCRIPT = `(function(){try{var p=location.pathname;var l=(p==='/en'||p.indexOf('/en/')===0)?'en':((p==='/ka'||p.indexOf('/ka/')===0)?'ka':'ru');document.documentElement.lang=l;function s(){var r=document.querySelector('[data-skip-lang="ru"]');var e=document.querySelector('[data-skip-lang="en"]');if(r)r.hidden=l==='en';if(e)e.hidden=l!=='en';}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',s,{once:true});}else{s();}}catch(_){}})();`;

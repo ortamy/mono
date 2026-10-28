@@ -10,9 +10,10 @@
  *     «Разработка под ключ» и кросс-ссылка внизу страницы.
  *  2. CTA почти везде одна и та же фраза («Обсудить проект»), меняется только
  *     адресат, и он детерминирован: ближайшая форма заявки на текущей странице,
- *     иначе страница контактов. Исключение одно — /concierge: там продаётся
- *     подписка, поэтому кнопка называется «Попробовать бесплатно» и ведёт в
- *     /register, туда же, куда и hero-кнопка лендинга.
+ *     иначе страница контактов. Исключение — продуктовый лендинг (/concierge и
+ *     его EN-двойник /en/concierge): там продаётся подписка, поэтому кнопка
+ *     называется «Попробовать бесплатно» / «Start free» и ведёт в /register,
+ *     туда же, куда и hero-кнопка лендинга.
  *  3. Контекстные ссылки раздела не могут быть битыми: якоря объявлены здесь
  *     рядом с разделом, и их наличие проверяет tests/site-header.test.mts.
  */
@@ -74,32 +75,36 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
   ],
   en: [
     {
+      // Английское меню ведёт только на реально существующие EN-страницы:
+      // ссылка на русский раздел ломает обещание языка (клиент с запада
+      // попадает в текст, которого не понимает). Вместо RU-пунктов (/stack,
+      // /design, /product, /audit) здесь их EN-аналоги или ближайшая
+      // существующая EN-страница.
       title: 'Product',
       links: [
-        { label: 'Concierge', href: '/concierge' },
-        { label: 'Services', href: '/agents' },
-        { label: 'E-commerce', href: '/mono' },
-        { label: 'Stack', href: '/stack' },
+        { label: 'Concierge', href: '/en/concierge' },
+        { label: 'Services', href: '/en/agents' },
+        { label: 'E-commerce', href: '/en/mono' },
+        { label: 'Pricing', href: '/en/pricing' },
       ],
     },
     {
       title: 'Work',
       links: [
-        { label: 'Portfolio', href: '/design' },
-        { label: 'Web', href: '/web' },
-        { label: 'Brand', href: '/brand' },
-        // Английская шапка ведёт в английский блог: /blog — русский, и клиент
-        // с запада попадал в текст, которого не понимает.
+        { label: 'Web', href: '/en/web' },
+        { label: 'Brand', href: '/en/brand' },
         { label: 'Blog', href: '/en/blog' },
+        // Кейсы — блок на английском лендинге агентов: отдельного EN-хаба нет.
+        { label: 'Cases', href: '/en/agents#work' },
       ],
     },
     {
       title: 'Studio',
       links: [
-        { label: 'Turnkey build', href: '/product' },
-        { label: 'Audit', href: '/audit' },
-        { label: 'About', href: '/about' },
-        { label: 'Contact', href: '/contact' },
+        { label: 'About', href: '/en/about' },
+        { label: 'Contact', href: '/en/contact' },
+        { label: 'Privacy', href: '/en/privacy' },
+        { label: 'Home', href: '/en/' },
       ],
     },
   ],
@@ -206,8 +211,14 @@ export function sectionLinks(pathname: string, lang: Lang): HeaderLink[] {
     return SECTION_ANCHORS.audit[locale];
   }
 
-  if (path === '/concierge' || path.startsWith('/concierge/')) {
+  if (path === '/concierge' || path.startsWith('/concierge/') || path === '/en/concierge' || path.startsWith('/en/concierge/')) {
     return SECTION_ANCHORS.concierge[locale];
+  }
+
+  // /en/pricing — витрина тарифов: собственных якорей у неё нет, поэтому в
+  // шапке общий набор EN-ссылок (те же четыре пункта, что и в меню).
+  if (path === '/en/pricing' || path.startsWith('/en/pricing/')) {
+    return topLinks(lang);
   }
 
   // /stack раньше показывал якоря агентов (#chatbot, #work…), которых на
@@ -242,14 +253,22 @@ const ON_PAGE_FORM: Record<string, string> = {
  * Одна фраза на весь сайт. Адресат детерминирован:
  *  - /concierge (продуктовый лендинг) → бесплатный старт /register;
  *  - страница со своей формой (см. ON_PAGE_FORM) → якорь на неё;
- *  - EN → Telegram: английской страницы контактов в проекте нет;
+ *  - EN → /en/contact: английская страница контактов существует, внешний
+ *    Telegram в шапке больше не нужен (раньше его подставляли за неимением
+ *    EN-контактов, и кнопка уводила из сайта);
+ *  - /en/concierge → 'Start free' на /register, как русский /concierge;
  *  - KA → /ka/contact (страница существует);
  *  - всё остальное, включая страницы кейсов, → /contact.
  */
 export function ctaFor(pathname: string, lang: Lang): HeaderCta {
   const path = normalizePath(pathname);
   if (lang === 'en') {
-    return { label: 'Discuss project', href: TELEGRAM, external: true };
+    // Продукт продаёт подписку, студия — проект: на лендинге консьержа главное
+    // действие то же, что и в его hero, а на остальных EN-страницах — заявка.
+    if (path === '/en/concierge' || path.startsWith('/en/concierge/')) {
+      return { label: 'Start free', href: '/register' };
+    }
+    return { label: 'Discuss project', href: '/en/contact' };
   }
   if (lang === 'ka') {
     return { label: 'Обсудить проект', href: '/ka/contact' };

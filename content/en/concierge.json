@@ -1,0 +1,201 @@
+{
+  "hero": {
+    "eyebrow": "Mini-SaaS for AI widgets",
+    "titleLine1": "AI concierge",
+    "titleLine2": "for clinics and hotels",
+    "lead": "Answers 24/7, collects leads and cuts support costs.",
+    "sub": "A widget for your website: knowledge base, voice input and leads to Telegram. Live in five minutes, no code.",
+    "primaryCta": { "label": "Start free", "href": "/register" },
+    "secondaryCta": { "label": "Open demo", "href": "/login" },
+    "bullets": ["No credit card", "Cancel in one click", "{freeMessages} free messages"]
+  },
+  "widgetPreview": {
+    "title": "AI Concierge",
+    "status": "Always online",
+    "greeting": "Hello! I’m the Dental House concierge. How can I help?",
+    "question": "How much is an implant?",
+    "answer": "Implants start at 800 GEL. I can book you a consultation: +995 595 77 48 55.",
+    "quickReplies": ["Book an appointment", "Ask about services", "How to get here"],
+    "composerPlaceholder": "Message…",
+    "caption": "This is how the widget looks on a client’s website"
+  },
+  "problemSolution": {
+    "label": "/ Problem / Solution",
+    "title": "Reality vs AI concierge",
+    "lead": "A receptionist cannot be awake 24/7, loses leads after hours and gets lost in prices. Our AI concierge answers around the clock, knows the price list and books appointments.",
+    "reality": {
+      "label": "/ Reality",
+      "title": "A receptionist",
+      "items": [
+        "Asleep at night — requests sent after hours go unanswered",
+        "Leads land in chat or inbox and get lost outside working hours",
+        "Gets lost in prices and timelines, promises more than you can deliver"
+      ]
+    },
+    "solution": {
+      "label": "/ Our AI concierge",
+      "title": "On duty 24/7",
+      "items": [
+        "Answers around the clock — every lead gets a reply within seconds",
+        "Knows the price list and services, books appointments without losing the contact",
+        "Works from your knowledge base — no invented facts and no guessing"
+      ]
+    }
+  },
+  "how": {
+    "label": "/ How it works",
+    "title": "Three steps to the first answer",
+    "lead": "From sign-up to a working widget in under ten minutes. No code: everything is set up in the dashboard.",
+    "steps": [
+      {
+        "id": "signup",
+        "num": "01",
+        "title": "Sign up",
+        "desc": "Create an account with an email and a password. No card, no calls, no account managers."
+      },
+      {
+        "id": "knowledge",
+        "num": "02",
+        "title": "Upload the knowledge base",
+        "desc": "Paste text, a website link or documents. The agent answers only from your data — no invented facts."
+      },
+      {
+        "id": "snippet",
+        "num": "03",
+        "title": "Embed the script",
+        "desc": "One line of code on your site — and the concierge appears in the bottom-right corner, ready to talk."
+      }
+    ],
+    "snippetNote": "one line on your site"
+  },
+  "features": [
+    {
+      "id": "speed",
+      "title": "Answer in 8 seconds",
+      "desc": "No queues and no ‘your request has been received’. The customer gets an answer right away, even at night."
+    },
+    {
+      "id": "telegram",
+      "title": "Leads in Telegram",
+      "desc": "Every conversation with a contact arrives in your chat — nothing gets lost in email."
+    },
+    {
+      "id": "truth",
+      "title": "Facts only",
+      "desc": "The agent relies on your knowledge base and never invents prices or timelines."
+    },
+    {
+      "id": "analytics",
+      "title": "Analytics",
+      "desc": "See what people ask about, which answers work and where leads drop off."
+    },
+    {
+      "id": "omnichannel",
+      "title": "Omnichannel",
+      "desc": "The same AI concierge works in Telegram, WhatsApp and on your website (widget)."
+    },
+    {
+      "id": "booking",
+      "title": "Appointment booking",
+      "desc": "The bot checks availability itself and books the patient. No calls and no back-and-forth."
+    },
+    {
+      "id": "handoff",
+      "title": "Human handoff",
+      "desc": "If a question is complex, the bot calls a manager in and passes over the conversation history."
+    },
+    {
+      "id": "languages",
+      "title": "Three languages",
+      "desc": "Understands Georgian, Russian and English. Replies in the patient’s language."
+    }
+  ],
+  "integrations": {
+    "label": "/ Integrations",
+    "title": "Integrations with your tools",
+    "lead": "Some are live, some are in development. We show honestly what you get today.",
+    "groups": [
+      {
+        "id": "live",
+        "title": "Live now",
+        "note": "Works right after the widget is installed.",
+        "items": [
+          { "id": "telegram", "name": "Telegram", "desc": "Lead notifications in your chat." },
+          { "id": "supabase", "name": "Supabase", "desc": "The knowledge base behind the answers." },
+          { "id": "widget", "name": "Our widget", "desc": "A JS snippet for any website." }
+        ]
+      },
+      {
+        "id": "dev",
+        "title": "In development",
+        "note": "Roadmap for Q1 2027. Tell us if you need it sooner.",
+        "items": [
+          { "id": "webhook", "name": "Webhook", "desc": "Deliver leads to your own API." },
+          { "id": "gcal", "name": "Google Calendar", "desc": "Availability sync." },
+          { "id": "whatsapp", "name": "WhatsApp Business API", "desc": "Take leads in WhatsApp." },
+          { "id": "ical", "name": "Apple Calendar / iCal", "desc": "Read availability." }
+        ]
+      },
+      {
+        "id": "request",
+        "title": "On request",
+        "note": "Built individually. From 2 weeks.",
+        "items": [
+          { "id": "amocrm", "name": "amoCRM", "desc": "Deals and contacts." },
+          { "id": "bitrix24", "name": "Bitrix24", "desc": "CRM and sales pipelines." },
+          { "id": "iiko", "name": "iiko / Poster", "desc": "For restaurants: menus and stop-lists." }
+        ]
+      }
+    ],
+    "cta": { "label": "Request integration", "href": "/en/contact" }
+  },
+  "freemium": {
+    "eyebrow": "Freemium",
+    "title": "Try free: {freeMessages} messages, no credit card",
+    "lead": "Sign up and test the concierge on real questions. You start paying only after the limit — it is visible in the dashboard.",
+    "primaryCta": { "label": "Start free", "href": "/register" },
+    "secondaryCta": { "label": "Book audit", "href": "#audit-form" },
+    "hint": "The limit and the balance are in the dashboard: Overview → Free messages."
+  },
+  "audit": {
+    "label": "/ Site audit",
+    "title": "A free 15-minute site audit",
+    "lead": "Send us your URL and we will show where the concierge brings back missed leads. An honest review of the funnel, not a pitch deck.",
+    "items": [
+      "Where leads drop off on your current site",
+      "Three growth points you can act on this week",
+      "A concierge scenario for your front desk or sales team",
+      "A written summary after the call"
+    ],
+    "cta": { "label": "Request audit", "href": "#audit-form" },
+    "hint": "We reply within one business day."
+  },
+  "salary": {
+    "label": "/ What a receptionist costs",
+    "title": "What does a receptionist in Tbilisi cost?",
+    "lead": "A receptionist in Tbilisi costs from $550/mo. Our concierge — from $49/mo.",
+    "body": "Hiring a receptionist in Tbilisi starts at $550 a month, and that is before shifts, holidays and training. Our clinics save up to 90% on payroll and get 24/7 cover with no breaks."
+  },
+  "pricing": {
+    "label": "/ Pricing",
+    "title": "A subscription without surprises",
+    "lead": "Pay for messages, not for a place in a queue. The first {freeMessages} messages are free, no card needed.",
+    "freeBadge": "{count} free messages",
+    "popularBadge": "Popular",
+    "primaryCta": { "label": "Try free", "href": "/register" },
+    "secondaryCta": { "label": "All plans", "href": "/en/pricing" },
+    "footnote": "Paid in USD by card or bank transfer. Messages beyond the limit cost $0.10 per dialogue, with no automatic package top-ups."
+  },
+  "finalCta": {
+    "label": "/ Get started",
+    "title": "Let the concierge answer,",
+    "titleAccent": "while you run the business",
+    "lead": "Sign up, upload your knowledge base and paste the snippet. The first {freeMessages} messages are on us.",
+    "primaryCta": { "label": "Start free", "href": "/register" },
+    "secondaryCta": { "label": "Open demo", "href": "/login" }
+  },
+  "crossLink": {
+    "text": "Need a website, design or an AI agent built end to end? That is the mono. studio.",
+    "cta": { "label": "Contact studio", "href": "/en/" }
+  }
+}

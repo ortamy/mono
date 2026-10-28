@@ -1,0 +1,31 @@
+{
+  "title": "Privacy Policy",
+  "updated": "October 27, 2026",
+  "intro": "This document explains what data the mono website collects, why it is needed and how you can have it deleted.",
+  "sections": [
+    {
+      "heading": "1. Data controller",
+      "body": "The data controller is the owner of the mono studio. You can reach the controller on Telegram: @mono_supporty."
+    },
+    {
+      "heading": "2. What data we collect",
+      "body": "Through the forms on this site we receive your name, phone number, Telegram username (optional), revenue range and a description of your task. To subscribe to emails, an email address is enough — it is entered in the footer form and is not linked to a request. Data is transferred only with explicit consent: by ticking the checkbox in the request form or by clicking the “Subscribe” button."
+    },
+    {
+      "heading": "3. Purposes of processing",
+      "body": "Request data is used only to reply to the request: preparing a free audit, clarifying the task and agreeing on timelines. The subscription email is used only for mono. emails; you can unsubscribe in any email. Data is not shared with third parties and is not sold."
+    },
+    {
+      "heading": "4. Retention",
+      "body": "Request data is stored for no longer than 12 months from the last contact, or until consent is withdrawn. The subscription email is stored until you unsubscribe or send a separate deletion request."
+    },
+    {
+      "heading": "5. Storage and security",
+      "body": "Requests are sent to the controller over a secure messenger channel. Only the controller has access to the correspondence."
+    },
+    {
+      "heading": "6. Rights and contacts",
+      "body": "You can request deletion or correction of your data by writing to the controller on Telegram: @mono_supporty. Requests are processed within 7 business days."
+    }
+  ]
+}

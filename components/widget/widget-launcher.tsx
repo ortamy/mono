@@ -38,9 +38,16 @@ type Props = {
   apiKey: string;
   /** Путь до скрипта; по умолчанию /widget.js с учётом basePath деплоя. */
   src?: string;
+  /**
+   * Язык серверной кнопки-заглушки. Сам интерфейс виджета берёт язык из конфига
+   * (поле lang в /api/widget/config): для английских страниц это отдельный
+   * клиент с lang='en'. Здесь — только доступная подпись кнопки, иначе на /en
+   * скринридер читал бы русское «Открыть чат».
+   */
+  lang?: 'ru' | 'en';
 };
 
-export default function WidgetLauncher({ apiKey, src }: Props) {
+export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
   const launcherRef = useRef<HTMLButtonElement>(null);
   const scriptSrc = src || publicPath('/widget.js');
 
@@ -105,7 +112,7 @@ export default function WidgetLauncher({ apiKey, src }: Props) {
         ref={launcherRef}
         type="button"
         data-mono-launcher=""
-        aria-label="Открыть чат"
+        aria-label={lang === 'en' ? 'Open chat' : 'Открыть чат'}
         onClick={openChat}
         className="fixed bottom-6 right-6 z-[2147483000] flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-full border border-white/[0.12] bg-[#141417] p-0 text-white shadow-[0_18px_44px_-18px_rgba(0,0,0,0.7)] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#19191e] hover:shadow-[0_24px_52px_-20px_rgba(0,0,0,0.78)] active:translate-y-0 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none max-[420px]:bottom-4 max-[420px]:right-4"
       >

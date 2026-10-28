@@ -91,12 +91,12 @@ check('restaurant has dedicated demo page', existsSync(restaurantPagePath));
 const hotelPage = readFileSync(hotelPagePath, 'utf8');
 check('hotel demo renders rooms from JSON', hotelPage.includes('demo.cards.map'));
 check('hotel demo opens concierge', hotelPage.includes('OpenConciergeButton'));
-check('hotel demo loads widget key', hotelPage.includes('data-api-key={demo.api_key}'));
+check('hotel demo loads widget key', hotelPage.includes('<WidgetLauncher apiKey={demo.api_key}'));
 
 const restaurantPage = readFileSync(restaurantPagePath, 'utf8');
 check('restaurant demo renders menu from JSON', restaurantPage.includes('demo.cards'));
 check('restaurant demo opens concierge', restaurantPage.includes('OpenConciergeButton'));
-check('restaurant demo loads widget key', restaurantPage.includes('data-api-key={demo.api_key}'));
+check('restaurant demo loads widget key', restaurantPage.includes('<WidgetLauncher apiKey={demo.api_key}'));
 
 const nichePage = readFileSync(join(process.cwd(), 'app', 'demo', '[niche]', 'page.tsx'), 'utf8');
 check('niche templates no longer generate hotel', !nichePage.includes("{ niche: 'hotel' }"));
