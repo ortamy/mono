@@ -128,6 +128,9 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
   );
   const [copiedId, setCopiedId] = useState('');
   const copyTimer = useRef<number | null>(null);
+  const [feedback, setFeedback] = useState<Record<string, 'sending' | 'sent' | 'error'>>({});
+  const [commentFor, setCommentFor] = useState('');
+  const [comment, setComment] = useState('');
 
   const searchIndex = useMemo<SearchEntry[]>(
     () =>
@@ -229,6 +232,40 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
     setCopiedId(sectionId);
     if (copyTimer.current) window.clearTimeout(copyTimer.current);
     copyTimer.current = window.setTimeout(() => setCopiedId(''), 2000);
+  }
+
+  /**
+   * Оценка раздела. Ошибка сети или 404 на статическом хостинге — честное
+   * сообщение, а не «спасибо»: иначе ощущение, что отзыв учли, было бы ложным.
+   */
+  async function sendFeedback(
+    doc: EducationDoc,
+    section: EducationSection,
+    helpful: boolean,
+    text = '',
+  ) {
+    setFeedback((previous) => ({ ...previous, [section.id]: 'sending' }));
+
+    try {
+      const response = await fetch('/api/admin/education/feedback', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          docSlug: doc.slug,
+          sectionId: section.id,
+          helpful,
+          comment: text.trim() || undefined,
+        }),
+      });
+
+      if (!response.ok) throw new Error(String(response.status));
+
+      setFeedback((previous) => ({ ...previous, [section.id]: 'sent' }));
+      setCommentFor('');
+      setComment('');
+    } catch {
+      setFeedback((previous) => ({ ...previous, [section.id]: 'error' }));
+    }
   }
 
   if (!activeDoc) {
@@ -549,6 +586,77 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
                         // Тот же markdownToHtml, что у блога и /docs: HTML внутри уже экранирован.
                         dangerouslySetInnerHTML={{ __html: section.html }}
                       />
+
+                      <div className="mt-4 max-w-[720px] border-t border-agentos-line pt-3">
+                        {feedback[section.id] === 'sent' ? (
+                          <p className="text-[11px] leading-[1.5] text-agentos-subtle" role="status">
+                            {copy.feedbackThanks}
+                          </p>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] text-agentos-subtle">
+                              {copy.feedbackQuestion}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={feedback[section.id] === 'sending'}
+                              onClick={() => void sendFeedback(doc, section, true)}
+                              className="inline-flex h-7 items-center whitespace-nowrap rounded-control border border-agentos-line px-2 text-[11px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
+                            >
+                              {copy.feedbackHelpful}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={feedback[section.id] === 'sending'}
+                              aria-expanded={commentFor === section.id}
+                              onClick={() => {
+                                setComment('');
+                                setCommentFor(commentFor === section.id ? '' : section.id);
+                              }}
+                              className="inline-flex h-7 items-center whitespace-nowrap rounded-control border border-agentos-line px-2 text-[11px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
+                            >
+                              {copy.feedbackNotHelpful}
+                            </button>
+                            {feedback[section.id] === 'error' && (
+                              <span role="alert" className="text-[11px] text-agentos-down">
+                                {copy.feedbackError}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {commentFor === section.id && feedback[section.id] !== 'sent' && (
+                          <form
+                            className="mt-2"
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              void sendFeedback(doc, section, false, comment);
+                            }}
+                          >
+                            <label htmlFor={`${panelId}-comment`} className="sr-only">
+                              {copy.feedbackCommentLabel}
+                            </label>
+                            <textarea
+                              id={`${panelId}-comment`}
+                              value={comment}
+                              onChange={(event) => setComment(event.target.value)}
+                              rows={2}
+                              maxLength={1000}
+                              placeholder={copy.feedbackCommentPlaceholder}
+                              className="w-full rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-[12px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+                            />
+                            <div className="mt-2 flex justify-end">
+                              <button
+                                type="submit"
+                                disabled={feedback[section.id] === 'sending'}
+                                className="inline-flex h-8 items-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
+                              >
+                                {copy.feedbackSend}
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
                     </div>
                   </li>
                 );

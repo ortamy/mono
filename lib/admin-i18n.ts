@@ -476,6 +476,14 @@ export interface AdminMessages {
     editOnGitHubTitle: string;
     copyLink: string;
     linkCopied: string;
+    feedbackQuestion: string;
+    feedbackHelpful: string;
+    feedbackNotHelpful: string;
+    feedbackCommentLabel: string;
+    feedbackCommentPlaceholder: string;
+    feedbackSend: string;
+    feedbackThanks: string;
+    feedbackError: string;
   };
   /** Вкладка «Партнёры». */
   partners: {
@@ -1119,6 +1127,14 @@ const ru: AdminMessages = {
     editOnGitHubTitle: 'Открыть файл материала в GitHub',
     copyLink: 'Скопировать ссылку',
     linkCopied: 'Ссылка скопирована',
+    feedbackQuestion: 'Инструкция помогла?',
+    feedbackHelpful: 'Помогло',
+    feedbackNotHelpful: 'Не помогло',
+    feedbackCommentLabel: 'Что именно не сработало',
+    feedbackCommentPlaceholder: 'Что оказалось непонятно или устарело? Необязательно.',
+    feedbackSend: 'Отправить',
+    feedbackThanks: 'Спасибо, учли — раздел попадёт в ТЗ на обновление.',
+    feedbackError: 'Не удалось сохранить оценку',
   },
   partners: {
     heading: 'Партнёры',
@@ -1712,6 +1728,14 @@ const en: AdminMessages = {
     editOnGitHubTitle: 'Open the material file on GitHub',
     copyLink: 'Copy link',
     linkCopied: 'Link copied',
+    feedbackQuestion: 'Did this help?',
+    feedbackHelpful: 'Helpful',
+    feedbackNotHelpful: 'Not helpful',
+    feedbackCommentLabel: 'What went wrong',
+    feedbackCommentPlaceholder: 'What was unclear or outdated? Optional.',
+    feedbackSend: 'Send',
+    feedbackThanks: 'Thanks — this section goes to the update backlog.',
+    feedbackError: 'Could not save your feedback',
   },
   partners: {
     heading: 'Partners',
