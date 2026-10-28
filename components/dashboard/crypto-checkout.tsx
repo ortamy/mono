@@ -5,22 +5,27 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Bitcoin, CheckCircle2, Loader2, TriangleAlert, X } from 'lucide-react';
 
 import { sessionToken } from '@/lib/accounts/browser';
+import { CRYPTO_PAYMENT_PLANS, type CryptoPlanId } from '@/lib/payments/plans';
 import { cn } from '@/lib/utils';
 import { CopyButton } from './copy-button';
 import { useDashboardI18n } from './i18n';
 
 /**
- * Модалка «Оплатить криптой»: адрес кошелька, QR, сумма и ожидание сети.
+ * Модалка «Оплатить криптой»: выбор тарифа, адрес кошелька, QR и ожидание сети.
  *
  * Почему своя модалка, а не переход на внешний checkout: у BlockBee нет
  * hosted-страницы. Провайдер отдаёт одноразовый адрес, и показать его — работа
  * кабинета. Заодно клиент не покидает домен: он остаётся в кабинете, а по
  * возвращении уже видит включённый тариф.
  *
- * Состояние «оплачено» определяется не самим вебхуком в браузере (его отправит
- * провайдер), а опросом `/api/account/me`: пока план в аккаунте остаётся
- * `free`, показываем «ждём подтверждение». Так экран не врёт, если платёж не
- * дошёл — он просто продолжает ждать, а сервер сверяет блокчейн сам.
+ * Тарифы: внутри модалки переключатель всех трёх планов. Раньше кнопка умела
+ * только «Старт», и «Рост»/«Премиум» криптой купить было нельзя — при выборе
+ * плана старый счёт выбрасывается и запрашивается новый адрес: адрес выдаётся на
+ * конкретный тариф и переиспользовать его для другого нельзя.
+ *
+ * Состояние «оплачено» определяется не вебхуком в браузере (его отправит
+ * провайдер), а опросом `/api/account/me`: пока план в аккаунте остаётся `free`,
+ * показываем «ждём подтверждение». Так экран не врёт, если платёж не дошёл.
  */
 
 interface CryptoInvoice {
@@ -36,9 +41,8 @@ interface CryptoInvoice {
 type Status = 'idle' | 'loading' | 'ready' | 'error' | 'paid' | 'not-configured';
 
 interface CryptoCheckoutProps {
-  planId: string;
-  planTitle: string;
-  planPrice: string;
+  /** Тариф, который открывается первым; остальные доступны в переключателе. */
+  defaultPlanId?: CryptoPlanId;
   className?: string;
 }
 
@@ -47,6 +51,8 @@ const INVOICE_TTL_MINUTES = 30;
 
 /** Как часто спрашиваем кабинет про новый тариф: платёж в TRC20 виден за секунды. */
 const POLL_INTERVAL_MS = 8000;
+
+const FALLBACK_PLAN = CRYPTO_PAYMENT_PLANS[0];
 
 function isInvoice(value: unknown): value is CryptoInvoice {
   if (!value || typeof value !== 'object') return false;
@@ -60,16 +66,21 @@ function isInvoice(value: unknown): value is CryptoInvoice {
   );
 }
 
-export function CryptoCheckout({ planId, planTitle, planPrice, className }: CryptoCheckoutProps) {
+export function CryptoCheckout({ defaultPlanId, className }: CryptoCheckoutProps) {
   const { t } = useDashboardI18n();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
   const [invoice, setInvoice] = useState<CryptoInvoice | null>(null);
   const [error, setError] = useState('');
+  const [selectedId, setSelectedId] = useState<CryptoPlanId>(
+    defaultPlanId ?? FALLBACK_PLAN?.id ?? 'start',
+  );
+
+  const plan = CRYPTO_PAYMENT_PLANS.find((item) => item.id === selectedId) ?? FALLBACK_PLAN;
 
   /**
-   * Запрос счёта. Отдельная функция, потому что нужна и на открытии, и по
-   * кнопке «попробовать ещё раз» — без перезагрузки страницы.
+   * Запрос счёта. Отдельная функция, потому что нужна и на открытии, и при смене
+   * тарифа, и по кнопке «попробовать ещё раз».
    */
   const createInvoice = useCallback(
     async (signal?: AbortSignal) => {
@@ -90,7 +101,7 @@ export function CryptoCheckout({ planId, planTitle, planPrice, className }: Cryp
             'content-type': 'application/json',
             authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ planId }),
+          body: JSON.stringify({ planId: selectedId }),
           signal,
         });
 
@@ -114,13 +125,16 @@ export function CryptoCheckout({ planId, planTitle, planPrice, className }: Cryp
         setInvoice(payload);
         setStatus('ready');
       } catch (fetchError) {
-        // AbortError — это закрытая модалка, а не сбой: пользователю нечего сообщать.
+        // AbortError — это закрытая модалка или смена тарифа, а не сбой.
         if (fetchError instanceof DOMException && fetchError.name === 'AbortError') return;
         setStatus('error');
         setError(t.crypto.error);
       }
     },
-    [planId, t.crypto.error],
+    // t.crypto.error меняется вместе с языком кабинета, но счёт перезапрашивать
+    // из-за этого не нужно — поэтому в зависимостях только тариф.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedId],
   );
 
   useEffect(() => {
@@ -130,10 +144,7 @@ export function CryptoCheckout({ planId, planTitle, planPrice, className }: Cryp
     void createInvoice(controller.signal);
 
     return () => controller.abort();
-    // t.crypto.error меняется вместе с языком кабинета — счёт перезапрашивать не
-    // нужно, поэтому в зависимостях только planId и факт открытия.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, planId]);
+  }, [open, createInvoice]);
 
   /**
    * Опрос аккаунта, пока модалка открыта и счёт не оплачен.
@@ -162,9 +173,9 @@ export function CryptoCheckout({ planId, planTitle, planPrice, className }: Cryp
           payload && typeof payload === 'object'
             ? (payload as { account?: { plan?: unknown } }).account
             : null;
-        const plan = account && typeof account.plan === 'string' ? account.plan : 'free';
+        const currentPlan = account && typeof account.plan === 'string' ? account.plan : 'free';
 
-        if (!cancelled && plan !== 'free') {
+        if (!cancelled && currentPlan !== 'free') {
           setStatus('paid');
         }
       } catch {
@@ -191,6 +202,15 @@ export function CryptoCheckout({ planId, planTitle, planPrice, className }: Cryp
     }
   }
 
+  function selectPlan(id: CryptoPlanId) {
+    if (id === selectedId) return;
+    // Адрес выдан на конкретный тариф: при смене плана старый счёт недействителен,
+    // и запрашивается новый (эффект выше отреагирует на смену selectedId).
+    setSelectedId(id);
+    setInvoice(null);
+    setError('');
+  }
+
   const minutesLeft = invoice
     ? Math.max(1, Math.round((Date.parse(invoice.expiresAt) - Date.now()) / 60_000))
     : INVOICE_TTL_MINUTES;
@@ -211,15 +231,21 @@ export function CryptoCheckout({ planId, planTitle, planPrice, className }: Cryp
       </Dialog.Trigger>
 
       <Dialog.Portal>
+        {/*
+          Overlay с паддингами и `dvh`, а не `vh`: на мобильных браузерах `vh`
+          включает уезжающую адресную строку, и модалка вылезала за экран.
+          Контент — колонка: шапка и сумма фиксированы, тело прокручивается,
+          поэтому длинная модалка больше не обрезается сверху и снизу.
+        */}
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 rounded-[12px] border border-agentos-line bg-agentos-card shadow-xl focus:outline-none">
-          <div className="flex items-start justify-between gap-3 border-b border-agentos-line px-5 py-4">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[min(92vw,440px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[12px] border border-agentos-line bg-agentos-card shadow-xl focus:outline-none">
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-agentos-line px-5 py-4">
             <div className="min-w-0">
               <Dialog.Title className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
                 {t.crypto.title}
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-[12px] leading-[1.5] text-agentos-muted">
-                {t.crypto.subtitle(planTitle, planPrice)}
+                {t.crypto.subtitle(plan?.title ?? '', plan ? `$${plan.amount}` : '')}
               </Dialog.Description>
             </div>
             <Dialog.Close
@@ -230,7 +256,51 @@ export function CryptoCheckout({ planId, planTitle, planPrice, className }: Cryp
             </Dialog.Close>
           </div>
 
-          <div className="px-5 py-4">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+            {/* Переключатель тарифов: до оплаты — всегда, после — не нужен. */}
+            {status !== 'paid' ? (
+              <div className="mb-3.5">
+                <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-agentos-subtle">
+                  {t.crypto.planLabel}
+                </p>
+                <div
+                  role="radiogroup"
+                  aria-label={t.crypto.planLabel}
+                  className="mt-1.5 grid grid-cols-3 gap-1.5"
+                >
+                  {CRYPTO_PAYMENT_PLANS.map((item) => {
+                    const active = item.id === selectedId;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => selectPlan(item.id)}
+                        className={cn(
+                          'flex flex-col items-center justify-center rounded-[8px] border px-2 py-2 text-[12px] transition-colors',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+                          active
+                            ? 'border-agentos-ink bg-agentos-ink text-white'
+                            : 'border-agentos-line bg-agentos-card text-agentos-graphite hover:bg-agentos-soft',
+                        )}
+                      >
+                        <span className="font-medium leading-tight">{item.title}</span>
+                        <span
+                          className={cn(
+                            'mt-0.5 tabular-nums leading-tight',
+                            active ? 'text-white/80' : 'text-agentos-subtle',
+                          )}
+                        >
+                          {`$${item.amount}`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
             {status === 'loading' || status === 'idle' ? (
               <p className="flex items-center gap-2 py-8 text-[13px] text-agentos-muted">
                 <Loader2 size={16} strokeWidth={1.8} className="animate-spin" aria-hidden="true" />
@@ -284,13 +354,15 @@ export function CryptoCheckout({ planId, planTitle, planPrice, className }: Cryp
 
                 {invoice.qr ? (
                   <div className="flex justify-center rounded-[8px] border border-agentos-line bg-white p-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {/* Размер ограничен и по ширине, и по высоте экрана: на низком
+                        ноутбуке QR не выдавливает адрес и кнопку за пределы окна.
+                        eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={invoice.qr}
                       alt={t.crypto.qrAlt}
                       width={200}
                       height={200}
-                      className="h-[200px] w-[200px]"
+                      className="h-auto w-[min(200px,38dvh)]"
                     />
                   </div>
                 ) : null}

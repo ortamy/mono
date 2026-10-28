@@ -39,6 +39,11 @@ export interface ActivatePlanInput {
   paidAt: string;
   /** Ключ идемпотентности: обязан быть одинаковым при повторе вебхука. */
   note: string;
+  /**
+   * Сколько реально пришло после комиссии шлюза (например, 48.51 из 49).
+   * В выручку идёт цена тарифа, а это значение — для сверки с блокчейном.
+   */
+  forwardedUsd?: number;
   /** true — сумма/статус вызывают сомнение: тариф включаем, админа предупреждаем. */
   manual?: boolean;
   /** Откуда узнали об оплате: вебхук или cron-сверка. */
@@ -103,6 +108,9 @@ export async function activatePlan(input: ActivatePlanInput): Promise<ActivatePl
       method: 'crypto',
       note,
       createdBy: `payments:${input.provider}`,
+      provider: input.provider,
+      providerPaymentId: input.providerPaymentId,
+      valueForwarded: input.forwardedUsd,
     });
     paymentId = payment.id;
   } catch (error) {

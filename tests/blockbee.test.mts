@@ -463,6 +463,28 @@ const checkout = readMaybe('../components/dashboard/crypto-checkout.tsx');
 check('модалка оплаты существует', checkout.length > 0);
 check('модалка зовёт create', checkout.includes('/api/payments/blockbee/create'));
 check('модалка не доверяет браузеру статус', checkout.includes('/api/account/me'));
+check('модалка берёт каталог тарифов из plans.ts', checkout.includes('CRYPTO_PAYMENT_PLANS'));
+check('в модалке переключатель всех тарифов', checkout.includes('role="radiogroup"') && checkout.includes('role="radio"'));
+check('смена тарифа перезапрашивает счёт', checkout.includes('setSelectedId') && checkout.includes('setInvoice(null)'));
+check(
+  'модалка не шире экрана и с прокруткой',
+  checkout.includes('max-h-[calc(100dvh-2rem)]') && checkout.includes('overflow-y-auto'),
+);
+check('QR ограничен высотой экрана', checkout.includes('38dvh'));
+
+const paymentsStore = readMaybe('../lib/admin/payments.ts');
+check('книга платежей пишет provider', paymentsStore.includes('provider_payment_id'));
+check('книга платежей пишет value_forwarded', paymentsStore.includes('value_forwarded'));
+check('книга платежей умеет искать по note', paymentsStore.includes('export async function findPaymentByNote'));
+
+const activateModule = readMaybe('../lib/payments/activate.ts');
+check('активация передаёт провайдера в платёж', activateModule.includes('providerPaymentId: input.providerPaymentId'));
+check('активация передаёт пересланную сумму', activateModule.includes('forwardedUsd'));
+
+const reconcileWorkflow = readMaybe('../.github/workflows/payments-reconcile.yml');
+check('cron-сверка стоит в расписании', reconcileWorkflow.includes('schedule:'));
+check('workflow дергает роут сверки', reconcileWorkflow.includes('/api/cron/payments-reconcile/'));
+check('workflow передаёт секрет', reconcileWorkflow.includes('x-cron-secret'));
 
 const buildStatic = readMaybe('../scripts/build-static.mjs');
 check('статический экспорт уводит /api/payments', buildStatic.includes("'payments'"));

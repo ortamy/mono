@@ -25,6 +25,14 @@ export interface PaymentInput {
   method: PaymentMethod;
   note?: string;
   createdBy?: string;
+  /**
+   * Провенанс криптоплатежа: каким шлюзом пришёл и его идентификатор.
+   * Необязательные — ручной перевод их не имеет, а колонки в БД допускают null.
+   */
+  provider?: string;
+  providerPaymentId?: string;
+  /** Сколько реально пришло после комиссии шлюза (например, 48.51 из 49). */
+  valueForwarded?: number;
 }
 
 export interface AdminPayment extends PaymentInput {
@@ -71,6 +79,11 @@ export async function createPayment(input: PaymentInput): Promise<AdminPayment> 
         method: input.method,
         note: input.note?.slice(0, 1000) || null,
         created_by: input.createdBy?.slice(0, 120) || null,
+        // Провенанс: без этих полей в книге выручки криптоплатёж не отличить от
+        // ручного перевода, а сверку с блокчейном приходится делать по памяти.
+        provider: input.provider?.slice(0, 40) || null,
+        provider_payment_id: input.providerPaymentId?.slice(0, 200) || null,
+        value_forwarded: Number.isFinite(input.valueForwarded) ? input.valueForwarded : null,
       })
       .select('*')
       .single();
@@ -87,6 +100,9 @@ export async function createPayment(input: PaymentInput): Promise<AdminPayment> 
       method: input.method,
       note: input.note,
       createdBy: input.createdBy,
+      provider: input.provider,
+      providerPaymentId: input.providerPaymentId,
+      valueForwarded: input.valueForwarded,
       createdAt: (data as { created_at: string }).created_at,
     };
   }

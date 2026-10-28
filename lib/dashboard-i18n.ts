@@ -147,6 +147,8 @@ export interface DashboardMessages {
     title: string;
     subtitle: (plan: string, price: string) => string;
     amountLabel: string;
+    /** Подпись над переключателем тарифов в модалке. */
+    planLabel: string;
     addressLabel: string;
     networkLabel: string;
     qrAlt: string;
@@ -559,6 +561,7 @@ const ru: DashboardMessages = {
     subtitle: (plan, price) =>
       `Тариф «${plan}» — ${price} в USDT или USDC. Деньги идут напрямую на кошелёк проекта.`,
     amountLabel: 'К оплате',
+    planLabel: 'Тариф',
     addressLabel: 'Адрес кошелька',
     networkLabel: 'Сеть и актив',
     qrAlt: 'QR-код адреса для оплаты',
@@ -1069,6 +1072,7 @@ const en: DashboardMessages = {
     subtitle: (plan, price) =>
       `The ${plan} plan costs ${price} in USDT or USDC. Funds go straight to the project wallet.`,
     amountLabel: 'Amount due',
+    planLabel: 'Plan',
     addressLabel: 'Wallet address',
     networkLabel: 'Network and asset',
     qrAlt: 'Payment address QR code',

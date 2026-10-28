@@ -223,6 +223,11 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       paidAt: new Date().toISOString(),
       note,
       source: 'webhook',
+      // Фактически пересланная сумма (после 1% BlockBee) — в книгу она не идёт,
+      // но по ней потом сверяют платёж с транзакцией в блокчейне.
+      forwardedUsd: Number.isFinite(notification.valueForwardedCoin)
+        ? notification.valueForwardedCoin
+        : undefined,
     });
 
     if (result.status === 'duplicate') {
