@@ -1,7 +1,7 @@
 /**
  * POST /api/parser — поиск чат-виджетов на списке сайтов.
  *
- * Тело: { "urls": ["https://clinic.ge", "https://hotel.ge"] }
+ * Тело: { "urls": ["https://company.ge", "https://hotel.ge"] }
  * Ответ: ParserResponse (см. lib/chat-widgets.ts).
  *
  * Роут серверный: браузер не может скачивать чужие страницы из-за CORS, а

@@ -60,7 +60,7 @@ export default function EnPricingPage() {
         <div className="mx-auto mt-8 max-w-[640px] text-center">
           <Eyebrow>Pricing</Eyebrow>
           <h1 className="mt-3 text-[32px] font-semibold leading-[1.1] tracking-[-1.2px] text-agentos-ink sm:text-[40px]">
-            Choose a plan for your clinic
+            Choose a plan for your company
           </h1>
           <p className="mt-4 text-[15px] leading-[1.65] text-agentos-muted">
             A free start — {FREE_TRIAL_MESSAGES} messages without a card. When the limit

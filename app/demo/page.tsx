@@ -45,7 +45,7 @@ const featuredDemos: {
     name: dentalHouse.name,
     tagline: dentalHouse.tagline,
     description:
-      'Цены, услуги и запись на приём. Консьерж отвечает на вопросы пациента и записывает на консультацию 24/7.',
+      'Цены, услуги и запись. Консьерж отвечает на вопросы клиента и записывает на консультацию 24/7.',
     category: 'Стоматология',
     icon: Stethoscope,
   },

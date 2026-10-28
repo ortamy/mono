@@ -15,7 +15,7 @@ export const revalidate = 60;
 export const metadata = buildMetadata({
   title: 'Blog — AI concierge playbooks',
   description:
-    'How clinics, hotels and SaaS recover missed leads with AI concierges: numbers, scripts and setup steps.',
+    'How companies recover missed leads with AI concierges: numbers, scripts and setup steps.',
   path: '/en/blog',
   languages: { ru: '/blog', en: '/en/blog' },
 });

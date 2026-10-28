@@ -158,8 +158,8 @@ export default function PartnerDashboard() {
             Привет, {partner.name}
           </h1>
           <p className="mt-2 max-w-[600px] text-[14px] leading-[1.6] text-agentos-muted">
-            Ваша ссылка, привлечённые клиники и начисления — в одном месте. Начисления идут
-            автоматически после каждого платежа клиники.
+            Ваша ссылка, привлечённые компании и начисления — в одном месте. Начисления идут
+            автоматически после каждого платежа компании.
           </p>
         </div>
 
@@ -241,7 +241,7 @@ export default function PartnerDashboard() {
         />
         <StatCard
           icon={Users}
-          label="Привлечено клиник"
+          label="Привлечено компаний"
           value={String(stats.referrals)}
           hint={`активных: ${stats.activeReferrals}`}
         />
@@ -260,15 +260,15 @@ export default function PartnerDashboard() {
         />
       </div>
 
-      {/* КЛИНИКИ */}
+      {/* КОМПАНИИ */}
       <Card className="mt-4 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-agentos-line px-4 py-3 sm:px-5">
           <div>
             <h2 className="text-[14px] font-semibold tracking-[-0.2px] text-agentos-ink">
-              Привлечённые клиники
+              Привлечённые компании
             </h2>
             <p className="mt-0.5 text-[12px] text-agentos-subtle">
-              Клиника появляется здесь сразу после регистрации.
+              Компания появляется здесь сразу после регистрации.
             </p>
           </div>
           <span className="inline-flex h-7 items-center rounded-full border border-agentos-line bg-agentos-bg px-2.5 text-[11px] tabular-nums text-agentos-muted">
@@ -278,14 +278,14 @@ export default function PartnerDashboard() {
 
         {data.referrals.length === 0 ? (
           <p className="px-4 py-8 text-center text-[13px] leading-[1.6] text-agentos-muted sm:px-5">
-            Пока ни одной клиники. Отправьте ссылку первой клинике — статистика появится здесь.
+            Пока ни одной компании. Отправьте ссылку первой компании — статистика появится здесь.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-agentos-line text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">
-                  <th scope="col" className="px-4 py-2.5 font-medium sm:px-5">Клиника</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium sm:px-5">Компания</th>
                   <th scope="col" className="px-4 py-2.5 font-medium">Статус</th>
                   <th scope="col" className="px-4 py-2.5 font-medium">Ставка</th>
                   <th scope="col" className="px-4 py-2.5 text-right font-medium sm:px-5">Дата</th>
@@ -342,14 +342,14 @@ export default function PartnerDashboard() {
 
         {data.commissions.length === 0 ? (
           <p className="px-4 py-8 text-center text-[13px] leading-[1.6] text-agentos-muted sm:px-5">
-            Начислений пока нет: они появляются после первого платежа привлечённой клиники.
+            Начислений пока нет: они появляются после первого платежа привлечённой компании.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-agentos-line text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">
-                  <th scope="col" className="px-4 py-2.5 font-medium sm:px-5">Клиника</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium sm:px-5">Компания</th>
                   <th scope="col" className="px-4 py-2.5 font-medium">Статус</th>
                   <th scope="col" className="px-4 py-2.5 text-right font-medium">Сумма</th>
                   <th scope="col" className="px-4 py-2.5 text-right font-medium sm:px-5">Дата</th>

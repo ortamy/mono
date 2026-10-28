@@ -182,7 +182,7 @@ function mockLogs(clientId: string): ChatLogEntry[] {
 }
 
 /**
- * Журнал демо-клиники в мок-режиме. Идемпотентно: если у аккаунта уже есть
+ * Журнал демо-компании в мок-режиме. Идемпотентно: если у аккаунта уже есть
  * записи (человек заходил в демо раньше), второй раз не дублируем — иначе
  * расход лимита в кабинете рос бы с каждым нажатием кнопки «Демо».
  */
@@ -376,7 +376,7 @@ function mockLogin(email: string, password: string): Promise<AuthResult> {
  * Демо-вход в мок-режиме (статический экспорт на GitHub Pages, API нет).
  *
  * Аккаунт собирается из той же фикстуры, что и на сервере (lib/accounts/demo),
- * поэтому кабинет на Render и на витрине показывает одну клинику и одни
+ * поэтому кабинет на Render и на витрине показывает одну компанию и одни
  * диалоги. Пароль тоже хешируется: демо-вход идёт тем же путём, что обычный,
  * и не требует отдельной ветки «просто пусти».
  */
@@ -551,7 +551,7 @@ export async function saveAccount(patch: AccountPatch): Promise<AuthSnapshot> {
     next.onboarding = { ...next.onboarding, clinicName: next.clinicName.length > 0 };
 
     // То же правило, что на сервере: приветствие по умолчанию следует за
-    // названием клиники, а переписанное вручную остаётся как есть.
+    // названием компании, а переписанное вручную остаётся как есть.
     const current = widgetAppearanceOf(next.widget, previousName);
     const wasDefault = current.welcomeMessage === defaultWelcomeMessage(previousName, current.lang);
     next.widget = {

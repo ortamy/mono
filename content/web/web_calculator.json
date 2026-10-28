@@ -1,6 +1,6 @@
 {
   "fields": [
-    { "id": "niche", "type": "select", "label": "Ниша", "options": ["Салон красоты", "Автосервис", "Клиника", "Фитнес", "Другое"] },
+    { "id": "niche", "type": "select", "label": "Ниша", "options": ["Салон красоты", "Автосервис", "Отель", "Фитнес", "Другое"] },
     { "id": "check", "type": "number", "label": "Средний чек, ₽", "placeholder": "5000" },
     { "id": "clients", "type": "number", "label": "Дополнительных клиентов в месяц", "placeholder": "20" }
   ],

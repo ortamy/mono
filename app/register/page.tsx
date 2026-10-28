@@ -11,8 +11,8 @@ import { AuthScreen, authMetadata } from '@/components/auth/auth-screen';
  */
 
 export const metadata: Metadata = authMetadata(
-  'Регистрация клиники',
-  'Создайте аккаунт AI-консьержа: ключ выдаётся сразу, 200 диалогов бесплатно, без карты.',
+  'Регистрация компании',
+  'Создайте аккаунт AI-консьержа для бизнеса: ключ выдаётся сразу, 200 диалогов бесплатно, без карты.',
 );
 
 export default function RegisterPage() {

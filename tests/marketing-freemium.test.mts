@@ -99,10 +99,10 @@ check('audit form can reset', formSrc.includes('Другой сайт'));
 check('audit form has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(formSrc));
 
 // --- 3. Шаблон базы знаний ------------------------------------------------
-const templatePath = 'public/templates/dental-base.txt';
+const templatePath = 'public/templates/business-base.txt';
 check('template file exists', existsSync(root(templatePath)), templatePath);
 const template = read(templatePath);
-check('template is a dental clinic example', /стоматолог/i.test(template));
+check('template is a universal business example', /барбершоп|салон/i.test(template));
 check('template lists services', template.includes('УСЛУГИ И ЦЕНЫ'));
 check('template lists prices', /от \[\d+\] GEL/.test(template));
 check('template lists working hours', template.includes('Режим работы'));
@@ -111,7 +111,7 @@ check('template is long enough to be useful', template.length > 3000, String(tem
 check('template has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(template));
 
 const productSrc = read('app/product/page.tsx');
-check('product page builds template path', productSrc.includes('publicPath(\'/templates/dental-base.txt\')'));
+check('product page builds template path', productSrc.includes('publicPath(\'/templates/business-base.txt\')'));
 check('product page has download button', productSrc.includes('Скачать шаблон'));
 check('product page marks the link as download', productSrc.includes('download={TEMPLATE_NAME}'));
 check('product page shows freemium block', productSrc.includes('FREEMIUM_COPY.title'));
@@ -122,7 +122,7 @@ check('site.ts exposes publicPath', siteSrc.includes('export function publicPath
 check('publicPath respects base path', siteSrc.includes('NEXT_PUBLIC_BASE_PATH'));
 
 // --- 4. Статический экспорт кладёт шаблон рядом с HTML --------------------
-const outTemplate = 'out/templates/dental-base.txt';
+const outTemplate = 'out/templates/business-base.txt';
 if (existsSync(root('out'))) {
   check('static export ships the template', existsSync(root(outTemplate)), outTemplate);
   check(

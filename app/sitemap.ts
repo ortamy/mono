@@ -114,7 +114,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // «Стек» на /agents, поэтому страница индексируется вместе с услугой.
     { url: canonicalPageUrl('/stack'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/developer/'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
-    // /voice — тест спроса на голосового AI-администратора для клиник.
+    // /voice — тест спроса на голосового AI-администратора для бизнеса.
     // Страница доступна по прямой ссылке и индексируется, но в главном меню её
     // нет: пока собираем заявки, а не ведём на неё весь трафик.
     { url: canonicalPageUrl('/voice'), lastModified, changeFrequency: 'monthly', priority: 0.6 },

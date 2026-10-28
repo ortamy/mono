@@ -69,7 +69,7 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   ['/robots', { label: 'robots', tone: 'light' }],
   ['/docs', { label: 'docs', tone: 'light' }],
   // /voice — тест спроса на голосового AI-администратора. В меню страницы нет,
-  // ссылка уходит клиникам напрямую; в логотипе она подписана «voice».
+  // ссылка уходит компаниям напрямую; в логотипе она подписана «voice».
   ['/voice', { label: 'voice', tone: 'light' }],
   ['/login', { label: 'cabinet', tone: 'light' }],
   ['/register', { label: 'cabinet', tone: 'light' }],

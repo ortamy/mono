@@ -207,7 +207,7 @@ try {
   const retryCall = callsTo('openrouter.ai')[1];
   check(
     'чужое время: модель получила список свободного',
-    Boolean(retryCall?.body.includes('занято или вне приёма') && retryCall?.body.includes('10:00')),
+    Boolean(retryCall?.body.includes('занято или вне рабочих часов') && retryCall?.body.includes('10:00')),
   );
 } finally {
   globalThis.fetch = realFetch;

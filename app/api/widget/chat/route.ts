@@ -53,7 +53,7 @@ import { type SupabaseClient } from '@supabase/supabase-js'
  * Чат встраиваемого AI-виджета: Tool Calling + Human-in-the-Loop.
  *
  * Роут платный: каждый запрос уходит в платный LLM через OpenRouter и
- * списывает деньги владельца виджета. api_key лежит в HTML страницы клиента и
+ * списывает деньги владельца виджета. api_key лежит в HTML страницы компании и
  * публичен по определению, поэтому без проверок любой, кто скопировал ключ,
  * мог бы жечь бюджет бесконечно. Отсюда защита в пять шагов: лимит частоты,
  * активная подписка, разрешённый домен-хост, ограничение длины сообщения и
@@ -106,7 +106,7 @@ const SYSTEM_CLIENT_ID = '00000000-0000-0000-0000-000000000000'
 
 /**
  * Ответ демо-виджета, когда платного ключа OpenRouter нет. Показывать это
- * посетителю клиники нельзя, поэтому демо-страницу показываем только после
+ * посетителю компании нельзя, поэтому демо-страницу показываем только после
  * настройки ключа; текст нужен, чтобы поломка была видна сразу и не выглядела
  * как «бот молчит».
  */
@@ -195,13 +195,13 @@ type ChatContext = {
   /** id диалога из виджета; одновременно id сессии для менеджера. */
   sessionId: string
   clientName: string
-  /** Чат клиники для заявок. Пусто — TELEGRAM_CHAT_ID из env. */
+  /** Чат компании для заявок. Пусто — TELEGRAM_CHAT_ID из env. */
   chatId?: string
   /** Есть только у боевых клиентов из Supabase: туда пишется landing_leads. */
   supabase?: SupabaseClient
   demo?: boolean
   /**
-   * Сценарий заявки: `booking` — запись на приём, `lead` — заявка на услугу.
+   * Сценарий заявки: `booking` — запись, `lead` — заявка на услугу.
    * От него зависит текст уведомления («Услуга/Дата» или «Цель») и аргументы
    * инструмента, который получит модель.
    */
@@ -337,7 +337,7 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
   } else {
     textLines.push(`Услуга: ${escapeHtml(appointment.service)}`)
     // Время обязательно с Уровня 1: без него администратору снова пришлось бы
-    // звонить пациенту. Дату и время печатаем одной строкой — так же, как в
+    // звонить клиенту. Дату и время печатаем одной строкой — так же, как в
     // карточке виджета.
     textLines.push(`Дата и время: ${appointment.date ? escapeHtml(appointment.date) : '—'}`)
   }
@@ -358,7 +358,7 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
     source: 'widget_tool',
   }) : false
 
-  // Исходящий вебхук клиники: тот же контракт, что в договорённости —
+  // Исходящий вебхук компании: тот же контракт, что в договорённости —
   // { name, phone, date, time, service }. Ошибка вебхука не отменяет заявку:
   // она уже в базе/Telegram, а клиент увидит статус в кабинете.
   const webhook = context.webhookUrl
@@ -566,12 +566,12 @@ function logTextForOutcome(outcome: AgentOutcome): string {
 }
 
 /**
- * Свободные окна для сценария записи на приём (lib/booking.ts).
+ * Свободные окна для сценария записи (lib/booking.ts).
  *
  * Считаются на каждый запрос, а не кэшируются: в 17:40 сегодняшние слоты уже
  * не должны предлагаться. Если у аккаунта задан ICS-календарь, его занятость
  * вычитается из сетки — бот не предложит время, куда администратор уже
- * записал пациента руками. Ошибка календаря не блокирует запись: работаем по
+ * записал клиента руками. Ошибка календаря не блокирует запись: работаем по
  * своим слотам и пишем предупреждение в лог.
  *
  * Отель, ресторан и B2B-заявка сюда не ходят: у первых двух время — часть
@@ -851,7 +851,7 @@ export async function POST(request: Request) {
     }
 
     // Счётчик для ежедневной сводки. Считаем только сообщения, дошедшие до
-    // модели: офтоп и отказы лимита — не диалог с клиникой.
+    // модели: офтоп и отказы лимита — не диалог с компанией.
     recordWidgetEvent(api_key, 'message')
     void recordWidgetEventInDb({
       clientId: null,
@@ -863,7 +863,7 @@ export async function POST(request: Request) {
     const pilotKey = process.env.OPENROUTER_API_KEY
     if (!pilotKey) {
       // Без ключа демо показывает понятную заглушку, а боевой клиент получает
-      // честную ошибку: показывать пациенту клиники текст про «демо-режим» нельзя.
+      // честную ошибку: показывать клиенту компании текст про «демо-режим» нельзя.
       if (pilot.demo) {
         console.warn('[widget/chat][pilot] OPENROUTER_API_KEY is not set — stub reply')
         return jsonResponse({ reply: demoStubReply(pilot.name), demo: true }, 200)
@@ -936,6 +936,14 @@ export async function POST(request: Request) {
       return jsonResponse({ error: 'Виджет выключен в настройках' }, 403)
     }
 
+    // Административная блокировка (миграция 018): неплательщик или нарушитель.
+    // Проверяется после выключателя клиента и до расхода лимита/LLM — иначе
+    // заблокированный аккаунт продолжал бы тратить токены на ответы.
+    if (account.blocked) {
+      console.info('[widget/chat][account] blocked', { clientId: account.id })
+      return jsonResponse({ error: 'Консьерж временно недоступен' }, 403)
+    }
+
     if (account.domain && !isAllowedOrigin(request.headers.get('origin'), request.headers.get('referer'), account.domain)) {
       console.warn('[widget/chat][account] domain mismatch', { clientId: account.id })
       return jsonResponse({ error: 'Домен не разрешён для этого API-ключа' }, 403)
@@ -943,7 +951,7 @@ export async function POST(request: Request) {
 
     const usage = await usageFor(account)
     if (usage.exhausted) {
-      // Виджет на сайте клиники: лимит закончился — консьерж вежливо замолкает.
+      // Виджет на сайте компании: лимит закончился — консьерж вежливо замолкает.
       // Владелец видит «Подключите тариф» в кабинете, посетитель — просьбу
       // оставить телефон, чтобы запись не потерялась.
       console.info('[widget/chat][account] free limit exhausted', { clientId: account.id })
@@ -978,7 +986,7 @@ export async function POST(request: Request) {
       return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 503)
     }
 
-    const context = contextFor(api_key, sessionId, account.clinicName || 'клиники', {
+    const context = contextFor(api_key, sessionId, account.clinicName || 'компании', {
       demo: false,
       webhookUrl: account.webhookUrl,
       icsUrl: account.icsUrl,
@@ -992,7 +1000,7 @@ export async function POST(request: Request) {
       outcome = await runAgentFor(
         context,
         {
-          name: account.clinicName || 'клиники',
+          name: account.clinicName || 'компании',
           knowledge: account.knowledge || '',
           message,
           history: chatHistory,

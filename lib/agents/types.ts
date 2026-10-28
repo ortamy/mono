@@ -103,7 +103,7 @@ export interface UpdateTaskInput {
 
 export const contentDraftConfigSchema = z.object({
   topic: z.string().trim().min(3).max(200),
-  audience: z.string().trim().min(2).max(120).default('клиники и отели Тбилиси'),
+  audience: z.string().trim().min(2).max(120).default('бизнесы Тбилиси'),
   count: z.number().int().min(1).max(5).default(1),
   tone: z.string().trim().max(80).optional(),
 });

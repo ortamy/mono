@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
   ];
 
   // У голосовой заявки нет ни оборота магазина, ни маркетплейсов: в форме
-  // клиника и тариф. Оборот для source='voice' — технический маркер 'voice',
+  // компания и тариф. Оборот для source='voice' — технический маркер 'voice',
   // печатать его в уведомлении бессмысленно.
   if (!isVoice) {
     lines.push(
@@ -167,7 +167,7 @@ export async function POST(req: NextRequest) {
     // цель по выручке и ссылка на текущий сайт.
     lines.push(`Цель по выручке: ${data.product ? escapeHtml(data.product) : '—'}`);
   } else if (isVoice) {
-    lines.push(`Клиника и тариф: ${data.product ? escapeHtml(data.product) : '—'}`);
+    lines.push(`Компания и тариф: ${data.product ? escapeHtml(data.product) : '—'}`);
   } else {
     lines.push(
       `Маркетплейсы: ${data.marketplaces.length ? escapeHtml(data.marketplaces.join(', ')) : '—'}`,

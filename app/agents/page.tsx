@@ -103,7 +103,7 @@ const PAINS = [
 const FIT_FOR = [
   'E-commerce с большим потоком однотипных вопросов',
   'SaaS с onboarding-задачами',
-  'Услуги (клиники, салоны, юристы) с записью и квалификацией',
+  'Услуги (барбершопы, салоны, юристы) с записью и квалификацией',
   'Бизнесы с чат-ботом, который не справляется',
   'Компании с базой знаний, которую нужно обслуживать',
 ];
@@ -338,7 +338,7 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
       <section className="mx-auto max-w-[1100px] px-5 pb-10 sm:px-8 sm:pb-16">
         <p className="text-[11px] uppercase tracking-[0.08em] d-faint">Знакомо?</p>
         <h2 className="mt-3 text-[clamp(26px,4vw,36px)] font-bold tracking-[-1px] text-[var(--d-ink)]">
-          Если узнали себя — агент это лечит
+          Если узнали себя — агент это решает
         </h2>
 
         <div className="mt-8 sm:mt-10 grid gap-5 sm:grid-cols-2">

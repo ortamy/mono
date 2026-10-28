@@ -20,7 +20,7 @@ export type TelegramResult = {
 }
 
 /**
- * Отправить текст в чат. chatIdOverride — чат клиники из lib/pilot-clients.ts;
+ * Отправить текст в чат. chatIdOverride — чат компании из lib/pilot-clients.ts;
  * если не задан, используется TELEGRAM_CHAT_ID (наш общий чат).
  */
 export async function sendTelegram(text: string, chatIdOverride?: string): Promise<TelegramResult> {

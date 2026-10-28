@@ -74,7 +74,7 @@ export function isWidgetId(value: unknown): value is WidgetId {
 /**
  * Приводит строку из textarea к абсолютному URL.
  *
- * «dentalhouse.ge» → «https://dentalhouse.ge/», «http://x» остаётся как есть.
+ * «company.ge» → «https://company.ge/», «http://x» остаётся как есть.
  * Пустые строки, не-http(s) схемы и мусор возвращают null — такие строки
  * отбрасываются до запроса, чтобы не тратить 10 секунд таймаута.
  */

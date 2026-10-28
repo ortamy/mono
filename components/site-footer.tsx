@@ -47,7 +47,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
     {
       title: 'Решения',
       links: [
-        { label: 'Для клиник', href: '/demo/dentist/' },
+        { label: 'Для бизнеса', href: '/demo/dentist/' },
         { label: 'Для отелей', href: '/demo/hotel/' },
         { label: 'Для ресторанов', href: '/demo/restaurant/' },
         { label: 'Для салонов', href: '/demo/beauty/' },

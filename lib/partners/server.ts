@@ -451,7 +451,7 @@ function clinicNamesFor(
   const names: Record<string, string> = {};
   for (let index = 0; index < referrals.length; index += 1) {
     const referral = referrals[index];
-    names[referral.accountId] = byId[referral.accountId] || 'Клиника без названия';
+    names[referral.accountId] = byId[referral.accountId] || 'Компания без названия';
   }
   return names;
 }
@@ -462,7 +462,7 @@ function referralViews(
 ): PartnerReferralView[] {
   return referrals.map((referral) => ({
     id: referral.id,
-    clinicName: clinicNames[referral.accountId] || 'Клиника без названия',
+    clinicName: clinicNames[referral.accountId] || 'Компания без названия',
     status: referral.status,
     commissionRate: referral.commissionRate,
     createdAt: referral.createdAt,
@@ -485,7 +485,7 @@ function commissionViews(
       id: commission.id,
       amount: roundMoney(commission.amount),
       status: commission.status,
-      clinicName: referral ? clinicNames[referral.accountId] || 'Клиника без названия' : '—',
+      clinicName: referral ? clinicNames[referral.accountId] || 'Компания без названия' : '—',
       createdAt: commission.createdAt,
     };
   });

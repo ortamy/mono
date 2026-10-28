@@ -23,7 +23,7 @@ import { TELEGRAM } from '@/lib/header-nav';
  * Целевая страница голосового AI-администратора (/voice).
  *
  * Это тест спроса на новую услугу, а не публичная страница раздела: в главное
- * меню её не добавляем, ссылка уходит напрямую клиникам. Заявки идут на общий
+ * меню её не добавляем, ссылка уходит напрямую компаниям. Заявки идут на общий
  * POST /api/lead с source: 'voice' — по нему в админке и Telegram видно, что
  * клиент пришёл именно с этой страницы.
  *
@@ -33,9 +33,9 @@ import { TELEGRAM } from '@/lib/header-nav';
  */
 
 export const metadata: Metadata = buildMetadata({
-  title: 'Голосовой AI-администратор для клиник',
+  title: 'Голосовой AI-администратор для бизнеса',
   description:
-    'AI отвечает на звонки клиники 24/7 живым голосом: консультирует по ценам, записывает на приём и присылает расшифровку в Telegram. Пилот — от 150 GEL/мес.',
+    'AI отвечает на звонки 24/7 живым голосом: консультирует по ценам, оформляет запись и присылает расшифровку в Telegram. Пилот — от 150 GEL/мес.',
   path: '/voice',
 });
 
@@ -47,8 +47,8 @@ const HERO_FACTS = [
 
 const PROBLEM_TIMELINE = [
   { time: '13:10', text: 'Администратор на обеде — звонок не принят.' },
-  { time: '20:40', text: 'Клиника закрыта, автоответчик предлагает перезвонить.' },
-  { time: '21:05', text: 'Пациент записался к конкуренту.' },
+  { time: '20:40', text: 'Компания закрыта, автоответчик предлагает перезвонить.' },
+  { time: '21:05', text: 'Клиент записался к конкуренту.' },
 ];
 
 const SOLUTION_POINTS = [
@@ -62,14 +62,14 @@ const STEPS = [
   {
     num: '01',
     icon: PhoneCall,
-    title: 'Пациент звонит на ваш номер',
+    title: 'Клиент звонит на ваш номер',
     text: 'Тот же номер, что стоит на сайте и в Google. На старте — переадресация, позже можно подключить SIP напрямую.',
   },
   {
     num: '02',
     icon: CalendarClock,
     title: 'AI отвечает и бронирует время',
-    text: 'Здоровается, отвечает на вопросы по прайсу и правилам клиники, предлагает свободные слоты и записывает пациента.',
+    text: 'Здоровается, отвечает на вопросы по прайсу и правилам компании, предлагает свободные слоты и записывает клиента.',
   },
   {
     num: '03',
@@ -81,9 +81,9 @@ const STEPS = [
 
 const TECH = [
   { name: 'Vapi.ai', role: 'Телефония и оркестрация', text: 'Принимает звонок, держит диалог и передаёт управление между сервисами.' },
-  { name: 'Deepgram', role: 'Распознавание речи', text: 'Превращает речь пациента в текст — в том числе с грузинским акцентом.' },
+  { name: 'Deepgram', role: 'Распознавание речи', text: 'Превращает речь клиента в текст — в том числе с грузинским акцентом.' },
   { name: 'ElevenLabs', role: 'Синтез голоса', text: 'Отвечает живым голосом с паузами и интонацией, а не роботом из автоответчика.' },
-  { name: 'LLM + база клиники', role: 'Сценарий разговора', text: 'Отвечает только по вашему прайсу, часам и правилам записи. Не импровизирует.' },
+  { name: 'LLM + база компании', role: 'Сценарий разговора', text: 'Отвечает только по вашему прайсу, часам и правилам записи. Не импровизирует.' },
 ];
 
 const PIPELINE = ['Звонок', 'Vapi.ai', 'Deepgram', 'LLM', 'ElevenLabs', 'Ответ'];
@@ -97,7 +97,7 @@ const PLANS = [
     desc: 'Один номер и базовые сценарии: цены, часы, запись. Чтобы проверить спрос без большого контракта.',
     features: [
       'Номер и базовая телефония включены',
-      'Сценарии: цены, часы, запись на приём',
+      'Сценарии: цены, часы, запись',
       'Записи и расшифровки в Telegram',
       'Настройка под ваш прайс и правила',
     ],
@@ -124,7 +124,7 @@ const PLANS = [
 const FAQ = [
   {
     q: 'А он понимает грузинский?',
-    a: 'Да. Грузинский, русский и английский. Язык определяется по первой фразе пациента; для номера можно зафиксировать основной язык.',
+    a: 'Да. Грузинский, русский и английский. Язык определяется по первой фразе клиента; для номера можно зафиксировать основной язык.',
   },
   {
     q: 'Что если он не знает ответа?',
@@ -156,18 +156,18 @@ export default function VoicePage() {
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] text-agentos-muted">
                 <span className="h-1.5 w-1.5 rounded-full bg-agentos-ink" aria-hidden="true" />
-                Пилот для клиник Тбилиси
+                Пилот для бизнеса Тбилиси
               </span>
 
               <h1 className="mt-7 text-balance text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[54px] lg:text-[58px]">
                 Голосовой{' '}
                 <span className="whitespace-nowrap max-[359px]:whitespace-normal">AI-администратор.</span>{' '}
-                <span className="block text-agentos-muted">Отвечает на звонки, пока вы лечите.</span>
+                <span className="block text-agentos-muted">Отвечает на звонки, пока вы работаете.</span>
               </h1>
 
               <p className="mt-6 max-w-[560px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">
-                Пациенты звонят, даже когда клиника закрыта. Наш AI отвечает живым голосом,
-                консультирует по ценам и записывает на приём 24/7.
+                Клиенты звонят, даже когда компания закрыта. Наш AI отвечает живым голосом,
+                консультирует по ценам и оформляет запись 24/7.
               </p>
 
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
@@ -198,7 +198,7 @@ export default function VoicePage() {
             </div>
 
             {/* Правая колонка — не картинка, а макет звонка: что именно слышит
-                пациент и что получает клиника. Никаких 3D-роботов. */}
+                клиент и что получает компания. Никаких 3D-роботов. */}
             <div className="rounded-[12px] border border-agentos-line bg-agentos-card">
               <div className="flex items-center justify-between gap-3 border-b border-agentos-line px-5 py-4">
                 <span className="text-[11px] uppercase tracking-[0.1em] text-agentos-subtle">Входящий звонок</span>
@@ -209,7 +209,7 @@ export default function VoicePage() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-[16px] font-medium tracking-[-0.2px] text-agentos-ink">+995 5•• ••• ••7</p>
-                    <p className="mt-1 text-[12px] text-agentos-muted">Новый пациент · чистка</p>
+                    <p className="mt-1 text-[12px] text-agentos-muted">Новый клиент · чистка</p>
                   </div>
                   <span className="rounded-[4px] border border-agentos-line px-2 py-1 text-[10px] uppercase tracking-[0.08em] text-agentos-muted">
                     AI
@@ -238,7 +238,7 @@ export default function VoicePage() {
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">Пациент</p>
+                    <p className="text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">Клиент</p>
                     <p className="mt-1.5 text-[14px] leading-[1.55] text-agentos-muted">«Да, давайте в четверг.»</p>
                   </div>
                 </div>
@@ -266,11 +266,11 @@ export default function VoicePage() {
                   <p className="text-[11px] uppercase tracking-[0.1em]">Проблема</p>
                 </div>
                 <h2 className="mt-4 text-[26px] font-semibold leading-[1.15] tracking-[-1px] text-agentos-ink sm:text-[32px]">
-                  Пропущенный звонок = потерянный пациент.
+                  Пропущенный звонок = потерянный клиент.
                 </h2>
                 <p className={`mt-4 ${lead}`}>
-                  Администратор занят пациентом, ушёл на обед или у клиники выходной.
-                  Пациент не ждёт — он набирает следующую клинику из списка.
+                  Администратор занят клиентом, ушёл на обед или у компании выходной.
+                  Клиент не ждёт — он набирает следующую компанию из списка.
                 </p>
 
                 <ol className="mt-8 space-y-4 border-t border-agentos-line pt-6">
@@ -316,7 +316,7 @@ export default function VoicePage() {
               <p className={eyebrow}>/ Демо-звонок</p>
               <h2 className={`mt-4 ${heading}`}>Один звонок целиком.</h2>
               <p className={`mt-4 max-w-[440px] ${lead}`}>
-                Пациент спрашивает цену, получает ответ и записывается на чистку.
+                Клиент спрашивает цену, получает ответ и записывается на чистку.
                 Ниже — сценарий с таймингами: запустите его и послушайте, как держится разговор.
               </p>
 
@@ -341,7 +341,7 @@ export default function VoicePage() {
 
               <p className="mt-8 flex items-start gap-2 text-[12px] leading-[1.55] text-agentos-muted">
                 <ShieldCheck size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
-                Демо-сценарий, не запись реального пациента. Голос в демо — браузерный синтез.
+                Демо-сценарий, не запись реального клиента. Голос в демо — браузерный синтез.
               </p>
             </div>
 
@@ -400,7 +400,7 @@ export default function VoicePage() {
                     &lt; 1 сек
                   </p>
                   <p className="mt-3 text-[12px] leading-[1.55] text-agentos-muted">
-                    От последней фразы пациента до первого слова AI. Быстрее, чем человек успевает
+                    От последней фразы клиента до первого слова AI. Быстрее, чем человек успевает
                     сказать «Алло».
                   </p>
                 </div>
@@ -530,7 +530,7 @@ export default function VoicePage() {
               <p className={eyebrow}>/ Внедрение</p>
               <h2 className={`mt-4 ${heading}`}>Обсудить внедрение.</h2>
               <p className={`mt-4 max-w-[460px] ${lead}`}>
-                Оставьте телефон и клинику — пришлю пример звонка под ваш прайс, назову срок
+                Оставьте телефон и компанию — пришлю пример звонка под ваш прайс, назову срок
                 запуска и стоимость пилота. Без созвонов на час.
               </p>
 

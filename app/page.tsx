@@ -86,12 +86,12 @@ const STATS: { value: string; label: string }[] = [
   { value: '74%', label: 'диалогов закрыто без человека' },
 ];
 
-/** Что даёт AI-консьерж клиникам и отелям — собственный продукт студии. */
+/** Что даёт AI-консьерж бизнесу и отелям — собственный продукт студии. */
 const CONCIERGE_FEATURES: { icon: LucideIcon; title: string; desc: string }[] = [
   {
     icon: MessageSquare,
     title: 'Ответы 24/7',
-    desc: 'По базе знаний клиники или отеля — без выдумок',
+    desc: 'По базе знаний компании или отеля — без выдумок',
   },
   {
     icon: Send,
@@ -286,8 +286,8 @@ export default function HomePage() {
           <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
             <SectionHead
               label="/ Наш продукт"
-              title="AI-консьерж для клиник и отелей"
-              lead="Собственный продукт студии: отвечает гостям и пациентам круглосуточно, собирает заявки и не теряет контакт в нерабочее время."
+              title="AI-консьерж для бизнеса"
+              lead="Собственный продукт студии: отвечает на вопросы клиентов и гостей, пока вы работаете, собирает заявки и не теряет контакт в нерабочее время."
             />
 
             <article className="mt-12 grid gap-8 rounded-agentos border border-agentos-ink bg-agentos-bg p-6 sm:p-7 lg:grid-cols-[1.35fr_1fr] lg:items-center">
@@ -297,7 +297,7 @@ export default function HomePage() {
                     Продукт студии
                   </span>
                   <span className="rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
-                    для клиник и отелей
+                    для бизнеса
                   </span>
                 </div>
 

@@ -266,7 +266,7 @@ export default function ChatWidgetsFinder() {
             }}
             spellCheck={false}
             rows={9}
-            placeholder={'https://clinic.ge\nhttps://hotel.ge\nhttps://google.com'}
+            placeholder={'https://company.ge\nhttps://hotel.ge\nhttps://google.com'}
             aria-describedby="parser-hint"
             aria-invalid={formError ? true : undefined}
             disabled={isRunning}

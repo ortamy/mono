@@ -17,7 +17,7 @@ import { WIDGET_PLANS } from '@/data/agent-packages';
 
 const STEPS = [
   'Регистрация: email и пароль — 30 секунд.',
-  'Онбординг: название клиники и база знаний.',
+  'Онбординг: название компании и база знаний.',
   'Скрипт: копируете одну строку и вставляете на сайт.',
 ];
 
@@ -44,10 +44,10 @@ export function AuthScreen({
           <div className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[1fr_minmax(360px,440px)] lg:gap-16">
             <section className="max-w-[520px]">
               <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-agentos-subtle">
-                AI-консьерж для клиник
+                AI-консьерж для бизнеса
               </p>
               <h1 className="mt-3 text-[32px] font-semibold leading-[1.15] tracking-tight sm:text-[40px]">
-                Отвечает на вопросы пациентов, пока вы лечите
+                Отвечает на вопросы клиентов, пока вы работаете
               </h1>
               <p className="mt-4 text-[15px] leading-[1.65] text-agentos-subtle">
                 {isRegister

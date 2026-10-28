@@ -69,7 +69,7 @@ function StatIcon({ children }: { children: ReactNode }) {
   );
 }
 
-/** Монограмма из названия клиники: первые буквы двух слов. */
+/** Монограмма из названия компании: первые буквы двух слов. */
 function monogramOf(name: string): string {
   const clean = name.trim();
   if (!clean) return 'CL';
@@ -107,7 +107,7 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
 
   /**
    * Три шага установки. Раньше это был один абзац про `</body>` — владелец
-   * клиники не понимал, куда именно его вставлять и что произойдёт дальше.
+   * компании не понимал, куда именно его вставлять и что произойдёт дальше.
    * Текст живёт в словаре, разметка вокруг тега — здесь.
    */
   const installSteps: ReactNode[] = [

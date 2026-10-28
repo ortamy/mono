@@ -73,7 +73,7 @@ export default function VoiceDemo() {
     setPlaying(true);
 
     // Голоса могут быть ещё не загружены — тогда остаётся язык по умолчанию.
-    // Для пациента берём второй русский голос, если он есть, и опускаем тембр:
+    // Для клиента берём второй русский голос, если он есть, и опускаем тембр:
     // так реплики двух собеседников не сливаются в один голос.
     const ruVoices = synth.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith('ru'));
     const aiVoice = ruVoices[0];
@@ -174,7 +174,7 @@ export default function VoiceDemo() {
               <span className="pt-0.5 font-mono text-[11px] tabular-nums text-agentos-faint">{line.time}</span>
               <div>
                 <p className="text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
-                  {line.speaker === 'ai' ? 'AI-администратор' : 'Пациент'}
+                  {line.speaker === 'ai' ? 'AI-администратор' : 'Клиент'}
                 </p>
                 <p
                   className={cn(

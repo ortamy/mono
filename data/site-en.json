@@ -72,10 +72,10 @@
   },
   "product": {
     "eyebrow": "/ Our product",
-    "title": "AI concierge for clinics and hotels",
-    "lead": "Our own product: it answers guests and patients around the clock, captures leads and never loses a contact after hours.",
+    "title": "AI concierge for business",
+    "lead": "Our own product: it answers customers around the clock, captures leads and never loses a contact after hours.",
     "badge": "Studio product",
-    "badge_secondary": "for clinics and hotels",
+    "badge_secondary": "for business",
     "article_title": "A concierge that knows your services and prices",
     "article_text": "Replies from your knowledge base: services, prices, opening hours, booking rules. A lead with a contact goes straight to the administrator's Telegram — no email, no lost messages.",
     "bullets": [
@@ -89,9 +89,9 @@
     "side_label": "Inside the concierge",
     "side_status": "24/7",
     "features": [
-      { "id": "answers", "title": "Answers 24/7", "desc": "From the clinic or hotel knowledge base — no guessing" },
+      { "id": "answers", "title": "Answers 24/7", "desc": "From your own knowledge base — no guessing" },
       { "id": "leads", "title": "Leads to Telegram", "desc": "Straight into the administrator chat, no contact lost" },
-      { "id": "voice", "title": "Voice input", "desc": "The guest pressed, spoke, got an answer" }
+      { "id": "voice", "title": "Voice input", "desc": "The customer pressed, spoke, got an answer" }
     ],
     "note": "Installation is one line on your site. The knowledge base is uploaded in the dashboard."
   },

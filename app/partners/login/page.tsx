@@ -16,7 +16,7 @@ import { Card, Eyebrow } from '@/components/dashboard/ui';
 
 export const metadata: Metadata = {
   title: 'Вход в кабинет партнёра',
-  description: 'Вход в партнёрский кабинет mono.: ссылка, клиники и начисления.',
+  description: 'Вход в партнёрский кабинет mono.: ссылка, компании и начисления.',
   robots: { index: false, follow: false, nocache: true },
 };
 
@@ -41,7 +41,7 @@ export default function PartnerLoginPage() {
               Вход для партнёров
             </h1>
             <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">
-              Ссылка, клиники и начисления — по email и паролю, которые вы указали при регистрации.
+              Ссылка, компании и начисления — по email и паролю, которые вы указали при регистрации.
             </p>
           </div>
 

@@ -34,8 +34,8 @@ const FINDINGS = [
 const SUMMARY = 'Ваш сайт теряет клиентов: нет онлайн-записи, медленная загрузка. AI-консьерж решает это.';
 
 /**
- * Приводит ввод к домену: «dentalhouse.ge», «https://dentalhouse.ge/цены» и
- * « www.dentalhouse.ge » должны дать одно и то же. Пустая строка и строка без
+ * Приводит ввод к домену: «company.ge», «https://company.ge/цены» и
+ * « www.company.ge » должны дать одно и то же. Пустая строка и строка без
  * точки (не похожая на домен) отсекаются — иначе в отчёте будет «сайт сайт».
  */
 function normalizeUrl(raw: string): string | null {
@@ -58,7 +58,7 @@ export default function SiteAuditForm() {
 
     const host = normalizeUrl(url);
     if (!host) {
-      setError('Похоже, это не адрес сайта. Пример: dentalhouse.ge');
+      setError('Похоже, это не адрес сайта. Пример: company.ge');
       setStatus('idle');
       return;
     }
@@ -176,7 +176,7 @@ export default function SiteAuditForm() {
             }}
             aria-invalid={error ? 'true' : undefined}
             aria-describedby={error ? `${inputId}-error` : undefined}
-            placeholder="dentalhouse.ge"
+            placeholder="company.ge"
             /* w-full на мобильном обязателен: в колоночном flex `flex-1` задаёт
                не ширину, а высоту, и поле сжималось до 19px. */
             className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink focus:outline-none sm:min-w-0 sm:flex-1 ${

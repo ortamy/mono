@@ -8,8 +8,8 @@
 
 /**
  * Приводит домен или URL к сравнимому хосту: нижний регистр, без схемы, порта
- * и `www.`. В базе домен может быть записан и как `dentalhouse.ge`, и как
- * `https://www.dentalhouse.ge/`.
+ * и `www.`. В базе домен может быть записан и как `company.ge`, и как
+ * `https://www.company.ge/`.
  */
 export function hostOf(value: string | null | undefined): string | null {
   if (!value) return null

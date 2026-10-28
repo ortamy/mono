@@ -23,7 +23,7 @@ const corsJsonHeaders = {
  * Оформление виджета в форме ответа API.
  *
  * `quick_replies` дублирует `quickReplies` намеренно: старый widget.js,
- * закэшированный в браузерах посетителей клиник, ещё какое-то время читает
+ * закэшированный в браузерах посетителей компаний, ещё какое-то время читает
  * snake_case. Когда кэш обновится, дубль можно убрать без ломания новых полей.
  */
 function appearancePayload(appearance: WidgetAppearance) {
@@ -107,7 +107,7 @@ export async function GET(request: Request) {
         name: pilot.name,
         greeting: appearance.welcomeMessage,
         ...appearancePayload(appearance),
-        // Сценарий и CTA «Оставить заявку»: клинике с записью на приём кнопка
+        // Сценарий и CTA «Оставить заявку»: компании с записью кнопка
         // не нужна, поэтому она приходит только если задана в конфиге пилота.
         mode: normalizeWidgetMode(pilot.mode),
         leadButton: normalizeLeadButton(pilot.leadButton),
@@ -156,7 +156,7 @@ export async function GET(request: Request) {
       })
     }
 
-    const name = account.clinicName || 'клиники'
+    const name = account.clinicName || 'компании'
     const usage = await usageFor(account)
     const appearance = widgetAppearanceOf(account.widget, name)
 

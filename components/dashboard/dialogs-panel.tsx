@@ -130,7 +130,7 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
     );
   });
 
-  // Если поиск скрыл выбранного пациента — показываем первый найденный,
+  // Если поиск скрыл выбранного клиента — показываем первый найденный,
   // иначе справа остался бы чат, которого нет в списке.
   const activeDialog = visibleDialogs.find((dialog) => dialog.id === selectedId) ?? visibleDialogs[0] ?? null;
   const activeMessages = activeDialog
@@ -183,7 +183,7 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
         {/* Высота привязана к окну: на ноутбуке инбокс не уезжает под фолд,
             а на большом экране не растягивается в пустую белую полосу. */}
         <div className="grid lg:h-[clamp(420px,calc(100dvh_-_26rem),620px)] lg:grid-cols-3">
-          {/* Список пациентов: треть ширины. */}
+          {/* Список клиентов: треть ширины. */}
           <div className="flex min-h-0 flex-col border-b border-agentos-line lg:border-b-0 lg:border-r">
             <div className="border-b border-agentos-line px-4 py-3">
               <label htmlFor="dialog-search" className="sr-only">
@@ -254,7 +254,7 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
             </p>
           </div>
 
-          {/* Переписка выбранного пациента: две трети ширины. */}
+          {/* Переписка выбранного клиента: две трети ширины. */}
           <div className="flex min-h-0 min-w-0 flex-col lg:col-span-2">
             {activeDialog ? (
               <>
@@ -290,7 +290,7 @@ export function DialogsPanel({ onNavigate }: DialogsPanelProps) {
                         <li key={message.id} className="flex justify-center">
                           <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-up/25 bg-agentos-up/10 px-3 py-1.5 text-[11px] font-medium text-agentos-upText">
                             <CalendarCheck size={13} strokeWidth={1.8} aria-hidden="true" />
-                            {/* Системная плашка, а не реплика пациента: текст берём из
+                            {/* Системная плашка, а не реплика клиента: текст берём из
                                 словаря, иначе в английской версии она осталась бы русской. */}
                             {t.dialogs.bookingForm}
                             <span className="font-mono text-[10px] opacity-70">{message.dateLabel}</span>

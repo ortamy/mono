@@ -3,9 +3,9 @@
  *
  * Отправляет туда же, куда лендинг и /audit, — POST /api/lead с source: 'voice'.
  * Отдельный роут не нужен: по source сервер выбирает заголовок уведомления и не
- * считает «экономию маркетплейса», которая к клинике отношения не имеет.
+ * считает «экономию маркетплейса», которая к компании отношения не имеет.
  *
- * В product упаковываются поля, которых нет в схеме лида: название клиники и
+ * В product упаковываются поля, которых нет в схеме лида: название компании и
  * выбранный тариф. Так в Telegram сразу видно, с чем человек пришёл.
  */
 'use client';
@@ -46,7 +46,7 @@ export default function VoiceForm() {
       'Заявка: голосовой AI-администратор',
       `Имя: ${form.name || '—'}`,
       `Телефон: ${form.phone || '—'}`,
-      `Клиника: ${form.clinic || '—'}`,
+      `Компания: ${form.clinic || '—'}`,
       `Тариф: ${planLabel}`,
     ].join('\n'),
   )}`;
@@ -70,7 +70,7 @@ export default function VoiceForm() {
     }
 
     const selectedPlan = PLANS.find((plan) => plan.value === parsed.data.plan)?.label ?? parsed.data.plan;
-    const details = [`Тариф: ${selectedPlan}`, parsed.data.clinic ? `Клиника: ${parsed.data.clinic}` : '']
+    const details = [`Тариф: ${selectedPlan}`, parsed.data.clinic ? `Компания: ${parsed.data.clinic}` : '']
       .filter(Boolean)
       .join(' · ');
 
@@ -194,7 +194,7 @@ export default function VoiceForm() {
 
         <div className="sm:col-span-2">
           <label htmlFor="vf-clinic" className="mb-1.5 block text-[12px] font-medium text-agentos-ink">
-            Клиника или сайт <span className="font-normal text-agentos-muted">— необязательно</span>
+            Компания или сайт <span className="font-normal text-agentos-muted">— необязательно</span>
           </label>
           <input
             id="vf-clinic"

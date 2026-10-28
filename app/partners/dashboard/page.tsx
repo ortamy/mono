@@ -16,7 +16,7 @@ import SiteHeader from '@/components/site-header';
 
 export const metadata: Metadata = {
   title: 'Кабинет партнёра',
-  description: 'Статистика партнёрской программы mono.: ссылка, клиники и начисления.',
+  description: 'Статистика партнёрской программы mono.: ссылка, компании и начисления.',
   robots: { index: false, follow: false, nocache: true },
 };
 

@@ -68,9 +68,9 @@ import { FREE_TRIAL_MESSAGES, WIDGET_PLANS_EN } from '@/data/agent-packages';
  */
 
 export const metadata: Metadata = buildMetadata({
-  title: 'AI concierge for clinics and hotels — from $49/mo',
+  title: 'AI concierge for business — from $49/mo',
   description:
-    'AI concierge for clinics and hotels. Leads to Telegram, integrations, voice input. Answers 24/7 from your knowledge base, collects leads and runs without code. USD plans: $49 / $99 / $199 per month.',
+    'AI concierge for business. Leads to Telegram, integrations, voice input. Answers 24/7 from your knowledge base, collects leads and runs without code. USD plans: $49 / $99 / $199 per month.',
   path: '/en/concierge',
   languages: { ru: '/concierge', en: '/en/concierge', 'x-default': '/en/concierge' },
 });
@@ -384,7 +384,7 @@ export default function EnConciergeLandingPage() {
               </span>
 
               {/* `{' '}` обязателен: JSX обрезает перевод строки, и без него
-                  «concierge» склеился бы со «for clinics». */}
+                  «concierge» склеился бы со «for business». */}
               <h1 className="mt-7 text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[52px] lg:text-[58px]">
                 {copy.hero.titleLine1}{' '}
                 <span className="block text-agentos-muted">{copy.hero.titleLine2}</span>

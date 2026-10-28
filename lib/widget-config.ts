@@ -22,7 +22,7 @@ export const WIDGET_LANGS: readonly WidgetLang[] = ['ru', 'ka', 'en']
 /**
  * Сценарий виджета.
  *
- * `booking`    — запись на приём: агент спрашивает дату и услугу (клиники).
+ * `booking`    — запись: агент спрашивает дату и услугу (услуги и визиты).
  * `lead`       — заявка на услугу: агент спрашивает цель и не требует дату
  *                (студия, агентство, любой B2B-сайт). Отличаются только набор
  *                аргументов инструмента и подписи формы — доставка заявки одна.
@@ -34,7 +34,7 @@ export const WIDGET_LANGS: readonly WidgetLang[] = ['ru', 'ka', 'en']
  *
  * Отель, ресторан и сервисные ниши живут отдельными режимами, а не флагом:
  * модель видит только аргументы своего инструмента и не просит у гостя услугу,
- * а у пациента — даты заезда. Подписи карточки брони тоже берутся из режима
+ * а у клиента — даты заезда. Подписи карточки брони тоже берутся из режима
  * (public/widget.js).
  */
 export type WidgetMode = 'booking' | 'lead' | 'hotel' | 'restaurant' | 'beauty' | 'auto' | 'winery'
@@ -62,11 +62,11 @@ export interface WidgetTheme {
 /** Полное оформление виджета, которое отдаёт /api/widget/config. */
 export interface WidgetAppearance {
   theme: WidgetTheme
-  /** Ссылка на логотип клиники для шапки. Пусто — зелёная точка «онлайн». */
+  /** Ссылка на логотип компании для шапки. Пусто — зелёная точка «онлайн». */
   avatarUrl: string
   /** Первое сообщение под приветствием; пусто — собирается из названия. */
   welcomeMessage: string
-  /** Быстрые кнопки под приветствием, словами пациента. */
+  /** Быстрые кнопки под приветствием, словами клиента. */
   quickReplies: string[]
   lang: WidgetLang
 }
@@ -117,7 +117,7 @@ export function normalizeWidgetLang(value: unknown, fallback: WidgetLang = 'ru')
 }
 
 /**
- * Сценарий виджета: неизвестное значение трактуем как запись на приём —
+ * Сценарий виджета: неизвестное значение трактуем как запись —
  * это поведение по умолчанию для всех клиентов, заведённых до white-label.
  * Отель и ресторан сохраняются как есть: от них зависят инструмент брони и
  * подписи карточки.
@@ -130,18 +130,18 @@ export function normalizeWidgetMode(value: unknown): WidgetMode {
 
 /**
  * Приветствие по умолчанию для аккаунта без собственного текста. Формулировка
- * зависит от языка, иначе грузинский пациент получал бы русское приветствие.
+ * зависит от языка, иначе грузинский клиент получал бы русское приветствие.
  */
 export function defaultWelcomeMessage(name: string, lang: WidgetLang): string {
-  const clinic = name.trim() || 'клиники'
+  const company = name.trim() || 'компании'
 
   if (lang === 'ka') {
-    return `გამარჯობა! მე ვარ «${clinic}»-ის AI კონსიერჟი. რით შემიძლია დაგეხმაროთ?`
+    return `გამარჯობა! მე ვარ «${company}»-ის AI კონსიერჟი. რით შემიძლია დაგეხმაროთ?`
   }
   if (lang === 'en') {
-    return `Hello! I'm the AI concierge for ${clinic}. How can I help you?`
+    return `Hello! I'm the AI concierge for ${company}. How can I help you?`
   }
-  return `Здравствуйте! Я AI-консьерж компании «${clinic}». Чем могу помочь?`
+  return `Здравствуйте! Я AI-консьерж компании «${company}». Чем могу помочь?`
 }
 
 /**
@@ -168,8 +168,8 @@ export const MAX_LEAD_FIELD_PLACEHOLDER = 80
 
 /**
  * Кнопка «Оставить заявку» из настроек клиента. Пустой label или не объект —
- * кнопки нет: включать CTA по умолчанию нельзя, у клиники она отнимала бы
- * место у записи на приём. Текст выводится через textContent, но длину всё
+ * кнопки нет: включать CTA по умолчанию нельзя, у компании она отнимала бы
+ * место у записи. Текст выводится через textContent, но длину всё
  * равно ограничиваем — иначе кнопка ломает вёрстку окна 340px.
  */
 export function normalizeLeadButton(value: unknown): WidgetLeadButton | null {
@@ -228,7 +228,7 @@ export function normalizeQuickReplies(value: unknown): string[] {
  */
 export function widgetAppearanceOf(
   input?: WidgetPatch | null,
-  fallbackName = 'клиники',
+  fallbackName = 'компании',
 ): WidgetAppearance {
   const theme = input?.theme ?? {}
   const lang = normalizeWidgetLang(input?.lang)
@@ -259,7 +259,7 @@ export function widgetAppearanceOf(
 export function mergeWidgetAppearance(
   base: WidgetPatch | null | undefined,
   patch: WidgetPatch,
-  fallbackName = 'клиники',
+  fallbackName = 'компании',
 ): WidgetAppearance {
   return widgetAppearanceOf(
     {

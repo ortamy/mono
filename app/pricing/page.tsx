@@ -53,7 +53,7 @@ export default function PricingPage() {
         <div className="mx-auto mt-8 max-w-[640px] text-center">
           <Eyebrow>Тарифы</Eyebrow>
           <h1 className="mt-3 text-[32px] font-semibold leading-[1.1] tracking-[-1.2px] text-agentos-ink sm:text-[40px]">
-            Выберите тариф для клиники
+            Выберите тариф для бизнеса
           </h1>
           <p className="mt-4 text-[15px] leading-[1.65] text-agentos-muted">
             Бесплатный старт — {FREE_TRIAL_MESSAGES} сообщений без карты. Когда лимит

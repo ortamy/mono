@@ -40,15 +40,15 @@ import { FREEMIUM_COPY, FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-p
  * сайта; после разделения бренда и продукта главная стала витриной студии,
  * а сюда ведёт пункт меню «Консьерж». Поэтому canonical и og:url у страницы
  * свои (path '/concierge'): иначе в индексе она конкурировала бы с '/' за
- * один и тот же запрос. Позиционирование здесь продуктовое — клиники и отели,
+ * один и тот же запрос. Позиционирование здесь продуктовое — компании и отели,
  * заявки в Telegram, интеграции и голосовой ввод; на студию отсюда ведёт
  * кросс-ссылка внизу страницы.
  */
 
 export const metadata: Metadata = buildMetadata({
-  title: 'AI-консьерж для клиник и отелей — от $49/мес',
+  title: 'AI-консьерж для бизнеса — от $49/мес',
   description:
-    'AI-консьерж для клиник и отелей. Заявки в Telegram, интеграции, голосовой ввод. Отвечает 24/7 по вашей базе знаний, собирает заявки и работает без кода. Тарифы в USD: $49 / $99 / $199 в месяц.',
+    'AI-консьерж для бизнеса. Заявки в Telegram, интеграции, голосовой ввод. Отвечает 24/7 по вашей базе знаний, собирает заявки и работает без кода. Тарифы в USD: $49 / $99 / $199 в месяц.',
   path: '/concierge',
 });
 
@@ -102,8 +102,8 @@ const FEATURES: { icon: LucideIcon; title: string; desc: string; icons?: LucideI
   },
   {
     icon: CalendarCheck,
-    title: 'Запись на приём',
-    desc: 'Бот сам проверяет свободное время и записывает пациента. Без звонков и переписок.',
+    title: 'Запись',
+    desc: 'Бот сам проверяет свободное время и записывает клиента. Без звонков и переписок.',
   },
   {
     icon: UserCheck,
@@ -113,7 +113,7 @@ const FEATURES: { icon: LucideIcon; title: string; desc: string; icons?: LucideI
   {
     icon: Languages,
     title: 'Три языка',
-    desc: 'Понимает грузинский, русский и английский. Отвечает на языке пациента.',
+    desc: 'Понимает грузинский, русский и английский. Отвечает на языке клиента.',
   },
 ];
 
@@ -152,17 +152,17 @@ function WidgetPreview() {
         {/* Сообщения: пузырь бота — #1E1E24, пузырь клиента — белый. */}
         <div className="space-y-2.5 px-4 py-5 text-[13px] leading-[1.5]">
           <p className="mr-auto max-w-[85%] rounded-2xl rounded-tl-[4px] bg-[#1E1E24] px-3.5 py-2.5 text-neutral-100">
-            Здравствуйте! Я консьерж Dental House. Чем могу помочь?
+            Здравствуйте! Я консьерж Barbershop 21. Чем могу помочь?
           </p>
           <p className="ml-auto max-w-[85%] rounded-2xl rounded-tr-[4px] bg-white px-3.5 py-2.5 text-black">
-            Сколько стоит имплантация?
+            Сколько стоит стрижка?
           </p>
           <p className="mr-auto max-w-[85%] rounded-2xl rounded-tl-[4px] bg-[#1E1E24] px-3.5 py-2.5 text-neutral-100">
-            Имплантация — от 800 GEL. Могу записать вас на консультацию: +995 595 77 48 55.
+            Стрижка — от 40 GEL. Могу записать вас на удобное время: +995 595 77 48 55.
           </p>
 
           <div className="space-y-2 pt-1">
-            {['Записаться на приём', 'Спросить об услугах', 'Как добраться'].map((label) => (
+            {['Записаться', 'Спросить об услугах', 'Как добраться'].map((label) => (
               <span
                 key={label}
                 className="flex items-center justify-between gap-3 rounded-xl border border-white/20 px-3.5 py-2.5 text-[12.5px] text-neutral-100"
@@ -233,18 +233,18 @@ export default function ConciergeLandingPage() {
                 Mini-SaaS для AI-виджетов
               </span>
 
-              {/* H1 повторяет позиционирование из title/description («клиники и
-                  отели»): это главный запрос лендинга, и расхождение заголовка
+              {/* H1 повторяет позиционирование из title/description («бизнес»):
+                  это главный запрос лендинга, и расхождение заголовка
                   с тайтлом размывало бы релевантность. `{' '}` нужен потому,
                   что JSX обрезает перевод строки и слова склеились бы в
-                  «AI-консьерждля клиник». */}
+                  «AI-консьерждля бизнеса». */}
               <h1 className="mt-7 text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[52px] lg:text-[58px]">
                 AI-консьерж{' '}
-                <span className="block text-agentos-muted">для клиник и отелей</span>
+                <span className="block text-agentos-muted">для бизнеса</span>
               </h1>
 
               <p className="mt-6 max-w-[540px] text-[16px] leading-[1.6] text-agentos-ink sm:text-[18px]">
-                Отвечает 24/7, собирает заявки, экономит на поддержке.
+                Отвечает на вопросы клиентов, пока вы работаете.
               </p>
 
               <p className="mt-3 max-w-[520px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[16px]">
@@ -287,7 +287,7 @@ export default function ConciergeLandingPage() {
             <SectionHead
               label="/ Проблема / Решение"
               title="Реальность vs AI-консьерж"
-              lead="Администратор не спит 24/7, теряет заявки в нерабочее время, путается в ценах. Наш AI-консьерж — отвечает 24/7, знает прайс, записывает на приём."
+              lead="Администратор не спит 24/7, теряет заявки в нерабочее время, путается в ценах. Наш AI-консьерж — отвечает 24/7, знает прайс, оформляет запись."
             />
 
             <div className="mt-12 grid gap-6 lg:grid-cols-2">
@@ -316,7 +316,7 @@ export default function ConciergeLandingPage() {
                 <ul className="mt-5 space-y-3">
                   {[
                     'Отвечает круглосуточно — заявка получает ответ в течение секунд',
-                    'Знает прайс и услуги, записывает на приём без потери контакта',
+                    'Знает прайс и услуги, оформляет запись без потери контакта',
                     'Работает по базе знаний клиента — без выдумок и «маски»',
                   ].map((t) => (
                     <li key={t} className="flex gap-2.5 text-[14px] leading-[1.6] text-agentos-muted">
@@ -452,7 +452,7 @@ export default function ConciergeLandingPage() {
               lead="От $550/мес. Наш AI-консьерж — от $49/мес."
             />
             <p className="mt-6 max-w-[620px] text-[15px] leading-[1.6] text-agentos-muted">
-              Администратор в Тбилиси — от $550 в месяц. Наши клиники экономят до 90% на зарплате и получают 24/7 поддержку без перерывов.
+              Администратор в Тбилиси — от $550 в месяц. Наши клиенты экономят до 90% на зарплате и получают 24/7 поддержку без перерывов.
             </p>
           </div>
         </section>

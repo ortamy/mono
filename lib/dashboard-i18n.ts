@@ -1,7 +1,7 @@
 /**
  * Словарь кабинета клиента (/dashboard): русский и английский.
  *
- * Английская версия — не подстрочник, а текст для владельца клиники:
+ * Английская версия — не подстрочник, а текст для владельца бизнеса:
  * короче, без канцелярита, с теми же смыслами (что делает агент, где взять
  * скрипт, сколько диалогов осталось, что виджет выключен).
  *
@@ -453,7 +453,7 @@ const ru: DashboardMessages = {
     cabinetAria: 'Кабинет клиента',
     sectionsAria: 'Разделы кабинета',
     sectionsMobileAria: 'Разделы кабинета — мобильные',
-    accountFallback: 'Ваша клиника',
+    accountFallback: 'Ваша компания',
     plan: (plan) => `Тариф: ${plan}`,
     footerBrand: 'mono. · кабинет клиента',
     footerSupport: 'Поддержка ↗',
@@ -571,7 +571,7 @@ const ru: DashboardMessages = {
     paid: 'Оплата прошла: тариф подключён. Обновите страницу, если статус в кабинете ещё прежний.',
     polling: 'Проверяем блокчейн…',
     error: 'Не удалось создать счёт. Попробуйте ещё раз.',
-    notConfigured: 'Приём криптоплатежей пока не настроен — напишите в поддержку.',
+    notConfigured: 'Оплата криптой пока не настроена — напишите в поддержку.',
     close: 'Закрыть',
     expire: (minutes) => `Адрес действует ${minutes} минут.`,
     warning: 'Отправляйте только в указанной сети: перевод в другой сети дойдёт до чужого адреса.',
@@ -585,7 +585,7 @@ const ru: DashboardMessages = {
     placeholder: 'Услуги, цены, режим работы, адрес и правила записи…',
     hint: 'Пишите короткими блоками: агент цитирует их почти дословно.',
     savedAt: (time) => `Сохранено в ${time}`,
-    notSavedYet: 'Изменения сохраняются в аккаунт клиники',
+    notSavedYet: 'Изменения сохраняются в аккаунт компании',
     chars: (count) => {
       const mod10 = count % 10;
       const mod100 = count % 100;
@@ -602,7 +602,7 @@ const ru: DashboardMessages = {
       'Цены и границы «от» по каждой услуге',
       'Часы работы, выходные и адрес',
       'Способы записи: телефон, WhatsApp, форма',
-      'Правила переноса и отмены приёма',
+      'Правила переноса и отмены записи',
     ],
     checkEyebrow: 'Проверьте текст',
     checkTitle: 'Что агент берёт в ответ',
@@ -638,11 +638,11 @@ const ru: DashboardMessages = {
     exportLabel: 'Экспорт',
     bookingForm: 'Заявка на запись отправлена',
     roleAgent: 'Агент',
-    roleClient: 'Пациент',
+    roleClient: 'Клиент',
     dialogFrom: (domain) => `Диалог из виджета на ${domain}.`,
     configure: 'Настроить ответы',
     notSelected: 'Диалог не выбран',
-    notSelectedHint: 'Найдите пациента в списке или измените запрос поиска.',
+    notSelectedHint: 'Найдите клиента в списке или измените запрос поиска.',
     csvDate: 'Дата',
     csvRole: 'Роль',
     csvMessage: 'Сообщение',
@@ -679,8 +679,8 @@ const ru: DashboardMessages = {
     webhookStatus: 'Работает',
     webhookText:
       'При каждой новой заявке из виджета mono. отправляет POST с JSON: имя, телефон, дата, время и услуга.',
-    webhookLabel: 'URL для приёма заявок (Webhook)',
-    webhookPlaceholder: 'https://api.clinic.ge/mono/leads',
+    webhookLabel: 'URL для заявок (Webhook)',
+    webhookPlaceholder: 'https://api.company.ge/mono/leads',
     webhookHint:
       'Нужен https://. Пустое поле — вебхук выключен. Заявка всё равно сохраняется в кабинете и уходит в Telegram — вебхук лишь дублирует её в вашу систему.',
     webhookSaved: 'Webhook сохранён.',
@@ -724,15 +724,15 @@ const ru: DashboardMessages = {
   },
   settings: {
     profileEyebrow: 'Профиль',
-    profileTitle: 'Клиника и домен',
+    profileTitle: 'Компания и домен',
     profileText:
       'Название попадает в приветствие консьержа, домен ограничивает, откуда виджет принимает запросы.',
-    clinicLabel: 'Название клиники',
-    clinicPlaceholder: 'Например: Dental House',
+    clinicLabel: 'Название компании',
+    clinicPlaceholder: 'Barbershop / Hotel / Dental',
     saveButton: 'Сохранить',
     nameSaved: 'Название сохранено.',
     domainLabel: 'Домен сайта',
-    domainPlaceholder: 'clinic.example.com',
+    domainPlaceholder: 'company.example.com',
     domainSaved: 'Домен сохранён.',
     domainHint: 'Пустое поле — виджет работает на любом сайте. Домен без https:// и пути.',
     widgetOnTitle: 'Виджет включён',
@@ -743,7 +743,7 @@ const ru: DashboardMessages = {
     widgetEyebrow: 'Виджет',
     widgetTitle: 'Цвета, логотип и тексты',
     widgetText:
-      'White-label: виджет на сайте клиники берёт отсюда цвета, логотип, приветствие и кнопки. Сохранение применяется сразу после перезагрузки страницы с виджетом.',
+      'White-label: виджет на сайте компании берёт отсюда цвета, логотип, приветствие и кнопки. Сохранение применяется сразу после перезагрузки страницы с виджетом.',
     previewWelcomeFallback: 'Здесь появится приветствие консьержа.',
     previewMessage: 'Сообщение',
     primaryColor: 'Основной цвет',
@@ -754,14 +754,14 @@ const ru: DashboardMessages = {
     textColorHint: 'Сообщения и подписи',
     colorPaletteAria: (label) => `${label}: палитра`,
     colorHexAria: (label) => `${label}: hex`,
-    logoLabel: 'Логотип клиники (URL)',
-    logoPlaceholder: 'https://clinic.ge/logo.png',
+    logoLabel: 'Логотип компании (URL)',
+    logoPlaceholder: 'https://company.ge/logo.png',
     logoHint:
       'Ссылка http(s):// или путь от корня сайта, например /logo.png. Пусто — в шапке будет зелёная точка «онлайн».',
     logoPreviewAlt: 'Предпросмотр логотипа',
     welcomeLabel: 'Приветствие',
-    welcomeHint: 'Первое сообщение в чате. Пишите на языке клиники — он же задан ниже.',
-    welcomePlaceholder: 'Здравствуйте! Я AI-консьерж клиники. Чем могу помочь?',
+    welcomeHint: 'Первое сообщение в чате. Пишите на языке ваших клиентов — он же задан ниже.',
+    welcomePlaceholder: 'Здравствуйте! Я AI-консьерж компании. Чем могу помочь?',
     widgetLangLabel: 'Язык интерфейса',
     widgetLangHint:
       'Подписи формы, placeholder\u2019ы и aria-label. Ответы консьержа — на языке вопроса.',
@@ -771,7 +771,7 @@ const ru: DashboardMessages = {
       en: 'English',
     },
     quickRepliesTitle: 'Быстрые кнопки',
-    quickRepliesHint: 'Показываются под приветствием. Словами пациента: «Записаться», «Цены», «Адрес».',
+    quickRepliesHint: 'Показываются под приветствием. Словами клиента: «Записаться», «Цены», «Адрес».',
     quickReplyAria: (index) => `Текст кнопки ${index}`,
     quickReplyDeleteAria: (text, index) => `Удалить кнопку ${text || index}`,
     addButton: 'Добавить',
@@ -812,7 +812,7 @@ const ru: DashboardMessages = {
     backToCabinet: 'В кабинет',
     progressAria: 'Прогресс настройки',
     stepTitles: {
-      clinicName: 'Название клиники',
+      clinicName: 'Название компании',
       knowledge: 'База знаний',
       snippet: 'Скрипт на сайт',
     },
@@ -820,11 +820,11 @@ const ru: DashboardMessages = {
     noSession: 'Сессия не найдена',
     noSessionText: 'Войдите в кабинет заново — настройка продолжится с того же шага.',
     step1Eyebrow: 'Шаг 1',
-    step1Title: 'Как называется клиника?',
+    step1Title: 'Как называется компания?',
     step1Text:
-      'Название попадёт в приветствие консьержа, поэтому пишите так, как клиника представляется пациентам.',
+      'Название попадёт в приветствие консьержа, поэтому пишите так, как компания представляется клиентам.',
     nameLabel: 'Название',
-    namePlaceholder: 'Например: Dental House',
+    namePlaceholder: 'Barbershop / Hotel / Dental',
     example: (name) => `Пример ответа: «Здравствуйте! Меня зовут ${name} — я AI-консьерж. Чем помочь?»`,
     continueButton: 'Продолжить',
     saving: 'Сохраняем…',
@@ -837,12 +837,12 @@ const ru: DashboardMessages = {
     orPaste: 'или вставьте текст ниже',
     knowledgeAria: 'База знаний',
     knowledgePlaceholder:
-      'Например:\nУслуги и цены\n— Чистка зубов — от 100 GEL\n— Имплантация — от 800 GEL\n\nРежим работы\nЕжедневно с 10:00 до 20:00.',
+      'Например:\nУслуги и цены\n— Стрижка — от 50 GEL\n— Окрашивание — от 120 GEL\n\nРежим работы\nЕжедневно с 10:00 до 20:00.',
     charsOf: (current, total) => `${current} / ${total} символов`,
     step3Eyebrow: 'Шаг 3',
     step3Title: 'Скопируйте скрипт на сайт',
     step3Text:
-      'Один тег перед закрывающим </body>. Ключ уже подставлен — он привязан к вашей клинике и считает диалоги автоматически.',
+      'Один тег перед закрывающим </body>. Ключ уже подставлен — он привязан к вашей компании и считает диалоги автоматически.',
     apiKey: 'API-ключ',
     rotate: 'Перевыпустить',
     keyNote:
@@ -851,7 +851,7 @@ const ru: DashboardMessages = {
       `На бесплатном тарифе доступно ${dialogs} диалогов. Счётчик и остаток будут видны на вкладке «Обзор».`,
     finish: 'Скрипт скопирован — в кабинет',
     loadAccountError: 'Не удалось загрузить аккаунт. Обновите страницу.',
-    nameRequired: 'Введите название клиники — оно попадёт в приветствие консьержа.',
+    nameRequired: 'Введите название компании — оно попадёт в приветствие консьержа.',
     nameSaveError: 'Не удалось сохранить название.',
     knowledgeRequired: 'Вставьте текст базы знаний — без него консьерж не сможет отвечать.',
     knowledgeSaveError: 'Не удалось сохранить базу знаний.',
@@ -965,7 +965,7 @@ const en: DashboardMessages = {
     cabinetAria: 'Client dashboard',
     sectionsAria: 'Dashboard sections',
     sectionsMobileAria: 'Dashboard sections — mobile',
-    accountFallback: 'Your clinic',
+    accountFallback: 'Your company',
     plan: (plan) => `Plan: ${plan}`,
     footerBrand: 'mono. · client dashboard',
     footerSupport: 'Support ↗',
@@ -1096,7 +1096,7 @@ const en: DashboardMessages = {
     placeholder: 'Services, prices, opening hours, address and booking rules…',
     hint: 'Write in short blocks: the agent quotes them almost verbatim.',
     savedAt: (time) => `Saved at ${time}`,
-    notSavedYet: 'Changes are saved to the clinic account',
+    notSavedYet: 'Changes are saved to the company account',
     chars: (count) => (count === 1 ? '1 character' : `${count} characters`),
     upload: 'Upload TXT',
     save: 'Save changes',
@@ -1184,7 +1184,7 @@ const en: DashboardMessages = {
     webhookText:
       'Every new widget lead triggers a POST with JSON: name, phone, date, time and service.',
     webhookLabel: 'Lead intake URL (Webhook)',
-    webhookPlaceholder: 'https://api.clinic.ge/mono/leads',
+    webhookPlaceholder: 'https://api.company.ge/mono/leads',
     webhookHint:
       'HTTPS only. Leave empty to disable. The lead is still stored in the dashboard and sent to Telegram — the webhook just mirrors it into your system.',
     webhookSaved: 'Webhook saved.',
@@ -1226,15 +1226,15 @@ const en: DashboardMessages = {
   },
   settings: {
     profileEyebrow: 'Profile',
-    profileTitle: 'Clinic and domain',
+    profileTitle: 'Company and domain',
     profileText:
       'The name goes into the concierge greeting; the domain restricts where the widget accepts requests from.',
-    clinicLabel: 'Clinic name',
-    clinicPlaceholder: 'For example: Dental House',
+    clinicLabel: 'Company name',
+    clinicPlaceholder: 'Barbershop / Hotel / Dental',
     saveButton: 'Save',
     nameSaved: 'Name saved.',
     domainLabel: 'Website domain',
-    domainPlaceholder: 'clinic.example.com',
+    domainPlaceholder: 'company.example.com',
     domainSaved: 'Domain saved.',
     domainHint: 'Leave empty to run the widget on any website. Domain without https:// and path.',
     widgetOnTitle: 'Widget is on',
@@ -1245,7 +1245,7 @@ const en: DashboardMessages = {
     widgetEyebrow: 'Widget',
     widgetTitle: 'Colors, logo and copy',
     widgetText:
-      'White-label: the widget on the clinic website takes its colors, logo, greeting and buttons from here. Changes apply right after the page with the widget is reloaded.',
+      'White-label: the widget on the company website takes its colors, logo, greeting and buttons from here. Changes apply right after the page with the widget is reloaded.',
     previewWelcomeFallback: 'The concierge greeting will appear here.',
     previewMessage: 'Message',
     primaryColor: 'Primary color',
@@ -1256,14 +1256,14 @@ const en: DashboardMessages = {
     textColorHint: 'Messages and labels',
     colorPaletteAria: (label) => `${label}: color picker`,
     colorHexAria: (label) => `${label}: hex`,
-    logoLabel: 'Clinic logo (URL)',
-    logoPlaceholder: 'https://clinic.ge/logo.png',
+    logoLabel: 'Company logo (URL)',
+    logoPlaceholder: 'https://company.ge/logo.png',
     logoHint:
       'An http(s):// link or a path from the site root, e.g. /logo.png. Empty — the header shows a green “online” dot.',
     logoPreviewAlt: 'Logo preview',
     welcomeLabel: 'Greeting',
-    welcomeHint: 'The first message in the chat. Write it in the clinic language — the one set below.',
-    welcomePlaceholder: 'Hello! I am the clinic AI concierge. How can I help?',
+    welcomeHint: 'The first message in the chat. Write it in the language of your clients — the one set below.',
+    welcomePlaceholder: 'Hello! I am the company’s AI concierge. How can I help?',
     widgetLangLabel: 'Interface language',
     widgetLangHint: 'Form labels, placeholders and aria-labels. The concierge answers in the language of the question.',
     widgetLangNames: {
@@ -1313,7 +1313,7 @@ const en: DashboardMessages = {
     backToCabinet: 'Dashboard',
     progressAria: 'Setup progress',
     stepTitles: {
-      clinicName: 'Clinic name',
+      clinicName: 'Company name',
       knowledge: 'Knowledge base',
       snippet: 'Website snippet',
     },
@@ -1321,11 +1321,11 @@ const en: DashboardMessages = {
     noSession: 'Session not found',
     noSessionText: 'Sign in again — setup will continue from the same step.',
     step1Eyebrow: 'Step 1',
-    step1Title: 'What is the clinic called?',
+    step1Title: 'What is the company called?',
     step1Text:
-      'The name goes into the concierge greeting, so write it the way the clinic introduces itself to patients.',
+      'The name goes into the concierge greeting, so write it the way the company introduces itself to clients.',
     nameLabel: 'Name',
-    namePlaceholder: 'For example: Dental House',
+    namePlaceholder: 'Barbershop / Hotel / Dental',
     example: (name) => `Sample answer: “Hello! My name is ${name} — your AI concierge. How can I help?”`,
     continueButton: 'Continue',
     saving: 'Saving…',
@@ -1338,12 +1338,12 @@ const en: DashboardMessages = {
     orPaste: 'or paste the text below',
     knowledgeAria: 'Knowledge base',
     knowledgePlaceholder:
-      'For example:\nServices and prices\n— Dental cleaning — from 100 GEL\n— Implant — from 800 GEL\n\nOpening hours\nDaily 10:00–20:00.',
+      'For example:\nServices and prices\n— Haircut — from 50 GEL\n— Coloring — from 120 GEL\n\nOpening hours\nDaily 10:00–20:00.',
     charsOf: (current, total) => `${current} / ${total} characters`,
     step3Eyebrow: 'Step 3',
     step3Title: 'Copy the snippet to the website',
     step3Text:
-      'One tag before the closing </body>. The key is already inserted — it is bound to your clinic and counts conversations automatically.',
+      'One tag before the closing </body>. The key is already inserted — it is bound to your company and counts conversations automatically.',
     apiKey: 'API key',
     rotate: 'Rotate',
     keyNote:
@@ -1352,7 +1352,7 @@ const en: DashboardMessages = {
       `The free plan includes ${dialogs} conversations. The counter and the remaining balance are on the Overview tab.`,
     finish: 'Snippet copied — back to dashboard',
     loadAccountError: 'Could not load the account. Refresh the page.',
-    nameRequired: 'Enter the clinic name — it goes into the concierge greeting.',
+    nameRequired: 'Enter the company name — it goes into the concierge greeting.',
     nameSaveError: 'Could not save the name.',
     knowledgeRequired: 'Paste the knowledge base text — without it the concierge cannot answer.',
     knowledgeSaveError: 'Could not save the knowledge base.',

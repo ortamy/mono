@@ -2,7 +2,7 @@
   "hero": {
     "eyebrow": "Mini-SaaS for AI widgets",
     "titleLine1": "AI concierge",
-    "titleLine2": "for clinics and hotels",
+    "titleLine2": "for business",
     "lead": "Answers 24/7, collects leads and cuts support costs.",
     "sub": "A widget for your website: knowledge base, voice input and leads to Telegram. Live in five minutes, no code.",
     "primaryCta": { "label": "Start free", "href": "/register" },
@@ -12,17 +12,17 @@
   "widgetPreview": {
     "title": "AI Concierge",
     "status": "Always online",
-    "greeting": "Hello! I’m the Dental House concierge. How can I help?",
-    "question": "How much is an implant?",
-    "answer": "Implants start at 800 GEL. I can book you a consultation: +995 595 77 48 55.",
-    "quickReplies": ["Book an appointment", "Ask about services", "How to get here"],
+    "greeting": "Hello! I’m the Barbershop 21 concierge. How can I help?",
+    "question": "How much is a haircut?",
+    "answer": "Haircuts start at 40 GEL. I can book you a slot: +995 595 77 48 55.",
+    "quickReplies": ["Book a slot", "Ask about services", "How to get here"],
     "composerPlaceholder": "Message…",
     "caption": "This is how the widget looks on a client’s website"
   },
   "problemSolution": {
     "label": "/ Problem / Solution",
     "title": "Reality vs AI concierge",
-    "lead": "A receptionist cannot be awake 24/7, loses leads after hours and gets lost in prices. Our AI concierge answers around the clock, knows the price list and books appointments.",
+    "lead": "A receptionist cannot be awake 24/7, loses leads after hours and gets lost in prices. Our AI concierge answers around the clock, knows the price list and takes bookings.",
     "reality": {
       "label": "/ Reality",
       "title": "A receptionist",
@@ -37,7 +37,7 @@
       "title": "On duty 24/7",
       "items": [
         "Answers around the clock — every lead gets a reply within seconds",
-        "Knows the price list and services, books appointments without losing the contact",
+        "Knows the price list and services, takes bookings without losing the contact",
         "Works from your knowledge base — no invented facts and no guessing"
       ]
     }
@@ -96,8 +96,8 @@
     },
     {
       "id": "booking",
-      "title": "Appointment booking",
-      "desc": "The bot checks availability itself and books the patient. No calls and no back-and-forth."
+      "title": "Booking",
+      "desc": "The bot checks availability itself and books the client. No calls and no back-and-forth."
     },
     {
       "id": "handoff",
@@ -107,7 +107,7 @@
     {
       "id": "languages",
       "title": "Three languages",
-      "desc": "Understands Georgian, Russian and English. Replies in the patient’s language."
+      "desc": "Understands Georgian, Russian and English. Replies in the client’s language."
     }
   ],
   "integrations": {
@@ -174,7 +174,7 @@
     "label": "/ What a receptionist costs",
     "title": "What does a receptionist in Tbilisi cost?",
     "lead": "A receptionist in Tbilisi costs from $550/mo. Our concierge — from $49/mo.",
-    "body": "Hiring a receptionist in Tbilisi starts at $550 a month, and that is before shifts, holidays and training. Our clinics save up to 90% on payroll and get 24/7 cover with no breaks."
+    "body": "Hiring a receptionist in Tbilisi starts at $550 a month, and that is before shifts, holidays and training. Businesses save up to 90% on payroll and get 24/7 cover with no breaks."
   },
   "pricing": {
     "label": "/ Pricing",

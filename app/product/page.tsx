@@ -30,13 +30,13 @@ import { buildMetadata } from '@/lib/meta';
 import { publicPath } from '@/lib/site';
 
 /**
- * Шаблон базы знаний лежит статикой в public/templates/dental-base.txt.
+ * Шаблон базы знаний лежит статикой в public/templates/business-base.txt.
  * Голый <a href> Next не переписывает под basePath, поэтому путь собираем
  * через publicPath(): на GitHub Pages это /mono/templates/..., на Render —
  * /templates/.... Атрибут download подсказывает браузеру имя файла.
  */
-const TEMPLATE_HREF = publicPath('/templates/dental-base.txt');
-const TEMPLATE_NAME = 'dental-base.txt';
+const TEMPLATE_HREF = publicPath('/templates/business-base.txt');
+const TEMPLATE_NAME = 'business-base.txt';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Разработка сайтов и ИИ-агентов под ключ',
@@ -216,7 +216,7 @@ export default function HomePage() {
                 Шаблон базы знаний
               </h2>
               <p className="mt-3 text-[14px] leading-[1.65] text-agentos-muted">
-                Готовый пример для стоматологии: услуги, цены, часы работы и правила записи. Замените цифры на свои — и вставляйте в кабинет.
+                Готовый пример для барбершопа, салона или другой компании услуг: услуги, цены, часы работы и правила записи. Замените цифры на свои — и вставляйте в кабинет.
               </p>
 
               <ul className="mt-5 flex-1 space-y-2.5">

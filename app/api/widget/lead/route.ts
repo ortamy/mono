@@ -57,7 +57,7 @@ const schema = z.object({
   service: z.string().trim().max(255).optional().default(''),
   /**
    * Цель заявки для сценария «оставить заявку» (B2B-сайт, студия): «сайт»,
-   * «дизайн», «ИИ-агент». Пусто — это запись на приём, как у клиник.
+   * «дизайн», «ИИ-агент». Пусто — это запись, как у компаний.
    */
   goal: z.string().trim().max(300).optional().default(''),
 })
@@ -70,8 +70,8 @@ const LEAD_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 5 }
  *
  * Раньше он собирался в трёх местах (пилот, self-serve, Supabase) и разъезжался
  * при первой же правке. Заявка с `goal` — сценарий «оставить заявку»: дата и
- * услуга не нужны, зато нужно показать цель. Без `goal` — прежняя запись на
- * приём с услугой и датой, поэтому старые клиенты видят ровно тот же формат.
+ * услуга не нужны, зато нужно показать цель. Без `goal` — прежний запрос с
+ * услугой и датой, поэтому старые клиенты видят ровно тот же формат.
  */
 function leadMessage(
   clientName: string,
@@ -263,6 +263,16 @@ export async function POST(request: Request) {
       })
     }
 
+    // Административная блокировка (миграция 018): заявки от заблокированного
+    // аккаунта не принимаем, иначе бот замолчал бы, а форма продолжала писать
+    // лиды в базу неплательщика.
+    if (account.blocked) {
+      return new Response(JSON.stringify({ ok: false, error: 'Консьерж временно недоступен' }), {
+        status: 403,
+        headers: corsJsonHeaders,
+      })
+    }
+
     if (
       account.domain &&
       !isAllowedOrigin(request.headers.get('origin'), request.headers.get('referer'), account.domain)
@@ -274,7 +284,7 @@ export async function POST(request: Request) {
       })
     }
 
-    const clinicName = account.clinicName || 'клиники'
+    const clinicName = account.clinicName || 'компании'
 
     const telegram = await sendTelegram(leadMessage(clinicName, data))
 

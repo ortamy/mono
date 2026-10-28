@@ -145,7 +145,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
   function buildConfig(): Record<string, unknown> {
     switch (type) {
       case 'content-draft':
-        return { topic, audience: 'клиники и отели Тбилиси', count };
+        return { topic, audience: 'компании Тбилиси', count };
       case 'seo-audit':
         return {
           paths: paths

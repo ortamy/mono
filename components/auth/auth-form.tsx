@@ -16,7 +16,7 @@ import { signIn, signInDemo, signUp } from '@/lib/accounts/browser';
  * логика отправки, ошибок и редиректа живёт в одном месте и не расходится.
  *
  * После успеха сразу ведём в /dashboard: там онбординг, который и есть
- * продолжение регистрации (название клиники → база знаний → скрипт).
+ * продолжение регистрации (название компании → база знаний → скрипт).
  */
 
 type Mode = 'register' | 'login';
@@ -58,7 +58,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   /**
    * Демо-вход: креды уже известны (lib/accounts/demo), сервер сам создаёт
    * демо-аккаунт при первом обращении. Форму не заполняем — иначе человек
-   * увидит пароль демо-клиники в поле и решит, что это его аккаунт.
+   * увидит пароль демо-аккаунта в поле и решит, что это его аккаунт.
    */
   async function handleDemo() {
     setError('');
@@ -77,11 +77,11 @@ export function AuthForm({ mode }: AuthFormProps) {
     <form onSubmit={handleSubmit} noValidate>
       {isRegister && (
         <Input
-          label="Название клиники"
+          label="Название компании"
           name="clinicName"
           value={clinicName}
           onChange={(event) => setClinicName(event.target.value)}
-          placeholder="Dental House"
+          placeholder="Barbershop / Hotel / Dental"
           autoComplete="organization"
           helper="Попадёт в приветствие консьержа. Можно изменить позже."
         />
@@ -94,7 +94,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         required
         value={email}
         onChange={(event) => setEmail(event.target.value)}
-        placeholder="owner@clinic.ge"
+        placeholder="owner@company.ge"
         autoComplete="email"
         inputMode="email"
       />

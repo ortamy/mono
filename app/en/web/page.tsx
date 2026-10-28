@@ -324,7 +324,7 @@ export default function EnWebPage() {
                   <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden="true" />
                 </Link>
                 <Link href="/en/concierge" className="inline-flex items-center gap-1.5 underline underline-offset-4 hover:text-agentos-ink">
-                  AI concierge for clinics and hotels
+                  AI concierge for business
                   <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden="true" />
                 </Link>
               </div>
