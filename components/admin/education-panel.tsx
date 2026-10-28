@@ -15,6 +15,13 @@ import {
 import type { LucideIcon } from 'lucide-react';
 
 import type { EducationDoc, EducationGroup, EducationSection } from '@/lib/education-types';
+import {
+  educationRawTerms,
+  educationSearchTerms,
+  educationSnippet,
+  matchesEducationSection,
+  normalizeEducationSearch,
+} from '@/lib/education-search';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 
@@ -53,25 +60,51 @@ const DOC_ICONS: Record<string, LucideIcon> = {
 
 const FALLBACK_ICON = BookOpen;
 
-/** Регистр, «ё» и лишние пробелы не должны мешать поиску. */
-function normalize(value: string): string {
-  return value.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+/** Индекс поиска: один haystack на раздел, собирается один раз на монтирование. */
+interface SearchEntry {
+  doc: EducationDoc;
+  section: EducationSection;
+  haystack: string;
 }
 
 /** Совпадение требует все слова запроса: «ключ telegram» не разбрасывает выдачу. */
 function findMatches(
-  docs: EducationDoc[],
+  index: SearchEntry[],
   terms: string[],
 ): { doc: EducationDoc; section: EducationSection }[] {
   if (terms.length === 0) return [];
 
-  return docs.flatMap((doc) =>
-    doc.sections
-      .filter((section) => {
-        const haystack = normalize(`${section.title} ${section.text} ${doc.groupTitle}`);
-        return terms.every((term) => haystack.includes(term));
-      })
-      .map((section) => ({ doc, section })),
+  return index
+    .filter((entry) => matchesEducationSection(entry.haystack, terms))
+    .map(({ doc, section }) => ({ doc, section }));
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Подсветка слов запроса в сниппете. `split` с capturing group кладёт
+ * совпадения на нечётные индексы — второго regex не нужно.
+ */
+function Highlight({ text, terms }: { text: string; terms: string[] }) {
+  const cleaned = terms.filter((term) => term.length >= 3).map(escapeRegExp);
+  if (cleaned.length === 0) return <>{text}</>;
+
+  const parts = text.split(new RegExp(`(${cleaned.join('|')})`, 'gi'));
+
+  return (
+    <>
+      {parts.map((part, index) =>
+        index % 2 === 1 ? (
+          <mark key={index} className="rounded-[3px] bg-agentos-soft px-0.5 text-agentos-ink">
+            {part}
+          </mark>
+        ) : (
+          <span key={index}>{part}</span>
+        ),
+      )}
+    </>
   );
 }
 
@@ -96,9 +129,24 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
   const [copiedId, setCopiedId] = useState('');
   const copyTimer = useRef<number | null>(null);
 
-  const terms = useMemo(() => normalize(query).split(' ').filter(Boolean), [query]);
+  const searchIndex = useMemo<SearchEntry[]>(
+    () =>
+      docs.flatMap((doc) =>
+        doc.sections.map((section) => ({
+          doc,
+          section,
+          haystack: normalizeEducationSearch(
+            `${section.title} ${section.text} ${doc.groupTitle} ${doc.tags.join(' ')}`,
+          ),
+        })),
+      ),
+    [docs],
+  );
+
+  const terms = useMemo(() => educationSearchTerms(query), [query]);
+  const rawTerms = useMemo(() => educationRawTerms(query), [query]);
   const searching = terms.length > 0;
-  const results = useMemo(() => findMatches(docs, terms), [docs, terms]);
+  const results = useMemo(() => findMatches(searchIndex, terms), [searchIndex, terms]);
 
   const activeDoc = docs.find((doc) => doc.slug === activeSlug) ?? firstDoc;
   const totalSections = docs.reduce((sum, doc) => sum + doc.sections.length, 0);
@@ -152,7 +200,7 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
 
   function changeQuery(value: string) {
     setQuery(value);
-    const nextTerms = normalize(value).split(' ').filter(Boolean);
+    const nextTerms = educationSearchTerms(value);
     if (nextTerms.length === 0) {
       // Поиск очистили — возвращаем привычное состояние: первый пункт открыт.
       setOpenIds(activeDoc?.sections[0] ? [activeDoc.sections[0].id] : []);
@@ -160,7 +208,7 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
     }
     // Найденное раскрываем сразу: иначе поиск выдаёт список заголовков, и
     // пользователь кликает каждый, чтобы понять, туда ли он попал.
-    setOpenIds(findMatches(docs, nextTerms).map(({ section }) => section.id));
+    setOpenIds(findMatches(searchIndex, nextTerms).map(({ section }) => section.id));
   }
 
   function toggleSection(id: string) {
@@ -444,8 +492,18 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
                             {section.title}
                           </span>
                           {searching && (
-                            <span className="mt-0.5 block text-[11px] text-agentos-subtle">
-                              {doc.groupTitle} · {doc.title}
+                            <span className="mt-0.5 block">
+                              <span className="block text-[11px] text-agentos-subtle">
+                                {doc.groupTitle === doc.title
+                                  ? doc.title
+                                  : `${doc.groupTitle} · ${doc.title}`}
+                              </span>
+                              <span className="mt-0.5 block text-[11.5px] leading-[1.5] text-agentos-muted">
+                                <Highlight
+                                  text={educationSnippet(section.text, rawTerms)}
+                                  terms={rawTerms}
+                                />
+                              </span>
                             </span>
                           )}
                         </span>

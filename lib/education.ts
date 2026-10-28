@@ -228,7 +228,9 @@ function buildDoc(fullPath: string, now: Date): EducationDoc {
     id: `${slug}-${index + 1}`,
     title: plainTitle(section.title),
     html: markdownToHtml(section.body),
-    text: educationPlainText(`${section.title} ${section.body} ${tags.join(' ')}`),
+    // Теги в текст не подмешиваем: по ним ищет панель, а сниппет должен
+    // показывать тело инструкции, а не список тегов.
+    text: educationPlainText(`${section.title} ${section.body}`),
   }));
 
   return {

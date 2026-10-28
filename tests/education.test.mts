@@ -12,6 +12,14 @@ import {
   REVIEW_DUE_DAYS,
   splitEducationDoc,
 } from '../lib/education.ts';
+import {
+  educationRawTerms,
+  educationSearchTerms,
+  educationSnippet,
+  matchesEducationSection,
+  normalizeEducationSearch,
+  stemEducationTerm,
+} from '../lib/education-search.ts';
 
 let passed = 0;
 let failed = 0;
@@ -112,6 +120,53 @@ check(
   'все документы попали в группы',
   groups.reduce((sum, group) => sum + group.docs.length, 0) === docs.length,
 );
+
+// ── Поиск: транслитерация, стемминг, сниппет ─────────────────────────────
+check(
+  'транслитерация: «Телеграм» → telegram',
+  normalizeEducationSearch('Телеграм') === 'telegram',
+);
+check('стемминг: «возврата» → возврат', stemEducationTerm('возврата') === 'возврат');
+check(
+  'стемминг не трогает имена переменных',
+  stemEducationTerm('TELEGRAM_CHAT_ID') === 'TELEGRAM_CHAT_ID',
+);
+check(
+  'стемминг: английское множественное число',
+  stemEducationTerm('errors') === 'error',
+);
+
+const crossScriptHaystack = normalizeEducationSearch('Telegram: бот, чат и вебхук');
+check(
+  'поиск находит латиницу по кириллическому запросу',
+  matchesEducationSection(crossScriptHaystack, educationSearchTerms('телеграм')),
+);
+check(
+  'поиск по env-имени не теряет подчёркивания',
+  matchesEducationSection(
+    normalizeEducationSearch('Проверить TELEGRAM_CHAT_ID в env'),
+    educationSearchTerms('telegram_chat_id'),
+  ),
+);
+check(
+  'поиск по словоформе находит другую форму',
+  matchesEducationSection(
+    normalizeEducationSearch('Возвраты денег и отмена подписки'),
+    educationSearchTerms('возврата'),
+  ),
+);
+check(
+  'сырые слова для подсветки сохраняют ввод',
+  educationRawTerms('Возврата денег').join(' ') === 'возврата денег',
+);
+
+const snippet = educationSnippet(
+  'Первая строка без ключевых слов. Клиент хочет возврат денег за подписку. Конец.',
+  ['возврат'],
+  80,
+);
+check('сниппет содержит слово запроса', snippet.toLowerCase().includes('возврат'));
+check('сниппет ограничен по длине', snippet.length <= 100, String(snippet.length));
 
 console.log(`\nИТОГ: ${passed}/${passed + failed}`);
 process.exit(failed === 0 ? 0 : 1);
