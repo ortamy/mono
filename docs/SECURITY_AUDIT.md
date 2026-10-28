@@ -478,13 +478,35 @@ DOMPurify, а не этот рендерер.
 ## Baseline для CI (почему гейт на `critical`)
 
 `.github/workflows/security.yml` блокирует сборку только на `critical`, а
-`high`/`medium` складывает в job summary. Причина — два устойчивых ложных
-срабатывания, которые нельзя «починить» без потери смысла проверки:
+`high`/`medium` складывает в job summary. Граница проведена по смыслу: утечка
+ключа или таблица без RLS блокируют мерж, остальное видно в summary и
+разбирается человеком. Поэтому таблица ниже — не «что мы решили не чинить», а
+«что проверено руками и почему не блокирует».
 
-| Находка | Почему ложная |
-|---|---|
-| `A3 app/api/widget/lead/route.ts` | авторизация есть: публичный `api_key` → строка в `clients` → проверка домена и подписки до записи. Сканер не распознаёт такой шаблон (он ждёт `getUser()`/`requireUser*`), а ключ виджета **обязан** быть публичным — он лежит в HTML страницы клиента |
-| `H2` ×3 | JSON-LD с экранированием `<` и локальный markdown, см. L-1 |
+| Находка | Severity | Что это на самом деле |
+|---|---|---|
+| `A3 app/api/admin/blog/route.ts:62` | high | ложная: `adminRequestLogin(...)` первым действием в POST (`:63`, 401 до `request.json()`) и в GET (`:143`). Хелпер — HMAC-подпись HttpOnly-куки `admin_token`, `timingSafeEqual`, проверка срока (`lib/admin/auth.ts:110-135`); имя хелпера не входит в список распознаваемых сканером (`requireUser*`/`getUser*`/`verifySession*`/…), отсюда находка |
+| `A3 app/api/admin/education/feedback/route.ts:30` | high | ложная: `isAdminRequest(request)` (`:31`) → 401 до записи в `education_feedback` (`lib/admin/auth.ts:138-139`) |
+| `A3 app/api/newsletter/route.ts:31` | high | не авторизация, а публичная подписка: rate-limit 3/10 мин на IP (`:33`), zod-email до 254 символов (`:48`). Назначение роута — принимать email от анонима; auth тут не подразумевается |
+| `A3 app/api/widget/lead/route.ts:146` | high | ложная: публичный `api_key` → проверка домена и подписки до записи, три ветки — pilot (`:179-187`), self-serve (`:249-264`), legacy (`:327-356`); запись начинается с `:361`. Ключ виджета **обязан** быть публичным — он лежит в HTML страницы клиента |
+| `H2` ×8 | medium | `dangerouslySetInnerHTML` с нелитеральным значением: 3 в `app/layout.tsx` (модульные константы и JSON-LD с экранированием `<`), 5 — вывод markdown и локального/админского контента; разбор источников — в разделе «Разбор падения Security-сканера (2026-10-29)» |
+| `R5` ×4 | medium | не хватало явных грантов у `rate_limits` (005), `blog_posts` (009), `newsletter_subscribers` (012), `payment_intents` (017); закрыто миграцией `019_rls_grants_hardening.sql` |
+
+### Почему в репозитории нет `.nss-ignore` (и не появится)
+
+- Сканер из CI (`nextjs-supabase-stripe-security-checker`) **не читает файлов
+  игнорирования и вообще не имеет конфигурации**: у CLI только `--json`,
+  `--fail-on`, `--list`, `--quiet` (`bin/nss-security-check.js`), а в
+  `lib/scan.js` нет ни одной ветки про ignore/baseline. Такой файл был бы
+  мёртвым — проверено прогоном в `tmp-nss-probe`: `.nss-ignore` с `R1` и путём
+  к файлу на месте, находка всё равно в отчёте, exit 1.
+- Гейт на `critical` уже выполняет роль baseline. Подавлять блокирующие находки
+  пришлось бы только чтобы скрыть настоящую проблему — ровно так и вышло
+  2026-10-29, когда единственный critical оказался реальным (см. раздел ниже).
+- Если автоматическое подавление когда-нибудь понадобится, это делается шагом в
+  workflow (фильтр `--json` по списку известных `id`+`file`), а не файлом,
+  которого инструмент не знает. Делать это стоит только с настоящей находкой на
+  руках.
 
 Гейт на `critical` — не «сделать зелёным», а честная граница: утечка ключа или
 таблица без RLS блокируют мерж, остальное видно в summary и разбирается
@@ -493,6 +515,73 @@ DOMPurify, а не этот рендерер.
 
 Дополнительно в CI: `trufflehog` (только верифицированные секреты в истории) и
 `npm audit --omit=dev --audit-level=high`.
+
+---
+
+## Разбор падения Security-сканера (2026-10-29)
+
+Логи прогона в GitHub Actions прочитать не удалось: на `api.github.com/repos/ortamy/mono`
+ответ `404` без токена, `gh` в окружении нет. Поэтому проверка воспроизведена тем же
+инструментом и той же версией, что в CI: `npx github:edtrackai/nextjs-supabase-stripe-security-checker . --json --fail-on=critical`
+(локально подтянулась v0.6.0 — актуальная на момент разбора `@v0` из
+`.github/workflows/security.yml:54-58`).
+
+| Утверждение из задачи | Что показал прогон |
+|---|---|
+| Critical про `auth.uid()` — ложное срабатывание | Critical был один и не про `auth.uid()`: **R1, `supabase/migrations/009_blog_posts.sql:5`** — `create table blog_posts` без `enable row level security`. Ни одна из 24 проверок в `auth.uid()` не смотрит; critical бывают только K1-K4 (утечка ключа), R1/R2 (RLS) и S1 (вебхук без подписи). Находка **реальная**, поэтому и чинилась, а не подавлялась |
+| Ошибки про верификацию в вебхуках/кронах | Таких находок нет: A3 сработал на `admin/blog`, `admin/education/feedback`, `newsletter`, `widget/lead` — ни один не вебхук и не крон. Вебхуки/кроны сканер сам исключает из A3; по коду они fail-closed (см. ниже). Заносить в ignore нечего |
+| В 018 есть ли RLS и явные гранты | 018 — только `alter table ... add column`: таблиц не создаёт, поэтому RLS/гранты ей не нужны. Для `accounts` они уже в `003_admin_core.sql:130` и `004_security_rls.sql:26,66-68` |
+| Добавить `.nss-ignore` | Сканер не поддерживает файл игнорирования — проверено, см. раздел «Почему в репозитории нет `.nss-ignore`» |
+
+**Что сделано вместо подавления.**
+
+1. `supabase/migrations/019_rls_grants_hardening.sql` — RLS на `blog_posts`, явные
+   `revoke`/`grant` для 10 таблиц, созданных после 004, и самовосстанавливающийся
+   DO-блок: если будущая миграция снова забудет RLS, он включит его и напишет notice.
+2. `lib/markdown.ts` — `safeHref` проверял схему на сырой строке, а браузер вычищает
+   `\t`/`\r`/`\n` до разбора URL (WHATWG): `[x](java\tscript:alert(1))` давал
+   кликабельный `javascript:`. Теперь схема проверяется на нормализованной строке.
+   Санитайзер (DOMPurify) не добавлялся: `markdownToHtml` экранирует весь вход
+   (`lib/markdown.ts:28-30`), markup-инъекция через эти sinks невозможна, а
+   `dompurify`/`isomorphic-dompurify` дали бы +20 КБ в бандл статического экспорта
+   или `jsdom` в build-time без выигрыша.
+3. Документация: в таблицу baseline добавлены все текущие находки с обоснованием.
+
+**H2: откуда берётся HTML в каждом sinks.** Ни один из 8 `dangerouslySetInnerHTML`
+не принимает готовый HTML из запроса — это либо литералы, либо вывод
+`markdownToHtml`, который экранирует весь вход (`lib/markdown.ts:28-30`):
+
+| Sink | Источник | Вывод |
+|---|---|---|
+| `app/layout.tsx:88,92` | `THEME_INIT_SCRIPT` (`lib/theme.ts:46`) и `LANG_INIT_SCRIPT` (`lib/locale.ts:212`) — литералы модуля | внешнего ввода нет |
+| `app/layout.tsx:107` | `structuredData` — литеральный объект + `siteUrl` из build-env, `<` экранирован `\\u003c` (`:78`) | breakout из `</script>` невозможен |
+| `components/docs/Content.tsx:80`, `education-panel.tsx:500,594` | `docs/**/*.md`, `content/education/*.mdx` — bundled, на этапе сборки | доверенный контент репозитория |
+| `components/blog/blog-article.tsx:89` | `blog_posts.content` (пишет только админский `/api/admin/blog`) или `content/blog/*.mdx` | текст от админа/AI → экранируется рендерером |
+| `components/admin/tasks-panel.tsx:609` | `task_runs.result_md` — вывод LLM-агента | то же; адресный дефект был в проверке схемы ссылки, см. п.2 |
+
+**Проверка живой базы** (Supabase MCP, read-only, 2026-10-29): у `blog_posts`
+`rls_enabled = true`, гранты есть только у `service_role`. То есть прод открыт не был,
+но миграции это состояние не воспроизводили: на свежей базе (`db reset`, preview-ветка,
+новый проект) таблица осталась бы вообще без RLS. 019 закрывает этот разрыв.
+
+**Вебхуки и кроны — проверено по коду, подавлять нечего.**
+
+- `POST /api/cron/tasks` (`app/api/cron/tasks/route.ts:21-39`) и
+  `GET|POST /api/cron/payments-reconcile` (`app/api/cron/payments-reconcile/route.ts:39-67`):
+  заголовок `x-cron-secret`, SHA-256 + `timingSafeEqual`. Секрет не задан → **503**
+  (fail-closed), неверный → **403**.
+- BlockBee-callback (`app/api/payments/blockbee/callback/route.ts:96-102`,
+  `lib/payments/blockbee.ts:254-280`): не HMAC, а **RSA-SHA256** по заголовку
+  `x-ca-signature`, проверка по зашитому публичному ключу; подпись проверяется на
+  сыром теле (`request.text()`) **до** разбора JSON, ошибка проверки → **401**.
+  HMAC в BlockBee — это токен счёта, а не вебхук (`lib/payments/blockbee.ts:172-174`);
+  пустой секрет → токен не разбирается → активации нет.
+
+**Итог прогона после правок:** `critical 0 · high 4 · medium 8 · low 0`,
+`--fail-on=critical` → **exit 0**, то есть блокирующий шаг CI проходит.
+Остаются те же 4 ложных A3 и 8 H2-предупреждений — оба класса non-blocking и
+разобраны в таблице baseline. Ветка при этом остаётся такой же защищённой:
+ни один файл игнорирования не добавлен, ни одна проверка не выключена.
 
 ---
 

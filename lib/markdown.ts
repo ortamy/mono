@@ -31,10 +31,16 @@ export function escapeHtml(value: string): string {
 
 function safeHref(href: string): string {
   const trimmed = href.trim();
-  if (/^(https?:\/\/|\/|#|mailto:)/i.test(trimmed)) return trimmed;
+  // Браузер вычищает табы и переводы строк из URL ДО разбора схемы
+  // (WHATWG URL: «remove all ASCII tab or newline»), поэтому `java\tscript:`
+  // иначе проходил проверку как относительная ссылка, а при клике исполнялся
+  // как javascript:. Схему проверяем на той же нормализованной строке, что
+  // увидит браузер: без C0-контролов и DEL.
+  const normalized = trimmed.replace(/[\u0000-\u001F\u007F]/g, '');
+  if (/^(https?:\/\/|\/|#|mailto:)/i.test(normalized)) return trimmed;
   // Относительные ссылки нужны документации: `../05-archive/...md`,
   // `01-product/PRICING.md`. Любую другую схему (javascript:, data:) режем.
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return trimmed;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(normalized)) return trimmed;
   return '#';
 }
 
