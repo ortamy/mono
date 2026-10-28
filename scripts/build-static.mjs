@@ -56,13 +56,10 @@ const skippedRoot = join(root, 'app', 'api', '_skip_static_export');
  *  - cron — планировщик задач (GET /api/cron/tasks) объявлен force-dynamic:
  *    он читает заголовок авторизации и ходит в БД. На статическом хостинге его
  *    нечем выполнять, а объявление dynamic валит `output: export`.
- *  - payments — приём криптоплатежей Confirmo: create проверяет сессию и ходит
- *    к провайдеру, callback читает сырое тело и подпись. Оба force-dynamic, а
- *    платить статическому хостингу некуда.
  * Остальные POST-only роуты (/api/lead) экспорт переживает: Next их просто не
  * публикует.
  */
-const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'analytics', 'dashboard', 'partners', 'affiliate', 'cron', 'payments'];
+const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'analytics', 'dashboard', 'partners', 'affiliate', 'cron'];
 
 function routePaths(name) {
   return {

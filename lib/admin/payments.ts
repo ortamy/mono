@@ -53,48 +53,6 @@ function writeFilePayments(payments: AdminPayment[]): void {
   renameSync(tempPath, FILE_PATH);
 }
 
-/** Найденный платёж в минимальном виде: вебхуку нужен только факт «уже есть». */
-export interface FoundPayment {
-  id: string;
-}
-
-/**
- * Есть ли уже платёж с такой заметкой.
- *
- * Нужен вебхуку Confirmo для идемпотентности: провайдер повторяет уведомление,
- * пока не получит 2xx, поэтому «уже обработано» нельзя определять по памяти
- * процесса — после рестарта тариф активировался бы второй раз, а платёж
- * задвоился. Заметка — единственный стабильный ключ, который у нас есть: id
- * платежа генерируем сами.
- */
-export async function findPaymentByNote(note: string): Promise<FoundPayment | null> {
-  const trimmed = note.slice(0, 1000);
-  if (!trimmed) return null;
-
-  if (await isSupabaseReady()) {
-    const client = serviceClient();
-    if (!client) throw new Error('Supabase не настроен');
-
-    const { data, error } = await client
-      .from('payments')
-      .select('id')
-      .eq('note', trimmed)
-      .limit(1);
-
-    // Ошибку не глотаем: не зная, обработан ли платёж, вызывающая сторона
-    // должна выбрать повтор, а не молча записать второй.
-    if (error) throw new Error(error.message);
-
-    const row = Array.isArray(data) ? data[0] : null;
-    return row && typeof (row as { id?: unknown }).id === 'string'
-      ? { id: (row as { id: string }).id }
-      : null;
-  }
-
-  const payment = readFilePayments().find((item) => item.note === trimmed);
-  return payment ? { id: payment.id } : null;
-}
-
 export async function createPayment(input: PaymentInput): Promise<AdminPayment> {
   const currency = input.currency || 'USD';
 

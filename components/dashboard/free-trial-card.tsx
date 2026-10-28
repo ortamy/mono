@@ -12,10 +12,6 @@
  * «Лимит исчерпан», а рядом появляется кнопка «Подключить за $49/мес»: упереться в
  * 100% молча — худший вариант, клиент не понимает, почему консьерж замолчал.
  *
- * Второй путь оплаты — крипта (USDT/USDC через Confirmo): кнопка стоит рядом с
- * основной и в исчерпанном состоянии, и до него, чтобы оплатить можно было
- * заранее. У оплаченного тарифа её нет: платить второй раз не за что.
- *
  * Тексты — из общего словаря кабинета (lib/dashboard-i18n.ts): карточка
  * показывает цифры и суммы, поэтому в английской версии меняются и подпись
  * «Использовано X из Y», и «Осталось X», и сумма сверх лимита.
@@ -28,7 +24,6 @@ import { FREE_TRIAL } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { Card, Eyebrow } from './ui';
 import { useDashboardI18n } from './i18n';
-import { CryptoPayButton } from './crypto-pay-button';
 
 /**
  * Использование пробного лимита.
@@ -135,40 +130,24 @@ export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
             </div>
 
             {exhausted ? (
-              <div className="mt-4 rounded-[8px] border border-agentos-line bg-agentos-bg px-3.5 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="flex items-start gap-2 text-[13px] leading-[1.5] text-agentos-graphite">
-                    <TriangleAlert size={15} strokeWidth={1.7} className="mt-0.5 shrink-0 text-agentos-down" aria-hidden="true" />
-                    <span>
-                      <span className="font-medium text-agentos-ink">{t.trial.connectTitle}</span>
-                      {t.trial.connectText}
-                    </span>
-                  </p>
-                  {/* Крипта — второй путь оплаты, поэтому outline рядом с основным
-                      «Подключить за $49/мес». Группа не `shrink-0`: на узком экране
-                      она сжимается и кнопки встают друг под другом, а не вылезают
-                      за карточку. */}
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <Link
-                      href="/pricing"
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
-                    >
-                      {t.trial.connectButton(STARTER_PRICE)}
-                      <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
-                    </Link>
-                    <CryptoPayButton variant="outline" className="shrink-0" />
-                  </div>
-                </div>
-                <p className="mt-2.5 text-[11px] leading-[1.5] text-agentos-subtle">{t.trial.cryptoNote}</p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-agentos-line bg-agentos-bg px-3.5 py-3">
+                <p className="flex items-start gap-2 text-[13px] leading-[1.5] text-agentos-graphite">
+                  <TriangleAlert size={15} strokeWidth={1.7} className="mt-0.5 shrink-0 text-agentos-down" aria-hidden="true" />
+                  <span>
+                    <span className="font-medium text-agentos-ink">{t.trial.connectTitle}</span>
+                    {t.trial.connectText}
+                  </span>
+                </p>
+                <Link
+                  href="/pricing"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                >
+                  {t.trial.connectButton(STARTER_PRICE)}
+                  <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
+                </Link>
               </div>
             ) : (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <p className="text-[12px] leading-[1.5] text-agentos-subtle">{t.trial.overLimit}</p>
-                {/* Оплатить можно и до исчерпания лимита: иначе в демо-аккаунте
-                    (142 из 200) платёж недостижим, а клиент, готовый платить
-                    заранее, ищет тариф в другом месте. */}
-                <CryptoPayButton variant="outline" className="shrink-0" />
-              </div>
+              <p className="mt-3 text-[12px] leading-[1.5] text-agentos-subtle">{t.trial.overLimit}</p>
             )}
           </>
         )}

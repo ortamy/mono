@@ -136,13 +136,6 @@ export interface DashboardMessages {
     connectText: string;
     connectButton: (price: string) => string;
     overLimit: string;
-    /** Оплата криптой (Confirmo): подпись кнопки, состояния и пояснение. */
-    cryptoCta: string;
-    cryptoPending: string;
-    cryptoUnavailable: string;
-    cryptoMock: string;
-    cryptoError: string;
-    cryptoNote: string;
   };
   knowledge: {
     title: string;
@@ -534,13 +527,6 @@ const ru: DashboardMessages = {
     connectText: ' — консьерж перестанет принимать новые сообщения на сайте.',
     connectButton: (price) => `Подключить · ${price}/мес`,
     overLimit: 'Сверх лимита — $0,10 за сообщение. Тариф можно подключить в любой момент.',
-    cryptoCta: 'Оплатить криптой',
-    cryptoPending: 'Готовим счёт…',
-    cryptoUnavailable: 'Приём криптоплатежей сейчас недоступен. Напишите нам — поможем с оплатой.',
-    cryptoMock: 'Оплата криптой доступна в кабинете на сервере',
-    cryptoError: 'Не удалось выставить счёт. Попробуйте ещё раз — если повторится, напишите нам.',
-    cryptoNote:
-      'USDT и USDC через Confirmo: оплата на защищённой странице, доступ открывается автоматически после подтверждения.',
   },
   knowledge: {
     title: 'Прайс-лист и правила',
@@ -1031,13 +1017,6 @@ const en: DashboardMessages = {
     connectText: ' — the concierge will stop taking new messages on your website.',
     connectButton: (price) => `Upgrade · ${price}/mo`,
     overLimit: 'Beyond the limit: $0.10 per message. You can activate a plan at any time.',
-    cryptoCta: 'Crypto',
-    cryptoPending: 'Creating invoice…',
-    cryptoUnavailable: 'Crypto payments are unavailable right now. Message us and we will take the payment manually.',
-    cryptoMock: 'Crypto payment is available in the hosted dashboard',
-    cryptoError: 'We could not create the invoice. Try again — if it repeats, message us.',
-    cryptoNote:
-      'USDT and USDC via Confirmo: you pay on a secure hosted page and access unlocks automatically once the payment is confirmed.',
   },
   knowledge: {
     title: 'Price list and policies',

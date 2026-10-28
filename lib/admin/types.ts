@@ -68,12 +68,7 @@ export type AdminStorageMode = 'supabase' | 'file';
 /** Платный тариф, который можно активировать из админки. */
 export type PaidPlan = Exclude<AccountPlan, 'free'>;
 
-/**
- * Способ оплаты в записи платежа. `crypto` — автоматическое зачисление через
- * Confirmo: такие платежи создаёт вебхук, а не админ, и способ нужен, чтобы в
- * отчётах было видно, откуда пришли деньги.
- */
-export type PaymentMethod = 'bank_transfer' | 'cash' | 'card' | 'crypto' | 'other';
+export type PaymentMethod = 'bank_transfer' | 'cash' | 'card' | 'other';
 
 /** Тарифы и суммы по умолчанию для модалки активации. Цены — в USD. */
 export const ADMIN_PAID_PLANS: { id: PaidPlan; label: string; amount: number }[] = [
@@ -86,7 +81,6 @@ export const ADMIN_PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
   { id: 'bank_transfer', label: 'Банковский перевод' },
   { id: 'cash', label: 'Наличные' },
   { id: 'card', label: 'Карта' },
-  { id: 'crypto', label: 'Криптовалюта' },
   { id: 'other', label: 'Другое' },
 ];
 

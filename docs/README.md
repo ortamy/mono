@@ -116,9 +116,6 @@
   ИИ-агентов: экономия токенов, стиль, качество, безопасность.
 - [SECURITY_AUDIT.md](SECURITY_AUDIT.md) — аудит безопасности 2026-10-25:
   находки по severity, что исправлено, что осталось, baseline для CI.
-- [CONFIRMO_PAYMENTS.md](CONFIRMO_PAYMENTS.md) — оплата тарифов криптой
-  (USDT/USDC через Confirmo): настройка ключей, вебхук, подпись, локальная
-  проверка и осознанные ограничения.
 - [onboarding-client.md](onboarding-client.md) — как подключить клинику за 15
   минут: база знаний, JSON клиента, проверки, сниппет.
 
@@ -147,7 +144,6 @@
 | Пакеты внедрения ИИ-агентов | `data/agent-packages.ts` (`AGENT_PACKAGES`) |
 | Пилотные клиенты и их база знаний | `content/clients/*.json`, `lib/pilot-clients.ts` |
 | Self-serve аккаунты | Supabase `accounts`; fallback — `data/accounts.json`, `lib/accounts/*` |
-| Криптоплатежи и суммы счетов | `lib/payments/*`, `app/api/payments/confirmo/*` |
 | Контракты виджета | `app/api/widget/*/route.ts` |
 | Агент, tools и промпты | `lib/widget-agent.ts` |
 | Схема Supabase | `supabase/*.sql`, `lib/supabase-types.ts` |
