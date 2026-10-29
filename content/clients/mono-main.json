@@ -1,8 +1,8 @@
 {
   "api_key": "sk_live_mono_main",
   "name": "mono.",
-  "domain": "mono-79im.onrender.com",
-  "domains": ["localhost", "127.0.0.1"],
+  "domain": "getmono.site",
+  "domains": ["www.getmono.site", "mono-79im.onrender.com", "localhost", "127.0.0.1"],
   "lang": "ru",
   "mode": "lead",
   "theme": {

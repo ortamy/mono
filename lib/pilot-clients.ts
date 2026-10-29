@@ -212,6 +212,29 @@ const WINERY_DEMO: PilotClient = {
 }
 
 /**
+ * Хосты самого сайта из env: `NEXT_PUBLIC_SITE_URL` — где лежит сборка,
+ * `NEXT_PUBLIC_CANONICAL_URL` — индексный домен. Собственный виджет не должен
+ * ломаться после смены домена: allowlist дополняется автоматически, а не
+ * зависит от строки в JSON, забытой при переезде (P0-01 из аудита).
+ */
+function siteHostsFromEnv(): string[] {
+  const hosts = [process.env.NEXT_PUBLIC_SITE_URL, process.env.NEXT_PUBLIC_CANONICAL_URL]
+    .map((value) => {
+      if (!value) return ''
+      try {
+        return new URL(value).hostname
+      } catch {
+        return ''
+      }
+    })
+    .filter((host) => host.length > 0)
+
+  return Array.from(new Set(hosts))
+}
+
+const SITE_HOSTS = siteHostsFromEnv()
+
+/**
  * Главная сайта mono. Собственный виджет студии: продаёт сайты, дизайн и
  * AI-агентов, поэтому сценарий — заявка (`lead`), а не запись. Дату
  * у клиента не спрашиваем, вместо услуги — цель («сайт», «дизайн», «ИИ-агент»).
@@ -224,7 +247,7 @@ const MONO_MAIN: PilotClient = {
   name: monoMainClient.name,
   // Боевой домен Render и localhost для локальных проверок (isPilotOriginAllowed).
   domain: monoMainClient.domain,
-  domains: monoMainClient.domains,
+  domains: [...(monoMainClient.domains ?? []), ...SITE_HOSTS],
   lang: 'ru',
   mode: 'lead',
   leadButton: monoMainClient.leadButton,
@@ -248,7 +271,7 @@ const MONO_MAIN_EN: PilotClient = {
   api_key: monoMainEnClient.api_key,
   name: monoMainEnClient.name,
   domain: monoMainEnClient.domain,
-  domains: monoMainEnClient.domains,
+  domains: [...(monoMainEnClient.domains ?? []), ...SITE_HOSTS],
   lang: 'en',
   mode: 'lead',
   leadButton: monoMainEnClient.leadButton,

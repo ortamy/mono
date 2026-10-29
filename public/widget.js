@@ -66,11 +66,19 @@
   var MAX_STORED = 60;
   var REQUEST_TIMEOUT = 30000;
 
-  // Язык интерфейса: берётся из config клиента (ru по умолчанию).
-  // Бот отвечает на том же языке, на котором его настроили в pilot-clients.ts,
-  // поэтому визуал и речь всегда согласованы — грузинский пациент не видит
-  // русских кнопок и не слышит B2B-формулировок «записаться на созвон».
-  var lang = 'ru';
+  // Язык интерфейса: до ответа config берём язык документа, чтобы EN-виджет не
+  // открывался по-русски. Конфиг клиента всё равно главнее — он применяется ниже.
+  var lang = (function () {
+    var docLang = '';
+    try {
+      docLang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+    } catch (error) {
+      docLang = '';
+    }
+    if (docLang.indexOf('en') === 0) return 'en';
+    if (docLang.indexOf('ka') === 0) return 'ka';
+    return 'ru';
+  })();
 
   /**
    * White-label оформление. Пока конфиг не пришёл, виджет рисуется в
@@ -219,6 +227,8 @@
     ru: {
       widgetTitle: 'AI Консьерж',
       fallbackGreeting: 'Привет! Я AI-консьерж. Задавайте вопросы, и я помогу вам.',
+      configError:
+        'Виджет не может подключиться: домен этого сайта не разрешён для ключа. Напишите в Telegram: https://t.me/mono_supporty',
       openChat: 'Открыть AI-консьержа',
       closeChat: 'Закрыть чат',
       typing: 'Консьерж печатает',
@@ -292,6 +302,8 @@
     ka: {
       widgetTitle: 'AI კონსიერჟი',
       fallbackGreeting: 'გამარჯობა! მე ვარ AI-კონსიერჟი. დასვით კითხვა და დაგეხმარებით.',
+      configError:
+        'ვიჯეტი ვერ დაუკავშირდა: ამ საიტის დომენი ამ გასაღებისთვის ნებადართული არ არის. მოგვწერეთ Telegram-ში: https://t.me/mono_supporty',
       openChat: 'AI-კონსიერჟის გახსნა',
       closeChat: 'ჩატის დახურვა',
       typing: 'კონსიერჟი წერს',
@@ -365,6 +377,8 @@
     en: {
       widgetTitle: 'AI Concierge',
       fallbackGreeting: 'Hi! I am an AI concierge. Ask me anything and I will help.',
+      configError:
+        'The widget cannot connect: this site domain is not allowed for the key. Message us on Telegram: https://t.me/mono_supporty',
       openChat: 'Open AI concierge',
       closeChat: 'Close chat',
       typing: 'Concierge is typing',
@@ -2232,6 +2246,13 @@
     });
   }
 
+  /**
+   * Статус последнего неудачного запроса конфига. Нужен, чтобы отличить «нет
+   * сети» от 403 «домен не разрешён»: во втором случае показываем честную
+   * ошибку с контактом, а не приветствие, после которого чат всё равно не работает.
+   */
+  var configFailure = null;
+
   function fetchConfig() {
     // keepalive не нужен: запрос короткий, а AbortController мог бы помешать
     // повторному открытию виджета на медленной сети.
@@ -2240,6 +2261,7 @@
     // /api/widget/config без слэша отвечает 308-редиректом. Для кросс-доменного
     // POST редирект в preflight означает CORS-ошибку, поэтому оба запроса идут
     // на «канонический» адрес со слэшем и редиректа не получают.
+    configFailure = null;
     return withTimeout(
       fetch(apiBase + '/api/widget/config/?api_key=' + encodeURIComponent(apiKey), {
         method: 'GET',
@@ -2249,10 +2271,16 @@
       REQUEST_TIMEOUT,
     )
       .then(function (res) {
-        if (!res.ok) throw new Error('config ' + res.status);
+        if (!res.ok) {
+          configFailure = res.status;
+          throw new Error('config ' + res.status);
+        }
         return res.json();
       })
-      .catch(function () {
+      .catch(function (error) {
+        if (configFailure === null && error && typeof error.status === 'number') {
+          configFailure = error.status;
+        }
         return null;
       });
   }
@@ -2568,9 +2596,13 @@
 
     fetchConfig().then(function (config) {
       if (!config) {
-        // API недоступен (сеть, CORS, 403) — чат должен остаться рабочим,
-        // поэтому показываем нейтральное приветствие вместо пустого окна.
-        if (!stored.length) push({ role: 'assistant', text: t('fallbackGreeting') });
+        // API недоступен (сеть, CORS или 403 «домен не разрешён»). Честно
+        // говорим, что виджет не подключился: при 403 любое сообщение тоже
+        // получит 403, поэтому нейтральное приветствие было бы обманом.
+        if (!stored.length) {
+          var failureText = configFailure === 403 ? t('configError') : t('netError');
+          push({ role: 'assistant', text: failureText, error: true });
+        }
         return;
       }
 
