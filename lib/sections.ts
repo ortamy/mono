@@ -57,6 +57,9 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // Светлые страницы на токенах agentos.
   ['/audit', { label: 'audit', tone: 'light' }],
   ['/blog', { label: 'blog', tone: 'light' }],
+  // /cases — витрина живых демо; тот же раздел в логотипе, что и «Кейсы» в меню.
+  ['/cases', { label: 'cases', tone: 'light' }],
+  ['/en/cases', { label: 'cases', tone: 'light' }],
   // Английский блог живёт отдельно: без этой строки /en/blog/* попадал в
   // FALLBACK, и в шапке пропадала подпись раздела.
   ['/en/blog', { label: 'blog', tone: 'light' }],

@@ -66,6 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { ru: '/pricing', en: '/en/pricing', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/agents', en: '/en/agents', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/voice', en: '/en/voice', changeFrequency: 'monthly', priority: 0.7 },
+    { ru: '/cases', en: '/en/cases', changeFrequency: 'monthly', priority: 0.8 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/about', en: '/en/about', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/contact', en: '/en/contact', changeFrequency: 'monthly', priority: 0.5 },

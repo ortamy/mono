@@ -63,9 +63,8 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     {
       title: 'Работы',
       links: [
-        // «Кейсы» — временный якорь на кейсы AI-агентов, пока нет отдельного
-        // /cases. После появления хаба href меняется на '/cases'.
-        { label: 'Кейсы', href: '/agents#work' },
+        // «Кейсы» — отдельная страница живых демо и продуктовых сценариев.
+        { label: 'Кейсы', href: '/cases' },
         // «Дизайн» — бывшее «Портфолио»: раздел /design остаётся, меняется
         // только подпись, чтобы пункт читался как направление, а не как архив.
         { label: 'Дизайн', href: '/design' },
@@ -113,10 +112,8 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       links: [
         // «AI Development» — бывший «Web»: переименование одинаково с RU.
         { label: 'AI Development', href: '/en/web' },
-        // Кейсы — блок на английском лендинге агентов: отдельного EN-хаба
-        // портфолио нет. Пункт остаётся вторым, чтобы в колонке Work было
-        // столько же ссылок, сколько в русской версии.
-        { label: 'Cases', href: '/en/agents#work' },
+        // Кейсы — отдельная страница живых демо; EN-версия под /en/cases.
+        { label: 'Cases', href: '/en/cases' },
       ],
     },
     {
@@ -153,7 +150,7 @@ const TOP_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
     { label: 'Агенты', href: '/agents' },
     { label: 'Голосовой AI', href: '/voice' },
     { label: 'Цены', href: '/pricing' },
-    { label: 'Кейсы', href: '/agents#work' },
+    { label: 'Кейсы', href: '/cases' },
     { label: 'Дизайн', href: '/design' },
   ],
   en: [
@@ -161,7 +158,7 @@ const TOP_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
     { label: 'Agents', href: '/en/agents' },
     { label: 'Voice AI', href: '/en/voice' },
     { label: 'Pricing', href: '/en/pricing' },
-    { label: 'Cases', href: '/en/agents#work' },
+    { label: 'Cases', href: '/en/cases' },
     { label: 'AI Development', href: '/en/web' },
   ],
 };

@@ -59,7 +59,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Для отелей', href: '/demo/hotel/' },
         // high-ticket оффер перед тарифами на /concierge (id="turnkey").
         { label: 'Внедрение под ключ', href: '/concierge#turnkey' },
-        { label: 'Кейсы', href: '/agents#work' },
+        { label: 'Кейсы', href: '/cases' },
       ],
     },
     {
@@ -105,7 +105,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'For dental clinics', href: '/en/blog/missed-calls-dental-clinic-ai-receptionist/' },
         { label: 'For hotels', href: '/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/' },
         { label: 'Turnkey implementation', href: '/en/concierge#turnkey' },
-        { label: 'Cases', href: '/en/agents#work' },
+        { label: 'Cases', href: '/en/cases' },
       ],
     },
     {

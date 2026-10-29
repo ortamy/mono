@@ -92,6 +92,7 @@ try {
     ['/agents/', '/en/agents/'],
     ['/agents/work/foo/', '/en/agents/work/foo/'],
     ['/voice/', '/en/voice/'],
+    ['/cases/', '/en/cases/'],
     ['/blog/', '/en/blog/'],
     ['/blog/hello-world/', '/en/blog/hello-world/'],
   ];

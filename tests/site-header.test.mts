@@ -38,6 +38,7 @@ check(
 );
 check('home stays the studio, not the product', sectionMeta('/').label === null && sectionMeta('/concierge').label !== null);
 check('voice is its own light section', sectionMeta('/voice').label === 'voice' && sectionMeta('/voice').tone === 'light');
+check('cases is its own light section', sectionMeta('/cases').label === 'cases' && sectionMeta('/cases').tone === 'light');
 
 /* -------------------- EN-копии в справочнике разделов --------------------- */
 
@@ -87,7 +88,7 @@ check('menu links the product site', ru.flatMap((g) => g.links).some((l) => l.la
 check('menu links agents (renamed from services)', ru.flatMap((g) => g.links).some((l) => l.label === 'Агенты' && l.href === '/agents'));
 check('menu links the voice AI page', ru.flatMap((g) => g.links).some((l) => l.label === 'Голосовой AI' && l.href === '/voice'));
 check('menu links pricing', ru.flatMap((g) => g.links).some((l) => l.label === 'Цены' && l.href === '/pricing'));
-check('menu links cases', ru.flatMap((g) => g.links).some((l) => l.label === 'Кейсы' && l.href === '/agents#work'));
+check('menu links cases', ru.flatMap((g) => g.links).some((l) => l.label === 'Кейсы' && l.href === '/cases'));
 check('menu links design (renamed from portfolio)', ru.flatMap((g) => g.links).some((l) => l.label === 'Дизайн' && l.href === '/design'));
 check('menu links AI development (renamed from web)', ru.flatMap((g) => g.links).some((l) => l.label === 'AI Development' && l.href === '/web'));
 check('menu moved blog into studio', ru[2].links.some((l) => l.label === 'Блог' && l.href === '/blog'));
@@ -99,7 +100,7 @@ check('every menu href is a site path', ru.every((g) => g.links.every((l) => l.h
 check('inline slot shows six commercial links', topLinks('ru').length === 6);
 check(
   'inline slot includes pricing and cases',
-  topLinks('ru').some((l) => l.href === '/pricing') && topLinks('ru').some((l) => l.href === '/agents#work'),
+  topLinks('ru').some((l) => l.href === '/pricing') && topLinks('ru').some((l) => l.href === '/cases'),
 );
 
 /* ------------------------- английское меню и CTA -------------------------- */
@@ -128,8 +129,8 @@ check(
   en[2].links.some((l) => l.label === 'Blog' && l.href === '/en/blog'),
 );
 check(
-  'EN menu points cases at the EN agents page',
-  enLinks.some((l) => l.href === '/en/agents#work'),
+  'EN menu points cases at the EN cases page',
+  enLinks.some((l) => l.href === '/en/cases'),
 );
 check('EN menu has no RU-only routes', !enLinks.some((l) => ['/stack', '/design', '/product', '/audit', '/blog', '/concierge', '/agents'].includes(l.href)));
 check(
@@ -343,7 +344,7 @@ check(
   'footer links pricing, demo and cases',
   footerSrc.includes("href: '/pricing'") &&
     footerSrc.includes("href: '/demo/'") &&
-    footerSrc.includes("href: '/agents#work'"),
+    footerSrc.includes("href: '/cases'"),
 );
 // Контракт нового подвала: статус-ссылка на healthcheck, обязательные
 // юридические страницы, RU/EN-переключатель и брендовые иконки соцсетей.
@@ -404,6 +405,8 @@ const PUBLIC_PAGES = [
   'app/audit/page.tsx',
   'app/blog/page.tsx',
   'app/blog/[slug]/page.tsx',
+  // /cases — витрина живых демо и продуктовых сценариев.
+  'app/cases/page.tsx',
   // /brand удалён: страница айдентики снята вместе с пунктом меню, URL → /.
   // Лендинг продукта: своя шапка нужна так же, как главной студии.
   'app/concierge/page.tsx',
@@ -431,6 +434,7 @@ const PUBLIC_PAGES = [
   // сторожит отдельный tests/en-pages.test.mts.
   'app/en/page.tsx',
   'app/en/about/page.tsx',
+  'app/en/cases/page.tsx',
   'app/en/concierge/page.tsx',
   'app/en/contact/page.tsx',
   'app/en/pricing/page.tsx',
