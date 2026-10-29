@@ -32,7 +32,7 @@ export default function ContactPage() {
           <div className="contact-info">
             <div className="contact-links">
               <a href={site.contacts.telegram} target="_blank" rel="noreferrer">Telegram <span className="arrow">↗</span></a>
-              <a href={whatsapp} target="_blank" rel="noreferrer">WhatsApp <span className="arrow">↗</span></a>
+              <a href={whatsapp} target="_blank" rel="noreferrer">WhatsApp {site.contacts.phone ?? '+995 501 442 150'} <span className="arrow">↗</span></a>
             </div>
             <div className="site-panel-status"><span className="status-dot" />Открыт к проектам</div>
           </div>

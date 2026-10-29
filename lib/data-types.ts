@@ -177,6 +177,8 @@ export interface SiteConfig {
   contacts: {
     telegram: string;
     telegram_handle: string;
+    /** Телефон/WhatsApp студии для показа на страницах контактов. */
+    phone?: string;
     whatsapp?: string;
     email: string;
   };

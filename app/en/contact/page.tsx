@@ -48,7 +48,7 @@ export default function EnContactPage() {
                   Telegram <span className="arrow">↗</span>
                 </a>
                 <a href={whatsapp} target="_blank" rel="noreferrer">
-                  WhatsApp <span className="arrow">↗</span>
+                  WhatsApp {site.contacts.phone ?? '+995 501 442 150'} <span className="arrow">↗</span>
                 </a>
               </div>
               <div className="site-panel-status"><span className="status-dot" />Open to projects</div>
