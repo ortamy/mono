@@ -3,6 +3,7 @@ import { CheckCircle, Map as MapIcon, Shield, Calendar } from 'lucide-react';
 import { loadJSON } from '@/lib/content';
 import type { DemoCard, DemoConfig } from '@/lib/data-types';
 import DemoBusinessName from '@/components/demo/demo-business-name';
+import DemoBookingForm from '@/components/demo/demo-booking-form';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import WidgetLauncher from '@/components/widget/widget-launcher';
@@ -177,36 +178,10 @@ export default async function DemoNichePage({ params }: { params: Promise<{ nich
           <h2 className="mb-6 text-2xl font-medium text-agentos-ink tracking-[-0.5px]">
             {demo.booking_title || 'Забронировать номер'}
           </h2>
-          <form className="space-y-4 max-w-md" action="/api/lead/" method="POST">
-            <input
-              type="text"
-              name="name"
-              required
-              className="w-full rounded-xl border border-agentos-line bg-agentos-card px-4 py-3 text-agentos-ink placeholder:text-agentos-subtle focus:outline-none focus:border-agentos-ink transition-colors"
-              placeholder="Ваше имя"
-            />
-            <input
-              type="tel"
-              name="contact"
-              required
-              className="w-full rounded-xl border border-agentos-line bg-agentos-card px-4 py-3 text-agentos-ink placeholder:text-agentos-subtle focus:outline-none focus:border-agentos-ink transition-colors"
-              placeholder="Телефон или WhatsApp"
-            />
-            <input
-              type="text"
-              name="dates"
-              required
-              className="w-full rounded-xl border border-agentos-line bg-agentos-card px-4 py-3 text-agentos-ink placeholder:text-agentos-subtle focus:outline-none focus:border-agentos-ink transition-colors"
-              placeholder={bookingDatePlaceholder}
-            />
-            <input type="hidden" name="source" value={`demo_${niche}`} />
-            <button
-              type="submit"
-              className="w-full rounded-full bg-agentos-ink px-6 py-3 text-sm font-medium text-agentos-bg hover:bg-agentos-graphite transition-colors"
-            >
-              {demo.booking_cta || 'Отправить заявку'}
-            </button>
-          </form>
+          <DemoBookingForm
+            cta={demo.booking_cta || 'Отправить заявку'}
+            datePlaceholder={bookingDatePlaceholder}
+          />
         </section>
 
         <SiteFooter />

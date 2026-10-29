@@ -184,5 +184,28 @@ const noPhone = await POST(req(
 ));
 check('landing without long phone -> 400', noPhone.status === 400, `got ${noPhone.status}`);
 
+// 12. Демо-бронь (P0-06): JSON с лендинга /demo/*, без оборота, source=demo.
+// Раньше форма слала urlencoded в JSON-роут и получала 400 на каждой заявке.
+const demoBefore = captured.supabase.length;
+const demoRes = await POST(req(
+  {
+    name: 'Гость',
+    phone: '+995555000111',
+    product: 'Даты и пожелания: 12–14 ноября',
+    source: 'demo',
+  },
+  { 'x-forwarded-for': '10.11.0.1' },
+));
+const demoJson = await demoRes.json();
+check('demo lead -> 200 ok', demoRes.status === 200 && demoJson.ok === true, `status=${demoRes.status} ${JSON.stringify(demoJson)}`);
+const demoRow = JSON.parse(captured.supabase[demoBefore].body);
+check('demo row: source=demo', demoRow.source === 'demo', String(demoRow.source));
+check('demo row: no turnover', demoRow.turnover === '', JSON.stringify(demoRow.turnover));
+check('demo row: no marketplace savings', demoRow.calculated_savings === null, String(demoRow.calculated_savings));
+const demoTg = captured.telegram[captured.telegram.length - 1].text;
+check('demo telegram: booking title', demoTg.includes('Бронь с демо-сайта'));
+check('demo telegram: no marketplace savings line', !demoTg.includes('Потенциальная экономия'));
+check('demo telegram: dates present', demoTg.includes('12–14 ноября'));
+
 console.log(`\npass=${pass} fail=${fail}`);
 if (fail > 0) process.exitCode = 1;
