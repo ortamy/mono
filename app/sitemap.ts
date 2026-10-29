@@ -92,7 +92,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /product — лендинг студии (сайты и ИИ-агенты под ключ): он не стал
     // главной после разделения, но остаётся самостоятельным входом в услуги.
     { url: canonicalPageUrl('/product'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
-    { url: canonicalPageUrl('/ka'), lastModified, changeFrequency: 'weekly', priority: 1 },
+    // /ka — заглушка «перевода нет» (noindex), в карту не входит: sitemap не
+    // должен предлагать краулеру страницу, закрытую от индексации.
     { url: canonicalPageUrl('/ka/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
     // /ka/agents — заглушка «перевода нет» (noindex), в карту не входит.
     { url: canonicalPageUrl('/ka/web'), lastModified, changeFrequency: 'monthly', priority: 0.7 },

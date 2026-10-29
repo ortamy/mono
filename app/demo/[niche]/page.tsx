@@ -1,6 +1,8 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CheckCircle, Map as MapIcon, Shield, Calendar } from 'lucide-react';
 import { loadJSON } from '@/lib/content';
+import { buildMetadata } from '@/lib/meta';
 import type { DemoCard, DemoConfig } from '@/lib/data-types';
 import DemoBusinessName from '@/components/demo/demo-business-name';
 import DemoBookingForm from '@/components/demo/demo-booking-form';
@@ -9,6 +11,37 @@ import SiteFooter from '@/components/site-footer';
 import WidgetLauncher from '@/components/widget/widget-launcher';
 
 export const dynamic = 'force-static';
+/** Ниши фиксированы: неизвестный slug — 404, а не 500 на чтении JSON. */
+export const dynamicParams = false;
+
+/**
+ * Демо-никеши раньше отдавались с дефолтным title главной и без canonical —
+ * в индексе это выглядело дублем главной. Теперь у каждой ниши свой заголовок,
+ * описание и canonical; индексацию не закрываем: демо — рабочий вход для
+ * запросов «сайт для гестхауса / стоматологии / автосервиса».
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ niche: string }>;
+}): Promise<Metadata> {
+  const { niche } = await params;
+  let demo: DemoConfig | null = null;
+  try {
+    demo = loadJSON<DemoConfig>(`demos/${niche}.json`);
+  } catch {
+    demo = null;
+  }
+  const name = demo?.name || demo?.brand || 'Демо-сайт';
+
+  return buildMetadata({
+    title: `${name} — демо-сайт с AI-консьержем | mono.`,
+    description:
+      demo?.subtitle ||
+      'Демо-сайт с AI-консьержем: отвечает на вопросы, собирает заявки в Telegram и работает круглосуточно.',
+    path: `/demo/${niche}`,
+  });
+}
 
 /** Преимущества по умолчанию: у старых ниш своего списка в JSON нет. */
 const ADVANTAGES = [
