@@ -34,7 +34,7 @@ const COMPARE = [
   { label: 'Скорость', agent: 'каждый час', freelancer: 'раз в неделю', staff: 'раз в день' },
   { label: 'Работает', agent: '24/7', freelancer: 'по ТЗ', staff: '8 часов, 5/2' },
   { label: 'Масштаб', agent: 'не ограничен', freelancer: 'нужен новый фрилансер', staff: 'нужен новый сотрудник' },
-  { label: 'Окупаемость', agent: '1,5 мес', freelancer: '—', staff: '—' },
+  { label: 'Окупаемость', agent: 'по расчёту', freelancer: '—', staff: '—' },
 ];
 
 const TEAM = [

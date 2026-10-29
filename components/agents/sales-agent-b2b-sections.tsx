@@ -72,7 +72,7 @@ const COMPARE = [
   },
   {
     label: 'Окупаемость',
-    agent: 'до 2 месяцев',
+    agent: 'по расчёту',
     sdr: '—',
     agency: '—',
   },
