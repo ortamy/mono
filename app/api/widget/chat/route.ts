@@ -837,6 +837,23 @@ export async function POST(request: Request) {
   // платящие клиенты живут без проекта Supabase, который сейчас недоступен.
   const pilot = getPilotClient(api_key)
   if (pilot) {
+    // Демо-ключи публичны (они лежат в HTML демо-страниц): без суточного
+    // лимита любой мог гонять наш LLM бесконечно (P1 из аудита). 300 диалогов
+    // в сутки на ключ: живому демо хватает, скрипту — нет.
+    if (pilot.demo) {
+      const demoLimit = await checkRateLimit(`widget:pilot-day:${api_key}`, {
+        windowMs: 24 * 60 * 60 * 1000,
+        max: 300,
+      })
+      if (demoLimit.limited) {
+        console.warn('[widget/chat][pilot] demo daily limit exceeded', { client: pilot.name })
+        return jsonResponse(
+          { error: 'Демо-лимит на сегодня исчерпан. Напишите нам в Telegram: https://t.me/mono_supporty' },
+          429,
+        )
+      }
+    }
+
     // Домен проверяем только у боевых пилотов: демо-ключ публичен по замыслу,
     // а локальные проверки идут с localhost.
     if (!isPilotOriginAllowed(pilot, request.headers.get('origin'), request.headers.get('referer'))) {

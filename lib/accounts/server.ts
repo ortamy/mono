@@ -751,6 +751,22 @@ export async function loginAccount(email: string, password: string): Promise<{ t
   });
 }
 
+/**
+ * Срок жизни сессии. 30 дней: клиент не должен логиниться каждую неделю, но
+ * вечный токен — это утечка навсегда (P1 из аудита: TTL не было вовсе).
+ * Просроченная сессия удаляется и требует нового входа.
+ */
+const SESSION_TTL_DAYS = 30;
+const SESSION_TTL_MS = SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+
+/** Время создания сессии ещё в пределах TTL. */
+function isSessionFresh(createdAt: string | null | undefined, now = Date.now()): boolean {
+  if (!createdAt) return false;
+  const created = Date.parse(createdAt);
+  if (Number.isNaN(created)) return false;
+  return created + SESSION_TTL_MS > now;
+}
+
 /** Аккаунт по токену сессии. null — токен неизвестен (вышли, рестарт, чужой токен). */
 export async function accountByToken(token: string | null): Promise<Account | null> {
   if (!token) return null;
@@ -759,11 +775,19 @@ export async function accountByToken(token: string | null): Promise<Account | nu
     const client = supabaseClientOrThrow();
     const { data: session, error: sessionError } = await client
       .from('account_sessions')
-      .select('account_id')
+      .select('account_id, created_at')
       .eq('token', token)
       .maybeSingle();
     if (sessionError) throw new AccountError('Не удалось проверить сессию', 500);
     if (!session) return null;
+
+    const createdAt = (session as { created_at?: string | null }).created_at ?? null;
+    if (!isSessionFresh(createdAt)) {
+      // Просроченную сессию вычищаем: иначе строка живёт вечно и токен
+      // остаётся валидным для любого, кто его подсмотрел.
+      await client.from('account_sessions').delete().eq('token', token);
+      return null;
+    }
 
     const account = await supabaseAccountBy('id', (session as { account_id: string }).account_id);
     return account ? publicAccount(account) : null;
@@ -772,6 +796,13 @@ export async function accountByToken(token: string | null): Promise<Account | nu
   const store = readStore();
   const session = store.sessions[token];
   if (!session) return null;
+
+  if (!isSessionFresh(session.createdAt)) {
+    await mutate((current) => {
+      delete current.sessions[token];
+    });
+    return null;
+  }
 
   const account = store.accounts.find((item) => item.id === session.accountId);
   return account ? publicAccount(account) : null;
