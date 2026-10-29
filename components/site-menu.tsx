@@ -9,15 +9,19 @@
  *  - focus trap: Tab не уходит на контент под оверлеем;
  *  - Escape и клик по пункту закрывают меню;
  *  - пока меню открыто, плавающий виджет чата скрыт: у него z-index
- *    2147483000 (public/widget.js), и он перекрывал пункты меню на главной.
+ *    2147483000 (public/widget.js), и он перекрывал пункты меню на главной;
+ *  - авторизованный пользователь видит в меню свой профиль (имя, email,
+ *    «Выйти», а админ — ссылку на /admin): на мобильном это единственное место,
+ *    где живёт аккаунт, потому что CTA в шапке заменён аватаром.
  */
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Mail, Send, X } from 'lucide-react';
+import { ArrowUpRight, Crown, LayoutDashboard, LogOut, Mail, Send, Settings, ShieldCheck, X } from 'lucide-react';
 import Logo from '@/components/logo';
 import LocaleSwitch from '@/components/navigation/locale-switch';
+import type { HeaderUser } from '@/lib/accounts/header-user';
 import { cn } from '@/lib/utils';
 import { normalizePath } from '@/lib/sections';
 import { langFromPathname } from '@/lib/locale';
@@ -31,6 +35,10 @@ interface SiteMenuProps {
   cta: HeaderCta;
   pathname: string;
   section: string | null;
+  /** Профиль с сервера; null — гость, показываем кнопки входа/CTA. */
+  user: HeaderUser | null;
+  onSignOut: () => void | Promise<void>;
+  signingOut: boolean;
 }
 
 const ghostButton =
@@ -38,6 +46,139 @@ const ghostButton =
 
 const promoButton =
   'mt-4 inline-flex h-10 items-center justify-center rounded-[8px] bg-[var(--hdr-accent-bg)] px-4 text-[13px] font-medium text-[var(--hdr-accent-ink)] transition-colors hover:bg-[var(--hdr-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-soft)]';
+
+const accountItem =
+  'flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[14px] font-medium text-[var(--hdr-ink)] transition-colors hover:bg-[var(--hdr-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-inset';
+
+/** Бейдж роли: одинаковый в десктопной карточке и мобильном блоке. */
+function AdminBadge({ label }: { label: string }) {
+  return (
+    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--hdr-admin)]">
+      <Crown size={11} strokeWidth={2} aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+/** Кнопка «Выйти»: отдельно, чтобы не дублировать обработку disabled. */
+function SignOutButton({
+  label,
+  onClick,
+  signingOut,
+  className,
+}: {
+  label: string;
+  onClick: () => void;
+  signingOut: boolean;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={signingOut}
+      className={cn(
+        'flex h-10 w-full items-center justify-center gap-2 rounded-[8px] border border-[var(--hdr-line)] px-4 text-[13px] font-medium text-[var(--hdr-danger)] transition-colors hover:bg-[var(--hdr-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-soft)] disabled:pointer-events-none disabled:opacity-60',
+        className,
+      )}
+    >
+      <LogOut size={14} strokeWidth={1.5} aria-hidden="true" />
+      {label}
+    </button>
+  );
+}
+
+/**
+ * Мобильный блок профиля. Стоит в начале меню, а не в подвале: на телефоне
+ * это единственное место с аккаунтом (CTA в шапке заменён аватаром), и
+ * «Выйти» не должен прятаться под двенадцатью ссылками.
+ */
+function MobileAccountBlock({
+  user,
+  copy,
+  isAdmin,
+  onClose,
+  onSignOut,
+  signingOut,
+}: {
+  user: HeaderUser;
+  copy: HeaderCopy;
+  isAdmin: boolean;
+  onClose: () => void;
+  onSignOut: () => void;
+  signingOut: boolean;
+}) {
+  return (
+    <div
+      data-account-block="mobile"
+      className="mb-6 rounded-[12px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] p-4 lg:hidden"
+    >
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[var(--hdr-ink)] text-[14px] font-semibold text-[var(--hdr-bg)]',
+            isAdmin && 'ring-1 ring-[var(--hdr-admin)] ring-offset-2 ring-offset-[var(--hdr-soft)]',
+          )}
+        >
+          {user.initials}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-semibold leading-tight text-[var(--hdr-ink)]">
+            {user.name}
+          </p>
+          <p className="mt-0.5 truncate text-[12px] leading-tight text-[var(--hdr-muted)]">
+            {user.email}
+          </p>
+          {isAdmin && <AdminBadge label={copy.adminRole} />}
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-1">
+        {isAdmin && (
+          <Link
+            href="/admin"
+            onClick={onClose}
+            className={cn(accountItem, 'bg-[var(--hdr-admin-soft)]')}
+          >
+            <ShieldCheck
+              size={15}
+              strokeWidth={1.5}
+              aria-hidden="true"
+              className="flex-none text-[var(--hdr-admin)]"
+            />
+            {copy.adminPanel}
+          </Link>
+        )}
+        <Link href="/dashboard" onClick={onClose} className={accountItem}>
+          <LayoutDashboard
+            size={15}
+            strokeWidth={1.5}
+            aria-hidden="true"
+            className="flex-none text-[var(--hdr-muted)]"
+          />
+          {copy.dashboard}
+        </Link>
+        <Link href="/dashboard/settings" onClick={onClose} className={accountItem}>
+          <Settings
+            size={15}
+            strokeWidth={1.5}
+            aria-hidden="true"
+            className="flex-none text-[var(--hdr-muted)]"
+          />
+          {copy.settings}
+        </Link>
+      </div>
+
+      <SignOutButton
+        label={copy.signOut}
+        onClick={onSignOut}
+        signingOut={signingOut}
+        className="mt-4"
+      />
+    </div>
+  );
+}
 
 export default function SiteMenu({
   open,
@@ -47,12 +188,16 @@ export default function SiteMenu({
   cta,
   pathname,
   section,
+  user,
+  onSignOut,
+  signingOut,
 }: SiteMenuProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const current = normalizePath(pathname);
   // Логотип в меню ведёт туда же, что и в шапке: на главную того же языка.
   const homeHref = langFromPathname(pathname) === 'en' ? '/en/' : '/';
+  const isAdmin = user?.isAdmin === true;
 
   // Блокировка скролла + скрытие виджета на время открытого меню.
   useEffect(() => {
@@ -121,6 +266,11 @@ export default function SiteMenu({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, onKeyDown]);
 
+  const handleSignOut = () => {
+    onClose();
+    void onSignOut();
+  };
+
   return (
     <div
       ref={panelRef}
@@ -134,120 +284,207 @@ export default function SiteMenu({
         open ? 'visible opacity-100' : 'invisible pointer-events-none opacity-0',
       )}
     >
-          <div className="shrink-0 border-b border-[var(--hdr-line)]">
-            <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-4 px-5 sm:px-8">
-              <Link
-                href={homeHref}
-                onClick={onClose}
-                className="whitespace-nowrap text-[17px] font-semibold tracking-[-0.6px] text-[var(--hdr-ink)]"
-                aria-label={copy.logoAria}
-              >
-                <Logo
-                  section={section ?? undefined}
-                  mutedClassName="text-[var(--hdr-muted)]"
-                  sectionClassName="hidden sm:inline"
-                />
-              </Link>
+      <div className="shrink-0 border-b border-[var(--hdr-line)]">
+        <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-4 px-5 sm:px-8">
+          <Link
+            href={homeHref}
+            onClick={onClose}
+            className="whitespace-nowrap text-[17px] font-semibold tracking-[-0.6px] text-[var(--hdr-ink)]"
+            aria-label={copy.logoAria}
+          >
+            <Logo
+              section={section ?? undefined}
+              mutedClassName="text-[var(--hdr-muted)]"
+              sectionClassName="hidden sm:inline"
+            />
+          </Link>
 
-              <button
-                ref={closeRef}
-                type="button"
-                onClick={onClose}
-                aria-label={copy.closeMenu}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--hdr-line)] text-[var(--hdr-ink)] transition-colors hover:bg-[var(--hdr-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]"
-              >
-                <X size={18} strokeWidth={1.5} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label={copy.closeMenu}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--hdr-line)] text-[var(--hdr-ink)] transition-colors hover:bg-[var(--hdr-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]"
+          >
+            <X size={18} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
 
-          <div className="flex-1 overflow-y-auto">
-            <div className="mx-auto flex min-h-full max-w-[1100px] flex-col px-5 py-6 sm:px-8 sm:py-10">
-              <nav aria-label={copy.mainMenu} className="w-full">
-                <div className="grid w-full gap-6 sm:grid-cols-2 sm:gap-8 lg:grid-cols-[1fr_1fr_1fr_minmax(210px,270px)]">
-                  {groups.map((group) => (
-                    <div key={group.title}>
-                      <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--hdr-muted)]">
-                        {group.title}
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto flex min-h-full max-w-[1100px] flex-col px-5 py-6 sm:px-8 sm:py-10">
+          {user && (
+            <MobileAccountBlock
+              user={user}
+              copy={copy}
+              isAdmin={isAdmin}
+              onClose={onClose}
+              onSignOut={handleSignOut}
+              signingOut={signingOut}
+            />
+          )}
+
+          <nav aria-label={copy.mainMenu} className="w-full">
+            <div className="grid w-full gap-6 sm:grid-cols-2 sm:gap-8 lg:grid-cols-[1fr_1fr_1fr_minmax(210px,270px)]">
+              {groups.map((group) => (
+                <div key={group.title}>
+                  <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--hdr-muted)]">
+                    {group.title}
+                  </p>
+                  <ul className="mt-1.5">
+                    {group.links.map((link) => {
+                      const active = current === normalizePath(link.href);
+                      return (
+                        <li key={link.href}>
+                          <Link
+                            href={link.href}
+                            onClick={onClose}
+                            aria-current={active ? 'page' : undefined}
+                            className={cn(
+                              'group flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] transition-colors sm:px-3 sm:py-2.5 sm:text-[17px]',
+                              active
+                                ? 'bg-[var(--hdr-soft)] font-medium text-[var(--hdr-ink)]'
+                                : 'text-[var(--hdr-muted)] hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)]',
+                            )}
+                          >
+                            <span>{link.label}</span>
+                            <ArrowUpRight
+                              size={15}
+                              strokeWidth={1.5}
+                              aria-hidden="true"
+                              className="opacity-0 transition-opacity group-hover:opacity-100"
+                            />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+
+              {/* Четвёртая колонка: вход в аккаунт или в диалог. Для гостя —
+                  промо с CTA, для авторизованного — карточка профиля, чтобы
+                  «Попробовать бесплатно» не соседствовало с уже созданным
+                  аккаунтом. */}
+              {user ? (
+                <div
+                  data-account-block="desktop"
+                  className="hidden rounded-[12px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] p-5 lg:flex lg:flex-col"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[var(--hdr-ink)] text-[14px] font-semibold text-[var(--hdr-bg)]',
+                        isAdmin && 'ring-1 ring-[var(--hdr-admin)] ring-offset-2 ring-offset-[var(--hdr-soft)]',
+                      )}
+                    >
+                      {user.initials}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[14px] font-semibold leading-tight text-[var(--hdr-ink)]">
+                        {user.name}
                       </p>
-                      <ul className="mt-1.5">
-                        {group.links.map((link) => {
-                          const active = current === normalizePath(link.href);
-                          return (
-                            <li key={link.href}>
-                              <Link
-                                href={link.href}
-                                onClick={onClose}
-                                aria-current={active ? 'page' : undefined}
-                                className={cn(
-                                  'group flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] transition-colors sm:px-3 sm:py-2.5 sm:text-[17px]',
-                                  active
-                                    ? 'bg-[var(--hdr-soft)] font-medium text-[var(--hdr-ink)]'
-                                    : 'text-[var(--hdr-muted)] hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)]',
-                                )}
-                              >
-                                <span>{link.label}</span>
-                                <ArrowUpRight
-                                  size={15}
-                                  strokeWidth={1.5}
-                                  aria-hidden="true"
-                                  className="opacity-0 transition-opacity group-hover:opacity-100"
-                                />
-                              </Link>
-                            </li>
-                          );
-                        })}
-                      </ul>
+                      <p className="mt-0.5 truncate text-[12px] leading-tight text-[var(--hdr-muted)]">
+                        {user.email}
+                      </p>
+                      {isAdmin && <AdminBadge label={copy.adminRole} />}
                     </div>
-                  ))}
+                  </div>
 
-                  {/* На широком экране меню иначе остаётся наполовину пустым:
-                      четвёртая колонка — короткий вход в диалог, не декор. */}
-                  <div className="hidden rounded-[12px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] p-5 lg:flex lg:flex-col">
-                    <p className="text-[13px] font-medium text-[var(--hdr-ink)]">{copy.promoTitle}</p>
-                    <p className="mt-1.5 text-[13px] leading-[1.55] text-[var(--hdr-muted)]">
-                      {copy.promoText}
-                    </p>
-                    {cta.external ? (
-                      <a
-                        href={cta.href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={promoButton}
+                  <div className="mt-4 flex flex-col gap-1">
+                    {isAdmin && (
+                      <Link
+                        href="/admin"
                         onClick={onClose}
+                        className={cn(accountItem, 'bg-[var(--hdr-admin-soft)]')}
                       >
-                        {cta.label}
-                      </a>
-                    ) : (
-                      <Link href={cta.href} onClick={onClose} className={promoButton}>
-                        {cta.label}
+                        <ShieldCheck
+                          size={15}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                          className="flex-none text-[var(--hdr-admin)]"
+                        />
+                        {copy.adminPanel}
                       </Link>
                     )}
+                    <Link href="/dashboard" onClick={onClose} className={accountItem}>
+                      <LayoutDashboard
+                        size={15}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                        className="flex-none text-[var(--hdr-muted)]"
+                      />
+                      {copy.dashboard}
+                    </Link>
+                    <Link href="/dashboard/settings" onClick={onClose} className={accountItem}>
+                      <Settings
+                        size={15}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                        className="flex-none text-[var(--hdr-muted)]"
+                      />
+                      {copy.settings}
+                    </Link>
                   </div>
-                </div>
-              </nav>
 
-              <div className="mt-auto flex flex-col gap-4 border-t border-[var(--hdr-line)] pt-5 sm:flex-row sm:items-center sm:justify-between sm:pt-6">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link href="/dashboard" onClick={onClose} className={ghostButton}>
-                    {copy.cabinet}
-                  </Link>
-                  <a href={TELEGRAM} target="_blank" rel="noreferrer" className={ghostButton}>
-                    <Send size={14} strokeWidth={1.5} aria-hidden="true" />
-                    {copy.telegramShort}
-                  </a>
-                  <a href={`mailto:${EMAIL}`} className={ghostButton}>
-                    <Mail size={14} strokeWidth={1.5} aria-hidden="true" />
-                    {copy.emailShort}
-                  </a>
+                  <SignOutButton
+                    label={copy.signOut}
+                    onClick={handleSignOut}
+                    signingOut={signingOut}
+                    className="mt-4"
+                  />
                 </div>
+              ) : (
+                <div className="hidden rounded-[12px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] p-5 lg:flex lg:flex-col">
+                  <p className="text-[13px] font-medium text-[var(--hdr-ink)]">{copy.promoTitle}</p>
+                  <p className="mt-1.5 text-[13px] leading-[1.55] text-[var(--hdr-muted)]">
+                    {copy.promoText}
+                  </p>
+                  {cta.external ? (
+                    <a
+                      href={cta.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={promoButton}
+                      onClick={onClose}
+                    >
+                      {cta.label}
+                    </a>
+                  ) : (
+                    <Link href={cta.href} onClick={onClose} className={promoButton}>
+                      {cta.label}
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
+          </nav>
 
-                <div className="flex items-center gap-3">
-                  <LocaleSwitch label={copy.lang} className="inline-flex" onNavigate={onClose} />
-                </div>
-              </div>
+
+          <div className="mt-auto flex flex-col gap-4 border-t border-[var(--hdr-line)] pt-5 sm:flex-row sm:items-center sm:justify-between sm:pt-6">
+            <div className="flex flex-wrap items-center gap-2">
+              {!user && (
+                <Link href="/dashboard" onClick={onClose} className={ghostButton}>
+                  {copy.cabinet}
+                </Link>
+              )}
+              <a href={TELEGRAM} target="_blank" rel="noreferrer" className={ghostButton}>
+                <Send size={14} strokeWidth={1.5} aria-hidden="true" />
+                {copy.telegramShort}
+              </a>
+              <a href={`mailto:${EMAIL}`} className={ghostButton}>
+                <Mail size={14} strokeWidth={1.5} aria-hidden="true" />
+                {copy.emailShort}
+              </a>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <LocaleSwitch label={copy.lang} className="inline-flex" onNavigate={onClose} />
             </div>
           </div>
+        </div>
+      </div>
     </div>
   );
 }

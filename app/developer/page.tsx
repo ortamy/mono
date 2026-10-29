@@ -1,5 +1,5 @@
 import { loadJSON } from '@/lib/content';
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import HotelDemoPreview from '@/components/developer/hotel-demo-preview';
 import DeveloperForm from '@/components/developer/developer-form';
@@ -15,7 +15,9 @@ export const metadata = buildMetadata({
   path: '/developer',
 });
 
-export const dynamic = 'force-static';
+// force-static снят: шапка читает HttpOnly-сессию (SiteHeaderServer), а
+// force-static запрещает динамические API и валил бы сборку. На Render страница
+// становится динамической; в статическом экспорте шапка честно рисует гостя.
 
 /** Пакет из content/developer/developer.json. */
 interface DeveloperPackage {

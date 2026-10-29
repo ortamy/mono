@@ -21,7 +21,7 @@ import autoDemo from '@/content/demos/auto.json';
 import wineryDemo from '@/content/demos/winery.json';
 import hotelSupport from '@/content/clients/hotel-support.json';
 import kitchenShop from '@/content/clients/kitchen-shop.json';
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import ShopFooter from '@/components/shop/shop-footer';
 
 /**

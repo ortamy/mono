@@ -16,7 +16,7 @@ import {
 
 import { PartnerRegisterForm } from '@/components/partners/partner-register-form';
 import SiteFooter from '@/components/site-footer';
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
 import { buildMetadata } from '@/lib/meta';
 import { REFERRAL_COOKIE_MAX_AGE } from '@/lib/affiliate';

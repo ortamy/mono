@@ -28,6 +28,16 @@ const KEY_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 export type AccountPlan = 'free' | 'start' | 'growth' | 'enterprise';
 
 /**
+ * Роль аккаунта клиента.
+ *
+ * `admin` даёт ссылку на /admin в меню профиля (шапка). Сама админка остаётся
+ * защищённой отдельной сессией `admin_token` (lib/admin/auth.ts): роль — это
+ * указатель для UI, а не пропуск в панель. Поле появилось миграцией 022;
+ * у старых записей его нет — читается как `user`.
+ */
+export type AccountRole = 'user' | 'admin';
+
+/**
  * Шаги онбординга. Хранятся флагами, а не номером шага: клиент может вернуться
  * и переписать название компании или базу знаний, не сбрасывая прогресс.
  */
@@ -51,6 +61,11 @@ export interface Account {
   /** База знаний, на которую опирается виджет. */
   knowledge: string;
   plan: AccountPlan;
+  /**
+   * Роль аккаунта (миграция 022). `undefined` — колонка ещё не создана или
+   * запись прочитана старым стором; для UI это `user`.
+   */
+  role?: AccountRole;
   createdAt: string;
   onboarding: OnboardingState;
   /** Выключатель из настроек: скрипт остаётся на сайте, окно чата не рисуется. */

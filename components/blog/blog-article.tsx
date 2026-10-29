@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import ShopFooter from '@/components/shop/shop-footer';
 import { blogCopy } from '@/lib/blog-copy';
 import { blogPostPath, type BlogLang, type BlogPost } from '@/lib/blog-types';

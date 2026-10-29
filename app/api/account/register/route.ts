@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 
 import { AccountError, registerAccount } from '@/lib/accounts/server';
+import { setAccountSessionCookie } from '@/lib/accounts/session-cookie';
 import { REFERRAL_COOKIE, normalizeReferralCodeOrNull } from '@/lib/affiliate';
 import { createReferralForAccount } from '@/lib/partners/server';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -91,6 +92,10 @@ export async function POST(request: NextRequest) {
       { ok: true, token, account, referral: Boolean(referral) },
       { status: 201 },
     );
+
+    // Кука сессии — для серверной шапки: сразу после регистрации профиль
+    // рисуется в первом HTML. Bearer в теле остаётся для клиентского кабинета.
+    setAccountSessionCookie(response, token);
 
     // Куку чистим только когда код действительно применён: иначе партнёрская
     // ошибка лишила бы клиента возможности привязаться при следующей попытке.

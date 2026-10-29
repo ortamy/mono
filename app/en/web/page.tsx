@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, Check, MessageSquare, Send, ShieldCheck, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import EnContactForm from '@/components/en/en-contact-form';
 import { buildMetadata } from '@/lib/meta';

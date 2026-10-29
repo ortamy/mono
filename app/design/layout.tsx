@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './design.css';
 import DesignShell from '@/components/design/design-shell';
+import SiteHeader from '@/components/site-header-server';
 import { pageUrl } from '@/lib/site';
 
 /**
@@ -38,5 +39,9 @@ export const metadata: Metadata = {
 };
 
 export default function DesignLayout({ children }: { children: React.ReactNode }) {
-  return <DesignShell section="portfolio">{children}</DesignShell>;
+  return (
+    <DesignShell section="portfolio" header={<SiteHeader />}>
+      {children}
+    </DesignShell>
+  );
 }

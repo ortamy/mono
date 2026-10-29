@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ClipboardCheck, Clock, Radar, Target, TrendingUp } from 'lucide-react';
 
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import ShopFooter from '@/components/shop/shop-footer';
 import AuditForm from '@/components/audit/audit-form';
 import { buildMetadata } from '@/lib/meta';

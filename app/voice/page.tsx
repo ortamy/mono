@@ -12,7 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import VoiceDemo from '@/components/voice/voice-demo';
 import VoiceForm from '@/components/voice/voice-form';

@@ -14,18 +14,25 @@
  *  - одна кнопка-действие на весь сайт (lib/header-nav.ts → ctaFor); на
  *    мобильных она остаётся в шапке, но с короткой подписью (shortLabel):
  *    полная фраза до 768px переносится на две строки;
- *  - одно меню — полноэкранный диалог (components/site-menu.tsx).
+ *  - одно меню — полноэкранный диалог (components/site-menu.tsx);
+ *  - если пользователь авторизован, вместо CTA рисуется профиль с меню
+ *    (components/header-user-menu.tsx), а состояние приходит с сервера через
+ *    `user` (components/site-header-server.tsx). Поэтому в первом HTML уже
+ *    есть либо аватар, либо кнопки входа — без «мигания».
  */
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Menu, Send } from 'lucide-react';
+import HeaderUserMenu from '@/components/header-user-menu';
 import Logo from '@/components/logo';
 import LocaleSwitch from '@/components/navigation/locale-switch';
 import SiteMenu from '@/components/site-menu';
 import ThemeToggle from '@/components/theme-toggle';
+import { currentSnapshot, sessionToken, signOut } from '@/lib/accounts/browser';
+import { headerUserOf, type HeaderUser } from '@/lib/accounts/header-user';
 import { normalizePath, sectionMeta } from '@/lib/sections';
 import { ctaFor, headerCopy, navGroups, sectionLinks, TELEGRAM, type HeaderCta } from '@/lib/header-nav';
 import { langFromPathname } from '@/lib/locale';
@@ -33,11 +40,12 @@ import { cn } from '@/lib/utils';
 
 export interface SiteHeaderProps {
   /**
-   * Пропов у шапки больше нет намеренно: цвета приходят из токенов
-   * `--hdr-*`, которые следуют глобальной теме (`data-theme` на <html>),
-   * а раздел, ссылки и CTA считаются по pathname. Поэтому «светлая шапка на
-   * тёмной странице» или «чужой раздел в логотипе» невозможны по конструкции.
+   * Профиль из серверной сессии. Только у `SiteHeaderServer`; клиентская шапка
+   * (docs, статический экспорт) рендерится с `null` и подхватывает сохранённую
+   * сессию в `useEffect` ниже. Проп — объект из БД, а не флаг, чтобы шапка не
+   * ходила в API за именем и ролью.
    */
+  user?: HeaderUser | null;
 }
 
 /** Кнопки и ссылки шапки — один размер на все страницы. */
@@ -61,8 +69,9 @@ function CtaLabel({ cta }: { cta: HeaderCta }) {
   );
 }
 
-export default function SiteHeader(_props: SiteHeaderProps) {
+export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps) {
   const pathname = usePathname() ?? '/';
+  const router = useRouter();
   /**
    * Меню открыто только на том маршруте, где его открыли: при переходе
    * (в том числе кнопкой «назад») путь меняется, и `open` сам становится
@@ -74,6 +83,63 @@ export default function SiteHeader(_props: SiteHeaderProps) {
   const closeMenu = () => setMenuPath(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+
+  /**
+   * Локальная копия серверного профиля. Нужна для мгновенной реакции на
+   * «Выйти» и для старых сессий, которые ещё не перешли на HttpOnly-куку.
+   */
+  const [user, setUser] = useState<HeaderUser | null>(initialUser);
+  const [signingOut, setSigningOut] = useState(false);
+
+  useEffect(() => {
+    // router.refresh() после входа/выхода приносит новый user с сервера.
+    setUser(initialUser);
+  }, [initialUser]);
+
+  /**
+   * Совместимость с сессиями, начатыми до появления куки `mono_account`:
+   * сервер профиля не видит, но токен лежит в localStorage. Один запрос
+   * `/api/account/me` и обновляет шапку, и ставит куку — следующий переход
+   * уже рендерится на сервере. Гостя без токена это не касается: ни запроса,
+   * ни задержки.
+   */
+  useEffect(() => {
+    if (initialUser) return;
+    if (!sessionToken()) return;
+
+    let cancelled = false;
+    currentSnapshot()
+      .then((snapshot) => {
+        if (cancelled || !snapshot?.account) return;
+        setUser(headerUserOf(snapshot.account));
+      })
+      .catch(() => {
+        // Битая сессия: currentSnapshot сам её почистит. Шапка остаётся гостевой.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialUser]);
+
+  const handleSignOut = useCallback(async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    // Аватар убираем сразу: ждать сетевой выход, чтобы показать кнопки входа,
+    // значит оставить пользователя смотреть на свой профиль после нажатия.
+    setUser(null);
+    setMenuPath(null);
+
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
+      // refresh перерисовывает серверную шапку (кука уже удалена), replace
+      // уводит с закрытого кабинета на главную.
+      router.replace('/');
+      router.refresh();
+    }
+  }, [router, signingOut]);
 
   const lang = langFromPathname(pathname);
   const meta = sectionMeta(pathname);
@@ -98,7 +164,12 @@ export default function SiteHeader(_props: SiteHeaderProps) {
   const isCurrent = (href: string) => current === normalizePath(href);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--hdr-line)] bg-[var(--hdr-bg)] text-[var(--hdr-ink)]">
+    <header
+      className="sticky top-0 z-40 border-b border-[var(--hdr-line)] bg-[var(--hdr-bg)] text-[var(--hdr-ink)]"
+      // Стабильный якорь для тестов и проверки деплоя: по нему видно, что
+      // сервер отдал профиль/админа, а не только после гидратации.
+      data-header-auth={user ? (user.isAdmin ? 'admin' : 'user') : 'guest'}
+    >
       <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-4 px-5 sm:px-8">
         <Link
           href={homeHref}
@@ -163,7 +234,16 @@ export default function SiteHeader(_props: SiteHeaderProps) {
               а не настройка отдельного раздела. */}
           <ThemeToggle labelDark={copy.themeDark} labelLight={copy.themeLight} />
 
-          {cta.external ? (
+          {user ? (
+            // Авторизованному не продаём бесплатный старт: главное действие —
+            // профиль. CTA исчезает вместе с кнопками входа.
+            <HeaderUserMenu
+              user={user}
+              copy={copy}
+              onSignOut={handleSignOut}
+              signingOut={signingOut}
+            />
+          ) : cta.external ? (
             <a
               href={cta.href}
               target="_blank"
@@ -212,6 +292,9 @@ export default function SiteHeader(_props: SiteHeaderProps) {
         cta={cta}
         pathname={pathname}
         section={meta.label}
+        user={user}
+        onSignOut={handleSignOut}
+        signingOut={signingOut}
       />
     </header>
   );

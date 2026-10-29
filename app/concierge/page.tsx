@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import ShopFooter from '@/components/shop/shop-footer';
 import IntegrationsSection from '@/components/web/integrations-section';
 import RobotMark from '@/components/brand/robot-mark';

@@ -371,6 +371,14 @@ export interface HeaderCopy {
   mainMenu: string;
   lang: string;
   cabinet: string;
+  /** Кнопка-аватар авторизованного пользователя (aria-label). */
+  accountMenu: string;
+  /** Пункты меню профиля. */
+  dashboard: string;
+  settings: string;
+  adminPanel: string;
+  adminRole: string;
+  signOut: string;
   /** Длинные формы — для aria-label иконки в баре. */
   telegram: string;
   email: string;
@@ -394,6 +402,12 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     mainMenu: 'Основное меню',
     lang: 'Язык сайта',
     cabinet: 'Кабинет',
+    accountMenu: 'Меню профиля',
+    dashboard: 'Личный кабинет',
+    settings: 'Настройки',
+    adminPanel: 'Админ-панель',
+    adminRole: 'Администратор',
+    signOut: 'Выйти',
     telegram: 'Написать в Telegram',
     email: 'Написать на почту',
     telegramShort: 'Telegram',
@@ -412,6 +426,12 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     mainMenu: 'Main menu',
     lang: 'Site language',
     cabinet: 'Dashboard',
+    accountMenu: 'Profile menu',
+    dashboard: 'Dashboard',
+    settings: 'Settings',
+    adminPanel: 'Admin panel',
+    adminRole: 'Administrator',
+    signOut: 'Sign out',
     telegram: 'Message on Telegram',
     email: 'Send an email',
     telegramShort: 'Telegram',

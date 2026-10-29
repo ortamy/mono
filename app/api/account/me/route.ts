@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { AccountError, accountByToken, updateAccount, usageFor } from '@/lib/accounts/server';
+import { accountTokenFromRequest, bearerToken, sessionCookieToken } from '@/lib/accounts/request-session';
+import { setAccountSessionCookie } from '@/lib/accounts/session-cookie';
 import {
   MAX_AVATAR_URL,
   MAX_QUICK_REPLIES,
@@ -12,19 +14,14 @@ import {
 /**
  * Профиль текущего клиента: чтение и правка.
  *
- * Токен приходит в `Authorization: Bearer …` — cookie не используем, потому что
- * статическая витрина и Render-сервер живут на разных доменах, и cookie
- * пришлось бы настраивать на CORS с credentials.
+ * Токен принимается двумя способами: `Authorization: Bearer …` (клиентский
+ * кабинет, статические сборки) и HttpOnly-кука `mono_account` (SSR-шапка).
+ * Если токен пришёл только в заголовке, GET дополнительно ставит куку — так
+ * сессии, начатые до её появления, без повторного входа переходят на SSR.
  */
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-function tokenFrom(request: Request): string | null {
-  const header = request.headers.get('authorization') || '';
-  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-  return match ? match[1].trim() : null;
-}
 
 /** Цвета — только hex: они подставляются в CSS-переменные виджета. */
 const hexColor = z
@@ -68,16 +65,27 @@ const patchSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  const account = await accountByToken(tokenFrom(request));
+  const headerToken = bearerToken(request);
+  const account = await accountByToken(headerToken ?? (await sessionCookieToken()));
   if (!account) {
     return NextResponse.json({ error: 'Сессия не найдена — войдите заново' }, { status: 401 });
   }
 
-  return NextResponse.json({ ok: true, account, usage: await usageFor(account) });
+  const response = NextResponse.json({ ok: true, account, usage: await usageFor(account) });
+
+  // Bearer без куки (или с устаревшей кукой) — сессия, начатая до появления
+  // SSR-куки, либо кука от другого входа. Переставляем её на актуальный токен,
+  // чтобы следующий переход по сайту уже рендерил профиль на сервере.
+  if (headerToken) {
+    setAccountSessionCookie(response, headerToken);
+  }
+
+  response.headers.set('cache-control', 'no-store');
+  return response;
 }
 
 export async function PATCH(request: Request) {
-  const account = await accountByToken(tokenFrom(request));
+  const account = await accountByToken(await accountTokenFromRequest(request));
   if (!account) {
     return NextResponse.json({ error: 'Сессия не найдена — войдите заново' }, { status: 401 });
   }

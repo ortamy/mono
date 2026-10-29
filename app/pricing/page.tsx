@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight, Check, MessageSquare } from 'lucide-react';
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import { FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-packages';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
 import { CryptoCheckout } from '@/components/dashboard/crypto-checkout';

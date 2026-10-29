@@ -6,7 +6,7 @@ import { buildMetadata } from '@/lib/meta';
 import type { DemoCard, DemoConfig } from '@/lib/data-types';
 import DemoBusinessName from '@/components/demo/demo-business-name';
 import DemoBookingForm from '@/components/demo/demo-booking-form';
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import WidgetLauncher from '@/components/widget/widget-launcher';
 

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import '../design/design.css';
 import DesignShell from '@/components/design/design-shell';
+import SiteHeader from '@/components/site-header-server';
 import { buildMetadata } from '@/lib/meta';
 
 /**
@@ -20,5 +21,9 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default function AgentsLayout({ children }: { children: React.ReactNode }) {
-  return <DesignShell section="agents">{children}</DesignShell>;
+  return (
+    <DesignShell section="agents" header={<SiteHeader />}>
+      {children}
+    </DesignShell>
+  );
 }

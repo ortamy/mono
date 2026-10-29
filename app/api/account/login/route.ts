@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { AccountError, loginAccount } from '@/lib/accounts/server';
+import { setAccountSessionCookie } from '@/lib/accounts/session-cookie';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
@@ -55,7 +56,13 @@ export async function POST(request: Request) {
 
   try {
     const { token, account } = await loginAccount(parsed.data.email, parsed.data.password);
-    return NextResponse.json({ ok: true, token, account });
+    const response = NextResponse.json({ ok: true, token, account });
+    // Токен дублируется в HttpOnly-куку: по ней серверная шапка сразу рисует
+    // профиль вместо кнопок входа. Bearer в теле остаётся для клиентского слоя
+    // кабинета и статических сборок.
+    setAccountSessionCookie(response, token);
+    response.headers.set('cache-control', 'no-store');
+    return response;
   } catch (error) {
     if (error instanceof AccountError) {
       return NextResponse.json({ error: error.message }, { status: error.status });

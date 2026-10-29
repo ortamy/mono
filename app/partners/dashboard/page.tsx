@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 
 import PartnerDashboard from '@/components/partners/partner-dashboard';
 import SiteFooter from '@/components/site-footer';
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 
 /**
  * Кабинет партнёра.

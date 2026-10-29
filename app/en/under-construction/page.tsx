@@ -1,4 +1,4 @@
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import UnderConstruction from '@/components/UnderConstruction';
 import { buildMetadata } from '@/lib/meta';
 

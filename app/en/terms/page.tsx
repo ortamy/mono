@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import { loadJSON } from '@/lib/content';
 import { buildMetadata } from '@/lib/meta';

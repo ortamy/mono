@@ -158,6 +158,9 @@ function publicAccount(account: StoredAccount): Account {
     blockedAt: typeof rest.blockedAt === 'string' ? rest.blockedAt : null,
     planStartedAt: typeof rest.planStartedAt === 'string' ? rest.planStartedAt : null,
     planExpiresAt: typeof rest.planExpiresAt === 'string' ? rest.planExpiresAt : null,
+    // Миграция 022: у старых записей и файлового стора роли нет — это `user`,
+    // а не undefined, чтобы клиент не решал каждый раз «а вдруг админ».
+    role: rest.role === 'admin' ? 'admin' : 'user',
   };
 }
 
@@ -314,6 +317,12 @@ interface SupabaseAccountRow {
   blocked_at?: string | null;
   plan_started_at?: string | null;
   plan_expires_at?: string | null;
+  /**
+   * Миграция 022. Колонка необязательная: код читает её, но не пишет, поэтому
+   * деплой не требует выполненной миграции, а регистрация не сломается на схеме
+   * без этой колонки. Роль администратора ставится SQL-ом (см. миграцию).
+   */
+  role?: string | null;
 }
 
 interface SupabaseChatLogRow {
@@ -334,7 +343,7 @@ function supabaseClientOrThrow() {
 function accountFromSupabase(row: SupabaseAccountRow): StoredAccount {
   const clinicName = (row.clinic_name || '').slice(0, 120);
   const knowledge = row.knowledge || '';
-  const account = {
+  const account: StoredAccount = {
     id: row.id,
     email: row.email,
     clinicName,
@@ -353,6 +362,7 @@ function accountFromSupabase(row: SupabaseAccountRow): StoredAccount {
     blockedAt: row.blocked_at || null,
     planStartedAt: row.plan_started_at || null,
     planExpiresAt: row.plan_expires_at || null,
+    role: row.role === 'admin' ? 'admin' : 'user',
     passwordHash: row.password_hash,
     passwordSalt: row.password_salt,
   };
@@ -360,6 +370,9 @@ function accountFromSupabase(row: SupabaseAccountRow): StoredAccount {
 }
 
 function accountToSupabase(account: StoredAccount) {
+  // `role` здесь сознательно не пишется: колонка появляется миграцией 022, а
+  // деплой не должен требовать её выполнения. Новая запись получает default
+  // 'user'; администратора назначают SQL-ом из миграции.
   return {
     id: account.id,
     email: account.email,

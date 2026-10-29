@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { AuthForm } from '@/components/auth/auth-form';
-import SiteHeader from '@/components/site-header';
+import SiteHeader from '@/components/site-header-server';
 import { FREE_DIALOGS } from '@/lib/accounts/types';
 import { WIDGET_PLANS } from '@/data/agent-packages';
 

@@ -476,19 +476,33 @@ export async function signOut(): Promise<void> {
   const mode = sessionMode();
   clearSession();
 
-  if (mode === 'server' && token) {
+  if (mode === 'server' || (!mode && token)) {
     try {
-      await callApi('/api/account/logout', { method: 'POST', token });
+      await callApi('/api/account/logout', { method: 'POST', token: token || undefined });
     } catch {
       // Токен всё равно удалён локально: сессия на сервере истечёт сама.
     }
     return;
   }
 
-  if (token) {
-    const store = readMockStore();
-    delete store.sessions[token];
-    writeJson(STORAGE.mockAccounts, store);
+  // Мок-режим: сессия живёт только в localStorage, сервера нет. Удаляем
+  // локальную запись и не трогаем HttpOnly-куку — её мог поставить серверный
+  // вход в том же браузере, но тогда выше сработала бы ветка mode === 'server'.
+  if (mode === 'mock') {
+    if (token) {
+      const store = readMockStore();
+      delete store.sessions[token];
+      writeJson(STORAGE.mockAccounts, store);
+    }
+    return;
+  }
+
+  // Режим ещё не определён, токена нет, но кука могла быть поставлена сервером
+  // (например, localStorage очистили вручную). Серверный logout уберёт её.
+  try {
+    await callApi('/api/account/logout', { method: 'POST' });
+  } catch {
+    // см. выше
   }
 }
 

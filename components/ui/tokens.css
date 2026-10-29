@@ -48,6 +48,12 @@
   --mono-down: #dc2626;
   --mono-down-text: #b91c1c;
 
+  /* Роль администратора: янтарный, а не «опасность». В шапке это бейдж-корона
+     и подсветка пункта «Админ-панель» — цвет должен читаться как статус, но не
+     спорить с чёрной CTA-кнопкой. */
+  --mono-admin: #b45309;
+  --mono-admin-soft: rgba(180, 83, 9, 0.12);
+
   /* Инверсный блок (тёмная CTA-секция на светлой странице и наоборот):
      в светлой теме это тёмный блок, в тёмной — светлый. */
   --mono-inverse-bg: #0a0a0a;
@@ -83,6 +89,9 @@
   --hdr-accent-bg: var(--mono-accent-bg);
   --hdr-accent-ink: var(--mono-accent-ink);
   --hdr-accent-hover: var(--mono-accent-hover);
+  --hdr-admin: var(--mono-admin);
+  --hdr-admin-soft: var(--mono-admin-soft);
+  --hdr-danger: var(--mono-down-text);
   --hdr-ring: rgba(10, 10, 10, 0.28);
 }
 
@@ -111,6 +120,10 @@
   --mono-up-text: #4ade80;
   --mono-down: #f87171;
   --mono-down-text: #fca5a5;
+
+  /* Янтарный в тёмной теме — светлее: на #141416 тёмно-оранжевый не читается. */
+  --mono-admin: #fbbf24;
+  --mono-admin-soft: rgba(251, 191, 36, 0.16);
 
   --mono-inverse-bg: #fafafa;
   --mono-inverse-ink: #0a0a0a;
