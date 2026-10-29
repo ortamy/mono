@@ -94,7 +94,13 @@ const nextConfig = {
         },
         async redirects() {
           const { agentsRedirects } = await import('./lib/agents-redirects.mjs');
-          return agentsRedirects();
+          return [
+            ...agentsRedirects(),
+            // Английской регистрации нет: CTA /en/pricing и /en/concierge ведут
+            // на русский /register, а прямой /en/register отдавал 404 (P1 из
+            // аудита). Редирект честнее 404: форма одна, кабинет один.
+            { source: '/en/register', destination: '/register', permanent: false },
+          ];
         },
         /**
          * Подтверждение домена для BlockBee: путь `/.well-known/...` нельзя
