@@ -240,6 +240,42 @@ check(
   'logo href does not depend on the section',
   !headerSrc.includes('agentsHomePath') && !headerSrc.includes('href={logoHref}'),
 );
+
+/* ----------------------- мобильная подпись CTA ---------------------------- */
+
+// На 375px полная фраза не влезает в шапку и переносится на две строки.
+// Поэтому у CTA есть короткая мобильная подпись: она не длиннее 9 символов
+// (иначе снова начнёт переноситься) и короче полной. Действие при этом одно
+// и то же — сокращается текст, а не смысл и не ссылка.
+const CTA_SAMPLES: Array<[string, 'ru' | 'en' | 'ka']> = [
+  ['/', 'ru'],
+  ['/concierge', 'ru'],
+  ['/agents/', 'ru'],
+  ['/en/', 'en'],
+  ['/en/concierge', 'en'],
+  ['/ka/agents/', 'ka'],
+];
+check(
+  'every CTA has a short mobile label',
+  CTA_SAMPLES.every(([path, lang]) => {
+    const { label, shortLabel } = ctaFor(path, lang);
+    return shortLabel.length > 0 && shortLabel !== label && [...shortLabel].length <= 9;
+  }),
+  CTA_SAMPLES.map(([path, lang]) => `${path}:${ctaFor(path, lang).shortLabel}`).join(' '),
+);
+check(
+  'product CTA on mobile keeps the hero promise',
+  ctaFor('/concierge', 'ru').shortLabel === 'Начать' &&
+    ctaFor('/en/concierge', 'en').shortLabel === 'Start',
+);
+// Без whitespace-nowrap короткая подпись всё ещё может переноситься на узких
+// экранах, а без пары md-hidden/md-inline на мобилке останется полная фраза.
+check(
+  'header switches the CTA label at md and keeps it on one line',
+  headerSrc.includes('md:hidden') &&
+    headerSrc.includes('hidden md:inline') &&
+    headerSrc.includes('whitespace-nowrap bg-[var(--hdr-accent-bg)]'),
+);
 const menuSrc = read('components/site-menu.tsx');
 check(
   'menu logo links to the language home',

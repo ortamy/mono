@@ -230,6 +230,17 @@ export function sectionLinks(pathname: string, lang: Lang): HeaderLink[] {
 
 export interface HeaderCta {
   label: string;
+  /**
+   * Короткая подпись для мобильной шапки (до 768px).
+   *
+   * Полная фраза («Попробовать бесплатно», 20 символов) в шапке на 375px не
+   * влезает: кнопка сжимается до ширины самого длинного слова и переносится на
+   * две строки. Вместо того чтобы прятать главное действие в бургер, на узких
+   * экранах показываем смысл в одном коротком слове — кнопка остаётся на виду,
+   * ведёт туда же и не ломает высоту шапки. Полная подпись возвращается с md
+   * (768px), где места достаточно.
+   */
+  shortLabel: string;
   href: string;
   external?: boolean;
 }
@@ -259,6 +270,9 @@ const ON_PAGE_FORM: Record<string, string> = {
  *  - /en/concierge → 'Start free' на /register, как русский /concierge;
  *  - KA → /ka/contact (страница существует);
  *  - всё остальное, включая страницы кейсов, → /contact.
+ *
+ * `label` — подпись для широкой шапки, `shortLabel` — для мобильной (до 768px).
+ * Адресат у обеих подписей один: сокращаем текст, а не действие.
  */
 export function ctaFor(pathname: string, lang: Lang): HeaderCta {
   const path = normalizePath(pathname);
@@ -266,24 +280,27 @@ export function ctaFor(pathname: string, lang: Lang): HeaderCta {
     // Продукт продаёт подписку, студия — проект: на лендинге консьержа главное
     // действие то же, что и в его hero, а на остальных EN-страницах — заявка.
     if (path === '/en/concierge' || path.startsWith('/en/concierge/')) {
-      return { label: 'Start free', href: '/register' };
+      return { label: 'Start free', shortLabel: 'Start', href: '/register' };
     }
-    return { label: 'Discuss project', href: '/en/contact' };
+    return { label: 'Discuss project', shortLabel: 'Discuss', href: '/en/contact' };
   }
   if (lang === 'ka') {
-    return { label: 'Обсудить проект', href: '/ka/contact' };
+    return { label: 'Обсудить проект', shortLabel: 'Обсудить', href: '/ka/contact' };
   }
   // Студия и продукт продают разное: на лендинге консьержа главное действие —
   // бесплатный старт (туда же ведёт hero-кнопка «Начать бесплатно»), а заявка
   // студии там была бы уводом в чужую воронку.
   if (path === '/concierge' || path.startsWith('/concierge/')) {
-    return { label: 'Попробовать бесплатно', href: '/register' };
+    // «Начать» — та же мысль, что «Начать бесплатно» в hero: на 375px полная
+    // фраза переносится на две строки, а прятать единственный CTA в бургер
+    // значит убирать главное действие со страницы, которая продаёт подписку.
+    return { label: 'Попробовать бесплатно', shortLabel: 'Начать', href: '/register' };
   }
   const anchor = ON_PAGE_FORM[path];
   if (anchor) {
-    return { label: 'Обсудить проект', href: anchor };
+    return { label: 'Обсудить проект', shortLabel: 'Обсудить', href: anchor };
   }
-  return { label: 'Обсудить проект', href: '/contact' };
+  return { label: 'Обсудить проект', shortLabel: 'Обсудить', href: '/contact' };
 }
 
 /** Для тестов: какой якорь считается формой на странице. */

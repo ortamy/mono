@@ -11,7 +11,9 @@
  *  - логотип всегда ведёт на «/» — главную страницу с консьержем;
  *  - раздел («mono. / agents») берётся из lib/sections.ts по pathname, а не
  *    из пропсов страницы — иначе снова появится «/ web» на /developer;
- *  - одна кнопка-действие на весь сайт (lib/header-nav.ts → ctaFor);
+ *  - одна кнопка-действие на весь сайт (lib/header-nav.ts → ctaFor); на
+ *    мобильных она остаётся в шапке, но с короткой подписью (shortLabel):
+ *    полная фраза до 768px переносится на две строки;
  *  - одно меню — полноэкранный диалог (components/site-menu.tsx).
  */
 'use client';
@@ -25,7 +27,7 @@ import LocaleSwitch from '@/components/navigation/locale-switch';
 import SiteMenu from '@/components/site-menu';
 import ThemeToggle from '@/components/theme-toggle';
 import { normalizePath, sectionMeta } from '@/lib/sections';
-import { ctaFor, headerCopy, navGroups, sectionLinks, TELEGRAM } from '@/lib/header-nav';
+import { ctaFor, headerCopy, navGroups, sectionLinks, TELEGRAM, type HeaderCta } from '@/lib/header-nav';
 import { langFromPathname } from '@/lib/locale';
 import { cn } from '@/lib/utils';
 
@@ -41,6 +43,23 @@ export interface SiteHeaderProps {
 /** Кнопки и ссылки шапки — один размер на все страницы. */
 const control =
   'inline-flex h-10 items-center justify-center rounded-[8px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]';
+
+/**
+ * Подпись CTA: до 768px — короткая, с md — полная.
+ *
+ * Обе подписи рендерятся всегда, а какую видно, решает media query. Поэтому
+ * разметка на сервере и на клиенте одинаковая (нет рассинхрона гидратации),
+ * а `display:none` убирает скрытую подпись ещё и из accessible name — скринридер
+ * не прочитает «Начать Попробовать бесплатно» дважды.
+ */
+function CtaLabel({ cta }: { cta: HeaderCta }) {
+  return (
+    <>
+      <span className="md:hidden">{cta.shortLabel}</span>
+      <span className="hidden md:inline">{cta.label}</span>
+    </>
+  );
+}
 
 export default function SiteHeader(_props: SiteHeaderProps) {
   const pathname = usePathname() ?? '/';
@@ -151,20 +170,20 @@ export default function SiteHeader(_props: SiteHeaderProps) {
               rel="noreferrer"
               className={cn(
                 control,
-                'bg-[var(--hdr-accent-bg)] px-3.5 text-[14px] font-medium text-[var(--hdr-accent-ink)] hover:bg-[var(--hdr-accent-hover)] sm:px-4',
+                'whitespace-nowrap bg-[var(--hdr-accent-bg)] px-3 text-[14px] font-medium text-[var(--hdr-accent-ink)] hover:bg-[var(--hdr-accent-hover)] md:px-4',
               )}
             >
-              {cta.label}
+              <CtaLabel cta={cta} />
             </a>
           ) : (
             <Link
               href={cta.href}
               className={cn(
                 control,
-                'bg-[var(--hdr-accent-bg)] px-3.5 text-[14px] font-medium text-[var(--hdr-accent-ink)] hover:bg-[var(--hdr-accent-hover)] sm:px-4',
+                'whitespace-nowrap bg-[var(--hdr-accent-bg)] px-3 text-[14px] font-medium text-[var(--hdr-accent-ink)] hover:bg-[var(--hdr-accent-hover)] md:px-4',
               )}
             >
-              {cta.label}
+              <CtaLabel cta={cta} />
             </Link>
           )}
 
