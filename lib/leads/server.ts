@@ -54,7 +54,8 @@ interface LeadRow {
   name: string;
   phone: string;
   service: string | null;
-  goal: string | null;
+  /** В landing_leads поле называется product (цель/задача заявки). */
+  product: string | null;
   visit_date: string | null;
   source: string;
   status: LeadStatus;
@@ -76,14 +77,14 @@ async function seedLeadsFromFileOnce(): Promise<void> {
     try {
       const client = serviceClient();
       if (!client) return;
-      const { count, error } = await client.from('leads').select('id', { count: 'exact', head: true });
+      const { count, error } = await client.from('landing_leads').select('id', { count: 'exact', head: true });
       if (error) throw new Error(error.message);
       if ((count ?? 0) > 0) return;
 
       const file = readFileLeads();
       if (!file.length) return;
 
-      const { error: insertError } = await client.from('leads').upsert(
+      const { error: insertError } = await client.from('landing_leads').upsert(
         file.map((lead) => ({
           id: lead.id,
           account_id: lead.accountId,
@@ -91,7 +92,7 @@ async function seedLeadsFromFileOnce(): Promise<void> {
           name: lead.name,
           phone: lead.phone,
           service: lead.service,
-          goal: lead.goal,
+          product: lead.goal,
           visit_date: lead.visitDate,
           source: lead.source,
           status: lead.status,
@@ -136,7 +137,7 @@ function mapRow(row: LeadRow): AdminLead {
     name: row.name,
     phone: row.phone,
     service: row.service,
-    goal: row.goal,
+    goal: row.product,
     visitDate: row.visit_date,
     source: row.source,
     status: row.status,
@@ -152,7 +153,7 @@ export async function saveLead(input: LeadInput): Promise<AdminLead> {
     name: input.name.slice(0, 255),
     phone: input.phone.slice(0, 50),
     service: input.service?.slice(0, 255) || null,
-    goal: input.goal?.slice(0, 300) || null,
+    product: input.goal?.slice(0, 300) || null,
     visit_date: input.visitDate?.slice(0, 40) || null,
     source: input.source || 'widget',
     status: 'new' as LeadStatus,
@@ -163,7 +164,7 @@ export async function saveLead(input: LeadInput): Promise<AdminLead> {
     await seedLeadsFromFileOnce();
     const client = serviceClient();
     if (!client) throw new Error('Supabase не настроен');
-    const { data, error } = await client.from('leads').insert(base).select('*').single();
+    const { data, error } = await client.from('landing_leads').insert(base).select('*').single();
     if (error) throw new Error(error.message);
     return mapRow(data as LeadRow);
   }
@@ -175,7 +176,7 @@ export async function saveLead(input: LeadInput): Promise<AdminLead> {
     name: base.name,
     phone: base.phone,
     service: base.service,
-    goal: base.goal,
+    goal: base.product,
     visitDate: base.visit_date,
     source: base.source,
     status: 'new',
@@ -199,7 +200,7 @@ export async function listLeads(limit = 100): Promise<AdminLead[]> {
     const client = serviceClient();
     if (!client) return [];
     const { data, error } = await client
-      .from('leads')
+      .from('landing_leads')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(limit);
@@ -221,7 +222,7 @@ export async function countNewLeads(hours = 24): Promise<number> {
     const client = serviceClient();
     if (!client) return 0;
     const { count, error } = await client
-      .from('leads')
+      .from('landing_leads')
       .select('id', { count: 'exact', head: true })
       .gte('created_at', since);
     if (error) return 0;
@@ -272,7 +273,7 @@ export async function listLeadsFiltered(query: LeadQuery = {}): Promise<AdminLea
     const client = serviceClient();
     if (!client) return [];
 
-    let request = client.from('leads').select('*').order('created_at', { ascending: false }).limit(limit);
+    let request = client.from('landing_leads').select('*').order('created_at', { ascending: false }).limit(limit);
     if (status) request = request.eq('status', status);
     if (query.accountId) request = request.eq('account_id', query.accountId);
     if (since) request = request.gte('created_at', since);
@@ -322,7 +323,7 @@ export async function updateLead(id: string, patch: LeadPatch): Promise<AdminLea
     const client = serviceClient();
     if (!client) throw new Error('Supabase не настроен');
 
-    const { data, error } = await client.from('leads').update(update).eq('id', id).select('*').maybeSingle();
+    const { data, error } = await client.from('landing_leads').update(update).eq('id', id).select('*').maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new LeadError('Заявка не найдена', 404);
     return mapRow(data as LeadRow);
