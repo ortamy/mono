@@ -49,6 +49,8 @@ export interface DashboardMessages {
     footerSupport: string;
     demoModeTitle: string;
     demoModeText: string;
+    demoAccountTitle: string;
+    demoAccountText: string;
     languageLabel: string;
     languageRu: string;
     languageEn: string;
@@ -98,6 +100,7 @@ export interface DashboardMessages {
     remainingOf: (remaining: number, limit: number) => string;
     leadsShare: string;
     leadsAfterFirst: string;
+    leadsPending: string;
     statsFootnote: string;
     installTitle: string;
     installSubtitle: string;
@@ -460,6 +463,9 @@ const ru: DashboardMessages = {
     demoModeTitle: 'Демо-режим витрины.',
     demoModeText:
       'Аккаунт, база знаний и ключ хранятся в этом браузере, а не на сервере — поэтому виджет на вашем сайте пока не отвечает. На рабочем домене (Render) тот же флоу создаёт настоящий аккаунт, и скрипт начинает работать.',
+    demoAccountTitle: 'Демо-аккаунт.',
+    demoAccountText:
+      'Диалоги и заявки ниже — вымышленные данные для показа интерфейса (Dental House, «Анна Ковалёва», +995 595 12 34 56). Реальных клиентов в них нет: это не ваш кабинет и не данные других клиентов.',
     languageLabel: 'Язык интерфейса',
     languageRu: 'Русский',
     languageEn: 'English',
@@ -482,12 +488,12 @@ const ru: DashboardMessages = {
     settings: 'Реквизиты аккаунта, API-ключ и параметры виджета.',
   },
   empty: {
-    dialogsTitle: 'Диалогов пока нет',
+    dialogsTitle: 'Список диалогов пока недоступен',
     dialogsText:
-      'Как только посетитель напишет в виджете на сайте, переписка появится здесь. Скрипт установки — на вкладке «Обзор».',
-    leadsTitle: 'Заявок пока нет',
+      'Счётчик диалогов виден в «Обзоре». Переписку в кабинете мы пока не показываем: так чужие данные не попадут на экран. Скрипт установки — на вкладке «Обзор».',
+    leadsTitle: 'Список заявок пока недоступен',
     leadsText:
-      'Форма записи приходит из виджета: имя, телефон и дата. Первая заявка появится здесь и уйдёт в Telegram.',
+      'Заявки из виджета приходят в Telegram администратора. Здесь список появится, когда подключим его к API — вымышленные заявки не показываем.',
   },
   overview: {
     planNames: {
@@ -515,6 +521,7 @@ const ru: DashboardMessages = {
     remainingOf: (remaining, limit) => `Осталось ${remaining} из ${limit}`,
     leadsShare: '8,5% от диалогов',
     leadsAfterFirst: 'Появятся после первых диалогов',
+    leadsPending: 'Учёт заявок скоро',
     statsFootnote: 'По данным виджета, без тестовых сообщений',
     installTitle: 'Скрипт для установки',
     installSubtitle: 'Три шага — и виджет начнёт принимать заявки на сайте.',
@@ -972,6 +979,9 @@ const en: DashboardMessages = {
     demoModeTitle: 'Showcase demo mode.',
     demoModeText:
       'The account, knowledge base and API key are stored in this browser, not on the server, so the widget on your website is not answering yet. On the production domain (Render) the same flow creates a real account and the script starts working.',
+    demoAccountTitle: 'Demo account.',
+    demoAccountText:
+      'The conversations and leads below are fictional data used to show the interface (Dental House, "Anna Kovaleva", +995 595 12 34 56). There are no real clients in them: this is neither your dashboard nor other clients’ data.',
     languageLabel: 'Interface language',
     languageRu: 'Russian',
     languageEn: 'English',
@@ -994,12 +1004,12 @@ const en: DashboardMessages = {
     settings: 'Account details, API key and widget settings.',
   },
   empty: {
-    dialogsTitle: 'No conversations yet',
+    dialogsTitle: 'The conversation list is not available yet',
     dialogsText:
-      'As soon as a visitor writes in the website widget, the conversation appears here. The install snippet is on the Overview tab.',
-    leadsTitle: 'No leads yet',
+      'The dialogue counter is on the Overview tab. We do not show conversations in the dashboard yet, so no one else’s data appears on your screen. The install snippet is on the Overview tab.',
+    leadsTitle: 'The lead list is not available yet',
     leadsText:
-      'The booking form comes from the widget: name, phone and date. The first lead will show up here and go to Telegram.',
+      'Leads from the widget go to the administrator’s Telegram. A list will appear here once it is connected to the API — we do not show fictional leads.',
   },
   overview: {
     planNames: {
@@ -1027,6 +1037,7 @@ const en: DashboardMessages = {
     remainingOf: (remaining, limit) => `${remaining} of ${limit} left`,
     leadsShare: '8.5% of conversations',
     leadsAfterFirst: 'Appear after the first conversations',
+    leadsPending: 'Lead tracking coming soon',
     statsFootnote: 'Widget data, excluding test messages',
     installTitle: 'Install snippet',
     installSubtitle: 'Three steps and the widget starts taking leads on your website.',

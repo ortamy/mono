@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, Clock3, Eye, EyeOff, LifeBuoy, MessageSquare, UserPlus } from 'lucide-react';
+import { ArrowUpRight, Eye, EyeOff, LifeBuoy, MessageSquare, UserPlus } from 'lucide-react';
 import { buildInstallSnippet, type DashboardTabId } from '@/lib/dashboard-mock';
 import { FREE_DIALOGS, type Account, type AccountUsage } from '@/lib/accounts/types';
 import { cn } from '@/lib/utils';
@@ -16,6 +16,8 @@ interface OverviewPanelProps {
   apiKey: string;
   account: Account | null;
   usage: AccountUsage;
+  /** Демо-аккаунт: только ему можно показывать вымышленные цифры. */
+  demo?: boolean;
 }
 
 const SUPPORT_URL = 'https://t.me/mono_supporty';
@@ -78,7 +80,7 @@ function monogramOf(name: string): string {
   return (words[0][0] + words[1][0]).toUpperCase();
 }
 
-export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPanelProps) {
+export function OverviewPanel({ onNavigate, apiKey, account, usage, demo = false }: OverviewPanelProps) {
   const { t } = useDashboardI18n();
   const installSnippet = buildInstallSnippet(apiKey);
   const [showKey, setShowKey] = useState(false);
@@ -147,12 +149,20 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
               </p>
               <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
                 <span className="inline-flex items-center gap-1.5 font-medium text-agentos-graphite">
-                  <span className="h-1.5 w-1.5 rounded-full bg-agentos-up" aria-hidden="true" />
-                  {account?.widgetEnabled === false ? t.overview.widgetOff : t.overview.online}
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-agentos-muted">
-                  <Clock3 size={12} strokeWidth={1.7} className="text-agentos-subtle" aria-hidden="true" />
-                  {t.overview.avgResponse}
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      account?.widgetEnabled === false ? 'bg-agentos-faint' : 'bg-agentos-up',
+                    )}
+                    aria-hidden="true"
+                  />
+                  {/* «Онлайн» — только если виджет включён и у аккаунта есть домен:
+                      иначе это неправда, и цифра «средний ответ» тоже не измерена. */}
+                  {account?.widgetEnabled === false
+                    ? t.overview.widgetOff
+                    : account?.domain
+                      ? t.overview.online
+                      : t.overview.siteNotSet}
                 </span>
               </div>
             </div>
@@ -208,10 +218,14 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
             <div className="ml-auto flex items-center gap-3">
               {/* На lg карточка узкая (две колонки): график там не помещается и
                   переносил бы подпись периода на две строки. */}
-              <Sparkline
-                values={[38, 44, 41, 52, 49, 58, 63, 59, 71, 68, 79, 86]}
-                className="hidden h-7 w-[84px] xl:block"
-              />
+              {/* Фейковый график роста — только у демо-аккаунта: у реального
+                  клиента тренда нет, а рисовать вымышленный нельзя. */}
+              {demo ? (
+                <Sparkline
+                  values={[38, 44, 41, 52, 49, 58, 63, 59, 71, 68, 79, 86]}
+                  className="hidden h-7 w-[84px] xl:block"
+                />
+              ) : null}
               <span className="shrink-0 font-mono text-[11px] text-agentos-subtle">{t.overview.monthLabel}</span>
             </div>
           </div>
@@ -254,11 +268,15 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage }: OverviewPa
                     <UserPlus size={16} strokeWidth={1.6} />
                   </StatIcon>
                   <span className="text-[32px] font-semibold leading-none tracking-[-1.4px] tabular-nums text-agentos-ink">
-                    {usage.used > 0 ? Math.max(Math.round(usage.used * 0.085), 1) : 0}
+                    {demo ? Math.max(Math.round(usage.used * 0.085), 1) : '—'}
                   </span>
                 </div>
                 <span className="mt-1.5 block text-[11px] leading-[1.5] text-agentos-subtle">
-                  {usage.used > 0 ? t.overview.leadsShare : t.overview.leadsAfterFirst}
+                  {demo
+                    ? usage.used > 0
+                      ? t.overview.leadsShare
+                      : t.overview.leadsAfterFirst
+                    : t.overview.leadsPending}
                 </span>
               </dd>
             </div>

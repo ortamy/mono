@@ -17,6 +17,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { DashboardTabId } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
 import { currentSnapshot, type AuthSnapshot } from '@/lib/accounts/browser';
+import { DEMO_EMAIL } from '@/lib/accounts/demo';
 import { FREE_DIALOGS, onboardingDone, type AccountUsage } from '@/lib/accounts/types';
 import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { DialogsPanel } from './dialogs-panel';
@@ -88,6 +89,9 @@ export default function DashboardShell({
 
   const account = snapshot?.account ?? null;
   const usage = snapshot?.usage ?? EMPTY_USAGE;
+  // Моки живут только в демо-аккаунте и только с явной плашкой: показывать
+  // Dental House и «Анну Ковалёву» клиенту как его кабинет нельзя (P0-03).
+  const demo = account?.email === DEMO_EMAIL;
   // У платного тарифа пробег не ограничен, поэтому «Осталось 0» — ложь:
   // считаем не остаток, а факт оплаты.
   const paid = usage.plan !== 'free';
@@ -216,6 +220,18 @@ export default function DashboardShell({
           </div>
         )}
 
+        {/* Демо-аккаунт на сервере: данные в «Диалогах» и «Заявках» вымышлены.
+            Плашка обязательна, иначе клиент примет Dental House за свой кабинет. */}
+        {demo && snapshot?.mode !== 'mock' && (
+          <div className="border-b border-agentos-line bg-agentos-card/60">
+            <div className="mx-auto w-full max-w-[1120px] px-5 py-2.5 sm:px-8">
+              <p className="text-[12px] leading-[1.6] text-agentos-muted">
+                <span className="font-medium text-agentos-ink">{t.nav.demoAccountTitle}</span> {t.nav.demoAccountText}
+              </p>
+            </div>
+          </div>
+        )}
+
         <main id="main-content" className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-5 sm:px-8 lg:py-6">
           {/* Все панели остаются смонтированными: так несохранённый текст в базе
               знаний и позиция прокрутки переживают переключение вкладок. */}
@@ -227,7 +243,13 @@ export default function DashboardShell({
             hidden={activeTab !== 'overview'}
             className="outline-none"
           >
-            <OverviewPanel onNavigate={navigate} apiKey={account?.apiKey ?? ''} account={account} usage={usage} />
+            <OverviewPanel
+              onNavigate={navigate}
+              apiKey={account?.apiKey ?? ''}
+              account={account}
+              usage={usage}
+              demo={demo}
+            />
           </div>
           <div
             id="panel-knowledge"
@@ -247,9 +269,10 @@ export default function DashboardShell({
             hidden={activeTab !== 'dialogs'}
             className="outline-none"
           >
-            {/* Пока диалогов нет, показывать демо-переписку нельзя: новый клиент
-                принял бы чужие вопросы за свои. Пустое состояние честнее. */}
-            {usage.used > 0 ? (
+            {/* Моки — только демо-аккаунт (с плашкой выше). Реальному клиенту
+                показывать чужую переписку нельзя, а своего списка диалогов в
+                API пока нет: до появления API честнее пустое состояние. */}
+            {demo ? (
               <DialogsPanel onNavigate={navigate} />
             ) : (
               <EmptyPanel title={t.empty.dialogsTitle} description={t.empty.dialogsText} />
@@ -263,7 +286,7 @@ export default function DashboardShell({
             hidden={activeTab !== 'leads'}
             className="outline-none"
           >
-            {usage.used > 0 ? (
+            {demo ? (
               <LeadsTable />
             ) : (
               <EmptyPanel title={t.empty.leadsTitle} description={t.empty.leadsText} />
