@@ -99,7 +99,10 @@ const nextConfig = {
             // Английской регистрации нет: CTA /en/pricing и /en/concierge ведут
             // на русский /register, а прямой /en/register отдавал 404 (P1 из
             // аудита). Редирект честнее 404: форма одна, кабинет один.
+            // Оба варианта нужны из-за trailingSlash: сайт канонизирует путь
+            // со слэшем, и source без слэша не матчит /en/register/.
             { source: '/en/register', destination: '/register', permanent: false },
+            { source: '/en/register/', destination: '/register/', permanent: false },
           ];
         },
         /**
