@@ -38,6 +38,9 @@ const schema = z.object({
     .enum(['home', 'contact', 'design', 'en_landing', 'en_concierge', 'en_web'])
     .optional()
     .default('design'),
+  /** Consent/UTM не блокируют отправку, но сохраняются в payload. */
+  consent: z.union([z.boolean(), z.string().trim().max(40)]).optional(),
+  utm: z.record(z.string(), z.string().trim().max(200)).optional(),
 });
 
 /** Мягкое ограничение частоты: один IP — не чаще 5 заявок в 10 минут. */
@@ -77,6 +80,7 @@ async function saveToSupabase(input: {
   task: string;
   budget: string;
   source: string;
+  payload?: Record<string, unknown>;
 }): Promise<{ ok: boolean; error?: string }> {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY;
@@ -94,6 +98,7 @@ async function saveToSupabase(input: {
       source: input.source,
       status: 'new',
       marketplaces: [],
+      payload: input.payload ?? null,
     });
     if (error) return { ok: false, error: error.message };
     return { ok: true };
@@ -123,9 +128,23 @@ function saveFallback(payload: Record<string, unknown>): boolean {
   }
 }
 
+/** UTM и ref из Referer: браузер присылает адрес страницы, с которой ушла форма. */
+function utmFrom(request: Request): Record<string, string> {
+  const referer = request.headers.get('referer') || '';
+  try {
+    const url = new URL(referer);
+    const utm: Record<string, string> = {};
+    url.searchParams.forEach((value, key) => {
+      if ((key.startsWith('utm_') || key === 'ref') && value) utm[key] = value.slice(0, 200);
+    });
+    return utm;
+  } catch {
+    return {};
+  }
+}
+
 export async function POST(req: NextRequest) {
-  const ip = ipOf(req);
-  const limit = await checkRateLimit(`design-lead:${ip}`, RATE_LIMIT);
+  const ip = ipOf(req);  const limit = await checkRateLimit(`design-lead:${ip}`, RATE_LIMIT);
   if (limit.limited) {
     return NextResponse.json(
       { ok: false, error: 'Слишком много заявок. Попробуйте позже.' },
@@ -183,6 +202,10 @@ export async function POST(req: NextRequest) {
       task: data.task,
       budget: data.budget,
       source: data.source,
+      payload: {
+        consent: data.consent ?? null,
+        utm: { ...utmFrom(req), ...(data.utm ?? {}) },
+      },
     }),
   ]);
 

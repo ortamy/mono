@@ -44,6 +44,13 @@ const schema = z.object({
   leadSphare: z.string().trim().optional().default(''),
   leadDailyChats: z.string().trim().optional().default(''),
   leadKnowledgeBase: z.string().trim().optional().default(''),
+  /**
+   * Согласие и UTM: не блокируют отправку формы (пока нет чекбокса на всех
+   * формах), но складываются в payload — потом можно доказать, откуда пришёл
+   * лид и что человек видел. UTM дополнительно парсим из Referer.
+   */
+  consent: z.union([z.boolean(), z.string().trim().max(40)]).optional(),
+  utm: z.record(z.string(), z.string().trim().max(200)).optional(),
   // Откуда пришла заявка: лендинг главной, страница бесплатного UX-аудита,
   // страница сборки AI-агентов, витрина услуг /web, /developer или тестовая
   // страница голосового администратора /voice. Поле необязательное с дефолтом
@@ -121,6 +128,21 @@ function saveFallback(payload: Record<string, unknown>): boolean {
   } catch (error) {
     console.error('[lead] fallback write failed:', error instanceof Error ? error.message : error);
     return false;
+  }
+}
+
+/** UTM и ref из Referer: браузер присылает полный адрес страницы, с которого ушла форма. */
+function utmFrom(request: Request): Record<string, string> {
+  const referer = request.headers.get('referer') || '';
+  try {
+    const url = new URL(referer);
+    const utm: Record<string, string> = {};
+    url.searchParams.forEach((value, key) => {
+      if ((key.startsWith('utm_') || key === 'ref') && value) utm[key] = value.slice(0, 200);
+    });
+    return utm;
+  } catch {
+    return {};
   }
 }
 
@@ -237,6 +259,12 @@ export async function POST(req: NextRequest) {
     lead_sphere: data.leadSphare,
     lead_daily_chats: data.leadDailyChats,
     lead_knowledge_base: data.leadKnowledgeBase,
+    // Согласие и UTM — в payload (колонка JSONB из миграции 021). Отправку не
+    // блокируем: если форма не прислала consent, пишем null, а не 400.
+    payload: {
+      consent: data.consent ?? null,
+      utm: { ...utmFrom(req), ...(data.utm ?? {}) },
+    },
   };
 
   const [supabase, telegram] = await Promise.all([saveToSupabase(row), sendToTelegram(lines.join('\n'))]);
