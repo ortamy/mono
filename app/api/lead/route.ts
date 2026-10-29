@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { savingsForBand, turnoverLabel } from '@/lib/turnover';
@@ -84,8 +86,7 @@ async function sendToTelegram(text: string): Promise<{ ok: boolean; error?: stri
   }
 }
 
-async function saveToSupabase(row: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
-  const url = process.env.SUPABASE_URL;
+async function saveToSupabase(row: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {  const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_KEY;
   if (!url || !key) return { ok: false, error: 'SUPABASE_URL / SUPABASE_SERVICE_KEY не заданы' };
 
@@ -96,6 +97,30 @@ async function saveToSupabase(row: Record<string, unknown>): Promise<{ ok: boole
     return { ok: true };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : 'сетевая ошибка' };
+  }
+}
+
+/**
+ * Файловый fallback для заявки, которую не принял ни Supabase, ни Telegram.
+ *
+ * Терять лид нельзя даже при двойном сбое: пишем JSONL в tmp-каталог (он в
+ * .gitignore), откуда заявку можно достать руками и переотправить. В лог —
+ * отдельный alert, чтобы сбой был виден.
+ */
+const FALLBACK_DIR = process.env.MONO_LEAD_FALLBACK_DIR || join(process.cwd(), 'tmp-lead-fallback');
+
+function saveFallback(payload: Record<string, unknown>): boolean {
+  try {
+    mkdirSync(FALLBACK_DIR, { recursive: true });
+    appendFileSync(
+      join(FALLBACK_DIR, 'leads.jsonl'),
+      `${JSON.stringify({ at: new Date().toISOString(), ...payload })}\n`,
+      'utf8',
+    );
+    return true;
+  } catch (error) {
+    console.error('[lead] fallback write failed:', error instanceof Error ? error.message : error);
+    return false;
   }
 }
 
@@ -193,37 +218,55 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const [supabase, telegram] = await Promise.all([
-    saveToSupabase({
-      name: data.name,
-      phone: data.phone,
-      email: data.email || null,
-      telegram: data.telegram || null,
-      turnover: data.turnover,
-      marketplaces: data.marketplaces,
-      product: data.product || null,
-      // source различает воронки: заявки с главной и с /audit лежат в одной
-      // таблице landing_leads, и без колонки их не разделить в дашборде.
-      // Требует миграции supabase/migrations/001_add_source.sql.
-      source: data.source,
-      // Для /audit, /agents, /web и /voice экономия маркетплейса не считается —
-      // площадок у заявки нет, поэтому в БД пишется NULL, а не бессмысленное
-      // число.
-      calculated_savings: isAudit || isAgents || isWeb || isVoice || isDemo ? null : savings,
-      lead_sphere: data.leadSphare,
-      lead_daily_chats: data.leadDailyChats,
-      lead_knowledge_base: data.leadKnowledgeBase,
-    }),
-    sendToTelegram(lines.join('\n')),
-  ]);
+  const row = {
+    name: data.name,
+    phone: data.phone,
+    email: data.email || null,
+    telegram: data.telegram || null,
+    turnover: data.turnover,
+    marketplaces: data.marketplaces,
+    product: data.product || null,
+    // source различает воронки: заявки с главной и с /audit лежат в одной
+    // таблице landing_leads, и без колонки их не разделить в дашборде.
+    // Требует миграции supabase/migrations/001_add_source.sql.
+    source: data.source,
+    // Для /audit, /agents, /web, /voice и /demo экономия маркетплейса не
+    // считается — площадок у заявки нет, поэтому в БД пишется NULL, а не
+    // бессмысленное число.
+    calculated_savings: isAudit || isAgents || isWeb || isVoice || isDemo ? null : savings,
+    lead_sphere: data.leadSphare,
+    lead_daily_chats: data.leadDailyChats,
+    lead_knowledge_base: data.leadKnowledgeBase,
+  };
 
-  // Telegram — основной канал: без него заявку никто не увидит. Supabase
-  // держим как дубль, поэтому его падение не должно отказывать пользователю.
-  if (!telegram.ok) {
-    console.error('[lead] telegram failed:', telegram.error, { supabase: supabase.error });
-    return NextResponse.json({ ok: false, error: 'Не удалось отправить заявку' }, { status: 502 });
+  const [supabase, telegram] = await Promise.all([saveToSupabase(row), sendToTelegram(lines.join('\n'))]);
+
+  /**
+   * Контракт ответа (P0-04). Раньше `ok:true` означал «Telegram ушёл», даже
+   * если insert в БД упал: заявка пропадала из истории, а клиент видел успех.
+   *
+   * Теперь: `ok:true` только если заявка реально сохранена — в БД, в Telegram
+   * или в файловый fallback. `persisted` говорит, легла ли она в БД,
+   * `delivered` — ушла ли в чат. Если не сработало ничего, сохраняем JSONL на
+   * диск (каталог в .gitignore), чтобы заявку можно было достать вручную, и
+   * только при отказе диска отвечаем 502.
+   */
+  const persisted = supabase.ok;
+  const delivered = telegram.ok;
+
+  if (!persisted && !delivered) {
+    const fallbackSaved = saveFallback({ ...row, telegramText: lines.join('\n') });
+    if (!fallbackSaved) {
+      console.error('[lead] not saved anywhere', { telegram: telegram.error, supabase: supabase.error });
+      return NextResponse.json({ ok: false, error: 'Не удалось отправить заявку' }, { status: 502 });
+    }
+    console.error('[lead] stored to file fallback', { telegram: telegram.error, supabase: supabase.error });
+    return NextResponse.json({ ok: true, persisted: true, delivered: false, fallback: true });
   }
-  if (!supabase.ok) console.error('[lead] supabase insert failed:', supabase.error);
 
-  return NextResponse.json({ ok: true });
+  // Частичный успех не скрываем: заявка сохранена, но один из каналов упал.
+  if (!persisted) console.error('[lead] supabase insert failed:', supabase.error);
+  if (!delivered) console.error('[lead] telegram failed:', telegram.error);
+
+  return NextResponse.json({ ok: true, persisted, delivered });
 }

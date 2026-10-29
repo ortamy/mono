@@ -2,6 +2,7 @@
 // подменяет глобальный fetch, поэтому Telegram/Supabase не трогаются. Секреты
 // в окружении — фиктивные; проверяется логика роута, а не сеть.
 import { createServer } from 'node:http';
+import { existsSync, readFileSync } from 'node:fs';
 
 process.env.TELEGRAM_BOT_TOKEN = 'test123:FAKE';
 process.env.TELEGRAM_CHAT_ID = '-100999';
@@ -9,11 +10,14 @@ process.env.SUPABASE_URL = 'https://fake.supabase.co';
 process.env.SUPABASE_SERVICE_KEY = 'fake-key';
 
 const captured = { telegram: [], supabase: [] };
+/** Переключатели сбоев: нужны, чтобы проверить контракт ok/persisted/delivered. */
+const outage = { supabase: false, telegram: false };
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input.url;
   if (url.includes('api.telegram.org')) {
+    if (outage.telegram) return new Response('{}', { status: 500 });
     const body = JSON.parse(init.body);
     captured.telegram.push(body);
     return new Response(JSON.stringify({ ok: true, result: { message_id: 1 } }), { status: 200 });
@@ -25,6 +29,12 @@ globalThis.fetch = async (input, init) => {
   }
   if (url.includes('supabase')) {
     captured.supabase.push({ url, body: init.body });
+    if (outage.supabase) {
+      return new Response(JSON.stringify({ message: 'insert failed' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
     return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
   }
   return realFetch(input, init);
@@ -206,6 +216,38 @@ const demoTg = captured.telegram[captured.telegram.length - 1].text;
 check('demo telegram: booking title', demoTg.includes('Бронь с демо-сайта'));
 check('demo telegram: no marketplace savings line', !demoTg.includes('Потенциальная экономия'));
 check('demo telegram: dates present', demoTg.includes('12–14 ноября'));
+
+// 13. Контракт (P0-04): ok:true только при сохранении. Если БД упала, но
+// Telegram принял заявку — 200 с persisted:false, а не молчаливый «успех».
+outage.supabase = true;
+const partialRes = await POST(req({ ...VALID }, { 'x-forwarded-for': '10.12.0.1' }));
+const partialJson = await partialRes.json();
+outage.supabase = false;
+check('partial: 200 ok', partialRes.status === 200 && partialJson.ok === true, JSON.stringify(partialJson));
+check('partial: persisted=false', partialJson.persisted === false, String(partialJson.persisted));
+check('partial: delivered=true', partialJson.delivered === true, String(partialJson.delivered));
+
+// 14. Двойной сбой: заявка уходит в файловый fallback, а не теряется.
+const fallbackPath = new URL('../tmp-lead-fallback/leads.jsonl', import.meta.url);
+const beforeFallback = existsSync(fallbackPath)
+  ? readFileSync(fallbackPath, 'utf8').trim().split('\n').filter(Boolean).length
+  : 0;
+outage.supabase = true;
+outage.telegram = true;
+const fallbackRes = await POST(req({ ...VALID, name: 'Фолбэк' }, { 'x-forwarded-for': '10.13.0.1' }));
+const fallbackJson = await fallbackRes.json();
+outage.supabase = false;
+outage.telegram = false;
+check(
+  'fallback: 200 ok + fallback:true',
+  fallbackRes.status === 200 && fallbackJson.ok === true && fallbackJson.fallback === true,
+  JSON.stringify(fallbackJson),
+);
+check('fallback: файл создан', existsSync(fallbackPath));
+const afterFallback = existsSync(fallbackPath)
+  ? readFileSync(fallbackPath, 'utf8').trim().split('\n').filter(Boolean).length
+  : 0;
+check('fallback: строка добавлена', afterFallback === beforeFallback + 1, `${beforeFallback} -> ${afterFallback}`);
 
 console.log(`\npass=${pass} fail=${fail}`);
 if (fail > 0) process.exitCode = 1;
