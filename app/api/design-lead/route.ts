@@ -1,4 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -63,6 +66,63 @@ async function sendToTelegram(text: string): Promise<{ ok: boolean; error?: stri
   }
 }
 
+/**
+ * Сохранение заявки в landing_leads. До этого /design писал только в Telegram:
+ * заявка существовала, пока жило сообщение в чате. Колонки лендинга
+ * (turnover/marketplaces) не нужны — их значения по умолчанию допустимы.
+ */
+async function saveToSupabase(input: {
+  name: string;
+  contact: string;
+  task: string;
+  budget: string;
+  source: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_KEY;
+  if (!url || !key) return { ok: false, error: 'SUPABASE_URL / SUPABASE_SERVICE_KEY не заданы' };
+
+  try {
+    const supabase = createClient(url, key, { auth: { persistSession: false } });
+    const { error } = await supabase.from('landing_leads').insert({
+      name: input.name.slice(0, 255),
+      phone: input.contact.slice(0, 50),
+      product: [input.task, input.budget ? `Бюджет: ${input.budget}` : '']
+        .filter(Boolean)
+        .join('\n')
+        .slice(0, 1000) || null,
+      source: input.source,
+      status: 'new',
+      marketplaces: [],
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'сетевая ошибка' };
+  }
+}
+
+/**
+ * Файловый fallback: если не приняли ни БД, ни Telegram, заявку нельзя терять.
+ * Каталог с префиксом tmp- уже в .gitignore.
+ */
+const FALLBACK_DIR = process.env.MONO_LEAD_FALLBACK_DIR || join(process.cwd(), 'tmp-lead-fallback');
+
+function saveFallback(payload: Record<string, unknown>): boolean {
+  try {
+    mkdirSync(FALLBACK_DIR, { recursive: true });
+    appendFileSync(
+      join(FALLBACK_DIR, 'design-leads.jsonl'),
+      `${JSON.stringify({ at: new Date().toISOString(), ...payload })}\n`,
+      'utf8',
+    );
+    return true;
+  } catch (error) {
+    console.error('[design-lead] fallback write failed:', error instanceof Error ? error.message : error);
+    return false;
+  }
+}
+
 export async function POST(req: NextRequest) {
   const ip = ipOf(req);
   const limit = await checkRateLimit(`design-lead:${ip}`, RATE_LIMIT);
@@ -106,21 +166,46 @@ export async function POST(req: NextRequest) {
               ? 'английской витрины услуг (/en/web)'
               : 'портфолио /design';
 
-  const telegram = await sendToTelegram(
-    [
-      `<b>🎨 Заявка с ${sourceLabel}</b>`,
-      '',
-      `Имя: ${escapeHtml(data.name)}`,
-      `Контакт: ${escapeHtml(data.contact)}`,
-      `Бюджет: ${data.budget ? escapeHtml(data.budget) : '—'}`,
-      `Задача: ${data.task ? escapeHtml(data.task) : '—'}`,
-    ].join('\n'),
-  );
+  const [telegram, supabase] = await Promise.all([
+    sendToTelegram(
+      [
+        `<b>🎨 Заявка с ${sourceLabel}</b>`,
+        '',
+        `Имя: ${escapeHtml(data.name)}`,
+        `Контакт: ${escapeHtml(data.contact)}`,
+        `Бюджет: ${data.budget ? escapeHtml(data.budget) : '—'}`,
+        `Задача: ${data.task ? escapeHtml(data.task) : '—'}`,
+      ].join('\n'),
+    ),
+    saveToSupabase({
+      name: data.name,
+      contact: data.contact,
+      task: data.task,
+      budget: data.budget,
+      source: data.source,
+    }),
+  ]);
 
-  if (!telegram.ok) {
-    console.error('[design-lead] telegram failed:', telegram.error);
-    return NextResponse.json({ ok: false, error: 'Не удалось отправить заявку' }, { status: 502 });
+  // Контракт как у /api/lead: ok:true только если заявка реально сохранена.
+  if (!telegram.ok && !supabase.ok) {
+    const saved = saveFallback({
+      name: data.name,
+      contact: data.contact,
+      task: data.task,
+      budget: data.budget,
+      source: data.source,
+      telegramText: `${data.name} / ${data.contact} / ${data.task}`,
+    });
+    if (!saved) {
+      console.error('[design-lead] not saved anywhere', { telegram: telegram.error, supabase: supabase.error });
+      return NextResponse.json({ ok: false, error: 'Не удалось отправить заявку' }, { status: 502 });
+    }
+    console.error('[design-lead] stored to file fallback', { telegram: telegram.error, supabase: supabase.error });
+    return NextResponse.json({ ok: true, persisted: true, delivered: false, fallback: true });
   }
 
-  return NextResponse.json({ ok: true });
+  if (!telegram.ok) console.error('[design-lead] telegram failed:', telegram.error);
+  if (!supabase.ok) console.error('[design-lead] supabase insert failed:', supabase.error);
+
+  return NextResponse.json({ ok: true, persisted: supabase.ok, delivered: telegram.ok });
 }
