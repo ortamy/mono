@@ -148,14 +148,25 @@ import SiteHeader from '@/components/site-header';
 
 ### 2.3 SiteFooter — `components/site-footer.tsx`
 
-**stable · server.** Подвал: четыре колонки ссылок, логотип, `FooterNewsletter`.
-Пропсов нет.
+**stable · server.** Подвал: бренд-блок с подпиской (`FooterNewsletter`),
+четыре колонки ссылок и нижняя панель. Колонки — нативный аккордеон
+`<details>` на мобильных и всегда раскрыты на десктопе (`lg:flex`), поэтому
+ссылки остаются в SSR-HTML без второго набора разметки.
+
+Пропс один: `lang?: 'ru' | 'en'` (по умолчанию `'ru'`; английские страницы
+передают `lang="en"`). Внутри также `FooterLocaleSwitch` (RU/EN), брендовые
+иконки соцсетей (`components/brand/social-icons.tsx`: Telegram, WhatsApp,
+Email) и статус-ссылка на `/api/health`.
 
 ```tsx
 import SiteFooter from '@/components/site-footer';
 
 <SiteFooter />
+<SiteFooter lang="en" />
 ```
+
+Монтируется в каждой странице, **вне** `<main id="main-content">`: подвал —
+собственный landmark, а не часть основного контента.
 
 ### 2.4 Logo — `components/logo.tsx`
 

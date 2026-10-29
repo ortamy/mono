@@ -345,6 +345,31 @@ check(
     footerSrc.includes("href: '/demo/'") &&
     footerSrc.includes("href: '/agents#work'"),
 );
+// Контракт нового подвала: статус-ссылка на healthcheck, обязательные
+// юридические страницы, RU/EN-переключатель и брендовые иконки соцсетей.
+check(
+  'footer status links to the healthcheck',
+  footerSrc.includes("publicPath('/api/health')") && footerSrc.includes('bg-agentos-up'),
+);
+check(
+  'footer keeps legal pages',
+  footerSrc.includes("href: '/privacy'") && footerSrc.includes("href: '/terms'"),
+);
+check(
+  'footer renders RU/EN switch and social icons',
+  footerSrc.includes('FooterLocaleSwitch') &&
+    footerSrc.includes('TelegramIcon') &&
+    footerSrc.includes('WhatsAppIcon') &&
+    footerSrc.includes('EmailIcon'),
+);
+// Колонки — семантический nav + аккордеон на details: ссылки остаются в SSR,
+// а на десктопе раскрыты всегда (дублирующего DOM нет).
+check(
+  'footer columns are semantic and SSR-friendly',
+  footerSrc.includes('<nav') && footerSrc.includes('<details') && footerSrc.includes('<ul'),
+);
+// Старый «мягкий градиент» нарушал docs/ui/RULES.md §2 (glow в UI запрещён).
+check('footer has no gradient glow', !footerSrc.includes('radial-gradient'));
 check('design footer links to the site home', read('components/design/design-footer.tsx').includes('href="/"'));
 
 /* --------------------------- главная: «Для кого» --------------------------- */

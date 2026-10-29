@@ -158,7 +158,7 @@ export default function PricingPage() {
                 rel="noreferrer"
                 className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
               >
-                Оплатить по счёту (TBC/банк)
+                Оплатить счёт
               </a>
             </div>
           </div>

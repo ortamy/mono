@@ -88,6 +88,7 @@ try {
     ['/web/', '/en/web/'],
     ['/contact/', '/en/contact/'],
     ['/privacy/', '/en/privacy/'],
+    ['/terms/', '/en/terms/'],
     ['/agents/', '/en/agents/'],
     ['/agents/work/foo/', '/en/agents/work/foo/'],
     ['/voice/', '/en/voice/'],
@@ -100,14 +101,13 @@ try {
 
   /* --------- непереведённые страницы честно уходят на заглушку EN ---------- */
 
-  // /product, /stack, /audit, /terms, /design, /partners, /developer и
-  // /demo/* английской копии не имеют: переключатель не должен вести на 404 или
-  // на чужую страницу вроде /en/agents. (/voice переведён — см. EN_TWINS.)
+  // /product, /stack, /audit, /design, /partners, /developer и /demo/*
+  // английской копии не имеют: переключатель не должен вести на 404 или на
+  // чужую страницу вроде /en/agents. (/voice и /terms переведены — см. EN_TWINS.)
   const UNTRANSLATED = [
     '/product/',
     '/stack/',
     '/audit/',
-    '/terms/',
     '/design/',
     '/partners/',
     '/developer/',

@@ -34,6 +34,10 @@ export interface NavGroup {
 
 export const TELEGRAM = 'https://t.me/mono_supporty';
 export const EMAIL = 'monoai_support@proton.me';
+// WhatsApp — второй канал связи для клиентов без Telegram (номер тот же, что в
+// data/site.json). Экспортируется рядом с TELEGRAM/EMAIL, чтобы подвал и формы
+// не собирали контакт из разных мест.
+export const WHATSAPP = 'https://wa.me/995501442150';
 
 /* ------------------------------- пункты меню ------------------------------ */
 

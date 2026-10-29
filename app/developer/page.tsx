@@ -34,7 +34,8 @@ interface DeveloperData {
 export default function DeveloperPage() {
   const data = loadJSON<DeveloperData>('developer/developer.json');
   return (
-    <main id="main-content" className="min-h-screen bg-agentos-bg text-agentos-ink">
+    <>
+      <main id="main-content" className="min-h-screen bg-agentos-bg text-agentos-ink">
       <SiteHeader />
       <section className="mx-auto max-w-[1100px] px-5 pb-10 pt-10 sm:px-8 sm:pb-16 sm:pt-16 space-y-12">
         {/* Hero */}
@@ -124,7 +125,8 @@ export default function DeveloperPage() {
           </div>
         </section>
       </section>
+      </main>
       <SiteFooter />
-    </main>
+    </>
   );
 }

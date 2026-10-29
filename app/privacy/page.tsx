@@ -32,8 +32,8 @@ export default function PrivacyPage() {
             </section>
           ))}
         </article>
-        <SiteFooter />
       </main>
+      <SiteFooter />
     </>
   );
 }

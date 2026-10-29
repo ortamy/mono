@@ -1,14 +1,17 @@
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Logo from '@/components/logo';
 import FooterNewsletter from '@/components/footer-newsletter';
-import { EMAIL, TELEGRAM } from '@/lib/header-nav';
+import FooterLocaleSwitch from '@/components/footer-locale-switch';
+import { EmailIcon, TelegramIcon, WhatsAppIcon } from '@/components/brand/social-icons';
+import { EMAIL, TELEGRAM, WHATSAPP } from '@/lib/header-nav';
+import { publicPath } from '@/lib/site';
+import { cn } from '@/lib/utils';
 import type { Lang } from '@/lib/locale';
 
 interface FooterLink {
   label: string;
   href: string;
-  external?: boolean;
 }
 
 interface FooterColumn {
@@ -21,12 +24,16 @@ interface FooterColumn {
  *
  * Ссылки сгруппированы по задаче, а не по типу страницы: «Продукт» — что
  * продаём, «Решения» — готовые сценарии для отраслей, «Ресурсы» — материалы,
- * «Компания и право» — кто мы и обязательные документы. Так посетитель находит
- * нужное за один взгляд, а не сканирует плоский список из двенадцати пунктов.
+ * «Компания» — кто мы и обязательные документы. Так посетитель находит нужное
+ * за один взгляд, а не сканирует плоский список из двадцати пунктов.
  *
  * Английская версия собирается из своих колонок, а не переводом меню на месте:
- * в EN-подвале не может быть ссылки на русскую страницу (/demo/*, /stack,
- * /terms), иначе клиент с запада попадает в текст, которого не понимает.
+ * в EN-подвале не может быть ссылки на русскую страницу, иначе клиент с запада
+ * попадает в текст, которого не понимает. Поэтому «Решения» для EN ведут на
+ * английские разборы по нишам, а не на русские демо-сайты.
+ *
+ * Статус систем в колонку «Ресурсы» не дублируется: он живёт в нижней панели
+ * ссылкой на /api/health — как у Supabase и как просил заказчик.
  */
 const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
   ru: [
@@ -34,45 +41,48 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       title: 'Продукт',
       links: [
         // «Консьерж» ведёт на отдельный сайт продукта (/concierge), а не на
-        // главную студии: бренд mono. и продукт AI Concierge Widget разделены,
-        // и подвал это показывает так же, как шапка.
-        { label: 'Консьерж', href: '/concierge' },
-        { label: 'Агенты', href: '/agents' },
+        // главную студии: бренд mono. и продукт AI Concierge разделены.
+        { label: 'AI Консьерж', href: '/concierge' },
         { label: 'Голосовой AI', href: '/voice' },
+        { label: 'AI Агенты', href: '/agents' },
         { label: 'Цены', href: '/pricing' },
       ],
     },
     {
+      // «Решения» — вход для поисковых запросов «AI-консьерж для
+      // стоматологии / отеля». Пока индексируемых /solutions/* нет, ведём на
+      // живые демо (они noindex, но показывают продукт). Когда появятся
+      // посадочные страницы, меняется только href, структура остаётся.
       title: 'Решения',
       links: [
-        { label: 'Для бизнеса', href: '/demo/dentist/' },
+        { label: 'Для стоматологий', href: '/demo/dentist/' },
         { label: 'Для отелей', href: '/demo/hotel/' },
-        { label: 'Для ресторанов', href: '/demo/restaurant/' },
-        { label: 'Для салонов', href: '/demo/beauty/' },
+        // high-ticket оффер перед тарифами на /concierge (id="turnkey").
+        { label: 'Внедрение под ключ', href: '/concierge#turnkey' },
+        { label: 'Кейсы', href: '/agents#work' },
       ],
     },
     {
       title: 'Ресурсы',
       links: [
         { label: 'Блог', href: '/blog' },
-        // «AI Development» — новое имя направления /web (бывшее «Web»).
-        { label: 'AI Development', href: '/web' },
-        { label: 'Аудит', href: '/audit' },
-        // Коммерческие точки, которые раньше жили только в шапке/на /concierge.
-        { label: 'Кейсы', href: '/agents#work' },
-        { label: 'Демо', href: '/demo/' },
+        { label: 'Демо-сайты', href: '/demo/' },
+        // Отдельной /faq нет и дубль контента не нужен: FAQ живёт блоком на
+        // лендинге агентов, где к нему уже ведут якоря шапки.
+        { label: 'FAQ', href: '/agents#faq' },
       ],
     },
     {
-      title: 'Компания и право',
+      title: 'Компания',
       links: [
         { label: 'Обо мне', href: '/about' },
-        // «Портфолио» переименовано в «Дизайн»: адрес /design не меняется.
-        { label: 'Дизайн', href: '/design' },
-        { label: 'Партнёрам', href: '/partners' },
+        { label: 'Контакты', href: '/contact' },
         { label: 'Политика конфиденциальности', href: '/privacy' },
-        { label: 'Условия использования', href: '/terms' },
-        { label: 'Telegram @mono_supporty', href: TELEGRAM, external: true },
+        { label: 'Пользовательское соглашение', href: '/terms' },
+        // Партнёрская программа — рабочий канал привлечения, поэтому строка
+        // остаётся в подвале даже при сокращении колонок (на неё же ссылается
+        // tests/affiliate.test.mts).
+        { label: 'Партнёрам', href: '/partners' },
       ],
     },
   ],
@@ -80,18 +90,21 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
     {
       title: 'Product',
       links: [
-        { label: 'Concierge', href: '/en/concierge' },
-        { label: 'AI agents', href: '/en/agents' },
+        { label: 'AI concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice' },
+        { label: 'AI agents', href: '/en/agents' },
         { label: 'Pricing', href: '/en/pricing' },
       ],
     },
     {
-      // Бывшая колонка «Services»: E-commerce и Brand удалены из навигации,
-      // поэтому колонка собрана из направлений, которые остались в меню.
-      title: 'Work',
+      // Английских /solutions/* нет, а русские демо-сайты ломают обещание
+      // языка. Ведём на английские отраслевые разборы — это тот же вход по
+      // запросу «AI receptionist for dental clinic / hotel».
+      title: 'Solutions',
       links: [
-        { label: 'AI Development', href: '/en/web' },
+        { label: 'For dental clinics', href: '/en/blog/missed-calls-dental-clinic-ai-receptionist/' },
+        { label: 'For hotels', href: '/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/' },
+        { label: 'Turnkey implementation', href: '/en/concierge#turnkey' },
         { label: 'Cases', href: '/en/agents#work' },
       ],
     },
@@ -99,31 +112,42 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       title: 'Resources',
       links: [
         { label: 'Blog', href: '/en/blog' },
-        { label: 'Contact', href: '/en/contact' },
-        // Демо-хаб общий для RU/EN: отдельной английской витрины демо нет.
-        { label: 'Demo', href: '/demo/' },
+        // Витрина демо общая для RU/EN: отдельной английской нет.
+        { label: 'Demo sites', href: '/demo/' },
+        { label: 'FAQ', href: '/en/agents#faq' },
       ],
     },
     {
-      title: 'Company & legal',
+      title: 'Company',
       links: [
         { label: 'About', href: '/en/about' },
+        { label: 'Contact', href: '/en/contact' },
         { label: 'Privacy policy', href: '/en/privacy' },
-        { label: 'Telegram @mono_supporty', href: TELEGRAM, external: true },
+        // Английская версия условий — app/en/terms/page.tsx: юридически
+        // полный перевод, а не заглушка «перевода нет».
+        { label: 'Terms of use', href: '/en/terms' },
       ],
     },
   ],
 };
 
 /** Подписи подвала, зависящие от языка. */
-const COPY: Record<'ru' | 'en', {
-  logoAria: string;
-  tagline: string;
-  lettersTitle: string;
-  lettersText: string;
-  rights: string;
-  currencyNote: string;
-}> = {
+const COPY: Record<
+  'ru' | 'en',
+  {
+    logoAria: string;
+    tagline: string;
+    lettersTitle: string;
+    lettersText: string;
+    rights: string;
+    status: string;
+    statusAria: string;
+    langLabel: string;
+    telegram: string;
+    whatsapp: string;
+    email: string;
+  }
+> = {
   ru: {
     logoAria: 'mono. — на главную',
     tagline:
@@ -131,7 +155,12 @@ const COPY: Record<'ru' | 'en', {
     lettersTitle: 'Письма mono.',
     lettersText: 'Разборы интерфейсов и внедрений AI — раз в месяц.',
     rights: 'Все права защищены.',
-    currencyNote: 'Цены в USD. Ориентир в GEL — по курсу 1 USD ≈ 3 GEL.',
+    status: 'Все системы работают',
+    statusAria: 'Статус систем — открыть /api/health',
+    langLabel: 'Язык сайта',
+    telegram: 'Написать в Telegram',
+    whatsapp: 'Написать в WhatsApp',
+    email: 'Написать на почту',
   },
   en: {
     logoAria: 'mono. — home',
@@ -140,7 +169,12 @@ const COPY: Record<'ru' | 'en', {
     lettersTitle: 'Letters from mono.',
     lettersText: 'Interface teardowns and AI implementation notes — once a month.',
     rights: 'All rights reserved.',
-    currencyNote: 'Prices in USD. GEL equivalents are indicative at 1 USD ≈ 3 GEL.',
+    status: 'All systems operational',
+    statusAria: 'System status — open /api/health',
+    langLabel: 'Site language',
+    telegram: 'Message on Telegram',
+    whatsapp: 'Message on WhatsApp',
+    email: 'Send an email',
   },
 };
 
@@ -152,15 +186,24 @@ interface SiteFooterProps {
   lang?: Lang;
 }
 
+const LINK_CLASS =
+  'inline-flex rounded-[2px] text-[13px] leading-[1.5] text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg';
+
+const RING_CLASS =
+  'rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
+
 /**
- * Единый подвал сайта: бренд с подпиской + четыре колонки ссылок.
+ * Единый подвал сайта: бренд с подпиской + четыре колонки + нижняя панель.
  *
- * Сетка: одна колонка на телефоне, две на планшете (бренд занимает обе),
- * пять на десктопе. Названия колонок намеренно мелкие и приглушённые — это
- * ориентиры, а не заголовки, поэтому вес отдан самим ссылкам.
+ * Сетка: бренд-блок и колонки в одну колонку на телефоне, колонки 2×2 на
+ * планшете, 4+8 на десктопе. На мобильных колонки — нативный аккордеон
+ * `<details>`: без JavaScript и без второго набора ссылок в DOM, поэтому все
+ * ссылки остаются в серверном HTML. На десктопе те же `<details>` раскрыты
+ * всегда (lg:flex на списке), заголовок перестаёт быть кнопкой.
  *
  * Цвета берутся только из agentos-токенов, поэтому подвал одинаково работает
- * в светлой и тёмной теме и не спорит с фоном страницы.
+ * в светлой и тёмной теме и не спорит с фоном страницы. Никаких градиентов и
+ * свечений: глубина — линией и поверхностью, как в docs/ui/TOKENS.md.
  */
 export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
   const locale: 'ru' | 'en' = lang === 'en' ? 'en' : 'ru';
@@ -169,19 +212,18 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
   // Логотип ведёт на главную того же языка: с /en/* клиент не должен попадать
   // на русскую главную — это выглядело бы как потеря языка при переходе.
   const homeHref = locale === 'en' ? '/en/' : '/';
+  const year = new Date().getFullYear();
 
   return (
-    <footer className="relative w-full overflow-hidden border-t border-agentos-line bg-agentos-bg text-agentos-ink">
-      {/* Мягкое свечение сверху связывает подвал с контентом и убирает
-          ощущение плоской серой полосы. В тёмной теме работает так же. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--agentos-soft),transparent_65%)]"
-      />
-
-      <div className="relative mx-auto w-full max-w-[1100px] px-5 pb-8 pt-14 sm:px-8 sm:pb-10 sm:pt-16">
-        <div className="grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="sm:col-span-2 lg:col-span-1">
+    <footer
+      lang={locale}
+      className="w-full border-t border-agentos-line bg-agentos-bg text-agentos-ink"
+    >
+      <div className="mx-auto w-full max-w-[1100px] px-5 pb-8 pt-12 sm:px-8 sm:pb-10 sm:pt-16">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Бренд-блок: логотип, теглайн и подписка. Форма остаётся главным
+              каналом лидов, поэтому живёт в подвале, а не уезжает на /contact. */}
+          <div className="lg:col-span-4">
             <Link
               href={homeHref}
               aria-label={copy.logoAria}
@@ -190,80 +232,133 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
               <Logo mutedClassName="text-agentos-faint" />
             </Link>
 
-            <p className="mt-4 max-w-[280px] text-[13px] leading-[1.6] text-agentos-muted">{copy.tagline}</p>
+            <p className="mt-4 max-w-[300px] text-[13px] leading-[1.6] text-agentos-muted">
+              {copy.tagline}
+            </p>
 
-            {/* На планшете бренд занимает всю ширину, поэтому описание и форма
-                встают в две колонки — иначе правая половина строки пустует.
-                На десктопе и телефоне блок снова вертикальный. */}
-            <div className="mt-7 grid gap-6 sm:grid-cols-2 sm:gap-10 lg:grid-cols-1 lg:gap-0">
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-agentos-muted">
-                  {copy.lettersTitle}
-                </p>
-                <p className="mt-2 text-[12px] leading-[1.55] text-agentos-subtle">{copy.lettersText}</p>
-              </div>
-              <div className="w-full sm:max-w-[300px] lg:mt-4">
+            <div className="mt-7 max-w-[300px]">
+              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-agentos-muted">
+                {copy.lettersTitle}
+              </p>
+              <p className="mt-2 text-[12px] leading-[1.55] text-agentos-subtle">
+                {copy.lettersText}
+              </p>
+              <div className="mt-4">
                 <FooterNewsletter lang={locale} />
               </div>
             </div>
           </div>
 
-          {columns.map((column) => (
-            <nav key={column.title} aria-label={column.title} className="block">
-              <h2 className="text-xs font-medium uppercase tracking-wider text-agentos-muted">{column.title}</h2>
-              <ul className="mt-4 flex flex-col gap-3">
-                {column.links.map((link) => (
-                  <li key={link.href}>
-                    {link.external ? (
-                      <a
-                        href={link.href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="group inline-flex items-start gap-1.5 rounded-[2px] text-[13px] leading-[1.5] text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
-                      >
-                        {link.label}
-                        <ArrowUpRight
-                          size={11}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                          className="mt-[3px] shrink-0 text-agentos-faint transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                        />
-                      </a>
-                    ) : (
-                      <Link
-                        href={link.href}
-                        className="inline-flex rounded-[2px] text-[13px] leading-[1.5] text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
-                      >
-                        {link.label}
-                      </Link>
+          {/* Колонки: mobile — аккордеон, sm — 2×2, lg — четыре столбца. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-8 lg:col-span-8 lg:grid-cols-4 lg:gap-8">
+            {columns.map((column) => (
+              <nav
+                key={column.title}
+                aria-label={column.title}
+                className="border-b border-agentos-line last:border-b-0 sm:border-0"
+              >
+                <details className="footer-nav-group group py-3.5 sm:py-0">
+                  <summary
+                    className={cn(
+                      'flex cursor-pointer list-none items-center justify-between gap-3 text-[13px] font-semibold text-agentos-ink transition-colors lg:cursor-default lg:pointer-events-none',
+                      RING_CLASS,
+                      '[&::-webkit-details-marker]:hidden',
                     )}
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
-        </div>
-
-        <div className="mt-12 flex flex-col gap-3 border-t border-agentos-line pt-6 text-[12px] text-agentos-subtle sm:mt-14 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} mono. {copy.rights}</p>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <a
-              href={`mailto:${EMAIL}`}
-              className="rounded-[2px] transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
-            >
-              {EMAIL}
-            </a>
-            <a
-              href={TELEGRAM}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-[2px] transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
-            >
-              Telegram
-            </a>
+                  >
+                    <h2 className="text-[13px] font-semibold leading-[1.4] text-agentos-ink">
+                      {column.title}
+                    </h2>
+                    <Plus
+                      size={16}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="shrink-0 text-agentos-subtle transition-transform duration-200 group-open:rotate-45 lg:hidden"
+                    />
+                  </summary>
+                  <ul className="mt-3 hidden flex-col gap-2.5 pb-1 group-open:flex sm:mt-4 lg:flex lg:pb-0">
+                    {column.links.map((link) => (
+                      <li key={link.href}>
+                        <Link href={link.href} className={LINK_CLASS}>
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </nav>
+            ))}
           </div>
         </div>
-        <p className="mt-3 text-[11px] leading-[1.5] text-agentos-faint">{copy.currencyNote}</p>
+
+        {/* Нижняя панель: копирайт, статус всех систем и язык+соцсети. */}
+        <div className="mt-12 flex flex-col gap-5 border-t border-agentos-line pt-6 text-[12px] text-agentos-subtle sm:mt-16 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <p className="text-[12px] text-agentos-subtle">
+            © {year} mono. {copy.rights}
+          </p>
+
+          {/* Статус — ссылка на /api/health: у Render это же healthcheck, поэтому
+              точка и текст не расходятся с реальностью продакшена. */}
+          <a
+            href={publicPath('/api/health')}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={copy.statusAria}
+            className={cn(
+              'inline-flex items-center gap-2 self-start text-[12px] text-agentos-upText transition-colors hover:underline hover:underline-offset-4 sm:self-auto',
+              RING_CLASS,
+            )}
+          >
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-agentos-up" aria-hidden="true" />
+            {copy.status}
+          </a>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <FooterLocaleSwitch label={copy.langLabel} />
+
+            <ul className="flex items-center gap-1">
+              <li>
+                <a
+                  href={TELEGRAM}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={copy.telegram}
+                  className={cn(
+                    'inline-flex h-8 w-8 items-center justify-center text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink',
+                    RING_CLASS,
+                  )}
+                >
+                  <TelegramIcon className="h-4 w-4" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={WHATSAPP}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={copy.whatsapp}
+                  className={cn(
+                    'inline-flex h-8 w-8 items-center justify-center text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink',
+                    RING_CLASS,
+                  )}
+                >
+                  <WhatsAppIcon className="h-4 w-4" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${EMAIL}`}
+                  aria-label={copy.email}
+                  className={cn(
+                    'inline-flex h-8 w-8 items-center justify-center text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink',
+                    RING_CLASS,
+                  )}
+                >
+                  <EmailIcon className="h-4 w-4" />
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
       </div>
     </footer>
   );

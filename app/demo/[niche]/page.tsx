@@ -116,7 +116,8 @@ export default async function DemoNichePage({ params }: { params: Promise<{ nich
   const bookingDatePlaceholder = demo.booking_date_placeholder || 'Даты заезда и выезда';
 
   return (
-    <main id="main-content" className="min-h-screen bg-agentos-bg text-agentos-ink">
+    <>
+      <main id="main-content" className="min-h-screen bg-agentos-bg text-agentos-ink">
       <SiteHeader />
 
       <section className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
@@ -216,8 +217,6 @@ export default async function DemoNichePage({ params }: { params: Promise<{ nich
             datePlaceholder={bookingDatePlaceholder}
           />
         </section>
-
-        <SiteFooter />
       </section>
 
       {/*
@@ -227,6 +226,8 @@ export default async function DemoNichePage({ params }: { params: Promise<{ nich
         Скрипт общий — public/widget.js.
       */}
       {WIDGET_KEYS[niche] ? <WidgetLauncher apiKey={WIDGET_KEYS[niche]} /> : null}
-    </main>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

@@ -18,7 +18,8 @@ export default function ContactPage() {
   const whatsapp = site.contacts.whatsapp ?? 'https://wa.me/995501442150';
 
   return (
-    <main id="main-content">
+    <>
+      <main id="main-content">
       <SiteHeader />
 
       <section className="page-hero">
@@ -47,8 +48,9 @@ export default function ContactPage() {
         </Reveal>
       </section>
 
+      </main>
       <SiteFooter />
-    </main>
+    </>
   );
 }
 

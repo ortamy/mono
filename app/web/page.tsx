@@ -63,8 +63,8 @@ export default function WebPage() {
         <FAQ items={faq} analyticsEnabled={analytics.enabled} />
         <Cases cases={cases} />
         <WebForm config={form} analyticsEnabled={analytics.enabled} whatsappHref={whatsappHref} />
-        <SiteFooter />
       </main>
+      <SiteFooter />
     </>
   );
 }

@@ -22,7 +22,8 @@ const PRINCIPLES = [
 
 export default function AboutPage() {
   return (
-    <main id="main-content">
+    <>
+      <main id="main-content">
       <SiteHeader />
 
       <section className="page-hero about-hero">
@@ -64,7 +65,8 @@ export default function AboutPage() {
         <Reveal><a className="button button-light" href="/contact">Связаться <span className="arrow">↗</span></a></Reveal>
       </section>
 
+      </main>
       <SiteFooter />
-    </main>
+    </>
   );
 }

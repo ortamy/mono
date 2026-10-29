@@ -336,7 +336,7 @@ export default function EnHomePage() {
                 href="/en/contact"
                 className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite"
               >
-                Discuss a pilot
+                Discuss pilot
               </Link>
               <Link
                 href="/en/agents#work"

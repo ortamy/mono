@@ -20,7 +20,7 @@ const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url)
 const exists = (rel: string) => existsSync(new URL(`../${rel}`, import.meta.url));
 
 /**
- * Девять новых английских страниц. /en/agents и /en/blog появились раньше и
+ * Английские страницы под /en. /en/agents и /en/blog появились раньше и
  * проверяются отдельно (tests/agents-en.test.mts), а заглушка
  * /en/under-construction/ — служебная, её текст не маркетинговый.
  */
@@ -30,6 +30,7 @@ const EN_PAGES = [
   'app/en/pricing/page.tsx',
   'app/en/contact/page.tsx',
   'app/en/privacy/page.tsx',
+  'app/en/terms/page.tsx',
   'app/en/about/page.tsx',
   'app/en/web/page.tsx',
   'app/en/voice/page.tsx',
@@ -39,6 +40,7 @@ const EN_PAGES = [
 const EN_JSON = [
   'content/en/concierge.json',
   'content/en/privacy.json',
+  'content/en/terms.json',
   'content/en/web.json',
   'data/site-en.json',
 ];
@@ -240,6 +242,7 @@ for (const [ruPath, enPath] of [
   ['/about', '/en/about'],
   ['/contact', '/en/contact'],
   ['/privacy', '/en/privacy'],
+  ['/terms', '/en/terms'],
   ['/web', '/en/web'],
   ['/agents', '/en/agents'],
   ['/voice', '/en/voice'],

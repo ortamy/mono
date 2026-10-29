@@ -211,7 +211,9 @@ git grep -n "className={'[^']*' *+" -- app components
 **Исключения:**
 
 - фирменные ассеты: `components/logo.tsx`, `components/brand/robot-mark.tsx`,
-  `public/favicon.svg`, `app/icon.svg`;
+  `components/brand/social-icons.tsx` (официальные марки Telegram/WhatsApp,
+  path Simple Icons MIT; заливка `currentColor`), `public/favicon.svg`,
+  `app/icon.svg`;
 - служебный спиннер в `components/ui/button.tsx` — инлайн-SVG; долг: заменить
   на `Loader2` из `lucide-react` при следующей правке;
 - SVG внутри мокапов портфолио и демо (`components/design/**`,

@@ -108,11 +108,11 @@ function hasKaRoute(base: string): boolean {
  *
  * Список явный, а не «всё, что начинается на /en»: переключатель локали должен
  * вести только туда, где страница существует. Переведённые разделы — главная,
- * продукт (/concierge, /pricing), студия (/about, /contact, /privacy) и услуги
- * (/web) плюс уже жившие под /en разделы агентов и блога. E-commerce (/mono) и
- * Brand (/brand) удалены из проекта, поэтому их здесь нет.
- * Всё остальное (/product, /stack, /audit, /terms, /design, /partners,
- * /developer, /demo/*) английской копии не имеет и уводит на заглушку
+ * продукт (/concierge, /pricing), студия (/about, /contact, /privacy, /terms) и
+ * услуги (/web) плюс уже жившие под /en разделы агентов и блога. E-commerce
+ * (/mono) и Brand (/brand) удалены из проекта, поэтому их здесь нет.
+ * Всё остальное (/product, /stack, /audit, /design, /partners, /developer,
+ * /demo/*) английской копии не имеет и уводит на заглушку
  * /en/under-construction/ — это честнее, чем 404 или чужая страница.
  */
 const EN_BASE_ROUTES = [
@@ -121,6 +121,9 @@ const EN_BASE_ROUTES = [
   '/pricing/',
   '/contact/',
   '/privacy/',
+  // /terms переведён в app/en/terms — английская версия условий должна быть
+  // доступна с переключателя и из подвала, а не уводить на заглушку.
+  '/terms/',
   '/about/',
   '/web/',
   '/agents/',

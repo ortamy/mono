@@ -70,6 +70,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { ru: '/about', en: '/en/about', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/contact', en: '/en/contact', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/privacy', en: '/en/privacy', changeFrequency: 'yearly', priority: 0.3 },
+    // Английские условия использования — полноценная копия /terms, а не
+    // заглушка: обе версии объявляют друг друга через hreflang.
+    { ru: '/terms', en: '/en/terms', changeFrequency: 'yearly', priority: 0.3 },
   ];
 
   const translatedEntries: MetadataRoute.Sitemap = TRANSLATED.flatMap(({ ru, en, changeFrequency, priority }) => {
@@ -115,7 +118,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Кабинет /partners/dashboard и вход /partners/login закрыты noindex и в
     // карту не входят.
     { url: canonicalPageUrl('/partners'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
-    { url: canonicalPageUrl('/terms'), lastModified, changeFrequency: 'yearly', priority: 0.3 },
+    // /terms и /en/terms объявлены парой в TRANSLATED выше: иначе английская
+    // версия выпала бы из hreflang и конкурировала с русской как дубль.
     // Страницы кейсов AI-агентов (/agents/work/*): решение от 10.10.2026 —
     // кейсы индексируем. Приоритет ниже самого раздела /agents: это отдельные
     // проекты, а не точки входа. Список берётся из AGENT_CASES, чтобы новый

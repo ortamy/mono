@@ -9,6 +9,9 @@ export const metadata: Metadata = buildMetadata({
   title: 'Условия использования',
   description: 'Условия использования сайта и услуг mono: оплата, подписка, данные и ответственность.',
   path: '/terms',
+  // Английская копия — /en/terms: пара объявляет друг друга, иначе обе версии
+  // конкурируют в выдаче как дубли.
+  languages: { ru: '/terms', en: '/en/terms', 'x-default': '/terms' },
 });
 
 /**
