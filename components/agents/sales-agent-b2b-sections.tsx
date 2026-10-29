@@ -4,7 +4,6 @@ import {
   FileSearch,
   Megaphone,
   Plug,
-  Quote,
   Rocket,
   Settings,
   ShieldCheck,
@@ -122,23 +121,6 @@ const FLOW = [
   { t: 'Уведомление', d: 'Менеджеру приходит уведомление с готовым слотом демо.' },
   { t: 'Мониторинг', d: 'Воронка и SLA на дашборде — видно, где лид «застрял».' },
 ];
-
-export function SalesAgentB2bQuote() {
-  return (
-    <figure className="d-card mt-3 p-4 sm:p-6">
-      <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--d-line)] text-[var(--d-ink)]" aria-hidden>
-        <Quote size={19} strokeWidth={1.6} />
-      </span>
-      <blockquote className="mt-4 max-w-[62ch] text-[15px] leading-[1.65] text-[var(--d-ink)]">
-        «Раньше SDR тратил 4 часа в день на квалификацию. Теперь агент делает это за 40 секунд, а SDR занимается только тёплыми лидами. Конверсия в демо выросла на 40%.»
-      </blockquote>
-      <figcaption className="mt-3 text-[13px] d-muted">
-        — Иван К., Head of Sales, SaaS-компания ·{' '}
-        <span className="d-faint">пример из практики (концепт)</span>
-      </figcaption>
-    </figure>
-  );
-}
 
 export function SalesAgentB2bTimeline() {
   return (

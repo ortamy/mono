@@ -34,7 +34,7 @@
       { "value": "8 sec", "label": "first reply in the demo" },
       { "value": "74%", "label": "target: dialogues without a human" }
     ],
-    "note_before": "Targets and demo-scenario results — not client results: there are no paying clients yet. Scenarios — in ",
+    "note_before": "Targets and demo-scenario results — not client results. We are taking our first pilot clients. Scenarios — in ",
     "link_label": "the examples on /en/agents",
     "link_href": "/en/agents#work",
     "note_after": "."

@@ -6,7 +6,6 @@ import {
   FileSearch,
   Megaphone,
   Plug,
-  Quote,
   Rocket,
   Settings,
   ShieldCheck,
@@ -75,23 +74,6 @@ const TEAM = [
     ],
   },
 ];
-
-export function CompetitiveResearchQuote() {
-  return (
-    <figure className="d-card mt-3 p-4 sm:p-6">
-      <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--d-line)] text-[var(--d-ink)]" aria-hidden>
-        <Quote size={19} strokeWidth={1.6} />
-      </span>
-      <blockquote className="mt-4 max-w-[62ch] text-[15px] leading-[1.65] text-[var(--d-ink)]">
-        «Раньше маркетолог обходил 12 сайтов вручную раз в неделю. Скидки конкурентов замечали через месяц — когда уже
-        поздно. Теперь агент обходит каждый час и присылает дайджест в 9:00. Мы первыми видим ценовое давление.»
-      </blockquote>
-      <figcaption className="mt-3 text-[13px] d-muted">
-        — Ольга М., маркетолог, e-commerce · <span className="d-faint">пример из практики (концепт)</span>
-      </figcaption>
-    </figure>
-  );
-}
 
 export function CompetitiveResearchTimeline() {
   return (

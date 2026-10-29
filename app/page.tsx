@@ -80,8 +80,8 @@ const PROCESS: { num: string; title: string; desc: string }[] = [
 ];
 
 /**
- * Целевые ориентиры и результаты демо-сценариев, а не результаты клиентов:
- * платящих клиентов у студии пока нет. Сценарии — на /agents.
+ * Целевые ориентиры и результаты демо-сценариев, а не результаты клиентов.
+ * Сценарии — на /agents; там же пометка «демо-сценарий».
  */
 const STATS: { value: string; label: string }[] = [
   { value: '−68%', label: 'цель: меньше ручных ответов' },
@@ -222,13 +222,27 @@ export default function HomePage() {
               ))}
             </dl>
             <p className="mt-4 text-[12px] leading-[1.5] text-agentos-faint">
-              Целевые ориентиры и результаты демо-сценариев. Это не результаты клиентов: платящих клиентов пока
-              нет. Сценарии — в{' '}
+              Целевые ориентиры и результаты демо-сценариев. Это не результаты клиентов. Набираем первых клиентов
+              на пилот — сценарии можно посмотреть в{' '}
               <Link href="/agents#work" className="underline underline-offset-4 hover:text-agentos-ink">
                 примерах на /agents
               </Link>
               .
             </p>
+            <div className="mt-4 flex flex-wrap items-center gap-4">
+              <Link
+                href="/contact"
+                className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+              >
+                Обсудить пилот
+              </Link>
+              <Link
+                href="/contact"
+                className="text-[13px] text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink"
+              >
+                Набираем первых клиентов на пилот
+              </Link>
+            </div>
           </div>
         </section>
 

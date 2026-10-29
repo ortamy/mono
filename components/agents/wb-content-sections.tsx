@@ -1,4 +1,4 @@
-import { FileSearch, Plug, Quote, Rocket, Send, CheckCircle, Settings, TestTube, Users } from 'lucide-react';
+import { FileSearch, Plug, Rocket, Send, CheckCircle, Settings, TestTube, Users } from 'lucide-react';
 const TIMELINE = [
   { day: 'День 1–3', title: 'Аудит и база знаний', desc: 'Разбираем ассортимент, собираем ТЗ бренда и тон.', icon: FileSearch },
   { day: 'День 4–7', title: 'Интеграция WB API', desc: 'Подключаем кабинет, Redis-очередь и S3.', icon: Plug },
@@ -13,15 +13,6 @@ const FLOW = [
   { t: 'Проверка', d: 'Фактчек состава, тон по гайду.' },
   { t: 'Мониторинг', d: 'Публикация через WB API, CTR в дашборде.' },
 ];
-export function WbContentQuote() {
-  return (
-    <figure className="d-card mt-3 p-4 sm:p-6">
-      <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--d-line)] text-[var(--d-ink)]" aria-hidden><Quote size={19} strokeWidth={1.6} /></span>
-      <blockquote className="mt-4 max-w-[62ch] text-[15px] leading-[1.65] text-[var(--d-ink)]">«Раньше контент-менеджер собирал 3–4 карточки в день. Теперь агент делает 20+, а человек только проверяет. Мы закрыли запуск новой линейки за 2 дня вместо 2 недель.»</blockquote>
-      <figcaption className="mt-3 text-[13px] d-muted">— Иван К., владелец магазина мебели · <span className="d-faint">пример из практики (концепт)</span></figcaption>
-    </figure>
-  );
-}
 export function WbContentTimeline() {
   return (
     <section aria-labelledby="wb-tl-title" className="border-b border-[var(--d-line)] py-5">

@@ -717,9 +717,9 @@ export default function EnConciergeLandingPage() {
         <section id="salary-comparison" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
           <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
             {/*
-              TODO(источник): «$550/mo» — ориентировочная цифра без источника
-              (см. app/concierge/page.tsx и отчёт). До подтверждения — «estimated»,
-              за факт не выдаём. Копия живёт в content/en/concierge.json.
+              TODO(источник): цифру «$550/mo» убрали — подтверждённого источника
+              нет (см. app/concierge/page.tsx). Вернуть только со ссылкой на
+              вакансии/зарплатный обзор. Копия живёт в content/en/concierge.json.
             */}
             <SectionHead label={copy.salary.label} title={copy.salary.title} lead={copy.salary.lead} />
             <p className="mt-6 max-w-[620px] text-[15px] leading-[1.6] text-agentos-muted">{copy.salary.body}</p>

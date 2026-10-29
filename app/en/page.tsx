@@ -328,8 +328,23 @@ export default function EnHomePage() {
             <SectionHead label={site.portfolio.eyebrow} title={site.portfolio.title} lead={site.portfolio.lead} />
 
             <p className="mt-4 max-w-[620px] text-[12px] leading-[1.5] text-agentos-faint">
-              Demo scenarios, not client results: the studio has no paying clients yet.
+              Demo scenarios, not client results. We are taking our first pilot clients.
             </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-4">
+              <Link
+                href="/en/contact"
+                className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+              >
+                Discuss a pilot
+              </Link>
+              <Link
+                href="/en/agents#work"
+                className="text-[13px] text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink"
+              >
+                First pilot clients
+              </Link>
+            </div>
 
             <div className="mt-12 grid gap-4 sm:grid-cols-2">
               {cases.map((item, index) => (
