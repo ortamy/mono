@@ -184,7 +184,7 @@
     "popularBadge": "Popular",
     "primaryCta": { "label": "Try free", "href": "/register" },
     "secondaryCta": { "label": "All plans", "href": "/en/pricing" },
-    "footnote": "Paid in USD by card or bank transfer. The free plan covers {freeMessages} dialogues: once the limit is reached the concierge stops and resumes when a plan is activated. There is no separate per-dialogue charge."
+    "footnote": "Paid in USD by card or bank transfer. The free plan covers {freeMessages} dialogues: once the limit is reached the concierge stops and resumes when a plan is activated. Paid plans have no dialogue limit, and there is no separate per-dialogue charge."
   },
   "finalCta": {
     "label": "/ Get started",

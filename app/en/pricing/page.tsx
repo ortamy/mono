@@ -21,9 +21,8 @@ import { FREE_TRIAL_MESSAGES, WIDGET_PLANS_EN } from '@/data/agent-packages';
  *     клиент оказался бы в русском интерфейсе.
  *  3. Добавлен подвал: страница публичная, и на неё ссылаются лендинг и шапка.
  *
- * CTA карточек намеренно ведут в Telegram, а не в plan.cta из каталога: там
- * лежит «Start free» для лендинга, а здесь человек уже выбирает платный тариф,
- * и единственный работающий путь — счёт и ручная активация.
+ * CTA карточек берутся из каталога (`plan.cta`): Start/Growth ведут на
+ * регистрацию, Premium — на форму связи. Раньше все кнопки вели в Telegram.
  */
 
 export const metadata: Metadata = buildMetadata({
@@ -119,19 +118,17 @@ export default function EnPricingPage() {
               </ul>
 
               <div className="mt-6 px-5 pb-5">
-                <a
-                  href={CONTACT_URL}
-                  target="_blank"
-                  rel="noreferrer"
+                <Link
+                  href={plan.cta.href}
                   className={
                     plan.popular
                       ? 'flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card'
                       : 'flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card'
                   }
                 >
-                  Contact us
+                  {plan.cta.label}
                   <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
-                </a>
+                </Link>
               </div>
             </Card>
           ))}
