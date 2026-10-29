@@ -124,8 +124,8 @@ try {
   }
 
   check(
-    'с /pricing на KA — заглушка',
-    switchLocalePath('/pricing/', 'ka') === '/ka/under-construction/',
+    'с /pricing на KA — заглушка с обратной ссылкой на русскую версию',
+    switchLocalePath('/pricing/', 'ka') === '/ka/under-construction/?from=%2Fpricing%2F',
   );
   check('с главной на KA — грузинская главная', switchLocalePath('/', 'ka') === '/ka/');
   check(

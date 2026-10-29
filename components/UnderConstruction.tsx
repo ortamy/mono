@@ -36,18 +36,24 @@ export type UnderConstructionLang = 'en' | 'ka';
 const REDIRECT_DELAY_MS = 5000;
 
 /**
- * Заголовки по языкам. Тексты намеренно разные: грузинский заголовок взят с
- * уже опубликованной страницы /ka (эталонный скриншот), английский — прямая
- * подпись «Under Construction» для /en.
+ * Тексты по языкам. Грузинская плашка говорит по-грузински, а не английской
+ * фразой «This page is under construction»: обещание «перевода нет» должно быть
+ * понятно носителю языка.
  */
-const TITLES: Record<UnderConstructionLang, string> = {
-  ka: 'მშენებლობის პროცესში',
-  en: 'Under Construction',
+const COPY: Record<UnderConstructionLang, { title: string; subtitle: string; cta: string; note: string }> = {
+  ka: {
+    title: 'ქართული თარგმანი ჯერ არ არის',
+    subtitle: 'ამ გვერდის ქართული ვერსია ჯერ არ არსებობს. რუსული ვერსია იგივე გვერდია.',
+    cta: 'რუსული ვერსია',
+    note: 'რამდენიმე წამში ავტომატურად გადახვალთ რუსულ ვერსიაზე.',
+  },
+  en: {
+    title: 'Under Construction',
+    subtitle: 'This page is under construction. Redirecting to the Russian version...',
+    cta: 'Russian version',
+    note: 'Automatic redirect to the Russian version in a few seconds.',
+  },
 };
-
-const SUBTITLE = 'This page is under construction. Redirecting to Russian version...';
-const CTA_LABEL = 'Русская версия';
-const NOTE = 'Автоматический переход на русскую версию через несколько секунд.';
 
 export interface UnderConstructionProps {
   /** Локаль, в которой открыта заглушка. Определяет eyebrow и заголовок. */
@@ -60,6 +66,7 @@ export interface UnderConstructionProps {
 
 export default function UnderConstruction({ lang, fallbackHref = '/', title }: UnderConstructionProps) {
   const router = useRouter();
+  const copy = COPY[lang];
 
   useEffect(() => {
     const timer = setTimeout(() => router.replace(fallbackHref), REDIRECT_DELAY_MS);
@@ -75,7 +82,7 @@ export default function UnderConstruction({ lang, fallbackHref = '/', title }: U
     >
       <div className="mx-auto w-full max-w-[680px] px-5 py-16 sm:px-8 sm:py-24">
         <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.08em] text-agentos-faint">
-          / {lang.toUpperCase()} — UNDER CONSTRUCTION
+          {lang === 'ka' ? '/ KA — თარგმანი მზადდება' : '/ EN — UNDER CONSTRUCTION'}
         </p>
 
         <h1
@@ -89,10 +96,10 @@ export default function UnderConstruction({ lang, fallbackHref = '/', title }: U
           }
           className="text-[clamp(28px,5vw,42px)] font-semibold leading-[1.15] tracking-[-1px]"
         >
-          {title ?? TITLES[lang]}
+          {title ?? copy.title}
         </h1>
 
-        <p className="mt-4 max-w-[460px] text-[15px] leading-[1.6] text-agentos-muted">{SUBTITLE}</p>
+        <p className="mt-4 max-w-[460px] text-[15px] leading-[1.6] text-agentos-muted">{copy.subtitle}</p>
 
         <div className="mt-8">
           <Link
@@ -101,12 +108,12 @@ export default function UnderConstruction({ lang, fallbackHref = '/', title }: U
             // ink — это почти белый, и белый текст на нём исчезал бы.
             className="inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap rounded-control bg-agentos-inverse px-5 text-[13px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85"
           >
-            {CTA_LABEL}
+            {copy.cta}
             <span aria-hidden="true">↗</span>
           </Link>
         </div>
 
-        <p className="mt-6 text-[12px] text-agentos-faint">{NOTE}</p>
+        <p className="mt-6 text-[12px] text-agentos-faint">{copy.note}</p>
       </div>
     </main>
   );

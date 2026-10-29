@@ -94,7 +94,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: canonicalPageUrl('/product'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
     { url: canonicalPageUrl('/ka'), lastModified, changeFrequency: 'weekly', priority: 1 },
     { url: canonicalPageUrl('/ka/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
-    { url: canonicalPageUrl('/ka/agents'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
+    // /ka/agents — заглушка «перевода нет» (noindex), в карту не входит.
     { url: canonicalPageUrl('/ka/web'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/ka/mono'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/ka/brand'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
@@ -143,14 +143,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.6,
       }),
     ),
-    ...AGENT_CASES.map(
-      (item): MetadataRoute.Sitemap[number] => ({
-        url: canonicalPageUrl(`/ka/agents/work/${item.slug}`),
-        lastModified,
-        changeFrequency: 'monthly',
-        priority: 0.6,
-      }),
-    ),
+    // Грузинские страницы кейсов агентов больше не в карте: /ka/agents стал
+    // честной заглушкой «перевода нет» (noindex), а не грузинской копией.
+    // Английские и русские кейсы остаются.
     // Страницы кейсов портфолио (/design/work/*): идут сразу после агентских,
     // чтобы в файле все кейсы стояли вместе. Хаб /design индексируется с той же
     // даты, поэтому асимметрии «кейсы внутри, хаб снаружи» больше нет.

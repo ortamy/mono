@@ -187,8 +187,15 @@ export function switchLocalePath(pathname: string, targetLang: Lang): string {
   }
 
   // KA: главная существует, остальное — только страницы из KA_BASE_ROUTES.
+  // Если перевода нет, заглушка получает `?from=` — по нему её кнопка и
+  // авто-переход ведут на русскую версию той же страницы, а не на главную.
   if (base === '/') return '/ka/';
-  return hasKaRoute(base) ? `/ka${base}${hash}` : underConstructionPath('ka');
+  // Сама заглушка не имеет русского двойника: `?from=/under-construction/`
+  // повёл бы на 404.
+  if (base === UNDER_CONSTRUCTION_BASE) return underConstructionPath('ka');
+  return hasKaRoute(base)
+    ? `/ka${base}${hash}`
+    : `${underConstructionPath('ka')}?from=${encodeURIComponent(base)}${hash}`;
 }
 
 export function agentsHomePathKa(): string {
