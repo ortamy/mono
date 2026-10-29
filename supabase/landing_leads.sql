@@ -21,6 +21,10 @@ create table if not exists public.landing_leads (
   -- пишут в одну таблицу, поэтому без колонки их не разделить в дашборде.
   source TEXT DEFAULT 'landing',
   status VARCHAR(50) DEFAULT 'new',
+  -- Квалификация из квиза /agents; пишет app/api/lead/route.ts.
+  lead_sphere TEXT,
+  lead_daily_chats TEXT,
+  lead_knowledge_base TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
