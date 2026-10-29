@@ -49,11 +49,32 @@ BEGIN
   END IF;
 END $$;
 
--- 3. Индексы под выборки в админке.
+-- 3. Снимаем NOT NULL со старых колонок.
+--    Новый код не пишет contact/goal/website/turnover/savings, а если на них
+--    висит NOT NULL, insert падает уже с 23502 instead of 42703 — симптом
+--    меняется, заявка всё равно теряется. Данные не удаляем, только ослабляем
+--    ограничение: старые значения остаются, новые строки их не требуют.
+DO $$
+DECLARE
+  legacy_column record;
+BEGIN
+  FOR legacy_column IN
+    SELECT column_name
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'landing_leads'
+      AND is_nullable = 'NO'
+      AND column_name IN ('contact', 'goal', 'website', 'turnover', 'savings')
+  LOOP
+    EXECUTE format('ALTER TABLE public.landing_leads ALTER COLUMN %I DROP NOT NULL', legacy_column.column_name);
+  END LOOP;
+END $$;
+
+-- 4. Индексы под выборки в админке.
 CREATE INDEX IF NOT EXISTS landing_leads_source_created_idx
   ON public.landing_leads (source, created_at DESC);
 CREATE INDEX IF NOT EXISTS landing_leads_status_created_idx
   ON public.landing_leads (status, created_at DESC);
 
--- 4. RLS остаётся включённым; сервер ходит с service_role и обходит RLS.
+-- 5. RLS остаётся включённым; сервер ходит с service_role и обходит RLS.
 ALTER TABLE public.landing_leads ENABLE ROW LEVEL SECURITY;
