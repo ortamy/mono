@@ -24,7 +24,7 @@ import { buildMetadata } from '@/lib/meta';
  */
 export const metadata: Metadata = buildMetadata({
   title: 'Тарифы AI-консьержа — Starter $49, Growth $99, Premium $199',
-  description: `Тарифы AI-консьержа mono. в USD: Старт — $49/мес, Рост — $99/мес, Премиум — $199/мес. Бесплатный старт на ${FREE_TRIAL_MESSAGES} сообщений, дальше — подписка под поток обращений.`,
+  description: `Тарифы AI-консьержа mono. в USD: Старт — $49/мес, Рост — $99/мес, Премиум — $199/мес. Бесплатный старт на ${FREE_TRIAL_MESSAGES} диалогов, дальше — подписка под поток обращений.`,
   path: '/pricing',
 });
 
@@ -56,7 +56,7 @@ export default function PricingPage() {
             Выберите тариф для бизнеса
           </h1>
           <p className="mt-4 text-[15px] leading-[1.65] text-agentos-muted">
-            Бесплатный старт — {FREE_TRIAL_MESSAGES} сообщений без карты. Когда лимит
+            Бесплатный старт — {FREE_TRIAL_MESSAGES} диалогов без карты. Когда лимит
             заканчивается, консьерж останавливается: тариф возвращает его в работу и снимает
             ограничение.
           </p>
@@ -91,7 +91,7 @@ export default function PricingPage() {
 
               {typeof plan.free_messages === 'number' && (
                 <p className="mt-3 px-5 text-[12px] font-medium text-agentos-graphite">
-                  {plan.free_messages} сообщений бесплатно до оплаты
+                  {plan.free_messages} диалогов бесплатно до оплаты
                 </p>
               )}
 

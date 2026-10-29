@@ -28,7 +28,7 @@ import { FREE_TRIAL_MESSAGES, WIDGET_PLANS_EN } from '@/data/agent-packages';
 
 export const metadata: Metadata = buildMetadata({
   title: 'AI concierge pricing — Start $49, Growth $99, Premium $199',
-  description: `AI concierge pricing in USD: Start — $49/mo, Growth — $99/mo, Premium — $199/mo. Free start with ${FREE_TRIAL_MESSAGES} messages, then a subscription sized to your request volume.`,
+  description: `AI concierge pricing in USD: Start — $49/mo, Growth — $99/mo, Premium — $199/mo. Free start with ${FREE_TRIAL_MESSAGES} dialogues, then a subscription sized to your request volume.`,
   path: '/en/pricing',
   languages: { ru: '/pricing', en: '/en/pricing', 'x-default': '/en/pricing' },
 });
@@ -63,7 +63,7 @@ export default function EnPricingPage() {
             Choose a plan for your company
           </h1>
           <p className="mt-4 text-[15px] leading-[1.65] text-agentos-muted">
-            A free start — {FREE_TRIAL_MESSAGES} messages without a card. When the limit
+            A free start — {FREE_TRIAL_MESSAGES} dialogues without a card. When the limit
             runs out the concierge pauses: a plan puts it back to work and removes the cap.
           </p>
         </div>
@@ -97,7 +97,7 @@ export default function EnPricingPage() {
 
               {typeof plan.free_messages === 'number' && (
                 <p className="mt-3 px-5 text-[12px] font-medium text-agentos-graphite">
-                  {plan.free_messages} free messages before you pay
+                  {plan.free_messages} free dialogues before you pay
                 </p>
               )}
 

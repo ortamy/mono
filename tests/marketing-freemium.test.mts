@@ -34,7 +34,7 @@ check(
 check('one popular plan', WIDGET_PLANS.filter((p) => p.popular).length === 1);
 check('every plan has CTA', WIDGET_PLANS.every((p) => p.cta.label.length > 0 && p.cta.href.startsWith('/')));
 
-check('freemium copy names 200 free messages', FREEMIUM_COPY.title.includes('200 бесплатных сообщений'));
+check('freemium copy names 200 free dialogues', FREEMIUM_COPY.title.includes('200 бесплатных диалогов'));
 check('freemium copy says no card', FREEMIUM_COPY.title.includes('без карты'));
 check('freemium CTA goes to dashboard', FREEMIUM_COPY.cta.href === '/dashboard/');
 check('freemium exhausted label', FREEMIUM_COPY.exhausted === 'Подключите тариф');
@@ -66,7 +66,7 @@ const cardSrc = read('components/dashboard/free-trial-card.tsx');
 const cardCopySrc = read('lib/dashboard-i18n.ts');
 check('progress bar has role', cardSrc.includes('role="progressbar"'));
 check('progress bar reports aria values', cardSrc.includes('aria-valuenow') && cardSrc.includes('aria-valuemax'));
-check('card prints used/limit sentence', cardCopySrc.includes('Использовано ${used} из ${limit} бесплатных сообщений'));
+check('card prints used/limit sentence', cardCopySrc.includes('Использовано ${used} из ${limit} бесплатных диалогов'));
 check('card shows the sentence from the dictionary', cardSrc.includes('t.trial.usedOfFree'));
 check('card switches to «Подключите тариф»', cardCopySrc.includes("connectTitle: 'Подключите тариф'"));
 check('card uses shared limit', cardSrc.includes('FREE_TRIAL_MESSAGES'));
@@ -115,7 +115,7 @@ check('product page builds template path', productSrc.includes('publicPath(\'/te
 check('product page has download button', productSrc.includes('Скачать шаблон'));
 check('product page marks the link as download', productSrc.includes('download={TEMPLATE_NAME}'));
 check('product page shows freemium block', productSrc.includes('FREEMIUM_COPY.title'));
-check('product page mentions free messages', productSrc.includes('бесплатных сообщений в тарифе «Старт»'));
+check('product page mentions free dialogues', productSrc.includes('бесплатных диалогов до оплаты'));
 
 const siteSrc = read('lib/site.ts');
 check('site.ts exposes publicPath', siteSrc.includes('export function publicPath'));

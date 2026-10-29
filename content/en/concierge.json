@@ -3,18 +3,18 @@
     "eyebrow": "Mini-SaaS for AI widgets",
     "titleLine1": "AI concierge",
     "titleLine2": "for business",
-    "lead": "Answers 24/7, collects leads and cuts support costs.",
+    "lead": "Answers 24/7, collects leads and saves your team time.",
     "sub": "A widget for your website: knowledge base, voice input and leads to Telegram. Live in five minutes, no code.",
     "primaryCta": { "label": "Start free", "href": "/register" },
     "secondaryCta": { "label": "Open demo", "href": "/login" },
-    "bullets": ["No credit card", "Cancel in one click", "{freeMessages} free messages"]
+    "bullets": ["No credit card", "Cancel in one click", "{freeMessages} free dialogues"]
   },
   "widgetPreview": {
     "title": "AI Concierge",
     "status": "Always online",
     "greeting": "Hello! I’m the Barbershop 21 concierge. How can I help?",
     "question": "How much is a haircut?",
-    "answer": "Haircuts start at 40 GEL. I can book you a slot: +995 595 77 48 55.",
+    "answer": "Haircuts start at 40 GEL. I can book you a slot: +995 XXX XX XX XX.",
     "quickReplies": ["Book a slot", "Ask about services", "How to get here"],
     "composerPlaceholder": "Message…",
     "caption": "This is how the widget looks on a client’s website"
@@ -71,8 +71,8 @@
   "features": [
     {
       "id": "speed",
-      "title": "Answer in 8 seconds",
-      "desc": "No queues and no ‘your request has been received’. The customer gets an answer right away, even at night."
+      "title": "Answer without a queue",
+      "desc": "No queues and no ‘your request has been received’. The customer gets an answer in the same session, even at night."
     },
     {
       "id": "telegram",
@@ -91,8 +91,8 @@
     },
     {
       "id": "omnichannel",
-      "title": "Omnichannel",
-      "desc": "The same AI concierge works in Telegram, WhatsApp and on your website (widget)."
+      "title": "Website and Telegram",
+      "desc": "Live today: the website widget and lead notifications in Telegram. WhatsApp is in development and marked as such in the integrations block."
     },
     {
       "id": "booking",
@@ -151,11 +151,11 @@
   },
   "freemium": {
     "eyebrow": "Freemium",
-    "title": "Try free: {freeMessages} messages, no credit card",
+    "title": "Try free: {freeMessages} dialogues, no credit card",
     "lead": "Sign up and test the concierge on real questions. You start paying only after the limit — it is visible in the dashboard.",
     "primaryCta": { "label": "Start free", "href": "/register" },
     "secondaryCta": { "label": "Book audit", "href": "#audit-form" },
-    "hint": "The limit and the balance are in the dashboard: Overview → Free messages."
+    "hint": "The limit and the balance are in the dashboard: Overview → Free dialogues."
   },
   "audit": {
     "label": "/ Site audit",
@@ -173,24 +173,24 @@
   "salary": {
     "label": "/ What a receptionist costs",
     "title": "What does a receptionist in Tbilisi cost?",
-    "lead": "A receptionist in Tbilisi costs from $550/mo. Our concierge — from $49/mo.",
-    "body": "Hiring a receptionist in Tbilisi starts at $550 a month, and that is before shifts, holidays and training. Businesses save up to 90% on payroll and get 24/7 cover with no breaks."
+    "lead": "A receptionist in Tbilisi costs an estimated $550/mo. Our concierge — from $49/mo.",
+    "body": "A receptionist in Tbilisi costs an estimated $550 a month, before shifts, holidays and training. The concierge costs from $49 a month and answers around the clock. This is a cost comparison, not a promise of savings: the result depends on your workload and tasks."
   },
   "pricing": {
     "label": "/ Pricing",
     "title": "A subscription without surprises",
-    "lead": "Pay for messages, not for a place in a queue. The first {freeMessages} messages are free, no card needed.",
-    "freeBadge": "{count} free messages",
+    "lead": "Pay for dialogues, not for a place in a queue. The first {freeMessages} dialogues are free, no card needed.",
+    "freeBadge": "{count} free dialogues",
     "popularBadge": "Popular",
     "primaryCta": { "label": "Try free", "href": "/register" },
     "secondaryCta": { "label": "All plans", "href": "/en/pricing" },
-    "footnote": "Paid in USD by card or bank transfer. Messages beyond the limit cost $0.10 per dialogue, with no automatic package top-ups."
+    "footnote": "Paid in USD by card or bank transfer. The free plan covers {freeMessages} dialogues: once the limit is reached the concierge stops and resumes when a plan is activated. There is no separate per-dialogue charge."
   },
   "finalCta": {
     "label": "/ Get started",
     "title": "Let the concierge answer,",
     "titleAccent": "while you run the business",
-    "lead": "Sign up, upload your knowledge base and paste the snippet. The first {freeMessages} messages are on us.",
+    "lead": "Sign up, upload your knowledge base and paste the snippet. The first {freeMessages} dialogues are on us.",
     "primaryCta": { "label": "Start free", "href": "/register" },
     "secondaryCta": { "label": "Open demo", "href": "/login" }
   },

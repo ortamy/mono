@@ -76,8 +76,8 @@ const STEPS: { num: string; icon: LucideIcon; title: string; desc: string }[] = 
 const FEATURES: { icon: LucideIcon; title: string; desc: string; icons?: LucideIcon[] }[] = [
   {
     icon: Zap,
-    title: 'Ответ за 8 секунд',
-    desc: 'Без очередей и «ваш вопрос принят». Клиент получает ответ сразу, даже ночью.',
+    title: 'Ответ без очереди',
+    desc: 'Клиент получает ответ в той же сессии, без «ваш вопрос принят» и ожидания оператора — даже ночью.',
   },
   {
     icon: MessageSquare,
@@ -96,8 +96,8 @@ const FEATURES: { icon: LucideIcon; title: string; desc: string; icons?: LucideI
   },
   {
     icon: MessageSquare,
-    title: 'Омниканальность',
-    desc: 'Один и тот же AI-консьерж работает в Telegram, WhatsApp и на вашем сайте (виджет).',
+    title: 'Сайт и Telegram',
+    desc: 'Сейчас работают виджет на сайте и уведомления в Telegram. WhatsApp — в разработке, честно помечен в интеграциях.',
     icons: [Send, MessageSquare],
   },
   {
@@ -158,7 +158,7 @@ function WidgetPreview() {
             Сколько стоит стрижка?
           </p>
           <p className="mr-auto max-w-[85%] rounded-2xl rounded-tl-[4px] bg-[#1E1E24] px-3.5 py-2.5 text-neutral-100">
-            Стрижка — от 40 GEL. Могу записать вас на удобное время: +995 595 77 48 55.
+            Стрижка — от 40 GEL. Могу записать вас на удобное время: +995 XXX XX XX XX.
           </p>
 
           <div className="space-y-2 pt-1">
@@ -268,7 +268,7 @@ export default function ConciergeLandingPage() {
               </div>
 
               <ul className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-agentos-muted">
-                {['Без карты', 'Отмена в один клик', `${FREE_TRIAL_MESSAGES} бесплатных сообщений`].map((item) => (
+                {['Без карты', 'Отмена в один клик', `${FREE_TRIAL_MESSAGES} бесплатных диалогов`].map((item) => (
                   <li key={item} className="inline-flex items-center gap-1.5">
                     <Check size={13} strokeWidth={2} className="text-agentos-ink" aria-hidden="true" />
                     {item}
@@ -446,13 +446,21 @@ export default function ConciergeLandingPage() {
         {/* СТАТИЧЕСКИЙ БЛОК С СРАВНЕНИЕМ ЗАРПЛАТЫ */}
         <section id="salary-comparison" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
           <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
+            {/*
+              TODO(источник): «$550/мес» — ориентировочная рыночная цифра, источника
+              в репозитории нет. Нужен подтверждённый источник (вакансии/зарплатный
+              обзор); до него пишем «ориентировочно» и за факт не выдаём.
+              Владелец подтвердит цифру — заменить на точную и добавить ссылку.
+            */}
             <SectionHead
               label="/ Сколько стоит администратор"
               title="Сколько стоит администратор в Тбилиси?"
-              lead="От $550/мес. Наш AI-консьерж — от $49/мес."
+              lead="Ориентировочно от $550/мес. Наш AI-консьерж — от $49/мес."
             />
             <p className="mt-6 max-w-[620px] text-[15px] leading-[1.6] text-agentos-muted">
-              Администратор в Тбилиси — от $550 в месяц. Наши клиенты экономят до 90% на зарплате и получают 24/7 поддержку без перерывов.
+              Администратор в Тбилиси — ориентировочно от $550 в месяц. Консьерж — от $49 в месяц: отвечает
+              круглосуточно и не уходит в отпуск. Это сравнение стоимости, а не обещание экономии: итог зависит от
+              нагрузки и задач.
             </p>
           </div>
         </section>
@@ -467,7 +475,7 @@ export default function ConciergeLandingPage() {
             <SectionHead
               label="/ Тарифы"
               title="Подписка без сюрпризов"
-              lead={`Платите за сообщения, а не за «место в очереди». Первые ${FREE_TRIAL_MESSAGES} бесплатных сообщений, карта не нужна.`}
+              lead={`Платите за диалоги, а не за «место в очереди». Первые ${FREE_TRIAL_MESSAGES} диалогов бесплатно, карта не нужна.`}
             />
 
             <div className="mt-12 grid gap-4 lg:grid-cols-3">
@@ -483,7 +491,7 @@ export default function ConciergeLandingPage() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       {plan.free_messages ? (
                         <span className="rounded-full border border-agentos-line bg-agentos-soft px-2.5 py-1 text-[11px] font-medium text-agentos-graphite">
-                          {plan.free_messages} сообщений бесплатно
+                          {plan.free_messages} диалогов бесплатно
                         </span>
                       ) : null}
                       {plan.popular && (
@@ -543,7 +551,9 @@ export default function ConciergeLandingPage() {
             </div>
 
             <p className="mt-8 max-w-[640px] text-[13px] leading-[1.6] text-agentos-faint">
-              Оплата в USD картой или переводом. Сообщения сверх лимита — по $0,10 за диалог, без автопродления пакетов.
+              Оплата в USD картой или переводом. Бесплатно — {FREE_TRIAL_MESSAGES} диалогов: когда лимит
+              исчерпан, консьерж останавливается, а после подключения тарифа продолжает отвечать. Отдельной
+              платы за диалог сверх лимита нет.
             </p>
           </div>
         </section>
@@ -560,7 +570,7 @@ export default function ConciergeLandingPage() {
                 <span className="block text-agentos-inverseMuted">пока вы занимаетесь бизнесом</span>
               </h2>
               <p className="mt-5 max-w-[520px] text-[15px] leading-[1.65] text-agentos-inverseMuted">
-                Зарегистрируйтесь, загрузите базу знаний и вставьте скрипт. Первые {FREE_TRIAL_MESSAGES} сообщений бесплатно.
+                Зарегистрируйтесь, загрузите базу знаний и вставьте скрипт. Первые {FREE_TRIAL_MESSAGES} диалогов бесплатно.
               </p>
             </div>
 
