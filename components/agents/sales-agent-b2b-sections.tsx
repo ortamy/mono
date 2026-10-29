@@ -173,10 +173,10 @@ export function SalesAgentB2bGuarantee() {
       <ul className="mt-3 grid gap-3 sm:grid-cols-3">
         <li className="d-card p-4">
           <p className="text-[14px] font-semibold text-[var(--d-ink)]">
-            Возврат 50% за 30 дней
+            Метрику фиксируем в договоре
           </p>
           <p className="mt-1 text-[13px] leading-[1.55] d-muted">
-            если агент не квалифицирует 60% лидов.
+            целевую долю квалифицированных лидов согласуем до старта пилота.
           </p>
         </li>
         <li className="d-card p-4">

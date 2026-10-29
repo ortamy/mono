@@ -79,11 +79,14 @@ const PROCESS: { num: string; title: string; desc: string }[] = [
   { num: '04', title: 'Считаем', desc: 'Метрики в цифрах' },
 ];
 
-/** Результаты из кейсов агентов (см. data/agent-cases.ts). */
+/**
+ * Целевые ориентиры и результаты демо-сценариев, а не результаты клиентов:
+ * платящих клиентов у студии пока нет. Сценарии — на /agents.
+ */
 const STATS: { value: string; label: string }[] = [
-  { value: '−68%', label: 'ручных ответов в поддержке' },
-  { value: '8 сек', label: 'первый ответ агента' },
-  { value: '74%', label: 'диалогов закрыто без человека' },
+  { value: '−68%', label: 'цель: меньше ручных ответов' },
+  { value: '8 сек', label: 'первый ответ в демо' },
+  { value: '74%', label: 'цель: диалогов без человека' },
 ];
 
 /** Что даёт AI-консьерж бизнесу и отелям — собственный продукт студии. */
@@ -164,7 +167,7 @@ export default function HomePage() {
                   href="/agents#work"
                   className="inline-flex h-12 items-center justify-center rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
                 >
-                  Смотреть кейсы
+                  Смотреть сценарии
                 </Link>
               </div>
 
@@ -219,9 +222,10 @@ export default function HomePage() {
               ))}
             </dl>
             <p className="mt-4 text-[12px] leading-[1.5] text-agentos-faint">
-              Метрики кейсов агентов. Все кейсы — в{' '}
+              Целевые ориентиры и результаты демо-сценариев. Это не результаты клиентов: платящих клиентов пока
+              нет. Сценарии — в{' '}
               <Link href="/agents#work" className="underline underline-offset-4 hover:text-agentos-ink">
-                портфолио на /agents
+                примерах на /agents
               </Link>
               .
             </p>
@@ -314,7 +318,7 @@ export default function HomePage() {
                     'Отвечает 24/7 по базе знаний — без выдумок',
                     'Собирает заявки и отправляет их в Telegram',
                     'Голосовой ввод: клиенту не нужно печатать',
-                    'Работает на сайте, в Telegram и WhatsApp',
+                    'Работает на сайте и в Telegram, WhatsApp — в разработке',
                   ].map((item) => (
                     <li key={item} className="flex gap-2.5 text-[14px] leading-[1.5] text-agentos-muted">
                       <Check size={14} strokeWidth={2} className="mt-1 shrink-0 text-agentos-ink" aria-hidden="true" />

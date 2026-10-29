@@ -28,14 +28,14 @@
     "note": "From the first prototype to production metrics — one team and one owner."
   },
   "stats": {
-    "label": "Case results",
+    "label": "Targets and demo results",
     "items": [
-      { "value": "−68%", "label": "manual replies in support" },
-      { "value": "8 sec", "label": "agent first response" },
-      { "value": "74%", "label": "dialogs closed without a human" }
+      { "value": "−68%", "label": "target: fewer manual replies" },
+      { "value": "8 sec", "label": "first reply in the demo" },
+      { "value": "74%", "label": "target: dialogues without a human" }
     ],
-    "note_before": "Metrics from agent cases. All cases — in ",
-    "link_label": "the portfolio on /en/agents",
+    "note_before": "Targets and demo-scenario results — not client results: there are no paying clients yet. Scenarios — in ",
+    "link_label": "the examples on /en/agents",
     "link_href": "/en/agents#work",
     "note_after": "."
   },
@@ -82,7 +82,7 @@
       "Answers 24/7 from the knowledge base — no made-up facts",
       "Captures leads and sends them to Telegram",
       "Voice input: the client does not have to type",
-      "Works on the website, in Telegram and WhatsApp"
+      "Works on the website and in Telegram; WhatsApp is in development"
     ],
     "primary_cta": { "label": "Product site", "href": "/en/concierge" },
     "secondary_cta": { "label": "Demo", "href": "/en/concierge#start" },
@@ -96,10 +96,10 @@
     "note": "Installation is one line on your site. The knowledge base is uploaded in the dashboard."
   },
   "portfolio": {
-    "eyebrow": "/ Portfolio",
-    "title": "Agent cases in production",
-    "lead": "Support, sales, content, analytics and research. Each case has its own data, integrations and the metric it was built for.",
-    "all_label": "All cases",
+    "eyebrow": "/ Scenario examples",
+    "title": "Scenario examples, not client cases",
+    "lead": "Support, sales, content, analytics and research. Each scenario has its own data, integrations and the metric it is built for. These are demo scenarios, not signed client results.",
+    "all_label": "All scenarios",
     "all_href": "/en/agents#work"
   },
   "cta": {

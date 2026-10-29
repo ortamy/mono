@@ -7,8 +7,6 @@ export interface AgentCaseEnCopy {
   stack: { title: string; items: string[] }[];
   architecture: { label: string; hint: string }[];
   metrics: { value: string; label: string }[];
-  savings: string;
-  payback: string;
   before: string;
   after: string;
   beforeStat: string;
@@ -39,8 +37,6 @@ export const AGENT_CASES_EN: Record<string, AgentCaseEnCopy> = {
       { value: '8 sec', label: 'first reply' },
       { value: '74%', label: 'chats without a human' },
     ],
-    savings: '$1,100 / mo',
-    payback: '1.6 mo',
     before: 'Two operators reply in 10–15 minutes; nights and weekends stay silent. A third of chats die before an answer.',
     after: 'The agent replies in 8 seconds, 24/7. Operators take only the disputed 26% — with full context.',
     beforeStat: '10–15 min',
@@ -68,8 +64,6 @@ export const AGENT_CASES_EN: Record<string, AgentCaseEnCopy> = {
       { value: '−40%', label: 'SDR time' },
       { value: '40 sec', label: 'to first reply' },
     ],
-    savings: '$1,400 / mo',
-    payback: '1.3 mo',
     before: 'SDRs reply in 2–4 hours. Hot leads cool off; half the demos stall on “when works for you”.',
     after: 'The agent replies in 40 seconds, qualifies against ICP, and books the demo. Managers only see ready buyers.',
     beforeStat: '2–4 hrs',
@@ -97,8 +91,6 @@ export const AGENT_CASES_EN: Record<string, AgentCaseEnCopy> = {
       { value: '−70%', label: 'copywriter time' },
       { value: '+18%', label: 'card CTR' },
     ],
-    savings: '$800 / mo',
-    payback: '2.1 mo',
     before: 'A copywriter ships 3–4 cards a day. Tone drifts; a new line takes weeks to launch.',
     after: 'The agent ships 20+ on-brand cards a day. A human reviews the batch in 30 minutes.',
     beforeStat: '3–4 / day',
@@ -127,8 +119,6 @@ export const AGENT_CASES_EN: Record<string, AgentCaseEnCopy> = {
       { value: '6', label: 'data sources' },
       { value: '−32%', label: 'manual exports' },
     ],
-    savings: '$700 / mo',
-    payback: '2.5 mo',
     before: 'The owner waits 2–3 days for an analyst export. Ad decisions are blind; losing SKUs sit for months.',
     after: 'Numbers in chat within a minute. Losing SKUs are highlighted; the morning digest arrives before standup.',
     beforeStat: '2–3 days',
@@ -155,8 +145,6 @@ export const AGENT_CASES_EN: Record<string, AgentCaseEnCopy> = {
       { value: '9:00', label: 'daily digest' },
       { value: '−90%', label: 'manual monitoring' },
     ],
-    savings: '$600 / mo',
-    payback: '3 mo',
     before: 'A marketer crawls 12 sites once a week. Competitor discounts show up a month late.',
     after: 'The agent crawls hourly and sends a digest at 9:00. Price pressure is visible the day it changes.',
     beforeStat: '1× / week',

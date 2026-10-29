@@ -149,7 +149,7 @@ export function MarketplaceAnalystGuarantee() {
       </h2>
       <ul className="mt-3 grid gap-3 sm:grid-cols-3">
         <li className="d-card p-4">
-          <p className="text-[14px] font-semibold text-[var(--d-ink)]">Точность данных 95%</p>
+          <p className="text-[14px] font-semibold text-[var(--d-ink)]">Расхождения видны в отчёте</p>
           <p className="mt-1 text-[13px] leading-[1.55] d-muted">
             Агент проверяет расхождения с API и корректирует модели каждую неделю.
           </p>

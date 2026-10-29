@@ -10,13 +10,12 @@ import AgentArchitecture from '@/components/agents/agent-architecture';
 import AgentBeforeAfter from '@/components/agents/agent-before-after';
 import { SupportTimeline } from '@/components/agents/support-furniture-sections';
 import WbContentRoi from '@/components/agents/wb-content-roi';
-import { WbContentQuote, WbContentTeam, WbContentTechProof, WbContentTimeline } from '@/components/agents/wb-content-sections';
+import { WbContentTeam, WbContentTechProof, WbContentTimeline } from '@/components/agents/wb-content-sections';
 import { WbContentAfterScreens } from '@/components/agents/wb-content-proof';
 import CompetitiveResearchRoi from '@/components/agents/competitive-research-roi';
 import {
   CompetitiveResearchCompare,
   CompetitiveResearchGuarantee,
-  CompetitiveResearchQuote,
   CompetitiveResearchTeam,
   CompetitiveResearchTechProof,
   CompetitiveResearchTimeline,
@@ -25,7 +24,6 @@ import SalesAgentB2bRoi from '@/components/agents/sales-agent-b2b-roi';
 import {
   SalesAgentB2bCompare,
   SalesAgentB2bGuarantee,
-  SalesAgentB2bQuote,
   SalesAgentB2bTeam,
   SalesAgentB2bTechProof,
   SalesAgentB2bTimeline,
@@ -68,8 +66,7 @@ const SCREEN_KIND_LABELS: Record<AgentsLang, Record<string, string>> = {
 const COPY: Record<AgentsLang, {
   back: string;
   agentBadge: string;
-  savings: string;
-  payback: string;
+  demoNote: string;
   stack: string;
   architecture: string;
   screens: string;
@@ -79,8 +76,7 @@ const COPY: Record<AgentsLang, {
   ru: {
     back: 'Назад к кейсам',
     agentBadge: 'AI-агент',
-    savings: 'Экономия',
-    payback: 'Окупаемость',
+    demoNote: 'Демо-сценарий, не результат клиента',
     stack: 'Стек и интеграции',
     architecture: 'Архитектура агента',
     screens: 'Экраны агента',
@@ -90,8 +86,7 @@ const COPY: Record<AgentsLang, {
   en: {
     back: 'Back to cases',
     agentBadge: 'AI agent',
-    savings: 'Savings',
-    payback: 'Payback',
+    demoNote: 'Demo scenario — not a client result',
     stack: 'Stack and integrations',
     architecture: 'Agent architecture',
     screens: 'Agent screens',
@@ -133,6 +128,10 @@ export default function AgentCaseView({ item, lang = 'ru' }: { item: AgentCase; 
           {item.title}
         </h1>
         <p className="mt-4 max-w-[620px] text-[16px] leading-[1.65] d-muted">{item.subtitle}</p>
+        {/* Честная рамка: это сценарий, а не подписанный результат клиента. */}
+        <p className="mt-3 inline-flex rounded-full border border-[var(--d-line)] px-3 py-1 text-[12px] d-faint">
+          {copy.demoNote}
+        </p>
       </header>
 
       {/* Превью — рабочий экран агента. */}
@@ -152,32 +151,19 @@ export default function AgentCaseView({ item, lang = 'ru' }: { item: AgentCase; 
             </div>
           ))}
         </div>
-        <dl className="d-card mt-3 grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
-          <div>
-            <dt className="text-[12px] font-semibold uppercase tracking-[0.06em] d-faint">{copy.savings}</dt>
-            <dd className="mt-1 text-[20px] font-bold tabular-nums text-[var(--d-ink)]">{item.savings}</dd>
-          </div>
-          <div>
-            <dt className="text-[12px] font-semibold uppercase tracking-[0.06em] d-faint">{copy.payback}</dt>
-            <dd className="mt-1 text-[20px] font-bold tabular-nums text-[var(--d-ink)]">{item.payback}</dd>
-          </div>
-        </dl>
         {item.slug === 'wb-content-agent' ? (
           <>
             <WbContentRoi />
-            <WbContentQuote />
           </>
         ) : null}
         {item.slug === 'competitive-research' ? (
           <>
             <CompetitiveResearchRoi />
-            <CompetitiveResearchQuote />
           </>
         ) : null}
         {item.slug === 'sales-agent-b2b' ? (
           <>
             <SalesAgentB2bRoi />
-            <SalesAgentB2bQuote />
           </>
         ) : null}
         {item.slug === 'marketplace-analyst' ? (

@@ -29,7 +29,7 @@ const FAQ = [
   },
   {
     q: 'Will you integrate with our CRM and site?',
-    a: 'Yes: Telegram and WhatsApp, amoCRM and Bitrix24, WordPress and custom sites, 1C, and any documented API.',
+    a: 'In custom projects — yes: Telegram, WhatsApp, amoCRM, Bitrix24, WordPress, custom sites, 1C and documented APIs. The concierge widget itself currently runs on the website and Telegram; WhatsApp is in development.',
   },
   {
     q: AGENT_PRICING_FAQ.en.q,
@@ -56,14 +56,14 @@ export default function EnAgentsPage() {
           Agents that close routine work — support, sales, content, analytics
         </h1>
         <p className="mt-4 max-w-[560px] text-[16px] leading-[1.65] d-muted">
-          A 2-week pilot, production in a month. Five live agents below; packages and a request form further down.
+          A 2-week pilot. Five demo scenarios below — not live client cases; packages and a request form further down.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <a href="#contact" className="d-btn d-btn-primary h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
             Request pilot
           </a>
           <a href="#work" className="d-btn d-btn-ghost h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
-            See cases
+            See scenarios
           </a>
         </div>
       </section>
@@ -74,14 +74,15 @@ export default function EnAgentsPage() {
         <div className="mx-auto max-w-[1100px] px-5 py-10 sm:px-8 sm:py-16">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.08em] d-faint">Cases</p>
+              <p className="text-[11px] uppercase tracking-[0.08em] d-faint">Scenario examples</p>
               <h2 className="mt-3 text-[clamp(26px,4vw,36px)] font-bold tracking-[-1px] text-[var(--d-ink)]">
-                Live agents in production
+                Agent scenarios, not client cases
               </h2>
             </div>
             <p className="max-w-[380px] text-[14px] leading-[1.6] d-muted">
-              Five agents in production: support, sales, content, analytics, and research.
-              Each has its own data, integrations, and the metric it was built for.
+              Five demo scenarios: support, sales, content, analytics, and research.
+              Each has its own data, integrations, and the metric it is built for.
+              These are not signed client results: the studio has no paying clients yet.
             </p>
           </div>
 

@@ -53,13 +53,13 @@ function renderTitleWithMetrics(title: string) {
 
 /* ---------- Данные секций ---------- */
 
-/** Сводные метрики по кейсам. */
+/** Сводные ориентиры и примеры из демо-сценариев — не результаты клиентов. */
 const METRICS = [
-  { value: '−68%', label: 'ручных операций' },
-  { value: '×3', label: 'быстрее ответ клиенту' },
+  { value: '−68%', label: 'цель: меньше ручных операций' },
+  { value: '×3', label: 'цель: быстрее ответ клиенту' },
   { value: '24/7', label: 'агент не уходит на обед' },
-  { value: '14 дней', label: 'до первого агента в проде' },
-  { value: '74%', label: 'обращений агент закрывает без человека' },
+  { value: '14 дней', label: 'цель: первый агент в проде' },
+  { value: '74%', label: 'цель: обращений без человека' },
 ];
 
 /** Сравнение «проблема чат-бота → решение агента». */
@@ -81,8 +81,8 @@ const CHATBOT_PROBLEMS = [
   },
   {
     problem: 'Работает только в одном канале',
-    title: 'Работает везде',
-    desc: 'сайт, Telegram, WhatsApp, Instagram DM, почта',
+    title: 'Работает в сайт-виджете и Telegram',
+    desc: 'WhatsApp — в разработке; каналы честно помечены в блоке интеграций',
   },
   {
     problem: 'Приводит к оператору в 40% случаев',
@@ -158,19 +158,27 @@ const AGENT_TYPES = [
 
 /** Сравнение «найм оператора vs агент»: таблица под тарифами. */
 const HIRE_VS_AGENT = [
-  { label: 'Расходы в месяц', hire: '80 000–120 000 ₽ + налоги', agent: '50 000 ₽, окупается экономией' },
+  { label: 'Расходы в месяц', hire: '80 000–120 000 ₽ + налоги', agent: '50 000 ₽, смета фиксируется до старта' },
   { label: 'Скорость ответа', hire: '5–15 минут в рабочее время', agent: '8 секунд, 24/7 без выходных' },
   { label: 'Масштаб', hire: 'Один человек — один диалог', agent: 'Сотни диалогов параллельно' },
   { label: 'Память о клиенте', hire: 'Забывает, уходит вместе с сотрудником', agent: 'Помнит всю историю в CRM' },
   { label: 'Рост потока ×2', hire: 'Нанимать и обучать второго', agent: 'Тот же агент, ноль найма' },
 ];
 
-/** Гарантия после тарифов: снимает риск чека 250–500К. */
+/**
+ * Условия пилота. Прежняя формулировка «возврат 50%, если пилот не закроет 40%
+ * обращений» снята: гарантировать долю закрытия без первого пилота нельзя.
+ *
+ * TODO(после пилота): вернуться к возврату 50% при непопадании в согласованную
+ * метрику — формулировка была такой:
+ *   «Возврат 50% за 30 дней — если агент не обрабатывает 40% обращений,
+ *    возвращаю половину оплаты» (перенесено из блока гарантий).
+ */
 const GUARANTEES = [
   {
     icon: ShieldCheck,
-    title: 'Возврат 50% за 30 дней',
-    desc: 'Если агент не обрабатывает 40% обращений — возвращаю половину оплаты. Риск на мне, а не на вас.',
+    title: 'Метрику фиксируем в договоре',
+    desc: 'Целевую долю обращений без человека и критерии приёмки пилота согласуем до старта и фиксируем в договоре.',
   },
   {
     icon: Settings,
@@ -200,28 +208,24 @@ const LIFECYCLE = [
     period: 'День 0–30',
     action: 'Запуск, обучение, мониторинг',
     result: 'Работающий агент + бесплатная поддержка',
-    savings: '30 000 ₽/мес',
   },
   {
     icon: TrendingUp,
     period: 'Месяц 2–3',
     action: 'Обновление базы знаний, добавление сценариев',
     result: 'Агент обрабатывает больше запросов',
-    savings: '60 000 ₽/мес',
   },
   {
     icon: Zap,
     period: 'Месяц 4–6',
     action: 'Обновление LLM, оптимизация промптов',
     result: 'Качество растёт, стоимость токенов падает',
-    savings: '80 000 ₽/мес',
   },
   {
     icon: Award,
     period: 'Месяц 7–12',
     action: 'Интеграция с новыми системами, масштабирование',
     result: 'Агент становится центральным инструментом',
-    savings: '90 000 ₽/мес',
   },
 ];
 
@@ -249,7 +253,7 @@ const FAQ = [
   },
   {
     q: 'Интегрируетесь с нашей CRM и сайтом?',
-    a: 'Да: Telegram и WhatsApp, amoCRM и Битрикс24, WordPress и самописные сайты, 1С и любые API с документацией.',
+    a: 'В кастомных проектах — да: Telegram, WhatsApp, amoCRM, Битрикс24, WordPress, самописные сайты, 1С и API с документацией. В самом виджете консьержа сейчас работают сайт и Telegram, WhatsApp — в разработке.',
   },
   {
     q: AGENT_PRICING_FAQ.ru.q,
@@ -321,7 +325,7 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
           {hero.subtitle}
         </p>
         <p className="mt-4 text-sm text-[var(--d-muted)] break-words max-w-[36rem]">
-          <ShieldCheck size={16} className="inline mr-1.5 text-[var(--d-ink)]" aria-hidden /> Гарантия: если пилот не закроет 40% обращений — вернем 50% оплаты.
+          <ShieldCheck size={16} className="inline mr-1.5 text-[var(--d-ink)]" aria-hidden /> Метрику и условия пилота фиксируем в договоре.
         </p>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -448,7 +452,7 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
               </div>
             ))}
           </dl>
-          <p className="mt-5 text-[12px] d-faint">По кейсам ниже, 2025–2026.</p>
+          <p className="mt-5 text-[12px] d-faint">Демо-сценарии: цифры — целевые ориентиры и примеры, а не результаты клиентов.</p>
         </div>
       </section>
 
@@ -484,19 +488,20 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
         </div>
       </section>
 
-      {/* КЕЙСЫ */}
+      {/* ПРИМЕРЫ СЦЕНАРИЕВ */}
       <section id="work" className="d-surface scroll-mt-20 border-y border-[var(--d-line)]">
         <div className="mx-auto max-w-[1100px] px-5 py-10 sm:px-8 sm:py-16">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.08em] d-faint">Кейсы</p>
+              <p className="text-[11px] uppercase tracking-[0.08em] d-faint">Примеры сценариев</p>
               <h2 className="mt-3 text-[clamp(26px,4vw,36px)] font-bold tracking-[-1px] text-[var(--d-ink)]">
-                Живые агенты в работе
+                Сценарии агентов, а не кейсы клиентов
               </h2>
             </div>
             <p className="max-w-[380px] text-[14px] leading-[1.6] d-muted">
-              Пять агентов в проде: поддержка, продажи, контент, аналитика и разведка.
-              У каждого — свои данные, интеграции и метрика, ради которой он собран.
+              Пять демонстрационных сценариев: поддержка, продажи, контент, аналитика и разведка.
+              У каждого — свои данные, интеграции и метрика, ради которой он собирается.
+              Это не подписанные результаты клиентов: платящих клиентов у студии пока нет.
             </p>
           </div>
 
@@ -643,10 +648,6 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
                   <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">Что получает клиент</dt>
                   <dd className="mt-1 text-[13px] leading-[1.55] text-[var(--d-ink)]">{s.result}</dd>
                 </div>
-                <div>
-                  <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">Экономия</dt>
-                  <dd className="mt-1 text-[13px] font-semibold tabular-nums text-agentos-up">{s.savings}</dd>
-                </div>
               </dl>
             </article>
           ))}
@@ -737,7 +738,7 @@ export default async function AgentsPage({ searchParams }: AgentsPageProps) {
           </div>
           <div>
             <div className="text-[clamp(24px,4vw,32px)] font-bold tabular-nums text-[var(--d-ink)]">5</div>
-            <div className="mt-1 text-[12px] uppercase tracking-[0.05em] d-faint">агентов в кейсах</div>
+            <div className="mt-1 text-[12px] uppercase tracking-[0.05em] d-faint">агентов в сценариях</div>
           </div>
           <div>
             <div className="text-[clamp(24px,4vw,32px)] font-bold tabular-nums text-[var(--d-ink)]">1</div>

@@ -123,8 +123,8 @@ export function CompetitiveResearchGuarantee() {
       </h2>
       <ul className="mt-3 grid gap-3 sm:grid-cols-3">
         <li className="d-card p-4">
-          <p className="text-[14px] font-semibold text-[var(--d-ink)]">Возврат 50% за 30 дней</p>
-          <p className="mt-1 text-[13px] leading-[1.55] d-muted">если агент не мониторит 80% сайтов из согласованного списка.</p>
+          <p className="text-[14px] font-semibold text-[var(--d-ink)]">Метрику фиксируем в договоре</p>
+          <p className="mt-1 text-[13px] leading-[1.55] d-muted">список сайтов и критерии приёмки согласуем до старта пилота.</p>
         </li>
         <li className="d-card p-4">
           <p className="text-[14px] font-semibold text-[var(--d-ink)]">Первый месяц поддержки — бесплатно</p>

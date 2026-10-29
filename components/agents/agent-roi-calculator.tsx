@@ -6,8 +6,8 @@ import type { AgentsLang } from '@/lib/locale';
 
 /** Стоимость проекта «под ключ» для расчёта окупаемости. */
 const PROJECT_COST = 150000;
-/** Доля диалогов, которые агент закрывает без человека. */
-const AUTO_RATE = 0.74;
+/** Доля диалогов без человека по умолчанию — это допущение, а не обещание. */
+const DEFAULT_AUTO_PCT = 74;
 
 
 const COPY: Record<AgentsLang, {
@@ -16,6 +16,8 @@ const COPY: Record<AgentsLang, {
   requests: string;
   minutes: string;
   rate: string;
+  assumption: string;
+  assumptionHint: string;
   basedOn: string;
   losing: string;
   save: string;
@@ -28,15 +30,17 @@ const COPY: Record<AgentsLang, {
 }> = {
   ru: {
     title: 'Сколько вы теряете на рутине?',
-    lead: 'Посчитайте за 20 секунд. Агент забирает 74% диалогов — остальное уходит оператору с полным контекстом.',
+    lead: 'Посчитайте за 20 секунд. Долю диалогов без человека задаёте сами — это допущение, а не обещание агента.',
     requests: 'Обращений в месяц',
     minutes: 'Среднее время на ответ, мин (5–30)',
     rate: 'Ставка оператора, ₽/час (500–3 000)',
-    basedOn: 'На основе ваших данных:',
+    assumption: 'Доля диалогов без человека',
+    assumptionHint: 'Допущение для расчёта: 40–90%.',
+    basedOn: 'На основе ваших данных и допущения:',
     losing: 'Вы теряете',
     save: 'С агентом сэкономите',
     payback: 'Окупаемость проекта',
-    note: 'Расчёт ориентировочный: 74% диалогов без человека, проект — 150 000 ₽. Точную цифру фиксируем после диагностики.',
+    note: 'Расчёт ориентировочный: доля диалогов без человека — ваше допущение, проект — 150 000 ₽. Точную цифру фиксируем после диагностики.',
     cta: 'Получить расчёт',
     perMonth: '/мес',
     lessThanMonth: 'меньше месяца',
@@ -44,15 +48,17 @@ const COPY: Record<AgentsLang, {
   },
   en: {
     title: 'How much does routine cost you?',
-    lead: 'A 20-second estimate. The agent closes 74% of conversations — the rest goes to an operator with full context.',
+    lead: 'A 20-second estimate. You set the share of conversations handled without a human — it is an assumption, not a promise.',
     requests: 'Requests per month',
     minutes: 'Average time to reply, min (5–30)',
     rate: 'Operator rate, ₽/hour (500–3,000)',
-    basedOn: 'Based on your numbers:',
+    assumption: 'Share of conversations without a human',
+    assumptionHint: 'Assumption for the calculation: 40–90%.',
+    basedOn: 'Based on your numbers and the assumption:',
     losing: 'You lose',
     save: 'You save with an agent',
     payback: 'Project payback',
-    note: 'Ballpark only: 74% of conversations without a human, project — 150,000 ₽. We lock the exact figure after a diagnostic.',
+    note: 'Ballpark only: the share without a human is your assumption, the project is 150,000 ₽. We lock the exact figure after a diagnostic.',
     cta: 'Get quote',
     perMonth: '/mo',
     lessThanMonth: 'less than a month',
@@ -78,15 +84,16 @@ export default function AgentRoiCalculator({ lang = 'ru' }: { lang?: AgentsLang 
   const [requests, setRequests] = useState(800);
   const [minutes, setMinutes] = useState(12);
   const [rate, setRate] = useState(800);
+  const [autoPct, setAutoPct] = useState(DEFAULT_AUTO_PCT);
 
   const { loss, savings, payback } = useMemo(() => {
     const r = Math.min(5000, Math.max(100, requests || 0));
     const m = Math.min(30, Math.max(5, minutes || 0));
     const h = Math.min(3000, Math.max(500, rate || 0));
     const computedLoss = r * (m / 60) * h;
-    const computedSavings = computedLoss * AUTO_RATE;
+    const computedSavings = computedLoss * (autoPct / 100);
     return { loss: computedLoss, savings: computedSavings, payback: computedSavings > 0 ? PROJECT_COST / computedSavings : NaN };
-  }, [requests, minutes, rate]);
+  }, [requests, minutes, rate, autoPct]);
 
   const numberLocale = lang === 'en' ? 'en-US' : 'ru-RU';
 
@@ -117,6 +124,15 @@ export default function AgentRoiCalculator({ lang = 'ru' }: { lang?: AgentsLang 
             <div>
               <label htmlFor="roi-minutes" className="d-label text-sm font-medium">{copy.minutes}</label>
               <input id="roi-minutes" type="number" min={5} max={30} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="d-input h-12 w-full py-4 text-base" />
+            </div>
+            <div>
+              <div className="flex items-baseline justify-between gap-3">
+                <label htmlFor="roi-auto" className="d-label text-sm font-medium">{copy.assumption}</label>
+                <span className="text-[15px] font-bold tabular-nums text-[var(--d-ink)]" aria-live="polite">{autoPct}%</span>
+              </div>
+              <input id="roi-auto" type="range" min={40} max={90} step={1} value={autoPct} onChange={(e) => setAutoPct(Number(e.target.value))} className="mt-3 h-12 w-full" />
+              <div className="mt-1 flex justify-between text-[12px] d-faint tabular-nums"><span>40%</span><span>90%</span></div>
+              <p className="mt-1 text-[12px] d-faint">{copy.assumptionHint}</p>
             </div>
             <div>
               <label htmlFor="roi-rate" className="d-label text-sm font-medium">{copy.rate}</label>

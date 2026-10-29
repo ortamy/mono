@@ -12,8 +12,7 @@ export default function AgentCaseCard({ item, lang = 'ru' }: { item: AgentCase; 
   const Icon = AGENT_CASE_ICONS[item.preview];
   const href = agentsWorkPath(item.slug, lang);
   const openLabel = lang === 'en' ? `${item.title} — open case` : `${item.title} — открыть кейс`;
-  const savingsLabel = lang === 'en' ? 'Savings' : 'Экономия';
-  const paybackLabel = lang === 'en' ? 'Payback' : 'Окупаемость';
+  const demoNote = lang === 'en' ? 'Demo scenario — not a client result' : 'Демо-сценарий, не результат клиента';
   const discuss = lang === 'en' ? 'Discuss' : 'Обсудить';
 
   return (
@@ -49,16 +48,10 @@ export default function AgentCaseCard({ item, lang = 'ru' }: { item: AgentCase; 
           </h3>
           <p className="mt-2 text-[14px] leading-[1.6] d-muted">{item.subtitle}</p>
 
-          <dl className="mt-4 space-y-1.5 border-t border-[var(--d-line)] pt-4 text-[13px] leading-[1.55]">
-            <div className="flex items-baseline justify-between gap-3 whitespace-nowrap">
-              <dt className="d-faint">{savingsLabel}</dt>
-              <dd className="font-semibold tabular-nums text-[var(--d-ink)]">{item.savings}</dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-3 whitespace-nowrap">
-              <dt className="d-faint">{paybackLabel}</dt>
-              <dd className="font-semibold tabular-nums text-[var(--d-ink)]">{item.payback}</dd>
-            </div>
-          </dl>
+          {/* Честная рамка: сценарий, а не результат клиента. */}
+          <p className="mt-3 inline-flex rounded-full border border-[var(--d-line)] px-2.5 py-1 text-[11px] d-faint">
+            {demoNote}
+          </p>
 
           <AgentBeforeAfter item={item} compact lang={lang} />
 

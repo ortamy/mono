@@ -327,6 +327,10 @@ export default function EnHomePage() {
           <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
             <SectionHead label={site.portfolio.eyebrow} title={site.portfolio.title} lead={site.portfolio.lead} />
 
+            <p className="mt-4 max-w-[620px] text-[12px] leading-[1.5] text-agentos-faint">
+              Demo scenarios, not client results: the studio has no paying clients yet.
+            </p>
+
             <div className="mt-12 grid gap-4 sm:grid-cols-2">
               {cases.map((item, index) => (
                 <Link

@@ -124,7 +124,7 @@ export default function HomePage() {
 
             <div className="rounded-agentos border border-agentos-line bg-agentos-card">
               <div className="flex items-center justify-between border-b border-agentos-line px-5 py-4">
-                <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-faint">Результаты</span>
+                <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-faint">Ориентиры</span>
                 <span className="rounded-control bg-agentos-ink px-2 py-1 text-[10px] font-medium text-white">PD & AI</span>
               </div>
               <ul className="divide-y divide-agentos-line">
@@ -341,9 +341,9 @@ export default function HomePage() {
         <section id="cases" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
           <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
             <SectionHead
-              label="/ Кейсы"
-              title="Проекты, где дизайн считается в метриках"
-              lead="Часть портфолио — e-commerce и дашборды для SaaS. Каждый кейс — с задачей, решением и результатом."
+              label="/ Концепты"
+              title="Проекты портфолио — концепты, а не работы клиентов"
+              lead="Вымышленные бренды: задача, решение и экраны. Результатов клиентов здесь нет — студия ещё не вела этих проектов."
             />
 
             <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -380,7 +380,7 @@ export default function HomePage() {
               href="/design"
               className="mt-8 inline-flex items-center gap-1.5 text-[14px] font-medium text-agentos-ink underline underline-offset-4"
             >
-              Смотреть все проекты
+              Смотреть все концепты
               <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
             </Link>
           </div>
