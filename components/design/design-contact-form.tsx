@@ -94,9 +94,9 @@ export default function DesignContactForm() {
             className="d-input"
           >
             <option value="">Не определён</option>
-            <option value="до 25 000 ₽">до 25 000 ₽</option>
-            <option value="25 000–60 000 ₽">25 000–60 000 ₽</option>
-            <option value="60 000+ ₽">60 000+ ₽</option>
+            <option value="до $300">до $300</option>
+            <option value="$300–$700">$300–$700</option>
+            <option value="$700+">$700+</option>
           </select>
         </div>
 

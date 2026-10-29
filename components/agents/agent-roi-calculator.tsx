@@ -5,7 +5,7 @@ import { ArrowRight, Calculator } from 'lucide-react';
 import type { AgentsLang } from '@/lib/locale';
 
 /** Стоимость проекта «под ключ» для расчёта окупаемости. */
-const PROJECT_COST = 150000;
+const PROJECT_COST = 1700;
 /** Доля диалогов без человека по умолчанию — это допущение, а не обещание. */
 const DEFAULT_AUTO_PCT = 74;
 
@@ -33,14 +33,14 @@ const COPY: Record<AgentsLang, {
     lead: 'Посчитайте за 20 секунд. Долю диалогов без человека задаёте сами — это допущение, а не обещание агента.',
     requests: 'Обращений в месяц',
     minutes: 'Среднее время на ответ, мин (5–30)',
-    rate: 'Ставка оператора, ₽/час (500–3 000)',
+    rate: 'Ставка оператора, $/час (6–30)',
     assumption: 'Доля диалогов без человека',
     assumptionHint: 'Допущение для расчёта: 40–90%.',
     basedOn: 'На основе ваших данных и допущения:',
     losing: 'Вы теряете',
     save: 'С агентом сэкономите',
     payback: 'Окупаемость проекта',
-    note: 'Расчёт ориентировочный: доля диалогов без человека — ваше допущение, проект — 150 000 ₽. Точную цифру фиксируем после диагностики.',
+    note: 'Расчёт ориентировочный: доля диалогов без человека — ваше допущение, проект — $1,700. Точную цифру фиксируем после диагностики.',
     cta: 'Получить расчёт',
     perMonth: '/мес',
     lessThanMonth: 'меньше месяца',
@@ -51,14 +51,14 @@ const COPY: Record<AgentsLang, {
     lead: 'A 20-second estimate. You set the share of conversations handled without a human — it is an assumption, not a promise.',
     requests: 'Requests per month',
     minutes: 'Average time to reply, min (5–30)',
-    rate: 'Operator rate, ₽/hour (500–3,000)',
+    rate: 'Operator rate, $/hour (6–30)',
     assumption: 'Share of conversations without a human',
     assumptionHint: 'Assumption for the calculation: 40–90%.',
     basedOn: 'Based on your numbers and the assumption:',
     losing: 'You lose',
     save: 'You save with an agent',
     payback: 'Project payback',
-    note: 'Ballpark only: the share without a human is your assumption, the project is 150,000 ₽. We lock the exact figure after a diagnostic.',
+    note: 'Ballpark only: the share without a human is your assumption, the project is $1,700. We lock the exact figure after a diagnostic.',
     cta: 'Get quote',
     perMonth: '/mo',
     lessThanMonth: 'less than a month',
@@ -66,9 +66,9 @@ const COPY: Record<AgentsLang, {
   },
 };
 
-function formatRub(value: number, lang: AgentsLang): string {
-  const locale = lang === 'en' ? 'en-US' : 'ru-RU';
-  return `${Math.round(value).toLocaleString(locale)} ₽`;
+function formatUsd(value: number, lang: AgentsLang): string {
+  const locale = lang === 'en' ? 'en-US' : 'en-US';
+  return `$${Math.round(value).toLocaleString(locale)}`;
 }
 
 function formatPayback(months: number, lang: AgentsLang): string {
@@ -83,13 +83,13 @@ export default function AgentRoiCalculator({ lang = 'ru' }: { lang?: AgentsLang 
   const copy = COPY[lang];
   const [requests, setRequests] = useState(800);
   const [minutes, setMinutes] = useState(12);
-  const [rate, setRate] = useState(800);
+  const [rate, setRate] = useState(9);
   const [autoPct, setAutoPct] = useState(DEFAULT_AUTO_PCT);
 
   const { loss, savings, payback } = useMemo(() => {
     const r = Math.min(5000, Math.max(100, requests || 0));
     const m = Math.min(30, Math.max(5, minutes || 0));
-    const h = Math.min(3000, Math.max(500, rate || 0));
+    const h = Math.min(35, Math.max(5, rate || 0));
     const computedLoss = r * (m / 60) * h;
     const computedSavings = computedLoss * (autoPct / 100);
     return { loss: computedLoss, savings: computedSavings, payback: computedSavings > 0 ? PROJECT_COST / computedSavings : NaN };
@@ -136,7 +136,7 @@ export default function AgentRoiCalculator({ lang = 'ru' }: { lang?: AgentsLang 
             </div>
             <div>
               <label htmlFor="roi-rate" className="d-label text-sm font-medium">{copy.rate}</label>
-              <input id="roi-rate" type="number" min={500} max={3000} step={50} value={rate} onChange={(e) => setRate(Number(e.target.value))} className="d-input h-12 w-full py-4 text-base" />
+              <input id="roi-rate" type="number" min={5} max={35} step={1} value={rate} onChange={(e) => setRate(Number(e.target.value))} className="d-input h-12 w-full py-4 text-base" />
             </div>
           </div>
           <div className="d-card flex flex-col p-6 sm:p-7" aria-live="polite">
@@ -144,11 +144,11 @@ export default function AgentRoiCalculator({ lang = 'ru' }: { lang?: AgentsLang 
             <dl className="mt-4 space-y-4">
               <div className="border-b border-[var(--d-line)] pb-4">
                 <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">{copy.losing}</dt>
-                <dd className="mt-1 text-3xl font-bold tabular-nums text-[var(--d-ink)] sm:text-4xl">{formatRub(loss, lang)}{copy.perMonth}</dd>
+                <dd className="mt-1 text-3xl font-bold tabular-nums text-[var(--d-ink)] sm:text-4xl">{formatUsd(loss, lang)}{copy.perMonth}</dd>
               </div>
               <div className="border-b border-[var(--d-line)] pb-4">
                 <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">{copy.save}</dt>
-                <dd className="mt-1 text-3xl font-bold tabular-nums text-[var(--d-ink)] sm:text-4xl">{formatRub(savings, lang)}{copy.perMonth}</dd>
+                <dd className="mt-1 text-3xl font-bold tabular-nums text-[var(--d-ink)] sm:text-4xl">{formatUsd(savings, lang)}{copy.perMonth}</dd>
               </div>
               <div>
                 <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">{copy.payback}</dt>

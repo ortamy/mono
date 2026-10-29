@@ -3,13 +3,13 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Calculator } from 'lucide-react';
 
-/** Внедрение «под ключ» — нижняя граница вилки 200–500К. */
-const PROJECT_COST = 200000;
+/** Внедрение «под ключ» — нижняя граница вилки $2,200–$5,500. */
+const PROJECT_COST = 2200;
 /** Доля потерь SDR на квалификацию, которую забирает агент. */
 const SAVINGS_RATE = 0.6;
 
-function formatRub(value: number): string {
-  return `${Math.round(value).toLocaleString('ru-RU')} ₽`;
+function formatUsd(value: number): string {
+  return `$${Math.round(value).toLocaleString('en-US')}`;
 }
 
 function formatPayback(months: number): string {
@@ -30,12 +30,12 @@ function clamp(value: number, min: number, max: number, fallback: number): numbe
 export default function SalesAgentB2bRoi() {
   const [leads, setLeads] = useState(400);
   const [minutes, setMinutes] = useState(30);
-  const [rate, setRate] = useState(1200);
+  const [rate, setRate] = useState(13);
 
   const { loss, savings, payback } = useMemo(() => {
     const l = clamp(leads, 100, 5000, 400);
     const m = clamp(minutes, 5, 60, 30);
-    const r = clamp(rate, 500, 3000, 1200);
+    const r = clamp(rate, 5, 35, 13);
     const computedLoss = l * (m / 60) * r;
     const computedSavings = computedLoss * SAVINGS_RATE;
     return {
@@ -105,14 +105,14 @@ export default function SalesAgentB2bRoi() {
           </div>
           <div>
             <label htmlFor="b2b-roi-rate" className="d-label text-sm font-medium">
-              Ставка SDR, ₽/час (500–3000)
+              Ставка SDR, $/час (6–30)
             </label>
             <input
               id="b2b-roi-rate"
               type="number"
-              min={500}
-              max={3000}
-              step={50}
+              min={5}
+              max={35}
+              step={1}
               value={rate}
               onChange={(e) => setRate(Number(e.target.value))}
               className="d-input mt-2 h-12 w-full py-4 text-base"
@@ -124,13 +124,13 @@ export default function SalesAgentB2bRoi() {
             <div className="border-b border-[var(--d-line)] pb-4">
               <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">Вы теряете</dt>
               <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-[var(--d-ink)]">
-                {formatRub(loss)}/мес
+                {formatUsd(loss)}/мес
               </dd>
             </div>
             <div className="border-b border-[var(--d-line)] pb-4">
               <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">С агентом сэкономите</dt>
               <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-[var(--d-ink)]">
-                {formatRub(savings)}/мес
+                {formatUsd(savings)}/мес
               </dd>
             </div>
             <div>
@@ -141,7 +141,7 @@ export default function SalesAgentB2bRoi() {
             </div>
           </dl>
           <p className="mt-4 text-[12px] leading-[1.55] d-faint">
-            Формула: лиды × время × ставка. Экономия — 60% потерь. Проект — 200 000 ₽ (вилка 200–500К). Точную цифру фиксируем после диагностики.
+            Формула: лиды × время × ставка. Экономия — 60% потерь. Проект — $2,200 (вилка $2,200–$5,500). Точную цифру фиксируем после диагностики.
           </p>
           <a
             href="/agents/#contact"

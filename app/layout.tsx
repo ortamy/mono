@@ -58,7 +58,7 @@ export const metadata: Metadata = {
  *
  * Позиционирование — AI-агенты для e-commerce и SaaS: RAG, поддержка,
  * продажи и контент. Границы цен берутся из AGENT_PRICE_RANGE
- * (пилот от 50 000 ₽, enterprise от 350 000 ₽).
+ * (пилот от $600, enterprise от $4,000).
  */
 const structuredData = JSON.stringify({
   '@context': 'https://schema.org',

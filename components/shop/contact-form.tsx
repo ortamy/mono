@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Форма заявки главной страницы.
  *
  * Отправляет на POST /api/design-lead — тот же роут, что и портфолио: у главной
@@ -20,7 +20,7 @@ const HANDLE = 'mono_supporty';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
-const BUDGETS = ['до 25 000 ₽', '25 000–60 000 ₽', '60 000–150 000 ₽', '150 000+ ₽', 'не определён'];
+const BUDGETS = ['до $300', '$300–$700', '$700–$1,700', '$1,700+', 'не определён'];
 
 export default function ContactForm({ source = 'home' }: { source?: 'home' | 'contact' }) {
   const [form, setForm] = useState<ContactFormValues>({

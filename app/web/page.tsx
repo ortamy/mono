@@ -20,7 +20,7 @@ import type { AnalyticsConfig, FormConfig, SiteConfig } from '@/lib/data-types';
 import type { CalculatorConfig, Case, FAQItem, Guarantee, PricingContent, ProcessStep } from '@/lib/web-types';
 
 export const metadata: Metadata = buildMetadata({
-  title: 'Сайты и лендинги с результатом в заявках | mono',
+  title: 'Сайты и лендинги с результатом в заявках',
   description: 'Система привлечения клиентов с измеримым результатом. Пакеты, ROI-калькулятор и прозрачный процесс.',
   path: '/web',
 });

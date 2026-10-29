@@ -16,7 +16,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Mail, Send, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
 import Logo from '@/components/logo';
 import LocaleSwitch from '@/components/navigation/locale-switch';
 import { cn } from '@/lib/utils';
@@ -123,20 +122,18 @@ export default function SiteMenu({
   }, [open, onKeyDown]);
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          ref={panelRef}
-          id="site-menu"
-          role="dialog"
-          aria-modal="true"
-          aria-label={copy.menu}
-          className="fixed inset-0 z-[70] flex flex-col bg-[var(--hdr-bg)] text-[var(--hdr-ink)]"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
-        >
+    <div
+      ref={panelRef}
+      id="site-menu"
+      role="dialog"
+      aria-modal={open}
+      aria-hidden={!open}
+      aria-label={copy.menu}
+      className={cn(
+        'fixed inset-0 z-[70] flex flex-col bg-[var(--hdr-bg)] text-[var(--hdr-ink)] transition-opacity duration-200',
+        open ? 'visible opacity-100' : 'invisible pointer-events-none opacity-0',
+      )}
+    >
           <div className="shrink-0 border-b border-[var(--hdr-line)]">
             <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-4 px-5 sm:px-8">
               <Link
@@ -251,8 +248,6 @@ export default function SiteMenu({
               </div>
             </div>
           </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </div>
   );
 }

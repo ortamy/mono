@@ -1,10 +1,10 @@
 {
   "fields": [
     { "id": "niche", "type": "select", "label": "Ниша", "options": ["Салон красоты", "Автосервис", "Отель", "Фитнес", "Другое"] },
-    { "id": "check", "type": "number", "label": "Средний чек, ₽", "placeholder": "5000" },
+    { "id": "check", "type": "number", "label": "Средний чек, $", "placeholder": "50" },
     { "id": "clients", "type": "number", "label": "Дополнительных клиентов в месяц", "placeholder": "20" }
   ],
-  "output_template": "Прогноз: {clients} клиентов × {check} ₽ = {revenue} ₽/мес дополнительной выручки. Окупаемость пакета «Рост» — {payback} мес.",
+  "output_template": "Прогноз: {clients} клиентов × {check} $ = {revenue} $/мес дополнительной выручки. Окупаемость пакета «Рост» — {payback} мес.",
   "disclaimer": "Прогноз ориентировочный, точная оценка — на первом звонке.",
-  "growth_price": 80000
+  "growth_price": 900
 }

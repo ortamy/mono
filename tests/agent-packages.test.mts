@@ -24,10 +24,10 @@ check('EN titles', en.map((p) => p.title).join('|') === 'Pilot|Standard|Enterpri
 check('RU prices from', ru.every((p) => p.price.startsWith('от ')));
 check('EN prices from', en.every((p) => p.price.toLowerCase().startsWith('from ')));
 check('no exact RU prices', ru.every((p) => !/^\d/.test(p.price)));
-check('RU pilot 50k', ru[0].price === 'от 50 000 ₽');
-check('RU standard 150k', ru[1].price === 'от 150 000 ₽');
-check('RU enterprise 350k', ru[2].price === 'от 350 000 ₽');
-check('RU support 30k/mo', ru[3].price === 'от 30 000 ₽/мес');
+check('RU pilot $600', ru[0].price === 'от $600');
+check('RU standard $1,800', ru[1].price === 'от $1,800');
+check('RU enterprise $4,000', ru[2].price === 'от $4,000');
+check('RU support $400/mo', ru[3].price === 'от $400/мес');
 check('EN pilot $600', en[0].price === 'from $600');
 check('EN standard $1,800', en[1].price === 'from $1,800');
 check('EN enterprise $4,000', en[2].price === 'from $4,000');
@@ -45,9 +45,9 @@ check('pilot/standard/enterprise have term', ru.slice(0, 3).every((p) => Boolean
 check('FAQ RU question', AGENT_PRICING_FAQ.ru.q === 'Сколько стоит внедрение?');
 check(
   'FAQ RU answer has from-prices',
-  AGENT_PRICING_FAQ.ru.a.includes('от 50 000 ₽')
-    && AGENT_PRICING_FAQ.ru.a.includes('от 150 000 ₽')
-    && AGENT_PRICING_FAQ.ru.a.includes('от 350 000 ₽'),
+  AGENT_PRICING_FAQ.ru.a.includes('от $600')
+    && AGENT_PRICING_FAQ.ru.a.includes('от $1,800')
+    && AGENT_PRICING_FAQ.ru.a.includes('от $4,000'),
 );
 check('FAQ EN question', AGENT_PRICING_FAQ.en.q === 'How much does implementation cost?');
 check(
@@ -61,7 +61,7 @@ const pageRu = readFileSync(new URL('../app/agents/page.tsx', import.meta.url), 
 check('RU page imports packages', pageRu.includes("from '@/data/agent-packages'"));
 check('RU page uses AgentPackagesSection', pageRu.includes('<AgentPackagesSection'));
 check('RU FAQ uses pricing copy', pageRu.includes('AGENT_PRICING_FAQ.ru'));
-check('old exact diagnostic price gone from FAQ', !pageRu.includes('Диагностика — 15 000 ₽'));
+check('old exact diagnostic price gone from FAQ', !pageRu.includes('Диагностика — $170'));
 
 const pageEn = readFileSync(new URL('../app/en/agents/page.tsx', import.meta.url), 'utf8');
 check('EN page exists', pageEn.includes("lang=\"en\"") || pageEn.includes("lang='en'"));

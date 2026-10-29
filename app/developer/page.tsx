@@ -4,6 +4,16 @@ import SiteFooter from '@/components/site-footer';
 import HotelDemoPreview from '@/components/developer/hotel-demo-preview';
 import DeveloperForm from '@/components/developer/developer-form';
 import FounderBlock from '@/components/marketing/founder-block';
+import { buildMetadata } from '@/lib/meta';
+
+// /developer — отдельный нишевый лендинг для отелей. Без своего metadata он
+// наследовал дефолтный title /about, поэтому страницы было не отличить в выдаче.
+export const metadata = buildMetadata({
+  title: 'Сайты для отелей под ключ за 7 дней',
+  description:
+    'Сайт гостевого дома или отеля под ключ: структура, дизайн, бронирование и заявки в WhatsApp. Меньше комиссии Booking, больше прямых броней.',
+  path: '/developer',
+});
 
 export const dynamic = 'force-static';
 
@@ -12,7 +22,6 @@ interface DeveloperPackage {
   name: string;
   price: string;
   price_usd: number;
-  price_rub: number;
   features: string[];
 }
 
@@ -76,10 +85,8 @@ export default function DeveloperPage() {
                 {i === 1 && <span className="absolute top-2 right-2 text-xs bg-agentos-ink text-agentos-bg px-2 py-1 rounded">Популярный</span>}
                 <h3 className="font-semibold mb-2">{p.name}</h3>
                 <div className="mb-3">
-                  <p className="text-3xl font-bold text-[var(--d-ink)]">{p.price} GEL</p>
-                  <p className="text-sm text-agentos-subtle flex flex-wrap gap-4">
-                    ≊ ${p.price_usd} / ≊ {p.price_rub} ₽
-                  </p>
+                  <p className="text-3xl font-bold text-[var(--d-ink)]">${p.price_usd}</p>
+                  <p className="text-sm text-agentos-subtle">≈ {p.price}</p>
                 </div>
                 <ul className="text-agentos-muted text-sm">{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
               </div>

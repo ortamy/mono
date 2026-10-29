@@ -904,7 +904,7 @@ function SalesDashboard() {
               <AgentAvatar name="Север-Трейд" size="2.4cqw" />
               <div>
                 <div style={{ fontFamily: SANS, fontSize: '1.2cqw', fontWeight: 600 }}>Север-Трейд</div>
-                <div style={{ fontFamily: MONO, fontSize: '1.05cqw', color: AGENT_THEME.slate }}>сделка 480 000 ₽ · годовой план</div>
+                <div style={{ fontFamily: MONO, fontSize: '1.05cqw', color: AGENT_THEME.slate }}>сделка $5,300 · годовой план</div>
               </div>
             </div>
             <Progress value={70} />
@@ -1217,9 +1217,9 @@ function AnalystSummary() {
       <ScreenHeader brand="Analyst" period="февраль 2026" action="Telegram" />
       <div className="mt-[1.2cqw] flex h-[calc(100%-7cqw)] flex-col gap-[1cqw] px-[2cqw] pb-[2cqw]">
         <div className="grid grid-cols-4 gap-[1.1cqw]">
-          <StatBlock label="Выручка" value="4,1 млн ₽" delta="+9%" />
+          <StatBlock label="Выручка" value="$45,500" delta="+9%" />
           <StatBlock label="Заказы" value="8 240" delta="+6%" />
-          <StatBlock label="Ср. чек" value="498 ₽" note="по всем кабинетам" />
+          <StatBlock label="Ср. чек" value="$55" note="по всем кабинетам" />
           <StatBlock label="Возвраты" value="3,2%" delta="−0,8 п.п." />
         </div>
         <div className="grid min-h-0 flex-1 grid-cols-[1fr_1fr] gap-[1.4cqw]">

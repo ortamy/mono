@@ -124,7 +124,7 @@ function examplesCount(count: number): string {
 }
 
 export const metadata: Metadata = {
-  title: 'Демо-сайты с AI-консьержем | mono',
+  title: 'Демо-сайты с AI-консьержем',
   description:
     'Живые демо-сайты с AI-консьержем: стоматология, отели, ресторан, кухни, салон красоты, автосервис и винодельня.',
 };

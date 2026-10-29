@@ -148,12 +148,12 @@ try {
   // 4. Обычный ответ модели не трогаем: эскалация не должна срабатывать на
   //    любой текст, иначе бот будет звать менеджера на каждый вопрос.
   calls = [];
-  modelReply = 'Сайт под ключ стоит от 180 000 ₽. Расскажите о задаче — подскажу точнее.';
+  modelReply = 'Сайт под ключ стоит от $2,000. Расскажите о задаче — подскажу точнее.';
   const normal = await chat('У меня есть другая задача', 'qual-normal-1');
 
   check('normal: status 200', normal.status === 200);
   check('normal: no escalation', normal.body?.type !== 'human_escalation');
-  check('normal: reply kept', String(normal.body?.reply).includes('180 000'));
+  check('normal: reply kept', String(normal.body?.reply).includes('$2,000'));
   check('normal: no Telegram notification', callsTo('api.telegram.org').length === 0);
 } finally {
   globalThis.fetch = realFetch;

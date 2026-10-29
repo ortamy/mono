@@ -113,7 +113,7 @@ export default function SiteHeader(_props: SiteHeaderProps) {
         </Link>
 
         <div className="flex items-center gap-2">
-          <nav aria-label={copy.nav} className="hidden items-center gap-5 lg:flex">
+          <nav aria-label={copy.nav} className="hidden items-center gap-4 lg:flex xl:gap-5">
             {links.map((link) =>
               link.href.startsWith('#') || link.external ? (
                 <a
@@ -121,7 +121,7 @@ export default function SiteHeader(_props: SiteHeaderProps) {
                   href={link.href}
                   target={link.external ? '_blank' : undefined}
                   rel={link.external ? 'noreferrer' : undefined}
-                  className="text-[13px] font-medium text-[var(--hdr-muted)] transition-colors hover:text-[var(--hdr-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]"
+                  className="whitespace-nowrap text-[13px] font-medium text-[var(--hdr-muted)] transition-colors hover:text-[var(--hdr-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]"
                 >
                   {link.label}
                 </a>
@@ -131,7 +131,7 @@ export default function SiteHeader(_props: SiteHeaderProps) {
                   href={link.href}
                   aria-current={isCurrent(link.href) ? 'page' : undefined}
                   className={cn(
-                    'text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]',
+                    'whitespace-nowrap text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]',
                     isCurrent(link.href)
                       ? 'text-[var(--hdr-ink)]'
                       : 'text-[var(--hdr-muted)] hover:text-[var(--hdr-ink)]',

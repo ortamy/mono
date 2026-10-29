@@ -38,7 +38,7 @@ const QUERIES: Query[] = [
   {
     icon: BarChart3,
     title: 'Выручка за неделю',
-    last: '4,1 млн ₽ за вчера по WB',
+    last: '$45,500 за вчера по WB',
     time: '09:14',
     active: true,
     badge: '2',
@@ -202,7 +202,7 @@ export default function AnalystPreview() {
                       Выручка
                     </div>
                     <div className="flex items-baseline gap-[0.5cqw]">
-                      <span className="text-[1.7cqw] font-bold tabular-nums tracking-[-0.04em]">4,1 млн ₽</span>
+                      <span className="text-[1.7cqw] font-bold tabular-nums tracking-[-0.04em]">$45,500</span>
                       <span className="text-[0.85cqw] tabular-nums" style={{ color: OK }}>
                         +9%
                       </span>

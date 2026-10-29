@@ -31,7 +31,7 @@ import { TELEGRAM } from '@/lib/header-nav';
 export const metadata: Metadata = buildMetadata({
   title: 'Voice AI administrator for business',
   description:
-    'AI answers calls 24/7 in a natural voice: quotes your prices, books appointments and sends the transcript to Telegram. 14-day pilot — 150 GEL ($50), turnkey setup — from $1,500.',
+    'AI answers calls 24/7 in a natural voice: quotes your prices, books appointments and sends the transcript to Telegram. 14-day pilot — $50 (≈ 150 GEL), turnkey setup — from $1,500.',
   path: '/en/voice',
   languages: { ru: '/voice', en: '/en/voice', 'x-default': '/voice' },
 });
@@ -96,8 +96,8 @@ const PLANS = [
     kicker: 'Voice test',
     title: '14-day pilot',
     priceEyebrow: 'one-time',
-    price: '150',
-    priceNote: 'GEL or $50 · 14 days',
+    price: '$50',
+    priceNote: '≈ 150 GEL · 14 days',
     desc: 'Test the voice quality and the scenario on your price list. Test only: a hard minute cap, no rollover and no auto-renewal.',
     features: [
       'One number and basic telephony',
@@ -115,7 +115,7 @@ const PLANS = [
     title: 'Turnkey setup',
     priceEyebrow: 'from',
     price: '$1,500',
-    priceNote: 'USD · one-time',
+    priceNote: '≈ 4,500 GEL · one-time',
     desc: 'The full solution: scenario, number, integrations and the first month of support. A one-time fee instead of a subscription at launch.',
     features: [
       'Scenario built around your prices and rules',
@@ -134,7 +134,7 @@ const PLANS = [
 const SUBSCRIPTION = {
   title: 'Support and call minutes',
   price: '$200',
-  note: 'from · per month',
+  note: 'from · per month · ≈ 600 GEL',
   desc: 'Line monitoring, scenario updates and a package of call minutes. We size the exact package after the pilot, based on your call volume.',
   items: ['Support and line monitoring', 'Call minutes included', 'Scenario changes on request'],
 };
@@ -157,7 +157,7 @@ const FAQ = [
     a: 'A phone number, price list, working hours and booking rules. We launch the pilot by hand in 1–2 days; turnkey setup takes 1–2 weeks. Test calls happen before the AI takes over a real line.',
   },
   {
-    q: 'Why is the pilot 150 GEL and setup from $1,500?',
+    q: 'Why is the pilot $50 and setup from $1,500?',
     a: 'The pilot is a voice test on a limited number of minutes: no integrations and no process rework. Turnkey setup covers the scenario for your prices and rules, the number, CRM integration, test calls and the first month of support. That is a one-time project, not a subscription.',
   },
   {

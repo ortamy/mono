@@ -247,5 +247,21 @@ for (const [ruPath, enPath] of [
   check(`sitemap pairs ${ruPath} with ${enPath}`, sitemap.includes(`'${enPath}'`), enPath);
 }
 
+// KA-заглушки не должны попадать в карту и должны быть noindex: иначе в индексе
+// висят тонкие страницы с русским текстом «заглушка».
+const KA_STUBS: Array<[string, string]> = [
+  ['/ka/audit', 'app/ka/audit/page.tsx'],
+  ['/ka/web', 'app/ka/web/page.tsx'],
+  ['/ka/about', 'app/ka/about/page.tsx'],
+  ['/ka/privacy', 'app/ka/privacy/page.tsx'],
+];
+for (const [path, file] of KA_STUBS) {
+  check(`sitemap excludes ${path}`, !sitemap.includes(`'${path}'`));
+  check(`${path} is noindex`, read(file).includes('index: false') && read(file).includes('follow: false'));
+}
+
+// /demo — витрина живых демо; сам хаб индексируется, демо-сайты остаются noindex.
+check('sitemap lists the demo hub', sitemap.includes("canonicalPageUrl('/demo')"));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

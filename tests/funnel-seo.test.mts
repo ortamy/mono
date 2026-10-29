@@ -49,8 +49,8 @@ check('packages export AGENT_PRICE_RANGE', packagesSrc.includes('export const AG
 const ru = AGENT_PACKAGES.ru;
 const low = ru.find((p) => p.id === 'pilot')?.price;
 const high = ru.find((p) => p.id === 'enterprise')?.price;
-check('pilot is the low offer', low === 'от 50 000 ₽', String(low));
-check('enterprise is the high offer', high === 'от 350 000 ₽', String(high));
+check('pilot is the low offer', low === 'от $600', String(low));
+check('enterprise is the high offer', high === 'от $4,000', String(high));
 
 check('JSON-LD uses AGENT_PRICE_RANGE', layoutSrc.includes('AGENT_PRICE_RANGE'));
 check('JSON-LD no longer hardcodes 15000/150000', !layoutSrc.includes("lowPrice: '15000'") && !layoutSrc.includes("highPrice: '150000'"));
@@ -122,7 +122,7 @@ check(
   'design page does not sell the free UX audit for 15 000',
   (() => {
     const designSrc = read('../app/design/page.tsx');
-    return !designSrc.includes("price: 'от 15 000 ₽'") && /price:\s*['\"]Бесплатно['\"]/.test(designSrc);
+    return !designSrc.includes('\u20BD') && /price:\s*['\"]Бесплатно['\"]/.test(designSrc);
   })(),
 );
 

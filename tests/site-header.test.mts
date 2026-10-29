@@ -80,13 +80,14 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has three groups', ru.length === 3, String(ru.length));
-// 10 = 3+2+5. После реструктуризации 2026-10-29: «Услуги» → «Агенты»,
-// E-commerce и Стек убраны, «Портфолио» → «Дизайн», «Web» → «AI Development»,
-// Brand удалён, Блог переехал из «Работ» в «Студию».
-check('menu covers 10 sections', ru.flatMap((g) => g.links).length === 10);
+// 12 = 4+3+5. P0-фикс 2026-10-29: добавлены «Цены» в «Продукт» и «Кейсы»
+// в «Работы», поэтому меню стало шире, но коммерческие точки теперь видны.
+check('menu covers 12 sections', ru.flatMap((g) => g.links).length === 12);
 check('menu links the product site', ru.flatMap((g) => g.links).some((l) => l.label === 'Консьерж' && l.href === '/concierge'));
 check('menu links agents (renamed from services)', ru.flatMap((g) => g.links).some((l) => l.label === 'Агенты' && l.href === '/agents'));
 check('menu links the voice AI page', ru.flatMap((g) => g.links).some((l) => l.label === 'Голосовой AI' && l.href === '/voice'));
+check('menu links pricing', ru.flatMap((g) => g.links).some((l) => l.label === 'Цены' && l.href === '/pricing'));
+check('menu links cases', ru.flatMap((g) => g.links).some((l) => l.label === 'Кейсы' && l.href === '/agents#work'));
 check('menu links design (renamed from portfolio)', ru.flatMap((g) => g.links).some((l) => l.label === 'Дизайн' && l.href === '/design'));
 check('menu links AI development (renamed from web)', ru.flatMap((g) => g.links).some((l) => l.label === 'AI Development' && l.href === '/web'));
 check('menu moved blog into studio', ru[2].links.some((l) => l.label === 'Блог' && l.href === '/blog'));
@@ -95,27 +96,33 @@ check(
   !ru.flatMap((g) => g.links).some((l) => ['/mono', '/brand', '/stack', '/e-commerce'].includes(l.href)),
 );
 check('every menu href is a site path', ru.every((g) => g.links.every((l) => l.href.startsWith('/'))));
-check('inline slot is capped at 4 links', topLinks('ru').length === 4);
+check('inline slot shows six commercial links', topLinks('ru').length === 6);
+check(
+  'inline slot includes pricing and cases',
+  topLinks('ru').some((l) => l.href === '/pricing') && topLinks('ru').some((l) => l.href === '/agents#work'),
+);
 
 /* ------------------------- английское меню и CTA -------------------------- */
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has three groups', en.length === 3, String(en.length));
-check('en menu covers the same 10 sections', enLinks.length === 10, String(enLinks.length));
+check('en menu covers 10 sections', enLinks.length === 10, String(enLinks.length));
 check('EN menu links the voice AI page', enLinks.some((l) => l.label === 'Voice AI' && l.href === '/en/voice'));
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
 // клиент с запада попадал в русский текст.
 check('every EN menu href stays under /en/', enLinks.every((l) => l.href.startsWith('/en/')), enLinks.map((l) => l.href).join(' '));
-check('EN menu inline slot is EN too', topLinks('en').length === 4 && topLinks('en').every((l) => l.href.startsWith('/en/')));
+check('EN menu inline slot is EN too', topLinks('en').length === 6 && topLinks('en').every((l) => l.href.startsWith('/en/')));
 check(
   'EN menu links the EN product pages',
-  ['/en/concierge', '/en/agents', '/en/voice'].every((href) => enLinks.some((l) => l.href === href)),
+  ['/en/concierge', '/en/agents', '/en/voice', '/en/pricing'].every((href) => enLinks.some((l) => l.href === href)),
 );
 check(
   'EN menu links the EN studio pages',
-  ['/en/about', '/en/contact', '/en/privacy', '/en/'].every((href) => enLinks.some((l) => l.href === href)),
+  ['/en/about', '/en/contact', '/en/privacy'].every((href) => enLinks.some((l) => l.href === href)),
 );
+check('EN menu has no Home', !enLinks.some((l) => l.label === 'Home' && l.href === '/en/'));
+check('EN menu has Pricing', enLinks.some((l) => l.label === 'Pricing' && l.href === '/en/pricing'));
 check(
   'EN menu moved blog into studio',
   en[2].links.some((l) => l.label === 'Blog' && l.href === '/en/blog'),
@@ -219,7 +226,7 @@ for (const [section, files] of Object.entries(ANCHOR_HOSTS)) {
 check(
   '/stack uses real sections, not agents anchors',
   sectionLinks('/stack', 'ru').every((l) => !l.href.startsWith('#')) &&
-    sectionLinks('/stack', 'ru').length === 4,
+    sectionLinks('/stack', 'ru').length === 6,
 );
 
 /* ------------------------ контекстные ссылки EN-страниц -------------------- */
@@ -245,7 +252,7 @@ check(
 // /en/pricing — витрина тарифов без якорей: общий EN-набор ссылок.
 check(
   'EN pricing falls back to the EN menu links',
-  sectionLinks('/en/pricing', 'en').length === 4 && sectionLinks('/en/pricing', 'en').every((l) => l.href.startsWith('/en/')),
+  sectionLinks('/en/pricing', 'en').length === 6 && sectionLinks('/en/pricing', 'en').every((l) => l.href.startsWith('/en/')),
   sectionLinks('/en/pricing', 'en').map((l) => l.href).join(),
 );
 check(
@@ -307,6 +314,19 @@ check(
   'menu logo links to the language home',
   menuSrc.includes('homeHref') && menuSrc.includes('href={homeHref}') && menuSrc.includes("'/en/'"),
 );
+// P0: меню должно быть в SSR-разметке, а не монтироваться только после клика.
+// Поэтому никаких AnimatePresence/open && и скрытие через CSS.
+check(
+  'menu links are always rendered server-side',
+  !menuSrc.includes('AnimatePresence') &&
+    !menuSrc.includes('{open && (') &&
+    menuSrc.includes('aria-hidden={!open}'),
+);
+check(
+  'closed menu is hidden with CSS, not unmounted',
+  menuSrc.includes("open ? 'visible opacity-100'") &&
+    menuSrc.includes('invisible pointer-events-none opacity-0'),
+);
 // Подвал теперь языко-зависимый: с EN-страницы логотип ведёт на /en/, а не на
 // русскую главную, иначе переход по логотипу выглядел бы как потеря языка.
 // Поэтому литерала href="/" в файле больше нет — проверяем вычисленный homeHref.
@@ -319,7 +339,37 @@ check(
   'footer accepts a lang prop',
   /lang\?: Lang/.test(footerSrc) && footerSrc.includes("lang = 'ru'"),
 );
+check(
+  'footer links pricing, demo and cases',
+  footerSrc.includes("href: '/pricing'") &&
+    footerSrc.includes("href: '/demo/'") &&
+    footerSrc.includes("href: '/agents#work'"),
+);
 check('design footer links to the site home', read('components/design/design-footer.tsx').includes('href="/"'));
+
+/* --------------------------- главная: «Для кого» --------------------------- */
+
+const homeSrc = read('app/page.tsx');
+check(
+  'home has a use-case block for clinics, hotels and salons',
+  homeSrc.includes('Для кого') &&
+    homeSrc.includes('/demo/dental-house/') &&
+    homeSrc.includes('/demo/hotel/') &&
+    homeSrc.includes('/demo/beauty/'),
+);
+
+/* --------------------------- SEO: titles и заглушки ------------------------ */
+
+check(
+  'web title has no manual brand suffix',
+  !read('app/web/page.tsx').includes("| mono'"),
+);
+check(
+  'demo title has no manual brand suffix',
+  !read('app/demo/page.tsx').includes("| mono'"),
+);
+check('about has its own metadata', read('app/about/page.tsx').includes('buildMetadata'));
+check('developer has its own metadata', read('app/developer/page.tsx').includes('buildMetadata'));
 
 /* ------------------------- одна шапка на всех страницах ------------------- */
 

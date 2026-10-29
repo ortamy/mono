@@ -14,24 +14,24 @@ export interface TurnoverBand {
   value: string;
   /** Подпись для выпадающего списка формы. */
   label: string;
-  /** Оценка годовой экономии на своём магазине, ₽. */
+  /** Оценка годовой экономии на своём магазине, USD. */
   savings: number;
 }
 
 const TURNOVER_LABELS_EN: Record<string, string> = {
   '100-500k': '$1k–$5k / mo',
-  '500k-1M': '$5k–$10k / mo',
-  '1-3M': '$10k–$30k / mo',
-  '3-10M': '$30k–$100k / mo',
-  '10M+': '$100k+ / mo',
+  '500k-1M': '$5k–$11k / mo',
+  '1-3M': '$11k–$33k / mo',
+  '3-10M': '$33k–$111k / mo',
+  '10M+': '$111k+ / mo',
 };
 
 export const TURNOVER_BANDS: TurnoverBand[] = [
-  { value: '100-500k', label: '100 тыс — 500 тыс ₽/мес', savings: 300_000 },
-  { value: '500k-1M', label: '500 тыс — 1 млн ₽/мес', savings: 900_000 },
-  { value: '1-3M', label: '1 — 3 млн ₽/мес', savings: 2_400_000 },
-  { value: '3-10M', label: '3 — 10 млн ₽/мес', savings: 7_800_000 },
-  { value: '10M+', label: 'больше 10 млн ₽/мес', savings: 18_000_000 },
+  { value: '100-500k', label: '$1,000 — $5,000/мес', savings: 3_300 },
+  { value: '500k-1M', label: '$5,000 — $11,000/мес', savings: 10_000 },
+  { value: '1-3M', label: '$11,000 — $33,000/мес', savings: 26_700 },
+  { value: '3-10M', label: '$33,000 — $111,000/мес', savings: 86_700 },
+  { value: '10M+', label: 'больше $111,000/мес', savings: 200_000 },
 ];
 
 const BY_VALUE = new Map(TURNOVER_BANDS.map((band) => [band.value, band]));

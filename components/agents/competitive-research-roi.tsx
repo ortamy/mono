@@ -3,13 +3,13 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Calculator } from 'lucide-react';
 
-/** Внедрение «под ключ» — нижняя оценка вилки 200–500К. */
-const PROJECT_COST = 100000;
+/** Внедрение «под ключ» — нижняя оценка вилки $2,200–$5,500. */
+const PROJECT_COST = 1100;
 /** Доля рутины, которую агент забирает у маркетолога. */
 const SAVINGS_RATE = 0.8;
 
-function formatRub(value: number): string {
-  return `${Math.round(value).toLocaleString('ru-RU')} ₽`;
+function formatUsd(value: number): string {
+  return `$${Math.round(value).toLocaleString('en-US')}`;
 }
 
 function formatPayback(months: number): string {
@@ -30,12 +30,12 @@ function clamp(value: number, min: number, max: number, fallback: number): numbe
 export default function CompetitiveResearchRoi() {
   const [sites, setSites] = useState(12);
   const [hours, setHours] = useState(4);
-  const [rate, setRate] = useState(1500);
+  const [rate, setRate] = useState(17);
 
   const { loss, savings, payback } = useMemo(() => {
     const s = clamp(sites, 5, 100, 12);
     const h = clamp(hours, 1, 8, 4);
-    const r = clamp(rate, 500, 3000, 1500);
+    const r = clamp(rate, 5, 35, 17);
     const computedLoss = s * h * r;
     const computedSavings = computedLoss * SAVINGS_RATE;
     return {
@@ -104,14 +104,14 @@ export default function CompetitiveResearchRoi() {
           </div>
           <div>
             <label htmlFor="cr-roi-rate" className="d-label text-sm font-medium">
-              Ставка маркетолога, ₽/час (500–3000)
+              Ставка маркетолога, $/час (6–30)
             </label>
             <input
               id="cr-roi-rate"
               type="number"
-              min={500}
-              max={3000}
-              step={50}
+              min={5}
+              max={35}
+              step={1}
               value={rate}
               onChange={(e) => setRate(Number(e.target.value))}
               className="d-input mt-2 h-12 w-full py-4 text-base"
@@ -122,11 +122,11 @@ export default function CompetitiveResearchRoi() {
           <dl className="space-y-4">
             <div className="border-b border-[var(--d-line)] pb-4">
               <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">Вы теряете</dt>
-              <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-[var(--d-ink)]">{formatRub(loss)}/мес</dd>
+              <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-[var(--d-ink)]">{formatUsd(loss)}/мес</dd>
             </div>
             <div className="border-b border-[var(--d-line)] pb-4">
               <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">С агентом сэкономите</dt>
-              <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-agentos-up">{formatRub(savings)}/мес</dd>
+              <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-agentos-up">{formatUsd(savings)}/мес</dd>
             </div>
             <div>
               <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">Окупаемость</dt>
@@ -134,7 +134,7 @@ export default function CompetitiveResearchRoi() {
             </div>
           </dl>
           <p className="mt-4 text-[12px] leading-[1.55] d-faint">
-            Формула: сайты × время × ставка. Агент забирает 80% рутины; внедрение — 100 000 ₽ (вилка 200–500К).
+            Формула: сайты × время × ставка. Агент забирает 80% рутины; внедрение — $1,100 (вилка $2,200–$5,500).
           </p>
           <a
             href="/agents/#contact"

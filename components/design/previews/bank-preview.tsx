@@ -6,9 +6,9 @@
 import { DARK as C } from './mono-tokens';
 
 const CATS: [string, string, number][] = [
-  ['Налоги', '86 400 ₽', 46],
-  ['Поставщики', '184 000 ₽', 34],
-  ['Зарплата', '120 000 ₽', 20],
+  ['Налоги', '$960', 46],
+  ['Поставщики', '$2,040', 34],
+  ['Зарплата', '$1,330', 20],
 ];
 
 const R = 34;
@@ -38,7 +38,7 @@ export default function BankPreview() {
             <span>Расчётный счёт</span>
             <span>ИП</span>
           </div>
-          <div className="mt-[2.6cqw] text-[4.4cqw] font-bold tracking-[-0.1cqw] tabular-nums">1 240 000 ₽</div>
+          <div className="mt-[2.6cqw] text-[4.4cqw] font-bold tracking-[-0.1cqw] tabular-nums">$13,800</div>
           <div className="mt-[2.6cqw] flex items-center justify-between text-[1.15cqw] opacity-70 tabular-nums">
             <span>•••• 4417</span>
             <span>Норд Бизнес</span>

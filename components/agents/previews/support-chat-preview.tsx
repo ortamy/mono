@@ -53,7 +53,7 @@ const MESSAGES: Message[] = [
   { from: 'agent', text: 'Да, цвет «мокко» — присылаю фото.', time: '14:05', photo: true },
   { from: 'system', text: 'Агент ищет в 1С… Найдено 3 заказа', time: '14:05' },
   { from: 'user', text: 'А доставка в Казань?', time: '14:06' },
-  { from: 'agent', text: 'Доставка в Казань — 2 дня, 1500 ₽.', time: '14:07' },
+  { from: 'agent', text: 'Доставка в Казань — 2 дня, $17.', time: '14:07' },
   { from: 'user', text: 'Спасибо!', time: '14:08' },
   { from: 'agent', text: 'Пожалуйста!', time: '14:09' },
 ];

@@ -29,7 +29,7 @@ const FLOW = [
 ];
 
 const COMPARE = [
-  { label: 'Стоимость', agent: '100К + 30К/мес', freelancer: '500 ₽/сайт', staff: '80 000 ₽/мес' },
+  { label: 'Стоимость', agent: '$1,100 + $330/мес', freelancer: '$6/сайт', staff: '$900/мес' },
   { label: 'Скорость', agent: 'каждый час', freelancer: 'раз в неделю', staff: 'раз в день' },
   { label: 'Работает', agent: '24/7', freelancer: 'по ТЗ', staff: '8 часов, 5/2' },
   { label: 'Масштаб', agent: 'не ограничен', freelancer: 'нужен новый фрилансер', staff: 'нужен новый сотрудник' },

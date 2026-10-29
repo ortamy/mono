@@ -7,10 +7,13 @@ import {
   Boxes,
   Check,
   Code2,
+  Hotel,
   MessageSquare,
   Mic,
+  Scissors,
   Send,
   Sparkles,
+  Stethoscope,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -68,6 +71,35 @@ const SERVICES: {
     points: ['App Router и SSR/SSG', 'SEO и метаданные', 'Аналитика и лид-формы'],
     href: '/web',
     cta: 'Про веб',
+  },
+];
+
+/**
+ * Ниши для блока «Для кого»: клиники, отели и салоны — самые понятные
+ * сценарии AI-консьержа. Ведём на живые демо, чтобы посетитель сразу видел
+ * продукт в своей отрасли, а не читал абстрактное описание.
+ */
+const AUDIENCES: { icon: LucideIcon; title: string; desc: string; href: string; cta: string }[] = [
+  {
+    icon: Stethoscope,
+    title: 'Клиники',
+    desc: 'Запись на процедуры, ответы по прайсу и напоминания — без пропущенных заявок.',
+    href: '/demo/dental-house/',
+    cta: 'Демо для клиники',
+  },
+  {
+    icon: Hotel,
+    title: 'Отели',
+    desc: 'Прямые брони, ответы гостям 24/7 и меньше комиссии агрегаторов.',
+    href: '/demo/hotel/',
+    cta: 'Демо для отеля',
+  },
+  {
+    icon: Scissors,
+    title: 'Салоны',
+    desc: 'Онлайн-запись, свободные слоты и ответы на частые вопросы без администратора.',
+    href: '/demo/beauty/',
+    cta: 'Демо для салона',
   },
 ];
 
@@ -291,6 +323,51 @@ export default function HomePage() {
 
                   <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-[13px] font-medium text-agentos-ink">
                     {service.cta}
+                    <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ДЛЯ КОГО — ниши, где AI-консьерж даёт быстрый и понятный результат.
+            Ведём на живые демо: это ближе к покупке, чем описание возможностей. */}
+        <section id="audiences" className="scroll-mt-20 border-b border-agentos-line">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
+            <SectionHead
+              label="/ Для кого"
+              title="Один сценарий — под вашу нишу"
+              lead="Посмотрите, как консьерж работает в клинике, отеле и салоне. Каждое демо — живой сайт с базой знаний и заявками в Telegram."
+            />
+
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {AUDIENCES.map(({ icon: Icon, title, desc, href, cta }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="group flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-ink sm:p-7"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
+                      aria-hidden="true"
+                    >
+                      <Icon size={18} strokeWidth={1.5} />
+                    </span>
+                    <ArrowUpRight
+                      size={16}
+                      strokeWidth={1.5}
+                      className="text-agentos-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-agentos-ink"
+                      aria-hidden="true"
+                    />
+                  </div>
+
+                  <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">{title}</h3>
+                  <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{desc}</p>
+
+                  <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-[13px] font-medium text-agentos-ink">
+                    {cta}
                     <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
                   </span>
                 </Link>

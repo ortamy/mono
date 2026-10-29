@@ -262,7 +262,7 @@ export async function POST(req: NextRequest) {
       `Маркетплейсы: ${data.marketplaces.length ? escapeHtml(data.marketplaces.join(', ')) : '—'}`,
       `Товар: ${data.product ? escapeHtml(data.product) : '—'}`,
       '',
-      `💰 Потенциальная экономия: ~${savings.toLocaleString('ru-RU')} ₽/год`,
+      `💰 Потенциальная экономия: ~$${savings.toLocaleString('en-US')}/год`,
     );
   }
 

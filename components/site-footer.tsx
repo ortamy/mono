@@ -39,6 +39,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Консьерж', href: '/concierge' },
         { label: 'Агенты', href: '/agents' },
         { label: 'Голосовой AI', href: '/voice' },
+        { label: 'Цены', href: '/pricing' },
       ],
     },
     {
@@ -57,6 +58,9 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         // «AI Development» — новое имя направления /web (бывшее «Web»).
         { label: 'AI Development', href: '/web' },
         { label: 'Аудит', href: '/audit' },
+        // Коммерческие точки, которые раньше жили только в шапке/на /concierge.
+        { label: 'Кейсы', href: '/agents#work' },
+        { label: 'Демо', href: '/demo/' },
       ],
     },
     {
@@ -96,6 +100,8 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       links: [
         { label: 'Blog', href: '/en/blog' },
         { label: 'Contact', href: '/en/contact' },
+        // Демо-хаб общий для RU/EN: отдельной английской витрины демо нет.
+        { label: 'Demo', href: '/demo/' },
       ],
     },
     {
@@ -116,6 +122,7 @@ const COPY: Record<'ru' | 'en', {
   lettersTitle: string;
   lettersText: string;
   rights: string;
+  currencyNote: string;
 }> = {
   ru: {
     logoAria: 'mono. — на главную',
@@ -124,6 +131,7 @@ const COPY: Record<'ru' | 'en', {
     lettersTitle: 'Письма mono.',
     lettersText: 'Разборы интерфейсов и внедрений AI — раз в месяц.',
     rights: 'Все права защищены.',
+    currencyNote: 'Цены в USD. Ориентир в GEL — по курсу 1 USD ≈ 3 GEL.',
   },
   en: {
     logoAria: 'mono. — home',
@@ -132,6 +140,7 @@ const COPY: Record<'ru' | 'en', {
     lettersTitle: 'Letters from mono.',
     lettersText: 'Interface teardowns and AI implementation notes — once a month.',
     rights: 'All rights reserved.',
+    currencyNote: 'Prices in USD. GEL equivalents are indicative at 1 USD ≈ 3 GEL.',
   },
 };
 
@@ -254,6 +263,7 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
             </a>
           </div>
         </div>
+        <p className="mt-3 text-[11px] leading-[1.5] text-agentos-faint">{copy.currencyNote}</p>
       </div>
     </footer>
   );

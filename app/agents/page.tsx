@@ -31,8 +31,8 @@ function getHeroVariant(dayOfWeek?: number): AgentsHeroVariant {
 }
 
 /** Цифры и метрики в hero-заголовке: жирнее, tabular-nums, цвет --d-ink. */
-const TITLE_METRIC_SPLIT = /(\d[\d\s]*%|\d[\d\s]*₽\/мес|\d+\s+(?:часов|секунд(?:ы)?|недели))/;
-const TITLE_METRIC_FULL = /^(?:\d[\d\s]*%|\d[\d\s]*₽\/мес|\d+\s+(?:часов|секунд(?:ы)?|недели))$/;
+const TITLE_METRIC_SPLIT = /(\d[\d\s]*%|\$[\d,]+\/мес|\d+\s+(?:часов|секунд(?:ы)?|недели))/;
+const TITLE_METRIC_FULL = /^(?:\d[\d\s]*%|\$[\d,]+\/мес|\d+\s+(?:часов|секунд(?:ы)?|недели))$/;
 
 function renderTitleWithMetrics(title: string) {
   return title.split(TITLE_METRIC_SPLIT).map((part, i) => {
@@ -158,7 +158,7 @@ const AGENT_TYPES = [
 
 /** Сравнение «найм оператора vs агент»: таблица под тарифами. */
 const HIRE_VS_AGENT = [
-  { label: 'Расходы в месяц', hire: '80 000–120 000 ₽ + налоги', agent: '50 000 ₽, смета фиксируется до старта' },
+  { label: 'Расходы в месяц', hire: '$900–$1,300 + налоги', agent: '$600, смета фиксируется до старта' },
   { label: 'Скорость ответа', hire: '5–15 минут в рабочее время', agent: '8 секунд, 24/7 без выходных' },
   { label: 'Масштаб', hire: 'Один человек — один диалог', agent: 'Сотни диалогов параллельно' },
   { label: 'Память о клиенте', hire: 'Забывает, уходит вместе с сотрудником', agent: 'Помнит всю историю в CRM' },

@@ -472,7 +472,7 @@ function Build({ s, p, items, values }: { s: DesignScreen; p: MockPalette; items
       ))}
       <line x1={472} y1={300} x2={676} y2={300} stroke={p.line} />
       <text x={472} y={330} fill={p.muted} fontSize={12}>Итого</text>
-      <text x={676} y={330} fill={p.ink} fontSize={18} fontWeight={700} textAnchor="end">{fitText(values[3] ?? '129 000 ₽', 110, 18, true)}</text>
+      <text x={676} y={330} fill={p.ink} fontSize={18} fontWeight={700} textAnchor="end">{fitText(values[3] ?? '$1,430', 110, 18, true)}</text>
       <Btn x={472} y={352} w={204} h={40} label={s.cta ?? 'Собрать конфигурацию'} p={p} />
     </g>
   );
@@ -660,7 +660,7 @@ function Receipt({ s, p, items, values }: { s: DesignScreen; p: MockPalette; ite
       {['Оплата', 'Сдача', 'Бонусы'].map((k, i) => (
         <g key={k}>
           <text x={224} y={272 + i * 24} fill={p.muted} fontSize={11}>{k}</text>
-          <text x={496} y={272 + i * 24} fill={p.muted} fontSize={11} textAnchor="end">{fitText(['карта •• 4417', '0 ₽', '+ 64 ₽'][i], 130, 11)}</text>
+          <text x={496} y={272 + i * 24} fill={p.muted} fontSize={11} textAnchor="end">{fitText(['карта •• 4417', '', '+ '][i], 130, 11)}</text>
         </g>
       ))}
       <line x1={224} y1={348} x2={496} y2={348} stroke={p.line} />
@@ -784,8 +784,8 @@ function Apiref({ s, p, items }: { s: DesignScreen; p: MockPalette; items: strin
   const textY = 132 + (lines.length - 1) * 26;
   const code: [string, string][] = [
     ['POST', '/v1/payments'],
-    ['amount', '1 290 ₽'],
-    ['currency', 'RUB'],
+    ['amount', ''],
+    ['currency', 'USD'],
   ];
   const res: [string, string][] = [
     ['"id"', '"pay_8f2a"'],

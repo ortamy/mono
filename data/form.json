@@ -9,7 +9,7 @@
   "privacy_href": "/privacy",
   "qualification": {
     "threshold": "<200k",
-    "message": "Ваш оборот пока ниже порога наших основных пакетов. Предлагаю пакет «Быстрый старт» от 25 000 ₽ или партнёрский вариант. Напишите, обсудим.",
+    "message": "Ваш оборот пока ниже порога наших основных пакетов. Предлагаю пакет «Быстрый старт» от $300 или партнёрский вариант. Напишите, обсудим.",
     "back_label": "Другой оборот"
   },
   "messages": {
@@ -29,13 +29,13 @@
       "type": "select",
       "required": true,
       "options": [
-        { "value": "<200k", "label": "< 200k ₽/мес" },
-        { "value": "200-500k", "label": "200–500k ₽/мес" },
-        { "value": "500k-3M", "label": "500k–3M ₽/мес" },
-        { "value": "3M+", "label": "3M+ ₽/мес" }
+        { "value": "<200k", "label": "< $2,200/мес" },
+        { "value": "200-500k", "label": "$2,200–$5,500/мес" },
+        { "value": "500k-3M", "label": "$5,500–$33,000/мес" },
+        { "value": "3M+", "label": "$33,000+/мес" }
       ]
     },
-    { "id": "goal", "label": "Цель по выручке на год", "type": "text", "placeholder": "Например, 5M ₽" },
+    { "id": "goal", "label": "Цель по выручке на год", "type": "text", "placeholder": "Например, $5,000" },
     { "id": "site", "label": "Ссылка на текущий сайт", "type": "url", "placeholder": "https://..." }
   ],
   "notes": "Отправка: provider=telegram требует секрет NEXT_PUBLIC_TELEGRAM_BOT_TOKEN (бот из @BotFather) и числовой telegram_chat_id. provider=web3forms требует NEXT_PUBLIC_WEB3FORMS_KEY. Без настроенного канала форма показывает сборщик данных с кнопкой «Открыть в Telegram» — лид не теряется."

@@ -40,7 +40,7 @@ export const EMAIL = 'monoai_support@proton.me';
 const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
   ru: [
     {
-      // Первые четыре пункта — ещё и запасной инлайн-набор шапки (topLinks):
+      // Первые пункты — ещё и запасной инлайн-набор шапки (topLinks):
       // «Консьерж» и «Агенты» стоят первыми, потому что это два входа в сайт
       // после разделения бренда (студия) и продукта (SaaS-консьерж).
       title: 'Продукт',
@@ -51,11 +51,17 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // меню (тест спроса), теперь решение принято: страница публичная и
         // стоит в меню рядом с остальными продуктовыми входами.
         { label: 'Голосовой AI', href: '/voice' },
+        // Цены — главный коммерческий вопрос; страница /pricing существовала,
+        // но жила только за ссылкой с /concierge. Теперь она в меню и подвале.
+        { label: 'Цены', href: '/pricing' },
       ],
     },
     {
       title: 'Работы',
       links: [
+        // «Кейсы» — временный якорь на кейсы AI-агентов, пока нет отдельного
+        // /cases. После появления хаба href меняется на '/cases'.
+        { label: 'Кейсы', href: '/agents#work' },
         // «Дизайн» — бывшее «Портфолио»: раздел /design остаётся, меняется
         // только подпись, чтобы пункт читался как направление, а не как архив.
         { label: 'Дизайн', href: '/design' },
@@ -94,6 +100,8 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // Английская копия /voice — app/en/voice/page.tsx. Пункт меню не может
         // вести в русский текст: см. правило «EN-меню только под /en/».
         { label: 'Voice AI', href: '/en/voice' },
+        // Pricing — та же коммерческая точка, что и «Цены» в RU-меню.
+        { label: 'Pricing', href: '/en/pricing' },
       ],
     },
     {
@@ -113,7 +121,8 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'About', href: '/en/about' },
         { label: 'Contact', href: '/en/contact' },
         { label: 'Privacy', href: '/en/privacy' },
-        { label: 'Home', href: '/en/' },
+        // Home убран: логотип уже ведёт на /en/, дублировать пункт незачем.
+        // Pricing добавлен выше, в Product — туда же, где он стоит в RU-меню.
         // Блог переехал из «Work» в «Studio» — то же изменение, что в RU-меню.
         { label: 'Blog', href: '/en/blog' },
       ],
@@ -127,9 +136,34 @@ export function navGroups(lang: Lang): NavGroup[] {
   return lang === 'en' ? GROUPS.en : GROUPS.ru;
 }
 
-/** Первые четыре пункта меню — запасной инлайн-набор для страниц без своих якорей. */
+/**
+ * Запасной инлайн-набор шапки для страниц без своих якорей.
+ *
+ * Это не «первые N пунктов», а осознанная витрина: на десктопе пользователь
+ * должен видеть продукты, цены и кейсы без открытия бургера. Полный набор
+ * групп рендерит SiteMenu — он теперь всегда присутствует в SSR-разметке.
+ */
+const TOP_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
+  ru: [
+    { label: 'Консьерж', href: '/concierge' },
+    { label: 'Агенты', href: '/agents' },
+    { label: 'Голосовой AI', href: '/voice' },
+    { label: 'Цены', href: '/pricing' },
+    { label: 'Кейсы', href: '/agents#work' },
+    { label: 'Дизайн', href: '/design' },
+  ],
+  en: [
+    { label: 'Concierge', href: '/en/concierge' },
+    { label: 'Agents', href: '/en/agents' },
+    { label: 'Voice AI', href: '/en/voice' },
+    { label: 'Pricing', href: '/en/pricing' },
+    { label: 'Cases', href: '/en/agents#work' },
+    { label: 'AI Development', href: '/en/web' },
+  ],
+};
+
 export function topLinks(lang: Lang): HeaderLink[] {
-  return navGroups(lang).flatMap((group) => group.links).slice(0, 4);
+  return lang === 'en' ? TOP_LINKS.en : TOP_LINKS.ru;
 }
 
 /* ------------------------- контекстные ссылки раздела ---------------------- */

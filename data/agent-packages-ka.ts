@@ -7,11 +7,11 @@ import type { AgentsLang } from '@/lib/locale';
 
 /* translators: do not modify the structure, only translate the text fields */
 export const AGENT_PRICE_RANGE = {
-  currency: 'RUB',
-  lowPrice: '50000',
-  highPrice: '350000',
+  currency: 'USD',
+  lowPrice: '600',
+  highPrice: '4000',
   offerCount: '4',
-  ogLine: 'Пилот от 50 000 ₽ · стандарт от 150 000 ₽ · enterprise от 350 000 ₽',
+  ogLine: 'Пилот от $600 · стандарт от $1,800 · enterprise от $4,000',
 } as const;
 
 /* translators: do not modify the structure, only translate the text fields */
@@ -33,7 +33,7 @@ export const AGENT_PACKAGES: Record<AgentsLang, AgentPackage[]> = {
     {
       id: 'pilot',
       title: 'Пилот',
-      price: 'от 50 000 ₽',
+      price: 'от $600',
       term: '5–7 дней',
       points: [
         'Аудит базы знаний',
@@ -46,7 +46,7 @@ export const AGENT_PACKAGES: Record<AgentsLang, AgentPackage[]> = {
     {
       id: 'standard',
       title: 'Стандарт',
-      price: 'от 150 000 ₽',
+      price: 'от $1,800',
       term: '2–3 недели',
       points: [
         'Все из «Пилот»',
@@ -62,7 +62,7 @@ export const AGENT_PACKAGES: Record<AgentsLang, AgentPackage[]> = {
     {
       id: 'enterprise',
       title: 'Enterprise',
-      price: 'от 350 000 ₽',
+      price: 'от $4,000',
       term: '4–6 недель',
       points: [
         'Все из «Стандарт»',
@@ -76,7 +76,7 @@ export const AGENT_PACKAGES: Record<AgentsLang, AgentPackage[]> = {
     {
       id: 'support',
       title: 'Поддержка',
-      price: 'от 30 000 ₽/мес',
+      price: 'от $400/мес',
       points: [
         'Мониторинг качества',
         'Обновление базы знаний',
@@ -150,7 +150,7 @@ export const AGENT_PRICING_COPY: Record<AgentsLang, { eyebrow: string; title: st
   ru: {
     eyebrow: 'Пакеты внедрения',
     title: 'Сколько стоит внедрение',
-    lead: 'Цены стартовые: точный чек фиксирую после 15-минутного созвона, чтобы не гадать по чужому ТЗ.',
+    lead: 'Цены в USD; ориентир в GEL — по курсу 1 USD ≈ 3 GEL. Точный чек фиксирую после 15-минутного созвона, чтобы не гадать по чужому ТЗ.',
     termLabel: 'Срок',
   },
   en: {
@@ -165,7 +165,7 @@ export const AGENT_PRICING_COPY: Record<AgentsLang, { eyebrow: string; title: st
 export const AGENT_PRICING_FAQ: Record<AgentsLang, { q: string; a: string }> = {
   ru: {
     q: 'Сколько стоит внедрение?',
-    a: 'Стоимость зависит от сложности. Пилот — от 50 000 ₽, стандартный проект — от 150 000 ₽, enterprise — от 350 000 ₽. Точную цену скажу после 15-минутного созвона, чтобы не гадать.',
+    a: 'Стоимость зависит от сложности. Пилот — от $600, стандартный проект — от $1,800, enterprise — от $4,000. Точную цену скажу после 15-минутного созвона, чтобы не гадать.',
   },
   en: {
     q: 'How much does implementation cost?',

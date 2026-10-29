@@ -91,14 +91,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /product — лендинг студии (сайты и ИИ-агенты под ключ): он не стал
     // главной после разделения, но остаётся самостоятельным входом в услуги.
     { url: canonicalPageUrl('/product'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
-    // /ka — заглушка «перевода нет» (noindex), в карту не входит: sitemap не
-    // должен предлагать краулеру страницу, закрытую от индексации.
-    { url: canonicalPageUrl('/ka/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
-    // /ka/agents — заглушка «перевода нет» (noindex), в карту не входит.
-    { url: canonicalPageUrl('/ka/web'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
-    { url: canonicalPageUrl('/ka/about'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
-    // /ka/contact — заглушка «перевода нет» (noindex), в карту не входит.
-    { url: canonicalPageUrl('/ka/privacy'), lastModified, changeFrequency: 'yearly', priority: 0.3 },
+    // KA-заглушки (/ka/audit, /ka/web, /ka/about, /ka/privacy) больше не в карте:
+    // это тонкие страницы без перевода, они закрыты noindex в своих page.tsx.
+    // /demo — витрина живых демо: индексируем хаб, сами демо-сайты остаются noindex.
+    { url: canonicalPageUrl('/demo'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
     // /audit — лид-магнит с формой, поэтому приоритет выше остальных разделов:
     // это второй по важности вход на сайт после главной.
     { url: canonicalPageUrl('/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },

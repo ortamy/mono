@@ -18,14 +18,14 @@ const LANGS = ['cURL', 'Node', 'Python', 'Go'];
 const CODE: [string, string][] = [
   ['POST', '/v1/payments'],
   ['Authorization', 'Bearer sk_test_···'],
-  ['amount', '1 290 ₽'],
-  ['currency', 'RUB'],
+  ['amount', '$14'],
+  ['currency', 'USD'],
 ];
 
 const RESP: [string, string][] = [
   ['id', '"pay_8f2a"'],
   ['status', '"succeeded"'],
-  ['amount', '129000'],
+  ['amount', '14'],
 ];
 
 export default function BasePreview() {

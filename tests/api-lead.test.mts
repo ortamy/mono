@@ -74,14 +74,14 @@ const sb = JSON.parse(captured.supabase[0].body);
 check('telegram chat_id', tg.chat_id === '-100999', String(tg.chat_id));
 check('telegram has name/phone', tg.text.includes('Иван') && tg.text.includes('+79991234567'));
 check('telegram marketplaces', tg.text.includes('WB, Ozon'));
-check('telegram economics 1-3M = 2 400 000', tg.text.includes('2') && tg.text.includes('400') && tg.text.includes('000'));
-check('supabase savings int', sb.calculated_savings === 2400000, String(sb.calculated_savings));
+check('telegram economics 1-3M = $26,700', tg.text.includes('$26,700'));
+check('supabase savings int', sb.calculated_savings === 26700, String(sb.calculated_savings));
 check('supabase row shape', sb.name === 'Иван' && sb.turnover === '1-3M' && Array.isArray(sb.marketplaces) && sb.source === 'landing');
 
 // 2. Все диапазоны оборота из формы дают верную экономию
 const EXPECT: Record<string, number> = {
-  '100-500k': 300000, '500k-1M': 900000, '1-3M': 2400000,
-  '3-10M': 7800000, '10M+': 18000000,
+  '100-500k': 3300, '500k-1M': 10000, '1-3M': 26700,
+  '3-10M': 86700, '10M+': 200000,
 };
 for (const [turnover, savings] of Object.entries(EXPECT)) {
   const before = captured.supabase.length;

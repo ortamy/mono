@@ -3,13 +3,13 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Calculator } from 'lucide-react';
 
-/** Стоимость проекта «под ключ» — нижняя граница вилки 70–150К (из кейса). */
-const PROJECT_COST = 70000;
+/** Стоимость проекта «под ключ» — нижняя граница вилки $780–$1,700 (из кейса). */
+const PROJECT_COST = 780;
 /** Доля экономии от автоматизации ручного анализа. */
 const SAVINGS_RATE = 0.7;
 
-function formatRub(value: number): string {
-  return `${Math.round(value).toLocaleString('ru-RU')} ₽`;
+function formatUsd(value: number): string {
+  return `$${Math.round(value).toLocaleString('en-US')}`;
 }
 
 function formatPayback(months: number): string {
@@ -30,11 +30,11 @@ function clamp(value: number, min: number, max: number, fallback: number): numbe
 export default function MarketplaceAnalystRoi() {
   const [items, setItems] = useState(1000);
   const [hoursPerWeek, setHoursPerWeek] = useState(10);
-  const [rate, setRate] = useState(1500);
+  const [rate, setRate] = useState(17);
 
   const { loss, savings, payback } = useMemo(() => {
     const hw = clamp(hoursPerWeek, 2, 40, 10);
-    const r = clamp(rate, 500, 3000, 1500);
+    const r = clamp(rate, 5, 35, 17);
     const computedLoss = hw * 4 * r; // 4 недели в месяц
     const computedSavings = computedLoss * SAVINGS_RATE;
     return {
@@ -103,14 +103,14 @@ export default function MarketplaceAnalystRoi() {
           </div>
           <div>
             <label htmlFor="ma-roi-rate" className="d-label text-sm font-medium">
-              Ставка аналитика, ₽/час (500–3000)
+              Ставка аналитика, $/час (6–30)
             </label>
             <input
               id="ma-roi-rate"
               type="number"
-              min={500}
-              max={3000}
-              step={50}
+              min={5}
+              max={35}
+              step={1}
               value={rate}
               onChange={(e) => setRate(Number(e.target.value))}
               className="d-input mt-2 h-12 w-full py-4 text-base"
@@ -122,13 +122,13 @@ export default function MarketplaceAnalystRoi() {
             <div className="border-b border-[var(--d-line)] pb-4">
               <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">Вы теряете</dt>
               <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-[var(--d-ink)]">
-                {formatRub(loss)}/мес
+                {formatUsd(loss)}/мес
               </dd>
             </div>
             <div className="border-b border-[var(--d-line)] pb-4">
               <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">С агентом сэкономите</dt>
               <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-[var(--d-ink)]">
-                {formatRub(savings)}/мес
+                {formatUsd(savings)}/мес
               </dd>
             </div>
             <div>
@@ -139,7 +139,7 @@ export default function MarketplaceAnalystRoi() {
             </div>
           </dl>
           <p className="mt-4 text-[12px] leading-[1.55] d-faint">
-            Формула: часы в неделю × 4 × ставка. Каталог — контекст масштаба, в расчёт не входит. Экономия — 70% потерь. Проект — 70 000 ₽ (вилка 70–150К). Точную цифру фиксируем после диагностики.
+            Формула: часы в неделю × 4 × ставка. Каталог — контекст масштаба, в расчёт не входит. Экономия — 70% потерь. Проект — $780 (вилка $780–$1,700). Точную цифру фиксируем после диагностики.
           </p>
           <a
             href="/agents/#contact"

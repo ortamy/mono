@@ -515,9 +515,9 @@ export const AGENT_CASES: AgentCase[] = [
       answer: 'Реклама стояла 4 дня: ДРР выросла до 14%.',
       sources: 'WB API · Ozon API',
       kpis: [
-        { label: 'Выручка', value: '4,1 млн ₽', delta: '+9%', up: true },
+        { label: 'Выручка', value: '$45,500', delta: '+9%', up: true },
         { label: 'Заказы', value: '8 240', delta: '+6%', up: true },
-        { label: 'Средний чек', value: '498 ₽', delta: '−0,8 п.п.', up: false },
+        { label: 'Средний чек', value: '$55', delta: '−0,8 п.п.', up: false },
         { label: 'ROI', value: '3,2%', delta: '', up: false },
       ],
       skus: [
@@ -590,7 +590,7 @@ export const AGENT_CASES: AgentCase[] = [
           values: ['38%', '34%', '18%', '10%', '6%', '3%', '1%'],
         },
         items: ['Выручка', 'Заказы', 'Средний чек', 'Возвраты'],
-        values: ['4,1 млн ₽', '8 240', '498 ₽', '3,2%'],
+        values: ['$45,500', '8 240', '$55', '3,2%'],
         desc: 'Утренняя сводка по всем кабинетам в одном экране: выручка, каналы и возвраты — приходит в Telegram до первого созвона.',
       },
       {

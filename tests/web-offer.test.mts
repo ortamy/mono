@@ -40,8 +40,8 @@ const pricing = JSON.parse(read('../content/web/web_pricing.json')) as {
 const pricingBlob = JSON.stringify(pricing);
 
 check(
-  'packages stay studio-priced 25/80/150k, not 299 GEL',
-  pricing.packages.map((pkg) => pkg.price).join('|') === 'от 25 000 ₽|от 80 000 ₽|от 150 000 ₽',
+  'packages stay studio-priced $300/$900/$1,700',
+  pricing.packages.map((pkg) => pkg.price).join('|') === 'от $300|от $900|от $1,700',
 );
 check(
   'no GEL constructor offer in pricing',
@@ -49,7 +49,7 @@ check(
 );
 check(
   'hero anchor names constructor vs studio',
-  /конструктор/i.test(pricing.anchor) && /25 000/.test(pricing.anchor),
+  /конструктор/i.test(pricing.anchor) && /\$300/.test(pricing.anchor),
 );
 check('trust triad has 3 items', Array.isArray(pricing.trust_triad) && pricing.trust_triad.length === 3);
 const triadBlob = JSON.stringify(pricing.trust_triad ?? []).toLowerCase();
@@ -64,7 +64,7 @@ check(
   'addons are SKUs with price',
   Array.isArray(pricing.addons) &&
     pricing.addons.length >= 3 &&
-    pricing.addons.every((addon) => Boolean(addon.name && addon.price && addon.price.includes('₽'))),
+    pricing.addons.every((addon) => Boolean(addon.name && addon.price && addon.price.includes('$'))),
 );
 
 const faq = JSON.parse(read('../content/web/web_faq.json')) as { q: string; a: string }[];

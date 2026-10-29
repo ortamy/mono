@@ -1,9 +1,9 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { ArrowRight, Calculator } from 'lucide-react';
-const PROJECT_COST = 300000;
+const PROJECT_COST = 3300;
 const AUTO_RATE = 0.7;
-function formatRub(v: number): string { return `${Math.round(v).toLocaleString('ru-RU')} ₽`; }
+function formatUsd(v: number): string { return `$${Math.round(v).toLocaleString('en-US')}`; }
 function formatPayback(m: number): string {
   if (!Number.isFinite(m) || m <= 0) return '—';
   if (m < 1) return 'меньше месяца';
@@ -16,11 +16,11 @@ function clamp(v: number, min: number, max: number, fb: number): number {
 export default function WbContentRoi() {
   const [sku, setSku] = useState(100);
   const [hours, setHours] = useState(3);
-  const [rate, setRate] = useState(1000);
+  const [rate, setRate] = useState(11);
   const { loss, savings, payback } = useMemo(() => {
     const s = clamp(sku, 10, 500, 100);
     const h = clamp(hours, 1, 8, 3);
-    const r = clamp(rate, 500, 3000, 1000);
+    const r = clamp(rate, 5, 35, 11);
     const l = s * h * r;
     const sv = l * AUTO_RATE;
     return { loss: l, savings: sv, payback: sv > 0 ? PROJECT_COST / sv : NaN };
@@ -52,26 +52,26 @@ export default function WbContentRoi() {
             <input id="wb-roi-hours" type="number" min={1} max={8} step={0.5} value={hours} onChange={(e) => setHours(Number(e.target.value))} className="d-input mt-2 h-12 w-full py-4 text-base" />
           </div>
           <div>
-            <label htmlFor="wb-roi-rate" className="d-label text-sm font-medium">Ставка контент-менеджера, ₽/час (500–3000)</label>
-            <input id="wb-roi-rate" type="number" min={500} max={3000} step={50} value={rate} onChange={(e) => setRate(Number(e.target.value))} className="d-input mt-2 h-12 w-full py-4 text-base" />
+            <label htmlFor="wb-roi-rate" className="d-label text-sm font-medium">Ставка контент-менеджера, $/час (6–30)</label>
+            <input id="wb-roi-rate" type="number" min={5} max={35} step={1} value={rate} onChange={(e) => setRate(Number(e.target.value))} className="d-input mt-2 h-12 w-full py-4 text-base" />
           </div>
         </div>
         <div className="flex flex-col rounded-lg bg-[var(--d-soft)] p-5 sm:p-6" aria-live="polite">
           <dl className="space-y-4">
             <div className="border-b border-[var(--d-line)] pb-4">
               <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">Вы теряете</dt>
-              <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-[var(--d-ink)]">{formatRub(loss)}/мес</dd>
+              <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-[var(--d-ink)]">{formatUsd(loss)}/мес</dd>
             </div>
             <div className="border-b border-[var(--d-line)] pb-4">
               <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">С агентом сэкономите</dt>
-              <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-agentos-up">{formatRub(savings)}/мес</dd>
+              <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-agentos-up">{formatUsd(savings)}/мес</dd>
             </div>
             <div>
               <dt className="text-[11px] uppercase tracking-[0.06em] d-faint">Окупаемость</dt>
               <dd className="mt-1 text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-[var(--d-ink)]">{formatPayback(payback)}</dd>
             </div>
           </dl>
-          <p className="mt-4 text-[12px] leading-[1.55] d-faint">Ориентир: −70% рутины, проект — 300 000 ₽ (середина вилки 200–500К).</p>
+          <p className="mt-4 text-[12px] leading-[1.55] d-faint">Ориентир: −70% рутины, проект — $3,300 (середина вилки $2,200–$5,500).</p>
           <a href="/agents/#contact" className="d-btn d-btn-primary mt-5 inline-flex h-14 min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold">Получить расчёт <ArrowRight size={16} strokeWidth={1.5} aria-hidden /></a>
         </div>
       </div>

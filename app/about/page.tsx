@@ -1,6 +1,17 @@
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import Reveal from '@/components/reveal';
+import { buildMetadata } from '@/lib/meta';
+
+// Раньше у /about не было своего metadata: страница получала дефолтный title
+// корневого layout и делила его с /developer. Теперь у каждой свой.
+export const metadata = buildMetadata({
+  title: 'О студии mono. — AI-агенты, голосовой AI и сайты',
+  description:
+    'Студия AI-разработки: проектируем и внедряем AI-агентов, голосовых администраторов и сайты, которые считаются в метриках.',
+  path: '/about',
+  languages: { ru: '/about', en: '/en/about' },
+});
 
 const PRINCIPLES = [
   { num: '01', title: 'Понятная задача', desc: 'Сначала разбираюсь в продукте, конкуренции и аудитории — затем берусь за дизайн.' },
