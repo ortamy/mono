@@ -99,7 +99,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: canonicalPageUrl('/ka/mono'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/ka/brand'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
     { url: canonicalPageUrl('/ka/about'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
-    { url: canonicalPageUrl('/ka/contact'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
+    // /ka/contact — заглушка «перевода нет» (noindex), в карту не входит.
     { url: canonicalPageUrl('/ka/privacy'), lastModified, changeFrequency: 'yearly', priority: 0.3 },
     // /audit — лид-магнит с формой, поэтому приоритет выше остальных разделов:
     // это второй по важности вход на сайт после главной.

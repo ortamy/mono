@@ -1,23 +1,23 @@
+import UnderConstruction from '@/components/UnderConstruction';
 import { buildMetadata } from '@/lib/meta';
-import ContactForm from '@/components/shop/contact-form';
-import siteKa from '@/data/site-ka.json';
 
-export const metadata = buildMetadata({
-  title: siteKa.footer.rights,
-  description: 'Расскажите о задаче — отвечу в течение рабочего дня. Форма, Telegram или WhatsApp.',
-  path: '/ka/contact',
-});
+/**
+ * /ka/contact раньше отдавал русский текст («Расскажите о задаче», форма) под
+ * грузинской шапкой — это не перевод, а имитация. Честнее та же заглушка, что
+ * у остальных непереведённых страниц: перевода нет, кнопка ведёт на русскую
+ * версию /contact.
+ *
+ * noindex: заглушка не должна попадать в индекс и в sitemap.
+ */
+export const metadata = {
+  ...buildMetadata({
+    title: 'ქართული თარგმანი ჯერ არ არის',
+    description: 'ამ გვერდის ქართული ვერსია ჯერ არ არსებობს. რუსული ვერსია იგივე გვერდია.',
+    path: '/ka/contact',
+  }),
+  robots: { index: false, follow: true },
+};
 
-export default function ContactPage() {
-  return (
-    <main id="main-content">
-      <h1>Расскажите о задаче</h1>
-      <p>Отвечу в течение рабочего дня. Удобный формат — форма на сайте, Telegram или WhatsApp.</p>
-      <div>
-        <a href="#" target="_blank" rel="noreferrer">Telegram</a>
-        <a href="https://wa.me/995501442150" target="_blank" rel="noreferrer">WhatsApp +995 501 442 150</a>
-      </div>
-      <ContactForm source="contact" />
-    </main>
-  );
+export default function KaContactPage() {
+  return <UnderConstruction lang="ka" fallbackHref="/contact/" />;
 }
