@@ -14,7 +14,7 @@
     "status": "Always online",
     "greeting": "Hello! I’m the Barbershop 21 concierge. How can I help?",
     "question": "How much is a haircut?",
-    "answer": "Haircuts start at 40 GEL. I can book you a slot: +995 501 442 150.",
+    "answer": "Haircuts start at 40 GEL. I can book you a slot: +995 XXX XX XX XX.",
     "quickReplies": ["Book a slot", "Ask about services", "How to get here"],
     "composerPlaceholder": "Message…",
     "caption": "This is how the widget looks on a client’s website"

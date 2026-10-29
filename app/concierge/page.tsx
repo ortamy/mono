@@ -158,7 +158,7 @@ function WidgetPreview() {
             Сколько стоит стрижка?
           </p>
           <p className="mr-auto max-w-[85%] rounded-2xl rounded-tl-[4px] bg-[#1E1E24] px-3.5 py-2.5 text-neutral-100">
-            Стрижка — от 40 GEL. Могу записать вас на удобное время: +995 501 442 150.
+            Стрижка — от 40 GEL. Могу записать вас на удобное время: +995 XXX XX XX XX.
           </p>
 
           <div className="space-y-2 pt-1">
