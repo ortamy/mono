@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { AccountError, registerAccount } from '@/lib/accounts/server';
 import { REFERRAL_COOKIE, normalizeReferralCodeOrNull } from '@/lib/affiliate';
 import { createReferralForAccount } from '@/lib/partners/server';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * Регистрация self-serve клиента.
@@ -32,7 +33,27 @@ const bodySchema = z.object({
   ref: z.string().trim().max(24).optional(),
 });
 
+/**
+ * Антиабьюз: без лимита регистрация позволяет массово создавать аккаунты по
+ * 200 бесплатных диалогов и сжигать бюджет LLM (P1 из аудита). 5 попыток на IP
+ * за 15 минут: живому человеку хватает, скрипту — нет.
+ */
+const REGISTER_RATE_LIMIT = { windowMs: 15 * 60 * 1000, max: 5 };
+
+function ipOf(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  return forwarded?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
+}
+
 export async function POST(request: NextRequest) {
+  const limit = await checkRateLimit(`account:register:${ipOf(request)}`, REGISTER_RATE_LIMIT);
+  if (limit.limited) {
+    return NextResponse.json(
+      { error: 'Слишком много попыток регистрации. Попробуйте позже.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } },
+    );
+  }
+
   let payload: unknown;
 
   try {

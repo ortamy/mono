@@ -190,9 +190,9 @@ export async function POST(req: NextRequest) {
   if (!isVoice && !isDemo) {
     lines.push(
       `Оборот: ${escapeHtml(turnoverLabel(data.turnover))}`,
-      `Сфера: ${data.leadSphare || '—'}`,
-      `Чаты/день: ${data.leadDailyChats || '—'}`,
-      `База знаний: ${data.leadKnowledgeBase || '—'}`,
+      `Сфера: ${data.leadSphare ? escapeHtml(data.leadSphare) : '—'}`,
+      `Чаты/день: ${data.leadDailyChats ? escapeHtml(data.leadDailyChats) : '—'}`,
+      `База знаний: ${data.leadKnowledgeBase ? escapeHtml(data.leadKnowledgeBase) : '—'}`,
     );
   }
 

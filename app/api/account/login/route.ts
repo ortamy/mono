@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { AccountError, loginAccount } from '@/lib/accounts/server';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * Вход по email и паролю.
@@ -19,7 +20,26 @@ const bodySchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+/**
+ * Антибрутфорс: 10 попыток на IP за 15 минут. Без лимита пароль можно
+ * подбирать, а каждый успешный вход даёт доступ к 200 бесплатным диалогам.
+ */
+const LOGIN_RATE_LIMIT = { windowMs: 15 * 60 * 1000, max: 10 };
+
+function ipOf(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  return forwarded?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
+}
+
 export async function POST(request: Request) {
+  const limit = await checkRateLimit(`account:login:${ipOf(request)}`, LOGIN_RATE_LIMIT);
+  if (limit.limited) {
+    return NextResponse.json(
+      { error: 'Слишком много попыток входа. Попробуйте позже.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfter) } },
+    );
+  }
+
   let payload: unknown;
 
   try {

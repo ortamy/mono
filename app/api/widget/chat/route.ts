@@ -227,6 +227,11 @@ function historyFromBody(value: unknown): ChatHistoryItem[] {
     )
     .slice(-12)
     .map((item) => ({ role: item.role, text: item.text.trim().slice(0, 1000) }))
+    // История приходит от клиента: подделанная реплика могла донести инструкции
+    // до модели в обход scanUserInput, который проверяет только текущее
+    // сообщение. Блокированные куски выбрасываем, «flagged» оставляем — это
+    // не атака, а неудачная шутка (P1 из аудита).
+    .filter((item) => scanUserInput(item.text).decision !== 'block')
 }
 
 function sessionIdFrom(dialogId: unknown, apiKey: string, ip: string): string {
