@@ -268,7 +268,7 @@ export default function ConciergeLandingPage() {
               </div>
 
               <ul className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-agentos-muted">
-                {['Без карты', 'Отмена в один клик', `${FREE_TRIAL_MESSAGES} бесплатных диалогов`].map((item) => (
+                {['Без карты', 'Отмена по запросу в Telegram', `${FREE_TRIAL_MESSAGES} бесплатных диалогов`].map((item) => (
                   <li key={item} className="inline-flex items-center gap-1.5">
                     <Check size={13} strokeWidth={2} className="text-agentos-ink" aria-hidden="true" />
                     {item}
@@ -550,9 +550,10 @@ export default function ConciergeLandingPage() {
             </div>
 
             <p className="mt-8 max-w-[640px] text-[13px] leading-[1.6] text-agentos-faint">
-              Оплата в USD картой или переводом. Бесплатно — {FREE_TRIAL_MESSAGES} диалогов: когда лимит
-              исчерпан, консьерж останавливается, а после подключения тарифа продолжает отвечать. На платных
-              тарифах лимита диалогов нет; отдельной платы за диалог сверх лимита тоже нет.
+              Оплата в USD: переводом по счёту, по ссылке банка (карта) или криптовалютой (USDT/USDC — в
+              кабинете). Бесплатно — {FREE_TRIAL_MESSAGES} диалогов: когда лимит исчерпан, консьерж
+              останавливается, а после подключения тарифа продолжает отвечать. На платных тарифах лимита
+              диалогов нет; отдельной платы за диалог сверх лимита тоже нет.
             </p>
           </div>
         </section>

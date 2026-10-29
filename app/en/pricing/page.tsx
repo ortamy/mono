@@ -162,6 +162,7 @@ export default function EnPricingPage() {
               and switch the plan on in your dashboard once the payment lands. The free-limit
               cap is lifted automatically — the snippet on your site stays as it is. Pay by
               bank transfer in USD; by card through the bank link we send with the invoice.
+              Or pay in crypto (USDT/USDC) in the dashboard: the payment is verified automatically.
             </p>
           </div>
         </Card>

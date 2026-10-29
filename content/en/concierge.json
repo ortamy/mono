@@ -7,7 +7,7 @@
     "sub": "A widget for your website: knowledge base, voice input and leads to Telegram. Live in five minutes, no code.",
     "primaryCta": { "label": "Start free", "href": "/register" },
     "secondaryCta": { "label": "Open demo", "href": "/login" },
-    "bullets": ["No credit card", "Cancel in one click", "{freeMessages} free dialogues"]
+    "bullets": ["No credit card", "Cancel on request via Telegram", "{freeMessages} free dialogues"]
   },
   "widgetPreview": {
     "title": "AI Concierge",
@@ -184,7 +184,7 @@
     "popularBadge": "Popular",
     "primaryCta": { "label": "Try free", "href": "/register" },
     "secondaryCta": { "label": "All plans", "href": "/en/pricing" },
-    "footnote": "Paid in USD by card or bank transfer. The free plan covers {freeMessages} dialogues: once the limit is reached the concierge stops and resumes when a plan is activated. Paid plans have no dialogue limit, and there is no separate per-dialogue charge."
+    "footnote": "Paid in USD: by bank transfer, by a bank link (card), or in crypto (USDT/USDC in the dashboard). The free plan covers {freeMessages} dialogues: once the limit is reached the concierge stops and resumes when a plan is activated. Paid plans have no dialogue limit, and there is no separate per-dialogue charge."
   },
   "finalCta": {
     "label": "/ Get started",
