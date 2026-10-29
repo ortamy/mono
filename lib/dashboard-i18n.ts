@@ -163,6 +163,9 @@ export interface DashboardMessages {
     polling: string;
     error: string;
     notConfigured: string;
+    /** Без сессии оплатить нельзя: показываем вход, а не «не удалось». */
+    loginTitle: string;
+    loginCta: string;
     close: string;
     expire: (minutes: number) => string;
     warning: string;
@@ -579,6 +582,8 @@ const ru: DashboardMessages = {
     polling: 'Проверяем блокчейн…',
     error: 'Не удалось создать счёт. Попробуйте ещё раз.',
     notConfigured: 'Оплата криптой пока не настроена — напишите в поддержку.',
+    loginTitle: 'Чтобы оплатить тариф, войдите в кабинет или создайте аккаунт — платёж привязывается к нему.',
+    loginCta: 'Войти и оплатить',
     close: 'Закрыть',
     expire: (minutes) => `Адрес действует ${minutes} минут.`,
     warning: 'Отправляйте только в указанной сети: перевод в другой сети дойдёт до чужого адреса.',
@@ -1094,6 +1099,8 @@ const en: DashboardMessages = {
     polling: 'Checking the blockchain…',
     error: 'Could not create the invoice. Please try again.',
     notConfigured: 'Crypto payments are not configured yet — please contact support.',
+    loginTitle: 'Sign in or create an account to pay — the payment is linked to the account.',
+    loginCta: 'Sign in and pay',
     close: 'Close',
     expire: (minutes) => `This address is valid for ${minutes} minutes.`,
     warning: 'Send in the stated network only: a transfer on another network goes to an unreachable address.',

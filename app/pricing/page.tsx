@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight, Check, MessageSquare } from 'lucide-react';
 import SiteHeader from '@/components/site-header';
 import { FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-packages';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
+import { CryptoCheckout } from '@/components/dashboard/crypto-checkout';
 import { buildMetadata } from '@/lib/meta';
 
 /**
@@ -129,6 +130,39 @@ export default function PricingPage() {
             </Card>
           ))}
         </div>
+
+        {/*
+          Self-serve checkout: основной способ — крипта через BlockBee
+          (USDT/USDC). Счёт создаётся сервером и привязывается к аккаунту,
+          поэтому без сессии модалка предлагает войти. Рядом — ручной путь
+          «по счёту» для тех, кому нужен TBC/банк.
+        */}
+        <Card className="mt-8">
+          <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+            <div className="max-w-[520px]">
+              <Eyebrow>Оплата</Eyebrow>
+              <h2 className="mt-2 text-[17px] font-semibold tracking-[-0.3px] text-agentos-ink">
+                Оплатите сразу — тариф включится сам
+              </h2>
+              <p className="mt-2 text-[13px] leading-[1.65] text-agentos-muted">
+                Криптовалюта USDT/USDC через BlockBee. Счёт привязывается к аккаунту, поэтому нужен вход;
+                тариф включается после подтверждения сети. Карты не подключаем — если нужен счёт на
+                компанию, оплата через TBC/банк.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <CryptoCheckout defaultPlanId="start" variant="solid" />
+              <a
+                href="https://t.me/mono_supporty"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+              >
+                Оплатить по счёту (TBC/банк)
+              </a>
+            </div>
+          </div>
+        </Card>
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-[13px]">
           <Link

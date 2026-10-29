@@ -72,9 +72,9 @@ check('card switches to «Подключите тариф»', cardCopySrc.includ
 check('card uses shared limit', cardSrc.includes('FREE_TRIAL_MESSAGES'));
 check('card exports its usage shape', cardSrc.includes('export interface FreeTrialUsage'));
 check('card keeps a usable fallback', cardSrc.includes('FALLBACK_USAGE'));
-// Кнопка апселла ведёт на страницу тарифов: либо /pricing, либо якорь #pricing
-// на главной — проверяем именно маршрут, а не конкретную его запись.
-check('card links the upsell to pricing', /href="\/#?pricing"/.test(cardSrc));
+// Апселл открывает модалку оплаты прямо в кабинете (P0-02): отдельный переход
+// на /pricing больше не нужен — крипто-checkout создаёт счёт на месте.
+check('card opens the checkout modal for the upsell', cardSrc.includes('<CryptoCheckout'));
 // Карточка не должна тянуть за собой слой аккаунтов: иначе она собирается
 // только вместе с ним, хотя лендинг и кабинет деплоятся независимо.
 check('card has no account-layer import', !cardSrc.includes('@/lib/accounts'));

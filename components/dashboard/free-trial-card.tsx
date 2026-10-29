@@ -17,8 +17,7 @@
  * «Использовано X из Y», и «Осталось X», и сумма сверх лимита.
  */
 
-import Link from 'next/link';
-import { ArrowUpRight, MessageSquare, TriangleAlert } from 'lucide-react';
+import { MessageSquare, TriangleAlert } from 'lucide-react';
 import { FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-packages';
 import { FREE_TRIAL } from '@/lib/dashboard-mock';
 import { cn } from '@/lib/utils';
@@ -139,13 +138,12 @@ export function FreeTrialCard({ usage = FALLBACK_USAGE }: FreeTrialCardProps) {
                     {t.trial.connectText}
                   </span>
                 </p>
-                <Link
-                  href="/pricing"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
-                >
-                  {t.trial.connectButton(STARTER_PRICE)}
-                  <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
-                </Link>
+                <CryptoCheckout
+                  defaultPlanId="start"
+                  variant="solid"
+                  label={t.trial.connectButton(STARTER_PRICE)}
+                  className="shrink-0"
+                />
               </div>
             ) : (
               <p className="mt-3 text-[12px] leading-[1.5] text-agentos-subtle">{t.trial.overLimit}</p>

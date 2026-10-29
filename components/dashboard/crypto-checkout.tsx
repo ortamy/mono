@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Bitcoin, CheckCircle2, Loader2, TriangleAlert, X } from 'lucide-react';
 
@@ -38,12 +39,16 @@ interface CryptoInvoice {
   minimumCoin: number;
 }
 
-type Status = 'idle' | 'loading' | 'ready' | 'error' | 'paid' | 'not-configured';
+type Status = 'idle' | 'loading' | 'ready' | 'error' | 'paid' | 'not-configured' | 'auth';
 
 interface CryptoCheckoutProps {
   /** Тариф, который открывается первым; остальные доступны в переключателе. */
   defaultPlanId?: CryptoPlanId;
   className?: string;
+  /** Своя подпись кнопки: в кабинете это «Подключить · $49/мес». */
+  label?: string;
+  /** solid — тёмная кнопка для главного CTA (кабинет, /pricing). */
+  variant?: 'outline' | 'solid';
 }
 
 /** Счёт живёт 30 минут — тот же TTL, что у интента на сервере. */
@@ -66,7 +71,7 @@ function isInvoice(value: unknown): value is CryptoInvoice {
   );
 }
 
-export function CryptoCheckout({ defaultPlanId, className }: CryptoCheckoutProps) {
+export function CryptoCheckout({ defaultPlanId, className, label, variant = 'outline' }: CryptoCheckoutProps) {
   const { t } = useDashboardI18n();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
@@ -86,8 +91,9 @@ export function CryptoCheckout({ defaultPlanId, className }: CryptoCheckoutProps
     async (signal?: AbortSignal) => {
       const token = sessionToken();
       if (!token) {
-        setStatus('error');
-        setError(t.crypto.error);
+        // Без сессии /api/payments/blockbee/create отвечает 401: показываем
+        // вход, а не «не удалось создать счёт» — это разные проблемы.
+        setStatus('auth');
         return;
       }
 
@@ -221,12 +227,15 @@ export function CryptoCheckout({ defaultPlanId, className }: CryptoCheckoutProps
         <button
           type="button"
           className={cn(
-            'inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card',
+            'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card',
+            variant === 'solid'
+              ? 'bg-agentos-ink text-white hover:bg-agentos-graphite'
+              : 'border border-agentos-line bg-agentos-card text-agentos-ink hover:bg-agentos-soft',
             className,
           )}
         >
           <Bitcoin size={14} strokeWidth={1.8} aria-hidden="true" />
-          {t.crypto.button}
+          {label ?? t.crypto.button}
         </button>
       </Dialog.Trigger>
 
@@ -320,6 +329,21 @@ export function CryptoCheckout({ defaultPlanId, className }: CryptoCheckoutProps
                 <TriangleAlert size={15} strokeWidth={1.7} className="mt-0.5 shrink-0 text-agentos-down" aria-hidden="true" />
                 {t.crypto.notConfigured}
               </p>
+            ) : null}
+
+            {status === 'auth' ? (
+              <div className="space-y-3">
+                <p className="flex items-start gap-2 rounded-[8px] border border-agentos-line bg-agentos-bg px-3.5 py-3 text-[13px] leading-[1.5] text-agentos-graphite">
+                  <TriangleAlert size={15} strokeWidth={1.7} className="mt-0.5 shrink-0 text-agentos-down" aria-hidden="true" />
+                  {t.crypto.loginTitle}
+                </p>
+                <Link
+                  href="/login"
+                  className="inline-flex h-9 items-center rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+                >
+                  {t.crypto.loginCta}
+                </Link>
+              </div>
             ) : null}
 
             {status === 'error' ? (
