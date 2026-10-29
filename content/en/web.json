@@ -43,7 +43,7 @@
         "Basic SEO",
         "Hosting for 1 year"
       ],
-      "roi": "At an average order of $60 and 5–10 new clients a month, it pays back in about a month",
+      "roi": "Ballpark: at a $60 average order and 5–10 new clients a month, the package pays back in about a month. A guideline, not a guarantee.",
       "term": "5–7 days",
       "cta": "Get quote"
     },
@@ -51,7 +51,7 @@
       "id": "growth",
       "name": "Growth",
       "price": "from $2,500",
-      "badge": "Most chosen",
+      "badge": "",
       "for": "Businesses with $10k–60k monthly revenue",
       "includes": [
         "Multi-page website (5–7 pages)",
@@ -61,7 +61,7 @@
         "Basic ad campaign",
         "1 month of support"
       ],
-      "roi": "20–35 new clients a month on studio cases; payback in 1–2 months",
+      "roi": "How many leads a site brings depends on the niche and traffic: we estimate on the first call, without promises borrowed from someone else’s case.",
       "term": "2–3 weeks",
       "cta": "Discuss project"
     },
@@ -80,7 +80,7 @@
         "A/B testing",
         "3 months of support and reporting"
       ],
-      "roi": "An investment in digital infrastructure with 2–3 months payback",
+      "roi": "Payback depends on scope and traffic — we estimate on the first call.",
       "term": "4–6 weeks",
       "cta": "Discuss project"
     }

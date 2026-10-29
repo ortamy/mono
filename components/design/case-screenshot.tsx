@@ -65,20 +65,26 @@ const THEMES: Record<PreviewKey, MockTheme> = {
   base: 'light',
 };
 
-/** Метрика для бейджа поверх макета. */
-export interface ScreenshotMetric {
-  value: string;
-  label: string;
-}
-
 /** Минимальные данные карточки, нужные для превью. */
 export interface ScreenshotItem {
   /** Ключ превью в реестре. */
   preview: string;
   /** Название проекта — для aria-label браузерного мокапа. */
   title: string;
-  /** Первая метрика попадает в бейдж поверх макета. */
-  metrics: readonly ScreenshotMetric[];
+  /**
+   * Метрика для бейджа поверх макета. У концептов портфолио её нет: цифры
+   * результата без клиента были бы выдуманными (см. data/design-cases.ts).
+   */
+  metrics?: readonly ScreenshotMetric[];
+}
+
+/**
+ * Метрика для бейджа поверх макета. Оставлена для экранов, где цифра — факт
+ * (например, срок запуска), а не «результат клиента».
+ */
+export interface ScreenshotMetric {
+  value: string;
+  label: string;
 }
 
 /** Один пункт реестра: мини-макет, домен и тема для адресной строки. */
@@ -113,7 +119,7 @@ export default function CaseScreenshot({
   className?: string;
 }) {
   const entry = registry[item.preview];
-  const metric = item.metrics[0];
+  const metric = item.metrics?.[0];
   // Ключ вне реестра — ошибка данных: молча не рисуем карточку, а не падаем.
   if (!entry) return null;
   const { Preview, domain, theme } = entry;

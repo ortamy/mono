@@ -38,15 +38,6 @@ export default function CaseCard({ item }: { item: DesignCase }) {
         </h3>
         <p className="mt-2 text-[14px] leading-[1.6] d-muted">{item.summary}</p>
 
-        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--d-line)] pt-4">
-          {item.metrics.slice(0, 2).map((m) => (
-            <div key={m.label}>
-              <div className="text-[15px] font-semibold text-[var(--d-ink)] tabular-nums">{m.value}</div>
-              <div className="text-[11px] d-faint">{m.label}</div>
-            </div>
-          ))}
-        </div>
-
         {/* Прямая ссылка на живой проект (если он есть). */}
         {item.url ? (
           <a

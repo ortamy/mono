@@ -2,7 +2,6 @@ import { ArrowRight, Send } from 'lucide-react';
 import { DESIGN_CASES } from '@/data/design-cases';
 import CaseCard from '@/components/design/case-card';
 import ClientLogos from '@/components/design/client-logos';
-import DesignTestimonials from '@/components/design/design-testimonials';
 import DesignContactForm from '@/components/design/design-contact-form';
 
 /* ---------- Данные секций ---------- */
@@ -40,7 +39,7 @@ const SERVICES = [
 
 const STATS = [
   { value: '2 года', label: 'в дизайне' },
-  { value: '10+', label: 'проектов' },
+  { value: String(DESIGN_CASES.length), label: 'концептов' },
   { value: '1', label: 'специалист' },
 ];
 
@@ -60,18 +59,17 @@ export default function DesignPage() {
       <section className="mx-auto max-w-[1100px] px-5 pb-20 pt-16 sm:px-8 sm:pb-28 sm:pt-24">
         <span className="inline-flex items-center gap-2 rounded-full border border-[var(--d-line)] px-3 py-1 text-[12px] d-muted">
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--d-ink)]" aria-hidden />
-          Открыт для проектов — январь 2026
+          Открыт для проектов — октябрь 2026
         </span>
 
         <h1 className="mt-6 text-[clamp(32px,5.2vw,56px)] font-bold leading-[1.06] tracking-[-1.8px] text-[var(--d-ink)]">
-          Увеличиваю конверсию сайтов
+          Проектирую интерфейсы
           <br />
-          <span className="d-faint">на 20–60% за 30 дней</span>
+          <span className="d-faint">для e-commerce, SaaS и финтеха</span>
         </h1>
 
         <p className="mt-6 max-w-[560px] text-[16px] leading-[1.65] d-muted">
-          UX/UI дизайн для e-commerce, SaaS и финтеха. Проектирую интерфейсы,
-          которые продают.
+          UX/UI дизайн: исследование, прототип, дизайн-система и адаптив под мобильные.
         </p>
 
         <div className="mt-8 flex flex-wrap gap-3">
@@ -95,8 +93,7 @@ export default function DesignPage() {
 
       <ClientLogos />
 
-      {/* РАБОТЫ */}
-      <section id="work" className="d-surface border-y border-[var(--d-line)] scroll-mt-20">
+      {/* РАБОТЫ */}      <section id="work" className="d-surface border-y border-[var(--d-line)] scroll-mt-20">
         <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -106,9 +103,9 @@ export default function DesignPage() {
               </h2>
             </div>
             <p className="max-w-[380px] text-[14px] leading-[1.6] d-muted">
-              Шесть клиентских кейсов и два собственных проекта — у каждого
-              свой первый экран, палитра и логика. Дизайн можно потрогать:
-              каждое превью собрано как настоящий сайт.
+              Концепты, а не работы клиентов: вымышленные бренды, у каждого свой
+              первый экран, палитра и логика. Дизайн можно потрогать — каждое
+              превью собрано как настоящий сайт.
             </p>
           </div>
 
@@ -120,8 +117,6 @@ export default function DesignPage() {
         </div>
       </section>
 
-      <DesignTestimonials />
-
       {/* УСЛУГИ */}
       <section id="services" className="mx-auto max-w-[1100px] scroll-mt-20 px-5 py-20 sm:px-8 sm:py-24">
         <p className="text-[11px] uppercase tracking-[0.08em] d-faint">Услуги</p>
@@ -131,7 +126,7 @@ export default function DesignPage() {
         <p className="mt-3 max-w-[560px] text-[14px] leading-[1.6] d-muted">
           Стоимость и сроки фиксируются до старта проекта. Никаких скрытых
           доплат и «сюрпризов» в процессе. Вы платите за продуктовый подход,
-          аналитику и измеримый бизнес-результат, а не просто за нарисованные
+          аналитику и работу по метрике, а не просто за нарисованные
           экраны.
         </p>
 

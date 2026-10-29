@@ -361,9 +361,9 @@ export default function HomePage() {
                   <p className="mt-2 line-clamp-2 text-[14px] leading-[1.6] text-agentos-muted">{item.summary}</p>
 
                   <div className="mt-auto flex items-center justify-between pt-5">
-                    <span className="inline-flex items-center gap-2 text-[13px] font-medium text-agentos-ink">
-                      {item.metrics[0]?.value}
-                      <span className="font-normal text-agentos-faint">{item.metrics[0]?.label}</span>
+                    {/* Метрик у концептов нет: цифры результата без клиента — выдумка. */}
+                    <span className="inline-flex items-center gap-2 text-[13px] text-agentos-faint">
+                      Концепт
                     </span>
                     <ArrowUpRight
                       size={16}

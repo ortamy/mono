@@ -85,6 +85,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
           <span className="rounded-full border border-[var(--d-line)] px-3 py-1 text-[12px] d-muted">
             {item.category} · {item.year}
           </span>
+          <span className="rounded-full border border-[var(--d-line)] px-3 py-1 text-[12px] d-muted">Концепт</span>
           {item.url ? (
             <a
               href={item.url}
@@ -101,6 +102,11 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
           {item.title}
         </h1>
         <p className="mt-4 max-w-[620px] text-[16px] leading-[1.65] d-muted">{item.summary}</p>
+        {/* Честная рамка: бренд и экраны вымышлены, результатов клиента здесь нет. */}
+        <p className="mt-3 max-w-[620px] text-[13px] leading-[1.6] d-faint">
+          Демонстрационный концепт: вымышленный бренд и иллюстративные экраны. Это не работа клиента и не
+          подтверждённый результат.
+        </p>
       </header>
 
       {/* Превью — свёрстанный первый экран проекта. */}
@@ -108,21 +114,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
         <CaseScreenshot item={item} />
       </div>
 
-      {/* Метрики */}
-      <div className="mx-auto mt-8 max-w-[1100px] px-5 sm:px-8">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {item.metrics.map((m) => (
-            <div key={m.label} className="d-card p-5 text-center sm:text-left">
-              <div className="text-[clamp(24px,3.5vw,30px)] font-bold tabular-nums text-[var(--d-ink)]">
-                {m.value}
-              </div>
-              <div className="mt-1 text-[13px] d-muted">{m.label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Задача / Решение / Результат */}
+      {/* Задача / Решение */}
       <div className="mx-auto mt-14 max-w-[820px] px-5 sm:px-8">
         <section className="border-t border-[var(--d-line)] py-8">
           <h2 className="text-[13px] uppercase tracking-[0.08em] d-faint">Задача</h2>
@@ -139,11 +131,6 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
               </li>
             ))}
           </ul>
-        </section>
-
-        <section className="border-y border-[var(--d-line)] py-8">
-          <h2 className="text-[13px] uppercase tracking-[0.08em] d-faint">Результат</h2>
-          <p className="mt-3 text-[16px] leading-[1.7] text-[var(--d-ink)]">{item.result}</p>
         </section>
       </div>
 
