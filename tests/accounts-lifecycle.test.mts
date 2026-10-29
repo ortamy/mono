@@ -3,6 +3,7 @@
 import {
   EXPIRING_SOON_DAYS,
   PLAN_PERIOD_DAYS,
+  billingPlanOf,
   daysUntilExpiry,
   deriveExpiryFromPayments,
   isPlanExpired,
@@ -32,6 +33,13 @@ check(
   `срок через ${EXPIRING_SOON_DAYS} дней — expiring`,
   planPhaseOf({ plan: 'growth', expiresAt: iso(EXPIRING_SOON_DAYS) }, now) === 'expiring',
 );
+
+// ── Действующий тариф (P0-05): просроченный платный = бесплатный ────────────
+check('просроченный start даёт free-лимит', billingPlanOf('start', iso(-1), now) === 'free');
+check('просроченный growth даёт free-лимит', billingPlanOf('growth', iso(-40), now) === 'free');
+check('активный start остаётся start', billingPlanOf('start', iso(5), now) === 'start');
+check('платный без срока — бессрочно (legacy)', billingPlanOf('start', null, now) === 'start');
+check('free всегда free', billingPlanOf('free', iso(-40), now) === 'free');
 
 // ── Продление ───────────────────────────────────────────────────────────────
 const first = nextPlanExpiry(null, '2026-10-29');

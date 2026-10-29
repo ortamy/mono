@@ -87,6 +87,23 @@ export function isPlanExpired(expiresAt: string | null | undefined, now = Date.n
 }
 
 /**
+ * Тариф, который реально действует на `now`: просроченный платный = бесплатный.
+ *
+ * Раньше срок проверялся только в админке, а `usageOf` для любого платного
+ * плана давал `Infinity`: один платёж $49 = бессрочный безлимит (P0-05).
+ * Пустой срок по-прежнему означает «бессрочно» — записи до миграции 018 не
+ * должны внезапно погаснуть.
+ */
+export function billingPlanOf<T extends string>(
+  plan: T,
+  expiresAt: string | null | undefined,
+  now = Date.now(),
+): T | 'free' {
+  if (plan === 'free') return 'free';
+  return isPlanExpired(expiresAt, now) ? 'free' : plan;
+}
+
+/**
  * Новый срок после оплаты.
  *
  * @param currentExpiresAt текущий срок (может быть null — первый платёж)

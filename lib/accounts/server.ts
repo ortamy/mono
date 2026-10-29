@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import type { AdminAccountRow, AdminAccountStatus } from '@/lib/admin/types';
 import { normalizeIntegrationUrl } from '@/lib/integrations/url-policy';
-import { nextPlanExpiry, planPhaseOf } from './lifecycle';
+import { billingPlanOf, nextPlanExpiry, planPhaseOf } from './lifecycle';
 import {
   FREE_DIALOGS,
   countDialogs,
@@ -999,8 +999,13 @@ export async function logsFor(clientId: string, limit = MAX_LOGS_PER_CLIENT): Pr
 }
 
 /** Расход лимита: уникальные диалоги в журнале. */
-export async function usageFor(account: Pick<Account, 'id' | 'plan'>): Promise<AccountUsage> {
-  return usageOf(await logsFor(account.id), account.plan, FREE_DIALOGS);
+export async function usageFor(
+  account: Pick<Account, 'id' | 'plan'> & { planExpiresAt?: string | null },
+): Promise<AccountUsage> {
+  // Просроченный платный тариф = бесплатный лимит: срок подписки проверялся
+  // только в админке, а `usageOf` для paid возвращал Infinity (P0-05).
+  const plan = billingPlanOf(account.plan, account.planExpiresAt ?? null);
+  return usageOf(await logsFor(account.id), plan, FREE_DIALOGS);
 }
 
 /**
