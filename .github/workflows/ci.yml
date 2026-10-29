@@ -1,0 +1,32 @@
+name: CI
+
+# Гейт на push/PR: до этого ни один workflow не запускал typecheck/test/build,
+# и сломанный код уезжал на Render (P1 из аудита). Линт не включён осознанно:
+# он красный из-за 32 ложных rules-of-hooks на useSupabase — см. README.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build
