@@ -22,9 +22,12 @@ const scriptSrc = isDev
 const contentSecurityPolicy = [
   "default-src 'self'",
   scriptSrc,
-  "style-src 'self' 'unsafe-inline'",
+  // Google Fonts: Inter/DM Mono/JetBrains Mono подключены через @import в
+  // globals.css. Без этих двух источников браузер блокировал CSS и шрифты, и
+  // сайт падал на Arial-fallback (P1 из аудита).
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: https:",
-  "font-src 'self' data:",
+  "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self' https://mc.yandex.ru https://yandex.ru wss://mc.yandex.ru",
   "frame-src 'self' https://yandex.ru",
   "frame-ancestors 'self'",
