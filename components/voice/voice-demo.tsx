@@ -17,6 +17,7 @@ import { Pause, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type Speaker = 'ai' | 'patient';
+type Lang = 'ru' | 'en';
 
 interface ScriptLine {
   speaker: Speaker;
@@ -24,15 +25,75 @@ interface ScriptLine {
   text: string;
 }
 
-const SCRIPT: ScriptLine[] = [
-  { speaker: 'ai', time: '00:00', text: 'Добрый вечер, стоматология Dental House. Меня зовут Нино, слушаю вас.' },
-  { speaker: 'patient', time: '00:05', text: 'Здравствуйте. Сколько стоит профессиональная чистка?' },
-  { speaker: 'ai', time: '00:10', text: 'Профессиональная чистка — от 100 лари вместе с консультацией. В четверг есть окно в 19:30, в пятницу — в 11:00.' },
-  { speaker: 'patient', time: '00:19', text: 'Давайте в четверг.' },
-  { speaker: 'ai', time: '00:22', text: 'Отлично. Подскажите, пожалуйста, имя и номер телефона.' },
-  { speaker: 'patient', time: '00:27', text: 'Марина, +995 555 12 34 56.' },
-  { speaker: 'ai', time: '00:32', text: 'Марина, записала вас на четверг, 19:30, на чистку. За день до приёма пришлю напоминание. До встречи.' },
-];
+interface DemoCopy {
+  badge: string;
+  langTag: string;
+  script: ScriptLine[];
+  stopAria: string;
+  playAria: string;
+  stop: string;
+  again: string;
+  play: string;
+  unsupported: string;
+  progress: (current: number, total: number) => string;
+  speakerAi: string;
+  speakerClient: string;
+  footnote: string;
+}
+
+/**
+ * Сценарий и подписи — словарь на два языка, как требует правило локализации:
+ * русская страница не должна тащить английский текст в демо, а /en/voice —
+ * русский. Озвучка идёт браузерным синтезатором на языке страницы.
+ */
+const COPY: Record<Lang, DemoCopy> = {
+  ru: {
+    badge: 'Демо-звонок',
+    langTag: 'RU',
+    script: [
+      { speaker: 'ai', time: '00:00', text: 'Добрый вечер, стоматология Dental House. Меня зовут Нино, слушаю вас.' },
+      { speaker: 'patient', time: '00:05', text: 'Здравствуйте. Сколько стоит профессиональная чистка?' },
+      { speaker: 'ai', time: '00:10', text: 'Профессиональная чистка — от 100 лари вместе с консультацией. В четверг есть окно в 19:30, в пятницу — в 11:00.' },
+      { speaker: 'patient', time: '00:19', text: 'Давайте в четверг.' },
+      { speaker: 'ai', time: '00:22', text: 'Отлично. Подскажите, пожалуйста, имя и номер телефона.' },
+      { speaker: 'patient', time: '00:27', text: 'Марина, +995 555 12 34 56.' },
+      { speaker: 'ai', time: '00:32', text: 'Марина, записала вас на четверг, 19:30, на чистку. За день до приёма пришлю напоминание. До встречи.' },
+    ],
+    stopAria: 'Остановить демо-звонок',
+    playAria: 'Послушать демо-звонок',
+    stop: 'Остановить',
+    again: 'Слушать снова',
+    play: 'Послушать',
+    unsupported: 'Браузер не поддерживает синтез речи. Ниже — полная расшифровка демо-звонка.',
+    progress: (current, total) => `Воспроизведение: фраза ${current + 1} из ${total}`,
+    speakerAi: 'AI-администратор',
+    speakerClient: 'Клиент',
+    footnote: 'Демо озвучено браузерным синтезатором. В продукте голос синтезирует ElevenLabs — с паузами и интонацией.',
+  },
+  en: {
+    badge: 'Demo call',
+    langTag: 'EN',
+    script: [
+      { speaker: 'ai', time: '00:00', text: 'Good evening, Dental House. My name is Nino, how can I help you?' },
+      { speaker: 'patient', time: '00:05', text: 'Hi. How much is a professional cleaning?' },
+      { speaker: 'ai', time: '00:10', text: 'Professional cleaning starts at 100 lari including the consultation. We have Thursday at 7:30 pm and Friday at 11 am.' },
+      { speaker: 'patient', time: '00:19', text: 'Thursday works for me.' },
+      { speaker: 'ai', time: '00:22', text: 'Great. Could I have your name and phone number, please?' },
+      { speaker: 'patient', time: '00:27', text: 'Marina, +995 555 12 34 56.' },
+      { speaker: 'ai', time: '00:32', text: 'Marina, you are booked for Thursday at 7:30 pm for a cleaning. I will send a reminder the day before. See you.' },
+    ],
+    stopAria: 'Stop the demo call',
+    playAria: 'Play the demo call',
+    stop: 'Stop',
+    again: 'Play again',
+    play: 'Play',
+    unsupported: 'This browser does not support speech synthesis. The full demo transcript is below.',
+    progress: (current, total) => `Playing line ${current + 1} of ${total}`,
+    speakerAi: 'AI administrator',
+    speakerClient: 'Client',
+    footnote: 'The demo is voiced by the browser synthesizer. In production ElevenLabs speaks with pauses and intonation.',
+  },
+};
 
 /**
  * Волна фиксированной формы: высоты считаются детерминированно, чтобы
@@ -43,7 +104,9 @@ const WAVE = Array.from({ length: 56 }, (_, index) => {
   return 16 + Math.round(shape * 84);
 });
 
-export default function VoiceDemo() {
+export default function VoiceDemo({ lang = 'ru' }: { lang?: Lang }) {
+  const copy = COPY[lang];
+  const script = copy.script;
   const [supported, setSupported] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(-1);
@@ -73,15 +136,16 @@ export default function VoiceDemo() {
     setPlaying(true);
 
     // Голоса могут быть ещё не загружены — тогда остаётся язык по умолчанию.
-    // Для клиента берём второй русский голос, если он есть, и опускаем тембр:
-    // так реплики двух собеседников не сливаются в один голос.
-    const ruVoices = synth.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith('ru'));
-    const aiVoice = ruVoices[0];
-    const patientVoice = ruVoices[1] ?? ruVoices[0];
+    // Для клиента берём второй голос того же языка, если он есть, и опускаем
+    // тембр: так реплики двух собеседников не сливаются в один голос.
+    const voiceLang = lang === 'en' ? 'en' : 'ru';
+    const voices = synth.getVoices().filter((voice) => voice.lang.toLowerCase().startsWith(voiceLang));
+    const aiVoice = voices[0];
+    const patientVoice = voices[1] ?? voices[0];
 
-    SCRIPT.forEach((line, index) => {
+    script.forEach((line, index) => {
       const utterance = new SpeechSynthesisUtterance(line.text);
-      utterance.lang = 'ru-RU';
+      utterance.lang = voiceLang === 'en' ? 'en-US' : 'ru-RU';
       if (line.speaker === 'ai' && aiVoice) utterance.voice = aiVoice;
       if (line.speaker === 'patient' && patientVoice) utterance.voice = patientVoice;
       utterance.rate = line.speaker === 'ai' ? 1.02 : 0.98;
@@ -91,27 +155,27 @@ export default function VoiceDemo() {
         if (alive.current) setCurrent(index);
       };
       utterance.onend = () => {
-        if (alive.current && index === SCRIPT.length - 1) setPlaying(false);
+        if (alive.current && index === script.length - 1) setPlaying(false);
       };
       utterance.onerror = () => {
-        if (alive.current && index === SCRIPT.length - 1) setPlaying(false);
+        if (alive.current && index === script.length - 1) setPlaying(false);
       };
 
       synth.speak(utterance);
     });
-  }, [supported]);
+  }, [supported, lang, script]);
 
   const progress =
-    current < 0 ? 0 : playing ? (current + 1) / SCRIPT.length : current === SCRIPT.length - 1 ? 1 : (current + 1) / SCRIPT.length;
+    current < 0 ? 0 : playing ? (current + 1) / script.length : current === script.length - 1 ? 1 : (current + 1) / script.length;
 
   return (
     <div className="rounded-[12px] border border-agentos-line bg-agentos-bg">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-agentos-line px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-agentos-ink" aria-hidden="true" />
-          <span className="text-[11px] uppercase tracking-[0.1em] text-agentos-muted">Демо-звонок</span>
+          <span className="text-[11px] uppercase tracking-[0.1em] text-agentos-muted">{copy.badge}</span>
         </div>
-        <span className="font-mono text-[11px] tabular-nums text-agentos-faint">RU · 00:38</span>
+        <span className="font-mono text-[11px] tabular-nums text-agentos-faint">{copy.langTag} · 00:38</span>
       </div>
 
       <div className="border-b border-agentos-line px-4 py-5 sm:px-5">
@@ -121,14 +185,14 @@ export default function VoiceDemo() {
               type="button"
               onClick={playing ? stop : play}
               className="inline-flex h-10 shrink-0 items-center gap-2 rounded-control bg-agentos-ink px-4 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
-              aria-label={playing ? 'Остановить демо-звонок' : 'Послушать демо-звонок'}
+              aria-label={playing ? copy.stopAria : copy.playAria}
             >
               {playing ? (
                 <Pause size={13} strokeWidth={2.2} aria-hidden="true" />
               ) : (
                 <Play size={14} strokeWidth={2.2} fill="currentColor" aria-hidden="true" />
               )}
-              {playing ? 'Остановить' : current >= 0 ? 'Слушать снова' : 'Послушать'}
+              {playing ? copy.stop : current >= 0 ? copy.again : copy.play}
             </button>
           ) : null}
 
@@ -146,7 +210,7 @@ export default function VoiceDemo() {
               })}
             </div>
             <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] tabular-nums text-agentos-faint">
-              <span>{current >= 0 ? SCRIPT[current].time : '00:00'}</span>
+              <span>{current >= 0 ? script[current].time : '00:00'}</span>
               <span>00:38</span>
             </div>
           </div>
@@ -154,17 +218,17 @@ export default function VoiceDemo() {
 
         {!supported && (
           <p className="mt-4 text-[12px] leading-[1.5] text-agentos-muted" role="status">
-            Браузер не поддерживает синтез речи. Ниже — полная расшифровка демо-звонка.
+            {copy.unsupported}
           </p>
         )}
 
         <p className="sr-only" role="status" aria-live="polite">
-          {playing && current >= 0 ? `Воспроизведение: фраза ${current + 1} из ${SCRIPT.length}` : ''}
+          {playing && current >= 0 ? copy.progress(current, script.length) : ''}
         </p>
       </div>
 
       <ol className="divide-y divide-agentos-line">
-        {SCRIPT.map((line, index) => {
+        {script.map((line, index) => {
           const active = current === index;
           return (
             <li
@@ -174,7 +238,7 @@ export default function VoiceDemo() {
               <span className="pt-0.5 font-mono text-[11px] tabular-nums text-agentos-faint">{line.time}</span>
               <div>
                 <p className="text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
-                  {line.speaker === 'ai' ? 'AI-администратор' : 'Клиент'}
+                  {line.speaker === 'ai' ? copy.speakerAi : copy.speakerClient}
                 </p>
                 <p
                   className={cn(
@@ -191,7 +255,7 @@ export default function VoiceDemo() {
       </ol>
 
       <p className="border-t border-agentos-line px-4 py-3 text-[11px] leading-[1.5] text-agentos-muted sm:px-5">
-        Демо озвучено браузерным синтезатором. В продукте голос синтезирует ElevenLabs — с паузами и интонацией.
+        {copy.footnote}
       </p>
     </div>
   );

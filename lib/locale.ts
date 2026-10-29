@@ -92,9 +92,7 @@ const KA_BASE_ROUTES = [
   '/about/',
   '/agents/',
   '/audit/',
-  '/brand/',
   '/contact/',
-  '/mono/',
   '/privacy/',
   '/web/',
 ];
@@ -111,8 +109,9 @@ function hasKaRoute(base: string): boolean {
  * Список явный, а не «всё, что начинается на /en»: переключатель локали должен
  * вести только туда, где страница существует. Переведённые разделы — главная,
  * продукт (/concierge, /pricing), студия (/about, /contact, /privacy) и услуги
- * (/web, /mono, /brand) плюс уже жившие под /en разделы агентов и блога.
- * Всё остальное (/product, /stack, /audit, /terms, /design, /voice, /partners,
+ * (/web) плюс уже жившие под /en разделы агентов и блога. E-commerce (/mono) и
+ * Brand (/brand) удалены из проекта, поэтому их здесь нет.
+ * Всё остальное (/product, /stack, /audit, /terms, /design, /partners,
  * /developer, /demo/*) английской копии не имеет и уводит на заглушку
  * /en/under-construction/ — это честнее, чем 404 или чужая страница.
  */
@@ -124,10 +123,11 @@ const EN_BASE_ROUTES = [
   '/privacy/',
   '/about/',
   '/web/',
-  '/mono/',
-  '/brand/',
   '/agents/',
   '/blog/',
+  // /voice — лендинг голосового AI-администратора: английская копия
+  // app/en/voice, поэтому переключатель ведёт на неё, а не на заглушку.
+  '/voice/',
 ];
 
 function hasEnRoute(base: string): boolean {

@@ -22,10 +22,13 @@ import { TELEGRAM } from '@/lib/header-nav';
 /**
  * Целевая страница голосового AI-администратора (/voice).
  *
- * Это тест спроса на новую услугу, а не публичная страница раздела: в главное
- * меню её не добавляем, ссылка уходит напрямую компаниям. Заявки идут на общий
- * POST /api/lead с source: 'voice' — по нему в админке и Telegram видно, что
- * клиент пришёл именно с этой страницы.
+ * Это B2B-лендинг: пилот 14 дней — тест голоса на жёстком лимите минут,
+ * основная продажа — внедрение под ключ от $1500 (разово), поддержка и минуты
+ * — подписка от $200/мес. Страница стоит в главном меню и подвале (RU и EN),
+ * английская копия — app/en/voice/page.tsx.
+ *
+ * Заявки идут на общий POST /api/lead с source: 'voice' — по нему в админке и
+ * Telegram видно, что клиент пришёл именно с этой страницы.
  *
  * Тема — светлая палитра agentos.* (в тёмной теме переключается через токены),
  * стиль — редакционный mono.: Inter, чернила и волосяные линии, без градиентов
@@ -35,8 +38,9 @@ import { TELEGRAM } from '@/lib/header-nav';
 export const metadata: Metadata = buildMetadata({
   title: 'Голосовой AI-администратор для бизнеса',
   description:
-    'AI отвечает на звонки 24/7 живым голосом: консультирует по ценам, оформляет запись и присылает расшифровку в Telegram. Пилот — от 150 GEL/мес.',
+    'AI отвечает на звонки 24/7 живым голосом: консультирует по прайсу, оформляет запись и присылает расшифровку в Telegram. Пилот 14 дней — 150 GEL ($50), внедрение под ключ — от $1500.',
   path: '/voice',
+  languages: { ru: '/voice', en: '/en/voice', 'x-default': '/voice' },
 });
 
 const HERO_FACTS = [
@@ -88,38 +92,60 @@ const TECH = [
 
 const PIPELINE = ['Звонок', 'Vapi.ai', 'Deepgram', 'LLM', 'ElevenLabs', 'Ответ'];
 
+/*
+ * Тарифы B2B-лендинга. Подписки за 150 GEL больше нет: пилот — разовый тест
+ * голоса с жёстким лимитом минут, основная продажа — внедрение под ключ
+ * (разово, от $1500), а поддержка и минуты разговоров идут отдельной
+ * подпиской от $200/мес. Цена пилота в двух валютах: 150 GEL или $50.
+ */
 const PLANS = [
   {
     id: 'pilot',
-    kicker: 'Для теста',
-    title: 'Голосовой пилот',
+    kicker: 'Тест голоса',
+    title: 'Пилот 14 дней',
+    priceEyebrow: 'разово',
     price: '150',
-    desc: 'Один номер и базовые сценарии: цены, часы, запись. Чтобы проверить спрос без большого контракта.',
+    priceNote: 'GEL или $50 · 14 дней',
+    desc: 'Проверить качество голоса и сценарий на вашем прайсе. Только тест: жёсткий лимит минут, без переноса и автопродления.',
     features: [
-      'Номер и базовая телефония включены',
-      'Сценарии: цены, часы, запись',
+      'Один номер и базовая телефония',
+      'Сценарий: цены, часы, запись',
+      'Жёсткий лимит: до 100 минут разговоров',
       'Записи и расшифровки в Telegram',
       'Настройка под ваш прайс и правила',
     ],
-    cta: 'Выбрать пилот',
-    featured: true,
-  },
-  {
-    id: 'all',
-    kicker: 'Текст + голос',
-    title: 'Всё включено',
-    price: '300',
-    desc: 'Голосовой администратор и текстовый консьерж на сайте работают по одной базе знаний.',
-    features: [
-      'Всё из тарифа «Голосовой пилот»',
-      'Текстовый AI-консьерж на сайте',
-      'Единая база знаний для голоса и текста',
-      'Приоритетная настройка и поддержка',
-    ],
-    cta: 'Обсудить внедрение',
+    cta: 'Взять пилот',
     featured: false,
   },
+  {
+    id: 'turnkey',
+    kicker: 'Под ключ',
+    title: 'Внедрение под ключ',
+    priceEyebrow: 'от',
+    price: '$1500',
+    priceNote: 'USD · разово',
+    desc: 'Полное решение: сценарий, номер, интеграции и первый месяц поддержки. Разовая оплата вместо подписки на старте.',
+    features: [
+      'Сценарий под ваш прайс и правила',
+      'Подключение номера и телефонии',
+      'Интеграция с CRM, календарём или Telegram',
+      'Тестовые звонки до запуска',
+      'Поддержка в первый месяц включена',
+      'Расшифровки, записи и передача лидов',
+    ],
+    cta: 'Обсудить внедрение',
+    featured: true,
+  },
 ];
+
+/** Подписка после внедрения — отдельной строкой, а не третьей «башней». */
+const SUBSCRIPTION = {
+  title: 'Подписка: поддержка и минуты',
+  price: '$200',
+  note: 'от · в месяц',
+  desc: 'Мониторинг линии, правки сценария и пакет минут разговоров. Точный пакет фиксируем после пилота — по вашему потоку звонков.',
+  items: ['Поддержка и мониторинг линии', 'Оплата минут разговоров', 'Правки сценария по запросу'],
+};
 
 const FAQ = [
   {
@@ -136,7 +162,15 @@ const FAQ = [
   },
   {
     q: 'Что нужно для запуска?',
-    a: 'Номер, прайс, часы работы и правила записи. Настройка занимает несколько дней; тестовые звонки делаем до того, как перевести на AI реальную линию.',
+    a: 'Номер, прайс, часы работы и правила записи. Пилот запускаем вручную за 1–2 дня; внедрение под ключ занимает 1–2 недели. Тестовые звонки делаем до того, как перевести на AI реальную линию.',
+  },
+  {
+    q: 'Почему пилот 150 GEL, а внедрение — от $1500?',
+    a: 'Пилот — тест голоса на ограниченных минутах: без интеграций и доработки процесса. Внедрение под ключ — это сценарий под ваш прайс и правила, номер, интеграция с CRM, тестовые звонки и первый месяц поддержки. Поэтому внедрение — разовая работа, а не подписка.',
+  },
+  {
+    q: 'Что входит в подписку от $200/мес?',
+    a: 'Поддержка и оплата минут разговоров: мониторинг линии, правки сценария и пакет минут. Точный пакет считаем по вашему потоку звонков после пилота.',
   },
 ];
 
@@ -430,17 +464,18 @@ export default function VoicePage() {
           </div>
         </section>
 
-        {/* 6. ТАРИФЫ — две опции, не три башни. */}
+        {/* 6. ТАРИФЫ — пилот и внедрение под ключ; подписка отдельной строкой. */}
         <section id="pricing" className="scroll-mt-24 border-b border-agentos-line">
           <div className="mx-auto max-w-[1160px] px-5 py-20 sm:px-8 sm:py-24">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className={eyebrow}>/ Тарифы</p>
-                <h2 className={`mt-4 ${heading}`}>Цены на пилот.</h2>
+                <h2 className={`mt-4 ${heading}`}>Пилот, внедрение, подписка.</h2>
               </div>
               <p className="max-w-[380px] text-[13px] leading-[1.6] text-agentos-muted">
-                Пока тестируем спрос: подключаем вручную и фиксируем цену на первый месяц.
-                Скрытых минут и обязательного годового контракта нет.
+                Сначала — пилот на 14 дней с жёстким лимитом минут: оценить голос.
+                Дальше — разовое внедрение под ключ и подписка на поддержку и минуты.
+                Все суммы фиксируем до старта.
               </p>
             </div>
 
@@ -460,11 +495,11 @@ export default function VoicePage() {
                       <h3 className="mt-3 text-[20px] font-semibold tracking-[-0.5px] text-agentos-ink">{plan.title}</h3>
                     </div>
                     <div className="text-right">
-                      <p className="text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">от</p>
+                      <p className="text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">{plan.priceEyebrow}</p>
                       <p className="text-[28px] font-semibold leading-none tracking-[-1px] tabular-nums text-agentos-ink">
                         {plan.price}
                       </p>
-                      <p className="mt-1 text-[11px] text-agentos-muted">GEL/мес</p>
+                      <p className="mt-1 whitespace-nowrap text-[11px] text-agentos-muted">{plan.priceNote}</p>
                     </div>
                   </div>
 
@@ -494,9 +529,34 @@ export default function VoicePage() {
               ))}
             </div>
 
+            {/* Подписка — не третья карточка, а строка под тарифами: после
+                внедрения клиент платит за поддержку и минуты, а не за доступ. */}
+            <div className="mt-4 grid gap-5 rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-10">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">После внедрения</p>
+                <h3 className="mt-2 text-[20px] font-semibold tracking-[-0.5px] text-agentos-ink">{SUBSCRIPTION.title}</h3>
+                <p className="mt-2 max-w-[560px] text-[14px] leading-[1.6] text-agentos-muted">{SUBSCRIPTION.desc}</p>
+                <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-agentos-line pt-4">
+                  {SUBSCRIPTION.items.map((item) => (
+                    <li key={item} className="flex gap-2 text-[13px] leading-[1.5] text-agentos-muted">
+                      <Check size={13} strokeWidth={2.2} className="mt-[3px] shrink-0 text-agentos-ink" aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="lg:text-right">
+                <p className="text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">Подписка</p>
+                <p className="mt-1 text-[32px] font-semibold leading-none tracking-[-1.2px] tabular-nums text-agentos-ink">
+                  {SUBSCRIPTION.price}
+                </p>
+                <p className="mt-1 whitespace-nowrap text-[11px] text-agentos-muted">{SUBSCRIPTION.note}</p>
+              </div>
+            </div>
+
             <p className="mt-5 text-[12px] leading-[1.55] text-agentos-muted">
-              Цены — ориентир для теста, не публичная оферта. Финальный объём минут и условия
-              фиксируем в переписке до запуска.
+              Цены — ориентир, не публичная оферта. Смета зависит от сценария, интеграций и объёма минут —
+              фиксируем её до старта, без скрытых платежей и годового контракта.
             </p>
           </div>
         </section>
@@ -530,15 +590,15 @@ export default function VoicePage() {
               <p className={eyebrow}>/ Внедрение</p>
               <h2 className={`mt-4 ${heading}`}>Обсудить внедрение.</h2>
               <p className={`mt-4 max-w-[460px] ${lead}`}>
-                Оставьте телефон и компанию — пришлю пример звонка под ваш прайс, назову срок
-                запуска и стоимость пилота. Без созвонов на час.
+                Оставьте телефон и компанию — пришлю пример звонка под ваш прайс и смету:
+                пилот на 14 дней или внедрение под ключ. Без созвонов на час.
               </p>
 
               <ul className="mt-8 space-y-3 border-t border-agentos-line pt-6">
                 {[
                   'Разберём поток звонков и часы работы',
                   'Покажу, как голос отвечает по вашему прайсу',
-                  'Скажу, что нужно для запуска и сколько это стоит',
+                  'Посчитаю пилот, внедрение и подписку',
                 ].map((point) => (
                   <li key={point} className="flex gap-2.5 text-[14px] leading-[1.55] text-agentos-muted">
                     <Check size={14} strokeWidth={2.2} className="mt-[3px] shrink-0 text-agentos-ink" aria-hidden="true" />

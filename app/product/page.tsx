@@ -414,7 +414,7 @@ export default function HomePage() {
               }
             />
 
-            <div className="mt-12 grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line md:grid-cols-3">
+            <div className="mt-12 grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line md:grid-cols-2">
               {directions.items.map((d) => (
                 <article key={d.id} className="flex h-full flex-col bg-agentos-card p-6 sm:p-7">
                   <div className="flex items-center justify-between">

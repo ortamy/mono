@@ -32,12 +32,14 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // обёртку и тему EN-копия наследует от неё.
   ['/en/concierge', { label: 'concierge', tone: 'light' }],
   ['/en/pricing', { label: 'pricing', tone: 'light' }],
+  // Английская копия /voice: подпись та же, что у русского двойника.
+  ['/en/voice', { label: 'voice', tone: 'light' }],
   ['/en/contact', { label: 'contact', tone: 'dark' }],
   ['/en/about', { label: 'about', tone: 'dark' }],
   ['/en/privacy', { label: 'privacy', tone: 'dark' }],
   ['/en/web', { label: 'web', tone: 'dark' }],
-  ['/en/mono', { label: 'e-commerce', tone: 'dark' }],
-  ['/en/brand', { label: 'brand', tone: 'dark' }],
+  // /en/mono (E-commerce) и /en/brand (Brand) удалены вместе со страницами:
+  // направления сняты с навигации, а старые URL отдают 301 на /en/.
   // Заглушка непереведённой английской версии: в логотипе «mono. / en», как
   // «mono. / ka» на грузинских страницах (обе — про язык, а не про раздел).
   ['/en/under-construction', { label: 'en', tone: 'light' }],
@@ -47,9 +49,8 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   ['/web', { label: 'web', tone: 'dark' }],
   ['/about', { label: 'about', tone: 'dark' }],
   ['/contact', { label: 'contact', tone: 'dark' }],
-  ['/brand', { label: 'brand', tone: 'dark' }],
-  ['/mono', { label: 'e-commerce', tone: 'dark' }],
-  ['/wbdesign', { label: 'e-commerce', tone: 'dark' }],
+  // /brand и /mono (E-commerce) удалены из проекта 2026-10-29: их URL отдают
+  // 301 на главную (lib/agents-redirects.mjs).
   ['/privacy', { label: 'privacy', tone: 'dark' }],
   // /developer — тёмная страница (#131316), поэтому и шапка тёмная.
   ['/developer', { label: 'developer', tone: 'dark' }],
@@ -68,8 +69,8 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   ['/pricing', { label: 'pricing', tone: 'light' }],
   ['/robots', { label: 'robots', tone: 'light' }],
   ['/docs', { label: 'docs', tone: 'light' }],
-  // /voice — тест спроса на голосового AI-администратора. В меню страницы нет,
-  // ссылка уходит компаниям напрямую; в логотипе она подписана «voice».
+  // /voice — лендинг голосового AI-администратора для B2B. Стоит в главном
+  // меню и в подвале; в логотипе подписан «voice».
   ['/voice', { label: 'voice', tone: 'light' }],
   ['/login', { label: 'cabinet', tone: 'light' }],
   ['/register', { label: 'cabinet', tone: 'light' }],

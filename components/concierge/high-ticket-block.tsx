@@ -8,73 +8,34 @@ import { ArrowRight, Check, LoaderCircle, X } from 'lucide-react';
 import { GOALS, trackGoal } from '@/lib/metrika';
 import { cn } from '@/lib/utils';
 import { highTicketFormSchema, type HighTicketFormValues } from '@/lib/validation';
+import { highTicketFormSchemaEn } from '@/lib/validation-en';
+import { HIGH_TICKET_COPY, type HighTicketLang } from '@/components/concierge/high-ticket-copy';
 
 /**
- * «Внедрение под ключ» на /concierge — high-ticket оффер для тех, кто не хочет
- * разбираться в SaaS.
+ * «Внедрение под ключ» / «Turnkey implementation» — high-ticket оффер для тех,
+ * кто не хочет разбираться в SaaS.
  *
- * Блок стоит перед тарифами: сначала бизнесмен видит вариант «мы всё сделаем
- * за вас», потом — самостоятельную подписку. Это не замена тарифам, а другой
- * способ купить тот же продукт: разовая услуга внедрения от $800 плюс
- * подписка.
+ * Блок стоит перед тарифами на обоих лендингах продукта: сначала бизнесмен
+ * видит вариант «мы всё сделаем за вас», потом — самостоятельную подписку.
+ * Это не замена тарифам, а другой способ купить тот же продукт: разовая услуга
+ * внедрения от $800 плюс подписка.
+ *
+ * Один компонент на две страницы (`lang`): тексты, ссылка на политику и тег
+ * заявки живут в components/concierge/high-ticket-copy.ts. Раньше блок был
+ * только русским, и /en/concierge уезжал без оффера — новый язык добавляется
+ * сюда сразу, а не отдельной копией файла.
  *
  * Инверсная поверхность — не «ещё один цвет», а инверсия из tokens.css: в
  * светлой теме блок тёмный, в тёмной — светлый. Инверсия — единственный акцент
  * бренда (docs/BRAND_GUIDELINES.md §2.2), поэтому HEX и градиентов здесь нет.
  *
  * Модалка на Radix Dialog: фокус-трап, Escape, клик по оверлею, возврат фокуса
- * на кнопку и aria-modal — из коробки. Заявка уходит в общий POST /api/lead с
- * source: 'high_ticket' и ложится в landing_leads, как остальные лиды.
+ * на кнопку и aria-modal — из коробки. Заявка уходит в общий POST /api/lead и
+ * ложится в landing_leads, как остальные лиды; source различает воронки:
+ * 'high_ticket' для /concierge, 'high_ticket_en' для /en/concierge.
  */
 
 const HANDLE = 'mono_supporty';
-
-const BENEFITS = [
-  {
-    title: 'Вы — только на брифе',
-    text: '20 минут разговора о бизнесе простыми словами. Всё остальное делаем без вас.',
-  },
-  {
-    title: 'Мы всё настроим',
-    text: 'База знаний, сценарии ответов, запись и передача администратору — наша работа.',
-  },
-  {
-    title: 'Поставим на сайт',
-    text: 'Одна строка кода или установка нашими руками. Проверим на компьютере и телефоне.',
-  },
-  {
-    title: 'Останемся на связи',
-    text: 'Покажем, где смотреть заявки в Telegram, и поможем после запуска.',
-  },
-] as const;
-
-const INCLUDED = [
-  'Настройка под ваш бизнес',
-  'База знаний и сценарии ответов',
-  'Установка на сайт',
-  'Запуск и обучение команды',
-] as const;
-
-const STEPS = [
-  {
-    num: '01',
-    kicker: 'Бриф',
-    title: '20 минут',
-    text: 'Что продаёте и о чём спрашивают клиенты. Термины и технические детали не нужны.',
-  },
-  {
-    num: '02',
-    kicker: 'Настройка',
-    title: '5–7 дней',
-    text: 'Собираем консьержа, наполняем базу знаний и проверяем ответы на реальных вопросах.',
-  },
-  {
-    num: '03',
-    kicker: 'Запуск',
-    title: 'Готово',
-    text: 'Ставим на сайт, подключаем заявки в Telegram и показываем, где их смотреть.',
-  },
-] as const;
 
 const INITIAL_VALUES: HighTicketFormValues = {
   name: '',
@@ -85,7 +46,14 @@ const INITIAL_VALUES: HighTicketFormValues = {
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
-export default function HighTicketBlock() {
+interface HighTicketBlockProps {
+  /** Язык блока: RU-страницы не передают проп и получают русский текст. */
+  lang?: HighTicketLang;
+}
+
+export default function HighTicketBlock({ lang = 'ru' }: HighTicketBlockProps) {
+  const copy = HIGH_TICKET_COPY[lang];
+
   const uid = useId();
   const nameId = `${uid}-name`;
   const phoneId = `${uid}-phone`;
@@ -101,10 +69,10 @@ export default function HighTicketBlock() {
 
   const fallbackUrl = `https://t.me/${HANDLE}?text=${encodeURIComponent(
     [
-      'Заявка на внедрение под ключ',
-      `Имя: ${form.name || '—'}`,
-      `Телефон: ${form.phone || '—'}`,
-      `Telegram: ${form.telegram || '—'}`,
+      copy.modal.telegramMessageTitle,
+      `${copy.modal.nameLabel}: ${form.name || '—'}`,
+      `${copy.modal.phoneLabel}: ${form.phone || '—'}`,
+      `${copy.modal.telegramLabel}: ${form.telegram || '—'}`,
     ].join('\n'),
   )}`;
 
@@ -129,7 +97,10 @@ export default function HighTicketBlock() {
     setErrorText('');
     setFieldErrors({});
 
-    const parsed = highTicketFormSchema.safeParse(form);
+    // Схемы отличаются только текстами ошибок: набор полей и типы у них общие,
+    // поэтому форма одна, а валидация говорит на языке страницы.
+    const schema = lang === 'en' ? highTicketFormSchemaEn : highTicketFormSchema;
+    const parsed = schema.safeParse(form);
     if (!parsed.success) {
       const nextErrors: Record<string, string> = {};
       parsed.error.issues.forEach((issue) => {
@@ -155,8 +126,8 @@ export default function HighTicketBlock() {
           // поле необязательное.
           turnover: '',
           marketplaces: [],
-          product: 'Внедрение под ключ',
-          source: 'high_ticket',
+          product: copy.productLabel,
+          source: copy.source,
           consent: true,
         }),
       });
@@ -164,15 +135,17 @@ export default function HighTicketBlock() {
       const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!response.ok || !result?.ok) {
         setStatus('error');
-        setErrorText(result?.error ?? 'Ошибка. Попробуйте ещё раз или напишите в Telegram.');
+        // Роут отвечает по-русски: английской странице русская ошибка не
+        // годится, поэтому там показываем свой текст и ссылку в Telegram.
+        setErrorText(lang === 'ru' ? result?.error ?? copy.modal.errorFallback : copy.modal.errorFallback);
         return;
       }
 
       setStatus('sent');
-      trackGoal(GOALS.leadSubmit, { source: 'high_ticket' });
+      trackGoal(GOALS.leadSubmit, { source: copy.source });
     } catch {
       setStatus('error');
-      setErrorText('Ошибка. Попробуйте ещё раз или напишите в Telegram.');
+      setErrorText(copy.modal.errorFallback);
     }
   }
 
@@ -185,6 +158,7 @@ export default function HighTicketBlock() {
   return (
     <section
       id="turnkey"
+      lang={lang}
       aria-labelledby="turnkey-title"
       className="scroll-mt-20 border-b border-agentos-line bg-agentos-inverse text-agentos-inverseInk"
     >
@@ -192,27 +166,25 @@ export default function HighTicketBlock() {
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-16">
           <div>
             <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-inverseMuted">
-              / Внедрение под ключ
+              {copy.eyebrow}
             </p>
 
             <h2
               id="turnkey-title"
               className="mt-5 max-w-[620px] text-[32px] font-semibold leading-[1.05] tracking-[-1.5px] sm:text-[44px] lg:text-[48px]"
             >
-              <span className="block text-balance">Мы сделаем всё за вас.</span>
+              <span className="block text-balance">{copy.titleLine1}</span>
               <span className="mt-2 block text-balance text-agentos-inverseMuted">
-                Вам останется принимать заявки.
+                {copy.titleLine2}
               </span>
             </h2>
 
             <p className="mt-5 max-w-[560px] text-[15px] leading-[1.65] text-agentos-inverseMuted sm:text-[17px]">
-              Не нужно разбираться в SaaS, тарифах и коде и не нужно нанимать IT-специалиста.
-              Расскажете о бизнесе на 20-минутном созвоне — консьержа настроим, наполним и
-              подключим мы.
+              {copy.lead}
             </p>
 
             <ul className="mt-10 grid gap-x-8 gap-y-6 sm:grid-cols-2">
-              {BENEFITS.map((benefit) => (
+              {copy.benefits.map((benefit) => (
                 <li key={benefit.title} className="border-t border-[var(--mono-inverse-line)] pt-4">
                   <p className="text-[14px] font-medium">{benefit.title}</p>
                   <p className="mt-2 text-[13px] leading-[1.6] text-agentos-inverseMuted">{benefit.text}</p>
@@ -222,20 +194,20 @@ export default function HighTicketBlock() {
           </div>
 
           <aside className="rounded-agentos border border-[var(--mono-inverse-line)] bg-[var(--mono-inverse-soft)] p-6 sm:p-8">
-            <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-inverseMuted">/ Стоимость</p>
+            <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-inverseMuted">{copy.priceEyebrow}</p>
 
             <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span className="text-[48px] font-semibold leading-none tracking-[-2px] tabular-nums sm:text-[54px]">
-                от $800
+                {copy.price}
               </span>
-              <span className="text-[12px] text-agentos-inverseMuted">разово</span>
+              <span className="text-[12px] text-agentos-inverseMuted">{copy.priceSuffix}</span>
             </p>
             <p className="mt-3 text-[13px] leading-[1.6] text-agentos-inverseMuted">
-              Фиксированная смета после 20-минутного созвона. Без скрытых доплат.
+              {copy.priceNote}
             </p>
 
             <ul className="mt-6 space-y-3 border-t border-[var(--mono-inverse-line)] pt-6">
-              {INCLUDED.map((item) => (
+              {copy.included.map((item) => (
                 <li key={item} className="flex gap-2.5 text-[13.5px] leading-[1.5]">
                   <Check
                     size={15}
@@ -255,23 +227,23 @@ export default function HighTicketBlock() {
               aria-expanded={open}
               className="mt-7 inline-flex h-14 w-full items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-inverseInk px-6 text-[15px] font-semibold text-agentos-inverse transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mono-inverse-line)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--mono-inverse-bg)]"
             >
-              Получить консультацию
+              {copy.ctaLabel}
               <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
             </button>
 
             <p className="mt-3 text-[11.5px] leading-[1.5] text-agentos-inverseMuted">
-              Подписка на консьержа — от $49/мес, оплачивается отдельно.
+              {copy.ctaNote}
             </p>
           </aside>
         </div>
 
         <div className="mt-14">
           <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-inverseMuted">
-            / Как проходит внедрение
+            {copy.stepsEyebrow}
           </p>
 
           <ol className="mt-4 grid overflow-hidden rounded-agentos border border-[var(--mono-inverse-line)] sm:grid-cols-3">
-            {STEPS.map((step, index) => (
+            {copy.steps.map((step, index) => (
               <li
                 key={step.num}
                 className={cn(
@@ -293,23 +265,26 @@ export default function HighTicketBlock() {
       <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--mono-scrim)]" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-agentos border border-agentos-line bg-agentos-card p-5 shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none sm:p-7">
+          {/* lang на самом диалоге: портал рендерится в body, вне lang-обёртки
+              страницы, и скринридер иначе прочитает английский текст как русский. */}
+          <Dialog.Content
+            lang={lang}
+            className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-agentos border border-agentos-line bg-agentos-card p-5 shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none sm:p-7"
+          >
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <Dialog.Title className="text-[19px] font-semibold tracking-[-0.5px] text-agentos-ink">
-                  {status === 'sent' ? 'Заявка у нас.' : 'Обсудим внедрение'}
+                  {status === 'sent' ? copy.modal.sentTitle : copy.modal.idleTitle}
                 </Dialog.Title>
                 <Dialog.Description className="mt-1.5 text-[13px] leading-[1.55] text-agentos-muted">
-                  {status === 'sent'
-                    ? 'Свяжемся в течение рабочего дня: разберём бизнес, ответим на вопросы и скажем, что войдёт в работу.'
-                    : '20 минут без терминов и презентаций. Оставьте контакт — вернёмся с планом и сметой.'}
+                  {status === 'sent' ? copy.modal.sentDescription : copy.modal.idleDescription}
                 </Dialog.Description>
               </div>
 
               <Dialog.Close asChild>
                 <button
                   type="button"
-                  aria-label="Закрыть"
+                  aria-label={copy.modal.closeAria}
                   className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                 >
                   <X size={16} strokeWidth={1.8} aria-hidden="true" />
@@ -320,7 +295,7 @@ export default function HighTicketBlock() {
             {status === 'sent' ? (
               <div role="status" className="mt-6 border-t border-agentos-line pt-6">
                 <p className="text-[14px] leading-[1.6] text-agentos-muted">
-                  Если удобнее в Telegram — напишите напрямую, ответим там же.
+                  {copy.modal.sentNote}
                 </p>
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                   <a
@@ -329,14 +304,14 @@ export default function HighTicketBlock() {
                     rel="noreferrer"
                     className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line px-5 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
                   >
-                    Telegram
+                    {copy.modal.telegramLink}
                   </a>
                   <Dialog.Close asChild>
                     <button
                       type="button"
                       className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-[14px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite"
                     >
-                      Закрыть
+                      {copy.modal.close}
                     </button>
                   </Dialog.Close>
                 </div>
@@ -346,7 +321,7 @@ export default function HighTicketBlock() {
                 <div className="space-y-4">
                   <div>
                     <label htmlFor={nameId} className="mb-1.5 block text-[13px] font-medium text-agentos-ink">
-                      Имя
+                      {copy.modal.nameLabel}
                     </label>
                     <input
                       id={nameId}
@@ -356,7 +331,7 @@ export default function HighTicketBlock() {
                       value={form.name}
                       aria-invalid={fieldErrors.name ? 'true' : undefined}
                       onChange={(event) => setForm((previous) => ({ ...previous, name: event.target.value }))}
-                      placeholder="Как к вам обращаться"
+                      placeholder={copy.modal.namePlaceholder}
                       className={fieldClass('name')}
                     />
                     {fieldErrors.name && (
@@ -368,7 +343,7 @@ export default function HighTicketBlock() {
 
                   <div>
                     <label htmlFor={phoneId} className="mb-1.5 block text-[13px] font-medium text-agentos-ink">
-                      Телефон
+                      {copy.modal.phoneLabel}
                     </label>
                     <input
                       id={phoneId}
@@ -378,7 +353,7 @@ export default function HighTicketBlock() {
                       value={form.phone}
                       aria-invalid={fieldErrors.phone ? 'true' : undefined}
                       onChange={(event) => setForm((previous) => ({ ...previous, phone: event.target.value }))}
-                      placeholder="+995 …"
+                      placeholder={copy.modal.phonePlaceholder}
                       className={fieldClass('phone')}
                     />
                     {fieldErrors.phone && (
@@ -390,7 +365,8 @@ export default function HighTicketBlock() {
 
                   <div>
                     <label htmlFor={telegramId} className="mb-1.5 block text-[13px] font-medium text-agentos-ink">
-                      Telegram <span className="font-normal text-agentos-muted">— необязательно</span>
+                      {copy.modal.telegramLabel}{' '}
+                      <span className="font-normal text-agentos-muted">{copy.modal.telegramOptional}</span>
                     </label>
                     <input
                       id={telegramId}
@@ -400,7 +376,7 @@ export default function HighTicketBlock() {
                       value={form.telegram}
                       aria-invalid={fieldErrors.telegram ? 'true' : undefined}
                       onChange={(event) => setForm((previous) => ({ ...previous, telegram: event.target.value }))}
-                      placeholder="@username"
+                      placeholder={copy.modal.telegramPlaceholder}
                       className={fieldClass('telegram')}
                     />
                     {fieldErrors.telegram && (
@@ -423,9 +399,9 @@ export default function HighTicketBlock() {
                     className="mt-0.5 h-4 w-4 shrink-0 rounded-control border border-agentos-line accent-agentos-ink"
                   />
                   <label htmlFor={consentId} className="text-[12px] leading-[1.5] text-agentos-muted">
-                    Согласен на обработку персональных данных по{' '}
-                    <Link href="/privacy" className="text-agentos-ink underline underline-offset-2">
-                      политике
+                    {copy.modal.consentPrefix}{' '}
+                    <Link href={copy.privacyHref} className="text-agentos-ink underline underline-offset-2">
+                      {copy.modal.consentLink}
                     </Link>
                   </label>
                 </div>
@@ -443,10 +419,10 @@ export default function HighTicketBlock() {
                   {status === 'sending' ? (
                     <>
                       <LoaderCircle size={16} strokeWidth={1.8} className="animate-spin" aria-hidden="true" />
-                      Отправляем…
+                      {copy.modal.sending}
                     </>
                   ) : (
-                    'Отправить заявку'
+                    copy.modal.submit
                   )}
                 </button>
 
@@ -459,13 +435,13 @@ export default function HighTicketBlock() {
                       rel="noreferrer"
                       className="text-agentos-ink underline underline-offset-2"
                     >
-                      Написать в Telegram
+                      {copy.modal.errorLink}
                     </a>
                   </p>
                 )}
 
                 <p className="mt-3 text-[11.5px] leading-[1.5] text-agentos-muted">
-                  Ответим в течение рабочего дня. Подписка на консьержа оплачивается отдельно.
+                  {copy.modal.footer}
                 </p>
               </form>
             )}

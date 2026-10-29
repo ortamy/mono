@@ -216,6 +216,34 @@ check('high-ticket row: source=high_ticket', htRow.source === 'high_ticket', Str
 check('high-ticket row: no turnover', htRow.turnover === '', JSON.stringify(htRow.turnover));
 check('high-ticket row: no marketplace savings', htRow.calculated_savings === null, String(htRow.calculated_savings));
 
+// 10c. Английская версия блока (/en/concierge): source='high_ticket_en' —
+// та же таблица landing_leads, тот же оффер, но отдельный тег воронки и
+// английский заголовок в Telegram. Оборот не требуется, как и в RU-ветке.
+const hteBefore = captured.supabase.length;
+const hteRes = await POST(
+  req(
+    {
+      name: 'John',
+      phone: '+14155550123',
+      telegram: '@john',
+      turnover: '',
+      product: 'Turnkey implementation',
+      source: 'high_ticket_en',
+    },
+    { 'x-forwarded-for': '10.9.0.2' },
+  ),
+);
+check('high-ticket EN lead without turnover -> 200', hteRes.status === 200, `status=${hteRes.status}`);
+const hteText = captured.telegram[captured.telegram.length - 1].text;
+check('high-ticket EN marked in telegram', hteText.includes('High-ticket request') && hteText.includes('/en/concierge'));
+check('high-ticket EN keeps the product format', hteText.includes('Turnkey implementation'));
+check('high-ticket EN keeps telegram contact', hteText.includes('@john'));
+check('high-ticket EN has no turnover/marketplace lines', !hteText.includes('Оборот:') && !hteText.includes('Потенциальная экономия'));
+const hteRow = JSON.parse(captured.supabase[hteBefore].body);
+check('high-ticket EN row: source=high_ticket_en', hteRow.source === 'high_ticket_en', String(hteRow.source));
+check('high-ticket EN row: same landing_leads insert', captured.supabase[hteBefore].url.includes('landing_leads'));
+check('high-ticket EN row: no marketplace savings', hteRow.calculated_savings === null, String(hteRow.calculated_savings));
+
 // 11. Без source телефон по-прежнему обязателен: лендинг и /audit без него ломаются.
 const noPhone = await POST(req(
   { name: 'Анна', phone: '@anna', turnover: '1-3M', product: 'x', source: 'landing' },

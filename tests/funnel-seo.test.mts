@@ -95,7 +95,14 @@ check(
   'next.config lazy-imports redirects inside redirects()',
   /async redirects\(\)[\s\S]*import\(\s*['\"]\.\/lib\/agents-redirects\.mjs['\"]\s*\)/.test(configSrc),
 );
-check('/wbdesign 301 lives in agents-redirects', redirectsSrc.includes('/wbdesign') && redirectsSrc.includes('/mono'));
+check(
+  'removed directions 301 to the home page',
+  ['/wbdesign', '/mono', '/brand', '/e-commerce'].every((path) => redirectsSrc.includes(`'${path}'`)) &&
+    redirectsSrc.includes("moved('/wbdesign', '/')") &&
+    redirectsSrc.includes("moved('/mono', '/')") &&
+    redirectsSrc.includes("moved('/brand', '/')") &&
+    redirectsSrc.includes("moved('/e-commerce', '/')"),
+);
 
 check(
   'agents CTA is not a free chatbot audit',
@@ -129,18 +136,26 @@ check(
 );
 
 check('nav includes Blog', read('../lib/header-nav.ts').includes("label: 'Блог'"));
-check('blog index uses SiteHeader', read('../app/blog/page.tsx').includes('<SiteHeader />'));
+// Блог живёт в shell-компонентах BlogIndex/BlogArticle: страница отдаёт им
+// контент, а общую шапку рендерит shell. Проверяем цепочку, а не верхний файл.
+check(
+  'blog index uses SiteHeader',
+  read('../app/blog/page.tsx').includes('BlogIndex') &&
+    read('../components/blog/blog-index.tsx').includes('<SiteHeader'),
+);
 check(
   'blog post uses SiteHeader',
-  read('../app/blog/[slug]/page.tsx').includes('<SiteHeader />'),
+  read('../app/blog/[slug]/page.tsx').includes('BlogArticle') &&
+    read('../components/blog/blog-article.tsx').includes('<SiteHeader'),
 );
 check(
   'blog post uses markdownToHtml',
-  read('../app/blog/[slug]/page.tsx').includes('markdownToHtml'),
+  read('../components/blog/blog-article.tsx').includes('markdownToHtml'),
 );
 check(
   'blog post does not import next-mdx-remote',
-  !read('../app/blog/[slug]/page.tsx').includes('next-mdx-remote'),
+  !read('../app/blog/[slug]/page.tsx').includes('next-mdx-remote') &&
+    !read('../components/blog/blog-article.tsx').includes('next-mdx-remote'),
 );
 check(
   'markdown skips the first h1 so the page title is not duplicated',
@@ -156,12 +171,14 @@ check(
   'markdown escapes raw HTML',
   !markdownToHtml('<script>alert(1)</script>').includes('<script>'),
 );
+// getPostBySlug с миграции блога на Supabase асинхронный: без await в тест
+// попадал Promise, и markdownToHtml падал на undefined content.
+const realBlogPost = await getPostBySlug('how-much-does-website-cost-tbilisi', 'ru');
 check(
   'real blog post renders table and audit CTA',
   (() => {
-    const post = getPostBySlug('how-much-does-website-cost-tbilisi', { includeAll: true });
-    if (!post) return false;
-    const html = markdownToHtml(post.content);
+    if (!realBlogPost) return false;
+    const html = markdownToHtml(realBlogPost.content);
     return html.includes('<table') && html.includes('href="/audit"') && html.includes('Три сегмента рынка');
   })(),
 );
@@ -176,7 +193,10 @@ check(
 );
 // После разделения бренда и продукта /concierge — полноценный вход, а не якорь
 // на главной: без записи в карте он выпал бы из индекса.
-check('sitemap lists the product landing /concierge', sitemapSrc.includes("canonicalPageUrl('/concierge')"));
+check(
+  'sitemap lists the product landing /concierge',
+  sitemapSrc.includes("ru: '/concierge'") && sitemapSrc.includes("en: '/en/concierge'"),
+);
 check(
   'agents page links to pipeline',
   agentsSrc.includes('/agents/pipeline'),

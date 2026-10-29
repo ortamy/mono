@@ -41,35 +41,42 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
   ru: [
     {
       // Первые четыре пункта — ещё и запасной инлайн-набор шапки (topLinks):
-      // «Консьерж» и «Услуги» стоят первыми, потому что это два входа в сайт
+      // «Консьерж» и «Агенты» стоят первыми, потому что это два входа в сайт
       // после разделения бренда (студия) и продукта (SaaS-консьерж).
       title: 'Продукт',
       links: [
         { label: 'Консьерж', href: '/concierge' },
-        { label: 'Услуги', href: '/agents' },
-        { label: 'E-commerce', href: '/mono' },
-        { label: 'Стек', href: '/stack' },
+        { label: 'Агенты', href: '/agents' },
+        // «Голосовой AI» — отдельный продукт для B2B. Раньше /voice жил вне
+        // меню (тест спроса), теперь решение принято: страница публичная и
+        // стоит в меню рядом с остальными продуктовыми входами.
+        { label: 'Голосовой AI', href: '/voice' },
       ],
     },
     {
       title: 'Работы',
       links: [
-        { label: 'Портфолио', href: '/design' },
-        { label: 'Web', href: '/web' },
-        { label: 'Brand', href: '/brand' },
-        { label: 'Блог', href: '/blog' },
+        // «Дизайн» — бывшее «Портфолио»: раздел /design остаётся, меняется
+        // только подпись, чтобы пункт читался как направление, а не как архив.
+        { label: 'Дизайн', href: '/design' },
+        // «AI Development» — бывший «Web»: подпись отражает суть направления,
+        // адрес /web не меняется, чтобы не ломать внешние ссылки.
+        { label: 'AI Development', href: '/web' },
       ],
     },
     {
       title: 'Студия',
       links: [
         // /product — лендинг студии «сайты и ИИ-агенты под ключ»: он не исчез,
-        // когда главная стала страницей студии, но ярлык «Услуги» занят
+        // когда главная стала страницей студии, но ярлык «Агенты» занят
         // разделом /agents, поэтому подпись описывает суть, а не тип страницы.
         { label: 'Разработка под ключ', href: '/product' },
         { label: 'Аудит', href: '/audit' },
         { label: 'Обо мне', href: '/about' },
         { label: 'Контакты', href: '/contact' },
+        // Блог переехал из «Работ» в «Студию»: это редакционный раздел студии,
+        // а не витрина проектов.
+        { label: 'Блог', href: '/blog' },
       ],
     },
   ],
@@ -83,18 +90,20 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       title: 'Product',
       links: [
         { label: 'Concierge', href: '/en/concierge' },
-        { label: 'Services', href: '/en/agents' },
-        { label: 'E-commerce', href: '/en/mono' },
-        { label: 'Pricing', href: '/en/pricing' },
+        { label: 'Agents', href: '/en/agents' },
+        // Английская копия /voice — app/en/voice/page.tsx. Пункт меню не может
+        // вести в русский текст: см. правило «EN-меню только под /en/».
+        { label: 'Voice AI', href: '/en/voice' },
       ],
     },
     {
       title: 'Work',
       links: [
-        { label: 'Web', href: '/en/web' },
-        { label: 'Brand', href: '/en/brand' },
-        { label: 'Blog', href: '/en/blog' },
-        // Кейсы — блок на английском лендинге агентов: отдельного EN-хаба нет.
+        // «AI Development» — бывший «Web»: переименование одинаково с RU.
+        { label: 'AI Development', href: '/en/web' },
+        // Кейсы — блок на английском лендинге агентов: отдельного EN-хаба
+        // портфолио нет. Пункт остаётся вторым, чтобы в колонке Work было
+        // столько же ссылок, сколько в русской версии.
         { label: 'Cases', href: '/en/agents#work' },
       ],
     },
@@ -105,6 +114,8 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'Contact', href: '/en/contact' },
         { label: 'Privacy', href: '/en/privacy' },
         { label: 'Home', href: '/en/' },
+        // Блог переехал из «Work» в «Studio» — то же изменение, что в RU-меню.
+        { label: 'Blog', href: '/en/blog' },
       ],
     },
   ],
@@ -281,6 +292,12 @@ export function ctaFor(pathname: string, lang: Lang): HeaderCta {
     // действие то же, что и в его hero, а на остальных EN-страницах — заявка.
     if (path === '/en/concierge' || path.startsWith('/en/concierge/')) {
       return { label: 'Start free', shortLabel: 'Start', href: '/register' };
+    }
+    // У /en/voice на странице своя форма: CTA скроллит к ней, а не уводит на
+    // /en/contact. Действие то же, что у RU-двойника /voice (#voice-form),
+    // поэтому поведение шапки на обеих языковых версиях совпадает.
+    if (path === '/en/voice' || path.startsWith('/en/voice/')) {
+      return { label: 'Discuss project', shortLabel: 'Discuss', href: '#voice-form' };
     }
     return { label: 'Discuss project', shortLabel: 'Discuss', href: '/en/contact' };
   }

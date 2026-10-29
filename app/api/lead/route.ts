@@ -54,11 +54,13 @@ const schema = z.object({
   // Откуда пришла заявка: лендинг главной, страница бесплатного UX-аудита,
   // страница сборки AI-агентов, витрина услуг /web, /developer, тестовая
   // страница голосового администратора /voice или high-ticket блок на
-  // /concierge. Поле необязательное с дефолтом 'landing' — старые клиенты и
-  // тесты не ломаются, а роут понимает, что аудит-, agents-, web-, voice- и
+  // /concierge. high_ticket_en — тот же оффер на английском лендинге
+  // /en/concierge: одна таблица landing_leads, но воронки в дашборде разные.
+  // Поле необязательное с дефолтом 'landing' — старые клиенты и тесты не
+  // ломаются, а роут понимает, что аудит-, agents-, web-, voice- и
   // high-ticket-лиду не нужен расчёт экономии маркетплейса.
   source: z
-    .enum(['landing', 'audit', 'agents', 'web', 'developer', 'voice', 'demo', 'high_ticket'])
+    .enum(['landing', 'audit', 'agents', 'web', 'developer', 'voice', 'demo', 'high_ticket', 'high_ticket_en'])
     .optional()
     .default('landing'),
 }).superRefine((data, ctx) => {
@@ -67,8 +69,10 @@ const schema = z.object({
   }
   // Демо-бронь и внедрение под ключ обходятся без оборота: это не магазин
   // и не маркетплейс, а услуга/бронь. Оборот у high-ticket не спрашиваем —
-  // для не-IT заказчика лишний вопрос только повышает барьер.
-  if (data.source !== 'demo' && data.source !== 'high_ticket' && !data.turnover) {
+  // для не-IT заказчика лишний вопрос только повышает барьер. Оба тега
+  // (RU и EN) ведут на один и тот же оффер, поэтому условие общее.
+  const isHighTicket = data.source === 'high_ticket' || data.source === 'high_ticket_en';
+  if (data.source !== 'demo' && !isHighTicket && !data.turnover) {
     ctx.addIssue({ code: 'custom', path: ['turnover'], message: 'Выберите оборот' });
   }
 });
@@ -192,22 +196,27 @@ export async function POST(req: NextRequest) {
   const isWeb = data.source === 'web';
   const isVoice = data.source === 'voice';
   const isDemo = data.source === 'demo';
-  // High-ticket: внедрение консьержа под ключ с /concierge. В заявке нет
-  // оборота и площадок — только контакт и запрос на консультацию.
-  const isHighTicket = data.source === 'high_ticket';
-  const title = isHighTicket
-    ? '💎 Заявка на внедрение под ключ (/concierge)'
-    : isAudit
-      ? '🎯 Заявка на бесплатный UX-аудит (/audit)'
-      : isAgents
-        ? '🤖 Заявка на AI-агента (/agents)'
-        : isWeb
-          ? '🌐 Заявка с витрины услуг (/web)'
-          : isDemo
-            ? '🏨 Бронь с демо-сайта'
-            : isVoice
-              ? '🎙️ Заявка на голосового AI-администратора (/voice)'
-              : '🔥 Новая заявка с лендинга mono';
+  // High-ticket: внедрение консьержа под ключ с /concierge или с английского
+  // /en/concierge. В заявке нет оборота и площадок — только контакт и запрос
+  // на консультацию. Тег source различает страницы, чтобы в дашборде было
+  // видно, пришёл лид из русской или английской воронки.
+  const isHighTicketEn = data.source === 'high_ticket_en';
+  const isHighTicket = isHighTicketEn || data.source === 'high_ticket';
+  const title = isHighTicketEn
+    ? '💎 High-ticket request (/en/concierge)'
+    : isHighTicket
+      ? '💎 Заявка на внедрение под ключ (/concierge)'
+      : isAudit
+        ? '🎯 Заявка на бесплатный UX-аудит (/audit)'
+        : isAgents
+          ? '🤖 Заявка на AI-агента (/agents)'
+          : isWeb
+            ? '🌐 Заявка с витрины услуг (/web)'
+            : isDemo
+              ? '🏨 Бронь с демо-сайта'
+              : isVoice
+                ? '🎙️ Заявка на голосового AI-администратора (/voice)'
+                : '🔥 Новая заявка с лендинга mono';
   const lines = [
     `<b>${title}</b>`,
     '',
@@ -245,6 +254,8 @@ export async function POST(req: NextRequest) {
     lines.push(`Даты и пожелания: ${data.product ? escapeHtml(data.product) : '—'}`);
   } else if (isHighTicket) {
     // Формат услуги: видно, что это high-ticket, а не подписка на виджет.
+    // У английской формы product уже английский («Turnkey implementation»),
+    // поэтому подставляем только если поле пустое.
     lines.push(`Формат: ${data.product ? escapeHtml(data.product) : 'Внедрение под ключ'}`);
   } else {
     lines.push(

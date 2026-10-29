@@ -86,9 +86,9 @@ DDL: `supabase/landing_leads.sql`; миграция `source`:
 | `telegram` | varchar(100) | |
 | `turnover` | varchar(50) | Для виджета — `'widget'`, для `/voice` — `'voice'`, для high-ticket — `''` |
 | `marketplaces` | jsonb | Для виджета — `[]` |
-| `product` | text | Услуга/цель + дата: `"чистка · 2026-10-25"`; у `/voice` — клиника и тариф; у high-ticket — `"Внедрение под ключ"` |
+| `product` | text | Услуга/цель + дата: `"чистка · 2026-10-25"`; у `/voice` — клиника и тариф; у high-ticket — `"Внедрение под ключ"` (RU) / `"Turnkey implementation"` (EN) |
 | `calculated_savings` | int | Только лендинг; у `/audit`, `/agents`, `/web`, `/voice`, `/demo`, high-ticket — NULL |
-| `source` | text | `landing`, `audit`, `agents`, `web`, `developer`, `voice`, `high_ticket`, `widget` |
+| `source` | text | `landing`, `audit`, `agents`, `web`, `developer`, `voice`, `high_ticket`, `high_ticket_en`, `widget` |
 | `status` | varchar(50) | По умолчанию `new` |
 | `created_at` | timestamptz | `now()`, защищён от подделки |
 

@@ -65,9 +65,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { ru: '/concierge', en: '/en/concierge', changeFrequency: 'weekly', priority: 0.9 },
     { ru: '/pricing', en: '/en/pricing', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/agents', en: '/en/agents', changeFrequency: 'monthly', priority: 0.7 },
+    { ru: '/voice', en: '/en/voice', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
-    { ru: '/mono', en: '/en/mono', changeFrequency: 'monthly', priority: 0.7 },
-    { ru: '/brand', en: '/en/brand', changeFrequency: 'monthly', priority: 0.6 },
     { ru: '/about', en: '/en/about', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/contact', en: '/en/contact', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/privacy', en: '/en/privacy', changeFrequency: 'yearly', priority: 0.3 },
@@ -97,8 +96,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: canonicalPageUrl('/ka/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
     // /ka/agents — заглушка «перевода нет» (noindex), в карту не входит.
     { url: canonicalPageUrl('/ka/web'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
-    { url: canonicalPageUrl('/ka/mono'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
-    { url: canonicalPageUrl('/ka/brand'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
     { url: canonicalPageUrl('/ka/about'), lastModified, changeFrequency: 'monthly', priority: 0.5 },
     // /ka/contact — заглушка «перевода нет» (noindex), в карту не входит.
     { url: canonicalPageUrl('/ka/privacy'), lastModified, changeFrequency: 'yearly', priority: 0.3 },
@@ -115,10 +112,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // «Стек» на /agents, поэтому страница индексируется вместе с услугой.
     { url: canonicalPageUrl('/stack'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: canonicalPageUrl('/developer/'), lastModified, changeFrequency: 'monthly', priority: 0.7 },
-    // /voice — тест спроса на голосового AI-администратора для бизнеса.
-    // Страница доступна по прямой ссылке и индексируется, но в главном меню её
-    // нет: пока собираем заявки, а не ведём на неё весь трафик.
-    { url: canonicalPageUrl('/voice'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
+    // /voice — лендинг голосового AI-администратора для B2B. Стоит в главном
+    // меню и в подвале (RU и EN), поэтому объявлен парой RU ↔ EN в TRANSLATED
+    // выше, а не отдельной записью: иначе обе версии выпали бы из hreflang.
     // /partners — партнёрская программа: публичный лендинг с условиями и формой.
     // Кабинет /partners/dashboard и вход /partners/login закрыты noindex и в
     // карту не входят.

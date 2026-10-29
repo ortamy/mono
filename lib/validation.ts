@@ -52,7 +52,10 @@ export const voiceFormSchema = z.object({
     .min(1, 'Укажите телефон')
     .regex(/^\+?\d[\d\s\-()]{6,}$/, 'Некорректный формат телефона'),
   clinic: z.string().trim().max(160, 'Слишком длинное название').optional().default(''),
-  plan: z.enum(['pilot', 'all', 'discuss']),
+  // Тарифы B2B-лендинга /voice: пилот (тест на ограниченных минутах), внедрение
+  // под ключ и подписка на поддержку/минуты. Старое значение 'all' («Всё
+  // включено» за 300 GEL/мес) убрано вместе с подписочной моделью.
+  plan: z.enum(['pilot', 'turnkey', 'subscription', 'discuss']),
   consent: z.union([z.literal('true'), z.literal('false')]).refine(
     (val) => val === 'true',
     { message: 'Нужно согласие на обработку персональных данных' },

@@ -14,40 +14,135 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { GOALS, trackGoal } from '@/lib/metrika';
 import { voiceFormSchema, type VoiceFormValues } from '@/lib/validation';
+import { voiceFormSchemaEn } from '@/lib/validation-en';
 
 const HANDLE = 'mono_supporty';
 
-const PLANS = [
-  { value: 'pilot', label: 'Голосовой пилот — 150 GEL/мес' },
-  { value: 'all', label: 'Всё включено — 300 GEL/мес' },
-  { value: 'discuss', label: 'Пока не решил — нужен совет' },
-] as const;
+type Lang = 'ru' | 'en';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
-const initialValues: VoiceFormValues = {
-  name: '',
-  phone: '',
-  clinic: '',
-  plan: 'pilot',
-  consent: 'false',
+interface FormCopy {
+  plans: ReadonlyArray<{ value: VoiceFormValues['plan']; label: string }>;
+  heading: string;
+  subheading: string;
+  nameLabel: string;
+  namePlaceholder: string;
+  phoneLabel: string;
+  phonePlaceholder: string;
+  companyLabel: string;
+  companyOptional: string;
+  companyPlaceholder: string;
+  planFieldLabel: string;
+  consentPrefix: string;
+  consentLink: string;
+  submit: string;
+  sending: string;
+  defaultError: string;
+  telegramLink: string;
+  sentEyebrow: string;
+  sentTitle: string;
+  sentTextPrefix: string;
+  messageTitle: string;
+  messageName: string;
+  messagePhone: string;
+  messageCompany: string;
+  messagePlan: string;
+}
+
+/**
+ * Тексты формы на двух языках. Тарифы — те же B2B-варианты, что и на странице:
+ * пилот 14 дней, внедрение под ключ, подписка на поддержку и минуты.
+ */
+const COPY: Record<Lang, FormCopy> = {
+  ru: {
+    plans: [
+      { value: 'pilot', label: 'Пилот 14 дней — 150 GEL / $50' },
+      { value: 'turnkey', label: 'Внедрение под ключ — от $1500' },
+      { value: 'subscription', label: 'Подписка — от $200/мес' },
+      { value: 'discuss', label: 'Пока не решил — нужен совет' },
+    ],
+    heading: 'Заявка на пилот или внедрение',
+    subheading: 'Пилот запускаем вручную: сначала тестовые звонки, потом подключение номера.',
+    nameLabel: 'Имя',
+    namePlaceholder: 'Как к вам обращаться',
+    phoneLabel: 'Телефон',
+    phonePlaceholder: '+995 …',
+    companyLabel: 'Компания или сайт',
+    companyOptional: '— необязательно',
+    companyPlaceholder: 'Название, город или ссылка',
+    planFieldLabel: 'Тариф',
+    consentPrefix: 'Согласен на обработку персональных данных по',
+    consentLink: 'политике',
+    submit: 'Обсудить внедрение',
+    sending: 'Отправляем…',
+    defaultError: 'Ошибка. Попробуйте ещё раз или напишите в Telegram.',
+    telegramLink: 'Написать в Telegram',
+    sentEyebrow: '/ Заявка принята',
+    sentTitle: 'Отвечу в течение дня.',
+    sentTextPrefix: 'Пришлю пример звонка под ваш прайс и смету: пилот на 14 дней или внедрение под ключ. Если срочно — напишите в',
+    messageTitle: 'Заявка: голосовой AI-администратор',
+    messageName: 'Имя',
+    messagePhone: 'Телефон',
+    messageCompany: 'Компания',
+    messagePlan: 'Тариф',
+  },
+  en: {
+    plans: [
+      { value: 'pilot', label: '14-day pilot — 150 GEL / $50' },
+      { value: 'turnkey', label: 'Turnkey setup — from $1,500' },
+      { value: 'subscription', label: 'Support plan — from $200/mo' },
+      { value: 'discuss', label: 'Not sure yet — need advice' },
+    ],
+    heading: 'Pilot or turnkey setup',
+    subheading: 'We launch the pilot by hand: test calls first, then the live phone line.',
+    nameLabel: 'Name',
+    namePlaceholder: 'How should I address you?',
+    phoneLabel: 'Phone',
+    phonePlaceholder: '+995 …',
+    companyLabel: 'Company or website',
+    companyOptional: '— optional',
+    companyPlaceholder: 'Name, city or link',
+    planFieldLabel: 'Plan',
+    consentPrefix: 'I agree to the processing of personal data under the',
+    consentLink: 'privacy policy',
+    submit: 'Discuss setup',
+    sending: 'Sending…',
+    defaultError: 'Something went wrong. Try again or message me on Telegram.',
+    telegramLink: 'Telegram',
+    sentEyebrow: '/ Request received',
+    sentTitle: 'I will reply within a day.',
+    sentTextPrefix: 'I will send a sample call for your price list and a quote: a 14-day pilot or the turnkey setup. If it is urgent, message me on',
+    messageTitle: 'Request: voice AI administrator',
+    messageName: 'Name',
+    messagePhone: 'Phone',
+    messageCompany: 'Company',
+    messagePlan: 'Plan',
+  },
 };
 
-export default function VoiceForm() {
-  const [form, setForm] = useState<VoiceFormValues>(initialValues);
+export default function VoiceForm({ lang = 'ru' }: { lang?: Lang }) {
+  const copy = COPY[lang];
+  const [form, setForm] = useState<VoiceFormValues>({
+    name: '',
+    phone: '',
+    clinic: '',
+    plan: 'pilot',
+    consent: 'false',
+  });
   const [status, setStatus] = useState<Status>('idle');
   const [errorText, setErrorText] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const planLabel = PLANS.find((plan) => plan.value === form.plan)?.label ?? String(form.plan);
+  const planLabel = copy.plans.find((plan) => plan.value === form.plan)?.label ?? String(form.plan);
 
   const fallbackUrl = `https://t.me/${HANDLE}?text=${encodeURIComponent(
     [
-      'Заявка: голосовой AI-администратор',
-      `Имя: ${form.name || '—'}`,
-      `Телефон: ${form.phone || '—'}`,
-      `Компания: ${form.clinic || '—'}`,
-      `Тариф: ${planLabel}`,
+      copy.messageTitle,
+      `${copy.messageName}: ${form.name || '—'}`,
+      `${copy.messagePhone}: ${form.phone || '—'}`,
+      `${copy.messageCompany}: ${form.clinic || '—'}`,
+      `${copy.messagePlan}: ${planLabel}`,
     ].join('\n'),
   )}`;
 
@@ -57,7 +152,8 @@ export default function VoiceForm() {
     setErrorText('');
     setFieldErrors({});
 
-    const parsed = voiceFormSchema.safeParse(form);
+    const schema = lang === 'en' ? voiceFormSchemaEn : voiceFormSchema;
+    const parsed = schema.safeParse(form);
     if (!parsed.success) {
       const nextErrors: Record<string, string> = {};
       parsed.error.issues.forEach((issue) => {
@@ -69,8 +165,11 @@ export default function VoiceForm() {
       return;
     }
 
-    const selectedPlan = PLANS.find((plan) => plan.value === parsed.data.plan)?.label ?? parsed.data.plan;
-    const details = [`Тариф: ${selectedPlan}`, parsed.data.clinic ? `Компания: ${parsed.data.clinic}` : '']
+    const selectedPlan = copy.plans.find((plan) => plan.value === parsed.data.plan)?.label ?? parsed.data.plan;
+    const details = [
+      `${copy.messagePlan}: ${selectedPlan}`,
+      parsed.data.clinic ? `${copy.messageCompany}: ${parsed.data.clinic}` : '',
+    ]
       .filter(Boolean)
       .join(' · ');
 
@@ -96,7 +195,9 @@ export default function VoiceForm() {
       const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!response.ok || !result?.ok) {
         setStatus('error');
-        setErrorText(result?.error ?? 'Ошибка. Попробуйте ещё раз или напишите в Telegram.');
+        // Роут отвечает по-русски: английской странице русская ошибка не годится,
+        // поэтому там показываем свой текст и ссылку в Telegram.
+        setErrorText(lang === 'ru' ? result?.error ?? copy.defaultError : copy.defaultError);
         return;
       }
 
@@ -104,17 +205,17 @@ export default function VoiceForm() {
       trackGoal(GOALS.leadSubmit, { source: 'voice' });
     } catch {
       setStatus('error');
-      setErrorText('Ошибка. Попробуйте ещё раз или напишите в Telegram.');
+      setErrorText(copy.defaultError);
     }
   }
 
   if (status === 'sent') {
     return (
       <div className="rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-8" role="status">
-        <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">/ Заявка принята</p>
-        <h3 className="mt-3 text-[20px] font-semibold tracking-[-0.5px] text-agentos-ink">Отвечу в течение дня.</h3>
+        <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">{copy.sentEyebrow}</p>
+        <h3 className="mt-3 text-[20px] font-semibold tracking-[-0.5px] text-agentos-ink">{copy.sentTitle}</h3>
         <p className="mt-2 text-[14px] leading-[1.6] text-agentos-muted">
-          Пришлю пример звонка под ваш прайс, назову срок запуска и стоимость пилота. Если срочно — напишите в{' '}
+          {copy.sentTextPrefix}{' '}
           <a
             href={`https://t.me/${HANDLE}`}
             target="_blank"
@@ -140,15 +241,13 @@ export default function VoiceForm() {
       noValidate
       className="rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-8"
     >
-      <h3 className="text-[18px] font-semibold tracking-[-0.4px] text-agentos-ink">Заявка на внедрение</h3>
-      <p className="mt-2 text-[13px] leading-[1.6] text-agentos-muted">
-        Пилот запускаем вручную: сначала тестовые звонки, потом подключение номера.
-      </p>
+      <h3 className="text-[18px] font-semibold tracking-[-0.4px] text-agentos-ink">{copy.heading}</h3>
+      <p className="mt-2 text-[13px] leading-[1.6] text-agentos-muted">{copy.subheading}</p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="vf-name" className="mb-1.5 block text-[12px] font-medium text-agentos-ink">
-            Имя
+            {copy.nameLabel}
           </label>
           <input
             id="vf-name"
@@ -159,7 +258,7 @@ export default function VoiceForm() {
             value={form.name}
             aria-invalid={fieldErrors.name ? 'true' : undefined}
             onChange={(event) => setForm((previous) => ({ ...previous, name: event.target.value }))}
-            placeholder="Как к вам обращаться"
+            placeholder={copy.namePlaceholder}
             className={fieldClass('name')}
           />
           {fieldErrors.name && (
@@ -171,7 +270,7 @@ export default function VoiceForm() {
 
         <div>
           <label htmlFor="vf-phone" className="mb-1.5 block text-[12px] font-medium text-agentos-ink">
-            Телефон
+            {copy.phoneLabel}
           </label>
           <input
             id="vf-phone"
@@ -182,7 +281,7 @@ export default function VoiceForm() {
             value={form.phone}
             aria-invalid={fieldErrors.phone ? 'true' : undefined}
             onChange={(event) => setForm((previous) => ({ ...previous, phone: event.target.value }))}
-            placeholder="+995 …"
+            placeholder={copy.phonePlaceholder}
             className={fieldClass('phone')}
           />
           {fieldErrors.phone && (
@@ -194,7 +293,8 @@ export default function VoiceForm() {
 
         <div className="sm:col-span-2">
           <label htmlFor="vf-clinic" className="mb-1.5 block text-[12px] font-medium text-agentos-ink">
-            Компания или сайт <span className="font-normal text-agentos-muted">— необязательно</span>
+            {copy.companyLabel}{' '}
+            <span className="font-normal text-agentos-muted">{copy.companyOptional}</span>
           </label>
           <input
             id="vf-clinic"
@@ -204,7 +304,7 @@ export default function VoiceForm() {
             value={form.clinic}
             aria-invalid={fieldErrors.clinic ? 'true' : undefined}
             onChange={(event) => setForm((previous) => ({ ...previous, clinic: event.target.value }))}
-            placeholder="Название, город или ссылка"
+            placeholder={copy.companyPlaceholder}
             className={fieldClass('clinic')}
           />
           {fieldErrors.clinic && (
@@ -216,7 +316,7 @@ export default function VoiceForm() {
 
         <div className="sm:col-span-2">
           <label htmlFor="vf-plan" className="mb-1.5 block text-[12px] font-medium text-agentos-ink">
-            Тариф
+            {copy.planFieldLabel}
           </label>
           <select
             id="vf-plan"
@@ -226,7 +326,7 @@ export default function VoiceForm() {
             onChange={(event) => setForm((previous) => ({ ...previous, plan: event.target.value as VoiceFormValues['plan'] }))}
             className={fieldClass('plan')}
           >
-            {PLANS.map((plan) => (
+            {copy.plans.map((plan) => (
               <option key={plan.value} value={plan.value}>
                 {plan.label}
               </option>
@@ -251,9 +351,12 @@ export default function VoiceForm() {
           className="mt-0.5 h-4 w-4 shrink-0 rounded-control border border-agentos-line accent-agentos-ink"
         />
         <label htmlFor="vf-consent" className="text-[12px] leading-[1.5] text-agentos-muted">
-          Согласен на обработку персональных данных по{' '}
-          <Link href="/privacy" className="text-agentos-ink underline underline-offset-2">
-            политике
+          {copy.consentPrefix}{' '}
+          <Link
+            href={lang === 'en' ? '/en/privacy' : '/privacy'}
+            className="text-agentos-ink underline underline-offset-2"
+          >
+            {copy.consentLink}
           </Link>
         </label>
       </div>
@@ -268,7 +371,7 @@ export default function VoiceForm() {
         disabled={status === 'sending'}
         className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:opacity-60"
       >
-        {status === 'sending' ? 'Отправляем…' : 'Обсудить внедрение'}
+        {status === 'sending' ? copy.sending : copy.submit}
       </button>
 
       {status === 'error' && (
@@ -280,7 +383,7 @@ export default function VoiceForm() {
             rel="noreferrer"
             className="text-agentos-ink underline underline-offset-2"
           >
-            Написать в Telegram
+            {copy.telegramLink}
           </a>
         </p>
       )}

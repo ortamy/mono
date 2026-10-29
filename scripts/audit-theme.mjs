@@ -34,8 +34,6 @@ const ROUTES = [
   ['contact', '/contact/'],
   ['pricing', '/pricing/'],
   ['audit', '/audit/'],
-  ['brand', '/brand/'],
-  ['mono', '/mono/'],
   ['privacy', '/privacy/'],
   ['blog', '/blog/'],
   ['docs', '/docs/'],

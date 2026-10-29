@@ -77,7 +77,8 @@ try {
 
   // Пара «RU-страница → её английская копия». Ровно эти EN-маршруты собраны в
   // app/en: главная, продукт (concierge/pricing), студия (about/contact/privacy),
-  // услуги (web/mono/brand), плюс уже жившие агенты и блог.
+  // услуги (web/voice), плюс уже жившие агенты и блог. E-commerce (/mono) и
+  // Brand (/brand) удалены из проекта и в пары не входят.
   const EN_TWINS: Array<[string, string]> = [
     ['/', '/en/'],
     ['/concierge/', '/en/concierge/'],
@@ -85,12 +86,11 @@ try {
     ['/pricing/', '/en/pricing/'],
     ['/about/', '/en/about/'],
     ['/web/', '/en/web/'],
-    ['/mono/', '/en/mono/'],
-    ['/brand/', '/en/brand/'],
     ['/contact/', '/en/contact/'],
     ['/privacy/', '/en/privacy/'],
     ['/agents/', '/en/agents/'],
     ['/agents/work/foo/', '/en/agents/work/foo/'],
+    ['/voice/', '/en/voice/'],
     ['/blog/', '/en/blog/'],
     ['/blog/hello-world/', '/en/blog/hello-world/'],
   ];
@@ -100,16 +100,15 @@ try {
 
   /* --------- непереведённые страницы честно уходят на заглушку EN ---------- */
 
-  // /product, /stack, /audit, /terms, /design, /voice, /partners, /developer и
+  // /product, /stack, /audit, /terms, /design, /partners, /developer и
   // /demo/* английской копии не имеют: переключатель не должен вести на 404 или
-  // на чужую страницу вроде /en/agents.
+  // на чужую страницу вроде /en/agents. (/voice переведён — см. EN_TWINS.)
   const UNTRANSLATED = [
     '/product/',
     '/stack/',
     '/audit/',
     '/terms/',
     '/design/',
-    '/voice/',
     '/partners/',
     '/developer/',
     '/demo/dentist/',

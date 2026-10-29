@@ -32,8 +32,7 @@ const EN_PAGES = [
   'app/en/privacy/page.tsx',
   'app/en/about/page.tsx',
   'app/en/web/page.tsx',
-  'app/en/mono/page.tsx',
-  'app/en/brand/page.tsx',
+  'app/en/voice/page.tsx',
 ];
 
 /** JSON-источники английского текста: копии лежат рядом с компонентами не зря. */
@@ -242,9 +241,8 @@ for (const [ruPath, enPath] of [
   ['/contact', '/en/contact'],
   ['/privacy', '/en/privacy'],
   ['/web', '/en/web'],
-  ['/mono', '/en/mono'],
-  ['/brand', '/en/brand'],
   ['/agents', '/en/agents'],
+  ['/voice', '/en/voice'],
 ] as Array<[string, string]>) {
   check(`sitemap pairs ${ruPath} with ${enPath}`, sitemap.includes(`'${enPath}'`), enPath);
 }

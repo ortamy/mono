@@ -36,6 +36,7 @@ import SiteFooter from '@/components/site-footer';
 import EnContactForm from '@/components/en/en-contact-form';
 import RobotMark from '@/components/brand/robot-mark';
 import FounderBlock from '@/components/marketing/founder-block';
+import HighTicketBlock from '@/components/concierge/high-ticket-block';
 import RefCapture from '@/components/partners/ref-capture';
 import WidgetLauncher from '@/components/widget/widget-launcher';
 import { loadJSON } from '@/lib/content';
@@ -730,6 +731,14 @@ export default function EnConciergeLandingPage() {
             должно быть сформировано, когда клиент доходит до цены. Английская
             цитата живёт внутри FounderBlock (lang="en"), поэтому в JSON её нет. */}
         <FounderBlock lang="en" />
+
+        {/* TURNKEY IMPLEMENTATION — high-ticket оффер перед тарифами. Тот же
+            компонент, что на русском /concierge, только lang="en": тексты,
+            ссылка на /en/privacy/ и тег заявки source=high_ticket_en живут в
+            components/concierge/high-ticket-copy.ts. Без этого блока английская
+            версия продавала только подписку и теряла клиентов, которым нужен
+            вариант «сделайте всё за меня». */}
+        <HighTicketBlock lang="en" />
 
         {/* PRICING */}
         <section id="pricing" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">

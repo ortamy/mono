@@ -341,7 +341,7 @@ Email клиентов в ответ не входит.
 
 | Метод | Путь | Назначение | Ключевое |
 |---|---|---|---|
-| POST | `/api/lead/` | Заявки с лендинга, `/audit`, `/agents`, `/web`, `/developer`, `/voice`, `/concierge` (high-ticket) | `name`, `turnover` (кроме `source=web/demo/high_ticket`), `phone` (кроме `source=web`), `source`; 5/10 мин; Supabase + Telegram |
+| POST | `/api/lead/` | Заявки с лендинга, `/audit`, `/agents`, `/web`, `/developer`, `/voice`, `/concierge` и `/en/concierge` (high-ticket) | `name`, `turnover` (кроме `source=web/demo/high_ticket/high_ticket_en`), `phone` (кроме `source=web`), `source`; 5/10 мин; Supabase + Telegram |
 | POST | `/api/design-lead/` | Заявки с портфолио `/design` | `name`, `contact`, `task`, `budget`; только Telegram |
 | POST | `/api/parser/` | Поиск чат-виджетов на списке сайтов | Только админ; `{ urls: [...] }`, до 30 запусков/10 мин |
 | POST | `/api/dashboard/knowledge/` | Сохранение базы знаний из кабинета | `client_id`, `content` ≤ 200 000; service_role |

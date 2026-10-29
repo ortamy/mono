@@ -41,8 +41,6 @@ const ROUTES = [
   ['contact', '/contact/'],
   ['pricing', '/pricing/'],
   ['audit', '/audit/'],
-  ['brand', '/brand/'],
-  ['mono', '/mono/'],
   ['privacy', '/privacy/'],
   ['blog', '/blog/'],
   ['blog-post', '/blog/how-much-does-website-cost-tbilisi/'],
@@ -56,7 +54,6 @@ const ROUTES = [
   ['login', '/login/'],
   ['register', '/register/'],
   ['admin', '/admin/'],
-  ['wbdesign', '/wbdesign/'],
 ];
 
 mkdirSync(outDir, { recursive: true });

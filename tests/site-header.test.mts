@@ -48,12 +48,11 @@ check('en home is light', sectionMeta('/en').tone === 'light');
 const EN_SECTIONS: Array<[string, string, string]> = [
   ['/en/concierge', 'concierge', 'light'],
   ['/en/pricing', 'pricing', 'light'],
+  ['/en/voice', 'voice', 'light'],
   ['/en/contact', 'contact', 'dark'],
   ['/en/about', 'about', 'dark'],
   ['/en/privacy', 'privacy', 'dark'],
   ['/en/web', 'web', 'dark'],
-  ['/en/mono', 'e-commerce', 'dark'],
-  ['/en/brand', 'brand', 'dark'],
   ['/en/blog', 'blog', 'light'],
   ['/en/agents', 'agents', 'auto'],
 ];
@@ -63,8 +62,13 @@ for (const [path, label, tone] of EN_SECTIONS) {
 }
 check(
   'en nested page inherits its own EN section',
-  sectionMeta('/en/agents/work/support-furniture/').label === 'agents' &&
-    sectionMeta('/en/mono/checkout/').label === 'e-commerce',
+  sectionMeta('/en/agents/work/support-furniture/').label === 'agents',
+);
+// E-commerce (/en/mono) и Brand (/en/brand) удалены из проекта: их URL теперь
+// редиректят, а справочник разделов не должен узнавать удалённые страницы.
+check(
+  'removed EN sections are no longer in the registry',
+  sectionMeta('/en/mono').label !== 'e-commerce' && sectionMeta('/en/brand').label !== 'brand',
 );
 check(
   'every registry prefix is a real path',
@@ -76,11 +80,20 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has three groups', ru.length === 3, String(ru.length));
-// 12 = 4+4+4. После разделения бренда и продукта в меню добавились «Консьерж»
-// (/concierge) и «Услуги» (/agents), а /product остался в группе «Студия».
-check('menu covers 12 sections', ru.flatMap((g) => g.links).length === 12);
+// 10 = 3+2+5. После реструктуризации 2026-10-29: «Услуги» → «Агенты»,
+// E-commerce и Стек убраны, «Портфолио» → «Дизайн», «Web» → «AI Development»,
+// Brand удалён, Блог переехал из «Работ» в «Студию».
+check('menu covers 10 sections', ru.flatMap((g) => g.links).length === 10);
 check('menu links the product site', ru.flatMap((g) => g.links).some((l) => l.label === 'Консьерж' && l.href === '/concierge'));
-check('menu links services', ru.flatMap((g) => g.links).some((l) => l.label === 'Услуги' && l.href === '/agents'));
+check('menu links agents (renamed from services)', ru.flatMap((g) => g.links).some((l) => l.label === 'Агенты' && l.href === '/agents'));
+check('menu links the voice AI page', ru.flatMap((g) => g.links).some((l) => l.label === 'Голосовой AI' && l.href === '/voice'));
+check('menu links design (renamed from portfolio)', ru.flatMap((g) => g.links).some((l) => l.label === 'Дизайн' && l.href === '/design'));
+check('menu links AI development (renamed from web)', ru.flatMap((g) => g.links).some((l) => l.label === 'AI Development' && l.href === '/web'));
+check('menu moved blog into studio', ru[2].links.some((l) => l.label === 'Блог' && l.href === '/blog'));
+check(
+  'menu has no removed directions',
+  !ru.flatMap((g) => g.links).some((l) => ['/mono', '/brand', '/stack', '/e-commerce'].includes(l.href)),
+);
 check('every menu href is a site path', ru.every((g) => g.links.every((l) => l.href.startsWith('/'))));
 check('inline slot is capped at 4 links', topLinks('ru').length === 4);
 
@@ -88,7 +101,8 @@ check('inline slot is capped at 4 links', topLinks('ru').length === 4);
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has three groups', en.length === 3, String(en.length));
-check('en menu covers 12 sections', enLinks.length === 12, String(enLinks.length));
+check('en menu covers the same 10 sections', enLinks.length === 10, String(enLinks.length));
+check('EN menu links the voice AI page', enLinks.some((l) => l.label === 'Voice AI' && l.href === '/en/voice'));
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
 // клиент с запада попадал в русский текст.
@@ -96,17 +110,25 @@ check('every EN menu href stays under /en/', enLinks.every((l) => l.href.startsW
 check('EN menu inline slot is EN too', topLinks('en').length === 4 && topLinks('en').every((l) => l.href.startsWith('/en/')));
 check(
   'EN menu links the EN product pages',
-  ['/en/concierge', '/en/agents', '/en/mono', '/en/pricing'].every((href) => enLinks.some((l) => l.href === href)),
+  ['/en/concierge', '/en/agents', '/en/voice'].every((href) => enLinks.some((l) => l.href === href)),
 );
 check(
   'EN menu links the EN studio pages',
   ['/en/about', '/en/contact', '/en/privacy', '/en/'].every((href) => enLinks.some((l) => l.href === href)),
 );
 check(
+  'EN menu moved blog into studio',
+  en[2].links.some((l) => l.label === 'Blog' && l.href === '/en/blog'),
+);
+check(
   'EN menu points cases at the EN agents page',
   enLinks.some((l) => l.href === '/en/agents#work'),
 );
 check('EN menu has no RU-only routes', !enLinks.some((l) => ['/stack', '/design', '/product', '/audit', '/blog', '/concierge', '/agents'].includes(l.href)));
+check(
+  'EN menu has no removed directions',
+  !enLinks.some((l) => ['/en/mono', '/en/brand', '/mono', '/brand'].includes(l.href)),
+);
 
 /* -------------------------------- CTA-ссылки ------------------------------ */
 
@@ -119,6 +141,11 @@ check('CTA on /web scrolls to its own form', ctaFor('/web', 'ru').href === '#con
 check('CTA on /audit scrolls to its own form', ctaFor('/audit', 'ru').href === '#audit-form');
 check('CTA on /contact scrolls to its own form', ctaFor('/contact', 'ru').href === '#contact-form');
 check('CTA on /voice scrolls to its own form', ctaFor('/voice', 'ru').href === '#voice-form');
+check(
+  'CTA on /en/voice scrolls to its own form',
+  ctaFor('/en/voice', 'en').href === '#voice-form' && ctaFor('/en/voice', 'en').label === 'Discuss project',
+  ctaFor('/en/voice', 'en').href,
+);
 // Продуктовый лендинг продаёт подписку, а не заявку студии: его CTA — тот же
 // вход, что и hero-кнопка «Попробовать бесплатно».
 check('CTA on /concierge starts the free trial', ctaFor('/concierge', 'ru').href === '/register');
@@ -139,7 +166,7 @@ check(
 );
 check(
   'EN CTA label is the same on all non-product pages',
-  ['/en/', '/en/agents/', '/en/blog/', '/en/web', '/en/mono', '/en/brand', '/en/about', '/en/contact', '/en/privacy', '/en/pricing'].every(
+  ['/en/', '/en/agents/', '/en/blog/', '/en/web', '/en/about', '/en/contact', '/en/privacy', '/en/pricing'].every(
     (path) => ctaFor(path, 'en').label === 'Discuss project',
   ),
 );
@@ -254,8 +281,7 @@ const CTA_SAMPLES: Array<[string, 'ru' | 'en' | 'ka']> = [
   ['/en/', 'en'],
   ['/en/concierge', 'en'],
   ['/ka/agents/', 'ka'],
-];
-check(
+];check(
   'every CTA has a short mobile label',
   CTA_SAMPLES.every(([path, lang]) => {
     const { label, shortLabel } = ctaFor(path, lang);
@@ -303,14 +329,14 @@ const PUBLIC_PAGES = [
   'app/audit/page.tsx',
   'app/blog/page.tsx',
   'app/blog/[slug]/page.tsx',
-  'app/brand/page.tsx',
+  // /brand удалён: страница айдентики снята вместе с пунктом меню, URL → /.
   // Лендинг продукта: своя шапка нужна так же, как главной студии.
   'app/concierge/page.tsx',
   'app/contact/page.tsx',
   'app/demo/page.tsx',
   'app/demo/[niche]/page.tsx',
   'app/developer/page.tsx',
-  'app/mono/page.tsx',
+  // /mono (E-commerce) удалён: URL → / (см. lib/agents-redirects.mjs).
   'app/not-found.tsx',
   'app/pricing/page.tsx',
   'app/privacy/page.tsx',
@@ -330,11 +356,10 @@ const PUBLIC_PAGES = [
   // сторожит отдельный tests/en-pages.test.mts.
   'app/en/page.tsx',
   'app/en/about/page.tsx',
-  'app/en/brand/page.tsx',
   'app/en/concierge/page.tsx',
   'app/en/contact/page.tsx',
-  'app/en/mono/page.tsx',
   'app/en/pricing/page.tsx',
+  'app/en/voice/page.tsx',
   'app/en/privacy/page.tsx',
   'app/en/web/page.tsx',
   // Грузинским страницам шапку даёт layout, а не каждая страница.
@@ -377,7 +402,7 @@ check('old header components are deleted', lingering.length === 0, lingering.joi
 
 /* --------------------------- сквозные требования -------------------------- */
 
-const legacyPages = ['app/web/page.tsx', 'app/about/page.tsx', 'app/brand/page.tsx', 'app/developer/page.tsx'];
+const legacyPages = ['app/web/page.tsx', 'app/about/page.tsx', 'app/developer/page.tsx'];
 check(
   'legacy pages keep the skip-link target',
   legacyPages.every((file) => read(file).includes('id="main-content"')),

@@ -275,17 +275,26 @@ import Reveal from '@/components/reveal';
 
 ### 3.4 HighTicketBlock — `components/concierge/high-ticket-block.tsx`
 
-**stable · client.** Блок «Внедрение под ключ» на `/concierge`: high-ticket
-оффер перед тарифами. Инверсная поверхность (`bg-agentos-inverse`: в светлой
-теме тёмная, в тёмной — светлая), без HEX, градиентов и новых акцентов. Кнопка
-«Получить консультацию» открывает Radix-модалку с формой (имя, телефон,
-Telegram, согласие) и отправляет `POST /api/lead` с `source: high_ticket`.
+**stable · client.** Блок «Внедрение под ключ» / «Turnkey implementation» на
+`/concierge` и `/en/concierge`: high-ticket оффер перед тарифами. Инверсная
+поверхность (`bg-agentos-inverse`: в светлой теме тёмная, в тёмной — светлая),
+без HEX, градиентов и новых акцентов. Кнопка «Получить консультацию» /
+«Request quote» открывает Radix-модалку с формой (имя, телефон, Telegram,
+согласие) и отправляет `POST /api/lead` в `landing_leads` с `source: high_ticket`
+(RU) или `source: high_ticket_en` (EN).
 
 ```tsx
 import HighTicketBlock from '@/components/concierge/high-ticket-block';
 
-<HighTicketBlock />
+<HighTicketBlock />                    // /concierge — русский текст
+<HighTicketBlock lang="en" />          // /en/concierge — английский текст
 ```
+
+Тексты обоих языков и теги заявок — в
+`components/concierge/high-ticket-copy.ts` (`HIGH_TICKET_COPY`,
+`Record<HighTicketLang, HighTicketCopy>`). Добавляешь язык — TypeScript
+потребует словарь; добавляешь текст — правь оба языка в одном месте. Новый
+блок обязан выходить сразу на RU и EN (docs/ENGINEERING_RULES.md §6).
 
 Цена и условие подписки продублированы в
 [PRICING.md](../01-product/PRICING.md); меняешь оффер — правь оба места.

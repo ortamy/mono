@@ -37,10 +37,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         // главную студии: бренд mono. и продукт AI Concierge Widget разделены,
         // и подвал это показывает так же, как шапка.
         { label: 'Консьерж', href: '/concierge' },
-        { label: 'Услуги', href: '/agents' },
-        { label: 'Web', href: '/web' },
-        { label: 'E-commerce', href: '/mono' },
-        { label: 'Brand', href: '/brand' },
+        { label: 'Агенты', href: '/agents' },
         { label: 'Голосовой AI', href: '/voice' },
       ],
     },
@@ -57,7 +54,8 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       title: 'Ресурсы',
       links: [
         { label: 'Блог', href: '/blog' },
-        { label: 'Стек', href: '/stack' },
+        // «AI Development» — новое имя направления /web (бывшее «Web»).
+        { label: 'AI Development', href: '/web' },
         { label: 'Аудит', href: '/audit' },
       ],
     },
@@ -65,7 +63,8 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       title: 'Компания и право',
       links: [
         { label: 'Обо мне', href: '/about' },
-        { label: 'Портфолио', href: '/design' },
+        // «Портфолио» переименовано в «Дизайн»: адрес /design не меняется.
+        { label: 'Дизайн', href: '/design' },
         { label: 'Партнёрам', href: '/partners' },
         { label: 'Политика конфиденциальности', href: '/privacy' },
         { label: 'Условия использования', href: '/terms' },
@@ -79,22 +78,23 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       links: [
         { label: 'Concierge', href: '/en/concierge' },
         { label: 'AI agents', href: '/en/agents' },
+        { label: 'Voice AI', href: '/en/voice' },
         { label: 'Pricing', href: '/en/pricing' },
       ],
     },
     {
-      title: 'Services',
+      // Бывшая колонка «Services»: E-commerce и Brand удалены из навигации,
+      // поэтому колонка собрана из направлений, которые остались в меню.
+      title: 'Work',
       links: [
-        { label: 'Websites', href: '/en/web' },
-        { label: 'E-commerce', href: '/en/mono' },
-        { label: 'Brand identity', href: '/en/brand' },
+        { label: 'AI Development', href: '/en/web' },
+        { label: 'Cases', href: '/en/agents#work' },
       ],
     },
     {
       title: 'Resources',
       links: [
         { label: 'Blog', href: '/en/blog' },
-        { label: 'Cases', href: '/en/agents#work' },
         { label: 'Contact', href: '/en/contact' },
       ],
     },
