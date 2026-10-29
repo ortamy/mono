@@ -23,6 +23,8 @@ import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { DialogsPanel } from './dialogs-panel';
 import { KnowledgePanel } from './knowledge-panel';
 import { LeadsTable } from './leads-table';
+import { RealDialogsPanel } from './real-dialogs-panel';
+import { RealLeadsPanel } from './real-leads-panel';
 import { OverviewPanel } from './overview-panel';
 import { OnboardingFlow } from './onboarding-flow';
 import { SettingsPanel } from './settings-panel';
@@ -269,14 +271,9 @@ export default function DashboardShell({
             hidden={activeTab !== 'dialogs'}
             className="outline-none"
           >
-            {/* Моки — только демо-аккаунт (с плашкой выше). Реальному клиенту
-                показывать чужую переписку нельзя, а своего списка диалогов в
-                API пока нет: до появления API честнее пустое состояние. */}
-            {demo ? (
-              <DialogsPanel onNavigate={navigate} />
-            ) : (
-              <EmptyPanel title={t.empty.dialogsTitle} description={t.empty.dialogsText} />
-            )}
+            {/* Демо-аккаунт показывает моки с плашкой, реальный — свои данные
+                из /api/account/dialogs (P0-03). Пустое состояние — внутри панели. */}
+            {demo ? <DialogsPanel onNavigate={navigate} /> : <RealDialogsPanel />}
           </div>
           <div
             id="panel-leads"
@@ -286,11 +283,7 @@ export default function DashboardShell({
             hidden={activeTab !== 'leads'}
             className="outline-none"
           >
-            {demo ? (
-              <LeadsTable />
-            ) : (
-              <EmptyPanel title={t.empty.leadsTitle} description={t.empty.leadsText} />
-            )}
+            {demo ? <LeadsTable /> : <RealLeadsPanel />}
           </div>
           <div
             id="panel-integrations"
@@ -352,14 +345,6 @@ export default function DashboardShell({
 }
 
 /** Пустое состояние вкладки: у нового аккаунта ещё нет ни диалогов, ни заявок. */
-function EmptyPanel({ title, description }: { title: string; description: string }) {
-  return (
-    <section className="rounded-agentos border border-agentos-line bg-agentos-card px-5 py-14 text-center sm:px-6">
-      <p className="text-[15px] font-medium tracking-[-0.2px] text-agentos-ink">{title}</p>
-      <p className="mx-auto mt-2 max-w-[440px] text-[13px] leading-[1.6] text-agentos-muted">{description}</p>
-    </section>
-  );
-}
 
 function DesktopSidebar({
   activeTab,
