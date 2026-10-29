@@ -187,6 +187,35 @@ const voiceRow = JSON.parse(captured.supabase[captured.supabase.length - 1].body
 check('voice row: source=voice', voiceRow.source === 'voice', String(voiceRow.source));
 check('voice row: no marketplace savings', voiceRow.calculated_savings === null, String(voiceRow.calculated_savings));
 
+// 10b. Заявка с /concierge: source: 'high_ticket' — без обязательного оборота,
+// свой заголовок в Telegram и без экономии маркетплейса.
+const htBefore = captured.supabase.length;
+const htRes = await POST(
+  req(
+    {
+      name: 'Давид',
+      phone: '+995555987654',
+      telegram: '@david',
+      turnover: '',
+      product: 'Внедрение под ключ',
+      source: 'high_ticket',
+    },
+    { 'x-forwarded-for': '10.9.0.1' },
+  ),
+);
+check('high-ticket lead without turnover -> 200', htRes.status === 200, `status=${htRes.status}`);
+const htText = captured.telegram[captured.telegram.length - 1].text;
+check('high-ticket marked in telegram', htText.includes('внедрение под ключ') && htText.includes('/concierge'));
+check('high-ticket keeps telegram contact', htText.includes('@david'));
+check(
+  'high-ticket has no turnover/marketplace lines',
+  !htText.includes('Оборот:') && !htText.includes('Потенциальная экономия') && !htText.includes('Маркетплейсы'),
+);
+const htRow = JSON.parse(captured.supabase[htBefore].body);
+check('high-ticket row: source=high_ticket', htRow.source === 'high_ticket', String(htRow.source));
+check('high-ticket row: no turnover', htRow.turnover === '', JSON.stringify(htRow.turnover));
+check('high-ticket row: no marketplace savings', htRow.calculated_savings === null, String(htRow.calculated_savings));
+
 // 11. Без source телефон по-прежнему обязателен: лендинг и /audit без него ломаются.
 const noPhone = await POST(req(
   { name: 'Анна', phone: '@anna', turnover: '1-3M', product: 'x', source: 'landing' },

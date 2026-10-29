@@ -72,6 +72,7 @@ Tailwind. Пока используйте `var(--...)` или arbitrary-клас
 | Поверхность | `--mono-surface` | `#ffffff` | `#111113` | `bg-[var(--mono-surface)]` |
 | Инверсия, линия | `--mono-inverse-line` | `rgba(255,255,255,.22)` | `rgba(10,10,10,.18)` | `border-[var(--mono-inverse-line)]` |
 | Инверсия, заливка | `--mono-inverse-soft` | `rgba(255,255,255,.1)` | `rgba(10,10,10,.06)` | `bg-[var(--mono-inverse-soft)]` |
+| Фон модалки | `--mono-scrim` | `rgba(10,10,10,.45)` | `rgba(0,0,0,.62)` | `bg-[var(--mono-scrim)]` |
 
 Добавление ключей в `tailwind.config.ts` — аддитивная задача из
 [BRAND_GUIDELINES.md §4.3](../BRAND_GUIDELINES.md#43-чего-не-хватает-аддитивная-правка).

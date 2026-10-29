@@ -273,6 +273,23 @@ import Reveal from '@/components/reveal';
 <Reveal className="mt-12">…</Reveal>
 ```
 
+### 3.4 HighTicketBlock — `components/concierge/high-ticket-block.tsx`
+
+**stable · client.** Блок «Внедрение под ключ» на `/concierge`: high-ticket
+оффер перед тарифами. Инверсная поверхность (`bg-agentos-inverse`: в светлой
+теме тёмная, в тёмной — светлая), без HEX, градиентов и новых акцентов. Кнопка
+«Получить консультацию» открывает Radix-модалку с формой (имя, телефон,
+Telegram, согласие) и отправляет `POST /api/lead` с `source: high_ticket`.
+
+```tsx
+import HighTicketBlock from '@/components/concierge/high-ticket-block';
+
+<HighTicketBlock />
+```
+
+Цена и условие подписки продублированы в
+[PRICING.md](../01-product/PRICING.md); меняешь оффер — правь оба места.
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

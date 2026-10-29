@@ -27,6 +27,7 @@ import IntegrationsSection from '@/components/web/integrations-section';
 import RobotMark from '@/components/brand/robot-mark';
 import SiteAuditForm from '@/components/marketing/site-audit-form';
 import FounderBlock from '@/components/marketing/founder-block';
+import HighTicketBlock from '@/components/concierge/high-ticket-block';
 import RefCapture from '@/components/partners/ref-capture';
 import { buildMetadata } from '@/lib/meta';
 import { siteUrl } from '@/lib/site';
@@ -467,6 +468,11 @@ export default function ConciergeLandingPage() {
         {/* СЛОВО ОСНОВАТЕЛЯ — человек за продуктом перед тарифами: доверие
             должно быть уже сформировано, когда клиент доходит до цены. */}
         <FounderBlock />
+
+        {/* ВНЕДРЕНИЕ ПОД КЛЮЧ — high-ticket оффер перед тарифами: бизнесмен,
+            который не хочет разбираться в SaaS, должен увидеть вариант «мы
+            сделаем всё за вас» до того, как сравнивать подписки. */}
+        <HighTicketBlock />
 
         {/* ТАРИФЫ */}
         <section id="pricing" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">

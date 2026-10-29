@@ -227,6 +227,7 @@
 | Инверсия, вторичный | `--mono-inverse-muted` | `#A1A1AA` | `#52525B` |
 | Инверсия, линия | `--mono-inverse-line` | `rgba(255,255,255,.22)` | `rgba(10,10,10,.18)` |
 | Инверсия, заливка | `--mono-inverse-soft` | `rgba(255,255,255,.1)` | `rgba(10,10,10,.06)` |
+| Затемнение модалки | `--mono-scrim` | `rgba(10,10,10,.45)` | `rgba(0,0,0,.62)` |
 | Акцент, фон | `--mono-accent-bg` | `#0A0A0A` | `#FAFAFA` |
 | Акцент, текст | `--mono-accent-ink` | `#FFFFFF` | `#0A0A0A` |
 | Акцент, hover | `--mono-accent-hover` | `#404040` | `#D4D4D8` |

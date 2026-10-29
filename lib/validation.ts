@@ -62,6 +62,29 @@ export const voiceFormSchema = z.object({
 export type VoiceFormValues = z.input<typeof voiceFormSchema>;
 
 /**
+ * Схема модалки «Внедрение под ключ» на /concierge.
+ *
+ * Заказчик — бизнесмен, а не разработчик: просим только имя, телефон и
+ * Telegram. Оборот, бюджет и описание проекта не спрашиваем — это барьер,
+ * который снимает менеджер на 20-минутной консультации. Телефон обязателен:
+ * без него заявку нельзя обработать, даже если Telegram указан.
+ */
+export const highTicketFormSchema = z.object({
+  name: z.string().trim().min(2, 'Имя должно содержать минимум 2 символа').max(100, 'Имя слишком длинное'),
+  phone: z.string()
+    .trim()
+    .min(1, 'Укажите телефон')
+    .regex(/^\+?\d[\d\s\-()]{9,}$/, 'Некорректный формат телефона'),
+  telegram: z.string().trim().max(100, 'Telegram слишком длинный').optional().default(''),
+  consent: z.union([z.literal('true'), z.literal('false')]).refine(
+    (val) => val === 'true',
+    { message: 'Нужно согласие на обработку персональных данных' },
+  ),
+});
+
+export type HighTicketFormValues = z.input<typeof highTicketFormSchema>;
+
+/**
  * Схема для веб-форм (/web): набор полей задаётся конфигом страницы,
  * поэтому схема собирается динамически из списка полей.
  */

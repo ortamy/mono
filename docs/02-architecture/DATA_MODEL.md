@@ -84,11 +84,11 @@ DDL: `supabase/landing_leads.sql`; миграция `source`:
 | `phone` | varchar(50) | |
 | `email` | varchar(255) | Может быть null |
 | `telegram` | varchar(100) | |
-| `turnover` | varchar(50) | Для виджета — `'widget'`, для `/voice` — `'voice'` |
+| `turnover` | varchar(50) | Для виджета — `'widget'`, для `/voice` — `'voice'`, для high-ticket — `''` |
 | `marketplaces` | jsonb | Для виджета — `[]` |
-| `product` | text | Услуга/цель + дата: `"чистка · 2026-10-25"`; у `/voice` — клиника и тариф |
-| `calculated_savings` | int | Только лендинг; у `/audit`, `/agents`, `/web`, `/voice` — NULL |
-| `source` | text | `landing`, `audit`, `agents`, `web`, `developer`, `voice`, `widget` |
+| `product` | text | Услуга/цель + дата: `"чистка · 2026-10-25"`; у `/voice` — клиника и тариф; у high-ticket — `"Внедрение под ключ"` |
+| `calculated_savings` | int | Только лендинг; у `/audit`, `/agents`, `/web`, `/voice`, `/demo`, high-ticket — NULL |
+| `source` | text | `landing`, `audit`, `agents`, `web`, `developer`, `voice`, `high_ticket`, `widget` |
 | `status` | varchar(50) | По умолчанию `new` |
 | `created_at` | timestamptz | `now()`, защищён от подделки |
 

@@ -52,17 +52,23 @@ const schema = z.object({
   consent: z.union([z.boolean(), z.string().trim().max(40)]).optional(),
   utm: z.record(z.string(), z.string().trim().max(200)).optional(),
   // Откуда пришла заявка: лендинг главной, страница бесплатного UX-аудита,
-  // страница сборки AI-агентов, витрина услуг /web, /developer или тестовая
-  // страница голосового администратора /voice. Поле необязательное с дефолтом
-  // 'landing' — старые клиенты и тесты не ломаются, а роут понимает, что
-  // аудит-, agents-, web- и voice-лиду не нужен расчёт экономии маркетплейса.
-  source: z.enum(['landing', 'audit', 'agents', 'web', 'developer', 'voice', 'demo']).optional().default('landing'),
+  // страница сборки AI-агентов, витрина услуг /web, /developer, тестовая
+  // страница голосового администратора /voice или high-ticket блок на
+  // /concierge. Поле необязательное с дефолтом 'landing' — старые клиенты и
+  // тесты не ломаются, а роут понимает, что аудит-, agents-, web-, voice- и
+  // high-ticket-лиду не нужен расчёт экономии маркетплейса.
+  source: z
+    .enum(['landing', 'audit', 'agents', 'web', 'developer', 'voice', 'demo', 'high_ticket'])
+    .optional()
+    .default('landing'),
 }).superRefine((data, ctx) => {
   if (data.source !== 'web' && data.phone.length < 10) {
     ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Укажите телефон' });
   }
-  // Демо-бронь обходится без оборота: это не магазин и не маркетплейс.
-  if (data.source !== 'demo' && !data.turnover) {
+  // Демо-бронь и внедрение под ключ обходятся без оборота: это не магазин
+  // и не маркетплейс, а услуга/бронь. Оборот у high-ticket не спрашиваем —
+  // для не-IT заказчика лишний вопрос только повышает барьер.
+  if (data.source !== 'demo' && data.source !== 'high_ticket' && !data.turnover) {
     ctx.addIssue({ code: 'custom', path: ['turnover'], message: 'Выберите оборот' });
   }
 });
@@ -186,17 +192,22 @@ export async function POST(req: NextRequest) {
   const isWeb = data.source === 'web';
   const isVoice = data.source === 'voice';
   const isDemo = data.source === 'demo';
-  const title = isAudit
-    ? '🎯 Заявка на бесплатный UX-аудит (/audit)'
-    : isAgents
-      ? '🤖 Заявка на AI-агента (/agents)'
-      : isWeb
-        ? '🌐 Заявка с витрины услуг (/web)'
-        : isDemo
-          ? '🏨 Бронь с демо-сайта'
-          : isVoice
-            ? '🎙️ Заявка на голосового AI-администратора (/voice)'
-            : '🔥 Новая заявка с лендинга mono';
+  // High-ticket: внедрение консьержа под ключ с /concierge. В заявке нет
+  // оборота и площадок — только контакт и запрос на консультацию.
+  const isHighTicket = data.source === 'high_ticket';
+  const title = isHighTicket
+    ? '💎 Заявка на внедрение под ключ (/concierge)'
+    : isAudit
+      ? '🎯 Заявка на бесплатный UX-аудит (/audit)'
+      : isAgents
+        ? '🤖 Заявка на AI-агента (/agents)'
+        : isWeb
+          ? '🌐 Заявка с витрины услуг (/web)'
+          : isDemo
+            ? '🏨 Бронь с демо-сайта'
+            : isVoice
+              ? '🎙️ Заявка на голосового AI-администратора (/voice)'
+              : '🔥 Новая заявка с лендинга mono';
   const lines = [
     `<b>${title}</b>`,
     '',
@@ -207,9 +218,10 @@ export async function POST(req: NextRequest) {
   ];
 
   // У голосовой заявки нет ни оборота магазина, ни маркетплейсов: в форме
-  // компания и тариф. У демо-брони — даты проживания/визита. Печатать
-  // «Оборот: —» в обоих случаях бессмысленно.
-  if (!isVoice && !isDemo) {
+  // компания и тариф. У демо-брони — даты проживания/визита, у high-ticket —
+  // контакт и запрос консультации. Печатать «Оборот: —» во всех трёх случаях
+  // бессмысленно.
+  if (!isVoice && !isDemo && !isHighTicket) {
     lines.push(
       `Оборот: ${escapeHtml(turnoverLabel(data.turnover))}`,
       `Сфера: ${data.leadSphare ? escapeHtml(data.leadSphare) : '—'}`,
@@ -231,6 +243,9 @@ export async function POST(req: NextRequest) {
   } else if (isDemo) {
     // Демо-бронь: даты и пожелания гостя. Площадок и экономии здесь нет.
     lines.push(`Даты и пожелания: ${data.product ? escapeHtml(data.product) : '—'}`);
+  } else if (isHighTicket) {
+    // Формат услуги: видно, что это high-ticket, а не подписка на виджет.
+    lines.push(`Формат: ${data.product ? escapeHtml(data.product) : 'Внедрение под ключ'}`);
   } else {
     lines.push(
       `Маркетплейсы: ${data.marketplaces.length ? escapeHtml(data.marketplaces.join(', ')) : '—'}`,
@@ -252,10 +267,10 @@ export async function POST(req: NextRequest) {
     // таблице landing_leads, и без колонки их не разделить в дашборде.
     // Требует миграции supabase/migrations/001_add_source.sql.
     source: data.source,
-    // Для /audit, /agents, /web, /voice и /demo экономия маркетплейса не
-    // считается — площадок у заявки нет, поэтому в БД пишется NULL, а не
-    // бессмысленное число.
-    calculated_savings: isAudit || isAgents || isWeb || isVoice || isDemo ? null : savings,
+    // Для /audit, /agents, /web, /voice, /demo и high-ticket экономия
+    // маркетплейса не считается — площадок у заявки нет, поэтому в БД
+    // пишется NULL, а не бессмысленное число.
+    calculated_savings: isAudit || isAgents || isWeb || isVoice || isDemo || isHighTicket ? null : savings,
     lead_sphere: data.leadSphare,
     lead_daily_chats: data.leadDailyChats,
     lead_knowledge_base: data.leadKnowledgeBase,
