@@ -15,8 +15,20 @@ import { oneLine } from '@/lib/ai-guard';
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_MODEL = process.env.AGENTS_EXEC_MODEL || 'deepseek/deepseek-chat';
 
+/**
+ * Vision-модель для UI/UX-аудиторов. По умолчанию GPT-4o: умеет смотреть
+ * скриншоты и отвечает на русском; `AGENTS_VISION_MODEL` позволяет переехать
+ * на `anthropic/claude-3.5-sonnet` (или другую vision-модель) без правок кода.
+ */
+const OPENROUTER_VISION_MODEL = process.env.AGENTS_VISION_MODEL || 'openai/gpt-4o';
+
 /** Модель должна ответить за минуту; дольше — считаем провайдера недоступным. */
 const REQUEST_TIMEOUT_MS = 60_000;
+/**
+ * Vision-модель обрабатывает картинку дольше текстовой, а роут разрешает
+ * 120 секунд: 15 секунд на скриншот + 90 секунд на ответ укладываются в лимит.
+ */
+const VISION_REQUEST_TIMEOUT_MS = 90_000;
 const DEFAULT_MAX_TOKENS = 1400;
 const DEFAULT_TEMPERATURE = 0.6;
 
@@ -35,19 +47,37 @@ export interface AgentLlmResult {
   provider: AgentLlmProvider;
 }
 
+/**
+ * Содержимое сообщения в формате OpenAI/OpenRouter.
+ *
+ * Текстовый вызов отправляет строку, vision-вызов — массив частей: текст
+ * промпта и `image_url` со ссылкой на скриншот. Один и тот же `body()`
+ * собирает оба варианта, чтобы не держать две почти одинаковые лестницы.
+ */
+type TextContentPart = { type: 'text'; text: string };
+type ImageContentPart = { type: 'image_url'; image_url: { url: string } };
+type MessageContent = string | Array<TextContentPart | ImageContentPart>;
+
 interface ProviderBody {
   model: string;
-  messages: Array<{ role: 'system' | 'user'; content: string }>;
+  messages: Array<{ role: 'system' | 'user'; content: MessageContent }>;
   temperature: number;
   max_tokens: number;
 }
 
-function body(request: AgentLlmRequest, model: string): ProviderBody {
+function body(request: AgentLlmRequest, model: string, imageUrl?: string): ProviderBody {
+  const userContent: MessageContent = imageUrl
+    ? [
+        { type: 'text', text: request.user },
+        { type: 'image_url', image_url: { url: imageUrl } },
+      ]
+    : request.user;
+
   return {
     model,
     messages: [
       { role: 'system', content: request.system },
-      { role: 'user', content: request.user },
+      { role: 'user', content: userContent },
     ],
     temperature: request.temperature ?? DEFAULT_TEMPERATURE,
     max_tokens: request.maxTokens ?? DEFAULT_MAX_TOKENS,
@@ -59,7 +89,19 @@ function payloadText(payload: unknown): string {
   return choices?.[0]?.message?.content ?? '';
 }
 
-async function callOpenRouter(request: AgentLlmRequest, key: string): Promise<string> {
+interface OpenRouterOptions {
+  /** Другая модель для конкретного вызова (у vision своя). */
+  model?: string;
+  /** Прямая ссылка на изображение: включает мультимодальный payload. */
+  imageUrl?: string;
+  timeoutMs?: number;
+}
+
+async function callOpenRouter(
+  request: AgentLlmRequest,
+  key: string,
+  options: OpenRouterOptions = {},
+): Promise<string> {
   const response = await fetch(OPENROUTER_URL, {
     method: 'POST',
     headers: {
@@ -68,8 +110,10 @@ async function callOpenRouter(request: AgentLlmRequest, key: string): Promise<st
       'HTTP-Referer': process.env.NEXT_PUBLIC_SITE_URL || 'https://mono-79im.onrender.com',
       'X-Title': 'mono. admin agents',
     },
-    body: JSON.stringify(body(request, OPENROUTER_MODEL)),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    body: JSON.stringify(
+      body(request, options.model ?? OPENROUTER_MODEL, options.imageUrl),
+    ),
+    signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -147,6 +191,35 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
   }
 
   throw lastError instanceof Error ? lastError : new Error('Не удалось получить ответ модели');
+}
+
+/**
+ * Вызов vision-модели: тот же OpenRouter, но с картинкой в `image_url`.
+ *
+ * Почему без лестницы на DeepSeek: DeepSeek не принимает изображения. Тихо
+ * отправить туда текстовую часть значило бы получить «аудит» модели, которая
+ * сайт не видела. Поэтому здесь только OpenRouter, а вызывающая сторона
+ * (executive.ts) при ошибке честно переходит на текстовый разбор.
+ *
+ * 402 (кончился баланс) — ожидаемая ошибка: админ увидит причину в отчёте.
+ */
+export async function callAgentVision(
+  request: AgentLlmRequest & { imageUrl: string },
+): Promise<AgentLlmResult> {
+  const openRouterKey = process.env.OPENROUTER_API_KEY;
+  if (!openRouterKey) {
+    throw new Error(
+      'Для визуального аудита нужен OPENROUTER_API_KEY: DeepSeek не принимает изображения',
+    );
+  }
+
+  const text = await callOpenRouter(request, openRouterKey, {
+    model: OPENROUTER_VISION_MODEL,
+    imageUrl: request.imageUrl,
+    timeoutMs: VISION_REQUEST_TIMEOUT_MS,
+  });
+  if (!text.trim()) throw new Error('Vision-модель вернула пустой ответ');
+  return { text: text.trim(), provider: 'openrouter' };
 }
 
 /**

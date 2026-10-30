@@ -176,6 +176,25 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'routine',
     frequency: 'After deploy',
   },
+  /* --------------------- Visual auditors (vision-модель) -------------------- */
+  {
+    slug: 'ui-auditor',
+    name: 'UI-Инспектор',
+    description:
+      'Визуальный аудит интерфейса. Ищет кривые отступы, проблемы с контрастом и устаревший дизайн.',
+    status: 'idle',
+    priority: 'routine',
+    frequency: 'After deploy',
+  },
+  {
+    slug: 'ux-auditor',
+    name: 'UX-Аудитор',
+    description:
+      'Оценивает конверсию и доверие. Проверяет CTA, понятность оффера и когнитивную нагрузку.',
+    status: 'idle',
+    priority: 'routine',
+    frequency: 'Weekly',
+  },
   {
     slug: 'meta-agent',
     name: 'Meta-Agent (Architect)',
@@ -275,6 +294,20 @@ const SEED_TASKS: SeedTask[] = [
     name: 'Аудит конверсии лендинга /agentic',
     instruction:
       'Проанализируй текущий текст и структуру страницы /agentic. Оцени, насколько она закрывает боли CEO и CTO. Выдай 3 конкретные рекомендации по улучшению CTA, заголовков или структуры.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'ui-auditor',
+    name: 'Визуальный аудит главной страницы',
+    instruction:
+      'Проведи визуальный аудит главной страницы (getmono.site). Найди ошибки выравнивания и UI-баги.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'ux-auditor',
+    name: 'Аудит конверсии главной страницы',
+    instruction:
+      'Оцени главную страницу (getmono.site) на конверсию. Понятен ли оффер? Где слабые места?',
     schedule: 'manual',
   },
   {

@@ -1,9 +1,10 @@
 import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 
-import { callAgentText } from './llm';
+import { callAgentText, callAgentVision } from './llm';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
+import { fetchScreenshot } from './tools/screenshot-fetcher';
 import { fetchSiteSeoData } from './tools/seo-fetcher';
-import type { Agent, Task } from './types';
+import { isVisualAuditAgent, type Agent, type Task } from './types';
 
 /**
  * Генерация executive-отчёта для карточки агента (Agent Command Center).
@@ -24,6 +25,14 @@ import type { Agent, Task } from './types';
 const REPORT_MAX_TOKENS = 1400;
 /** Публичный адрес, который «видит» SEO-аудитор при запуске из карточки. */
 const SEO_AUDIT_TARGET_URL = 'https://getmono.site';
+/** Страница, скриншот которой смотрят UI/UX-аудиторы. */
+const VISUAL_AUDIT_TARGET_URL = 'https://getmono.site';
+
+/**
+ * Промпт к vision-модели. Картинка уходит отдельной частью сообщения
+ * (`image_url`), а этот текст объясняет модели, что с ней делать.
+ */
+const VISION_PROMPT = 'Here is a screenshot of the website. Analyze it based on your role.';
 
 /**
  * Исполнительные роли, которым нужны живые цифры бизнеса.
@@ -80,6 +89,47 @@ export function buildExecutivePrompt(
     .join('\n\n');
 
   return { system, user };
+}
+
+/**
+ * Промпт визуального аудита: роль из карточки + картинка (или честная пометка,
+ * что картинки нет).
+ *
+ * Вынесен отдельной функцией и экспортирован для теста: нужно проверять две
+ * ветки — с `image_url` и без него. Вторая ветка важна не меньше: при падении
+ * Microlink или vision-модели агент не должен делать вид, что «увидел» сайт.
+ */
+export interface VisualAuditPrompt {
+  system: string;
+  user: string;
+  /** Прямая ссылка на скриншот; `null` — визуальный аудит недоступен. */
+  imageUrl: string | null;
+}
+
+export function buildVisualAuditPrompt(
+  agent: Agent,
+  task: Task | null,
+  imageUrl: string | null,
+): VisualAuditPrompt {
+  const request = buildExecutivePrompt(agent, task);
+
+  if (imageUrl) {
+    return {
+      system: request.system,
+      user: [VISION_PROMPT, request.user].join('\n\n'),
+      imageUrl,
+    };
+  }
+
+  return {
+    system: request.system,
+    user: [
+      'Визуальный аудит недоступен: скриншот страницы не получен.',
+      'Не утверждай, что видел сайт. Сделай текстовый разбор по своей роли и инструкции и явно пометь, что визуальная часть не проверялась.',
+      request.user,
+    ].join('\n\n'),
+    imageUrl: null,
+  };
 }
 
 interface LlmRequest {
@@ -156,14 +206,78 @@ export async function buildPromptWithLiveData(
 }
 
 /**
+ * Визуальный отчёт UI/UX-аудитора.
+ *
+ * Две деградации, обе штатные:
+ *   1. Microlink не отдал PNG → текстовый разбор без картинки;
+ *   2. OpenRouter/vision-модель упали (402, таймаут) → текстовый разбор по роли.
+ *
+ * В обоих случаях отчёт честно начинается с пометки, что визуальная часть не
+ * проверялась: иначе текстовая модель выглядела бы как «посмотрела на скриншот».
+ */
+async function runVisualAgentReport(agent: Agent, task: Task | null): Promise<ExecutiveReport> {
+  let imageUrl: string | null = null;
+  let failureReason = '';
+
+  try {
+    imageUrl = await fetchScreenshot(VISUAL_AUDIT_TARGET_URL);
+  } catch (error) {
+    failureReason = error instanceof Error ? error.message : 'не удалось получить скриншот';
+    console.warn('[agents/executive] screenshot failed:', oneLine(failureReason, 200));
+  }
+
+  if (imageUrl) {
+    const request = buildVisualAuditPrompt(agent, task, imageUrl);
+    try {
+      const result = await callAgentVision({
+        system: request.system,
+        user: request.user,
+        imageUrl,
+        temperature: 0.6,
+        maxTokens: REPORT_MAX_TOKENS,
+      });
+      return { text: result.text, provider: result.provider };
+    } catch (error) {
+      failureReason = error instanceof Error ? error.message : 'vision-модель не ответила';
+      console.warn('[agents/executive] vision failed:', oneLine(failureReason, 200));
+    }
+  }
+
+  // Текстовая ветка: та же роль и инструкция, но без картинки. Провайдерская
+  // лестница общая (OpenRouter → DeepSeek), поэтому упавший vision не роняет
+  // запуск, пока жив хотя бы один текстовый ключ.
+  const fallback = buildVisualAuditPrompt(agent, task, null);
+  const result = await callAgentText({
+    system: fallback.system,
+    user: fallback.user,
+    temperature: 0.6,
+    maxTokens: REPORT_MAX_TOKENS,
+  });
+
+  const reason = oneLine(failureReason || 'скриншот не получен', 200);
+  return {
+    text: [
+      `> ⚠️ Визуальный аудит недоступен: ${reason}. Отчёт построен по текстовому анализу.`,
+      result.text,
+    ].join('\n\n'),
+    provider: result.provider,
+  };
+}
+
+/**
  * Сгенерировать отчёт. Бросает Error с понятным текстом, если провайдеры
  * недоступны, ключей нет или модель вернула пустой ответ — роут превратит это
  * в 502 и сохранит failed-run.
  *
  * Провайдерская лестница живёт в `./llm`: та же логика нужна оркестратору,
- * который просит у модели JSON-план, а не Markdown-отчёт.
+ * который просит у модели JSON-план, а не Markdown-отчёт. UI/UX-аудиторы идут
+ * отдельной веткой: сначала скриншот и vision-модель, при сбое — текст.
  */
 export async function runAgentReport(agent: Agent, task: Task | null): Promise<ExecutiveReport> {
+  if (isVisualAuditAgent(agent.slug)) {
+    return runVisualAgentReport(agent, task);
+  }
+
   const request = await buildPromptWithLiveData(agent, task);
   const result = await callAgentText({
     system: request.system,

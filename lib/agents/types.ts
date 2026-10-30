@@ -72,6 +72,21 @@ export function isAgentType(value: unknown): value is AgentType {
   return typeof value === 'string' && (AGENT_TYPES as readonly string[]).includes(value);
 }
 
+/**
+ * Агенты, которые «видят» сайт: скриншот через Microlink уходит в vision-модель.
+ *
+ * Список живёт здесь, а не в executive.ts, потому что по нему принимают решение
+ * две стороны: исполнитель (какой провайдер звать) и тесты/админка (кому нужен
+ * визуальный аудит). Сравниваем со slug: в задаче поле называется `agentId`, но
+ * в коде и в базе человекочитаемый идентификатор роли — `agents.slug`.
+ */
+export const VISUAL_AUDIT_AGENT_SLUGS = ['ui-auditor', 'ux-auditor'] as const;
+export type VisualAuditAgentSlug = (typeof VISUAL_AUDIT_AGENT_SLUGS)[number];
+
+export function isVisualAuditAgent(slug: string): slug is VisualAuditAgentSlug {
+  return (VISUAL_AUDIT_AGENT_SLUGS as readonly string[]).includes(slug);
+}
+
 export interface Task {
   id: string;
   name: string;

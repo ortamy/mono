@@ -22,11 +22,12 @@ delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_KEY;
 
 const { computeNextRunAt, isDue, scheduleLabel } = await import('../lib/agents/schedule.ts');
-const { parseTaskConfig, createTaskSchema, TASK_TYPES } = await import('../lib/agents/types.ts');
+const { parseTaskConfig, createTaskSchema, TASK_TYPES, isVisualAuditAgent } = await import('../lib/agents/types.ts');
 const { HANDLERS } = await import('../lib/agents/handlers.ts');
 const { summarizeEducationFeedback } = await import('../lib/agents/education-sync.ts');
 const store = await import('../lib/agents/store.ts');
-const { buildExecutivePrompt, buildPromptWithLiveData } = await import('../lib/agents/executive.ts');
+const { buildExecutivePrompt, buildPromptWithLiveData, buildVisualAuditPrompt } = await import('../lib/agents/executive.ts');
+const { fetchScreenshot, parseScreenshotUrl } = await import('../lib/agents/tools/screenshot-fetcher.ts');
 const { fetchBusinessMetrics } = await import('../lib/agents/tools/business-fetcher.ts');
 
 try {
@@ -131,6 +132,21 @@ try {
       agents.find((agent) => agent.slug === 'linkedin-scribe')?.priority === 'routine' &&
       agents.find((agent) => agent.slug === 'linkedin-scribe')?.frequency === '3 times a week',
   );
+  check(
+    'visual auditors are seeded as routine agents',
+    agents.find((agent) => agent.slug === 'ui-auditor')?.name === 'UI-Инспектор' &&
+      agents.find((agent) => agent.slug === 'ui-auditor')?.priority === 'routine' &&
+      agents.find((agent) => agent.slug === 'ui-auditor')?.frequency === 'After deploy' &&
+      agents.find((agent) => agent.slug === 'ux-auditor')?.name === 'UX-Аудитор' &&
+      agents.find((agent) => agent.slug === 'ux-auditor')?.priority === 'routine' &&
+      agents.find((agent) => agent.slug === 'ux-auditor')?.frequency === 'Weekly',
+  );
+  check(
+    'only UI/UX auditors are visual',
+    isVisualAuditAgent('ui-auditor') &&
+      isVisualAuditAgent('ux-auditor') &&
+      !isVisualAuditAgent('ceo-strategist'),
+  );
 
   const seededTasks = await store.listTasks();
   check(
@@ -182,6 +198,23 @@ try {
         task.config.instruction.includes('Human-in-the-Loop'),
     ),
   );
+  check(
+    'visual auditors get the getmono.site default tasks',
+    seededTasks.some(
+      (task) =>
+        task.agentSlug === 'ui-auditor' &&
+        task.name === 'Визуальный аудит главной страницы' &&
+        typeof task.config.instruction === 'string' &&
+        task.config.instruction.includes('Проведи визуальный аудит главной страницы (getmono.site)'),
+    ) &&
+      seededTasks.some(
+        (task) =>
+          task.agentSlug === 'ux-auditor' &&
+          task.name === 'Аудит конверсии главной страницы' &&
+          typeof task.config.instruction === 'string' &&
+          task.config.instruction.includes('Оцени главную страницу (getmono.site) на конверсию'),
+      ),
+  );
 
   // --- Agent Command Center: промпт и история отчётов -----------------------
   const ceo = agents.find((agent) => agent.slug === 'ceo-strategist');
@@ -195,6 +228,30 @@ try {
   check(
     'executive prompt uses the default task instruction',
     executivePrompt.user.includes('Сгенерировать ежедневный отчет по метрикам'),
+  );
+
+  // --- Vision-промпт UI/UX-аудиторов ---------------------------------------
+  const uiAuditor = agents.find((agent) => agent.slug === 'ui-auditor');
+  if (!uiAuditor) throw new Error('ui-auditor is missing from the seed');
+  const uiTask = seededTasks.find((task) => task.agentId === uiAuditor.id) ?? null;
+  const visionPrompt = buildVisualAuditPrompt(uiAuditor, uiTask, 'https://cdn.microlink.io/shot.png');
+  check(
+    'vision prompt carries the screenshot url',
+    visionPrompt.imageUrl === 'https://cdn.microlink.io/shot.png' &&
+      visionPrompt.user.includes('Here is a screenshot of the website. Analyze it based on your role.'),
+  );
+  check(
+    'vision prompt still names the role and task',
+    visionPrompt.system.includes('UI-Инспектор') &&
+      visionPrompt.user.includes('Проведи визуальный аудит главной страницы'),
+  );
+
+  const noImagePrompt = buildVisualAuditPrompt(uiAuditor, uiTask, null);
+  check(
+    'missing screenshot produces an honest fallback prompt',
+    noImagePrompt.imageUrl === null &&
+      noImagePrompt.user.includes('Визуальный аудит недоступен') &&
+      noImagePrompt.user.includes('Не утверждай, что видел сайт'),
   );
 
   // --- Живые метрики business-fetcher --------------------------------------
@@ -444,6 +501,68 @@ try {
 } catch (error) {
   console.error(error);
   fail++;
+}
+
+// --- Скриншот для vision-модели (сеть подменяется) -------------------------
+// Отдельный try: этот раздел не зависит от файлового стора, поэтому падение
+// здесь не должно маскировать результаты предыдущих проверок.
+const originalFetch = globalThis.fetch;
+try {
+  let requestedUrl = '';
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    requestedUrl =
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    return new Response(
+      JSON.stringify({
+        status: 'success',
+        data: { screenshot: { url: 'https://cdn.microlink.io/shot.png' } },
+      }),
+      { status: 200 },
+    );
+  }) as typeof fetch;
+
+  const shot = await fetchScreenshot('https://getmono.site');
+  check('screenshot fetcher returns the direct image url', shot === 'https://cdn.microlink.io/shot.png', shot);
+
+  const endpoint = new URL(requestedUrl);
+  check(
+    'microlink request carries url, screenshot and meta params',
+    endpoint.origin === 'https://api.microlink.io' &&
+      endpoint.searchParams.get('url') === 'https://getmono.site' &&
+      endpoint.searchParams.get('screenshot') === 'true' &&
+      endpoint.searchParams.get('meta') === 'false',
+    requestedUrl,
+  );
+
+  let payloadError = '';
+  try {
+    parseScreenshotUrl({ status: 'fail', message: 'rate limited  ' });
+  } catch (error) {
+    payloadError = error instanceof Error ? error.message : '';
+  }
+  check('microlink failure message is surfaced', payloadError.includes('rate limited'), payloadError);
+
+  let schemeError = '';
+  try {
+    parseScreenshotUrl({ data: { screenshot: { url: 'javascript:alert(1)' } } });
+  } catch (error) {
+    schemeError = error instanceof Error ? error.message : '';
+  }
+  check('non-http screenshot url is rejected', schemeError.includes('недопустимой схемой'), schemeError);
+
+  globalThis.fetch = (async () => new Response('quota', { status: 429 })) as typeof fetch;
+  let httpError = '';
+  try {
+    await fetchScreenshot('https://getmono.site');
+  } catch (error) {
+    httpError = error instanceof Error ? error.message : '';
+  }
+  check('microlink http error is clear', httpError === 'Microlink HTTP 429', httpError);
+} catch (error) {
+  console.error(error);
+  fail++;
+} finally {
+  globalThis.fetch = originalFetch;
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
