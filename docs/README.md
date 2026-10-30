@@ -27,6 +27,7 @@
 |---|---|
 | Понять позиционирование, ICP и оффер | [AGENTIC_POSITIONING.md](AGENTIC_POSITIONING.md) |
 | Понять, что продаём и кому | [01-product/OVERVIEW.md](01-product/OVERVIEW.md) |
+| Понять, кому мы продаём и чьими словами говорить | [01-product/TARGET_AUDIENCE.md](01-product/TARGET_AUDIENCE.md) |
 | Понять бренд, визуальный язык и голос | [BRAND_GUIDELINES.md](BRAND_GUIDELINES.md) |
 | Назвать цену или проверить лимиты | [01-product/PRICING.md](01-product/PRICING.md) |
 | Понять, как агент отвечает и записывает | [01-product/AI_AGENT_SPEC.md](01-product/AI_AGENT_SPEC.md) |
@@ -55,6 +56,9 @@
   готовые питчи.
 - [OVERVIEW.md](01-product/OVERVIEW.md) — что такое mono., AI-консьерж, freemium,
   white-label, сегменты и границы продукта.
+- [TARGET_AUDIENCE.md](01-product/TARGET_AUDIENCE.md) — ICP: кому продаём и кому
+  нет, три персоны (CTO, CEO, администратор), anti-persona, messaging matrix и
+  чек-лист квалификации лида.
 - [PRICING.md](01-product/PRICING.md) — тарифы, лимиты, что входит, оплата,
   отдельные пакеты внедрения.
 - [AI_AGENT_SPEC.md](01-product/AI_AGENT_SPEC.md) — конвейер ответа, RAG по базе
@@ -200,7 +204,8 @@ docs/
       радиус или отступ в коде → `ui/TOKENS.md`.
 - [ ] Новый или изменённый компонент → `ui/COMPONENTS.md`.
 - [ ] Изменилось правило UI или добавилось исключение → `ui/RULES.md`.
-- [ ] Изменилось позиционирование, ICP или оффер → `AGENTIC_POSITIONING.md` и
-      затронутые страницы в `04-marketing/LANDING_PAGES.md`.
+- [ ] Изменилось позиционирование, ICP или оффер → `AGENTIC_POSITIONING.md`,
+      `01-product/TARGET_AUDIENCE.md` и затронутые страницы в
+      `04-marketing/LANDING_PAGES.md`.
 - [ ] Новое архитектурное решение → новый файл в `05-archive/`.
 - [ ] Проверь ссылки в этом README.
