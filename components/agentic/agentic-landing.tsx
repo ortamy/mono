@@ -3,6 +3,7 @@ import ArchitectureDiagram from './architecture-diagram';
 import FaqSection from './faq-section';
 import FinalCta from './final-cta';
 import Hero from './hero';
+import HitlSection from './hitl-section';
 import MarketStatsSection from './market-stats-section';
 import ProblemSection from './problem-section';
 import SolutionSection from './solution-section';
@@ -17,6 +18,7 @@ export default function AgenticLanding({ lang }: { lang: AgenticLang }) {
       <TrustBar lang={lang} />
       <ProblemSection lang={lang} />
       <ArchitectureDiagram lang={lang} />
+      <HitlSection lang={lang} />
       <SolutionSection lang={lang} />
       <UseCasesSection lang={lang} />
       <MarketStatsSection lang={lang} />

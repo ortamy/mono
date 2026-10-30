@@ -62,6 +62,20 @@ export interface AgenticCopy {
       safeWrite: string;
     };
   };
+  /**
+   * Human-in-the-loop section: a four-step safe-execution flow where only the
+   * human approval node is tinted green, plus three enterprise guarantees.
+   */
+  hitl: {
+    label: string;
+    title: string;
+    subtitle: string;
+    processLabel: string;
+    guaranteesLabel: string;
+    /** Four steps in order; the third (index 2) is the human approval node. */
+    steps: readonly string[];
+    guarantees: ReadonlyArray<{ title: string; note: string }>;
+  };
   solution: {
     label: string;
     title: string;
@@ -167,6 +181,29 @@ const EN: AgenticCopy = {
       },
       safeWrite: 'Safe DB Write',
     },
+  },
+  hitl: {
+    label: 'Safety',
+    title: 'Safe Agentic Workflows.',
+    subtitle:
+      "We don't build black boxes. We build AI advisors that prepare the work, but leave the final decision to a human.",
+    processLabel: 'The Process',
+    guaranteesLabel: 'The Guarantees',
+    steps: ['Agent Analyzes', 'Agent Prepares Action', 'Human Reviews & Approves', 'Safe Execution'],
+    guarantees: [
+      {
+        title: 'Zero Hallucinations in Critical Actions.',
+        note: 'LLM suggests, deterministic code executes.',
+      },
+      {
+        title: '1-Click Approval in Telegram.',
+        note: 'No new complex software to learn.',
+      },
+      {
+        title: 'Full Audit Trail.',
+        note: 'Every AI action is logged.',
+      },
+    ],
   },
   solution: {
     label: 'Solution',
@@ -308,6 +345,34 @@ const RU: AgenticCopy = {
       },
       safeWrite: 'Безопасная запись в БД',
     },
+  },
+  hitl: {
+    label: 'Безопасность',
+    title: 'Безопасные Agentic Workflows.',
+    subtitle:
+      'Мы не строим «черные ящики». Мы создаем ИИ-советников, которые готовят работу, но оставляют финальное решение за человеком.',
+    processLabel: 'Процесс',
+    guaranteesLabel: 'Гарантии',
+    steps: [
+      'Агент анализирует',
+      'Агент готовит действие',
+      'Человек проверяет и одобряет',
+      'Безопасное выполнение',
+    ],
+    guarantees: [
+      {
+        title: '0 галлюцинаций в критических действиях.',
+        note: 'LLM предлагает, детерминированный код выполняет.',
+      },
+      {
+        title: 'Одобрение в 1 клик в Telegram.',
+        note: 'Не нужно осваивать новый сложный софт.',
+      },
+      {
+        title: 'Полный аудит действий.',
+        note: 'Каждое действие ИИ фиксируется в логах.',
+      },
+    ],
   },
   solution: {
     label: 'Решение',
