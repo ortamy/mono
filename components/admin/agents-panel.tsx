@@ -1,13 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Bot, CheckCircle2, Clock, Loader2, Play, XCircle } from 'lucide-react';
+import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
+import { Bot, CheckCircle2, Clock, Loader2, Play, ScrollText, XCircle } from 'lucide-react';
 
 import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
 import type { AgentPriority, AgentRun, AgentSummary, TaskRun } from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
 import AgentResultModal from './agents/agent-result-modal';
+import AuditLog from './agents/audit-log';
 import OrchestratorPanel from './agents/orchestrator-panel';
 import { useAdminI18n } from './i18n';
 
@@ -40,6 +41,9 @@ const PRIORITY_DOT: Record<AgentPriority, string> = {
 
 const PRIORITY_FILTERS: Array<'all' | AgentPriority> = ['all', 'critical', 'routine', 'on-demand'];
 
+/** Две подвкладки раздела «Агенты»: карточки и журнал аудита. */
+type AgentsView = 'agents' | 'audit';
+
 export default function AgentsPanel({ active }: { active: boolean }) {
   const { lang, t } = useAdminI18n();
   const [agents, setAgents] = useState<AgentSummary[]>([]);
@@ -52,6 +56,8 @@ export default function AgentsPanel({ active }: { active: boolean }) {
   const [result, setResult] = useState<{ agentName: string; run: AgentRun } | null>(null);
   /** Фильтр по важности: 'all' — показываем весь совет. */
   const [priorityFilter, setPriorityFilter] = useState<'all' | AgentPriority>('all');
+  /** Подвкладка: карточки агентов или журнал аудита. */
+  const [view, setView] = useState<AgentsView>('agents');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -123,176 +129,243 @@ export default function AgentsPanel({ active }: { active: boolean }) {
   const visibleAgents =
     priorityFilter === 'all' ? agents : agents.filter((agent) => agent.priority === priorityFilter);
 
-  return (
-    <section aria-labelledby="admin-heading-agents">
-      <OrchestratorPanel onCompleted={() => void load()} />
+  const subTabs = [
+    { id: 'agents' as const, icon: Bot, label: t.agents.subTabs.agents },
+    { id: 'audit' as const, icon: ScrollText, label: t.agents.subTabs.audit },
+  ];
 
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="admin-heading-agents" className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">
-            {t.agents.heading}
-          </h2>
-          <p className="mt-1 max-w-[640px] text-[12.5px] leading-[1.6] text-agentos-muted">
-            {t.agents.subtitle}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void load()}
-          disabled={runningId !== null}
-          className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink disabled:opacity-50"
-        >
-          <Bot size={14} aria-hidden="true" />
-          {t.common.refresh}
-        </button>
+  /**
+   * Стрелки переключают подвкладки — требование ARIA для role="tablist".
+   * Фокус ведём по id: roving tabIndex делает неактивную кнопку недоступной
+   * для Tab, но стрелки должны работать из любой позиции.
+   */
+  function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const next: AgentsView = view === 'agents' ? 'audit' : 'agents';
+    setView(next);
+    document.getElementById(`admin-agents-tab-${next}`)?.focus();
+  }
+
+  return (
+    <section aria-labelledby={view === 'agents' ? 'admin-heading-agents' : 'admin-heading-audit'}>
+      <div
+        role="tablist"
+        aria-label={t.agents.heading}
+        className="mb-4 inline-flex flex-wrap items-center gap-1 rounded-full border border-agentos-line bg-agentos-card p-1"
+        onKeyDown={handleTabKeyDown}
+      >
+        {subTabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = view === tab.id;
+
+          return (
+            <button
+              key={tab.id}
+              id={`admin-agents-tab-${tab.id}`}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              aria-controls={`admin-agents-panel-${tab.id}`}
+              tabIndex={isActive ? 0 : -1}
+              onClick={() => setView(tab.id)}
+              className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 ${
+                isActive
+                  ? 'bg-agentos-ink text-white'
+                  : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
+              }`}
+            >
+              <Icon size={13} strokeWidth={1.8} aria-hidden="true" />
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
-      {error && (
-        <p role="alert" className="mb-4 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] text-agentos-down">
-          {t.errors.map(error)}
-        </p>
-      )}
+      {view === 'agents' ? (
+        <div
+          id="admin-agents-panel-agents"
+          role="tabpanel"
+          aria-labelledby="admin-agents-tab-agents"
+        >
+          <OrchestratorPanel onCompleted={() => void load()} />
 
-      {loading ? (
-        <p className="inline-flex items-center gap-2 py-8 text-[13px] text-agentos-muted">
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" /> {t.agents.loading}
-        </p>
-      ) : agents.length === 0 ? (
-        <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-5 py-10 text-center">
-          <p className="text-[13px] text-agentos-muted">
-            {t.agents.empty}
-          </p>
-        </div>
-      ) : (
-        <>
-          <div
-            className="mb-3 flex flex-wrap items-center gap-1.5"
-            role="group"
-            aria-label={t.agents.filterLabel}
-          >
-            {PRIORITY_FILTERS.map((value) => {
-              const isActive = priorityFilter === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setPriorityFilter(value)}
-                  aria-pressed={isActive}
-                  className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11.5px] transition-colors ${
-                    isActive
-                      ? 'border-agentos-ink bg-agentos-ink text-white'
-                      : 'border-agentos-line bg-agentos-card text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
-                  }`}
-                >
-                  {value === 'all' ? t.agents.filterAll : t.agents.priorityNames[value]}
-                </button>
-              );
-            })}
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="admin-heading-agents" className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">
+                {t.agents.heading}
+              </h2>
+              <p className="mt-1 max-w-[640px] text-[12.5px] leading-[1.6] text-agentos-muted">
+                {t.agents.subtitle}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void load()}
+              disabled={runningId !== null}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink disabled:opacity-50"
+            >
+              <Bot size={14} aria-hidden="true" />
+              {t.common.refresh}
+            </button>
           </div>
 
-          {visibleAgents.length === 0 ? (
+          {error && (
+            <p role="alert" className="mb-4 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] text-agentos-down">
+              {t.errors.map(error)}
+            </p>
+          )}
+
+          {loading ? (
+            <p className="inline-flex items-center gap-2 py-8 text-[13px] text-agentos-muted">
+              <Loader2 size={14} className="animate-spin" aria-hidden="true" /> {t.agents.loading}
+            </p>
+          ) : agents.length === 0 ? (
             <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-5 py-10 text-center">
-              <p className="text-[13px] text-agentos-muted">{t.agents.filterEmpty}</p>
+              <p className="text-[13px] text-agentos-muted">
+                {t.agents.empty}
+              </p>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {visibleAgents.map((agent) => {
-                const isRunning = runningId === agent.id;
-                return (
-                  <article key={agent.id} className="flex flex-col rounded-[8px] border border-agentos-line bg-agentos-card p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            role="img"
-                            aria-label={t.agents.priorityNames[agent.priority]}
-                            title={t.agents.priorityNames[agent.priority]}
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${PRIORITY_DOT[agent.priority]}`}
-                          />
-                          <h3 className="truncate text-[14px] font-semibold text-agentos-ink">{agent.name}</h3>
-                        </div>
-                        <p className="mt-0.5 font-mono text-[11px] text-agentos-subtle">{agent.slug}</p>
-                      </div>
-                      <span
-                        className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${
-                          agent.status === 'running' || isRunning
-                            ? 'border-agentos-ink/20 bg-agentos-soft text-agentos-ink'
-                            : 'border-agentos-line bg-agentos-bg text-agentos-muted'
-                        }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${agent.status === 'running' || isRunning ? 'bg-agentos-up animate-pulse' : 'bg-agentos-faint'}`}
-                          aria-hidden="true"
-                        />
-                        {agent.status === 'running' || isRunning ? t.agents.running : t.agents.idle}
-                      </span>
-                    </div>
-
-                    <p className="mt-2 line-clamp-2 text-[12px] leading-[1.55] text-agentos-muted">{agent.description}</p>
-                    <p className="mt-1 flex items-center gap-1 text-[11px] text-agentos-subtle">
-                      <Clock size={11} className="shrink-0 text-agentos-faint" aria-hidden="true" />
-                      <span className="sr-only">{t.agents.frequencyLabel} </span>
-                      {agent.frequency}
-                    </p>
-
-                    <dl className="mt-3 grid grid-cols-2 gap-2 border-y border-agentos-line py-2.5">
-                      <div>
-                        <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">{t.agents.value}</dt>
-                        <dd className="mt-0.5 text-[13px] font-medium tabular-nums text-agentos-ink">
-                          {t.agents.reports(agent.valueCount)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">{t.agents.lastRunLabel}</dt>
-                        <dd className="mt-0.5 text-[12px] text-agentos-ink">{formatDate(agent.lastRunAt, lang, t)}</dd>
-                      </div>
-                    </dl>
-
-                    {agent.recentRuns.length > 0 && (
-                      <ul className="mt-2 space-y-1.5">
-                        {agent.recentRuns.map((run) => (
-                          <li key={run.id} className="flex items-start gap-1.5 text-[11.5px] text-agentos-muted">
-                            <span className="mt-0.5 shrink-0">{runIcon(run.status)}</span>
-                            <span className="min-w-0">
-                              <span className="block truncate text-agentos-ink">{run.taskName || t.agents.taskFallback}</span>
-                              <span className="block truncate">{run.summary || t.tasks.runStatuses[run.status]}</span>
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    {agent.recentRuns.length === 0 && (
-                      <p className="mt-2 text-[11.5px] text-agentos-muted">{t.agents.noRuns}</p>
-                    )}
-
+            <>
+              <div
+                className="mb-3 flex flex-wrap items-center gap-1.5"
+                role="group"
+                aria-label={t.agents.filterLabel}
+              >
+                {PRIORITY_FILTERS.map((value) => {
+                  const isActive = priorityFilter === value;
+                  return (
                     <button
+                      key={value}
                       type="button"
-                      onClick={() => void handleRun(agent)}
-                      disabled={runningId !== null}
-                      aria-busy={isRunning}
-                      className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[6px] bg-agentos-ink px-3 text-[12px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
+                      onClick={() => setPriorityFilter(value)}
+                      aria-pressed={isActive}
+                      className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11.5px] transition-colors ${
+                        isActive
+                          ? 'border-agentos-ink bg-agentos-ink text-white'
+                          : 'border-agentos-line bg-agentos-card text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
+                      }`}
                     >
-                      {isRunning ? (
-                        <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Play size={13} strokeWidth={2.2} aria-hidden="true" />
-                      )}
-                      {isRunning ? t.agents.runStarting : t.agents.runButton}
+                      {value === 'all' ? t.agents.filterAll : t.agents.priorityNames[value]}
                     </button>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </>
-      )}
+                  );
+                })}
+              </div>
 
-      <AgentResultModal
-        run={result?.run ?? null}
-        agentName={result?.agentName ?? ''}
-        onClose={() => setResult(null)}
-      />
+              {visibleAgents.length === 0 ? (
+                <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-5 py-10 text-center">
+                  <p className="text-[13px] text-agentos-muted">{t.agents.filterEmpty}</p>
+                </div>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {visibleAgents.map((agent) => {
+                    const isRunning = runningId === agent.id;
+                    return (
+                      <article key={agent.id} className="flex flex-col rounded-[8px] border border-agentos-line bg-agentos-card p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                role="img"
+                                aria-label={t.agents.priorityNames[agent.priority]}
+                                title={t.agents.priorityNames[agent.priority]}
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${PRIORITY_DOT[agent.priority]}`}
+                              />
+                              <h3 className="truncate text-[14px] font-semibold text-agentos-ink">{agent.name}</h3>
+                            </div>
+                            <p className="mt-0.5 font-mono text-[11px] text-agentos-subtle">{agent.slug}</p>
+                          </div>
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${
+                              agent.status === 'running' || isRunning
+                                ? 'border-agentos-ink/20 bg-agentos-soft text-agentos-ink'
+                                : 'border-agentos-line bg-agentos-bg text-agentos-muted'
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${agent.status === 'running' || isRunning ? 'bg-agentos-up animate-pulse' : 'bg-agentos-faint'}`}
+                              aria-hidden="true"
+                            />
+                            {agent.status === 'running' || isRunning ? t.agents.running : t.agents.idle}
+                          </span>
+                        </div>
+
+                        <p className="mt-2 line-clamp-2 text-[12px] leading-[1.55] text-agentos-muted">{agent.description}</p>
+                        <p className="mt-1 flex items-center gap-1 text-[11px] text-agentos-subtle">
+                          <Clock size={11} className="shrink-0 text-agentos-faint" aria-hidden="true" />
+                          <span className="sr-only">{t.agents.frequencyLabel} </span>
+                          {agent.frequency}
+                        </p>
+
+                        <dl className="mt-3 grid grid-cols-2 gap-2 border-y border-agentos-line py-2.5">
+                          <div>
+                            <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">{t.agents.value}</dt>
+                            <dd className="mt-0.5 text-[13px] font-medium tabular-nums text-agentos-ink">
+                              {t.agents.reports(agent.valueCount)}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">{t.agents.lastRunLabel}</dt>
+                            <dd className="mt-0.5 text-[12px] text-agentos-ink">{formatDate(agent.lastRunAt, lang, t)}</dd>
+                          </div>
+                        </dl>
+
+                        {agent.recentRuns.length > 0 && (
+                          <ul className="mt-2 space-y-1.5">
+                            {agent.recentRuns.map((run) => (
+                              <li key={run.id} className="flex items-start gap-1.5 text-[11.5px] text-agentos-muted">
+                                <span className="mt-0.5 shrink-0">{runIcon(run.status)}</span>
+                                <span className="min-w-0">
+                                  <span className="block truncate text-agentos-ink">{run.taskName || t.agents.taskFallback}</span>
+                                  <span className="block truncate">{run.summary || t.tasks.runStatuses[run.status]}</span>
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+
+                        {agent.recentRuns.length === 0 && (
+                          <p className="mt-2 text-[11.5px] text-agentos-muted">{t.agents.noRuns}</p>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => void handleRun(agent)}
+                          disabled={runningId !== null}
+                          aria-busy={isRunning}
+                          className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[6px] bg-agentos-ink px-3 text-[12px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {isRunning ? (
+                            <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Play size={13} strokeWidth={2.2} aria-hidden="true" />
+                          )}
+                          {isRunning ? t.agents.runStarting : t.agents.runButton}
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+
+          <AgentResultModal
+            run={result?.run ?? null}
+            agentName={result?.agentName ?? ''}
+            onClose={() => setResult(null)}
+          />
+        </div>
+      ) : (
+        <div
+          id="admin-agents-panel-audit"
+          role="tabpanel"
+          aria-labelledby="admin-agents-tab-audit"
+        >
+          <AuditLog />
+        </div>
+      )}
     </section>
   );
 }
