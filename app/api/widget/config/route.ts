@@ -4,7 +4,8 @@ import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
 import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
 import { accountByApiKey, usageFor } from '@/lib/accounts/server'
 import { isSelfServeKey } from '@/lib/accounts/types'
-import { normalizeLeadButton, normalizeWidgetMode, widgetAppearanceOf, type WidgetAppearance } from '@/lib/widget-config'
+import { normalizeLeadButton, normalizeWidgetLang, normalizeWidgetMode, widgetAppearanceOf, type WidgetAppearance } from '@/lib/widget-config'
+import { localizedWidgetContent } from '@/lib/widget-content'
 
 /**
  * Виджет (public/widget.js) встраивается на чужие домены, поэтому браузер
@@ -91,17 +92,33 @@ export async function GET(request: Request) {
     // Белый лейбл пилота: цвета, логотип, приветствие, кнопки и язык. Если
     // поле не задано в JSON, widgetAppearanceOf подставляет умолчание, поэтому
     // форма ответа всегда полная и виджет не рисует пустую шапку.
+    //
+    // Язык приходит из переключателя в шапке (`?lang=ru|ka|en`). JSON клиента
+    // хранит один канонический язык и двуязычное `greeting`; localizedWidgetContent
+    // достаёт нужную строку, не меняя структуру контента.
+    const lang = normalizeWidgetLang(searchParams.get('lang'), pilot.lang ?? 'ru')
+    const localized = localizedWidgetContent(
+      {
+        name: pilot.name,
+        baseLang: pilot.lang,
+        // welcomeMessage приоритетнее greeting: клиент мог переписать только
+        // первое сообщение, не трогая длинный текст для модели.
+        welcomeMessage: pilot.welcomeMessage,
+        greeting: pilot.greeting,
+        quickReplies: pilot.quickReplies ?? pilot.quick_replies,
+      },
+      lang,
+    )
+
     const appearance = widgetAppearanceOf(
       {
         theme: pilot.theme,
         avatarUrl: pilot.avatarUrl,
         manager: pilot.manager,
         uiV2: pilot.uiV2,
-        // welcomeMessage приоритетнее greeting: клиент мог переписать только
-        // первое сообщение, не трогая длинный текст для модели.
-        welcomeMessage: pilot.welcomeMessage || pilot.greeting,
-        quickReplies: pilot.quickReplies ?? pilot.quick_replies,
-        lang: pilot.lang,
+        welcomeMessage: localized.welcomeMessage,
+        quickReplies: localized.quickReplies,
+        lang,
       },
       pilot.name,
     )
@@ -162,7 +179,29 @@ export async function GET(request: Request) {
 
     const name = account.clinicName || 'компании'
     const usage = await usageFor(account)
-    const appearance = widgetAppearanceOf(account.widget, name)
+    // У self-serve аккаунта welcomeMessage и quickReplies написаны на его
+    // основном языке. При переключении на другой отдаём нейтральное
+    // приветствие на выбранном языке, а не чужие подписи кнопок.
+    const baseLang = normalizeWidgetLang(account.widget.lang)
+    const lang = normalizeWidgetLang(searchParams.get('lang'), baseLang)
+    const localized = localizedWidgetContent(
+      {
+        name,
+        baseLang,
+        welcomeMessage: account.widget.welcomeMessage,
+        quickReplies: account.widget.quickReplies,
+      },
+      lang,
+    )
+    const appearance = widgetAppearanceOf(
+      {
+        ...account.widget,
+        welcomeMessage: localized.welcomeMessage,
+        quickReplies: localized.quickReplies,
+        lang,
+      },
+      name,
+    )
 
     return new Response(
       JSON.stringify({
@@ -238,9 +277,10 @@ export async function GET(request: Request) {
 
   // В таблице clients нет колонок оформления (миграции не было), поэтому
   // white-label-поля для Supabase-клиентов пока собираются из умолчаний.
-  // Форма ответа та же, что у пилотов: при появлении колонок здесь меняется
-  // только источник appearance.
-  const appearance = widgetAppearanceOf(undefined, client.name)
+  // Язык из переключателя виджета всё равно уважаем: приветствие по умолчанию
+  // есть на всех трёх языках (defaultWelcomeMessage).
+  const lang = normalizeWidgetLang(searchParams.get('lang'))
+  const appearance = widgetAppearanceOf({ lang }, client.name)
 
   const config = {
     name: client.name,

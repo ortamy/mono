@@ -15,13 +15,14 @@
  * глобальные `* { box-sizing }` и т.п.) на виджет не влияет и наоборот.
  *
  * API (см. app/api/widget/*):
- *   GET  /api/widget/config?api_key=…  ->
- *        { name, welcomeMessage, theme, avatarUrl, quickReplies, lang }
- *   POST /api/widget/chat              -> { reply }
- *                                        | { type: 'booking_form', service }
- *                                        | { type: 'booking_card', appointment }
- *                                        | { type: 'human_escalation' }
- *                                        | { reply, ui_version: 1, ui: [...] }
+ *   GET  /api/widget/config?api_key=…&lang=ru|ka|en
+ *        -> { name, welcomeMessage, theme, avatarUrl, quickReplies, lang }
+ *   POST /api/widget/chat { api_key, message, dialog_id, history, lang }
+ *        -> { reply }
+ *         | { type: 'booking_form', service }
+ *         | { type: 'booking_card', appointment }
+ *         | { type: 'human_escalation' }
+ *         | { reply, ui_version: 1, ui: [...] }
  *   GET  /api/widget/messages?session_id=…&api_key=…
  *                                      -> { status, messages: [...] }
  *
@@ -71,6 +72,12 @@
 
   var storageKey = 'mono-ai-widget:' + apiKey;
   var passStorageKey = 'mono-widget-pass:' + apiKey;
+  /**
+   * Выбор языка посетителем. Ключ не привязан к api_key намеренно: это
+   * предпочтение человека, а не настройка компании — перешёл на сайт другого
+   * клиента с тем же виджетом, и язык остался прежним.
+   */
+  var LANG_STORAGE_KEY = 'mono_widget_lang';
   var MAX_STORED = 60;
   var REQUEST_TIMEOUT = 30000;
 
@@ -81,19 +88,51 @@
   var MAX_UI_BLOCKS = 4;
   var MAX_UI_PAYLOAD_BYTES = 32 * 1024;
 
-  // Язык интерфейса: до ответа config берём язык документа, чтобы EN-виджет не
-  // открывался по-русски. Конфиг клиента всё равно главнее — он применяется ниже.
-  var lang = (function () {
-    var docLang = '';
+  /**
+   * Язык интерфейса. Приоритет: выбор посетителя в localStorage (кнопки в
+   * шапке), затем язык страницы, затем русский. Язык страницы читаем на случай,
+   * если виджет стоит на EN/KA-сайте без сохранённого выбора: посетитель не
+   * должен открывать английскую страницу и получать русскую шапку.
+   */
+  function pageLanguage() {
     try {
-      docLang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+      var docLang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+      if (!docLang) return '';
+      // Сравниваем с локалью целиком: `ka` не должен совпадать с `kab`
+      // (кабильский), а `en` — с `enm`.
+      if (docLang === 'en' || docLang.indexOf('en-') === 0) return 'en';
+      if (docLang === 'ka' || docLang.indexOf('ka-') === 0) return 'ka';
+      if (docLang === 'ru' || docLang.indexOf('ru-') === 0) return 'ru';
     } catch (error) {
-      docLang = '';
+      /* нет document — считаем, что локаль страницы неизвестна */
     }
-    if (docLang.indexOf('en') === 0) return 'en';
-    if (docLang.indexOf('ka') === 0) return 'ka';
-    return 'ru';
-  })();
+    return '';
+  }
+
+  function storedLanguage() {
+    try {
+      var saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === 'ru' || saved === 'ka' || saved === 'en') return saved;
+    } catch (error) {
+      /* приватный режим — живём на языке страницы */
+    }
+    return '';
+  }
+
+  function persistLanguage(code) {
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, code);
+    } catch (error) {
+      /* приватный режим — язык переживёт только эту страницу */
+    }
+  }
+
+  // Явный выбор посетителя важнее языка страницы: он же передаётся в чат,
+  // чтобы консьерж отвечал на выбранном языке. Язык страницы без клика —
+  // только оформление, ответы модели по-прежнему идут на языке вопроса.
+  var savedLanguage = storedLanguage();
+  var explicitLang = Boolean(savedLanguage);
+  var lang = savedLanguage || pageLanguage() || 'ru';
 
   /**
    * White-label оформление. Пока конфиг не пришёл, виджет рисуется в
@@ -252,6 +291,10 @@
         'Виджет не может подключиться: домен этого сайта не разрешён для ключа. Напишите в Telegram: https://t.me/mono_supporty',
       openChat: 'Открыть AI-консьержа',
       closeChat: 'Закрыть чат',
+      langLabel: 'Язык интерфейса',
+      langRu: 'Русский',
+      langKa: 'ქართული',
+      langEn: 'English',
       typing: 'Консьерж печатает',
       typingLabel: 'Печатает…',
       thinking: 'Секунду, проверяю…',
@@ -372,6 +415,10 @@
         'ვიჯეტი ვერ დაუკავშირდა: ამ საიტის დომენი ამ გასაღებისთვის ნებადართული არ არის. მოგვწერეთ Telegram-ში: https://t.me/mono_supporty',
       openChat: 'AI-კონსიერჟის გახსნა',
       closeChat: 'ჩატის დახურვა',
+      langLabel: 'ინტერფეისის ენა',
+      langRu: 'რუსული',
+      langKa: 'ქართული',
+      langEn: 'ინგლისური',
       typing: 'კონსიერჟი წერს',
       typingLabel: 'წერს…',
       thinking: 'ერთი წამი, ვამოწმებ…',
@@ -492,6 +539,10 @@
         'The widget cannot connect: this site domain is not allowed for the key. Message us on Telegram: https://t.me/mono_supporty',
       openChat: 'Open AI concierge',
       closeChat: 'Close chat',
+      langLabel: 'Interface language',
+      langRu: 'Russian',
+      langKa: 'Georgian',
+      langEn: 'English',
       typing: 'Concierge is typing',
       typingLabel: 'Typing…',
       thinking: 'One moment, checking…',
@@ -770,8 +821,11 @@
     '.head{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;',
     'gap:12px;padding:13px 14px 13px 15px;background:var(--mw-head-bg);color:var(--mw-head-text);',
     'border-bottom:1px solid var(--mw-head-line);flex:none}',
-    '.status,.close{position:relative;z-index:1}',
+    '.status,.head-actions{position:relative;z-index:1}',
     '.status{display:flex;align-items:center;gap:11px;min-width:0}',
+    // Правая группа шапки: переключатель языка и крестик. flex:none, чтобы
+    // длинное название компании не выдавливало их за край.
+    '.head-actions{display:flex;align-items:center;gap:4px;flex:none}',
     '.avatar{width:40px;height:40px;flex:none;border-radius:9999px;background:var(--mw-avatar-bg);',
     'display:flex;align-items:center;justify-content:center;overflow:hidden;',
     'box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}',
@@ -794,6 +848,17 @@
     'transition:background .2s ease,color .2s ease,transform .18s ease}',
     '.close:hover{background:rgba(255,255,255,.08);color:#ffffff}',
     '.close:active{transform:scale(.94)}',
+    // Переключатель языка: три текстовых кода в шапке. Активный язык — светлая
+    // пилюля, а не ссылка с подчёркиванием: в тёмной шапке так читается чище.
+    '.lang{display:flex;align-items:center;gap:2px;margin-right:2px}',
+    '.lang button{height:28px;min-width:28px;padding:0 6px;border:0;border-radius:9999px;',
+    'background:transparent;color:var(--mw-head-muted);font-family:inherit;font-size:10px;',
+    'font-weight:600;letter-spacing:.06em;line-height:1;cursor:pointer;',
+    'transition:background .18s ease,color .18s ease,transform .18s ease}',
+    '.lang button:hover{background:rgba(255,255,255,.08);color:var(--mw-head-text)}',
+    '.lang button:active{transform:scale(.94)}',
+    '.lang button[aria-pressed="true"]{background:rgba(255,255,255,.14);color:var(--mw-head-text)}',
+    '.lang button:focus-visible{outline:2px solid #ffffff;outline-offset:1px}',
 
     // overflow-x:hidden — иначе браузер сам включает горизонтальную прокрутку
     // (у overflow-y:auto второй осью становится auto), и любое длинное значение
@@ -1302,6 +1367,37 @@
     launcherMark.setAttribute('hidden', '');
   });
 
+  /**
+   * Переключатель языка в шапке: три кодовых подписи RU / KA / EN вместо
+   * выпадающего списка. В шапке высотой 66px это дешевле по месту и понятнее
+   * для гостя клиники: язык — не настройка, а одна кнопка.
+   *
+   * Выбор хранится в localStorage (см. LANG_STORAGE_KEY) и главнее языка
+   * страницы: посетитель мог открыть KA-версию сайта, но читать по-русски.
+   */
+  var langSwitch = document.createElement('div');
+  langSwitch.className = 'lang';
+  langSwitch.setAttribute('role', 'group');
+  langSwitch.setAttribute('aria-label', t('langLabel'));
+
+  var LANG_LABEL_KEYS = { ru: 'langRu', ka: 'langKa', en: 'langEn' };
+  var langButtons = {};
+
+  ['ru', 'ka', 'en'].forEach(function (code) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = code.toUpperCase();
+    button.setAttribute('data-lang', code);
+    button.setAttribute('aria-pressed', code === lang ? 'true' : 'false');
+    button.setAttribute('aria-label', t(LANG_LABEL_KEYS[code]));
+    button.title = t(LANG_LABEL_KEYS[code]);
+    button.addEventListener('click', function () {
+      setLanguage(code);
+    });
+    langSwitch.appendChild(button);
+    langButtons[code] = button;
+  });
+
   var closeBtn = document.createElement('button');
   closeBtn.className = 'close';
   closeBtn.type = 'button';
@@ -1309,8 +1405,15 @@
   closeBtn.appendChild(ICONS.close(16));
   closeBtn.addEventListener('click', close);
 
+  // Правая группа: язык и крестик. Отдельная обёртка нужна, чтобы flex-шапка
+  // не растягивала переключатель и кнопку закрытия по отдельности.
+  var headActions = document.createElement('div');
+  headActions.className = 'head-actions';
+  headActions.appendChild(langSwitch);
+  headActions.appendChild(closeBtn);
+
   head.appendChild(status);
-  head.appendChild(closeBtn);
+  head.appendChild(headActions);
 
   var messagesEl = document.createElement('div');
   messagesEl.className = 'messages';
@@ -3739,11 +3842,18 @@
     // на «канонический» адрес со слэшем и редиректа не получают.
     configFailure = null;
     return withTimeout(
-      fetch(apiBase + '/api/widget/config/?api_key=' + encodeURIComponent(apiKey), {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        credentials: 'omit',
-      }),
+      fetch(
+        apiBase +
+          '/api/widget/config/?api_key=' +
+          encodeURIComponent(apiKey) +
+          '&lang=' +
+          encodeURIComponent(lang),
+        {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          credentials: 'omit',
+        },
+      ),
       REQUEST_TIMEOUT,
     )
       .then(function (res) {
@@ -3759,6 +3869,176 @@
         }
         return null;
       });
+  }
+
+  /**
+   * Порядковый номер запроса конфига. Быстрое переключение RU → KA → EN не
+   * должно оставлять приветствие от предыдущего языка: применяем только ответ
+   * последнего запроса.
+   */
+  var configRequestSeq = 0;
+
+  /** Текст приветствия, который виджет поставил сам: его можно заменить. */
+  var currentGreeting = '';
+
+  /**
+   * Компактная карточка записи после перезагрузки. Читаем один раз при
+   * инициализации, а вставляем в любой проход applyConfig: если первый ответ
+   * config обогнали переключением языка, карточка не должна потеряться.
+   */
+  var passSummary = null;
+
+  /**
+   * Применить ответ /api/widget/config. Один проход и для первого открытия, и
+   * для смены языка: цвета, CTA, менеджер, быстрые кнопки и приветствие не
+   * должны расходиться между сценариями.
+   *
+   * replaceGreeting=true — посетитель переключил язык. Заменяем приветствие
+   * только если диалог ещё не начат: переписывать историю после вопроса
+   * пациента было бы странно, новые ответы и так пойдут на выбранном языке.
+   */
+  function applyConfig(config, replaceGreeting) {
+    applyAppearance(config);
+    applyLeadConfig(config);
+    applyManagerConfig(config);
+
+    // quickReplies — новое имя; quick_replies оставлено для старых ответов API
+    // (и закэшированного widget.js у клиентов).
+    var replies = Array.isArray(config.quickReplies)
+      ? config.quickReplies
+      : Array.isArray(config.quick_replies)
+        ? config.quick_replies
+        : [];
+    quickReplyTexts = replies.filter(function (item) {
+      return typeof item === 'string' && item.trim();
+    });
+    renderQuickReplies();
+
+    if (config.name) {
+      widgetName = String(config.name).trim();
+      title.textContent = widgetName;
+      panel.setAttribute('aria-label', t('widgetTitle') + ' ' + widgetName);
+    }
+
+    var greeting =
+      typeof config.welcomeMessage === 'string' && config.welcomeMessage.trim()
+        ? config.welcomeMessage
+        : typeof config.greeting === 'string' && config.greeting.trim()
+          ? config.greeting
+          : t('fallbackGreeting');
+
+    if (replaceGreeting) {
+      // Пустой чат — это переключение языка до первого ответа config: greeting
+      // ещё не показан, поэтому не «заменяем», а вставляем его.
+      if (!messages.length) {
+        push({ role: 'assistant', text: greeting });
+      } else {
+        replaceGreetingIfUntouched(greeting);
+      }
+    } else if (!messages.length) {
+      push({ role: 'assistant', text: greeting });
+    }
+
+    // Приветствие из config — якорь для следующей замены. Если в истории уже
+    // лежит сохранённое приветствие на другом языке, якорем становится оно:
+    // иначе переключение откажется обновлять единственную реплику бота.
+    if (!messages.length) {
+      currentGreeting = greeting;
+    } else if (messages.length === 1 && messages[0].role === 'assistant' && !messages[0].kind && !messages[0].error) {
+      currentGreeting = messages[0].text;
+    }
+
+    restorePassSummary();
+    applyLocale();
+  }
+
+  /** Вернуть компактный pass после перезагрузки ровно один раз. */
+  function restorePassSummary() {
+    if (!passSummary || messages.some(function (m) { return m.kind === 'ui'; })) return;
+
+    messages.push({
+      role: 'assistant',
+      kind: 'ui',
+      blocks: [buildPassSummaryBlock(passSummary)],
+      text: '',
+    });
+    renderMessages();
+  }
+
+  /**
+   * Заменить приветствие, если диалог ещё не начался. Одинокая реплика бота —
+   * это и есть приветствие из config; как только появился вопрос посетителя,
+   * историю не переписываем, иначе ответы «съедут» по смыслу.
+   */
+  function replaceGreetingIfUntouched(text) {
+    var onlyGreeting =
+      messages.length === 1 &&
+      messages[0].role === 'assistant' &&
+      !messages[0].kind &&
+      !messages[0].error &&
+      (!currentGreeting || messages[0].text === currentGreeting);
+    if (!onlyGreeting) return false;
+
+    messages[0].text = text;
+    currentGreeting = text;
+    saveHistory();
+    renderMessages();
+    return true;
+  }
+
+  /**
+   * Перезапросить конфиг под текущий язык. Ошибку не показываем: подписи шапки
+   * и поля ввода уже переключены мгновенно, а чат продолжит работать на
+   * выбранном языке даже если /config временно недоступен. Если он всё-таки
+   * недоступен, приветствие заменяем нейтральным на выбранном языке, чтобы
+   * не оставлять грузинский текст под английскими кнопками.
+   */
+  function refreshConfig(replaceGreeting) {
+    var seq = ++configRequestSeq;
+    var requested = lang;
+    fetchConfig().then(function (config) {
+      if (seq !== configRequestSeq || requested !== lang) return;
+      if (!config) {
+        // Конфиг не пришёл: интерфейс уже на новом языке, поэтому не оставляем
+        // приветствие на старом. В пустом чате его ещё нет — вставляем.
+        if (replaceGreeting) {
+          if (!messages.length) {
+            push({ role: 'assistant', text: t('fallbackGreeting') });
+          } else {
+            replaceGreetingIfUntouched(t('fallbackGreeting'));
+          }
+        }
+        return;
+      }
+      applyConfig(config, replaceGreeting);
+    });
+  }
+
+  /**
+   * Переключить язык. Выбор сохраняется до следующего визита, интерфейс
+   * обновляется сразу, а приветствие и быстрые кнопки приходят с сервера
+   * на выбранном языке после ответа сети.
+   */
+  function setLanguage(code) {
+    if (code !== 'ru' && code !== 'ka' && code !== 'en') return;
+
+    var changed = code !== lang;
+    lang = code;
+    // Клик по языку — это явный выбор, даже если он совпал с языком страницы:
+    // с этого момента консьерж обязан отвечать на нём, а не на языке вопроса.
+    explicitLang = true;
+    persistLanguage(code);
+
+    if (!changed) {
+      applyLocale();
+      return;
+    }
+
+    // Быстрые кнопки приходят с сервера уже переведёнными: старые не должны
+    // висеть под новым языком, пока летит запрос config.
+    quickReplyTexts = [];
+    applyLocale();
+    refreshConfig(true);
   }
 
   /**
@@ -3806,16 +4086,22 @@
   }
 
   function requestReply(text, history) {
+    var payload = {
+      api_key: apiKey,
+      message: text,
+      dialog_id: dialogId,
+      history: history || [],
+    };
+    // Язык передаём только после явного выбора в шапке. Посетитель, который
+    // переключатель не трогал, получает прежнее поведение: консьерж отвечает
+    // на языке вопроса. Язык страницы — оформление, а не просьба отвечать на нём.
+    if (explicitLang) payload.lang = lang;
+
     return withTimeout(
       fetch(apiBase + '/api/widget/chat/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          api_key: apiKey,
-          message: text,
-          dialog_id: dialogId,
-          history: history || [],
-        }),
+        body: JSON.stringify(payload),
         credentials: 'omit',
       }),
       REQUEST_TIMEOUT,
@@ -3991,6 +4277,18 @@
   function applyLocale() {
     launcher.setAttribute('aria-label', t('openChat'));
     closeBtn.setAttribute('aria-label', t('closeChat'));
+    // Язык для скринридера: иначе грузинский текст на русской странице
+    // произносится русским голосом.
+    root.setAttribute('lang', lang);
+    langSwitch.setAttribute('aria-label', t('langLabel'));
+    // Активный язык — единственный с aria-pressed="true": состояние читается
+    // скринридером, а CSS рисует светлую пилюлю без отдельного класса.
+    Object.keys(langButtons).forEach(function (code) {
+      var labelKey = LANG_LABEL_KEYS[code];
+      langButtons[code].setAttribute('aria-pressed', code === lang ? 'true' : 'false');
+      langButtons[code].setAttribute('aria-label', t(labelKey));
+      langButtons[code].title = t(labelKey);
+    });
     typing.setAttribute('aria-label', t('typing'));
     typingLabel.textContent = t('thinking');
     input.placeholder = voiceListening
@@ -4118,7 +4416,7 @@
     }
 
     var stored = loadHistory();
-    var passSummary = readPassSummary();
+    passSummary = readPassSummary();
     if (stored.length) {
       messages = stored;
       rememberManagerIds();
@@ -4146,7 +4444,15 @@
       renderMessages();
     }
 
+    // Язык интерфейса мог быть выбран в прошлый визит: до сети виджет уже
+    // говорит на нём, а config принесёт приветствие и кнопки на этом языке.
+    applyLocale();
+
+    var initialConfigSeq = ++configRequestSeq;
     fetchConfig().then(function (config) {
+      // Пока запрос летел, посетитель мог переключить язык: его ответ уже
+      // неактуален, свежий запрос делает refreshConfig.
+      if (initialConfigSeq !== configRequestSeq) return;
       if (!config) {
         // API недоступен (сеть, CORS или 403 «домен не разрешён»). Честно
         // говорим, что виджет не подключился: при 403 любое сообщение тоже
@@ -4159,60 +4465,7 @@
       }
 
       // White-label: цвета, логотип, приветствие и кнопки из конфига клиента.
-      applyAppearance(config);
-
-      // Язык интерфейса задаёт клиент в конфиге (pilot-clients.ts / аккаунт).
-      if (config.lang === 'ka' || config.lang === 'ru' || config.lang === 'en') {
-        lang = config.lang;
-        applyLocale();
-      }
-
-      // CTA «Оставить заявку» и сценарий заявки — после языка: подписи полей
-      // по умолчанию берутся из словаря уже выбранного языка.
-      applyLeadConfig(config);
-      applyManagerConfig(config);
-
-      // quickReplies — новое имя; quick_replies оставлено для старых ответов API
-      // (и закэшированного widget.js у клиентов).
-      var replies = Array.isArray(config.quickReplies)
-        ? config.quickReplies
-        : Array.isArray(config.quick_replies)
-          ? config.quick_replies
-          : [];
-      quickReplyTexts = replies.filter(function (item) {
-        return typeof item === 'string' && item.trim();
-      });
-      renderQuickReplies();
-
-      if (config.name) {
-        widgetName = String(config.name).trim();
-        title.textContent = widgetName;
-        panel.setAttribute('aria-label', t('widgetTitle') + ' ' + widgetName);
-      }
-
-      var greeting =
-        typeof config.welcomeMessage === 'string' && config.welcomeMessage.trim()
-          ? config.welcomeMessage
-          : typeof config.greeting === 'string' && config.greeting.trim()
-            ? config.greeting
-            : t('fallbackGreeting');
-
-      if (!stored.length) {
-        messages = [];
-        push({ role: 'assistant', text: greeting });
-      }
-
-      // Компактный pass после перезагрузки: только reference/дата/услуга,
-      // без телефона, QR и имени.
-      if (passSummary && !messages.some(function (m) { return m.kind === 'ui'; })) {
-        messages.push({
-          role: 'assistant',
-          kind: 'ui',
-          blocks: [buildPassSummaryBlock(passSummary)],
-          text: '',
-        });
-        renderMessages();
-      }
+      applyConfig(config, false);
     });
 
     syncSendState();

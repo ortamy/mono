@@ -35,7 +35,7 @@ import { DEFAULT_WORKING_HOURS, bookingStartEnd, upcomingSlots, type Availabilit
 import { fetchBusySlots } from '@/lib/integrations/calendar'
 import { exportBookingIcs } from '@/lib/integrations/calendar'
 import { deliverLeadWebhook } from '@/lib/integrations/webhook'
-import type { WidgetLang, WidgetManager, WidgetMode } from '@/lib/widget-config'
+import { isWidgetLang, type WidgetLang, type WidgetManager, type WidgetMode } from '@/lib/widget-config'
 import { buildHandoff, buildBookingCanvas, isCanvasMode, WIDGET_UI_VERSION, type UiBlock } from '@/lib/widget-ui'
 import { createAppointmentPassBlock } from '@/lib/widget-pass'
 import {
@@ -952,6 +952,8 @@ async function runAgentFor(
     message: string
     history: ChatHistoryItem[]
     allowFreeFallback?: boolean
+    /** Язык интерфейса, выбранный посетителем в шапке виджета. */
+    lang?: WidgetLang
   },
   openRouterKey: string,
 ): Promise<AgentOutcome> {
@@ -963,6 +965,7 @@ async function runAgentFor(
       message: input.message,
       history: input.history,
       allowFreeFallback: input.allowFreeFallback,
+      lang: input.lang,
       availability: await availabilityFor(context),
       mode: context.mode,
       onBookAppointment: (appointment) => deliverAppointment(appointment, context),
@@ -1297,16 +1300,20 @@ export async function POST(request: Request) {
     return jsonResponse({ error: 'Некорректный JSON' }, 400)
   }
 
-  const { api_key, message: rawMessage, dialog_id, history, action } = (body ?? {}) as {
+  const { api_key, message: rawMessage, dialog_id, history, action, lang: rawLang } = (body ?? {}) as {
     api_key?: unknown
     message?: unknown
     dialog_id?: unknown
     history?: unknown
     action?: unknown
+    lang?: unknown
   }
 
   const message = typeof rawMessage === 'string' ? rawMessage : ''
   const bookingAction = action ? parseBookingAction(action) : null
+  // Язык из переключателя в шапке виджета. Неизвестное значение игнорируем:
+  // старые клиенты его не шлют и должны работать ровно как раньше.
+  const requestedLang = isWidgetLang(rawLang) ? rawLang : undefined
 
   if (typeof api_key !== 'string' || !api_key || (!message.trim() && !bookingAction)) {
     return jsonResponse({ error: 'api_key и message или action обязательны' }, 400)
@@ -1467,6 +1474,7 @@ export async function POST(request: Request) {
           message,
           history: chatHistory,
           allowFreeFallback: pilot.demo === true,
+          lang: requestedLang,
         },
         pilotKey,
       )
@@ -1585,6 +1593,7 @@ export async function POST(request: Request) {
           knowledge: account.knowledge || '',
           message,
           history: chatHistory,
+          lang: requestedLang,
         },
         openRouterKey,
       )
@@ -1722,6 +1731,7 @@ export async function POST(request: Request) {
         knowledge: knowledgeBaseContent,
         message,
         history: chatHistory,
+        lang: requestedLang,
       },
       openRouterKey,
     )

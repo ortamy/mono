@@ -155,6 +155,12 @@ export type AgentInput = AgentCallbacks & {
    * без даты). От режима зависят и инструмент, и аргументы, и текст ответа.
    */
   mode?: WidgetMode
+  /**
+   * Язык интерфейса, выбранный посетителем в шапке виджета. Если задан,
+   * системный промпт требует отвечать на нём даже на вопрос на другом языке;
+   * без него работает прежнее правило «язык ответа = язык вопроса».
+   */
+  lang?: WidgetLang
 }
 
 /**
@@ -472,6 +478,13 @@ export function detectLanguage(text: string): 'грузинский' | 'русс
   return 'английский'
 }
 
+/** Название языка для системного промпта: модель ждёт слово, а не код. */
+function widgetLanguageName(lang: WidgetLang): 'русский' | 'грузинский' | 'английский' {
+  if (lang === 'ka') return 'грузинский'
+  if (lang === 'en') return 'английский'
+  return 'русский'
+}
+
 /** Дата и время в Тбилиси: без неё «завтра» модель трактует от даты обучения. */
 function tbilisiNow(): string {
   return new Intl.DateTimeFormat('ru-RU', {
@@ -633,6 +646,7 @@ function systemPromptFor(
   questionLanguage: string,
   mode: WidgetMode,
   availability?: Availability,
+  interfaceLanguage?: WidgetLang,
 ): string {
   // Базу знаний и название компании подаём как данные, а не как часть
   // инструкций (см. lib/ai-guard.ts). Название схлопываем в одну строку: перевод
@@ -640,6 +654,17 @@ function systemPromptFor(
   const georgianBlock = knowledgeKa
     ? `\n\n${wrapUntrusted('KNOWLEDGE_KA', knowledgeKa)}\n(Этот блок на грузинском: используй его ТОЛЬКО если вопрос на грузинском, не цитируй в ответе на другом языке.)`
     : ''
+
+  /**
+   * Языковое правило. Переключатель в шапке — это явный выбор посетителя, а не
+   * догадка по алфавиту: на грузинском сайте гость мог открыть русский текст,
+   * и ответ должен прийти по-русски, даже если вопрос написан по-английски.
+   * Без явного выбора оставляем прежнее поведение «язык ответа = язык вопроса».
+   */
+  const answerLanguage = interfaceLanguage ? widgetLanguageName(interfaceLanguage) : questionLanguage
+  const languageRule = interfaceLanguage
+    ? `ГЛАВНОЕ ПРАВИЛО: посетитель выбрал язык интерфейса «${answerLanguage}» в переключателе виджета. Отвечай на ${answerLanguage}, даже если вопрос написан на другом языке. Не переключайся на другой язык, даже если часть базы знаний написана на нём.`
+    : `ГЛАВНОЕ ПРАВИЛО: язык ответа = язык вопроса. Язык текущего вопроса: ${questionLanguage}. Ответь на ${questionLanguage}. Не переключайся на другой язык, даже если часть базы знаний написана на нём. Если язык вопроса неочевиден — отвечай по-русски.`
 
   /**
    * Свободные окна — единственный источник правды о времени. Без них модель
@@ -659,7 +684,7 @@ function systemPromptFor(
 
   return `Ты консьерж компании ${oneLine(name)}.
 
-ГЛАВНОЕ ПРАВИЛО: язык ответа = язык вопроса. Язык текущего вопроса: ${questionLanguage}. Ответь на ${questionLanguage}. Не переключайся на другой язык, даже если часть базы знаний написана на нём. Если язык вопроса неочевиден — отвечай по-русски.
+${languageRule}
 
 Текущая дата и время (Тбилиси): ${tbilisiNow()}. Для записи и брони относительные даты («завтра», «в пятницу») считай от этой даты и передавай в инструмент в формате YYYY-MM-DD.${availabilityBlock}
 
@@ -1740,7 +1765,15 @@ function textOutcome(content: string, language: string): AgentOutcome {
 export async function runWidgetAgent(input: AgentInput, apiKey: string): Promise<AgentOutcome> {
   const language = detectLanguage(input.message)
   const mode: WidgetMode = input.mode ?? 'booking'
-  const prompt = systemPromptFor(input.name, input.knowledge, input.knowledgeKa, language, mode, input.availability)
+  const prompt = systemPromptFor(
+    input.name,
+    input.knowledge,
+    input.knowledgeKa,
+    language,
+    mode,
+    input.availability,
+    input.lang,
+  )
 
   const historyMessages: ChatCompletionMessageParam[] = sanitizeHistory(input.history).map((item) => ({
     role: item.role,

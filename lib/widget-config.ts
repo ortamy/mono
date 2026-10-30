@@ -136,9 +136,14 @@ export function normalizeHexColor(value: unknown, fallback: string): string {
   return isHexColor(value) ? value.trim().toLowerCase() : fallback
 }
 
+/** Проверка значения из query/body: только ru, ka или en. */
+export function isWidgetLang(value: unknown): value is WidgetLang {
+  return value === 'ru' || value === 'ka' || value === 'en'
+}
+
 /** Язык виджета: неизвестное значение не должно ломать словарь строк. */
 export function normalizeWidgetLang(value: unknown, fallback: WidgetLang = 'ru'): WidgetLang {
-  return value === 'ru' || value === 'ka' || value === 'en' ? value : fallback
+  return isWidgetLang(value) ? value : fallback
 }
 
 /**
