@@ -1,6 +1,6 @@
 import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 
-import { callAgentText, callAgentVision } from './llm';
+import { callAgentText, callAgentVision, type AgentLlmProvider } from './llm';
 import { createAgentLesson, listAgentLessons } from './store';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
 import { fetchScreenshot } from './tools/screenshot-fetcher';
@@ -143,7 +143,7 @@ const METRICS_PREAMBLE =
 
 export interface ExecutiveReport {
   text: string;
-  provider: 'openrouter' | 'deepseek';
+  provider: AgentLlmProvider;
 }
 
 /**
@@ -338,8 +338,8 @@ async function runVisualAgentReport(agent: Agent, task: Task | null): Promise<Ex
   }
 
   // Текстовая ветка: та же роль и инструкция, но без картинки. Провайдерская
-  // лестница общая (OpenRouter → DeepSeek), поэтому упавший vision не роняет
-  // запуск, пока жив хотя бы один текстовый ключ.
+  // лестница общая (OpenRouter → DeepSeek → Vibecode), поэтому упавший vision
+  // не роняет запуск, пока жив хотя бы один текстовый ключ.
   const fallback = buildVisualAuditPrompt(agent, task, null);
   const result = await callAgentText({
     system: fallback.system,

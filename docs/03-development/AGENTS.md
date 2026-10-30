@@ -51,15 +51,24 @@ markdown в `task_runs.result_md`, история видна в админке.
 
 - `POST /api/admin/agents/run` принимает `{ agentId }`, берёт роль агента и
   инструкцию его задачи по умолчанию (`config.instruction`), зовёт модель
-  (`lib/agents/executive.ts`, OpenRouter → DeepSeek) и возвращает Markdown.
+  (`lib/agents/executive.ts`, OpenRouter → DeepSeek → Vibecode) и возвращает
+  Markdown.
 - Каждый запуск сохраняется в `agent_runs` (миграция `026_agent_runs.sql`);
   в файловом режиме — `data/agent-runs.json`. В `admin_actions` пишется факт
   `agent.run` / `agent.run_failed` для аудита.
 - «Ценность» в карточке = число успешных отчётов с `value_generated = true`;
   «Последний запуск» — самый свежий из отчётов и запусков задач.
 - UI: кнопка «Запустить» с состоянием загрузки и модалка с отчётом
-  (`components/admin/agents/agent-result-modal.tsx`). Ключи те же, что у блога:
-  `OPENROUTER_API_KEY` / `DEEPSEEK_API_KEY`; без них роут честно отвечает 502.
+  (`components/admin/agents/agent-result-modal.tsx`).
+- Ключи: `OPENROUTER_API_KEY` / `DEEPSEEK_API_KEY` / `VIBECODE_API_KEY`.
+  Vibecode — третий и последний провайдер лестницы (`lib/agents/llm.ts`),
+  OpenAI-совместимый шлюз: включается, когда первые два ответили 401/402/5xx.
+  Каждый провайдер пробуется ровно один раз. Без единого ключа роут честно
+  отвечает 502; если отказали все три — текст ошибки прямо просит проверить
+  балансы OpenRouter, DeepSeek и Vibecode.
+- Адрес Vibecode по умолчанию — `https://vibecode.bitrix24.com/v1`, модель —
+  `bitrix/bitrixgpt-5.5` (бесплатный тариф); переопределяются
+  `VIBECODE_BASE_URL` и `VIBECODE_MODEL`.
 
 ## Хранитель знаний (`education-sync`)
 

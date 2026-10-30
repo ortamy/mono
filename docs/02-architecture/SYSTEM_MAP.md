@@ -111,8 +111,9 @@ createServiceClient() → clients    → Supabase (сейчас недоступ
 
 | Сервис | Переменные | Если недоступен |
 |---|---|---|
-| OpenRouter | `OPENROUTER_API_KEY` | DeepSeek direct, иначе 502 |
-| DeepSeek | `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL` | Резерв выключен |
+| OpenRouter | `OPENROUTER_API_KEY` | DeepSeek direct, затем Vibecode, иначе 502 |
+| DeepSeek | `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL` | Vibecode, иначе 502 |
+| Vibecode | `VIBECODE_API_KEY`, `VIBECODE_BASE_URL`, `VIBECODE_MODEL` | 502: «All LLM providers failed» с просьбой проверить балансы |
 | TypeSafe Jev | `TYPESAFE_API_KEY`, `TYPESAFE_API_URL` | Фильтр выключен (fail-open) |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Заявка в файл, 502 если и файл не сработал |
 | Supabase | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | Приложение падает в файловый стор; админка показывает режим «Файл» |
