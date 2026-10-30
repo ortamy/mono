@@ -311,6 +311,32 @@ import HighTicketBlock from '@/components/concierge/high-ticket-block';
 Цена и условие подписки продублированы в
 [PRICING.md](../01-product/PRICING.md); меняешь оффер — правь оба места.
 
+### 3.5 AboutLanding — `components/about/about-landing.tsx`
+
+**stable · server.** Манифест основателя для `app/about` (RU) и
+`app/en/about` (EN): центрированный hero с портретом, философия в две
+колонки, bento из четырёх принципов и финальный CTA на инверсной
+поверхности. Клиентского состояния нет — весь текст попадает в первый HTML.
+
+Пропс один: `lang: 'ru' | 'en'`. Разметка общая, тексты — в
+`components/about/copy.ts` (`Record<AboutLang, AboutCopy>`), поэтому RU и EN
+выходят вместе и не разъезжаются. Портрет — `public/images/founder.jpg`
+(через `publicPath`, тот же файл, что у `FounderBlock`).
+
+```tsx
+import AboutLanding from '@/components/about/about-landing';
+
+<AboutLanding lang="ru" />
+<AboutLanding lang="en" />
+```
+
+Секции живут рядом: `hero.tsx`, `philosophy-section.tsx`,
+`principles-section.tsx`, `final-cta.tsx`. Bento — асимметричная сетка 7/5 и
+5/7 на `lg` (`sm:grid-cols-2` на планшете). CTA ведёт в `TELEGRAM`
+(`https://t.me/mono_supporty`); подписи «Написать лично →» / «Message me
+directly →» — утверждённые строки и исключение из лимита двух слов, поэтому
+лежат в словаре, а не литералом в JSX.
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.
