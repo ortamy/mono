@@ -1,5 +1,6 @@
 import { ArrowRight, Send } from 'lucide-react';
 import { DESIGN_CASES } from '@/data/design-cases';
+import { TELEGRAM } from '@/lib/header-nav';
 import CaseCard from '@/components/design/case-card';
 import ClientLogos from '@/components/design/client-logos';
 import DesignContactForm from '@/components/design/design-contact-form';
@@ -76,7 +77,7 @@ export default function DesignPage() {
           <a href="#work" className="d-btn d-btn-primary">
             Смотреть работы <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
           </a>
-          <a href="#contact" className="d-btn d-btn-ghost">
+          <a href={TELEGRAM} target="_blank" rel="noreferrer" className="d-btn d-btn-ghost">
             <Send size={15} strokeWidth={1.5} aria-hidden /> Обсудить проект
           </a>
         </div>

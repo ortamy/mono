@@ -8,7 +8,7 @@
     "title_a": "AI solutions",
     "title_b": "built end to end",
     "lead": "We design and ship AI agents, automate business processes and build websites that are measured in metrics — not discussed in meetings.",
-    "primary_cta": { "label": "Discuss project", "href": "/en/contact" },
+    "primary_cta": { "label": "Discuss project", "href": "https://t.me/mono_supporty" },
     "secondary_cta": { "label": "See cases", "href": "#portfolio" },
     "bullets": [
       "Scenario and metrics fixed up front",
@@ -107,7 +107,7 @@
     "title_a": "Discuss your project",
     "title_b": "and hear what moves the needle fastest",
     "lead": "We will unpack the task, propose a scenario and estimate the timeline. If the task is not ours, we will say so directly.",
-    "primary": { "label": "Discuss project", "href": "/en/contact" },
+    "primary": { "label": "Discuss project", "href": "https://t.me/mono_supporty" },
     "secondary": { "label": "Telegram", "href": "https://t.me/mono_supporty", "external": true }
   }
 }

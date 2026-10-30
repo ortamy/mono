@@ -7,6 +7,7 @@ import CaseMock from '@/components/design/case-mock';
 import CaseScreenshot from '@/components/design/case-screenshot';
 import { CASE_ICONS } from '@/components/design/case-icons';
 import { buildMetadata } from '@/lib/meta';
+import { TELEGRAM } from '@/lib/header-nav';
 
 /**
  * Страница кейса портфолио: /design/work/[slug].
@@ -172,7 +173,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
                 Живой сайт <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden />
               </a>
             ) : null}
-            <a href="/design/#contact" className="d-btn d-btn-primary">
+            <a href={TELEGRAM} target="_blank" rel="noreferrer" className="d-btn d-btn-primary">
               <Send size={15} strokeWidth={1.5} aria-hidden /> Обсудить проект
             </a>
           </div>

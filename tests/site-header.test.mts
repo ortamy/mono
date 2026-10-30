@@ -8,7 +8,7 @@
 //  - логотип в портфолио вёл на /design, а не на главную с консьержем.
 import { existsSync, readFileSync } from 'node:fs';
 import { sectionMeta, normalizePath, SECTION_ROUTES } from '../lib/sections.ts';
-import { ctaFor, CTA_ANCHORS, navGroups, sectionLinks, topLinks } from '../lib/header-nav.ts';
+import { ctaFor, navGroups, sectionLinks, topLinks } from '../lib/header-nav.ts';
 
 let pass = 0;
 let fail = 0;
@@ -154,66 +154,49 @@ check(
 
 /* -------------------------------- CTA-ссылки ------------------------------ */
 
-check('CTA on inner pages goes to /contact', ctaFor('/blog', 'ru').href === '/contact');
-check('CTA on /demo goes to /contact', ctaFor('/demo', 'ru').href === '/contact');
-check('CTA on /developer goes to /contact', ctaFor('/developer', 'ru').href === '/contact');
-check('CTA on agents scrolls to its own form', ctaFor('/agents/', 'ru').href === '#contact');
-check('CTA on an agents case goes to /contact', ctaFor('/agents/work/support-furniture/', 'ru').href === '/contact');
-check('CTA on /web scrolls to its own form', ctaFor('/web', 'ru').href === '#contact');
-check('CTA on /audit scrolls to its own form', ctaFor('/audit', 'ru').href === '#audit-form');
-check('CTA on /contact scrolls to its own form', ctaFor('/contact', 'ru').href === '#contact-form');
-check('CTA on /voice scrolls to its own form', ctaFor('/voice', 'ru').href === '#voice-form');
+// Dedicated support account: every inquiry CTA in the header opens Telegram in a
+// new tab, while the product landing keeps its free-trial signup.
+const SUPPORT_TELEGRAM = 'https://t.me/mono_supporty';
+const INQUIRY_PAGES = [
+  '/',
+  '/blog',
+  '/demo',
+  '/developer',
+  '/agents/',
+  '/agents/work/support-furniture/',
+  '/web',
+  '/audit/',
+  '/contact',
+  '/voice',
+  '/design',
+];
+for (const path of INQUIRY_PAGES) {
+  const cta = ctaFor(path, 'ru');
+  check(
+    `CTA on ${path} opens Telegram support`,
+    cta.href === SUPPORT_TELEGRAM && cta.external === true && cta.label === 'Обсудить проект',
+    `${cta.href} external=${cta.external}`,
+  );
+}
+check('CTA on /en/voice opens Telegram support', ctaFor('/en/voice', 'en').href === SUPPORT_TELEGRAM);
+check('CTA on /en/voice keeps the project label', ctaFor('/en/voice', 'en').label === 'Discuss project');
+check('CTA on /en/agents opens Telegram support', ctaFor('/en/agents/', 'en').href === SUPPORT_TELEGRAM);
+check('CTA on the EN home opens Telegram support', ctaFor('/en/', 'en').href === SUPPORT_TELEGRAM);
 check(
-  'CTA on /en/voice scrolls to its own form',
-  ctaFor('/en/voice', 'en').href === '#voice-form' && ctaFor('/en/voice', 'en').label === 'Discuss project',
-  ctaFor('/en/voice', 'en').href,
+  'EN CTA opens Telegram in a new tab',
+  ['/en/', '/en/agents/', '/en/blog/', '/en/web', '/en/about', '/en/contact', '/en/pricing'].every(
+    (path) => ctaFor(path, 'en').external === true,
+  ),
 );
 // Продуктовый лендинг продаёт подписку, а не заявку студии: его CTA — тот же
 // вход, что и hero-кнопка «Попробовать бесплатно».
 check('CTA on /concierge starts the free trial', ctaFor('/concierge', 'ru').href === '/register');
 check('CTA label on /concierge is the product one', ctaFor('/concierge/', 'ru').label === 'Попробовать бесплатно');
-check('CTA label is the same everywhere in ru', ['/', '/web', '/agents/', '/blog/', '/audit/', '/contact', '/demo', '/developer'].every((path) => ctaFor(path, 'ru').label === 'Обсудить проект'));
-// Английская страница контактов теперь существует: CTA — внутренняя ссылка, а
-// не внешний Telegram (раньше кнопка уводила из сайта именно за неимением EN
-// контактов). Исключение — продуктовый лендинг: там продаётся подписка.
-check(
-  'EN CTA goes to the EN contact page',
-  ctaFor('/en/agents/', 'en').href === '/en/contact' && ctaFor('/en/agents/', 'en').external !== true,
-  ctaFor('/en/agents/', 'en').href,
-);
-check('EN CTA on the EN home goes to /en/contact', ctaFor('/en/', 'en').href === '/en/contact');
 check(
   'EN CTA on /en/concierge starts the free trial',
   ctaFor('/en/concierge', 'en').label === 'Start free' && ctaFor('/en/concierge', 'en').href === '/register',
 );
-check(
-  'EN CTA label is the same on all non-product pages',
-  ['/en/', '/en/agents/', '/en/blog/', '/en/web', '/en/about', '/en/contact', '/en/privacy', '/en/pricing'].every(
-    (path) => ctaFor(path, 'en').label === 'Discuss project',
-  ),
-);
-check(
-  'EN CTA never leaves the site',
-  ['/en/', '/en/agents/', '/en/concierge/', '/en/pricing/'].every((path) => !ctaFor(path, 'en').external),
-);
-check('ka CTA stays in the locale', ctaFor('/ka/agents/', 'ka').href === '/ka/contact');
-
-/** Якорь формы должен реально существовать на своей странице. */
-const CTA_HOSTS: Record<string, string[]> = {
-  '/contact': ['app/contact/page.tsx'],
-  '/agents': ['app/agents/page.tsx'],
-  '/design': ['app/design/page.tsx'],
-  '/audit': ['app/audit/page.tsx'],
-  '/web': ['components/web/web-form.tsx'],
-  '/voice': ['app/voice/page.tsx'],
-};
-for (const [path, files] of Object.entries(CTA_HOSTS)) {
-  const id = CTA_ANCHORS[path].slice(1);
-  check(
-    `CTA anchor of ${path} exists (id="${id}")`,
-    files.some((file) => read(file).includes(`id="${id}"`)),
-  );
-}
+check('ka CTA opens Telegram support', ctaFor('/ka/agents/', 'ka').href === SUPPORT_TELEGRAM);
 
 /* ---------------------- якоря разделов существуют ------------------------- */
 

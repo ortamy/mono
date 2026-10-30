@@ -12,6 +12,8 @@ import type { Lang } from '@/lib/locale';
 interface FooterLink {
   label: string;
   href: string;
+  /** Внешняя ссылка (например, Telegram): target=_blank + rel. */
+  external?: boolean;
 }
 
 interface FooterColumn {
@@ -78,7 +80,9 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       title: 'Компания',
       links: [
         { label: 'Обо мне', href: '/about' },
-        { label: 'Контакты', href: '/contact' },
+        // Все обращения по проектам идут в официальный Telegram, а не через
+        // внутреннюю страницу контактов: она остаётся в шапке и меню.
+        { label: 'Контакты', href: TELEGRAM, external: true },
         { label: 'Политика конфиденциальности', href: '/privacy' },
         { label: 'Пользовательское соглашение', href: '/terms' },
         // Партнёрская программа — рабочий канал привлечения, поэтому строка
@@ -124,7 +128,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       title: 'Company',
       links: [
         { label: 'About', href: '/en/about' },
-        { label: 'Contact', href: '/en/contact' },
+        { label: 'Contact', href: TELEGRAM, external: true },
         { label: 'Privacy policy', href: '/en/privacy' },
         // Английская версия условий — app/en/terms/page.tsx: юридически
         // полный перевод, а не заглушка «перевода нет».
@@ -287,9 +291,20 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
                   <ul className="mt-3 hidden flex-col gap-2.5 pb-1 group-open:flex sm:mt-4 lg:flex lg:pb-0">
                     {column.links.map((link) => (
                       <li key={link.href}>
-                        <Link href={link.href} className={LINK_CLASS}>
-                          {link.label}
-                        </Link>
+                        {link.external ? (
+                          <a
+                            href={link.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={LINK_CLASS}
+                          >
+                            {link.label}
+                          </a>
+                        ) : (
+                          <Link href={link.href} className={LINK_CLASS}>
+                            {link.label}
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>

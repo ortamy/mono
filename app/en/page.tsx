@@ -18,6 +18,7 @@ import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import FounderBlock from '@/components/marketing/founder-block';
 import { buildMetadata } from '@/lib/meta';
+import { TELEGRAM } from '@/lib/header-nav';
 import { loadDataJSON } from '@/lib/content';
 import { getAgentCases } from '@/data/agent-cases';
 import type { SiteEnConfig } from '@/lib/data-types';
@@ -100,13 +101,15 @@ export default function EnHomePage() {
               </p>
 
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href={site.hero.primary_cta.href}
+                <a
+                  href={TELEGRAM}
+                  target="_blank"
+                  rel="noreferrer"
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
                 >
                   {site.hero.primary_cta.label}
                   <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
-                </Link>
+                </a>
                 <Link
                   href={site.hero.secondary_cta.href}
                   className="inline-flex h-12 items-center justify-center rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
@@ -330,12 +333,14 @@ export default function EnHomePage() {
             </p>
 
             <div className="mt-4 flex flex-wrap items-center gap-4">
-              <Link
-                href="/en/contact"
+              <a
+                href={TELEGRAM}
+                target="_blank"
+                rel="noreferrer"
                 className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite"
               >
                 Discuss pilot
-              </Link>
+              </a>
               <Link
                 href="/en/agents#work"
                 className="text-[13px] text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink"
@@ -410,21 +415,14 @@ export default function EnHomePage() {
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Link
-                href={site.cta.primary.href}
+              <a
+                href={TELEGRAM}
+                target="_blank"
+                rel="noreferrer"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-inverseInk px-6 text-[15px] font-medium text-agentos-inverse transition-colors hover:opacity-85"
               >
                 {site.cta.primary.label}
                 <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
-              </Link>
-              <a
-                href={site.cta.secondary.href}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-[var(--mono-inverse-line)] px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-[var(--mono-inverse-soft)]"
-              >
-                {site.cta.secondary.label}
-                <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
               </a>
             </div>
           </div>

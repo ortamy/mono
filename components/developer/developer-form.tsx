@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { TELEGRAM } from '@/lib/header-nav';
 
 export default function DeveloperForm() {
   const [status, setStatus] = useState('');
@@ -24,6 +25,14 @@ export default function DeveloperForm() {
       <input name="house" placeholder="Название гестхауса" required className="w-full bg-agentos-card border border-agentos-line p-2 rounded text-agentos-ink placeholder:text-agentos-subtle" />
       <input name="booking" placeholder="Ссылка на Booking (опц.)" className="w-full bg-agentos-card border border-agentos-line p-2 rounded text-agentos-ink placeholder:text-agentos-subtle" />
       <button className="px-4 py-2 bg-agentos-ink text-agentos-bg rounded">Отправить</button>
+      <a
+        href={TELEGRAM}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1.5 text-[13px] text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink"
+      >
+        Написать в Telegram
+      </a>
       <p>{status}</p>
     </form>
   );

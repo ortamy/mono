@@ -189,13 +189,15 @@ export default function HomePage() {
               </p>
 
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/contact"
+                <a
+                  href={TELEGRAM}
+                  target="_blank"
+                  rel="noreferrer"
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
                 >
                   Обсудить проект
                   <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
-                </Link>
+                </a>
                 <Link
                   href="/agents#work"
                   className="inline-flex h-12 items-center justify-center rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
@@ -263,18 +265,22 @@ export default function HomePage() {
               .
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-4">
-              <Link
-                href="/contact"
+              <a
+                href={TELEGRAM}
+                target="_blank"
+                rel="noreferrer"
                 className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite"
               >
                 Обсудить пилот
-              </Link>
-              <Link
-                href="/contact"
+              </a>
+              <a
+                href={TELEGRAM}
+                target="_blank"
+                rel="noreferrer"
                 className="text-[13px] text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink"
               >
                 Набираем первых клиентов на пилот
-              </Link>
+              </a>
             </div>
           </div>
         </section>
@@ -490,21 +496,14 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/contact"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-inverseInk px-6 text-[15px] font-medium text-agentos-inverse transition-colors hover:opacity-85"
-              >
-                Обсудить проект
-                <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
-              </Link>
               <a
                 href={TELEGRAM}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-[var(--mono-inverse-line)] px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-[var(--mono-inverse-soft)]"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-inverseInk px-6 text-[15px] font-medium text-agentos-inverse transition-colors hover:opacity-85"
               >
-                Telegram
-                <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
+                Обсудить проект
+                <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
               </a>
             </div>
           </div>

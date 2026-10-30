@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Send, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { STACK_GROUPS } from '@/data/stack';
+import { TELEGRAM } from '@/lib/header-nav';
 import { StackIcon } from '@/components/agents/agent-stack-logos';
 
 /**
@@ -283,16 +284,13 @@ export default function StackPage() {
             под ваши данные и бюджет.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Link href="/agents/#contact" className="d-btn d-btn-primary h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
-              Обсудить проект <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
-            </Link>
             <a
-              href="https://t.me/mono_supporty"
+              href={TELEGRAM}
               target="_blank"
               rel="noreferrer"
-              className="d-btn d-btn-ghost h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]"
+              className="d-btn d-btn-primary h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]"
             >
-              <Send size={16} strokeWidth={1.5} aria-hidden /> Написать
+              Обсудить проект <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
             </a>
           </div>
         </div>

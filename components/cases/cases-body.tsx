@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, Sparkles } from 'lucide-react';
+import { TELEGRAM } from '@/lib/header-nav';
 import { caseCards, type CasesLang } from '@/lib/cases';
 
 /**
@@ -52,7 +53,6 @@ const COPY: Record<
 export default function CasesBody({ lang }: { lang: CasesLang }) {
   const copy = COPY[lang];
   const cards = caseCards(lang);
-  const contactHref = lang === 'en' ? '/en/contact' : '/contact';
 
   return (
     <main id="main-content">
@@ -124,13 +124,15 @@ export default function CasesBody({ lang }: { lang: CasesLang }) {
             </h2>
             <p className="mt-3 max-w-[520px] text-[15px] leading-[1.65] text-agentos-muted">{copy.contactText}</p>
           </div>
-          <Link
-            href={contactHref}
+          <a
+            href={TELEGRAM}
+            target="_blank"
+            rel="noreferrer"
             className="inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
           >
             {copy.contactCta}
             <ArrowRight size={15} strokeWidth={1.7} aria-hidden="true" />
-          </Link>
+          </a>
         </div>
       </section>
     </main>

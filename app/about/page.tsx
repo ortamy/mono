@@ -2,6 +2,7 @@ import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import Reveal from '@/components/reveal';
 import { buildMetadata } from '@/lib/meta';
+import { TELEGRAM } from '@/lib/header-nav';
 
 // Раньше у /about не было своего metadata: страница получала дефолтный title
 // корневого layout и делила его с /developer. Теперь у каждой свой.
@@ -62,7 +63,7 @@ export default function AboutPage() {
 
       <section className="cta-strip">
         <Reveal><h2>Хотите работать вместе?</h2></Reveal>
-        <Reveal><a className="button button-light" href="/contact">Связаться <span className="arrow">↗</span></a></Reveal>
+        <Reveal><a className="button button-light" href={TELEGRAM} target="_blank" rel="noreferrer">Связаться <span className="arrow">↗</span></a></Reveal>
       </section>
 
       </main>

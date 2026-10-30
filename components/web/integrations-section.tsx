@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import {
   ArrowRight,
   Calendar,
@@ -13,6 +12,7 @@ import {
   Webhook,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { TELEGRAM } from '@/lib/header-nav';
 
 /**
  * Маркетинговый блок «Интеграции». Статусы описывают план продукта, а не
@@ -204,13 +204,15 @@ export default function IntegrationsSection() {
         </div>
 
         <div className="mt-6 flex justify-end border-t border-agentos-line pt-6">
-          <Link
-            href="/contact"
+          <a
+            href={TELEGRAM}
+            target="_blank"
+            rel="noreferrer"
             className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-control bg-agentos-ink px-5 text-[14px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-agentos-ink sm:w-auto"
           >
             Запросить интеграцию
             <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
-          </Link>
+          </a>
         </div>
       </div>
     </section>

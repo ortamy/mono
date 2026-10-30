@@ -300,71 +300,39 @@ export interface HeaderCta {
 }
 
 /**
- * Страницы, у которых форма заявки стоит прямо на них. Тогда CTA скроллит к
- * ней, а не уводит на /contact: смысл кнопки один и тот же («оставить
- * заявку»), но человек не теряет страницу, на которой был.
- * Наличие каждого якоря проверяет tests/site-header.test.mts.
- */
-const ON_PAGE_FORM: Record<string, string> = {
-  '/contact': '#contact-form',
-  '/agents': '#contact',
-  '/design': '#contact',
-  '/audit': '#audit-form',
-  '/web': '#contact',
-  '/voice': '#voice-form',
-};
-
-/**
  * Одна фраза на весь сайт. Адресат детерминирован:
- *  - /concierge (продуктовый лендинг) → бесплатный старт /register;
- *  - страница со своей формой (см. ON_PAGE_FORM) → якорь на неё;
- *  - EN → /en/contact: английская страница контактов существует, внешний
- *    Telegram в шапке больше не нужен (раньше его подставляли за неимением
- *    EN-контактов, и кнопка уводила из сайта);
- *  - /en/concierge → 'Start free' на /register, как русский /concierge;
- *  - KA → /ka/contact (страница существует);
- *  - всё остальное, включая страницы кейсов, → /contact.
+ *  - /concierge и /en/concierge (продуктовые лендинги) → бесплатный старт /register;
+ *  - все остальные страницы → официальный Telegram-аккаунт поддержки, внешняя
+ *    ссылка с target=_blank (components/site-header.tsx рендерит external-ветку).
+ *
+ * Формы заявок на страницах остаются рабочими; рядом с ними есть прямая ссылка
+ * на Telegram. Шапка больше не скроллит к форме: единственное действие — диалог
+ * с поддержкой, поэтому поведение одинаково на всех страницах.
  *
  * `label` — подпись для широкой шапки, `shortLabel` — для мобильной (до 768px).
  * Адресат у обеих подписей один: сокращаем текст, а не действие.
  */
 export function ctaFor(pathname: string, lang: Lang): HeaderCta {
   const path = normalizePath(pathname);
+
   if (lang === 'en') {
-    // Продукт продаёт подписку, студия — проект: на лендинге консьержа главное
-    // действие то же, что и в его hero, а на остальных EN-страницах — заявка.
     if (path === '/en/concierge' || path.startsWith('/en/concierge/')) {
       return { label: 'Start free', shortLabel: 'Start', href: '/register' };
     }
-    // У /en/voice на странице своя форма: CTA скроллит к ней, а не уводит на
-    // /en/contact. Действие то же, что у RU-двойника /voice (#voice-form),
-    // поэтому поведение шапки на обеих языковых версиях совпадает.
-    if (path === '/en/voice' || path.startsWith('/en/voice/')) {
-      return { label: 'Discuss project', shortLabel: 'Discuss', href: '#voice-form' };
-    }
-    return { label: 'Discuss project', shortLabel: 'Discuss', href: '/en/contact' };
+    return { label: 'Discuss project', shortLabel: 'Discuss', href: TELEGRAM, external: true };
   }
+
   if (lang === 'ka') {
-    return { label: 'Обсудить проект', shortLabel: 'Обсудить', href: '/ka/contact' };
+    return { label: 'Обсудить проект', shortLabel: 'Обсудить', href: TELEGRAM, external: true };
   }
-  // Студия и продукт продают разное: на лендинге консьержа главное действие —
-  // бесплатный старт (туда же ведёт hero-кнопка «Начать бесплатно»), а заявка
-  // студии там была бы уводом в чужую воронку.
+
+  // Продуктовый лендинг продаёт подписку, а не проект: его CTA — бесплатный старт.
   if (path === '/concierge' || path.startsWith('/concierge/')) {
-    // «Начать» — та же мысль, что «Начать бесплатно» в hero: на 375px полная
-    // фраза переносится на две строки, а прятать единственный CTA в бургер
-    // значит убирать главное действие со страницы, которая продаёт подписку.
     return { label: 'Попробовать бесплатно', shortLabel: 'Начать', href: '/register' };
   }
-  const anchor = ON_PAGE_FORM[path];
-  if (anchor) {
-    return { label: 'Обсудить проект', shortLabel: 'Обсудить', href: anchor };
-  }
-  return { label: 'Обсудить проект', shortLabel: 'Обсудить', href: '/contact' };
-}
 
-/** Для тестов: какой якорь считается формой на странице. */
-export const CTA_ANCHORS = ON_PAGE_FORM;
+  return { label: 'Обсудить проект', shortLabel: 'Обсудить', href: TELEGRAM, external: true };
+}
 
 /* --------------------------------- подписи --------------------------------- */
 

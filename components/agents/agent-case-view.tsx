@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowLeft, Send } from 'lucide-react';
 import type { AgentCase } from '@/data/agent-cases';
 import { getAgentCases } from '@/data/agent-cases';
+import { TELEGRAM } from '@/lib/header-nav';
 import AgentCaseScreenshot from '@/components/agents/agent-case-screenshot';
 import { AGENT_CASE_ICONS } from '@/components/agents/agent-case-icons';
 import { AGENT_SCREENS } from '@/components/agents/agent-screens';
@@ -271,7 +272,12 @@ export default function AgentCaseView({ item, lang = 'ru' }: { item: AgentCase; 
             </Link>
           </div>
           <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-            <a href={`${home}#contact`} className="d-btn d-btn-primary h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]">
+            <a
+              href={TELEGRAM}
+              target="_blank"
+              rel="noreferrer"
+              className="d-btn d-btn-primary h-14 min-h-[56px] w-full whitespace-nowrap px-8 py-4 text-base font-semibold sm:w-auto sm:min-w-[240px]"
+            >
               <Send size={16} strokeWidth={1.5} aria-hidden /> {copy.discuss}
             </a>
           </div>

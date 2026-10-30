@@ -10,6 +10,7 @@ import {
   TestTube,
   Users,
 } from 'lucide-react';
+import { TELEGRAM } from '@/lib/header-nav';
 
 const TIMELINE = [
   {
@@ -208,7 +209,9 @@ export function SalesAgentB2bCompare() {
         </table>
       </div>
       <a
-        href="/agents/#contact"
+        href={TELEGRAM}
+        target="_blank"
+        rel="noreferrer"
         className="d-btn d-btn-ghost mt-4 inline-flex h-12 min-h-[48px] items-center gap-2 px-6 py-3 text-[15px] font-semibold"
       >
         <ShieldCheck size={16} strokeWidth={1.5} aria-hidden /> Обсудить проект <ArrowRight size={15} strokeWidth={1.5} aria-hidden />
