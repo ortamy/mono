@@ -88,6 +88,38 @@ try {
       agents.find((agent) => agent.slug === 'cro-optimizer')?.name === 'CRO-Оптимизатор',
   );
 
+  // --- Приоритеты и рекомендуемая частота (миграция 028) --------------------
+  check(
+    'every agent has a priority and a frequency hint',
+    agents.every(
+      (agent) =>
+        ['critical', 'routine', 'on-demand'].includes(agent.priority) &&
+        typeof agent.frequency === 'string' &&
+        agent.frequency.length > 0,
+    ),
+  );
+  check(
+    'critical agents match the requested settings',
+    agents.find((agent) => agent.slug === 'cto-architect')?.priority === 'critical' &&
+      agents.find((agent) => agent.slug === 'cto-architect')?.frequency === 'After deploy' &&
+      agents.find((agent) => agent.slug === 'qa-inspector')?.frequency === 'Daily' &&
+      agents.find((agent) => agent.slug === 'sales-closer')?.priority === 'critical',
+  );
+  check(
+    'routine agents match the requested settings',
+    agents.find((agent) => agent.slug === 'ceo-strategist')?.priority === 'routine' &&
+      agents.find((agent) => agent.slug === 'ceo-strategist')?.frequency === 'Weekly' &&
+      agents.find((agent) => agent.slug === 'finance-controller')?.priority === 'routine' &&
+      agents.find((agent) => agent.slug === 'night-shift')?.frequency === 'Nightly',
+  );
+  check(
+    'meta-agent and security-auditor are seeded with priorities',
+    agents.find((agent) => agent.slug === 'meta-agent')?.priority === 'on-demand' &&
+      agents.find((agent) => agent.slug === 'meta-agent')?.frequency === 'As needed' &&
+      agents.find((agent) => agent.slug === 'security-auditor')?.priority === 'critical' &&
+      agents.find((agent) => agent.slug === 'security-auditor')?.frequency === 'After commit',
+  );
+
   const seededTasks = await store.listTasks();
   check(
     'every C-suite agent has a default task',

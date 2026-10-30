@@ -25,13 +25,33 @@ export type RunStatus = (typeof RUN_STATUSES)[number];
 
 export type AgentStatus = 'idle' | 'running';
 
+/**
+ * Важность агента для «совета директоров»:
+ *   • critical  — без него система теряет деньги или безопасность;
+ *   • routine   — плановая работа, можно отложить;
+ *   • on-demand — запускается по запросу, когда появилась задача.
+ */
+export const AGENT_PRIORITIES = ['critical', 'routine', 'on-demand'] as const;
+export type AgentPriority = (typeof AGENT_PRIORITIES)[number];
+
+export const DEFAULT_AGENT_PRIORITY: AgentPriority = 'routine';
+export const DEFAULT_AGENT_FREQUENCY = 'As needed';
+
 export interface Agent {
   id: string;
   slug: string;
   name: string;
   description: string;
   status: AgentStatus;
+  /** Насколько агент важен для ежедневной работы совета. */
+  priority: AgentPriority;
+  /** Рекомендуемая частота запуска: 'Daily', 'Weekly', 'After deploy'… */
+  frequency: string;
   createdAt: string;
+}
+
+export function isAgentPriority(value: unknown): value is AgentPriority {
+  return typeof value === 'string' && (AGENT_PRIORITIES as readonly string[]).includes(value);
 }
 
 export interface Task {

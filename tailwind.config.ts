@@ -36,6 +36,9 @@ const config: Config = {
           upLine: 'var(--agentos-up-line)',
           downSoft: 'var(--agentos-down-soft)',
           downLine: 'var(--agentos-down-line)',
+          // Янтарный статус (приоритет «рутинный», роль админа): в обеих темах
+          // это не «опасность», а спокойный тёплый акцент.
+          warn: 'var(--mono-admin)',
           // Инверсный блок (CTA на главной): в светлой теме тёмный, в тёмной светлый.
           inverse: 'var(--mono-inverse-bg)',
           inverseInk: 'var(--mono-inverse-ink)',

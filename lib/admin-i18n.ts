@@ -354,6 +354,11 @@ export interface AdminMessages {
     resultSubtitle: string;
     resultValue: string;
     resultEmpty: string;
+    priorityNames: Record<'critical' | 'routine' | 'on-demand', string>;
+    frequencyLabel: string;
+    filterLabel: string;
+    filterAll: string;
+    filterEmpty: string;
   };
   /** Вкладка «Задачи». */
   tasks: {
@@ -1002,6 +1007,15 @@ const ru: AdminMessages = {
     resultSubtitle: 'Ответ модели по роли и задаче агента. Сохранён в истории запусков.',
     resultValue: 'Ценность создана',
     resultEmpty: 'Модель не вернула текст. Попробуйте запустить ещё раз.',
+    priorityNames: {
+      critical: 'Критичные',
+      routine: 'Рутинные',
+      'on-demand': 'По запросу',
+    },
+    frequencyLabel: 'Рекомендуемая частота:',
+    filterLabel: 'Фильтр по приоритету',
+    filterAll: 'Все',
+    filterEmpty: 'С этим приоритетом агентов нет.',
   },
   tasks: {
     typeNames: {
@@ -1641,6 +1655,15 @@ const en: AdminMessages = {
     resultSubtitle: 'The model output for this agent role and task. Saved to the run history.',
     resultValue: 'Value generated',
     resultEmpty: 'The model returned no text. Try running it again.',
+    priorityNames: {
+      critical: 'Critical',
+      routine: 'Routine',
+      'on-demand': 'On-Demand',
+    },
+    frequencyLabel: 'Recommended frequency:',
+    filterLabel: 'Filter by priority',
+    filterAll: 'All',
+    filterEmpty: 'No agents with this priority.',
   },
   tasks: {
     typeNames: {

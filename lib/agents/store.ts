@@ -3,6 +3,11 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import {
+  DEFAULT_AGENT_FREQUENCY,
+  DEFAULT_AGENT_PRIORITY,
+  isAgentPriority,
+} from './types';
 import type {
   Agent,
   AgentRun,
@@ -57,36 +62,48 @@ const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
     name: 'Ночная смена',
     description: 'Автономный агент: контент, аудит и рутина по расписанию.',
     status: 'idle',
+    priority: 'routine',
+    frequency: 'Nightly',
   },
   {
     slug: 'seo-auditor',
     name: 'SEO-аудитор',
     description: 'Проверяет мета-теги, заголовки и структуру страниц app/.',
     status: 'idle',
+    priority: 'routine',
+    frequency: 'Weekly',
   },
   {
     slug: 'link-keeper',
     name: 'Сторож ссылок',
     description: 'Ищет битые внутренние ссылки в app/ и components/.',
     status: 'idle',
+    priority: 'routine',
+    frequency: 'Weekly',
   },
   {
     slug: 'competitor-scout',
     name: 'Разведчик',
     description: 'Собирает заметки по конкурентам и формирует сводку.',
     status: 'idle',
+    priority: 'routine',
+    frequency: 'Weekly',
   },
   {
     slug: 'knowledge-keeper',
     name: 'Хранитель знаний',
     description: 'Следит за актуальностью раздела «Обучение» и готовит ТЗ на обновление.',
     status: 'idle',
+    priority: 'routine',
+    frequency: 'Weekly',
   },
   {
     slug: 'operator',
     name: 'Оператор',
     description: 'Ручные задачи администратора без расписания.',
     status: 'idle',
+    priority: 'routine',
+    frequency: 'As needed',
   },
   /* -------------------------- C-suite (AI board) -------------------------- */
   {
@@ -95,6 +112,8 @@ const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
     description:
       'Анализирует бизнес-метрики, лиды и рыночные тренды. Выдает утренний дайджест и рекомендации по росту.',
     status: 'idle',
+    priority: 'routine',
+    frequency: 'Weekly',
   },
   {
     slug: 'cto-architect',
@@ -102,6 +121,8 @@ const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
     description:
       'Проверяет безопасность (RLS, API), качество кода и зависимости. Следит за техническим долгом.',
     status: 'idle',
+    priority: 'critical',
+    frequency: 'After deploy',
   },
   {
     slug: 'sales-closer',
@@ -109,6 +130,8 @@ const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
     description:
       'Квалифицирует входящие лиды из Telegram по ICP. Готовит черновики ответов и отмечает Anti-Persona.',
     status: 'idle',
+    priority: 'critical',
+    frequency: 'Daily',
   },
   {
     slug: 'qa-inspector',
@@ -116,6 +139,8 @@ const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
     description:
       'Мониторит доступность сайта, скорость загрузки и битые ссылки. Проверяет UI на мобильных.',
     status: 'idle',
+    priority: 'critical',
+    frequency: 'Daily',
   },
   {
     slug: 'finance-controller',
@@ -123,6 +148,8 @@ const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
     description:
       'Следит за MRR, статусом платежей и расходами на API. Предупреждает о кассовых разрывах.',
     status: 'idle',
+    priority: 'routine',
+    frequency: 'Weekly',
   },
   {
     slug: 'cro-optimizer',
@@ -130,6 +157,24 @@ const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
     description:
       'Анализирует лендинги и тексты. Находит причины низкой конверсии, предлагает A/B тесты и улучшения UX.',
     status: 'idle',
+    priority: 'routine',
+    frequency: 'After deploy',
+  },
+  {
+    slug: 'meta-agent',
+    name: 'Meta-Agent (Architect)',
+    description: 'Analyzes system logs for patterns and suggests new AI agents.',
+    status: 'idle',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
+  {
+    slug: 'security-auditor',
+    name: 'Security Auditor',
+    description: 'Scans repos for exposed keys and vulnerabilities.',
+    status: 'idle',
+    priority: 'critical',
+    frequency: 'After commit',
   },
 ];
 
@@ -237,18 +282,47 @@ function seedFileTasks(agents: Agent[]): void {
   writeJsonArray(TASKS_FILE, [...fresh, ...existing]);
 }
 
+/**
+ * Приоритет и частота для агента из старого `agents.json`.
+ *
+ * Файл мог быть создан до миграции 028: поля отсутствуют только у таких строк.
+ * Значения из сидов подставляем по slug, всё остальное — дефолты; явно
+ * заполненные поля (в том числе ручные правки) не трогаем.
+ */
+function withAgentDefaults(agent: Agent, seed?: (typeof SEED_AGENTS)[number]): Agent {
+  const priority = isAgentPriority(agent.priority)
+    ? agent.priority
+    : (seed?.priority ?? DEFAULT_AGENT_PRIORITY);
+  const frequency =
+    typeof agent.frequency === 'string' && agent.frequency.trim().length > 0
+      ? agent.frequency
+      : (seed?.frequency ?? DEFAULT_AGENT_FREQUENCY);
+  if (priority === agent.priority && frequency === agent.frequency) return agent;
+  return { ...agent, priority, frequency };
+}
+
 function ensureFileAgents(): Agent[] {
   const now = new Date().toISOString();
   const existing = readJsonArray<Agent>(AGENTS_FILE);
+  const seedBySlug = new Map(SEED_AGENTS.map((seed) => [seed.slug, seed]));
 
   if (existing.length > 0) {
     // Досыпаем только недостающих агентов: ручные правки и удаления не трогаем.
-    const known = new Set(existing.map((agent) => agent.slug));
+    let patched = false;
+    const normalized = existing.map((agent) => {
+      const next = withAgentDefaults(agent, seedBySlug.get(agent.slug));
+      if (next !== agent) patched = true;
+      return next;
+    });
+    const known = new Set(normalized.map((agent) => agent.slug));
     const missing = SEED_AGENTS.filter((seed) => !known.has(seed.slug));
-    if (missing.length === 0) return existing;
+    if (missing.length === 0) {
+      if (patched) writeJsonArray(AGENTS_FILE, normalized);
+      return normalized;
+    }
 
     const added = missing.map((seed) => ({ ...seed, id: randomUUID(), createdAt: now }));
-    const merged = [...existing, ...added];
+    const merged = [...normalized, ...added];
     writeJsonArray(AGENTS_FILE, merged);
     seedFileTasks(added);
     return merged;
@@ -270,6 +344,9 @@ interface AgentRow {
   name: string;
   description: string;
   status: 'idle' | 'running';
+  /** Появляются после миграции 028; до неё строки приходят без колонок. */
+  priority?: string | null;
+  frequency?: string | null;
   created_at: string;
 }
 
@@ -322,6 +399,11 @@ function mapAgent(row: AgentRow): Agent {
     name: row.name,
     description: row.description,
     status: row.status,
+    priority: isAgentPriority(row.priority) ? row.priority : DEFAULT_AGENT_PRIORITY,
+    frequency:
+      typeof row.frequency === 'string' && row.frequency.trim().length > 0
+        ? row.frequency
+        : DEFAULT_AGENT_FREQUENCY,
     createdAt: row.created_at,
   };
 }
