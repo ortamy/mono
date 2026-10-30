@@ -6,8 +6,11 @@ import { SplitLead } from './typography';
 type BentoEdge = 'problem' | 'solution';
 
 const EDGE: Record<BentoEdge, { Icon: LucideIcon; iconClassName: string }> = {
-  problem: { Icon: X, iconClassName: 'text-red-500/80' },
-  solution: { Icon: Check, iconClassName: 'text-emerald-600/80' },
+  // The only non-monochrome accent on the page: a very low-opacity red/green
+  // wash behind the status icon. /10 stays subtle on both themes, unlike a
+  // solid red-50 fill that would glow on the dark surface.
+  problem: { Icon: X, iconClassName: 'bg-red-500/10 text-red-500' },
+  solution: { Icon: Check, iconClassName: 'bg-green-500/10 text-green-500' },
 };
 
 /**
@@ -30,16 +33,19 @@ export default function BentoCards({
         <article
           key={item}
           className={cn(
-            'group flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-ink sm:p-7',
+            'group flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-agentos-ink hover:shadow-lg sm:p-7',
             index === 0 && 'md:col-span-2 lg:col-span-2',
           )}
         >
           <div className="flex items-start justify-between gap-4">
             <span
-              className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line"
+              className={cn(
+                'inline-flex items-center justify-center rounded-full p-2',
+                iconClassName,
+              )}
               aria-hidden="true"
             >
-              <Icon size={18} strokeWidth={1.8} className={iconClassName} />
+              <Icon size={18} strokeWidth={1.8} />
             </span>
             <span className="text-[12px] font-medium tabular-nums text-agentos-faint">
               {String(index + 1).padStart(2, '0')}

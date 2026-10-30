@@ -22,7 +22,7 @@ export default function Hero({ lang }: { lang: AgenticLang }) {
   const { hero } = agenticCopy(lang);
 
   return (
-    <section className="relative overflow-hidden border-b border-agentos-line">
+    <section className="relative overflow-hidden">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle_at_center,rgba(10,10,10,0.05),transparent_65%)]"
@@ -48,11 +48,13 @@ export default function Hero({ lang }: { lang: AgenticLang }) {
               href={hero.ctaHref}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+              className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
             >
               {hero.cta}
             </a>
           </div>
+
+          <p className="mt-2 text-sm text-agentos-subtle">{hero.ctaNote}</p>
         </div>
 
         <AgentDashboard lang={lang} />

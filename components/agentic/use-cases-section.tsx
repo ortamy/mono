@@ -31,7 +31,7 @@ export default function UseCasesSection({ lang }: { lang: AgenticLang }) {
             return (
               <article
                 key={item.title}
-                className="group flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-ink sm:p-7"
+                className="group flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-agentos-ink hover:shadow-lg sm:p-7"
               >
                 <div className="flex items-start justify-between gap-4">
                   <span
@@ -57,7 +57,7 @@ export default function UseCasesSection({ lang }: { lang: AgenticLang }) {
                   {item.tags.map((tag) => (
                     <li
                       key={tag}
-                      className="rounded-full border border-agentos-line bg-agentos-bg px-2.5 py-1 text-[11px] leading-none text-agentos-muted"
+                      className="rounded-full border border-agentos-line px-3 py-1 text-xs font-medium leading-none text-agentos-ink"
                     >
                       {tag}
                     </li>

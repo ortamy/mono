@@ -22,7 +22,18 @@ export interface AgenticCopy {
     title: string;
     subtext: string;
     cta: string;
+    /** Risk-reversal micro-copy shown directly under the primary CTA. */
+    ctaNote: string;
     ctaHref: string;
+  };
+  /**
+   * Thin trust bar under the hero. Plain text on purpose: no vendor logos, so
+   * the monochrome page stays calm and the row reads as one quiet sentence.
+   */
+  trustBar: {
+    ariaLabel: string;
+    label: string;
+    items: readonly string[];
   };
   problem: {
     label: string;
@@ -95,8 +106,14 @@ const EN: AgenticCopy = {
     title: '95% of AI Pilots Fail. We Build the 5% That Print Money.',
     subtext:
       "Stop wasting budget on 'assistants' that just suggest answers. We engineer autonomous AI agents that execute workflows end-to-end, deeply integrated into your CRM, databases, and calendars.",
-    cta: 'Book a Free AI Audit →',
+    cta: 'Find business leaks →',
+    ctaNote: 'Free. No obligations. 15 mins.',
     ctaHref: TELEGRAM,
+  },
+  trustBar: {
+    ariaLabel: 'Integrations',
+    label: 'Integrates with:',
+    items: ['Bitrix24', 'amoCRM', 'Telegram', 'Supabase'],
   },
   problem: {
     label: 'Problem',
@@ -174,7 +191,7 @@ const EN: AgenticCopy = {
     label: 'Next Step',
     title: 'Stop building helpers. Start building workers.',
     subtext: 'Let’s analyze your business processes and find where an AI agent can save you money.',
-    cta: 'Book a Discovery Call →',
+    cta: 'Discuss your project on Telegram →',
     ctaHref: TELEGRAM,
   },
   dashboard: {
@@ -208,8 +225,14 @@ const RU: AgenticCopy = {
     title: '95% ИИ-пилотов проваливаются. Мы создаем те 5%, которые приносят деньги.',
     subtext:
       'Хватит тратить бюджет на «помощников», которые просто предлагают ответы. Мы проектируем автономных ИИ-агентов, которые выполняют рабочие процессы от начала до конца, глубоко интегрируясь в вашу CRM, базы данных и календари.',
-    cta: 'Получить бесплатный AI-аудит →',
+    cta: 'Найти утечки в бизнесе →',
+    ctaNote: 'Бесплатно. Без обязательств. 15 минут.',
     ctaHref: TELEGRAM,
+  },
+  trustBar: {
+    ariaLabel: 'Интеграции',
+    label: 'Интегрируется с:',
+    items: ['Bitrix24', 'amoCRM', 'Telegram', 'Supabase'],
   },
   problem: {
     label: 'Проблема',
@@ -288,7 +311,7 @@ const RU: AgenticCopy = {
     title: 'Хватит создавать помощников. Начните создавать работников.',
     subtext:
       'Давайте проанализируем ваши бизнес-процессы и найдем, где ИИ-агент может сэкономить вам деньги.',
-    cta: 'Записаться на созвон →',
+    cta: 'Обсудить ваш проект в Telegram →',
     ctaHref: TELEGRAM,
   },
   dashboard: {
