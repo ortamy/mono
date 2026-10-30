@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { agenticCopy, type AgenticLang } from './copy';
 
 export default function FinalCta({ lang }: { lang: AgenticLang }) {
@@ -24,12 +23,14 @@ export default function FinalCta({ lang }: { lang: AgenticLang }) {
               </p>
             </div>
 
-            <Link
+            <a
               href={finalCta.ctaHref}
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
             >
               {finalCta.cta}
-            </Link>
+            </a>
           </div>
         </div>
       </div>

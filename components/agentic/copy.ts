@@ -8,6 +8,8 @@
  * client-approved exception to the two-word rule.
  */
 
+import { TELEGRAM } from '@/lib/header-nav';
+
 export type AgenticLang = 'ru' | 'en';
 
 export interface AgenticCopy {
@@ -94,7 +96,7 @@ const EN: AgenticCopy = {
     subtext:
       "Stop wasting budget on 'assistants' that just suggest answers. We engineer autonomous AI agents that execute workflows end-to-end, deeply integrated into your CRM, databases, and calendars.",
     cta: 'Book a Free AI Audit →',
-    ctaHref: '/en/contact',
+    ctaHref: TELEGRAM,
   },
   problem: {
     label: 'Problem',
@@ -173,7 +175,7 @@ const EN: AgenticCopy = {
     title: 'Stop building helpers. Start building workers.',
     subtext: 'Let’s analyze your business processes and find where an AI agent can save you money.',
     cta: 'Book a Discovery Call →',
-    ctaHref: '/en/contact',
+    ctaHref: TELEGRAM,
   },
   dashboard: {
     runtime: 'Agent runtime',
@@ -207,7 +209,7 @@ const RU: AgenticCopy = {
     subtext:
       'Хватит тратить бюджет на «помощников», которые просто предлагают ответы. Мы проектируем автономных ИИ-агентов, которые выполняют рабочие процессы от начала до конца, глубоко интегрируясь в вашу CRM, базы данных и календари.',
     cta: 'Получить бесплатный AI-аудит →',
-    ctaHref: '/audit',
+    ctaHref: TELEGRAM,
   },
   problem: {
     label: 'Проблема',
@@ -287,7 +289,7 @@ const RU: AgenticCopy = {
     subtext:
       'Давайте проанализируем ваши бизнес-процессы и найдем, где ИИ-агент может сэкономить вам деньги.',
     cta: 'Записаться на созвон →',
-    ctaHref: '/contact',
+    ctaHref: TELEGRAM,
   },
   dashboard: {
     runtime: 'Рантайм агента',

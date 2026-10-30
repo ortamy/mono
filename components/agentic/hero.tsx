@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
 import AgentDashboard from './agent-dashboard';
 import { agenticCopy, type AgenticLang } from './copy';
@@ -45,12 +44,14 @@ export default function Hero({ lang }: { lang: AgenticLang }) {
           </p>
 
           <div className="mt-9 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-            <Link
+            <a
               href={hero.ctaHref}
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
             >
               {hero.cta}
-            </Link>
+            </a>
           </div>
         </div>
 
