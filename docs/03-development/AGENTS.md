@@ -44,6 +44,23 @@ markdown в `task_runs.result_md`, история видна в админке.
 кнопкой). Реальную автоматизацию даст новый тип задачи с обработчиком — см.
 «Как добавить тип задачи».
 
+## Agent Command Center (`/admin/agents`)
+
+Карточка агента — не только счётчики: её можно запустить и сразу прочитать
+отчёт модели.
+
+- `POST /api/admin/agents/run` принимает `{ agentId }`, берёт роль агента и
+  инструкцию его задачи по умолчанию (`config.instruction`), зовёт модель
+  (`lib/agents/executive.ts`, OpenRouter → DeepSeek) и возвращает Markdown.
+- Каждый запуск сохраняется в `agent_runs` (миграция `026_agent_runs.sql`);
+  в файловом режиме — `data/agent-runs.json`. В `admin_actions` пишется факт
+  `agent.run` / `agent.run_failed` для аудита.
+- «Ценность» в карточке = число успешных отчётов с `value_generated = true`;
+  «Последний запуск» — самый свежий из отчётов и запусков задач.
+- UI: кнопка «Запустить» с состоянием загрузки и модалка с отчётом
+  (`components/admin/agents/agent-result-modal.tsx`). Ключи те же, что у блога:
+  `OPENROUTER_API_KEY` / `DEEPSEEK_API_KEY`; без них роут честно отвечает 502.
+
 ## Хранитель знаний (`education-sync`)
 
 Задача типа `education-sync` — отчёт об актуальности раздела «Обучение». Агент

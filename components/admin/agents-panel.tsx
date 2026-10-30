@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Bot, CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react';
+import { Bot, CheckCircle2, Clock, Loader2, Play, XCircle } from 'lucide-react';
 
-import { fetchAdminAgents } from '@/lib/admin/client';
+import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
-import type { AgentSummary, TaskRun } from '@/lib/agents/types';
+import type { AgentRun, AgentSummary, TaskRun } from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
+import AgentResultModal from './agents/agent-result-modal';
 import { useAdminI18n } from './i18n';
 
 function formatDate(value: string | null, lang: Language, t: AdminMessages): string {
@@ -35,6 +36,10 @@ export default function AgentsPanel({ active }: { active: boolean }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
+  /** Какой агент сейчас генерирует отчёт: карточка показывает спиннер. */
+  const [runningId, setRunningId] = useState<string | null>(null);
+  /** Открытый результат: null — модалка закрыта. */
+  const [result, setResult] = useState<{ agentName: string; run: AgentRun } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -69,6 +74,40 @@ export default function AgentsPanel({ active }: { active: boolean }) {
     };
   }, [active, loaded]);
 
+  /**
+   * Запуск агента: LLM синхронно генерирует отчёт, сервер пишет `agent_runs`.
+   * Пока запрос в полёте, блокируем все кнопки — два одновременных платных
+   * вызова не нужны. После успеха обновляем счётчик ценности локально, не
+   * перезагружая всю панель, и открываем модалку с полным текстом.
+   */
+  async function handleRun(agent: AgentSummary) {
+    if (runningId) return;
+    setRunningId(agent.id);
+    setError('');
+
+    const response = await runAdminAgent(agent.id);
+    setRunningId(null);
+
+    if (!response.ok) {
+      setError(response.error);
+      return;
+    }
+
+    const run = response.run;
+    setAgents((rows) =>
+      rows.map((row) =>
+        row.id === agent.id
+          ? {
+              ...row,
+              valueCount: row.valueCount + (run.valueGenerated ? 1 : 0),
+              lastRunAt: run.createdAt,
+            }
+          : row,
+      ),
+    );
+    setResult({ agentName: agent.name, run });
+  }
+
   return (
     <section aria-labelledby="admin-heading-agents">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -83,7 +122,8 @@ export default function AgentsPanel({ active }: { active: boolean }) {
         <button
           type="button"
           onClick={() => void load()}
-          className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink"
+          disabled={runningId !== null}
+          className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink disabled:opacity-50"
         >
           <Bot size={14} aria-hidden="true" />
           {t.common.refresh}
@@ -109,7 +149,7 @@ export default function AgentsPanel({ active }: { active: boolean }) {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {agents.map((agent) => {
-            const successRate = agent.runsCount > 0 ? Math.round((agent.successCount / agent.runsCount) * 100) : 0;
+            const isRunning = runningId === agent.id;
             return (
               <article key={agent.id} className="flex flex-col rounded-[8px] border border-agentos-line bg-agentos-card p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -119,45 +159,37 @@ export default function AgentsPanel({ active }: { active: boolean }) {
                   </div>
                   <span
                     className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${
-                      agent.status === 'running'
+                      agent.status === 'running' || isRunning
                         ? 'border-agentos-ink/20 bg-agentos-soft text-agentos-ink'
                         : 'border-agentos-line bg-agentos-bg text-agentos-muted'
                     }`}
                   >
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${agent.status === 'running' ? 'bg-agentos-up animate-pulse' : 'bg-agentos-faint'}`}
+                      className={`h-1.5 w-1.5 rounded-full ${agent.status === 'running' || isRunning ? 'bg-agentos-up animate-pulse' : 'bg-agentos-faint'}`}
                       aria-hidden="true"
                     />
-                    {agent.status === 'running' ? t.agents.running : t.agents.idle}
+                    {agent.status === 'running' || isRunning ? t.agents.running : t.agents.idle}
                   </span>
                 </div>
 
                 <p className="mt-2 line-clamp-2 text-[12px] leading-[1.55] text-agentos-muted">{agent.description}</p>
 
-                <dl className="mt-3 grid grid-cols-3 gap-2 border-y border-agentos-line py-2.5">
+                <dl className="mt-3 grid grid-cols-2 gap-2 border-y border-agentos-line py-2.5">
                   <div>
-                    <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">{t.agents.tasks}</dt>
-                    <dd className="text-[16px] font-semibold tabular-nums text-agentos-ink">{agent.tasksCount}</dd>
+                    <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">{t.agents.value}</dt>
+                    <dd className="mt-0.5 text-[13px] font-medium tabular-nums text-agentos-ink">
+                      {t.agents.reports(agent.valueCount)}
+                    </dd>
                   </div>
                   <div>
-                    <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">{t.agents.runs}</dt>
-                    <dd className="text-[16px] font-semibold tabular-nums text-agentos-ink">{agent.runsCount}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">{t.agents.success}</dt>
-                    <dd className="text-[16px] font-semibold tabular-nums text-agentos-ink">{successRate}%</dd>
+                    <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">{t.agents.lastRunLabel}</dt>
+                    <dd className="mt-0.5 text-[12px] text-agentos-ink">{formatDate(agent.lastRunAt, lang, t)}</dd>
                   </div>
                 </dl>
 
-                <p className="mt-2 text-[11px] text-agentos-faint">
-                  {t.agents.lastRun(formatDate(agent.lastRunAt, lang, t))}
-                </p>
-
-                <ul className="mt-2 space-y-1.5">
-                  {agent.recentRuns.length === 0 ? (
-                    <li className="text-[11.5px] text-agentos-muted">{t.agents.noRuns}</li>
-                  ) : (
-                    agent.recentRuns.map((run) => (
+                {agent.recentRuns.length > 0 && (
+                  <ul className="mt-2 space-y-1.5">
+                    {agent.recentRuns.map((run) => (
                       <li key={run.id} className="flex items-start gap-1.5 text-[11.5px] text-agentos-muted">
                         <span className="mt-0.5 shrink-0">{runIcon(run.status)}</span>
                         <span className="min-w-0">
@@ -165,14 +197,39 @@ export default function AgentsPanel({ active }: { active: boolean }) {
                           <span className="block truncate">{run.summary || t.tasks.runStatuses[run.status]}</span>
                         </span>
                       </li>
-                    ))
+                    ))}
+                  </ul>
+                )}
+
+                {agent.recentRuns.length === 0 && (
+                  <p className="mt-2 text-[11.5px] text-agentos-muted">{t.agents.noRuns}</p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => void handleRun(agent)}
+                  disabled={runningId !== null}
+                  aria-busy={isRunning}
+                  className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[6px] bg-agentos-ink px-3 text-[12px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isRunning ? (
+                    <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Play size={13} strokeWidth={2.2} aria-hidden="true" />
                   )}
-                </ul>
+                  {isRunning ? t.agents.runStarting : t.agents.runButton}
+                </button>
               </article>
             );
           })}
         </div>
       )}
+
+      <AgentResultModal
+        run={result?.run ?? null}
+        agentName={result?.agentName ?? ''}
+        onClose={() => setResult(null)}
+      />
     </section>
   );
 }

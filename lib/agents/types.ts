@@ -68,12 +68,31 @@ export interface TaskRun {
   createdAt: string;
 }
 
+/**
+ * Отчёт, сгенерированный моделью прямо из карточки агента.
+ *
+ * Отдельно от `TaskRun`: задача — это расписание и обработчик, а здесь агент
+ * отвечает как executive-роль. `valueGenerated` — успешный непустой отчёт:
+ * именно из него считается «ценность» в карточке.
+ */
+export interface AgentRun {
+  id: string;
+  agentId: string;
+  status: 'running' | 'success' | 'failed' | 'timeout';
+  outputText: string;
+  valueGenerated: boolean;
+  error: string | null;
+  createdAt: string;
+}
+
 export interface AgentSummary extends Agent {
   tasksCount: number;
   runsCount: number;
   successCount: number;
   lastRunAt: string | null;
   recentRuns: TaskRun[];
+  /** Сколько отчётов агент сгенерировал из карточки (value_generated = true). */
+  valueCount: number;
 }
 
 export interface CreateTaskInput {

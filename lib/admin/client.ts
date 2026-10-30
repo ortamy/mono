@@ -4,7 +4,7 @@ import { publicPath } from '@/lib/site';
 import type { Account } from '@/lib/accounts/types';
 import type { AdminMetrics } from './metrics-types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
-import type { Agent, AgentSummary, CreateTaskInput, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
+import type { Agent, AgentRun, AgentSummary, CreateTaskInput, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
 import type {
   AdminChatMessage,
   AdminDialogRow,
@@ -403,6 +403,23 @@ export async function fetchAdminAgents(): Promise<AdminAgentsResult> {
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, agents: result.data.agents };
+}
+
+export type AdminAgentRunResult =
+  | { ok: true; run: AgentRun }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Запуск агента из карточки: модель генерирует отчёт, сервер пишет `agent_runs`
+ * и возвращает полный текст. Может занять до двух минут.
+ */
+export async function runAdminAgent(agentId: string): Promise<AdminAgentRunResult> {
+  const result = await request<{ ok: true; run: AgentRun }>('/agents/run', 'POST', { agentId });
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, run: result.data.run };
 }
 
 /* -------------------------------------------------------------------------- */

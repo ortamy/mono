@@ -117,7 +117,7 @@ Invoke-RestMethod "https://api.telegram.org/bot$bot/getWebhookInfo" | ConvertTo-
    (`rate_limits` + RPC `consume_rate_limit`). Применена на проде 2026-10-26;
    до применения работает внутрипроцессный fallback.
 8. Только потом деплоить код, который пишет `source`/`chat_logs`.
-9. Для текущего кода применить оставшиеся миграции `006`…`025` по порядку.
+9. Для текущего кода применить оставшиеся миграции `006`…`026` по порядку.
    `023_widget_booking_reference.sql` создаёт unique-индексы
    `payload->>'reference'` и `payload->>'idempotency_key'`; без него
    идемпотентность Booking Canvas остаётся только файловой, а не в Supabase.
@@ -126,6 +126,8 @@ Invoke-RestMethod "https://api.telegram.org/bot$bot/getWebhookInfo" | ConvertTo-
    брони в файловый fallback.
    `025_csuite_agents.sql` добавляет C-suite агентов (CEO, CTO, Sales, QA,
    Finance) и по задаче типа `manual` на каждого; скрипт идемпотентный.
+   `026_agent_runs.sql` создаёт `agent_runs` для отчётов Agent Command Center:
+   без неё кнопка «Запустить» вернёт 502, а карточки продолжат работать.
 
 На существующей базе `000` — no-op: таблицы уже есть, добавляются только
 недостающие индексы.

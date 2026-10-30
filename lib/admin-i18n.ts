@@ -330,7 +330,7 @@ export interface AdminMessages {
     underOneSecond: string;
     seconds: (value: string) => string;
   };
-  /** Вкладка «Агенты». */
+  /** Вкладка «Агенты» (Agent Command Center). */
   agents: {
     heading: string;
     subtitle: string;
@@ -343,8 +343,17 @@ export interface AdminMessages {
     runs: string;
     success: string;
     lastRun: (date: string) => string;
+    lastRunLabel: string;
     noRuns: string;
     taskFallback: string;
+    runButton: string;
+    runStarting: string;
+    value: string;
+    reports: (count: number) => string;
+    resultTitle: string;
+    resultSubtitle: string;
+    resultValue: string;
+    resultEmpty: string;
   };
   /** Вкладка «Задачи». */
   tasks: {
@@ -972,7 +981,7 @@ const ru: AdminMessages = {
   },
   agents: {
     heading: 'Агенты',
-    subtitle: 'Кто выполняет задачи и что уже сделал. Карточка показывает счётчики и последние запуски.',
+    subtitle: 'Командный центр: запускайте агентов прямо из карточки, читайте отчёт модели и следите за ценностью.',
     neverRun: 'ещё не запускался',
     loading: 'Загружаем агентов…',
     empty: 'Агентов нет. Выполните миграцию 008 или создайте файл data/agents.json.',
@@ -982,8 +991,17 @@ const ru: AdminMessages = {
     runs: 'Запусков',
     success: 'Успех',
     lastRun: (date) => `Последний запуск: ${date}`,
+    lastRunLabel: 'Последний запуск',
     noRuns: 'Запусков ещё не было.',
     taskFallback: 'Задача',
+    runButton: 'Запустить',
+    runStarting: 'Запускаем…',
+    value: 'Ценность',
+    reports: (count) => `Отчётов: ${count}`,
+    resultTitle: 'Отчёт агента',
+    resultSubtitle: 'Ответ модели по роли и задаче агента. Сохранён в истории запусков.',
+    resultValue: 'Ценность создана',
+    resultEmpty: 'Модель не вернула текст. Попробуйте запустить ещё раз.',
   },
   tasks: {
     typeNames: {
@@ -1602,7 +1620,7 @@ const en: AdminMessages = {
   },
   agents: {
     heading: 'Agents',
-    subtitle: 'Who runs the tasks and what has been done. Each card shows counters and the latest runs.',
+    subtitle: 'Command center: run agents straight from their card, read the model report and track value.',
     neverRun: 'never run',
     loading: 'Loading agents…',
     empty: 'No agents. Run migration 008 or create data/agents.json.',
@@ -1612,8 +1630,17 @@ const en: AdminMessages = {
     runs: 'Runs',
     success: 'Success',
     lastRun: (date) => `Last run: ${date}`,
+    lastRunLabel: 'Last run',
     noRuns: 'No runs yet.',
     taskFallback: 'Task',
+    runButton: 'Run agent',
+    runStarting: 'Running…',
+    value: 'Value',
+    reports: (count) => `Reports: ${count}`,
+    resultTitle: 'Agent report',
+    resultSubtitle: 'The model output for this agent role and task. Saved to the run history.',
+    resultValue: 'Value generated',
+    resultEmpty: 'The model returned no text. Try running it again.',
   },
   tasks: {
     typeNames: {

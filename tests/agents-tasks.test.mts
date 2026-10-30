@@ -21,6 +21,7 @@ const { parseTaskConfig, createTaskSchema, TASK_TYPES } = await import('../lib/a
 const { HANDLERS } = await import('../lib/agents/handlers.ts');
 const { summarizeEducationFeedback } = await import('../lib/agents/education-sync.ts');
 const store = await import('../lib/agents/store.ts');
+const { buildExecutivePrompt } = await import('../lib/agents/executive.ts');
 
 try {
   // --- Расписания -----------------------------------------------------------
@@ -97,6 +98,42 @@ try {
   check(
     'default task matches the requested name',
     seededTasks.some((task) => task.name === 'Сгенерировать ежедневный отчет по метрикам'),
+  );
+
+  // --- Agent Command Center: промпт и история отчётов -----------------------
+  const ceo = agents.find((agent) => agent.slug === 'ceo-strategist');
+  if (!ceo) throw new Error('ceo-strategist is missing from the seed');
+  const ceoTask = seededTasks.find((task) => task.agentId === ceo.id) ?? null;
+  const executivePrompt = buildExecutivePrompt(ceo, ceoTask);
+  check(
+    'executive prompt names the agent and role',
+    executivePrompt.system.includes('CEO-стратег') && executivePrompt.system.includes('AI executive'),
+  );
+  check(
+    'executive prompt uses the default task instruction',
+    executivePrompt.user.includes('Сгенерировать ежедневный отчет по метрикам'),
+  );
+
+  const agentRun = await store.createAgentRun({
+    agentId: ceo.id,
+    status: 'success',
+    outputText: '# Отчёт\n\nТест',
+    valueGenerated: true,
+  });
+  check('agent run is stored', agentRun.valueGenerated && agentRun.outputText.includes('Отчёт'));
+  const agentRuns = await store.listAgentRuns({ agentId: ceo.id });
+  check('agent run is listed', agentRuns.length === 1 && agentRuns[0].id === agentRun.id);
+  const failedAgentRun = await store.createAgentRun({
+    agentId: ceo.id,
+    status: 'failed',
+    outputText: '',
+    valueGenerated: false,
+    error: 'timeout',
+  });
+  const afterFailure = await store.listAgentRuns({ agentId: ceo.id });
+  check(
+    'failed agent run keeps the error',
+    afterFailure.some((row) => row.id === failedAgentRun.id && row.error === 'timeout'),
   );
 
   const task = await store.createTask({

@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import type {
   Agent,
+  AgentRun,
   CreateTaskInput,
   Task,
   TaskRun,
@@ -27,6 +28,7 @@ const DATA_DIR = process.env.MONO_AGENTS_STORE_DIR || join(process.cwd(), 'data'
 const AGENTS_FILE = join(DATA_DIR, 'agents.json');
 const TASKS_FILE = join(DATA_DIR, 'agents-tasks.json');
 const RUNS_FILE = join(DATA_DIR, 'agents-task-runs.json');
+const AGENT_RUNS_FILE = join(DATA_DIR, 'agent-runs.json');
 
 /* -------------------------------------------------------------------------- */
 /* Файловый слой                                                              */
@@ -289,6 +291,16 @@ interface RunRow {
   agents?: { name: string } | null;
 }
 
+interface AgentRunRow {
+  id: string;
+  agent_id: string;
+  status: AgentRun['status'];
+  output_text: string;
+  value_generated: boolean;
+  error: string | null;
+  created_at: string;
+}
+
 function mapAgent(row: AgentRow): Agent {
   return {
     id: row.id,
@@ -332,6 +344,18 @@ function mapRun(row: RunRow): TaskRun {
     finishedAt: row.finished_at,
     summary: row.summary,
     resultMd: row.result_md,
+    error: row.error,
+    createdAt: row.created_at,
+  };
+}
+
+function mapAgentRun(row: AgentRunRow): AgentRun {
+  return {
+    id: row.id,
+    agentId: row.agent_id,
+    status: row.status,
+    outputText: row.output_text,
+    valueGenerated: row.value_generated,
     error: row.error,
     createdAt: row.created_at,
   };
@@ -601,6 +625,86 @@ export async function finishRun(
   };
   writeJsonArray(RUNS_FILE, runs);
   return runs[index];
+}
+
+/* -------------------------------------------------------------------------- */
+/* Отчёты агентов (Agent Command Center)                                      */
+/* -------------------------------------------------------------------------- */
+
+/** Последние отчёты, сгенерированные моделью из карточки агента. */
+export async function listAgentRuns(
+  options: { agentId?: string; limit?: number } = {},
+): Promise<AgentRun[]> {
+  const limit = Math.min(Math.max(options.limit ?? 100, 1), 500);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+    let query = client
+      .from('agent_runs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (options.agentId) query = query.eq('agent_id', options.agentId);
+    const { data, error } = await query;
+    if (error) throw new Error(`agent runs read failed: ${error.message}`);
+    return ((data || []) as AgentRunRow[]).map(mapAgentRun);
+  }
+
+  let runs = readJsonArray<AgentRun>(AGENT_RUNS_FILE).sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
+  );
+  if (options.agentId) runs = runs.filter((run) => run.agentId === options.agentId);
+  return runs.slice(0, limit);
+}
+
+/**
+ * Записать результат запуска агента. Статус финальный: роут ждёт модель
+ * синхронно, поэтому отдельного «running» в базе не бывает — при обрыве
+ * запроса записи просто не будет.
+ */
+export async function createAgentRun(input: {
+  agentId: string;
+  status: AgentRun['status'];
+  outputText: string;
+  valueGenerated: boolean;
+  error?: string | null;
+}): Promise<AgentRun> {
+  const createdAt = new Date().toISOString();
+  const outputText = input.outputText.slice(0, 100_000);
+  const error = input.error ? input.error.slice(0, 4000) : null;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const { data, error: insertError } = await client
+      .from('agent_runs')
+      .insert({
+        agent_id: input.agentId,
+        status: input.status,
+        output_text: outputText,
+        value_generated: input.valueGenerated,
+        error,
+      })
+      .select('*')
+      .single();
+    if (insertError) throw new Error(`agent run insert failed: ${insertError.message}`);
+    return mapAgentRun(data as AgentRunRow);
+  }
+
+  const run: AgentRun = {
+    id: randomUUID(),
+    agentId: input.agentId,
+    status: input.status,
+    outputText,
+    valueGenerated: input.valueGenerated,
+    error,
+    createdAt,
+  };
+  // Файл не растёт бесконечно: 1000 последних отчётов достаточно для истории.
+  const runs = readJsonArray<AgentRun>(AGENT_RUNS_FILE);
+  writeJsonArray(AGENT_RUNS_FILE, [run, ...runs].slice(0, 1000));
+  return run;
 }
 
 /** Задачи, которые пора запускать планировщику. */
