@@ -58,6 +58,11 @@
   `chat_logs`, `landing_leads`, файловые сторы и миграции.
 - [API_REFERENCE.md](02-architecture/API_REFERENCE.md) — `/api/widget/chat`,
   `/api/widget/config`, `/api/widget/lead`, сообщения менеджера и метрики.
+- [WIDGET_WAVE1_SPEC.md](02-architecture/WIDGET_WAVE1_SPEC.md) — утверждённый
+  технический спек первой волны премиального виджета: UI-блоки, Booking Canvas,
+  Appointment Pass, Handoff, контракты, миграция и план тестов.
+- [WIDGET_WAVE1_QA.md](02-architecture/WIDGET_WAVE1_QA.md) — результаты QA,
+  браузерный E2E, размеры, миграция 023, rollout и rollback первой волны.
 - [INTEGRATIONS_ROADMAP.md](02-architecture/INTEGRATIONS_ROADMAP.md) — аудит
   рынка и приоритеты интеграций: матрица P0/P1/P2, топ-2 P0 (календарь и
   WhatsApp) в деталях, что не делаем и как проверить без клиента.

@@ -124,7 +124,7 @@
           mounted = true;
           status.textContent = 'Загружаем виджет…';
           var script = document.createElement('script');
-          script.src = '/widget.js';
+          script.src = '/widget.js?v=2';
           script.setAttribute('data-api-key', key);
           script.onerror = function () {
             status.textContent = 'Не удалось загрузить widget.js — проверьте адрес сайта.';

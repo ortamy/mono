@@ -34,6 +34,8 @@ function appearancePayload(appearance: WidgetAppearance) {
     quickReplies: appearance.quickReplies,
     quick_replies: appearance.quickReplies,
     lang: appearance.lang,
+    manager: appearance.manager,
+    uiV2: appearance.uiV2,
   }
 }
 
@@ -93,6 +95,8 @@ export async function GET(request: Request) {
       {
         theme: pilot.theme,
         avatarUrl: pilot.avatarUrl,
+        manager: pilot.manager,
+        uiV2: pilot.uiV2,
         // welcomeMessage приоритетнее greeting: клиент мог переписать только
         // первое сообщение, не трогая длинный текст для модели.
         welcomeMessage: pilot.welcomeMessage || pilot.greeting,

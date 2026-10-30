@@ -90,11 +90,24 @@ DDL: `supabase/landing_leads.sql`; миграция `source`:
 | `calculated_savings` | int | Только лендинг; у `/audit`, `/agents`, `/web`, `/voice`, `/demo`, high-ticket — NULL |
 | `source` | text | `landing`, `audit`, `agents`, `web`, `developer`, `voice`, `high_ticket`, `high_ticket_en`, `widget` |
 | `status` | varchar(50) | По умолчанию `new` |
+| `account_id` | uuid | `021`; связь с `accounts`, FK нет |
+| `client_name` | varchar(255) | `021`; имя клиента для админки |
+| `service` | varchar(255) | `021`; услуга/цель виджетной заявки |
+| `visit_date` | varchar(40) | `021`; дата/время визита текстом |
+| `notes` | text | `021`; заметка администратора |
+| `payload` | jsonb | `021`; consent/UTM, а с `023` — `reference`, `idempotency_key`, `dialog_id` |
 | `created_at` | timestamptz | `now()`, защищён от подделки |
 
 Индексы: `created_at desc`, `status`, `source`. RLS включён; сервер пишет
 `service_role`, который RLS обходит. Anon-политик нет — таблица недоступна
 снаружи.
+
+Миграция `021` добавила админские поля (`account_id`, `client_name`, `service`,
+`visit_date`, `notes`, `payload jsonb`). Миграция `023` добавила unique-индексы
+по `payload->>'reference'` и `payload->>'idempotency_key'`: повторный confirm
+Booking Canvas не создаёт второй лид, а короткий reference остаётся
+единственным. `payload->>'dialog_id'` индексируется для поиска заявки по
+диалогу.
 
 ### Партнёрская программа (`006_affiliate.sql`)
 
@@ -165,7 +178,7 @@ RLS включён на всех пяти таблицах, политик не�
 | `client_id` | UUID FK → `accounts.id` | Nullable: у пилотов нет строки в `accounts` |
 | `event_type` | text | `open`, `message`, `booking` |
 | `session_id` | text | `dialog_id` из виджета, ≤ 120 |
-| `metadata` | jsonb | У `booking` — `stage: started \| completed`, плюс `service`/`goal` |
+| `metadata` | jsonb | `event` (granular-имя), `stage: started \| completed`, `service`/`goal`, `block`, `action`, `reference` без PII |
 | `created_at` | timestamptz | |
 
 Пишется из `/api/analytics/track/` (новый `widget.js`) и

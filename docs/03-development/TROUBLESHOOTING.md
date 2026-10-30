@@ -103,8 +103,8 @@ curl -s https://openrouter.ai/api/v1/auth/key \
 
 | Проверка | Что искать |
 |---|---|
-| Скрипт на странице | `<script src="/widget.js" data-api-key="...">` до `</body>` |
-| Сеть | `GET /widget.js` → 200, `GET /api/widget/config/` → 200 |
+| Скрипт на странице | `<script src="/widget.js?v=2" data-api-key="...">` до `</body>` |
+| Сеть | `GET /widget.js?v=2` → 200, `GET /api/widget/config/` → 200 |
 | Консоль | CORS-ошибка, 403, 404 |
 | Домен | `Origin` сайта совпадает с `domain` клиента (поддомены разрешены) |
 | Ключ | `sk_demo_dental`, `sk_live_mono_main` или `sk_live_<32 base36>` |

@@ -6,7 +6,7 @@
  * Раньше страницы подключали виджет голым `<script src="/widget.js" defer>`.
  * Из этого выходили две проблемы:
  *
- *  1. Кнопка физически появлялась только после загрузки и выполнения 120 КБ
+ *  1. Кнопка физически появлялась только после загрузки и выполнения ~190 КБ
  *     скрипта — на медленной сети это секунды, а до этого в углу пусто.
  *     Теперь разметка кнопки рендерится на сервере вместе со страницей и видна
  *     с первого кадра: ни скрипт, ни /api/widget/config её не задерживают.
@@ -33,10 +33,23 @@ type MonoWidgetWindow = Window & {
   __monoWidgetOpenPending?: boolean;
 };
 
+/** Версия клиентского скрипта: бампается, когда меняется UI-протокол. */
+const WIDGET_SCRIPT_VERSION = 2;
+
+/**
+ * Версионированный URL скрипта. Старые вставки без `?v=` продолжают жить на
+ * закэшированном `widget.js`; новые страницы получают версию, которую понимает
+ * текущий сервер. Если вызывающий код уже передал `v`, не дублируем.
+ */
+function withWidgetVersion(src: string): string {
+  if (/[?&]v=/.test(src)) return src;
+  return `${src}${src.includes('?') ? '&' : '?'}v=${WIDGET_SCRIPT_VERSION}`;
+}
+
 type Props = {
   /** Публичный ключ из личного кабинета: с ним виджет запрашивает конфиг. */
   apiKey: string;
-  /** Путь до скрипта; по умолчанию /widget.js с учётом basePath деплоя. */
+  /** Путь до скрипта; по умолчанию /widget.js?v=2 с учётом basePath деплоя. */
   src?: string;
   /**
    * Язык серверной кнопки-заглушки. Сам интерфейс виджета берёт язык из конфига
@@ -49,7 +62,7 @@ type Props = {
 
 export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
   const launcherRef = useRef<HTMLButtonElement>(null);
-  const scriptSrc = src || publicPath('/widget.js');
+  const scriptSrc = withWidgetVersion(src || publicPath('/widget.js'));
 
   // Скрипт виджета: ставим после гидратации. Голый <script> в разметке страницы
   // при клиентской навигации не выполняется, а useEffect — выполняется всегда.
@@ -65,6 +78,7 @@ export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
     script.async = true;
     script.setAttribute('data-api-key', apiKey);
     script.setAttribute('data-mono-widget-loader', '');
+    script.setAttribute('data-widget-version', String(WIDGET_SCRIPT_VERSION));
     document.body.appendChild(script);
   }, [apiKey, scriptSrc]);
 

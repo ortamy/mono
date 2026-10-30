@@ -74,7 +74,11 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   throw new Error(`unexpected fetch: ${url}`);
 }) as typeof fetch;
 
-async function chat(message: string, dialogId: string): Promise<{ status: number; body: any }> {
+async function chat(
+  message: string,
+  dialogId: string,
+  apiKey = 'sk_live_mono_main',
+): Promise<{ status: number; body: any }> {
   const request = new Request('http://localhost:3000/api/widget/chat/', {
     method: 'POST',
     headers: {
@@ -83,7 +87,7 @@ async function chat(message: string, dialogId: string): Promise<{ status: number
       'x-forwarded-for': '203.0.113.77',
     },
     body: JSON.stringify({
-      api_key: 'sk_live_mono_main',
+      api_key: apiKey,
       message,
       dialog_id: dialogId,
       history: [],
@@ -111,6 +115,10 @@ try {
   check('gap: waiting_manager', gap.body?.status === 'waiting_manager');
   check('gap: asks for contact', /телефон|telegram/i.test(String(gap.body?.reply)));
   check('gap: no hard refusal', !/только по нашим услугам|извините, я не могу ответить/i.test(String(gap.body?.reply)));
+  check('gap: ui version', gap.body?.ui_version === 1);
+  check('gap: handoff block', gap.body?.ui?.[0]?.type === 'handoff');
+  check('gap: handoff category', gap.body?.ui?.[0]?.props?.reasonCategory === 'knowledge_gap');
+  check('gap: handoff typing false', gap.body?.ui?.[0]?.props?.typing === false);
   check('gap: Jev bypassed for lead intent', callsTo('jev.example.test').length === 0);
   check('gap: model called', callsTo('openrouter.ai').length === 1);
   check(
@@ -133,7 +141,20 @@ try {
     callsTo('api.telegram.org').some((call) => call.body.includes('+995 555 11 22 33')),
   );
 
-  // 3. Настоящий офтоп не зовёт LLM, но и не получает грубый отказ: Jev режет,
+  // 3. Клиент с настроенным менеджером: handoff-блок должен взять имя из
+  //    pilot JSON, а не показать нейтрального «Администратора».
+  calls = [];
+  modelReply = 'Извините, у меня нет такой информации.';
+  const managerGap = await chat('У меня есть другая задача', 'qual-manager-gap', 'sk_demo_dental');
+
+  check('manager gap: handoff', managerGap.body?.ui?.[0]?.type === 'handoff');
+  check('manager gap: manager from config', managerGap.body?.ui?.[0]?.props?.manager?.name === 'Нино');
+  check(
+    'manager gap: manager role from config',
+    managerGap.body?.ui?.[0]?.props?.manager?.role === 'администратор',
+  );
+
+  // 4. Настоящий офтоп не зовёт LLM, но и не получает грубый отказ: Jev режет,
   //    ответ — квалификация лида.
   calls = [];
   modelReply = 'этот ответ не должен использоваться';

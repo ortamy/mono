@@ -117,6 +117,10 @@ Invoke-RestMethod "https://api.telegram.org/bot$bot/getWebhookInfo" | ConvertTo-
    (`rate_limits` + RPC `consume_rate_limit`). Применена на проде 2026-10-26;
    до применения работает внутрипроцессный fallback.
 8. Только потом деплоить код, который пишет `source`/`chat_logs`.
+9. Для текущего кода применить оставшиеся миграции `006`…`023` по порядку.
+   `023_widget_booking_reference.sql` создаёт unique-индексы
+   `payload->>'reference'` и `payload->>'idempotency_key'`; без него
+   идемпотентность Booking Canvas остаётся только файловой, а не в Supabase.
 
 На существующей базе `000` — no-op: таблицы уже есть, добавляются только
 недостающие индексы.

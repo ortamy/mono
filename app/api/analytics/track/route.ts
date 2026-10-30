@@ -2,7 +2,13 @@ import { z } from 'zod';
 
 import { checkRateLimit } from '@/lib/rate-limit';
 import { recordWidgetEvent } from '@/lib/widget-metrics';
-import { recordWidgetEventInDb, resolveWidgetClient } from '@/lib/widget-events';
+import {
+  WIDGET_TRACK_EVENTS,
+  recordWidgetEventInDb,
+  resolveWidgetClient,
+  widgetEventStageFor,
+  widgetEventTypeFor,
+} from '@/lib/widget-events';
 
 /**
  * POST /api/analytics/track — публичный приёмник ключевых событий виджета.
@@ -10,6 +16,10 @@ import { recordWidgetEventInDb, resolveWidgetClient } from '@/lib/widget-events'
  * Только три события: widget_opened, booking_started, booking_completed.
  * Сообщения и открытия старых версий виджета по-прежнему приходят через
  * /api/widget/metrics; новые версии шлют сюда.
+ *
+ * С v2 добавлены granular-события UI (block rendered, slot selected, pass
+ * action, handoff). В БД они пишутся как metadata.event при существующем
+ * event_type, чтобы не менять CHECK и не ломать старые отчёты.
  *
  * Роут публичный, потому что виджет живёт на чужих доменах, но:
  *  - неизвестные api_key не создают строк (иначе любой набьёт мусор);
@@ -27,7 +37,7 @@ const corsJsonHeaders = {
 
 const schema = z.object({
   api_key: z.string().trim().min(1).max(200),
-  event: z.enum(['widget_opened', 'booking_started', 'booking_completed']),
+  event: z.enum(WIDGET_TRACK_EVENTS),
   session_id: z.string().trim().max(120).optional(),
   metadata: z
     .record(
@@ -89,31 +99,26 @@ export async function POST(request: Request) {
   }
 
   const base = { clientId: resolved.clientId, sessionId };
+  const eventType = widgetEventTypeFor(event);
+  const stage = widgetEventStageFor(event);
+  const granularMetadata = {
+    ...metadata,
+    event,
+    ...(stage ? { stage } : {}),
+    pilot: resolved.pilot,
+  };
 
   if (event === 'widget_opened') {
     recordWidgetEvent(apiKey, 'open');
-    await recordWidgetEventInDb({
-      ...base,
-      eventType: 'open',
-      metadata: { ...metadata, pilot: resolved.pilot },
-    });
-    return json({ ok: true });
+  }
+  if (event === 'booking_completed') {
+    recordWidgetEvent(apiKey, 'lead');
   }
 
-  if (event === 'booking_started') {
-    await recordWidgetEventInDb({
-      ...base,
-      eventType: 'booking',
-      metadata: { ...metadata, stage: 'started', pilot: resolved.pilot },
-    });
-    return json({ ok: true });
-  }
-
-  recordWidgetEvent(apiKey, 'lead');
   await recordWidgetEventInDb({
     ...base,
-    eventType: 'booking',
-    metadata: { ...metadata, stage: 'completed', pilot: resolved.pilot },
+    eventType,
+    metadata: granularMetadata,
   });
   return json({ ok: true });
 }

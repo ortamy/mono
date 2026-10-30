@@ -59,6 +59,17 @@ export interface WidgetTheme {
   textColor: string
 }
 
+/**
+ * Кто отвечает после передачи менеджеру. Все поля необязательны: без имени
+ * виджет пишет нейтральное «Администратор», без responseTimeText — не обещает
+ * срок, которого никто не подтверждал.
+ */
+export interface WidgetManager {
+  name?: string
+  role?: string
+  responseTimeText?: string
+}
+
 /** Полное оформление виджета, которое отдаёт /api/widget/config. */
 export interface WidgetAppearance {
   theme: WidgetTheme
@@ -69,6 +80,14 @@ export interface WidgetAppearance {
   /** Быстрые кнопки под приветствием, словами клиента. */
   quickReplies: string[]
   lang: WidgetLang
+  /** Контакт человека, который подключается к диалогу. */
+  manager?: WidgetManager
+  /**
+   * Аварийный выключатель аддитивных UI-блоков. `false` — сервер отдаёт только
+   * текст/legacy-карточки; отсутствие поля — включено. Нужен для отката без
+   * передеплоя скрипта у клиента.
+   */
+  uiV2?: boolean
 }
 
 /** Частичная правка темы из кабинета: любое поле можно не присылать. */
@@ -83,6 +102,12 @@ export const MAX_QUICK_REPLIES = 6
 export const MAX_QUICK_REPLY_LENGTH = 40
 export const MAX_WELCOME_MESSAGE = 500
 export const MAX_AVATAR_URL = 500
+export const MAX_MANAGER_FIELD = 60
+
+/** UI-блоки можно выключить только явным `false`; undefined — включено. */
+export function normalizeWidgetUiV2(value: unknown): boolean | undefined {
+  return typeof value === 'boolean' ? value : undefined
+}
 
 /**
  * Оформление по умолчанию. Тёмная тема и бирюзовый акцент — тот вид, который
@@ -223,6 +248,31 @@ export function normalizeQuickReplies(value: unknown): string[] {
 }
 
 /**
+ * Контакт менеджера: только непустые строки, обрезанные по длине. Пустой
+ * объект превращается в undefined, чтобы в JSON не появлялся `{}` и виджет не
+ * показывал пустую карточку «Администратор» без причины.
+ */
+export function normalizeWidgetManager(value: unknown): WidgetManager | undefined {
+  if (!value || typeof value !== 'object') return undefined
+
+  const input = value as { name?: unknown; role?: unknown; responseTimeText?: unknown }
+  const manager: WidgetManager = {}
+
+  const name = typeof input.name === 'string' ? input.name.trim().slice(0, MAX_MANAGER_FIELD) : ''
+  const role = typeof input.role === 'string' ? input.role.trim().slice(0, MAX_MANAGER_FIELD) : ''
+  const responseTimeText =
+    typeof input.responseTimeText === 'string'
+      ? input.responseTimeText.trim().slice(0, MAX_MANAGER_FIELD)
+      : ''
+
+  if (name) manager.name = name
+  if (role) manager.role = role
+  if (responseTimeText) manager.responseTimeText = responseTimeText
+
+  return Object.keys(manager).length > 0 ? manager : undefined
+}
+
+/**
  * Полное оформление из частичного ввода: используется в API конфига, кабинете
  * и серверном сторе. Пустое приветствие заменяется формулой от названия.
  */
@@ -233,8 +283,10 @@ export function widgetAppearanceOf(
   const theme = input?.theme ?? {}
   const lang = normalizeWidgetLang(input?.lang)
   const welcome = typeof input?.welcomeMessage === 'string' ? input.welcomeMessage.trim() : ''
+  const manager = normalizeWidgetManager(input?.manager)
+  const uiV2 = normalizeWidgetUiV2(input?.uiV2)
 
-  return {
+  const appearance: WidgetAppearance = {
     theme: {
       primaryColor: normalizeHexColor(theme.primaryColor, DEFAULT_WIDGET_THEME.primaryColor),
       bgColor: normalizeHexColor(theme.bgColor, DEFAULT_WIDGET_THEME.bgColor),
@@ -247,6 +299,10 @@ export function widgetAppearanceOf(
     quickReplies: normalizeQuickReplies(input?.quickReplies),
     lang,
   }
+
+  if (manager) appearance.manager = manager
+  if (uiV2 !== undefined) appearance.uiV2 = uiV2
+  return appearance
 }
 
 /**

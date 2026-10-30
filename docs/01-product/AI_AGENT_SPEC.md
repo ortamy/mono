@@ -154,6 +154,14 @@ POST /api/widget/chat
 - **Проверка слота:** `appointmentFromArgs(args, availability)` принимает только
   время из переданной сетки. Ошибка возвращается модели текстом со свободными
   окнами — она предлагает другое время, а не выдумывает новое.
+- **Booking Canvas (v2):** тот же ответ без времени дополнительно содержит
+  `ui: [booking_canvas]`; старый виджет видит только `bookingSlotsReply`. Для
+  `booking|beauty|auto|winery` клиент выбирает дату/время в виджете и отправляет
+  `action: booking_confirm` в `/api/widget/chat`. Сервер не зовёт LLM, повторно
+  проверяет слот, пишет заявку через `saveLeadIdempotent` и возвращает pass.
+  Занятый слот даёт `409` со свежим canvas и списком окон. `uiV2: false` в
+  конфиге клиента — аварийный выключатель: сервер отдаёт только текст и
+  legacy-карточку.
 - **Что не сделано:** таблица `bookings` (сейчас занятость не запоминается между
   диалогами) и чтение календаря клиники — это Уровни L1/L2 из
   [INTEGRATIONS_ROADMAP](../02-architecture/INTEGRATIONS_ROADMAP.md), §4.
@@ -166,12 +174,23 @@ POST /api/widget/chat
 
 Успех, если сработал хотя бы один канал:
 
-1. `landing_leads` (Supabase), `source = 'widget'`, `product = "услуга · дата"`.
+1. `landing_leads` через `saveLead()`: Supabase, иначе файловый `data/leads.json`.
+   `source = 'widget'`, `turnover = 'widget'`, а в `payload` лежат `reference` и
+   `idempotency_key`. Повторный confirm с тем же ключом возвращает существующую
+   заявку, а не создаёт вторую (unique-индексы миграции 023).
 2. Telegram в чат клиники (`telegram_chat_id`) или общий `TELEGRAM_CHAT_ID`.
-3. Файл `tmp-demo-leads/leads.jsonl` — резерв, если базы нет или Telegram упал.
+   В уведомлении печатается короткий `reference`.
+3. Файл `tmp-demo-leads/leads.jsonl` — резерв, если `saveLead()` не записал
+   строку (например, сбой Supabase и файлового стора).
 
 Если не сработал ни один — модель получает `ok: false` и честно просит клиента
-попробовать ещё раз. Молча «съесть» заявку нельзя.
+попробовать ещё раз. Молча «съесть» заявку нельзя. Успешный вызов возвращает
+`reference`, чтобы роут мог отдать его в `booking_card`/pass.
+
+Для `widget.js?v=2` и режимов `booking|beauty|auto|winery` к `booking_card`
+добавляется `appointment_pass`: статус `requested`, reference, маскированный
+телефон, QR и действия. `.ics` собирается в браузере, QR — на сервере. Старый
+закэшированный виджет поле `ui` игнорирует и показывает прежнюю карточку.
 
 ## 5. Human-in-the-Loop (HITL)
 
@@ -198,6 +217,14 @@ POST /api/widget/chat
 ```text
 idle ──transfer ──► waiting_manager ──ответ менеджера──► idle
 ```
+
+Для `widget.js?v=2` ответ `human_escalation` дополнительно содержит
+`ui_version: 1` и `ui: [handoff]`: категорию причины, время начала ожидания и
+необязательного менеджера из конфига (`name`, `role`, `responseTimeText`). Сырой
+`reason` с контактами остаётся в legacy-поле и Telegram. Виджет показывает
+карточку менеджера и честный таймер; «менеджер печатает» не имитируется, потому
+что Telegram Bot API не отдаёт состояние набора. Старый закэшированный
+`widget.js` блок игнорирует и работает по `type`/`status`/`reply`.
 
 Пока сессия `waiting_manager`:
 

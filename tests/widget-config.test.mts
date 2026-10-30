@@ -10,6 +10,8 @@ import {
   normalizeAvatarUrl,
   normalizeQuickReplies,
   normalizeWidgetLang,
+  normalizeWidgetManager,
+  normalizeWidgetUiV2,
   widgetAppearanceOf,
 } from '../lib/widget-config.ts';
 
@@ -78,6 +80,44 @@ check('patch keeps quick replies', patched.quickReplies.length === 1);
 check(
   'empty welcome is filled',
   widgetAppearanceOf({ welcomeMessage: '   ' }, 'Kitchen Shop').welcomeMessage.includes('Kitchen Shop'),
+);
+
+// 8. Менеджер: непустые строки, обрезка, пустой объект исчезает.
+const manager = normalizeWidgetManager({
+  name: '  Нино  ',
+  role: ' администратор ',
+  responseTimeText: ' обычно за 2 минуты ',
+});
+check('manager name trimmed', manager?.name === 'Нино');
+check('manager role trimmed', manager?.role === 'администратор');
+check('manager eta kept', manager?.responseTimeText === 'обычно за 2 минуты');
+check('manager empty is undefined', normalizeWidgetManager({ name: '   ' }) === undefined);
+check('manager non-object is undefined', normalizeWidgetManager('Нина') === undefined);
+check(
+  'manager field is capped',
+  normalizeWidgetManager({ name: 'x'.repeat(100) })?.name.length === 60,
+  String(normalizeWidgetManager({ name: 'x'.repeat(100) })?.name.length),
+);
+check(
+  'appearance keeps manager',
+  widgetAppearanceOf({ manager: { name: 'Нино' } }).manager?.name === 'Нино',
+);
+check(
+  'patch keeps manager',
+  mergeWidgetAppearance(
+    widgetAppearanceOf({ manager: { name: 'Нино' } }),
+    { theme: { primaryColor: '#111111' } },
+  ).manager?.name === 'Нино',
+);
+
+// 9. uiV2: только явный false выключает блоки; undefined — наследует true.
+check('uiV2 false kept', normalizeWidgetUiV2(false) === false);
+check('uiV2 true kept', normalizeWidgetUiV2(true) === true);
+check('uiV2 non-boolean ignored', normalizeWidgetUiV2('false') === undefined);
+check('appearance keeps uiV2 false', widgetAppearanceOf({ uiV2: false }).uiV2 === false);
+check(
+  'patch keeps uiV2',
+  mergeWidgetAppearance(widgetAppearanceOf({ uiV2: false }), { lang: 'en' }).uiV2 === false,
 );
 
 console.log(`\npass=${pass} fail=${fail}`);

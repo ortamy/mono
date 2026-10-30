@@ -6,6 +6,7 @@ import { accountTokenFromRequest, bearerToken, sessionCookieToken } from '@/lib/
 import { setAccountSessionCookie } from '@/lib/accounts/session-cookie';
 import {
   MAX_AVATAR_URL,
+  MAX_MANAGER_FIELD,
   MAX_QUICK_REPLIES,
   MAX_QUICK_REPLY_LENGTH,
   MAX_WELCOME_MESSAGE,
@@ -53,6 +54,16 @@ const patchSchema = z.object({
         .max(MAX_QUICK_REPLIES)
         .optional(),
       lang: z.enum(['ru', 'ka', 'en']).optional(),
+      /** Контакт менеджера для handoff-карточки (кабинет пока не редактирует). */
+      manager: z
+        .object({
+          name: z.string().trim().max(MAX_MANAGER_FIELD).optional(),
+          role: z.string().trim().max(MAX_MANAGER_FIELD).optional(),
+          responseTimeText: z.string().trim().max(MAX_MANAGER_FIELD).optional(),
+        })
+        .optional(),
+      /** Аварийный выключатель UI-блоков; отсутствие — включено. */
+      uiV2: z.boolean().optional(),
     })
     .optional(),
   onboarding: z

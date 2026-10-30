@@ -119,7 +119,7 @@ function assertClean(diag, label) {
 
   const failedApi = diag.requestFailures.filter((entry) => API_URL_PATTERN.test(entry.url));
   assert.deepEqual(failedApi, [], `${label}: упавшие запросы к API`);
-  const failedWidget = diag.requestFailures.filter((entry) => entry.url.endsWith('/widget.js'));
+  const failedWidget = diag.requestFailures.filter((entry) => /\/widget\.js(?:\?|$)/.test(entry.url));
   assert.deepEqual(failedWidget, [], `${label}: виджет не загрузился`);
 
   for (const response of diag.apiResponses) {

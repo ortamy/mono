@@ -17,11 +17,22 @@ import { isSelfServeKey } from '@/lib/accounts/types'
 import { recordWidgetEventInDb } from '@/lib/widget-events'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
 import { escapeHtml, sendTelegram } from '@/lib/telegram'
+import { saveLeadIdempotent, type AdminLead } from '@/lib/leads/server'
+import {
+  createBookingReference,
+  createIdempotencyKey,
+  isBookingReference,
+  normalizeIdempotencyKey,
+} from '@/lib/widget-booking'
 import { DEFAULT_WORKING_HOURS, upcomingSlots, type Availability } from '@/lib/booking'
 import { fetchBusySlots } from '@/lib/integrations/calendar'
 import { deliverLeadWebhook } from '@/lib/integrations/webhook'
-import type { WidgetMode } from '@/lib/widget-config'
+import type { WidgetLang, WidgetManager, WidgetMode } from '@/lib/widget-config'
+import { buildHandoff, buildBookingCanvas, isCanvasMode, WIDGET_UI_VERSION, type UiBlock } from '@/lib/widget-ui'
+import { createAppointmentPassBlock } from '@/lib/widget-pass'
 import {
+  appointmentFromArgs,
+  bookingReply,
   customerContacts,
   detectLanguage,
   escalationReasonWithContacts,
@@ -197,6 +208,8 @@ type ChatContext = {
   clientName: string
   /** Чат компании для заявок. Пусто — TELEGRAM_CHAT_ID из env. */
   chatId?: string
+  /** id аккаунта self-serve: попадает в landing_leads.account_id. */
+  accountId?: string | null
   /** Есть только у боевых клиентов из Supabase: туда пишется landing_leads. */
   supabase?: SupabaseClient
   demo?: boolean
@@ -210,6 +223,49 @@ type ChatContext = {
   webhookUrl?: string
   /** ICS-календарь аккаунта: из него читается занятость. Пусто — выключен. */
   icsUrl?: string
+  /** Контакт менеджера для карточки передачи. Пусто — нейтральный «Администратор». */
+  manager?: WidgetManager
+  /** false — отдавать только текст/legacy-карточки, без UI-блоков. */
+  uiV2?: boolean
+}
+
+/**
+ * Детерминированное подтверждение из Booking Canvas. Приходит вместо
+ * текстового сообщения; LLM не вызывается. Все поля проверяются здесь, а слот
+ * повторно сверяется с серверной сеткой в `handleBookingAction`.
+ */
+type BookingActionInput = {
+  type: 'booking_confirm'
+  service: string
+  date: string
+  time: string
+  name: string
+  phone: string
+  idempotency_key: string
+  lang: WidgetLang
+}
+
+function parseBookingAction(value: unknown): BookingActionInput | null {
+  if (!value || typeof value !== 'object') return null
+
+  const input = value as Record<string, unknown>
+  if (input.type !== 'booking_confirm') return null
+
+  const service = typeof input.service === 'string' ? input.service.trim().slice(0, 120) : ''
+  const date = typeof input.date === 'string' ? input.date.trim() : ''
+  const time = typeof input.time === 'string' ? input.time.trim() : ''
+  const name = typeof input.name === 'string' ? input.name.trim().slice(0, 120) : ''
+  const phone = typeof input.phone === 'string' ? input.phone.trim().slice(0, 60) : ''
+  const idempotencyKey =
+    typeof input.idempotency_key === 'string' ? input.idempotency_key.trim() : ''
+  const lang = input.lang === 'ka' || input.lang === 'en' ? input.lang : 'ru'
+
+  if (service.length < 2 || name.length < 2) return null
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null
+  if (phone.replace(/\D/g, '').length < 6) return null
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(idempotencyKey)) return null
+
+  return { type: 'booking_confirm', service, date, time, name, phone, idempotency_key: idempotencyKey, lang }
 }
 
 /** История диалога от виджета: имя и телефон собираются по нескольким репликам. */
@@ -266,7 +322,11 @@ function saveLeadToFile(payload: Record<string, unknown>): boolean {
  * landing_leads (если есть Supabase), уведомление в Telegram и файловый резерв.
  * Успех = заявка дошла хотя бы до одного канала.
  */
-async function deliverAppointment(appointment: Appointment, context: ChatContext): Promise<{ ok: boolean; error?: string }> {
+async function deliverAppointment(
+  appointment: Appointment,
+  context: ChatContext,
+  meta: { idempotencyKey?: string; surface?: string; reference?: string } = {},
+): Promise<{ ok: boolean; error?: string; reference?: string; created?: boolean }> {
   const isLead = context.mode === 'lead'
   const isHotel = context.mode === 'hotel'
   const isRestaurant = context.mode === 'restaurant'
@@ -280,25 +340,50 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
     ? `${appointment.date} · гостей ${appointment.service}`.slice(0, 1000)
     : [appointment.service, appointment.date].filter(Boolean).join(' · ').slice(0, 1000)
 
-  const leadRow = {
-    name: appointment.name,
-    phone: appointment.phone,
-    email: null,
-    telegram: null,
-    turnover: 'widget',
-    marketplaces: [] as string[],
-    product: details || null,
-    source: 'widget',
-    status: 'new',
+  let reference = isBookingReference(meta.reference)
+    ? meta.reference
+    : createBookingReference(context.clientName)
+  const idempotencyKey = normalizeIdempotencyKey(meta.idempotencyKey) || createIdempotencyKey()
+
+  let savedLead: AdminLead | null = null
+  let created = false
+  try {
+    savedLead = await saveLeadIdempotent(
+      {
+        accountId: context.accountId ?? null,
+        clientName: context.clientName,
+        name: appointment.name,
+        phone: appointment.phone,
+        ...(isLead ? { goal: appointment.service } : { service: appointment.service }),
+        visitDate: appointment.date || undefined,
+        source: 'widget',
+        turnover: 'widget',
+        payload: {
+          reference,
+          idempotency_key: idempotencyKey,
+          dialog_id: context.sessionId,
+          mode: context.mode ?? 'booking',
+          surface: meta.surface || 'tool',
+        },
+      },
+      idempotencyKey,
+    )
+
+    // Повторная отправка возвращает существующую заявку: reference должен
+    // совпадать с тем, что уже сохранён, а не с новым случайным кодом.
+    created = savedLead.created === true
+    const storedReference = savedLead.payload?.reference
+    if (typeof storedReference === 'string' && isBookingReference(storedReference)) {
+      reference = storedReference
+    }
+  } catch (error) {
+    console.error(
+      '[widget/chat] lead store save failed:',
+      error instanceof Error ? error.message : error,
+    )
   }
 
-  let savedToDb = false
-
-  if (context.supabase) {
-    const { error } = await context.supabase.from('landing_leads').insert(leadRow)
-    savedToDb = !error
-    if (error) console.error('[widget/chat] landing_leads insert failed:', error.message)
-  }
+  const savedToStore = Boolean(savedLead)
 
   const kindLabel = isLead
     ? '📝 Новая заявка'
@@ -320,6 +405,7 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
     `Клиент: ${escapeHtml(context.clientName)}`,
     `Имя: ${escapeHtml(appointment.name || '—')}`,
     `Телефон: ${escapeHtml(appointment.phone)}`,
+    `Заявка: ${escapeHtml(reference)}`,
   ]
 
   // У заявки вместо услуги и даты — цель. У брони отеля/ресторана — дата и
@@ -352,14 +438,15 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
   const telegram = await sendTelegram(text, context.chatId)
   logNotification('booking', text, telegram.ok, telegram.error)
 
-  // Телефон клиента — самый важный след. Если строки нет в базе (пилот,
-  // self-serve или сбой Supabase), дублируем в файл, даже когда Telegram
-  // сработал: по файлу заявку можно восстановить вручную.
-  const needsFile = !savedToDb
+  // Телефон клиента — самый важный след. Если saveLead не записал строку
+  // (пилот/self-serve без Supabase или сбой), дублируем в файл, даже когда
+  // Telegram сработал: по файлу заявку можно восстановить вручную.
+  const needsFile = !savedToStore
   const savedToFile = needsFile ? saveLeadToFile({
     client: context.clientName,
     session_id: context.sessionId,
     ...appointment,
+    reference,
     source: 'widget_tool',
   }) : false
 
@@ -391,7 +478,9 @@ async function deliverAppointment(appointment: Appointment, context: ChatContext
     console.warn('[widget/chat] Telegram booking notification failed:', telegram.error)
   }
 
-  if (savedToDb || telegram.ok || savedToFile || webhook?.ok) return { ok: true }
+  if (savedToStore || telegram.ok || savedToFile || webhook?.ok) {
+    return { ok: true, reference, created }
+  }
 
   return { ok: false, error: telegram.error ?? 'нет доступного канала доставки' }
 }
@@ -503,13 +592,21 @@ function waitingReplyText(message: string): string {
 }
 
 /** Ответ роута по результату агента: карточка записи, перевод или текст. */
-function outcomeResponse(outcome: AgentOutcome, extra: Record<string, unknown> = {}): Response {
+function outcomeResponse(
+  outcome: AgentOutcome,
+  extra: Record<string, unknown> = {},
+  ui: UiBlock[] = [],
+): Response {
+  const uiFields = ui.length > 0 ? { ui_version: WIDGET_UI_VERSION, ui } : {}
+
   if (outcome.type === 'booking_card') {
     return jsonResponse(
       {
         type: 'booking_card',
         reply: outcome.reply,
         appointment: outcome.appointment,
+        ...(outcome.reference ? { reference: outcome.reference } : {}),
+        ...uiFields,
         ...extra,
       },
       200,
@@ -522,6 +619,7 @@ function outcomeResponse(outcome: AgentOutcome, extra: Record<string, unknown> =
         status: 'waiting_manager',
         reply: outcome.reply,
         reason: outcome.reason,
+        ...uiFields,
         ...extra,
       },
       200,
@@ -539,6 +637,7 @@ function outcomeResponse(outcome: AgentOutcome, extra: Record<string, unknown> =
         service: outcome.service,
         reply: outcome.reply,
         ...(prefill ? { prefill } : {}),
+        ...uiFields,
         ...extra,
       },
       200,
@@ -553,7 +652,135 @@ function outcomeResponse(outcome: AgentOutcome, extra: Record<string, unknown> =
     console.warn('[widget/chat] model output with leaked internals blocked')
   }
 
-  return jsonResponse({ reply: filtered.text, ...extra }, 200)
+  return jsonResponse({ reply: filtered.text, ...uiFields, ...extra }, 200)
+}
+
+/** Язык блока: detectLanguage возвращает названия, а протокол ждёт код. */
+function widgetLanguage(message: string): WidgetLang {
+  const language = detectLanguage(message)
+  if (language === 'грузинский') return 'ka'
+  if (language === 'английский') return 'en'
+  return 'ru'
+}
+
+/** Обратное к `widgetLanguage`: bookingReply ждёт название языка, не код. */
+function widgetLanguageLabel(code: WidgetLang): string {
+  if (code === 'ka') return 'грузинский'
+  if (code === 'en') return 'английский'
+  return 'русский'
+}
+
+/**
+ * Категория передачи для блока. Свободный `reason` уходит в legacy-поле и
+ * Telegram; в UI попадает только категория, без телефона и текста клиента.
+ */
+function handoffCategory(reason: string): 'requested' | 'knowledge_gap' | 'complaint' | 'unknown' {
+  const text = reason.toLowerCase()
+  if (/не\s+нашёл|не\s+нашел|нет\s+информации|базе\s+знаний|knowledge\s+gap|outside\s+my\s+knowledge/.test(text)) {
+    return 'knowledge_gap'
+  }
+  if (/жалоб|complaint|недовол/.test(text)) return 'complaint'
+  if (/менеджер|администратор|человек|manager|human|operator|ოპერატორ|მენეჯერ/.test(text)) {
+    return 'requested'
+  }
+  return 'unknown'
+}
+
+/**
+ * UI-блок передачи. Причина категоризируется, менеджер приходит из конфига
+ * клиента; для старого виджета остаются legacy `type`/`status`/`reply`.
+ */
+function handoffUi(outcome: AgentOutcome, message: string, context: ChatContext): UiBlock[] {
+  if (outcome.type !== 'human_escalation') return []
+
+  return [
+    buildHandoff({
+      lang: widgetLanguage(message),
+      reasonCategory: handoffCategory(outcome.reason),
+      manager: context.manager,
+      startedAt: new Date().toISOString(),
+    }),
+  ]
+}
+
+/** Единая точка ответа: добавляет handoff-блок к любому переводу. */
+async function passUi(
+  outcome: AgentOutcome,
+  context: ChatContext,
+  message: string,
+  language?: WidgetLang,
+): Promise<UiBlock[]> {
+  if (outcome.type !== 'booking_card' || !outcome.reference) return []
+  if (!isCanvasMode(context.mode ?? 'booking')) return []
+
+  const appointment = outcome.appointment
+  const [datePart, timePart] = appointment.date.split(',').map((part) => part.trim())
+  const date = datePart || ''
+  const time = appointment.time || timePart || ''
+  const service = appointment.service.trim()
+
+  // Quote-сценарий автосервиса приходит без времени; pass там не нужен.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time) || !service) {
+    return []
+  }
+
+  const phoneDigits = appointment.phone.replace(/[^\d+]/g, '')
+  const callHref = phoneDigits.replace(/\D/g, '').length >= 6 ? `tel:${phoneDigits}` : undefined
+
+  try {
+    return [
+      await createAppointmentPassBlock({
+        reference: outcome.reference,
+        lang: language || widgetLanguage(message),
+        appointment: {
+          date,
+          time,
+          service,
+          phone: appointment.phone,
+        },
+        callHref,
+      }),
+    ]
+  } catch (error) {
+    // Pass — украшение поверх заявки; если он не собрался, booking_card
+    // остаётся и старый виджет/текст работают.
+    console.warn(
+      '[widget/chat] appointment pass failed:',
+      error instanceof Error ? error.message : error,
+    )
+    return []
+  }
+}
+
+/** Единая точка ответа: добавляет handoff/pass-блоки к legacy-ответу. */
+async function respond(
+  outcome: AgentOutcome,
+  context: ChatContext,
+  message: string,
+  extra: Record<string, unknown> = {},
+  language?: WidgetLang,
+): Promise<Response> {
+  const allowUi = context.uiV2 !== false
+  const ui: UiBlock[] = allowUi && outcome.type === 'reply' && outcome.ui ? outcome.ui.slice() : []
+  if (allowUi) {
+    ui.push(...handoffUi(outcome, message, context))
+    if (outcome.type === 'human_escalation') {
+      void recordWidgetEventInDb({
+        clientId: context.accountId ?? null,
+        eventType: 'message',
+        sessionId: context.sessionId,
+        metadata: {
+          event: 'handoff_shown',
+          reasonCategory: handoffCategory(outcome.reason),
+          pilot: context.demo === true,
+        },
+      })
+    }
+    if (outcome.type === 'booking_card') {
+      ui.push(...(await passUi(outcome, context, message, language)))
+    }
+  }
+  return outcomeResponse(outcome, extra, ui)
 }
 
 /** Строка для журнала диалога: карточка и перевод должны читаться человеком. */
@@ -584,7 +811,9 @@ function logTextForOutcome(outcome: AgentOutcome): string {
  * остаётся прежним.
  */
 async function availabilityFor(context: ChatContext): Promise<Availability | undefined> {
-  if ((context.mode ?? 'booking') !== 'booking') return undefined
+  // Сетка нужна всем сценариям «услуга + дата + время»; отель/ресторан/лид
+  // живут по своим правилам и сюда не ходят.
+  if (!isCanvasMode(context.mode ?? 'booking')) return undefined
 
   let takenByDate: Record<string, { start: string; end: string }[]> | undefined
 
@@ -645,6 +874,9 @@ function contextFor(
     mode?: WidgetMode
     webhookUrl?: string
     icsUrl?: string
+    manager?: WidgetManager
+    accountId?: string | null
+    uiV2?: boolean
   } = {},
 ): ChatContext {
   return {
@@ -652,11 +884,14 @@ function contextFor(
     sessionId,
     clientName,
     chatId: options.chatId,
+    accountId: options.accountId ?? null,
     supabase: options.supabase,
     demo: options.demo,
     mode: options.mode,
     webhookUrl: options.webhookUrl,
     icsUrl: options.icsUrl,
+    manager: options.manager,
+    uiV2: options.uiV2,
   }
 }
 
@@ -676,6 +911,118 @@ async function handleWaitingSession(
     },
     200,
   )
+}
+
+/**
+ * Подтверждение Booking Canvas: без LLM, но с повторной проверкой слота.
+ * Ошибка валидации возвращает 409 и свежий canvas, чтобы человек выбрал другое
+ * время; успех — booking_card + pass, как у tool-сценария.
+ */
+async function handleBookingAction(
+  action: BookingActionInput,
+  context: ChatContext,
+  message: string,
+): Promise<Response> {
+  const mode = context.mode ?? 'booking'
+  if (!isCanvasMode(mode)) {
+    return jsonResponse({ error: 'Выбор времени недоступен для этого сценария' }, 409)
+  }
+
+  if (isWaitingForManager(context.sessionId)) {
+    return jsonResponse(
+      { type: 'handoff', error: 'Администратор уже подключился к диалогу' },
+      409,
+    )
+  }
+
+  const availability = await availabilityFor(context)
+  const parsed = appointmentFromArgs(
+    {
+      name: action.name,
+      phone: action.phone,
+      date: action.date,
+      time: action.time,
+      service: action.service,
+    },
+    availability,
+  )
+
+  if (!parsed.ok) {
+    const blocks: UiBlock[] = []
+    if (availability && availability.days.length > 0) {
+      try {
+        blocks.push(
+          buildBookingCanvas({
+            availability,
+            mode,
+            lang: action.lang,
+            service: { name: action.service },
+            prefill: { name: action.name, phone: action.phone },
+            error: {
+              code: /занят|вне рабочих|свободно/i.test(parsed.error) ? 'slot_taken' : 'invalid',
+              message: parsed.error,
+            },
+          }),
+        )
+      } catch (error) {
+        console.warn(
+          '[widget/chat] booking canvas refresh failed:',
+          error instanceof Error ? error.message : error,
+        )
+      }
+    }
+
+    return jsonResponse(
+      {
+        reply: parsed.error,
+        error: parsed.error,
+        ...(blocks.length > 0 ? { ui_version: WIDGET_UI_VERSION, ui: blocks } : {}),
+      },
+      409,
+    )
+  }
+
+  let saved: { ok: boolean; error?: string; reference?: string; created?: boolean }
+  try {
+    saved = await deliverAppointment(parsed.appointment, context, {
+      idempotencyKey: action.idempotency_key,
+      surface: 'canvas',
+    })
+  } catch (error) {
+    return jsonResponse(
+      { error: error instanceof Error ? error.message : 'Не удалось сохранить заявку' },
+      502,
+    )
+  }
+
+  if (!saved.ok) {
+    return jsonResponse({ error: saved.error ?? 'Не удалось сохранить заявку' }, 502)
+  }
+
+  if (saved.created) {
+    recordWidgetEvent(context.apiKey, 'lead')
+  }
+  void recordWidgetEventInDb({
+    clientId: context.accountId ?? null,
+    eventType: 'booking',
+    sessionId: context.sessionId,
+    metadata: {
+      event: 'canvas_completed',
+      surface: 'canvas',
+      mode,
+      created: saved.created === true,
+      pilot: context.demo === true,
+    },
+  })
+
+  const outcome: AgentOutcome = {
+    type: 'booking_card',
+    reply: bookingReply(widgetLanguageLabel(action.lang), parsed.appointment),
+    appointment: parsed.appointment,
+    reference: saved.reference,
+  }
+
+  return respond(outcome, context, message, {}, action.lang)
 }
 
 function escalationReason(message: string): string {
@@ -706,11 +1053,15 @@ async function ensureExplicitEscalation(
 async function escalateWithoutModel(message: string, context: ChatContext): Promise<Response> {
   const reason = escalationReason(message)
   await deliverHumanEscalation(reason, context, message)
-  return outcomeResponse({
-    type: 'human_escalation',
-    reply: transferReplyText(detectLanguage(message)),
-    reason,
-  })
+  return respond(
+    {
+      type: 'human_escalation',
+      reply: transferReplyText(detectLanguage(message)),
+      reason,
+    },
+    context,
+    message,
+  )
 }
 
 /**
@@ -760,15 +1111,23 @@ export async function POST(request: Request) {
     return jsonResponse({ error: 'Некорректный JSON' }, 400)
   }
 
-  const { api_key, message, dialog_id, history } = (body ?? {}) as {
+  const { api_key, message: rawMessage, dialog_id, history, action } = (body ?? {}) as {
     api_key?: unknown
     message?: unknown
     dialog_id?: unknown
     history?: unknown
+    action?: unknown
   }
 
-  if (typeof api_key !== 'string' || !api_key || typeof message !== 'string' || !message.trim()) {
-    return jsonResponse({ error: 'api_key and message are required' }, 400)
+  const message = typeof rawMessage === 'string' ? rawMessage : ''
+  const bookingAction = action ? parseBookingAction(action) : null
+
+  if (typeof api_key !== 'string' || !api_key || (!message.trim() && !bookingAction)) {
+    return jsonResponse({ error: 'api_key и message или action обязательны' }, 400)
+  }
+
+  if (action && !bookingAction) {
+    return jsonResponse({ error: 'Некорректное действие подтверждения' }, 400)
   }
 
   if (api_key.length > MAX_API_KEY_LENGTH) {
@@ -816,19 +1175,21 @@ export async function POST(request: Request) {
    * Стоит после лимита намеренно: попытки инъекции тратят квоту, иначе перебор
    * приёмов шёл бы бесплатно.
    */
-  const guard = scanUserInput(message)
-  if (guard.decision === 'block') {
-    console.warn('[widget/chat] prompt injection blocked', {
-      ip,
-      categories: guard.categories,
-      score: guard.score,
-    })
-    // Текст ответа не подсказывает, что именно сработало: иначе это бесплатный
-    // оракул для подбора обхода.
-    return jsonResponse({ reply: GUARD_REFUSAL_REPLY, guarded: true }, 200)
-  }
-  if (guard.decision === 'flag') {
-    console.info('[widget/chat] prompt injection flagged', { ip, categories: guard.categories })
+  if (message) {
+    const guard = scanUserInput(message)
+    if (guard.decision === 'block') {
+      console.warn('[widget/chat] prompt injection blocked', {
+        ip,
+        categories: guard.categories,
+        score: guard.score,
+      })
+      // Текст ответа не подсказывает, что именно сработало: иначе это бесплатный
+      // оракул для подбора обхода.
+      return jsonResponse({ reply: GUARD_REFUSAL_REPLY, guarded: true }, 200)
+    }
+    if (guard.decision === 'flag') {
+      console.info('[widget/chat] prompt injection flagged', { ip, categories: guard.categories })
+    }
   }
 
   // Пилотные клиенты (lib/pilot-clients.ts): ни одного запроса в Supabase.
@@ -860,6 +1221,19 @@ export async function POST(request: Request) {
       console.warn('[widget/chat][pilot] domain mismatch', { client: pilot.name })
       return jsonResponse({ error: 'Домен не разрешён для этого API-ключа' }, 403)
     }
+
+    const context = contextFor(api_key, sessionId, pilot.name, {
+      chatId: pilot.telegram_chat_id,
+      demo: pilot.demo === true,
+      // Главная mono. — сценарий заявки: агент спрашивает цель, а не дату.
+      mode: pilot.mode,
+      manager: pilot.manager,
+      uiV2: pilot.uiV2,
+    })
+
+    // Confirm из Booking Canvas не зовёт LLM и не зависит от OpenRouter —
+    // обрабатываем его до Jev и до проверки ключа провайдера.
+    if (bookingAction) return handleBookingAction(bookingAction, context, message)
 
     // Просьба позвать человека и явный заказ обходят Jev: «Хочу к человеку» и
     // «Хочу заказать сайт» — не офтоп, но классификатор без контекста бизнеса
@@ -894,13 +1268,6 @@ export async function POST(request: Request) {
       return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 503)
     }
 
-    const context = contextFor(api_key, sessionId, pilot.name, {
-      chatId: pilot.telegram_chat_id,
-      demo: pilot.demo === true,
-      // Главная mono. — сценарий заявки: агент спрашивает цель, а не дату.
-      mode: pilot.mode,
-    })
-
     const waiting = await handleWaitingSession(context, message)
     if (waiting) return waiting
 
@@ -928,7 +1295,7 @@ export async function POST(request: Request) {
         outcome: logTextForOutcome(outcome).slice(0, 200),
       })
 
-      return outcomeResponse(outcome, { demo: pilot.demo === true })
+      return respond(outcome, context, message, { demo: pilot.demo === true })
     } catch (error) {
       console.error(
         '[widget/chat][pilot] LLM request failed:',
@@ -987,6 +1354,18 @@ export async function POST(request: Request) {
       )
     }
 
+    const context = contextFor(api_key, sessionId, account.clinicName || 'компании', {
+      demo: false,
+      accountId: account.id,
+      webhookUrl: account.webhookUrl,
+      icsUrl: account.icsUrl,
+      manager: account.widget?.manager,
+      uiV2: account.widget?.uiV2,
+    })
+
+    // Подтверждение canvas — до Jev и до проверки ключа OpenRouter.
+    if (bookingAction) return handleBookingAction(bookingAction, context, message)
+
     const wantsHuman = isEscalationRequest(message)
     const wantsLead = isLeadIntent(message)
     if (!wantsHuman && !wantsLead && !(await checkRelevance(message))) {
@@ -1007,12 +1386,6 @@ export async function POST(request: Request) {
       console.error('[widget/chat][account] OPENROUTER_API_KEY is not set')
       return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 503)
     }
-
-    const context = contextFor(api_key, sessionId, account.clinicName || 'компании', {
-      demo: false,
-      webhookUrl: account.webhookUrl,
-      icsUrl: account.icsUrl,
-    })
 
     const waiting = await handleWaitingSession(context, message)
     if (waiting) return waiting
@@ -1045,7 +1418,7 @@ export async function POST(request: Request) {
       { role: 'assistant', message: logTextForOutcome(outcome) },
     ])
 
-    return outcomeResponse(outcome)
+    return respond(outcome, context, message)
   }
 
   let supabase: SupabaseClient
@@ -1089,6 +1462,14 @@ export async function POST(request: Request) {
     console.warn('[widget/chat] domain mismatch', { clientId: client.id, origin, referer, domain: client.domain })
     return jsonResponse({ error: 'Домен не разрешён для этого API-ключа' }, 403)
   }
+
+  const context = contextFor(api_key, sessionId, client.name, {
+    supabase,
+    demo: false,
+  })
+
+  // Подтверждение canvas — до Jev, KB и проверки ключа OpenRouter.
+  if (bookingAction) return handleBookingAction(bookingAction, context, message)
 
   // Фильтр Jev стоит после проверок ключа, подписки и домена: тратить даже
   // дешёвые вызовы классификатора на чужие запросы незачем. Но до чтения
@@ -1143,11 +1524,6 @@ export async function POST(request: Request) {
     return jsonResponse({ error: 'Сервис ответов временно недоступен' }, 500)
   }
 
-  const context = contextFor(api_key, sessionId, client.name, {
-    supabase,
-    demo: false,
-  })
-
   const waiting = await handleWaitingSession(context, message)
   if (waiting) return waiting
 
@@ -1180,7 +1556,7 @@ export async function POST(request: Request) {
   await logMessage(supabase, client.id, 'user', message)
   await logMessage(supabase, client.id, 'assistant', logText)
 
-  return outcomeResponse(outcome)
+  return respond(outcome, context, message)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1266,9 +1642,23 @@ export async function handleTelegramUpdate(
         ? telegramMessage.from.username
         : undefined
 
+  const firstManagerReply = target.messages.length === 0
   const appended = appendManagerMessage(cleanText, { sessionId: target.sessionId, from })
   if (!appended) {
     return { ok: false, error: 'Диалог уже не ждёт менеджера' }
+  }
+
+  if (firstManagerReply) {
+    const started = Date.parse(target.createdAt)
+    void recordWidgetEventInDb({
+      clientId: null,
+      eventType: 'message',
+      sessionId: appended.session.sessionId,
+      metadata: {
+        event: 'handoff_first_reply',
+        wait_ms: Number.isFinite(started) ? Math.max(0, Date.now() - started) : 0,
+      },
+    })
   }
 
   console.info('[widget/chat][telegram] manager reply stored', {

@@ -5,7 +5,8 @@ import type {
   ChatCompletionTool,
 } from 'openai/resources/chat/completions'
 import { logSystemEvent } from './admin/audit'
-import type { WidgetMode } from './widget-config'
+import type { WidgetLang, WidgetMode } from './widget-config'
+import { buildBookingCanvas, isCanvasMode, type UiBlock } from './widget-ui'
 import { oneLine, wrapUntrusted } from './ai-guard'
 import {
   availabilityForHuman,
@@ -98,7 +99,7 @@ export type Appointment = {
 
 /** Что агент вернул роуту. Роут превращает это в JSON для виджета. */
 export type AgentOutcome =
-  | { type: 'reply'; reply: string }
+  | { type: 'reply'; reply: string; ui?: UiBlock[] }
   | {
       type: 'booking_form'
       reply: string
@@ -106,7 +107,7 @@ export type AgentOutcome =
       /** Уже известные данные клиента — форма откроется заполненной. */
       prefill?: { name?: string; phone?: string }
     }
-  | { type: 'booking_card'; reply: string; appointment: Appointment }
+  | { type: 'booking_card'; reply: string; appointment: Appointment; reference?: string }
   | { type: 'human_escalation'; reply: string; reason: string }
 
 export type AgentCallbacks = {
@@ -115,7 +116,12 @@ export type AgentCallbacks = {
    * возвращается, когда не сработал ни один канал: тогда модель получает
    * результат инструмента с ошибкой и честно просит клиента попробовать ещё.
    */
-  onBookAppointment: (appointment: Appointment) => Promise<{ ok: boolean; error?: string }>
+  onBookAppointment: (appointment: Appointment) => Promise<{
+    ok: boolean
+    error?: string
+    /** Короткий код заявки: печатается на pass и хранится в payload. */
+    reference?: string
+  }>
   /** Поставить сессию в «Ожидает менеджера» и отправить уведомление. */
   onTransferToHuman: (reason: string) => Promise<void>
 }
@@ -1411,7 +1417,7 @@ function leadReply(language: string, goal: string): string {
   return `Готово! Принял заявку: ${goal}. Свяжусь с вами, чтобы обсудить детали.`
 }
 
-function bookingReply(language: string, appointment: Appointment): string {
+export function bookingReply(language: string, appointment: Appointment): string {
   if (language === 'грузинский') {
     return `მზადაა! დაგიწერეთ: ${appointment.service}, ${appointment.date}. დაგიკავშირდებით დასადასტურებლად.`
   }
@@ -1758,16 +1764,27 @@ export async function runWidgetAgent(input: AgentInput, apiKey: string): Promise
    */
   const availability = input.availability
   const slotsAvailable = (availability?.days.length ?? 0) > 0
-  if (mode === 'booking' && availability && slotsAvailable && isBookingIntent(input.message) && !explicitTimeIn(input.message)) {
-    console.info('[widget/agent] booking intent without time — offering slots', {
+  if (isCanvasMode(mode) && availability && slotsAvailable && isBookingIntent(input.message) && !explicitTimeIn(input.message)) {
+    console.info('[widget/agent] booking intent without time — offering canvas', {
+      mode,
       days: availability.days.length,
+    })
+    const langCode: WidgetLang = language === 'грузинский' ? 'ka' : language === 'английский' ? 'en' : 'ru'
+    const guessedService = serviceGuess(input.message)
+    const canvas = buildBookingCanvas({
+      availability,
+      mode,
+      lang: langCode,
+      service: guessedService ? { name: guessedService } : null,
+      prefill,
     })
     return {
       type: 'reply',
       reply: bookingSlotsReply(language, availability, {
-        service: serviceGuess(input.message),
+        service: guessedService,
         hasContact: Boolean(prefill.phone),
       }),
+      ui: [canvas],
     }
   }
 
@@ -1892,6 +1909,7 @@ async function runToolLoop(
         type: 'booking_card',
         reply: bookingReply(language, parsed.appointment),
         appointment: parsed.appointment,
+        reference: saved.reference,
       }
     }
 
@@ -1918,6 +1936,7 @@ async function runToolLoop(
         type: 'booking_card',
         reply: roomReply(language, parsed.appointment),
         appointment: parsed.appointment,
+        reference: saved.reference,
       }
     }
 
@@ -1944,6 +1963,7 @@ async function runToolLoop(
         type: 'booking_card',
         reply: tableReply(language, parsed.appointment),
         appointment: parsed.appointment,
+        reference: saved.reference,
       }
     }
 
@@ -1970,6 +1990,7 @@ async function runToolLoop(
         type: 'booking_card',
         reply: slotReply(language, parsed.appointment, mode),
         appointment: parsed.appointment,
+        reference: saved.reference,
       }
     }
 
@@ -1996,6 +2017,7 @@ async function runToolLoop(
         type: 'booking_card',
         reply: quoteReply(language, parsed.appointment),
         appointment: parsed.appointment,
+        reference: saved.reference,
       }
     }
 
@@ -2022,6 +2044,7 @@ async function runToolLoop(
         type: 'booking_card',
         reply: leadReply(language, parsed.appointment.service),
         appointment: parsed.appointment,
+        reference: saved.reference,
       }
     }
 

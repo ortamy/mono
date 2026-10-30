@@ -18,6 +18,53 @@ import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 
 export type WidgetEventType = 'open' | 'message' | 'booking';
 
+/**
+ * Имена событий, которые принимает `/api/analytics/track`.
+ *
+ * В таблице `widget_events.event_type` остаётся три значения (CHECK из
+ * миграции 007), а granular event живёт в `metadata.event`. Так новые события
+ * не требуют миграции, а существующие отчёты по open/message/booking не
+ * ломаются.
+ */
+export const WIDGET_TRACK_EVENTS = [
+  'widget_opened',
+  'booking_started',
+  'booking_completed',
+  'ui_block_rendered',
+  'ui_block_error',
+  'slot_viewed',
+  'slot_selected',
+  'canvas_completed',
+  'pass_viewed',
+  'pass_action',
+  'handoff_shown',
+  'handoff_first_reply',
+] as const
+
+export type WidgetTrackEvent = (typeof WIDGET_TRACK_EVENTS)[number]
+
+/** К какому старому event_type привязать granular-событие. */
+export function widgetEventTypeFor(event: WidgetTrackEvent): WidgetEventType {
+  if (event === 'widget_opened') return 'open'
+  if (
+    event === 'booking_started' ||
+    event === 'booking_completed' ||
+    event === 'canvas_completed' ||
+    event === 'pass_viewed' ||
+    event === 'pass_action'
+  ) {
+    return 'booking'
+  }
+  return 'message'
+}
+
+/** Стадия брони для старых отчётов; у остальных событий её нет. */
+export function widgetEventStageFor(event: WidgetTrackEvent): 'started' | 'completed' | undefined {
+  if (event === 'booking_started') return 'started'
+  if (event === 'booking_completed' || event === 'canvas_completed') return 'completed'
+  return undefined
+}
+
 export interface WidgetEventInput {
   /** null — пилотный клиент без строки в accounts. */
   clientId: string | null;

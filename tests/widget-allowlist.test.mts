@@ -57,6 +57,21 @@ check(
     Array.isArray(configBody.quickReplies),
 );
 
+// Dental House — демо с настроенным менеджером: handoff-карточка должна
+// получить имя и роль из конфига, а не выдумывать их на клиенте.
+const dentalConfig = await configGET(
+  new Request(
+    `https://getmono.site/api/widget/config/?api_key=${encodeURIComponent('sk_demo_dental')}`,
+    { headers: { origin: 'https://getmono.site' } },
+  ),
+);
+const dentalBody = (await dentalConfig.json()) as {
+  manager?: { name?: string; role?: string; responseTimeText?: string };
+};
+check('demo config has manager', dentalBody.manager?.name === 'Нино', String(dentalBody.manager?.name));
+check('demo manager keeps role', dentalBody.manager?.role === 'администратор');
+check('demo manager keeps eta', Boolean(dentalBody.manager?.responseTimeText));
+
 const deniedConfig = await configGET(
   new Request(configUrl(MONO_MAIN_API_KEY), { headers: { origin: 'https://evil.example' } }),
 );

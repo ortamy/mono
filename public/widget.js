@@ -3,7 +3,7 @@
  *
  * Подключение на стороннем сайте:
  *
- *   <script src="https://ваш-домен/widget.js" data-api-key="pk_..." defer></script>
+ *   <script src="https://ваш-домен/widget.js?v=2" data-api-key="pk_..." defer></script>
  *
  * Необязательные атрибуты:
  *   data-api-base — адрес API, если виджет раздаётся не с того же домена,
@@ -21,6 +21,7 @@
  *                                        | { type: 'booking_form', service }
  *                                        | { type: 'booking_card', appointment }
  *                                        | { type: 'human_escalation' }
+ *                                        | { reply, ui_version: 1, ui: [...] }
  *   GET  /api/widget/messages?session_id=…&api_key=…
  *                                      -> { status, messages: [...] }
  *
@@ -32,6 +33,12 @@
 
   if (window.__monoWidgetLoaded) return;
   window.__monoWidgetLoaded = true;
+  /**
+   * Версия клиентского скрипта. Сервер не может обновить закэшированный
+   * `widget.js` у клиента, поэтому новая разметка всегда приходит аддитивно:
+   * старый скрипт видит только `reply`, новый — ещё и `ui`.
+   */
+  window.__monoWidgetVersion = 2;
 
   /* ------------------------------------------------------------------ */
   /* 1. Конфигурация из тега <script>                                    */
@@ -63,8 +70,16 @@
   }
 
   var storageKey = 'mono-ai-widget:' + apiKey;
+  var passStorageKey = 'mono-widget-pass:' + apiKey;
   var MAX_STORED = 60;
   var REQUEST_TIMEOUT = 30000;
+
+  /**
+   * UI-протокол. Те же лимиты, что в `lib/widget-ui.ts`: виджет не доверяет
+   * серверу настолько, чтобы рисовать произвольный объект.
+   */
+  var MAX_UI_BLOCKS = 4;
+  var MAX_UI_PAYLOAD_BYTES = 32 * 1024;
 
   // Язык интерфейса: до ответа config берём язык документа, чтобы EN-виджет не
   // открывался по-русски. Конфиг клиента всё равно главнее — он применяется ниже.
@@ -102,6 +117,12 @@
    * запись на приём идёт через чат, лишняя кнопка только отвлекает.
    */
   var leadButton = null;
+
+  /**
+   * Контакт менеджера из config.manager. Handoff-блок может прислать своего
+   * менеджера; конфиг — запасной вариант и источник для повторного открытия.
+   */
+  var widgetManager = null;
 
   /**
    * Сценарий заявки: `lead` — B2B-сайт (цель вместо даты и услуги), иначе
@@ -233,12 +254,56 @@
       closeChat: 'Закрыть чат',
       typing: 'Консьерж печатает',
       typingLabel: 'Печатает…',
+      thinking: 'Секунду, проверяю…',
+      handoffLine: 'Передаю администратору…',
+      handoffWaiting: 'На связи · ждём ответа',
+      handoffDefaultRole: 'Администратор',
       waitingManager: 'Ожидает менеджера',
       managerJoined: 'Администратор подключился к диалогу',
       managerName: 'Менеджер',
       waitingPlaceholder: 'Напишите менеджеру…',
       bookingCardTitle: 'Заявка оформлена',
       bookingCardNote: 'Мы свяжемся с вами для подтверждения.',
+      passRequested: 'Заявка принята',
+      passConfirmed: 'Подтверждено',
+      passNote: 'Администратор подтвердит время.',
+      passAddCalendar: 'В календарь',
+      passDirections: 'Маршрут',
+      passCall: 'Позвонить',
+      passReschedule: 'Перенести',
+      passShowQr: 'Показать QR',
+      passHideQr: 'Скрыть QR',
+      passQrHint: 'Покажите QR администратору',
+      passRefLabel: 'Заявка',
+      passSpecialist: 'Специалист',
+      passAddress: 'Адрес',
+      passPrice: 'Стоимость',
+      passDuration: 'Длительность',
+      passMinutes: function (minutes) {
+        return minutes + ' мин';
+      },
+      passCalendarError: 'Не удалось создать файл календаря.',
+      passRescheduleMessage: function (reference) {
+        return 'Хочу перенести запись ' + reference;
+      },
+      canvasTitle: 'Выберите время',
+      canvasService: 'Услуга',
+      canvasDate: 'Дата',
+      canvasTime: 'Время',
+      canvasContact: 'Контакты',
+      canvasContinue: 'Продолжить',
+      canvasConfirm: 'Подтвердить',
+      canvasSending: 'Отправляю…',
+      canvasBack: 'Назад',
+      canvasChange: 'Изменить',
+      canvasConflict: 'Это время уже заняли. Выберите другое.',
+      canvasNoSlots: 'Свободных окон нет. Оставьте телефон — администратор подберёт время.',
+      canvasServicePlaceholder: 'Какая услуга?',
+      canvasErrorService: 'Укажите услугу',
+      canvasErrorDate: 'Выберите дату',
+      canvasErrorTime: 'Выберите время',
+      canvasErrorName: 'Укажите имя',
+      canvasErrorPhone: 'Укажите телефон',
       hotelCardTitle: 'Номер забронирован',
       hotelCardNote: 'Ждём вас. Подтверждение придёт на телефон.',
       hotelDateLabel: 'Заезд / выезд',
@@ -308,12 +373,56 @@
       closeChat: 'ჩატის დახურვა',
       typing: 'კონსიერჟი წერს',
       typingLabel: 'წერს…',
+      thinking: 'ერთი წამი, ვამოწმებ…',
+      handoffLine: 'ადმინისტრატორს გადავცემ…',
+      handoffWaiting: 'ონლაინ · ველოდებით პასუხს',
+      handoffDefaultRole: 'ადმინისტრატორი',
       waitingManager: 'მენეჯერს ელოდება',
       managerJoined: 'ადმინისტრატორი ჩაერთო დიალოგში',
       managerName: 'მენეჯერი',
       waitingPlaceholder: 'მისწერეთ მენეჯერს…',
       bookingCardTitle: 'განაცხადი გაფორმდა',
       bookingCardNote: 'დასადასტურებლად დაგიკავშირდებით.',
+      passRequested: 'განაცხადი მიღებულია',
+      passConfirmed: 'დადასტურებულია',
+      passNote: 'ადმინისტრატორი დაგიდასტურებთ დროს.',
+      passAddCalendar: 'კალენდარში',
+      passDirections: 'მარშრუტი',
+      passCall: 'დარეკვა',
+      passReschedule: 'გადატანა',
+      passShowQr: 'QR-ის ჩვენება',
+      passHideQr: 'QR-ის დამალვა',
+      passQrHint: 'აჩვენეთ QR ადმინისტრატორს',
+      passRefLabel: 'ჯავშანი',
+      passSpecialist: 'სპეციალისტი',
+      passAddress: 'მისამართი',
+      passPrice: 'ფასი',
+      passDuration: 'ხანგრძლივობა',
+      passMinutes: function (minutes) {
+        return minutes + ' წთ';
+      },
+      passCalendarError: 'კალენდრის ფაილის შექმნა ვერ მოხერხდა.',
+      passRescheduleMessage: function (reference) {
+        return 'მინდა გადავიტანო ჯავშანი ' + reference;
+      },
+      canvasTitle: 'აირჩიეთ დრო',
+      canvasService: 'მომსახურება',
+      canvasDate: 'თარიღი',
+      canvasTime: 'დრო',
+      canvasContact: 'კონტაქტი',
+      canvasContinue: 'გაგრძელება',
+      canvasConfirm: 'დადასტურება',
+      canvasSending: 'იგზავნება…',
+      canvasBack: 'უკან',
+      canvasChange: 'შეცვლა',
+      canvasConflict: 'ეს დრო უკვე დაკავებულია. აირჩიეთ სხვა.',
+      canvasNoSlots: 'თავისუფალი დრო არ არის. დატოვეთ ტელეფონი — ადმინისტრატორი შემოგთავაზებთ დროს.',
+      canvasServicePlaceholder: 'რა მომსახურება გჭირდებათ?',
+      canvasErrorService: 'მიუთითეთ მომსახურება',
+      canvasErrorDate: 'აირჩიეთ თარიღი',
+      canvasErrorTime: 'აირჩიეთ დრო',
+      canvasErrorName: 'შეიყვანეთ სახელი',
+      canvasErrorPhone: 'შეიყვანეთ ტელეფონი',
       hotelCardTitle: 'ნომერი დაჯავშნილია',
       hotelCardNote: 'გელოდებით. დადასტურება ტელეფონზე მოგივათ.',
       hotelDateLabel: 'შესვლა / გასვლა',
@@ -383,12 +492,56 @@
       closeChat: 'Close chat',
       typing: 'Concierge is typing',
       typingLabel: 'Typing…',
+      thinking: 'One moment, checking…',
+      handoffLine: 'Passing you to the administrator…',
+      handoffWaiting: 'Online · waiting for a reply',
+      handoffDefaultRole: 'Administrator',
       waitingManager: 'Waiting for a manager',
       managerJoined: 'A human administrator has joined the dialog',
       managerName: 'Manager',
       waitingPlaceholder: 'Message the manager…',
       bookingCardTitle: 'Booking confirmed',
       bookingCardNote: 'We will contact you to confirm.',
+      passRequested: 'Request received',
+      passConfirmed: 'Confirmed',
+      passNote: 'The administrator will confirm the time.',
+      passAddCalendar: 'Add to calendar',
+      passDirections: 'Directions',
+      passCall: 'Call',
+      passReschedule: 'Reschedule',
+      passShowQr: 'Show QR',
+      passHideQr: 'Hide QR',
+      passQrHint: 'Show this QR at the desk',
+      passRefLabel: 'Booking',
+      passSpecialist: 'Specialist',
+      passAddress: 'Address',
+      passPrice: 'Price',
+      passDuration: 'Duration',
+      passMinutes: function (minutes) {
+        return minutes + ' min';
+      },
+      passCalendarError: 'Could not create the calendar file.',
+      passRescheduleMessage: function (reference) {
+        return 'I want to reschedule booking ' + reference;
+      },
+      canvasTitle: 'Choose a time',
+      canvasService: 'Service',
+      canvasDate: 'Date',
+      canvasTime: 'Time',
+      canvasContact: 'Contact',
+      canvasContinue: 'Continue',
+      canvasConfirm: 'Confirm',
+      canvasSending: 'Sending…',
+      canvasBack: 'Back',
+      canvasChange: 'Change',
+      canvasConflict: 'That time was just taken. Choose another.',
+      canvasNoSlots: 'No open slots. Leave your phone and the administrator will find a time.',
+      canvasServicePlaceholder: 'Which service?',
+      canvasErrorService: 'Enter a service',
+      canvasErrorDate: 'Choose a date',
+      canvasErrorTime: 'Choose a time',
+      canvasErrorName: 'Enter your name',
+      canvasErrorPhone: 'Enter your phone',
       hotelCardTitle: 'Room booked',
       hotelCardNote: 'See you soon. We will confirm by phone.',
       hotelDateLabel: 'Check-in / out',
@@ -451,11 +604,15 @@
     },
   };
 
-  function t(key, arg) {
-    var dict = STRINGS[lang] || STRINGS.ru;
+  function tFor(code, key, arg) {
+    var dict = STRINGS[code] || STRINGS.ru;
     var val = dict[key];
     if (typeof val === 'function') return val(arg);
     return val;
+  }
+
+  function t(key, arg) {
+    return tFor(lang, key, arg);
   }
 
   /* ------------------------------------------------------------------ */
@@ -521,7 +678,9 @@
         .filter(function (m) {
           // Незаполненные формы не сохраняем: после перезагрузки пустая форма
           // без контекста только мешает.
-          return !m.error && m.kind !== 'form' && m.kind !== 'lead_form';
+          // UI-сообщения не сохраняем: canvas может содержать PII, а pass —
+          // контакт. История чата остаётся текстовой, как и раньше.
+          return !m.error && m.kind !== 'form' && m.kind !== 'lead_form' && m.kind !== 'ui';
         })
         .slice(-MAX_STORED);
       window.localStorage.setItem(storageKey, JSON.stringify(persistable));
@@ -560,6 +719,7 @@
     '--mw-surface:rgba(255,255,255,.05);--mw-surface-strong:rgba(255,255,255,.08);',
     '--mw-hover:rgba(255,255,255,.08);--mw-primary-soft:rgba(13,148,136,.14);',
     '--mw-shadow:rgba(0,0,0,.62);--mw-shadow-soft:rgba(0,0,0,.28);--mw-scheme:dark;',
+    '--mw-vv-height:100vh;--mw-vv-offset:0px;',
     // Палитра премиальной тёмной темы. Шапка и кнопка запуска всегда чернильные,
     // даже если сайт клиента светлый: робот-консьерж остаётся единым брендом,
     // а фон окна, пузыри и поле ввода подстраиваются в applyTheme().
@@ -594,7 +754,7 @@
     // Ширина 400px: карточка заявки и форма читаются спокойно, а min() не даёт
     // окну вылезти за узкий экран, когда медиа-запрос ниже ещё не включился.
     '.panel{position:absolute;right:24px;bottom:100px;width:min(400px,calc(100vw - 32px));',
-    'height:min(620px,calc(100vh - 128px));',
+    'height:min(620px,calc(var(--mw-vv-height,100vh) - 128px));',
     'display:flex;flex-direction:column;overflow:hidden;border-radius:24px;',
     'background:var(--mw-bg);',
     'border:1px solid var(--mw-line);box-shadow:0 32px 90px -30px var(--mw-shadow);',
@@ -623,6 +783,7 @@
     '.dot{width:6px;height:6px;border-radius:9999px;background:var(--mw-online);flex:none;',
     'transition:background .2s ease}',
     '.head[data-state="waiting"] .dot{background:var(--mw-warn)}',
+    '.head[data-state="connected"] .dot{background:var(--mw-success)}',
     '.sub{font-size:11px;line-height:1.3;color:var(--mw-head-muted);',
     'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.close{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:9999px;background:transparent;',
@@ -803,13 +964,103 @@
     '.booking-block .booking-value{text-align:left;flex:none}',
     '.booking-note{font-size:11px;color:var(--mw-text-dim);line-height:1.35}',
 
+    /* Human handoff: тонкая линия «передаю», карточка человека и живой таймер. */
+    '.handoff{width:100%;display:flex;flex-direction:column;gap:9px;animation:mw-in .22s ease-out}',
+    '.handoff-system{display:flex;align-items:center;gap:10px;font-size:11px;line-height:1.35;',
+    'color:var(--mw-text-dim);text-align:center}',
+    '.handoff-system:before,.handoff-system:after{content:"";height:1px;background:var(--mw-line);flex:1}',
+    '.handoff-card{display:flex;align-items:center;gap:12px;padding:12px 14px;',
+    'border:1px solid var(--mw-line);border-radius:14px;background:var(--mw-surface);min-width:0}',
+    '.handoff-card.is-connected{border-color:var(--mw-success-line)}',
+    '.handoff-avatar{width:36px;height:36px;flex:none;border-radius:9999px;',
+    'display:flex;align-items:center;justify-content:center;background:var(--mw-primary-soft);',
+    'color:var(--mw-text);font-size:13px;font-weight:600}',
+    '.handoff-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}',
+    '.handoff-name{font-size:13px;font-weight:600;line-height:1.25;color:var(--mw-text);',
+    'overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.handoff-meta{font-size:11px;line-height:1.35;color:var(--mw-text-dim);min-width:0}',
+    '.handoff-timer{font-variant-numeric:tabular-nums;color:var(--mw-text-soft);margin-left:6px}',
+    '.handoff-dot{width:6px;height:6px;border-radius:9999px;background:var(--mw-warn);flex:none;',
+    'animation:mw-pulse 1.2s ease-in-out infinite}',
+    '.handoff-card.is-connected .handoff-dot{background:var(--mw-success);animation:none}',
+
+    /* Appointment pass: билет с крупной датой, reference, QR и действиями. */
+    '.pass{width:100%;max-width:100%;min-width:0;display:flex;flex-direction:column;gap:10px;',
+    'padding:14px;border:1px solid var(--mw-success-line);border-radius:16px;',
+    'background:var(--mw-bubble-bot);color:var(--mw-bubble-bot-text);animation:mw-in .22s ease-out}',
+    '.pass-head{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;',
+    'color:var(--mw-success);line-height:1.3}',
+    '.pass-ref{margin-left:auto;color:var(--mw-text-dim);font-size:11px;font-weight:500;',
+    'letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap}',
+    '.pass-rule{border:0;border-top:1px dashed var(--mw-line-strong);margin:0}',
+    '.pass-date{font-size:26px;font-weight:600;line-height:1.08;letter-spacing:-.02em;',
+    'color:var(--mw-bubble-bot-text);text-wrap:balance}',
+    '.pass-time{font-size:15px;line-height:1.3;color:var(--mw-text-soft)}',
+    '.pass-service{font-size:13px;font-weight:600;line-height:1.35;color:var(--mw-bubble-bot-text)}',
+    '.pass-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;line-height:1.35;color:var(--mw-text-dim)}',
+    '.pass-actions{display:flex;flex-wrap:wrap;gap:2px 14px;padding-top:2px}',
+    '.pass-action{min-height:36px;padding:8px 0;border:0;background:transparent;font:inherit;',
+    'font-size:12px;line-height:1.3;color:var(--mw-text);text-decoration:underline;',
+    'text-underline-offset:3px;cursor:pointer;white-space:nowrap}',
+    '.pass-action:hover{color:var(--mw-text-soft)}',
+    '.pass-action:focus-visible{outline:2px solid var(--mw-primary);outline-offset:2px}',
+    '.pass-qr{display:flex;align-items:center;gap:12px;padding-top:10px;',
+    'border-top:1px dashed var(--mw-line-strong)}',
+    '.pass-qr[hidden]{display:none!important}',
+    '.pass-qr img{width:84px;height:84px;flex:none;padding:4px;border-radius:8px;background:#fff}',
+    '.pass-qr-text{font-size:11px;line-height:1.35;color:var(--mw-text-dim);min-width:0;overflow-wrap:anywhere}',
+    '.pass-note{font-size:11px;line-height:1.4;color:var(--mw-text-dim)}',
+    '.pass-prep{font-size:11px;line-height:1.4;color:var(--mw-text-soft)}',
+
+    /* Booking Canvas: услуга → дата → время → контакты → подтверждение. */
+    '.canvas{width:100%;max-width:100%;min-width:0;display:flex;flex-direction:column;gap:10px;',
+    'padding:14px;border:1px solid var(--mw-line);border-radius:16px;background:var(--mw-surface);',
+    'color:var(--mw-text);animation:mw-in .18s ease-out}',
+    '.canvas-head{display:flex;flex-direction:column;gap:2px;min-width:0}',
+    '.canvas-title{font-size:13px;font-weight:600;line-height:1.25;color:var(--mw-text)}',
+    '.canvas-sub{font-size:11px;line-height:1.35;color:var(--mw-text-dim)}',
+    '.canvas-field{display:flex;flex-direction:column;gap:4px;min-width:0}',
+    '.canvas-label{font-size:11px;line-height:1.3;color:var(--mw-text-dim)}',
+    '.canvas-input{width:100%;box-sizing:border-box;background:var(--mw-field);border:1px solid var(--mw-field-line);',
+    'border-radius:10px;padding:9px 11px;font-size:13px;color:var(--mw-text);font-family:inherit;outline:none;',
+    'color-scheme:var(--mw-scheme)}',
+    '.canvas-input:focus{border-color:var(--mw-primary)}',
+    '.canvas-input::placeholder{color:var(--mw-text-dim)}',
+    '.canvas-days{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}',
+    '.canvas-days::-webkit-scrollbar{display:none}',
+    '.canvas-day{flex:none;min-width:58px;min-height:44px;padding:7px 9px;border:1px solid var(--mw-line-strong);',
+    'border-radius:10px;background:transparent;color:var(--mw-text);font:inherit;font-size:11px;line-height:1.25;',
+    'cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease,border-color .15s ease}',
+    '.canvas-day:hover{background:var(--mw-hover)}',
+    '.canvas-day.is-selected{background:var(--mw-text);color:var(--mw-bg);border-color:var(--mw-text)}',
+    '.canvas-times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}',
+    '.canvas-time{min-height:36px;padding:7px 8px;border:1px solid var(--mw-line-strong);border-radius:9px;',
+    'background:transparent;color:var(--mw-text);font:inherit;font-size:12px;font-variant-numeric:tabular-nums;',
+    'cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease}',
+    '.canvas-time:hover:not(:disabled){background:var(--mw-hover)}',
+    '.canvas-time.is-selected{background:var(--mw-text);color:var(--mw-bg);border-color:var(--mw-text)}',
+    '.canvas-time:disabled{opacity:.4;cursor:not-allowed}',
+    '.canvas-contact{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
+    '.canvas-summary{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;line-height:1.35;color:var(--mw-text-dim)}',
+    '.canvas-summary strong{font-weight:600;color:var(--mw-text-soft)}',
+    '.canvas-error{font-size:11px;line-height:1.35;color:var(--mw-danger-text)}',
+    '.canvas-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
+    '.canvas-submit{height:38px;padding:0 16px;border:0;border-radius:10px;background:var(--mw-primary);',
+    'color:var(--mw-on-primary);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}',
+    '.canvas-submit:hover:not(:disabled){filter:brightness(.92)}',
+    '.canvas-submit:disabled{opacity:.55;cursor:not-allowed}',
+    '.canvas-back{border:0;background:transparent;color:var(--mw-text-soft);font:inherit;font-size:12px;',
+    'text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 0;white-space:nowrap}',
+    '.canvas-hint{font-size:11px;line-height:1.4;color:var(--mw-text-dim)}',
+
     '@media (max-width:420px){',
     '.launcher{right:16px;bottom:16px}',
-    '.panel{right:16px;left:16px;bottom:84px;width:auto;height:min(620px,calc(100vh - 100px))}',
+    '.panel{right:16px;left:16px;bottom:calc(84px + var(--mw-vv-offset,0px));width:auto;height:min(620px,calc(var(--mw-vv-height,100vh) - 100px))}',
+    '.canvas-contact{grid-template-columns:1fr}',
     '.teaser{right:16px;bottom:84px;max-width:calc(100vw - 32px)}',
     '}',
     '@media (prefers-reduced-motion:reduce){',
-    '.panel,.dot,.typing i,.mic.is-listening,.launcher{animation:none;transition:none}',
+    '.panel,.dot,.typing i,.mic.is-listening,.launcher,.handoff,.handoff-card,.handoff-system,.handoff-dot,.pass,.canvas{animation:none;transition:none}',
     '}',
   ].join('');
 
@@ -1091,7 +1342,7 @@
   typing.setAttribute('aria-label', t('typing'));
   var typingLabel = document.createElement('span');
   typingLabel.className = 'typing-text';
-  typingLabel.textContent = t('typingLabel');
+  typingLabel.textContent = t('thinking');
   typing.appendChild(typingLabel);
   typing.appendChild(document.createElement('i'));
   typing.appendChild(document.createElement('i'));
@@ -1156,6 +1407,14 @@
     }
   });
   input.addEventListener('input', syncSendState);
+  input.addEventListener('focus', function () {
+    // На iOS клавиатура меняет visualViewport уже после focus. Ждём кадр и
+    // подтягиваем высоту панели, чтобы композер не оказался под клавиатурой.
+    window.setTimeout(function () {
+      syncViewport();
+      scrollToBottom();
+    }, 250);
+  });
 
   var sendBtn = document.createElement('button');
   sendBtn.className = 'send';
@@ -1503,10 +1762,1168 @@
     row.appendChild(status);
   }
 
+  /**
+   * Allowlist UI-блоков. Сервер присылает только три типа; всё остальное —
+   * текст. Реестр пуст до шагов 3/5/6, поэтому новый блок без рендерера
+   * деградирует в `reply`, а не ломает чат.
+   */
+  var UI_BLOCK_TYPES = {
+    booking_canvas: true,
+    appointment_pass: true,
+    handoff: true,
+  };
+  var UI_BLOCK_RENDERERS = {};
+  /** Какой тип уже пожаловался в консоль: renderMessages вызывается часто. */
+  var warnedUiTypes = {};
+
+  /** Первое значение из handoff-блока: время старта ожидания. */
+  function handoffStartFromBlocks(blocks) {
+    for (var index = 0; index < blocks.length; index += 1) {
+      var props = blocks[index] && blocks[index].props;
+      if (
+        blocks[index].type === 'handoff' &&
+        props &&
+        typeof props.startedAt === 'string' &&
+        props.startedAt
+      ) {
+        return props.startedAt;
+      }
+    }
+    return '';
+  }
+
+  /**
+   * Мягкая проверка `ui`-конверта. Если сервер прислал что-то не то, виджет
+   * должен показать `reply`, а не упасть и не нарисовать половину карточки.
+   */
+  function readUiPayload(data) {
+    if (!data || data.ui_version !== 1 || !Array.isArray(data.ui)) return [];
+    if (data.ui.length === 0 || data.ui.length > MAX_UI_BLOCKS) return [];
+
+    try {
+      if (JSON.stringify(data.ui).length > MAX_UI_PAYLOAD_BYTES) return [];
+    } catch (error) {
+      return [];
+    }
+
+    return data.ui
+      .filter(function (block) {
+        if (!block || typeof block !== 'object') return false;
+        if (block.version !== 1) return false;
+        if (!Object.prototype.hasOwnProperty.call(UI_BLOCK_TYPES, block.type)) return false;
+        if (typeof block.id !== 'string' || !/^[a-z0-9_]{6,64}$/.test(block.id)) return false;
+        return Boolean(block.props) && typeof block.props === 'object' && !Array.isArray(block.props);
+      })
+      .slice(0, MAX_UI_BLOCKS);
+  }
+
+  /**
+   * Нарисовать UI-блоки сообщения. Возвращает false, если ни один рендерер
+   * не сработал: тогда renderMessages покажет текстовый fallback `m.text`.
+   */
+  function renderUiMessage(m) {
+    var blocks = Array.isArray(m.blocks) ? m.blocks : [];
+    var reported = m.uiRendered || (m.uiRendered = {});
+    var reportedErrors = m.uiErrors || (m.uiErrors = {});
+    var rendered = false;
+
+    blocks.forEach(function (block) {
+      var reportKey = block.type + ':' + block.id;
+      var renderer = UI_BLOCK_RENDERERS[block.type];
+      if (!Object.prototype.hasOwnProperty.call(UI_BLOCK_RENDERERS, block.type) || typeof renderer !== 'function') {
+        if (!Object.prototype.hasOwnProperty.call(warnedUiTypes, block.type)) {
+          warnedUiTypes[block.type] = true;
+          console.info('[mono widget] ui block has no renderer:', block.type);
+        }
+        if (!reportedErrors[reportKey]) {
+          reportedErrors[reportKey] = true;
+          reportEvent('ui_block_error', { block: block.type, reason: 'no_renderer' });
+        }
+        return;
+      }
+      try {
+        var node = renderer(block, m);
+        if (node) {
+          messagesEl.appendChild(node);
+          rendered = true;
+          if (!reported[reportKey]) {
+            reported[reportKey] = true;
+            reportEvent('ui_block_rendered', { block: block.type, version: block.version });
+          }
+        }
+      } catch (error) {
+        console.warn('[mono widget] ui block renderer failed:', block.type, error);
+        if (!reportedErrors[reportKey]) {
+          reportedErrors[reportKey] = true;
+          reportEvent('ui_block_error', { block: block.type, reason: 'render_failed' });
+        }
+      }
+    });
+
+    return rendered;
+  }
+
+  function padTwo(value) {
+    return value < 10 ? '0' + value : String(value);
+  }
+
+  function parseTimestamp(value) {
+    if (typeof value === 'number' && isFinite(value)) return value;
+    if (typeof value === 'string' && value) {
+      var parsed = Date.parse(value);
+      if (isFinite(parsed)) return parsed;
+    }
+    return 0;
+  }
+
+  function formatElapsed(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    var minutes = Math.floor(total / 60);
+    var seconds = total % 60;
+    if (minutes >= 60) {
+      return Math.floor(minutes / 60) + ':' + padTwo(minutes % 60) + ':' + padTwo(seconds);
+    }
+    return padTwo(minutes) + ':' + padTwo(seconds);
+  }
+
+  function stopHandoffTimer() {
+    if (handoffTimer !== null) {
+      window.clearInterval(handoffTimer);
+      handoffTimer = null;
+    }
+  }
+
+  function updateHandoffTimers() {
+    var nodes = messagesEl.querySelectorAll('[data-handoff-started]');
+    if (!nodes.length) {
+      stopHandoffTimer();
+      return;
+    }
+    for (var index = 0; index < nodes.length; index += 1) {
+      var startedAt = parseTimestamp(nodes[index].getAttribute('data-handoff-started'));
+      if (startedAt > 0) nodes[index].textContent = formatElapsed(Date.now() - startedAt);
+    }
+  }
+
+  function ensureHandoffTimer() {
+    if (handoffTimer !== null) {
+      updateHandoffTimers();
+      return;
+    }
+    handoffTimer = window.setInterval(updateHandoffTimers, 10000);
+    updateHandoffTimers();
+  }
+
+  function managerFrom(blockManager) {
+    var manager = {};
+    var sources = [widgetManager, blockManager];
+    for (var index = 0; index < sources.length; index += 1) {
+      var source = sources[index];
+      if (!source || typeof source !== 'object') continue;
+      if (!manager.name && typeof source.name === 'string' && source.name.trim()) {
+        manager.name = source.name.trim().slice(0, 60);
+      }
+      if (!manager.role && typeof source.role === 'string' && source.role.trim()) {
+        manager.role = source.role.trim().slice(0, 60);
+      }
+      if (
+        !manager.responseTimeText &&
+        typeof source.responseTimeText === 'string' &&
+        source.responseTimeText.trim()
+      ) {
+        manager.responseTimeText = source.responseTimeText.trim().slice(0, 60);
+      }
+    }
+    return manager;
+  }
+
+  function managerInitial(name) {
+    var value = String(name || '').trim();
+    return value ? value.charAt(0).toUpperCase() : 'A';
+  }
+
+  /**
+   * Handoff-блок: тонкая линия «передаю», карточка менеджера и таймер ожидания.
+   * Имя и ETA приходят из конфига/блока; если их нет, показываем нейтрального
+   * администратора и не выдумываем срок ответа.
+   */
+  function buildHandoffCard(block) {
+    var props = block.props && typeof block.props === 'object' ? block.props : {};
+    var copy = props.copy && typeof props.copy === 'object' ? props.copy : {};
+    var manager = managerFrom(props.manager);
+    var startedAt = parseTimestamp(props.startedAt) || handoffStartedAt || Date.now();
+    handoffStartedAt = startedAt;
+
+    var wrapper = document.createElement('div');
+    wrapper.className = 'handoff';
+
+    var system = document.createElement('div');
+    system.className = 'handoff-system';
+    system.textContent =
+      typeof copy.systemLine === 'string' && copy.systemLine.trim()
+        ? copy.systemLine.trim()
+        : t('handoffLine');
+    wrapper.appendChild(system);
+
+    var card = document.createElement('div');
+    card.className = 'handoff-card' + (managerConnected ? ' is-connected' : '');
+    card.setAttribute('role', 'status');
+
+    var avatar = document.createElement('div');
+    avatar.className = 'handoff-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = managerInitial(manager.name);
+
+    var body = document.createElement('div');
+    body.className = 'handoff-copy';
+
+    var name = document.createElement('div');
+    name.className = 'handoff-name';
+    var displayName = manager.name || t('handoffDefaultRole');
+    name.textContent = manager.name && manager.role ? displayName + ' · ' + manager.role : displayName;
+
+    var meta = document.createElement('div');
+    meta.className = 'handoff-meta';
+
+    if (managerConnected) {
+      meta.textContent =
+        typeof copy.connected === 'string' && copy.connected.trim()
+          ? copy.connected.trim()
+          : t('managerJoined');
+    } else {
+      var waitingText =
+        typeof copy.waiting === 'string' && copy.waiting.trim()
+          ? copy.waiting.trim()
+          : manager.responseTimeText || t('handoffWaiting');
+      meta.textContent = waitingText + ' ';
+      var timer = document.createElement('span');
+      timer.className = 'handoff-timer';
+      timer.setAttribute('data-handoff-started', String(startedAt));
+      timer.textContent = formatElapsed(Date.now() - startedAt);
+      meta.appendChild(timer);
+    }
+
+    body.appendChild(name);
+    body.appendChild(meta);
+
+    var dot = document.createElement('span');
+    dot.className = 'handoff-dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    card.appendChild(avatar);
+    card.appendChild(body);
+    card.appendChild(dot);
+    wrapper.appendChild(card);
+    return wrapper;
+  }
+
+  UI_BLOCK_RENDERERS.handoff = buildHandoffCard;
+
+  function passDateParts(value) {
+    var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
+    if (!match) return null;
+    return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  }
+
+  function passTimeParts(value) {
+    var match = /^(\d{2}):(\d{2})$/.exec(String(value || '').trim());
+    if (!match) return null;
+    return { hours: Number(match[1]), minutes: Number(match[2]) };
+  }
+
+  function formatPassDate(value, code) {
+    var parts = passDateParts(value);
+    if (!parts) return String(value || '');
+    try {
+      var date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+      var locale = code === 'ka' ? 'ka-GE' : code === 'en' ? 'en-US' : 'ru-RU';
+      return new Intl.DateTimeFormat(locale, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(date);
+    } catch (error) {
+      return value;
+    }
+  }
+
+  function icsStamp(timestamp) {
+    var date = new Date(timestamp);
+    return (
+      date.getUTCFullYear() +
+      padTwo(date.getUTCMonth() + 1) +
+      padTwo(date.getUTCDate()) +
+      'T' +
+      padTwo(date.getUTCHours()) +
+      padTwo(date.getUTCMinutes()) +
+      padTwo(date.getUTCSeconds()) +
+      'Z'
+    );
+  }
+
+  function icsEscape(value) {
+    return String(value || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/\r?\n/g, '\\n')
+      .replace(/,/g, '\\,')
+      .replace(/;/g, '\\;');
+  }
+
+  /**
+   * .ics собирается в браузере: сервер не должен знать часовой пояс календаря
+   * пользователя. Тбилиси — UTC+4 без DST, поэтому время переводим в UTC.
+   */
+  function buildPassIcs(appointment, reference, code) {
+    var date = passDateParts(appointment.date);
+    var time = passTimeParts(appointment.time);
+    if (!date || !time) return '';
+
+    var duration = typeof appointment.durationMin === 'number' ? appointment.durationMin : 60;
+    duration = Math.max(5, Math.min(480, Math.round(duration)));
+    var start = Date.UTC(date.year, date.month - 1, date.day, time.hours - 4, time.minutes, 0, 0);
+    var end = start + duration * 60000;
+
+    var lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//mono.//AI Concierge//' + String(code || 'ru').toUpperCase(),
+      'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      'UID:mono-' + reference + '@mono-79im.onrender.com',
+      'DTSTAMP:' + icsStamp(Date.now()),
+      'DTSTART:' + icsStamp(start),
+      'DTEND:' + icsStamp(end),
+      'SUMMARY:' + icsEscape((appointment.service || '') + (widgetName ? ' · ' + widgetName : '')),
+      'DESCRIPTION:' +
+        icsEscape(
+          (reference ? tFor(code, 'passRefLabel') + ' ' + reference + '. ' : '') +
+            tFor(code, 'passNote'),
+        ),
+      'STATUS:TENTATIVE',
+    ];
+    if (appointment.address) lines.push('LOCATION:' + icsEscape(appointment.address));
+    lines.push('END:VEVENT', 'END:VCALENDAR');
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  function downloadPassIcs(appointment, reference, code) {
+    var ics = buildPassIcs(appointment, reference, code);
+    if (!ics) {
+      console.warn('[mono widget] cannot build .ics: invalid date or time');
+      return;
+    }
+
+    try {
+      var blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      var url = window.URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = 'mono-' + (reference || 'booking') + '.ics';
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      window.setTimeout(function () {
+        if (link.parentNode) link.parentNode.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      }, 1000);
+    } catch (error) {
+      console.warn('[mono widget] .ics download failed:', error);
+    }
+  }
+
+  function buildPassQrPanel(qr, reference, blockId, code) {
+    if (
+      !qr ||
+      typeof qr.dataUrl !== 'string' ||
+      qr.dataUrl.indexOf('data:image/png;base64,') !== 0 ||
+      qr.dataUrl.length > 24000
+    ) {
+      return null;
+    }
+
+    var panel = document.createElement('div');
+    panel.className = 'pass-qr';
+    panel.id = 'pass-qr-' + blockId;
+    panel.hidden = true;
+
+    var image = document.createElement('img');
+    image.src = qr.dataUrl;
+    image.alt = typeof qr.alt === 'string' && qr.alt.trim() ? qr.alt.trim() : tFor(code, 'passQrHint');
+    image.width = 84;
+    image.height = 84;
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.addEventListener('error', function () {
+      panel.hidden = true;
+    });
+
+    var text = document.createElement('div');
+    text.className = 'pass-qr-text';
+    text.textContent = tFor(code, 'passQrHint') + (reference ? ' · ' + reference : '');
+
+    panel.appendChild(image);
+    panel.appendChild(text);
+    return panel;
+  }
+
+  function buildPassAction(action, appointment, reference, qrPanel, code) {
+    if (!action || typeof action !== 'object') return null;
+    var label = typeof action.label === 'string' ? action.label.trim() : '';
+    if (!label) return null;
+
+    if (action.id === 'directions' || action.id === 'call') {
+      var href = typeof action.href === 'string' ? action.href : '';
+      if (!/^(https:|tel:)/i.test(href)) return null;
+      var link = document.createElement('a');
+      link.className = 'pass-action';
+      link.href = href;
+      link.textContent = label;
+      if (action.id === 'directions') {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+      link.addEventListener('click', function () {
+        reportEvent('pass_action', { action: action.id, reference: reference });
+      });
+      return link;
+    }
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pass-action';
+    button.textContent = label;
+
+    if (action.id === 'ics') {
+      button.addEventListener('click', function () {
+        reportEvent('pass_action', { action: 'ics', reference: reference });
+        downloadPassIcs(appointment, reference, code);
+      });
+      return button;
+    }
+
+    if (action.id === 'reschedule') {
+      button.addEventListener('click', function () {
+        reportEvent('pass_action', { action: 'reschedule', reference: reference });
+        sendMessage(tFor(code, 'passRescheduleMessage', reference));
+      });
+      return button;
+    }
+
+    if (action.id === 'qr' && qrPanel) {
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-controls', qrPanel.id);
+      button.addEventListener('click', function () {
+        reportEvent('pass_action', { action: 'qr', reference: reference });
+        var open = qrPanel.hidden;
+        qrPanel.hidden = !open;
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        button.textContent = open ? tFor(code, 'passHideQr') : tFor(code, 'passShowQr');
+      });
+      return button;
+    }
+
+    return null;
+  }
+
+  function appendPassMeta(parent, label, value) {
+    if (typeof value !== 'string' || !value.trim()) return;
+    var line = document.createElement('span');
+    line.textContent = label + ': ' + value.trim();
+    parent.appendChild(line);
+  }
+
+  /**
+   * Appointment Pass: «билет» с крупной датой, reference, действиями и QR.
+   * Значения приходят только из серверного блока; HTML не собираем.
+   */
+  function buildAppointmentPassCard(block, m) {
+    var props = block.props && typeof block.props === 'object' ? block.props : {};
+    var appointment =
+      props.appointment && typeof props.appointment === 'object' ? props.appointment : {};
+    var copy = props.copy && typeof props.copy === 'object' ? props.copy : {};
+    var code = props.lang === 'ka' || props.lang === 'en' ? props.lang : 'ru';
+    var reference = typeof props.reference === 'string' ? props.reference.trim() : '';
+    if (!m.passReported) {
+      m.passReported = true;
+      reportEvent('pass_viewed', {
+        status: props.status === 'confirmed' ? 'confirmed' : 'requested',
+        reference: reference,
+      });
+    }
+    var appointmentForIcs = {
+      date: appointment.date,
+      time: appointment.time,
+      service: appointment.service,
+      durationMin: appointment.durationMin,
+      address: appointment.address,
+    };
+
+    var card = document.createElement('div');
+    card.className = 'pass';
+    card.setAttribute('role', 'status');
+
+    var head = document.createElement('div');
+    head.className = 'pass-head';
+    head.appendChild(ICONS.check(14));
+    var status = document.createElement('span');
+    status.textContent =
+      typeof copy.statusLabel === 'string' && copy.statusLabel.trim()
+        ? copy.statusLabel.trim()
+        : tFor(code, props.status === 'confirmed' ? 'passConfirmed' : 'passRequested');
+    head.appendChild(status);
+    if (reference) {
+      var ref = document.createElement('span');
+      ref.className = 'pass-ref';
+      ref.textContent = reference;
+      head.appendChild(ref);
+    }
+    card.appendChild(head);
+
+    var rule = document.createElement('hr');
+    rule.className = 'pass-rule';
+    card.appendChild(rule);
+
+    var date = document.createElement('div');
+    date.className = 'pass-date';
+    date.textContent = formatPassDate(appointment.date, code);
+    if (date.textContent) card.appendChild(date);
+
+    var time = document.createElement('div');
+    time.className = 'pass-time';
+    time.textContent = typeof appointment.time === 'string' ? appointment.time : '';
+    if (time.textContent) card.appendChild(time);
+
+    var service = document.createElement('div');
+    service.className = 'pass-service';
+    service.textContent = typeof appointment.service === 'string' ? appointment.service : '';
+    if (service.textContent) card.appendChild(service);
+
+    var meta = document.createElement('div');
+    meta.className = 'pass-meta';
+    appendPassMeta(meta, tFor(code, 'passSpecialist'), appointment.specialist);
+    appendPassMeta(meta, tFor(code, 'passAddress'), appointment.address);
+    appendPassMeta(meta, tFor(code, 'passPrice'), appointment.priceText);
+    appendPassMeta(meta, tFor(code, 'labelPhone'), appointment.phoneMasked);
+    if (typeof appointment.durationMin === 'number' && appointment.durationMin > 0) {
+      appendPassMeta(meta, tFor(code, 'passDuration'), tFor(code, 'passMinutes', appointment.durationMin));
+    }
+    if (meta.childNodes.length) card.appendChild(meta);
+
+    var actions = document.createElement('div');
+    actions.className = 'pass-actions';
+    var qrPanel = buildPassQrPanel(props.qr, reference, block.id, code);
+    var listed = Array.isArray(props.actions) ? props.actions : [];
+    for (var index = 0; index < listed.length; index += 1) {
+      var node = buildPassAction(listed[index], appointmentForIcs, reference, qrPanel, code);
+      if (node) actions.appendChild(node);
+    }
+    if (actions.childNodes.length) card.appendChild(actions);
+    if (qrPanel) card.appendChild(qrPanel);
+
+    var note = document.createElement('div');
+    note.className = 'pass-note';
+    note.textContent =
+      typeof copy.note === 'string' && copy.note.trim() ? copy.note.trim() : tFor(code, 'passNote');
+    if (note.textContent) card.appendChild(note);
+
+    if (typeof copy.prep === 'string' && copy.prep.trim()) {
+      var prep = document.createElement('div');
+      prep.className = 'pass-prep';
+      prep.textContent = copy.prep.trim();
+      card.appendChild(prep);
+    }
+    if (typeof copy.disclaimer === 'string' && copy.disclaimer.trim()) {
+      var disclaimer = document.createElement('div');
+      disclaimer.className = 'pass-note';
+      disclaimer.textContent = copy.disclaimer.trim();
+      card.appendChild(disclaimer);
+    }
+
+    return card;
+  }
+
+  UI_BLOCK_RENDERERS.appointment_pass = buildAppointmentPassCard;
+
+  function passBlockFrom(blocks) {
+    for (var index = 0; index < blocks.length; index += 1) {
+      if (blocks[index] && blocks[index].type === 'appointment_pass') return blocks[index];
+    }
+    return null;
+  }
+
+  /**
+   * На перезагрузке нельзя восстанавливать полный pass: в нём телефон и QR.
+   * Храним только reference/дату/время/услугу/статус/язык — этого хватает,
+   * чтобы показать компактную карточку без PII.
+   */
+  function readPassSummary() {
+    try {
+      var raw = window.localStorage.getItem(passStorageKey);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || typeof data !== 'object') return null;
+      if (typeof data.reference !== 'string' || !/^[A-Z]{2,4}-[A-HJ-NP-Z2-9]{4,8}$/.test(data.reference)) {
+        return null;
+      }
+      if (typeof data.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) return null;
+      if (typeof data.time !== 'string' || !/^\d{2}:\d{2}$/.test(data.time)) return null;
+      if (typeof data.service !== 'string' || !data.service.trim()) return null;
+      if (data.status !== 'requested' && data.status !== 'confirmed') return null;
+      return {
+        reference: data.reference,
+        date: data.date,
+        time: data.time,
+        service: data.service.trim().slice(0, 120),
+        status: data.status,
+        lang: data.lang === 'ka' || data.lang === 'en' ? data.lang : 'ru',
+      };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writePassSummary(pass) {
+    var props = pass && pass.props && typeof pass.props === 'object' ? pass.props : null;
+    var appointment = props && props.appointment && typeof props.appointment === 'object' ? props.appointment : null;
+    if (!props || !appointment) return;
+
+    try {
+      window.localStorage.setItem(
+        passStorageKey,
+        JSON.stringify({
+          reference: props.reference,
+          date: appointment.date,
+          time: appointment.time,
+          service: appointment.service,
+          status: props.status === 'confirmed' ? 'confirmed' : 'requested',
+          lang: props.lang,
+        }),
+      );
+    } catch (error) {
+      /* приватный режим — summary просто не переживёт перезагрузку */
+    }
+  }
+
+  function clearPassSummary() {
+    try {
+      window.localStorage.removeItem(passStorageKey);
+    } catch (error) {
+      /* noop */
+    }
+  }
+
+  function buildPassSummaryBlock(summary) {
+    var code = summary.lang === 'ka' || summary.lang === 'en' ? summary.lang : 'ru';
+    return {
+      type: 'appointment_pass',
+      version: 1,
+      id: 'pass_summary',
+      props: {
+        status: summary.status,
+        reference: summary.reference,
+        lang: code,
+        appointment: {
+          date: summary.date,
+          time: summary.time,
+          service: summary.service,
+        },
+        actions: [{ id: 'reschedule', label: tFor(code, 'passReschedule') }],
+        createdAt: new Date().toISOString(),
+      },
+    };
+  }
+
+  function newIdempotencyKey() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+    } catch (error) {
+      /* старый браузер — ниже есть текстовый запасной ключ */
+    }
+    return 'idem_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+
+  function canvasDays(props) {
+    return Array.isArray(props.days) ? props.days : [];
+  }
+
+  function canvasFindDay(props, date) {
+    var days = canvasDays(props);
+    for (var index = 0; index < days.length; index += 1) {
+      if (days[index] && days[index].date === date) return days[index];
+    }
+    return null;
+  }
+
+  function canvasFindSlot(day, time) {
+    if (!day || !Array.isArray(day.slots)) return null;
+    for (var index = 0; index < day.slots.length; index += 1) {
+      if (day.slots[index] && day.slots[index].time === time) return day.slots[index];
+    }
+    return null;
+  }
+
+  function canvasStateFor(m, props) {    if (!m.canvasState || typeof m.canvasState !== 'object') {
+      m.canvasState = {
+        service: props.service && typeof props.service.name === 'string' ? props.service.name : '',
+        date: '',
+        time: '',
+        name: props.prefill && typeof props.prefill.name === 'string' ? props.prefill.name : '',
+        phone: props.prefill && typeof props.prefill.phone === 'string' ? props.prefill.phone : '',
+        error: '',
+        submitting: false,
+        idempotencyKey: '',
+      };
+      if (props.selection && typeof props.selection.date === 'string') {
+        m.canvasState.date = props.selection.date;
+      }
+      if (props.selection && typeof props.selection.time === 'string') {
+        m.canvasState.time = props.selection.time;
+      }
+    }
+
+    var state = m.canvasState;
+    if (props.error && props.error.message && !state.error) state.error = String(props.error.message);
+
+    var day = state.date ? canvasFindDay(props, state.date) : null;
+    if (!day) {
+      state.date = '';
+      state.time = '';
+      return state;
+    }
+    if (state.time) {
+      var selectedSlot = canvasFindSlot(day, state.time);
+      if (!selectedSlot || selectedSlot.disabled) state.time = '';
+    }
+    return state;
+  }
+
+  function reportCanvasSlotsViewed(m, props, state) {
+    if (!state.date) return;
+    if (!m.slotReports) m.slotReports = {};
+    if (m.slotReports[state.date]) return;
+    m.slotReports[state.date] = true;
+    var day = canvasFindDay(props, state.date);
+    reportEvent('slot_viewed', {
+      date: state.date,
+      slots_count: day && Array.isArray(day.slots) ? day.slots.length : 0,
+    });
+  }
+
+  function handleCanvasSuccess(m, data, uiBlocks) {
+    var pass = passBlockFrom(uiBlocks);
+    if (pass) writePassSummary(pass);
+
+    var index = messages.indexOf(m);
+    if (index !== -1) messages.splice(index, 1);
+
+    if (uiBlocks.length) {
+      push({
+        role: 'assistant',
+        kind: 'ui',
+        blocks: uiBlocks,
+        text: typeof data.reply === 'string' ? data.reply.trim() : '',
+      });
+      return;
+    }
+
+    // Ответ без UI (старый сервер/сбой pass): показываем legacy-карточку.
+    if (data && data.type === 'booking_card' && data.appointment && typeof data.appointment === 'object') {
+      var appointment = data.appointment;
+      messages.push({
+        role: 'assistant',
+        kind: 'booking_card',
+        text: typeof data.reply === 'string' && data.reply.trim() ? data.reply.trim() : t('bookingCardTitle'),
+        appointment: {
+          name: typeof appointment.name === 'string' ? appointment.name : '',
+          phone: typeof appointment.phone === 'string' ? appointment.phone : '',
+          date: typeof appointment.date === 'string' ? appointment.date : '',
+          service: typeof appointment.service === 'string' ? appointment.service : '',
+        },
+      });
+      saveHistory();
+      renderMessages();
+      return;
+    }
+
+    push({
+      role: 'assistant',
+      text: typeof data.reply === 'string' && data.reply.trim() ? data.reply.trim() : t('noReply'),
+    });
+  }
+
+  function handleCanvasResult(m, result, code) {
+    var data = result && result.data && typeof result.data === 'object' ? result.data : {};
+    var uiBlocks = readUiPayload(data);
+
+    if (result.status === 200) {
+      // Успех canvas — это pass/booking_card. Текстовый ответ (например,
+      // исчерпанный лимит) не должен молча стирать выбранный слот.
+      if (!uiBlocks.length && data.type !== 'booking_card') {
+        if (m.canvasState) {
+          m.canvasState.submitting = false;
+          m.canvasState.error =
+            typeof data.reply === 'string' && data.reply.trim()
+              ? data.reply.trim()
+              : tFor(code, 'netError');
+        }
+        renderMessages();
+        return;
+      }
+      handleCanvasSuccess(m, data, uiBlocks);
+      return;
+    }
+
+    if (result.status === 409 && m.canvasState) {
+      if (uiBlocks.length) m.blocks = uiBlocks;
+      m.canvasState.error =
+        typeof data.reply === 'string' && data.reply.trim()
+          ? data.reply.trim()
+          : tFor(code, 'canvasConflict');
+      m.canvasState.idempotencyKey = '';
+      m.canvasState.time = '';
+      m.canvasState.submitting = false;
+      renderMessages();
+      return;
+    }
+
+    if (m.canvasState) {
+      m.canvasState.submitting = false;
+      m.canvasState.error =
+        typeof data.error === 'string' && data.error.trim()
+          ? data.error.trim()
+          : tFor(code, 'netError');
+    }
+    renderMessages();
+  }
+
+  function submitCanvas(m, state, props, code, confirmBtn) {
+    var service = String(state.service || '').trim();
+    var name = String(state.name || '').trim();
+    var phone = String(state.phone || '').trim();
+
+    if (!service) {
+      state.error = tFor(code, 'canvasErrorService');
+      renderMessages();
+      return;
+    }
+    if (!state.date) {
+      state.error = tFor(code, 'canvasErrorDate');
+      renderMessages();
+      return;
+    }
+    if (!state.time) {
+      state.error = tFor(code, 'canvasErrorTime');
+      renderMessages();
+      return;
+    }
+    if (name.length < 2) {
+      state.error = tFor(code, 'canvasErrorName');
+      renderMessages();
+      return;
+    }
+    if (phone.replace(/\D/g, '').length < 6) {
+      state.error = tFor(code, 'canvasErrorPhone');
+      renderMessages();
+      return;
+    }
+
+    state.error = '';
+    state.submitting = true;
+    if (!state.idempotencyKey) state.idempotencyKey = newIdempotencyKey();
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = tFor(code, 'canvasSending');
+    }
+    setLoading(true);
+
+    withTimeout(
+      fetch(apiBase + '/api/widget/chat/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          api_key: apiKey,
+          dialog_id: dialogId,
+          action: {
+            type: 'booking_confirm',
+            service: service,
+            date: state.date,
+            time: state.time,
+            name: name,
+            phone: phone,
+            idempotency_key: state.idempotencyKey,
+            lang: code,
+          },
+        }),
+        credentials: 'omit',
+      }),
+      REQUEST_TIMEOUT,
+    )
+      .then(function (res) {
+        return res
+          .json()
+          .catch(function () {
+            return {};
+          })
+          .then(function (data) {
+            return { status: res.status, data: data };
+          });
+      })
+      .then(function (result) {
+        setLoading(false);
+        if (m.canvasState) m.canvasState.submitting = false;
+        handleCanvasResult(m, result, code);
+      })
+      .catch(function () {
+        setLoading(false);
+        if (m.canvasState) {
+          m.canvasState.submitting = false;
+          m.canvasState.error = tFor(code, 'netError');
+        }
+        renderMessages();
+      });
+  }
+
+  function buildCanvasServiceField(state, code) {
+    var field = document.createElement('div');
+    field.className = 'canvas-field';
+    var label = document.createElement('label');
+    label.className = 'canvas-label';
+    label.textContent = tFor(code, 'canvasService');
+    var input = document.createElement('input');
+    input.className = 'canvas-input';
+    input.type = 'text';
+    input.value = state.service || '';
+    input.placeholder = tFor(code, 'canvasServicePlaceholder');
+    input.autocomplete = 'off';
+    input.addEventListener('input', function () {
+      state.service = input.value;
+      state.error = '';
+    });
+    field.appendChild(label);
+    field.appendChild(input);
+    return field;
+  }
+
+  function buildCanvasDayStrip(props, state, code) {
+    var days = canvasDays(props);
+    if (!days.length) {
+      var empty = document.createElement('div');
+      empty.className = 'canvas-hint';
+      empty.textContent = tFor(code, 'canvasNoSlots');
+      return empty;
+    }
+
+    var strip = document.createElement('div');
+    strip.className = 'canvas-days';
+    days.forEach(function (day) {
+      if (!day || typeof day.date !== 'string') return;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'canvas-day' + (state.date === day.date ? ' is-selected' : '');
+      button.textContent = typeof day.label === 'string' && day.label ? day.label : day.date;
+      button.setAttribute('aria-pressed', state.date === day.date ? 'true' : 'false');
+      button.addEventListener('click', function () {
+        if (state.date === day.date) return;
+        state.date = day.date;
+        state.time = '';
+        state.error = '';
+        state.idempotencyKey = '';
+        renderMessages();
+      });
+      strip.appendChild(button);
+    });
+    return strip;
+  }
+
+  function buildCanvasTimeGrid(props, state, code) {
+    var day = canvasFindDay(props, state.date);
+    var grid = document.createElement('div');
+    grid.className = 'canvas-times';
+
+    if (!day || !Array.isArray(day.slots) || day.slots.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'canvas-hint';
+      empty.textContent = tFor(code, 'canvasNoSlots');
+      return empty;
+    }
+
+    day.slots.forEach(function (slot) {
+      if (!slot || typeof slot.time !== 'string') return;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'canvas-time' + (state.time === slot.time ? ' is-selected' : '');
+      button.textContent = slot.time;
+      button.disabled = Boolean(slot.disabled);
+      button.setAttribute('aria-pressed', state.time === slot.time ? 'true' : 'false');
+      button.addEventListener('click', function () {
+        if (button.disabled) return;
+        state.time = slot.time;
+        state.error = '';
+        state.idempotencyKey = '';
+        reportEvent('slot_selected', { date: state.date, time: slot.time });
+        renderMessages();
+      });
+      grid.appendChild(button);
+    });
+    return grid;
+  }
+
+  function buildCanvasContact(state, code) {
+    var wrap = document.createElement('div');
+    wrap.className = 'canvas-field';
+    var label = document.createElement('div');
+    label.className = 'canvas-label';
+    label.textContent = tFor(code, 'canvasContact');
+    wrap.appendChild(label);
+
+    var row = document.createElement('div');
+    row.className = 'canvas-contact';
+
+    function field(labelText, key, type, autocomplete, placeholder) {
+      var fieldWrap = document.createElement('div');
+      fieldWrap.className = 'canvas-field';
+      var fieldLabel = document.createElement('label');
+      fieldLabel.className = 'canvas-label';
+      fieldLabel.textContent = labelText;
+      var input = document.createElement('input');
+      input.className = 'canvas-input';
+      input.type = type;
+      input.value = state[key] || '';
+      input.placeholder = placeholder;
+      input.autocomplete = autocomplete;
+      input.addEventListener('input', function () {
+        state[key] = input.value;
+        state.error = '';
+      });
+      fieldWrap.appendChild(fieldLabel);
+      fieldWrap.appendChild(input);
+      row.appendChild(fieldWrap);
+    }
+
+    field(tFor(code, 'labelName'), 'name', 'text', 'name', tFor(code, 'placeholderName'));
+    field(tFor(code, 'labelPhone'), 'phone', 'tel', 'tel', tFor(code, 'placeholderPhone'));
+    wrap.appendChild(row);
+    return wrap;
+  }
+
+  /**
+   * Canvas: услуга → дата → время → контакты. Состояние живёт на сообщении
+   * (`m.canvasState`), поэтому перерисовка чата не теряет выбор. Подтверждение
+   * уходит в /api/widget/chat как action, без вызова модели.
+   */
+  function buildBookingCanvasCard(block, m) {
+    var props = block.props && typeof block.props === 'object' ? block.props : {};
+    var code = props.lang === 'ka' || props.lang === 'en' ? props.lang : 'ru';
+    var state = canvasStateFor(m, props);
+
+    var card = document.createElement('div');
+    card.className = 'canvas';
+    card.setAttribute('role', 'group');
+    card.setAttribute('aria-label', tFor(code, 'canvasTitle'));
+
+    var head = document.createElement('div');
+    head.className = 'canvas-head';
+    var title = document.createElement('div');
+    title.className = 'canvas-title';
+    title.textContent =
+      props.copy && typeof props.copy.title === 'string' && props.copy.title.trim()
+        ? props.copy.title.trim()
+        : tFor(code, 'canvasTitle');
+    var sub = document.createElement('div');
+    sub.className = 'canvas-sub';
+    sub.textContent =
+      props.copy && typeof props.copy.subtitle === 'string' && props.copy.subtitle.trim()
+        ? props.copy.subtitle.trim()
+        : state.service || tFor(code, 'canvasServicePlaceholder');
+    head.appendChild(title);
+    head.appendChild(sub);
+    card.appendChild(head);
+
+    card.appendChild(buildCanvasServiceField(state, code));
+
+    var dateLabel = document.createElement('div');
+    dateLabel.className = 'canvas-label';
+    dateLabel.textContent = tFor(code, 'canvasDate');
+    card.appendChild(dateLabel);
+    card.appendChild(buildCanvasDayStrip(props, state, code));
+
+    if (state.date) {
+      var timeLabel = document.createElement('div');
+      timeLabel.className = 'canvas-label';
+      timeLabel.textContent = tFor(code, 'canvasTime');
+      card.appendChild(timeLabel);
+      card.appendChild(buildCanvasTimeGrid(props, state, code));
+      reportCanvasSlotsViewed(m, props, state);
+    }
+
+    if (state.date && state.time) {
+      card.appendChild(buildCanvasContact(state, code));
+
+      var day = canvasFindDay(props, state.date);
+      var summary = document.createElement('div');
+      summary.className = 'canvas-summary';
+      var serviceSpan = document.createElement('span');
+      serviceSpan.textContent = state.service;
+      var whenSpan = document.createElement('span');
+      whenSpan.textContent = [day ? day.label : state.date, state.time].filter(Boolean).join(' · ');
+      summary.appendChild(serviceSpan);
+      summary.appendChild(whenSpan);
+      card.appendChild(summary);
+
+      var actions = document.createElement('div');
+      actions.className = 'canvas-actions';
+      var submit = document.createElement('button');
+      submit.type = 'button';
+      submit.className = 'canvas-submit';
+      submit.textContent = state.submitting ? tFor(code, 'canvasSending') : tFor(code, 'canvasConfirm');
+      submit.disabled = Boolean(state.submitting);
+      submit.addEventListener('click', function () {
+        submitCanvas(m, state, props, code, submit);
+      });
+      var back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'canvas-back';
+      back.textContent = tFor(code, 'canvasChange');
+      back.addEventListener('click', function () {
+        state.time = '';
+        state.error = '';
+        state.idempotencyKey = '';
+        renderMessages();
+      });
+      actions.appendChild(submit);
+      actions.appendChild(back);
+      card.appendChild(actions);
+    }
+
+    if (state.error) {
+      var error = document.createElement('div');
+      error.className = 'canvas-error';
+      error.setAttribute('role', 'alert');
+      error.textContent = state.error;
+      card.appendChild(error);
+    }
+
+    return card;
+  }
+
+  UI_BLOCK_RENDERERS.booking_canvas = buildBookingCanvasCard;
+
   function renderMessages() {
     messagesEl.textContent = '';
+    var assistantCount = 0;
 
     messages.forEach(function (m) {
+      if (m.kind === 'ui') {
+        if (renderUiMessage(m)) return;
+        // Рендерер для этого блока ещё не зарегистрирован (шаги 3/5/6):
+        // показываем текстовый fallback, а не пустоту.
+        if (!m.text) return;
+      }
+
       if (m.kind === 'form') {
         messagesEl.appendChild(buildBookingForm(m));
         return;
@@ -1542,7 +2959,10 @@
       messagesEl.appendChild(bubble);
 
       if (m.role === 'assistant' && !m.error) {
-        messagesEl.appendChild(buildFeedback(m));
+        assistantCount += 1;
+        // Оценка нужна после второго ответа, а не под приветствием: на первом
+        // экране две иконки выглядят как случайный мусор.
+        if (assistantCount >= 2) messagesEl.appendChild(buildFeedback(m));
       }
     });
 
@@ -1550,6 +2970,7 @@
       messagesEl.appendChild(quickReplies);
     }
 
+    if (waitingManager) ensureHandoffTimer();
     scrollToBottom();
   }
 
@@ -1988,11 +3409,15 @@
   /* ------------------------------------------------------------------ */
 
   var waitingManager = false;
+  var managerConnected = false;
+  var handoffStartedAt = 0;
+  var handoffTimer = null;
   var managerPollTimer = null;
   var managerPollBusy = false;
   /** id уже показанных ответов менеджера — polling не должен дублировать строки. */
   var seenManagerIds = {};
   var waitingStorageKey = 'mono-widget-waiting:' + apiKey;
+  var handoffStorageKey = 'mono-widget-handoff:' + apiKey;
 
   function rememberManagerIds() {
     messages.forEach(function (m) {
@@ -2005,18 +3430,37 @@
    * опрос /api/widget/messages раз в 3 секунды. Флаг хранится в sessionStorage,
    * чтобы после перезагрузки страницы пациент не потерял живого менеджера.
    */
-  function setWaitingManager(value) {
+  function setWaitingManager(value, startedAt) {
+    var wasWaiting = waitingManager;
     waitingManager = !!value;
 
-    try {
-      if (waitingManager) window.sessionStorage.setItem(waitingStorageKey, '1');
-      else window.sessionStorage.removeItem(waitingStorageKey);
-    } catch (e) {
-      /* приватный режим — режим живёт только в памяти */
+    if (waitingManager) {
+      if (!wasWaiting) managerConnected = false;
+      var parsedStart = parseTimestamp(startedAt);
+      handoffStartedAt = parsedStart > 0 ? parsedStart : handoffStartedAt > 0 ? handoffStartedAt : Date.now();
+      try {
+        window.sessionStorage.setItem(waitingStorageKey, '1');
+        window.sessionStorage.setItem(handoffStorageKey, new Date(handoffStartedAt).toISOString());
+      } catch (e) {
+        /* приватный режим — режим живёт только в памяти */
+      }
+    } else {
+      managerConnected = false;
+      handoffStartedAt = 0;
+      try {
+        window.sessionStorage.removeItem(waitingStorageKey);
+        window.sessionStorage.removeItem(handoffStorageKey);
+      } catch (e) {
+        /* приватный режим — режим живёт только в памяти */
+      }
     }
 
-    subtitle.textContent = waitingManager ? t('waitingManager') : t('helperStatus');
-    head.setAttribute('data-state', waitingManager ? 'waiting' : 'online');
+    subtitle.textContent = waitingManager
+      ? managerConnected
+        ? t('managerJoined')
+        : t('waitingManager')
+      : t('helperStatus');
+    head.setAttribute('data-state', waitingManager ? (managerConnected ? 'connected' : 'waiting') : 'online');
 
     input.placeholder = voiceListening
       ? t('voicePlaceholder')
@@ -2024,8 +3468,13 @@
         ? t('waitingPlaceholder')
         : t('message');
 
-    if (waitingManager) startManagerPolling();
-    else stopManagerPolling();
+    if (waitingManager) {
+      startManagerPolling();
+      ensureHandoffTimer();
+    } else {
+      stopManagerPolling();
+      stopHandoffTimer();
+    }
   }
 
   function startManagerPolling() {
@@ -2091,6 +3540,9 @@
         });
 
         if (added) {
+          managerConnected = true;
+          subtitle.textContent = t('managerJoined');
+          head.setAttribute('data-state', 'connected');
           saveHistory();
           renderMessages();
         }
@@ -2166,7 +3618,9 @@
     isOpen = true;
     panel.hidden = false;
     launcher.hidden = true;
+    syncViewport();
     input.focus();
+    window.setTimeout(syncViewport, 300);
     reportOpen();
   }
 
@@ -2244,6 +3698,23 @@
         },
       );
     });
+  }
+
+  /**
+   * Высота окна по visualViewport, а не по 100vh: на мобильном клавиатура
+   * уменьшает именно visualViewport, и фиксированный 100vh оставляет композер
+   * под ней. Функция вызывается на resize/scroll и после focus.
+   */
+  function syncViewport() {
+    var viewport = window.visualViewport;
+    var height = viewport && viewport.height ? viewport.height : window.innerHeight;
+    if (height > 0) root.style.setProperty('--mw-vv-height', Math.round(height) + 'px');
+
+    var offset = 0;
+    if (viewport && typeof viewport.offsetTop === 'number') {
+      offset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    }
+    root.style.setProperty('--mw-vv-offset', Math.round(offset) + 'px');
   }
 
   /**
@@ -2380,6 +3851,39 @@
       .then(function (data) {
         setLoading(false);
 
+        /**
+         * Новый сервер может прислать аддитивные UI-блоки. Старый скрипт
+         * это поле не знает, поэтому контракт не ломается: новый рисует
+         * блоки, а при отсутствии рендерера падает обратно в `reply`.
+         */
+        var uiBlocks = readUiPayload(data);
+        if (uiBlocks.length) {
+          var uiPass = passBlockFrom(uiBlocks);
+          if (uiPass) writePassSummary(uiPass);
+
+          if (data && data.type === 'human_escalation') {
+            setWaitingManager(true, handoffStartFromBlocks(uiBlocks));
+          }
+
+          // Новый pass заменяет legacy-карточку, но метрика брони остаётся.
+          if (data && data.type === 'booking_card') {
+            var uiAppointment =
+              data.appointment && typeof data.appointment === 'object' ? data.appointment : {};
+            reportEvent('booking_completed', {
+              kind: 'booking_card',
+              service: typeof uiAppointment.service === 'string' ? uiAppointment.service : '',
+            });
+          }
+
+          push({
+            role: 'assistant',
+            kind: 'ui',
+            blocks: uiBlocks,
+            text: typeof data.reply === 'string' ? data.reply.trim() : '',
+          });
+          return;
+        }
+
         // tool_call book_appointment уже сохранён сервером: показываем карточку.
         if (data && data.type === 'booking_card') {
           var appointment = data.appointment && typeof data.appointment === 'object' ? data.appointment : {};
@@ -2483,7 +3987,7 @@
     launcher.setAttribute('aria-label', t('openChat'));
     closeBtn.setAttribute('aria-label', t('closeChat'));
     typing.setAttribute('aria-label', t('typing'));
-    typingLabel.textContent = t('typingLabel');
+    typingLabel.textContent = t('thinking');
     input.placeholder = voiceListening
       ? t('voicePlaceholder')
       : waitingManager
@@ -2496,8 +4000,12 @@
     teaserClose.setAttribute('aria-label', t('teaserClose'));
     micBtn.setAttribute('aria-label', voiceListening ? t('voiceStop') : t('voiceStart'));
     micBtn.title = voiceListening ? t('voiceStop') : t('voiceStart');
-    subtitle.textContent = waitingManager ? t('waitingManager') : t('helperStatus');
-    head.setAttribute('data-state', waitingManager ? 'waiting' : 'online');
+    subtitle.textContent = waitingManager
+      ? managerConnected
+        ? t('managerJoined')
+        : t('waitingManager')
+      : t('helperStatus');
+    head.setAttribute('data-state', waitingManager ? (managerConnected ? 'connected' : 'waiting') : 'online');
     // Имя клиники важнее дефолтного «AI Консьерж»: после config оно уже
     // известно, и смена языка не должна его затирать.
     title.textContent = widgetName || t('widgetTitle');
@@ -2528,8 +4036,7 @@
    * клиент прислал leadButton: у клиники запись на приём, лишний CTA поверх
    * чата только путал бы пациента.
    */
-  function applyLeadConfig(config) {
-    var incoming = config && config.leadButton;
+  function applyLeadConfig(config) {    var incoming = config && config.leadButton;
     var incomingMode = config && config.mode;
     leadMode = Boolean(incomingMode === 'lead');
     bookingMode =
@@ -2564,6 +4071,27 @@
     }
   }
 
+  /** Контакт менеджера из config: только непустые строки, иначе null. */
+  function applyManagerConfig(config) {
+    var incoming = config && config.manager;
+    if (!incoming || typeof incoming !== 'object') {
+      widgetManager = null;
+      return;
+    }
+
+    var manager = {};
+    if (typeof incoming.name === 'string' && incoming.name.trim()) {
+      manager.name = incoming.name.trim().slice(0, 60);
+    }
+    if (typeof incoming.role === 'string' && incoming.role.trim()) {
+      manager.role = incoming.role.trim().slice(0, 60);
+    }
+    if (typeof incoming.responseTimeText === 'string' && incoming.responseTimeText.trim()) {
+      manager.responseTimeText = incoming.responseTimeText.trim().slice(0, 60);
+    }
+    widgetManager = Object.keys(manager).length > 0 ? manager : null;
+  }
+
   function mount() {
     // Кнопку-заглушку отрисовал сервер (components/widget/widget-launcher.tsx),
     // чтобы лаунчер был виден с первого кадра. Прячем её в том же синхронном
@@ -2574,7 +4102,18 @@
 
     document.body.appendChild(host);
 
+    // Клавиатура и адресная строка мобильного браузера меняют visualViewport,
+    // а не 100vh. Подписываемся до первого открытия, чтобы панель сразу знала
+    // реальную высоту.
+    syncViewport();
+    window.addEventListener('resize', syncViewport);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewport);
+      window.visualViewport.addEventListener('scroll', syncViewport);
+    }
+
     var stored = loadHistory();
+    var passSummary = readPassSummary();
     if (stored.length) {
       messages = stored;
       rememberManagerIds();
@@ -2587,12 +4126,20 @@
     // Перезагрузка во время диалога с менеджером: возвращаем режим ожидания,
     // иначе пациент останется на странице без опроса ответов.
     var waitingStored = false;
+    var storedHandoffStartedAt = '';
     try {
       waitingStored = window.sessionStorage.getItem(waitingStorageKey) === '1';
+      storedHandoffStartedAt = window.sessionStorage.getItem(handoffStorageKey) || '';
     } catch (e) {
       /* приватный режим — режим не переживает перезагрузку */
     }
-    if (waitingStored) setWaitingManager(true);
+    if (waitingStored) setWaitingManager(true, storedHandoffStartedAt);
+    if (waitingStored && messages.some(function (m) { return m.role === 'manager'; })) {
+      managerConnected = true;
+      subtitle.textContent = t('managerJoined');
+      head.setAttribute('data-state', 'connected');
+      renderMessages();
+    }
 
     fetchConfig().then(function (config) {
       if (!config) {
@@ -2618,6 +4165,7 @@
       // CTA «Оставить заявку» и сценарий заявки — после языка: подписи полей
       // по умолчанию берутся из словаря уже выбранного языка.
       applyLeadConfig(config);
+      applyManagerConfig(config);
 
       // quickReplies — новое имя; quick_replies оставлено для старых ответов API
       // (и закэшированного widget.js у клиентов).
@@ -2648,6 +4196,18 @@
         messages = [];
         push({ role: 'assistant', text: greeting });
       }
+
+      // Компактный pass после перезагрузки: только reference/дата/услуга,
+      // без телефона, QR и имени.
+      if (passSummary && !messages.some(function (m) { return m.kind === 'ui'; })) {
+        messages.push({
+          role: 'assistant',
+          kind: 'ui',
+          blocks: [buildPassSummaryBlock(passSummary)],
+          text: '',
+        });
+        renderMessages();
+      }
     });
 
     syncSendState();
@@ -2672,6 +4232,10 @@
 
   // Небольшой публичный API — пригодится для кнопок «открыть чат» на сайте.
   window.MonoWidget = {
+    /** Версия скрипта: новый сервер может проверить поддержку UI-блоков. */
+    version: 2,
+    /** Версия протокола блоков, которую понимает этот скрипт. */
+    uiVersion: 1,
     open: open,
     close: close,
     toggle: function () {
@@ -2702,6 +4266,7 @@
       messages = [];
       seenManagerIds = {};
       setWaitingManager(false);
+      clearPassSummary();
       try {
         window.localStorage.removeItem(storageKey);
       } catch (e) {

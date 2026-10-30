@@ -98,14 +98,15 @@ curl -X POST http://localhost:3101/api/widget/lead/ -H "Content-Type: applicatio
 
 ```html
 <script
-  src="https://mono-79im.onrender.com/widget.js"
+  src="https://mono-79im.onrender.com/widget.js?v=2"
   data-api-key="sk_live_<slug>"
   defer
 ></script>
 ```
 
 Ставится перед `</body>`. Виджет сам рисует кнопку и окно чата в Shadow DOM, поэтому
-CSS сайта на него не влияет.
+CSS сайта на него не влияет. Параметр `?v=2` — версия клиентского скрипта: без него
+браузер может отдать старую закэшированную версию.
 
 ## 6. Что сказать клинике
 

@@ -35,6 +35,12 @@ Supabase → ключ, подписка, домен.
   "lang": "ka",
   "mode": "booking",
   "leadButton": null,
+  "manager": {
+    "name": "Нино",
+    "role": "администратор",
+    "responseTimeText": "обычно за 2 минуты"
+  },
+  "uiV2": true,
   "demo": false
 }
 ```
@@ -42,9 +48,15 @@ Supabase → ключ, подписка, домен.
 Поля различаются по источнику:
 
 - self-serve добавляет `limit_exhausted`, `remaining`;
-- пилот добавляет `mode`, `leadButton`, `demo`;
+- пилот добавляет `mode`, `leadButton`, `manager`, `uiV2`, `demo`;
 - Supabase-клиент не отдаёт `mode`/`leadButton` (полей в таблице нет) и получает
   дефолтное оформление.
+
+`manager` — необязательный контакт человека для handoff-карточки. Если его нет,
+виджет пишет нейтральное «Администратор» и не обещает срок ответа. Поля
+`name`, `role`, `responseTimeText` обрезаются до 60 символов. `uiV2: false` —
+аварийный выключатель аддитивных UI-блоков; отсутствие поля означает
+«включено».
 
 База знаний в публичный конфиг **не входит**: `api_key` лежит в HTML страницы
 клиента, поэтому вместе с ним нельзя отдавать содержимое `knowledge_base`.
@@ -76,9 +88,40 @@ Supabase → ключ, подписка, домен.
 | Поле | Обяз. | Ограничения |
 |---|---|---|
 | `api_key` | да | ≤ 200 символов |
-| `message` | да | непустая, ≤ 1000 символов |
+| `message` | да, если нет `action` | непустая, ≤ 1000 символов |
 | `dialog_id` | нет | ≤ 120; иначе строится fallback по ключу и IP |
 | `history` | нет | до 12 реплик, каждая ≤ 1000 |
+| `action` | нет | `booking_confirm` из Booking Canvas; см. ниже |
+
+**Booking Canvas action (v2).** Вместо текста виджет может прислать
+подтверждение выбранного слота. LLM не вызывается; сервер проверяет слот,
+пишет заявку идемпотентно и возвращает `booking_card` + pass.
+
+```json
+{
+  "api_key": "sk_live_…",
+  "dialog_id": "d-123",
+  "action": {
+    "type": "booking_confirm",
+    "service": "чистка",
+    "date": "2026-11-05",
+    "time": "14:00",
+    "name": "Анна",
+    "phone": "+995 555 11 22 33",
+    "idempotency_key": "8c4e0f0e-3f8a-4d9e-9b7f-3b9f6f2c1a10",
+    "lang": "ru"
+  }
+}
+```
+
+- `200` — `booking_card` + `reference` + pass; повтор с тем же
+  `idempotency_key` возвращает ту же заявку.
+- `409` — слот занят/вне сетки; тело содержит `reply` и свежий `booking_canvas`
+  в `ui`, без создания лида.
+- `400` — невалидные поля/ключ идемпотентности; `403` — домен/подписка;
+  `429` — rate limit.
+- `uiV2: false` в конфиге клиента отключает canvas/pass; ответ остаётся
+  legacy-карточкой/текстом.
 
 **Rate limit:** 10 запросов в минуту на пару `api_key + IP`; дополнительно
 60/мин на IP и 60/мин на `api_key` — против ротации ключа или прокси. Счётчик
@@ -91,8 +134,9 @@ Supabase → ключ, подписка, домен.
 { "reply": "Чистка — от 100 GEL, 45 минут. Записать вас?" }
 ```
 
-Ответ на «хочу записаться» без названного времени — тот же вариант `reply`
-(без `type`): сервер сам отдаёт свободные окна, не вызывая модель.
+Ответ на «хочу записаться» без названного времени — тот же `reply`, но с
+`ui_version: 1` и `booking_canvas` для `widget.js?v=2`: сервер сам отдаёт
+свободные окна, не вызывая модель. Старый виджет видит только `reply`.
 
 ```json
 { "reply": "Записываю на «чистка». На какое время вас записать? Свободно: 06.11 (чт) — 10:00, 11:00, 12:00. Напишите удобное время, имя и телефон — и я оформлю запись." }
@@ -102,6 +146,7 @@ Supabase → ключ, подписка, домен.
 {
   "type": "booking_card",
   "reply": "Готово! Записал вас: чистка, 2026-10-28, 12:00.",
+  "reference": "DH-7K3M",
   "appointment": {
     "name": "Анна",
     "phone": "+995…",
@@ -112,6 +157,50 @@ Supabase → ключ, подписка, домен.
 }
 ```
 
+`reference` — короткий код заявки. Он хранится в `landing_leads.payload`
+вместе с `idempotency_key`; unique-индексы миграции 023 не дают создать второй
+лид при повторной отправке. Для старых закэшированных виджетов поле лишнее и
+игнорируется.
+
+Для режимов `booking`, `beauty`, `auto` и `winery` ответ `booking_card`
+дополнительно содержит pass-блок:
+
+```json
+{
+  "ui_version": 1,
+  "ui": [
+    {
+      "type": "appointment_pass",
+      "version": 1,
+      "id": "pass_dh7k3m",
+      "props": {
+        "status": "requested",
+        "reference": "DH-7K3M",
+        "lang": "ru",
+        "appointment": {
+          "date": "2026-11-05",
+          "time": "14:00",
+          "service": "чистка",
+          "phoneMasked": "+995 *** ** 33"
+        },
+        "qr": { "dataUrl": "data:image/png;base64,…", "alt": "QR-код записи", "text": "DH-7K3M|2026-11-05|14:00|чистка" },
+        "actions": [
+          { "id": "ics", "label": "В календарь" },
+          { "id": "qr", "label": "Показать QR" },
+          { "id": "reschedule", "label": "Перенести" }
+        ],
+        "createdAt": "2026-10-30T09:00:00.000Z"
+      }
+    }
+  ]
+}
+```
+
+`.ics` собирается в браузере; QR генерируется на сервере и не содержит имени
+или телефона. Старый виджет блок игнорирует и печатает legacy `booking_card`.
+Для `lead`, `hotel` и `restaurant` pass не добавляется: у них другая модель
+времени.
+
 У записи на приём `date` содержит дату и время одной строкой: карточка виджета
 печатает только это поле, а `public/widget.js` закэширован в браузерах. `time` —
 машинное поле для уведомления и будущей записи в календарь.
@@ -121,9 +210,32 @@ Supabase → ключ, подписка, домен.
   "type": "human_escalation",
   "status": "waiting_manager",
   "reply": "Администратор уже подключился к диалогу.",
-  "reason": "Клиент просит менеджера: …"
+  "reason": "Клиент просит менеджера: …",
+  "ui_version": 1,
+  "ui": [
+    {
+      "type": "handoff",
+      "version": 1,
+      "id": "ho_demo",
+      "props": {
+        "status": "waiting_manager",
+        "lang": "ru",
+        "manager": { "name": "Нино", "role": "администратор", "responseTimeText": "обычно за 2 минуты" },
+        "reasonCategory": "requested",
+        "startedAt": "2026-10-30T09:00:00.000Z",
+        "typing": false
+      }
+    }
+  ]
 }
 ```
+
+`ui_version`/`ui` — аддитивный слой для `widget.js?v=2`. Старый закэшированный
+скрипт их игнорирует и работает по `reply`/`type`; новый рисует карточку
+менеджера. `reasonCategory` — `requested | knowledge_gap | complaint | unknown`;
+сырой `reason` с контактами остаётся в legacy-поле и Telegram. `typing` всегда
+`false`: Telegram Bot API не отдаёт состояние набора, поэтому таймер ожидания
+честный, а «менеджер печатает» не имитируется.
 
 ```json
 { "type": "waiting_manager", "status": "waiting_manager", "reply": "Ваше сообщение передано администратору." }
@@ -242,16 +354,35 @@ Rate limit 60/час на ключ+IP. Ошибки не ломают видже
 ```json
 {
   "api_key": "sk_live_…",
-  "event": "widget_opened | booking_started | booking_completed",
+  "event": "ui_block_rendered",
   "session_id": "d-123",
-  "metadata": { "kind": "booking", "service": "чистка" }
+  "metadata": { "block": "booking_canvas", "version": 1 }
 }
 ```
+
+События: `widget_opened`, `booking_started`, `booking_completed`,
+`ui_block_rendered`, `ui_block_error`, `slot_viewed`, `slot_selected`,
+`canvas_completed`, `pass_viewed`, `pass_action`, `handoff_shown`,
+`handoff_first_reply`.
 
 **200:** `{ "ok": true }`; неизвестный ключ — `{ "ok": false }` с тем же 200
 (не раскрываем существование ключа). Rate limit 120/10 мин на ключ+IP; при
 превышении тоже `200 { "ok": true, "throttled": true }` — виджет не должен
-показывать ошибку. Пишет `widget_events` (`open`, `booking` + `metadata.stage`).
+показывать ошибку.
+
+Маппинг в `widget_events` без миграции CHECK: `event_type` остаётся
+`open|message|booking`, granular-имя и стадия лежат в `metadata.event` /
+`metadata.stage`.
+
+| События | `event_type` |
+|---|---|
+| `widget_opened` | `open` |
+| `booking_started`, `booking_completed`, `canvas_completed`, `pass_viewed`, `pass_action` | `booking` |
+| `ui_block_rendered`, `ui_block_error`, `slot_viewed`, `slot_selected`, `handoff_shown`, `handoff_first_reply` | `message` |
+
+`booking_completed` дополнительно увеличивает файловый счётчик `lead`;
+`canvas_completed` пишет сервер после успешной заявки и не дублирует лид при
+повторе с тем же idempotency key.
 
 ## GET `/api/widget/metrics/daily/`
 
@@ -367,7 +498,7 @@ Email клиентов в ответ не входит.
 | GET | `/api/admin/tasks/[id]/runs/` | История запусков | `?limit` до 200 |
 | GET | `/api/admin/agents/` | Агенты со счётчиками и последними run | Только админ-cookie |
 | POST | `/api/cron/tasks/` | Тик планировщика | `x-cron-secret` = `CRON_SECRET`; без секрета 503 |
-| POST | `/api/analytics/track/` | События воронки виджета | Публичный; `widget_opened`, `booking_started`, `booking_completed` |
+| POST | `/api/analytics/track/` | Granular-события воронки виджета | Публичный; 12 событий, `metadata.event` без миграции CHECK |
 | GET | `/api/og/` | OG-картинка 1200×630 | `force-static`, в static export → `/og.png` |
 
 ## Примеры проверки

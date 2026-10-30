@@ -29,6 +29,8 @@ export interface LeadInput {
   goal?: string;
   visitDate?: string;
   source?: string;
+  /** Маркер воронки: у виджета исторически 'widget'. */
+  turnover?: string;
   payload?: Record<string, unknown>;
 }
 
@@ -45,6 +47,10 @@ export interface AdminLead {
   status: LeadStatus;
   notes: string | null;
   createdAt: string;
+  /** Служебные данные виджета: reference, idempotency_key, dialog_id. */
+  payload?: Record<string, unknown> | null;
+  /** true только у строки, созданной этим вызовом saveLeadIdempotent. */
+  created?: boolean;
 }
 
 interface LeadRow {
@@ -60,6 +66,7 @@ interface LeadRow {
   source: string;
   status: LeadStatus;
   notes: string | null;
+  payload?: Record<string, unknown> | null;
   created_at: string;
 }
 
@@ -97,6 +104,7 @@ async function seedLeadsFromFileOnce(): Promise<void> {
           source: lead.source,
           status: lead.status,
           notes: lead.notes,
+          payload: lead.payload ?? null,
           created_at: lead.createdAt,
         })),
         { onConflict: 'id', ignoreDuplicates: true },
@@ -143,6 +151,7 @@ function mapRow(row: LeadRow): AdminLead {
     status: row.status,
     notes: row.notes,
     createdAt: row.created_at,
+    payload: row.payload ?? null,
   };
 }
 
@@ -157,6 +166,7 @@ export async function saveLead(input: LeadInput): Promise<AdminLead> {
     visit_date: input.visitDate?.slice(0, 40) || null,
     source: input.source || 'widget',
     status: 'new' as LeadStatus,
+    turnover: input.turnover ?? null,
     payload: input.payload ?? null,
   };
 
@@ -182,6 +192,7 @@ export async function saveLead(input: LeadInput): Promise<AdminLead> {
     status: 'new',
     notes: null,
     createdAt: new Date().toISOString(),
+    payload: input.payload ?? null,
   };
 
   const task = writeQueue.then(() => {
@@ -192,6 +203,70 @@ export async function saveLead(input: LeadInput): Promise<AdminLead> {
   writeQueue = task.catch(() => undefined);
   await task;
   return lead;
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /23505|duplicate key|unique constraint/i.test(message);
+}
+
+/**
+ * Найти заявку по служебному полю payload (reference, idempotency_key).
+ *
+ * Нужно для повторной отправки формы/канваса: если ключ уже есть, второй лид
+ * не создаётся. В Supabase используется jsonb-contains; в файловом сторе —
+ * линейный поиск, что нормально для локальной разработки и пилота.
+ */
+export async function findLeadByPayloadKey(
+  key: string,
+  value: string,
+): Promise<AdminLead | null> {
+  if (!/^[A-Za-z0-9_]{1,64}$/.test(key) || !value) return null;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    const { data, error } = await client
+      .from('landing_leads')
+      .select('*')
+      .contains('payload', { [key]: value })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? mapRow(data as LeadRow) : null;
+  }
+
+  return readFileLeads().find((lead) => lead.payload && lead.payload[key] === value) ?? null;
+}
+
+/**
+ * Идемпотентная запись заявки. Повторный вызов с тем же ключом возвращает уже
+ * созданную заявку, а не второй лид. Гонку двух одновременных запросов ловит
+ * unique index на `payload->>'idempotency_key'` (миграция 023): проигравший
+ * получает duplicate key и дочитывает победителя.
+ */
+export async function saveLeadIdempotent(
+  input: LeadInput,
+  idempotencyKey: string,
+): Promise<AdminLead> {
+  const key = idempotencyKey.trim();
+  if (!key) throw new Error('idempotency_key is required');
+
+  const existing = await findLeadByPayloadKey('idempotency_key', key);
+  if (existing) return { ...existing, created: false };
+
+  const payload = { ...(input.payload ?? {}), idempotency_key: key };
+
+  try {
+    const saved = await saveLead({ ...input, payload });
+    return { ...saved, created: true };
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+
+    const raced = await findLeadByPayloadKey('idempotency_key', key);
+    if (raced) return { ...raced, created: false };
+    throw error;
+  }
 }
 
 export async function listLeads(limit = 100): Promise<AdminLead[]> {

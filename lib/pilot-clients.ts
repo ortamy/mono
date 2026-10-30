@@ -8,7 +8,7 @@ import kitchenShopClient from '@/content/clients/kitchen-shop.json'
 import hotelSupportClient from '@/content/clients/hotel-support.json'
 import monoMainClient from '@/content/clients/mono-main.json'
 import monoMainEnClient from '@/content/clients/mono-main-en.json'
-import type { WidgetLang, WidgetLeadButton, WidgetMode, WidgetTheme } from './widget-config'
+import type { WidgetLang, WidgetLeadButton, WidgetManager, WidgetMode, WidgetTheme } from './widget-config'
 
 /**
  * Пилотные клиенты без базы данных.
@@ -58,6 +58,10 @@ export type PilotClient = {
   avatarUrl?: string
   /** Цвета виджета: primaryColor, bgColor, textColor. */
   theme?: WidgetTheme
+  /** Кто подключается после передачи менеджеру. Пусто — нейтральный «Администратор». */
+  manager?: WidgetManager
+  /** Аварийный выключатель UI-блоков для этого клиента. */
+  uiV2?: boolean
   greeting: string
   knowledge: string
   knowledge_ka?: string
@@ -77,6 +81,7 @@ const DENTAL_HOUSE: PilotClient = {
   welcomeMessage: demoClient.welcomeMessage,
   avatarUrl: demoClient.avatarUrl,
   theme: demoClient.theme,
+  manager: demoClient.manager,
   greeting: demoClient.greeting,
   knowledge: demoClient.knowledge,
   knowledge_ka: demoClient.knowledge_ka,
