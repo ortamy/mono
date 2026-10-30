@@ -119,6 +119,12 @@ try {
       agents.find((agent) => agent.slug === 'security-auditor')?.priority === 'critical' &&
       agents.find((agent) => agent.slug === 'security-auditor')?.frequency === 'After commit',
   );
+  check(
+    'linkedin-scribe is seeded as a routine ghostwriter',
+    agents.find((agent) => agent.slug === 'linkedin-scribe')?.name === 'LinkedIn Ghostwriter' &&
+      agents.find((agent) => agent.slug === 'linkedin-scribe')?.priority === 'routine' &&
+      agents.find((agent) => agent.slug === 'linkedin-scribe')?.frequency === '3 times a week',
+  );
 
   const seededTasks = await store.listTasks();
   check(
@@ -139,6 +145,15 @@ try {
         task.name === 'Аудит конверсии лендинга /agentic' &&
         typeof task.config.instruction === 'string' &&
         task.config.instruction.includes('/agentic'),
+    ),
+  );
+  check(
+    'LinkedIn agent gets the AI safety post task',
+    seededTasks.some(
+      (task) =>
+        task.name === 'Сгенерировать пост про безопасность ИИ' &&
+        typeof task.config.instruction === 'string' &&
+        task.config.instruction.includes('Human-in-the-Loop'),
     ),
   );
 

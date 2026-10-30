@@ -176,6 +176,15 @@ const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
     priority: 'critical',
     frequency: 'After commit',
   },
+  {
+    slug: 'linkedin-scribe',
+    name: 'LinkedIn Ghostwriter',
+    description:
+      'Генерирует посты для LinkedIn. Пишет про боли CTO и CEO, используя наши архитектурные фишки и HITL.',
+    status: 'idle',
+    priority: 'routine',
+    frequency: '3 times a week',
+  },
 ];
 
 /**
@@ -234,6 +243,13 @@ const SEED_TASKS: SeedTask[] = [
     name: 'Аудит конверсии лендинга /agentic',
     instruction:
       'Проанализируй текущий текст и структуру страницы /agentic. Оцени, насколько она закрывает боли CEO и CTO. Выдай 3 конкретные рекомендации по улучшению CTA, заголовков или структуры.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'linkedin-scribe',
+    name: 'Сгенерировать пост про безопасность ИИ',
+    instruction:
+      "Ты — Senior B2B Ghostwriter. Напиши пост для LinkedIn от лица AI Engineer. Тема: 'Почему Enterprise-компании боятся ИИ и как Human-in-the-Loop (HITL) решает эту проблему'. Структура: 1. Цепляющий хук. 2. Описание боли (страх сломать базу данных). 3. Решение (детерминированный код + одобрение человеком). 4. Ссылка на getmono.site/agentic. 5. Вопрос для комментариев. 6. Хештеги. Тон: уверенный, экспертный, без воды.",
     schedule: 'manual',
   },
 ];
