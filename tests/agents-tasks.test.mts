@@ -1,6 +1,6 @@
 // Задачи агентов: расписания, валидация config и файловый стор.
 // Supabase в тестах не настроен, поэтому проверяется fallback-ветка.
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,6 +13,11 @@ const check = (name: string, ok: boolean, extra = '') => {
 
 const dir = mkdtempSync(join(tmpdir(), 'mono-agents-'));
 process.env.MONO_AGENTS_STORE_DIR = dir;
+// Метрики executive-агентов читают заявки и платежи. Уводим оба стора в
+// временную папку, иначе тест зависел бы от реальных data/leads.json и
+// data/payments.json и падал бы при любом новом лиде на машине разработчика.
+process.env.MONO_LEADS_STORE = join(dir, 'leads.json');
+process.env.MONO_PAYMENTS_STORE = join(dir, 'payments.json');
 delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_KEY;
 
@@ -21,7 +26,8 @@ const { parseTaskConfig, createTaskSchema, TASK_TYPES } = await import('../lib/a
 const { HANDLERS } = await import('../lib/agents/handlers.ts');
 const { summarizeEducationFeedback } = await import('../lib/agents/education-sync.ts');
 const store = await import('../lib/agents/store.ts');
-const { buildExecutivePrompt } = await import('../lib/agents/executive.ts');
+const { buildExecutivePrompt, buildPromptWithLiveData } = await import('../lib/agents/executive.ts');
+const { fetchBusinessMetrics } = await import('../lib/agents/tools/business-fetcher.ts');
 
 try {
   // --- Расписания -----------------------------------------------------------
@@ -139,6 +145,26 @@ try {
     seededTasks.some((task) => task.name === 'Сгенерировать ежедневный отчет по метрикам'),
   );
   check(
+    'night-shift gets the live metrics task',
+    seededTasks.some(
+      (task) =>
+        task.agentSlug === 'night-shift' &&
+        typeof task.config.instruction === 'string' &&
+        task.config.instruction.includes(
+          'Проанализируй реальные метрики лидов, задач и оплат. Выдай 3 конкретных рекомендации',
+        ),
+    ),
+  );
+  check(
+    'CEO task asks to analyze live metrics',
+    seededTasks.some(
+      (task) =>
+        task.agentSlug === 'ceo-strategist' &&
+        typeof task.config.instruction === 'string' &&
+        task.config.instruction.includes('Проанализируй реальные метрики лидов, задач и оплат'),
+    ),
+  );
+  check(
     'CRO agent gets the /agentic conversion audit task',
     seededTasks.some(
       (task) =>
@@ -169,6 +195,121 @@ try {
   check(
     'executive prompt uses the default task instruction',
     executivePrompt.user.includes('Сгенерировать ежедневный отчет по метрикам'),
+  );
+
+  // --- Живые метрики business-fetcher --------------------------------------
+  // Сначала пустые сторы: пустая таблица — не ошибка, счётчики честно нулевые.
+  const emptyMetrics = await fetchBusinessMetrics();
+  check(
+    'metrics block has a header and a footer',
+    emptyMetrics.startsWith('--- LIVE BUSINESS METRICS ---') &&
+      emptyMetrics.endsWith('-----------------------------'),
+  );
+  check(
+    'empty store reports zeroes instead of crashing',
+    emptyMetrics.includes('New Leads (last 7 days): 0') &&
+      emptyMetrics.includes('Payments (last 30 days): 0'),
+  );
+  check('empty store says there are no recent leads', emptyMetrics.includes('(no recent leads)'));
+  const openTasksExpected = seededTasks.filter((row) => row.enabled).length;
+  check(
+    'open tasks counts enabled tasks',
+    emptyMetrics.includes(`Open Tasks: ${openTasksExpected}`),
+    String(openTasksExpected),
+  );
+
+  // Теперь фикстура: свежий лид, старый лид и один платёж.
+  const nowIso = new Date().toISOString();
+  const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
+  writeFileSync(
+    process.env.MONO_LEADS_STORE as string,
+    JSON.stringify([
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        accountId: null,
+        clientName: null,
+        name: 'Test Lead',
+        phone: '+995555000000',
+        service: null,
+        goal: null,
+        visitDate: null,
+        source: 'widget',
+        status: 'new',
+        notes: null,
+        createdAt: nowIso,
+      },
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        accountId: null,
+        clientName: null,
+        name: 'Old Lead',
+        phone: '+995555000001',
+        service: null,
+        goal: null,
+        visitDate: null,
+        source: 'landing',
+        status: 'contacted',
+        notes: null,
+        createdAt: tenDaysAgo,
+      },
+    ]),
+  );
+  writeFileSync(
+    process.env.MONO_PAYMENTS_STORE as string,
+    JSON.stringify([
+      {
+        id: '33333333-3333-4333-8333-333333333333',
+        accountId: '',
+        plan: 'start',
+        amount: 100,
+        currency: 'GEL',
+        paidAt: nowIso.slice(0, 10),
+        method: 'card',
+        createdAt: nowIso,
+      },
+    ]),
+  );
+
+  const liveMetrics = await fetchBusinessMetrics();
+  check(
+    'only the last 7 days of leads are counted',
+    liveMetrics.includes('New Leads (last 7 days): 1'),
+    liveMetrics,
+  );
+  check(
+    'recent leads list source, date and status',
+    liveMetrics.includes('- widget (') && liveMetrics.includes(', new)'),
+  );
+  check(
+    'payments in the last 30 days are counted',
+    liveMetrics.includes('Payments (last 30 days): 1'),
+  );
+
+  // --- Внедрение метрик в промпт executive-агента --------------------------
+  const livePrompt = await buildPromptWithLiveData(ceo, ceoTask);
+  check(
+    'CEO prompt demands actual numbers only',
+    livePrompt.user.includes(
+      'You are generating a report based on these actual numbers. Do not invent data. If a metric is 0, state that.',
+    ),
+  );
+  check(
+    'CEO prompt carries the live metrics block',
+    livePrompt.user.includes('<<<LIVE_BUSINESS_METRICS_START>>>') &&
+      livePrompt.user.includes('--- LIVE BUSINESS METRICS ---'),
+  );
+  check(
+    'metrics are user data, not part of the system rules',
+    !livePrompt.system.includes('LIVE BUSINESS METRICS'),
+  );
+
+  const qa = agents.find((agent) => agent.slug === 'qa-inspector');
+  if (!qa) throw new Error('qa-inspector is missing from the seed');
+  const qaPrompt = await buildPromptWithLiveData(qa, null);
+  check(
+    'other roles do not receive business metrics',
+    !qaPrompt.user.includes('LIVE BUSINESS METRICS') &&
+      !qaPrompt.user.includes('actual numbers'),
   );
 
   const agentRun = await store.createAgentRun({

@@ -1,5 +1,6 @@
 import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 
+import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
 import { fetchSiteSeoData } from './tools/seo-fetcher';
 import type { Agent, Task } from './types';
 
@@ -27,6 +28,19 @@ const REPORT_MAX_TOKENS = 1400;
 const REQUEST_TIMEOUT_MS = 60_000;
 /** Публичный адрес, который «видит» SEO-аудитор при запуске из карточки. */
 const SEO_AUDIT_TARGET_URL = 'https://getmono.site';
+
+/**
+ * Исполнительные роли, которым нужны живые цифры бизнеса.
+ *
+ * В задаче они названы `agentId`, но в коде и в базе это `slug`: `agent.id` —
+ * UUID, а человекочитаемый идентификатор роли живёт в `agents.slug`. Поэтому
+ * сравниваем со slug, иначе условие не сработало бы никогда.
+ */
+const METRICS_AGENT_SLUGS = new Set(['night-shift', 'ceo-strategist']);
+
+/** Требование к отчёту: цифры из блока — факты, а не повод для домыслов. */
+const METRICS_PREAMBLE =
+  'You are generating a report based on these actual numbers. Do not invent data. If a metric is 0, state that.';
 
 export interface ExecutiveReport {
   text: string;
@@ -78,33 +92,71 @@ interface LlmRequest {
 }
 
 /**
- * Промпт агента с живыми данными сайта.
+ * Промпт агента с живыми данными из внешнего мира.
  *
- * В сеть ходим только для `seo-auditor`: остальные роли не должны зависеть от
- * доступности getmono.site. Если sitemap не отдался, возвращаем обычный промпт
- * — агент честно работает по чек-листу, а не падает с 502.
+ * Два независимых источника, и оба необязательные:
+ *   • `seo-auditor` — sitemap и мета-теги getmono.site;
+ *   • `night-shift` / `ceo-strategist` — срез по лидам, задачам и оплатам из базы.
  *
- * Живой HTML — недоверенные данные (title/description правит кто угодно через
- * CMS), поэтому оборачиваем их в wrapUntrusted и не склеиваем с инструкциями.
+ * Если источник недоступен, возвращаем обычный промпт (или промпт с пометкой
+ * «данных нет»): агент честно работает по чек-листу, а не падает с 502.
+ *
+ * Живые данные — недоверенные: HTML правит кто угодно через CMS, `source` и
+ * `status` заявки приходят из форм. Поэтому оборачиваем их в wrapUntrusted и не
+ * склеиваем с инструкциями.
+ *
+ * Функция экспортирована для теста: проверяем, что executive-роли получают
+ * цифры, а остальные — нет.
  */
-async function buildPromptWithLiveSeo(agent: Agent, task: Task | null): Promise<LlmRequest> {
+export async function buildPromptWithLiveData(
+  agent: Agent,
+  task: Task | null,
+): Promise<LlmRequest> {
   const request = buildExecutivePrompt(agent, task);
-  if (agent.slug !== 'seo-auditor') return request;
 
-  const liveData = await fetchSiteSeoData(SEO_AUDIT_TARGET_URL);
-  if (liveData.startsWith('Failed to fetch')) {
-    console.warn('[agents/executive] SEO pre-fetch failed:', liveData.slice(0, 200));
-    return request;
+  if (agent.slug === 'seo-auditor') {
+    const liveData = await fetchSiteSeoData(SEO_AUDIT_TARGET_URL);
+    if (liveData.startsWith('Failed to fetch')) {
+      console.warn('[agents/executive] SEO pre-fetch failed:', liveData.slice(0, 200));
+      return request;
+    }
+
+    return {
+      ...request,
+      system: [
+        request.system,
+        'Here is the actual live SEO data from the website. Analyze it and provide specific fixes:',
+        wrapUntrusted('LIVE_SEO_DATA', liveData),
+      ].join('\n\n'),
+    };
   }
 
-  return {
-    ...request,
-    system: [
-      request.system,
-      'Here is the actual live SEO data from the website. Analyze it and provide specific fixes:',
-      wrapUntrusted('LIVE_SEO_DATA', liveData),
-    ].join('\n\n'),
-  };
+  if (METRICS_AGENT_SLUGS.has(agent.slug)) {
+    const metrics = await fetchBusinessMetrics();
+    if (metrics === METRICS_UNAVAILABLE) {
+      // Цифр нет — не подсовываем модели пустой блок и не позволяем ей
+      // заполнить пробел выдуманными числами: прямо просим назвать, чего не хватает.
+      return {
+        ...request,
+        user: [
+          METRICS_PREAMBLE,
+          'Live business metrics are unavailable right now. Do not invent numbers: state that metrics could not be loaded and list which data is needed.',
+          request.user,
+        ].join('\n\n'),
+      };
+    }
+
+    return {
+      ...request,
+      user: [
+        METRICS_PREAMBLE,
+        wrapUntrusted('LIVE_BUSINESS_METRICS', metrics),
+        request.user,
+      ].join('\n\n'),
+    };
+  }
+
+  return request;
 }
 
 async function callOpenRouter(request: LlmRequest, key: string): Promise<string> {
@@ -184,7 +236,7 @@ export async function runAgentReport(agent: Agent, task: Task | null): Promise<E
     throw new Error('Не настроен ни OPENROUTER_API_KEY, ни DEEPSEEK_API_KEY');
   }
 
-  const request = await buildPromptWithLiveSeo(agent, task);
+  const request = await buildPromptWithLiveData(agent, task);
   let lastError: unknown = null;
 
   if (openRouterKey) {
