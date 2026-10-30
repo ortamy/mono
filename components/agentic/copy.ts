@@ -41,6 +41,27 @@ export interface AgenticCopy {
     lead: string;
     items: readonly string[];
   };
+  /**
+   * "Failure vs. Success" diagram: two lanes through the same request pipeline.
+   * The failure lane stops at its outcome box; the success lane continues to a
+   * safe database write after the deterministic validation step.
+   */
+  architecture: {
+    label: string;
+    title: string;
+    subtitle: string;
+    failure: {
+      title: string;
+      steps: readonly string[];
+      outcome: { title: string; note: string };
+    };
+    success: {
+      title: string;
+      steps: readonly string[];
+      outcome: { title: string; note: string };
+      safeWrite: string;
+    };
+  };
   solution: {
     label: string;
     title: string;
@@ -124,6 +145,28 @@ const EN: AgenticCopy = {
       "Zero Integration: AI tools disconnected from your live data (CRM, ERP) are useless. They can't actually do anything.",
       'No Business Goal: Spending on trendy marketing bots instead of automating high-impact operations like booking and support.',
     ],
+  },
+  architecture: {
+    label: 'Architecture',
+    title: 'The Architecture of Failure vs Success',
+    subtitle: 'Why giving LLMs direct database access breaks your business.',
+    failure: {
+      title: 'The 95% (Fails)',
+      steps: ['User Request', 'LLM tries to write directly to DB'],
+      outcome: {
+        title: 'Hallucinations & Double Bookings',
+        note: 'Data corruption, lost revenue.',
+      },
+    },
+    success: {
+      title: 'The 5% (Wins)',
+      steps: ['User Request', 'LLM extracts intent to JSON'],
+      outcome: {
+        title: 'Deterministic Code validates rules',
+        note: 'Unique DB indexes prevent double-booking.',
+      },
+      safeWrite: 'Safe DB Write',
+    },
   },
   solution: {
     label: 'Solution',
@@ -243,6 +286,28 @@ const RU: AgenticCopy = {
       'Ноль интеграции: ИИ-инструменты, оторванные от ваших живых данных (CRM, ERP), бесполезны. Они физически не могут ничего сделать.',
       'Нет бизнес-цели: Траты на модные маркетинговые боты вместо автоматизации высокоэффективных операций, таких как бронирование и поддержка.',
     ],
+  },
+  architecture: {
+    label: 'Архитектура',
+    title: 'Архитектура провала против Архитектуры успеха',
+    subtitle: 'Почему прямой доступ LLM к базе данных ломает ваш бизнес.',
+    failure: {
+      title: '95% (Провал)',
+      steps: ['Запрос пользователя', 'LLM пытается писать в БД напрямую'],
+      outcome: {
+        title: 'Галлюцинации и двойные брони',
+        note: 'Порча данных, потеря выручки.',
+      },
+    },
+    success: {
+      title: '5% (Успех)',
+      steps: ['Запрос пользователя', 'LLM извлекает намерение в JSON'],
+      outcome: {
+        title: 'Детерминированный код проверяет правила',
+        note: 'Уникальные индексы БД предотвращают дубли.',
+      },
+      safeWrite: 'Безопасная запись в БД',
+    },
   },
   solution: {
     label: 'Решение',

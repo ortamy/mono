@@ -41,6 +41,10 @@ Tailwind-классы — `agentos.*`. Ключи **не переименовы�
 | Рост | `text-agentos-up` | `--mono-up` | `#16a34a` | `#22c55e` |
 | Рост, текст | `text-agentos-upText` | `--mono-up-text` | `#15803d` | `#4ade80` |
 | Падение | `text-agentos-down` | `--mono-down` | `#dc2626` | `#f87171` |
+| Успех, заливка | `bg-agentos-upSoft` | `--mono-up-soft` | `#f0fdf4` | `rgba(34,197,94,.10)` |
+| Успех, линия | `border-agentos-upLine` | `--mono-up-line` | `#bbf7d0` | `rgba(34,197,94,.32)` |
+| Провал, заливка | `bg-agentos-downSoft` | `--mono-down-soft` | `#fef2f2` | `rgba(248,113,113,.10)` |
+| Провал, линия | `border-agentos-downLine` | `--mono-down-line` | `#fecaca` | `rgba(248,113,113,.32)` |
 | Инверсия, фон | `bg-agentos-inverse` | `--mono-inverse-bg` | `#0a0a0a` | `#fafafa` |
 | Инверсия, текст | `text-agentos-inverseInk` | `--mono-inverse-ink` | `#fafafa` | `#0a0a0a` |
 | Инверсия, вторичный | `text-agentos-inverseMuted` | `--mono-inverse-muted` | `#a1a1aa` | `#52525b` |
@@ -53,7 +57,10 @@ Tailwind-классы — `agentos.*`. Ключи **не переименовы�
 - Линии: всегда `border-agentos-line`; `--mono-line-strong` — hover, активное
   состояние, граница поля в фокусе.
 - Статус: текст — `text-agentos-upText` или `text-[var(--mono-down-text)]`;
-  точка и иконка — `up` / `down`. Семантика не красит кнопки, ссылки и
+  точка и иконка — `up` / `down`. Мягкий статусный бокс (схема, баннер
+  ошибки) — `bg-agentos-upSoft` / `bg-agentos-downSoft` с рамкой
+  `border-agentos-upLine` / `border-agentos-downLine`; это заливка блока, а
+  не кнопки и не обычной карточки. Семантика не красит кнопки, ссылки и
   заголовки.
 - Инверсия — единственный «акцент». Главная CTA — единственное место, где
   заливка равна `ink`.

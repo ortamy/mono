@@ -29,6 +29,13 @@ const config: Config = {
           // Текстовая версия зелёного: в светлой теме темнее, в тёмной светлее.
           upText: 'var(--agentos-up-text)',
           down: 'var(--agentos-down)',
+          // Мягкие поверхности статуса: заливка и рамка статусного блока.
+          // opacity-модификатор (`bg-agentos-down/10`) не работает на var()-цветах,
+          // поэтому оттенки заданы отдельными токенами с тёмной темой.
+          upSoft: 'var(--agentos-up-soft)',
+          upLine: 'var(--agentos-up-line)',
+          downSoft: 'var(--agentos-down-soft)',
+          downLine: 'var(--agentos-down-line)',
           // Инверсный блок (CTA на главной): в светлой теме тёмный, в тёмной светлый.
           inverse: 'var(--mono-inverse-bg)',
           inverseInk: 'var(--mono-inverse-ink)',

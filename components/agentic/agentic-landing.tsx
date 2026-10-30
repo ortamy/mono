@@ -1,4 +1,5 @@
 import type { AgenticLang } from './copy';
+import ArchitectureDiagram from './architecture-diagram';
 import FaqSection from './faq-section';
 import FinalCta from './final-cta';
 import Hero from './hero';
@@ -15,6 +16,7 @@ export default function AgenticLanding({ lang }: { lang: AgenticLang }) {
       <Hero lang={lang} />
       <TrustBar lang={lang} />
       <ProblemSection lang={lang} />
+      <ArchitectureDiagram lang={lang} />
       <SolutionSection lang={lang} />
       <UseCasesSection lang={lang} />
       <MarketStatsSection lang={lang} />

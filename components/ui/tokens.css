@@ -48,6 +48,14 @@
   --mono-down: #dc2626;
   --mono-down-text: #b91c1c;
 
+  /* Мягкие поверхности статуса: заливка и рамка статусного блока
+     (архитектурная схема, баннеры ошибок/успеха). 1 %-акцент, не кнопки.
+     Значения совпадают с green-50/green-200 и red-50/red-200. */
+  --mono-up-soft: #f0fdf4;
+  --mono-up-line: #bbf7d0;
+  --mono-down-soft: #fef2f2;
+  --mono-down-line: #fecaca;
+
   /* Роль администратора: янтарный, а не «опасность». В шапке это бейдж-корона
      и подсветка пункта «Админ-панель» — цвет должен читаться как статус, но не
      спорить с чёрной CTA-кнопкой. */
@@ -79,6 +87,10 @@
   --agentos-up: var(--mono-up);
   --agentos-up-text: var(--mono-up-text);
   --agentos-down: var(--mono-down);
+  --agentos-up-soft: var(--mono-up-soft);
+  --agentos-up-line: var(--mono-up-line);
+  --agentos-down-soft: var(--mono-down-soft);
+  --agentos-down-line: var(--mono-down-line);
 
   /* Совместимость: хром шапки */
   --hdr-bg: var(--mono-card);
@@ -120,6 +132,13 @@
   --mono-up-text: #4ade80;
   --mono-down: #f87171;
   --mono-down-text: #fca5a5;
+
+  /* На тёмной поверхности цветной оттенок должен быть прозрачным, иначе
+     заливка спорит с ink-текстом; линии — тот же оттенок плотнее. */
+  --mono-up-soft: rgba(34, 197, 94, 0.1);
+  --mono-up-line: rgba(34, 197, 94, 0.32);
+  --mono-down-soft: rgba(248, 113, 113, 0.1);
+  --mono-down-line: rgba(248, 113, 113, 0.32);
 
   /* Янтарный в тёмной теме — светлее: на #141416 тёмно-оранжевый не читается. */
   --mono-admin: #fbbf24;
