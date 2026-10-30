@@ -2,23 +2,35 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 
 import type { EducationModule } from '@/data/education';
+import { RequestFlow } from './request-flow';
 
 interface ModuleCardProps {
   module: EducationModule;
+  /** Lesson ids already completed; shared across the whole course. */
+  completedLessonIds: ReadonlySet<string>;
+  onToggleLesson: (lessonId: string) => void;
 }
 
 /**
- * One module of the learning path: category, title, description, topic tags and
- * the key concept.
+ * One module of the learning path: category, title, description, topic tags,
+ * checkable lessons, the key concept, the optional flow diagram and the
+ * reference links.
  *
- * The card is a plain server component — no state and no animation — because the
- * whole page is typography-driven. `scroll-mt` keeps the heading clear of the
- * fixed site header when the jump navigation lands on it, and `h-full` lets the
- * grid stretch cards to the tallest one in the row. The key-concept block is
- * pushed to the bottom with `mt-auto`, so the highlighted blocks line up across
- * a row instead of leaving a ragged edge under cards with shorter descriptions.
+ * The card is presentational and controlled by `LearningHub`, which owns the
+ * persisted progress. `scroll-mt` keeps the heading clear of the sticky site
+ * header when the jump navigation lands on it, `tabIndex={-1}` moves focus to
+ * the card after such a jump, and `h-full` + `mt-auto` on the resources footer
+ * line the card bottoms up across a grid row.
  */
-export function ModuleCard({ module }: ModuleCardProps) {
+export function ModuleCard({
+  module,
+  completedLessonIds,
+  onToggleLesson,
+}: ModuleCardProps) {
+  const completedInModule = module.lessons.filter((lesson) =>
+    completedLessonIds.has(lesson.id),
+  ).length;
+
   return (
     <article
       id={module.id}
@@ -36,16 +48,6 @@ export function ModuleCard({ module }: ModuleCardProps) {
             </span>
           )}
         </div>
-
-        {module.link && (
-          <Link
-            href={module.link.href}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
-          >
-            {module.link.label}
-            <ArrowUpRight size={12} strokeWidth={1.8} aria-hidden="true" />
-          </Link>
-        )}
       </div>
 
       <h2 className="mt-3 text-[18px] font-semibold leading-[1.3] tracking-[-0.3px] text-agentos-ink">
@@ -64,13 +66,87 @@ export function ModuleCard({ module }: ModuleCardProps) {
         ))}
       </ul>
 
-      <div className="mt-auto pt-5">
-        <div className="relative overflow-hidden rounded-control bg-agentos-soft px-4 py-3.5">
-          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[2px] bg-agentos-ink" />
+      <div className="mt-5 border-t border-agentos-line pt-4">
+        <div className="flex items-baseline justify-between gap-3">
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-agentos-subtle">
-            Key concept
+            Lessons
           </p>
-          <p className="mt-1.5 text-[13px] leading-[1.6] text-agentos-ink">{module.keyConcept}</p>
+          <p
+            aria-hidden="true"
+            className="font-mono text-[10px] tabular-nums text-agentos-subtle"
+          >
+            {completedInModule}/{module.lessons.length}
+          </p>
+        </div>
+        <ul aria-label="Lessons" className="mt-2 space-y-0.5">
+          {module.lessons.map((lesson) => {
+            const done = completedLessonIds.has(lesson.id);
+            return (
+              <li key={lesson.id}>
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-control px-1.5 py-1.5 transition-colors hover:bg-agentos-soft">
+                  <input
+                    type="checkbox"
+                    checked={done}
+                    onChange={() => onToggleLesson(lesson.id)}
+                    className="mt-[3px] h-4 w-4 shrink-0 cursor-pointer accent-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                  />
+                  <span
+                    className={
+                      done
+                        ? 'text-[13px] leading-snug text-agentos-subtle line-through'
+                        : 'text-[13px] leading-snug text-agentos-ink'
+                    }
+                  >
+                    {lesson.title}
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div className="relative mt-4 overflow-hidden rounded-control bg-agentos-soft px-4 py-3.5">
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[2px] bg-agentos-ink" />
+        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-agentos-subtle">
+          Key concept
+        </p>
+        <p className="mt-1.5 text-[13px] leading-[1.6] text-agentos-ink">{module.keyConcept}</p>
+      </div>
+
+      {module.diagram === 'deterministic-request-flow' && <RequestFlow />}
+
+      <div className="mt-auto pt-5">
+        <div className="border-t border-agentos-line pt-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-agentos-subtle">
+            Resources
+          </p>
+          <ul aria-label="Resources" className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
+            {module.resources.map((resource) => (
+              <li key={resource.href}>
+                {resource.external ? (
+                  <a
+                    href={resource.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11.5px] leading-snug text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                  >
+                    <span className="text-agentos-subtle">{resource.kind}:</span>
+                    <span>{resource.title}</span>
+                    <ArrowUpRight size={11} strokeWidth={1.8} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <Link
+                    href={resource.href}
+                    className="inline-flex items-center gap-1 text-[11.5px] leading-snug text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                  >
+                    <span className="text-agentos-subtle">{resource.kind}:</span>
+                    <span>{resource.title}</span>
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </article>
