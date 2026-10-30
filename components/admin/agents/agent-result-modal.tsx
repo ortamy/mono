@@ -1,11 +1,13 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Sparkles, X } from 'lucide-react';
+import { Check, Copy, Sparkles, X } from 'lucide-react';
 
 import type { AgentRun } from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
 import { markdownToHtml } from '@/lib/markdown';
+import { cn } from '@/lib/utils';
 import { useAdminI18n } from '../i18n';
 
 /**
@@ -44,6 +46,43 @@ export default function AgentResultModal({
   onClose: () => void;
 }) {
   const { lang, t } = useAdminI18n();
+  const [isCopied, setIsCopied] = useState(false);
+  const [copiedRunId, setCopiedRunId] = useState(run?.id ?? null);
+  const copyTimer = useRef<number | null>(null);
+
+  // Другой отчёт — другой текст: сбрасываем «Скопировано» во время рендера
+  // (документированный React-паттерн), чтобы подпись не врала.
+  if ((run?.id ?? null) !== copiedRunId) {
+    setCopiedRunId(run?.id ?? null);
+    setIsCopied(false);
+  }
+
+  // Таймер сброса живёт вне React: чистим его при размонтировании.
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    };
+  }, []);
+
+  async function handleCopy() {
+    const text = run?.outputText;
+    if (!text) return;
+
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Нет разрешения или контекст небезопасный — оставляем кнопку в исходном
+      // состоянии, чтобы не показывать ложное «Скопировано».
+      return;
+    }
+
+    setIsCopied(true);
+    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setIsCopied(false), 2000);
+  }
+
+  const copyLabel = lang === 'en' ? 'Copy' : 'Копировать';
+  const copiedLabel = lang === 'en' ? 'Copied' : 'Скопировано';
 
   return (
     <Dialog.Root
@@ -89,12 +128,37 @@ export default function AgentResultModal({
                   </span>
                   agent.output
                 </span>
-                {run?.valueGenerated && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-agentos-up/30 bg-agentos-up/5 px-2 py-0.5 text-[10.5px] text-agentos-upText">
-                    <Sparkles size={11} aria-hidden="true" />
-                    {t.agents.resultValue}
+                <div className="flex items-center gap-2">
+                  {run?.valueGenerated && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-agentos-up/30 bg-agentos-up/5 px-2 py-0.5 text-[10.5px] text-agentos-upText">
+                      <Sparkles size={11} aria-hidden="true" />
+                      {t.agents.resultValue}
+                    </span>
+                  )}
+                  {run?.outputText ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy()}
+                      aria-label={isCopied ? copiedLabel : copyLabel}
+                      className={cn(
+                        'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control border px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+                        isCopied
+                          ? 'border-agentos-up/30 bg-agentos-up/5 text-agentos-upText'
+                          : 'border-agentos-line bg-agentos-card text-agentos-muted hover:border-agentos-ink/20 hover:bg-agentos-soft hover:text-agentos-ink',
+                      )}
+                    >
+                      {isCopied ? (
+                        <Check size={12} strokeWidth={2.2} aria-hidden="true" />
+                      ) : (
+                        <Copy size={12} strokeWidth={1.8} aria-hidden="true" />
+                      )}
+                      <span className="hidden sm:inline">{isCopied ? copiedLabel : copyLabel}</span>
+                    </button>
+                  ) : null}
+                  <span role="status" aria-live="polite" className="sr-only">
+                    {isCopied ? copiedLabel : ''}
                   </span>
-                )}
+                </div>
               </div>
               <div className="max-h-[52vh] overflow-y-auto px-4 py-4">
                 {run?.outputText ? (
