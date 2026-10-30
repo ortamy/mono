@@ -45,6 +45,9 @@ Tailwind-классы — `agentos.*`. Ключи **не переименовы�
 | Успех, линия | `border-agentos-upLine` | `--mono-up-line` | `#bbf7d0` | `rgba(34,197,94,.32)` |
 | Провал, заливка | `bg-agentos-downSoft` | `--mono-down-soft` | `#fef2f2` | `rgba(248,113,113,.10)` |
 | Провал, линия | `border-agentos-downLine` | `--mono-down-line` | `#fecaca` | `rgba(248,113,113,.32)` |
+| LLM, текст | `text-agentos-llmText` | `--mono-llm-text` | `#5b21b6` | `#c4b5fd` |
+| LLM, заливка | `bg-agentos-llmSoft` | `--mono-llm-soft` | `#f5f3ff` | `rgba(139,92,246,.10)` |
+| LLM, линия | `border-agentos-llmLine` | `--mono-llm-line` | `#ddd6fe` | `rgba(139,92,246,.32)` |
 | Инверсия, фон | `bg-agentos-inverse` | `--mono-inverse-bg` | `#0a0a0a` | `#fafafa` |
 | Инверсия, текст | `text-agentos-inverseInk` | `--mono-inverse-ink` | `#fafafa` | `#0a0a0a` |
 | Инверсия, вторичный | `text-agentos-inverseMuted` | `--mono-inverse-muted` | `#a1a1aa` | `#52525b` |
@@ -62,6 +65,10 @@ Tailwind-классы — `agentos.*`. Ключи **не переименовы�
   `border-agentos-upLine` / `border-agentos-downLine`; это заливка блока, а
   не кнопки и не обычной карточки. Семантика не красит кнопки, ссылки и
   заголовки.
+- **LLM (кампанийная схема `/agentic`):** `text-agentos-llmText`,
+  `bg-agentos-llmSoft`, `border-agentos-llmLine` — только для узла «LLM» в
+  детерминированной схеме. Это не статус и не шестой семантический цвет:
+  других применений у фиолетового нет.
 - Инверсия — единственный «акцент». Главная CTA — единственное место, где
   заливка равна `ink`.
 

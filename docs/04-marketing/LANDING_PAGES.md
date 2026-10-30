@@ -39,16 +39,19 @@
 2. Problem: три причины провала пилотов + сноска к 95% (MIT NANDA, 2025).
 3. CTA-band после Problem.
 4. Architecture: две дорожки, провал против успеха, безопасная запись.
-5. CTA-band после Architecture.
-6. HITL: четыре шага, approval-узел, три гарантии.
-7. Solution: что агент делает end-to-end; «снимает рутину», а не «заменяет
+5. Deterministic flow: пять шагов «запрос → LLM-переводчик → чистый код →
+   человек → безопасная запись»; фиолетовый только у LLM, зелёный только у
+   guardrails.
+6. CTA-band после Deterministic flow.
+7. HITL: четыре шага, approval-узел, три гарантии.
+8. Solution: что агент делает end-to-end; «снимает рутину», а не «заменяет
    администратора».
-8. Use cases: клиники, отели, автосервисы + CTA-band.
-9. Market signal: рыночные примеры с дисклеймером «не результаты клиентов».
-10. ROI-калькулятор: missed inquiries/week, average booking value, close rate;
+9. Use cases: клиники, отели, автосервисы + CTA-band.
+10. Market signal: рыночные примеры с дисклеймером «не результаты клиентов».
+11. ROI-калькулятор: missed inquiries/week, average booking value, close rate;
     revenue at risk, recovered at 60%, payback at $400/mo. CTA ведёт к форме.
-11. FAQ: сроки, ошибки, замена админа, цена, первые клиенты, безопасность, LLM.
-12. Audit section: что входит в 15 минут, честная пометка о первых пилотах,
+12. FAQ: сроки, ошибки, замена админа, цена, первые клиенты, безопасность, LLM.
+13. Audit section: что входит в 15 минут, честная пометка о первых пилотах,
     форма (имя, email/Telegram, главная утечка) и Telegram как вторичный канал.
 
 **Файлы:**
@@ -57,6 +60,8 @@
 - `components/agentic/agentic-landing.tsx` — порядок секций.
 - `components/agentic/copy.ts` — весь копирайт RU/EN; тексты меняются здесь, не в JSX.
 - `components/agentic/booking-storyboard.tsx` — hero-доказательство.
+- `components/agentic/architecture-diagram.tsx`, `deterministic-flow.tsx` —
+  схема провала/успеха и пятишаговая схема контроля.
 - `components/agentic/roi-calculator.tsx`, `lib/agentic-roi.ts` — калькулятор и чистая математика.
 - `components/agentic/audit-form.tsx`, `audit-section.tsx` — форма и финальный блок.
 - `components/agentic/cta-band.tsx`, `sticky-audit-bar.tsx` — conversion spine.

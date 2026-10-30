@@ -74,6 +74,23 @@ export interface AgenticCopy {
     };
   };
   /**
+   * "The Architecture of Control": a five-step deterministic pipeline. The
+   * model only translates the request; code validates, a human approves, and
+   * only then does the write happen. `icon` selects the lucide glyph, `badge`
+   * carries the risk/approval label for that layer.
+   */
+  deterministic: {
+    label: string;
+    title: string;
+    subtitle: string;
+    steps: ReadonlyArray<{
+      icon: 'message' | 'brain' | 'shield' | 'user' | 'database';
+      title: string;
+      badge?: string;
+      text: string;
+    }>;
+  };
+  /**
    * Human-in-the-loop section: a four-step safe-execution flow where only the
    * human approval node is tinted green, plus three enterprise guarantees.
    */
@@ -249,6 +266,41 @@ const EN: AgenticCopy = {
       },
       safeWrite: 'Safe DB Write',
     },
+  },
+  deterministic: {
+    label: 'Deterministic layer',
+    title: 'The Architecture of Control.',
+    subtitle: 'How the system protects your database.',
+    steps: [
+      {
+        icon: 'message',
+        title: 'Client Request',
+        text: 'I want a cleaning tomorrow at 2 PM.',
+      },
+      {
+        icon: 'brain',
+        title: 'LLM (Translator)',
+        badge: 'Probabilistic',
+        text: 'Extracts intent to JSON. NO database access.',
+      },
+      {
+        icon: 'shield',
+        title: 'Pure Code (Guardrails)',
+        badge: '100% Predictable',
+        text: 'Validates rules. Locks DB slots. 0% Hallucinations.',
+      },
+      {
+        icon: 'user',
+        title: 'Human-in-the-Loop',
+        badge: 'Approval',
+        text: "Admin clicks 'Approve' in Telegram.",
+      },
+      {
+        icon: 'database',
+        title: 'Safe Execution',
+        text: 'Data is securely written to the system.',
+      },
+    ],
   },
   hitl: {
     label: 'Safety',
@@ -502,6 +554,41 @@ const RU: AgenticCopy = {
       },
       safeWrite: 'Безопасная запись в БД',
     },
+  },
+  deterministic: {
+    label: 'Детерминированный слой',
+    title: 'Архитектура контроля.',
+    subtitle: 'Как система защищает вашу базу данных.',
+    steps: [
+      {
+        icon: 'message',
+        title: 'Запрос клиента',
+        text: 'Мне нужна уборка завтра в 14:00.',
+      },
+      {
+        icon: 'brain',
+        title: 'LLM (Переводчик)',
+        badge: 'Вероятностный',
+        text: 'Извлекает намерение в JSON. БЕЗ доступа к базе данных.',
+      },
+      {
+        icon: 'shield',
+        title: 'Чистый код (Ограничители)',
+        badge: '100% предсказуемо',
+        text: 'Проверяет правила. Блокирует слоты в БД. 0% галлюцинаций.',
+      },
+      {
+        icon: 'user',
+        title: 'Человек в контуре',
+        badge: 'Подтверждение',
+        text: 'Администратор нажимает «Одобрить» в Telegram.',
+      },
+      {
+        icon: 'database',
+        title: 'Безопасное выполнение',
+        text: 'Данные безопасно записываются в систему.',
+      },
+    ],
   },
   hitl: {
     label: 'Безопасность',

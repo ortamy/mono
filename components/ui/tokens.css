@@ -56,6 +56,13 @@
   --mono-down-soft: #fef2f2;
   --mono-down-line: #fecaca;
 
+  /* «LLM» — вероятностный слой схемы на /agentic: сдержанный фиолетовый
+     акцент отделяет модель от детерминированного кода. Это не статус, поэтому
+     цвет живёт только в кампанийной схеме, а не в кнопках и заголовках. */
+  --mono-llm-text: #5b21b6;
+  --mono-llm-soft: #f5f3ff;
+  --mono-llm-line: #ddd6fe;
+
   /* Роль администратора: янтарный, а не «опасность». В шапке это бейдж-корона
      и подсветка пункта «Админ-панель» — цвет должен читаться как статус, но не
      спорить с чёрной CTA-кнопкой. */
@@ -91,6 +98,9 @@
   --agentos-up-line: var(--mono-up-line);
   --agentos-down-soft: var(--mono-down-soft);
   --agentos-down-line: var(--mono-down-line);
+  --agentos-llm-text: var(--mono-llm-text);
+  --agentos-llm-soft: var(--mono-llm-soft);
+  --agentos-llm-line: var(--mono-llm-line);
 
   /* Совместимость: хром шапки */
   --hdr-bg: var(--mono-card);
@@ -139,6 +149,12 @@
   --mono-up-line: rgba(34, 197, 94, 0.32);
   --mono-down-soft: rgba(248, 113, 113, 0.1);
   --mono-down-line: rgba(248, 113, 113, 0.32);
+
+  /* Фиолетовый в тёмной теме — прозрачная заливка и более светлый текст,
+     иначе оттенок спорит с ink на поверхности #141416. */
+  --mono-llm-text: #c4b5fd;
+  --mono-llm-soft: rgba(139, 92, 246, 0.1);
+  --mono-llm-line: rgba(139, 92, 246, 0.32);
 
   /* Янтарный в тёмной теме — светлее: на #141416 тёмно-оранжевый не читается. */
   --mono-admin: #fbbf24;

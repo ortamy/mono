@@ -4,6 +4,7 @@ import ArchitectureDiagram from './architecture-diagram';
 import AuditSection from './audit-section';
 import CtaBand from './cta-band';
 import CtaTracking from './cta-tracking';
+import DeterministicFlow from './deterministic-flow';
 import FaqSection from './faq-section';
 import Hero from './hero';
 import HitlSection from './hitl-section';
@@ -26,6 +27,7 @@ export default function AgenticLanding({ lang }: { lang: AgenticLang }) {
       <ProblemSection lang={lang} />
       <CtaBand lang={lang} variant="problem" />
       <ArchitectureDiagram lang={lang} />
+      <DeterministicFlow lang={lang} />
       <CtaBand lang={lang} variant="architecture" />
       <HitlSection lang={lang} />
       <SolutionSection lang={lang} />

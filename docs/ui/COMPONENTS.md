@@ -348,6 +348,9 @@ directly →» — утверждённые строки и исключение
 |---|---|
 | `Hero` | оффер, proof line, две CTA, booking storyboard |
 | `BookingStoryboard` | честное демо записи вместо вымышленного прод-дашборда |
+| `ArchitectureDiagram` | две дорожки «провал против успеха» и безопасная запись |
+| `DeterministicFlow` | пять шагов «LLM → ограничители → человек → запись»; фиолетовый только LLM, зелёный только guardrails |
+| `HitlSection` | четыре шага с approval-узлом и три гарантии |
 | `CtaBand` | компактный CTA после Problem / Architecture / Use Cases |
 | `RoiCalculator` | client-калькулятор: revenue at risk, recovered 60%, payback $400/mo |
 | `AuditSection`, `AuditForm` | финальный оффер и форма (`source: agentic`) |

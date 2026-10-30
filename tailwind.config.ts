@@ -36,6 +36,10 @@ const config: Config = {
           upLine: 'var(--agentos-up-line)',
           downSoft: 'var(--agentos-down-soft)',
           downLine: 'var(--agentos-down-line)',
+          // «LLM» на /agentic: фиолетовый акцент вероятностного слоя. Не статус.
+          llmText: 'var(--agentos-llm-text)',
+          llmSoft: 'var(--agentos-llm-soft)',
+          llmLine: 'var(--agentos-llm-line)',
           // Янтарный статус (приоритет «рутинный», роль админа): в обеих темах
           // это не «опасность», а спокойный тёплый акцент.
           warn: 'var(--mono-admin)',
