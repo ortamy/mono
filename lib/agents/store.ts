@@ -86,15 +86,161 @@ const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
     description: 'Ручные задачи администратора без расписания.',
     status: 'idle',
   },
+  /* -------------------------- C-suite (AI board) -------------------------- */
+  {
+    slug: 'ceo-strategist',
+    name: 'CEO-стратег',
+    description:
+      'Анализирует бизнес-метрики, лиды и рыночные тренды. Выдает утренний дайджест и рекомендации по росту.',
+    status: 'idle',
+  },
+  {
+    slug: 'cto-architect',
+    name: 'CTO-архитектор',
+    description:
+      'Проверяет безопасность (RLS, API), качество кода и зависимости. Следит за техническим долгом.',
+    status: 'idle',
+  },
+  {
+    slug: 'sales-closer',
+    name: 'Sales-Closer',
+    description:
+      'Квалифицирует входящие лиды из Telegram по ICP. Готовит черновики ответов и отмечает Anti-Persona.',
+    status: 'idle',
+  },
+  {
+    slug: 'qa-inspector',
+    name: 'QA-инспектор',
+    description:
+      'Мониторит доступность сайта, скорость загрузки и битые ссылки. Проверяет UI на мобильных.',
+    status: 'idle',
+  },
+  {
+    slug: 'finance-controller',
+    name: 'Финконтролер',
+    description:
+      'Следит за MRR, статусом платежей и расходами на API. Предупреждает о кассовых разрывах.',
+    status: 'idle',
+  },
 ];
 
-function ensureFileAgents(): Agent[] {
-  const existing = readJsonArray<Agent>(AGENTS_FILE);
-  if (existing.length > 0) return existing;
+/**
+ * Задачи по умолчанию для C-suite агентов.
+ *
+ * Отдельных обработчиков под эти роли пока нет, поэтому задачи создаются типа
+ * `manual`: запуск возвращает инструкцию и чек-лист, а не выдуманный
+ * «машинный анализ». Тип и расписание администратор может поменять в
+ * `/admin/tasks`, когда появятся реальные обработчики.
+ */
+interface SeedTask {
+  agentSlug: string;
+  name: string;
+  instruction: string;
+  schedule: Task['schedule'];
+}
 
+const SEED_TASKS: SeedTask[] = [
+  {
+    agentSlug: 'ceo-strategist',
+    name: 'Сгенерировать ежедневный отчет по метрикам',
+    instruction:
+      'Собрать ключевые бизнес-метрики (лиды, конверсия, MRR), сравнить с прошлым периодом и подготовить утренний дайджест с рекомендациями по росту.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'cto-architect',
+    name: 'Проверить последние коммиты на уязвимости',
+    instruction:
+      'Проверить последние коммиты и зависимости: RLS-политики, API-роуты, устаревшие пакеты. Зафиксировать технический долг и риски безопасности.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'sales-closer',
+    name: 'Проверить новые заявки в Telegram',
+    instruction:
+      'Просмотреть новые заявки из Telegram, квалифицировать их по ICP, подготовить черновики ответов и отметить лиды из Anti-Persona.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'qa-inspector',
+    name: 'Прогнать базовый аудит сайта getmono.site',
+    instruction:
+      'Проверить доступность getmono.site, скорость загрузки, битые ссылки и отображение UI на мобильных экранах.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'finance-controller',
+    name: 'Сверить баланс и расходы за неделю',
+    instruction:
+      'Сверить MRR, статусы платежей и расходы на API за неделю. Предупредить о кассовых разрывах и расхождениях.',
+    schedule: 'manual',
+  },
+];
+
+/** Задачи по умолчанию для только что добавленных агентов. */
+function buildSeedTasks(agents: Agent[]): Task[] {
   const now = new Date().toISOString();
+  const bySlug = new Map(agents.map((agent) => [agent.slug, agent]));
+
+  return SEED_TASKS.flatMap((seed) => {
+    const agent = bySlug.get(seed.agentSlug);
+    if (!agent) return [];
+    const task: Task = {
+      id: randomUUID(),
+      name: seed.name,
+      agentId: agent.id,
+      agentName: agent.name,
+      agentSlug: agent.slug,
+      type: 'manual',
+      schedule: seed.schedule,
+      enabled: true,
+      config: { instruction: seed.instruction },
+      lastRunId: null,
+      nextRunAt: null,
+      createdBy: 'seed',
+      createdAt: now,
+      updatedAt: now,
+    };
+    return [task];
+  });
+}
+
+/**
+ * Досеивает задачи агентам, которых только что добавили в файл.
+ *
+ * Пишется только в файловом режиме и только если задачи с таким же названием
+ * у агента ещё нет — удалённую вручную задачу повторный `listAgents()` не
+ * воскрешает.
+ */
+function seedFileTasks(agents: Agent[]): void {
+  const existing = readJsonArray<Task>(TASKS_FILE);
+  const fresh = buildSeedTasks(agents).filter(
+    (task) => !existing.some((row) => row.agentId === task.agentId && row.name === task.name),
+  );
+  if (fresh.length === 0) return;
+  writeJsonArray(TASKS_FILE, [...fresh, ...existing]);
+}
+
+function ensureFileAgents(): Agent[] {
+  const now = new Date().toISOString();
+  const existing = readJsonArray<Agent>(AGENTS_FILE);
+
+  if (existing.length > 0) {
+    // Досыпаем только недостающих агентов: ручные правки и удаления не трогаем.
+    const known = new Set(existing.map((agent) => agent.slug));
+    const missing = SEED_AGENTS.filter((seed) => !known.has(seed.slug));
+    if (missing.length === 0) return existing;
+
+    const added = missing.map((seed) => ({ ...seed, id: randomUUID(), createdAt: now }));
+    const merged = [...existing, ...added];
+    writeJsonArray(AGENTS_FILE, merged);
+    seedFileTasks(added);
+    return merged;
+  }
+
   const seeded = SEED_AGENTS.map((seed) => ({ ...seed, id: randomUUID(), createdAt: now }));
   writeJsonArray(AGENTS_FILE, seeded);
+  seedFileTasks(seeded);
   return seeded;
 }
 

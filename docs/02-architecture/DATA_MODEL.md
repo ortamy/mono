@@ -236,12 +236,14 @@ partners 1 ──── * partner_sessions / partner_clicks
 
 ### `agents`, `tasks`, `task_runs` — задачи агентов
 
-Миграция: `008_tasks_agents.sql`. Нужна для `/admin/tasks` и `/admin/agents`;
-без неё разделы работают на файловом fallback (`data/agents*.json`).
+Миграции: `008_tasks_agents.sql` (таблицы), `015_education_sync.sql` (тип
+`education-sync`), `025_csuite_agents.sql` (C-suite агенты и их задачи по
+умолчанию). Нужны для `/admin/tasks` и `/admin/agents`; без них разделы
+работают на файловом fallback (`data/agents*.json`).
 
 | Таблица | Колонки | Заметки |
 |---|---|---|
-| `agents` | `id`, `slug`, `name`, `description`, `status`, `created_at` | Сиды: `night-shift`, `seo-auditor`, `link-keeper`, `competitor-scout`, `knowledge-keeper`, `operator` |
+| `agents` | `id`, `slug`, `name`, `description`, `status`, `created_at` | Сиды: `night-shift`, `seo-auditor`, `link-keeper`, `competitor-scout`, `knowledge-keeper`, `operator`, `ceo-strategist`, `cto-architect`, `sales-closer`, `qa-inspector`, `finance-controller` |
 | `tasks` | `id`, `name`, `agent_id`, `type`, `schedule`, `enabled`, `config`, `last_run_id`, `next_run_at`, `created_by`, `created_at`, `updated_at` | `type`: `content-draft`, `seo-audit`, `link-check`, `competitor-research`, `education-sync`, `manual`; `schedule`: `manual`, `nightly`, `weekly` |
 | `task_runs` | `id`, `task_id`, `agent_id`, `status`, `triggered_by`, `started_at`, `finished_at`, `summary`, `result_md`, `error`, `created_at` | Результат — markdown в `result_md` (≤ 200 КБ), файлы не используются |
 

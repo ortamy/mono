@@ -75,6 +75,30 @@ try {
   check('file store seeds agents', agents.length >= 5, String(agents.length));
   check('seed includes night-shift', agents.some((agent) => agent.slug === 'night-shift'));
 
+  const csuiteSlugs = ['ceo-strategist', 'cto-architect', 'sales-closer', 'qa-inspector', 'finance-controller'];
+  check(
+    'seed includes C-suite agents',
+    csuiteSlugs.every((slug) => agents.some((agent) => agent.slug === slug)),
+  );
+  check(
+    'C-suite agents keep exact names',
+    agents.find((agent) => agent.slug === 'ceo-strategist')?.name === 'CEO-стратег' &&
+      agents.find((agent) => agent.slug === 'finance-controller')?.name === 'Финконтролер',
+  );
+
+  const seededTasks = await store.listTasks();
+  check(
+    'every C-suite agent has a default task',
+    csuiteSlugs.every((slug) => {
+      const agent = agents.find((row) => row.slug === slug);
+      return Boolean(agent) && seededTasks.some((task) => task.agentId === agent?.id);
+    }),
+  );
+  check(
+    'default task matches the requested name',
+    seededTasks.some((task) => task.name === 'Сгенерировать ежедневный отчет по метрикам'),
+  );
+
   const task = await store.createTask({
     name: 'Ночной SEO-аудит',
     agentId: agents[0].id,

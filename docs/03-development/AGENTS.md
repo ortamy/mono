@@ -11,7 +11,7 @@ markdown в `task_runs.result_md`, история видна в админке.
 
 | Сущность | Где | Что |
 |---|---|---|
-| `agents` | Supabase / `data/agents.json` | Исполнители. Сиды: `night-shift`, `seo-auditor`, `link-keeper`, `competitor-scout`, `knowledge-keeper`, `operator` |
+| `agents` | Supabase / `data/agents.json` | Исполнители. Сиды: `night-shift`, `seo-auditor`, `link-keeper`, `competitor-scout`, `knowledge-keeper`, `operator`, `ceo-strategist`, `cto-architect`, `sales-closer`, `qa-inspector`, `finance-controller` |
 | `tasks` | Supabase / `data/agents-tasks.json` | Что запускать: `type`, `schedule`, `enabled`, `config` (JSONB) |
 | `task_runs` | Supabase / `data/agents-task-runs.json` | История: `status`, `summary`, `result_md`, `error` |
 
@@ -29,6 +29,20 @@ markdown в `task_runs.result_md`, история видна в админке.
 
 Конфиг валидируется zod-схемой на сервере (`lib/agents/types.ts`,
 `TASK_CONFIG_SCHEMAS`). Невалидный конфиг даёт 400 с `issues`, а не 500.
+
+## C-suite агенты (AI Board of Directors)
+
+Пять исполнителей внутреннего «совета директоров»: `ceo-strategist`,
+`cto-architect`, `sales-closer`, `qa-inspector`, `finance-controller`. Агентов и
+их задачи по умолчанию добавляет `supabase/migrations/025_csuite_agents.sql`; в
+файловом режиме — `SEED_AGENTS` и `SEED_TASKS` в `lib/agents/store.ts` (задачи
+досеиваются один раз при появлении агента).
+
+Задачи создаются типа `manual` с инструкцией в `config.instruction`: отдельных
+обработчиков под эти роли пока нет, поэтому запуск отдаёт инструкцию и
+чек-лист, а не выдуманный машинный анализ. Расписание — `manual` (запуск
+кнопкой). Реальную автоматизацию даст новый тип задачи с обработчиком — см.
+«Как добавить тип задачи».
 
 ## Хранитель знаний (`education-sync`)
 
