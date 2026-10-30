@@ -6,12 +6,21 @@ import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import {
   DEFAULT_AGENT_FREQUENCY,
   DEFAULT_AGENT_PRIORITY,
+  DEFAULT_AGENT_TYPE,
   isAgentPriority,
+  isAgentType,
+  isOrchestratorSessionStatus,
 } from './types';
 import type {
   Agent,
   AgentRun,
+  AgentType,
   CreateTaskInput,
+  ForecastResult,
+  OrchestratorPlan,
+  OrchestratorPlanStep,
+  OrchestratorSession,
+  OrchestratorSessionStatus,
   Task,
   TaskRun,
   TaskType,
@@ -34,6 +43,7 @@ const AGENTS_FILE = join(DATA_DIR, 'agents.json');
 const TASKS_FILE = join(DATA_DIR, 'agents-tasks.json');
 const RUNS_FILE = join(DATA_DIR, 'agents-task-runs.json');
 const AGENT_RUNS_FILE = join(DATA_DIR, 'agent-runs.json');
+const ORCHESTRATOR_SESSIONS_FILE = join(DATA_DIR, 'orchestrator-sessions.json');
 
 /* -------------------------------------------------------------------------- */
 /* Файловый слой                                                              */
@@ -56,7 +66,13 @@ function writeJsonArray(file: string, value: unknown[]): void {
   renameSync(temp, file);
 }
 
-const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
+/**
+ * Сид агента. `agentType` необязателен: worker — значение по умолчанию, и
+ * повторять его у каждого исполнителя было бы шумом.
+ */
+type SeedAgent = Omit<Agent, 'id' | 'createdAt' | 'agentType'> & { agentType?: AgentType };
+
+const SEED_AGENTS: SeedAgent[] = [
   {
     slug: 'night-shift',
     name: 'Ночная смена',
@@ -167,6 +183,8 @@ const SEED_AGENTS: Omit<Agent, 'id' | 'createdAt'>[] = [
     status: 'idle',
     priority: 'on-demand',
     frequency: 'As needed',
+    // Планировщик, а не исполнитель: его нельзя ставить шагом собственного плана.
+    agentType: 'orchestrator',
   },
   {
     slug: 'security-auditor',
@@ -319,7 +337,12 @@ function seedFileTasks(agents: Agent[]): void {
  * Значения из сидов подставляем по slug, всё остальное — дефолты; явно
  * заполненные поля (в том числе ручные правки) не трогаем.
  */
-function withAgentDefaults(agent: Agent, seed?: (typeof SEED_AGENTS)[number]): Agent {
+function withAgentDefaults(agent: Agent, seed?: SeedAgent): Agent {
+  // До миграции 031 поля `agentType` в файле нет. Недостающее значение берём из
+  // сида (meta-agent → orchestrator), иначе — worker.
+  const agentType = isAgentType(agent.agentType)
+    ? agent.agentType
+    : (seed?.agentType ?? DEFAULT_AGENT_TYPE);
   const priority = isAgentPriority(agent.priority)
     ? agent.priority
     : (seed?.priority ?? DEFAULT_AGENT_PRIORITY);
@@ -327,8 +350,14 @@ function withAgentDefaults(agent: Agent, seed?: (typeof SEED_AGENTS)[number]): A
     typeof agent.frequency === 'string' && agent.frequency.trim().length > 0
       ? agent.frequency
       : (seed?.frequency ?? DEFAULT_AGENT_FREQUENCY);
-  if (priority === agent.priority && frequency === agent.frequency) return agent;
-  return { ...agent, priority, frequency };
+  if (
+    agentType === agent.agentType &&
+    priority === agent.priority &&
+    frequency === agent.frequency
+  ) {
+    return agent;
+  }
+  return { ...agent, agentType, priority, frequency };
 }
 
 function ensureFileAgents(): Agent[] {
@@ -351,14 +380,24 @@ function ensureFileAgents(): Agent[] {
       return normalized;
     }
 
-    const added = missing.map((seed) => ({ ...seed, id: randomUUID(), createdAt: now }));
+    const added = missing.map((seed) => ({
+      ...seed,
+      agentType: seed.agentType ?? DEFAULT_AGENT_TYPE,
+      id: randomUUID(),
+      createdAt: now,
+    }));
     const merged = [...normalized, ...added];
     writeJsonArray(AGENTS_FILE, merged);
     seedFileTasks(added);
     return merged;
   }
 
-  const seeded = SEED_AGENTS.map((seed) => ({ ...seed, id: randomUUID(), createdAt: now }));
+  const seeded = SEED_AGENTS.map((seed) => ({
+    ...seed,
+    agentType: seed.agentType ?? DEFAULT_AGENT_TYPE,
+    id: randomUUID(),
+    createdAt: now,
+  }));
   writeJsonArray(AGENTS_FILE, seeded);
   seedFileTasks(seeded);
   return seeded;
@@ -377,6 +416,8 @@ interface AgentRow {
   /** Появляются после миграции 028; до неё строки приходят без колонок. */
   priority?: string | null;
   frequency?: string | null;
+  /** Появляется после миграции 031; до неё роль считается worker. */
+  agent_type?: string | null;
   created_at: string;
 }
 
@@ -434,6 +475,7 @@ function mapAgent(row: AgentRow): Agent {
       typeof row.frequency === 'string' && row.frequency.trim().length > 0
         ? row.frequency
         : DEFAULT_AGENT_FREQUENCY,
+    agentType: isAgentType(row.agent_type) ? row.agent_type : DEFAULT_AGENT_TYPE,
     createdAt: row.created_at,
   };
 }
@@ -843,4 +885,228 @@ export async function listDueTasks(now = new Date()): Promise<Task[]> {
       Boolean(task.nextRunAt) &&
       new Date(task.nextRunAt as string).getTime() <= now.getTime(),
   );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Meta-Orchestrator: сессии планирования                                     */
+/* -------------------------------------------------------------------------- */
+
+interface OrchestratorSessionRow {
+  id: string;
+  goal: string;
+  status: string;
+  plan_json: unknown;
+  forecast_json: unknown;
+  created_at: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function asPlanStep(value: unknown): OrchestratorPlanStep | null {
+  if (!isRecord(value) || typeof value.agentId !== 'string' || !value.agentId.trim()) {
+    return null;
+  }
+  return {
+    agentId: value.agentId,
+    agentSlug: typeof value.agentSlug === 'string' ? value.agentSlug : '',
+    agentName: typeof value.agentName === 'string' ? value.agentName : '',
+    task: typeof value.task === 'string' ? value.task : '',
+    expectedOutcome: typeof value.expectedOutcome === 'string' ? value.expectedOutcome : '',
+  };
+}
+
+/**
+ * JSONB → план. Читаем защитно: старые строки или ручная правка в SQL Editor
+ * не должны ронять список сессий исключением приведения типа.
+ */
+function asPlan(value: unknown): OrchestratorPlan {
+  if (!isRecord(value)) {
+    return { goal: '', summary: '', steps: [], createdAt: '' };
+  }
+  return {
+    goal: typeof value.goal === 'string' ? value.goal : '',
+    summary: typeof value.summary === 'string' ? value.summary : '',
+    steps: Array.isArray(value.steps)
+      ? value.steps.map(asPlanStep).filter((step): step is OrchestratorPlanStep => step !== null)
+      : [],
+    createdAt: typeof value.createdAt === 'string' ? value.createdAt : '',
+  };
+}
+
+/** JSONB → прогноз. Отсутствующее поле не должно бросать UI в белый экран. */
+function asForecast(value: unknown): ForecastResult {
+  const empty: ForecastResult = {
+    impact: 'low',
+    impactSummary: '',
+    expectedConversionLift: '',
+    cost: { tokens: 0, minutes: 0 },
+    risks: [],
+    requiresApproval: false,
+    basis: '',
+  };
+  if (!isRecord(value)) return empty;
+
+  const cost = isRecord(value.cost) ? value.cost : {};
+  return {
+    impact:
+      value.impact === 'medium' || value.impact === 'high' || value.impact === 'low'
+        ? value.impact
+        : empty.impact,
+    impactSummary: typeof value.impactSummary === 'string' ? value.impactSummary : '',
+    expectedConversionLift:
+      typeof value.expectedConversionLift === 'string' ? value.expectedConversionLift : '',
+    cost: {
+      tokens: typeof cost.tokens === 'number' && Number.isFinite(cost.tokens) ? cost.tokens : 0,
+      minutes: typeof cost.minutes === 'number' && Number.isFinite(cost.minutes) ? cost.minutes : 0,
+      usd: typeof cost.usd === 'number' && Number.isFinite(cost.usd) ? cost.usd : undefined,
+    },
+    risks: Array.isArray(value.risks)
+      ? value.risks.filter((risk): risk is string => typeof risk === 'string')
+      : [],
+    requiresApproval: value.requiresApproval === true,
+    basis: typeof value.basis === 'string' ? value.basis : '',
+  };
+}
+
+function mapOrchestratorSession(row: OrchestratorSessionRow): OrchestratorSession {
+  return {
+    id: row.id,
+    goal: row.goal,
+    status: isOrchestratorSessionStatus(row.status) ? row.status : 'planning',
+    plan: asPlan(row.plan_json),
+    forecast: asForecast(row.forecast_json),
+    createdAt: row.created_at,
+  };
+}
+
+export interface CreateOrchestratorSessionInput {
+  goal: string;
+  status: OrchestratorSessionStatus;
+  plan: OrchestratorPlan;
+  forecast: ForecastResult;
+}
+
+export interface UpdateOrchestratorSessionPatch {
+  status?: OrchestratorSessionStatus;
+  plan?: OrchestratorPlan;
+  forecast?: ForecastResult;
+}
+
+export async function createOrchestratorSession(
+  input: CreateOrchestratorSessionInput,
+): Promise<OrchestratorSession> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const { data, error } = await client
+      .from('orchestrator_sessions')
+      .insert({
+        goal: input.goal,
+        status: input.status,
+        plan_json: input.plan,
+        forecast_json: input.forecast,
+      })
+      .select('*')
+      .single();
+    if (error) throw new Error(`orchestrator session insert failed: ${error.message}`);
+    return mapOrchestratorSession(data as OrchestratorSessionRow);
+  }
+
+  const session: OrchestratorSession = {
+    id: randomUUID(),
+    goal: input.goal,
+    status: input.status,
+    plan: input.plan,
+    forecast: input.forecast,
+    createdAt: new Date().toISOString(),
+  };
+  const sessions = readJsonArray<OrchestratorSession>(ORCHESTRATOR_SESSIONS_FILE);
+  writeJsonArray(ORCHESTRATOR_SESSIONS_FILE, [session, ...sessions].slice(0, 200));
+  return session;
+}
+
+export async function getOrchestratorSession(id: string): Promise<OrchestratorSession | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    const { data, error } = await client
+      .from('orchestrator_sessions')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new Error(`orchestrator session read failed: ${error.message}`);
+    return data ? mapOrchestratorSession(data as OrchestratorSessionRow) : null;
+  }
+
+  return (
+    readJsonArray<OrchestratorSession>(ORCHESTRATOR_SESSIONS_FILE).find(
+      (session) => session.id === id,
+    ) ?? null
+  );
+}
+
+/**
+ * Обновление сессии.
+ *
+ * `expectedStatus` — оптимистичная блокировка: одобрить сессию может только
+ * тот запрос, который застал её в `awaiting_approval`. Двойной клик по
+ * «Одобрить» не запустит план дважды — второй UPDATE не найдёт строку.
+ * В файловом режиме ту же роль играет проверка статуса перед записью.
+ */
+export async function updateOrchestratorSession(
+  id: string,
+  patch: UpdateOrchestratorSessionPatch,
+  expectedStatus?: OrchestratorSessionStatus,
+): Promise<OrchestratorSession | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const row: Record<string, unknown> = {};
+    if (patch.status !== undefined) row.status = patch.status;
+    if (patch.plan !== undefined) row.plan_json = patch.plan;
+    if (patch.forecast !== undefined) row.forecast_json = patch.forecast;
+    if (Object.keys(row).length === 0) return getOrchestratorSession(id);
+
+    const { data, error } = await client
+      .from('orchestrator_sessions')
+      .update(row)
+      .match(expectedStatus ? { id, status: expectedStatus } : { id })
+      .select('*')
+      .maybeSingle();
+    if (error) throw new Error(`orchestrator session update failed: ${error.message}`);
+    return data ? mapOrchestratorSession(data as OrchestratorSessionRow) : null;
+  }
+
+  const sessions = readJsonArray<OrchestratorSession>(ORCHESTRATOR_SESSIONS_FILE);
+  const index = sessions.findIndex((session) => session.id === id);
+  if (index === -1) return null;
+  if (expectedStatus && sessions[index].status !== expectedStatus) return null;
+
+  const next: OrchestratorSession = { ...sessions[index], ...patch };
+  sessions[index] = next;
+  writeJsonArray(ORCHESTRATOR_SESSIONS_FILE, sessions);
+  return next;
+}
+
+/** Последние сессии — для истории и диагностики. */
+export async function listOrchestratorSessions(limit = 20): Promise<OrchestratorSession[]> {
+  const safeLimit = Math.min(Math.max(limit, 1), 100);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+    const { data, error } = await client
+      .from('orchestrator_sessions')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+    if (error) throw new Error(`orchestrator sessions read failed: ${error.message}`);
+    return ((data || []) as OrchestratorSessionRow[]).map(mapOrchestratorSession);
+  }
+
+  return readJsonArray<OrchestratorSession>(ORCHESTRATOR_SESSIONS_FILE)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, safeLimit);
 }

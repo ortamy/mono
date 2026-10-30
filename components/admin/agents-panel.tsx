@@ -8,6 +8,7 @@ import type { AdminMessages } from '@/lib/admin-i18n';
 import type { AgentPriority, AgentRun, AgentSummary, TaskRun } from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
 import AgentResultModal from './agents/agent-result-modal';
+import OrchestratorPanel from './agents/orchestrator-panel';
 import { useAdminI18n } from './i18n';
 
 function formatDate(value: string | null, lang: Language, t: AdminMessages): string {
@@ -124,6 +125,8 @@ export default function AgentsPanel({ active }: { active: boolean }) {
 
   return (
     <section aria-labelledby="admin-heading-agents">
+      <OrchestratorPanel onCompleted={() => void load()} />
+
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="admin-heading-agents" className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">

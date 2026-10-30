@@ -4,7 +4,9 @@ import { publicPath } from '@/lib/site';
 import type { Account } from '@/lib/accounts/types';
 import type { AdminMetrics } from './metrics-types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
-import type { Agent, AgentRun, AgentSummary, CreateTaskInput, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
+import type { Agent, AgentRun, AgentSummary, CreateTaskInput, OrchestratorRunResult, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
+// Только тип: lib/agents/audit.ts тянет node:fs/Supabase и в бандл попадать не должен.
+import type { AgentAuditEntry } from '@/lib/agents/audit';
 import type {
   AdminChatMessage,
   AdminDialogRow,
@@ -405,6 +407,57 @@ export async function fetchAdminAgents(): Promise<AdminAgentsResult> {
   return { ok: true, agents: result.data.agents };
 }
 
+export type AdminAgentAuditResult =
+  | { ok: true; entries: AgentAuditEntry[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Журнал аудита: `agent_runs` с именами агентов, новые сверху.
+ *
+ * `limit` ограничен сервером (1..200); клиент шлёт значение как есть — лишний
+ * клиентский clamp разошёлся бы с контрактом при его изменении.
+ */
+export async function fetchAdminAgentAudit(limit = 50): Promise<AdminAgentAuditResult> {
+  const result = await request<{ ok: true; entries: AgentAuditEntry[] }>(
+    `/agents/audit?limit=${encodeURIComponent(String(limit))}`,
+    'GET',
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, entries: result.data.entries };
+}
+
+export type AdminSeedDemoResult =
+  | { ok: true; agentRuns: number; leads: number }
+  | { ok: false; error: string; status?: number; unavailable?: boolean; disabled?: boolean };
+
+/**
+ * Демо-данные для журнала аудита: сервер сам решает, разрешено ли заполнение.
+ *
+ * 403 — это не сбой, а выключенная витрина: в проде роут отвечает отказом.
+ * Отдаём `disabled`, чтобы UI показал «Демо-данные отключены», а не красную
+ * ошибку, которую админ побежит чинить.
+ */
+export async function seedAdminDemoData(): Promise<AdminSeedDemoResult> {
+  const result = await request<{ ok: true; agentRuns: number; leads: number }>(
+    '/agents/seed-demo',
+    'POST',
+    {},
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') {
+    if (result.status === 403) {
+      return { ok: false, status: 403, disabled: true, error: result.error };
+    }
+    return { ok: false, status: result.status, error: result.error };
+  }
+  return { ok: true, agentRuns: result.data.agentRuns, leads: result.data.leads };
+}
+
 export type AdminAgentRunResult =
   | { ok: true; run: AgentRun }
   | { ok: false; error: string; status?: number; unavailable?: boolean };
@@ -420,6 +473,62 @@ export async function runAdminAgent(agentId: string): Promise<AdminAgentRunResul
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, run: result.data.run };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Meta-Orchestrator                                                          */
+/* -------------------------------------------------------------------------- */
+
+export type AdminOrchestrationResult =
+  | ({ ok: true } & OrchestratorRunResult)
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * План и прогноз по цели. Может занять несколько минут: два вызова модели и,
+ * при низком влиянии, исполнение агентов. При `requiresApproval` сессия уже
+ * сохранена как `awaiting_approval` — исполнения ещё не было.
+ */
+export async function orchestrateAdminAgents(goal: string): Promise<AdminOrchestrationResult> {
+  const result = await request<{ ok: true } & OrchestratorRunResult>('/agents/orchestrate', 'POST', {
+    goal,
+  });
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return result.data;
+}
+
+/** Одобрить план: сервер исполняет шаги и возвращает отчёты агентов. */
+export async function approveAdminOrchestration(
+  sessionId: string,
+): Promise<AdminOrchestrationResult> {
+  const result = await request<{ ok: true } & OrchestratorRunResult>(
+    '/agents/orchestrate/approve',
+    'POST',
+    { sessionId },
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return result.data;
+}
+
+/** Отклонить план: сессия закрывается, ни один агент не запускается. */
+export async function rejectAdminOrchestration(
+  sessionId: string,
+): Promise<AdminOrchestrationResult> {
+  const result = await request<{ ok: true } & OrchestratorRunResult>(
+    '/agents/orchestrate/approve',
+    'POST',
+    { sessionId, action: 'reject' },
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return result.data;
 }
 
 /* -------------------------------------------------------------------------- */

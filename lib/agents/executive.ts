@@ -1,5 +1,6 @@
 import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 
+import { callAgentText } from './llm';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
 import { fetchSiteSeoData } from './tools/seo-fetcher';
 import type { Agent, Task } from './types';
@@ -19,13 +20,8 @@ import type { Agent, Task } from './types';
  * пишет `agent_runs` и возвращает отчёт клиенту.
  */
 
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const OPENROUTER_MODEL = process.env.AGENTS_EXEC_MODEL || 'deepseek/deepseek-chat';
-
 /** Отчёт на 4 раздела: с запасом, но без оплаты простыни. */
 const REPORT_MAX_TOKENS = 1400;
-/** Модель должна ответить за минуту; дольше — считаем провайдера недоступным. */
-const REQUEST_TIMEOUT_MS = 60_000;
 /** Публичный адрес, который «видит» SEO-аудитор при запуске из карточки. */
 const SEO_AUDIT_TARGET_URL = 'https://getmono.site';
 
@@ -159,115 +155,21 @@ export async function buildPromptWithLiveData(
   return request;
 }
 
-async function callOpenRouter(request: LlmRequest, key: string): Promise<string> {
-  const response = await fetch(OPENROUTER_URL, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      authorization: `Bearer ${key}`,
-      'HTTP-Referer': process.env.NEXT_PUBLIC_SITE_URL || 'https://mono-79im.onrender.com',
-      'X-Title': 'mono. admin agents',
-    },
-    body: JSON.stringify({
-      model: OPENROUTER_MODEL,
-      messages: [
-        { role: 'system', content: request.system },
-        { role: 'user', content: request.user },
-      ],
-      temperature: 0.6,
-      max_tokens: REPORT_MAX_TOKENS,
-    }),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-
-  if (!response.ok) {
-    const text = await response.text().catch(() => '');
-    const error = new Error(`OpenRouter ${response.status}: ${text.slice(0, 200)}`);
-    // 402/429/502 — повод попробовать резервный провайдер, остальное пробрасываем.
-    (error as Error & { retryable?: boolean }).retryable =
-      response.status === 402 || response.status === 429 || response.status === 502;
-    throw error;
-  }
-
-  const payload = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  return payload.choices?.[0]?.message?.content ?? '';
-}
-
-async function callDeepSeek(request: LlmRequest, key: string): Promise<string> {
-  const baseUrl = process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com';
-  const response = await fetch(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
-      messages: [
-        { role: 'system', content: request.system },
-        { role: 'user', content: request.user },
-      ],
-      temperature: 0.6,
-      max_tokens: REPORT_MAX_TOKENS,
-    }),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-
-  if (!response.ok) {
-    const text = await response.text().catch(() => '');
-    throw new Error(`DeepSeek ${response.status}: ${text.slice(0, 200)}`);
-  }
-
-  const payload = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  return payload.choices?.[0]?.message?.content ?? '';
-}
-
 /**
- * Сгенерировать отчёт. Бросает Error с понятным текстом, если оба провайдера
+ * Сгенерировать отчёт. Бросает Error с понятным текстом, если провайдеры
  * недоступны, ключей нет или модель вернула пустой ответ — роут превратит это
  * в 502 и сохранит failed-run.
+ *
+ * Провайдерская лестница живёт в `./llm`: та же логика нужна оркестратору,
+ * который просит у модели JSON-план, а не Markdown-отчёт.
  */
 export async function runAgentReport(agent: Agent, task: Task | null): Promise<ExecutiveReport> {
-  const openRouterKey = process.env.OPENROUTER_API_KEY;
-  const deepSeekKey = process.env.DEEPSEEK_API_KEY;
-
-  if (!openRouterKey && !deepSeekKey) {
-    throw new Error('Не настроен ни OPENROUTER_API_KEY, ни DEEPSEEK_API_KEY');
-  }
-
   const request = await buildPromptWithLiveData(agent, task);
-  let lastError: unknown = null;
-
-  if (openRouterKey) {
-    try {
-      const text = await callOpenRouter(request, openRouterKey);
-      if (!text.trim()) throw new Error('Модель вернула пустой ответ');
-      return { text: text.trim(), provider: 'openrouter' };
-    } catch (error) {
-      lastError = error;
-      const retryable = (error as { retryable?: boolean }).retryable;
-      console.warn(
-        '[agents/executive] OpenRouter failed:',
-        error instanceof Error ? error.message.slice(0, 200) : error,
-      );
-      if (!retryable || !deepSeekKey) throw error;
-    }
-  }
-
-  if (deepSeekKey) {
-    try {
-      const text = await callDeepSeek(request, deepSeekKey);
-      if (!text.trim()) throw new Error('Модель вернула пустой ответ');
-      return { text: text.trim(), provider: 'deepseek' };
-    } catch (error) {
-      lastError = error;
-      console.error(
-        '[agents/executive] DeepSeek failed:',
-        error instanceof Error ? error.message.slice(0, 200) : error,
-      );
-    }
-  }
-
-  throw lastError instanceof Error ? lastError : new Error('Не удалось получить отчёт модели');
+  const result = await callAgentText({
+    system: request.system,
+    user: request.user,
+    temperature: 0.6,
+    maxTokens: REPORT_MAX_TOKENS,
+  });
+  return { text: result.text, provider: result.provider };
 }

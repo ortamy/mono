@@ -26,6 +26,18 @@ export type RunStatus = (typeof RUN_STATUSES)[number];
 export type AgentStatus = 'idle' | 'running';
 
 /**
+ * Роль агента в системе.
+ *
+ *   • worker       — исполнитель: получает задачу и генерирует отчёт;
+ *   • orchestrator — планировщик: составляет план из worker-агентов и
+ *     прогнозирует эффект. Оркестратор не может быть шагом собственного плана,
+ *     поэтому списки исполнителей для LLM фильтруются по этому полю.
+ */
+export const AGENT_TYPES = ['worker', 'orchestrator'] as const;
+export type AgentType = (typeof AGENT_TYPES)[number];
+export const DEFAULT_AGENT_TYPE: AgentType = 'worker';
+
+/**
  * Важность агента для «совета директоров»:
  *   • critical  — без него система теряет деньги или безопасность;
  *   • routine   — плановая работа, можно отложить;
@@ -47,11 +59,17 @@ export interface Agent {
   priority: AgentPriority;
   /** Рекомендуемая частота запуска: 'Daily', 'Weekly', 'After deploy'… */
   frequency: string;
+  /** Worker или orchestrator. До миграции 031 у старых строк поля нет — worker. */
+  agentType: AgentType;
   createdAt: string;
 }
 
 export function isAgentPriority(value: unknown): value is AgentPriority {
   return typeof value === 'string' && (AGENT_PRIORITIES as readonly string[]).includes(value);
+}
+
+export function isAgentType(value: unknown): value is AgentType {
+  return typeof value === 'string' && (AGENT_TYPES as readonly string[]).includes(value);
 }
 
 export interface Task {
@@ -103,6 +121,128 @@ export interface AgentRun {
   valueGenerated: boolean;
   error: string | null;
   createdAt: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Meta-Orchestrator                                                          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Уровень влияния прогноза.
+ *
+ * `impact` — информационная оценка для человека, а не переключатель HITL:
+ * гейт обязателен для любого плана, поэтому `low`/`medium` тоже не исполняются
+ * без явного одобрения. Уровень нужен, чтобы человек понимал цену ошибки.
+ */
+export const ORCHESTRATOR_IMPACT_LEVELS = ['low', 'medium', 'high'] as const;
+export type OrchestratorImpact = (typeof ORCHESTRATOR_IMPACT_LEVELS)[number];
+
+/** Статусы сессии оркестратора. Совпадают с констрейнтом миграции 031. */
+export const ORCHESTRATOR_SESSION_STATUSES = [
+  'planning',
+  'awaiting_approval',
+  'approved',
+  'executing',
+  'completed',
+  'rejected',
+  'failed',
+] as const;
+export type OrchestratorSessionStatus = (typeof ORCHESTRATOR_SESSION_STATUSES)[number];
+
+export function isOrchestratorImpact(value: unknown): value is OrchestratorImpact {
+  return typeof value === 'string' && (ORCHESTRATOR_IMPACT_LEVELS as readonly string[]).includes(value);
+}
+
+export function isOrchestratorSessionStatus(value: unknown): value is OrchestratorSessionStatus {
+  return (
+    typeof value === 'string' &&
+    (ORCHESTRATOR_SESSION_STATUSES as readonly string[]).includes(value)
+  );
+}
+
+/** Один шаг плана: кто из worker-агентов что делает. */
+export interface OrchestratorPlanStep {
+  /** UUID агента из `agents.id`. */
+  agentId: string;
+  /** Человекочитаемый slug — для логов и UI, чтобы не делать join. */
+  agentSlug: string;
+  agentName: string;
+  /** Задача для агента; попадает в `config.instruction` синтетической задачи. */
+  task: string;
+  /** Какого результата ожидаем — нужен человеку при одобрении. */
+  expectedOutcome: string;
+}
+
+/** План, сгенерированный моделью и нормализованный по списку агентов. */
+export interface OrchestratorPlan {
+  goal: string;
+  summary: string;
+  steps: OrchestratorPlanStep[];
+  createdAt: string;
+}
+
+/** Оценка стоимости исполнения плана. */
+export interface ForecastCost {
+  /** Ожидаемый расход токенов на все шаги. */
+  tokens: number;
+  /** Ожидаемое время исполнения в минутах. */
+  minutes: number;
+  /** Ориентировочная цена в USD; необязательна — зависит от провайдера. */
+  usd?: number;
+}
+
+/**
+ * Прогноз влияния и стоимости.
+ *
+ * `impact` объясняет человеку цену ошибки, но не управляет HITL-гейтом: он
+ * обязателен для любого плана. Остальные поля объясняют, почему план стоит
+ * (или не стоит) одобрять. `basis` показывает, на каких исторических данных
+ * построен прогноз — это не украшение: без него цифры выглядят как обещания
+ * модели, а не как оценка.
+ */
+export interface ForecastResult {
+  impact: OrchestratorImpact;
+  impactSummary: string;
+  /** Например, «+2%» — оценка влияния на конверсию. */
+  expectedConversionLift: string;
+  cost: ForecastCost;
+  risks: string[];
+  /**
+   * Всегда `true`: любой план ждёт одобрения человека. Поле осталось в
+   * контракте, чтобы UI и сохранённые сессии видели флаг явно.
+   */
+  requiresApproval: boolean;
+  basis: string;
+}
+
+/** Сохранённая сессия оркестратора (таблица `orchestrator_sessions`). */
+export interface OrchestratorSession {
+  id: string;
+  goal: string;
+  status: OrchestratorSessionStatus;
+  plan: OrchestratorPlan;
+  forecast: ForecastResult;
+  createdAt: string;
+}
+
+/** Результат одного шага исполнения: отчёт агента и созданный `agent_runs`. */
+export interface OrchestratorStepResult {
+  agentId: string;
+  agentSlug: string;
+  agentName: string;
+  task: string;
+  status: 'success' | 'failed';
+  runId: string | null;
+  report: string;
+  error: string | null;
+}
+
+/** Полный ответ оркестратора: сессия + исполнение (или ожидание одобрения). */
+export interface OrchestratorRunResult {
+  session: OrchestratorSession;
+  requiresApproval: boolean;
+  executed: boolean;
+  results: OrchestratorStepResult[];
 }
 
 export interface AgentSummary extends Agent {

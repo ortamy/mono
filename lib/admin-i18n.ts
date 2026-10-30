@@ -359,6 +359,69 @@ export interface AdminMessages {
     filterLabel: string;
     filterAll: string;
     filterEmpty: string;
+    /** Meta-Orchestrator: цель, план, прогноз и HITL-гейт. */
+    orchestrator: {
+      heading: string;
+      subtitle: string;
+      placeholder: string;
+      submit: string;
+      planning: string;
+      planTitle: string;
+      /** Крупный заголовок HITL-гейта: «ПРЕДЛОЖЕННЫЙ ПЛАН». */
+      proposedPlan: string;
+      forecastTitle: string;
+      stepsTitle: string;
+      impactLabel: string;
+      impactNames: Record<'low' | 'medium' | 'high', string>;
+      liftLabel: string;
+      costLabel: string;
+      costTokens: (count: string) => string;
+      costTime: (minutes: number) => string;
+      costUsd: (usd: number) => string;
+      risksLabel: string;
+      noRisks: string;
+      basisLabel: string;
+      approve: string;
+      reject: string;
+      approving: string;
+      awaiting: string;
+      executed: string;
+      resultsTitle: string;
+      noResults: string;
+      rejected: string;
+      done: string;
+      errorFallback: string;
+      agentFallback: string;
+    };
+    /** Подвкладки внутри «Агентов»: карточки и журнал аудита. */
+    subTabs: {
+      agents: string;
+      audit: string;
+    };
+    /** Журнал аудита: каждая строка = запись `agent_runs`. */
+    audit: {
+      heading: string;
+      subtitle: string;
+      loading: string;
+      empty: string;
+      refresh: string;
+      timestamp: string;
+      agent: string;
+      action: string;
+      status: string;
+      /** Действие, выведенное из статуса и ценности прогона. */
+      actions: Record<
+        'generated_report' | 'completed_run' | 'failed_run' | 'timed_out' | 'running',
+        string
+      >;
+      statuses: Record<'success' | 'failed' | 'running' | 'timeout', string>;
+      seedButton: string;
+      seeding: string;
+      seedHint: string;
+      seeded: (agentRuns: number, leads: number) => string;
+      seedFailed: string;
+      seedDisabled: string;
+    };
   };
   /** Вкладка «Задачи». */
   tasks: {
@@ -1016,6 +1079,78 @@ const ru: AdminMessages = {
     filterLabel: 'Фильтр по приоритету',
     filterAll: 'Все',
     filterEmpty: 'С этим приоритетом агентов нет.',
+    orchestrator: {
+      heading: 'Meta-Orchestrator',
+      subtitle:
+        'Опишите цель — оркестратор соберёт план из агентов и спрогнозирует эффект. План не запускается без вашего одобрения.',
+      placeholder: 'Что улучшить сегодня?',
+      submit: 'Составить план',
+      planning: 'Планируем…',
+      planTitle: 'План',
+      proposedPlan: 'ПРЕДЛОЖЕННЫЙ ПЛАН',
+      forecastTitle: 'Прогноз',
+      stepsTitle: 'Шаги плана',
+      impactLabel: 'Влияние',
+      impactNames: {
+        low: 'Низкое',
+        medium: 'Среднее',
+        high: 'Высокое',
+      },
+      liftLabel: 'Ожидаемый рост конверсии',
+      costLabel: 'Стоимость',
+      costTokens: (count) => `Токенов: ${count}`,
+      costTime: (minutes) => `Время: ${minutes} мин`,
+      costUsd: (usd) => `≈ $${usd}`,
+      risksLabel: 'Риски',
+      noRisks: 'Явных рисков модель не нашла.',
+      basisLabel: 'На чём основан прогноз',
+      approve: 'Одобрить и запустить',
+      reject: 'Отклонить',
+      approving: 'Одобряем…',
+      awaiting: 'План ждёт одобрения. Агенты ещё не запущены.',
+      executed: 'План выполнен.',
+      resultsTitle: 'Отчёты агентов',
+      noResults: 'Отчётов нет.',
+      rejected: 'План отклонён — агенты не запускались.',
+      done: 'Готово',
+      errorFallback: 'Не удалось запустить оркестратор',
+      agentFallback: 'Агент',
+    },
+    subTabs: {
+      agents: 'Агенты',
+      audit: 'Журнал аудита',
+    },
+    audit: {
+      heading: 'Журнал аудита',
+      subtitle:
+        'Каждый запуск агента записан: время, агент, действие и результат. Это и есть полный аудит, обещанный на /agentic.',
+      loading: 'Загружаем журнал…',
+      empty: 'Пока пусто. Запустите агента или оркестратор — записи появятся здесь.',
+      refresh: 'Обновить',
+      timestamp: 'Время',
+      agent: 'Агент',
+      action: 'Действие',
+      status: 'Статус',
+      actions: {
+        generated_report: 'Сгенерировал отчёт',
+        completed_run: 'Выполнил запуск',
+        failed_run: 'Запуск не удался',
+        timed_out: 'Превышено время',
+        running: 'Выполняется',
+      },
+      statuses: {
+        success: 'Успех',
+        failed: 'Ошибка',
+        running: 'Выполняется',
+        timeout: 'Таймаут',
+      },
+      seedButton: 'Заполнить демо-данными',
+      seeding: 'Заполняем…',
+      seedHint: 'Добавляет 5 запусков агентов и 2 заявки с недавними датами. Только для демо.',
+      seeded: (agentRuns, leads) => `Готово: ${agentRuns} запусков и ${leads} заявки.`,
+      seedFailed: 'Не удалось добавить демо-данные',
+      seedDisabled: 'Демо-данные отключены в этом окружении.',
+    },
   },
   tasks: {
     typeNames: {
@@ -1664,6 +1799,78 @@ const en: AdminMessages = {
     filterLabel: 'Filter by priority',
     filterAll: 'All',
     filterEmpty: 'No agents with this priority.',
+    orchestrator: {
+      heading: 'Meta-Orchestrator',
+      subtitle:
+        'Describe a goal — the orchestrator builds a plan from agents and forecasts the impact. Nothing runs without your approval.',
+      placeholder: 'What should we improve today?',
+      submit: 'Build plan',
+      planning: 'Planning…',
+      planTitle: 'Plan',
+      proposedPlan: 'PROPOSED PLAN',
+      forecastTitle: 'Forecast',
+      stepsTitle: 'Plan steps',
+      impactLabel: 'Impact',
+      impactNames: {
+        low: 'Low',
+        medium: 'Medium',
+        high: 'High',
+      },
+      liftLabel: 'Expected conversion lift',
+      costLabel: 'Cost',
+      costTokens: (count) => `Tokens: ${count}`,
+      costTime: (minutes) => `Time: ${minutes} min`,
+      costUsd: (usd) => `≈ $${usd}`,
+      risksLabel: 'Risks',
+      noRisks: 'The model found no explicit risks.',
+      basisLabel: 'Forecast basis',
+      approve: 'Approve & Run',
+      reject: 'Reject',
+      approving: 'Approving…',
+      awaiting: 'The plan is waiting for approval. No agents have run yet.',
+      executed: 'Plan executed.',
+      resultsTitle: 'Agent reports',
+      noResults: 'No reports.',
+      rejected: 'Plan rejected — no agents were run.',
+      done: 'Done',
+      errorFallback: 'Could not start the orchestrator',
+      agentFallback: 'Agent',
+    },
+    subTabs: {
+      agents: 'Agents',
+      audit: 'Audit Log',
+    },
+    audit: {
+      heading: 'Audit Log',
+      subtitle:
+        'Every agent run is recorded: time, agent, action and outcome. This is the full audit trail promised on /agentic.',
+      loading: 'Loading the audit log…',
+      empty: 'Nothing yet. Run an agent or the orchestrator and entries will appear here.',
+      refresh: 'Refresh',
+      timestamp: 'Timestamp',
+      agent: 'Agent',
+      action: 'Action',
+      status: 'Status',
+      actions: {
+        generated_report: 'Generated Report',
+        completed_run: 'Completed Run',
+        failed_run: 'Run Failed',
+        timed_out: 'Run Timed Out',
+        running: 'Running',
+      },
+      statuses: {
+        success: 'Success',
+        failed: 'Failed',
+        running: 'Running',
+        timeout: 'Timed out',
+      },
+      seedButton: 'Seed Demo Data',
+      seeding: 'Seeding…',
+      seedHint: 'Adds 5 agent runs and 2 leads with recent timestamps. Demo only.',
+      seeded: (agentRuns, leads) => `Done: ${agentRuns} runs and ${leads} leads added.`,
+      seedFailed: 'Could not add demo data',
+      seedDisabled: 'Demo data is disabled in this environment.',
+    },
   },
   tasks: {
     typeNames: {
