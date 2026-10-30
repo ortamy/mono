@@ -72,6 +72,9 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   ['/pricing', { label: 'pricing', tone: 'light' }],
   ['/robots', { label: 'robots', tone: 'light' }],
   ['/docs', { label: 'docs', tone: 'light' }],
+  // /education — личная учебная программа: светлая страница на токенах agentos.
+  // В логотипе подписана «education», чтобы её не путали с /docs.
+  ['/education', { label: 'education', tone: 'light' }],
   // /voice — лендинг голосового AI-администратора для B2B. Стоит в главном
   // меню и в подвале; в логотипе подписан «voice».
   ['/voice', { label: 'voice', tone: 'light' }],
