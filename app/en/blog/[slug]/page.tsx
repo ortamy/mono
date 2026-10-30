@@ -38,7 +38,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: post.seo_title || post.title,
     description: post.seo_description || post.description,
     path: `/en/blog/${slug}`,
-    languages: { ru: `/blog/${slug}`, en: `/en/blog/${slug}` },
   });
 }
 

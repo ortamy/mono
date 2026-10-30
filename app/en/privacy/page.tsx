@@ -16,7 +16,7 @@ export const metadata: Metadata = buildMetadata({
   title: 'Privacy Policy',
   description: 'How mono collects, uses and deletes personal data.',
   path: '/en/privacy',
-  languages: { ru: '/privacy', en: '/en/privacy', 'x-default': '/en/privacy' },
+  languages: { ru: '/privacy', en: '/en/privacy', 'x-default': '/privacy' },
 });
 
 export default function EnPrivacyPage() {

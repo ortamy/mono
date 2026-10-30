@@ -6,6 +6,7 @@ import type { LucideIcon } from 'lucide-react';
 import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import EnContactForm from '@/components/en/en-contact-form';
+import { FaqJsonLd } from '@/components/seo/json-ld';
 import { buildMetadata } from '@/lib/meta';
 import { loadJSON } from '@/lib/content';
 
@@ -64,7 +65,7 @@ export const metadata: Metadata = buildMetadata({
   description:
     'Turnkey websites on Next.js for clinics, service businesses and e-commerce: structure, design, build, CRM and Telegram integrations, analytics. Fixed quote, no subscription.',
   path: '/en/web',
-  languages: { ru: '/web', en: '/en/web', 'x-default': '/en/web' },
+  languages: { ru: '/web', en: '/en/web', 'x-default': '/web' },
 });
 
 const TRUST_ICONS: LucideIcon[] = [ShieldCheck, ShieldCheck, Send];
@@ -270,6 +271,7 @@ export default function EnWebPage() {
         </section>
 
         {/* FAQ */}
+        <FaqJsonLd items={content.faq} id="mono-faq-jsonld-en" />
         <section className="border-b border-agentos-line bg-agentos-card">
           <div className="mx-auto max-w-[1100px] px-5 py-16 sm:px-8 sm:py-20">
             <SectionHead label="/ FAQ" title="Questions clients ask first" />

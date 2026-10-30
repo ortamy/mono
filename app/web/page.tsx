@@ -15,6 +15,7 @@ import ImportantToKnow from '@/components/web/important';
 import Addons from '@/components/web/addons';
 import { loadDataJSON, loadJSON } from '@/lib/content';
 import { buildMetadata } from '@/lib/meta';
+import { FaqJsonLd } from '@/components/seo/json-ld';
 import { webHeroSecondaryCta, whatsappUrl } from '@/lib/web-offer';
 import type { AnalyticsConfig, FormConfig, SiteConfig } from '@/lib/data-types';
 import type { CalculatorConfig, Case, FAQItem, Guarantee, PricingContent, ProcessStep } from '@/lib/web-types';
@@ -23,6 +24,7 @@ export const metadata: Metadata = buildMetadata({
   title: 'Сайты и лендинги с результатом в заявках',
   description: 'Система привлечения клиентов с измеримым результатом. Пакеты, ROI-калькулятор и прозрачный процесс.',
   path: '/web',
+  languages: { ru: '/web', en: '/en/web', 'x-default': '/web' },
 });
 
 export default function WebPage() {
@@ -61,6 +63,7 @@ export default function WebPage() {
         <Process steps={process} />
         <Guarantees items={guarantees} />
         <FAQ items={faq} analyticsEnabled={analytics.enabled} />
+        <FaqJsonLd items={faq} />
         <Cases cases={cases} />
         <WebForm config={form} analyticsEnabled={analytics.enabled} whatsappHref={whatsappHref} />
       </main>

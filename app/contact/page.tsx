@@ -11,6 +11,7 @@ export const metadata: Metadata = buildMetadata({
   title: 'Контакты',
   description: 'Расскажите о задаче — отвечу в течение рабочего дня. Форма, Telegram или WhatsApp.',
   path: '/contact',
+  languages: { ru: '/contact', en: '/en/contact', 'x-default': '/contact' },
 });
 
 export default function ContactPage() {

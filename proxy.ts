@@ -73,6 +73,30 @@ function redirectPermanently(request: NextRequest, pathname: string, refCode: st
 
 const ADMIN_LOGIN_PATH = '/admin/login';
 
+/** Заголовок с локалью документа: его читает корневой layout для <html lang>. */
+const LANG_HEADER = 'x-mono-lang';
+
+/**
+ * Локаль по URL. EN и KA — реальные префиксы, всё остальное (включая админку,
+ * кабинет и страницы кейсов) — русскоязычная часть сайта.
+ */
+function documentLang(pathname: string): 'ru' | 'en' | 'ka' {
+  if (pathname === '/en' || pathname.startsWith('/en/')) return 'en';
+  if (pathname === '/ka' || pathname.startsWith('/ka/')) return 'ka';
+  return 'ru';
+}
+
+/**
+ * next() с проброшенной локалью: заголовки request-а видны серверным
+ * компонентам, поэтому root layout может отдать корректный `<html lang>`
+ * уже в первом HTML-ответе, а не после клиентского скрипта.
+ */
+function nextWithLang(request: NextRequest): NextResponse {
+  const headers = new Headers(request.headers);
+  headers.set(LANG_HEADER, documentLang(request.nextUrl.pathname));
+  return NextResponse.next({ request: { headers } });
+}
+
 /** Адрес внутри админки: `/admin`, `/admin/`, `/admin/leads/`. */
 function isAdminPath(pathname: string): boolean {
   return pathname === '/admin' || pathname.startsWith('/admin/');
@@ -169,7 +193,7 @@ export function proxy(request: NextRequest) {
   // /api/admin/*, где стоит withAdmin. Если на странице появятся серверные
   // секреты, проверку придётся продублировать в app/admin/(panel)/layout.tsx.
   if (request.nextUrl.searchParams.has('_rsc')) {
-    return NextResponse.next();
+    return nextWithLang(request);
   }
 
   const { pathname } = request.nextUrl;
@@ -181,7 +205,7 @@ export function proxy(request: NextRequest) {
       // Уже вошёл, но остался на форме: без этого редиректа /admin/login
       // становится вторым «рабочим» экраном и путает — форма-то пустая.
       if (login) return redirectToAdminPanel(request, resolveAdminNext(request), refCode);
-      return applyReferralCookie(NextResponse.next(), refCode);
+      return applyReferralCookie(nextWithLang(request), refCode);
     }
 
     if (!login) return redirectToAdminLogin(request, refCode);
@@ -192,7 +216,7 @@ export function proxy(request: NextRequest) {
     return redirectPermanently(request, `/agents${rest || '/'}`, refCode);
   }
 
-  return applyReferralCookie(NextResponse.next(), refCode);
+  return applyReferralCookie(nextWithLang(request), refCode);
 }
 
 export const config = {

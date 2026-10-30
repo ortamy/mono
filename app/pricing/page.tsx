@@ -27,6 +27,7 @@ export const metadata: Metadata = buildMetadata({
   title: 'Тарифы AI-консьержа — Starter $49, Growth $99, Premium $199',
   description: `Тарифы AI-консьержа mono. в USD: Старт — $49/мес, Рост — $99/мес, Премиум — $199/мес. Бесплатный старт на ${FREE_TRIAL_MESSAGES} диалогов, дальше — подписка под поток обращений.`,
   path: '/pricing',
+  languages: { ru: '/pricing', en: '/en/pricing', 'x-default': '/pricing' },
 });
 
 /**

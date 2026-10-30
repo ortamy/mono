@@ -1,0 +1,105 @@
+import { CANONICAL_HOST } from '@/lib/site';
+import { SITE_DESCRIPTION_DEFAULT } from '@/lib/meta';
+
+/**
+ * Schema.org разметка сайта.
+ *
+ * Раньше JSON-LD был только «глобальный Service» в app/layout.tsx: поисковик
+ * видел услугу, но не знал, кто её оказывает и где. Для локального бизнеса в
+ * Тбилиси это Organisation + LocalBusiness (адрес, телефон, гео, профили), а
+ * для страниц с вопросами — FAQPage из тех же данных, что видит пользователь.
+ *
+ * Экранируем «<» при сериализации: иначе значение с тегом в данных (например,
+ * в ответе FAQ) способно закрыть тег script и сломать страницу.
+ */
+function renderJsonLd(id: string, data: unknown) {
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  return (
+    <script id={id} type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />
+  );
+}
+
+/**
+ * Телефон и Telegram — единственные подтверждённые контакты (data/site.json).
+ * Адрес намеренно на уровне города: точного адреса офиса на сайте нет, а
+ * выдумывать улицу в структурированных данных нельзя.
+ *
+ * Гео — центр Тбилиси, а не координаты офиса. Когда появится точный адрес,
+ * заменить address и geo здесь — других мест нет.
+ */
+const PHONE = '+995501442150';
+const TELEGRAM = 'https://t.me/mono_supporty';
+const TBILISI_GEO = { latitude: 41.7151, longitude: 44.8271 };
+
+const organizationId = `${CANONICAL_HOST}/#organization`;
+const localBusinessId = `${CANONICAL_HOST}/#localbusiness`;
+
+/** Organization + LocalBusiness: кто мы, где мы и как связаться. */
+export function OrganizationJsonLd() {
+  return renderJsonLd('mono-organization-jsonld', {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': organizationId,
+        name: 'mono.',
+        url: `${CANONICAL_HOST}/`,
+        logo: `${CANONICAL_HOST}/icon.svg`,
+        description: SITE_DESCRIPTION_DEFAULT,
+        sameAs: [TELEGRAM],
+        contactPoint: {
+          '@type': 'ContactPoint',
+          contactType: 'sales',
+          telephone: PHONE,
+          availableLanguage: ['ru', 'en', 'ka'],
+        },
+      },
+      {
+        '@type': 'ProfessionalService',
+        '@id': localBusinessId,
+        name: 'mono. — продуктовый дизайн и AI-автоматизация',
+        url: `${CANONICAL_HOST}/`,
+        image: `${CANONICAL_HOST}/api/og/`,
+        telephone: PHONE,
+        priceRange: '$49-$4000',
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Tbilisi',
+          addressCountry: 'GE',
+        },
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: TBILISI_GEO.latitude,
+          longitude: TBILISI_GEO.longitude,
+        },
+        areaServed: [
+          { '@type': 'City', name: 'Tbilisi' },
+          { '@type': 'Country', name: 'Georgia' },
+          { '@type': 'Country', name: 'Russia' },
+        ],
+        parentOrganization: { '@id': organizationId },
+        sameAs: [TELEGRAM],
+      },
+    ],
+  });
+}
+
+export interface FaqJsonLdItem {
+  q: string;
+  a: string;
+}
+
+/** FAQPage из тех же вопросов, что рендерит блок FAQ на странице. */
+export function FaqJsonLd({ items, id = 'mono-faq-jsonld' }: { items: readonly FaqJsonLdItem[]; id?: string }) {
+  if (items.length === 0) return null;
+
+  return renderJsonLd(id, {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  });
+}

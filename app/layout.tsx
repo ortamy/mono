@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import { headers } from 'next/headers';
 import '@/components/ui/tokens.css';
 import './globals.css';
 import { assetUrl, siteUrl } from '@/lib/site';
@@ -12,6 +13,7 @@ import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import { LANG_INIT_SCRIPT } from '@/lib/locale';
 import DevAgentation from '@/components/dev/dev-agentation';
 import HtmlLangSync from '@/components/html-lang-sync';
+import { OrganizationJsonLd } from '@/components/seo/json-ld';
 import GlobalWidget from '@/components/widget/global-widget';
 
 export const metadata: Metadata = {
@@ -52,6 +54,28 @@ export const metadata: Metadata = {
 };
 
 /**
+ * Язык документа на сервере.
+ *
+ * Proxy (proxy.ts) определяет локаль по pathname и передаёт её заголовком:
+ * в App Router у layout нет прямого доступа к pathname, а `headers()` — самый
+ * дешёвый серверный способ. В статическом экспорте (GitHub Pages) proxy не
+ * исполняется и `headers()` недоступен, поэтому зеркало остаётся с lang="ru" —
+ * оно закрыто robots.txt и не индексируется. Клиентский HtmlLangSync остаётся
+ * страховкой для мягкой навигации между локалями.
+ */
+const LANG_HEADER = 'x-mono-lang';
+
+async function documentLang(): Promise<'ru' | 'en' | 'ka'> {
+  if (process.env.STATIC_EXPORT === 'true') return 'ru';
+  try {
+    const value = (await headers()).get(LANG_HEADER);
+    return value === 'en' || value === 'ka' ? value : 'ru';
+  } catch {
+    return 'ru';
+  }
+}
+
+/**
  * Разметка Schema.org для поиска и блока услуг.
  *
  * Экранируем «<» при сериализации: иначе значение с тегом в данных (например,
@@ -78,18 +102,19 @@ const structuredData = JSON.stringify({
   },
 }).replace(/</g, '\\u003c');
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const lang = await documentLang();
   return (
     // data-theme="light" — тема по умолчанию для всех страниц. Тёмную ставит
     // переключатель; THEME_INIT_SCRIPT повторяет сохранённый выбор до отрисовки,
     // иначе при тёмной теме страница мигала бы белым. suppressHydrationWarning
     // нужен именно из-за этого: атрибут меняется до гидратации.
-    <html lang="ru" data-theme="light" suppressHydrationWarning>
+    <html lang={lang} data-theme="light" suppressHydrationWarning>
       <head>
         <script id="mono-theme-init" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-        {/* Язык документа до отрисовки: статический HTML общий для всех локалей,
-            поэтому <html lang> выставляется по pathname здесь же. Без этого
-            /en/* отдавались с lang="ru" до гидратации. */}
+        {/* Язык документа до отрисовки для мягкой навигации: серверный lang уже
+            выставлен, но клиентский переход между /en/* и RU не перерисовывает
+            <html>, поэтому скрипт повторяет язык по pathname. */}
         <script id="mono-lang-init" dangerouslySetInnerHTML={{ __html: LANG_INIT_SCRIPT }} />
       </head>
       <body>
@@ -110,6 +135,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             демо-контекст мог остаться на странице студии. */}
         <GlobalWidget />
         <DevAgentation />
+        <OrganizationJsonLd />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
         {metrikaEnabled && (
           <Script id="yandex-metrika" strategy="afterInteractive">

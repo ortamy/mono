@@ -29,7 +29,7 @@ export const metadata: Metadata = buildMetadata({
   title: 'AI concierge pricing — Start $49, Growth $99, Premium $199',
   description: `AI concierge pricing in USD: Start — $49/mo, Growth — $99/mo, Premium — $199/mo. Free start with ${FREE_TRIAL_MESSAGES} dialogues, then a subscription sized to your request volume.`,
   path: '/en/pricing',
-  languages: { ru: '/pricing', en: '/en/pricing', 'x-default': '/en/pricing' },
+  languages: { ru: '/pricing', en: '/en/pricing', 'x-default': '/pricing' },
 });
 
 /**

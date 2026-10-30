@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import AgenticLanding from '@/components/agentic/agentic-landing';
 import { agenticCopy } from '@/components/agentic/copy';
+import { FaqJsonLd } from '@/components/seo/json-ld';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
 import { buildMetadata } from '@/lib/meta';
@@ -27,6 +28,7 @@ export default function EnAgenticPage() {
       <SiteHeader />
 
       <main id="main-content">
+        <FaqJsonLd items={copy.faq.items} id="mono-faq-jsonld-en" />
         <AgenticLanding lang="en" />
       </main>
 

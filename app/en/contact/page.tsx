@@ -19,7 +19,7 @@ export const metadata: Metadata = buildMetadata({
   description:
     'Tell me about the task — I reply within one business day. Use the form, Telegram or WhatsApp.',
   path: '/en/contact',
-  languages: { ru: '/contact', en: '/en/contact', 'x-default': '/en/contact' },
+  languages: { ru: '/contact', en: '/en/contact', 'x-default': '/contact' },
 });
 
 export default function EnContactPage() {

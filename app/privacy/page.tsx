@@ -9,6 +9,7 @@ export const metadata: Metadata = buildMetadata({
   title: 'Политика конфиденциальности',
   description: 'Политика обработки персональных данных mono.',
   path: '/privacy',
+  languages: { ru: '/privacy', en: '/en/privacy', 'x-default': '/privacy' },
 });
 
 export default function PrivacyPage() {

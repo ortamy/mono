@@ -49,6 +49,7 @@ export const metadata: Metadata = buildMetadata({
   description:
     'AI-консьерж для бизнеса. Заявки в Telegram, интеграции, голосовой ввод. Отвечает 24/7 по вашей базе знаний, собирает заявки и работает без кода. Тарифы в USD: $49 / $99 / $199 в месяц.',
   path: '/concierge',
+  languages: { ru: '/concierge', en: '/en/concierge', 'x-default': '/concierge' },
 });
 
 const STEPS: { num: string; icon: LucideIcon; title: string; desc: string }[] = [

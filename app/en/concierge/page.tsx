@@ -72,7 +72,7 @@ export const metadata: Metadata = buildMetadata({
   description:
     'AI concierge for business. Leads to Telegram, integrations, voice input. Answers 24/7 from your knowledge base, collects leads and runs without code. USD plans: $49 / $99 / $199 per month.',
   path: '/en/concierge',
-  languages: { ru: '/concierge', en: '/en/concierge', 'x-default': '/en/concierge' },
+  languages: { ru: '/concierge', en: '/en/concierge', 'x-default': '/concierge' },
 });
 
 /* ------------------------------- типы контента ------------------------------ */

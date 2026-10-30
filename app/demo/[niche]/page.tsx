@@ -35,7 +35,7 @@ export async function generateMetadata({
   const name = demo?.name || demo?.brand || 'Демо-сайт';
 
   return buildMetadata({
-    title: `${name} — демо-сайт с AI-консьержем | mono.`,
+    title: `${name} — демо-сайт с AI-консьержем`,
     description:
       demo?.subtitle ||
       'Демо-сайт с AI-консьержем: отвечает на вопросы, собирает заявки в Telegram и работает круглосуточно.',
