@@ -214,9 +214,11 @@ export default function AdminDashboard({
 
   function handleSelectTab(tab: AdminTabId) {
     // «Стратегия» — отдельная страница: держим адрес /admin/roadmap, чтобы на
-    // неё можно было сослаться. На самой странице initialTab уже roadmap,
-    // поэтому повторное нажатие не перезагружает панель.
+    // неё можно было сослаться. Состояние выставляем до перехода: на самой
+    // странице повторный push не меняет URL, и без setActiveTab клик по
+    // вкладке после ухода на «Агентов» не вернул бы панель.
     if (tab === 'roadmap') {
+      setActiveTab('roadmap');
       if (activeTab !== 'roadmap') router.push('/admin/roadmap');
       return;
     }
