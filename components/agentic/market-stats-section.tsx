@@ -33,7 +33,10 @@ export default function MarketStatsSection({ lang }: { lang: AgenticLang }) {
           ))}
         </dl>
 
-        <p className="mt-6 max-w-[620px] text-[14px] leading-[1.65] text-agentos-muted">
+        <p className="mt-4 max-w-[620px] text-[12px] leading-[1.6] text-agentos-subtle">
+          {market.disclaimer}
+        </p>
+        <p className="mt-2 max-w-[620px] text-[14px] leading-[1.65] text-agentos-muted">
           {market.note}
         </p>
       </div>

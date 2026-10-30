@@ -22,9 +22,11 @@
  */
 
 import { useCallback, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 
 import RobotMark from '@/components/brand/robot-mark';
 import { publicPath } from '@/lib/site';
+import { isAgenticRoute } from '@/lib/widget-route';
 
 /** Что виджет публикует в window (см. public/widget.js, window.MonoWidget). */
 type MonoWidgetWindow = Window & {
@@ -93,6 +95,8 @@ function teardownWidget(win: MonoWidgetWindow): void {
 }
 
 export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
+  const pathname = usePathname();
+  const excluded = isAgenticRoute(pathname);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const scriptSrc = withWidgetVersion(src || publicPath('/widget.js'));
 
@@ -103,6 +107,7 @@ export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
   // другого ключа, прошлый экземпляр снимается и грузится новый. Так URL остаётся
   // единственным источником правды и при мягкой навигации.
   useEffect(() => {
+    if (excluded) return;
     const win = window as MonoWidgetWindow;
     const loader = document.querySelector<HTMLScriptElement>('script[data-mono-widget-loader]');
 
@@ -131,12 +136,13 @@ export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
       if (win.__monoWidgetApiKey !== apiKey) return;
       teardownWidget(win);
     };
-  }, [apiKey, scriptSrc]);
+  }, [apiKey, scriptSrc, excluded]);
 
   // Как только виджет смонтировался — убираем серверную кнопку, чтобы в углу
   // остался один лаунчер. MutationObserver, а не событие: виджет может
   // смонтироваться раньше гидратации (скрипт из кэша) или позже.
   useEffect(() => {
+    if (excluded) return;
     const placeholder = launcherRef.current;
     if (!placeholder) return;
 
@@ -155,7 +161,7 @@ export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
     });
     observer.observe(document.body, { childList: true });
     return () => observer.disconnect();
-  }, []);
+  }, [excluded]);
 
   const openChat = useCallback(() => {
     const win = window as MonoWidgetWindow;
@@ -166,6 +172,10 @@ export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
     // Скрипт ещё грузится — виджет откроется сам, как только смонтируется.
     win.__monoWidgetOpenPending = true;
   }, []);
+
+  // Campaign pages have their own conversion path; the floating concierge
+  // competes with the audit CTA and opens a different product.
+  if (excluded) return null;
 
   return (
     <>

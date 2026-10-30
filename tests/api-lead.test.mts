@@ -166,6 +166,42 @@ const webRow = JSON.parse(captured.supabase[captured.supabase.length - 1].body);
 check('web row: source=web', webRow.source === 'web', String(webRow.source));
 check('web row: no marketplace savings', webRow.calculated_savings === null, String(webRow.calculated_savings));
 
+// 9b. Заявка с /agentic: source='agentic' — только имя, email/Telegram и
+// описание утечки; телефон и оборот не требуются, экономия не считается.
+const agenticBefore = captured.supabase.length;
+const agenticRes = await POST(req(
+  {
+    name: 'John',
+    phone: '',
+    email: 'john@example.com',
+    telegram: '',
+    turnover: '',
+    product: 'Missed calls after 18:00',
+    source: 'agentic',
+    consent: 'true',
+  },
+  { 'x-forwarded-for': '10.7.0.2' },
+));
+check('agentic lead without phone/turnover -> 200', agenticRes.status === 200, `status=${agenticRes.status}`);
+const agenticText = captured.telegram[captured.telegram.length - 1].text;
+check('agentic lead marked in telegram', agenticText.includes('/agentic'));
+check('agentic lead keeps email', agenticText.includes('john@example.com'));
+check('agentic lead keeps the leak', agenticText.includes('Missed calls after 18:00'));
+check(
+  'agentic lead has no turnover/marketplace lines',
+  !agenticText.includes('Оборот:') && !agenticText.includes('Потенциальная экономия') && !agenticText.includes('Маркетплейсы'),
+);
+const agenticRow = JSON.parse(captured.supabase[agenticBefore].body);
+check('agentic row: source=agentic', agenticRow.source === 'agentic', String(agenticRow.source));
+check('agentic row: empty phone accepted', agenticRow.phone === '', JSON.stringify(agenticRow.phone));
+check('agentic row: no marketplace savings', agenticRow.calculated_savings === null, String(agenticRow.calculated_savings));
+
+const noContact = await POST(req(
+  { name: 'John', email: '', telegram: '', product: '', source: 'agentic' },
+  { 'x-forwarded-for': '10.7.0.3' },
+));
+check('agentic without contact -> 400', noContact.status === 400, `got ${noContact.status}`);
+
 // 10. Заявка со страницы /voice: source: 'voice' — свой заголовок, без оборота
 // и экономии маркетплейса; клиника и тариф приходят в product.
 const r6 = await POST(req(

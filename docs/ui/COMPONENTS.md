@@ -337,6 +337,28 @@ import AboutLanding from '@/components/about/about-landing';
 directly →» — утверждённые строки и исключение из лимита двух слов, поэтому
 лежат в словаре, а не литералом в JSX.
 
+### 3.6 Agentic campaign components — `components/agentic/*`
+
+**stable · mixed.** Набор кампанийного лендинга `/agentic` и `/en/agentic`.
+Копирайт обоих языков — только в `components/agentic/copy.ts`; компоненты
+принимают `lang` или готовый срез словаря, чтобы EN-версия не тянула русские
+строки.
+
+| Компонент | Роль |
+|---|---|
+| `Hero` | оффер, proof line, две CTA, booking storyboard |
+| `BookingStoryboard` | честное демо записи вместо вымышленного прод-дашборда |
+| `CtaBand` | компактный CTA после Problem / Architecture / Use Cases |
+| `RoiCalculator` | client-калькулятор: revenue at risk, recovered 60%, payback $400/mo |
+| `AuditSection`, `AuditForm` | финальный оффер и форма (`source: agentic`) |
+| `StickyAuditBar` | mobile-only CTA после 600 px, скрывается у формы |
+| `CtaTracking` | делегированный `cta_click` по `data-cta` для всех CTA страницы |
+
+Формула калькулятора — `lib/agentic-roi.ts` (`calculateAgenticRoi`,
+`formatUsd`, `formatMonths`): 52 недели / 12 месяцев, capture rate 0.6,
+пилот $400/мес. Это допущения, они подписаны в интерфейсе; не меняйте их без
+обновления [LANDING_PAGES.md](../04-marketing/LANDING_PAGES.md).
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

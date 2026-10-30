@@ -18,6 +18,9 @@ export default function ProblemSection({ lang }: { lang: AgenticLang }) {
           title={problem.title}
           lead={problem.lead}
         />
+        <p className="mt-4 max-w-[620px] text-[12px] leading-[1.6] text-agentos-subtle">
+          {problem.footnote}
+        </p>
         <BentoCards tone="problem" items={problem.items} />
       </div>
     </section>

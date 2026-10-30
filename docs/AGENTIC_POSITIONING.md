@@ -1,8 +1,8 @@
 # mono. — Agentic AI Positioning & Product Manifesto
 
 ## 1. Core Philosophy: The 95% Failure Rate
-The AI market is flooded with "Assistants" (chatbots that suggest answers). Data shows that 94% of companies see no material impact on profit from these AI investments. 
-We do not build assistants. **We build autonomous AI Workers.** Our agents execute workflows end-to-end, replacing the actual operational work of a human admin.
+The AI market is flooded with "Assistants" (chatbots that suggest answers). Industry research suggests 95% of AI pilots show no measurable impact on profit.
+We do not build assistants. **We build autonomous AI Workers.** Our agents execute workflows end-to-end, take over the routine work, and keep the human in the loop for irreversible actions.
 
 ## 2. What We Sell (The Product)
 We deploy deeply integrated, autonomous AI agents for high-ticket B2B businesses (Dental Clinics, Boutique Hotels, High-end Services).

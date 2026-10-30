@@ -52,27 +52,34 @@ const schema = z.object({
   consent: z.union([z.boolean(), z.string().trim().max(40)]).optional(),
   utm: z.record(z.string(), z.string().trim().max(200)).optional(),
   // Откуда пришла заявка: лендинг главной, страница бесплатного UX-аудита,
-  // страница сборки AI-агентов, витрина услуг /web, /developer, тестовая
-  // страница голосового администратора /voice или high-ticket блок на
-  // /concierge. high_ticket_en — тот же оффер на английском лендинге
-  // /en/concierge: одна таблица landing_leads, но воронки в дашборде разные.
-  // Поле необязательное с дефолтом 'landing' — старые клиенты и тесты не
-  // ломаются, а роут понимает, что аудит-, agents-, web-, voice- и
-  // high-ticket-лиду не нужен расчёт экономии маркетплейса.
+  // страница сборки AI-агентов, кампанийный лендинг /agentic, витрина услуг
+  // /web, /developer, тестовая страница голосового администратора /voice или
+  // high-ticket блок на /concierge. high_ticket_en — тот же оффер на английском
+  // лендинге /en/concierge: одна таблица landing_leads, но воронки в дашборде
+  // разные. Поле необязательное с дефолтом 'landing' — старые клиенты и тесты
+  // не ломаются, а роут понимает, что аудит-, agents-, agentic-, web-, voice-
+  // и high-ticket-лиду не нужен расчёт экономии маркетплейса.
   source: z
-    .enum(['landing', 'audit', 'agents', 'web', 'developer', 'voice', 'demo', 'high_ticket', 'high_ticket_en'])
+    .enum(['landing', 'audit', 'agents', 'agentic', 'web', 'developer', 'voice', 'demo', 'high_ticket', 'high_ticket_en'])
     .optional()
     .default('landing'),
 }).superRefine((data, ctx) => {
-  if (data.source !== 'web' && data.phone.length < 10) {
+  const isHighTicket = data.source === 'high_ticket' || data.source === 'high_ticket_en';
+  const isAgentic = data.source === 'agentic';
+
+  // /agentic собирает email или Telegram вместо телефона: это B2B-аудит,
+  // а не заявка на звонок. Контакт всё равно обязателен — иначе лид некуда
+  // отправить, даже если имя и описание утечки заполнены.
+  if (data.source !== 'web' && !isAgentic && data.phone.length < 10) {
     ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Укажите телефон' });
   }
-  // Демо-бронь и внедрение под ключ обходятся без оборота: это не магазин
-  // и не маркетплейс, а услуга/бронь. Оборот у high-ticket не спрашиваем —
-  // для не-IT заказчика лишний вопрос только повышает барьер. Оба тега
-  // (RU и EN) ведут на один и тот же оффер, поэтому условие общее.
-  const isHighTicket = data.source === 'high_ticket' || data.source === 'high_ticket_en';
-  if (data.source !== 'demo' && !isHighTicket && !data.turnover) {
+  if (isAgentic && !data.email && !data.telegram) {
+    ctx.addIssue({ code: 'custom', path: ['email'], message: 'Укажите email или Telegram' });
+  }
+  // Демо-бронь, внедрение под ключ и AI-аудит обходятся без оборота: это не
+  // магазин и не маркетплейс, а услуга/бронь. Оборот у high-ticket не
+  // спрашиваем — для не-IT заказчика лишний вопрос только повышает барьер.
+  if (data.source !== 'demo' && !isHighTicket && !isAgentic && !data.turnover) {
     ctx.addIssue({ code: 'custom', path: ['turnover'], message: 'Выберите оборот' });
   }
 });
@@ -196,6 +203,7 @@ export async function POST(req: NextRequest) {
   const isWeb = data.source === 'web';
   const isVoice = data.source === 'voice';
   const isDemo = data.source === 'demo';
+  const isAgentic = data.source === 'agentic';
   // High-ticket: внедрение консьержа под ключ с /concierge или с английского
   // /en/concierge. В заявке нет оборота и площадок — только контакт и запрос
   // на консультацию. Тег source различает страницы, чтобы в дашборде было
@@ -210,13 +218,15 @@ export async function POST(req: NextRequest) {
         ? '🎯 Заявка на бесплатный UX-аудит (/audit)'
         : isAgents
           ? '🤖 Заявка на AI-агента (/agents)'
-          : isWeb
-            ? '🌐 Заявка с витрины услуг (/web)'
-            : isDemo
-              ? '🏨 Бронь с демо-сайта'
-              : isVoice
-                ? '🎙️ Заявка на голосового AI-администратора (/voice)'
-                : '🔥 Новая заявка с лендинга mono';
+          : isAgentic
+            ? '🎯 Заявка на AI-аудит (/agentic)'
+            : isWeb
+              ? '🌐 Заявка с витрины услуг (/web)'
+              : isDemo
+                ? '🏨 Бронь с демо-сайта'
+                : isVoice
+                  ? '🎙️ Заявка на голосового AI-администратора (/voice)'
+                  : '🔥 Новая заявка с лендинга mono';
   const lines = [
     `<b>${title}</b>`,
     '',
@@ -230,7 +240,7 @@ export async function POST(req: NextRequest) {
   // компания и тариф. У демо-брони — даты проживания/визита, у high-ticket —
   // контакт и запрос консультации. Печатать «Оборот: —» во всех трёх случаях
   // бессмысленно.
-  if (!isVoice && !isDemo && !isHighTicket) {
+  if (!isVoice && !isDemo && !isHighTicket && !isAgentic) {
     lines.push(
       `Оборот: ${escapeHtml(turnoverLabel(data.turnover))}`,
       `Сфера: ${data.leadSphare ? escapeHtml(data.leadSphare) : '—'}`,
@@ -243,6 +253,8 @@ export async function POST(req: NextRequest) {
     lines.push(`Проект: ${data.product ? escapeHtml(data.product) : '—'}`);
   } else if (isAgents) {
     lines.push(`Задача: ${data.product ? escapeHtml(data.product) : '—'}`);
+  } else if (isAgentic) {
+    lines.push(`Главная утечка: ${data.product ? escapeHtml(data.product) : '—'}`);
   } else if (isWeb) {
     // У заявки с /web нет площадок и нет экономии маркетплейса: там приходят
     // цель по выручке и ссылка на текущий сайт.
@@ -281,7 +293,7 @@ export async function POST(req: NextRequest) {
     // Для /audit, /agents, /web, /voice, /demo и high-ticket экономия
     // маркетплейса не считается — площадок у заявки нет, поэтому в БД
     // пишется NULL, а не бессмысленное число.
-    calculated_savings: isAudit || isAgents || isWeb || isVoice || isDemo || isHighTicket ? null : savings,
+    calculated_savings: isAudit || isAgents || isAgentic || isWeb || isVoice || isDemo || isHighTicket ? null : savings,
     lead_sphere: data.leadSphare,
     lead_daily_chats: data.leadDailyChats,
     lead_knowledge_base: data.leadKnowledgeBase,

@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MONO_MAIN_API_KEY, MONO_MAIN_EN_API_KEY, getPilotClient } from '../lib/pilot-clients.ts';
-import { isWidgetRouteExcluded, resolveWidgetRoute } from '../lib/widget-route.ts';
+import { isAgenticRoute, isWidgetRouteExcluded, resolveWidgetRoute } from '../lib/widget-route.ts';
 
 let pass = 0;
 let fail = 0;
@@ -36,10 +36,18 @@ for (const path of [
   '/dashboard/',
   '/dashboard/settings',
   '/dashboard/settings/',
+  '/agentic',
+  '/agentic/',
+  '/agentic/thank-you',
+  '/en/agentic',
+  '/en/agentic/',
 ]) {
   check(`${path} is excluded`, isWidgetRouteExcluded(path), JSON.stringify(resolveWidgetRoute(path)));
   check(`${path} resolves to no widget`, keyOf(path) === null);
 }
+
+check('/agentic is a campaign route', isAgenticRoute('/agentic') && isAgenticRoute('/en/agentic'));
+check('/agentic-foo is not a campaign route', !isAgenticRoute('/agentic-foo'));
 
 // Граница сегмента: «administrator» — публичная страница, а не админка.
 check('/administrator is public', keyOf('/administrator') === MONO_MAIN_API_KEY);

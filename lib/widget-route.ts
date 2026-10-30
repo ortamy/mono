@@ -34,10 +34,24 @@ export interface WidgetRouteContext {
 /**
  * Внутренние разделы: на них виджета нет.
  *
- * Только /admin и /dashboard — это служебные панели, где чат студии мешает
- * работе. Остальные страницы публичные, даже /login и /partners.
+ * /admin и /dashboard — служебные панели, где чат студии мешает работе.
+ * /agentic — кампанийный лендинг со своим CTA и формой аудита: плавающий
+ * консьерж конкурирует с ним за клик и уводит в другой продукт.
  */
 const INTERNAL_PREFIXES = ['/admin', '/dashboard'] as const
+
+/** Кампанийные страницы без плавающего консьержа (RU и EN-двойник). */
+const AGENTIC_PREFIXES = ['/agentic', '/en/agentic'] as const
+
+/**
+ * Кампанийный лендинг /agentic. Проверка по границе сегмента, чтобы
+ * /agentic-foo не считался исключением.
+ */
+export function isAgenticRoute(pathname: string | null | undefined): boolean {
+  if (!pathname) return false
+  const path = normalizePath(pathname)
+  return AGENTIC_PREFIXES.some((prefix) => underPrefix(path, prefix))
+}
 
 /**
  * Ключи основного сайта. Дублируют MONO_MAIN и MONO_MAIN_EN из
@@ -80,7 +94,10 @@ function underPrefix(path: string, prefix: string): boolean {
 export function isWidgetRouteExcluded(pathname: string | null | undefined): boolean {
   if (!pathname) return true
   const path = normalizePath(pathname)
-  return INTERNAL_PREFIXES.some((prefix) => underPrefix(path, prefix))
+  return (
+    INTERNAL_PREFIXES.some((prefix) => underPrefix(path, prefix)) ||
+    AGENTIC_PREFIXES.some((prefix) => underPrefix(path, prefix))
+  )
 }
 
 /**
