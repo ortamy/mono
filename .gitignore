@@ -1,6 +1,9 @@
 # ─── Данные и секреты ───────────────────────────────────────────────
 data/seo-agent/last-run.json
 /data/leads.json
+/data/bookings.json
+/data/bookings.json.tmp
+/data/bookings-ics/
 .env
 .env.local
 !/.env.example

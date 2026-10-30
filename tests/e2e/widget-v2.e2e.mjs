@@ -62,7 +62,7 @@ function passBlock(action, lang = 'ru') {
     version: 1,
     id: 'pass_e2e1',
     props: {
-      status: 'requested',
+      status: 'confirmed',
       reference: 'DH-E2ABC',
       lang,
       appointment: {
@@ -311,7 +311,7 @@ try {
     await page.locator('.canvas-time').nth(0).click();
     await page.locator('.canvas-submit').click();
     await page.locator('.pass').waitFor({ state: 'visible', timeout: 10000 });
-    assert.match(await page.locator('.pass').innerText(), /Request received/);
+    assert.match(await page.locator('.pass').innerText(), /Confirmed/);
     assert.match(await page.locator('.pass').innerText(), /Add to calendar/);
     console.log('ok   mobile + en: canvas → pass');
     await context.close();

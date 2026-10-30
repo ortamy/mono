@@ -107,7 +107,13 @@ export type AgentOutcome =
       /** Уже известные данные клиента — форма откроется заполненной. */
       prefill?: { name?: string; phone?: string }
     }
-  | { type: 'booking_card'; reply: string; appointment: Appointment; reference?: string }
+  | {
+      type: 'booking_card'
+      reply: string
+      appointment: Appointment
+      reference?: string
+      bookingStatus?: 'confirmed' | 'requested'
+    }
   | { type: 'human_escalation'; reply: string; reason: string }
 
 export type AgentCallbacks = {
@@ -121,6 +127,8 @@ export type AgentCallbacks = {
     error?: string
     /** Короткий код заявки: печатается на pass и хранится в payload. */
     reference?: string
+    /** confirmed — слот реально зарезервирован в bookings. */
+    bookingStatus?: 'confirmed' | 'requested'
   }>
   /** Поставить сессию в «Ожидает менеджера» и отправить уведомление. */
   onTransferToHuman: (reason: string) => Promise<void>
@@ -1419,12 +1427,12 @@ function leadReply(language: string, goal: string): string {
 
 export function bookingReply(language: string, appointment: Appointment): string {
   if (language === 'грузинский') {
-    return `მზადაა! დაგიწერეთ: ${appointment.service}, ${appointment.date}. დაგიკავშირდებით დასადასტურებლად.`
+    return `მზადაა! დაგიწერეთ: ${appointment.service}, ${appointment.date}. გელოდებით.`
   }
   if (language === 'английский') {
-    return `Done! You are booked for ${appointment.service} on ${appointment.date}. We will contact you to confirm.`
+    return `Done! You are booked for ${appointment.service} on ${appointment.date}. See you.`
   }
-  return `Готово! Записал вас: ${appointment.service}, ${appointment.date}. Мы свяжемся с вами для подтверждения.`
+  return `Готово! Записал вас: ${appointment.service}, ${appointment.date}. Ждём вас.`
 }
 
 /** Подтверждение брони номера: карточка та же, меняется только текст. */
@@ -1452,15 +1460,15 @@ function tableReply(language: string, appointment: Appointment): string {
 /** Подтверждение записи в салон / автосервис / на дегустацию. */
 function slotReply(language: string, appointment: Appointment, mode: WidgetMode): string {
   if (language === 'грузинский') {
-    return `მზადაა! დაგიწერეთ: ${appointment.service}, ${appointment.date}. ადმინისტრატორი დაგიკავშირდებათ დასადასტურებლად.`
+    return `მზადაა! დაგიწერეთ: ${appointment.service}, ${appointment.date}. გელოდებით.`
   }
   if (language === 'английский') {
-    return `Done! You are booked: ${appointment.service}, ${appointment.date}. We will contact you to confirm.`
+    return `Done! You are booked: ${appointment.service}, ${appointment.date}. See you.`
   }
   if (mode === 'winery') {
     return `Готово! Дегустация забронирована: ${appointment.service}, ${appointment.date}. Ждём вас в Кахетии!`
   }
-  return `Готово! Записал вас: ${appointment.service}, ${appointment.date}. Администратор свяжется для подтверждения.`
+  return `Готово! Записал вас: ${appointment.service}, ${appointment.date}. Ждём вас.`
 }
 
 /** Подтверждение заявки на расчёт: даты нет, есть описание и телефон. */
@@ -1910,6 +1918,7 @@ async function runToolLoop(
         reply: bookingReply(language, parsed.appointment),
         appointment: parsed.appointment,
         reference: saved.reference,
+        bookingStatus: saved.bookingStatus,
       }
     }
 
@@ -1937,6 +1946,7 @@ async function runToolLoop(
         reply: roomReply(language, parsed.appointment),
         appointment: parsed.appointment,
         reference: saved.reference,
+        bookingStatus: saved.bookingStatus,
       }
     }
 
@@ -1964,6 +1974,7 @@ async function runToolLoop(
         reply: tableReply(language, parsed.appointment),
         appointment: parsed.appointment,
         reference: saved.reference,
+        bookingStatus: saved.bookingStatus,
       }
     }
 
@@ -1991,6 +2002,7 @@ async function runToolLoop(
         reply: slotReply(language, parsed.appointment, mode),
         appointment: parsed.appointment,
         reference: saved.reference,
+        bookingStatus: saved.bookingStatus,
       }
     }
 
@@ -2018,6 +2030,7 @@ async function runToolLoop(
         reply: quoteReply(language, parsed.appointment),
         appointment: parsed.appointment,
         reference: saved.reference,
+        bookingStatus: saved.bookingStatus,
       }
     }
 
@@ -2045,6 +2058,7 @@ async function runToolLoop(
         reply: leadReply(language, parsed.appointment.service),
         appointment: parsed.appointment,
         reference: saved.reference,
+        bookingStatus: saved.bookingStatus,
       }
     }
 

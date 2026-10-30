@@ -744,4 +744,4 @@ This is the cheapest content migration in the project: the data is already struc
 
 ---
 
-*Phase 1 ends here. Wave 1 Steps 1–8 are implemented and QA-passed. Migration 023 and the demo → pilot → self-serve rollout remain operational steps; see the [QA and rollout document](../02-architecture/WIDGET_WAVE1_QA.md).*
+*Phase 1 ends here. Wave 1 Steps 1–8 are implemented and QA-passed. Wave 3 adds real `bookings`/migration 024. Migration 023/024 and the demo → pilot → self-serve rollout remain operational steps; see the [QA and rollout document](../02-architecture/WIDGET_WAVE1_QA.md).*

@@ -186,6 +186,26 @@ RLS включён на всех пяти таблицах, политик не�
 аналитика падает в файловый `tmp-metrics/state.json` и честно пишет об этом в
 `warnings`; чат и заявки не ломаются.
 
+#### `bookings` (`024_bookings.sql`)
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | `gen_random_uuid()` |
+| `account_id` | UUID | NULL у пилотов |
+| `owner_key` | text | `account:<id>` или `pilot:<sha256(api_key)>`; ключ необратим |
+| `client_name` | text | Название компании/клиники |
+| `phone` | text | Телефон клиента |
+| `service` | text | Услуга |
+| `start_time` | timestamptz | UTC; Тбилиси = UTC+4 |
+| `end_time` | timestamptz | `> start_time` |
+| `status` | text | `confirmed` / `cancelled` |
+| `created_at` | timestamptz | |
+
+`bookings_active_slot_uidx` — unique по `(owner_key, start_time)` только для
+`confirmed`: гонка двух подтверждений одного слота даёт `23505`, второй
+посетитель получает 409 и свежий canvas. Локальный fallback —
+`data/bookings.json`; ICS-экспорт — `data/bookings-ics/<id>.ics`.
+
 #### `admin_actions` — системные события
 
 Кроме действий администратора (`plan_activated`), туда пишутся

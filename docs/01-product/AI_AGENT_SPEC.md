@@ -162,9 +162,13 @@ POST /api/widget/chat
   Занятый слот даёт `409` со свежим canvas и списком окон. `uiV2: false` в
   конфиге клиента — аварийный выключатель: сервер отдаёт только текст и
   legacy-карточку.
-- **Что не сделано:** таблица `bookings` (сейчас занятость не запоминается между
-  диалогами) и чтение календаря клиники — это Уровни L1/L2 из
-  [INTEGRATIONS_ROADMAP](../02-architecture/INTEGRATIONS_ROADMAP.md), §4.
+- **Bookings (Wave 3):** слот резервируется в `bookings` до записи лида
+  (`owner_key + start_time` unique); второй посетитель получает 409 и свежий
+  canvas. Pass — `confirmed`, серверный ICS выгружается в
+  `data/bookings-ics/<id>.ics`.
+- **Что не сделано:** двусторонняя запись в Google Calendar через OAuth (L2) —
+  сейчас есть ICS-экспорт и чтение ICS-занятости, но не API-создание события в
+  календаре клиники. См. [INTEGRATIONS_ROADMAP](../02-architecture/INTEGRATIONS_ROADMAP.md), §4.
 
 `booking_form` в ответе остался только как совместимость с текстовым режимом
 (провайдер без tools). В обычном сценарии форма больше не показывается: она

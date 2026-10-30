@@ -267,6 +267,7 @@
       passRequested: 'Заявка принята',
       passConfirmed: 'Подтверждено',
       passNote: 'Администратор подтвердит время.',
+      passConfirmedNote: 'Время подтверждено. Ждём вас.',
       passAddCalendar: 'В календарь',
       passDirections: 'Маршрут',
       passCall: 'Позвонить',
@@ -386,6 +387,7 @@
       passRequested: 'განაცხადი მიღებულია',
       passConfirmed: 'დადასტურებულია',
       passNote: 'ადმინისტრატორი დაგიდასტურებთ დროს.',
+      passConfirmedNote: 'დრო დადასტურებულია. გელოდებით.',
       passAddCalendar: 'კალენდარში',
       passDirections: 'მარშრუტი',
       passCall: 'დარეკვა',
@@ -505,6 +507,7 @@
       passRequested: 'Request received',
       passConfirmed: 'Confirmed',
       passNote: 'The administrator will confirm the time.',
+      passConfirmedNote: 'Your time is confirmed. See you.',
       passAddCalendar: 'Add to calendar',
       passDirections: 'Directions',
       passCall: 'Call',
@@ -2325,7 +2328,9 @@
     var note = document.createElement('div');
     note.className = 'pass-note';
     note.textContent =
-      typeof copy.note === 'string' && copy.note.trim() ? copy.note.trim() : tFor(code, 'passNote');
+      typeof copy.note === 'string' && copy.note.trim()
+        ? copy.note.trim()
+        : tFor(code, props.status === 'confirmed' ? 'passConfirmedNote' : 'passNote');
     if (note.textContent) card.appendChild(note);
 
     if (typeof copy.prep === 'string' && copy.prep.trim()) {

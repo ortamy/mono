@@ -1,6 +1,6 @@
 # AI Concierge Wave 1 — Technical Specification
 
-**Status:** Steps 1–8 are implemented and QA-passed; production rollout is pending. See [WIDGET_WAVE1_QA.md](WIDGET_WAVE1_QA.md).
+**Status:** Steps 1–8 are implemented and QA-passed; production rollout is pending. Wave 3 adds real confirmed bookings (`lib/bookings.ts`, migration 024, server-side ICS export). See [WIDGET_WAVE1_QA.md](WIDGET_WAVE1_QA.md).
 **Date:** 30 October 2026.
 **Parent proposal:** [widget-premium-2026-10-30.md](../ux-audit/widget-premium-2026-10-30.md).
 **Approved scope:** Foundation + F6 Handoff Theater + F2 Appointment Pass v1 + F1 Booking Canvas (F1a).

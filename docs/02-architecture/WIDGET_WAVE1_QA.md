@@ -5,7 +5,7 @@
 **Scope:** Foundation + F6 Handoff Theater + F2 Appointment Pass + F1 Booking Canvas + event taxonomy.
 **Technical spec:** [WIDGET_WAVE1_SPEC.md](WIDGET_WAVE1_SPEC.md).
 
-This document records what was actually verified, what remains manual, how to apply migration 023, and how to roll out or roll back the widget.
+This document records what was actually verified, what remains manual, how to apply migrations 023/024, and how to roll out or roll back the widget.
 
 ---
 
@@ -89,17 +89,19 @@ The production build completed successfully. No first-load regression was measur
 
 ---
 
-## 5. Migration 023
+## 5. Migrations 023 and 024
 
-**Not applied to any database in this environment.**
+**Not applied to hosted Supabase in this environment.**
 
-File: `supabase/migrations/023_widget_booking_reference.sql`.
+Files:
 
-It adds:
+- `supabase/migrations/023_widget_booking_reference.sql` — unique indexes on
+  `landing_leads.payload->>'reference'` and `payload->>'idempotency_key'`.
+- `supabase/migrations/024_bookings.sql` — `bookings` table, active-slot unique
+  index, RLS/grant. Without 024, Supabase has no cross-process slot guarantee;
+  the local file store still rejects overlapping confirmed bookings.
 
-- unique expression index on `landing_leads.payload->>'reference'`;
-- unique expression index on `landing_leads.payload->>'idempotency_key'`;
-- non-unique index on `payload->>'dialog_id'`.
+Local file-store is initialized at `data/bookings.json` (gitignored).
 
 ### Preflight (staging)
 
@@ -121,10 +123,11 @@ Both must return zero rows. If they do not, resolve duplicates before applying t
 
 ### Apply
 
-1. Apply on staging.
+1. Apply 023, then 024, on staging.
 2. Run `npm run test:e2e:widget` and the booking/duplicate/conflict checks against staging.
-3. Apply on production.
-4. Deploy the code that writes `reference`/`idempotency_key` **after** the indexes exist.
+3. Apply 023, then 024, on production.
+4. Deploy the code that writes `reference`/`idempotency_key` and `bookings` **after**
+   the indexes/table exist.
 
 Until the migration is applied, the file store still deduplicates sequential requests, but Supabase has no race guarantee.
 
@@ -134,7 +137,7 @@ Until the migration is applied, the file store still deduplicates sequential req
 
 ### Phase 0 — staging
 
-- Apply migration 023.
+- Apply migrations 023 and 024.
 - Run `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e:widget`.
 - Manually test the Dental House demo with a real config.
 
@@ -166,7 +169,7 @@ Watch for 24 hours:
 
 - Enable `uiV2` per account (jsonb), not globally.
 - Keep the legacy path available.
-- Do not promise confirmed bookings; the pass says “request received”.
+- Pass is now `confirmed`; watch slot conflicts and cancellation requests.
 
 ### Rollback
 
@@ -178,11 +181,15 @@ Watch for 24 hours:
 
 ## 7. Known limitations at release
 
-- **Request semantics, not confirmed bookings.** There is no `bookings` table and no calendar write. Two visitors can still request the same slot; the administrator confirms. A visual selector does not equal a hold.
-- **No real-time busy state.** ICS busy subtraction applies when configured; it is not a transactional lock.
+- **Wave 3 adds real bookings.** Migration 024 and `lib/bookings.ts` reserve a
+  slot before the lead is saved; the pass is `confirmed`. Until 024 is applied,
+  the local file store is the fallback and Supabase has no unique-slot guarantee.
+- **No real-time busy state from the clinic calendar.** Confirmed mono bookings
+  are subtracted; ICS busy is also read, but this is not a transactional
+  two-way calendar sync.
 - **No native Georgian review yet.** New RU/EN copy is tested; KA strings need a native speaker.
 - **iOS Safari keyboard** is implemented but not device-verified.
-- **File store idempotency** is sequential; Supabase migration 023 is required for the race guarantee.
+- **File store idempotency and slot lock** are sequential; Supabase migrations 023/024 are required for the cross-process guarantees.
 - **No admin dashboard for new events yet.** Events are in `widget_events.metadata`; dashboards can be extended after the pilot.
 - **Media/camera/memory** are Wave 2/3, not part of this release.
 
@@ -192,6 +199,8 @@ Watch for 24 hours:
 
 - [ ] Migration 023 preflight returned zero duplicates.
 - [ ] Migration 023 applied on staging, then production.
+- [ ] Migration 024 applied; `bookings` table and active-slot index exist.
+- [ ] Two concurrent confirms of one slot: one 200, one 409.
 - [ ] `npm run typecheck` green.
 - [ ] `npm test` green.
 - [ ] `npm run build` green.

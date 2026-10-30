@@ -150,7 +150,7 @@ export const bookingCanvasPropsSchema = z
       .strict()
       .optional(),
     prefill: prefillSchema.optional(),
-    policy: z.literal('request'),
+    policy: z.enum(['request', 'confirmed']),
     generatedAt: z.string().refine(isIsoDateTime),
     error: canvasErrorSchema.optional(),
     copy: canvasCopySchema.optional(),
@@ -374,7 +374,7 @@ export function buildBookingCanvas(input: BookingCanvasInput): BookingCanvasBloc
     mode: input.mode,
     lang: input.lang,
     days,
-    policy: 'request',
+    policy: 'confirmed',
     generatedAt: isIsoDateTime(input.generatedAt ?? '') ? String(input.generatedAt) : new Date().toISOString(),
   }
 

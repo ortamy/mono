@@ -1,3 +1,6 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+
 import { addDays, tbilisiNow, type TimeRange } from '@/lib/booking';
 import { parseIcsBusy } from './ics';
 import { IntegrationUrlError, assertFetchableUrl } from './url';
@@ -136,4 +139,64 @@ export async function fetchBusySlots(
 /** Только для тестов: сбросить кэш между кейсами. */
 export function clearCalendarCache(): void {
   cache.clear();
+}
+
+export type CalendarBooking = {
+  id: string;
+  service: string;
+  startTime: string;
+  endTime: string;
+  clientName?: string;
+};
+
+function icsStamp(iso: string): string {
+  return new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function icsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
+}
+
+/**
+ * Серверный ICS для confirmed-брони. Это «calendar write» без OAuth-интеграции:
+ * событие выгружается файлом, который можно отдать в календарь клиники.
+ * Секретов и чужих данных внутри нет — только услуга, время и id.
+ */
+export function bookingToIcs(booking: CalendarBooking): string {
+  const start = icsStamp(booking.startTime);
+  const end = icsStamp(booking.endTime);
+  const stamp = icsStamp(new Date().toISOString());
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//mono//bookings//RU',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${icsText(booking.id)}@mono.ge`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${start}`,
+    `DTEND:${end}`,
+    `SUMMARY:${icsText(booking.service || 'Запись')}`,
+    `DESCRIPTION:${icsText('Подтверждённая запись через mono.')}`,
+    'STATUS:CONFIRMED',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+}
+
+/** Экспорт ICS в файл. Ошибка не должна отменять уже созданную бронь. */
+export async function exportBookingIcs(
+  booking: CalendarBooking,
+  directory = process.env.MONO_BOOKINGS_ICS_DIR || join(process.cwd(), 'data', 'bookings-ics'),
+): Promise<string> {
+  const file = join(directory, `${booking.id.replace(/[^a-zA-Z0-9_-]/g, '')}.ics`);
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, bookingToIcs(booking), 'utf8');
+  return file;
 }

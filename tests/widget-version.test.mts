@@ -55,6 +55,7 @@ check('widget has canvas styles', /\.canvas\{/.test(widget));
 check('widget generates idempotency key', /function newIdempotencyKey/.test(widget));
 check('widget has handoff card styles', /\.handoff-card\{/.test(widget));
 check('widget has pass styles', /\.pass\{/.test(widget));
+check('widget has confirmed pass note', /passConfirmedNote/.test(widget));
 check('widget builds ics', /BEGIN:VCALENDAR/.test(widget));
 check('widget validates qr png', /data:image\/png;base64/.test(widget));
 check('widget stores pass summary', /writePassSummary\(uiPass\)/.test(widget));

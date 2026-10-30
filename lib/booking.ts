@@ -312,3 +312,38 @@ export function availabilityForHuman(day: AvailabilityDay, lang: Lang, maxSlots 
 
   return `${humanDate(day.date, lang)} — ${slots.join(', ')}${tail}`
 }
+
+/**
+ * Локальное тбилисское время → UTC ISO для timestamptz. Грузия живёт в UTC+4
+ * без DST, поэтому арифметика фиксированная; хранить timestamptz удобнее, чем
+ * строку «дата, время», и по нему можно строить unique index.
+ */
+export function bookingStartEnd(
+  date: string,
+  time: string,
+  durationMinutes = 60,
+): { startTime: string; endTime: string } | null {
+  if (!isIsoDate(date)) return null
+  const minutes = clockToMinutes(time)
+  if (minutes === null) return null
+
+  const [year, month, day] = date.split('-').map(Number)
+  const start = Date.UTC(year, month - 1, day, Math.floor(minutes / 60) - 4, minutes % 60, 0, 0)
+  const duration = Math.max(5, Math.min(480, Math.floor(durationMinutes)))
+  return {
+    startTime: new Date(start).toISOString(),
+    endTime: new Date(start + duration * 60_000).toISOString(),
+  }
+}
+
+/** Обратное к bookingStartEnd: timestamptz → локальная дата/время Тбилиси. */
+export function tbilisiLocalParts(iso: string): { date: string; time: string } | null {
+  const parsed = Date.parse(iso)
+  if (!Number.isFinite(parsed)) return null
+
+  const local = new Date(parsed + 4 * 60 * 60 * 1000)
+  return {
+    date: local.toISOString().slice(0, 10),
+    time: local.toISOString().slice(11, 16),
+  }
+}

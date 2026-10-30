@@ -56,7 +56,7 @@ const canvas = buildBookingCanvas({
 check('canvas type', canvas.type === 'booking_canvas');
 check('canvas version', canvas.version === 1);
 check('canvas id format', /^bc_[a-z0-9]+$/.test(canvas.id), canvas.id);
-check('canvas policy request', canvas.props.policy === 'request');
+check('canvas policy confirmed', canvas.props.policy === 'confirmed');
 check('canvas days', canvas.props.days.length === 2);
 check('canvas slots', canvas.props.days[0].slots.length === 3);
 check('canvas label localized', canvas.props.days[0].label.includes('05.11'), canvas.props.days[0].label);

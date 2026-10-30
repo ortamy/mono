@@ -33,11 +33,12 @@ const block = await createAppointmentPassBlock({
   lang: 'ru',
   appointment,
   callHref: appointment.callHref,
+  status: 'confirmed',
 });
 
 check('pass type', block.type === 'appointment_pass');
 check('pass id format', /^pass_[a-z0-9]+$/.test(block.id), block.id);
-check('pass requested', block.props.status === 'requested');
+check('pass confirmed', block.props.status === 'confirmed');
 check('pass reference', block.props.reference === 'DH-7K3M');
 check('pass date split', block.props.appointment.date === '2026-11-05');
 check('pass time split', block.props.appointment.time === '14:00');

@@ -17,15 +17,23 @@ import { isSelfServeKey } from '@/lib/accounts/types'
 import { recordWidgetEventInDb } from '@/lib/widget-events'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
 import { escapeHtml, sendTelegram } from '@/lib/telegram'
-import { saveLeadIdempotent, type AdminLead } from '@/lib/leads/server'
+import { saveLeadIdempotent, findLeadByPayloadKey, type AdminLead } from '@/lib/leads/server'
 import {
   createBookingReference,
   createIdempotencyKey,
   isBookingReference,
   normalizeIdempotencyKey,
 } from '@/lib/widget-booking'
-import { DEFAULT_WORKING_HOURS, upcomingSlots, type Availability } from '@/lib/booking'
+import {
+  bookingOwnerKey,
+  cancelBooking,
+  createBooking,
+  listActiveBookings,
+  takenByDateFromBookings,
+} from '@/lib/bookings'
+import { DEFAULT_WORKING_HOURS, bookingStartEnd, upcomingSlots, type Availability } from '@/lib/booking'
 import { fetchBusySlots } from '@/lib/integrations/calendar'
+import { exportBookingIcs } from '@/lib/integrations/calendar'
 import { deliverLeadWebhook } from '@/lib/integrations/webhook'
 import type { WidgetLang, WidgetManager, WidgetMode } from '@/lib/widget-config'
 import { buildHandoff, buildBookingCanvas, isCanvasMode, WIDGET_UI_VERSION, type UiBlock } from '@/lib/widget-ui'
@@ -326,13 +334,21 @@ async function deliverAppointment(
   appointment: Appointment,
   context: ChatContext,
   meta: { idempotencyKey?: string; surface?: string; reference?: string } = {},
-): Promise<{ ok: boolean; error?: string; reference?: string; created?: boolean }> {
+): Promise<{
+  ok: boolean
+  error?: string
+  reference?: string
+  created?: boolean
+  bookingStatus?: 'confirmed' | 'requested'
+  code?: 'slot_taken'
+}> {
   const isLead = context.mode === 'lead'
   const isHotel = context.mode === 'hotel'
   const isRestaurant = context.mode === 'restaurant'
   const isBeauty = context.mode === 'beauty'
   const isAuto = context.mode === 'auto'
   const isWinery = context.mode === 'winery'
+  const isTimed = isCanvasMode(context.mode ?? 'booking')
 
   // Отель и ресторан бронируют «на дату + гостей»: в landing_leads.product
   // пишем это же, чтобы менеджер не разбирал пустое «Услуга: 2».
@@ -347,6 +363,68 @@ async function deliverAppointment(
 
   let savedLead: AdminLead | null = null
   let created = false
+  let bookingStatus: 'confirmed' | 'requested' = 'requested'
+  let bookingId: string | null = null
+
+  // Повторный confirm с тем же ключом не должен создавать второй слот.
+  try {
+    const existingLead = await findLeadByPayloadKey('idempotency_key', idempotencyKey)
+    if (existingLead) {
+      const stored = existingLead.payload?.reference
+      if (typeof stored === 'string' && isBookingReference(stored)) reference = stored
+      return {
+        ok: true,
+        reference,
+        created: false,
+        bookingStatus: existingLead.payload?.booking_status === 'confirmed' ? 'confirmed' : 'requested',
+      }
+    }
+  } catch (error) {
+    console.warn(
+      '[widget/chat] idempotency pre-check failed:',
+      error instanceof Error ? error.message : error,
+    )
+  }
+
+  // Слот резервируется до записи лида: два человека не получат одно время.
+  if (isTimed) {
+    const [datePart, timePart] = appointment.date.split(',').map((part) => part.trim())
+    const interval = bookingStartEnd(datePart || '', appointment.time || timePart || '', 60)
+    if (interval) {
+      const booked = await createBooking({
+        accountId: context.accountId ?? null,
+        ownerKey: bookingOwnerKey(context),
+        clientName: context.clientName,
+        phone: appointment.phone,
+        service: appointment.service,
+        startTime: interval.startTime,
+        endTime: interval.endTime,
+      })
+
+      if (!booked.ok) {
+        return {
+          ok: false,
+          error:
+            booked.error === 'slot_taken'
+              ? 'Это время уже занято. Выберите другое.'
+              : booked.error,
+          ...(booked.error === 'slot_taken' ? { code: 'slot_taken' as const } : {}),
+        }
+      }
+
+      bookingId = booked.booking.id
+      bookingStatus = 'confirmed'
+      try {
+        await exportBookingIcs(booked.booking)
+      } catch (error) {
+        console.warn(
+          '[widget/chat] booking ICS export failed:',
+          error instanceof Error ? error.message : error,
+        )
+      }
+    }
+  }
+
   try {
     savedLead = await saveLeadIdempotent(
       {
@@ -364,6 +442,7 @@ async function deliverAppointment(
           dialog_id: context.sessionId,
           mode: context.mode ?? 'booking',
           surface: meta.surface || 'tool',
+          booking_status: bookingStatus,
         },
       },
       idempotencyKey,
@@ -377,10 +456,19 @@ async function deliverAppointment(
       reference = storedReference
     }
   } catch (error) {
+    if (bookingId) await cancelBooking(bookingId).catch(() => undefined)
     console.error(
       '[widget/chat] lead store save failed:',
       error instanceof Error ? error.message : error,
     )
+    return { ok: false, error: 'Не удалось сохранить заявку' }
+  }
+
+  if (!created && bookingId) {
+    // Гонка: лид уже был создан параллельным запросом; свою бронь освобождаем.
+    await cancelBooking(bookingId).catch(() => undefined)
+    bookingId = null
+    bookingStatus = 'requested'
   }
 
   const savedToStore = Boolean(savedLead)
@@ -479,7 +567,7 @@ async function deliverAppointment(
   }
 
   if (savedToStore || telegram.ok || savedToFile || webhook?.ok) {
-    return { ok: true, reference, created }
+    return { ok: true, reference, created, bookingStatus }
   }
 
   return { ok: false, error: telegram.error ?? 'нет доступного канала доставки' }
@@ -739,6 +827,7 @@ async function passUi(
           phone: appointment.phone,
         },
         callHref,
+        status: outcome.bookingStatus ?? 'requested',
       }),
     ]
   } catch (error) {
@@ -824,6 +913,27 @@ async function availabilityFor(context: ChatContext): Promise<Availability | und
     } else {
       console.warn('[widget/chat] calendar unavailable:', busy.error)
     }
+  }
+
+  try {
+    const ownerKey = bookingOwnerKey(context)
+    const nowIso = new Date().toISOString()
+    const toIso = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+    const bookings = await listActiveBookings(ownerKey, nowIso, toIso)
+    const bookingTaken = takenByDateFromBookings(bookings)
+    const merged: Record<string, { start: string; end: string }[]> = { ...(takenByDate ?? {}) }
+    for (const [date, ranges] of Object.entries(bookingTaken)) {
+      merged[date] = [...(merged[date] ?? []), ...ranges]
+    }
+    takenByDate = merged
+  } catch (error) {
+    // Не показываем слоты, если хранилище броней недоступно: лучше «нет окон»,
+    // чем два подтверждения одного времени.
+    console.error(
+      '[widget/chat] bookings availability failed:',
+      error instanceof Error ? error.message : error,
+    )
+    return { days: [] }
   }
 
   return { days: upcomingSlots({ count: 10, workingHours: DEFAULT_WORKING_HOURS, takenByDate }) }
@@ -935,6 +1045,40 @@ async function handleBookingAction(
     )
   }
 
+  // Повторный confirm после успеха: слот уже занят нами, поэтому обычная
+  // проверка сетки вернула бы 409. Идемпотентный ключ важнее: отдаём ту же
+  // заявку/pass, не создавая второй брони.
+  const actionIdempotencyKey = normalizeIdempotencyKey(action.idempotency_key)
+  if (actionIdempotencyKey) {
+    try {
+      const existingLead = await findLeadByPayloadKey('idempotency_key', actionIdempotencyKey)
+      if (existingLead) {
+        const appointment: Appointment = {
+          name: action.name,
+          phone: action.phone,
+          date: `${action.date}, ${action.time}`,
+          time: action.time,
+          service: action.service,
+        }
+        const reference = existingLead.payload?.reference
+        const outcome: AgentOutcome = {
+          type: 'booking_card',
+          reply: bookingReply(widgetLanguageLabel(action.lang), appointment),
+          appointment,
+          ...(typeof reference === 'string' && isBookingReference(reference) ? { reference } : {}),
+          bookingStatus:
+            existingLead.payload?.booking_status === 'confirmed' ? 'confirmed' : 'requested',
+        }
+        return respond(outcome, context, message, {}, action.lang)
+      }
+    } catch (error) {
+      console.warn(
+        '[widget/chat] action idempotency pre-check failed:',
+        error instanceof Error ? error.message : error,
+      )
+    }
+  }
+
   const availability = await availabilityFor(context)
   const parsed = appointmentFromArgs(
     {
@@ -982,7 +1126,14 @@ async function handleBookingAction(
     )
   }
 
-  let saved: { ok: boolean; error?: string; reference?: string; created?: boolean }
+  let saved: {
+    ok: boolean
+    error?: string
+    reference?: string
+    created?: boolean
+    bookingStatus?: 'confirmed' | 'requested'
+    code?: 'slot_taken'
+  }
   try {
     saved = await deliverAppointment(parsed.appointment, context, {
       idempotencyKey: action.idempotency_key,
@@ -996,6 +1147,40 @@ async function handleBookingAction(
   }
 
   if (!saved.ok) {
+    if (saved.code === 'slot_taken' && availability && availability.days.length > 0) {
+      const refreshed = await availabilityFor(context)
+      const nextAvailability = refreshed && refreshed.days.length > 0 ? refreshed : availability
+      const blocks: UiBlock[] = []
+      try {
+        blocks.push(
+          buildBookingCanvas({
+            availability: nextAvailability,
+            mode,
+            lang: action.lang,
+            service: { name: action.service },
+            prefill: { name: action.name, phone: action.phone },
+            error: {
+              code: 'slot_taken',
+              message: saved.error ?? 'Это время уже занято.',
+            },
+          }),
+        )
+      } catch (error) {
+        console.warn(
+          '[widget/chat] conflict canvas refresh failed:',
+          error instanceof Error ? error.message : error,
+        )
+      }
+      return jsonResponse(
+        {
+          reply: saved.error ?? 'Это время уже занято. Выберите другое.',
+          error: saved.error,
+          type: 'slot_taken',
+          ...(blocks.length > 0 ? { ui_version: WIDGET_UI_VERSION, ui: blocks } : {}),
+        },
+        409,
+      )
+    }
     return jsonResponse({ error: saved.error ?? 'Не удалось сохранить заявку' }, 502)
   }
 
@@ -1020,6 +1205,7 @@ async function handleBookingAction(
     reply: bookingReply(widgetLanguageLabel(action.lang), parsed.appointment),
     appointment: parsed.appointment,
     reference: saved.reference,
+    bookingStatus: saved.bookingStatus,
   }
 
   return respond(outcome, context, message, {}, action.lang)

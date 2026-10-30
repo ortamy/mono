@@ -20,6 +20,7 @@ export interface AppointmentPassBuildInput {
   lang: WidgetLang
   appointment: AppointmentPassInput['appointment']
   callHref?: string
+  status?: 'requested' | 'confirmed'
 }
 
 function qrAlt(lang: WidgetLang): string {
@@ -63,7 +64,7 @@ export async function createAppointmentPassBlock(
   return buildAppointmentPass({
     reference: input.reference,
     lang: input.lang,
-    status: 'requested',
+    status: input.status ?? 'requested',
     appointment: {
       ...appointment,
       callHref: input.callHref,

@@ -17,8 +17,12 @@ import { getPilotClient } from '../lib/pilot-clients.ts';
 
 const CHAT_DIR = join(process.cwd(), `tmp-chat-slots-${process.pid}`);
 const LEADS_STORE = join(process.cwd(), `tmp-leads-slots-${process.pid}.json`);
+const BOOKINGS_STORE = join(process.cwd(), `tmp-bookings-slots-${process.pid}.json`);
+const BOOKINGS_ICS_DIR = join(process.cwd(), `tmp-bookings-ics-${process.pid}`);
 process.env.MONO_CHAT_DIR = CHAT_DIR;
 process.env.MONO_LEADS_STORE = LEADS_STORE;
+process.env.MONO_BOOKINGS_STORE = BOOKINGS_STORE;
+process.env.MONO_BOOKINGS_ICS_DIR = BOOKINGS_ICS_DIR;
 process.env.OPENROUTER_API_KEY = 'test-openrouter-key';
 process.env.TELEGRAM_BOT_TOKEN = 'test-telegram-token';
 process.env.TELEGRAM_CHAT_ID = '12345';
@@ -162,7 +166,7 @@ try {
   const canvas = intent.body?.ui?.[0];
   check('слоты: canvas block', canvas?.type === 'booking_canvas', String(canvas?.type));
   check('слоты: canvas days', Array.isArray(canvas?.props?.days) && canvas.props.days.length > 0);
-  check('слоты: canvas policy', canvas?.props?.policy === 'request', String(canvas?.props?.policy));
+  check('слоты: canvas policy', canvas?.props?.policy === 'confirmed', String(canvas?.props?.policy));
 
   // ── 2. Canvas confirm: без LLM, с idempotency и pass ──────────────────────
   calls = [];
@@ -182,7 +186,7 @@ try {
   check('canvas confirm: booking_card', confirmed.body?.type === 'booking_card', String(confirmed.body?.type));
   check('canvas confirm: reference', /^[A-Z]{2,4}-[A-HJ-NP-Z2-9]{4,8}$/.test(String(confirmed.body?.reference)));
   check('canvas confirm: pass block', confirmed.body?.ui?.[0]?.type === 'appointment_pass', String(confirmed.body?.ui?.[0]?.type));
-  check('canvas confirm: pass requested', confirmed.body?.ui?.[0]?.props?.status === 'requested');
+  check('canvas confirm: pass confirmed', confirmed.body?.ui?.[0]?.props?.status === 'confirmed');
   check('canvas confirm: no LLM', callsTo('openrouter.ai').length === 0);
   check('canvas confirm: telegram sent', callsTo('api.telegram.org').length === 1, String(callsTo('api.telegram.org').length));
 
@@ -211,6 +215,9 @@ try {
   if (dental) delete dental.uiV2;
 
   // ── 3. Клиент выбрал время — запись с точным временем ─────────────────────
+  // Слот уже занят canvas-записью выше; для tool-сценария начинаем новый
+  // календарный день (файловая бронь), иначе сервер честно вернёт slot_taken.
+  rmSync(BOOKINGS_STORE, { force: true });
   calls = [];
   script = [
     {
@@ -242,7 +249,7 @@ try {
   const passBlock = booked.body?.ui?.[0];
   check('запись: ui_version', booked.body?.ui_version === 1);
   check('запись: pass block', passBlock?.type === 'appointment_pass', String(passBlock?.type));
-  check('запись: pass status', passBlock?.props?.status === 'requested', String(passBlock?.props?.status));
+  check('запись: pass status', passBlock?.props?.status === 'confirmed', String(passBlock?.props?.status));
   check('запись: pass reference', passBlock?.props?.reference === booked.body?.reference);
   check(
     'запись: pass qr png',
@@ -306,6 +313,8 @@ try {
   globalThis.fetch = realFetch;
   rmSync(CHAT_DIR, { recursive: true, force: true });
   rmSync(LEADS_STORE, { force: true });
+  rmSync(BOOKINGS_STORE, { force: true });
+  rmSync(BOOKINGS_ICS_DIR, { recursive: true, force: true });
 }
 
 console.log(`\npass=${pass} fail=${fail}`);
