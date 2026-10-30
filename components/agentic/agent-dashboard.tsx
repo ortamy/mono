@@ -1,4 +1,5 @@
 import { Bot } from 'lucide-react';
+import { agenticCopy, type AgenticLang } from './copy';
 
 /**
  * Decorative hero dashboard: a dark monochrome status panel that shows the
@@ -33,7 +34,9 @@ function Sparkline() {
   );
 }
 
-export default function AgentDashboard() {
+export default function AgentDashboard({ lang }: { lang: AgenticLang }) {
+  const { dashboard } = agenticCopy(lang);
+
   return (
     <div className="relative mx-auto w-full max-w-[440px] lg:max-w-none" aria-hidden="true">
       <div className="overflow-hidden rounded-[14px] border border-white/10 bg-[#0A0A0A] text-white shadow-[0_30px_80px_-40px_rgba(10,10,10,0.55)]">
@@ -43,68 +46,70 @@ export default function AgentDashboard() {
               <Bot size={15} strokeWidth={1.6} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[12px] font-medium text-white">Agent runtime</p>
-              <p className="truncate text-[10px] text-neutral-500">booking-agent · production</p>
+              <p className="truncate text-[12px] font-medium text-white">{dashboard.runtime}</p>
+              <p className="truncate text-[10px] text-neutral-500">{dashboard.runtimeSub}</p>
             </div>
           </div>
           <span className="inline-flex flex-none items-center gap-1.5 rounded-full border border-white/10 px-2 py-1 text-[9px] uppercase tracking-[0.12em] text-neutral-300">
             <span className="h-1.5 w-1.5 rounded-full bg-white" />
-            Active
+            {dashboard.active}
           </span>
         </div>
 
         <div className="grid grid-cols-2 gap-px bg-white/[0.08]">
           <div className="bg-[#0A0A0A] px-4 py-4">
-            <p className="text-[10px] uppercase tracking-[0.1em] text-neutral-500">Bookings</p>
+            <p className="text-[10px] uppercase tracking-[0.1em] text-neutral-500">
+              {dashboard.bookings}
+            </p>
             <p className="mt-2 text-[32px] font-semibold leading-none tracking-[-1.5px] tabular-nums text-white">
               142
             </p>
             <p className="mt-2 text-[10px] text-neutral-500">
-              this week <span className="text-neutral-300">+18%</span>
+              {dashboard.thisWeek} <span className="text-neutral-300">+18%</span>
             </p>
           </div>
           <div className="bg-[#0A0A0A] px-4 py-4">
-            <p className="text-[10px] uppercase tracking-[0.1em] text-neutral-500">Avg. response</p>
+            <p className="text-[10px] uppercase tracking-[0.1em] text-neutral-500">
+              {dashboard.avgResponse}
+            </p>
             <p className="mt-2 text-[32px] font-semibold leading-none tracking-[-1.5px] tabular-nums text-white">
               1.4s
             </p>
             <p className="mt-2 text-[10px] text-neutral-500">
-              p95 <span className="text-neutral-300">2.1s</span>
+              {dashboard.p95} <span className="text-neutral-300">2.1s</span>
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-px border-t border-white/[0.08] bg-white/[0.08]">
           <div className="flex items-center justify-between gap-2 bg-[#0A0A0A] px-4 py-3">
-            <p className="text-[10px] text-neutral-500">Agent status</p>
-            <p className="text-[10px] font-medium text-neutral-200">Active</p>
+            <p className="text-[10px] text-neutral-500">{dashboard.agentStatus}</p>
+            <p className="text-[10px] font-medium text-neutral-200">{dashboard.agentStatusValue}</p>
           </div>
           <div className="flex items-center justify-between gap-2 bg-[#0A0A0A] px-4 py-3">
-            <p className="text-[10px] text-neutral-500">Database</p>
-            <p className="text-[10px] font-medium text-neutral-200">Connected</p>
+            <p className="text-[10px] text-neutral-500">{dashboard.database}</p>
+            <p className="text-[10px] font-medium text-neutral-200">{dashboard.databaseValue}</p>
           </div>
         </div>
 
         <div className="border-t border-white/[0.08] px-4 pb-2 pt-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[10px] uppercase tracking-[0.1em] text-neutral-500">Automation volume</p>
+            <p className="text-[10px] uppercase tracking-[0.1em] text-neutral-500">
+              {dashboard.automationVolume}
+            </p>
             <p className="text-[10px] tabular-nums text-neutral-300">+18%</p>
           </div>
           <Sparkline />
           <div className="flex justify-between text-[9px] text-neutral-600">
-            <span>Mon</span>
-            <span>Tue</span>
-            <span>Wed</span>
-            <span>Thu</span>
-            <span>Fri</span>
-            <span>Sat</span>
-            <span>Sun</span>
+            {dashboard.weekdays.map((day) => (
+              <span key={day}>{day}</span>
+            ))}
           </div>
         </div>
 
         <div className="border-t border-white/[0.08] px-4 py-4">
           <div className="flex items-center justify-between gap-3 text-[10px]">
-            <p className="text-neutral-500">Workflow coverage</p>
+            <p className="text-neutral-500">{dashboard.workflowCoverage}</p>
             <p className="tabular-nums text-neutral-200">94%</p>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
@@ -114,8 +119,9 @@ export default function AgentDashboard() {
 
         <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] px-4 py-3 font-mono text-[9.5px] text-neutral-500">
           <span className="truncate">
-            <span className="text-neutral-300">↳</span> booking.created
-            <span className="text-neutral-600"> · </span>#A-1183
+            <span className="text-neutral-300">↳</span> {dashboard.trace}
+            <span className="text-neutral-600"> · </span>
+            {dashboard.reference}
           </span>
           <span className="flex-none text-neutral-600">0.9s</span>
         </div>

@@ -1,8 +1,10 @@
 import BentoCards from './bento-cards';
-import { PROBLEM } from './copy';
+import { agenticCopy, type AgenticLang } from './copy';
 import SectionHeading from './section-heading';
 
-export default function ProblemSection() {
+export default function ProblemSection({ lang }: { lang: AgenticLang }) {
+  const { problem } = agenticCopy(lang);
+
   return (
     <section
       id="problem"
@@ -12,11 +14,11 @@ export default function ProblemSection() {
       <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
         <SectionHeading
           id="agentic-problem-title"
-          label={PROBLEM.label}
-          title={PROBLEM.title}
-          lead={PROBLEM.lead}
+          label={problem.label}
+          title={problem.title}
+          lead={problem.lead}
         />
-        <BentoCards tone="problem" items={PROBLEM.items} />
+        <BentoCards tone="problem" items={problem.items} />
       </div>
     </section>
   );

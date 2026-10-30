@@ -51,8 +51,8 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       links: [
         { label: 'Консьерж', href: '/concierge' },
         { label: 'Агенты', href: '/agents' },
-        // /agentic — англоязычный лендинг Agentic AI. Ярлык «AI Агенты» занят
-        // разделом /agents, поэтому пункт назван по позиционированию кампании.
+        // /agentic — кампанийный лендинг Agentic AI. RU-версия каноническая,
+        // английская живёт под /en/agentic. Ярлык «AI Агенты» занят /agents.
         { label: 'Agentic AI', href: '/agentic' },
         // «Голосовой AI» — отдельный продукт для B2B. Раньше /voice жил вне
         // меню (тест спроса), теперь решение принято: страница публичная и
@@ -103,9 +103,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       links: [
         { label: 'Concierge', href: '/en/concierge' },
         { label: 'Agents', href: '/en/agents' },
-        // /agentic — англоязычный лендинг вне /en/: текст на странице английский,
-        // поэтому правило «EN-меню только про английский контент» соблюдено.
-        { label: 'Agentic AI', href: '/agentic' },
+        // Английская копия /agentic живёт под /en/agentic — EN-меню остаётся
+        // только на английском контенте.
+        { label: 'Agentic AI', href: '/en/agentic' },
         // Английская копия /voice — app/en/voice/page.tsx. Пункт меню не может
         // вести в русский текст: см. правило «EN-меню только под /en/».
         { label: 'Voice AI', href: '/en/voice' },
@@ -163,7 +163,7 @@ const TOP_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
   en: [
     { label: 'Concierge', href: '/en/concierge' },
     { label: 'Agents', href: '/en/agents' },
-    { label: 'Agentic AI', href: '/agentic' },
+    { label: 'Agentic AI', href: '/en/agentic' },
     { label: 'Voice AI', href: '/en/voice' },
     { label: 'Pricing', href: '/en/pricing' },
     { label: 'Cases', href: '/en/cases' },

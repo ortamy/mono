@@ -1,0 +1,23 @@
+import type { AgenticLang } from './copy';
+import FaqSection from './faq-section';
+import FinalCta from './final-cta';
+import Hero from './hero';
+import MarketStatsSection from './market-stats-section';
+import ProblemSection from './problem-section';
+import SolutionSection from './solution-section';
+import UseCasesSection from './use-cases-section';
+
+/** Shared page body for /agentic (RU) and /en/agentic (EN). */
+export default function AgenticLanding({ lang }: { lang: AgenticLang }) {
+  return (
+    <>
+      <Hero lang={lang} />
+      <ProblemSection lang={lang} />
+      <SolutionSection lang={lang} />
+      <UseCasesSection lang={lang} />
+      <MarketStatsSection lang={lang} />
+      <FaqSection lang={lang} />
+      <FinalCta lang={lang} />
+    </>
+  );
+}

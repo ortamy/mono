@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
 import AgentDashboard from './agent-dashboard';
-import { HERO } from './copy';
+import { agenticCopy, type AgenticLang } from './copy';
 
 /**
  * Splits the hero headline at the first sentence so the second sentence can use
@@ -19,7 +19,9 @@ function HeroTitle({ text }: { text: string }) {
   );
 }
 
-export default function Hero() {
+export default function Hero({ lang }: { lang: AgenticLang }) {
+  const { hero } = agenticCopy(lang);
+
   return (
     <section className="relative overflow-hidden border-b border-agentos-line">
       <div
@@ -31,28 +33,28 @@ export default function Hero() {
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] text-agentos-muted">
             <Sparkles size={13} strokeWidth={1.6} aria-hidden="true" />
-            {HERO.badge}
+            {hero.badge}
           </span>
 
           <h1 className="mt-7 text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[48px] xl:text-[54px]">
-            <HeroTitle text={HERO.title} />
+            <HeroTitle text={hero.title} />
           </h1>
 
           <p className="mt-6 max-w-[520px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">
-            {HERO.subtext}
+            {hero.subtext}
           </p>
 
           <div className="mt-9 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
             <Link
-              href={HERO.ctaHref}
+              href={hero.ctaHref}
               className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
             >
-              {HERO.cta}
+              {hero.cta}
             </Link>
           </div>
         </div>
 
-        <AgentDashboard />
+        <AgentDashboard lang={lang} />
       </div>
     </section>
   );

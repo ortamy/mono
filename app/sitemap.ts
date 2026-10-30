@@ -67,6 +67,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { ru: '/agents', en: '/en/agents', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/voice', en: '/en/voice', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/cases', en: '/en/cases', changeFrequency: 'monthly', priority: 0.8 },
+    { ru: '/agentic', en: '/en/agentic', changeFrequency: 'monthly', priority: 0.8 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/about', en: '/en/about', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/contact', en: '/en/contact', changeFrequency: 'monthly', priority: 0.5 },
@@ -102,9 +103,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /audit — лид-магнит с формой, поэтому приоритет выше остальных разделов:
     // это второй по важности вход на сайт после главной.
     { url: canonicalPageUrl('/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
-    // /agentic — англоязычный лендинг под Agentic AI. Русской копии нет,
-    // поэтому запись одиночная: hreflang-пара создала бы фальшивый перевод.
-    { url: canonicalPageUrl('/agentic'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
     // /design — витрина портфолио. Решение от 10.10.2026: страница публична.
     // В навигации её по-прежнему нет (клиентам уходит прямая ссылка), но URL
     // есть в карте и в canonical самой страницы, запрета индексации нет —

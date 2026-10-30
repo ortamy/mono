@@ -1,5 +1,5 @@
 import { Hotel, Stethoscope, Wrench } from 'lucide-react';
-import { USE_CASES } from './copy';
+import { agenticCopy, type AgenticLang } from './copy';
 import SectionHeading from './section-heading';
 
 const CASE_ICONS = {
@@ -8,7 +8,9 @@ const CASE_ICONS = {
   service: Wrench,
 };
 
-export default function UseCasesSection() {
+export default function UseCasesSection({ lang }: { lang: AgenticLang }) {
+  const { useCases } = agenticCopy(lang);
+
   return (
     <section
       id="use-cases"
@@ -18,12 +20,12 @@ export default function UseCasesSection() {
       <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
         <SectionHeading
           id="agentic-use-cases-title"
-          label={USE_CASES.label}
-          title={USE_CASES.title}
+          label={useCases.label}
+          title={useCases.title}
         />
 
         <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {USE_CASES.cases.map((item, index) => {
+          {useCases.cases.map((item, index) => {
             const Icon = CASE_ICONS[item.icon];
 
             return (
@@ -50,7 +52,7 @@ export default function UseCasesSection() {
 
                 <ul
                   className="mt-auto flex flex-wrap gap-2 border-t border-agentos-line pt-5"
-                  aria-label={`${item.title} capabilities`}
+                  aria-label={item.title}
                 >
                   {item.tags.map((tag) => (
                     <li

@@ -1,14 +1,16 @@
-import { FAQ } from './copy';
+import { agenticCopy, type AgenticLang } from './copy';
 import SectionHeading from './section-heading';
 
-export default function FaqSection() {
+export default function FaqSection({ lang }: { lang: AgenticLang }) {
+  const { faq } = agenticCopy(lang);
+
   return (
     <section id="faq" className="border-b border-agentos-line" aria-labelledby="agentic-faq-title">
       <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
-        <SectionHeading id="agentic-faq-title" label={FAQ.label} title={FAQ.title} />
+        <SectionHeading id="agentic-faq-title" label={faq.label} title={faq.title} />
 
         <div className="mt-10 max-w-[800px] space-y-3">
-          {FAQ.items.map((item, index) => (
+          {faq.items.map((item, index) => (
             <details
               key={item.q}
               className="group rounded-agentos border border-agentos-line bg-agentos-card px-5 py-4"

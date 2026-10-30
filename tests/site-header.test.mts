@@ -83,6 +83,7 @@ const en = navGroups('en');
 check('menu has three groups', ru.length === 3, String(ru.length));
 // 13 = 5+3+5. 2026-10-30: добавлен пункт «Agentic AI» (/agentic) в «Продукт»;
 // раньше «Цены» и «Кейсы» расширили меню до 12, теперь кампанийный лендинг тоже в нём.
+// RU-версия — каноническая, английская — /en/agentic.
 check('menu covers 13 sections', ru.flatMap((g) => g.links).length === 13);
 check('menu links the product site', ru.flatMap((g) => g.links).some((l) => l.label === 'Консьерж' && l.href === '/concierge'));
 check('menu links agents (renamed from services)', ru.flatMap((g) => g.links).some((l) => l.label === 'Агенты' && l.href === '/agents'));
@@ -114,20 +115,18 @@ const enLinks = en.flatMap((g) => g.links);
 check('en menu has three groups', en.length === 3, String(en.length));
 check('en menu covers 11 sections', enLinks.length === 11, String(enLinks.length));
 check('EN menu links the voice AI page', enLinks.some((l) => l.label === 'Voice AI' && l.href === '/en/voice'));
-check('EN menu links the agentic landing', enLinks.some((l) => l.label === 'Agentic AI' && l.href === '/agentic'));
+check('EN menu links the agentic landing', enLinks.some((l) => l.label === 'Agentic AI' && l.href === '/en/agentic'));
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
-// клиент с запада попадал в русский текст. /agentic — исключение по пути, но не
-// по языку: лендинг написан по-английски и живёт вне /en/.
+// клиент с запада попадал в русский текст. Теперь /agentic — тоже пара RU/EN.
 check(
   'every EN menu href is English content',
-  enLinks.every((l) => l.href.startsWith('/en/') || l.href === '/agentic'),
+  enLinks.every((l) => l.href.startsWith('/en/')),
   enLinks.map((l) => l.href).join(' '),
 );
 check(
   'EN menu inline slot is EN too',
-  topLinks('en').length === 7 &&
-    topLinks('en').every((l) => l.href.startsWith('/en/') || l.href === '/agentic'),
+  topLinks('en').length === 7 && topLinks('en').every((l) => l.href.startsWith('/en/')),
 );
 check(
   'EN menu links the EN product pages',
@@ -269,7 +268,7 @@ check(
 check(
   'EN pricing falls back to the EN menu links',
   sectionLinks('/en/pricing', 'en').length === 7 &&
-    sectionLinks('/en/pricing', 'en').every((l) => l.href.startsWith('/en/') || l.href === '/agentic'),
+    sectionLinks('/en/pricing', 'en').every((l) => l.href.startsWith('/en/')),
   sectionLinks('/en/pricing', 'en').map((l) => l.href).join(),
 );
 check(
@@ -364,7 +363,9 @@ check(
 );
 check(
   'footer links the agentic landing',
-  footerSrc.includes("href: '/agentic'") && footerSrc.includes("label: 'Agentic AI'"),
+  footerSrc.includes("href: '/agentic'") &&
+    footerSrc.includes("href: '/en/agentic'") &&
+    footerSrc.includes("label: 'Agentic AI'"),
 );
 // Контракт нового подвала: статус-ссылка на healthcheck, обязательные
 // юридические страницы, RU/EN-переключатель и брендовые иконки соцсетей.
