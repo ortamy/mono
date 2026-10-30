@@ -17,9 +17,10 @@ interface EducationNavProps {
 export function EducationNav({ modules }: EducationNavProps) {
   return (
     <>
+      {/* py-2 keeps the scroll container from clipping the chips' focus ring. */}
       <nav
         aria-label="Modules"
-        className="-mx-5 mb-6 overflow-x-auto px-5 [-ms-overflow-style:none] [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:hidden [&::-webkit-scrollbar]:hidden"
+        className="-mx-5 mb-6 overflow-x-auto px-5 py-2 [-ms-overflow-style:none] [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:hidden [&::-webkit-scrollbar]:hidden"
       >
         <ul className="flex w-max gap-2">
           {modules.map((module) => (
@@ -42,7 +43,7 @@ export function EducationNav({ modules }: EducationNavProps) {
           "Contents" label and the module list out side by side here.
         */}
         <nav aria-label="Modules" className="sticky top-20 flex flex-col gap-0">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-agentos-faint">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-agentos-subtle">
             Contents
           </p>
           <ul className="mt-3 space-y-1">

@@ -22,11 +22,12 @@ export function ModuleCard({ module }: ModuleCardProps) {
   return (
     <article
       id={module.id}
-      className="flex h-full scroll-mt-24 flex-col rounded-agentos border border-agentos-line bg-agentos-card p-5 transition-colors hover:border-agentos-muted sm:p-6"
+      tabIndex={-1}
+      className="flex h-full scroll-mt-24 flex-col rounded-agentos border border-agentos-line bg-agentos-card p-5 transition-colors hover:border-agentos-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-agentos-faint">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-agentos-subtle">
             {module.category}
           </p>
           {module.critical && (
@@ -66,7 +67,7 @@ export function ModuleCard({ module }: ModuleCardProps) {
       <div className="mt-auto pt-5">
         <div className="relative overflow-hidden rounded-control bg-agentos-soft px-4 py-3.5">
           <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[2px] bg-agentos-ink" />
-          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-agentos-faint">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-agentos-subtle">
             Key concept
           </p>
           <p className="mt-1.5 text-[13px] leading-[1.6] text-agentos-ink">{module.keyConcept}</p>

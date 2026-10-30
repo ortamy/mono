@@ -37,6 +37,7 @@ const ROUTES = [
   ['privacy', '/privacy/'],
   ['blog', '/blog/'],
   ['docs', '/docs/'],
+  ['education', '/education/'],
   ['developer', '/developer/'],
   ['robots', '/robots/'],
   ['demo', '/demo/'],

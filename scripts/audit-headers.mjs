@@ -45,6 +45,7 @@ const ROUTES = [
   ['blog', '/blog/'],
   ['blog-post', '/blog/how-much-does-website-cost-tbilisi/'],
   ['docs', '/docs/'],
+  ['education', '/education/'],
   ['developer', '/developer/'],
   ['robots', '/robots/'],
   ['demo', '/demo/'],
