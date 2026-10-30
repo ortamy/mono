@@ -18,6 +18,7 @@ import {
   ListChecks,
   Loader2,
   LogOut,
+  Map as MapIcon,
   Search,
   ShieldCheck,
   Users,
@@ -42,10 +43,11 @@ import { OverviewPanel } from './overview-panel';
 import PartnersPanel from './partners-panel';
 import TasksPanel from './tasks-panel';
 import AgentsPanel from './agents-panel';
+import RoadmapPanel from './roadmap';
 
 /**
  * Админка: вкладки — обзор, лиды, клиенты, партнёры, аналитика, задачи, агенты,
- * блог и обучение.
+ * стратегия, блог и обучение.
  *
  * Данные клиентов приходят только из защищённого /api/admin/overview после
  * проверки AdminGate. В исходниках страницы нет ни одного аккаунта: статический
@@ -74,6 +76,7 @@ export type AdminTabId =
   | 'analytics'
   | 'tasks'
   | 'agents'
+  | 'roadmap'
   | 'blog'
   | 'education';
 
@@ -93,6 +96,7 @@ const TABS: TabDefinition[] = [
   { id: 'analytics', icon: BarChart3 },
   { id: 'tasks', icon: ListChecks },
   { id: 'agents', icon: Bot },
+  { id: 'roadmap', icon: MapIcon },
   { id: 'blog', icon: FileText },
   { id: 'education', icon: GraduationCap },
 ];
@@ -105,6 +109,7 @@ function adminNextPath(path: string): string {
   if (path.startsWith('/admin/dialogs')) return '/admin/dialogs';
   if (path.startsWith('/admin/tasks')) return '/admin/tasks';
   if (path.startsWith('/admin/agents')) return '/admin/agents';
+  if (path.startsWith('/admin/roadmap')) return '/admin/roadmap';
   if (path.startsWith('/admin/blog')) return '/admin/blog';
   if (path.startsWith('/admin/education')) return '/admin/education';
   return '/admin';
@@ -208,6 +213,13 @@ export default function AdminDashboard({
   }
 
   function handleSelectTab(tab: AdminTabId) {
+    // «Стратегия» — отдельная страница: держим адрес /admin/roadmap, чтобы на
+    // неё можно было сослаться. На самой странице initialTab уже roadmap,
+    // поэтому повторное нажатие не перезагружает панель.
+    if (tab === 'roadmap') {
+      if (activeTab !== 'roadmap') router.push('/admin/roadmap');
+      return;
+    }
     // «Обучение» — единственная вкладка со своим контентом: на остальных
     // страницах уводим на /admin/education, чтобы не тащить 400 КБ markdown
     // в payload каждой страницы админки.
@@ -464,6 +476,17 @@ export default function AdminDashboard({
             className="outline-none"
           >
             <AgentsPanel active={activeTab === 'agents'} />
+          </div>
+
+          <div
+            id="admin-panel-roadmap"
+            role="tabpanel"
+            aria-labelledby="admin-tab-roadmap"
+            tabIndex={-1}
+            hidden={activeTab !== 'roadmap'}
+            className="outline-none"
+          >
+            <RoadmapPanel />
           </div>
 
           <div

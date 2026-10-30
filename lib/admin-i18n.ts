@@ -35,6 +35,7 @@ export type AdminTabKey =
   | 'analytics'
   | 'tasks'
   | 'agents'
+  | 'roadmap'
   | 'blog'
   | 'education';
 
@@ -494,6 +495,25 @@ export interface AdminMessages {
     noRuns: string;
     showResult: string;
   };
+  /**
+   * Отдельная страница «Стратегия»: три фазы эволюции продукта.
+   *
+   * Здесь нет данных и действий — только текст и статусы. Формулировки фаз
+   * совпадают с docs/01-product/ROADMAP.md и ENTERPRISE_VISION.md: это
+   * стратегический документ, а не операционная панель.
+   */
+  roadmap: {
+    heading: string;
+    subtitle: string;
+    /** «Фаза 1» / «Phase 1» — номер идёт из порядка массива в компоненте. */
+    phaseLabel: (index: number) => string;
+    phases: Record<
+      'solo' | 'smb' | 'enterprise',
+      { title: string; body: string; status: string }
+    >;
+    /** Бейдж только у третьей фазы: гипотеза, а не план. */
+    iceboxBadge: string;
+  };
   /** Вкладка «Блог». */
   blog: {
     statuses: Record<'draft' | 'active' | 'needs_revision', string>;
@@ -762,6 +782,12 @@ const ru: AdminMessages = {
         title: 'Агенты',
         description:
           'Исполнители задач: кто свободен, кто работает и что каждый сделал в последний раз.',
+      },
+      roadmap: {
+        label: 'Стратегия',
+        title: 'Стратегия продукта',
+        description:
+          'Три фазы развития mono: соло-фаундер с сетью агентов, внедрения для малого бизнеса и гипотеза Enterprise Agentic OS.',
       },
       blog: {
         label: 'Блог',
@@ -1177,6 +1203,30 @@ const ru: AdminMessages = {
       seedDisabled: 'Демо-данные отключены в этом окружении.',
     },
   },
+  roadmap: {
+    heading: 'Стратегия продукта',
+    subtitle:
+      'Как растёт mono: от одного оператора с сетью AI-агентов до мультитенантной операционной системы для предприятий.',
+    phaseLabel: (index) => `Фаза ${index}`,
+    phases: {
+      solo: {
+        title: 'Solo Founder OS',
+        body: 'Текущее состояние. Один оператор управляет сетью специализированных AI-агентов (C-Suite, Ghostwriter, SEO). 100% Human-in-the-Loop.',
+        status: 'Активна',
+      },
+      smb: {
+        title: 'SMB Deployment',
+        body: 'Упаковка AI-консьержа и sales-агентов в продукт для малого бизнеса (клиники, отели). Оффер: $400 – $800 за запуск + ретейнер.',
+        status: 'В работе',
+      },
+      enterprise: {
+        title: 'Enterprise Agentic OS',
+        body: 'Гипотеза масштабирования. Мультитенантная сеть агентов, встроенная в корпоративные ERP. Автономные межотдельные процессы. Прогнозный чек: $100k+ за внедрение.',
+        status: 'Icebox',
+      },
+    },
+    iceboxBadge: 'Icebox-гипотеза',
+  },
   tasks: {
     typeNames: {
       'content-draft': 'Черновик статьи',
@@ -1507,6 +1557,12 @@ const en: AdminMessages = {
         title: 'Agents',
         description:
           'Task executors: who is idle, who is running and what each did last time.',
+      },
+      roadmap: {
+        label: 'Roadmap',
+        title: 'Product Roadmap',
+        description:
+          'Three phases of mono: a solo founder running an agent network, SMB deployments and the Enterprise Agentic OS hypothesis.',
       },
       blog: {
         label: 'Blog',
@@ -1908,6 +1964,30 @@ const en: AdminMessages = {
       seedFailed: 'Could not add demo data',
       seedDisabled: 'Demo data is disabled in this environment.',
     },
+  },
+  roadmap: {
+    heading: 'Product Roadmap',
+    subtitle:
+      'How mono grows: from a single operator running a network of AI agents to a multi-tenant operating system for enterprises.',
+    phaseLabel: (index) => `Phase ${index}`,
+    phases: {
+      solo: {
+        title: 'Solo Founder OS',
+        body: 'The current state. A single operator managing a network of specialized AI agents (C-Suite, Ghostwriter, SEO). 100% Human-in-the-Loop.',
+        status: 'Active',
+      },
+      smb: {
+        title: 'SMB Deployment',
+        body: 'Productizing the AI Concierge and Sales Agents for small businesses (clinics, hotels). Offer: $400 - $800 setup + retainer.',
+        status: 'In progress',
+      },
+      enterprise: {
+        title: 'Enterprise Agentic OS',
+        body: 'The scaling hypothesis. A multi-tenant web of agents integrated into corporate ERPs. Autonomous cross-department workflows. Forecast pricing: $100k+ implementation.',
+        status: 'Icebox',
+      },
+    },
+    iceboxBadge: 'Icebox Hypothesis',
   },
   tasks: {
     typeNames: {

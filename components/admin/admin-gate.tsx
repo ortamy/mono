@@ -35,7 +35,8 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
     function redirectToLogin() {
       setState('redirecting');
       // Возврат после входа: из /admin/analytics, /admin/leads, /admin/tasks,
-      // /admin/agents и /admin/education — на тот же раздел, иначе на обзор.
+      // /admin/agents, /admin/roadmap и /admin/education — на тот же раздел,
+      // иначе на обзор.
       const next = pathname?.startsWith('/admin/analytics')
         ? '/admin/analytics'
         : pathname?.startsWith('/admin/leads')
@@ -44,9 +45,11 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
             ? '/admin/tasks'
             : pathname?.startsWith('/admin/agents')
               ? '/admin/agents'
-              : pathname?.startsWith('/admin/education')
-                ? '/admin/education'
-                : '/admin';
+              : pathname?.startsWith('/admin/roadmap')
+                ? '/admin/roadmap'
+                : pathname?.startsWith('/admin/education')
+                  ? '/admin/education'
+                  : '/admin';
       router.replace(`/admin/login?next=${encodeURIComponent(next)}`);
     }
 
