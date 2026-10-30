@@ -14,7 +14,9 @@
  *  - одна кнопка-действие на весь сайт (lib/header-nav.ts → ctaFor); на
  *    мобильных она остаётся в шапке, но с короткой подписью (shortLabel):
  *    полная фраза до 768px переносится на две строки;
- *  - одно меню — полноэкранный диалог (components/site-menu.tsx);
+ *  - одно меню — полноэкранный диалог (components/site-menu.tsx) и
+ *    единственная навигация: на десктопе текстовых ссылок в баре нет
+ *    намеренно (логотип + язык + тема + CTA), весь набор — в бургере;
  *  - если пользователь авторизован, вместо CTA рисуется профиль с меню
  *    (components/header-user-menu.tsx), а состояние приходит с сервера через
  *    `user` (components/site-header-server.tsx). Поэтому в первом HTML уже
@@ -33,8 +35,8 @@ import SiteMenu from '@/components/site-menu';
 import ThemeToggle from '@/components/theme-toggle';
 import { currentSnapshot, sessionToken, signOut } from '@/lib/accounts/browser';
 import { headerUserOf, type HeaderUser } from '@/lib/accounts/header-user';
-import { normalizePath, sectionMeta } from '@/lib/sections';
-import { ctaFor, headerCopy, navGroups, sectionLinks, TELEGRAM, type HeaderCta } from '@/lib/header-nav';
+import { sectionMeta } from '@/lib/sections';
+import { ctaFor, headerCopy, navGroups, TELEGRAM, type HeaderCta } from '@/lib/header-nav';
 import { langFromPathname } from '@/lib/locale';
 import { cn } from '@/lib/utils';
 
@@ -145,9 +147,7 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
   const meta = sectionMeta(pathname);
   const copy = headerCopy(lang);
   const groups = navGroups(lang);
-  const links = sectionLinks(pathname, lang);
   const cta = ctaFor(pathname, lang);
-  const current = normalizePath(pathname);
   /**
    * Логотип ведёт на главную того же языка. С /en/* адрес «/» уводил бы на
    * русскую студию — это выглядело как потеря языка при первом же клике по
@@ -160,8 +160,6 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
     if (wasOpen.current && !open) burgerRef.current?.focus();
     wasOpen.current = open;
   }, [open]);
-
-  const isCurrent = (href: string) => current === normalizePath(href);
 
   return (
     <header
@@ -184,35 +182,10 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
         </Link>
 
         <div className="flex items-center gap-2">
-          <nav aria-label={copy.nav} className="hidden items-center gap-4 lg:flex xl:gap-5">
-            {links.map((link) =>
-              link.href.startsWith('#') || link.external ? (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  target={link.external ? '_blank' : undefined}
-                  rel={link.external ? 'noreferrer' : undefined}
-                  className="whitespace-nowrap text-[13px] font-medium text-[var(--hdr-muted)] transition-colors hover:text-[var(--hdr-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]"
-                >
-                  {link.label}
-                </a>
-              ) : (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-current={isCurrent(link.href) ? 'page' : undefined}
-                  className={cn(
-                    'whitespace-nowrap text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]',
-                    isCurrent(link.href)
-                      ? 'text-[var(--hdr-ink)]'
-                      : 'text-[var(--hdr-muted)] hover:text-[var(--hdr-ink)]',
-                  )}
-                >
-                  {link.label}
-                </Link>
-              ),
-            )}
-          </nav>
+          {/* Десктопных текстовых ссылок здесь намеренно нет: навигация живёт
+              в бургере (components/site-menu.tsx), а в баре остаются только
+              логотип, язык, тема и CTA. Так шапка не превращается в строку из
+              десяти пунктов на широких экранах — см. style(header). */}
 
           <LocaleSwitch label={copy.lang} className="mr-1 hidden lg:inline-flex" />
 

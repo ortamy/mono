@@ -122,8 +122,9 @@ import { Input } from '@/components/ui/input';
 ([редизайн шапок](../ux-audit/headers-redesign-2026-10-25.md)). Если нужна
 шапка — подключайте её, а не собирайте новую.
 
-- Пропсов нет намеренно: раздел, ссылки, язык и CTA считаются по `pathname`
-  (`lib/sections.ts`, `lib/header-nav.ts`, `lib/locale.ts`).
+- Пропсов нет намеренно: раздел, язык и CTA считаются по `pathname`
+  (`lib/sections.ts`, `lib/header-nav.ts`, `lib/locale.ts`). Ссылки навигации
+  в баре не рендерятся: единственное их место — `SiteMenu` (бургер).
 - Цвета — из `--hdr-*`, поэтому шапка следует теме и не зависит от страницы.
 - Внутри уже смонтированы `SiteMenu`, `ThemeToggle`, `LocaleSwitch`, `Logo`.
 - Монтируется **в каждой странице** (27 точек: 21 страница + `app/ka/layout.tsx`
