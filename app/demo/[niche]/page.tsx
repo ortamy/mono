@@ -8,7 +8,6 @@ import DemoBusinessName from '@/components/demo/demo-business-name';
 import DemoBookingForm from '@/components/demo/demo-booking-form';
 import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
-import WidgetLauncher from '@/components/widget/widget-launcher';
 
 export const dynamic = 'force-static';
 /** Ниши фиксированы: неизвестный slug — 404, а не 500 на чтении JSON. */
@@ -18,7 +17,8 @@ export const dynamicParams = false;
  * Демо-никеши раньше отдавались с дефолтным title главной и без canonical —
  * в индексе это выглядело дублем главной. Теперь у каждой ниши свой заголовок,
  * описание и canonical; индексацию не закрываем: демо — рабочий вход для
- * запросов «сайт для гестхауса / стоматологии / автосервиса».
+ * запросов «сайт для гестхауса / автосервиса». Стоматология вынесена на
+ * отдельную страницу /demo/dental-house (со старым URL ведёт redirect).
  */
 export async function generateMetadata({
   params,
@@ -52,21 +52,13 @@ const ADVANTAGES = [
 ];
 
 /**
- * Демо-ключ виджета по нише. Живые демо отеля и ресторана переехали в
- * отдельные страницы (/demo/hotel, /demo/restaurant) и в этот шаблон больше не
- * входят: здесь консьерж подключён только у стоматологии. Остальные шаблоны
- * остаются статическими — иначе бот говорил бы не по теме страницы.
+ * Шаблоны без AI-консьержа: базы знаний есть только у живых демо
+ * (/demo/dental-house, /demo/hotel, /demo/restaurant), и виджет подключается
+ * только там — у каждой из них своя страница. Здесь остаются статичные ниши:
+ * иначе бот говорил бы не по теме страницы.
  */
-const WIDGET_KEYS: Record<string, string> = {
-  dentist: 'sk_demo_dental',
-};
-
 export function generateStaticParams() {
-  return [
-    { niche: 'guesthouse' },
-    { niche: 'dentist' },
-    { niche: 'autoservice' },
-  ];
+  return [{ niche: 'guesthouse' }, { niche: 'autoservice' }];
 }
 
 export default async function DemoNichePage({ params }: { params: Promise<{ niche: string }> }) {
@@ -81,7 +73,7 @@ export default async function DemoNichePage({ params }: { params: Promise<{ nich
 
   /**
    * Карточки: новые конфиги отдают `cards` (номер, блюдо, бокал вина), старые —
-   * пакеты `package_*`. Второй вариант оставлен, чтобы guesthouse, dentist и
+   * пакеты `package_*`. Второй вариант оставлен, чтобы guesthouse и
    * autoservice не меняли вид.
    */
   const cards: DemoCard[] = demo.cards?.length
@@ -218,14 +210,6 @@ export default async function DemoNichePage({ params }: { params: Promise<{ nich
           />
         </section>
       </section>
-
-      {/*
-        AI-консьерж подключается только на нишах, для которых есть база знаний:
-        стоматология (Dental House), отель и ресторан. Ключ совпадает с
-        lib/pilot-clients.ts, база знаний — с content/demos/{niche}.json.
-        Скрипт общий — public/widget.js.
-      */}
-      {WIDGET_KEYS[niche] ? <WidgetLauncher apiKey={WIDGET_KEYS[niche]} /> : null}
       </main>
       <SiteFooter />
     </>

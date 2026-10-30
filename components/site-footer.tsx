@@ -55,7 +55,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       // посадочные страницы, меняется только href, структура остаётся.
       title: 'Решения',
       links: [
-        { label: 'Для стоматологий', href: '/demo/dentist/' },
+        { label: 'Для стоматологий', href: '/demo/dental-house/' },
         { label: 'Для отелей', href: '/demo/hotel/' },
         // high-ticket оффер перед тарифами на /concierge (id="turnkey").
         { label: 'Внедрение под ключ', href: '/concierge#turnkey' },
@@ -265,7 +265,13 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
                       '[&::-webkit-details-marker]:hidden',
                     )}
                   >
-                    <h2 className="text-[13px] font-semibold leading-[1.4] text-agentos-ink">
+                    {/* tracking-normal и leading-5 обязательны: глобальное
+                        правило `h1,h2` в app/globals.css задаёт
+                        letter-spacing:-2.5px и line-height:1.03 для крупных
+                        заголовков, и на 13px колонок буквы «слипались».
+                        Правим только заголовки подвала, не глобальную
+                        типографику. */}
+                    <h2 className="text-[13px] font-semibold leading-5 tracking-normal text-agentos-ink">
                       {column.title}
                     </h2>
                     <Plus

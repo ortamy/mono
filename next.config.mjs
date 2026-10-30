@@ -99,6 +99,13 @@ const nextConfig = {
           const { agentsRedirects } = await import('./lib/agents-redirects.mjs');
           return [
             ...agentsRedirects(),
+            // Демо-стоматология переехала на отдельную страницу
+            // /demo/dental-house: старые ссылки из кейсов, закладок и внешних
+            // источников не должны отдавать 404. Оба варианта нужны из-за
+            // trailingSlash: канонический путь со слэшем, и source без слэша
+            // не матчит /demo/dentist/.
+            { source: '/demo/dentist', destination: '/demo/dental-house', permanent: true },
+            { source: '/demo/dentist/', destination: '/demo/dental-house/', permanent: true },
             // Английской регистрации нет: CTA /en/pricing и /en/concierge ведут
             // на русский /register, а прямой /en/register отдавал 404 (P1 из
             // аудита). Редирект честнее 404: форма одна, кабинет один.
