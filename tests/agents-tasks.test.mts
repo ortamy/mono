@@ -76,7 +76,7 @@ try {
   check('file store seeds agents', agents.length >= 5, String(agents.length));
   check('seed includes night-shift', agents.some((agent) => agent.slug === 'night-shift'));
 
-  const csuiteSlugs = ['ceo-strategist', 'cto-architect', 'sales-closer', 'qa-inspector', 'finance-controller'];
+  const csuiteSlugs = ['ceo-strategist', 'cto-architect', 'sales-closer', 'qa-inspector', 'finance-controller', 'cro-optimizer'];
   check(
     'seed includes C-suite agents',
     csuiteSlugs.every((slug) => agents.some((agent) => agent.slug === slug)),
@@ -84,7 +84,8 @@ try {
   check(
     'C-suite agents keep exact names',
     agents.find((agent) => agent.slug === 'ceo-strategist')?.name === 'CEO-стратег' &&
-      agents.find((agent) => agent.slug === 'finance-controller')?.name === 'Финконтролер',
+      agents.find((agent) => agent.slug === 'finance-controller')?.name === 'Финконтролер' &&
+      agents.find((agent) => agent.slug === 'cro-optimizer')?.name === 'CRO-Оптимизатор',
   );
 
   const seededTasks = await store.listTasks();
@@ -98,6 +99,15 @@ try {
   check(
     'default task matches the requested name',
     seededTasks.some((task) => task.name === 'Сгенерировать ежедневный отчет по метрикам'),
+  );
+  check(
+    'CRO agent gets the /agentic conversion audit task',
+    seededTasks.some(
+      (task) =>
+        task.name === 'Аудит конверсии лендинга /agentic' &&
+        typeof task.config.instruction === 'string' &&
+        task.config.instruction.includes('/agentic'),
+    ),
   );
 
   // --- Agent Command Center: промпт и история отчётов -----------------------
