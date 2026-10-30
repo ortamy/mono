@@ -1,5 +1,6 @@
 import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 
+import { fetchSiteSeoData } from './tools/seo-fetcher';
 import type { Agent, Task } from './types';
 
 /**
@@ -24,6 +25,8 @@ const OPENROUTER_MODEL = process.env.AGENTS_EXEC_MODEL || 'deepseek/deepseek-cha
 const REPORT_MAX_TOKENS = 1400;
 /** Модель должна ответить за минуту; дольше — считаем провайдера недоступным. */
 const REQUEST_TIMEOUT_MS = 60_000;
+/** Публичный адрес, который «видит» SEO-аудитор при запуске из карточки. */
+const SEO_AUDIT_TARGET_URL = 'https://getmono.site';
 
 export interface ExecutiveReport {
   text: string;
@@ -72,6 +75,36 @@ export function buildExecutivePrompt(
 interface LlmRequest {
   system: string;
   user: string;
+}
+
+/**
+ * Промпт агента с живыми данными сайта.
+ *
+ * В сеть ходим только для `seo-auditor`: остальные роли не должны зависеть от
+ * доступности getmono.site. Если sitemap не отдался, возвращаем обычный промпт
+ * — агент честно работает по чек-листу, а не падает с 502.
+ *
+ * Живой HTML — недоверенные данные (title/description правит кто угодно через
+ * CMS), поэтому оборачиваем их в wrapUntrusted и не склеиваем с инструкциями.
+ */
+async function buildPromptWithLiveSeo(agent: Agent, task: Task | null): Promise<LlmRequest> {
+  const request = buildExecutivePrompt(agent, task);
+  if (agent.slug !== 'seo-auditor') return request;
+
+  const liveData = await fetchSiteSeoData(SEO_AUDIT_TARGET_URL);
+  if (liveData.startsWith('Failed to fetch')) {
+    console.warn('[agents/executive] SEO pre-fetch failed:', liveData.slice(0, 200));
+    return request;
+  }
+
+  return {
+    ...request,
+    system: [
+      request.system,
+      'Here is the actual live SEO data from the website. Analyze it and provide specific fixes:',
+      wrapUntrusted('LIVE_SEO_DATA', liveData),
+    ].join('\n\n'),
+  };
 }
 
 async function callOpenRouter(request: LlmRequest, key: string): Promise<string> {
@@ -151,7 +184,7 @@ export async function runAgentReport(agent: Agent, task: Task | null): Promise<E
     throw new Error('Не настроен ни OPENROUTER_API_KEY, ни DEEPSEEK_API_KEY');
   }
 
-  const request = buildExecutivePrompt(agent, task);
+  const request = await buildPromptWithLiveSeo(agent, task);
   let lastError: unknown = null;
 
   if (openRouterKey) {

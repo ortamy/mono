@@ -204,6 +204,13 @@ interface SeedTask {
 
 const SEED_TASKS: SeedTask[] = [
   {
+    agentSlug: 'seo-auditor',
+    name: 'Проанализировать мета-теги и заголовки страниц',
+    instruction:
+      'Проанализируй реальные мета-теги и заголовки страниц. Найди дубли, отсутствующие описания и дай конкретные рекомендации.',
+    schedule: 'manual',
+  },
+  {
     agentSlug: 'ceo-strategist',
     name: 'Сгенерировать ежедневный отчет по метрикам',
     instruction:
