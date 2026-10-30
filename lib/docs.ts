@@ -35,6 +35,7 @@ const GROUPS: { id: string; title: string; dir: string }[] = [
  */
 const ORDER: string[] = [
   'README.md',
+  'AGENTIC_POSITIONING.md',
   'ENGINEERING_RULES.md',
   'onboarding-client.md',
   '01-product/OVERVIEW.md',
@@ -65,6 +66,7 @@ const ORDER_INDEX = new Map(ORDER.map((slug, index) => [slug, index]));
  */
 const TITLES: Record<string, string> = {
   'README.md': 'Обзор документации',
+  'AGENTIC_POSITIONING.md': 'Позиционирование и стратегия',
   'ENGINEERING_RULES.md': 'Правила инженерного мастерства',
   'onboarding-client.md': 'Онбординг клиента',
   '01-product/OVERVIEW.md': 'Что такое mono.',
@@ -118,7 +120,21 @@ function headingOf(source: string): string {
     .trim();
 }
 
+/**
+ * Файлы, которые лежат в корне `docs/`, но по смыслу относятся к другой группе.
+ * Иначе стратегический документ попадал бы в «Прочее» только из-за пути.
+ */
+const GROUP_OVERRIDES: Record<string, string> = {
+  'AGENTIC_POSITIONING.md': 'product',
+};
+
 function groupFor(slug: string) {
+  const overrideId = GROUP_OVERRIDES[slug];
+  if (overrideId) {
+    const override = GROUPS.find((group) => group.id === overrideId);
+    if (override) return override;
+  }
+
   const top = slug.includes('/') ? slug.split('/')[0] : '';
   return GROUPS.find((group) => group.dir === top) ?? { id: 'other', title: 'Прочее', dir: top };
 }

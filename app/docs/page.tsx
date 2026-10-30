@@ -20,7 +20,7 @@ export const dynamic = 'force-static';
 export const metadata: Metadata = {
   title: 'Документация',
   description:
-    'Документация проекта mono.: продукт, архитектура, разработка, маркетинг и архив принятых решений.',
+    'Документация проекта mono.: позиционирование, продукт, архитектура, разработка, маркетинг и архив принятых решений.',
 };
 
 export default function DocsPage() {
