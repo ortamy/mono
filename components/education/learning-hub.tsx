@@ -39,7 +39,10 @@ export function LearningHub() {
   const completedLessons = useMemo(() => parseCompletedLessons(rawProgress), [rawProgress]);
   const completedSet = useMemo(() => new Set(completedLessons), [completedLessons]);
   const completedCount = completedLessons.length;
-  const progress = TOTAL_LESSONS === 0 ? 0 : Math.round((completedCount / TOTAL_LESSONS) * 100);
+  const progress =
+    TOTAL_LESSONS === 0
+      ? 0
+      : Math.min(100, Math.round((completedCount / TOTAL_LESSONS) * 100));
   const allDone = TOTAL_LESSONS > 0 && completedCount === TOTAL_LESSONS;
 
   const toggleLesson = useCallback((lessonId: string) => {
@@ -75,7 +78,7 @@ export function LearningHub() {
             aria-valuemax={100}
             aria-valuenow={progress}
             aria-valuetext={`${completedCount} of ${TOTAL_LESSONS} lessons completed`}
-            className="mt-2.5 h-2 overflow-hidden rounded-full border border-agentos-line bg-agentos-soft"
+            className="mt-2.5 h-2 overflow-hidden rounded-full bg-agentos-line"
           >
             <div
               className="h-full rounded-full bg-agentos-ink transition-[width] duration-500 ease-out"

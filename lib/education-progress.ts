@@ -10,11 +10,13 @@
  * reconciles with the saved value in a single pass.
  *
  * A module-level memory fallback keeps checkboxes usable for the current visit
- * when storage is blocked (private mode, third-party storage restrictions).
+ * when a write cannot be persisted (quota, blocked storage). `preferMemory` is
+ * the switch: while it is set, the in-memory value is the newest one and wins
+ * over whatever older value may still be readable.
  */
 import { EDUCATION_MODULES } from '@/data/education';
 
-export const EDUCATION_PROGRESS_KEY = 'mono_education_progress';
+const EDUCATION_PROGRESS_KEY = 'mono_education_progress';
 
 /** Custom event so same-tab subscribers re-read storage after a toggle. */
 const EDUCATION_PROGRESS_EVENT = 'mono:education-progress';
@@ -26,15 +28,17 @@ const KNOWN_LESSON_IDS: ReadonlySet<string> = new Set(
 /** Last value written in this tab, used when localStorage is unavailable. */
 let memoryFallback = '';
 
+/** True after a failed write: the memory value is newer than storage. */
+let preferMemory = false;
+
 /** Raw JSON string; parsing and validation happen in `parseCompletedLessons`. */
 export function getProgressSnapshot(): string {
+  if (preferMemory) return memoryFallback;
   try {
-    const stored = window.localStorage.getItem(EDUCATION_PROGRESS_KEY);
-    if (stored !== null) return stored;
+    return window.localStorage.getItem(EDUCATION_PROGRESS_KEY) ?? '';
   } catch {
     return memoryFallback;
   }
-  return memoryFallback;
 }
 
 /**
@@ -46,27 +50,46 @@ export function getProgressServerSnapshot(): string {
 }
 
 export function subscribeToProgress(onChange: () => void): () => void {
-  window.addEventListener(EDUCATION_PROGRESS_EVENT, onChange);
-  window.addEventListener('storage', onChange);
+  const onLocalChange = () => onChange();
+
+  const onStorage = (event: StorageEvent) => {
+    // Unrelated writes (theme, account session, other apps on the origin) must
+    // not re-render the hub. A `clear()` arrives with key === null.
+    if (event.key !== null && event.key !== EDUCATION_PROGRESS_KEY) return;
+    // Another tab now owns the newest value; storage is trustworthy again.
+    memoryFallback = event.newValue ?? '';
+    preferMemory = false;
+    onChange();
+  };
+
+  window.addEventListener(EDUCATION_PROGRESS_EVENT, onLocalChange);
+  window.addEventListener('storage', onStorage);
   return () => {
-    window.removeEventListener(EDUCATION_PROGRESS_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
+    window.removeEventListener(EDUCATION_PROGRESS_EVENT, onLocalChange);
+    window.removeEventListener('storage', onStorage);
   };
 }
 
 /**
  * Turns the stored JSON into known lesson ids. Unknown ids — left over from an
- * older curriculum or written by hand — are dropped so they can never inflate
- * the progress bar.
+ * older curriculum or written by hand — are dropped, and duplicates are
+ * collapsed, so a malformed value can never push progress past 100%.
  */
 export function parseCompletedLessons(raw: string): string[] {
   if (!raw) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (id): id is string => typeof id === 'string' && KNOWN_LESSON_IDS.has(id),
-    );
+
+    // Array-based dedupe: the project targets ES5, so spreading a Set is not
+    // allowed without downlevel iteration.
+    const ids: string[] = [];
+    for (const id of parsed) {
+      if (typeof id === 'string' && KNOWN_LESSON_IDS.has(id) && !ids.includes(id)) {
+        ids.push(id);
+      }
+    }
+    return ids;
   } catch {
     return [];
   }
@@ -85,8 +108,11 @@ export function toggleStoredLesson(lessonId: string): void {
   memoryFallback = serialized;
   try {
     window.localStorage.setItem(EDUCATION_PROGRESS_KEY, serialized);
+    preferMemory = false;
   } catch {
-    // Storage denied or full: the memory fallback still drives this visit.
+    // Storage denied or full: keep the new value in memory so the checkbox
+    // still responds, even if an older value remains readable.
+    preferMemory = true;
   }
   window.dispatchEvent(new Event(EDUCATION_PROGRESS_EVENT));
 }

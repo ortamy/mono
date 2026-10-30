@@ -55,7 +55,7 @@ export function ModuleCard({
       </h2>
       <p className="mt-2 text-[13px] leading-[1.6] text-agentos-muted">{module.description}</p>
 
-      <ul aria-label="Topics" className="mt-4 flex flex-wrap gap-1.5">
+      <ul aria-label={`${module.title}: topics`} className="mt-4 flex flex-wrap gap-1.5">
         {module.topics.map((topic) => (
           <li
             key={topic}
@@ -71,14 +71,16 @@ export function ModuleCard({
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-agentos-subtle">
             Lessons
           </p>
-          <p
-            aria-hidden="true"
-            className="font-mono text-[10px] tabular-nums text-agentos-subtle"
-          >
-            {completedInModule}/{module.lessons.length}
+          <p className="font-mono text-[10px] tabular-nums text-agentos-subtle">
+            <span aria-hidden="true">
+              {completedInModule}/{module.lessons.length}
+            </span>
+            <span className="sr-only">
+              {completedInModule} of {module.lessons.length} lessons completed
+            </span>
           </p>
         </div>
-        <ul aria-label="Lessons" className="mt-2 space-y-0.5">
+        <ul aria-label={`${module.title}: lessons`} className="mt-2 space-y-0.5">
           {module.lessons.map((lesson) => {
             const done = completedLessonIds.has(lesson.id);
             return (
@@ -121,7 +123,7 @@ export function ModuleCard({
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-agentos-subtle">
             Resources
           </p>
-          <ul aria-label="Resources" className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
+          <ul aria-label={`${module.title}: resources`} className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
             {module.resources.map((resource) => (
               <li key={resource.href}>
                 {resource.external ? (
