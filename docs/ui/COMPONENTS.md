@@ -362,6 +362,53 @@ directly →» — утверждённые строки и исключение
 пилот $400/мес. Это допущения, они подписаны в интерфейсе; не меняйте их без
 обновления [LANDING_PAGES.md](../04-marketing/LANDING_PAGES.md).
 
+### 3.7 Enterprise campaign components — `components/enterprise/*`
+
+**stable · mixed.** Английский high-ticket лендинг `/enterprise` для CTO/COO.
+Копирайт — только в `components/enterprise/copy.ts`; RU/KA-версии пока нет,
+поэтому `lang`-переключателя в компонентах не предусмотрено. Proxy и
+`langFromPathname` считают этот маршрут английским, поэтому root layout отдаёт
+`<html lang="en">`; страница дополнительно оборачивается в `lang="en"`.
+
+| Компонент | Роль |
+|---|---|
+| `Hero` | бейдж, H1 «Stop hiring. Start orchestrating.», один CTA, proof-строка |
+| `AgentNetwork` | client-мокап тёмного control plane: 4 агента, оркестратор, метрики; чистый CSS/Tailwind, без картинок и `<svg>` |
+| `ProblemSection` | три лидерборд-карточки с номерами, без рамок и теней |
+| `SolutionSection` | пять шагов Intent → Orchestrator → Sub-agents → Human approver → Execution; approval-шаг — единственная инверсная карточка |
+| `PricingSection` | Discovery $10k → Implementation from $100k → Retainer $10k+/mo |
+| `FinalCta` | единственный полностью инверсный блок на странице |
+| `EnterpriseHeader`, `EnterpriseFooter` | локальный хром кампании |
+| `Reveal` | client-обёртка Framer Motion для scroll-reveal |
+
+**Почему свой хром.** Общий `SiteHeader` — хром всего сайта: русские пункты
+меню, переключатель локали и ссылки на разделы `/en`. Для outbound-кампании
+нужен минимальный английский хром с якорями страницы и одним CTA, поэтому у
+`/enterprise` свой header/footer, а не переопределение глобального.
+
+**Тёмный мокап.** `AgentNetwork` ставит `data-theme="dark"` и класс
+`agentos-dark-scope` на рамку дашборда: экран остаётся тёмным в обеих темах
+страницы, как продуктовый скриншот. Класс из `components/ui/tokens.css`
+пересобирает алиасы `--agentos-*` на самой рамке — без него они остались бы
+вычисленными на `:root` в светлых значениях. Это не новая палитра: внутри
+работают те же `agentos.*` токены, просто в тёмном скоупе. HEX и `dark:`-утилиты
+не добавлялись.
+
+**Motion.** `framer-motion` (13.x): scroll-reveal секций, stagger карточек,
+отрисовка спиц и пульс кольца оркестратора. `useReducedMotion` обнуляет
+длительность, поэтому при reduced motion контент появляется без движения;
+начальный inline-стиль одинаков на сервере и клиенте, чтобы не ловить
+hydration mismatch.
+
+**Кнопки.** «Book an Enterprise Discovery» и «Book a Discovery Call» — длиннее
+двух слов, но это утверждённые офферные CTA из словаря (исключение §1 в
+[RULES.md](RULES.md)); в JSX они выводятся переменной, поэтому
+`npm run check:buttons` остаётся зелёным.
+
+**Без плавающего консьержа.** `/enterprise` исключён в `lib/widget-route.ts`
+рядом с `/agentic`: у кампании один CTA, а консьерж студии говорит по-русски и
+конкурирует за клик.
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

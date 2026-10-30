@@ -31,6 +31,10 @@ try {
   check('langFromPathname /agentic → ru', langFromPathname('/agentic') === 'ru');
   check('langFromPathname /agentic/ → ru', langFromPathname('/agentic/') === 'ru');
   check('langFromPathname /en/agentic → en', langFromPathname('/en/agentic') === 'en');
+  check('langFromPathname /enterprise → en', langFromPathname('/enterprise') === 'en');
+  check('langFromPathname /enterprise/ → en', langFromPathname('/enterprise/') === 'en');
+  check('langFromPathname /enterprise/security/ → en', langFromPathname('/enterprise/security/') === 'en');
+  check('switch /enterprise/ EN stays', switchLocalePath('/enterprise/', 'en') === '/enterprise/');
 
   check('agentsHomePath ru', agentsHomePath('ru') === '/agents/');
   check('agentsHomePath en', agentsHomePath('en') === '/en/agents/');

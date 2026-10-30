@@ -44,6 +44,13 @@ const INTERNAL_PREFIXES = ['/admin', '/dashboard'] as const
 const AGENTIC_PREFIXES = ['/agentic', '/en/agentic'] as const
 
 /**
+ * /enterprise — отдельный английский high-ticket лендинг с единственным CTA
+ * в Telegram. Плавающий консьерж студии здесь конкурирует за клик и говорит
+ * по-русски, поэтому на маршруте его нет — как на /agentic.
+ */
+const ENTERPRISE_PREFIXES = ['/enterprise'] as const
+
+/**
  * Кампанийный лендинг /agentic. Проверка по границе сегмента, чтобы
  * /agentic-foo не считался исключением.
  */
@@ -96,7 +103,8 @@ export function isWidgetRouteExcluded(pathname: string | null | undefined): bool
   const path = normalizePath(pathname)
   return (
     INTERNAL_PREFIXES.some((prefix) => underPrefix(path, prefix)) ||
-    AGENTIC_PREFIXES.some((prefix) => underPrefix(path, prefix))
+    AGENTIC_PREFIXES.some((prefix) => underPrefix(path, prefix)) ||
+    ENTERPRISE_PREFIXES.some((prefix) => underPrefix(path, prefix))
   )
 }
 

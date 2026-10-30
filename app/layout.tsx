@@ -119,13 +119,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body>
         {/* Skip-link двуязычный: язык выбирает HtmlLangSync по pathname. В
-            серверном HTML виден русский вариант (страницы по умолчанию
-            русские), на /en/* после гидратации — английский. Один общий layout
-            не может знать локаль на этапе статической генерации, поэтому
-            переключаем hidden, а не дублируем layout. */}
+            серверном HTML скрываем вариант, который не совпадает с локалью из
+            proxy, — иначе LANG_INIT_SCRIPT переключает hidden до гидратации и
+            React видит расхождение атрибутов на английских страницах. В
+            статическом экспорте lang остаётся ru, а скрипт по-прежнему
+            поправит ссылку на клиенте. */}
         <a className="skip-link" href="#main-content">
-          <span data-skip-lang="ru">Перейти к содержанию</span>
-          <span data-skip-lang="en" hidden>Skip to content</span>
+          <span data-skip-lang="ru" hidden={lang === 'en'}>Перейти к содержанию</span>
+          <span data-skip-lang="en" hidden={lang !== 'en'}>Skip to content</span>
         </a>
         <HtmlLangSync />
         {children}

@@ -172,6 +172,36 @@
   --hdr-ring: rgba(250, 250, 250, 0.45);
 }
 
+/*
+ * Локальный тёмный экран внутри страницы: `data-theme="dark"` на вложенном
+ * элементе переопределяет только `--mono-*`. Алиасы `--agentos-*` объявлены на
+ * `:root` и уже вычислили светлые значения, поэтому Tailwind-классы
+ * `bg-agentos-*`/`text-agentos-*` внутри такого блока остались бы светлыми.
+ * Класс пересобирает алиасы на самой рамке — мокап остаётся тёмным в обеих
+ * темах страницы, как продуктовый скриншот.
+ */
+[data-theme='dark'].agentos-dark-scope {
+  --agentos-bg: var(--mono-bg);
+  --agentos-card: var(--mono-card);
+  --agentos-line: var(--mono-line);
+  --agentos-ink: var(--mono-ink);
+  --agentos-muted: var(--mono-muted);
+  --agentos-subtle: var(--mono-subtle);
+  --agentos-faint: var(--mono-faint);
+  --agentos-soft: var(--mono-soft);
+  --agentos-graphite: var(--mono-graphite);
+  --agentos-up: var(--mono-up);
+  --agentos-up-text: var(--mono-up-text);
+  --agentos-down: var(--mono-down);
+  --agentos-up-soft: var(--mono-up-soft);
+  --agentos-up-line: var(--mono-up-line);
+  --agentos-down-soft: var(--mono-down-soft);
+  --agentos-down-line: var(--mono-down-line);
+  --agentos-llm-text: var(--mono-llm-text);
+  --agentos-llm-soft: var(--mono-llm-soft);
+  --agentos-llm-line: var(--mono-llm-line);
+}
+
 /* Радиусы */
 :root {
   --radius-agentos: 10px;

@@ -25,11 +25,18 @@ function normalizePathname(pathname: string): string {
   return withTrailingSlash(withLead);
 }
 
-/** Язык по pathname: `/en` и `/en/...` — en, `/ka` и `/ka/...` — ka, всё остальное — ru. */
+/**
+ * Язык по pathname: `/en` и `/en/...` — en, `/ka` и `/ka/...` — ka, всё
+ * остальное — ru. Исключение — английский одиночный лендинг `/enterprise`:
+ * у него нет RU/KA-двойника, поэтому документ должен считаться английским,
+ * иначе `<html lang>` и скринридер получали бы русский язык на английской
+ * странице.
+ */
 export function langFromPathname(pathname: string): Lang {
   const path = normalizePathname(pathname);
   if (path === '/en/' || path.startsWith('/en/')) return 'en';
   if (path === '/ka/' || path.startsWith('/ka/')) return 'ka';
+  if (path.startsWith('/enterprise/')) return 'en';
   return 'ru';
 }
 
@@ -223,7 +230,7 @@ export function agentsHomePathKa(): string {
  *
  * Дублирует langFromPathname нарочно: это отдельный инлайновый скрипт, он не
  * может импортировать TS-модуль. Правило то же: /en и /en/... — en, /ka и
- * /ka/... — ka, всё остальное — ru. /agentic — русская каноническая версия,
- * английская живёт под /en/agentic.
+ * /ka/... — ka, /enterprise — английский одиночный лендинг, всё остальное — ru.
+ * /agentic — русская каноническая версия, английская живёт под /en/agentic.
  */
-export const LANG_INIT_SCRIPT = `(function(){try{var p=location.pathname;var l=(p==='/en'||p.indexOf('/en/')===0)?'en':((p==='/ka'||p.indexOf('/ka/')===0)?'ka':'ru');document.documentElement.lang=l;function s(){var r=document.querySelector('[data-skip-lang="ru"]');var e=document.querySelector('[data-skip-lang="en"]');if(r)r.hidden=l==='en';if(e)e.hidden=l!=='en';}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',s,{once:true});}else{s();}}catch(_){}})();`;
+export const LANG_INIT_SCRIPT = `(function(){try{var p=location.pathname;var l=(p==='/en'||p.indexOf('/en/')===0)?'en':((p==='/ka'||p.indexOf('/ka/')===0)?'ka':((p==='/enterprise'||p.indexOf('/enterprise/')===0)?'en':'ru'));document.documentElement.lang=l;function s(){var r=document.querySelector('[data-skip-lang="ru"]');var e=document.querySelector('[data-skip-lang="en"]');if(r)r.hidden=l==='en';if(e)e.hidden=l!=='en';}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',s,{once:true});}else{s();}}catch(_){}})();`;

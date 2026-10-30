@@ -78,11 +78,13 @@ const LANG_HEADER = 'x-mono-lang';
 
 /**
  * Локаль по URL. EN и KA — реальные префиксы, всё остальное (включая админку,
- * кабинет и страницы кейсов) — русскоязычная часть сайта.
+ * кабинет и страницы кейсов) — русскоязычная часть сайта. Исключение —
+ * `/enterprise`: английский одиночный лендинг без /en-префикса.
  */
 function documentLang(pathname: string): 'ru' | 'en' | 'ka' {
   if (pathname === '/en' || pathname.startsWith('/en/')) return 'en';
   if (pathname === '/ka' || pathname.startsWith('/ka/')) return 'ka';
+  if (pathname === '/enterprise' || pathname.startsWith('/enterprise/')) return 'en';
   return 'ru';
 }
 
