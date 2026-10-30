@@ -12,6 +12,7 @@ import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import { LANG_INIT_SCRIPT } from '@/lib/locale';
 import DevAgentation from '@/components/dev/dev-agentation';
 import HtmlLangSync from '@/components/html-lang-sync';
+import GlobalWidget from '@/components/widget/global-widget';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -103,6 +104,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </a>
         <HtmlLangSync />
         {children}
+        {/* Виджет один на весь сайт: ключ клиента и брендинг выбираются по URL
+            (lib/widget-route.ts), а на /admin и /dashboard его нет вовсе.
+            Раньше каждая страница подключала WidgetLauncher сама, поэтому
+            демо-контекст мог остаться на странице студии. */}
+        <GlobalWidget />
         <DevAgentation />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
         {metrikaEnabled && (

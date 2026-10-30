@@ -30,7 +30,14 @@ import { publicPath } from '@/lib/site';
 type MonoWidgetWindow = Window & {
   MonoWidget?: { open?: () => void };
   __monoWidgetLoaded?: boolean;
+  __monoWidgetVersion?: number;
   __monoWidgetOpenPending?: boolean;
+  /**
+   * Ключ, с которым смонтирован текущий экземпляр widget.js. Скрипт такого
+   * поля не знает — его ставит загрузчик, чтобы отличить «тот же контекст» от
+   * мягкой навигации на страницу другого клиента.
+   */
+  __monoWidgetApiKey?: string;
 };
 
 /** Версия клиентского скрипта: бампается, когда меняется UI-протокол. */
@@ -61,18 +68,51 @@ type Props = {
   lang?: 'ru' | 'en';
 };
 
+/**
+ * Снимает текущий экземпляр виджета вместе с его разметкой и флагами.
+ *
+ * public/widget.js одноразовый: он ставит `window.__monoWidgetLoaded` и живёт
+ * в замыкании, метода unmount у него нет. Поэтому смену контекста делаем так:
+ * убираем хост из Shadow DOM и тег скрипта, сбрасываем флаги — следующий тег
+ * выполнит скрипт заново и создаст отдельное замыкание уже с новым ключом.
+ * Старые таймеры смотрят в отвязанный DOM и ничего не показывают.
+ *
+ * Нужно это в двух случаях: мягкая навигация между контекстами (главная →
+ * /demo/*, RU → EN) и уход на /admin или /dashboard, где виджета быть не должно.
+ */
+function teardownWidget(win: MonoWidgetWindow): void {
+  document.querySelectorAll('[data-mono-widget]').forEach((node) => node.remove());
+  document.querySelectorAll('script[data-mono-widget-loader]').forEach((node) => node.remove());
+  delete win.__monoWidgetLoaded;
+  delete win.__monoWidgetVersion;
+  delete win.__monoWidgetApiKey;
+  delete win.MonoWidget;
+  // Намерение «открыть чат» относится к снятому виджету: чужой контекст не
+  // должен открываться сам на новой странице.
+  win.__monoWidgetOpenPending = false;
+}
+
 export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
   const launcherRef = useRef<HTMLButtonElement>(null);
   const scriptSrc = withWidgetVersion(src || publicPath('/widget.js'));
 
   // Скрипт виджета: ставим после гидратации. Голый <script> в разметке страницы
   // при клиентской навигации не выполняется, а useEffect — выполняется всегда.
+  //
+  // Эффект следит и за сменой контекста: если на странице уже загружен виджет
+  // другого ключа, прошлый экземпляр снимается и грузится новый. Так URL остаётся
+  // единственным источником правды и при мягкой навигации.
   useEffect(() => {
     const win = window as MonoWidgetWindow;
-    if (win.__monoWidgetLoaded) return;
-    // Тот же компонент в Strict Mode или второй экземпляр на странице:
-    // не грузим один и тот же скрипт дважды.
-    if (document.querySelector('script[data-mono-widget-loader]')) return;
+    const loader = document.querySelector<HTMLScriptElement>('script[data-mono-widget-loader]');
+
+    // Тот же контекст уже загружен или грузится: Strict Mode, повторный рендер,
+    // возврат на ту же страницу. Второй скрипт не нужен.
+    if (win.__monoWidgetApiKey === apiKey) return;
+    if (loader?.getAttribute('data-api-key') === apiKey) return;
+
+    // На странице живёт (или грузится) виджет другого клиента — снимаем его.
+    if (win.__monoWidgetLoaded || loader) teardownWidget(win);
 
     const script = document.createElement('script');
     script.src = scriptSrc;
@@ -80,7 +120,17 @@ export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
     script.setAttribute('data-api-key', apiKey);
     script.setAttribute('data-mono-widget-loader', '');
     script.setAttribute('data-widget-version', String(WIDGET_SCRIPT_VERSION));
+    // Ключ запоминаем до загрузки: повторный проход эффекта не поставит второй тег.
+    win.__monoWidgetApiKey = apiKey;
     document.body.appendChild(script);
+
+    return () => {
+      // Ушли на /admin, /dashboard или на страницу другого клиента: этот экземпляр
+      // больше не актуален. Проверка ключа защищает от снятия чужого виджета,
+      // если React успел смонтировать следующий раньше очистки.
+      if (win.__monoWidgetApiKey !== apiKey) return;
+      teardownWidget(win);
+    };
   }, [apiKey, scriptSrc]);
 
   // Как только виджет смонтировался — убираем серверную кнопку, чтобы в углу

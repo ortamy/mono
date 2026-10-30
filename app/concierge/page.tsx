@@ -31,8 +31,6 @@ import HighTicketBlock from '@/components/concierge/high-ticket-block';
 import RefCapture from '@/components/partners/ref-capture';
 import { buildMetadata } from '@/lib/meta';
 import { siteUrl } from '@/lib/site';
-import { MONO_MAIN_API_KEY } from '@/lib/pilot-clients';
-import WidgetLauncher from '@/components/widget/widget-launcher';
 import { FREEMIUM_COPY, FREE_TRIAL_MESSAGES, WIDGET_PLANS } from '@/data/agent-packages';
 
 /**
@@ -618,14 +616,6 @@ export default function ConciergeLandingPage() {
       </main>
 
       <ShopFooter />
-
-      {/*
-        Виджет на лендинге продукта — тот же public/widget.js, что на демо-страницах.
-        Ключ и сценарий живут в lib/pilot-clients.ts (MONO_MAIN): домены
-        Render и localhost, режим заявки с кнопкой «Оставить заявку». Заявки
-        уходят в тот же Telegram (TELEGRAM_CHAT_ID), что и демо.
-      */}
-      <WidgetLauncher apiKey={MONO_MAIN_API_KEY} />
     </div>
   );
 }

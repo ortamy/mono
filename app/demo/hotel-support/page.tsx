@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import demo from '@/content/clients/hotel-support.json';
 import OpenConciergeButton from '@/components/demo/open-concierge-button';
-import WidgetLauncher from '@/components/widget/widget-launcher';
 
 /**
  * Демо-сайт сервиса для гостей Hotel Support с живым AI-консьержем.
@@ -251,13 +250,6 @@ export default function HotelSupportDemoPage() {
           Демо-макет для показа AI-консьержа · {demo.name}
         </div>
       </footer>
-
-      {/*
-        Реальный виджет. Демо-ключ sk_demo_hotel_support включён в
-        lib/pilot-clients.ts: серверный демо-режим отвечает из
-        content/clients/hotel-support.json, без Supabase.
-      */}
-      <WidgetLauncher apiKey="sk_demo_hotel_support" />
     </div>
   );
 }

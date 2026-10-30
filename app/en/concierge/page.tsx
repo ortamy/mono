@@ -38,11 +38,9 @@ import RobotMark from '@/components/brand/robot-mark';
 import FounderBlock from '@/components/marketing/founder-block';
 import HighTicketBlock from '@/components/concierge/high-ticket-block';
 import RefCapture from '@/components/partners/ref-capture';
-import WidgetLauncher from '@/components/widget/widget-launcher';
 import { loadJSON } from '@/lib/content';
 import { buildMetadata } from '@/lib/meta';
 import { siteUrl } from '@/lib/site';
-import { MONO_MAIN_EN_API_KEY } from '@/lib/pilot-clients';
 import { FREE_TRIAL_MESSAGES, WIDGET_PLANS_EN } from '@/data/agent-packages';
 
 /**
@@ -64,8 +62,9 @@ import { FREE_TRIAL_MESSAGES, WIDGET_PLANS_EN } from '@/data/agent-packages';
  *     SiteAuditForm: русская форма лид-магнита пока мокает бэкенд и не имеет
  *     английских подписей, а заявка с лендинга должна уходить в Telegram и
  *     отличаться от заявок /en/contact (en_landing) и /en/web (en_web).
- *  3. Подключён MONO_MAIN_EN_API_KEY, а не русский ключ: язык и база знаний
- *     виджета выбираются по ключу, а не по странице.
+ *  3. Виджет подключается общим GlobalWidget по URL (lib/widget-route.ts):
+ *     для /en/* он берёт английский ключ MONO_MAIN_EN, а не русский — язык и
+ *     база знаний виджета выбираются по ключу, а не по странице.
  */
 
 export const metadata: Metadata = buildMetadata({
@@ -877,11 +876,6 @@ export default function EnConciergeLandingPage() {
       </main>
 
       <SiteFooter lang="en" />
-
-      {/* Виджет английского лендинга: тот же public/widget.js, но ключ
-          MONO_MAIN_EN_API_KEY — по ключу /api/widget/config отдаёт английский
-          сценарий и базу знаний в USD (lib/pilot-clients.ts). */}
-      <WidgetLauncher apiKey={MONO_MAIN_EN_API_KEY} lang="en" />
     </div>
   );
 }

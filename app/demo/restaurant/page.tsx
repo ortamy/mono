@@ -3,7 +3,6 @@ import { CalendarCheck, Check, ChefHat, Clock, MapPin, Phone, Sparkles, Sun, Win
 import demo from '@/content/demos/restaurant.json';
 import OpenConciergeButton from '@/components/demo/open-concierge-button';
 import RestaurantConcierge from '@/components/demo/restaurant-concierge';
-import WidgetLauncher from '@/components/widget/widget-launcher';
 
 /**
  * Демо-сайт ресторана Salobia с живым AI-консьержем.
@@ -289,12 +288,6 @@ export default function RestaurantDemoPage() {
           Демо-макет для показа AI-консьержа · {demo.brand}
         </div>
       </footer>
-
-      {/*
-        Живой виджет. Демо-ключ sk_demo_restaurant включён в lib/pilot-clients.ts:
-        серверный демо-режим отвечает из content/demos/restaurant.json, без Supabase.
-      */}
-      <WidgetLauncher apiKey={demo.api_key} />
     </div>
   );
 }

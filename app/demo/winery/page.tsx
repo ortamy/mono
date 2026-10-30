@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { Check, Clock, Grape, Languages, MapPin, Phone, Sparkles, Truck, Wine } from 'lucide-react';
 import demo from '@/content/demos/winery.json';
 import OpenConciergeButton from '@/components/demo/open-concierge-button';
-import WidgetLauncher from '@/components/widget/widget-launcher';
 
 /**
  * Демо-сайт винодельни Marani 8 с живым AI-консьержем.
@@ -253,12 +252,6 @@ export default function WineryDemoPage() {
           Демо-макет для показа AI-консьержа · {demo.brand}
         </div>
       </footer>
-
-      {/*
-        Живой виджет. Демо-ключ sk_demo_winery включён в lib/pilot-clients.ts:
-        серверный демо-режим отвечает из content/demos/winery.json, без Supabase.
-      */}
-      <WidgetLauncher apiKey={demo.api_key} />
     </div>
   );
 }

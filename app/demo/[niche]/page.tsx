@@ -52,10 +52,11 @@ const ADVANTAGES = [
 ];
 
 /**
- * Шаблоны без AI-консьержа: базы знаний есть только у живых демо
- * (/demo/dental-house, /demo/hotel, /demo/restaurant), и виджет подключается
- * только там — у каждой из них своя страница. Здесь остаются статичные ниши:
- * иначе бот говорил бы не по теме страницы.
+ * Шаблоны без своего AI-консьержа: базы знаний есть только у живых демо
+ * (/demo/dental-house, /demo/hotel, /demo/restaurant), у каждой из них своя
+ * страница и свой ключ. Здесь остаются статичные ниши; виджет им подключает
+ * общий layout по URL (lib/widget-route.ts) — ключом студии, потому что
+ * страницы живут в шапке и подвале mono.
  */
 export function generateStaticParams() {
   return [{ niche: 'guesthouse' }, { niche: 'autoservice' }];

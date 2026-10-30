@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { normalizeWidgetMode } from '../lib/widget-config.ts';
 import { getPilotClient } from '../lib/pilot-clients.ts';
+import { resolveWidgetRoute } from '../lib/widget-route.ts';
 import { quoteFromArgs, slotBookingFromArgs } from '../lib/widget-agent.ts';
 
 let pass = 0;
@@ -182,7 +183,13 @@ for (const [label, href] of [
   check(`${label} demo page exists`, existsSync(path));
   const page = readFileSync(path, 'utf8');
   check(`${label} demo opens concierge`, page.includes('OpenConciergeButton'));
-  check(`${label} demo loads widget key`, page.includes('<WidgetLauncher apiKey={demo.api_key}'));
+  // Виджет больше не монтируется страницей: он живёт в общем layout и берёт
+  // ключ по URL (lib/widget-route.ts), иначе контекст демо протекал на студию.
+  check(`${label} demo leaves the widget to the global layout`, !page.includes('WidgetLauncher'));
+  check(
+    `${label} demo route resolves its own widget key`,
+    resolveWidgetRoute(`/demo/${label}`)?.apiKey === loadDemo(label).api_key,
+  );
   check(`${label} demo is noindex`, page.includes('index: false'));
   const hub = readFileSync(join(process.cwd(), 'app', 'demo', 'page.tsx'), 'utf8');
   check(`${label} is on the demo hub`, hub.includes(`href: '${href}'`));

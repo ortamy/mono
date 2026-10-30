@@ -17,10 +17,8 @@ import type { LucideIcon } from 'lucide-react';
 import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import FounderBlock from '@/components/marketing/founder-block';
-import WidgetLauncher from '@/components/widget/widget-launcher';
 import { buildMetadata } from '@/lib/meta';
 import { loadDataJSON } from '@/lib/content';
-import { MONO_MAIN_EN_API_KEY } from '@/lib/pilot-clients';
 import { getAgentCases } from '@/data/agent-cases';
 import type { SiteEnConfig } from '@/lib/data-types';
 
@@ -434,13 +432,6 @@ export default function EnHomePage() {
       </main>
 
       <SiteFooter lang="en" />
-
-      {/*
-        Английский виджет: отдельный ключ (MONO_MAIN_EN) с lang='en', поэтому
-        приветствие, подписи и быстрые кнопки приходят на английском из
-        /api/widget/config. Тот же public/widget.js, что на русских страницах.
-      */}
-      <WidgetLauncher apiKey={MONO_MAIN_EN_API_KEY} lang="en" />
     </div>
   );
 }

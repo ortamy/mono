@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { normalizeWidgetMode } from '../lib/widget-config.ts';
 import { getPilotClient } from '../lib/pilot-clients.ts';
+import { resolveWidgetRoute } from '../lib/widget-route.ts';
 import { roomBookingFromArgs, tableBookingFromArgs } from '../lib/widget-agent.ts';
 
 let pass = 0;
@@ -91,12 +92,19 @@ check('restaurant has dedicated demo page', existsSync(restaurantPagePath));
 const hotelPage = readFileSync(hotelPagePath, 'utf8');
 check('hotel demo renders rooms from JSON', hotelPage.includes('demo.cards.map'));
 check('hotel demo opens concierge', hotelPage.includes('OpenConciergeButton'));
-check('hotel demo loads widget key', hotelPage.includes('<WidgetLauncher apiKey={demo.api_key}'));
+// Виджет подключается общим layout по URL: страница не должна монтировать его
+// сама, иначе при мягкой навигации остаётся ключ другого клиента.
+check('hotel demo leaves the widget to the global layout', !hotelPage.includes('WidgetLauncher'));
+check('hotel route resolves its own widget key', resolveWidgetRoute('/demo/hotel')?.apiKey === hotel.api_key);
 
 const restaurantPage = readFileSync(restaurantPagePath, 'utf8');
 check('restaurant demo renders menu from JSON', restaurantPage.includes('demo.cards'));
 check('restaurant demo opens concierge', restaurantPage.includes('OpenConciergeButton'));
-check('restaurant demo loads widget key', restaurantPage.includes('<WidgetLauncher apiKey={demo.api_key}'));
+check('restaurant demo leaves the widget to the global layout', !restaurantPage.includes('WidgetLauncher'));
+check(
+  'restaurant route resolves its own widget key',
+  resolveWidgetRoute('/demo/restaurant')?.apiKey === restaurant.api_key,
+);
 
 const nichePage = readFileSync(join(process.cwd(), 'app', 'demo', '[niche]', 'page.tsx'), 'utf8');
 check('niche templates no longer generate hotel', !nichePage.includes("{ niche: 'hotel' }"));
