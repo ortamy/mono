@@ -23,31 +23,39 @@ export default function UseCasesSection() {
         />
 
         <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {USE_CASES.cases.map((item) => {
+          {USE_CASES.cases.map((item, index) => {
             const Icon = CASE_ICONS[item.icon];
 
             return (
               <article
                 key={item.title}
-                className="flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-ink sm:p-7"
+                className="group flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-ink sm:p-7"
               >
-                <span
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
-                  aria-hidden="true"
-                >
-                  <Icon size={18} strokeWidth={1.6} />
-                </span>
+                <div className="flex items-start justify-between gap-4">
+                  <span
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
+                    aria-hidden="true"
+                  >
+                    <Icon size={18} strokeWidth={1.6} />
+                  </span>
+                  <span className="text-[12px] font-medium tabular-nums text-agentos-faint">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                </div>
 
                 <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">
                   {item.title}
                 </h3>
                 <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{item.body}</p>
 
-                <ul className="mt-auto flex flex-wrap gap-2 pt-6" aria-label={`${item.title} capabilities`}>
+                <ul
+                  className="mt-auto flex flex-wrap gap-2 border-t border-agentos-line pt-5"
+                  aria-label={`${item.title} capabilities`}
+                >
                   {item.tags.map((tag) => (
                     <li
                       key={tag}
-                      className="rounded-full border border-agentos-line px-2.5 py-1 text-[11px] text-agentos-muted"
+                      className="rounded-full border border-agentos-line bg-agentos-bg px-2.5 py-1 text-[11px] leading-none text-agentos-muted"
                     >
                       {tag}
                     </li>
