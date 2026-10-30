@@ -102,6 +102,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /audit — лид-магнит с формой, поэтому приоритет выше остальных разделов:
     // это второй по важности вход на сайт после главной.
     { url: canonicalPageUrl('/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
+    // /agentic — англоязычный лендинг под Agentic AI. Русской копии нет,
+    // поэтому запись одиночная: hreflang-пара создала бы фальшивый перевод.
+    { url: canonicalPageUrl('/agentic'), lastModified, changeFrequency: 'monthly', priority: 0.8 },
     // /design — витрина портфолио. Решение от 10.10.2026: страница публична.
     // В навигации её по-прежнему нет (клиентам уходит прямая ссылка), но URL
     // есть в карте и в canonical самой страницы, запрета индексации нет —

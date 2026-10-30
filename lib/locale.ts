@@ -25,11 +25,15 @@ function normalizePathname(pathname: string): string {
   return withTrailingSlash(withLead);
 }
 
-/** Язык по pathname: `/en` и `/en/...` — en, `/ka` и `/ka/...` — ka, всё остальное — ru. */
+/** Язык по pathname: `/en` и `/en/...` — en, `/ka` и `/ka/...` — ka, `/agentic` — en (лендинг вне /en), всё остальное — ru. */
 export function langFromPathname(pathname: string): Lang {
   const path = normalizePathname(pathname);
   if (path === '/en/' || path.startsWith('/en/')) return 'en';
   if (path === '/ka/' || path.startsWith('/ka/')) return 'ka';
+  // /agentic — отдельный англоязычный лендинг без /en-префикса: `<html lang>`
+  // должен быть английским до гидратации, а skip-link добирает HtmlLangSync
+  // после неё — иначе ранняя запись hidden расходится с SSR.
+  if (path === '/agentic/' || path.startsWith('/agentic/')) return 'en';
   return 'ru';
 }
 
@@ -219,6 +223,11 @@ export function agentsHomePathKa(): string {
  *
  * Дублирует langFromPathname нарочно: это отдельный инлайновый скрипт, он не
  * может импортировать TS-модуль. Правило то же: /en и /en/... — en, /ka и
- * /ka/... — ka, всё остальное — ru.
+ * /ka/... — ka, /agentic — en (англоязычный лендинг вне /en), всё остальное — ru.
+ *
+ * Для /agentic skip-link не переключаем до гидратации: разметка ссылки живёт в
+ * корневом layout, и досрочная запись hidden расходится с SSR и даёт hydration
+ * mismatch. Атрибут <html lang> гидратацию не ломает (suppressHydrationWarning),
+ * а текст ссылки на клиенте добирает HtmlLangSync: langFromPathname уже отдаёт en.
  */
-export const LANG_INIT_SCRIPT = `(function(){try{var p=location.pathname;var l=(p==='/en'||p.indexOf('/en/')===0)?'en':((p==='/ka'||p.indexOf('/ka/')===0)?'ka':'ru');document.documentElement.lang=l;function s(){var r=document.querySelector('[data-skip-lang="ru"]');var e=document.querySelector('[data-skip-lang="en"]');if(r)r.hidden=l==='en';if(e)e.hidden=l!=='en';}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',s,{once:true});}else{s();}}catch(_){}})();`;
+export const LANG_INIT_SCRIPT = `(function(){try{var p=location.pathname;var a=(p==='/agentic'||p.indexOf('/agentic/')===0);var l=(p==='/en'||p.indexOf('/en/')===0)?'en':((p==='/ka'||p.indexOf('/ka/')===0)?'ka':(a?'en':'ru'));document.documentElement.lang=l;if(a){return;}function s(){var r=document.querySelector('[data-skip-lang="ru"]');var e=document.querySelector('[data-skip-lang="en"]');if(r)r.hidden=l==='en';if(e)e.hidden=l!=='en';}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',s,{once:true});}else{s();}}catch(_){}})();`;

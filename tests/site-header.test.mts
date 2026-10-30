@@ -81,11 +81,12 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has three groups', ru.length === 3, String(ru.length));
-// 12 = 4+3+5. P0-фикс 2026-10-29: добавлены «Цены» в «Продукт» и «Кейсы»
-// в «Работы», поэтому меню стало шире, но коммерческие точки теперь видны.
-check('menu covers 12 sections', ru.flatMap((g) => g.links).length === 12);
+// 13 = 5+3+5. 2026-10-30: добавлен пункт «Agentic AI» (/agentic) в «Продукт»;
+// раньше «Цены» и «Кейсы» расширили меню до 12, теперь кампанийный лендинг тоже в нём.
+check('menu covers 13 sections', ru.flatMap((g) => g.links).length === 13);
 check('menu links the product site', ru.flatMap((g) => g.links).some((l) => l.label === 'Консьерж' && l.href === '/concierge'));
 check('menu links agents (renamed from services)', ru.flatMap((g) => g.links).some((l) => l.label === 'Агенты' && l.href === '/agents'));
+check('menu links the agentic landing', ru.flatMap((g) => g.links).some((l) => l.label === 'Agentic AI' && l.href === '/agentic'));
 check('menu links the voice AI page', ru.flatMap((g) => g.links).some((l) => l.label === 'Голосовой AI' && l.href === '/voice'));
 check('menu links pricing', ru.flatMap((g) => g.links).some((l) => l.label === 'Цены' && l.href === '/pricing'));
 check('menu links cases', ru.flatMap((g) => g.links).some((l) => l.label === 'Кейсы' && l.href === '/cases'));
@@ -97,7 +98,11 @@ check(
   !ru.flatMap((g) => g.links).some((l) => ['/mono', '/brand', '/stack', '/e-commerce'].includes(l.href)),
 );
 check('every menu href is a site path', ru.every((g) => g.links.every((l) => l.href.startsWith('/'))));
-check('inline slot shows six commercial links', topLinks('ru').length === 6);
+check('inline slot shows seven commercial links', topLinks('ru').length === 7);
+check(
+  'inline slot includes the agentic landing',
+  topLinks('ru').some((l) => l.href === '/agentic'),
+);
 check(
   'inline slot includes pricing and cases',
   topLinks('ru').some((l) => l.href === '/pricing') && topLinks('ru').some((l) => l.href === '/cases'),
@@ -107,13 +112,23 @@ check(
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has three groups', en.length === 3, String(en.length));
-check('en menu covers 10 sections', enLinks.length === 10, String(enLinks.length));
+check('en menu covers 11 sections', enLinks.length === 11, String(enLinks.length));
 check('EN menu links the voice AI page', enLinks.some((l) => l.label === 'Voice AI' && l.href === '/en/voice'));
+check('EN menu links the agentic landing', enLinks.some((l) => l.label === 'Agentic AI' && l.href === '/agentic'));
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
-// клиент с запада попадал в русский текст.
-check('every EN menu href stays under /en/', enLinks.every((l) => l.href.startsWith('/en/')), enLinks.map((l) => l.href).join(' '));
-check('EN menu inline slot is EN too', topLinks('en').length === 6 && topLinks('en').every((l) => l.href.startsWith('/en/')));
+// клиент с запада попадал в русский текст. /agentic — исключение по пути, но не
+// по языку: лендинг написан по-английски и живёт вне /en/.
+check(
+  'every EN menu href is English content',
+  enLinks.every((l) => l.href.startsWith('/en/') || l.href === '/agentic'),
+  enLinks.map((l) => l.href).join(' '),
+);
+check(
+  'EN menu inline slot is EN too',
+  topLinks('en').length === 7 &&
+    topLinks('en').every((l) => l.href.startsWith('/en/') || l.href === '/agentic'),
+);
 check(
   'EN menu links the EN product pages',
   ['/en/concierge', '/en/agents', '/en/voice', '/en/pricing'].every((href) => enLinks.some((l) => l.href === href)),
@@ -227,7 +242,7 @@ for (const [section, files] of Object.entries(ANCHOR_HOSTS)) {
 check(
   '/stack uses real sections, not agents anchors',
   sectionLinks('/stack', 'ru').every((l) => !l.href.startsWith('#')) &&
-    sectionLinks('/stack', 'ru').length === 6,
+    sectionLinks('/stack', 'ru').length === 7,
 );
 
 /* ------------------------ контекстные ссылки EN-страниц -------------------- */
@@ -253,7 +268,8 @@ check(
 // /en/pricing — витрина тарифов без якорей: общий EN-набор ссылок.
 check(
   'EN pricing falls back to the EN menu links',
-  sectionLinks('/en/pricing', 'en').length === 6 && sectionLinks('/en/pricing', 'en').every((l) => l.href.startsWith('/en/')),
+  sectionLinks('/en/pricing', 'en').length === 7 &&
+    sectionLinks('/en/pricing', 'en').every((l) => l.href.startsWith('/en/') || l.href === '/agentic'),
   sectionLinks('/en/pricing', 'en').map((l) => l.href).join(),
 );
 check(
@@ -345,6 +361,10 @@ check(
   footerSrc.includes("href: '/pricing'") &&
     footerSrc.includes("href: '/demo/'") &&
     footerSrc.includes("href: '/cases'"),
+);
+check(
+  'footer links the agentic landing',
+  footerSrc.includes("href: '/agentic'") && footerSrc.includes("label: 'Agentic AI'"),
 );
 // Контракт нового подвала: статус-ссылка на healthcheck, обязательные
 // юридические страницы, RU/EN-переключатель и брендовые иконки соцсетей.

@@ -45,6 +45,8 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'AI Консьерж', href: '/concierge' },
         { label: 'Голосовой AI', href: '/voice' },
         { label: 'AI Агенты', href: '/agents' },
+        // /agentic — англоязычный лендинг Agentic AI; ярлык не дублирует «AI Агенты».
+        { label: 'Agentic AI', href: '/agentic' },
         { label: 'Цены', href: '/pricing' },
       ],
     },
@@ -93,6 +95,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'AI concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice' },
         { label: 'AI agents', href: '/en/agents' },
+        { label: 'Agentic AI', href: '/agentic' },
         { label: 'Pricing', href: '/en/pricing' },
       ],
     },
