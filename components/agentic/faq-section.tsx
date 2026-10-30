@@ -1,20 +1,33 @@
 import { FAQ } from './copy';
-import FaqAccordion from './faq-accordion';
-import Reveal from './reveal';
 import SectionHeading from './section-heading';
 
 export default function FaqSection() {
   return (
-    <section id="faq" className="ag-section ag-section--line" aria-labelledby="agentic-faq-title">
-      <div className="ag-container">
-        <div className="ag-faq-layout">
-          <Reveal>
-            <SectionHeading id="agentic-faq-title" index={FAQ.index} label={FAQ.label} title={FAQ.title} />
-          </Reveal>
+    <section id="faq" className="border-b border-agentos-line" aria-labelledby="agentic-faq-title">
+      <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
+        <SectionHeading id="agentic-faq-title" label={FAQ.label} title={FAQ.title} />
 
-          <Reveal delay={0.12}>
-            <FaqAccordion />
-          </Reveal>
+        <div className="mt-10 max-w-[800px] space-y-3">
+          {FAQ.items.map((item, index) => (
+            <details
+              key={item.q}
+              className="group rounded-agentos border border-agentos-line bg-agentos-card px-5 py-4"
+              open={index === 0}
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-[2px] text-[15px] font-semibold text-agentos-ink transition-colors hover:text-agentos-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-card [&::-webkit-details-marker]:hidden">
+                {item.q}
+                <span
+                  className="text-[18px] font-normal leading-none text-agentos-faint transition-transform group-open:rotate-45"
+                  aria-hidden="true"
+                >
+                  +
+                </span>
+              </summary>
+              <p className="mt-3 max-w-[680px] text-[14px] leading-[1.65] text-agentos-muted">
+                {item.a}
+              </p>
+            </details>
+          ))}
         </div>
       </div>
     </section>

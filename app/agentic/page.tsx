@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import AgentFooter from '@/components/agentic/agent-footer';
-import AgentNav from '@/components/agentic/agent-nav';
+import SiteFooter from '@/components/site-footer';
+import SiteHeader from '@/components/site-header-server';
 import { PAGE_DESCRIPTION, PAGE_TITLE } from '@/components/agentic/copy';
 import FaqSection from '@/components/agentic/faq-section';
 import FinalCta from '@/components/agentic/final-cta';
@@ -58,8 +58,9 @@ export const metadata: Metadata = {
 
 export default function AgenticPage() {
   return (
-    <>
-      <AgentNav />
+    <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
+      <SiteHeader />
+
       <main id="main-content">
         <Hero />
         <ProblemSection />
@@ -69,7 +70,8 @@ export default function AgenticPage() {
         <FaqSection />
         <FinalCta />
       </main>
-      <AgentFooter />
-    </>
+
+      <SiteFooter lang="en" />
+    </div>
   );
 }

@@ -1,6 +1,5 @@
 import { Hotel, Stethoscope, Wrench } from 'lucide-react';
 import { USE_CASES } from './copy';
-import Reveal from './reveal';
 import SectionHeading from './section-heading';
 
 const CASE_ICONS = {
@@ -9,52 +8,52 @@ const CASE_ICONS = {
   service: Wrench,
 };
 
-const TILE_TONES = ['ag-tile--violet', 'ag-tile--blue', 'ag-tile--violet'];
-
 export default function UseCasesSection() {
   return (
     <section
       id="use-cases"
-      className="ag-section ag-section--line"
+      className="border-b border-agentos-line"
       aria-labelledby="agentic-use-cases-title"
     >
-      <div className="ag-container">
-        <Reveal>
-          <SectionHeading
-            id="agentic-use-cases-title"
-            index={USE_CASES.index}
-            label={USE_CASES.label}
-            title={USE_CASES.title}
-            accent={USE_CASES.accent}
-          />
-        </Reveal>
+      <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
+        <SectionHeading
+          id="agentic-use-cases-title"
+          label={USE_CASES.label}
+          title={USE_CASES.title}
+        />
 
-        <div className="ag-grid-3">
-          {USE_CASES.cases.map((item, index) => {
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
+          {USE_CASES.cases.map((item) => {
             const Icon = CASE_ICONS[item.icon];
 
             return (
-              <Reveal key={item.title} delay={index * 0.08} className="h-full">
-                <article className="ag-card ag-card--case">
-                  <div className="ag-card-top">
-                    <span className={`ag-tile ${TILE_TONES[index] ?? 'ag-tile--violet'}`}>
-                      <Icon size={19} strokeWidth={1.9} aria-hidden="true" />
-                    </span>
-                    <span className="ag-card-num">{String(index + 1).padStart(2, '0')}</span>
-                  </div>
+              <article
+                key={item.title}
+                className="flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-ink sm:p-7"
+              >
+                <span
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
+                  aria-hidden="true"
+                >
+                  <Icon size={18} strokeWidth={1.6} />
+                </span>
 
-                  <h3 className="ag-case-title">{item.title}</h3>
-                  <p className="ag-card-text">{item.body}</p>
+                <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">
+                  {item.title}
+                </h3>
+                <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{item.body}</p>
 
-                  <ul className="ag-tags" aria-label={`${item.title} capabilities`}>
-                    {item.tags.map((tag) => (
-                      <li key={tag} className="ag-tag">
-                        {tag}
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              </Reveal>
+                <ul className="mt-auto flex flex-wrap gap-2 pt-6" aria-label={`${item.title} capabilities`}>
+                  {item.tags.map((tag) => (
+                    <li
+                      key={tag}
+                      className="rounded-full border border-agentos-line px-2.5 py-1 text-[11px] text-agentos-muted"
+                    >
+                      {tag}
+                    </li>
+                  ))}
+                </ul>
+              </article>
             );
           })}
         </div>

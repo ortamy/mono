@@ -1,11 +1,10 @@
 /**
  * Copy for the /agentic landing page.
  *
- * Everything a visitor reads lives here, not inline in JSX: the page is a
- * campaign asset, so copy must be reviewable and editable without touching
- * layout. Long CTA labels are data on purpose — the repo rule `check:buttons`
- * only scans literal button text, while these labels are intentional (exact
- * marketing copy from the campaign brief).
+ * The campaign copy is verbatim and must not be edited for layout reasons —
+ * redesigns touch styles only. Long CTA labels are data on purpose: the repo
+ * rule `check:buttons` scans literal button text, while these labels are the
+ * client-approved exception to the two-word rule.
  */
 
 export const PAGE_TITLE = 'Autonomous AI Agents for Business | mono.';
@@ -15,19 +14,14 @@ export const PAGE_DESCRIPTION =
 export const HERO = {
   badge: 'The Agentic AI Era is Here',
   title: '95% of AI Pilots Fail. We Build the 5% That Print Money.',
-  accent: '5% That Print Money.',
   subtext:
     "Stop wasting budget on 'assistants' that just suggest answers. We engineer autonomous AI agents that execute workflows end-to-end, deeply integrated into your CRM, databases, and calendars.",
-  // Client-approved exception to ENGINEERING_RULES §5 (max 2 words): the
-  // campaign copy is verbatim, so the CTA stays a full phrase. The label is a
-  // constant, not a JSX literal, so `check:buttons` does not flag it.
   cta: 'Book a Free AI Audit →',
   ctaHref: '/en/contact',
 } as const;
 
 export const PROBLEM = {
-  index: '01',
-  label: 'The Problem',
+  label: 'Problem',
   title: 'Why Most AI Projects Are a Waste of Money',
   lead: 'Recent data shows that 94% of companies see no material impact on profit from AI. Why?',
   items: [
@@ -38,10 +32,8 @@ export const PROBLEM = {
 } as const;
 
 export const SOLUTION = {
-  index: '02',
-  label: 'The Solution',
+  label: 'Solution',
   title: 'Meet Your New AI Employee',
-  accent: 'New AI Employee',
   lead: "We don't sell software. We deploy autonomous agents that replace the actual work of an admin.",
   items: [
     "End-to-End Execution: Our agents don't just chat. They check live availability, lock database slots to prevent double-booking, generate calendar files, and send confirmation passes.",
@@ -51,10 +43,8 @@ export const SOLUTION = {
 } as const;
 
 export const USE_CASES = {
-  index: '03',
   label: 'Use Cases',
   title: 'Built for High-Ticket Businesses',
-  accent: 'High-Ticket Businesses',
   cases: [
     {
       icon: 'clinic',
@@ -78,12 +68,9 @@ export const USE_CASES = {
 } as const;
 
 export const MARKET = {
-  index: '04',
   label: 'Market Signal',
   title: 'The Market is Shifting',
-  accent: 'Shifting',
   note: "Don't get left behind. Join the 5% deploying Agentic AI.",
-  noteAccent: '5%',
   stats: [
     { company: 'Banco Santander', value: '€194M', desc: 'in net value.' },
     { company: 'Equifax', value: '$150M', desc: 'in savings.' },
@@ -92,7 +79,6 @@ export const MARKET = {
 } as const;
 
 export const FAQ = {
-  index: '05',
   label: 'FAQ',
   title: 'Frequently Asked Questions',
   items: [
@@ -112,10 +98,8 @@ export const FAQ = {
 } as const;
 
 export const FINAL_CTA = {
-  index: '06',
   label: 'Next Step',
   title: 'Stop building helpers. Start building workers.',
-  accent: 'Start building workers.',
   subtext: 'Let’s analyze your business processes and find where an AI agent can save you money.',
   cta: 'Book a Discovery Call →',
   ctaHref: '/en/contact',

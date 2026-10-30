@@ -1,28 +1,30 @@
-import { Accent } from './typography';
-
 interface SectionHeadingProps {
   /** Id of the rendered <h2>, referenced by the section's aria-labelledby. */
   id: string;
-  index: string;
   label: string;
   title: string;
-  accent?: string;
   lead?: string;
 }
 
-/** Shared section header: mono eyebrow with index, display title, lead. */
-export default function SectionHeading({ id, index, label, title, accent, lead }: SectionHeadingProps) {
+/**
+ * Section header matching the mono. marketing pages: a small mono eyebrow,
+ * a tight semibold H2 and an optional neutral-500 lead.
+ */
+export default function SectionHeading({ id, label, title, lead }: SectionHeadingProps) {
   return (
     <>
-      <p className="ag-eyebrow">
-        <span className="ag-eyebrow-num">{index}</span>
-        <span className="ag-eyebrow-line" aria-hidden="true" />
-        <span>{label}</span>
-      </p>
-      <h2 id={id} className="ag-h2">
-        {accent ? <Accent text={title} accent={accent} /> : title}
+      <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">/ {label}</p>
+      <h2
+        id={id}
+        className="mt-4 max-w-[780px] text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] text-agentos-ink sm:text-[42px]"
+      >
+        {title}
       </h2>
-      {lead ? <p className="ag-lead">{lead}</p> : null}
+      {lead ? (
+        <p className="mt-5 max-w-[620px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">
+          {lead}
+        </p>
+      ) : null}
     </>
   );
 }

@@ -1,43 +1,33 @@
 import { MARKET } from './copy';
-import Reveal from './reveal';
 import SectionHeading from './section-heading';
-import { Accent } from './typography';
 
 export default function MarketStatsSection() {
   return (
     <section
       id="market"
-      className="ag-section ag-section--line ag-section--green"
+      className="border-b border-agentos-line"
       aria-labelledby="agentic-market-title"
     >
-      <div className="ag-container">
-        <Reveal>
-          <SectionHeading
-            id="agentic-market-title"
-            index={MARKET.index}
-            label={MARKET.label}
-            title={MARKET.title}
-            accent={MARKET.accent}
-          />
-        </Reveal>
+      <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
+        <SectionHeading id="agentic-market-title" label={MARKET.label} title={MARKET.title} />
 
-        <div className="ag-grid-stats">
-          {MARKET.stats.map((stat, index) => (
-            <Reveal key={stat.company} delay={index * 0.08} className="h-full">
-              <article className="ag-stat-card">
-                <p className="ag-stat-co">{stat.company}</p>
-                <strong className="ag-stat-value">{stat.value}</strong>
-                <p className="ag-stat-desc">{stat.desc}</p>
-              </article>
-            </Reveal>
+        <dl className="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line sm:grid-cols-3">
+          {MARKET.stats.map((stat) => (
+            <div key={stat.company} className="bg-agentos-card px-5 py-7 sm:px-7">
+              <dt className="text-[11px] font-medium uppercase tracking-[0.1em] text-agentos-muted">
+                {stat.company}
+              </dt>
+              <dd className="mt-3 text-[32px] font-semibold leading-none tracking-[-1.2px] tabular-nums text-agentos-ink">
+                {stat.value}
+              </dd>
+              <p className="mt-2 text-[13px] leading-snug text-agentos-muted">{stat.desc}</p>
+            </div>
           ))}
-        </div>
+        </dl>
 
-        <Reveal delay={0.16}>
-          <p className="ag-stats-note">
-            <Accent text={MARKET.note} accent={MARKET.noteAccent} />
-          </p>
-        </Reveal>
+        <p className="mt-6 max-w-[620px] text-[14px] leading-[1.65] text-agentos-muted">
+          {MARKET.note}
+        </p>
       </div>
     </section>
   );

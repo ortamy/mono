@@ -1,6 +1,5 @@
 import { Check } from 'lucide-react';
 import { SOLUTION } from './copy';
-import Reveal from './reveal';
 import SectionHeading from './section-heading';
 import { SplitLead } from './typography';
 
@@ -8,36 +7,33 @@ export default function SolutionSection() {
   return (
     <section
       id="solution"
-      className="ag-section ag-section--line ag-section--violet"
+      className="border-b border-agentos-line"
       aria-labelledby="agentic-solution-title"
     >
-      <div className="ag-container">
-        <Reveal>
-          <SectionHeading
-            id="agentic-solution-title"
-            index={SOLUTION.index}
-            label={SOLUTION.label}
-            title={SOLUTION.title}
-            accent={SOLUTION.accent}
-            lead={SOLUTION.lead}
-          />
-        </Reveal>
+      <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
+        <SectionHeading
+          id="agentic-solution-title"
+          label={SOLUTION.label}
+          title={SOLUTION.title}
+          lead={SOLUTION.lead}
+        />
 
-        <div className="ag-grid-3">
-          {SOLUTION.items.map((item, index) => (
-            <Reveal key={item} delay={index * 0.08} className="h-full">
-              <article className="ag-card ag-card--solution">
-                <div className="ag-card-top">
-                  <span className="ag-tile ag-tile--green">
-                    <Check size={18} strokeWidth={2.4} aria-hidden="true" />
-                  </span>
-                  <span className="ag-card-num">{String(index + 1).padStart(2, '0')}</span>
-                </div>
-                <p className="ag-card-text">
-                  <SplitLead text={item} />
-                </p>
-              </article>
-            </Reveal>
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
+          {SOLUTION.items.map((item) => (
+            <article
+              key={item}
+              className="flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-ink sm:p-7"
+            >
+              <span
+                className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
+                aria-hidden="true"
+              >
+                <Check size={18} strokeWidth={1.8} />
+              </span>
+              <p className="mt-5 text-[14px] leading-[1.65] text-agentos-muted">
+                <SplitLead text={item} />
+              </p>
+            </article>
           ))}
         </div>
       </div>

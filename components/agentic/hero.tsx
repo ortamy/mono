@@ -1,43 +1,53 @@
 import Link from 'next/link';
+import { Sparkles } from 'lucide-react';
 import { HERO } from './copy';
-import HeroConsole from './hero-console';
-import Reveal from './reveal';
-import { Accent } from './typography';
+
+/**
+ * Splits the hero headline at the first sentence so the second sentence can use
+ * the muted brand tone. The rendered text stays identical to the source copy.
+ */
+function HeroTitle({ text }: { text: string }) {
+  const split = text.indexOf('. ');
+  if (split === -1) return <>{text}</>;
+
+  return (
+    <>
+      {text.slice(0, split + 1)}{' '}
+      <span className="block text-agentos-muted">{text.slice(split + 2)}</span>
+    </>
+  );
+}
 
 export default function Hero() {
   return (
-    <section className="ag-hero" aria-labelledby="agentic-hero-title">
-      <div className="ag-grid" aria-hidden="true" />
-      <div className="ag-glow ag-glow--violet" aria-hidden="true" />
-      <div className="ag-glow ag-glow--blue" aria-hidden="true" />
+    <section className="relative overflow-hidden border-b border-agentos-line">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle_at_center,rgba(10,10,10,0.05),transparent_65%)]"
+      />
 
-      <div className="ag-container relative z-10">
-        <Reveal className="text-center">
-          <span className="ag-badge">
-            <span className="ag-badge-dot" aria-hidden="true" />
-            {HERO.badge}
-          </span>
-        </Reveal>
+      <div className="mx-auto max-w-[1100px] px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
+        <span className="inline-flex items-center gap-2 rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] text-agentos-muted">
+          <Sparkles size={13} strokeWidth={1.6} aria-hidden="true" />
+          {HERO.badge}
+        </span>
 
-        <Reveal delay={0.08}>
-          <h1 id="agentic-hero-title" className="ag-h1">
-            <Accent text={HERO.title} accent={HERO.accent} />
-          </h1>
-        </Reveal>
+        <h1 className="mt-7 max-w-[960px] text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[52px] lg:text-[58px]">
+          <HeroTitle text={HERO.title} />
+        </h1>
 
-        <Reveal delay={0.16}>
-          <p className="ag-hero-sub">{HERO.subtext}</p>
-        </Reveal>
+        <p className="mt-6 max-w-[640px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">
+          {HERO.subtext}
+        </p>
 
-        <Reveal delay={0.24} className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link href={HERO.ctaHref} className="ag-btn w-full sm:w-auto">
+        <div className="mt-9 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+          <Link
+            href={HERO.ctaHref}
+            className="inline-flex h-12 items-center justify-center rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white transition-colors hover:bg-agentos-graphite"
+          >
             {HERO.cta}
           </Link>
-        </Reveal>
-
-        <Reveal delay={0.32}>
-          <HeroConsole />
-        </Reveal>
+        </div>
       </div>
     </section>
   );
