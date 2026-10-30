@@ -267,6 +267,8 @@ async function seedFileStore(agents: Agent[]): Promise<{ agentRuns: number; lead
       outputText: template.outputText,
       valueGenerated: template.valueGenerated,
       error: template.error,
+      feedbackRating: null,
+      feedbackText: null,
       createdAt: minutesAgoISO(template.minutesAgo),
     });
   }

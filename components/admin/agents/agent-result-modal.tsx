@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Check, Copy, Sparkles, X } from 'lucide-react';
+import { Check, Copy, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 
-import type { AgentRun } from '@/lib/agents/types';
+import { submitAdminAgentFeedback } from '@/lib/admin/client';
+import type { AgentFeedbackRating, AgentRun } from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
 import { markdownToHtml } from '@/lib/markdown';
 import { cn } from '@/lib/utils';
@@ -50,11 +51,36 @@ export default function AgentResultModal({
   const [copiedRunId, setCopiedRunId] = useState(run?.id ?? null);
   const copyTimer = useRef<number | null>(null);
 
+  /** Обратная связь: оценка, причина отказа и статус отправки. */
+  const [feedbackRating, setFeedbackRating] = useState<AgentFeedbackRating | null>(
+    run?.feedbackRating ?? null,
+  );
+  const [feedbackRunId, setFeedbackRunId] = useState(run?.id ?? null);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackText, setFeedbackText] = useState(run?.feedbackText ?? '');
+  const [feedbackStatus, setFeedbackStatus] = useState<'idle' | 'sending' | 'saved' | 'error'>(
+    run?.feedbackRating ? 'saved' : 'idle',
+  );
+  const [feedbackError, setFeedbackError] = useState('');
+  const [savedLesson, setSavedLesson] = useState(false);
+
   // Другой отчёт — другой текст: сбрасываем «Скопировано» во время рендера
   // (документированный React-паттерн), чтобы подпись не врала.
   if ((run?.id ?? null) !== copiedRunId) {
     setCopiedRunId(run?.id ?? null);
     setIsCopied(false);
+  }
+
+  // Оценка принадлежит конкретному прогону. При смене отчёта показываем его
+  // сохранённую оценку, а не переносим состояние предыдущей модалки.
+  if ((run?.id ?? null) !== feedbackRunId) {
+    setFeedbackRunId(run?.id ?? null);
+    setFeedbackRating(run?.feedbackRating ?? null);
+    setFeedbackText(run?.feedbackText ?? '');
+    setFeedbackOpen(false);
+    setFeedbackStatus(run?.feedbackRating ? 'saved' : 'idle');
+    setFeedbackError('');
+    setSavedLesson(false);
   }
 
   // Таймер сброса живёт вне React: чистим его при размонтировании.
@@ -83,6 +109,45 @@ export default function AgentResultModal({
 
   const copyLabel = lang === 'en' ? 'Copy' : 'Копировать';
   const copiedLabel = lang === 'en' ? 'Copied' : 'Скопировано';
+
+  /**
+   * Отправить оценку. При -1 сервер сам запускает рефлексию и возвращает урок;
+   * ошибка рефлексии не отменяет сохранённую оценку, поэтому `ok` и `lesson`
+   * обрабатываются раздельно.
+   */
+  async function submitFeedback(rating: AgentFeedbackRating, text?: string) {
+    const current = run;
+    if (!current || feedbackStatus === 'sending') return;
+
+    setFeedbackStatus('sending');
+    setFeedbackError('');
+
+    const result = await submitAdminAgentFeedback({
+      runId: current.id,
+      rating,
+      text: text?.trim() || undefined,
+    });
+
+    if (!result.ok) {
+      setFeedbackStatus('error');
+      setFeedbackError(result.error || t.agents.feedback.error);
+      return;
+    }
+
+    setFeedbackRating(rating);
+    setFeedbackOpen(false);
+    setFeedbackStatus('saved');
+    setSavedLesson(Boolean(result.lesson));
+  }
+
+  function handleThumbDown() {
+    if (feedbackStatus === 'sending') return;
+    setFeedbackRating(-1);
+    setFeedbackOpen(true);
+    setFeedbackStatus('idle');
+    setSavedLesson(false);
+    setFeedbackError('');
+  }
 
   return (
     <Dialog.Root
@@ -173,18 +238,122 @@ export default function AgentResultModal({
             </div>
           </div>
 
-          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-agentos-line px-5 py-3">
-            <span className="text-[11px] text-agentos-faint">
-              {run ? formatDate(run.createdAt, lang) : ''}
-            </span>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                className="inline-flex h-9 items-center justify-center rounded-control bg-agentos-ink px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+          <footer className="border-t border-agentos-line px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-[11px] text-agentos-faint">
+                  {run ? formatDate(run.createdAt, lang) : ''}
+                </span>
+
+                {/* Оценка отчёта: -1 открывает форму причины, +1 отправляется сразу. */}
+                {run ? (
+                  <div
+                    role="group"
+                    aria-label={t.agents.feedback.label}
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void submitFeedback(1)}
+                      disabled={feedbackStatus === 'sending'}
+                      aria-label={t.agents.feedback.helpful}
+                      aria-pressed={feedbackRating === 1}
+                      title={t.agents.feedback.helpful}
+                      className={cn(
+                        'inline-flex h-8 w-8 items-center justify-center rounded-control border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-50',
+                        feedbackRating === 1
+                          ? 'border-agentos-up bg-agentos-upSoft text-agentos-upText'
+                          : 'border-agentos-line bg-agentos-card text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
+                      )}
+                    >
+                      <ThumbsUp size={14} strokeWidth={1.8} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleThumbDown}
+                      disabled={feedbackStatus === 'sending'}
+                      aria-label={t.agents.feedback.notHelpful}
+                      aria-pressed={feedbackRating === -1}
+                      title={t.agents.feedback.notHelpful}
+                      className={cn(
+                        'inline-flex h-8 w-8 items-center justify-center rounded-control border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-50',
+                        feedbackRating === -1
+                          ? 'border-agentos-down bg-agentos-downSoft text-agentos-down'
+                          : 'border-agentos-line bg-agentos-card text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
+                      )}
+                    >
+                      <ThumbsDown size={14} strokeWidth={1.8} aria-hidden="true" />
+                    </button>
+                    <span role="status" aria-live="polite" className="text-[11px] text-agentos-muted">
+                      {feedbackStatus === 'sending'
+                        ? t.agents.feedback.sending
+                        : feedbackStatus === 'saved'
+                          ? savedLesson
+                            ? t.agents.feedback.savedLesson
+                            : t.agents.feedback.saved
+                          : ''}
+                    </span>
+                    {feedbackStatus === 'error' && !feedbackOpen ? (
+                      <span role="alert" className="text-[11px] text-agentos-down">
+                        {feedbackError || t.agents.feedback.error}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                >
+                  {t.common.close}
+                </button>
+              </Dialog.Close>
+            </div>
+
+            {run && feedbackOpen && feedbackStatus !== 'saved' ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void submitFeedback(-1, feedbackText);
+                }}
+                className="mt-3 rounded-[8px] border border-agentos-line bg-agentos-bg p-3"
               >
-                {t.common.close}
-              </button>
-            </Dialog.Close>
+                <label
+                  htmlFor={`agent-feedback-${run.id}`}
+                  className="block text-[11px] font-medium text-agentos-ink"
+                >
+                  {t.agents.feedback.prompt}
+                </label>
+                <textarea
+                  id={`agent-feedback-${run.id}`}
+                  value={feedbackText}
+                  onChange={(event) => setFeedbackText(event.target.value)}
+                  rows={2}
+                  maxLength={2000}
+                  disabled={feedbackStatus === 'sending'}
+                  placeholder={t.agents.feedback.placeholder}
+                  className="mt-1.5 w-full resize-y rounded-[6px] border border-agentos-line bg-agentos-card px-2.5 py-2 text-[12.5px] text-agentos-ink outline-none placeholder:text-agentos-faint focus:border-agentos-ink/40 disabled:opacity-60"
+                />
+                {feedbackStatus === 'error' ? (
+                  <p role="alert" className="mt-1.5 text-[11.5px] text-agentos-down">
+                    {feedbackError}
+                  </p>
+                ) : null}
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={feedbackStatus === 'sending'}
+                    className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-3 text-[11.5px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
+                  >
+                    {feedbackStatus === 'sending'
+                      ? t.agents.feedback.sending
+                      : t.agents.feedback.submit}
+                  </button>
+                </div>
+              </form>
+            ) : null}
           </footer>
         </Dialog.Content>
       </Dialog.Portal>

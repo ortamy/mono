@@ -122,6 +122,14 @@ export interface TaskRun {
 }
 
 /**
+ * Оценка отчёта человеком: 1 — полезно, -1 — отклонено.
+ *
+ * Отдельный тип, а не `number`: роут feedback принимает только эти два
+ * значения, и UI не должен изобретать «3 звезды» на пустом месте.
+ */
+export type AgentFeedbackRating = 1 | -1;
+
+/**
  * Отчёт, сгенерированный моделью прямо из карточки агента.
  *
  * Отдельно от `TaskRun`: задача — это расписание и обработчик, а здесь агент
@@ -135,6 +143,24 @@ export interface AgentRun {
   outputText: string;
   valueGenerated: boolean;
   error: string | null;
+  /** Оценка человека; null — отчёт ещё не оценивали. */
+  feedbackRating: AgentFeedbackRating | null;
+  /** Пояснение к отрицательной оценке; хранится только как контекст разбора. */
+  feedbackText: string | null;
+  createdAt: string;
+}
+
+/**
+ * «Урок» из отклонённого отчёта — одно строгое правило для будущих запусков.
+ *
+ * Хранится отдельно от `agent_runs`, потому что живёт дольше одного отчёта:
+ * последние уроки подмешиваются в системный промпт агента. `agentId` — строка:
+ * урок привязан к роли (id/slug), а не к строке каталога с FK.
+ */
+export interface AgentLesson {
+  id: string;
+  agentId: string;
+  lesson: string;
   createdAt: string;
 }
 

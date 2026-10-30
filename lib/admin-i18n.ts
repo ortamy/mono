@@ -354,6 +354,19 @@ export interface AdminMessages {
     resultSubtitle: string;
     resultValue: string;
     resultEmpty: string;
+    /** Обратная связь по отчёту: thumbs up/down и причина отказа. */
+    feedback: {
+      label: string;
+      helpful: string;
+      notHelpful: string;
+      prompt: string;
+      placeholder: string;
+      submit: string;
+      sending: string;
+      saved: string;
+      savedLesson: string;
+      error: string;
+    };
     priorityNames: Record<'critical' | 'routine' | 'on-demand', string>;
     frequencyLabel: string;
     filterLabel: string;
@@ -1070,6 +1083,18 @@ const ru: AdminMessages = {
     resultSubtitle: 'Ответ модели по роли и задаче агента. Сохранён в истории запусков.',
     resultValue: 'Ценность создана',
     resultEmpty: 'Модель не вернула текст. Попробуйте запустить ещё раз.',
+    feedback: {
+      label: 'Оцените отчёт',
+      helpful: 'Полезно',
+      notHelpful: 'Не полезно',
+      prompt: 'Что пошло не так?',
+      placeholder: 'Коротко опишите ошибку или чего не хватило',
+      submit: 'Отправить',
+      sending: 'Отправляем…',
+      saved: 'Спасибо, оценка сохранена.',
+      savedLesson: 'Спасибо! Агент учтёт это в следующих запусках.',
+      error: 'Не удалось сохранить оценку. Попробуйте ещё раз.',
+    },
     priorityNames: {
       critical: 'Критичные',
       routine: 'Рутинные',
@@ -1790,6 +1815,18 @@ const en: AdminMessages = {
     resultSubtitle: 'The model output for this agent role and task. Saved to the run history.',
     resultValue: 'Value generated',
     resultEmpty: 'The model returned no text. Try running it again.',
+    feedback: {
+      label: 'Rate this report',
+      helpful: 'Helpful',
+      notHelpful: 'Not helpful',
+      prompt: 'What went wrong?',
+      placeholder: 'Briefly describe the problem or what was missing',
+      submit: 'Send',
+      sending: 'Sending…',
+      saved: 'Thanks, your rating was saved.',
+      savedLesson: 'Thanks! The agent will learn from this.',
+      error: 'Could not save your rating. Try again.',
+    },
     priorityNames: {
       critical: 'Critical',
       routine: 'Routine',

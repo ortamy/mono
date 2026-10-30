@@ -4,7 +4,7 @@ import { publicPath } from '@/lib/site';
 import type { Account } from '@/lib/accounts/types';
 import type { AdminMetrics } from './metrics-types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
-import type { Agent, AgentRun, AgentSummary, CreateTaskInput, OrchestratorRunResult, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
+import type { Agent, AgentLesson, AgentRun, AgentSummary, CreateTaskInput, OrchestratorRunResult, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
 // Только тип: lib/agents/audit.ts тянет node:fs/Supabase и в бандл попадать не должен.
 import type { AgentAuditEntry } from '@/lib/agents/audit';
 import type {
@@ -473,6 +473,38 @@ export async function runAdminAgent(agentId: string): Promise<AdminAgentRunResul
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, run: result.data.run };
+}
+
+export type AdminAgentFeedbackResult =
+  | { ok: true; run: AgentRun; lesson: AgentLesson | null; lessonError?: string | null }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Оценка отчёта: thumbs up/down. При -1 сервер дополнительно запускает
+ * рефлексию и присылает созданный урок (или ошибку рефлексии, если она не
+ * удалась, — сама оценка при этом уже сохранена).
+ */
+export async function submitAdminAgentFeedback(input: {
+  runId: string;
+  rating: 1 | -1;
+  text?: string;
+}): Promise<AdminAgentFeedbackResult> {
+  const result = await request<{
+    ok: true;
+    run: AgentRun;
+    lesson: AgentLesson | null;
+    lessonError: string | null;
+  }>('/agents/feedback', 'POST', input);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return {
+    ok: true,
+    run: result.data.run,
+    lesson: result.data.lesson,
+    lessonError: result.data.lessonError,
+  };
 }
 
 /* -------------------------------------------------------------------------- */

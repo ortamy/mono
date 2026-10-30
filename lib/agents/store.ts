@@ -13,6 +13,8 @@ import {
 } from './types';
 import type {
   Agent,
+  AgentFeedbackRating,
+  AgentLesson,
   AgentRun,
   AgentType,
   CreateTaskInput,
@@ -43,6 +45,7 @@ const AGENTS_FILE = join(DATA_DIR, 'agents.json');
 const TASKS_FILE = join(DATA_DIR, 'agents-tasks.json');
 const RUNS_FILE = join(DATA_DIR, 'agents-task-runs.json');
 const AGENT_RUNS_FILE = join(DATA_DIR, 'agent-runs.json');
+const AGENT_LESSONS_FILE = join(DATA_DIR, 'agent-lessons.json');
 const ORCHESTRATOR_SESSIONS_FILE = join(DATA_DIR, 'orchestrator-sessions.json');
 
 /* -------------------------------------------------------------------------- */
@@ -493,6 +496,16 @@ interface AgentRunRow {
   output_text: string;
   value_generated: boolean;
   error: string | null;
+  /** Появляются после миграции 032; до неё строки приходят без колонок. */
+  feedback_rating?: number | null;
+  feedback_text?: string | null;
+  created_at: string;
+}
+
+interface AgentLessonRow {
+  id: string;
+  agent_id: string;
+  lesson: string;
   created_at: string;
 }
 
@@ -550,6 +563,10 @@ function mapRun(row: RunRow): TaskRun {
   };
 }
 
+function normalizeFeedbackRating(value: unknown): AgentFeedbackRating | null {
+  return value === 1 || value === -1 ? value : null;
+}
+
 function mapAgentRun(row: AgentRunRow): AgentRun {
   return {
     id: row.id,
@@ -558,7 +575,31 @@ function mapAgentRun(row: AgentRunRow): AgentRun {
     outputText: row.output_text,
     valueGenerated: row.value_generated,
     error: row.error,
+    feedbackRating: normalizeFeedbackRating(row.feedback_rating),
+    feedbackText: typeof row.feedback_text === 'string' ? row.feedback_text : null,
     createdAt: row.created_at,
+  };
+}
+
+function mapAgentLesson(row: AgentLessonRow): AgentLesson {
+  return {
+    id: row.id,
+    agentId: row.agent_id,
+    lesson: row.lesson,
+    createdAt: row.created_at,
+  };
+}
+
+/**
+ * Старые файлы `agent-runs.json` созданы до появления оценки. Читаем защитно:
+ * отсутствующее поле — это `null`, а не `undefined`, иначе UI сравнивал бы
+ * `run.feedbackRating === -1` с undefined и молча не показывал бы состояние.
+ */
+function normalizeFileAgentRun(run: AgentRun): AgentRun {
+  return {
+    ...run,
+    feedbackRating: normalizeFeedbackRating(run.feedbackRating),
+    feedbackText: typeof run.feedbackText === 'string' ? run.feedbackText : null,
   };
 }
 
@@ -852,9 +893,9 @@ export async function listAgentRuns(
     return ((data || []) as AgentRunRow[]).map(mapAgentRun);
   }
 
-  let runs = readJsonArray<AgentRun>(AGENT_RUNS_FILE).sort((a, b) =>
-    b.createdAt.localeCompare(a.createdAt),
-  );
+  let runs = readJsonArray<AgentRun>(AGENT_RUNS_FILE)
+    .map(normalizeFileAgentRun)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   if (options.agentId) runs = runs.filter((run) => run.agentId === options.agentId);
   return runs.slice(0, limit);
 }
@@ -900,12 +941,127 @@ export async function createAgentRun(input: {
     outputText,
     valueGenerated: input.valueGenerated,
     error,
+    feedbackRating: null,
+    feedbackText: null,
     createdAt,
   };
   // Файл не растёт бесконечно: 1000 последних отчётов достаточно для истории.
   const runs = readJsonArray<AgentRun>(AGENT_RUNS_FILE);
   writeJsonArray(AGENT_RUNS_FILE, [run, ...runs].slice(0, 1000));
   return run;
+}
+
+/** Один отчёт по id — нужен роуту обратной связи, чтобы найти агента и текст. */
+export async function getAgentRun(id: string): Promise<AgentRun | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    const { data, error } = await client
+      .from('agent_runs')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new Error(`agent run read failed: ${error.message}`);
+    return data ? mapAgentRun(data as AgentRunRow) : null;
+  }
+
+  const run = readJsonArray<AgentRun>(AGENT_RUNS_FILE).find((row) => row.id === id);
+  return run ? normalizeFileAgentRun(run) : null;
+}
+
+/**
+ * Сохранить оценку человека. Отдельная функция, а не update всего прогона:
+ * отчёт неизменяем, меняется только feedback, и роут не должен уметь
+ * переписать `output_text` по ошибке.
+ */
+export async function updateAgentRunFeedback(
+  id: string,
+  rating: AgentFeedbackRating,
+  feedbackText: string | null,
+): Promise<AgentRun | null> {
+  const text = feedbackText ? feedbackText.trim().slice(0, 4000) || null : null;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const { data, error } = await client
+      .from('agent_runs')
+      .update({ feedback_rating: rating, feedback_text: text })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (error) throw new Error(`agent run feedback failed: ${error.message}`);
+    return data ? mapAgentRun(data as AgentRunRow) : null;
+  }
+
+  const runs = readJsonArray<AgentRun>(AGENT_RUNS_FILE);
+  const index = runs.findIndex((run) => run.id === id);
+  if (index === -1) return null;
+  runs[index] = { ...normalizeFileAgentRun(runs[index]), feedbackRating: rating, feedbackText: text };
+  writeJsonArray(AGENT_RUNS_FILE, runs);
+  return runs[index];
+}
+
+/* -------------------------------------------------------------------------- */
+/* Уроки из обратной связи (self-improvement)                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Сохранить урок и вернуть его. Последние уроки агента подмешиваются в
+ * системный промпт следующих запусков — это и есть «обучение без fine-tune».
+ */
+export async function createAgentLesson(input: {
+  agentId: string;
+  lesson: string;
+}): Promise<AgentLesson> {
+  const lesson = input.lesson.trim().slice(0, 2000);
+  if (!lesson) throw new Error('Урок не может быть пустым');
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const { data, error } = await client
+      .from('agent_lessons')
+      .insert({ agent_id: input.agentId, lesson })
+      .select('*')
+      .single();
+    if (error) throw new Error(`agent lesson insert failed: ${error.message}`);
+    return mapAgentLesson(data as AgentLessonRow);
+  }
+
+  const row: AgentLesson = {
+    id: randomUUID(),
+    agentId: input.agentId,
+    lesson,
+    createdAt: new Date().toISOString(),
+  };
+  // Уроков не должно быть бесконечно много: свежие важнее старых.
+  const lessons = readJsonArray<AgentLesson>(AGENT_LESSONS_FILE);
+  writeJsonArray(AGENT_LESSONS_FILE, [row, ...lessons].slice(0, 500));
+  return row;
+}
+
+/** Последние уроки агента, новые сверху. */
+export async function listAgentLessons(agentId: string, limit = 5): Promise<AgentLesson[]> {
+  const safeLimit = Math.min(Math.max(limit, 1), 20);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+    const { data, error } = await client
+      .from('agent_lessons')
+      .select('*')
+      .eq('agent_id', agentId)
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+    if (error) throw new Error(`agent lessons read failed: ${error.message}`);
+    return ((data || []) as AgentLessonRow[]).map(mapAgentLesson);
+  }
+
+  return readJsonArray<AgentLesson>(AGENT_LESSONS_FILE)
+    .filter((lesson) => lesson.agentId === agentId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, safeLimit);
 }
 
 /** Задачи, которые пора запускать планировщику. */
