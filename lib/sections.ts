@@ -61,9 +61,10 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   ['/cases', { label: 'cases', tone: 'light' }],
   ['/en/cases', { label: 'cases', tone: 'light' }],
   // /agent-os — флагманский Enterprise-лендинг: страница всегда тёмная,
-  // поэтому и шапка тёмная. EN-копия подписана тем же разделом.
-  ['/en/agent-os', { label: 'agent-os', tone: 'dark' }],
-  ['/agent-os', { label: 'agent-os', tone: 'dark' }],
+  // поэтому и шапка тёмная. В логотипе не дублируем название: рядом стоит
+  // отдельный продуктовый таб «Agent OS».
+  ['/en/agent-os', { label: null, tone: 'dark' }],
+  ['/agent-os', { label: null, tone: 'dark' }],
   // Английский блог живёт отдельно: без этой строки /en/blog/* попадал в
   // FALLBACK, и в шапке пропадала подпись раздела.
   ['/en/blog', { label: 'blog', tone: 'light' }],

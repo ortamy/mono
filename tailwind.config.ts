@@ -65,7 +65,6 @@ const config: Config = {
       },
       fontFamily: {
         agentos: ['Inter', 'Arial', 'sans-serif'],
-        mono: ['DM Mono', 'JetBrains Mono', 'monospace'],
       },
     },
   },

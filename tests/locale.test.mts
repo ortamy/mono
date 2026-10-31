@@ -31,6 +31,8 @@ try {
   check('langFromPathname /agentic → ru', langFromPathname('/agentic') === 'ru');
   check('langFromPathname /agentic/ → ru', langFromPathname('/agentic/') === 'ru');
   check('langFromPathname /en/agentic → en', langFromPathname('/en/agentic') === 'en');
+  check('langFromPathname /agent-os → ru', langFromPathname('/agent-os') === 'ru');
+  check('langFromPathname /en/agent-os → en', langFromPathname('/en/agent-os') === 'en');
   check('langFromPathname /enterprise → en', langFromPathname('/enterprise') === 'en');
   check('langFromPathname /enterprise/ → en', langFromPathname('/enterprise/') === 'en');
   check('langFromPathname /enterprise/security/ → en', langFromPathname('/enterprise/security/') === 'en');
@@ -101,6 +103,8 @@ try {
     ['/voice/', '/en/voice/'],
     ['/cases/', '/en/cases/'],
     ['/agentic/', '/en/agentic/'],
+    ['/agent-os/', '/en/agent-os/'],
+    ['/agent-os', '/en/agent-os/'],
     ['/blog/', '/en/blog/'],
     ['/blog/hello-world/', '/en/blog/hello-world/'],
   ];
@@ -159,7 +163,8 @@ try {
     'назад в RU — просто без префикса',
     switchLocalePath('/ka/about/', 'ru') === '/about/' &&
       switchLocalePath('/en/agents/', 'ru') === '/agents/' &&
-      switchLocalePath('/en/agentic/', 'ru') === '/agentic/',
+      switchLocalePath('/en/agentic/', 'ru') === '/agentic/' &&
+      switchLocalePath('/en/agent-os/', 'ru') === '/agent-os/',
   );
   check(
     'назад с EN-копии продукта — на RU-страницу, не на заглушку',
