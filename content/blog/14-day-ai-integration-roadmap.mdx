@@ -1,0 +1,73 @@
+---
+title: "The 14-Day AI Integration Roadmap (Without Breaking Your Website)"
+description: "Audit, knowledge base, integration, launch. A turnkey 14-day plan for adding an AI agent to a live site — no replatform, no downtime, no surprise invoice."
+date: "2026-10-31"
+updated: "2026-10-31"
+keywords: ["AI integration roadmap", "AI implementation timeline", "agent OS deployment", "AI project plan"]
+status: "active"
+author: "mono."
+lang: "en"
+---
+
+The fear around AI is rarely about the model. It is about the project. Six months, a broken checkout, three agencies, and a consultant explaining why the pilot never reached production. That story is common enough that "we'll do AI next year" feels like a rational decision.
+
+It is not. The failure mode is a project problem, not an AI problem — and a project problem can be scheduled away.
+
+## Why AI projects slip
+
+Four patterns account for most of the damage:
+
+- **No single owner.** Marketing buys the tool, IT owns the website, support owns the conversations. Nobody owns the outcome.
+- **Scope that grows weekly.** The pilot starts with "answer questions" and ends with "replace the CRM".
+- **Data scattered across humans.** Policies live in someone's head, prices in a spreadsheet, exceptions in a Telegram thread.
+- **No rollback.** The integration ships straight to production, so a bad answer becomes an outage.
+
+## The 14-day plan
+
+Four phases, each with a written deliverable and a defined exit. Nothing is built on top of an unapproved phase.
+
+| Phase | Days | Deliverable |
+|---|---|---|
+| 1. Audit and scope | 1–3 | One workflow, one owner, one success metric |
+| 2. Knowledge base | 4–7 | Structured answers, escalation rules, test set |
+| 3. Integration | 8–11 | Staging agent wired to CRM with typed tools |
+| 4. Launch | 12–14 | Canary rollout, monitoring, rollback, handover |
+
+### Days 1–3: Audit and scope
+
+We inventory the workflows, the systems they touch, and where the hours go. Then we pick one workflow — lead intake, booking changes, or first-line support — and write a one-page scope with a number attached: response time, deflection, or CRM completeness. If a phase cannot move that number, it is out of scope.
+
+### Days 4–7: Knowledge base
+
+The agent is only as good as the material it is allowed to use. We collect policies, pricing, service descriptions and escalation rules, then structure them into a retrievable knowledge base. Before integration, it is tested against 50–100 real questions from your archive, including the awkward ones. "I don't know, let me connect you" is a valid, designed answer — not a failure.
+
+### Days 8–11: Integration
+
+This is where a demo becomes infrastructure. Each action the agent needs — create a lead, update a deal stage, check availability, book a slot — becomes a typed tool with its own schema, permission, rate limit and audit event. We wire the tools to your CRM (Bitrix24, 1C, HubSpot) in a staging environment, run permissions and prompt-injection reviews, and define which actions require a one-click human approval.
+
+### Days 12–14: Launch
+
+The agent goes live for a canary share of traffic, with monitoring, an evaluation set and a named owner. If the numbers move the right way, traffic is expanded. If not, the feature flag is switched off and the site behaves exactly as it did on day zero. Handover includes a runbook, the approval policy, and a weekly tuning cadence.
+
+## What "without breaking your website" means in practice
+
+The integration is additive, not a replatform:
+
+- **A widget or API layer** sits beside the existing site. Forms, checkout and analytics stay where they are.
+- **Staging first**, production second, always behind a feature flag.
+- **Human fallback** on anything uncertain, with the full context attached.
+- **Rollback in minutes**, because nothing was replaced in the first place.
+
+The riskiest AI project is the one that rewrites the front end to prove a point. The safest is the one that can be switched off without a deploy.
+
+## What we need from your side
+
+Turnkey does not mean passive. You provide one owner who can make decisions, access to the systems the agent will touch, a sample of real conversations, and two hours a day for review during the two integration phases. That is the whole list. No new hires, no new stack.
+
+## What 14 days buys
+
+A fixed-scope first workflow, a measurable result, and a decision made on evidence instead of a demo. Most teams discover the second workflow during week three — the audit usually surfaces it — and by then the permissions, audit log and approval policy already exist.
+
+See the control plane at [Agent OS](/agent-os) or the enterprise deployment model at [Enterprise](/enterprise). To map your first 14 days, message [@mono_supporty](https://t.me/mono_supporty) with one workflow that currently produces manual work.
+
+The goal was never to ship AI in 14 days. It was to stop the project from taking 14 months.
