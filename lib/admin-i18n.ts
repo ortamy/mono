@@ -117,6 +117,22 @@ export interface AdminMessages {
     footerBrand: string;
     copyright: string;
   };
+  /**
+   * Баннер состояния миграций над вкладками (миграция 042).
+   *
+   * Отдельная секция, а не часть `shell`: строки нужны одному компоненту
+   * (`components/admin/migrations-banner.tsx`) и меняются вместе с ним.
+   */
+  migrations: {
+    ariaLabel: string;
+    alertTitle: string;
+    alertHint: string;
+    showList: string;
+    hideList: string;
+    ok: string;
+    okTitle: string;
+    unknown: string;
+  };
   /** Заглушка AdminGate. */
   gate: {
     checking: string;
@@ -1008,6 +1024,16 @@ const ru: AdminMessages = {
     logoutTitle: 'Выйти',
     footerBrand: 'mono. · внутренние инструменты',
     copyright: '© 2026 mono.',
+  },
+  migrations: {
+    ariaLabel: 'Состояние миграций',
+    alertTitle: 'Внимание: Есть непримененные миграции!',
+    alertHint: 'Примените файлы до деплоя: код может уже ждать их схему.',
+    showList: 'Посмотреть список',
+    hideList: 'Скрыть список',
+    ok: 'База данных синхронизирована',
+    okTitle: 'Все файлы supabase/migrations применены',
+    unknown: 'Проверить миграции не удалось',
   },
   gate: {
     checking: 'Проверяем доступ к админке…',
@@ -1981,6 +2007,16 @@ const en: AdminMessages = {
     logoutTitle: 'Sign out',
     footerBrand: 'mono. · internal tools',
     copyright: '© 2026 mono.',
+  },
+  migrations: {
+    ariaLabel: 'Migrations status',
+    alertTitle: 'Warning: there are unapplied migrations!',
+    alertHint: 'Apply the files before deploying — the code may already expect their schema.',
+    showList: 'View list',
+    hideList: 'Hide list',
+    ok: 'Database is in sync',
+    okTitle: 'Every file in supabase/migrations is applied',
+    unknown: 'Could not check migrations',
   },
   gate: {
     checking: 'Checking admin access…',

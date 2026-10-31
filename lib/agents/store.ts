@@ -248,6 +248,15 @@ const SEED_AGENTS: SeedAgent[] = [
     frequency: 'After commit',
   },
   {
+    slug: 'migration-guardian',
+    name: 'Сторож миграций',
+    description: 'Проверяет, все ли SQL-миграции применены в Supabase.',
+    status: 'idle',
+    category: 'internal',
+    priority: 'critical',
+    frequency: 'After commit',
+  },
+  {
     slug: 'linkedin-scribe',
     name: 'LinkedIn Ghostwriter',
     description:
@@ -440,6 +449,16 @@ const SEED_TASKS: SeedTask[] = [
     name: 'Недельный отчёт владельцу бизнеса',
     instruction:
       'Собери недельный отчёт для владельца бизнеса: сколько заявок поймано, сколько из них конверсий в запись и оплату, где теряются посетители и что улучшить на следующей неделе. Используй только реальные цифры из блока данных; если метрик нет — честно перечисли, какие данные нужны.',
+    schedule: 'manual',
+  },
+  {
+    // Живой список применённых миграций агент получает не из инструкции, а из
+    // checkMigrations() (lib/agents/executive.ts): инструкция объясняет, что
+    // делать с расхождением, а не какие файлы отсутствуют.
+    agentSlug: 'migration-guardian',
+    name: 'Сверь локальные миграции с журналом применённых в Supabase',
+    instruction:
+      'Сверь файлы supabase/migrations/ с журналом применённых версий в базе. Если есть непримененные миграции — перечисли их по номерам и объясни, что сломается, если не применить их до деплоя. Если всё применено — подтверди синхронизацию одной строкой.',
     schedule: 'manual',
   },
 ];

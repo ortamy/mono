@@ -23,6 +23,7 @@ import type {
 import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopicIdea } from '@/lib/blog-types';
 // Только тип: lib/admin/content-calendar.ts читает node:fs и в бандл попадать не должен.
 import type { ContentCalendarEntry } from './content-calendar';
+import type { MigrationStatus } from '@/lib/agents/tools/migration-checker';
 import type { Project, ProjectStatus, ProjectType, Retainer, RetainerStatus } from '@/lib/types';
 
 /**
@@ -736,6 +737,36 @@ export async function fetchAdminContentCalendar(): Promise<AdminContentCalendarR
     published: result.data.published,
     scheduled: result.data.scheduled,
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Миграции                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export type AdminMigrationStatusResult =
+  | { ok: true; status: MigrationStatus }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Состояние миграций для баннера над вкладками.
+ *
+ * Отдельный запрос, а не часть overview: баннер стоит на каждой странице
+ * админки, но ответ дешёвый (файлы + журнал), а `ok: false` внутри `status` —
+ * штатное «проверить не удалось», которое не должно выглядеть как 500.
+ */
+export async function fetchAdminMigrationStatus(): Promise<AdminMigrationStatusResult> {
+  const result = await request<{ ok: true; status: MigrationStatus }>('/migrations-status', 'GET');
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API админки недоступен. Откройте серверную версию сайта.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+
+  return { ok: true, status: result.data.status };
 }
 
 /* -------------------------------------------------------------------------- */

@@ -44,6 +44,7 @@ import { LeadsPanel } from './leads-panel';
 import { PaymentsPanel } from './payments-panel';import EducationPanel from './education-panel';
 import { useAdminI18n } from './i18n';
 import LeadParser from './lead-parser';
+import MigrationsBanner from './migrations-banner';
 import { OverviewPanel } from './overview-panel';
 import PartnersPanel from './partners-panel';
 import TasksPanel from './tasks-panel';
@@ -348,6 +349,13 @@ export default function AdminDashboard({
         </header>
 
         <main id="main-content" className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-6 sm:px-8">
+          {/*
+            Баннер миграций — над вкладками, на каждой странице админки: пропущенная
+            SQL-миграция ломает 500-ми именно админские данные, и узнать о ней
+            нужно раньше, чем откроется упавшая вкладка.
+          */}
+          <MigrationsBanner />
+
           <div
             id="admin-panel-overview"
             role="tabpanel"

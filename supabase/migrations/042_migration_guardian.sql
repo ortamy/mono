@@ -1,0 +1,219 @@
+-- ────────────────────────────────────────────────────────────────────────────
+-- 042: «Сторож миграций» — журнал применённых миграций, RPC и агент.
+--
+-- Зачем: миграции этого проекта применяются вручную в SQL Editor. Пропущенная
+-- миграция проявляется не на ревью, а 500-й ошибкой на проде: код уже читает
+-- колонку, которой в базе нет. Нужен честный ответ «что из
+-- supabase/migrations/ реально применено», и он нужен в двух местах:
+-- баннер в админке и агент migration-guardian.
+--
+-- Почему свой журнал, а не `supabase_migrations.schema_migrations`:
+-- Supabase пишет туда строки только для `supabase db push` / `migration up`.
+-- Файлы, выполненные руками в SQL Editor, туда не попадают, поэтому сравнение
+-- «файл против пустой таблицы» объявило бы отсутствующими все 42 миграции и
+-- обесценило бы предупреждение. Собственный журнал `public.applied_migrations`
+-- заполняется строкой в конце каждой миграции (см. п. 6) и первым делом
+-- бэкфиллится уже применёнными 000–041.
+--
+-- RPC читает оба источника: журнал и, если схема существует, таблицу Supabase
+-- CLI. Так база, которую позже начнут вести через `supabase db push`, не
+-- потеряет ни старые, ни новые записи.
+--
+-- Скрипт идемпотентный: повторный запуск не дублирует ни запись журнала, ни
+-- агента, ни задачу.
+-- ────────────────────────────────────────────────────────────────────────────
+
+-- ── 1. Журнал применённых версий ─────────────────────────────────────────────
+--
+-- `version` — числовой префикс без ведущих нулей не нужен: сравнивает версии
+-- приложение (lib/agents/tools/migration-checker.ts), и оно нормализует
+-- '041' / '41' к одному виду. Первичный ключ по version делает повторную
+-- запись безопасной: `on conflict (version) do nothing`.
+
+create table if not exists public.applied_migrations (
+  version text primary key,
+  -- Имя файла без `.sql` — для человека, который откроет таблицу в SQL Editor.
+  name text not null,
+  applied_at timestamptz not null default now()
+);
+
+comment on table public.applied_migrations is
+  'Журнал применённых SQL-миграций. Каждая миграция начиная с 042 дописывает сюда свою version.';
+
+alter table public.applied_migrations enable row level security;
+
+revoke all on public.applied_migrations from anon, authenticated;
+grant all on public.applied_migrations to service_role;
+
+-- ── 2. RPC для приложения ────────────────────────────────────────────────────
+--
+-- plpgsql, а не sql: обращение к `supabase_migrations.schema_migrations` идёт
+-- динамическим SQL. Статический запрос к несуществующей схеме не дал бы даже
+-- создать функцию — а на локальной базе без Supabase CLI такой схемы нет.
+--
+-- SECURITY DEFINER: PostgREST ходит от service_role, но читать `supabase_
+-- migrations` ему не обязательно разрешено грантами; функция выполняется от
+-- владельца схемы public. search_path фиксирован (public, pg_temp), поэтому
+-- подменить таблицы через search_path нельзя.
+
+create or replace function public.applied_migration_versions()
+returns table (version text)
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  return query
+    select am.version::text from public.applied_migrations am;
+
+  -- Таблица Supabase CLI есть не во всех базах: проверяем существование, а не
+  -- полагаемся на то, что запрос «должен работать».
+  if to_regclass('supabase_migrations.schema_migrations') is not null then
+    return query execute
+      'select sm.version::text from supabase_migrations.schema_migrations sm';
+  end if;
+end;
+$$;
+
+comment on function public.applied_migration_versions() is
+  'Версии применённых миграций: public.applied_migrations + supabase_migrations.schema_migrations.';
+
+revoke all on function public.applied_migration_versions() from public, anon, authenticated;
+grant execute on function public.applied_migration_versions() to service_role;
+
+-- ── 3. Бэкфилл: 000–041 уже применены ────────────────────────────────────────
+--
+-- Это не догадка: база на проде работает на этих миграциях (в админке живут
+-- агенты, задачи, платежи и контент-календарь, созданные 000–041). Запись
+-- идемпотентна — повторный прогон ничего не меняет, а ручная правка строки не
+-- откатывается.
+--
+-- Пропуск 036 намеренный: файла с таким номером в репозитории нет.
+
+insert into public.applied_migrations (version, name) values
+  ('000', '000_legacy_tables'),
+  ('001', '001_add_source'),
+  ('002', '002_system_client'),
+  ('003', '003_admin_core'),
+  ('004', '004_security_rls'),
+  ('005', '005_rate_limits'),
+  ('006', '006_affiliate'),
+  ('007', '007_analytics'),
+  ('008', '008_tasks_agents'),
+  ('009', '009_blog_posts'),
+  ('010', '010_widget_feedback'),
+  ('011', '011_blog_lang'),
+  ('012', '012_newsletter'),
+  ('013', '013_blog_review_columns'),
+  ('014', '014_account_integrations'),
+  ('015', '015_education_sync'),
+  ('016', '016_education_feedback'),
+  ('017', '017_payment_intents'),
+  ('018', '018_account_lifecycle'),
+  ('019', '019_rls_grants_hardening'),
+  ('020', '020_landing_leads_sync'),
+  ('021', '021_landing_leads_admin_fields'),
+  ('022', '022_account_role'),
+  ('023', '023_widget_booking_reference'),
+  ('024', '024_bookings'),
+  ('025', '025_csuite_agents'),
+  ('026', '026_agent_runs'),
+  ('027', '027_cro_agent'),
+  ('028', '028_agent_priority'),
+  ('029', '029_linkedin_agent'),
+  ('030', '030_executive_metrics'),
+  ('031', '031_orchestrator'),
+  ('032', '032_agent_lessons'),
+  ('033', '033_visual_agents'),
+  ('034', '034_projects_retainers'),
+  ('035', '035_sales_closer_sighted'),
+  ('037', '037_legal_agent'),
+  ('038', '038_orchestrator_async'),
+  ('039', '039_content_scheduler_agent'),
+  ('040', '040_content_scheduler_weekly'),
+  ('041', '041_agent_categories')
+on conflict (version) do nothing;
+
+-- ── 4. Агент ─────────────────────────────────────────────────────────────────
+--
+-- `category` появилась в 041; агент внутренний: он проверяет базу студии, а не
+-- данные клиента, поэтому в кабинете клиента ему делать нечего.
+
+insert into public.agents (slug, name, description, status, priority, frequency, agent_type, category) values
+  (
+    'migration-guardian',
+    'Сторож миграций',
+    'Проверяет, все ли SQL-миграции применены в Supabase.',
+    'idle',
+    'critical',
+    'After commit',
+    'worker',
+    'internal'
+  )
+on conflict (slug) do nothing;
+
+-- Если агент уже создан вручную (отладка, локальная база), миграция всё равно
+-- приводит служебные поля к заявленным значениям.
+update public.agents
+set category = 'internal',
+    priority = 'critical',
+    frequency = 'After commit',
+    agent_type = 'worker'
+where slug = 'migration-guardian';
+
+-- ── 5. Задача по умолчанию ───────────────────────────────────────────────────
+--
+-- Тип `manual`, как у остальных ролей совета: запуск возвращает инструкцию и
+-- чек-лист, а живой список применённых миграций агент видит в executive-отчёте
+-- (lib/agents/executive.ts подмешивает отчёт checkMigrations()).
+
+insert into public.tasks (name, agent_id, type, schedule, enabled, config, created_by)
+select
+  seed.name,
+  agents.id,
+  'manual',
+  'manual',
+  true,
+  jsonb_build_object('instruction', seed.instruction),
+  'seed'
+from (
+  values
+    (
+      'migration-guardian',
+      'Сверь локальные миграции с журналом применённых в Supabase',
+      'Сверь файлы supabase/migrations/ с журналом применённых версий в базе. Если есть непримененные миграции — перечисли их по номерам и объясни, что сломается, если не применить их до деплоя. Если всё применено — подтверди синхронизацию одной строкой.'
+    )
+) as seed (slug, name, instruction)
+join public.agents on agents.slug = seed.slug
+where not exists (
+  select 1
+  from public.tasks existing
+  where existing.agent_id = agents.id
+    and existing.name = seed.name
+);
+
+-- ── 6. Соглашение и самозапись ───────────────────────────────────────────────
+--
+-- Правило на будущее: последний блок каждой миграции дописывает себя в журнал.
+-- Формат ниже одинаков для всех — `on conflict do nothing` делает повторный
+-- прогон безопасным, а `name` остаётся именем файла без `.sql`.
+--
+--   insert into public.applied_migrations (version, name)
+--   values ('043', '043_название') on conflict (version) do nothing;
+
+insert into public.applied_migrations (version, name)
+values ('042', '042_migration_guardian')
+on conflict (version) do nothing;
+
+-- Проверка после выполнения:
+--   select count(*) from public.applied_migrations;
+--   -- ожидаем: 42 (000–041 без 036 + 042)
+--
+--   select * from public.applied_migration_versions() order by version desc limit 5;
+--
+--   select slug, name, category, priority, frequency from public.agents
+--   where slug = 'migration-guardian';
+--
+--   select a.slug, t.name, t.type, t.schedule
+--   from public.tasks t join public.agents a on a.id = t.agent_id
+--   where a.slug = 'migration-guardian';

@@ -6,6 +6,7 @@ import { fetchBlogSchedule } from './tools/blog-fetcher';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
 import { fetchRecentLeads } from './tools/leads-fetcher';
 import { fetchBrokenLinks } from './tools/link-fetcher';
+import { formatMigrationReport, getMigrationStatus } from './tools/migration-checker';
 import { fetchScreenshot } from './tools/screenshot-fetcher';
 import { fetchSiteSeoData } from './tools/seo-fetcher';
 import { formatTenantBlock, resolveAgentTenant, type AgentTenant } from './tenant';
@@ -152,6 +153,17 @@ const METRICS_PREAMBLE =
  * Сравнение идёт со slug, а не с UUID в `agent.id`, — как в METRICS_AGENT_SLUGS.
  */
 const CONTENT_SCHEDULER_SLUG = 'content-scheduler';
+
+/**
+ * Сторож миграций: единственная роль, чей отчёт строится на сравнении файлов
+ * supabase/migrations/ с журналом применённых версий. Проверка детерминированная,
+ * поэтому исход идёт в промпт как факт, а не как «попроси модель проверить».
+ */
+const MIGRATION_GUARDIAN_SLUG = 'migration-guardian';
+
+/** Требование к отчёту: статус миграций — факт из git и базы, а не оценка. */
+const MIGRATION_STATUS_PREAMBLE =
+  'Here is the actual result of comparing supabase/migrations/ with the applied-migrations journal in the database. Treat it as fact: do not claim a migration is applied if it is listed as missing, and do not invent migration names.';
 
 /**
  * Клиентские роли (миграция 041). Сравнение — по slug, как и у внутренних:
@@ -378,6 +390,28 @@ export async function buildPromptWithLiveData(
         wrapUntrusted('BLOG_PUBLISH_SCHEDULE', liveData),
         request.user,
       ].join('\n\n'),
+    };
+  }
+
+  if (agent.slug === MIGRATION_GUARDIAN_SLUG) {
+    // «Зрение» Сторожа миграций: вердикт детерминированный (файлы + журнал),
+    // модель только объясняет последствия. Если база недоступна, отчёт честно
+    // говорит об этом, а не выдаёт «всё применено».
+    const status = await getMigrationStatus();
+    const facts = [
+      formatMigrationReport(status),
+      status.ok
+        ? `Локальных файлов: ${status.localCount}, записей о применённых: ${status.appliedCount}.`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    return {
+      ...request,
+      user: [MIGRATION_STATUS_PREAMBLE, wrapUntrusted('MIGRATION_STATUS', facts), request.user].join(
+        '\n\n',
+      ),
     };
   }
 
