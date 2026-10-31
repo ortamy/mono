@@ -258,6 +258,12 @@ const SEED_TASKS: SeedTask[] = [
     schedule: 'manual',
   },
   {
+    agentSlug: 'link-keeper',
+    name: 'Проанализировать битые ссылки на сайте',
+    instruction: 'Проанализируй битые ссылки на сайте и предложи, как их исправить.',
+    schedule: 'manual',
+  },
+  {
     agentSlug: 'ceo-strategist',
     name: 'Сгенерировать ежедневный отчет по метрикам',
     instruction:

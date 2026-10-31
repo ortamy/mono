@@ -3,6 +3,7 @@ import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 import { callAgentText, callAgentVision, type AgentLlmProvider } from './llm';
 import { createAgentLesson, listAgentLessons } from './store';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
+import { fetchBrokenLinks } from './tools/link-fetcher';
 import { fetchScreenshot } from './tools/screenshot-fetcher';
 import { fetchSiteSeoData } from './tools/seo-fetcher';
 import { isVisualAuditAgent, type Agent, type AgentLesson, type Task } from './types';
@@ -26,6 +27,8 @@ import { isVisualAuditAgent, type Agent, type AgentLesson, type Task } from './t
 const REPORT_MAX_TOKENS = 1400;
 /** Публичный адрес, который «видит» SEO-аудитор при запуске из карточки. */
 const SEO_AUDIT_TARGET_URL = 'https://getmono.site';
+/** Сайт, внутренние ссылки которого обходит Сторож ссылок. */
+const LINK_AUDIT_TARGET_URL = 'https://getmono.site';
 /** Страница, скриншот которой смотрят UI/UX-аудиторы. */
 const VISUAL_AUDIT_TARGET_URL = 'https://getmono.site';
 /** Сколько последних уроков подмешиваем в промпт: больше — шум, меньше — повторяемость. */
@@ -234,8 +237,9 @@ interface LlmRequest {
 /**
  * Промпт агента с живыми данными из внешнего мира.
  *
- * Два независимых источника, и оба необязательные:
+ * Три независимых источника, и все необязательные:
  *   • `seo-auditor` — sitemap и мета-теги getmono.site;
+ *   • `link-keeper` — живой обход внутренних ссылок getmono.site;
  *   • `night-shift` / `ceo-strategist` — срез по лидам, задачам и оплатам из базы.
  *
  * Если источник недоступен, возвращаем обычный промпт (или промпт с пометкой
@@ -267,6 +271,23 @@ export async function buildPromptWithLiveData(
         request.system,
         'Here is the actual live SEO data from the website. Analyze it and provide specific fixes:',
         wrapUntrusted('LIVE_SEO_DATA', liveData),
+      ].join('\n\n'),
+    };
+  }
+
+  if (agent.slug === 'link-keeper') {
+    const liveData = await fetchBrokenLinks(LINK_AUDIT_TARGET_URL);
+    if (liveData.startsWith('Failed to fetch')) {
+      console.warn('[agents/executive] link audit pre-fetch failed:', liveData.slice(0, 200));
+      return request;
+    }
+
+    return {
+      ...request,
+      system: [
+        request.system,
+        'Here is the live link audit. Analyze it and propose fixes for any broken links:',
+        wrapUntrusted('LIVE_LINK_AUDIT', liveData),
       ].join('\n\n'),
     };
   }
