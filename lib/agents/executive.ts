@@ -138,6 +138,15 @@ async function withLessons(agent: Agent, request: LlmRequest): Promise<LlmReques
 const VISION_PROMPT = 'Here is a screenshot of the website. Analyze it based on your role.';
 
 /**
+ * Проверка сеток карточек. Правило UI (docs/ui/RULES.md §6.1): карточки одного
+ * ряда имеют одинаковую высоту, а главное действие прижато к нижнему краю
+ * карточки (`mt-auto`). Отдельная строка системного промпта, а не описание
+ * роли: описание — данные из БД и может разойтись с правилом.
+ */
+const CARD_ALIGNMENT_RULE =
+  'Check card grids explicitly: cards in the same row must have equal height, and the primary action button must sit on the bottom edge of every card. A button that shifts up or down because neighbouring cards have different description or list lengths is a misalignment bug — report the card title and the row.';
+
+/**
  * Исполнительные роли, которым нужны живые цифры бизнеса.
  *
  * В задаче они названы `agentId`, но в коде и в базе это `slug`: `agent.id` —
@@ -328,17 +337,18 @@ export function buildVisualAuditPrompt(
   tenant?: AgentTenant | null,
 ): VisualAuditPrompt {
   const request = buildExecutivePrompt(agent, task, tenant);
+  const system = [request.system, CARD_ALIGNMENT_RULE].join('\n\n');
 
   if (imageUrl) {
     return {
-      system: request.system,
+      system,
       user: [VISION_PROMPT, request.user].join('\n\n'),
       imageUrl,
     };
   }
 
   return {
-    system: request.system,
+    system,
     user: [
       'Визуальный аудит недоступен: скриншот страницы не получен.',
       'Не утверждай, что видел сайт. Сделай текстовый разбор по своей роли и инструкции и явно пометь, что визуальная часть не проверялась.',

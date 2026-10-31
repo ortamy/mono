@@ -208,7 +208,7 @@ export default function AgentsPanel({ active }: { active: boolean }) {
               onClick={() => setView(tab.id)}
               className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 ${
                 isActive
-                  ? 'bg-agentos-ink text-white'
+                  ? 'bg-agentos-ink text-agentos-inverseInk'
                   : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
               }`}
             >
@@ -281,7 +281,7 @@ export default function AgentsPanel({ active }: { active: boolean }) {
                         aria-pressed={isActive}
                         className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11.5px] transition-colors ${
                           isActive
-                            ? 'border-agentos-ink bg-agentos-ink text-white'
+                            ? 'border-agentos-ink bg-agentos-ink text-agentos-inverseInk'
                             : 'border-agentos-line bg-agentos-card text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
                         }`}
                       >
@@ -307,7 +307,7 @@ export default function AgentsPanel({ active }: { active: boolean }) {
                         aria-pressed={isActive}
                         className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11.5px] transition-colors ${
                           isActive
-                            ? 'border-agentos-ink bg-agentos-ink text-white'
+                            ? 'border-agentos-ink bg-agentos-ink text-agentos-inverseInk'
                             : 'border-agentos-line bg-agentos-card text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
                         }`}
                       >
@@ -334,7 +334,7 @@ export default function AgentsPanel({ active }: { active: boolean }) {
                         aria-pressed={isActive}
                         className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 ${
                           isActive
-                            ? 'bg-agentos-ink text-white'
+                            ? 'bg-agentos-ink text-agentos-inverseInk'
                             : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
                         }`}
                       >
@@ -427,20 +427,22 @@ export default function AgentsPanel({ active }: { active: boolean }) {
                           <p className="mt-2 text-[11.5px] text-agentos-muted">{t.agents.noRuns}</p>
                         )}
 
-                        <button
-                          type="button"
-                          onClick={() => void handleRun(agent)}
-                          disabled={runningId !== null}
-                          aria-busy={isRunning}
-                          className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[6px] bg-agentos-ink px-3 text-[12px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {isRunning ? (
-                            <Loader2 size={13} className="animate-spin" aria-hidden="true" />
-                          ) : (
-                            <Play size={13} strokeWidth={2.2} aria-hidden="true" />
-                          )}
-                          {isRunning ? t.agents.runStarting : t.agents.runButton}
-                        </button>
+                        <div className="mt-auto pt-3">
+                          <button
+                            type="button"
+                            onClick={() => void handleRun(agent)}
+                            disabled={runningId !== null}
+                            aria-busy={isRunning}
+                            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[6px] bg-agentos-ink px-3 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {isRunning ? (
+                              <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Play size={13} strokeWidth={2.2} aria-hidden="true" />
+                            )}
+                            {isRunning ? t.agents.runStarting : t.agents.runButton}
+                          </button>
+                        </div>
                       </article>
                     );
                   })}
