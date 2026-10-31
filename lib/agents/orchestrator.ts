@@ -3,7 +3,7 @@ import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 import { runAgentReport } from './executive';
 import { callAgentJson } from './llm';
 import * as store from './store';
-import { isOrchestratorImpact } from './types';
+import { isOrchestratableAgent, isOrchestratorImpact } from './types';
 import type {
   Agent,
   AgentRun,
@@ -173,7 +173,9 @@ export function buildPlanPrompt(
   goal: string,
   agents: Agent[],
 ): { system: string; user: string } {
-  const workers = agents.filter((agent) => agent.agentType !== 'orchestrator');
+  const workers = agents.filter(
+    (agent) => agent.agentType !== 'orchestrator' && isOrchestratableAgent(agent),
+  );
   const catalog = workers
     .map((agent) =>
       [
@@ -230,8 +232,9 @@ export function parsePlan(raw: unknown, goal: string, agents: Agent[]): Orchestr
 
     const rawAgentId = typeof item.agentId === 'string' ? item.agentId.trim() : '';
     const agent = byId.get(rawAgentId) ?? bySlug.get(rawAgentId);
-    // Оркестратор не может быть шагом собственного плана.
-    if (!agent || agent.agentType === 'orchestrator') continue;
+    // Оркестратор не может быть шагом собственного плана. Агенты с побочными
+    // действиями (аутрич) тоже не шаги: их запускают только из карточки.
+    if (!agent || agent.agentType === 'orchestrator' || !isOrchestratableAgent(agent)) continue;
 
     const task = oneLine(typeof item.task === 'string' ? item.task : '', MAX_TASK_CHARS);
     if (task.length < 3) continue;

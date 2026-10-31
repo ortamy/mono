@@ -7,6 +7,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { Task } from '../lib/agents/types.ts';
+
 let pass = 0;
 let fail = 0;
 const check = (name: string, ok: boolean, extra = '') => {
@@ -25,9 +27,11 @@ delete process.env.DEEPSEEK_API_KEY;
 delete process.env.VIBECODE_API_KEY;
 
 const store = await import('../lib/agents/store.ts');
-const { draftAction } = await import('../lib/agents/tools/action-tools.ts');
+const { draftAction, rejectAction } = await import('../lib/agents/tools/action-tools.ts');
 const prospects = await import('../lib/outreach/prospects.ts');
 const prompt = await import('../lib/outreach/prompt.ts');
+const { formatOutreachSummary, readOutreachRunOptions } = await import('../lib/outreach/admin-run.ts');
+const { AgentDeadlineError, callAgentText } = await import('../lib/agents/llm.ts');
 const { prospectInputSchema } = await import('../lib/outreach/types.ts');
 
 try {
@@ -105,6 +109,79 @@ try {
   check('prospect status is updated', updated?.status === 'drafted');
   const afterUpdate = await prospects.listProspects({ status: 'new', limit: 10 });
   check('updated prospect leaves the new queue', afterUpdate.length === 1);
+
+  // --- Отклонение черновика возвращает проспекта в очередь -------------------
+  if (!smile) throw new Error('Smile Studio is missing after import');
+  const retryDraft = await draftAction(
+    hunter.id,
+    null,
+    'send_telegram',
+    { kind: 'send_telegram', text: 'Тестовый черновик для повторной попытки' },
+    { dedupeKey: 'outreach:test:smile:step1', prospectId: smile.id },
+  );
+  const rejected = await rejectAction(retryDraft.id, 'test');
+  const reopened = await prospects.getProspect(smile.id);
+  check(
+    'a rejected outreach draft returns the prospect to new',
+    rejected.ok && reopened?.status === 'new',
+    reopened?.status ?? 'missing',
+  );
+
+  // --- Настройки и summary админского запуска -------------------------------
+  const defaults = readOutreachRunOptions(null);
+  check(
+    'defaults: limit 5, enrich on, step 1',
+    defaults.limit === 5 && defaults.enrich === true && defaults.step === 1,
+    JSON.stringify(defaults),
+  );
+
+  const clamped = readOutreachRunOptions({
+    config: { limit: 99, enrich: false, step: 99 },
+  } as unknown as Task);
+  check(
+    'task config is clamped: limit 10, enrich off, step 5',
+    clamped.limit === 10 && clamped.enrich === false && clamped.step === 5,
+    JSON.stringify(clamped),
+  );
+
+  let deadlineError = false;
+  try {
+    await callAgentText({
+      system: 'test',
+      user: 'test',
+      deadlineAt: Date.now() - 1,
+    });
+  } catch (error) {
+    deadlineError = error instanceof AgentDeadlineError;
+  }
+  check('an expired deadline fails before any provider call', deadlineError);
+
+  const summary = formatOutreachSummary(
+    {
+      items: [
+        {
+          prospectId: 'p1',
+          companyName: 'Smile | Studio',
+          status: 'created',
+          draftId: 'draft-1',
+          relayText: 'SECRET_BODY_SHOULD_NOT_APPEAR',
+        },
+        { prospectId: 'p2', companyName: 'Braces', status: 'existing', draftId: 'draft-2' },
+      ],
+      created: 1,
+      existing: 0,
+      preview: 0,
+      failed: 0,
+      skipped: 1,
+      partial: true,
+      stoppedReason: 'deadline',
+    },
+    { limit: 5, enrich: true, step: 1 },
+  );
+  check('summary reports created count', summary.includes('Создано: 1'));
+  check('summary reports the deadline stop', summary.includes('Остановлено по дедлайну'));
+  check('summary names the company without breaking the list', summary.includes('Smile  Studio'));
+  check('summary never includes the draft body', !summary.includes('SECRET_BODY_SHOULD_NOT_APPEAR'));
 
   // --- Промпт и заголовок ---------------------------------------------------
   if (!smile) throw new Error('Smile Studio is missing after import');

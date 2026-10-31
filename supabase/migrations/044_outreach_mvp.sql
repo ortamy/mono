@@ -109,8 +109,9 @@ create index if not exists action_queue_prospect_idx
 -- ── 3. Агент и задача ──────────────────────────────────────────────────────
 --
 -- Строка агента нужна как минимум потому, что action_queue.agent_id — FK.
--- Реальную работу запускает CLI (`npm run outreach:draft`), а не кнопка
--- «Запустить» в карточке: та генерирует отчёт, а не пакет черновиков.
+-- Пакет черновиков запускает кнопка «Запустить» в карточке агента:
+-- /api/admin/agents/run распознаёт slug и вызывает пайплайн (миграция 046
+-- обновляет инструкцию для уже применённых баз).
 
 insert into public.agents (slug, name, description, status, priority, frequency, agent_type, category) values
   (
@@ -138,7 +139,10 @@ select
   true,
   jsonb_build_object(
     'instruction',
-    'Собери персональные первые сообщения для базы клиник. Карточка показывает только отчёт; черновики создаёт CLI: npm run outreach:draft -- --limit 10.'
+    'Собери персональные первые сообщения для базы клиник. Запусти карточку агента «Outreach Agent (Hunter)»: пайплайн сам возьмёт до 5 проспектов, обогатит их фактами с сайта и положит черновики в «Очередь действий».',
+    'limit', 5,
+    'enrich', true,
+    'step', 1
   ),
   'seed'
 from public.agents
@@ -182,6 +186,6 @@ commit;
 --     join public.agents a on a.id = t.agent_id
 --     where a.slug = 'outreach-hunter';
 --
--- После этого можно импортировать проспектов и ставить черновики:
+-- После этого можно импортировать проспектов и запустить агента из админки:
 --   npm run outreach:import -- --file outreach/prospects.tsv
---   npm run outreach:draft -- --limit 5
+--   /admin → «Агенты» → Outreach Agent (Hunter) → «Запустить»

@@ -98,6 +98,20 @@ export interface Agent {
   createdAt: string;
 }
 
+/**
+ * Агенты, которых нельзя ставить шагом плана оркестратора.
+ *
+ * `outreach-hunter` — не генератор отчёта, а пайплайн с побочными действиями
+ * (черновики в `action_queue`, смена статусов проспектов). Если оркестратор
+ * выберет его шагом, `runAgentReport` выдаст обычный Markdown и ничего не
+ * поставит в очередь. Поэтому роль запускается только из своей карточки.
+ */
+export const NON_ORCHESTRATABLE_AGENT_SLUGS = ['outreach-hunter'] as const;
+
+export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
+  return !(NON_ORCHESTRATABLE_AGENT_SLUGS as readonly string[]).includes(agent.slug);
+}
+
 export function isAgentPriority(value: unknown): value is AgentPriority {
   return typeof value === 'string' && (AGENT_PRIORITIES as readonly string[]).includes(value);
 }

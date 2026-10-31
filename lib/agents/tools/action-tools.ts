@@ -1,5 +1,6 @@
 import { listAccountsForAdmin, updateAccount } from '@/lib/accounts/server';
 import { logAdminAction } from '@/lib/admin/audit';
+import { reopenProspect } from '@/lib/outreach/prospects';
 import { escapeHtml, sendTelegram } from '@/lib/telegram';
 
 import {
@@ -365,6 +366,24 @@ export async function rejectAction(
     return { ok: false, code: 'EXECUTION_FAILED', error: 'Не удалось отклонить действие' };
   }
 
+  /**
+   * Аутрич-черновик при создании помечает проспекта `drafted`. Если черновик
+   * отклонили, без отката проспект никогда не попадёт в следующий `new`-пакет.
+   * Ошибка отката не должна отменять само отклонение — только пишем в лог.
+   */
+  let prospectReopened = false;
+  if (draft.prospectId) {
+    try {
+      const reopened = await reopenProspect(draft.prospectId);
+      prospectReopened = reopened?.status === 'new';
+    } catch (error) {
+      console.warn(
+        '[agents/action-tools] prospect reopen failed:',
+        error instanceof Error ? error.message.slice(0, 200) : error,
+      );
+    }
+  }
+
   await logAdminAction({
     actor,
     action: 'action.reject',
@@ -374,6 +393,8 @@ export async function rejectAction(
       draftId: draft.id,
       actionType: draft.actionType,
       reason: reason ? reason.slice(0, 500) : null,
+      prospectId: draft.prospectId,
+      prospectReopened,
     },
   });
 

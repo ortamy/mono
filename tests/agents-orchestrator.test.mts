@@ -63,6 +63,11 @@ try {
     'plan prompt never offers the orchestrator as a step',
     !planPrompt.user.includes(metaAgent.id),
   );
+  const hunter = agents.find((agent) => agent.slug === 'outreach-hunter');
+  check(
+    'plan prompt never offers the outreach pipeline as a step',
+    Boolean(hunter) && !planPrompt.user.includes(hunter!.id),
+  );
   check(
     'plan prompt asks for JSON only',
     planPrompt.system.includes('Return ONLY one JSON object') && planPrompt.system.includes('steps'),
@@ -75,12 +80,17 @@ try {
       { agentId: worker.id, task: 'Аудит конверсии /agentic', expectedOutcome: '+1% к конверсии' },
       { agentId: 'not-a-real-agent', task: 'Сделать что-то', expectedOutcome: '' },
       { agentId: metaAgent.id, task: 'Запустить самого себя', expectedOutcome: '' },
+      { agentId: hunter?.id ?? 'missing-hunter', task: 'Запустить аутрич шагом', expectedOutcome: '' },
       { agentId: worker.slug, task: 'A/B тест заголовка', expectedOutcome: '+0.5% к CTR' },
       { agentId: worker.id, task: 'Аудит конверсии /agentic', expectedOutcome: 'дубль' },
     ],
   };
   const plan = orchestrator.parsePlan(rawPlan, 'Поднять конверсию', agents);
   check('plan drops unknown agent ids and duplicates', plan.steps.length === 2, String(plan.steps.length));
+  check(
+    'plan drops the outreach pipeline',
+    Boolean(hunter) && plan.steps.every((step) => step.agentId !== hunter!.id),
+  );
   check(
     'plan resolves a slug to the real agent id',
     plan.steps.some((step) => step.agentId === worker.id && step.task === 'A/B тест заголовка'),

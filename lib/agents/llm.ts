@@ -58,12 +58,34 @@ const DEFAULT_TEMPERATURE = 0.6;
 
 export type AgentLlmProvider = 'openrouter' | 'deepseek' | 'vibecode';
 
+/**
+ * Мягкий дедлайн вызывающей стороны.
+ *
+ * Аутрич запускает несколько модельных вызовов подряд в одном HTTP-запросе
+ * админки; без общего дедлайна пять проспектов могли бы занять минуты и
+ * упереться в лимит функции. `deadlineAt` — абсолютное время (ms epoch), после
+ * которого новые провайдеры не пробуются, а запросу остаётся ровно столько
+ * времени, сколько есть до дедлайна.
+ */
+export class AgentDeadlineError extends Error {
+  constructor(message = 'Дедлайн запуска исчерпан') {
+    super(message);
+    this.name = 'AgentDeadlineError';
+  }
+}
+
 export interface AgentLlmRequest {
   system: string;
   user: string;
   /** По умолчанию 0.6 — как у executive-отчётов. Для JSON-планов ниже. */
   temperature?: number;
   maxTokens?: number;
+  /**
+   * Абсолютный дедлайн (ms epoch). Если задан, каждый провайдер получает не
+   * больше оставшегося времени; после дедлайна лестница бросает
+   * `AgentDeadlineError`, а не продолжает жечь таймаут.
+   */
+  deadlineAt?: number;
 }
 
 export interface AgentLlmResult {
@@ -150,13 +172,17 @@ async function callOpenRouter(
   return payloadText(await response.json());
 }
 
-async function callDeepSeek(request: AgentLlmRequest, key: string): Promise<string> {
+async function callDeepSeek(
+  request: AgentLlmRequest,
+  key: string,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<string> {
   const baseUrl = process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com';
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
     body: JSON.stringify(body(request, process.env.DEEPSEEK_MODEL || 'deepseek-chat')),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!response.ok) {
@@ -186,7 +212,11 @@ function vibecodeModel(): string {
  * принимает оба варианта, а так запрос не зависит от того, какой заголовок
  * смотрит конкретная точка входа.
  */
-async function callVibecode(request: AgentLlmRequest, key: string): Promise<string> {
+async function callVibecode(
+  request: AgentLlmRequest,
+  key: string,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<string> {
   const response = await fetch(`${vibecodeBaseUrl()}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -195,7 +225,7 @@ async function callVibecode(request: AgentLlmRequest, key: string): Promise<stri
       'X-Api-Key': key,
     },
     body: JSON.stringify(body(request, vibecodeModel())),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!response.ok) {
@@ -210,7 +240,7 @@ async function callVibecode(request: AgentLlmRequest, key: string): Promise<stri
 interface ProviderAttempt {
   provider: AgentLlmProvider;
   key: string;
-  call: (key: string) => Promise<string>;
+  call: (key: string, timeoutMs: number) => Promise<string>;
 }
 
 /**
@@ -226,13 +256,18 @@ interface ProviderAttempt {
  */
 export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmResult> {
   const attempts: ProviderAttempt[] = [];
+  const deadlineAt = request.deadlineAt;
+
+  if (typeof deadlineAt === 'number' && deadlineAt <= Date.now()) {
+    throw new AgentDeadlineError('Дедлайн запуска исчерпан до вызова модели');
+  }
 
   const openRouterKey = process.env.OPENROUTER_API_KEY;
   if (openRouterKey) {
     attempts.push({
       provider: 'openrouter',
       key: openRouterKey,
-      call: (key) => callOpenRouter(request, key),
+      call: (key, timeoutMs) => callOpenRouter(request, key, { timeoutMs }),
     });
   }
 
@@ -241,7 +276,7 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
     attempts.push({
       provider: 'deepseek',
       key: deepSeekKey,
-      call: (key) => callDeepSeek(request, key),
+      call: (key, timeoutMs) => callDeepSeek(request, key, timeoutMs),
     });
   }
 
@@ -250,7 +285,7 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
     attempts.push({
       provider: 'vibecode',
       key: vibecodeKey,
-      call: (key) => callVibecode(request, key),
+      call: (key, timeoutMs) => callVibecode(request, key, timeoutMs),
     });
   }
 
@@ -263,8 +298,18 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
   const failures: string[] = [];
 
   for (const attempt of attempts) {
+    const remaining =
+      typeof deadlineAt === 'number' ? deadlineAt - Date.now() : REQUEST_TIMEOUT_MS;
+    if (remaining <= 0) {
+      throw new AgentDeadlineError(
+        `Дедлайн запуска исчерпан перед провайдером ${attempt.provider}`,
+      );
+    }
+
+    const timeoutMs = Math.max(1, Math.min(REQUEST_TIMEOUT_MS, Math.floor(remaining)));
+
     try {
-      const text = await attempt.call(attempt.key);
+      const text = await attempt.call(attempt.key, timeoutMs);
       if (!text.trim()) throw new Error('Модель вернула пустой ответ');
       return { text: text.trim(), provider: attempt.provider };
     } catch (error) {
@@ -272,6 +317,10 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
       failures.push(`${attempt.provider}: ${detail}`);
       console.warn(`[agents/llm] ${attempt.provider} failed:`, detail);
     }
+  }
+
+  if (typeof deadlineAt === 'number' && deadlineAt <= Date.now()) {
+    throw new AgentDeadlineError('Дедлайн запуска исчерпан во время провайдерской лестницы');
   }
 
   console.error('[agents/llm] all providers failed:', failures.join(' | '));

@@ -12,6 +12,13 @@ import {
 import { runAgentReport } from '@/lib/agents/executive';
 import * as store from '@/lib/agents/store';
 import { draftAction } from '@/lib/agents/tools/action-tools';
+import {
+  HUNTER_SLUG,
+  OUTREACH_RUN_DEADLINE_MS,
+  runOutreachAgent,
+} from '@/lib/outreach/admin-run';
+import { checkOutreachSchema } from '@/lib/outreach/readiness';
+import { storageMode } from '@/lib/store/supabase';
 
 /**
  * POST /api/admin/agents/run — отчёт агента из карточки (Agent Command Center).
@@ -25,6 +32,15 @@ import { draftAction } from '@/lib/agents/tools/action-tools';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
+
+/**
+ * Запуск аутрича — тяжёлая операция с несколькими LLM-вызовами. Два таба или
+ * два администратора не должны запускать один и тот же пайплайн параллельно:
+ * дедупликация черновиков спасёт от дублей в очереди, но не от двойной оплаты
+ * токенов. Это in-process lock, как `activeExecutions` у оркестратора; для
+ * одного инстанса Render этого достаточно.
+ */
+const activeOutreachRuns = new Set<string>();
 
 const schema = z.object({
   agentId: z.string().uuid('Некорректный id агента'),
@@ -75,6 +91,80 @@ export async function POST(request: NextRequest) {
     null;
 
   try {
+    /**
+     * Аутрич — не «отчёт по роли», а пакет черновиков в Action Queue.
+     *
+     * Пайплайн живёт в `lib/outreach/hunter.ts`; здесь только проверка
+     * готовности схемы, запуск с дедлайном и детерминированный summary в
+     * `agent_runs.output_text`. `runAgentReport` не вызывается: иначе модель
+     * написала бы обычный Markdown-отчёт и ничего не попало бы в очередь.
+     */
+    if (agent.slug === HUNTER_SLUG) {
+      if (activeOutreachRuns.has(agent.id)) {
+        return NextResponse.json(
+          { ok: false, error: 'Аутрич уже выполняется. Дождитесь завершения текущего запуска.' },
+          { status: 409 },
+        );
+      }
+
+      activeOutreachRuns.add(agent.id);
+      try {
+        const mode = await storageMode();
+        if (mode !== 'supabase') {
+          return NextResponse.json(
+            {
+              ok: false,
+              error:
+                'Аутрич из админки работает только с Supabase: черновики должны попасть в Action Queue, а не в локальный файл. Задайте SUPABASE_URL и SUPABASE_SERVICE_KEY.',
+            },
+            { status: 503 },
+          );
+        }
+
+        const schema = await checkOutreachSchema({ needDedupe: true });
+        if (!schema.ok) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: `Схема аутрича не готова: ${schema.problems.join('; ')}`,
+            },
+            { status: 503 },
+          );
+        }
+
+        const batch = await runOutreachAgent({
+          agentId: agent.id,
+          task,
+          deadlineAt: Date.now() + OUTREACH_RUN_DEADLINE_MS,
+        });
+
+        const run = await store.createAgentRun({
+          agentId: agent.id,
+          status: 'success',
+          outputText: batch.summary,
+          // Новые черновики — это ценность запуска; «уже было» — не новая работа.
+          valueGenerated: batch.result.created > 0,
+          error: null,
+        });
+
+        await logAdminAction({
+          actor,
+          action: 'agent.run',
+          entityType: 'agent',
+          entityId: agent.id,
+          details: {
+            runId: run.id,
+            taskId: task?.id ?? null,
+            outreach: batch.stats,
+          },
+        });
+
+        return NextResponse.json({ ok: true, run, outreach: batch.stats });
+      } finally {
+        activeOutreachRuns.delete(agent.id);
+      }
+    }
+
     const report = await runAgentReport(agent, task, { accountId: parsed.data.accountId ?? null });
     const run = await store.createAgentRun({
       agentId: agent.id,

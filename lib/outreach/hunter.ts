@@ -1,4 +1,4 @@
-import { callAgentText, type AgentLlmProvider } from '@/lib/agents/llm';
+import { AgentDeadlineError, callAgentText, type AgentLlmProvider } from '@/lib/agents/llm';
 import * as store from '@/lib/agents/store';
 import { draftAction } from '@/lib/agents/tools/action-tools';
 
@@ -20,12 +20,17 @@ import type { OutreachProspect } from './types';
  * очередь действий. Отправки нет: исполнитель доставит текст в Telegram
  * администратора (`TELEGRAM_CHAT_ID`), человек скопирует его и отправит вручную.
  *
+ * Запускается из карточки агента (`/api/admin/agents/run` →
+ * `lib/outreach/admin-run.ts`). `preview` остаётся библиотечным режимом для
+ * тестов и отладки: он не пишет в очередь и не меняет статусы проспектов.
+ *
  * Идемпотентность: ключ `outreach:<campaign>:<prospectId>:stepN`. Перед вызовом
  * модели проверяем, нет ли уже pending/approved черновика — это экономит токены
- * и защищает от повторной постановки после перезапуска скрипта.
+ * и защищает от повторной постановки после перезапуска.
  *
  * Ошибка одного проспекта не роняет пакет: он остаётся `new`, попадает в отчёт
- * с причиной, а остальные обрабатываются.
+ * с причиной, а остальные обрабатываются. `deadlineAt` ограничивает весь пакет
+ * по времени: по исчерпании возвращается частичный результат.
  */
 
 export const HUNTER_SLUG = 'outreach-hunter';
@@ -39,6 +44,17 @@ export interface DraftBatchOptions {
   preview?: boolean;
   /** Шаг последовательности: 1 — первое касание. */
   step?: number;
+  /**
+   * Уже проверенный агент из админского роута. Без него `draftBatch` ищет
+   * `outreach-hunter` по slug — ветка для тестов и библиотечных вызовов.
+   */
+  agentId?: string;
+  /**
+   * Абсолютный дедлайн (ms epoch) для всего пакета. Перед каждым проспектом и
+   * перед повторной попыткой проверяем остаток; если время вышло, возвращаем
+   * частичный результат, а не ждём таймаут HTTP-функции.
+   */
+  deadlineAt?: number;
 }
 
 export type DraftBatchItemStatus = 'created' | 'existing' | 'preview' | 'failed';
@@ -62,6 +78,10 @@ export interface DraftBatchResult {
   failed: number;
   /** Проспекты без телефона/Instagram/email: им некуда отправлять вручную. */
   skipped: number;
+  /** true — пакет остановлен по дедлайну, часть проспектов не обработана. */
+  partial: boolean;
+  /** Причина остановки; null — пакет доработал до конца очереди/лимита. */
+  stoppedReason: 'deadline' | null;
 }
 
 function assertLlmConfigured(): void {
@@ -88,7 +108,11 @@ interface Generation {
   provider: AgentLlmProvider;
 }
 
-async function generateDraft(prospect: OutreachProspect, correction: string): Promise<Generation> {
+async function generateDraft(
+  prospect: OutreachProspect,
+  correction: string,
+  deadlineAt?: number,
+): Promise<Generation> {
   const prompt = buildHunterPrompt(prospect, correction);
   const result = await callAgentText({
     system: prompt.system,
@@ -96,6 +120,7 @@ async function generateDraft(prospect: OutreachProspect, correction: string): Pr
     // Чуть выше базы: письмо должно звучать живо, но правила всё равно держат.
     temperature: 0.7,
     maxTokens: 400,
+    deadlineAt,
   });
   return { text: result.text, provider: result.provider };
 }
@@ -108,12 +133,13 @@ async function generateDraft(prospect: OutreachProspect, correction: string): Pr
  */
 async function generateValidated(
   prospect: OutreachProspect,
+  deadlineAt?: number,
 ): Promise<{ ok: true; text: string; provider: AgentLlmProvider } | { ok: false; errors: string[] }> {
-  const first = await generateDraft(prospect, '');
+  const first = await generateDraft(prospect, '', deadlineAt);
   const firstCheck = validateHunterDraft(first.text, prospect.locale);
   if (firstCheck.ok) return { ok: true, text: firstCheck.text, provider: first.provider };
 
-  const second = await generateDraft(prospect, firstCheck.errors.join('; '));
+  const second = await generateDraft(prospect, firstCheck.errors.join('; '), deadlineAt);
   const secondCheck = validateHunterDraft(second.text, prospect.locale);
   if (secondCheck.ok) return { ok: true, text: secondCheck.text, provider: second.provider };
 
@@ -144,6 +170,9 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
   const limit = Math.min(Math.max(options.limit ?? 5, 1), 25);
   const step = Math.max(1, Math.floor(options.step ?? 1));
   const preview = options.preview === true;
+  const deadlineAt = options.deadlineAt;
+  const outOfTime = (): boolean =>
+    typeof deadlineAt === 'number' && deadlineAt > 0 && Date.now() >= deadlineAt;
 
   assertLlmConfigured();
 
@@ -161,17 +190,38 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
     preview: 0,
     failed: 0,
     skipped: 0,
+    partial: false,
+    stoppedReason: null,
   };
 
   if (prospects.length === 0) return result;
 
-  const agent = preview ? null : await resolveHunterAgent();
+  const agent = preview
+    ? null
+    : options.agentId
+      ? { id: options.agentId, slug: HUNTER_SLUG }
+      : await resolveHunterAgent();
   let processed = 0;
 
   for (const initial of prospects) {
     if (processed >= limit) break;
+    if (outOfTime()) {
+      result.partial = true;
+      result.stoppedReason = 'deadline';
+      break;
+    }
 
     const prospect = await withFacts(initial, options.enrich === true);
+
+    // Обогащение ходит в сеть: после него дедлайн мог уже наступить. Не начинаем
+    // модельный вызов, который всё равно не успеет, и не помечаем проспекта
+    // ошибкой — он остаётся `new` для следующего запуска.
+    if (outOfTime()) {
+      result.partial = true;
+      result.stoppedReason = 'deadline';
+      break;
+    }
+
     const dedupeKey = outreachDedupeKey(prospect, step);
 
     if (!hasOutreachContact(prospect)) {
@@ -205,7 +255,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
     }
 
     try {
-      const generated = await generateValidated(prospect);
+      const generated = await generateValidated(prospect, deadlineAt);
       if (!generated.ok) {
         result.items.push({
           prospectId: prospect.id,
@@ -263,6 +313,14 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
       result.created += 1;
       processed += 1;
     } catch (error) {
+      if (error instanceof AgentDeadlineError || outOfTime()) {
+        // Дедлайн — не ошибка проспекта: оставляем его в `new`, чтобы следующий
+        // запуск продолжил с того же места.
+        result.partial = true;
+        result.stoppedReason = 'deadline';
+        break;
+      }
+
       result.items.push({
         prospectId: prospect.id,
         companyName: prospect.companyName,

@@ -394,6 +394,21 @@ export async function updateProspectStatus(id: string, status: ProspectStatus): 
   return next;
 }
 
+/**
+ * Вернуть проспекта в очередь после отклонения черновика.
+ *
+ * `draftBatch` ставит `drafted` при создании черновика. Без отката отклонённый
+ * черновик оставлял бы проспекта в `drafted` навсегда: следующий запуск ищет
+ * только `new`, и повторная попытка была бы невозможна. Меняем статус только
+ * из `drafted`, чтобы не перетереть `replied`/`suppressed`, выставленные вручную.
+ */
+export async function reopenProspect(id: string): Promise<OutreachProspect | null> {
+  const current = await getProspect(id);
+  if (!current) return null;
+  if (current.status !== 'drafted') return current;
+  return updateProspectStatus(id, 'new');
+}
+
 /** Сохранить факты с сайта (enrich). Ошибка записи не должна ронять пакет. */
 export async function updateProspectFacts(
   id: string,
