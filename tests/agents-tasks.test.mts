@@ -172,6 +172,20 @@ try {
     JSON.stringify(smith),
   );
 
+  // Роль-переводчик живёт только в инструкции задачи, поэтому проверяем и
+  // карточку агента, и то, что промпт действительно доходит до раннера.
+  const translator = agents.find((agent) => agent.slug === 'value-translator');
+  check(
+    'value-translator is seeded as an internal routine worker',
+    translator?.name === 'Business Value Translator' &&
+      translator?.category === 'internal' &&
+      translator?.agentType === 'worker' &&
+      translator?.priority === 'routine' &&
+      translator?.frequency === 'As needed' &&
+      Boolean(translator?.description.includes('экономия времени, денег и снижение рисков')),
+    JSON.stringify(translator),
+  );
+
   const seededTasks = await store.listTasks();
   check(
     'every C-suite agent has a default task',
@@ -286,6 +300,28 @@ try {
     ),
   );
 
+  const translatorTask = seededTasks.find((task) => task.agentSlug === 'value-translator');
+  const translatorInstruction =
+    translatorTask && typeof translatorTask.config.instruction === 'string'
+      ? translatorTask.config.instruction
+      : '';
+  check(
+    'value-translator gets the business-value prompt',
+    translatorTask?.name === 'Перевести фичу на язык бизнеса' &&
+      translatorTask?.schedule === 'manual' &&
+      translatorInstruction.includes('Business Value Translator') &&
+      translatorInstruction.includes('Never use technical jargon') &&
+      translatorInstruction.includes('"So What?" framework') &&
+      translatorInstruction.includes('More patients, Less admin work, No mistakes, Saving money') &&
+      translatorInstruction.includes('3 punchy bullet points'),
+    translatorTask?.name,
+  );
+  check(
+    'value-translator prompt fits the manual instruction limit',
+    translatorInstruction.length > 0 && translatorInstruction.length <= 1000,
+    String(translatorInstruction.length),
+  );
+
   // --- Agent Command Center: промпт и история отчётов -----------------------
   const ceo = agents.find((agent) => agent.slug === 'ceo-strategist');
   if (!ceo) throw new Error('ceo-strategist is missing from the seed');
@@ -311,6 +347,20 @@ try {
       smithPrompt?.user.includes('STRICT BRAND RULES') &&
       smithPrompt?.user.includes('NO TEXT') &&
       smithPrompt?.user.includes('Return exactly 3 prompts'),
+  );
+
+  // Та же проверка для переводчика фич: инструкция — это и есть промпт роли,
+  // поэтому она обязана доехать до user-блока как TASK_INSTRUCTION.
+  const translatorPrompt = translator
+    ? buildExecutivePrompt(translator, translatorTask ?? null)
+    : null;
+  check(
+    'value-translator prompt carries the business-value rules',
+    Boolean(translatorPrompt) &&
+      translatorPrompt?.system.includes('Business Value Translator') &&
+      translatorPrompt?.user.includes('Never use technical jargon') &&
+      translatorPrompt?.user.includes('3 punchy bullet points') &&
+      translatorPrompt?.user.includes('business-focused bullet points'),
   );
 
   // То же самое для LinkedIn Ghostwriter: инструкция задачи — это промпт роли,

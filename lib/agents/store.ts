@@ -366,6 +366,27 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'routine',
     frequency: 'As needed',
   },
+  /* ------------------- Перевод фич на язык ценности (049) ------------------ */
+  /*
+   * Не аналитик, а «переводчик»: на входе техническая фича, на выходе — три
+   * бизнес-буллета про деньги, время и риски. Отдельного обработчика нет,
+   * поэтому роль целиком живёт в инструкции задачи (`config.instruction`) и
+   * уходит в executive-промпт как TASK_INSTRUCTION — ровно как у
+   * visual-prompt-smith и linkedin-scribe.
+   *
+   * `description` по-русски, как у остальных внутренних агентов: он попадает
+   * в system-блок промпта как роль, хотя имя роли (name) — английское.
+   */
+  {
+    slug: 'value-translator',
+    name: 'Business Value Translator',
+    description:
+      'Переводит технические фичи на язык бизнеса: экономия времени, денег и снижение рисков.',
+    status: 'idle',
+    category: 'internal',
+    priority: 'routine',
+    frequency: 'As needed',
+  },
   /* ---------------------- Клиентские агенты (SaaS) ----------------------- */
   /*
    * Эти агенты работают не на студию, а на бизнес клиента (миграция 041).
@@ -554,6 +575,30 @@ STRICT BRAND RULES:
 
 OUTPUT FORMAT:
 Return exactly 3 prompts. Each prompt must have a different composition (e.g., close-up, wide shot, from behind, low angle). Include a negative prompt at the end.`,
+    schedule: 'manual',
+  },
+  {
+    // Промпт роли целиком. Это не отчёт, а копирайтинг для холодных писем,
+    // поэтому правила (никакого жаргона, каркас «So What?», язык владельца
+    // клиники) живут в инструкции, а не в обработчике. 736 символов — лимит
+    // `manualConfigSchema.instruction` (1000) не ломается, значит инструкцию
+    // можно править из админки через PATCH.
+    agentSlug: 'value-translator',
+    name: 'Перевести фичу на язык бизнеса',
+    instruction: `You are the Business Value Translator for mono.
+Your job is to take technical features and translate them into hard business value (time saved, money made, risks avoided).
+
+RULES:
+1. Never use technical jargon (API, LLM, HITL, Deterministic, RAG). If you must use it, explain it in 3 words.
+2. Always use the "So What?" framework:
+   - Feature: [What it is]
+   - Pain: [What happens if they don't have it]
+   - Value: [The exact dollars/hours saved]
+3. Write in the language of a busy clinic owner or agency CEO. They care about: More patients, Less admin work, No mistakes, Saving money.
+4. Format the output as 3 punchy bullet points for a cold email.
+
+INPUT: [User pastes technical feature]
+OUTPUT: [3 business-focused bullet points]`,
     schedule: 'manual',
   },
   {
