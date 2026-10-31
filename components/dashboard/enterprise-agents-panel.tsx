@@ -156,7 +156,12 @@ export function EnterpriseAgentsPanel({ account }: { account: Account | null }) 
                       )}
                       aria-hidden="true"
                     />
-                    <h2 className="truncate text-[14px] font-semibold text-agentos-ink">{agent.name}</h2>
+                    {/* tracking/leading явно: глобальное правило h1,h2 в
+                        globals.css задаёт витринную посадку, на 14px имя
+                        агента слипалось в одно слово. */}
+                    <h2 className="truncate text-[14px] font-semibold leading-tight tracking-[-0.2px] text-agentos-ink">
+                      {agent.name}
+                    </h2>
                   </div>
                   <p className="mt-1 text-[12px] leading-[1.6] text-agentos-muted">{agent.description}</p>
                 </div>

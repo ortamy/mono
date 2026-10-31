@@ -60,7 +60,9 @@ export function EnterpriseOverviewPanel({
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
         <Card className="p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-[14px] font-semibold text-agentos-ink">{copy.agentsTitle}</h2>
+            <h2 className="text-[14px] font-semibold leading-tight tracking-[-0.2px] text-agentos-ink">
+              {copy.agentsTitle}
+            </h2>
             <span className="text-[11px] text-agentos-subtle">{company}</span>
           </div>
           <p className="mt-1 text-[12px] leading-[1.6] text-agentos-muted">{copy.agentsText}</p>

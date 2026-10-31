@@ -61,8 +61,8 @@ export default function AgentsTree({ selectedAgentId, onSelect, onRun }: AgentsT
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-agentos-line px-5 py-4">
         <div className="min-w-0">
-          {/* tracking сбрасываем явно: глобальное правило `h1,h2` в globals.css
-              задаёт -2.5px, и на 14px подписи буквы слипаются. */}
+          {/* tracking/leading фиксируем явно: витринная типографика `h1,h2`
+              рассчитана на крупные кегли, на 14px нужен обычный трекинг. */}
           <h2
             id="tree-title"
             className="text-[14px] font-medium leading-tight tracking-[-0.2px] text-agentos-ink"

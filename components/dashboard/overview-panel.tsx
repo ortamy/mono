@@ -139,7 +139,7 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage, demo = false
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <h2 className="text-[22px] font-semibold leading-none tracking-[-0.7px] text-agentos-ink">
+                <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.7px] text-agentos-ink">
                   {clinicName}
                 </h2>
                 <StatusPill label={t.ui.statusActive} />

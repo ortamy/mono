@@ -298,12 +298,10 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
                       '[&::-webkit-details-marker]:hidden',
                     )}
                   >
-                    {/* tracking-normal и leading-5 обязательны: глобальное
-                        правило `h1,h2` в app/globals.css задаёт
-                        letter-spacing:-2.5px и line-height:1.03 для крупных
-                        заголовков, и на 13px колонок буквы «слипались».
-                        Правим только заголовки подвала, не глобальную
-                        типографику. */}
+                    {/* tracking-normal и leading-5 заданы явно: витринная
+                        типографика `h1,h2` в app/globals.css рассчитана на
+                        крупные заголовки, а на 13px колонок нужен обычный
+                        трекинг. Правим только заголовки подвала. */}
                     <h2 className="text-[13px] font-semibold leading-5 tracking-normal text-agentos-ink">
                       {column.title}
                     </h2>

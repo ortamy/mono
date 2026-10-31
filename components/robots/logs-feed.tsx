@@ -82,8 +82,8 @@ export default function LogsFeed({
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-agentos-line px-5 py-4">
         <div className="min-w-0">
-          {/* tracking сбрасываем явно: глобальное `h1,h2` в globals.css задаёт
-              -2.5px, и на 14px подпись слипается в одно слово. */}
+          {/* tracking/leading фиксируем явно: витринная типографика `h1,h2`
+              рассчитана на крупные кегли, на 14px нужен обычный трекинг. */}
           <h2
             id="logs-title"
             className="text-[14px] font-medium leading-tight tracking-[-0.2px] text-agentos-ink"

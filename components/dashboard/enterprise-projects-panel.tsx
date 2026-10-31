@@ -33,7 +33,7 @@ export function EnterpriseProjectsPanel() {
             <Card key={project.id} className="p-4">
               <div className="min-w-0">
                 <Eyebrow>{copy.phases[project.phase]}</Eyebrow>
-                <h2 className="mt-1.5 text-[14px] font-semibold leading-tight text-agentos-ink">
+                <h2 className="mt-1.5 text-[14px] font-semibold leading-tight tracking-[-0.2px] text-agentos-ink">
                   {copyOfProject.name}
                 </h2>
               </div>
