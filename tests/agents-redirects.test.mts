@@ -67,10 +67,17 @@ try {
   const proxySrc = readFileSync(new URL('../proxy.ts', import.meta.url), 'utf8');
   const proxyCode = stripComments(proxySrc);
   check('proxy redirects /ru/agents', proxyCode.includes('/ru/agents'));
+  // Ищем именно редирект на /en: сам по себе литерал '/en' в proxy.ts —
+  // это определение локали (`pathname === '/en'`), а не правило редиректа.
+  // Раньше проверка запрещала любую строку '/en' в файле и падала на этом
+  // месте, хотя /en никуда не редиректится.
+  const enRedirectLines = proxyCode
+    .split('\n')
+    .filter((line) => /redirect/i.test(line) && /['"]\/en\/?['"]/.test(line));
   check(
     'proxy no longer redirects /en to /en/agents',
-    !proxyCode.includes('/en/agents') && !/['"]\/en\/?['"]/.test(proxyCode),
-    (proxyCode.match(/['"]\/en[^'"]*['"]/g) ?? []).join(' '),
+    !proxyCode.includes('/en/agents') && enRedirectLines.length === 0,
+    enRedirectLines.join(' '),
   );
 } catch (error) {
   fail++;
