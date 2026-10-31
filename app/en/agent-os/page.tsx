@@ -9,8 +9,10 @@ import { buildMetadata } from '@/lib/meta';
  * EN version of the flagship Agent OS landing page.
  *
  * The English offer is the primary one for founders and CTOs; /agent-os keeps
- * the Russian twin. hreflang is declared by both routes so the pair is
- * discoverable without relying on the locale switch.
+ * the Russian twin. Both routes follow the site theme: the wrapper sets no
+ * `data-theme`. Only the hero console mockup is pinned dark, so it reads as a
+ * product screenshot on the light page. hreflang is declared by both routes so
+ * the pair is discoverable without relying on the locale switch.
  */
 const copy = agentOsCopy('en');
 
@@ -25,8 +27,7 @@ export default function EnAgentOsPage() {
   return (
     <div
       lang="en"
-      data-theme="dark"
-      className="agentos-dark-scope agent-os-page min-h-screen overflow-x-clip bg-agentos-bg font-agentos text-agentos-ink antialiased"
+      className="min-h-screen overflow-x-clip bg-agentos-bg font-agentos text-agentos-ink antialiased"
     >
       <SiteHeader />
 

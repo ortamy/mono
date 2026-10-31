@@ -10,8 +10,9 @@ import { buildMetadata } from '@/lib/meta';
  *
  * Пара живёт в app/en/agent-os: английская версия — канонический оффер для
  * международных CTO, русская — та же структура с переведённым словарём.
- * Страница намеренно тёмная в обеих темах сайта: это продуктовая консоль,
- * а не обычный маркетинговый лендинг (`data-theme="dark"` + agent-os-page).
+ * Страница следует общей теме сайта, как остальные маркетинговые лендинги:
+ * обёртка не ставит `data-theme`. Тёмным в обеих темах остаётся только мокап
+ * консоли в hero — он сам включает тёмный скоуп на своей рамке.
  */
 const copy = agentOsCopy('ru');
 
@@ -26,8 +27,7 @@ export default function AgentOsPage() {
   return (
     <div
       lang="ru"
-      data-theme="dark"
-      className="agentos-dark-scope agent-os-page min-h-screen overflow-x-clip bg-agentos-bg font-agentos text-agentos-ink antialiased"
+      className="min-h-screen overflow-x-clip bg-agentos-bg font-agentos text-agentos-ink antialiased"
     >
       <SiteHeader />
 

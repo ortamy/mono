@@ -409,6 +409,38 @@ hydration mismatch.
 рядом с `/agentic`: у кампании один CTA, а консьерж студии говорит по-русски и
 конкурирует за клик.
 
+### 3.8 Agent OS campaign components — `components/agent-os/*`
+
+**stable · mixed.** Флагманский лендинг `/agent-os` и его английская пара
+`/en/agent-os`. Один body-компонент `AgentOsLanding` собирает секции в
+фиксированном порядке, поэтому страницы не разъезжаются; копирайт обоих
+языков — только в `components/agent-os/copy.ts`.
+
+| Компонент | Роль |
+|---|---|
+| `Hero` | оффер, «Deploy your Agent OS →», proof-строка |
+| `Dashboard` | client-мокап control plane: kernel → agents → approval gate, терминал, метрики |
+| `Metaphor` | четыре примитива ОС в bento-сетке |
+| `Architecture` | контракт исполнения и три слоя: ядро, меш агентов, человек |
+| `Problem` | «SaaS Graveyard»: 10 инструментов против одной ОС |
+| `Engagements` | «How we work.»: Discovery $10k → Implementation from $100k → Retainer $10k+/mo |
+| `Stack` | Next.js / Supabase / OpenRouter / DeepSeek и три гарантии |
+| `FounderDemo` | портрет основателя и mid-page CTA «Book a Demo →» в Telegram |
+| `FinalCta` | финальная полоса «Ready to upgrade your company's OS?» |
+
+**Светлая и тёмная темы.** Страница следует общему переключателю темы:
+обёртки в `app/agent-os/page.tsx` и `app/en/agent-os/page.tsx` используют
+только `agentos.*` токены и не ставят `data-theme`. Тёмным в обеих темах
+остаётся только мокап консоли: `Dashboard` сам ставит `data-theme="dark"` и
+`agentos-dark-scope` на рамку (тот же приём, что у `/enterprise`), а класс
+`agent-os-mockup` в `components/ui/tokens.css` фиксирует поверхность на
+`#0a0a0a`, как у консоли.
+
+**Кнопки.** «Deploy your Agent OS →», «Book an Enterprise Demo →», «Book a
+Demo →», «Развернуть Agent OS →» и «Записаться на демо →» — утверждённые
+офферные CTA из словаря (исключение §1 в [RULES.md](RULES.md)); в JSX они
+выводятся переменной, поэтому `npm run check:buttons` остаётся зелёным.
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

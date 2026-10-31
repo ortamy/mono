@@ -60,11 +60,12 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // /cases — витрина живых демо; тот же раздел в логотипе, что и «Кейсы» в меню.
   ['/cases', { label: 'cases', tone: 'light' }],
   ['/en/cases', { label: 'cases', tone: 'light' }],
-  // /agent-os — флагманский Enterprise-лендинг: страница всегда тёмная,
-  // поэтому и шапка тёмная. В логотипе не дублируем название: рядом стоит
+  // /agent-os — флагманский Enterprise-лендинг. Страница следует теме сайта,
+  // как остальные маркетинговые страницы; тёмным в обеих темах остаётся только
+  // мокап консоли в hero. В логотипе не дублируем название: рядом стоит
   // отдельный продуктовый таб «Agent OS».
-  ['/en/agent-os', { label: null, tone: 'dark' }],
-  ['/agent-os', { label: null, tone: 'dark' }],
+  ['/en/agent-os', { label: null, tone: 'light' }],
+  ['/agent-os', { label: null, tone: 'light' }],
   // Английский блог живёт отдельно: без этой строки /en/blog/* попадал в
   // FALLBACK, и в шапке пропадала подпись раздела.
   ['/en/blog', { label: 'blog', tone: 'light' }],

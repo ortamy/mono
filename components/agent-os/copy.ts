@@ -22,7 +22,10 @@ export type AgentOsIcon =
   | 'archive'
   | 'layers'
   | 'git-branch'
-  | 'sparkles';
+  | 'sparkles'
+  | 'search'
+  | 'wrench'
+  | 'activity';
 
 export interface AgentOsCta {
   label: string;
@@ -32,6 +35,17 @@ export interface AgentOsCta {
 export interface AgentOsSpec {
   label: string;
   value: string;
+}
+
+/** One paid phase of an Agent OS engagement ("How we work."). */
+export interface AgentOsEngagement {
+  icon: AgentOsIcon;
+  phase: string;
+  title: string;
+  pricePrefix?: string;
+  price: string;
+  priceSuffix?: string;
+  text: string;
 }
 
 export interface AgentOsCopy {
@@ -130,6 +144,26 @@ export interface AgentOsCopy {
       footerLabel: string;
       footerValue: string;
       rows: ReadonlyArray<{ title: string; meta: string }>;
+    };
+  };
+  engagements: {
+    label: string;
+    title: string;
+    lead: string;
+    cards: ReadonlyArray<AgentOsEngagement>;
+  };
+  founderDemo: {
+    founder: {
+      label: string;
+      title: string;
+      text: string;
+      photoAlt: string;
+    };
+    demo: {
+      label: string;
+      title: string;
+      text: string;
+      cta: AgentOsCta;
     };
   };
   stack: {
@@ -316,6 +350,52 @@ const EN: AgentOsCopy = {
         { title: 'Policy gates pause irreversibles', meta: 'deterministic' },
         { title: 'Audit log records every action', meta: 'deterministic' },
       ],
+    },
+  },
+
+  engagements: {
+    label: 'Engagements',
+    title: 'How we work.',
+    lead: 'A paid audit, a fixed-scope build, then an operating retainer.',
+    cards: [
+      {
+        icon: 'search',
+        phase: '01 / audit',
+        title: 'Discovery & Audit',
+        price: '$10k',
+        text: 'We analyze your workflows and find bottlenecks.',
+      },
+      {
+        icon: 'wrench',
+        phase: '02 / build',
+        title: 'Implementation',
+        pricePrefix: 'from',
+        price: '$100k',
+        text: 'We build and integrate your Agent OS.',
+      },
+      {
+        icon: 'activity',
+        phase: '03 / operate',
+        title: 'Retainer',
+        price: '$10k+',
+        priceSuffix: '/mo',
+        text: 'Continuous monitoring, improvements and support.',
+      },
+    ],
+  },
+
+  founderDemo: {
+    founder: {
+      label: 'Founder',
+      title: 'Built by Artem Tokovinin, AI Engineer.',
+      text: 'I built the mono. Agent OS to run my own company. I don’t sell tools. I deploy working infrastructure.',
+      photoAlt: 'Artem Tokovinin, founder and AI engineer at mono.',
+    },
+    demo: {
+      label: 'Live demo',
+      title: 'Want to see the OS in action?',
+      text: 'Book a 15-min live demo.',
+      cta: { label: 'Book a Demo →', href: TELEGRAM },
     },
   },
 
@@ -526,6 +606,52 @@ const RU: AgentOsCopy = {
         { title: 'Политики останавливают необратимое', meta: 'детерминированно' },
         { title: 'Аудит записывает каждое действие', meta: 'детерминированно' },
       ],
+    },
+  },
+
+  engagements: {
+    label: 'Форматы работы',
+    title: 'Как мы работаем.',
+    lead: 'Платный аудит, сборка с фиксированным объёмом, затем операционный ретейнер.',
+    cards: [
+      {
+        icon: 'search',
+        phase: '01 / аудит',
+        title: 'Аудит и разведка',
+        price: '$10k',
+        text: 'Анализируем ваши процессы и находим узкие места.',
+      },
+      {
+        icon: 'wrench',
+        phase: '02 / сборка',
+        title: 'Внедрение',
+        pricePrefix: 'от',
+        price: '$100k',
+        text: 'Строим и интегрируем вашу Agent OS.',
+      },
+      {
+        icon: 'activity',
+        phase: '03 / поддержка',
+        title: 'Ретейнер',
+        price: '$10k+',
+        priceSuffix: '/мес',
+        text: 'Постоянный мониторинг, улучшения и поддержка.',
+      },
+    ],
+  },
+
+  founderDemo: {
+    founder: {
+      label: 'Основатель',
+      title: 'Сделано Артёмом Токовининым, AI-инженером.',
+      text: 'Я построил mono. Agent OS, чтобы управлять собственной компанией. Я не продаю инструменты. Я внедряю работающую инфраструктуру.',
+      photoAlt: 'Артём Токовинин, основатель и AI-инженер mono.',
+    },
+    demo: {
+      label: 'Живое демо',
+      title: 'Хотите увидеть ОС в действии?',
+      text: 'Запишитесь на живое демо на 15 минут.',
+      cta: { label: 'Записаться на демо →', href: TELEGRAM },
     },
   },
 

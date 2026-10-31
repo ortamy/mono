@@ -20,9 +20,12 @@ type DashboardCopy = AgentOsCopy['hero']['dashboard'];
  *
  * It is a product screenshot built from CSS, not a real dashboard: every node
  * is decor and the whole frame is exposed to assistive tech as one labelled
- * `role="img"`. The only colour outside the neutral palette lives here — the
- * violet kernel spine, the cyan approval gate and the terminal accents — which
- * is exactly where the design system allows illustration colour.
+ * `role="img"`. The frame pins `data-theme="dark"` and `agentos-dark-scope` so
+ * it stays dark on the light page; `agent-os-mockup` fixes the surface to the
+ * console near-black (#0a0a0a). The only colour outside the neutral palette
+ * lives here — the violet kernel spine, the cyan approval gate and the
+ * terminal accents — which is exactly where the design system allows
+ * illustration colour.
  */
 export default function Dashboard({
   dashboard,
@@ -53,10 +56,11 @@ export default function Dashboard({
       <motion.div
         role="img"
         aria-label={visualSr}
+        data-theme="dark"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: reduceMotion ? 0 : 0.7, ease: EASE }}
-        className="relative overflow-hidden rounded-[12px] border border-agentos-line bg-agentos-bg text-agentos-ink shadow-2xl"
+        className="agentos-dark-scope agent-os-mockup relative overflow-hidden rounded-[12px] border border-agentos-line bg-agentos-bg text-agentos-ink shadow-2xl"
       >
         {/* Window chrome */}
         <div className="flex h-10 items-center justify-between gap-3 border-b border-agentos-line px-3 sm:px-4">

@@ -24,6 +24,10 @@ const exists = (rel: string) => existsSync(new URL(`../${rel}`, import.meta.url)
 
 check('home has no section suffix', sectionMeta('/').label === null);
 check('home is light', sectionMeta('/').tone === 'light');
+check(
+  'agent os follows the site theme',
+  sectionMeta('/agent-os').tone === 'light' && sectionMeta('/en/agent-os').tone === 'light',
+);
 check('trailing slash is ignored', normalizePath('/agents/') === '/agents');
 check('nested route inherits section', sectionMeta('/agents/work/support-furniture/').label === 'agents');
 check('en agents is the same section', sectionMeta('/en/agents/').label === 'agents');

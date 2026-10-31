@@ -1,13 +1,16 @@
 import {
+  Activity,
   Archive,
   Cpu,
   Database,
   GitBranch,
   Layers,
   Network,
+  Search,
   ShieldCheck,
   Sparkles,
   Terminal,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import type { AgentOsIcon } from './copy';
@@ -23,4 +26,7 @@ export const AGENT_OS_ICONS: Record<AgentOsIcon, LucideIcon> = {
   layers: Layers,
   'git-branch': GitBranch,
   sparkles: Sparkles,
+  search: Search,
+  wrench: Wrench,
+  activity: Activity,
 };

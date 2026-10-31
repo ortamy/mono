@@ -83,12 +83,26 @@ const PAGES = [
   'app/pricing/page.tsx',
   'app/login/page.tsx',
   'app/not-found.tsx',
+  // /agent-os следует общему переключателю темы; тёмный скоуп ставит только
+  // мокап консоли в hero (проверяется ниже), а не обёртка страницы.
+  'app/agent-os/page.tsx',
+  'app/en/agent-os/page.tsx',
   'components/auth/auth-screen.tsx',
   'components/docs/DocsBrowser.tsx',
   'components/design/design-shell.tsx',
 ];
 const withOwnTheme = PAGES.filter((file) => /data-theme=/.test(read(file)));
 check('страницы не задают тему сами', withOwnTheme.length === 0, withOwnTheme.join(' '));
+
+// Мокап консоли — единственная тёмная поверхность на светлой странице: он сам
+// включает тёмный скоуп, чтобы читаться как продуктовый скриншот.
+const dashboard = read('components/agent-os/dashboard.tsx');
+check(
+  'мокап /agent-os остаётся тёмным в обеих темах',
+  dashboard.includes('data-theme="dark"') &&
+    dashboard.includes('agentos-dark-scope') &&
+    dashboard.includes('agent-os-mockup'),
+);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
