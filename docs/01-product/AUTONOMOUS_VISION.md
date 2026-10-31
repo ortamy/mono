@@ -11,6 +11,62 @@
 > Today's HITL mechanics: [AI_AGENT_SPEC.md](AI_AGENT_SPEC.md).
 > What we actually ship next: [ROADMAP.md](ROADMAP.md).
 
+## Commercial Offer (Icebox / Future Upsell)
+
+> **Status: not built, not sold, not promised.** This section productizes the
+> vision for future enterprise conversations. It must never be quoted to a
+> prospect as available capability. The unfreeze criteria at the end of this
+> document still gate the build, and the price is only named to a client who
+> already runs Agent OS Enterprise.
+
+| Field | Value |
+|---|---|
+| **Product Name** | Self-Healing Operations |
+| **Target Audience** | Existing Enterprise Agent OS clients |
+| **Price** | $15,000 – $25,000 (Fixed-scope engagement) |
+| **Timeline** | 6 weeks |
+| **Type** | Add-on to an existing Agent OS Enterprise deployment |
+
+**What it includes**
+
+- **Event-driven triggers** — GitHub and database events (`deploy.failed`,
+  `lead.created`, schema and config changes) start work without a human
+  clicking "run".
+- **Stateful orchestration** — a run pauses at the approval gate, survives a
+  restart or a deploy, and resumes mid-plan instead of living inside one HTTP
+  request.
+- **1-click HITL approvals for fixes** — the proposed fix arrives in Telegram
+  with evidence, blast radius, and a rollback path; the founder approves or
+  rejects with one tap, and the decision lands in the audit trail.
+
+**Pitch**
+
+> "Stop manually checking logs. Your AI will monitor itself, find bugs, and send
+> a fix to your phone for a 1-click approval."
+
+**What the fixed scope honestly covers**
+
+- Three signal sources — GitHub, database, and scheduled checks — not "everything".
+- Detection, diagnosis, and a proposed fix card; execution only through the
+  existing HITL gate.
+- No autonomous writes to production. A code change ships as a pull request,
+  never as a direct commit to the production branch.
+
+**Not included**
+
+- New agent roles outside the existing Agent OS catalogue.
+- Guarantees of unattended operation or a specific MTTR number.
+- Direct database mutation, deploys, deletions, or customer-facing messages
+  without an approval step.
+- 24/7 on-call. This is a monitoring and proposal capability, not an SRE
+  contract.
+
+**Internal note on margin.** The full four-layer build is estimated at 32–47
+engineer-days. A 6-week fixed engagement is ~30 working days, so this price
+holds only while the scope stays at the first three signal sources and the
+action surface stays read-only or pull-request. A request to "fix it directly in
+production" re-opens the estimate and the price.
+
 ## Why This Document Exists
 
 Three reasons, and none of them is "start building".

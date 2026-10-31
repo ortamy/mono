@@ -111,6 +111,7 @@ structured around outcome ownership and integration depth.
 | Discovery & Audit | Process mapping, system inventory, data-access review, opportunity sizing, risk assessment | $10,000 |
 | Implementation & Integration | Agent deployment, orchestrator configuration, system integrations, guardrails, HITL workflows, pilot rollout | $100,000 - $500,000 |
 | Retainer & Support | Ongoing operation, evaluation, agent tuning, new agent onboarding, SLA-backed support | $10,000 - $50,000 / month |
+| **Phase 3 Upsell** — Self-Healing Operations | Event-driven triggers (GitHub, DB), stateful orchestration, 1-click HITL fix approvals. Add-on only, for a client already live on Agent OS | $15,000 - $25,000 |
 
 Notes for the sales conversation:
 
@@ -120,6 +121,20 @@ Notes for the sales conversation:
   complexity, not by seat count.
 - The retainer covers operation and continuous improvement; it is the recurring
   line that reflects the system being live in production.
+
+**Phase 3 Upsell — Self-Healing Operations.** The monetization path does not end
+at the retainer. Once an enterprise owns a live Agent OS, the next sale is the
+removal of the "someone has to notice" step: agents watch product, database, and
+scheduled signals, diagnose the cause, and send a fix to a human's phone for
+one-tap approval. It is a 6-week fixed-scope engagement at $15,000 – $25,000,
+sold **only as an add-on to an existing deployment** — never as a first
+purchase, and never bundled into Discovery or Implementation.
+
+It remains in the icebox: the unfreeze criteria in
+[AUTONOMOUS_VISION.md](AUTONOMOUS_VISION.md) gate the build, and the capability
+must not be described as available in a sales call before those criteria are
+met. What is sold today is the *direction*, priced and scoped, waiting for the
+first client whose operations are painful enough to fund it.
 
 ## Target Audience
 
