@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import EnterpriseLanding from '@/components/enterprise/enterprise-landing';
 import { enterpriseCopy } from '@/components/enterprise/copy';
-import { EnterpriseFooter } from '@/components/enterprise/ui';
+import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
 import { buildMetadata } from '@/lib/meta';
 
@@ -35,7 +35,7 @@ export default function EnEnterprisePage() {
         <EnterpriseLanding lang="en" />
       </main>
 
-      <EnterpriseFooter lang="en" />
+      <SiteFooter lang="en" />
     </div>
   );
 }
