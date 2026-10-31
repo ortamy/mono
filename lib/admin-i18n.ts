@@ -477,6 +477,27 @@ export interface AdminMessages {
       runButton: string;
       runStarting: string;
     };
+    /**
+     * Прогресс запуска агента: модалка со стадиями, пока модель отвечает.
+     *
+     * Стадии идут по часам на клиенте: сервер отвечает одним JSON в конце и
+     * промежуточного состояния не отдаёт. «Done» ставит только реальный ответ,
+     * поэтому полоса никогда не доходит до 100% сама.
+     */
+    runProgress: {
+      title: string;
+      subtitle: string;
+      /** Пять стадий по порядку: пре-флайт → сбор → LLM → черновик → готово. */
+      stages: [string, string, string, string, string];
+      /** «Этап 2 из 5» — номер текущего этапа, а не число завершённых. */
+      stepCounter: (current: number, total: number) => string;
+      /** aria-valuetext полосы: какая стадия идёт сейчас. */
+      progressAria: (stage: string) => string;
+      /** Подпись под полосой, пока ответа нет. */
+      waiting: string;
+      /** aria-label кнопки «скрыть»: запуск при этом не останавливается. */
+      hide: string;
+    };
     /** Обратная связь по отчёту: thumbs up/down и причина отказа. */
     feedback: {
       label: string;
@@ -1561,6 +1582,22 @@ const ru: AdminMessages = {
       categoryLabel: 'Категория',
       runButton: 'Запустить',
       runStarting: 'Запускаем…',
+    },
+    runProgress: {
+      title: 'Прогресс запуска',
+      subtitle:
+        'Модель работает по шагам. Окно можно скрыть — запуск продолжится, отчёт откроется сам.',
+      stages: [
+        'Проверка готовности',
+        'Сбор данных',
+        'Рассуждение LLM',
+        'Черновик действия',
+        'Готово',
+      ],
+      stepCounter: (current, total) => `Этап ${current} из ${total}`,
+      progressAria: (stage) => `Текущий этап: ${stage}`,
+      waiting: 'Обычно 30–90 секунд. Пакет аутрича может занять до 4 минут.',
+      hide: 'Скрыть',
     },
     feedback: {
       label: 'Оцените отчёт',
@@ -2661,6 +2698,22 @@ const en: AdminMessages = {
       categoryLabel: 'Category',
       runButton: 'Run agent',
       runStarting: 'Running…',
+    },
+    runProgress: {
+      title: 'Run progress',
+      subtitle:
+        'The model works step by step. You can hide this window — the run continues and the report opens by itself.',
+      stages: [
+        'Pre-flight Check',
+        'Data Gathering',
+        'LLM Reasoning',
+        'Drafting Action',
+        'Done',
+      ],
+      stepCounter: (current, total) => `Step ${current} of ${total}`,
+      progressAria: (stage) => `Current step: ${stage}`,
+      waiting: 'Usually 30–90 seconds. The outreach batch can take up to 4 minutes.',
+      hide: 'Hide',
     },
     feedback: {
       label: 'Rate this report',

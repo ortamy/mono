@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Bot, CheckCircle2, Clock, Info, LayoutGrid, Loader2, Network, Play, ScrollText, XCircle } from 'lucide-react';
 
 import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import AgentsNetwork from './agents-network';
 import AgentPassportModal from './agents/agent-passport-modal';
 import AgentResultModal from './agents/agent-result-modal';
+import AgentRunProgressModal, { type RunProgressPhase } from './agents/agent-run-progress-modal';
 import AuditLog from './agents/audit-log';
 import OrchestratorPanel from './agents/orchestrator-panel';
 import { PRIORITY_DOT } from './agents/priority-dot';
@@ -79,6 +80,11 @@ export default function AgentsPanel({
   const [runningId, setRunningId] = useState<string | null>(null);
   /** Открытый результат: null — модалка закрыта. */
   const [result, setResult] = useState<{ agentName: string; run: AgentRun } | null>(null);
+  /** Открытый прогресс запуска: null — окно закрыто. Стадии двигает таймер. */
+  const [runProgress, setRunProgress] = useState<{
+    agentName: string;
+    phase: RunProgressPhase;
+  } | null>(null);
   /** Открытый «паспорт агента»: null — модалка закрыта. */
   const [passportAgent, setPassportAgent] = useState<AgentSummary | null>(null);
   /** Фильтр по важности: 'all' — показываем весь совет. */
@@ -89,6 +95,13 @@ export default function AgentsPanel({
   const [viewMode, setViewMode] = useState<AgentViewMode>('grid');
   /** Подвкладка: карточки агентов или журнал аудита. */
   const [view, setView] = useState<AgentsView>('agents');
+
+  /**
+   * Таймер передачи эстафеты «прогресс → отчёт» и флаг «окно скрыли руками».
+   * Таймер живёт вне React: чистим его при размонтировании панели.
+   */
+  const reportTimer = useRef<number | null>(null);
+  const progressDismissed = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -123,11 +136,24 @@ export default function AgentsPanel({
     };
   }, [active, loaded]);
 
+  // Таймер прогресса живёт вне React: без очистки он дёрнул бы setState после
+  // размонтирования (React это логирует, а результат всё равно потерян).
+  useEffect(() => {
+    return () => {
+      if (reportTimer.current !== null) window.clearTimeout(reportTimer.current);
+    };
+  }, []);
+
   /**
    * Запуск агента: LLM синхронно генерирует отчёт, сервер пишет `agent_runs`.
    * Пока запрос в полёте, блокируем все кнопки — два одновременных платных
    * вызова не нужны. После успеха обновляем счётчик ценности локально, не
    * перезагружая всю панель, и открываем модалку с полным текстом.
+   *
+   * Сразу по клику открывается окно прогресса: роут отвечает одним JSON в
+   * конце, и без него админ видел бы только спиннер на карточке. Стадии идут
+   * по таймеру, но «Done» и 100% ставит только ответ API — фальшивого финала
+   * здесь нет. Ошибка закрывает окно и показывает прежний баннер.
    *
    * Для `outreach-hunter` сервер дополнительно возвращает счётчики пакета:
    * показываем их строкой-сводкой и кнопкой перехода в очередь.
@@ -137,11 +163,16 @@ export default function AgentsPanel({
     setRunningId(agent.id);
     setError('');
     setOutreachNotice(null);
+    progressDismissed.current = false;
+    setRunProgress({ agentName: agent.name, phase: 'running' });
 
     const response = await runAdminAgent(agent.id);
-    setRunningId(null);
 
     if (!response.ok) {
+      // Ошибка — не повод рисовать «готово»: закрываем прогресс, причину
+      // покажет прежний баннер над сеткой.
+      setRunningId(null);
+      setRunProgress(null);
       setError(response.error);
       return;
     }
@@ -171,7 +202,26 @@ export default function AgentsPanel({
             : 'ok',
       });
     }
-    setResult({ agentName: agent.name, run });
+
+    // Окно прогресса уже скрыли руками — не открываем его снова, сразу отчёт.
+    if (progressDismissed.current) {
+      setRunningId(null);
+      setRunProgress(null);
+      setResult({ agentName: agent.name, run });
+      return;
+    }
+
+    // «Done» — только по реальному ответу. Даём финальному этапу 700 мс и
+    // передаём эстафету модалке отчёта: две модалки разом дрались бы за фокус
+    // и блокировку скролла.
+    setRunProgress({ agentName: agent.name, phase: 'done' });
+    if (reportTimer.current !== null) window.clearTimeout(reportTimer.current);
+    reportTimer.current = window.setTimeout(() => {
+      reportTimer.current = null;
+      setRunningId(null);
+      setRunProgress(null);
+      setResult({ agentName: agent.name, run });
+    }, 700);
   }
 
   const visibleAgents = agents.filter(
@@ -519,6 +569,20 @@ export default function AgentsPanel({
               )}
             </>
           )}
+
+          {/* Прогресс запуска: открывается по клику и закрывается сам, когда
+              ответ пришёл и отчёт передан модалке ниже. */}
+          {runProgress ? (
+            <AgentRunProgressModal
+              open
+              agentName={runProgress.agentName}
+              phase={runProgress.phase}
+              onClose={() => {
+                progressDismissed.current = true;
+                setRunProgress(null);
+              }}
+            />
+          ) : null}
 
           <AgentResultModal
             run={result?.run ?? null}
