@@ -27,16 +27,13 @@ function normalizePathname(pathname: string): string {
 
 /**
  * Язык по pathname: `/en` и `/en/...` — en, `/ka` и `/ka/...` — ka, всё
- * остальное — ru. Исключение — английский одиночный лендинг `/enterprise`:
- * у него нет RU/KA-двойника, поэтому документ должен считаться английским,
- * иначе `<html lang>` и скринридер получали бы русский язык на английской
- * странице.
+ * остальное — ru. Русский — канонический язык сайта, поэтому `/enterprise` —
+ * русская версия, а английская живёт под `/en/enterprise` (как `/agent-os`).
  */
 export function langFromPathname(pathname: string): Lang {
   const path = normalizePathname(pathname);
   if (path === '/en/' || path.startsWith('/en/')) return 'en';
   if (path === '/ka/' || path.startsWith('/ka/')) return 'ka';
-  if (path.startsWith('/enterprise/')) return 'en';
   return 'ru';
 }
 
@@ -147,6 +144,10 @@ const EN_BASE_ROUTES = [
   // /agent-os — флагманский Enterprise-лендинг. Пара app/agent-os ↔
   // app/en/agent-os, поэтому переключатель остаётся на той же странице.
   '/agent-os/',
+  // /enterprise — high-ticket лендинг Agentic OS. Пара app/enterprise ↔
+  // app/en/enterprise; без этой строки EN-переключатель уводил бы на заглушку
+  // вместо английской копии.
+  '/enterprise/',
 ];
 
 function hasEnRoute(base: string): boolean {
@@ -233,7 +234,7 @@ export function agentsHomePathKa(): string {
  *
  * Дублирует langFromPathname нарочно: это отдельный инлайновый скрипт, он не
  * может импортировать TS-модуль. Правило то же: /en и /en/... — en, /ka и
- * /ka/... — ka, /enterprise — английский одиночный лендинг, всё остальное — ru.
- * /agentic — русская каноническая версия, английская живёт под /en/agentic.
+ * /ka/... — ka, всё остальное — ru (включая /enterprise: русская версия —
+ * каноническая, английская живёт под /en/enterprise).
  */
-export const LANG_INIT_SCRIPT = `(function(){try{var p=location.pathname;var l=(p==='/en'||p.indexOf('/en/')===0)?'en':((p==='/ka'||p.indexOf('/ka/')===0)?'ka':((p==='/enterprise'||p.indexOf('/enterprise/')===0)?'en':'ru'));document.documentElement.lang=l;function s(){var r=document.querySelector('[data-skip-lang="ru"]');var e=document.querySelector('[data-skip-lang="en"]');if(r)r.hidden=l==='en';if(e)e.hidden=l!=='en';}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',s,{once:true});}else{s();}}catch(_){}})();`;
+export const LANG_INIT_SCRIPT = `(function(){try{var p=location.pathname;var l=(p==='/en'||p.indexOf('/en/')===0)?'en':((p==='/ka'||p.indexOf('/ka/')===0)?'ka':'ru');document.documentElement.lang=l;function s(){var r=document.querySelector('[data-skip-lang="ru"]');var e=document.querySelector('[data-skip-lang="en"]');if(r)r.hidden=l==='en';if(e)e.hidden=l!=='en';}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',s,{once:true});}else{s();}}catch(_){}})();`;

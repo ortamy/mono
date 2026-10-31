@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { enterpriseCopy, type EnterpriseOffer } from './copy';
+import type { EnterpriseCopy, EnterpriseOffer } from './copy';
 import Reveal from './motion';
 import { SectionHeading } from './ui';
 
@@ -68,8 +68,8 @@ function OfferCard({ offer }: { offer: EnterpriseOffer }) {
 }
 
 /** "How we work." — the three paid phases of an enterprise engagement. */
-export default function PricingSection() {
-  const { pricing } = enterpriseCopy;
+export default function PricingSection({ copy }: { copy: EnterpriseCopy['pricing'] }) {
+  const pricing = copy;
 
   return (
     <section

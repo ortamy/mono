@@ -1,12 +1,12 @@
 import { ArrowRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import AgentNetwork from './agent-network';
-import { enterpriseCopy } from './copy';
+import type { EnterpriseCopy } from './copy';
 import Reveal from './motion';
 
 /** Hero: offer on the left, always-dark control-plane mockup on the right. */
-export default function Hero() {
-  const { hero } = enterpriseCopy;
+export default function Hero({ copy }: { copy: EnterpriseCopy['hero'] }) {
+  const hero = copy;
 
   return (
     <section aria-labelledby="enterprise-hero-title" className="scroll-mt-24">

@@ -3,9 +3,9 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { Network } from 'lucide-react';
 import { ENTERPRISE_ICONS } from './icons';
-import type { enterpriseCopy } from './copy';
+import type { EnterpriseCopy } from './copy';
 
-type NetworkCopy = (typeof enterpriseCopy)['hero']['network'];
+type NetworkCopy = EnterpriseCopy['hero']['network'];
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 

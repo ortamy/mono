@@ -48,6 +48,8 @@ for (const path of [
   '/enterprise',
   '/enterprise/',
   '/enterprise/security',
+  '/en/enterprise',
+  '/en/enterprise/',
 ]) {
   check(`${path} is excluded`, isWidgetRouteExcluded(path), JSON.stringify(resolveWidgetRoute(path)));
   check(`${path} resolves to no widget`, keyOf(path) === null);

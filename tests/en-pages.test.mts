@@ -37,6 +37,7 @@ const EN_PAGES = [
   'app/en/cases/page.tsx',
   'app/en/agentic/page.tsx',
   'app/en/agent-os/page.tsx',
+  'app/en/enterprise/page.tsx',
 ];
 
 /** JSON-источники английского текста: копии лежат рядом с компонентами не зря. */
@@ -203,10 +204,13 @@ for (const file of EN_PAGES) {
   if (!exists(file)) continue;
   const src = read(file);
   check(`${file} renders the shared SiteHeader`, src.includes('<SiteHeader'), src.includes('SiteHeader') ? '' : 'no SiteHeader');
+  // Кампанийные лендинги (/en/enterprise) используют курируемый
+  // EnterpriseFooter вместо общего SiteFooter — это тот же контракт «страница
+  // не остаётся без подвала», просто с другим набором ссылок.
   check(
-    `${file} renders SiteFooter with lang="en"`,
-    /<SiteFooter\s+lang=["']en["']/.test(src),
-    (src.match(/<SiteFooter[^>]*>/) ?? [''])[0],
+    `${file} renders a footer with lang="en"`,
+    /<(?:SiteFooter|EnterpriseFooter)\s+lang=["']en["']/.test(src),
+    (src.match(/<(?:SiteFooter|EnterpriseFooter)[^>]*>/) ?? [''])[0],
   );
   check(`${file} wraps content in lang="en"`, /\blang=["']en["']/.test(src));
 }
@@ -252,6 +256,7 @@ for (const [ruPath, enPath] of [
   ['/cases', '/en/cases'],
   ['/agentic', '/en/agentic'],
   ['/agent-os', '/en/agent-os'],
+  ['/enterprise', '/en/enterprise'],
 ] as Array<[string, string]>) {
   check(`sitemap pairs ${ruPath} with ${enPath}`, sitemap.includes(`'${enPath}'`), enPath);
 }

@@ -51,11 +51,11 @@ const AGENTIC_PREFIXES = ['/agentic', '/en/agentic'] as const
 const AGENT_OS_PREFIXES = ['/agent-os', '/en/agent-os'] as const
 
 /**
- * /enterprise — отдельный английский high-ticket лендинг с единственным CTA
- * в Telegram. Плавающий консьерж студии здесь конкурирует за клик и говорит
- * по-русски, поэтому на маршруте его нет — как на /agentic.
+ * /enterprise и /en/enterprise — high-ticket лендинги Agentic OS с единственным
+ * CTA в Telegram. Плавающий консьерж студии здесь конкурирует за клик, поэтому
+ * на обоих маршрутах его нет — как на /agentic.
  */
-const ENTERPRISE_PREFIXES = ['/enterprise'] as const
+const ENTERPRISE_PREFIXES = ['/enterprise', '/en/enterprise'] as const
 
 /**
  * Кампанийный лендинг /agentic. Проверка по границе сегмента, чтобы

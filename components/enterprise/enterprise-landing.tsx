@@ -1,3 +1,4 @@
+import { enterpriseCopy, type EnterpriseLang } from './copy';
 import FinalCta from './final-cta';
 import Hero from './hero';
 import PricingSection from './pricing-section';
@@ -7,18 +8,21 @@ import SolutionSection from './solution-section';
 /**
  * Enterprise campaign body: sections only.
  *
- * Page chrome (header, main landmark, footer) is owned by
- * app/enterprise/page.tsx, which renders the shared `SiteHeader` instead of the
- * old page-local header.
+ * One component serves both /enterprise (RU) and /en/enterprise (EN), so the
+ * pair cannot drift in section order; only the dictionary changes. Page chrome
+ * (header, main landmark, footer) is owned by the route, which renders the
+ * shared `SiteHeader` and `EnterpriseFooter`.
  */
-export default function EnterpriseLanding() {
+export default function EnterpriseLanding({ lang }: { lang: EnterpriseLang }) {
+  const copy = enterpriseCopy(lang);
+
   return (
     <>
-      <Hero />
-      <ProblemSection />
-      <SolutionSection />
-      <PricingSection />
-      <FinalCta />
+      <Hero copy={copy.hero} />
+      <ProblemSection copy={copy.problem} />
+      <SolutionSection copy={copy.solution} />
+      <PricingSection copy={copy.pricing} />
+      <FinalCta copy={copy.finalCta} />
     </>
   );
 }

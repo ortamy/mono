@@ -71,6 +71,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /agent-os — флагманский Enterprise-оффер: отдельная пара RU ↔ EN,
     // поэтому наследует hreflang из TRANSLATED, а не живёт одиночным URL.
     { ru: '/agent-os', en: '/en/agent-os', changeFrequency: 'monthly', priority: 0.9 },
+    // /enterprise — high-ticket лендинг Agentic OS для CTO/COO: RU-версия на
+    // /enterprise, EN-копия на /en/enterprise. Обе объявляют друг друга через
+    // hreflang, иначе английская версия конкурировала бы с русской как дубль.
+    { ru: '/enterprise', en: '/en/enterprise', changeFrequency: 'monthly', priority: 0.9 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/about', en: '/en/about', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/contact', en: '/en/contact', changeFrequency: 'monthly', priority: 0.5 },
@@ -99,10 +103,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /product — лендинг студии (сайты и ИИ-агенты под ключ): он не стал
     // главной после разделения, но остаётся самостоятельным входом в услуги.
     { url: canonicalPageUrl('/product'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
-    // /enterprise — самостоятельный английский high-ticket лендинг Agentic OS
-    // для CTO/COO. Пары /en у него нет: URL один и тот же для обеих локалей
-    // сайта, поэтому в TRANSLATED (таблица hreflang-пар) он не входит.
-    { url: canonicalPageUrl('/enterprise'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
     // KA-заглушки (/ka/audit, /ka/web, /ka/about, /ka/privacy) больше не в карте:
     // это тонкие страницы без перевода, они закрыты noindex в своих page.tsx.
     // /demo — витрина живых демо: индексируем хаб, сами демо-сайты остаются noindex.

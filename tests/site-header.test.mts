@@ -87,11 +87,11 @@ const en = navGroups('en');
 check('menu has three groups', ru.length === 3, String(ru.length));
 // 15 = 7+3+5. 2026-10-30: в «Продукт» добавлен кампанийный «Agentic AI»
 // (/agentic); 2026-10-31: первым пунктом стал флагманский Agent OS
-// (/agent-os), а сразу под ним — /enterprise, английский high-ticket лендинг
-// без /en-пары. Оба пункта дают enterprise-офферу вход из общего меню.
+// (/agent-os), а сразу под ним — /enterprise, RU-версия high-ticket лендинга.
+// Оба пункта дают enterprise-офферу вход из общего меню.
 check('menu covers 15 sections', ru.flatMap((g) => g.links).length === 15);
 check(
-  'menu links the enterprise landing under Agent OS',
+  'menu links the RU enterprise landing under Agent OS',
   ru[0].links.some((l) => l.label === 'Enterprise' && l.href === '/enterprise') &&
     ru[0].links.findIndex((l) => l.href === '/agent-os') + 1 ===
       ru[0].links.findIndex((l) => l.href === '/enterprise'),
@@ -133,24 +133,23 @@ check(
   'EN menu links the Agent OS flagship',
   enLinks.some((l) => l.label === 'Agent OS' && l.href === '/en/agent-os' && l.featured && l.badge === 'Enterprise'),
 );
-// /enterprise — английский лендинг на корневом пути: у него нет /en-двойника,
-// поэтому пункт ведёт на /enterprise, а не на выдуманный /en/enterprise.
+// /enterprise — RU-версия лендинга, английская копия живёт под /en/enterprise,
+// поэтому EN-меню ведёт на неё, а не на русский /enterprise.
 check(
-  'EN menu links the enterprise landing under Agent OS',
-  enLinks.some((l) => l.label === 'Enterprise' && l.href === '/enterprise') &&
+  'EN menu links the EN enterprise landing under Agent OS',
+  enLinks.some((l) => l.label === 'Enterprise' && l.href === '/en/enterprise') &&
     en[0].links.findIndex((l) => l.href === '/en/agent-os') + 1 ===
-      en[0].links.findIndex((l) => l.href === '/enterprise'),
+      en[0].links.findIndex((l) => l.href === '/en/enterprise'),
 );
 check('EN menu links the voice AI page', enLinks.some((l) => l.label === 'Voice AI' && l.href === '/en/voice'));
 check('EN menu links the agentic landing', enLinks.some((l) => l.label === 'Agentic AI' && l.href === '/en/agentic'));
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
-// клиент с запада попадал в русский текст. Теперь /agentic — тоже пара RU/EN.
-// /enterprise — английский контент на каноническом корневом адресе, поэтому это
-// единственное исключение из префикса /en.
+// клиент с запада попадал в русский текст. /agentic и /enterprise — тоже
+// пары RU/EN, поэтому EN-меню держит только префикс /en/.
 check(
   'every EN menu href is English content',
-  enLinks.every((l) => l.href.startsWith('/en/') || l.href === '/enterprise'),
+  enLinks.every((l) => l.href.startsWith('/en/')),
   enLinks.map((l) => l.href).join(' '),
 );
 check(
@@ -435,10 +434,12 @@ check('developer has its own metadata', read('app/developer/page.tsx').includes(
 const PUBLIC_PAGES = [
   'app/agent-os/page.tsx',
   'app/en/agent-os/page.tsx',
-  // /enterprise — английский high-ticket лендинг: раньше у него была своя
+  // /enterprise — RU-версия high-ticket лендинга: раньше у него была своя
   // изолированная шапка без бургера и переключателя языка. Теперь это общий
   // SiteHeader, как у /agent-os, и контракт сторожит тот же список.
   'app/enterprise/page.tsx',
+  // EN-двойник /enterprise: та же страница под /en/enterprise.
+  'app/en/enterprise/page.tsx',
   'app/page.tsx',
   'app/about/page.tsx',
   'app/audit/page.tsx',
@@ -514,6 +515,7 @@ check(
 check(
   'enterprise page has no isolated header',
   read('app/enterprise/page.tsx').includes('SiteHeader') &&
+    read('app/en/enterprise/page.tsx').includes('SiteHeader') &&
     !read('components/enterprise/ui.tsx').includes('EnterpriseHeader'),
 );
 

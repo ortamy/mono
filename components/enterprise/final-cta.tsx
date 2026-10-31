@@ -1,10 +1,10 @@
 import { ArrowRight } from 'lucide-react';
-import { enterpriseCopy } from './copy';
+import type { EnterpriseCopy } from './copy';
 import Reveal from './motion';
 
 /** Final conversion block: the only fully inverted surface on the page. */
-export default function FinalCta() {
-  const { finalCta } = enterpriseCopy;
+export default function FinalCta({ copy }: { copy: EnterpriseCopy['finalCta'] }) {
+  const finalCta = copy;
 
   return (
     <section aria-labelledby="enterprise-final-title" className="border-t border-agentos-line">

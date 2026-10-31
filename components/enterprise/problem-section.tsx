@@ -1,12 +1,12 @@
 import { cn } from '@/lib/utils';
-import { enterpriseCopy } from './copy';
+import type { EnterpriseCopy } from './copy';
 import { ENTERPRISE_ICONS } from './icons';
 import Reveal from './motion';
 import { SectionHeading } from './ui';
 
 /** "The SaaS Era is Over." — three monochrome ledger cards, no boxes or shadows. */
-export default function ProblemSection() {
-  const { problem } = enterpriseCopy;
+export default function ProblemSection({ copy }: { copy: EnterpriseCopy['problem'] }) {
+  const problem = copy;
 
   return (
     <section

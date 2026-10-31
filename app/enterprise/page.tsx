@@ -6,46 +6,37 @@ import SiteHeader from '@/components/site-header-server';
 import { buildMetadata } from '@/lib/meta';
 
 /**
- * English-only enterprise landing page.
+ * RU-версия enterprise-лендинга.
  *
- * The public route stays /enterprise (not /en/enterprise) because it is a
- * standalone outbound campaign target. `langFromPathname` and the proxy resolve
- * this route to `en`, so the root layout emits `<html lang="en">`; the local
- * `lang="en"` keeps the subtree explicit and survives static export, where the
- * proxy header is absent.
+ * Пара живёт в app/en/enterprise: русская версия — канонический адрес
+ * /enterprise, английская — /en/enterprise, как у /agent-os и /agentic.
+ * Переключатель локали (lib/locale.ts) считает эту пару переведённой, а proxy
+ * отдаёт `<html lang="ru">` уже в первом HTML.
  *
- * The page renders the shared `SiteHeader`, like /agent-os does: the burger
- * menu, locale switch and theme toggle are part of the site chrome and must not
- * disappear on a landing page. The section label comes from lib/sections.ts, so
- * the logo reads «mono. / enterprise» without the page passing props.
- *
- * `og:locale` is overridden to en_US: buildMetadata derives it from the path
- * prefix, and /enterprise has no /en prefix.
+ * Общий `SiteHeader` рендерит сама страница, как /agent-os: бургер-меню,
+ * переключатель языка и тема — часть хрома сайта, а не настройка кампании.
+ * Подпись раздела берётся из lib/sections.ts, поэтому логотип читается
+ * «mono. / enterprise» без пропсов.
  */
-const baseMetadata = buildMetadata({
-  title: enterpriseCopy.meta.title,
-  description: enterpriseCopy.meta.description,
-  path: '/enterprise',
-});
+const copy = enterpriseCopy('ru');
 
-export const metadata: Metadata = {
-  ...baseMetadata,
-  openGraph: {
-    ...baseMetadata.openGraph,
-    locale: 'en_US',
-  },
-};
+export const metadata: Metadata = buildMetadata({
+  title: copy.meta.title,
+  description: copy.meta.description,
+  path: '/enterprise',
+  languages: { ru: '/enterprise', en: '/en/enterprise', 'x-default': '/enterprise' },
+});
 
 export default function EnterprisePage() {
   return (
-    <div lang="en" className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
+    <div lang="ru" className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <SiteHeader />
 
       <main id="main-content">
-        <EnterpriseLanding />
+        <EnterpriseLanding lang="ru" />
       </main>
 
-      <EnterpriseFooter />
+      <EnterpriseFooter lang="ru" />
     </div>
   );
 }

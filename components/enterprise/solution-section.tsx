@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { enterpriseCopy, type EnterpriseStep } from './copy';
+import type { EnterpriseCopy, EnterpriseStep } from './copy';
 import { ENTERPRISE_ICONS } from './icons';
 import Reveal from './motion';
 import { SectionHeading } from './ui';
@@ -96,8 +96,8 @@ function StepCard({ step, index }: { step: EnterpriseStep; index: number }) {
 }
 
 /** "Meet the Agentic Operating System." — five-step enterprise architecture. */
-export default function SolutionSection() {
-  const { solution } = enterpriseCopy;
+export default function SolutionSection({ copy }: { copy: EnterpriseCopy['solution'] }) {
+  const solution = copy;
 
   return (
     <section

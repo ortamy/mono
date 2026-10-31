@@ -369,31 +369,33 @@ directly →» — утверждённые строки и исключение
 
 ### 3.7 Enterprise campaign components — `components/enterprise/*`
 
-**stable · mixed.** Английский high-ticket лендинг `/enterprise` для CTO/COO.
-Копирайт — только в `components/enterprise/copy.ts`; RU/KA-версии пока нет,
-поэтому `lang`-переключателя в компонентах не предусмотрено. Proxy и
-`langFromPathname` считают этот маршрут английским, поэтому root layout отдаёт
-`<html lang="en">`; страница дополнительно оборачивается в `lang="en"`.
+**stable · mixed.** High-ticket лендинг Agentic OS для CTO/COO: RU-версия на
+`/enterprise`, EN-копия на `/en/enterprise` (пара как у `/agent-os` и
+`/agentic`). Копирайт — только в `components/enterprise/copy.ts`:
+`enterpriseCopy(lang)` выбирает словарь `ru | en`, компоненты получают готовый
+объект пропом, поэтому обе версии не расходятся по структуре. Proxy и
+`langFromPathname` отдают `<html lang="ru">` для `/enterprise` и
+`<html lang="en">` для `/en/enterprise`; страница дополнительно оборачивается в
+`lang` своего языка.
 
 | Компонент | Роль |
 |---|---|
-| `Hero` | бейдж, H1 «Stop hiring. Start orchestrating.», один CTA, proof-строка |
+| `Hero` | бейдж, H1 «Stop hiring. Start orchestrating.» / «Хватит нанимать. Начните оркестрировать.», один CTA, proof-строка |
 | `AgentNetwork` | client-мокап тёмного control plane: 4 агента, оркестратор, метрики; чистый CSS/Tailwind, без картинок и `<svg>` |
 | `ProblemSection` | три лидерборд-карточки с номерами, без рамок и теней |
 | `SolutionSection` | пять шагов Intent → Orchestrator → Sub-agents → Human approver → Execution; approval-шаг — единственная инверсная карточка |
 | `PricingSection` | Discovery $10k → Implementation from $100k → Retainer $10k+/mo |
 | `FinalCta` | единственный полностью инверсный блок на странице |
-| `EnterpriseFooter` | английский подвал кампании: юридические ссылки и прямой канал |
+| `EnterpriseFooter` | подвал кампании: юридические ссылки и прямой канал, локализован по `lang` |
 | `Reveal` | client-обёртка Framer Motion для scroll-reveal |
 
-**Общая шапка.** `/enterprise` рендерит тот же `SiteHeader`
+**Общая шапка.** `/enterprise` и `/en/enterprise` рендерят тот же `SiteHeader`
 (`components/site-header-server.tsx`), что и остальные страницы: бургер-меню,
 переключатель языка и тема — часть хрома сайта, а не настройка кампании.
-`langFromPathname` и proxy считают маршрут английским, поэтому шапка на нём
-английская, а `lib/sections.ts` подписывает логотип «mono. / enterprise».
-Локального header у страницы больше нет; в подвале остаётся
-`EnterpriseFooter` — короткий английский набор юридических ссылок и один
-прямой канал.
+`langFromPathname` и proxy выводят язык из пути, а `lib/sections.ts`
+подписывает логотип «mono. / enterprise» на обеих версиях. Локального header у
+страницы нет; в подвале остаётся `EnterpriseFooter` — короткий набор
+юридических ссылок и один прямой канал на языке страницы.
 
 **Тёмный мокап.** `AgentNetwork` ставит `data-theme="dark"` и класс
 `agentos-dark-scope` на рамку дашборда: экран остаётся тёмным в обеих темах
@@ -409,14 +411,15 @@ directly →» — утверждённые строки и исключение
 начальный inline-стиль одинаков на сервере и клиенте, чтобы не ловить
 hydration mismatch.
 
-**Кнопки.** «Book an Enterprise Discovery» и «Book a Discovery Call» — длиннее
+**Кнопки.** «Book an Enterprise Discovery», «Book a Discovery Call»,
+«Записаться на Enterprise Discovery» и «Записаться на Discovery» — длиннее
 двух слов, но это утверждённые офферные CTA из словаря (исключение §1 в
 [RULES.md](RULES.md)); в JSX они выводятся переменной, поэтому
 `npm run check:buttons` остаётся зелёным.
 
-**Без плавающего консьержа.** `/enterprise` исключён в `lib/widget-route.ts`
-рядом с `/agentic`: у кампании один CTA, а консьерж студии говорит по-русски и
-конкурирует за клик.
+**Без плавающего консьержа.** `/enterprise` и `/en/enterprise` исключены в
+`lib/widget-route.ts` рядом с `/agentic`: у кампании один CTA, а консьерж
+студии конкурирует за клик.
 
 ### 3.8 Agent OS campaign components — `components/agent-os/*`
 
