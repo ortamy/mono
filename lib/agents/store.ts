@@ -144,6 +144,15 @@ const SEED_AGENTS: SeedAgent[] = [
     frequency: 'After deploy',
   },
   {
+    slug: 'legal-compliance',
+    name: 'Legal-Compliance',
+    description:
+      'Аудит законодательства (GDPR, EU AI Act, 152-ФЗ). Генерация Privacy Policy, DPA и проверка архитектуры на утечки данных.',
+    status: 'idle',
+    priority: 'critical',
+    frequency: 'After deploy',
+  },
+  {
     slug: 'sales-closer',
     name: 'Sales-Closer',
     description:
@@ -275,6 +284,13 @@ const SEED_TASKS: SeedTask[] = [
     name: 'Проверить последние коммиты на уязвимости',
     instruction:
       'Проверить последние коммиты и зависимости: RLS-политики, API-роуты, устаревшие пакеты. Зафиксировать технический долг и риски безопасности.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'legal-compliance',
+    name: 'Проверить архитектуру на соответствие GDPR',
+    instruction:
+      'Ты — Senior Legal Counsel. Проанализируй нашу архитектуру Agent OS. Проверь: 1) Где хранятся персональные данные (Supabase RLS)? 2) Логируются ли действия ИИ (Audit Trail)? 3) Есть ли механизм удаления данных по запросу (Right to be forgotten)? 4) Соответствует ли HITL требованиям EU AI Act к человеческому надзору? Выдай отчет с рисками и рекомендациями.',
     schedule: 'manual',
   },
   {
