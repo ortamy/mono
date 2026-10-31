@@ -3,6 +3,7 @@ import { logAdminAction } from '@/lib/admin/audit';
 import { escapeHtml, sendTelegram } from '@/lib/telegram';
 
 import {
+  MAX_DEDUPE_KEY,
   MAX_KNOWLEDGE_TEXT,
   parseActionPayload,
   type ActionPayload,
@@ -59,37 +60,98 @@ export type ActionExecution =
   | { ok: false; code: ActionErrorCode; error: string; action?: AgentDraft };
 
 /**
+ * Необязательное «кто» черновика: ключ идемпотентности и проспект.
+ *
+ * Появилось вместе с миграцией 044. Без полей поведение прежнее — черновики
+ * жизненного цикла дедуплицируются по (агент, аккаунт, тип).
+ */
+export interface DraftActionOptions {
+  /** Серверный ключ; при повторе возвращает существующий черновик. */
+  dedupeKey?: string | null;
+  /** Проспект аутрича (FK `action_queue.prospect_id`). */
+  prospectId?: string | null;
+}
+
+/** Пустой ключ — «не передан»; слишком длинный — ошибка вызывающей стороны. */
+function normalizeDedupeKey(value: string | null | undefined): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > MAX_DEDUPE_KEY) {
+    throw new Error(`Ключ идемпотентности длиннее ${MAX_DEDUPE_KEY} символов`);
+  }
+  return trimmed;
+}
+
+/**
+ * Гонка двух запусков: оба не нашли черновик и оба вставили.
+ * Уникальный партиальный индекс в базе отдаёт 23505 — второй запрос должен не
+ * падать, а вернуть уже созданную строку.
+ */
+function isDuplicateKeyError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return /duplicate key|23505|unique constraint|uniq/i.test(message);
+}
+
+/**
  * Создать черновик действия.
  *
  * Повторный запуск агента для того же клиента возвращает уже ждущий черновик:
  * очередь не должна превращаться в спам из одинаковых писем. Разные клиенты и
  * разные виды действий не конфликтуют.
+ *
+ * Для аутрича (миграция 044) дедупликация идёт по `dedupeKey`: у проспектов нет
+ * `account_id`, и старая проверка (агент, аккаунт, тип) схлопнула бы все
+ * пятьдесят черновиков в один. Семантика ключа:
+ *   • pending  — вернуть существующий (идемпотентный повтор);
+ *   • approved — вернуть существующий (сообщение уже доставлено, не дублируем);
+ *   • rejected — создать новый (промпт поправили, пробуем снова).
  */
 export async function draftAction(
   agentId: string,
   accountId: string | null,
   actionType: ActionType,
   payload: ActionPayload,
+  options: DraftActionOptions = {},
 ): Promise<AgentDraft> {
   const parsed = parseActionPayload(actionType, payload);
   if (!parsed.ok) throw new Error(`Некорректный payload действия: ${parsed.error}`);
 
-  const existing = await store.findPendingActionDraft({ agentId, accountId, actionType });
-  if (existing) return existing;
+  const dedupeKey = normalizeDedupeKey(options.dedupeKey);
+  const prospectId = options.prospectId ?? null;
 
-  const draft = await store.createActionDraft({
-    agentId,
-    accountId,
-    actionType,
-    payload: parsed.payload,
-  });
+  if (dedupeKey) {
+    const existing = await store.findActionDraftByDedupe(dedupeKey);
+    if (existing && existing.status !== 'rejected') return existing;
+  } else {
+    const existing = await store.findPendingActionDraft({ agentId, accountId, actionType });
+    if (existing) return existing;
+  }
+
+  let draft: AgentDraft;
+  try {
+    draft = await store.createActionDraft({
+      agentId,
+      accountId,
+      actionType,
+      payload: parsed.payload,
+      dedupeKey: dedupeKey ?? undefined,
+      prospectId: prospectId ?? undefined,
+    });
+  } catch (error) {
+    if (dedupeKey && isDuplicateKeyError(error)) {
+      const existing = await store.findActionDraftByDedupe(dedupeKey);
+      if (existing) return existing;
+    }
+    throw error;
+  }
 
   await logAdminAction({
     actor: `agent:${agentId}`,
     action: 'action.draft',
     entityType: accountId ? 'account' : 'agent',
     entityId: accountId ?? agentId,
-    details: { draftId: draft.id, actionType },
+    details: { draftId: draft.id, actionType, dedupeKey, prospectId },
   });
 
   return draft;

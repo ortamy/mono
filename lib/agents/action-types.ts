@@ -32,6 +32,12 @@ export const MAX_ACTION_SUBJECT = 200;
 export const MAX_ACTION_EMAIL = 254;
 /** Потолок chat_id Telegram (в реальности — до 20 символов). */
 export const MAX_CHAT_ID = 64;
+/**
+ * Потолок ключа идемпотентности. Ключ строит сервер (см. `lib/outreach`), а не
+ * модель: `outreach:<campaign>:<prospectId>:step1` укладывается в 200 символов
+ * с большим запасом, а более длинный ключ — уже ошибка вызывающей стороны.
+ */
+export const MAX_DEDUPE_KEY = 200;
 
 /* -------------------------------------------------------------------------- */
 /* Payload                                                                    */
@@ -134,6 +140,16 @@ export interface AgentDraft {
   actionType: ActionType;
   payload: ActionPayload;
   status: ActionStatus;
+  /**
+   * Ключ идемпотентности, вычисленный сервером. `null` — старая строка или
+   * действие, которому ключ не нужен (черновики жизненного цикла).
+   */
+  dedupeKey: string | null;
+  /**
+   * Проспект, которому адресован аутрич-черновик. `null` — внутреннее действие
+   * или сообщение клиенту (`accountId`).
+   */
+  prospectId: string | null;
   /** Причина последней неудачной попытки исполнения. */
   error: string | null;
   executedAt: string | null;

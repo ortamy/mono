@@ -327,6 +327,22 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'critical',
     frequency: 'Daily',
   },
+  /* ------------------------- Outreach MVP (044, 2026) ---------------------- */
+  /*
+   * Пишет не отчёт, а пакет первых сообщений холодным проспектам. Отправки нет:
+   * черновик уходит в Telegram администратора (`TELEGRAM_CHAT_ID`), человек
+   * копирует текст и отправляет вручную. Поэтому `critical` — это деньги.
+   */
+  {
+    slug: 'outreach-hunter',
+    name: 'Outreach Agent (Hunter)',
+    description:
+      'Собирает базу клиник и готовит персональные первые сообщения для ручной отправки: черновики уходят в Telegram администратора.',
+    status: 'idle',
+    category: 'internal',
+    priority: 'critical',
+    frequency: 'Daily',
+  },
   /* ---------------------- Клиентские агенты (SaaS) ----------------------- */
   /*
    * Эти агенты работают не на студию, а на бизнес клиента (миграция 041).
@@ -426,6 +442,13 @@ const SEED_TASKS: SeedTask[] = [
     agentSlug: 'sales-closer',
     name: 'Проанализировать последние заявки',
     instruction: 'Проанализируй последние заявки, квалифицируй их и напиши черновики ответов.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'outreach-hunter',
+    name: 'Подготовить пакет первых сообщений для проспектов',
+    instruction:
+      'Собери персональные первые сообщения для базы клиник. Карточка показывает только отчёт; черновики создаёт CLI: npm run outreach:draft -- --limit 10.',
     schedule: 'manual',
   },
   {
@@ -1613,6 +1636,8 @@ interface ActionQueueRow {
   error: string | null;
   executed_at: string | null;
   created_at: string;
+  dedupe_key?: string | null;
+  prospect_id?: string | null;
 }
 
 /**
@@ -1636,6 +1661,9 @@ function mapActionDraftRow(row: ActionQueueRow): AgentDraft | null {
     actionType: row.action_type,
     payload: row.payload as ActionPayload,
     status: row.status,
+    // До миграции 044 колонок нет: старые строки читаются как null, а не падают.
+    dedupeKey: row.dedupe_key ?? null,
+    prospectId: row.prospect_id ?? null,
     error: row.error,
     executedAt: row.executed_at,
     createdAt: row.created_at,
@@ -1661,6 +1689,13 @@ export interface CreateActionDraftInput {
   accountId: string | null;
   actionType: ActionType;
   payload: ActionPayload;
+  /**
+   * Серверный ключ идемпотентности (миграция 044). `null` — обычное действие
+   * жизненного цикла: для него дедупликацию делает `findPendingActionDraft`.
+   */
+  dedupeKey?: string | null;
+  /** Проспект аутрича; null для внутренних действий и сообщений клиенту. */
+  prospectId?: string | null;
 }
 
 /** Создать черновик в статусе `pending`. */
@@ -1670,15 +1705,22 @@ export async function createActionDraft(input: CreateActionDraftInput): Promise<
   if (await isSupabaseReady()) {
     const client = serviceClient();
     if (!client) throw new Error('Supabase client is not configured');
+    // Колонки 044 добавляем в insert только когда они реально нужны: на базе без
+    // миграции PostgREST отклонил бы неизвестное поле, и черновики жизненного
+    // цикла перестали бы создаваться до применения 044.
+    const row: Record<string, unknown> = {
+      agent_id: input.agentId,
+      account_id: input.accountId,
+      action_type: input.actionType,
+      status: 'pending',
+      payload: input.payload,
+    };
+    if (input.dedupeKey !== undefined && input.dedupeKey !== null) row.dedupe_key = input.dedupeKey;
+    if (input.prospectId !== undefined && input.prospectId !== null) row.prospect_id = input.prospectId;
+
     const { data, error } = await client
       .from('action_queue')
-      .insert({
-        agent_id: input.agentId,
-        account_id: input.accountId,
-        action_type: input.actionType,
-        status: 'pending',
-        payload: input.payload,
-      })
+      .insert(row)
       .select('*')
       .single();
     if (error) throw new Error(`action draft insert failed: ${error.message}`);
@@ -1697,6 +1739,8 @@ export async function createActionDraft(input: CreateActionDraftInput): Promise<
     actionType: input.actionType,
     payload: input.payload,
     status: 'pending',
+    dedupeKey: input.dedupeKey ?? null,
+    prospectId: input.prospectId ?? null,
     error: null,
     executedAt: null,
     createdAt,
@@ -1791,6 +1835,40 @@ export async function findPendingActionDraft(input: {
           draft.status === 'pending' &&
           draft.accountId === input.accountId,
       ) ?? null
+  );
+}
+
+/**
+ * Черновик по серверному ключу идемпотентности (миграция 044).
+ *
+ * Возвращает строку **любого** статуса: `draftAction` решает по ней, создавать
+ * ли новый черновик. Pending — вернуть существующий (повторный запуск),
+ * approved — не создавать (сообщение уже доставлено), rejected — создать новый
+ * после правки промпта.
+ *
+ * Ключ хранится и для старых строк как null; фильтр по null бессмысленен,
+ * поэтому вызывающая сторона обязана передать непустой ключ.
+ */
+export async function findActionDraftByDedupe(dedupeKey: string): Promise<AgentDraft | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    const { data, error } = await client
+      .from('action_queue')
+      .select('*')
+      .eq('dedupe_key', dedupeKey)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(`action dedupe lookup failed: ${error.message}`);
+    return data ? mapActionDraftRow(data as ActionQueueRow) : null;
+  }
+
+  return (
+    readJsonArray<AgentDraft>(ACTION_QUEUE_FILE)
+      .filter(isFileActionDraft)
+      .filter((draft) => draft.dedupeKey === dedupeKey)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
   );
 }
 

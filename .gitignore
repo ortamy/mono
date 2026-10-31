@@ -81,3 +81,11 @@ refs/
 /data/payments.json.tmp
 /data/admin-actions.json
 /data/admin-actions.json.tmp
+# Аутрич MVP: база проспектов и очередь действий в файловом режиме.
+# На проде они лежат в Supabase (миграция 044), локально — в data/.
+/data/outreach-prospects.json
+/data/outreach-prospects.json.tmp
+/data/action-queue.json
+/data/action-queue.json.tmp
+# Входные списки клиник содержат контакты — в git им не место.
+/outreach/

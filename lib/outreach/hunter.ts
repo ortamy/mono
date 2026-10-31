@@ -1,0 +1,278 @@
+import { callAgentText, type AgentLlmProvider } from '@/lib/agents/llm';
+import * as store from '@/lib/agents/store';
+import { draftAction } from '@/lib/agents/tools/action-tools';
+
+import { fetchSiteFacts } from './enrich';
+import {
+  buildHunterPrompt,
+  composeRelayText,
+  hasOutreachContact,
+  outreachDedupeKey,
+  validateHunterDraft,
+} from './prompt';
+import { listProspects, updateProspectFacts, updateProspectStatus } from './prospects';
+import type { OutreachProspect } from './types';
+
+/**
+ * Пакет черновиков для аутрича.
+ *
+ * Модель пишет тело, сервер собирает заголовок и ставит `send_telegram` в
+ * очередь действий. Отправки нет: исполнитель доставит текст в Telegram
+ * администратора (`TELEGRAM_CHAT_ID`), человек скопирует его и отправит вручную.
+ *
+ * Идемпотентность: ключ `outreach:<campaign>:<prospectId>:stepN`. Перед вызовом
+ * модели проверяем, нет ли уже pending/approved черновика — это экономит токены
+ * и защищает от повторной постановки после перезапуска скрипта.
+ *
+ * Ошибка одного проспекта не роняет пакет: он остаётся `new`, попадает в отчёт
+ * с причиной, а остальные обрабатываются.
+ */
+
+export const HUNTER_SLUG = 'outreach-hunter';
+
+export interface DraftBatchOptions {
+  /** Сколько проспектов обработать за запуск. */
+  limit?: number;
+  /** Сходить на сайт за заголовком/description, если фактов ещё нет. */
+  enrich?: boolean;
+  /** Только сгенерировать тексты, ничего не писать в очередь и в статусы. */
+  preview?: boolean;
+  /** Шаг последовательности: 1 — первое касание. */
+  step?: number;
+}
+
+export type DraftBatchItemStatus = 'created' | 'existing' | 'preview' | 'failed';
+
+export interface DraftBatchItem {
+  prospectId: string;
+  companyName: string;
+  status: DraftBatchItemStatus;
+  draftId?: string;
+  /** Готовый текст «Ready to send to …» — для preview и для лога. */
+  relayText?: string;
+  provider?: AgentLlmProvider;
+  error?: string;
+}
+
+export interface DraftBatchResult {
+  items: DraftBatchItem[];
+  created: number;
+  existing: number;
+  preview: number;
+  failed: number;
+  /** Проспекты без телефона/Instagram/email: им некуда отправлять вручную. */
+  skipped: number;
+}
+
+function assertLlmConfigured(): void {
+  if (!process.env.OPENROUTER_API_KEY && !process.env.DEEPSEEK_API_KEY && !process.env.VIBECODE_API_KEY) {
+    throw new Error(
+      'Нет ни одного ключа LLM: задайте OPENROUTER_API_KEY, DEEPSEEK_API_KEY или VIBECODE_API_KEY в .env.local',
+    );
+  }
+}
+
+async function resolveHunterAgent(): Promise<{ id: string; slug: string }> {
+  const agents = await store.listAgents();
+  const agent = agents.find((row) => row.slug === HUNTER_SLUG);
+  if (!agent) {
+    throw new Error(
+      `Агент ${HUNTER_SLUG} не найден. Примените supabase/migrations/044_outreach_mvp.sql или проверьте SEED_AGENTS.`,
+    );
+  }
+  return { id: agent.id, slug: agent.slug };
+}
+
+interface Generation {
+  text: string;
+  provider: AgentLlmProvider;
+}
+
+async function generateDraft(prospect: OutreachProspect, correction: string): Promise<Generation> {
+  const prompt = buildHunterPrompt(prospect, correction);
+  const result = await callAgentText({
+    system: prompt.system,
+    user: prompt.user,
+    // Чуть выше базы: письмо должно звучать живо, но правила всё равно держат.
+    temperature: 0.7,
+    maxTokens: 400,
+  });
+  return { text: result.text, provider: result.provider };
+}
+
+/**
+ * Сгенерировать текст с одной повторной попыткой.
+ *
+ * Вторая попытка получает список ошибок валидатора. Это дешевле, чем оставить
+ * проспекта без черновика из-за одного лишнего числа.
+ */
+async function generateValidated(
+  prospect: OutreachProspect,
+): Promise<{ ok: true; text: string; provider: AgentLlmProvider } | { ok: false; errors: string[] }> {
+  const first = await generateDraft(prospect, '');
+  const firstCheck = validateHunterDraft(first.text, prospect.locale);
+  if (firstCheck.ok) return { ok: true, text: firstCheck.text, provider: first.provider };
+
+  const second = await generateDraft(prospect, firstCheck.errors.join('; '));
+  const secondCheck = validateHunterDraft(second.text, prospect.locale);
+  if (secondCheck.ok) return { ok: true, text: secondCheck.text, provider: second.provider };
+
+  return { ok: false, errors: secondCheck.errors };
+}
+
+/** Проспект с фактами, если включено обогащение и сайт ещё не читали. */
+async function withFacts(prospect: OutreachProspect, enrich: boolean): Promise<OutreachProspect> {
+  if (!enrich || prospect.siteTitle || prospect.siteDescription || !prospect.website) return prospect;
+
+  const facts = await fetchSiteFacts(prospect.website);
+  if (!facts.title && !facts.description) return prospect;
+
+  try {
+    await updateProspectFacts(prospect.id, facts);
+  } catch (error) {
+    // Факты — улучшение, а не условие: черновик можно писать и без них.
+    console.warn(
+      '[outreach/hunter] facts save failed:',
+      error instanceof Error ? error.message.slice(0, 200) : error,
+    );
+  }
+
+  return { ...prospect, siteTitle: facts.title, siteDescription: facts.description };
+}
+
+export async function draftBatch(options: DraftBatchOptions = {}): Promise<DraftBatchResult> {
+  const limit = Math.min(Math.max(options.limit ?? 5, 1), 25);
+  const step = Math.max(1, Math.floor(options.step ?? 1));
+  const preview = options.preview === true;
+
+  assertLlmConfigured();
+
+  /**
+   * Тянем с запасом: часть проспектов из OSM/CSV идёт без телефона и Instagram,
+   * и после фильтра контактов от первой пятёрки может остаться один. Пакет
+   * должен собрать `limit` черновиков, а не «сколько получилось из первых строк».
+   */
+  const poolLimit = Math.min(limit * 10, 200);
+  const prospects = await listProspects({ status: 'new', limit: poolLimit });
+  const result: DraftBatchResult = {
+    items: [],
+    created: 0,
+    existing: 0,
+    preview: 0,
+    failed: 0,
+    skipped: 0,
+  };
+
+  if (prospects.length === 0) return result;
+
+  const agent = preview ? null : await resolveHunterAgent();
+  let processed = 0;
+
+  for (const initial of prospects) {
+    if (processed >= limit) break;
+
+    const prospect = await withFacts(initial, options.enrich === true);
+    const dedupeKey = outreachDedupeKey(prospect, step);
+
+    if (!hasOutreachContact(prospect)) {
+      // Помечаем, чтобы следующая пачка не начиналась с тех же пустых строк.
+      // Если контакт появится позже, строку можно вернуть в `new` вручную.
+      try {
+        await updateProspectStatus(prospect.id, 'skipped');
+      } catch (error) {
+        console.warn(
+          '[outreach/hunter] skip status update failed:',
+          error instanceof Error ? error.message.slice(0, 200) : error,
+        );
+      }
+      result.skipped += 1;
+      continue;
+    }
+
+    if (!preview) {
+      const existing = await store.findActionDraftByDedupe(dedupeKey);
+      if (existing && existing.status !== 'rejected') {
+        result.items.push({
+          prospectId: prospect.id,
+          companyName: prospect.companyName,
+          status: 'existing',
+          draftId: existing.id,
+        });
+        result.existing += 1;
+        processed += 1;
+        continue;
+      }
+    }
+
+    try {
+      const generated = await generateValidated(prospect);
+      if (!generated.ok) {
+        result.items.push({
+          prospectId: prospect.id,
+          companyName: prospect.companyName,
+          status: 'failed',
+          error: `Валидатор: ${generated.errors.join('; ')}`,
+        });
+        result.failed += 1;
+        processed += 1;
+        continue;
+      }
+
+      const relayText = composeRelayText(prospect, generated.text);
+
+      if (preview) {
+        result.items.push({
+          prospectId: prospect.id,
+          companyName: prospect.companyName,
+          status: 'preview',
+          relayText,
+          provider: generated.provider,
+        });
+        result.preview += 1;
+        processed += 1;
+        continue;
+      }
+
+      if (!agent) throw new Error('Агент не разрешён в режиме preview');
+
+      const draft = await draftAction(
+        agent.id,
+        null,
+        'send_telegram',
+        { kind: 'send_telegram', text: relayText },
+        { dedupeKey, prospectId: prospect.id },
+      );
+
+      try {
+        await updateProspectStatus(prospect.id, 'drafted');
+      } catch (error) {
+        console.warn(
+          '[outreach/hunter] status update failed:',
+          error instanceof Error ? error.message.slice(0, 200) : error,
+        );
+      }
+
+      result.items.push({
+        prospectId: prospect.id,
+        companyName: prospect.companyName,
+        status: 'created',
+        draftId: draft.id,
+        relayText,
+        provider: generated.provider,
+      });
+      result.created += 1;
+      processed += 1;
+    } catch (error) {
+      result.items.push({
+        prospectId: prospect.id,
+        companyName: prospect.companyName,
+        status: 'failed',
+        error: error instanceof Error ? error.message.slice(0, 300) : 'неизвестная ошибка',
+      });
+      result.failed += 1;
+      processed += 1;
+    }
+  }
+
+  return result;
+}
