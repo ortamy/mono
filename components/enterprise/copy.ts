@@ -62,17 +62,6 @@ export const enterpriseCopy = {
       'A multi-agent operating layer for 100+ employee companies: deterministic execution, human approval on every irreversible action, and an audit trail your CTO can defend.',
   },
 
-  nav: {
-    links: [
-      { label: 'Problem', href: '#problem' },
-      { label: 'Architecture', href: '#architecture' },
-      { label: 'Engagements', href: '#engagements' },
-    ],
-    cta: { label: 'Start discovery', href: ENTERPRISE_TELEGRAM } satisfies EnterpriseCta,
-    themeDark: 'Switch to dark theme',
-    themeLight: 'Switch to light theme',
-  },
-
   hero: {
     badge: 'Enterprise Agentic OS',
     titleLead: 'Stop hiring.',

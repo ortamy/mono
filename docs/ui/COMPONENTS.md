@@ -383,13 +383,17 @@ directly →» — утверждённые строки и исключение
 | `SolutionSection` | пять шагов Intent → Orchestrator → Sub-agents → Human approver → Execution; approval-шаг — единственная инверсная карточка |
 | `PricingSection` | Discovery $10k → Implementation from $100k → Retainer $10k+/mo |
 | `FinalCta` | единственный полностью инверсный блок на странице |
-| `EnterpriseHeader`, `EnterpriseFooter` | локальный хром кампании |
+| `EnterpriseFooter` | английский подвал кампании: юридические ссылки и прямой канал |
 | `Reveal` | client-обёртка Framer Motion для scroll-reveal |
 
-**Почему свой хром.** Общий `SiteHeader` — хром всего сайта: русские пункты
-меню, переключатель локали и ссылки на разделы `/en`. Для outbound-кампании
-нужен минимальный английский хром с якорями страницы и одним CTA, поэтому у
-`/enterprise` свой header/footer, а не переопределение глобального.
+**Общая шапка.** `/enterprise` рендерит тот же `SiteHeader`
+(`components/site-header-server.tsx`), что и остальные страницы: бургер-меню,
+переключатель языка и тема — часть хрома сайта, а не настройка кампании.
+`langFromPathname` и proxy считают маршрут английским, поэтому шапка на нём
+английская, а `lib/sections.ts` подписывает логотип «mono. / enterprise».
+Локального header у страницы больше нет; в подвале остаётся
+`EnterpriseFooter` — короткий английский набор юридических ссылок и один
+прямой канал.
 
 **Тёмный мокап.** `AgentNetwork` ставит `data-theme="dark"` и класс
 `agentos-dark-scope` на рамку дашборда: экран остаётся тёмным в обеих темах

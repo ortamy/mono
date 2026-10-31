@@ -85,12 +85,17 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has three groups', ru.length === 3, String(ru.length));
-// 13 = 5+3+5. 2026-10-30: добавлен пункт «Agentic AI» (/agentic) в «Продукт»;
-// раньше «Цены» и «Кейсы» расширили меню до 12, теперь кампанийный лендинг тоже в нём.
-// RU-версия — каноническая, английская — /en/agentic.
-// 14 = 6+3+5. 2026-10-31: добавлен флагманский Agent OS (/agent-os) первым
-// пунктом «Продукта» — он выделен как featured и ведёт на отдельный оффер.
-check('menu covers 14 sections', ru.flatMap((g) => g.links).length === 14);
+// 15 = 7+3+5. 2026-10-30: в «Продукт» добавлен кампанийный «Agentic AI»
+// (/agentic); 2026-10-31: первым пунктом стал флагманский Agent OS
+// (/agent-os), а сразу под ним — /enterprise, английский high-ticket лендинг
+// без /en-пары. Оба пункта дают enterprise-офферу вход из общего меню.
+check('menu covers 15 sections', ru.flatMap((g) => g.links).length === 15);
+check(
+  'menu links the enterprise landing under Agent OS',
+  ru[0].links.some((l) => l.label === 'Enterprise' && l.href === '/enterprise') &&
+    ru[0].links.findIndex((l) => l.href === '/agent-os') + 1 ===
+      ru[0].links.findIndex((l) => l.href === '/enterprise'),
+);
 check(
   'menu links the Agent OS flagship',
   ru.flatMap((g) => g.links).some((l) => l.label === 'Agent OS' && l.href === '/agent-os' && l.featured && l.badge === 'Enterprise'),
@@ -123,19 +128,29 @@ check(
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has three groups', en.length === 3, String(en.length));
-check('en menu covers 12 sections', enLinks.length === 12, String(enLinks.length));
+check('en menu covers 13 sections', enLinks.length === 13, String(enLinks.length));
 check(
   'EN menu links the Agent OS flagship',
   enLinks.some((l) => l.label === 'Agent OS' && l.href === '/en/agent-os' && l.featured && l.badge === 'Enterprise'),
+);
+// /enterprise — английский лендинг на корневом пути: у него нет /en-двойника,
+// поэтому пункт ведёт на /enterprise, а не на выдуманный /en/enterprise.
+check(
+  'EN menu links the enterprise landing under Agent OS',
+  enLinks.some((l) => l.label === 'Enterprise' && l.href === '/enterprise') &&
+    en[0].links.findIndex((l) => l.href === '/en/agent-os') + 1 ===
+      en[0].links.findIndex((l) => l.href === '/enterprise'),
 );
 check('EN menu links the voice AI page', enLinks.some((l) => l.label === 'Voice AI' && l.href === '/en/voice'));
 check('EN menu links the agentic landing', enLinks.some((l) => l.label === 'Agentic AI' && l.href === '/en/agentic'));
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
 // клиент с запада попадал в русский текст. Теперь /agentic — тоже пара RU/EN.
+// /enterprise — английский контент на каноническом корневом адресе, поэтому это
+// единственное исключение из префикса /en.
 check(
   'every EN menu href is English content',
-  enLinks.every((l) => l.href.startsWith('/en/')),
+  enLinks.every((l) => l.href.startsWith('/en/') || l.href === '/enterprise'),
   enLinks.map((l) => l.href).join(' '),
 );
 check(
@@ -420,6 +435,10 @@ check('developer has its own metadata', read('app/developer/page.tsx').includes(
 const PUBLIC_PAGES = [
   'app/agent-os/page.tsx',
   'app/en/agent-os/page.tsx',
+  // /enterprise — английский high-ticket лендинг: раньше у него была своя
+  // изолированная шапка без бургера и переключателя языка. Теперь это общий
+  // SiteHeader, как у /agent-os, и контракт сторожит тот же список.
+  'app/enterprise/page.tsx',
   'app/page.tsx',
   'app/about/page.tsx',
   'app/audit/page.tsx',
@@ -488,6 +507,14 @@ check(
   'no EN page disappears from the header contract',
   missingPublicPages.every((file) => file.startsWith('app/en/')),
   missingPublicPages.join(' '),
+);
+// /enterprise больше не несёт собственный header: меню, язык и тема живут в
+// одной шапке сайта. Возврат локального EnterpriseHeader снова спрятал бы
+// бургер с enterprise-лендинга, поэтому это сторожится отдельно.
+check(
+  'enterprise page has no isolated header',
+  read('app/enterprise/page.tsx').includes('SiteHeader') &&
+    !read('components/enterprise/ui.tsx').includes('EnterpriseHeader'),
 );
 
 const OLD_HEADERS = [

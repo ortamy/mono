@@ -3,21 +3,22 @@ import Hero from './hero';
 import PricingSection from './pricing-section';
 import ProblemSection from './problem-section';
 import SolutionSection from './solution-section';
-import { EnterpriseFooter, EnterpriseHeader } from './ui';
 
-/** Full English-only enterprise campaign page body. */
+/**
+ * Enterprise campaign body: sections only.
+ *
+ * Page chrome (header, main landmark, footer) is owned by
+ * app/enterprise/page.tsx, which renders the shared `SiteHeader` instead of the
+ * old page-local header.
+ */
 export default function EnterpriseLanding() {
   return (
     <>
-      <EnterpriseHeader />
-      <main id="main-content">
-        <Hero />
-        <ProblemSection />
-        <SolutionSection />
-        <PricingSection />
-        <FinalCta />
-      </main>
-      <EnterpriseFooter />
+      <Hero />
+      <ProblemSection />
+      <SolutionSection />
+      <PricingSection />
+      <FinalCta />
     </>
   );
 }

@@ -1,8 +1,5 @@
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
 import Logo from '@/components/logo';
-import ThemeToggle from '@/components/theme-toggle';
-import { cn } from '@/lib/utils';
 import { enterpriseCopy } from './copy';
 
 /**
@@ -46,71 +43,6 @@ export function SectionHeading({
         </p>
       ) : null}
     </>
-  );
-}
-
-/**
- * Campaign chrome for /enterprise.
- *
- * The shared SiteHeader derives its locale from the pathname; on /enterprise
- * that resolves to Russian, which would put a Russian menu and CTA on an
- * English page. This landing page therefore carries focused chrome: brand link,
- * three in-page anchors, theme toggle and one English CTA.
- */
-export function EnterpriseHeader() {
-  const { nav } = enterpriseCopy;
-  const cta = nav.cta;
-
-  return (
-    <header className="sticky top-0 z-40 border-b border-agentos-line bg-agentos-bg">
-      <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-4 px-5 sm:px-8">
-        <Link
-          href="/en"
-          aria-label="mono. — home"
-          className="whitespace-nowrap text-[16px] font-semibold tracking-[-0.6px] text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
-        >
-          <Logo
-            section="enterprise"
-            mutedClassName="text-agentos-subtle"
-            sectionClassName="hidden sm:inline"
-          />
-        </Link>
-
-        <nav aria-label="Enterprise" className="hidden items-center gap-7 lg:flex">
-          {nav.links.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="text-[13px] text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <ThemeToggle labelDark={nav.themeDark} labelLight={nav.themeLight} />
-          <a
-            href={cta.href}
-            target="_blank"
-            rel="noreferrer"
-            className={cn(
-              'group inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-agentos-inverseInk',
-              'transition-colors hover:bg-agentos-graphite',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg',
-            )}
-          >
-            {cta.label}
-            <ArrowUpRight
-              size={14}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
-          </a>
-        </div>
-      </div>
-    </header>
   );
 }
 

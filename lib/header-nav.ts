@@ -56,6 +56,11 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // /agent-os — флагманский Enterprise-продукт. Стоит первым и выделен
         // в меню, потому что это отдельный оффер, а не ещё один SMB-лендинг.
         { label: 'Agent OS', href: '/agent-os', badge: 'Enterprise', featured: true },
+        // /enterprise — отдельный английский high-ticket лендинг. Пары RU/EN у
+        // него нет (адрес канонический, без /en-префикса), но это публичная
+        // точка входа для enterprise-клиентов, поэтому пункт стоит в «Продукте»
+        // сразу под флагманом.
+        { label: 'Enterprise', href: '/enterprise' },
         { label: 'Консьерж', href: '/concierge' },
         { label: 'Агенты', href: '/agents' },
         // /agentic — кампанийный лендинг Agentic AI. RU-версия каноническая,
@@ -111,6 +116,10 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // /agent-os is the flagship Enterprise offer; its EN twin lives under
         // /en/agent-os, so the English menu stays all-English.
         { label: 'Agent OS', href: '/en/agent-os', badge: 'Enterprise', featured: true },
+        // /enterprise is an English-only landing page that lives at the root
+        // path (outbound campaign target, no /en twin), so the EN menu keeps it
+        // as-is instead of inventing /en/enterprise.
+        { label: 'Enterprise', href: '/enterprise' },
         { label: 'Concierge', href: '/en/concierge' },
         { label: 'Agents', href: '/en/agents' },
         // Английская копия /agentic живёт под /en/agentic — EN-меню остаётся

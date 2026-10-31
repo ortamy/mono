@@ -66,6 +66,10 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // отдельный продуктовый таб «Agent OS».
   ['/en/agent-os', { label: null, tone: 'light' }],
   ['/agent-os', { label: null, tone: 'light' }],
+  // /enterprise — английский high-ticket лендинг без /en-префикса. Отдельного
+  // продуктового таба в шапке у него нет, поэтому раздел подписан в логотипе:
+  // иначе страница выглядела бы главной студией.
+  ['/enterprise', { label: 'enterprise', tone: 'light' }],
   // Английский блог живёт отдельно: без этой строки /en/blog/* попадал в
   // FALLBACK, и в шапке пропадала подпись раздела.
   ['/en/blog', { label: 'blog', tone: 'light' }],
