@@ -11,7 +11,21 @@ import { FREE_TRIAL_MESSAGES } from '@/data/agent-packages';
  * прежними — они получают данные пропсами из components/dashboard/dashboard-shell.
  */
 
+/** Вкладки SMB-кабинета (free/start/growth): текущий вид, без Control Plane. */
 export type DashboardTabId = 'overview' | 'knowledge' | 'dialogs' | 'leads' | 'integrations' | 'settings';
+
+/**
+ * Вкладки enterprise-кабинета.
+ *
+ * Набор зависит от тарифа, а не от адреса: enterprise не «получает больше
+ * вкладок», он получает другой продукт — Control Plane, агентов и проекты
+ * вместо базы знаний, диалогов, лидов и интеграций. Общие у режимов только
+ * «Обзор» и «Настройки».
+ */
+export type EnterpriseTabId = 'overview' | 'control-plane' | 'agents' | 'projects' | 'settings';
+
+/** Любая вкладка кабинета: конкретный набор выбирает режим по тарифу. */
+export type DashboardViewId = DashboardTabId | EnterpriseTabId;
 
 export type DialogRole = 'client' | 'agent';
 

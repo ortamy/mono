@@ -28,6 +28,19 @@ const KEY_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 export type AccountPlan = 'free' | 'start' | 'growth' | 'enterprise';
 
 /**
+ * Enterprise-тариф — единственный, который включает Control Plane.
+ *
+ * Отдельная функция, а не сравнение `plan === 'enterprise'` по месту: режим
+ * кабинета (сайдбар, стартовая вкладка, монтирование консоли) читают и
+ * серверный снимок, и dev-переключатель, и оба обязаны понимать «enterprise»
+ * одинаково. `unknown` в аргументе — на случай старых записей и мок-стора, где
+ * поле могло не дойти: любой чужой тариф трактуется как SMB, а не как enterprise.
+ */
+export function isEnterprisePlan(plan: AccountPlan | string | null | undefined): boolean {
+  return plan === 'enterprise';
+}
+
+/**
  * Роль аккаунта клиента.
  *
  * `admin` даёт ссылку на /admin в меню профиля (шапка). Сама админка остаётся

@@ -15,6 +15,15 @@
  */
 
 import type { Language } from './i18n';
+import type {
+  EnterpriseAgentSlug,
+  EnterpriseAgentStatus,
+  EnterpriseApprovalId,
+  EnterprisePolicyId,
+  EnterpriseProjectId,
+  EnterpriseProjectPhase,
+  EnterpriseRisk,
+} from './enterprise-dashboard-mock';
 
 /** Кусок текста инструкции: обычный текст, инлайн-код или выделение. */
 export type GuideToken = { kind: 'text' | 'code' | 'strong'; value: string };
@@ -35,6 +44,10 @@ export interface DashboardMessages {
     leads: string;
     integrations: string;
     settings: string;
+    /** Enterprise-навигация: в SMB-режиме эти пункты не рендерятся. */
+    'control-plane': string;
+    agents: string;
+    projects: string;
     setupWizard: string;
     support: string;
     backToSite: string;
@@ -55,6 +68,9 @@ export interface DashboardMessages {
     languageRu: string;
     languageEn: string;
     languageSwitched: (label: string) => string;
+    /** Подписи переключателя темы: aria-label кнопки-иконки. */
+    themeDark: string;
+    themeLight: string;
   };
   /** Верхняя полоса с заголовком вкладки. */
   header: {
@@ -62,6 +78,9 @@ export interface DashboardMessages {
     badgeUnlimited: string;
     badgeExhausted: string;
     badgeRemaining: (remaining: number) => string;
+    /** Dev-переключатель тарифа: видимая метка и пункт «вернуть тариф аккаунта». */
+    simPlanLabel: string;
+    simPlanAccount: string;
   };
   /** Описание активной вкладки (заголовок берётся из nav). */
   tabs: {
@@ -71,6 +90,9 @@ export interface DashboardMessages {
     leads: string;
     integrations: string;
     settings: string;
+    'control-plane': string;
+    agents: string;
+    projects: string;
   };
   /** Пустые состояния вкладок. */
   empty: {
@@ -435,6 +457,100 @@ export interface DashboardMessages {
     announceCopied: string;
     announceFailed: string;
   };
+  /**
+   * Enterprise-режим кабинета (`plan === 'enterprise'`).
+   *
+   * Проза живёт здесь, цифры — в `lib/enterprise-dashboard-mock.ts`. Словари
+   * ссылаются на закрытые union'ы мок-данных, поэтому новый агент, политика
+   * или проект без перевода — ошибка TypeScript, а не английская строка
+   * посреди русского экрана.
+   */
+  enterprise: {
+    /** Честная плашка: агенты ещё не подключены к аккаунту. */
+    mockNote: string;
+    controlPlane: {
+      windowTitle: string;
+      live: string;
+      syncLabel: string;
+      kernel: {
+        title: string;
+        subtitle: string;
+        statusActive: string;
+        version: string;
+        load: string;
+        queue: string;
+        uptime: string;
+        p95: string;
+        tasks: string;
+      };
+      resources: {
+        title: string;
+        subtitle: string;
+        cpu: string;
+        memory: string;
+        tokens: string;
+        regions: string;
+      };
+      policy: {
+        title: string;
+        labels: Record<EnterprisePolicyId, string>;
+        enforced: string;
+        disabled: string;
+      };
+      hitl: {
+        title: string;
+        subtitle: string;
+        pending: (count: number) => string;
+        approve: string;
+        reject: string;
+        approved: string;
+        rejected: string;
+        emptyTitle: string;
+        emptyText: string;
+        risk: Record<EnterpriseRisk, string>;
+        waiting: (minutes: number) => string;
+        items: Record<EnterpriseApprovalId, { title: string; detail: string }>;
+      };
+      terminal: {
+        title: string;
+        subtitle: string;
+        live: string;
+        aria: string;
+      };
+    };
+    overview: {
+      metrics: {
+        tasks: string;
+        approvals: string;
+        agents: string;
+        uptime: string;
+        p95: string;
+        automations: string;
+      };
+      agentsTitle: string;
+      agentsText: string;
+      openConsole: string;
+      hoursSaved: (hours: number) => string;
+    };
+    agents: {
+      roles: Record<EnterpriseAgentSlug, string>;
+      status: Record<EnterpriseAgentStatus, string>;
+      load: string;
+      tasks: string;
+      success: string;
+      lastRun: string;
+    };
+    projects: {
+      names: Record<EnterpriseProjectId, { name: string; scope: string }>;
+      phases: Record<EnterpriseProjectPhase, string>;
+      progress: string;
+      retainer: string;
+      perMonth: string;
+      milestone: (days: number) => string;
+      nextMilestone: string;
+      milestoneDone: string;
+    };
+  };
   ui: {
     statusActive: string;
   };
@@ -451,6 +567,9 @@ const ru: DashboardMessages = {
     leads: 'Лиды',
     integrations: 'Интеграции',
     settings: 'Настройки',
+    'control-plane': 'Control Plane',
+    agents: 'Агенты',
+    projects: 'Проекты',
     setupWizard: 'Мастер настройки',
     support: 'Поддержка',
     backToSite: 'На сайт',
@@ -460,7 +579,7 @@ const ru: DashboardMessages = {
     sectionsAria: 'Разделы кабинета',
     sectionsMobileAria: 'Разделы кабинета — мобильные',
     accountFallback: 'Ваша компания',
-    plan: (plan) => `Тариф: ${plan}`,
+    plan: (plan) => `Тариф: ${plan === 'enterprise' ? 'Enterprise' : plan}`,
     footerBrand: 'mono. · кабинет клиента',
     footerSupport: 'Поддержка ↗',
     demoModeTitle: 'Демо-режим витрины.',
@@ -473,12 +592,16 @@ const ru: DashboardMessages = {
     languageRu: 'Русский',
     languageEn: 'English',
     languageSwitched: (label) => `Язык интерфейса: ${label}`,
+    themeDark: 'Включить тёмную тему',
+    themeLight: 'Включить светлую тему',
   },
   header: {
     kicker: 'Кабинет клиента',
     badgeUnlimited: 'Безлимит',
     badgeExhausted: 'Лимит диалогов исчерпан',
     badgeRemaining: (remaining) => `Осталось ${remaining} диалогов`,
+    simPlanLabel: 'демо',
+    simPlanAccount: 'аккаунт',
   },
   tabs: {
     overview: 'Сводка по AI-консьержу: сколько диалогов он провёл и сколько заявок собрал за месяц.',
@@ -489,6 +612,9 @@ const ru: DashboardMessages = {
     integrations:
       'Вебхук для заявок и календарь занятости. Сложные системы подключаем по запросу.',
     settings: 'Реквизиты аккаунта, API-ключ и параметры виджета.',
+    'control-plane': 'Ядро, агенты и очередь одобрений: всё, что делает ваш оркестратор, на одном экране.',
+    agents: 'Агенты этого аккаунта: нагрузка, задачи и последний запуск.',
+    projects: 'Разработка под вас: этапы, готовность и ежемесячные ретейнеры.',
   },
   empty: {
     dialogsTitle: 'Список диалогов пока недоступен',
@@ -503,7 +629,7 @@ const ru: DashboardMessages = {
       free: 'Free',
       start: 'Старт',
       growth: 'Рост',
-      enterprise: 'Премиум',
+      enterprise: 'Enterprise',
     },
     planLabel: 'Тариф',
     dialogsLimitLabel: 'Лимит диалогов',
@@ -953,6 +1079,130 @@ const ru: DashboardMessages = {
     announceCopied: 'Скопировано в буфер обмена',
     announceFailed: 'Копирование недоступно — выделите текст вручную',
   },
+  enterprise: {
+    mockNote:
+      'Демо-данные: агенты ещё не подключены к аккаунту. Цифры показывают, как будет выглядеть ваша консоль.',
+    controlPlane: {
+      windowTitle: 'mono.control-plane',
+      live: 'в эфире',
+      syncLabel: 'обновлено 12 сек назад',
+      kernel: {
+        title: 'Ядро',
+        subtitle: 'Meta-Orchestrator',
+        statusActive: 'Активно',
+        version: 'версия',
+        load: 'Нагрузка',
+        queue: 'Очередь',
+        uptime: 'Аптайм',
+        p95: 'p95 ответа',
+        tasks: 'Задач сегодня',
+      },
+      resources: {
+        title: 'Ресурсы и политика',
+        subtitle: 'Контур клиента',
+        cpu: 'CPU',
+        memory: 'Память',
+        tokens: 'Токены сегодня',
+        regions: 'Регионы',
+      },
+      policy: {
+        title: 'Политики',
+        labels: {
+          confidence: 'Порог уверенности',
+          writes: 'Запись с одобрения',
+          pii: 'PII в логах',
+          budget: 'Лимит бюджета',
+        },
+        enforced: 'включено',
+        disabled: 'выключено',
+      },
+      hitl: {
+        title: 'HITL Gate',
+        subtitle: 'Одобрения от ваших агентов',
+        pending: (count) => `Ждут ${count}`,
+        approve: 'Одобрить',
+        reject: 'Отклонить',
+        approved: 'Одобрено',
+        rejected: 'Отклонено',
+        emptyTitle: 'Очередь пуста',
+        emptyText: 'Все действия агентов одобрены или не требуют человека.',
+        risk: { low: 'низкий', medium: 'средний', high: 'высокий' },
+        waiting: (minutes) => `Ждёт ${minutes} мин`,
+        items: {
+          'apr-2041': {
+            title: 'Отправить коммерческое предложение',
+            detail: 'sales-closer · Northwind Systems · $48 000',
+          },
+          'apr-2042': {
+            title: 'Вернуть средства по спору',
+            detail: 'support-concierge · заказ #8841 · $120',
+          },
+          'apr-2043': {
+            title: 'Записать лид в CRM',
+            detail: 'intake-router · Anna K. · источник: виджет',
+          },
+        },
+      },
+      terminal: {
+        title: 'Терминал',
+        subtitle: 'Ваши агенты, живой журнал',
+        live: 'live',
+        aria: 'Журнал выполнения агентов',
+      },
+    },
+    overview: {
+      metrics: {
+        tasks: 'Задач сегодня',
+        approvals: 'Ждут одобрения',
+        agents: 'Агенты онлайн',
+        uptime: 'Аптайм',
+        p95: 'p95 ответа',
+        automations: 'Автоматизаций за месяц',
+      },
+      agentsTitle: 'Активные агенты',
+      agentsText: 'Что сейчас делают агенты вашего контура.',
+      openConsole: 'Открыть консоль',
+      hoursSaved: (hours) => `Сэкономлено ${hours} ч ручной работы за месяц`,
+    },
+    agents: {
+      roles: {
+        'meta-orchestrator': 'Планирует задачи и распределяет их по агентам',
+        'intake-router': 'Принимает заявки и маршрутизирует их',
+        'sales-closer': 'Квалифицирует лиды и готовит ответы',
+        'support-concierge': 'Отвечает клиентам по базе знаний',
+        'link-keeper': 'Следит за ссылками и битыми страницами',
+        'seo-scout': 'Проверяет выдачу и метаданные',
+      },
+      status: { active: 'работает', idle: 'простаивает', waiting: 'ждёт одобрения' },
+      load: 'Нагрузка',
+      tasks: 'Задач сегодня',
+      success: 'Успешно',
+      lastRun: 'Последний запуск',
+    },
+    projects: {
+      names: {
+        'control-plane': {
+          name: 'Control Plane в кабинете',
+          scope: 'Терминал, граф агентов и HITL-очередь внутри вашего аккаунта.',
+        },
+        'data-layer': {
+          name: 'Единый слой данных',
+          scope: 'Нормализация заявок и диалогов из виджета, CRM и телефонии.',
+        },
+        'retainer-ops': {
+          name: 'Еженедельный ретейнер',
+          scope: 'Развитие агентов, дежурство и разбор инцидентов.',
+        },
+      },
+      phases: { discovery: 'Исследование', build: 'Разработка', live: 'В работе' },
+      progress: 'Готовность',
+      retainer: 'Ретейнер',
+      perMonth: 'в месяц',
+      milestone: (days) => `Веха через ${days} дн.`,
+      nextMilestone: 'Ближайшая веха',
+      milestoneDone: 'Веха пройдена',
+    },
+  },
   ui: {
     statusActive: 'Активен',
   },
@@ -969,6 +1219,9 @@ const en: DashboardMessages = {
     leads: 'Leads',
     integrations: 'Integrations',
     settings: 'Settings',
+    'control-plane': 'Control Plane',
+    agents: 'Agents',
+    projects: 'Projects',
     setupWizard: 'Setup wizard',
     support: 'Support',
     backToSite: 'Back to site',
@@ -978,7 +1231,7 @@ const en: DashboardMessages = {
     sectionsAria: 'Dashboard sections',
     sectionsMobileAria: 'Dashboard sections — mobile',
     accountFallback: 'Your company',
-    plan: (plan) => `Plan: ${plan}`,
+    plan: (plan) => `Plan: ${plan === 'enterprise' ? 'Enterprise' : plan}`,
     footerBrand: 'mono. · client dashboard',
     footerSupport: 'Support ↗',
     demoModeTitle: 'Showcase demo mode.',
@@ -991,12 +1244,16 @@ const en: DashboardMessages = {
     languageRu: 'Russian',
     languageEn: 'English',
     languageSwitched: (label) => `Interface language: ${label}`,
+    themeDark: 'Switch to dark theme',
+    themeLight: 'Switch to light theme',
   },
   header: {
     kicker: 'Client dashboard',
     badgeUnlimited: 'Unlimited',
     badgeExhausted: 'Conversation limit reached',
     badgeRemaining: (remaining) => `${remaining} conversations left`,
+    simPlanLabel: 'dev',
+    simPlanAccount: 'account',
   },
   tabs: {
     overview: 'How the AI concierge is doing: conversations handled and leads collected this month.',
@@ -1007,6 +1264,9 @@ const en: DashboardMessages = {
     integrations:
       'A lead webhook and a busy-calendar feed. Complex systems are connected on request.',
     settings: 'Account details, API key and widget settings.',
+    'control-plane': 'Kernel, agents and the approval queue: everything your orchestrator does on one screen.',
+    agents: 'This account’s agents: load, tasks and last run.',
+    projects: 'Custom development for you: phases, progress and monthly retainers.',
   },
   empty: {
     dialogsTitle: 'The conversation list is not available yet',
@@ -1021,7 +1281,7 @@ const en: DashboardMessages = {
       free: 'Free',
       start: 'Starter',
       growth: 'Growth',
-      enterprise: 'Premium',
+      enterprise: 'Enterprise',
     },
     planLabel: 'Plan',
     dialogsLimitLabel: 'Conversation limit',
@@ -1460,6 +1720,130 @@ const en: DashboardMessages = {
     failed: 'Could not copy',
     announceCopied: 'Copied to clipboard',
     announceFailed: 'Copying is unavailable — select the text manually',
+  },
+  enterprise: {
+    mockNote:
+      'Demo data: agents are not connected to this account yet. The numbers show what your console will look like.',
+    controlPlane: {
+      windowTitle: 'mono.control-plane',
+      live: 'live',
+      syncLabel: 'synced 12 sec ago',
+      kernel: {
+        title: 'Kernel',
+        subtitle: 'Meta-Orchestrator',
+        statusActive: 'Active',
+        version: 'version',
+        load: 'Load',
+        queue: 'Queue',
+        uptime: 'Uptime',
+        p95: 'p95 latency',
+        tasks: 'Tasks today',
+      },
+      resources: {
+        title: 'Resource allocation & policy',
+        subtitle: 'Client tenant',
+        cpu: 'CPU',
+        memory: 'Memory',
+        tokens: 'Tokens today',
+        regions: 'Regions',
+      },
+      policy: {
+        title: 'Policies',
+        labels: {
+          confidence: 'Confidence floor',
+          writes: 'Writes need approval',
+          pii: 'PII in logs',
+          budget: 'Budget cap',
+        },
+        enforced: 'enforced',
+        disabled: 'off',
+      },
+      hitl: {
+        title: 'HITL Gate',
+        subtitle: 'Approvals from your agents',
+        pending: (count) => `${count} pending`,
+        approve: 'Approve',
+        reject: 'Reject',
+        approved: 'Approved',
+        rejected: 'Rejected',
+        emptyTitle: 'Queue is clear',
+        emptyText: 'Every agent action has been approved or needs no human.',
+        risk: { low: 'low', medium: 'medium', high: 'high' },
+        waiting: (minutes) => `Waiting ${minutes} min`,
+        items: {
+          'apr-2041': {
+            title: 'Send the commercial proposal',
+            detail: 'sales-closer · Northwind Systems · $48,000',
+          },
+          'apr-2042': {
+            title: 'Refund a disputed order',
+            detail: 'support-concierge · order #8841 · $120',
+          },
+          'apr-2043': {
+            title: 'Write a lead to CRM',
+            detail: 'intake-router · Anna K. · source: widget',
+          },
+        },
+      },
+      terminal: {
+        title: 'Terminal',
+        subtitle: 'Your agents, live log',
+        live: 'live',
+        aria: 'Agent execution log',
+      },
+    },
+    overview: {
+      metrics: {
+        tasks: 'Tasks today',
+        approvals: 'Awaiting approval',
+        agents: 'Agents online',
+        uptime: 'Uptime',
+        p95: 'p95 latency',
+        automations: 'Automations this month',
+      },
+      agentsTitle: 'Active agents',
+      agentsText: 'What the agents in your tenant are doing right now.',
+      openConsole: 'Open console',
+      hoursSaved: (hours) => `${hours} h of manual work saved this month`,
+    },
+    agents: {
+      roles: {
+        'meta-orchestrator': 'Plans tasks and dispatches them to agents',
+        'intake-router': 'Takes incoming requests and routes them',
+        'sales-closer': 'Qualifies leads and drafts replies',
+        'support-concierge': 'Answers customers from the knowledge base',
+        'link-keeper': 'Watches links and broken pages',
+        'seo-scout': 'Checks search results and metadata',
+      },
+      status: { active: 'working', idle: 'idle', waiting: 'awaiting approval' },
+      load: 'Load',
+      tasks: 'Tasks today',
+      success: 'Success',
+      lastRun: 'Last run',
+    },
+    projects: {
+      names: {
+        'control-plane': {
+          name: 'Control Plane in your dashboard',
+          scope: 'Terminal, agent graph and HITL queue inside your account.',
+        },
+        'data-layer': {
+          name: 'Unified data layer',
+          scope: 'Normalizes leads and conversations from the widget, CRM and telephony.',
+        },
+        'retainer-ops': {
+          name: 'Weekly retainer',
+          scope: 'Agent development, on-call and incident review.',
+        },
+      },
+      phases: { discovery: 'Discovery', build: 'Build', live: 'Live' },
+      progress: 'Progress',
+      retainer: 'Retainer',
+      perMonth: 'per month',
+      milestone: (days) => `Milestone in ${days} days`,
+      nextMilestone: 'Next milestone',
+      milestoneDone: 'Milestone reached',
+    },
   },
   ui: {
     statusActive: 'Active',
