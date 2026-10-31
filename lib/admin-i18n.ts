@@ -40,6 +40,7 @@ export type AdminTabKey =
   | 'agents'
   | 'roadmap'
   | 'blog'
+  | 'content'
   | 'education';
 
 /** Ключи тарифов, статусов и способов оплаты — те же union'ы, что в lib/admin/types.ts. */
@@ -620,6 +621,37 @@ export interface AdminMessages {
     noticeRevision: string;
     noticeDraft: string;
   };
+  /**
+   * Вкладка «Контент»: календарь публикаций блога (/admin/content).
+   *
+   * Тексты только про расписание: данные (заголовки, даты) приходят из
+   * content/blog и переводятся отдельно — их пишет автор статьи.
+   */
+  contentCalendar: {
+    nextFourWeeks: string;
+    nextFourWeeksHint: string;
+    nextLegend: string;
+    weekLabel: (index: number) => string;
+    /** Подписи дат приходят уже отформатированными по локали. */
+    weekRange: (start: string, end: string) => string;
+    tuesday: string;
+    thursday: string;
+    free: string;
+    nextPost: string;
+    revisionBadge: string;
+    scheduledEmptyTitle: string;
+    scheduledEmptyText: string;
+    moreScheduled: (count: number) => string;
+    publishedHeading: string;
+    publishedHint: string;
+    publishedEmpty: string;
+    olderHidden: (count: number) => string;
+    openOnSite: string;
+    loading: string;
+    unavailable: string;
+    langRu: string;
+    langEn: string;
+  };
   /** Вкладка «Обучение»: инструкции, поиск и аккордеоны. */
   education: {
     heading: string;
@@ -940,6 +972,12 @@ const ru: AdminMessages = {
         title: 'Блог',
         description:
           'Статьи в Supabase: AI-черновик, ручная правка, публикация. Пост попадает на сайт сразу после сохранения.',
+      },
+      content: {
+        label: 'Контент',
+        title: 'Контент',
+        description:
+          'Календарь публикаций блога: что выйдет в ближайшие четыре недели и какие статьи уже на сайте.',
       },
       education: {
         label: 'Обучение',
@@ -1559,6 +1597,53 @@ const ru: AdminMessages = {
     noticeRevision: 'Сохранено как «Требует правок» — на сайте не появится, пока не исправите.',
     noticeDraft: 'Сохранено как черновик — на сайте не появится, пока не переключите статус.',
   },
+  contentCalendar: {
+    nextFourWeeks: 'Следующие 4 недели',
+    nextFourWeeksHint:
+      'Публикации по вторникам и четвергам. Если дни этой недели уже прошли, сетка начинается со следующей.',
+    nextLegend: 'Зелёная точка — ближайшая статья',
+    weekLabel: (index) => `Неделя ${index}`,
+    weekRange: (start, end) => `${start} — ${end}`,
+    tuesday: 'Вт',
+    thursday: 'Чт',
+    free: 'Свободно',
+    nextPost: 'Ближайшая публикация',
+    revisionBadge: 'На доработке',
+    scheduledEmptyTitle: 'Нет запланированных статей',
+    scheduledEmptyText:
+      'Добавьте дату в будущем во frontmatter MDX-файла в content/blog — статья появится в календаре.',
+    moreScheduled: (count) => {
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      const word =
+        mod10 === 1 && mod100 !== 11
+          ? 'статья'
+          : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+            ? 'статьи'
+            : 'статей';
+      return `Ещё ${count} ${word} в графике после этих недель`;
+    },
+    publishedHeading: 'Опубликовано',
+    publishedHint:
+      'Последние 10 статей, которые уже на сайте. Заголовок открывает страницу статьи.',
+    publishedEmpty: 'Опубликованных статей пока нет.',
+    olderHidden: (count) => {
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      const word =
+        mod10 === 1 && mod100 !== 11
+          ? 'статья'
+          : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+            ? 'статьи'
+            : 'статей';
+      return `Показаны 10 последних. Ещё ${count} ${word} раньше.`;
+    },
+    openOnSite: 'Открыть на сайте',
+    loading: 'Загружаем календарь…',
+    unavailable: 'API админки недоступен. Откройте серверную версию сайта.',
+    langRu: 'RU',
+    langEn: 'EN',
+  },
   education: {
     heading: 'Обучение',
     subtitle:
@@ -1856,6 +1941,12 @@ const en: AdminMessages = {
         title: 'Blog',
         description:
           'Articles in Supabase: AI draft, manual edit, publish. A post goes live right after saving.',
+      },
+      content: {
+        label: 'Content',
+        title: 'Content',
+        description:
+          'Blog publishing calendar: what goes live in the next four weeks and which posts are already on the site.',
       },
       education: {
         label: 'Learning',
@@ -2455,6 +2546,34 @@ const en: AdminMessages = {
     noticeActive: 'Published. The article is already on the site (cache cleared).',
     noticeRevision: 'Saved as “Needs revision” — it will not appear on the site until you fix it.',
     noticeDraft: 'Saved as a draft — it will not appear on the site until you change the status.',
+  },
+  contentCalendar: {
+    nextFourWeeks: 'Next 4 weeks',
+    nextFourWeeksHint:
+      'Posts go out on Tuesdays and Thursdays. If this week’s slots have passed, the grid starts next week.',
+    nextLegend: 'Green dot marks the next post',
+    weekLabel: (index) => `Week ${index}`,
+    weekRange: (start, end) => `${start} – ${end}`,
+    tuesday: 'Tue',
+    thursday: 'Thu',
+    free: 'Free',
+    nextPost: 'Next post',
+    revisionBadge: 'Needs revision',
+    scheduledEmptyTitle: 'No posts scheduled',
+    scheduledEmptyText:
+      'Add a future date to an MDX frontmatter in content/blog and the post will appear on the calendar.',
+    moreScheduled: (count) =>
+      count === 1 ? '1 more post on the schedule' : `${count} more posts on the schedule`,
+    publishedHeading: 'Published',
+    publishedHint: 'The last 10 posts already live on the site. A title opens the post page.',
+    publishedEmpty: 'No posts published yet.',
+    olderHidden: (count) =>
+      count === 1 ? '1 older post not shown' : `${count} older posts not shown`,
+    openOnSite: 'Open on the site',
+    loading: 'Loading the calendar…',
+    unavailable: 'The admin API is unavailable. Open the server version of the site.',
+    langRu: 'RU',
+    langEn: 'EN',
   },
   education: {
     heading: 'Learning',

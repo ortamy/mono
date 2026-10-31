@@ -9,6 +9,7 @@ import {
   BarChart3,
   Bot,
   Briefcase,
+  Calendar,
   CreditCard,
   FileText,
   GraduationCap,
@@ -36,6 +37,7 @@ import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
 import BlogPanel from './blog-panel';
 import { ClientsPanel } from './clients-panel';
+import ContentCalendarPanel from './content-calendar-panel';
 import CrmPanel from './crm-panel';
 import { DialogsPanel } from './dialogs-panel';
 import { LeadsPanel } from './leads-panel';
@@ -50,7 +52,7 @@ import RoadmapPanel from './roadmap';
 
 /**
  * Админка: вкладки — обзор, лиды, клиенты, партнёры, аналитика, задачи, агенты,
- * стратегия, блог и обучение.
+ * стратегия, блог, контент и обучение.
  *
  * Данные клиентов приходят только из защищённого /api/admin/overview после
  * проверки AdminGate. В исходниках страницы нет ни одного аккаунта: статический
@@ -83,6 +85,7 @@ export type AdminTabId =
   | 'agents'
   | 'roadmap'
   | 'blog'
+  | 'content'
   | 'education';
 
 interface TabDefinition {
@@ -105,6 +108,7 @@ const TABS: TabDefinition[] = [
   { id: 'agents', icon: Bot },
   { id: 'roadmap', icon: MapIcon },
   { id: 'blog', icon: FileText },
+  { id: 'content', icon: Calendar },
   { id: 'education', icon: GraduationCap },
 ];
 
@@ -118,6 +122,7 @@ function adminNextPath(path: string): string {
   if (path.startsWith('/admin/agents')) return '/admin/agents';
   if (path.startsWith('/admin/roadmap')) return '/admin/roadmap';
   if (path.startsWith('/admin/blog')) return '/admin/blog';
+  if (path.startsWith('/admin/content')) return '/admin/content';
   if (path.startsWith('/admin/education')) return '/admin/education';
   return '/admin';
 }
@@ -227,6 +232,13 @@ export default function AdminDashboard({
     if (tab === 'roadmap') {
       setActiveTab('roadmap');
       if (activeTab !== 'roadmap') router.push('/admin/roadmap');
+      return;
+    }
+    // «Контент» — отдельная страница календаря: держим адрес /admin/content,
+    // чтобы на вкладку можно было сослаться.
+    if (tab === 'content') {
+      setActiveTab('content');
+      if (activeTab !== 'content') router.push('/admin/content');
       return;
     }
     // «Обучение» — единственная вкладка со своим контентом: на остальных
@@ -529,6 +541,17 @@ export default function AdminDashboard({
             className="outline-none"
           >
             <BlogPanel active={activeTab === 'blog'} />
+          </div>
+
+          <div
+            id="admin-panel-content"
+            role="tabpanel"
+            aria-labelledby="admin-tab-content"
+            tabIndex={-1}
+            hidden={activeTab !== 'content'}
+            className="outline-none"
+          >
+            <ContentCalendarPanel active={activeTab === 'content'} />
           </div>
 
           <div

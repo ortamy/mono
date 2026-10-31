@@ -21,6 +21,8 @@ import type {
   PaymentMethod,
 } from './types';
 import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopicIdea } from '@/lib/blog-types';
+// Только тип: lib/admin/content-calendar.ts читает node:fs и в бандл попадать не должен.
+import type { ContentCalendarEntry } from './content-calendar';
 import type { Project, ProjectStatus, ProjectType, Retainer, RetainerStatus } from '@/lib/types';
 
 /**
@@ -695,6 +697,45 @@ export async function suggestAdminBlogTopics(input: {
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, topics: result.data.topics };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Контент-календарь                                                          */
+/* -------------------------------------------------------------------------- */
+
+export type AdminContentCalendarResult =
+  | { ok: true; today: string; published: ContentCalendarEntry[]; scheduled: ContentCalendarEntry[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * График публикаций блога для /admin/content.
+ *
+ * Читается отдельным запросом, а не в overview: календарь нужен только этой
+ * вкладке, и тянуть его на каждой странице админки незачем.
+ */
+export async function fetchAdminContentCalendar(): Promise<AdminContentCalendarResult> {
+  const result = await request<{
+    ok: true;
+    today: string;
+    published: ContentCalendarEntry[];
+    scheduled: ContentCalendarEntry[];
+  }>('/content-calendar', 'GET');
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API админки недоступен. Откройте серверную версию сайта.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+
+  return {
+    ok: true,
+    today: result.data.today,
+    published: result.data.published,
+    scheduled: result.data.scheduled,
+  };
 }
 
 /* -------------------------------------------------------------------------- */
