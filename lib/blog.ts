@@ -46,6 +46,27 @@ function getReviewStatus(reviewStatus: string | null | undefined): 'pass' | 'fai
   return reviewStatus === 'pass' || reviewStatus === 'fail' ? reviewStatus : null;
 }
 
+/**
+ * Статья запланирована на будущее: дата публикации ещё не наступила.
+ *
+ * Отложенная публикация живёт в git — дата в frontmatter MDX (или `created_at`
+ * в Supabase). Пока она в будущем, поста не должно быть ни в списке /blog, ни
+ * в sitemap.xml, ни на отдельной странице: иначе краулер найдёт «пустую»
+ * статью, а читатель — анонс, которого ещё нет. Поэтому фильтр стоит на всех
+ * публичных выборках (`getAllPosts`, `getAllPostsSync`, `getPostBySlug`).
+ *
+ * Админка (`getAllPostsAdmin`) фильтр не применяет: иначе запланированные
+ * статьи нельзя было бы увидеть и отредактировать до публикации.
+ *
+ * Некорректная дата (опечатка в frontmatter) не считается «будущим»: молча
+ * спрятать статью из-за битой даты хуже, чем показать её и заметить ошибку.
+ */
+export function isScheduledPost(post: { date: string }, now: Date = new Date()): boolean {
+  const publishedAt = new Date(post.date).getTime();
+  if (!Number.isFinite(publishedAt)) return false;
+  return publishedAt > now.getTime();
+}
+
 /** Supabase-строка → BlogPost. */
 function mapRowToPost(row: BlogPostRow): BlogPost {
   const content = str(row.content);
@@ -94,15 +115,20 @@ function readPostFile(filePath: string, includeAll = false): BlogPost | null {
   };
 }
 
-function filePosts(includeAll: boolean): BlogPost[] {
+function filePosts(
+  includeAll: boolean,
+  now: Date = new Date(),
+  includeScheduled = false,
+): BlogPost[] {
   if (!fs.existsSync(BLOG_DIR)) return [];
   const posts: BlogPost[] = [];
   for (const f of fs.readdirSync(BLOG_DIR).filter((name) => /\.mdx?$/.test(name))) {
     const post = readPostFile(path.join(BLOG_DIR, f), includeAll);
     if (post) posts.push(post);
   }
-  posts.sort(byPostDateDesc);
-  return posts;
+  const visible = includeScheduled ? posts : posts.filter((post) => !isScheduledPost(post, now));
+  visible.sort(byPostDateDesc);
+  return visible;
 }
 
 /** Порядок в списках: новые сверху, по `updated`, иначе по дате публикации. */
@@ -120,9 +146,9 @@ function byPostDateDesc(a: BlogPost, b: BlogPost): number {
  * попадал ни в /blog, ни в sitemap.xml. Теперь файлы добавляются, только если
  * такого slug в базе нет, — дублей не возникает.
  */
-function withFilePosts(dbPosts: BlogPost[], lang: BlogLang): BlogPost[] {
+function withFilePosts(dbPosts: BlogPost[], lang: BlogLang, now: Date): BlogPost[] {
   const dbSlugs = new Set(dbPosts.map((post) => post.slug));
-  const onlyFiles = filePosts(false).filter(
+  const onlyFiles = filePosts(false, now).filter(
     (post) => post.lang === lang && !dbSlugs.has(post.slug),
   );
   if (onlyFiles.length === 0) return dbPosts;
@@ -133,9 +159,13 @@ function withFilePosts(dbPosts: BlogPost[], lang: BlogLang): BlogPost[] {
  * Синхронный список постов из файлов.
  * Нужен в generateStaticParams, где нельзя ждать промис; в sitemap.ts
  * используется асинхронный getAllPosts().
+ *
+ * `now` — только для тестов отложенной публикации; в рантайме не передаётся.
+ * Запланированные посты (дата в будущем) сюда не попадают, поэтому страницы
+ * будущих статей не пререндерятся на билде.
  */
-export function getAllPostsSync(lang: BlogLang = 'ru'): BlogPost[] {
-  return filePosts(true).filter(
+export function getAllPostsSync(lang: BlogLang = 'ru', now: Date = new Date()): BlogPost[] {
+  return filePosts(true, now).filter(
     (post) => post.lang === lang && post.status !== 'draft' && post.status !== 'archived',
   );
 }
@@ -143,11 +173,16 @@ export function getAllPostsSync(lang: BlogLang = 'ru'): BlogPost[] {
 /**
  * Опубликованные посты одного языка.
  *
+ * Запланированные посты (дата публикации в будущем) скрыты и для Supabase, и
+ * для файлов — см. `isScheduledPost`. С пульта публикации страница обновляется
+ * через ISR (`revalidate = 60` в app/blog/*), поэтому в день публикации статья
+ * появляется без пересборки.
+ *
  * Фильтр по языку делается в JS, а не в SQL (`.eq('lang', …)`) намеренно:
  * код должен работать и до применения миграции 011, когда колонки ещё нет.
  * Постов десятки, лишний проход по массиву дешевле падающего запроса.
  */
-export async function getAllPosts(lang: BlogLang = 'ru'): Promise<BlogPost[]> {
+export async function getAllPosts(lang: BlogLang = 'ru', now: Date = new Date()): Promise<BlogPost[]> {
   const supabase = serviceClient();
   if (supabase) {
     const { data, error } = await supabase
@@ -161,11 +196,11 @@ export async function getAllPosts(lang: BlogLang = 'ru'): Promise<BlogPost[]> {
     } else if (data) {
       const dbPosts = (data as BlogPostRow[])
         .map(mapRowToPost)
-        .filter((post) => post.lang === lang);
-      return withFilePosts(dbPosts, lang);
+        .filter((post) => post.lang === lang && !isScheduledPost(post, now));
+      return withFilePosts(dbPosts, lang, now);
     }
   }
-  return filePosts(false).filter((post) => post.lang === lang);
+  return filePosts(false, now).filter((post) => post.lang === lang);
 }
 
 /**
@@ -173,8 +208,13 @@ export async function getAllPosts(lang: BlogLang = 'ru'): Promise<BlogPost[]> {
  *
  * Язык проверяется после выборки: одинаковый slug в двух языках — это две
  * разные статьи, и /blog/<en-slug> должен отдавать 404, а не англоязычный текст.
+ * Запланированный пост тоже 404: страница не должна открываться раньше даты.
  */
-export async function getPostBySlug(slug: string, lang: BlogLang = 'ru'): Promise<BlogPost | null> {
+export async function getPostBySlug(
+  slug: string,
+  lang: BlogLang = 'ru',
+  now: Date = new Date(),
+): Promise<BlogPost | null> {
   const supabase = serviceClient();
   if (supabase) {
     const { data, error } = await supabase
@@ -188,17 +228,17 @@ export async function getPostBySlug(slug: string, lang: BlogLang = 'ru'): Promis
       console.error('[blog] getPostBySlug failed:', error.message);
     } else if (data) {
       const post = mapRowToPost(data as BlogPostRow);
-      return post.lang === lang ? post : null;
+      return post.lang === lang && !isScheduledPost(post, now) ? post : null;
     }
   }
 
   const filePost =
     readPostFile(path.join(BLOG_DIR, `${slug}.mdx`), false) ??
     readPostFile(path.join(BLOG_DIR, `${slug}.md`), false);
-  return filePost && filePost.lang === lang ? filePost : null;
+  return filePost && filePost.lang === lang && !isScheduledPost(filePost, now) ? filePost : null;
 }
 
-/** Все посты для админки, включая черновики и оба языка. */
+/** Все посты для админки, включая черновики, оба языка и отложенные статьи. */
 export async function getAllPostsAdmin(): Promise<BlogPost[]> {
   const supabase = serviceClient();
   if (supabase) {
@@ -213,7 +253,8 @@ export async function getAllPostsAdmin(): Promise<BlogPost[]> {
       return (data as BlogPostRow[]).map(mapRowToPost);
     }
   }
-  return filePosts(true);
+  // includeScheduled: редактор должен видеть и править будущие публикации.
+  return filePosts(true, new Date(), true);
 }
 
 /** Похожие посты того же языка по пересечению keywords. */

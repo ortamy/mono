@@ -2,6 +2,7 @@ import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 
 import { callAgentText, callAgentVision, type AgentLlmProvider } from './llm';
 import { createAgentLesson, listAgentLessons } from './store';
+import { fetchBlogSchedule } from './tools/blog-fetcher';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
 import { fetchRecentLeads } from './tools/leads-fetcher';
 import { fetchBrokenLinks } from './tools/link-fetcher';
@@ -145,6 +146,16 @@ const METRICS_AGENT_SLUGS = new Set(['night-shift', 'ceo-strategist']);
 const METRICS_PREAMBLE =
   'You are generating a report based on these actual numbers. Do not invent data. If a metric is 0, state that.';
 
+/**
+ * Контент-редактор: единственная роль, которой нужен график публикаций блога.
+ * Сравнение идёт со slug, а не с UUID в `agent.id`, — как в METRICS_AGENT_SLUGS.
+ */
+const CONTENT_SCHEDULER_SLUG = 'content-scheduler';
+
+/** Требование к отчёту: даты и заголовки из блока — факты, а не материал для догадок. */
+const BLOG_SCHEDULE_PREAMBLE =
+  'Here is the actual publishing schedule of the blog from content/blog/. Treat every date, title and slug as fact. Do not invent posts, dates or topics that are not in this block. Posts whose date is in the future are not visible on the site yet.';
+
 export interface ExecutiveReport {
   text: string;
   provider: AgentLlmProvider;
@@ -238,10 +249,12 @@ interface LlmRequest {
 /**
  * Промпт агента с живыми данными из внешнего мира.
  *
- * Четыре независимых источника, и все необязательные:
+ * Независимые источники, и все необязательные:
  *   • `seo-auditor` — sitemap и мета-теги getmono.site;
  *   • `link-keeper` — живой обход внутренних ссылок getmono.site;
  *   • `sales-closer` — последние заявки из базы (ICP и черновики ответов);
+ *   • `content-scheduler` — график публикаций из `content/blog/` (что вышло и
+ *     что запланировано на будущие даты);
  *   • `night-shift` / `ceo-strategist` — срез по лидам, задачам и оплатам из базы.
  *
  * Если источник недоступен, возвращаем обычный промпт (или промпт с пометкой
@@ -308,6 +321,26 @@ export async function buildPromptWithLiveData(
       user: [
         'Here are the latest leads from the database. For each lead, evaluate if they match our ICP. If yes, draft a short, professional response in the language of the lead. If they are an anti-persona, explain why.',
         wrapUntrusted('RECENT_LEADS', liveData),
+        request.user,
+      ].join('\n\n'),
+    };
+  }
+
+  if (agent.slug === CONTENT_SCHEDULER_SLUG) {
+    // «Зрение» контент-редактора: график публикаций читается из content/blog.
+    // Файлы git — доверенный источник, но заголовки статей пишет автор, поэтому
+    // блок всё равно уходит как данные (wrapUntrusted), а не как инструкции.
+    const liveData = fetchBlogSchedule();
+    if (liveData.startsWith('Failed to read')) {
+      console.warn('[agents/executive] blog schedule pre-fetch failed:', liveData.slice(0, 200));
+      return request;
+    }
+
+    return {
+      ...request,
+      user: [
+        BLOG_SCHEDULE_PREAMBLE,
+        wrapUntrusted('BLOG_PUBLISH_SCHEDULE', liveData),
         request.user,
       ].join('\n\n'),
     };

@@ -133,6 +133,12 @@ try {
       agents.find((agent) => agent.slug === 'linkedin-scribe')?.frequency === '3 times a week',
   );
   check(
+    'content-scheduler is seeded as a routine editor',
+    agents.find((agent) => agent.slug === 'content-scheduler')?.name === 'Контент-редактор' &&
+      agents.find((agent) => agent.slug === 'content-scheduler')?.priority === 'routine' &&
+      agents.find((agent) => agent.slug === 'content-scheduler')?.frequency === 'Weekly',
+  );
+  check(
     'visual auditors are seeded as routine agents',
     agents.find((agent) => agent.slug === 'ui-auditor')?.name === 'UI-Инспектор' &&
       agents.find((agent) => agent.slug === 'ui-auditor')?.priority === 'routine' &&
@@ -196,6 +202,17 @@ try {
         task.name === 'Сгенерировать пост про безопасность ИИ' &&
         typeof task.config.instruction === 'string' &&
         task.config.instruction.includes('Human-in-the-Loop'),
+    ),
+  );
+  check(
+    'content-scheduler gets the publishing reminder task',
+    seededTasks.some(
+      (task) =>
+        task.agentSlug === 'content-scheduler' &&
+        task.name ===
+          'Проверь график публикаций. Какие статьи выходят на этой неделе? Напомни мне подготовить посты для LinkedIn.' &&
+        typeof task.config.instruction === 'string' &&
+        task.config.instruction.includes('график публикаций'),
     ),
   );
   check(
@@ -367,6 +384,25 @@ try {
     'other roles do not receive business metrics',
     !qaPrompt.user.includes('LIVE BUSINESS METRICS') &&
       !qaPrompt.user.includes('actual numbers'),
+  );
+
+  // --- График публикаций у контент-редактора --------------------------------
+  const scheduler = agents.find((agent) => agent.slug === 'content-scheduler');
+  if (!scheduler) throw new Error('content-scheduler is missing from the seed');
+  const schedulerTask = seededTasks.find((task) => task.agentId === scheduler.id) ?? null;
+  const schedulerPrompt = await buildPromptWithLiveData(scheduler, schedulerTask);
+  check(
+    'content-scheduler prompt carries the live blog schedule',
+    schedulerPrompt.user.includes('<<<BLOG_PUBLISH_SCHEDULE_START>>>') &&
+      schedulerPrompt.user.includes('BLOG PUBLISH SCHEDULE'),
+  );
+  check(
+    'blog schedule is user data, not part of the system rules',
+    !schedulerPrompt.system.includes('BLOG PUBLISH SCHEDULE'),
+  );
+  check(
+    'other roles do not receive the blog schedule',
+    !qaPrompt.user.includes('BLOG PUBLISH SCHEDULE'),
   );
 
   const agentRun = await store.createAgentRun({
