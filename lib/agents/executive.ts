@@ -3,6 +3,7 @@ import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 import { callAgentText, callAgentVision, type AgentLlmProvider } from './llm';
 import { createAgentLesson, listAgentLessons } from './store';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
+import { fetchRecentLeads } from './tools/leads-fetcher';
 import { fetchBrokenLinks } from './tools/link-fetcher';
 import { fetchScreenshot } from './tools/screenshot-fetcher';
 import { fetchSiteSeoData } from './tools/seo-fetcher';
@@ -237,9 +238,10 @@ interface LlmRequest {
 /**
  * Промпт агента с живыми данными из внешнего мира.
  *
- * Три независимых источника, и все необязательные:
+ * Четыре независимых источника, и все необязательные:
  *   • `seo-auditor` — sitemap и мета-теги getmono.site;
  *   • `link-keeper` — живой обход внутренних ссылок getmono.site;
+ *   • `sales-closer` — последние заявки из базы (ICP и черновики ответов);
  *   • `night-shift` / `ceo-strategist` — срез по лидам, задачам и оплатам из базы.
  *
  * Если источник недоступен, возвращаем обычный промпт (или промпт с пометкой
@@ -288,6 +290,25 @@ export async function buildPromptWithLiveData(
         request.system,
         'Here is the live link audit. Analyze it and propose fixes for any broken links:',
         wrapUntrusted('LIVE_LINK_AUDIT', liveData),
+      ].join('\n\n'),
+    };
+  }
+
+  if (agent.slug === 'sales-closer') {
+    // «Зрение» продавца: последние новые заявки из landing_leads. Если база
+    // недоступна, отчёт строится по роли — но без выдуманных лидов.
+    const liveData = await fetchRecentLeads();
+    if (liveData.startsWith('Failed to fetch')) {
+      console.warn('[agents/executive] leads pre-fetch failed:', liveData.slice(0, 200));
+      return request;
+    }
+
+    return {
+      ...request,
+      user: [
+        'Here are the latest leads from the database. For each lead, evaluate if they match our ICP. If yes, draft a short, professional response in the language of the lead. If they are an anti-persona, explain why.',
+        wrapUntrusted('RECENT_LEADS', liveData),
+        request.user,
       ].join('\n\n'),
     };
   }

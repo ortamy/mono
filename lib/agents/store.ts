@@ -147,7 +147,7 @@ const SEED_AGENTS: SeedAgent[] = [
     slug: 'sales-closer',
     name: 'Sales-Closer',
     description:
-      'Квалифицирует входящие лиды из Telegram по ICP. Готовит черновики ответов и отмечает Anti-Persona.',
+      'Квалифицирует последние заявки из базы по ICP. Готовит черновики ответов и отмечает Anti-Persona.',
     status: 'idle',
     priority: 'critical',
     frequency: 'Daily',
@@ -279,9 +279,8 @@ const SEED_TASKS: SeedTask[] = [
   },
   {
     agentSlug: 'sales-closer',
-    name: 'Проверить новые заявки в Telegram',
-    instruction:
-      'Просмотреть новые заявки из Telegram, квалифицировать их по ICP, подготовить черновики ответов и отметить лиды из Anti-Persona.',
+    name: 'Проанализировать последние заявки',
+    instruction: 'Проанализируй последние заявки, квалифицируй их и напиши черновики ответов.',
     schedule: 'manual',
   },
   {
