@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
-import { Bot, CheckCircle2, Clock, Loader2, Play, ScrollText, XCircle } from 'lucide-react';
+import { Bot, CheckCircle2, Clock, LayoutGrid, Loader2, Network, Play, ScrollText, XCircle } from 'lucide-react';
 
 import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
 import type { AgentPriority, AgentRun, AgentSummary, TaskRun } from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
+import AgentsNetwork from './agents-network';
 import AgentResultModal from './agents/agent-result-modal';
 import AuditLog from './agents/audit-log';
 import OrchestratorPanel from './agents/orchestrator-panel';
@@ -41,6 +42,14 @@ const PRIORITY_DOT: Record<AgentPriority, string> = {
 
 const PRIORITY_FILTERS: Array<'all' | AgentPriority> = ['all', 'critical', 'routine', 'on-demand'];
 
+/** Две визуализации совета: сетка карточек и граф связей «Agent Network». */
+type AgentViewMode = 'grid' | 'network';
+
+const VIEW_MODES: Array<{ id: AgentViewMode; icon: typeof LayoutGrid }> = [
+  { id: 'grid', icon: LayoutGrid },
+  { id: 'network', icon: Network },
+];
+
 /** Две подвкладки раздела «Агенты»: карточки и журнал аудита. */
 type AgentsView = 'agents' | 'audit';
 
@@ -56,6 +65,8 @@ export default function AgentsPanel({ active }: { active: boolean }) {
   const [result, setResult] = useState<{ agentName: string; run: AgentRun } | null>(null);
   /** Фильтр по важности: 'all' — показываем весь совет. */
   const [priorityFilter, setPriorityFilter] = useState<'all' | AgentPriority>('all');
+  /** Визуализация совета: сетка карточек (по умолчанию) или граф связей. */
+  const [viewMode, setViewMode] = useState<AgentViewMode>('grid');
   /** Подвкладка: карточки агентов или журнал аудита. */
   const [view, setView] = useState<AgentsView>('agents');
 
@@ -128,6 +139,19 @@ export default function AgentsPanel({ active }: { active: boolean }) {
 
   const visibleAgents =
     priorityFilter === 'all' ? agents : agents.filter((agent) => agent.priority === priorityFilter);
+
+  /**
+   * Центр графа — оркестратор, даже если фильтр приоритета его скрыл: без
+   * планировщика у кольца нет смысла. Остальные узлы — worker-агенты, которые
+   * прошли фильтр. `meta-agent` — страховка для старых строк без `agentType`.
+   */
+  const orchestrator =
+    agents.find((agent) => agent.agentType === 'orchestrator') ??
+    agents.find((agent) => agent.slug === 'meta-agent') ??
+    null;
+  const networkWorkers = visibleAgents.filter(
+    (agent) => agent.id !== orchestrator?.id && agent.agentType !== 'orchestrator',
+  );
 
   const subTabs = [
     { id: 'agents' as const, icon: Bot, label: t.agents.subTabs.agents },
@@ -228,36 +252,66 @@ export default function AgentsPanel({ active }: { active: boolean }) {
             </div>
           ) : (
             <>
-              <div
-                className="mb-3 flex flex-wrap items-center gap-1.5"
-                role="group"
-                aria-label={t.agents.filterLabel}
-              >
-                {PRIORITY_FILTERS.map((value) => {
-                  const isActive = priorityFilter === value;
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => setPriorityFilter(value)}
-                      aria-pressed={isActive}
-                      className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11.5px] transition-colors ${
-                        isActive
-                          ? 'border-agentos-ink bg-agentos-ink text-white'
-                          : 'border-agentos-line bg-agentos-card text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
-                      }`}
-                    >
-                      {value === 'all' ? t.agents.filterAll : t.agents.priorityNames[value]}
-                    </button>
-                  );
-                })}
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  role="group"
+                  aria-label={t.agents.filterLabel}
+                >
+                  {PRIORITY_FILTERS.map((value) => {
+                    const isActive = priorityFilter === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setPriorityFilter(value)}
+                        aria-pressed={isActive}
+                        className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11.5px] transition-colors ${
+                          isActive
+                            ? 'border-agentos-ink bg-agentos-ink text-white'
+                            : 'border-agentos-line bg-agentos-card text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
+                        }`}
+                      >
+                        {value === 'all' ? t.agents.filterAll : t.agents.priorityNames[value]}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Переключатель визуализации: сетка карточек или граф связей. */}
+                <div
+                  role="group"
+                  aria-label={t.agents.viewModes.label}
+                  className="ml-auto inline-flex items-center gap-0.5 rounded-full border border-agentos-line bg-agentos-card p-0.5"
+                >
+                  {VIEW_MODES.map((mode) => {
+                    const Icon = mode.icon;
+                    const isActive = viewMode === mode.id;
+                    return (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => setViewMode(mode.id)}
+                        aria-pressed={isActive}
+                        className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 ${
+                          isActive
+                            ? 'bg-agentos-ink text-white'
+                            : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
+                        }`}
+                      >
+                        <Icon size={12} strokeWidth={1.8} aria-hidden="true" />
+                        {t.agents.viewModes[mode.id]}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {visibleAgents.length === 0 ? (
                 <div className="rounded-[8px] border border-agentos-line bg-agentos-card px-5 py-10 text-center">
                   <p className="text-[13px] text-agentos-muted">{t.agents.filterEmpty}</p>
                 </div>
-              ) : (
+              ) : viewMode === 'grid' ? (
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {visibleAgents.map((agent) => {
                     const isRunning = runningId === agent.id;
@@ -347,6 +401,13 @@ export default function AgentsPanel({ active }: { active: boolean }) {
                     );
                   })}
                 </div>
+              ) : (
+                <AgentsNetwork
+                  agents={networkWorkers}
+                  orchestrator={orchestrator}
+                  runningId={runningId}
+                  onRun={(agent) => void handleRun(agent)}
+                />
               )}
             </>
           )}

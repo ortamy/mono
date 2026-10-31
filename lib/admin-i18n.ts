@@ -376,6 +376,31 @@ export interface AdminMessages {
     filterLabel: string;
     filterAll: string;
     filterEmpty: string;
+    /** Переключатель визуализации: сетка карточек или граф связей. */
+    viewModes: {
+      label: string;
+      grid: string;
+      network: string;
+    };
+    /** Граф «Agent Network»: оркестратор в центре, worker-агенты по кольцу. */
+    network: {
+      /** Название поля в шапке графа. */
+      label: string;
+      /** Сколько worker-агентов на кольце (с учётом фильтра приоритета). */
+      agentsCount: (count: number) => string;
+      /** Роль центрального узла. */
+      orchestrator: string;
+      /** Имя центра, если в базе нет агента-планировщика. */
+      orchestratorFallback: string;
+      /** Подпись кнопки-узла: «Запустить агента X». */
+      runNode: (name: string) => string;
+      /** Подсказка в легенде: клик по узлу запускает агента. */
+      runHint: string;
+      /** Пустое кольцо: при выбранном приоритете worker-агентов нет. */
+      emptyRing: string;
+      /** Мобильная подсказка: поле прокручивается по горизонтали. */
+      scrollHint: string;
+    };
     /** Meta-Orchestrator: цель, план, прогноз и HITL-гейт. */
     orchestrator: {
       heading: string;
@@ -1231,6 +1256,21 @@ const ru: AdminMessages = {
     filterLabel: 'Фильтр по приоритету',
     filterAll: 'Все',
     filterEmpty: 'С этим приоритетом агентов нет.',
+    viewModes: {
+      label: 'Вид раздела',
+      grid: 'Сетка',
+      network: 'Граф',
+    },
+    network: {
+      label: 'Agent Network',
+      agentsCount: (count) => `Worker-агентов: ${count}`,
+      orchestrator: 'Оркестратор',
+      orchestratorFallback: 'Meta-Agent',
+      runNode: (name) => `Запустить агента ${name}`,
+      runHint: 'Нажмите узел, чтобы запустить',
+      emptyRing: 'С этим приоритетом worker-агентов нет — в центре только оркестратор.',
+      scrollHint: 'Прокрутите поле по горизонтали, чтобы увидеть всё кольцо.',
+    },
     orchestrator: {
       heading: 'Meta-Orchestrator',
       subtitle:
@@ -2097,6 +2137,21 @@ const en: AdminMessages = {
     filterLabel: 'Filter by priority',
     filterAll: 'All',
     filterEmpty: 'No agents with this priority.',
+    viewModes: {
+      label: 'View mode',
+      grid: 'Grid',
+      network: 'Network',
+    },
+    network: {
+      label: 'Agent Network',
+      agentsCount: (count) => `Worker agents: ${count}`,
+      orchestrator: 'Orchestrator',
+      orchestratorFallback: 'Meta-Agent',
+      runNode: (name) => `Run agent ${name}`,
+      runHint: 'Click a node to run',
+      emptyRing: 'No worker agents with this priority — only the orchestrator is shown.',
+      scrollHint: 'Scroll the field horizontally to see the whole ring.',
+    },
     orchestrator: {
       heading: 'Meta-Orchestrator',
       subtitle:
