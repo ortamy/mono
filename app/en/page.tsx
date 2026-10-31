@@ -17,6 +17,7 @@ import type { LucideIcon } from 'lucide-react';
 import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import FounderBlock from '@/components/marketing/founder-block';
+import ProductTiers from '@/components/home/product-tiers';
 import { buildMetadata } from '@/lib/meta';
 import { TELEGRAM } from '@/lib/header-nav';
 import { loadDataJSON } from '@/lib/content';
@@ -322,6 +323,11 @@ export default function EnHomePage() {
             </article>
           </div>
         </section>
+
+        {/* УРОВНИ АВТОМАТИЗАЦИИ — три продукта (SMB / Mid-Market / Enterprise)
+            сразу после AI-консьержа, как на русской главной: клиент сам
+            выбирает уровень по цене и составу. Ниже — кейсы, затем доверие. */}
+        <ProductTiers lang="en" />
 
         {/* ПОРТФОЛИО — карточки кейсов из общего источника data/agent-cases.ts */}
         <section id="portfolio" className="scroll-mt-20 border-b border-agentos-line">

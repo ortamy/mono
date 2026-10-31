@@ -21,6 +21,7 @@ import SiteHeader from '@/components/site-header-server';
 import ShopFooter from '@/components/shop/shop-footer';
 import RefCapture from '@/components/partners/ref-capture';
 import FounderBlock from '@/components/marketing/founder-block';
+import ProductTiers from '@/components/home/product-tiers';
 import { buildMetadata } from '@/lib/meta';
 import { TELEGRAM } from '@/lib/header-nav';
 
@@ -474,6 +475,12 @@ export default function HomePage() {
             </article>
           </div>
         </section>
+
+        {/* УРОВНИ АВТОМАТИЗАЦИИ — три продукта (SMB / Mid-Market / Enterprise)
+            после AI-консьержа: клиент сам выбирает уровень по цене и составу,
+            не дожидаясь звонка менеджера. Это «упаковка» продукта, поэтому
+            стоит рядом с ним и до блока доверия. */}
+        <ProductTiers />
 
         {/* СЛОВО ОСНОВАТЕЛЯ — лицо и личная ответственность перед финальной
             формой: последний аргумент доверия перед «Обсудить проект». */}

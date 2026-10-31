@@ -453,6 +453,29 @@ Demo →», «Развернуть Agent OS →» и «Записаться на
 офферные CTA из словаря (исключение §1 в [RULES.md](RULES.md)); в JSX они
 выводятся переменной, поэтому `npm run check:buttons` остаётся зелёным.
 
+### 3.9 ProductTiers — `components/home/product-tiers.tsx`
+
+**stable · server.** Секция «Уровни автоматизации» на главной `/` и `/en`:
+три продукта (Lead Gen System → Agent OS → Enterprise AI) в сетке 3 колонки
+(до `lg` карточки стоят друг под другом). Ставится сразу после блока
+AI-консьержа и перед `FounderBlock`, порядок в обеих локалях одинаковый.
+
+Пропс один: `lang?: 'ru' | 'en'` (по умолчанию `'ru'`). Тексты и ссылки обоих
+языков лежат в одном словаре `COPY`: RU-карточки ведут на `/system`,
+`/agent-os`, `/enterprise`, EN-копия — на `/en/system`, `/en/agent-os`,
+`/en/enterprise`, поэтому переключатель языка не оставляет посетителя на
+русской странице. Средняя карточка выделена `border-agentos-ink` и полосой
+«Популярный» / «Popular» — новых цветов нет. CTA — ссылка-строка с
+`ArrowRight`, а не кнопка: длинные утверждённые подписи («Внедрить Agent OS»,
+«Записаться на Discovery») не нарушают лимит §1 в [RULES.md](RULES.md).
+
+```tsx
+import ProductTiers from '@/components/home/product-tiers';
+
+<ProductTiers />              // RU-главная
+<ProductTiers lang="en" />    // /en
+```
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.
