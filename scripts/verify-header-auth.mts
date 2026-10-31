@@ -9,9 +9,10 @@
  *     мигания»: профиль не дорисовывается после загрузки JS.
  *  3. Аватар открывает меню: «Личный кабинет», «Настройки», «Выйти»;
  *     для обычного клиента ссылки на /admin нет.
- *  4. Админская сессия (/api/admin/login) добавляет корону на аватар и первым
- *     пунктом «Админ-панель» → /admin.
- *  5. Мобильный бургер: имя/почта, настройки, «Выйти», админ-ссылка.
+ *  4. Админская сессия (/api/admin/login) НЕ повышает клиента: роль в шапке
+ *     берётся только из accounts.role, поэтому корона и «Админ-панель» не
+ *     появляются у обычного клиента даже с живой кукой админки.
+ *  5. Мобильный бургер: имя/почта, настройки, «Выйти»; админ-ссылки у клиента нет.
  *  6. «Выйти» очищает сессию: в SSR-HTML снова `guest`, кнопки вернулись.
  *
  * Запуск:
@@ -150,39 +151,43 @@ async function main(): Promise<void> {
     await page.screenshot({ path: join(SHOT_DIR, '03-user-menu-mobile.png'), fullPage: false });
     await page.getByRole('button', { name: 'Закрыть меню' }).click();
 
-    /* --------------------------------- админ -------------------------------- */
+    /* ------------------- админ-кука не повышает клиента ------------------- */
 
     const adminLogin = process.env.ADMIN_LOGIN;
     const adminPassword = process.env.ADMIN_PASSWORD;
     if (!adminLogin || !adminPassword) {
-      skip('admin avatar', 'ADMIN_LOGIN/ADMIN_PASSWORD не заданы');
-      skip('admin panel item', 'ADMIN_LOGIN/ADMIN_PASSWORD не заданы');
+      skip('admin cookie does not elevate a client', 'ADMIN_LOGIN/ADMIN_PASSWORD не заданы');
     } else {
       const admin = await context.request.post('/api/admin/login/', {
         data: { login: adminLogin, password: adminPassword },
       });
       check('admin login returns 200', admin.status() === 200, String(admin.status()));
 
+      // Контракт: admin_token — пропуск в /admin, но не роль в публичной шапке.
       const adminHtml = await (await context.request.get('/')).text();
-      check('admin SSR: data-header-auth="admin"', adminHtml.includes('data-header-auth="admin"'));
-      check('admin SSR contains the admin panel link', adminHtml.includes('Админ-панель'));
+      check('admin cookie alone keeps the client header', adminHtml.includes('data-header-auth="user"'));
+      check('admin cookie alone adds no admin panel link', !adminHtml.includes('Админ-панель'));
 
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('header[data-header-auth="admin"]');
+      await page.waitForSelector('header[data-header-auth="user"]');
       const adminAvatar = page.locator('header button[aria-haspopup="menu"]');
-      check('admin avatar carries the crown marker', (await adminAvatar.getAttribute('data-admin')) === 'true');
-      check('admin avatar has a distinct label', (await adminAvatar.getAttribute('aria-label'))?.includes('Администратор') === true);
+      check('client avatar keeps no crown after admin login', (await adminAvatar.getAttribute('data-admin')) === null);
 
       await adminAvatar.click();
       const adminMenu = page.locator('#header-user-menu');
       await adminMenu.waitFor({ state: 'visible' });
-      const firstItem = adminMenu.getByRole('menuitem').first();
-      check('admin panel is the first menu item', (await firstItem.textContent())?.includes('Админ-панель') === true);
-      const firstItemHref = await firstItem.getAttribute('href');
-      check('admin panel item points to /admin', firstItemHref === '/admin' || firstItemHref === '/admin/', firstItemHref ?? '');
-      await page.screenshot({ path: join(SHOT_DIR, '04-admin-menu-desktop.png'), fullPage: false });
+      check(
+        'client menu keeps no admin panel item after admin login',
+        (await adminMenu.getByRole('menuitem', { name: 'Админ-панель' }).count()) === 0,
+      );
+      await page.screenshot({ path: join(SHOT_DIR, '04-client-after-admin-login.png'), fullPage: false });
       await page.keyboard.press('Escape');
+      await adminMenu.waitFor({ state: 'detached' });
+
+      // Положительный путь (аккаунт с role=admin) требует SQL-назначения роли
+      // в базе: отдельного API для этого нет, поэтому здесь он не проверяется.
+      skip('admin-role header', 'нужен accounts.role=admin в базе');
     }
 
     /* -------------------------------- выход -------------------------------- */

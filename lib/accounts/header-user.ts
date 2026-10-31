@@ -21,9 +21,9 @@ export interface HeaderUser {
   email: string;
   /** Инициалы для круга аватара (1–2 символа). */
   initials: string;
-  /** Роль из сессии: обычный клиент или администратор. */
+  /** Роль из аккаунта: обычный клиент или администратор. */
   role: 'user' | 'admin';
-  /** Готовый флаг для меню: сюда уже сведены роль БД и админ-сессия. */
+  /** Готовый флаг для меню: выводится только из роли аккаунта. */
   isAdmin: boolean;
 }
 
@@ -81,22 +81,16 @@ export function initialsOf(name: string): string {
 /**
  * Собрать пользователя шапки.
  *
- * `adminSession` — валидная подписанная кука админки (`admin_token`). Это
- * единственный «паспорт» администратора в проекте: пароль админки живёт в env,
- * а не в `accounts`, поэтому роль может приходить из двух источников:
- *  1. `accounts.role = 'admin'` (миграция 022) — роль аккаунта;
- *  2. живая сессия `/admin` в том же браузере — администратор уже доказал
- *     право входа паролем из env.
- * Достаточно любого: ссылка «Админ-панель» сама по себе не даёт доступа —
- * /admin и /api/admin/* по-прежнему закрыты `admin_token`.
+ * Роль берётся только из аккаунта: `accounts.role = 'admin'` (миграция 022).
+ * Живая сессия `/admin` (`admin_token`) намеренно не участвует — это отдельный
+ * «паспорт» для доступа к панели, а не признак личности в публичной шапке.
+ * Иначе клиент в браузере, где осталась админская кука, получал бы корону и
+ * «Админ-панель». Сама ссылка доступа не даёт: /admin и /api/admin/* по-прежнему
+ * закрыты `admin_token`.
  */
-export function headerUserOf(
-  account: Account,
-  options: { adminSession?: boolean } = {},
-): HeaderUser {
+export function headerUserOf(account: Account): HeaderUser {
   const name = displayNameOf(account);
-  const fromRole = account.role === 'admin';
-  const isAdmin = fromRole || options.adminSession === true;
+  const isAdmin = account.role === 'admin';
 
   return {
     name,

@@ -6,7 +6,9 @@
 //    дорисовывает его после гидратации — иначе «мигание» кнопок входа вернётся;
 //  - кука HttpOnly/SameSite=Lax и ставится только сервером на вход/регистрацию;
 //  - выход чистит и сессию, и куку;
-//  - админ видит «Админ-панель» первой строкой меню, клиент — нет;
+//  - админ-роль видит «Админ-панель» первой строкой меню, клиент — нет;
+//  - кука админки (admin_token) не поднимает клиента в публичной шапке:
+//    роль берётся только из accounts.role;
 //  - в бургер-меню авторизованного есть имя/почта, настройки и «Выйти»;
 //  - клиентская шапка осталась только у docs (статический шелл).
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -59,13 +61,11 @@ check('long name is clamped', displayNameOf(account({ clinicName: 'A'.repeat(120
 check('single-word initials take two letters', initialsOf('owner') === 'OW', initialsOf('owner'));
 check('cjk initials stay intact', initialsOf('Моно Студия') === 'МС');
 
-// Роль из accounts.role (миграция 022).
+// Роль из accounts.role (миграция 022) — единственный источник роли в шапке.
 const dbAdmin = headerUserOf(account({ role: 'admin' }));
 check('role=admin makes the user admin', dbAdmin.isAdmin === true && dbAdmin.role === 'admin');
-// Живая сессия /admin (admin_token) — второй источник роли в этой архитектуре.
-const sessionAdmin = headerUserOf(dental, { adminSession: true });
-check('a live admin session makes the user admin', sessionAdmin.isAdmin === true);
-check('admin session does not change the name', sessionAdmin.name === 'Dental House');
+// Клиент остаётся клиентом: админская кука в этом же браузере его не повышает.
+check('a regular client is never upgraded by the admin cookie', user.isAdmin === false && user.role === 'user');
 check('admin role is serializable data only', !JSON.stringify(dbAdmin).includes('admin_token'));
 
 /* --------------------------- кука и SSR-сессия --------------------------- */
@@ -95,9 +95,18 @@ check(
 const sessionSrc = read('lib/accounts/header-session.ts');
 check('header session validates the server session', sessionSrc.includes('accountByToken'));
 check('header session reads HttpOnly cookies', sessionSrc.includes('await cookies()'));
-check('header session detects the admin session', sessionSrc.includes('readAdminToken'));
+check(
+  'header session ignores the admin cookie',
+  !sessionSrc.includes('readAdminToken') && !sessionSrc.includes('ADMIN_COOKIE_NAME'),
+);
 check('header session is skipped in static export', sessionSrc.includes("process.env.STATIC_EXPORT !== 'true'"));
 check('header session degrades instead of throwing', sessionSrc.includes('catch (error)'));
+
+const headerUserSrc = read('lib/accounts/header-user.ts');
+check(
+  'header role is derived from the account only',
+  headerUserSrc.includes("account.role === 'admin'") && !headerUserSrc.includes('adminSession'),
+);
 
 check('server header wrapper exists', exists('components/site-header-server.tsx'));
 const serverHeaderSrc = read('components/site-header-server.tsx');

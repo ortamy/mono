@@ -1,7 +1,5 @@
 import { cookies } from 'next/headers';
 
-import { ADMIN_COOKIE_NAME, readAdminToken } from '@/lib/admin/auth';
-
 import { headerUserOf, type HeaderUser } from './header-user';
 import { accountByToken } from './server';
 import { ACCOUNT_COOKIE_NAME } from './session-cookie';
@@ -28,8 +26,8 @@ import { ACCOUNT_COOKIE_NAME } from './session-cookie';
  * ссылки и клиентские переходы, и каждый такой RSC-запрос заново ходил бы в
  * Supabase за сессией и аккаунтом. 20 секунд — компромисс: смена роли/выход
  * с другого устройства подхватываются почти сразу, а лишние запросы не идут.
- * Ключ включает состояние админской куки, иначе вход в /admin не был бы виден
- * до истечения кэша.
+ * Ключ — токен клиентской сессии: шапка больше не зависит от админской куки,
+ * поэтому вход в /admin не требует отдельного ключа.
  */
 const CACHE_TTL_MS = 20_000;
 const cache = new Map<string, { user: HeaderUser; expiresAt: number }>();
@@ -43,9 +41,7 @@ function remember(key: string, user: HeaderUser): void {
 
 /** Сбросить кэш сессии (после выхода, чтобы шапка не показала старый профиль). */
 export function forgetHeaderSession(token: string): void {
-  for (const key of Array.from(cache.keys())) {
-    if (key.startsWith(`${token}:`)) cache.delete(key);
-  }
+  cache.delete(token);
 }
 
 /** true — шапку рендерит сервер и куки читать можно. */
@@ -74,10 +70,10 @@ export async function headerUserFromCookies(): Promise<HeaderUser | null> {
   const token = jar.get(ACCOUNT_COOKIE_NAME)?.value;
   if (!token) return null;
 
-  // Подпись админской куки проверяется без похода в БД (HMAC), поэтому берём её
-  // до кэша: от неё зависит, показывать ли «Админ-панель».
-  const adminSession = readAdminToken(jar.get(ADMIN_COOKIE_NAME)?.value) !== null;
-  const cacheKey = `${token}:${adminSession ? 'admin' : 'user'}`;
+  // Роль шапки — только из аккаунта. `admin_token` читают guard'ы /admin и
+  // /api/admin/*, но публичный профиль он не повышает: иначе клиент в браузере
+  // с остатками админской сессии видел бы корону и «Админ-панель».
+  const cacheKey = token;
   const cached = cache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.user;
 
@@ -99,7 +95,7 @@ export async function headerUserFromCookies(): Promise<HeaderUser | null> {
     return null;
   }
 
-  const user = headerUserOf(account, { adminSession });
+  const user = headerUserOf(account);
   remember(cacheKey, user);
   return user;
 }
