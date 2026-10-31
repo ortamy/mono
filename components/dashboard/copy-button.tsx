@@ -54,6 +54,11 @@ interface CopyButtonProps {
   /** Растянуть на всю ширину контейнера: для кнопки под кодом. */
   block?: boolean;
   className?: string;
+  /**
+   * Вызывается только после успешного копирования. Кабинет отмечает этим шаг
+   * онбординга: сам факт копирования — единственный сигнал «скрипт у клиента».
+   */
+  onCopied?: () => void;
 }
 
 /** Кнопка копирования: три состояния с понятным откатом, если буфер недоступен. */
@@ -65,6 +70,7 @@ export function CopyButton({
   iconOnly = false,
   block = false,
   className,
+  onCopied,
 }: CopyButtonProps) {
   const { t } = useDashboardI18n();
   /** Текст состояния «скопировано»: переопределяется пропом, иначе берётся из словаря. */
@@ -90,6 +96,8 @@ export function CopyButton({
     try {
       const copied = await writeToClipboard(value);
       setState(copied ? 'copied' : 'error');
+      // Только успех: ошибка буфера не должна закрывать шаг онбординга.
+      if (copied) onCopied?.();
     } finally {
       copyingRef.current = false;
       setIsCopying(false);
@@ -118,7 +126,7 @@ export function CopyButton({
         aria-label={iconOnly ? label : undefined}
         title={iconOnly ? (isCopied ? copiedText : label) : undefined}
         className={cn(
-          'inline-flex items-center justify-center rounded-control text-[13px] font-medium transition-all duration-200',
+          'inline-flex items-center justify-center whitespace-nowrap rounded-control text-[13px] font-medium transition-all duration-200',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card',
           'active:scale-[0.98]',
           iconOnly ? 'h-8 w-8 p-0' : 'h-9 gap-1.5 px-3.5',

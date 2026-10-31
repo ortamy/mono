@@ -266,3 +266,46 @@ export function nextOnboardingStep(state: OnboardingState): 0 | 1 | 2 | 3 {
 export function onboardingDone(state: OnboardingState): boolean {
   return nextOnboardingStep(state) === 0;
 }
+
+/**
+ * Шаги чек-листа «Начало работы» на вкладке «Обзор».
+ *
+ * Отдельно от `OnboardingState`: мастер настройки хранит флаги в аккаунте, а
+ * чек-лист показывает прогресс по факту данных. Поэтому шаг «knowledge» здесь
+ * считается по непустому тексту, а не по флагу: флаг мог остаться с прошлой
+ * версии, а без текста консьерж отвечать не может.
+ */
+export type GettingStartedStepId = 'clinicName' | 'knowledge' | 'snippet' | 'firstDialog';
+
+export interface GettingStartedStep {
+  id: GettingStartedStepId;
+  done: boolean;
+}
+
+/**
+ * Прогресс чек-листа. Чистая функция — её покрывает tests/dashboard-checklist.test.mts.
+ *
+ * `snippet` — единственный шаг, который нельзя вывести из данных: флаг означает
+ * «клиент скопировал скрипт» (его ставит и мастер настройки, и кнопка копирования
+ * в обзоре). Подменять его фактом установки нельзя: `widgetEnabled` по умолчанию
+ * true и означает выключатель виджета, а не вставленный на сайт скрипт.
+ *
+ * `firstDialog` — честный признак того, что виджет действительно работает на
+ * сайте: диалог появляется только после загрузки скрипта.
+ */
+export function gettingStartedSteps(
+  account: Pick<Account, 'clinicName' | 'knowledge' | 'onboarding'>,
+  usage: Pick<AccountUsage, 'used'>,
+): GettingStartedStep[] {
+  return [
+    { id: 'clinicName', done: account.clinicName.trim().length > 0 },
+    { id: 'knowledge', done: account.knowledge.trim().length > 0 },
+    { id: 'snippet', done: account.onboarding.snippet === true },
+    { id: 'firstDialog', done: usage.used > 0 },
+  ];
+}
+
+/** Все шаги пройдены: чек-лист можно убрать с «Обзора». */
+export function gettingStartedDone(steps: readonly GettingStartedStep[]): boolean {
+  return steps.every((step) => step.done);
+}

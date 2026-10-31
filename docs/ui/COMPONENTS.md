@@ -553,6 +553,44 @@ HITL-заявки; в тексте и кнопках они не использ�
 «Projects»: правило §1 в [RULES.md](RULES.md) ограничивает подпись двумя
 словами, полное имя живёт в заголовке панели.
 
+### 5.1 GettingStartedChecklist — `components/dashboard/getting-started-checklist.tsx`
+
+**stable · client.** Необязательный чек-лист «Начало работы» вверху вкладки
+«Обзор» (SMB-ветка; у enterprise свой обзор). Пришёл на смену блокирующему
+онбордингу: мастер настройки остался в меню («Мастер настройки»), а новый
+клиент сразу видит кабинет.
+
+Четыре шага: название компании, база знаний, скопированный скрипт и первый
+диалог. Прогресс считает чистая функция `gettingStartedSteps(account, usage)`
+из `lib/accounts/types.ts`: название и база знаний выводятся из полей аккаунта,
+скрипт — из `onboarding.snippet`, первый диалог — из `usage.used`. Установку
+виджета флагом не подменяем: `widgetEnabled` означает выключатель, а не факт
+вставки скрипта. Чек-лист не рендерится, когда все шаги пройдены.
+
+| Проп | Тип |
+|---|---|
+| `account` | `Account \| null` |
+| `usage` | `AccountUsage` |
+| `snippetCopied` | `boolean?` — локальная отметка до обновления снимка |
+| `onNavigate` | `(tab: DashboardTabId) => void` |
+| `onSnippetCopied` | `() => void` — вызывается после успешного копирования |
+
+```tsx
+<GettingStartedChecklist
+  account={account}
+  usage={usage}
+  snippetCopied={snippetCopied}
+  onNavigate={onNavigate}
+  onSnippetCopied={markSnippetCopied}
+/>
+```
+
+Telegram — не шаг: отдельной интеграции нет, подключение идёт через поддержку.
+Тексты — в `lib/dashboard-i18n.ts` (`gettingStarted`), оба языка обязательны.
+Скопированный скрипт отмечается в аккаунте через `onCopied` из `CopyButton`:
+это единственный сигнал «скрипт у клиента», установку виджета он не доказывает —
+её показывает первый диалог.
+
 ## 6. Брендовые исключения
 
 | Компонент | Путь | Почему исключение |

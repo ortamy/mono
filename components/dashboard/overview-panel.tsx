@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Eye, EyeOff, LifeBuoy, MessageSquare, UserPlus } from 'lucide-react';
 import { buildInstallSnippet, type DashboardTabId } from '@/lib/dashboard-mock';
 import { FREE_DIALOGS, type Account, type AccountUsage } from '@/lib/accounts/types';
+import { saveAccount } from '@/lib/accounts/browser';
 import { cn } from '@/lib/utils';
 import { CopyButton } from './copy-button';
 import { FreeTrialCard } from './free-trial-card';
+import { GettingStartedChecklist } from './getting-started-checklist';
 import { InstallGuideDialog } from './install-guide-dialog';
 import { Card, Eyebrow, StatusPill } from './ui';
 import { useDashboardI18n } from './i18n';
@@ -18,6 +20,8 @@ interface OverviewPanelProps {
   usage: AccountUsage;
   /** Демо-аккаунт: только ему можно показывать вымышленные цифры. */
   demo?: boolean;
+  /** Обновить снимок аккаунта: чек-лист отмечает скопированный скрипт. */
+  onSaved?: () => void | Promise<unknown>;
 }
 
 const SUPPORT_URL = 'https://t.me/mono_supporty';
@@ -80,14 +84,34 @@ function monogramOf(name: string): string {
   return (words[0][0] + words[1][0]).toUpperCase();
 }
 
-export function OverviewPanel({ onNavigate, apiKey, account, usage, demo = false }: OverviewPanelProps) {
+export function OverviewPanel({ onNavigate, apiKey, account, usage, demo = false, onSaved }: OverviewPanelProps) {
   const { t } = useDashboardI18n();
   const installSnippet = buildInstallSnippet(apiKey);
   const [showKey, setShowKey] = useState(false);
+  // Шаг «скрипт» закрывается сразу после копирования: не ждём ответа PATCH.
+  const [snippetCopied, setSnippetCopied] = useState(false);
+  const snippetSaved = useRef(false);
   // Как в настройках, показываем только префикс: sk_live_•••••. Полный ключ
   // нужен в сниппете установки, поэтому маскируется только строка факта.
   const keyParts = apiKey.split('_');
   const maskedKey = keyParts.length > 2 ? `${keyParts.slice(0, 2).join('_')}_•••••` : '•••••';
+
+  /**
+   * Копирование скрипта — единственный сигнал «скрипт у клиента», поэтому оно
+   * закрывает шаг чек-листа (`onboarding.snippet`). Снимок обновляем после
+   * ответа, но шаг закрываем сразу: копирование не должно зависеть от сети.
+   */
+  const markSnippetCopied = useCallback(() => {
+    setSnippetCopied(true);
+    if (!account || account.onboarding.snippet || snippetSaved.current) return;
+    snippetSaved.current = true;
+    void saveAccount({ onboarding: { snippet: true } })
+      .then(() => onSaved?.())
+      .catch(() => {
+        // PATCH не удался — вернём флаг, чтобы следующее копирование повторило.
+        snippetSaved.current = false;
+      });
+  }, [account, onSaved]);
 
   const clinicName = account?.clinicName?.trim() || t.nav.accountFallback;
   // Платный тариф не расходует пробный лимит: показывать «Осталось 0 из 200»
@@ -126,6 +150,17 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage, demo = false
 
   return (
     <div className="space-y-3">
+      {/* Чек-лист стоит первым: это ответ на вопрос «что делать дальше» после
+          оплаты. Когда все шаги пройдены, он не рендерится вовсе — у постоянных
+          клиентов «Обзор» выглядит как раньше. */}
+      <GettingStartedChecklist
+        account={account}
+        usage={usage}
+        snippetCopied={snippetCopied}
+        onNavigate={onNavigate}
+        onSnippetCopied={markSnippetCopied}
+      />
+
       {/* Две колонки только с xl: на 1024–1279 сайдбар оставляет ~690 px,
           и четыре факта в левой карточке начинали переноситься. */}
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:items-stretch">
@@ -333,6 +368,7 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage, demo = false
               variant="outline"
               value={installSnippet}
               label={t.overview.copySnippet}
+              onCopied={markSnippetCopied}
               className="absolute right-2 top-2"
             />
           </div>
@@ -340,7 +376,13 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage, demo = false
           {/* Две кнопки копирования нужны только на узком экране: там иконочная
               внутри блока кода слишком мелкая для пальца. На десктопе дублирующая
               полоса ниже — лишний шум, поэтому она скрыта с sm. */}
-          <CopyButton block value={installSnippet} label={t.overview.copySnippet} className="mt-3 sm:hidden" />
+          <CopyButton
+            block
+            value={installSnippet}
+            label={t.overview.copySnippet}
+            onCopied={markSnippetCopied}
+            className="mt-3 sm:hidden"
+          />
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] leading-[1.5] text-agentos-subtle">

@@ -24,7 +24,6 @@ import { DEMO_EMAIL } from '@/lib/accounts/demo';
 import {
   FREE_DIALOGS,
   isEnterprisePlan,
-  onboardingDone,
   type AccountPlan,
   type AccountUsage,
 } from '@/lib/accounts/types';
@@ -117,9 +116,9 @@ const EMPTY_USAGE: AccountUsage = {
  * отрисовывал SMB, и enterprise-клиент видел вспышку чужого интерфейса.
  *
  * Настоящие данные живут здесь и передаются панелям пропсами: имя компании,
- * ключ, домен и расход диалогов. Онбординг открывается поверх кабинета, если
- * хотя бы один из трёх шагов не пройден (`onboardingDone`), — но только в
- * SMB-режиме: у enterprise-клиента этих шагов нет.
+ * ключ, домен и расход диалогов. Мастер настройки больше не открывается сам:
+ * он доступен из меню («Мастер настройки»), а необязательный чек-лист на
+ * «Обзоре» ведёт клиента по шагам, не блокируя кабинет.
  */
 export default function DashboardShell({
   initialTab = 'overview',
@@ -157,17 +156,8 @@ export default function DashboardShell({
 
   useEffect(() => {
     // Снимок пришёл из AuthGate — повторять `/api/account/me` на монтировании
-    // незачем, он только что ответил. Онбординг решаем по тому же снимку.
-    if (session) {
-      if (
-        session.account &&
-        !onboardingDone(session.account.onboarding) &&
-        !isEnterprisePlan(session.account.plan)
-      ) {
-        setShowOnboarding(true);
-      }
-      return;
-    }
+    // незачем, он только что ответил.
+    if (session) return;
 
     // Кабинет смонтирован без AuthGate (например, в изолированном тесте):
     // грузим снимок сами, а до ответа показываем скелетон.
@@ -176,11 +166,6 @@ export default function DashboardShell({
       .then((next) => {
         if (cancelled) return;
         setSnapshot(next);
-        // Онбординг — SMB-сценарий (название, база знаний, сниппет). Enterprise-
-        // клиенту его не показываем даже если поля пустые.
-        if (next?.account && !onboardingDone(next.account.onboarding) && !isEnterprisePlan(next.account.plan)) {
-          setShowOnboarding(true);
-        }
       })
       .catch(() => {
         // AuthGate уже проверил сессию; здесь молча оставляем пустой расход.
@@ -372,6 +357,7 @@ export default function DashboardShell({
                 account={account}
                 usage={usage}
                 demo={demo}
+                onSaved={refresh}
               />
             )}
           </div>
@@ -491,8 +477,9 @@ export default function DashboardShell({
         </footer>
       </div>
 
-      {/* Онбординг: открывается поверх кабинета, пока не пройдены все три шага.
-          В enterprise-режиме шагов нет — консоль не притворяется SMB-кабинетом. */}
+      {/* Мастер настройки открывается только кнопкой в меню («Мастер
+          настройки») и только в SMB-режиме: это повторный просмотр, а не
+          блокирующий онбординг. */}
       {showOnboarding && !enterprise && (
         <OnboardingFlow
           onComplete={() => {

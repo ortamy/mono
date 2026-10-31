@@ -14,6 +14,7 @@
  * против `1 dialog` / `2 dialogs`), и подстановка вида `{n}` её не решает.
  */
 
+import type { GettingStartedStepId } from './accounts/types';
 import type { Language } from './i18n';
 import type {
   EnterpriseAgentSlug,
@@ -440,6 +441,18 @@ export interface DashboardMessages {
     keyError: string;
     fileTooBig: string;
     fileReadError: string;
+  };
+  gettingStarted: {
+    eyebrow: string;
+    title: string;
+    text: string;
+    progress: (done: number, total: number) => string;
+    progressAria: string;
+    steps: Record<GettingStartedStepId, { title: string; text: string; action: string }>;
+    /** Текст кнопки после копирования: подпись действия, не длиннее двух слов. */
+    copiedSnippet: string;
+    telegramNote: string;
+    telegramLink: string;
   };
   installGuide: {
     trigger: string;
@@ -1005,6 +1018,38 @@ const ru: DashboardMessages = {
     keyError: 'Не удалось перевыпустить ключ.',
     fileTooBig: 'Файл больше 2 МБ — вставьте нужную часть текста вручную.',
     fileReadError: 'Не удалось прочитать файл.',
+  },
+  gettingStarted: {
+    eyebrow: 'Начало работы',
+    title: 'Запустите консьержа',
+    text: 'Четыре шага — и виджет начнёт принимать заявки на вашем сайте.',
+    progress: (done, total) => `Готово ${done} из ${total}`,
+    progressAria: 'Прогресс настройки',
+    steps: {
+      clinicName: {
+        title: 'Название компании',
+        text: 'Попадает в приветствие консьержа и в шапку кабинета.',
+        action: 'Изменить',
+      },
+      knowledge: {
+        title: 'База знаний',
+        text: 'Услуги, цены и правила записи — консьерж отвечает только по этому тексту.',
+        action: 'Заполнить',
+      },
+      snippet: {
+        title: 'Скрипт на сайт',
+        text: 'Скопируйте код и вставьте его перед закрывающим тегом </body>.',
+        action: 'Скопировать код',
+      },
+      firstDialog: {
+        title: 'Первый диалог',
+        text: 'Напишите боту на сайте — диалог появится во вкладке «Диалоги».',
+        action: 'Диалоги',
+      },
+    },
+    copiedSnippet: 'Код скопирован',
+    telegramNote: 'Нужен Telegram или другая интеграция? Подключим по запросу.',
+    telegramLink: 'Написать',
   },
   installGuide: {
     trigger: 'Инструкция для WordPress / Tilda / Shopify',
@@ -1651,6 +1696,38 @@ const en: DashboardMessages = {
     keyError: 'Could not rotate the key.',
     fileTooBig: 'The file is larger than 2 MB — paste the part you need manually.',
     fileReadError: 'Could not read the file.',
+  },
+  gettingStarted: {
+    eyebrow: 'Getting started',
+    title: 'Get the concierge live',
+    text: 'Four steps and the widget starts taking leads on your site.',
+    progress: (done, total) => `Done ${done} of ${total}`,
+    progressAria: 'Setup progress',
+    steps: {
+      clinicName: {
+        title: 'Company name',
+        text: 'Used in the concierge greeting and in the dashboard header.',
+        action: 'Edit',
+      },
+      knowledge: {
+        title: 'Knowledge base',
+        text: 'Services, prices and booking rules — the concierge answers from this text only.',
+        action: 'Fill in',
+      },
+      snippet: {
+        title: 'Website snippet',
+        text: 'Copy the code and paste it before the closing </body> tag.',
+        action: 'Copy code',
+      },
+      firstDialog: {
+        title: 'First dialog',
+        text: 'Message the bot on your site — the dialog appears in the Dialogs tab.',
+        action: 'Dialogs',
+      },
+    },
+    copiedSnippet: 'Code copied',
+    telegramNote: 'Need Telegram or another integration? We connect it on request.',
+    telegramLink: 'Contact',
   },
   installGuide: {
     trigger: 'Guide for WordPress / Tilda / Shopify',
