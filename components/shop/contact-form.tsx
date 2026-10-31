@@ -22,7 +22,17 @@ type Status = 'idle' | 'sending' | 'sent' | 'error';
 
 const BUDGETS = ['до $300', '$300–$700', '$700–$1,700', '$1,700+', 'не определён'];
 
-export default function ContactForm({ source = 'home' }: { source?: 'home' | 'contact' }) {
+/**
+ * `source` уходит в payload и различает страницу-источник в Telegram:
+ * home — главная, contact — /contact, solutions — хаб решений /solutions.
+ * Новое значение добавляется и в zod-схему app/api/design-lead/route.ts,
+ * иначе роут молча заменит его дефолтом 'design'.
+ */
+export default function ContactForm({
+  source = 'home',
+}: {
+  source?: 'home' | 'contact' | 'solutions';
+}) {
   const [form, setForm] = useState<ContactFormValues>({
     name: '',
     contact: '',
@@ -35,7 +45,12 @@ export default function ContactForm({ source = 'home' }: { source?: 'home' | 'co
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const fallbackUrl = `https://t.me/${HANDLE}?text=${encodeURIComponent(
-    ['Заявка с главной', `Имя: ${form.name || '—'}`, `Контакт: ${form.contact || '—'}`, `Задача: ${form.task || '—'}`].join('\n'),
+    [
+      source === 'solutions' ? 'Заявка с /solutions' : 'Заявка с главной',
+      `Имя: ${form.name || '—'}`,
+      `Контакт: ${form.contact || '—'}`,
+      `Задача: ${form.task || '—'}`,
+    ].join('\n'),
   )}`;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {

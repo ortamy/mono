@@ -90,10 +90,11 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     {
       title: 'Студия',
       links: [
-        // /product — лендинг студии «сайты и ИИ-агенты под ключ»: он не исчез,
-        // когда главная стала страницей студии, но ярлык «Агенты» занят
-        // разделом /agents, поэтому подпись описывает суть, а не тип страницы.
-        { label: 'Разработка под ключ', href: '/product' },
+        // «Решения» — единый хаб студии: сайты и ИИ-агенты под ключ, Agent OS и
+        // Enterprise в одном месте. Он заменил старый лендинг /product, который
+        // теперь 301-редиректит сюда: ярлык «Агенты» занят разделом /agents,
+        // поэтому подпись называет суть, а не тип страницы.
+        { label: 'Решения', href: '/solutions' },
         { label: 'Аудит', href: '/audit' },
         { label: 'Обо мне', href: '/about' },
         { label: 'Контакты', href: '/contact' },
@@ -142,6 +143,10 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     {
       title: 'Studio',
       links: [
+        // /en/solutions is the unified solutions hub (turnkey web+AI, Agent OS,
+        // Enterprise); the old /en/product was retired and now 301s here. The
+        // English menu stays all-English, same as the other entries in this group.
+        { label: 'Solutions', href: '/en/solutions' },
         { label: 'About', href: '/en/about' },
         { label: 'Contact', href: '/en/contact' },
         { label: 'Privacy', href: '/en/privacy' },

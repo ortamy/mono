@@ -112,6 +112,9 @@ try {
     ['/agent-os', '/en/agent-os/'],
     ['/enterprise/', '/en/enterprise/'],
     ['/enterprise', '/en/enterprise/'],
+    // Хаб решений заменил пару /system ↔ /en/system: переключатель с /solutions/
+    // ведёт на английский хаб, а не на заглушку.
+    ['/solutions/', '/en/solutions/'],
     ['/blog/', '/en/blog/'],
     ['/blog/hello-world/', '/en/blog/hello-world/'],
   ];

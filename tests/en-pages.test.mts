@@ -38,7 +38,9 @@ const EN_PAGES = [
   'app/en/agentic/page.tsx',
   'app/en/agent-os/page.tsx',
   'app/en/enterprise/page.tsx',
-  'app/en/system/page.tsx',
+  // /en/solutions — EN-хаб решений. Заменил /en/system: старая страница теперь
+  // noindex-заглушка на /en/solutions/ и в контракт английских страниц не входит.
+  'app/en/solutions/page.tsx',
 ];
 
 /** JSON-источники английского текста: копии лежат рядом с компонентами не зря. */
@@ -258,7 +260,8 @@ for (const [ruPath, enPath] of [
   ['/agentic', '/en/agentic'],
   ['/agent-os', '/en/agent-os'],
   ['/enterprise', '/en/enterprise'],
-  ['/system', '/en/system'],
+  // Хаб решений: /solutions ↔ /en/solutions (бывшая пара /system ↔ /en/system).
+  ['/solutions', '/en/solutions'],
 ] as Array<[string, string]>) {
   check(`sitemap pairs ${ruPath} with ${enPath}`, sitemap.includes(`'${enPath}'`), enPath);
 }

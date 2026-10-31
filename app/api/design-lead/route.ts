@@ -30,12 +30,13 @@ const schema = z.object({
   contact: z.string().trim().min(2, 'Укажите контакт').max(255),
   task: z.string().trim().max(2000).optional().default(''),
   budget: z.string().trim().max(100).optional().default(''),
-  // source различает точки входа: русские страницы шлют home/contact/design,
+  // source различает точки входа: русские страницы шлют home/contact/design, а
+  // с объединением лендингов в хаб решений добавился solutions (/solutions);
   // английские — en_landing (/en, /en/contact), en_concierge (/en/concierge) и
   // en_web (/en/web). Без этого заявка с /en приходила бы безликой «с дизайна»,
   // и было бы не видно, что клиент пришёл из английской версии.
   source: z
-    .enum(['home', 'contact', 'design', 'en_landing', 'en_concierge', 'en_web'])
+    .enum(['home', 'contact', 'design', 'solutions', 'en_landing', 'en_concierge', 'en_web'])
     .optional()
     .default('design'),
   /** Consent/UTM не блокируют отправку, но сохраняются в payload. */
@@ -177,13 +178,15 @@ export async function POST(req: NextRequest) {
       ? 'главной'
       : data.source === 'contact'
         ? 'контактов /contact'
-        : data.source === 'en_landing'
-          ? 'английской версии (/en)'
-          : data.source === 'en_concierge'
-            ? 'английского лендинга консьержа (/en/concierge)'
-            : data.source === 'en_web'
-              ? 'английской витрины услуг (/en/web)'
-              : 'портфолио /design';
+        : data.source === 'solutions'
+          ? 'хаба решений (/solutions)'
+          : data.source === 'en_landing'
+            ? 'английской версии (/en)'
+            : data.source === 'en_concierge'
+              ? 'английского лендинга консьержа (/en/concierge)'
+              : data.source === 'en_web'
+                ? 'английской витрины услуг (/en/web)'
+                : 'портфолио /design';
 
   const [telegram, supabase] = await Promise.all([
     sendToTelegram(

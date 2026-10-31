@@ -103,6 +103,9 @@ check(
 check('menu links the product site', ru.flatMap((g) => g.links).some((l) => l.label === 'Консьерж' && l.href === '/concierge'));
 check('menu links agents (renamed from services)', ru.flatMap((g) => g.links).some((l) => l.label === 'Агенты' && l.href === '/agents'));
 check('menu links the agentic landing', ru.flatMap((g) => g.links).some((l) => l.label === 'Agentic AI' && l.href === '/agentic'));
+// /solutions — единый хаб решений (бывший /product и /system): пункт «Решения»
+// стоит в «Разработка под ключ» и ведёт на RU-хаб.
+check('menu links the solutions hub', ru.flatMap((g) => g.links).some((l) => l.label === 'Решения' && l.href === '/solutions'));
 check('menu links the voice AI page', ru.flatMap((g) => g.links).some((l) => l.label === 'Голосовой AI' && l.href === '/voice'));
 check('menu links pricing', ru.flatMap((g) => g.links).some((l) => l.label === 'Цены' && l.href === '/pricing'));
 check('menu links cases', ru.flatMap((g) => g.links).some((l) => l.label === 'Кейсы' && l.href === '/cases'));
@@ -128,7 +131,9 @@ check(
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has three groups', en.length === 3, String(en.length));
-check('en menu covers 13 sections', enLinks.length === 13, String(enLinks.length));
+// 14 = 13 + «Solutions» → /en/solutions в группе Studio: хаб решений заменил
+// EN-двойника /en/system и получил вход из общего меню.
+check('en menu covers 14 sections', enLinks.length === 14, String(enLinks.length));
 check(
   'EN menu links the Agent OS flagship',
   enLinks.some((l) => l.label === 'Agent OS' && l.href === '/en/agent-os' && l.featured && l.badge === 'Enterprise'),
@@ -143,6 +148,9 @@ check(
 );
 check('EN menu links the voice AI page', enLinks.some((l) => l.label === 'Voice AI' && l.href === '/en/voice'));
 check('EN menu links the agentic landing', enLinks.some((l) => l.label === 'Agentic AI' && l.href === '/en/agentic'));
+// /en/solutions — EN-хаб решений (пара к /solutions): английская ветка меню
+// должна вести на него, а не на RU-хаб.
+check('EN menu links the solutions hub', enLinks.some((l) => l.label === 'Solutions' && l.href === '/en/solutions'));
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
 // клиент с запада попадал в русский текст. /agentic и /enterprise — тоже
@@ -458,7 +466,11 @@ const PUBLIC_PAGES = [
   'app/not-found.tsx',
   'app/pricing/page.tsx',
   'app/privacy/page.tsx',
-  'app/product/page.tsx',
+  // /product больше не самостоятельный лендинг: это 301/meta-refresh заглушка
+  // на /solutions/, общей шапки у неё нет намеренно — как у /robots ниже.
+  // 'app/product/page.tsx',
+  // /solutions — единый хаб решений (RU): рендерит общую шапку, как /agent-os.
+  'app/solutions/page.tsx',
   // /robots — внутренний редирект в /admin/agents, а не публичная страница:
   // общей шапки у него нет намеренно.
   // 'app/robots/page.tsx',

@@ -50,7 +50,7 @@ const ROUTES = [
   ['robots', '/robots/'],
   ['demo', '/demo/'],
   ['demo-dental', '/demo/dental-house/'],
-  ['product', '/product/'],
+  ['solutions', '/solutions/'],
   ['dashboard', '/dashboard/'],
   ['login', '/login/'],
   ['register', '/register/'],

@@ -71,15 +71,16 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // EN логотип терял бы название раздела.
   ['/en/enterprise', { label: 'enterprise', tone: 'light' }],
   ['/enterprise', { label: 'enterprise', tone: 'light' }],
-  // /system — лендинг «Система лидов», основной SMB-оффер (сайт + AI-консьерж
-  // + Telegram). Пара RU ↔ EN: подпись в логотипе одинаковая, иначе на
-  // /en/system раздел терялся бы и шапка показывала только бренд.
-  ['/en/system', { label: 'system', tone: 'light' }],
-  ['/system', { label: 'system', tone: 'light' }],
+  // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
+  // Enterprise). Пара RU ↔ EN: подпись в логотипе одинаковая, иначе на
+  // /en/solutions раздел терялся бы и шапка показывала только бренд.
+  // Прежние /system и /product из справочника убраны: это заглушки-редиректы
+  // без общего хрома, подпись раздела им больше не нужна.
+  ['/en/solutions', { label: 'solutions', tone: 'light' }],
+  ['/solutions', { label: 'solutions', tone: 'light' }],
   // Английский блог живёт отдельно: без этой строки /en/blog/* попадал в
   // FALLBACK, и в шапке пропадала подпись раздела.
   ['/en/blog', { label: 'blog', tone: 'light' }],
-  ['/product', { label: 'product', tone: 'light' }],
   // /concierge — самостоятельный лендинг продукта AI Concierge Widget. В логотипе
   // он подписан «concierge», чтобы с продуктового сайта было видно, что вы не
   // на главной студии: бренд и продукт разделены.

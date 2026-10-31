@@ -1,138 +1,27 @@
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 
+import { OFFER_LADDER } from '@/data/offers';
 import { cn } from '@/lib/utils';
 
 /**
  * «Уровни автоматизации» — три продукта студии в одной сетке.
  *
- * Главная до этого продавала студию целиком, и клиенту приходилось самому
- * догадываться, что ему нужно: сайт с консьержем, Agent OS или enterprise-
- * контур. Здесь три готовых входа (SMB → Mid-Market → Enterprise) с ценой и
- * составом, чтобы человек мог выбрать уровень сам, без звонка менеджера.
+ * Блок стоит на главной сразу после «AI-консьержа» и перед «Словом основателя»:
+ * сначала продукт, потом упаковка продуктов в уровни, потом доверие и финальный
+ * CTA. На /solutions тот же набор уровней рендерит components/solutions/
+ * pricing-ladder.tsx — другая вёрстка, но те же данные.
  *
- * Блок стоит сразу после «AI-консьержа» и перед «Словом основателя»: сначала
- * продукт, потом упаковка продуктов в уровни, потом доверие и финальный CTA.
- *
- * Server Component: состояния и обработчиков нет, все три ссылки ведут на
- * существующие страницы, поэтому блок целиком попадает в SSR-HTML (важно для
- * статического экспорта и SEO). Тексты RU/EN лежат в одном словаре `COPY` —
- * по образцу FounderBlock и HighTicketBlock: язык переключается пропом, а не
- * отдельной копией компонента, чтобы версии не разъезжались.
- *
- * Стрелка в CTA — `ArrowRight` из lucide-react, а не символ «→»: по
- * docs/ui/RULES.md §5 иконки в UI только из lucide. Сами подписи CTA («Внедрить
- * Agent OS», «Записаться на Discovery») — утверждённые офферные строки, поэтому
- * как и у кампанийных CTA они выводятся переменной.
+ * Данные живут в data/offers.ts, а не в этом файле. Раньше прайс был зашит в
+ * COPY здесь, и рядом существовали ещё четыре несвязанных прайса — /system,
+ * /product, /web, /concierge. Теперь цена, состав и ссылка меняются в одном
+ * месте, а расхождение с лендингами ловит tests/solutions.test.mts.
  *
  * Цвета — только токены `agentos.*`: в светлой теме карточка белая на #fafafa,
  * в тёмной — тёмная на почти чёрном, а акцент у «Популярного» даёт
- * `border-agentos-ink` + полоса-бейдж, а не новый цвет.
+ * `border-agentos-ink` + полоса-бейдж, а не новый цвет. Стрелка — lucide
+ * `ArrowRight`, а не символ «→» (docs/ui/RULES.md §5).
  */
-
-type TierId = 'smb' | 'mid' | 'enterprise';
-
-type Tier = {
-  id: TierId;
-  /** Кому продаём: «Малый бизнес (SMB)» и т. д. */
-  target: string;
-  title: string;
-  /** Цена одной строкой: setup + подписка, как в оффере. */
-  price: string;
-  features: readonly string[];
-  cta: string;
-  href: string;
-  /** Средняя карточка: рамка темнее и полоса «Популярный» сверху. */
-  popular?: boolean;
-};
-
-type TierCopy = {
-  eyebrow: string;
-  title: string;
-  lead: string;
-  popular: string;
-  tiers: readonly Tier[];
-};
-
-/**
- * Словарь обоих языков. Ссылки тоже здесь: у /en-страницы нет отдельного
- * `switchLocalePath`, поэтому CTA сразу ведёт на английский дубль страницы
- * (/en/agent-os, /en/enterprise), а не на русскую версию.
- */
-const COPY: Record<'ru' | 'en', TierCopy> = {
-  ru: {
-    eyebrow: '/ Продукты',
-    title: 'Выберите уровень автоматизации',
-    lead: 'От готового сайта с консьержем до полноценной операционной системы для корпорации.',
-    popular: 'Популярный',
-    tiers: [
-      {
-        id: 'smb',
-        target: 'Малый бизнес (SMB)',
-        title: 'Lead Gen System',
-        price: '$1,000 setup + $100/mo',
-        features: ['Сайт под ключ', 'AI-консьерж 24/7', 'Заявки в Telegram'],
-        cta: 'Запустить систему',
-        href: '/system',
-      },
-      {
-        id: 'mid',
-        target: 'Средний бизнес (Mid-Market)',
-        title: 'Agent OS',
-        price: 'от $5,000 + $500/mo',
-        features: ['Кастомные агенты (Sales, Support)', 'Интеграция с CRM (Bitrix, Altegio)', 'Панель управления (Control Plane)'],
-        cta: 'Внедрить Agent OS',
-        href: '/agent-os',
-        popular: true,
-      },
-      {
-        id: 'enterprise',
-        target: 'Крупный бизнес (Enterprise)',
-        title: 'Enterprise AI',
-        price: 'от $100,000',
-        features: ['Мульти-агентная сеть', 'HITL & Безопасность (RLS)', 'Выделенная поддержка (SLA)'],
-        cta: 'Записаться на Discovery',
-        href: '/enterprise',
-      },
-    ],
-  },
-  en: {
-    eyebrow: '/ Products',
-    title: 'Choose your level of automation',
-    lead: 'From a turnkey website with a concierge to a full operating system for the enterprise.',
-    popular: 'Popular',
-    tiers: [
-      {
-        id: 'smb',
-        target: 'Small business (SMB)',
-        title: 'Lead Gen System',
-        price: '$1,000 setup + $100/mo',
-        features: ['Turnkey website', 'AI concierge 24/7', 'Leads to Telegram'],
-        cta: 'Launch the system',
-        href: '/en/system',
-      },
-      {
-        id: 'mid',
-        target: 'Mid-market',
-        title: 'Agent OS',
-        price: 'from $5,000 + $500/mo',
-        features: ['Custom agents (Sales, Support)', 'CRM integration (Bitrix, Altegio)', 'Control Plane dashboard'],
-        cta: 'Deploy Agent OS',
-        href: '/en/agent-os',
-        popular: true,
-      },
-      {
-        id: 'enterprise',
-        target: 'Large business (Enterprise)',
-        title: 'Enterprise AI',
-        price: 'from $100,000',
-        features: ['Multi-agent network', 'HITL & security (RLS)', 'Dedicated support (SLA)'],
-        cta: 'Book a Discovery',
-        href: '/en/enterprise',
-      },
-    ],
-  },
-};
 
 interface ProductTiersProps {
   /** Язык блока: RU-страница не передаёт проп и получает русский текст. */
@@ -140,7 +29,7 @@ interface ProductTiersProps {
 }
 
 export default function ProductTiers({ lang = 'ru' }: ProductTiersProps) {
-  const copy = COPY[lang === 'en' ? 'en' : 'ru'];
+  const copy = OFFER_LADDER[lang === 'en' ? 'en' : 'ru'];
 
   return (
     <section id="tiers" aria-labelledby="tiers-title" className="scroll-mt-20 border-b border-agentos-line">
@@ -199,6 +88,11 @@ export default function ProductTiers({ lang = 'ru' }: ProductTiersProps) {
             </article>
           ))}
         </div>
+
+        {/* Сноска отделяет пилот Agent OS от полного внедрения Enterprise:
+            без неё две «от $5,000» и «от $100,000» рядом читаются как один
+            оффер, а на самом /agent-os это разные покупки. */}
+        <p className="mt-6 max-w-[720px] text-[12px] leading-[1.6] text-agentos-faint">{copy.footnote}</p>
       </div>
     </section>
   );

@@ -1,9 +1,9 @@
 import { Check, Send, Sparkles } from 'lucide-react';
 
-import { systemCopy, type SystemLang } from './copy';
+import type { SolutionsHeroMockupCopy } from './copy';
 
 /**
- * Hero visual for /system: a split mockup of the two artefacts the client
+ * Hero visual for /solutions: a split mockup of the two artefacts the client
  * actually buys — a modern niche website on the left and the Telegram lead
  * notification with the one-click «Approve» action on the right.
  *
@@ -11,9 +11,12 @@ import { systemCopy, type SystemLang } from './copy';
  * so the whole group is hidden from assistive tech instead of asking a screen
  * reader to walk through fake UI. Colours come from tokens only, so the mockup
  * flips correctly between the light and dark theme.
+ *
+ * Takes the copy as a prop instead of a `lang`: the same mockup is a shared
+ * piece of the hub, and reading a dictionary inside would tie the component to
+ * the page that happens to render it first (the old /system had that coupling).
  */
-export default function HeroMockup({ lang }: { lang: SystemLang }) {
-  const { mockup } = systemCopy(lang).hero;
+export default function HeroMockup({ mockup }: { mockup: SolutionsHeroMockupCopy }) {
   const { website, chat } = mockup;
 
   return (

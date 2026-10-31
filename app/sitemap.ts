@@ -75,9 +75,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /enterprise, EN-копия на /en/enterprise. Обе объявляют друг друга через
     // hreflang, иначе английская версия конкурировала бы с русской как дубль.
     { ru: '/enterprise', en: '/en/enterprise', changeFrequency: 'monthly', priority: 0.9 },
-    // /system — «Система лидов»: основной SMB-оффер (сайт + AI-консьерж +
-    // Telegram). Пара RU ↔ EN, поэтому наследует hreflang из этой таблицы.
-    { ru: '/system', en: '/en/system', changeFrequency: 'monthly', priority: 0.9 },
+    // /solutions — единый хаб решений: сайт с AI-консьержем (SMB), Agent OS и
+    // Enterprise на одной странице. Пара RU ↔ EN, поэтому наследует hreflang из
+    // этой таблицы. Прежние /system и /product в карту не входят: они стали 301
+    // на хаб, а заглушки помечены noindex и не должны индексироваться.
+    { ru: '/solutions', en: '/en/solutions', changeFrequency: 'monthly', priority: 0.9 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/about', en: '/en/about', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/contact', en: '/en/contact', changeFrequency: 'monthly', priority: 0.5 },
@@ -103,9 +105,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Пары RU ↔ EN: главная, продукт, тарифы, услуги, право и контакты.
     // Стоят первыми — это точки входа, а не отдельные проекты.
     ...translatedEntries,
-    // /product — лендинг студии (сайты и ИИ-агенты под ключ): он не стал
-    // главной после разделения, но остаётся самостоятельным входом в услуги.
-    { url: canonicalPageUrl('/product'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
+    // /product больше не самостоятельный вход: лендинг студии слился с хабом
+    // решений (/solutions), а старый адрес отдаёт 301. Записи в карте нет —
+    // заглушка закрыта noindex и индексировать её нечего.
     // KA-заглушки (/ka/audit, /ka/web, /ka/about, /ka/privacy) больше не в карте:
     // это тонкие страницы без перевода, они закрыты noindex в своих page.tsx.
     // /demo — витрина живых демо: индексируем хаб, сами демо-сайты остаются noindex.

@@ -96,9 +96,17 @@ const nextConfig = {
           ];
         },
         async redirects() {
-          const { agentsRedirects } = await import('./lib/agents-redirects.mjs');
+          // Один импорт на все постоянные редиректы: агенты, снятые направления
+          // и объединённые лендинги (/system, /product → /solutions). Файл .mjs,
+          // потому что Node в CI не грузит TypeScript из конфига.
+          const { agentsRedirects, solutionsRedirects } = await import('./lib/agents-redirects.mjs');
           return [
             ...agentsRedirects(),
+            // Лендинги, слитые в хаб решений: /system, /en/system и /product
+            // отдают 301 на /solutions (EN — на /en/solutions). Статический
+            // экспорт этот блок не соберёт, поэтому там работают заглушки
+            // app/system, app/en/system и app/product с meta refresh + noindex.
+            ...solutionsRedirects(),
             // Демо-стоматология переехала на отдельную страницу
             // /demo/dental-house: старые ссылки из кейсов, закладок и внешних
             // источников не должны отдавать 404. Оба варианта нужны из-за

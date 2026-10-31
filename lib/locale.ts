@@ -148,10 +148,12 @@ const EN_BASE_ROUTES = [
   // app/en/enterprise; без этой строки EN-переключатель уводил бы на заглушку
   // вместо английской копии.
   '/enterprise/',
-  // /system — лендинг «Система лидов»: пара app/system ↔ app/en/system,
-  // поэтому EN-переключатель остаётся на той же странице, а не уводит на
-  // заглушку /en/under-construction.
-  '/system/',
+  // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
+  // Enterprise). Пара app/solutions ↔ app/en/solutions, поэтому EN-переключатель
+  // остаётся на той же странице. Прежний /system больше не отдельный лендинг:
+  // он 301-редиректит сюда, и в этом списке его быть не должно — иначе
+  // переключатель языка на заглушке /system/ уводил бы на /en/system/.
+  '/solutions/',
 ];
 
 function hasEnRoute(base: string): boolean {

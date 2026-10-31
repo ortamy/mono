@@ -46,7 +46,7 @@ const ROUTES = [
   ['ka-agents', '/ka/agents/'],
   ['login', '/login/'],
   ['register', '/register/'],
-  ['product', '/product/'],
+  ['solutions', '/solutions/'],
   ['design-work', '/design/work/nordbank-business/'],
   ['agents-work', '/agents/work/support-furniture/'],
 ];

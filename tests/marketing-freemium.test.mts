@@ -110,12 +110,14 @@ check('template lists booking rules', template.includes('ЗАПИСЬ И ПРА�
 check('template is long enough to be useful', template.length > 3000, String(template.length));
 check('template has no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(template));
 
-const productSrc = read('app/product/page.tsx');
-check('product page builds template path', productSrc.includes('publicPath(\'/templates/business-base.txt\')'));
-check('product page has download button', productSrc.includes('Скачать шаблон'));
-check('product page marks the link as download', productSrc.includes('download={TEMPLATE_NAME}'));
-check('product page shows freemium block', productSrc.includes('FREEMIUM_COPY.title'));
-check('product page mentions free dialogues', productSrc.includes('бесплатных диалогов до оплаты'));
+// Блок фримиума переехал с /product в единый хаб решений: шаблон базы знаний
+// продаётся там, поэтому проверяем компонент хаба, а не старую страницу.
+const hubSrc = read('components/solutions/freemium-block.tsx');
+check('solutions hub builds template path', hubSrc.includes('publicPath(\'/templates/business-base.txt\')'));
+check('solutions hub has download button', hubSrc.includes('Скачать шаблон'));
+check('solutions hub marks the link as download', hubSrc.includes('download={TEMPLATE_NAME}'));
+check('solutions hub shows freemium block', hubSrc.includes('FREEMIUM_COPY.title'));
+check('solutions hub mentions free dialogues', hubSrc.includes('бесплатных диалогов до оплаты'));
 
 const siteSrc = read('lib/site.ts');
 check('site.ts exposes publicPath', siteSrc.includes('export function publicPath'));
