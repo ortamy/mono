@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Check, Copy, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import { Check, Copy, Printer, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 
 import { submitAdminAgentFeedback } from '@/lib/admin/client';
 import type { AgentFeedbackRating, AgentRun } from '@/lib/agents/types';
@@ -111,6 +111,18 @@ export default function AgentResultModal({
   const copiedLabel = lang === 'en' ? 'Copied' : 'Скопировано';
 
   /**
+   * «Скачать PDF» — это печать браузера: «Сохранить как PDF» есть в диалоге
+   * печати любого браузера, а серверный PDF потребовал бы отдельного роута,
+   * шрифтов и верстки, которая разошлась бы с экранной. Печатные правила
+   * (`app/globals.css`, `@media print`) прячут оболочку кабинета и оставляют
+   * только `#printable-agent-report` чёрным по белому.
+   */
+  function handlePrint() {
+    if (!run?.outputText) return;
+    window.print();
+  }
+
+  /**
    * Отправить оценку. При -1 сервер сам запускает рефлексию и возвращает урок;
    * ошибка рефлексии не отменяет сохранённую оценку, поэтому `ok` и `lesson`
    * обрабатываются раздельно.
@@ -157,8 +169,8 @@ export default function AgentResultModal({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-agentos-ink/40 backdrop-blur-[2px]" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[760px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none">
+        <Dialog.Overlay className="agent-result-overlay fixed inset-0 z-50 bg-agentos-ink/40 backdrop-blur-[2px]" />
+        <Dialog.Content className="agent-result-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[760px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none">
           <header className="flex items-start justify-between gap-4 border-b border-agentos-line px-5 py-4">
             <div className="min-w-0">
               <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-agentos-subtle">
@@ -182,9 +194,9 @@ export default function AgentResultModal({
             </Dialog.Close>
           </header>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-            <div className="overflow-hidden rounded-[8px] border border-agentos-line bg-agentos-bg">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-agentos-line bg-agentos-soft/60 px-3 py-2">
+          <div className="agent-result-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            <div className="agent-report-frame overflow-hidden rounded-[8px] border border-agentos-line bg-agentos-bg">
+              <div className="agent-report-toolbar flex flex-wrap items-center justify-between gap-2 border-b border-agentos-line bg-agentos-soft/60 px-3 py-2">
                 <span className="inline-flex items-center gap-2 font-mono text-[10.5px] text-agentos-subtle">
                   <span className="flex gap-1" aria-hidden="true">
                     <span className="h-2 w-2 rounded-full bg-agentos-line" />
@@ -225,7 +237,7 @@ export default function AgentResultModal({
                   </span>
                 </div>
               </div>
-              <div className="max-h-[52vh] overflow-y-auto px-4 py-4">
+              <div id="printable-agent-report" className="max-h-[52vh] overflow-y-auto px-4 py-4">
                 {run?.outputText ? (
                   <div
                     className="text-[13.5px]"
@@ -302,14 +314,25 @@ export default function AgentResultModal({
                 ) : null}
               </div>
 
-              <Dialog.Close asChild>
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                  onClick={handlePrint}
+                  disabled={!run?.outputText}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {t.common.close}
+                  <Printer size={14} strokeWidth={1.8} aria-hidden="true" />
+                  {t.agents.downloadPdf}
                 </button>
-              </Dialog.Close>
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                  >
+                    {t.common.close}
+                  </button>
+                </Dialog.Close>
+              </div>
             </div>
 
             {run && feedbackOpen && feedbackStatus !== 'saved' ? (

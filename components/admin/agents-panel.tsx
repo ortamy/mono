@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
-import { Bot, CheckCircle2, Clock, LayoutGrid, Loader2, Network, Play, ScrollText, XCircle } from 'lucide-react';
+import { Bot, CheckCircle2, Clock, Info, LayoutGrid, Loader2, Network, Play, ScrollText, XCircle } from 'lucide-react';
 
 import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
@@ -9,9 +9,11 @@ import type { AgentCategory, AgentPriority, AgentRun, AgentSummary, TaskRun } fr
 import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import AgentsNetwork from './agents-network';
+import AgentPassportModal from './agents/agent-passport-modal';
 import AgentResultModal from './agents/agent-result-modal';
 import AuditLog from './agents/audit-log';
 import OrchestratorPanel from './agents/orchestrator-panel';
+import { PRIORITY_DOT } from './agents/priority-dot';
 import { useAdminI18n } from './i18n';
 
 function formatDate(value: string | null, lang: Language, t: AdminMessages): string {
@@ -33,13 +35,6 @@ function runIcon(status: TaskRun['status']) {
   if (status === 'failed' || status === 'timeout') return <XCircle size={13} className="text-agentos-down" aria-hidden="true" />;
   return <Clock size={13} className="text-agentos-muted" aria-hidden="true" />;
 }
-
-/** Цвет точки важности: critical — красный, routine — янтарный, on-demand — серый. */
-const PRIORITY_DOT: Record<AgentPriority, string> = {
-  critical: 'bg-agentos-down',
-  routine: 'bg-agentos-warn',
-  'on-demand': 'bg-agentos-faint',
-};
 
 const PRIORITY_FILTERS: Array<'all' | AgentPriority> = ['all', 'critical', 'routine', 'on-demand'];
 
@@ -84,6 +79,8 @@ export default function AgentsPanel({
   const [runningId, setRunningId] = useState<string | null>(null);
   /** Открытый результат: null — модалка закрыта. */
   const [result, setResult] = useState<{ agentName: string; run: AgentRun } | null>(null);
+  /** Открытый «паспорт агента»: null — модалка закрыта. */
+  const [passportAgent, setPassportAgent] = useState<AgentSummary | null>(null);
   /** Фильтр по важности: 'all' — показываем весь совет. */
   const [priorityFilter, setPriorityFilter] = useState<'all' | AgentPriority>('all');
   /** Фильтр по категории: внутренние агенты студии или клиентские (миграция 041). */
@@ -481,13 +478,13 @@ export default function AgentsPanel({
                           <p className="mt-2 text-[11.5px] text-agentos-muted">{t.agents.noRuns}</p>
                         )}
 
-                        <div className="mt-auto pt-3">
+                        <div className="mt-auto flex items-center gap-2 pt-3">
                           <button
                             type="button"
                             onClick={() => void handleRun(agent)}
                             disabled={runningId !== null}
                             aria-busy={isRunning}
-                            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[6px] bg-agentos-ink px-3 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
+                            className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] bg-agentos-ink px-3 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {isRunning ? (
                               <Loader2 size={13} className="animate-spin" aria-hidden="true" />
@@ -495,6 +492,17 @@ export default function AgentsPanel({
                               <Play size={13} strokeWidth={2.2} aria-hidden="true" />
                             )}
                             {isRunning ? t.agents.runStarting : t.agents.runButton}
+                          </button>
+                          {/* Паспорт: полное описание роли, частота и приоритет без ухода со страницы. */}
+                          <button
+                            type="button"
+                            onClick={() => setPassportAgent(agent)}
+                            aria-label={t.agents.passport.open}
+                            aria-haspopup="dialog"
+                            title={t.agents.passport.open}
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-agentos-line bg-agentos-card text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                          >
+                            <Info size={15} strokeWidth={1.8} aria-hidden="true" />
                           </button>
                         </div>
                       </article>
@@ -516,6 +524,18 @@ export default function AgentsPanel({
             run={result?.run ?? null}
             agentName={result?.agentName ?? ''}
             onClose={() => setResult(null)}
+          />
+
+          {/* Запуск из паспорта закрывает его первым: иначе модалка результата
+              открылась бы поверх уже открытой модалки. */}
+          <AgentPassportModal
+            agent={passportAgent}
+            runningId={runningId}
+            onClose={() => setPassportAgent(null)}
+            onRun={(agent) => {
+              setPassportAgent(null);
+              void handleRun(agent);
+            }}
           />
         </div>
       ) : (

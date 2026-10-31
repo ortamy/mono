@@ -459,6 +459,24 @@ export interface AdminMessages {
     resultSubtitle: string;
     resultValue: string;
     resultEmpty: string;
+    /** Кнопка печати отчёта: window.print() + печатные стили отчёта. */
+    downloadPdf: string;
+    /** «Паспорт агента» — модалка с полной ролью, задачей и регламентом. */
+    passport: {
+      /** aria-label иконки-кнопки ⓘ на карточке агента. */
+      open: string;
+      title: string;
+      subtitle: string;
+      roleLabel: string;
+      /** Роль в системе: исполнитель или планировщик. */
+      roleNames: Record<'worker' | 'orchestrator', string>;
+      whatItDoes: string;
+      frequencyLabel: string;
+      priorityLabel: string;
+      categoryLabel: string;
+      runButton: string;
+      runStarting: string;
+    };
     /** Обратная связь по отчёту: thumbs up/down и причина отказа. */
     feedback: {
       label: string;
@@ -1527,6 +1545,23 @@ const ru: AdminMessages = {
     resultSubtitle: 'Ответ модели по роли и задаче агента. Сохранён в истории запусков.',
     resultValue: 'Ценность создана',
     resultEmpty: 'Модель не вернула текст. Попробуйте запустить ещё раз.',
+    downloadPdf: 'Скачать PDF',
+    passport: {
+      open: 'Паспорт агента',
+      title: 'Паспорт агента',
+      subtitle: 'Роль, задача и регламент запуска. Запуск отсюда — тот же, что с карточки.',
+      roleLabel: 'Роль',
+      roleNames: {
+        worker: 'Исполнитель',
+        orchestrator: 'Планировщик',
+      },
+      whatItDoes: 'Что делает',
+      frequencyLabel: 'Частота',
+      priorityLabel: 'Приоритет',
+      categoryLabel: 'Категория',
+      runButton: 'Запустить',
+      runStarting: 'Запускаем…',
+    },
     feedback: {
       label: 'Оцените отчёт',
       helpful: 'Полезно',
@@ -2610,6 +2645,23 @@ const en: AdminMessages = {
     resultSubtitle: 'The model output for this agent role and task. Saved to the run history.',
     resultValue: 'Value generated',
     resultEmpty: 'The model returned no text. Try running it again.',
+    downloadPdf: 'Download PDF',
+    passport: {
+      open: 'Agent passport',
+      title: 'Agent passport',
+      subtitle: 'Role, job and run policy. Starting here is the same run as the card button.',
+      roleLabel: 'Role',
+      roleNames: {
+        worker: 'Worker',
+        orchestrator: 'Orchestrator',
+      },
+      whatItDoes: 'What it does',
+      frequencyLabel: 'Frequency',
+      priorityLabel: 'Priority',
+      categoryLabel: 'Category',
+      runButton: 'Run agent',
+      runStarting: 'Running…',
+    },
     feedback: {
       label: 'Rate this report',
       helpful: 'Helpful',

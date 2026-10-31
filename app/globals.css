@@ -282,3 +282,122 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
 .calc-slider::-moz-range-thumb { width:22px; height:22px; border-radius:50%; background:var(--mono-card); border:2px solid var(--mono-ink); cursor:pointer; }
 .calc-slider:focus-visible::-webkit-slider-thumb { outline:2px solid var(--mono-ink); outline-offset:2px; }
 .calc-slider:focus-visible::-moz-range-thumb { outline:2px solid var(--mono-ink); outline-offset:2px; }
+
+
+/* ===== Print: agent report =====
+   Печать отчёта агента: кнопка «Скачать PDF» в модалке результата вызывает
+   window.print(), а эти правила решают, что уйдёт на бумагу.
+
+   На печать выходит только текст отчёта (#printable-agent-report): оболочка
+   кабинета (сайдбар, шапка, подвал), подложка модалки и её служебные панели
+   скрыты. Цвета заданы абсолютными чёрным и белым, а не токенами: кабинет
+   может быть в тёмной теме, но PDF обязан оставаться чёрным по белому.
+   Модалка при печати перестаёт быть центрированным окном с прокруткой —
+   иначе длинный отчёт обрезался бы по высоте экрана вместо переноса страниц. */
+@media print {
+  /* 1. Оболочка приложения, подложка модалки и её служебные панели. */
+  [data-admin-shell],
+  .site-header,
+  .site-footer,
+  .agent-result-overlay,
+  .agent-result-dialog > header,
+  .agent-result-dialog > footer,
+  .agent-report-toolbar {
+    display: none !important;
+  }
+
+  /* 2. Модалка становится обычным блоком документа без прокрутки и рамки. */
+  .agent-result-dialog,
+  .agent-result-scroll,
+  .agent-report-frame,
+  #printable-agent-report {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  /* 3. Чёрный текст на белом фоне — независимо от темы кабинета.
+        Radix Dialog на время открытия блокирует скролл страницы inline-стилями
+        на body (overflow: hidden + padding под скроллбар). Без сброса «overflow»
+        печать в Chrome обрезалась бы по высоте окна, а не переносилась на
+        следующие страницы. */
+  html,
+  body {
+    background: #fff !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 0 !important;
+  }
+
+  #printable-agent-report,
+  #printable-agent-report * {
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  /* 4. Разметка отчёта: заголовки не отрываются от текста, блоки не рвутся
+        между страницами, код и таблицы остаются различимыми без цвета. */
+  #printable-agent-report h2,
+  #printable-agent-report h3,
+  #printable-agent-report h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  #printable-agent-report p,
+  #printable-agent-report li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  #printable-agent-report pre,
+  #printable-agent-report blockquote,
+  #printable-agent-report table,
+  #printable-agent-report li,
+  #printable-agent-report tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  #printable-agent-report pre {
+    border: 1px solid #000 !important;
+    padding: 8px 12px !important;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  #printable-agent-report table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  #printable-agent-report th,
+  #printable-agent-report td {
+    border: 1px solid #000 !important;
+    padding: 4px 6px !important;
+  }
+
+  #printable-agent-report a {
+    color: #000 !important;
+    text-decoration: underline;
+  }
+
+  @page {
+    margin: 16mm;
+  }
+}

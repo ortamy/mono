@@ -287,7 +287,10 @@ export default function AdminDashboard({
   }
 
   return (
-    <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased lg:flex">
+    <div
+      data-admin-shell
+      className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased lg:flex"
+    >
       <DesktopSidebar
         activeTab={activeTab}
         onSelect={handleSelectTab}
