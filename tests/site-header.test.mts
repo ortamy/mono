@@ -7,6 +7,7 @@
 //  - /stack показывал якоря агентов (#chatbot, #work…), которых там нет;
 //  - логотип в портфолио вёл на /design, а не на главную с консьержем.
 import { existsSync, readFileSync } from 'node:fs';
+import { OFFER_LADDER } from '../data/offers.ts';
 import { sectionMeta, normalizePath, SECTION_ROUTES } from '../lib/sections.ts';
 import { ctaFor, navGroups, sectionLinks, topLinks } from '../lib/header-nav.ts';
 
@@ -85,27 +86,44 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has three groups', ru.length === 3, String(ru.length));
-// 15 = 7+3+5. 2026-10-30: в «Продукт» добавлен кампанийный «Agentic AI»
-// (/agentic); 2026-10-31: первым пунктом стал флагманский Agent OS
-// (/agent-os), а сразу под ним — /enterprise, RU-версия high-ticket лендинга.
-// Оба пункта дают enterprise-офферу вход из общего меню.
+// 15 = 8+3+4. 2026-11-01: колонка «Продукт» стала «Решениями» и ведёт по
+// размеру бизнеса, а не по названиям продуктов: три уровня офферной лестницы
+// (data/offers.ts) плюс второй блок «Все продукты» с прежними входами.
+// Дубль «Решения» → /solutions из «Студии» удалён: теперь так называется
+// колонка, а сам хаб — вход «Малый бизнес».
 check('menu covers 15 sections', ru.flatMap((g) => g.links).length === 15);
+// Размер бизнеса — это уровни офферной лестницы, а не выдумка меню: SMB ведёт
+// на /solutions (хаб), Mid-Market — на /agent-os, Enterprise — на /enterprise.
+// /system в меню не возвращаем: это редирект-заглушка, а не лендинг.
 check(
-  'menu links the RU enterprise landing under Agent OS',
-  ru[0].links.some((l) => l.label === 'Enterprise' && l.href === '/enterprise') &&
-    ru[0].links.findIndex((l) => l.href === '/agent-os') + 1 ===
-      ru[0].links.findIndex((l) => l.href === '/enterprise'),
+  'product column leads with the size ladder',
+  ['/solutions', '/agent-os', '/enterprise'].every((href, i) => ru[0].links[i]?.href === href),
+  ru[0].links.slice(0, 3).map((l) => l.href).join(' '),
 );
 check(
-  'menu links the Agent OS flagship',
-  ru.flatMap((g) => g.links).some((l) => l.label === 'Agent OS' && l.href === '/agent-os' && l.featured && l.badge === 'Enterprise'),
+  'size rows are labelled and badged',
+  ru[0].links[0]?.label === 'Малый бизнес' &&
+    ru[0].links[0]?.badge === 'SMB' &&
+    ru[0].links[1]?.label === 'Средний бизнес' &&
+    ru[0].links[1]?.badge === 'MID' &&
+    ru[0].links[2]?.label === 'Крупный бизнес' &&
+    ru[0].links[2]?.badge === 'ENT',
+);
+check(
+  'menu links the Agent OS flagship as the mid-market tier',
+  ru[0].links.some((l) => l.label === 'Средний бизнес' && l.href === '/agent-os' && l.featured) &&
+    ru[0].links.findIndex((l) => l.href === '/agent-os') + 1 ===
+      ru[0].links.findIndex((l) => l.href === '/enterprise'),
 );
 check('menu links the product site', ru.flatMap((g) => g.links).some((l) => l.label === 'Консьерж' && l.href === '/concierge'));
 check('menu links agents (renamed from services)', ru.flatMap((g) => g.links).some((l) => l.label === 'Агенты' && l.href === '/agents'));
 check('menu links the agentic landing', ru.flatMap((g) => g.links).some((l) => l.label === 'Agentic AI' && l.href === '/agentic'));
-// /solutions — единый хаб решений (бывший /product и /system): пункт «Решения»
-// стоит в «Разработка под ключ» и ведёт на RU-хаб.
-check('menu links the solutions hub', ru.flatMap((g) => g.links).some((l) => l.label === 'Решения' && l.href === '/solutions'));
+// /solutions — единый хаб решений (бывший /product и /system). В меню он вход
+// «Малый бизнес»: так называется SMB-уровень офферной лестницы.
+check(
+  'menu links the solutions hub as the SMB entry',
+  ru.flatMap((g) => g.links).some((l) => l.label === 'Малый бизнес' && l.href === '/solutions'),
+);
 check('menu links the voice AI page', ru.flatMap((g) => g.links).some((l) => l.label === 'Голосовой AI' && l.href === '/voice'));
 check('menu links pricing', ru.flatMap((g) => g.links).some((l) => l.label === 'Цены' && l.href === '/pricing'));
 check('menu links cases', ru.flatMap((g) => g.links).some((l) => l.label === 'Кейсы' && l.href === '/cases'));
@@ -131,12 +149,28 @@ check(
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has three groups', en.length === 3, String(en.length));
-// 14 = 13 + «Solutions» → /en/solutions в группе Studio: хаб решений заменил
-// EN-двойника /en/system и получил вход из общего меню.
+// 14 = 8+2+4: EN-зеркало новых «Решений» — три размера бизнеса и блок
+// «All products». Дубль «Solutions» → /en/solutions из Studio удалён.
 check('en menu covers 14 sections', enLinks.length === 14, String(enLinks.length));
 check(
-  'EN menu links the Agent OS flagship',
-  enLinks.some((l) => l.label === 'Agent OS' && l.href === '/en/agent-os' && l.featured && l.badge === 'Enterprise'),
+  'EN product column leads with the size ladder',
+  ['/en/solutions', '/en/agent-os', '/en/enterprise'].every((href, i) => en[0].links[i]?.href === href),
+  en[0].links.slice(0, 3).map((l) => l.href).join(' '),
+);
+check(
+  'EN size rows are labelled and badged',
+  en[0].links[0]?.label === 'Small business' &&
+    en[0].links[0]?.badge === 'SMB' &&
+    en[0].links[1]?.label === 'Mid-market' &&
+    en[0].links[1]?.badge === 'MID' &&
+    en[0].links[2]?.label === 'Enterprise' &&
+    en[0].links[2]?.badge === 'ENT',
+);
+check(
+  'EN menu links the Agent OS flagship as the mid-market tier',
+  enLinks.some((l) => l.label === 'Mid-market' && l.href === '/en/agent-os' && l.featured) &&
+    en[0].links.findIndex((l) => l.href === '/en/agent-os') + 1 ===
+      en[0].links.findIndex((l) => l.href === '/en/enterprise'),
 );
 // /enterprise — RU-версия лендинга, английская копия живёт под /en/enterprise,
 // поэтому EN-меню ведёт на неё, а не на русский /enterprise.
@@ -148,9 +182,12 @@ check(
 );
 check('EN menu links the voice AI page', enLinks.some((l) => l.label === 'Voice AI' && l.href === '/en/voice'));
 check('EN menu links the agentic landing', enLinks.some((l) => l.label === 'Agentic AI' && l.href === '/en/agentic'));
-// /en/solutions — EN-хаб решений (пара к /solutions): английская ветка меню
-// должна вести на него, а не на RU-хаб.
-check('EN menu links the solutions hub', enLinks.some((l) => l.label === 'Solutions' && l.href === '/en/solutions'));
+// /en/solutions — EN-хаб решений (пара к /solutions). В меню он вход
+// «Small business», то есть SMB-уровень, а не отдельный ярлык «Solutions».
+check(
+  'EN menu links the solutions hub as the SMB entry',
+  enLinks.some((l) => l.label === 'Small business' && l.href === '/en/solutions'),
+);
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
 // клиент с запада попадал в русский текст. /agentic и /enterprise — тоже
@@ -186,6 +223,27 @@ check('EN menu has no RU-only routes', !enLinks.some((l) => ['/stack', '/design'
 check(
   'EN menu has no removed directions',
   !enLinks.some((l) => ['/en/mono', '/en/brand', '/mono', '/brand'].includes(l.href)),
+);
+
+/* ------------------- размер бизнеса = офферная лестница ------------------- */
+
+// Меню не должно разъезжаться с прайсом: ссылка уровня меняется в
+// data/offers.ts, а расхождение падает здесь, а не в проде.
+check(
+  'RU size ladder matches the offer ladder',
+  ru[0].links.slice(0, 3).map((l) => l.href).join() === OFFER_LADDER.ru.tiers.map((t) => t.href).join(),
+  ru[0].links.slice(0, 3).map((l) => l.href).join(),
+);
+check(
+  'EN size ladder matches the offer ladder',
+  en[0].links.slice(0, 3).map((l) => l.href).join() === OFFER_LADDER.en.tiers.map((t) => t.href).join(),
+  en[0].links.slice(0, 3).map((l) => l.href).join(),
+);
+// /system — редирект-заглушка на /solutions/: SMB не должен попадать туда
+// кликом из меню, иначе «не знаю, какой продукт мой» лечится редиректом.
+check(
+  'SMB never points at the /system stub',
+  !ru.flatMap((g) => g.links).some((l) => l.href === '/system' || l.href.startsWith('/system/')),
 );
 
 /* -------------------------------- CTA-ссылки ------------------------------ */

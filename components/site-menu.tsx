@@ -25,7 +25,7 @@ import type { HeaderUser } from '@/lib/accounts/header-user';
 import { cn } from '@/lib/utils';
 import { normalizePath } from '@/lib/sections';
 import { langFromPathname } from '@/lib/locale';
-import { EMAIL, TELEGRAM, type HeaderCopy, type HeaderCta, type NavGroup } from '@/lib/header-nav';
+import { EMAIL, TELEGRAM, type HeaderCopy, type HeaderCta, type HeaderLink, type NavGroup } from '@/lib/header-nav';
 
 interface SiteMenuProps {
   open: boolean;
@@ -58,6 +58,24 @@ function AdminBadge({ label }: { label: string }) {
       {label}
     </span>
   );
+}
+
+/**
+ * Делит пункты колонки на блоки по `subgroup`.
+ *
+ * Колонок в сетке три плюс карточка профиля, поэтому «Решения» держат два
+ * блока в одной колонке («по размеру бизнеса» и «все продукты»), а не четвёртую
+ * колонку, которая сдвинула бы карточку. Ссылки без `subgroup` остаются одним
+ * блоком без заголовка — «Работы» и «Студия» выглядят как раньше.
+ */
+function linkBlocks(links: HeaderLink[]): Array<{ title?: string; links: HeaderLink[] }> {
+  const blocks: Array<{ title?: string; links: HeaderLink[] }> = [];
+  for (const link of links) {
+    const last = blocks[blocks.length - 1];
+    if (last && last.title === link.subgroup) last.links.push(link);
+    else blocks.push({ title: link.subgroup, links: [link] });
+  }
+  return blocks;
 }
 
 /** Кнопка «Выйти»: отдельно, чтобы не дублировать обработку disabled. */
@@ -331,60 +349,77 @@ export default function SiteMenu({
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--hdr-muted)]">
                     {group.title}
                   </p>
-                  <ul className="mt-1.5">
-                    {group.links.map((link) => {
-                      const active = current === normalizePath(link.href);
-                      return (
-                        <li key={link.href}>
-                          <Link
-                            href={link.href}
-                            onClick={onClose}
-                            aria-current={active ? 'page' : undefined}
-                            className={cn(
-                              'group flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] transition-colors sm:px-3 sm:py-2.5 sm:text-[17px]',
-                              link.featured &&
-                                'mb-1 border border-[var(--hdr-line)] bg-[var(--hdr-soft)] font-medium text-[var(--hdr-ink)]',
-                              active
-                                ? 'bg-[var(--hdr-soft)] font-medium text-[var(--hdr-ink)]'
-                                : 'text-[var(--hdr-muted)] hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)]',
-                            )}
-                          >
-                            <span className="flex min-w-0 items-center gap-2">
-                              {link.featured ? (
-                                <span
-                                  className="flex h-5 w-5 flex-none items-center justify-center rounded-[4px] border border-[var(--hdr-line)] bg-[var(--hdr-bg)]"
-                                  aria-hidden="true"
-                                >
-                                  <span className="h-1.5 w-1.5 rounded-[1px] bg-[var(--hdr-ink)]" />
+                  {linkBlocks(group.links).map((block, index) => (
+                    <div
+                      key={block.title ?? `block-${index}`}
+                      className={cn(index > 0 && 'mt-4 border-t border-[var(--hdr-line)] pt-3')}
+                    >
+                      {block.title ? (
+                        <p
+                          className={cn(
+                            'text-[10px] font-medium uppercase tracking-[0.08em] text-[var(--hdr-muted)]',
+                            index === 0 && 'mt-2.5',
+                          )}
+                        >
+                          {block.title}
+                        </p>
+                      ) : null}
+                      <ul className={block.title ? 'mt-1' : 'mt-1.5'}>
+                        {block.links.map((link) => {
+                          const active = current === normalizePath(link.href);
+                          return (
+                            <li key={link.href}>
+                              <Link
+                                href={link.href}
+                                onClick={onClose}
+                                aria-current={active ? 'page' : undefined}
+                                className={cn(
+                                  'group flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] transition-colors sm:px-3 sm:py-2.5 sm:text-[17px]',
+                                  link.featured &&
+                                    'mb-1 border border-[var(--hdr-line)] bg-[var(--hdr-soft)] font-medium text-[var(--hdr-ink)]',
+                                  active
+                                    ? 'bg-[var(--hdr-soft)] font-medium text-[var(--hdr-ink)]'
+                                    : 'text-[var(--hdr-muted)] hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)]',
+                                )}
+                              >
+                                <span className="flex min-w-0 items-center gap-2">
+                                  {link.featured ? (
+                                    <span
+                                      className="flex h-5 w-5 flex-none items-center justify-center rounded-[4px] border border-[var(--hdr-line)] bg-[var(--hdr-bg)]"
+                                      aria-hidden="true"
+                                    >
+                                      <span className="h-1.5 w-1.5 rounded-[1px] bg-[var(--hdr-ink)]" />
+                                    </span>
+                                  ) : null}
+                                  <span className="truncate">{link.label}</span>
                                 </span>
-                              ) : null}
-                              <span className="truncate">{link.label}</span>
-                            </span>
-                            {link.badge ? (
-                              <span className="flex flex-none items-center gap-1.5">
-                                <span className="rounded-[4px] border border-[var(--hdr-line)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--hdr-muted)]">
-                                  {link.badge}
-                                </span>
-                                <ArrowUpRight
-                                  size={15}
-                                  strokeWidth={1.5}
-                                  aria-hidden="true"
-                                  className="opacity-0 transition-opacity group-hover:opacity-100"
-                                />
-                              </span>
-                            ) : (
-                              <ArrowUpRight
-                                size={15}
-                                strokeWidth={1.5}
-                                aria-hidden="true"
-                                className="opacity-0 transition-opacity group-hover:opacity-100"
-                              />
-                            )}
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                                {link.badge ? (
+                                  <span className="flex flex-none items-center gap-1.5">
+                                    <span className="rounded-[4px] border border-[var(--hdr-line)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--hdr-muted)]">
+                                      {link.badge}
+                                    </span>
+                                    <ArrowUpRight
+                                      size={15}
+                                      strokeWidth={1.5}
+                                      aria-hidden="true"
+                                      className="opacity-0 transition-opacity group-hover:opacity-100"
+                                    />
+                                  </span>
+                                ) : (
+                                  <ArrowUpRight
+                                    size={15}
+                                    strokeWidth={1.5}
+                                    aria-hidden="true"
+                                    className="opacity-0 transition-opacity group-hover:opacity-100"
+                                  />
+                                )}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
                 </div>
               ))}
 

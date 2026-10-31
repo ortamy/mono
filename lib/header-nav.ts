@@ -25,10 +25,17 @@ export interface HeaderLink {
   href: string;
   /** Внешняя ссылка — target=_blank + rel. */
   external?: boolean;
-  /** Микро-подпись справа (например, «Enterprise» у флагмана). */
+  /** Микро-подпись справа: размер бизнеса (SMB / MID / ENT) или тариф. */
   badge?: string;
   /** Выделенный продуктовый пункт, а не обычная строка списка. */
   featured?: boolean;
+  /**
+   * Заголовок подгруппы внутри колонки: печатается перед этой ссылкой и
+   * открывает новый блок списка. Нужен, чтобы одна колонка «Решения» держала
+   * два блока (по размеру бизнеса и все продукты) без четвёртой колонки:
+   * в сетке меню ровно три колонки плюс карточка профиля.
+   */
+  subgroup?: string;
 }
 
 export interface NavGroup {
@@ -48,19 +55,26 @@ export const WHATSAPP = 'https://wa.me/995501442150';
 const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
   ru: [
     {
-      // Первые пункты — ещё и запасной инлайн-набор шапки (topLinks):
-      // «Консьерж» и «Агенты» стоят первыми, потому что это два входа в сайт
-      // после разделения бренда (студия) и продукта (SaaS-консьерж).
-      title: 'Продукт',
+      // Колонка ведёт по размеру бизнеса, а не по названиям продуктов: SMB
+      // не знает, чем «Консьерж» отличается от «Agent OS», но знает свой
+      // размер. Три размера — это три уровня офферной лестницы из
+      // data/offers.ts, поэтому адреса повторяют её: SMB → /solutions (хаб,
+      // где SMB-оффер стоит первым; /system больше не лендинг, а редирект),
+      // Mid-Market → /agent-os, Enterprise → /enterprise.
+      title: 'Решения',
       links: [
-        // /agent-os — флагманский Enterprise-продукт. Стоит первым и выделен
-        // в меню, потому что это отдельный оффер, а не ещё один SMB-лендинг.
-        { label: 'Agent OS', href: '/agent-os', badge: 'Enterprise', featured: true },
+        { subgroup: 'По размеру бизнеса', label: 'Малый бизнес', href: '/solutions', badge: 'SMB' },
+        // Agent OS — средний сегмент, а не «Enterprise»: так он подписан на
+        // хабе решений и в офферной лестнице. Выделен как популярный уровень.
+        { label: 'Средний бизнес', href: '/agent-os', badge: 'MID', featured: true },
         // /enterprise — отдельный high-ticket лендинг. Пара RU ↔ EN:
-        // русская версия на /enterprise, английская на /en/enterprise
-        // (как /agent-os и /agentic), поэтому пункт стоит сразу под флагманом.
-        { label: 'Enterprise', href: '/enterprise' },
-        { label: 'Консьерж', href: '/concierge' },
+        // русская версия на /enterprise, английская на /en/enterprise.
+        { label: 'Крупный бизнес', href: '/enterprise', badge: 'ENT' },
+        // Второй блок: прежние продуктовые входы. Не прячем их в «Ещё»:
+        // это живые страницы из карты сайта, и меню — их главный внутренний
+        // вход. Отдельной четвёртой колонкой не выносим: в сетке меню три
+        // колонки плюс карточка профиля, четвёртая группа сдвинула бы её.
+        { subgroup: 'Все продукты', label: 'Консьерж', href: '/concierge' },
         { label: 'Агенты', href: '/agents' },
         // /agentic — кампанийный лендинг Agentic AI. RU-версия каноническая,
         // английская живёт под /en/agentic. Ярлык «AI Агенты» занят /agents.
@@ -90,11 +104,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     {
       title: 'Студия',
       links: [
-        // «Решения» — единый хаб студии: сайты и ИИ-агенты под ключ, Agent OS и
-        // Enterprise в одном месте. Он заменил старый лендинг /product, который
-        // теперь 301-редиректит сюда: ярлык «Агенты» занят разделом /agents,
-        // поэтому подпись называет суть, а не тип страницы.
-        { label: 'Решения', href: '/solutions' },
+        // Ссылки «Решения» → /solutions здесь больше нет: так называется вся
+        // первая колонка, и сам хаб теперь вход «Малый бизнес». Два одинаковых
+        // слова и два одинаковых адреса в одном меню только путали.
         { label: 'Аудит', href: '/audit' },
         { label: 'Обо мне', href: '/about' },
         { label: 'Контакты', href: '/contact' },
@@ -111,15 +123,23 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // попадает в текст, которого не понимает). Вместо RU-пунктов (/stack,
       // /design, /product, /audit) здесь их EN-аналоги или ближайшая
       // существующая EN-страница.
-      title: 'Product',
+      title: 'Solutions',
       links: [
-        // /agent-os is the flagship Enterprise offer; its EN twin lives under
-        // /en/agent-os, so the English menu stays all-English.
-        { label: 'Agent OS', href: '/en/agent-os', badge: 'Enterprise', featured: true },
-        // /enterprise is the RU enterprise landing; its EN twin lives under
-        // /en/enterprise, so the English menu stays all-English.
-        { label: 'Enterprise', href: '/en/enterprise' },
-        { label: 'Concierge', href: '/en/concierge' },
+        // EN-зеркало RU-колонки: размер бизнеса → офферная лестница
+        // (data/offers.ts). Адреса только /en/*: английское меню не уводит в
+        // русский текст ни одним пунктом.
+        { subgroup: 'By business size', label: 'Small business', href: '/en/solutions', badge: 'SMB' },
+        // /en/agent-os is the Agent OS pilot, the mid-market tier; the badge
+        // names the size, not the product: the product name is on the landing.
+        { label: 'Mid-market', href: '/en/agent-os', badge: 'MID', featured: true },
+        // /en/enterprise is the EN twin of the high-ticket landing; the English
+        // menu stays all-English, same as the rest of this column.
+        { label: 'Enterprise', href: '/en/enterprise', badge: 'ENT' },
+        // Second block: the product entries that were here before. Kept rather
+        // than hidden: these pages are in the sitemap and the menu is their
+        // main internal link. A fourth column is not an option — the menu grid
+        // is three columns plus the account card.
+        { subgroup: 'All products', label: 'Concierge', href: '/en/concierge' },
         { label: 'Agents', href: '/en/agents' },
         // Английская копия /agentic живёт под /en/agentic — EN-меню остаётся
         // только на английском контенте.
@@ -143,10 +163,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     {
       title: 'Studio',
       links: [
-        // /en/solutions is the unified solutions hub (turnkey web+AI, Agent OS,
-        // Enterprise); the old /en/product was retired and now 301s here. The
-        // English menu stays all-English, same as the other entries in this group.
-        { label: 'Solutions', href: '/en/solutions' },
+        // «Solutions» link removed: it is the name of the first column now, and
+        // the solutions hub is the "Small business" entry there. Two identical
+        // words and two identical URLs in one menu only confused the reader.
         { label: 'About', href: '/en/about' },
         { label: 'Contact', href: '/en/contact' },
         { label: 'Privacy', href: '/en/privacy' },
@@ -386,7 +405,11 @@ export interface HeaderCopy {
   /** Блок «не знаете, с чего начать» в меню на широком экране. */
   promoTitle: string;
   promoText: string;
-  /** Флагманский продуктовый таб в шапке и его микро-бейдж. */
+  /**
+   * Флагманский продуктовый таб в шапке и его микро-бейдж. Бейдж называет
+   * сегмент (средний бизнес), а не «Enterprise»: с колонкой «Решения» по
+   * размеру бизнеса таб не должен продавать Agent OS как enterprise-оффер.
+   */
   agentOs: string;
   agentOsBadge: string;
 }
@@ -416,7 +439,7 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     promoTitle: 'Не знаете, с чего начать?',
     promoText: 'Разберём задачу и скажем, что даст результат быстрее всего.',
     agentOs: 'Agent OS',
-    agentOsBadge: 'Enterprise',
+    agentOsBadge: 'Средний бизнес',
   },
   en: {
     nav: 'Sections',
@@ -442,7 +465,7 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     promoTitle: 'Not sure where to start?',
     promoText: 'Tell us the task — we will say what moves the needle fastest.',
     agentOs: 'Agent OS',
-    agentOsBadge: 'Enterprise',
+    agentOsBadge: 'Mid-market',
   },
 };
 
