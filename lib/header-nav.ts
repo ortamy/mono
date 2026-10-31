@@ -31,9 +31,10 @@ export interface HeaderLink {
   featured?: boolean;
   /**
    * Заголовок подгруппы внутри колонки: печатается перед этой ссылкой и
-   * открывает новый блок списка. Нужен, чтобы одна колонка «Решения» держала
-   * два блока (по размеру бизнеса и все продукты) без четвёртой колонки:
-   * в сетке меню ровно три колонки плюс карточка профиля.
+   * открывает новый блок списка. Меню держит четыре колонки, как подвал, а
+   * «Компания» внутри себя — ещё и блок «Работы»: так /design, /web и /audit
+   * остаются в меню, но не требуют пятой колонки, которая сжала бы остальные
+   * ниже их подписей.
    */
   subgroup?: string;
 }
@@ -55,44 +56,73 @@ export const WHATSAPP = 'https://wa.me/995501442150';
 const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
   ru: [
     {
-      // Колонка ведёт по размеру бизнеса, а не по названиям продуктов: SMB
-      // не знает, чем «Консьерж» отличается от «Agent OS», но знает свой
-      // размер. Три размера — это три уровня офферной лестницы из
+      // «Решения» — офферная лестница по размеру бизнеса, а не по названиям
+      // продуктов: SMB не знает, чем «Консьерж» отличается от «Agent OS», но
+      // знает свой размер. Три размера — это три уровня лестницы из
       // data/offers.ts, поэтому адреса повторяют её: SMB → /solutions (хаб,
       // где SMB-оффер стоит первым; /system больше не лендинг, а редирект),
       // Mid-Market → /agent-os, Enterprise → /enterprise.
       title: 'Решения',
       links: [
-        { subgroup: 'По размеру бизнеса', label: 'Малый бизнес', href: '/solutions', badge: 'SMB' },
+        { label: 'Малый бизнес', href: '/solutions', badge: 'SMB' },
         // Agent OS — средний сегмент, а не «Enterprise»: так он подписан на
         // хабе решений и в офферной лестнице. Выделен как популярный уровень.
         { label: 'Средний бизнес', href: '/agent-os', badge: 'MID', featured: true },
         // /enterprise — отдельный high-ticket лендинг. Пара RU ↔ EN:
         // русская версия на /enterprise, английская на /en/enterprise.
         { label: 'Крупный бизнес', href: '/enterprise', badge: 'ENT' },
-        // Второй блок: прежние продуктовые входы. Не прячем их в «Ещё»:
-        // это живые страницы из карты сайта, и меню — их главный внутренний
-        // вход. Отдельной четвёртой колонкой не выносим: в сетке меню три
-        // колонки плюс карточка профиля, четвёртая группа сдвинула бы её.
-        { subgroup: 'Все продукты', label: 'Консьерж', href: '/concierge' },
+      ],
+    },
+    {
+      // «Продукты» — только инструменты, как в подвале. Размеры бизнеса живут
+      // выше, в «Решениях»: раньше «Enterprise» стоял здесь, хотя это уровень
+      // лестницы, а не продукт. Колонка повторяет подвал один в один
+      // (components/site-footer.tsx), чтобы меню и подвал не разъезжались.
+      title: 'Продукты',
+      links: [
+        // «Консьерж» — отдельный сайт продукта (/concierge), а не главная
+        // студии: бренд mono. и продукт AI Concierge разделены.
+        { label: 'Консьерж', href: '/concierge' },
         { label: 'Агенты', href: '/agents' },
         // /agentic — кампанийный лендинг Agentic AI. RU-версия каноническая,
-        // английская живёт под /en/agentic. Ярлык «AI Агенты» занят /agents.
+        // английская живёт под /en/agentic.
         { label: 'Agentic AI', href: '/agentic' },
-        // «Голосовой AI» — отдельный продукт для B2B. Раньше /voice жил вне
-        // меню (тест спроса), теперь решение принято: страница публичная и
-        // стоит в меню рядом с остальными продуктовыми входами.
+        // «Голосовой AI» — отдельный продукт для B2B, страница публичная.
         { label: 'Голосовой AI', href: '/voice' },
-        // Цены — главный коммерческий вопрос; страница /pricing существовала,
-        // но жила только за ссылкой с /concierge. Теперь она в меню и подвале.
+        // Цены — главный коммерческий вопрос: страница в меню и подвале.
         { label: 'Цены', href: '/pricing' },
       ],
     },
     {
-      title: 'Работы',
+      // «Отрасли» — вход по вертикалям, тот же набор, что в подвале. Ярлыки
+      // короче подвальных («Стоматологии», а не «Для стоматологий»): на
+      // четырёх колонках в полное имя «Для агентств недвижимости» нужно
+      // 232 px, колонка получает ~222 px и текст обрезался бы многоточием.
+      // href'ы ведут на живые демо: индексируемых /solutions/* пока нет.
+      title: 'Отрасли',
       links: [
+        { label: 'Стоматологии', href: '/demo/dental-house/' },
+        { label: 'Отели', href: '/demo/hotel/' },
+        { label: 'Недвижимость', href: '/demo/real-estate/' },
+        { label: 'Интернет-магазины', href: '/demo/ecommerce/' },
+        { label: 'Юристы', href: '/demo/legal/' },
+      ],
+    },
+    {
+      // «Компания» — кто мы и обязательные документы; подвал держит тот же
+      // набор. Блок «Работы» остаётся подгруппой: /design, /web и /audit
+      // живут только в этом меню (подвал и шапка на них не ссылаются), а
+      // пятой колонкой они снова сжали бы остальные ниже их подписей.
+      title: 'Компания',
+      links: [
+        { label: 'Обо мне', href: '/about' },
         // «Кейсы» — отдельная страница живых демо и продуктовых сценариев.
         { label: 'Кейсы', href: '/cases' },
+        // Блог — редакционный раздел студии, а не витрина проектов.
+        { label: 'Блог', href: '/blog' },
+        { label: 'Контакты', href: '/contact' },
+        { label: 'Политика', href: '/privacy' },
+        { subgroup: 'Работы', label: 'Аудит', href: '/audit' },
         // «Дизайн» — бывшее «Портфолио»: раздел /design остаётся, меняется
         // только подпись, чтобы пункт читался как направление, а не как архив.
         { label: 'Дизайн', href: '/design' },
@@ -101,78 +131,64 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'AI Development', href: '/web' },
       ],
     },
-    {
-      title: 'Студия',
-      links: [
-        // Ссылки «Решения» → /solutions здесь больше нет: так называется вся
-        // первая колонка, и сам хаб теперь вход «Малый бизнес». Два одинаковых
-        // слова и два одинаковых адреса в одном меню только путали.
-        { label: 'Аудит', href: '/audit' },
-        { label: 'Обо мне', href: '/about' },
-        { label: 'Контакты', href: '/contact' },
-        // Блог переехал из «Работ» в «Студию»: это редакционный раздел студии,
-        // а не витрина проектов.
-        { label: 'Блог', href: '/blog' },
-      ],
-    },
   ],
   en: [
     {
-      // Английское меню ведёт только на реально существующие EN-страницы:
-      // ссылка на русский раздел ломает обещание языка (клиент с запада
-      // попадает в текст, которого не понимает). Вместо RU-пунктов (/stack,
-      // /design, /product, /audit) здесь их EN-аналоги или ближайшая
-      // существующая EN-страница.
+      // English mirror of the RU column: business size → the offer ladder from
+      // data/offers.ts. Addresses are /en/* only — the English menu must not
+      // send a western visitor into Russian text.
       title: 'Solutions',
       links: [
-        // EN-зеркало RU-колонки: размер бизнеса → офферная лестница
-        // (data/offers.ts). Адреса только /en/*: английское меню не уводит в
-        // русский текст ни одним пунктом.
-        { subgroup: 'By business size', label: 'Small business', href: '/en/solutions', badge: 'SMB' },
+        { label: 'Small business', href: '/en/solutions', badge: 'SMB' },
         // /en/agent-os is the Agent OS pilot, the mid-market tier; the badge
         // names the size, not the product: the product name is on the landing.
         { label: 'Mid-market', href: '/en/agent-os', badge: 'MID', featured: true },
-        // /en/enterprise is the EN twin of the high-ticket landing; the English
-        // menu stays all-English, same as the rest of this column.
+        // /en/enterprise is the EN twin of the high-ticket landing.
         { label: 'Enterprise', href: '/en/enterprise', badge: 'ENT' },
-        // Second block: the product entries that were here before. Kept rather
-        // than hidden: these pages are in the sitemap and the menu is their
-        // main internal link. A fourth column is not an option — the menu grid
-        // is three columns plus the account card.
-        { subgroup: 'All products', label: 'Concierge', href: '/en/concierge' },
+      ],
+    },
+    {
+      // Products only, the same split as RU and the footer: business sizes live
+      // in «Solutions» above, and «Enterprise» used to sit here although it is
+      // a ladder tier rather than a product.
+      title: 'Products',
+      links: [
+        { label: 'Concierge', href: '/en/concierge' },
         { label: 'Agents', href: '/en/agents' },
-        // Английская копия /agentic живёт под /en/agentic — EN-меню остаётся
-        // только на английском контенте.
+        // Английская копия /agentic живёт под /en/agentic.
         { label: 'Agentic AI', href: '/en/agentic' },
-        // Английская копия /voice — app/en/voice/page.tsx. Пункт меню не может
-        // вести в русский текст: см. правило «EN-меню только под /en/».
+        // Английская копия /voice — app/en/voice/page.tsx.
         { label: 'Voice AI', href: '/en/voice' },
         // Pricing — та же коммерческая точка, что и «Цены» в RU-меню.
         { label: 'Pricing', href: '/en/pricing' },
       ],
     },
     {
-      title: 'Work',
+      // Industries: two EN articles plus the shared demos. There is no /en/demo
+      // yet, so the last three hrefs are Russian pages — the same deliberate
+      // exception the footer makes (labels translated, localisation pending).
+      // tests/site-header.test.mts allows exactly /demo/* and nothing else.
+      title: 'Industries',
       links: [
-        // «AI Development» — бывший «Web»: переименование одинаково с RU.
-        { label: 'AI Development', href: '/en/web' },
-        // Кейсы — отдельная страница живых демо; EN-версия под /en/cases.
-        { label: 'Cases', href: '/en/cases' },
+        { label: 'For dental clinics', href: '/en/blog/missed-calls-dental-clinic-ai-receptionist/' },
+        { label: 'For hotels', href: '/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/' },
+        { label: 'For real estate agencies', href: '/demo/real-estate/' },
+        { label: 'For online stores', href: '/demo/ecommerce/' },
+        { label: 'For law firms', href: '/demo/legal/' },
       ],
     },
     {
-      title: 'Studio',
+      // Company + the Work block. Work stays a subgroup rather than a fifth
+      // column: /en/web is in the sitemap and this menu is its main entry,
+      // while a fifth column would squeeze four tracks below their labels.
+      title: 'Company',
       links: [
-        // «Solutions» link removed: it is the name of the first column now, and
-        // the solutions hub is the "Small business" entry there. Two identical
-        // words and two identical URLs in one menu only confused the reader.
         { label: 'About', href: '/en/about' },
+        { label: 'Cases', href: '/en/cases' },
+        { label: 'Blog', href: '/en/blog' },
         { label: 'Contact', href: '/en/contact' },
         { label: 'Privacy', href: '/en/privacy' },
-        // Home убран: логотип уже ведёт на /en/, дублировать пункт незачем.
-        // Pricing добавлен выше, в Product — туда же, где он стоит в RU-меню.
-        // Блог переехал из «Work» в «Studio» — то же изменение, что в RU-меню.
-        { label: 'Blog', href: '/en/blog' },
+        { subgroup: 'Work', label: 'AI Development', href: '/en/web' },
       ],
     },
   ],

@@ -63,10 +63,10 @@ function AdminBadge({ label }: { label: string }) {
 /**
  * Делит пункты колонки на блоки по `subgroup`.
  *
- * Колонок в сетке три плюс карточка профиля, поэтому «Решения» держат два
- * блока в одной колонке («по размеру бизнеса» и «все продукты»), а не четвёртую
- * колонку, которая сдвинула бы карточку. Ссылки без `subgroup` остаются одним
- * блоком без заголовка — «Работы» и «Студия» выглядят как раньше.
+ * Колонок в сетке четыре, как в подвале, поэтому «Компания» держит два блока
+ * в одной колонке («Работы» под разделителем), а не пятую колонку, которая
+ * сжала бы остальные до обрезки подписей. Ссылки без `subgroup` остаются одним
+ * блоком без заголовка — «Решения», «Продукты» и «Отрасли» выглядят как обычно.
  */
 function linkBlocks(links: HeaderLink[]): Array<{ title?: string; links: HeaderLink[] }> {
   const blocks: Array<{ title?: string; links: HeaderLink[] }> = [];
@@ -343,7 +343,7 @@ export default function SiteMenu({
           )}
 
           <nav aria-label={copy.mainMenu} className="w-full">
-            <div className="grid w-full gap-6 sm:grid-cols-2 sm:gap-8 lg:grid-cols-[1fr_1fr_1fr_minmax(210px,270px)]">
+            <div className="grid w-full gap-6 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4 lg:gap-x-6">
               {groups.map((group) => (
                 <div key={group.title}>
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--hdr-muted)]">
@@ -374,7 +374,7 @@ export default function SiteMenu({
                                 onClick={onClose}
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
-                                  'group flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] transition-colors sm:px-3 sm:py-2.5 sm:text-[17px]',
+                                  'group flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] transition-colors sm:px-3 sm:py-2.5 sm:text-[17px] lg:px-2.5',
                                   link.featured &&
                                     'mb-1 border border-[var(--hdr-line)] bg-[var(--hdr-soft)] font-medium text-[var(--hdr-ink)]',
                                   active
@@ -423,16 +423,19 @@ export default function SiteMenu({
                 </div>
               ))}
 
-              {/* Четвёртая колонка: вход в аккаунт или в диалог. Для гостя —
+              {/* Пятая ячейка сетки — после четырёх колонок: полоса на всю
+                  ширину под ними. Вход в аккаунт или в диалог: для гостя —
                   промо с CTA, для авторизованного — карточка профиля, чтобы
                   «Попробовать бесплатно» не соседствовало с уже созданным
-                  аккаунтом. */}
+                  аккаунтом. Полосой, а не пятой колонкой: четыре колонки при
+                  ширине 1100 px делят ~1036 px, и пятая сжала бы каждую до
+                  ~160 px — подписи вроде «Интернет-магазины» обрезались бы. */}
               {user ? (
                 <div
                   data-account-block="desktop"
-                  className="hidden rounded-[12px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] p-5 lg:flex lg:flex-col"
+                  className="hidden rounded-[12px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] p-5 lg:col-span-4 lg:flex lg:flex-row lg:items-center lg:gap-6"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <span
                       aria-hidden="true"
                       className={cn(
@@ -453,7 +456,7 @@ export default function SiteMenu({
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-col gap-1">
+                  <div className="mt-4 flex flex-col gap-1 lg:mt-0 lg:flex-row lg:items-center">
                     {isAdmin && (
                       <Link
                         href="/admin"
@@ -493,27 +496,29 @@ export default function SiteMenu({
                     label={copy.signOut}
                     onClick={handleSignOut}
                     signingOut={signingOut}
-                    className="mt-4"
+                    className="mt-4 lg:ml-auto lg:mt-0 lg:w-auto"
                   />
                 </div>
               ) : (
-                <div className="hidden rounded-[12px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] p-5 lg:flex lg:flex-col">
-                  <p className="text-[13px] font-medium text-[var(--hdr-ink)]">{copy.promoTitle}</p>
-                  <p className="mt-1.5 text-[13px] leading-[1.55] text-[var(--hdr-muted)]">
-                    {copy.promoText}
-                  </p>
+                <div className="hidden rounded-[12px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] p-5 lg:col-span-4 lg:flex lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-[var(--hdr-ink)]">{copy.promoTitle}</p>
+                    <p className="mt-1.5 text-[13px] leading-[1.55] text-[var(--hdr-muted)]">
+                      {copy.promoText}
+                    </p>
+                  </div>
                   {cta.external ? (
                     <a
                       href={cta.href}
                       target="_blank"
                       rel="noreferrer"
-                      className={promoButton}
+                      className={cn(promoButton, 'lg:mt-0')}
                       onClick={onClose}
                     >
                       {cta.label}
                     </a>
                   ) : (
-                    <Link href={cta.href} onClick={onClose} className={promoButton}>
+                    <Link href={cta.href} onClick={onClose} className={cn(promoButton, 'lg:mt-0')}>
                       {cta.label}
                     </Link>
                   )}

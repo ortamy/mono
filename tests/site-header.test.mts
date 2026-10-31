@@ -85,13 +85,12 @@ check(
 
 const ru = navGroups('ru');
 const en = navGroups('en');
-check('menu has three groups', ru.length === 3, String(ru.length));
-// 15 = 8+3+4. 2026-11-01: колонка «Продукт» стала «Решениями» и ведёт по
-// размеру бизнеса, а не по названиям продуктов: три уровня офферной лестницы
-// (data/offers.ts) плюс второй блок «Все продукты» с прежними входами.
-// Дубль «Решения» → /solutions из «Студии» удалён: теперь так называется
-// колонка, а сам хаб — вход «Малый бизнес».
-check('menu covers 15 sections', ru.flatMap((g) => g.links).length === 15);
+check('menu has four groups', ru.length === 4, String(ru.length));
+// 21 = 3+5+5+8. 2026-11-01: меню собрано как подвал (components/site-footer.tsx):
+// «Решения» — три уровня офферной лестницы (data/offers.ts), «Продукты» —
+// инструменты, «Отрасли» — вертикали, «Компания» — ресурсы и документы плюс
+// блок «Работы» (/design, /web и /audit живут только в этом меню).
+check('menu covers 21 sections', ru.flatMap((g) => g.links).length === 21);
 // Размер бизнеса — это уровни офферной лестницы, а не выдумка меню: SMB ведёт
 // на /solutions (хаб), Mid-Market — на /agent-os, Enterprise — на /enterprise.
 // /system в меню не возвращаем: это редирект-заглушка, а не лендинг.
@@ -129,7 +128,7 @@ check('menu links pricing', ru.flatMap((g) => g.links).some((l) => l.label === '
 check('menu links cases', ru.flatMap((g) => g.links).some((l) => l.label === 'Кейсы' && l.href === '/cases'));
 check('menu links design (renamed from portfolio)', ru.flatMap((g) => g.links).some((l) => l.label === 'Дизайн' && l.href === '/design'));
 check('menu links AI development (renamed from web)', ru.flatMap((g) => g.links).some((l) => l.label === 'AI Development' && l.href === '/web'));
-check('menu moved blog into studio', ru[2].links.some((l) => l.label === 'Блог' && l.href === '/blog'));
+check('menu keeps blog in the company column', ru[3].links.some((l) => l.label === 'Блог' && l.href === '/blog'));
 check(
   'menu has no removed directions',
   !ru.flatMap((g) => g.links).some((l) => ['/mono', '/brand', '/stack', '/e-commerce'].includes(l.href)),
@@ -148,10 +147,11 @@ check(
 /* ------------------------- английское меню и CTA -------------------------- */
 
 const enLinks = en.flatMap((g) => g.links);
-check('en menu has three groups', en.length === 3, String(en.length));
-// 14 = 8+2+4: EN-зеркало новых «Решений» — три размера бизнеса и блок
-// «All products». Дубль «Solutions» → /en/solutions из Studio удалён.
-check('en menu covers 14 sections', enLinks.length === 14, String(enLinks.length));
+check('en menu has four groups', en.length === 4, String(en.length));
+// 19 = 3+5+5+6: EN-зеркало подвала. «Industries» — две английские статьи и три
+// общие демо-страницы (единственное исключение из правила языка, см. ниже),
+// «Company» держит блок Work.
+check('en menu covers 19 sections', enLinks.length === 19, String(enLinks.length));
 check(
   'EN product column leads with the size ladder',
   ['/en/solutions', '/en/agent-os', '/en/enterprise'].every((href, i) => en[0].links[i]?.href === href),
@@ -192,9 +192,16 @@ check(
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
 // клиент с запада попадал в русский текст. /agentic и /enterprise — тоже
 // пары RU/EN, поэтому EN-меню держит только префикс /en/.
+//
+// Исключение ровно одно и узкое: /demo/*. Демо-сайты (content/demos) пока
+// только русские, английских двойников нет, а подвал уже ведёт на них с
+// переведёнными ярлыками — меню повторяет этот набор, иначе колонка
+// «Industries» расходится с подвалом. Это allowlist, а не ослабление правила:
+// любой другой русский путь по-прежнему падает здесь.
+const EN_DEMO_EXCEPTION = /^\/demo\//;
 check(
-  'every EN menu href is English content',
-  enLinks.every((l) => l.href.startsWith('/en/')),
+  'every EN menu href is English content (demo pages excepted)',
+  enLinks.every((l) => l.href.startsWith('/en/') || EN_DEMO_EXCEPTION.test(l.href)),
   enLinks.map((l) => l.href).join(' '),
 );
 check(
@@ -212,8 +219,8 @@ check(
 check('EN menu has no Home', !enLinks.some((l) => l.label === 'Home' && l.href === '/en/'));
 check('EN menu has Pricing', enLinks.some((l) => l.label === 'Pricing' && l.href === '/en/pricing'));
 check(
-  'EN menu moved blog into studio',
-  en[2].links.some((l) => l.label === 'Blog' && l.href === '/en/blog'),
+  'EN menu keeps blog in the company column',
+  en[3].links.some((l) => l.label === 'Blog' && l.href === '/en/blog'),
 );
 check(
   'EN menu points cases at the EN cases page',
