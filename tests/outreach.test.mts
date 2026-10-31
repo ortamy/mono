@@ -146,6 +146,24 @@ try {
   check('a good Russian draft passes', russianCheck.ok, russianCheck.errors.join('; '));
   check('a Russian draft fails the Georgian locale check', !prompt.validateHunterDraft(russian, 'ka').ok);
 
+  // Регрессия: именно эти две формы модель выдала в первых боевых черновиках.
+  const typoKoncirzh = prompt.validateHunterDraft(russian.replace('AI-консьержем', 'AI-концирж'), 'ru');
+  check(
+    '«AI-концирж» is normalized to AI-консьерж',
+    typoKoncirzh.text.includes('AI-консьерж') && !typoKoncirzh.text.includes('концирж'),
+  );
+
+  const typoKoncige = prompt.validateHunterDraft(russian.replace('AI-консьержем', 'AI-конциerge'), 'ru');
+  check(
+    '«AI-конциerge» is normalized to AI-консьерж',
+    typoKoncige.text.includes('AI-консьерж') && !typoKoncige.text.includes('конциerge'),
+  );
+
+  check(
+    'English keeps the correct “AI concierge”',
+    englishCheck.text.includes('AI concierge') && !englishCheck.text.includes('консьерж'),
+  );
+
   const tooLong = `${english} ${'ещё'.repeat(400)}`;
   check('an overlong draft is rejected', !prompt.validateHunterDraft(tooLong, 'en').ok);
 

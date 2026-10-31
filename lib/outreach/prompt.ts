@@ -123,6 +123,33 @@ const MONEY_WORDS =
 const ALLOWED_NUMBERS = /24\s*\/\s*7|2[\s-]*(?:min|minutes?|мин(?:ут)?)/gi;
 
 /**
+ * «Консьерж» — слово, которое модель перевирает чаще всего: кириллица и
+ * латиница вперемешку, пропущенная «е», «и» вместо «ь».
+ *
+ * Список вариантов, а не один широкий regex: шаблон на смешанных алфавитах
+ * легко задевает обычные слова, а чинить нужно ровно опечатку. Замена
+ * сохраняет префикс «AI-»: «AI-концирж» → «AI-консьерж».
+ *
+ * Чиним только русский текст: в английском «AI concierge» — правильное
+ * написание, и превращать его в кириллицу нельзя.
+ */
+function normalizeConciergeTypos(value: string, locale: ProspectLocale): string {
+  if (locale !== 'ru') return value;
+
+  return value
+    .replace(/AI[-\s–—]?конциerge/gi, 'AI-консьерж')
+    .replace(/AI[-\s–—]?концирж/gi, 'AI-консьерж')
+    .replace(/AI[-\s–—]?конциерж/gi, 'AI-консьерж')
+    .replace(/AI[-\s–—]?консиерж/gi, 'AI-консьерж')
+    .replace(/AI[-\s–—]?конcierge/gi, 'AI-консьерж')
+    .replace(/AI[-\s–—]?concierge/gi, 'AI-консьерж')
+    .replace(/конциerge/gi, 'консьерж')
+    .replace(/концирж/gi, 'консьерж')
+    .replace(/конcierge/gi, 'консьерж')
+    .replace(/конциерж|консиерж/gi, 'консьерж');
+}
+
+/**
  * Детерминированная проверка перед постановкой в очередь.
  *
  * Она не заменяет человека: «я видел ваш пост» нельзя проверить регуляркой.
@@ -130,12 +157,7 @@ const ALLOWED_NUMBERS = /24\s*\/\s*7|2[\s-]*(?:min|minutes?|мин(?:ут)?)/gi;
  * администратор откроет очередь, — это дешевле, чем ловить их глазами.
  */
 export function validateHunterDraft(raw: string, locale: ProspectLocale): HunterValidation {
-  const value = raw
-    // Частые опечатки модели: «конциерж», «конcierge». В исходящем тексте они
-    // выглядят как небрежность студии, поэтому чиним детерминированно.
-    .replace(/конcierge/gi, 'консьерж')
-    .replace(/AI-?concierge/gi, 'AI-консьерж')
-    .replace(/конциерж|консиерж/gi, 'консьерж')
+  const value = normalizeConciergeTypos(raw, locale)
     .replace(/^[\s"'«»]+|[\s"'«»]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
