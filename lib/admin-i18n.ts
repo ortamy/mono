@@ -398,8 +398,6 @@ export interface AdminMessages {
       runHint: string;
       /** Пустое кольцо: при выбранном приоритете worker-агентов нет. */
       emptyRing: string;
-      /** Мобильная подсказка: поле прокручивается по горизонтали. */
-      scrollHint: string;
       /** Короткая подпись времени запуска в карточке узла. */
       lastRunShort: string;
       /** Значение «ещё не запускался» в карточке узла. */
@@ -1275,7 +1273,6 @@ const ru: AdminMessages = {
       runNode: (name) => `Запустить агента ${name}`,
       runHint: 'Нажмите узел, чтобы запустить',
       emptyRing: 'С этим приоритетом worker-агентов нет — в центре только оркестратор.',
-      scrollHint: 'Прокрутите поле по горизонтали, чтобы увидеть всё кольцо.',
       lastRunShort: 'Посл.',
       never: 'Никогда',
       descriptionHint: 'Наведите на узел — покажем, что делает агент.',
@@ -2159,7 +2156,6 @@ const en: AdminMessages = {
       runNode: (name) => `Run agent ${name}`,
       runHint: 'Click a node to run',
       emptyRing: 'No worker agents with this priority — only the orchestrator is shown.',
-      scrollHint: 'Scroll the field horizontally to see the whole ring.',
       lastRunShort: 'Last',
       never: 'Never',
       descriptionHint: 'Hover a node to see what the agent does.',

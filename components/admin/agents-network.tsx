@@ -28,8 +28,14 @@ import { useAdminI18n } from './i18n';
  * ошибки и модалка отчёта живут в родителе — здесь только представление,
  * поэтому два режима используют один и тот же обработчик и один `runningId`.
  *
- * На узких экранах поле не сжимается до нечитаемого: оно горизонтально
- * прокручивается (min-w), а не превращается в кашу из наложенных узлов.
+ * Поле растягивается по ширине админки и высоте экрана, а кольцо — это эллипс
+ * (39% ширины и 42% высоты поля): карточки ставятся абсолютно по процентам
+ * `left/top` и сами остаются горизонтальными, без поворотов. SVG с
+ * `viewBox="0 0 1000 1000"` и `preserveAspectRatio="none"` тянется ровно по
+ * тем же осям, поэтому спицы всегда попадают в центры узлов. 16 карточек по
+ * 130 px не помещаются в круг, вписанный в высоту поля, но свободно
+ * расходятся по его ширине — карточки сжимаются до 104 px на узкой колонке,
+ * так граф влезает в экран без горизонтальной прокрутки и без наложений.
  */
 
 type GraphViewProps = {
@@ -45,48 +51,17 @@ type GraphViewProps = {
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-/** Центр поля и радиус кольца в координатах viewBox 0..100 (поле квадратное). */
-const CENTER = 50;
-
-/** Ширина карточки узла: под четыре метрики и имя с иконкой. */
-const CARD_WIDTH_PX = 160;
 /**
- * Оценка высоты карточки для расчёта кольца. Реальная высота зависит от шрифта,
- * поэтому берём с запасом: лучше чуть больше воздуха, чем наложение карточек.
+ * Кольцо — эллипс, растянутый по доступному полю: по X радиус 39% ширины,
+ * по Y — 42% высоты. Так 16 карточек по 130 px расходятся по ширине, которой
+ * в админке заметно больше, чем высоты поля. Те же числа в единицах
+ * viewBox 1000×1000 (390 и 420): SVG растягивается вместе с полем
+ * (`preserveAspectRatio="none"`), поэтому спицы всегда попадают в центры.
  */
-const CARD_HEIGHT_PX = 112;
-const STAGE_MIN_PX = 744;
-const STAGE_PAD_PX = 12;
-
-/**
- * Размер поля, при котором карточки на кольце не пересекаются.
- *
- * Соседние узлы отстоят на шаг `2π / n`. Горизонтальный и вертикальный зазоры
- * между их центрами зависят от угла; карточки w×h не пересекаются, если хотя
- * бы один зазор не меньше соответствующей стороны. Худший угол — `atan(h / w)`,
- * где оба зазора минимальны, поэтому радиус считаем от него:
- * `R = w / (2 · sin(π / n) · cos(worst))`, а поле — `2 · (R + w / 2 + padding)`.
- * Для 16 узлов это ~1180 px вместо прежних 744: карточка выросла до 160 px,
- * и на прежнем кольце они бы наложились.
- */
-function stageSizePx(total: number): number {
-  if (total <= 1) return STAGE_MIN_PX;
-
-  const step = (Math.PI * 2) / total;
-  const worstAngle = Math.atan(CARD_HEIGHT_PX / CARD_WIDTH_PX);
-  const radius = CARD_WIDTH_PX / (2 * Math.sin(step / 2) * Math.cos(worstAngle));
-  const size = 2 * (radius + CARD_WIDTH_PX / 2 + STAGE_PAD_PX);
-
-  return Math.max(STAGE_MIN_PX, Math.ceil(size));
-}
-
-/**
- * Радиус кольца в процентах от поля: карточка должна целиком влезать в поле,
- * поэтому от половины поля отнимаем её половину и отступ.
- */
-function ringRadiusPct(sizePx: number): number {
-  return ((sizePx / 2 - CARD_WIDTH_PX / 2 - STAGE_PAD_PX) / sizePx) * 100;
-}
+const RING_RX_PCT = 39;
+const RING_RY_PCT = 42;
+const RING_RX_UNITS = RING_RX_PCT * 10;
+const RING_RY_UNITS = RING_RY_PCT * 10;
 
 /**
  * Компактное время последнего запуска для карточки: `12m`, `5h`, `2d`, `3w`.
@@ -134,19 +109,27 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const busy = runningId !== null;
 
-  const stageSize = stageSizePx(agents.length);
-  const ringRadius = ringRadiusPct(stageSize);
-
   const hovered =
     agents.find((agent) => agent.id === hoveredId) ??
     (orchestrator?.id === hoveredId ? orchestrator : null);
 
+  /**
+   * Угол (0° — вверх) и координаты в двух системах: проценты поля для карточки
+   * и единицы viewBox 1000×1000 для спицы. SVG растянут `preserveAspectRatio="none"`,
+   * поэтому обе системы дают одну точку.
+   */
   const nodes = agents.map((agent, index) => {
-    const angle = (index / agents.length) * Math.PI * 2 - Math.PI / 2;
+    const angle = (index / agents.length) * 360;
+    const radians = (angle * Math.PI) / 180;
+    const sin = Math.sin(radians);
+    const cos = Math.cos(radians);
+
     return {
       agent,
-      x: CENTER + Math.cos(angle) * ringRadius,
-      y: CENTER + Math.sin(angle) * ringRadius,
+      left: 50 + sin * RING_RX_PCT,
+      top: 50 - cos * RING_RY_PCT,
+      x: 500 + sin * RING_RX_UNITS,
+      y: 500 - cos * RING_RY_UNITS,
     };
   });
 
@@ -172,72 +155,72 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
         <p className="text-[11px] tabular-nums text-agentos-subtle">{copy.agentsCount(agents.length)}</p>
       </div>
 
-      <div className="overflow-x-auto overscroll-x-contain">
-        <div className="relative mx-auto shrink-0 p-3" style={{ width: `${stageSize}px` }}>
-          {/* Точечная матрица: 1px точки токеном линии, поэтому работает в обеих
-              темах и не задаёт собственный фон. */}
+      {/* Поле графа занимает остаток высоты экрана и не прокручивается по
+          горизонтали: карточки расставлены процентами и сжимаются вместе с ним. */}
+      <div className="relative flex h-[calc(100vh-250px)] min-h-[500px] w-full items-center justify-center overflow-hidden bg-agentos-bg [container-type:inline-size]">
+        {/* Точечная матрица: 1px точки токеном линии, поэтому работает в обеих
+            темах и не задаёт собственный фон. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(circle,var(--agentos-line)_1px,transparent_1px)] [background-size:20px_20px]"
+        />
+
+        {/* Свечение центрального узла — только декор, токен меняется темой. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[62%] w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,var(--agentos-neon-cyan-soft),transparent_68%)]"
+        />
+
+        <div role="group" aria-label={copy.label} className="absolute inset-0">
+          {/* Орбиты: внешняя совпадает с кольцом узлов, внутренняя — декор. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(circle,var(--agentos-line)_1px,transparent_1px)] [background-size:20px_20px]"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[84%] w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-agentos-line opacity-50"
           />
-          {/* Свечение центрального узла — только декор, токен меняется темой.
-              Размер фиксированный: поле может вырасти под 16 карточек, а слой
-              с blur на всю ширину стоил бы слишком дорого при отрисовке. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,var(--agentos-neon-cyan-soft),transparent_68%)]"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[58%] w-[54%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-agentos-line opacity-30"
           />
 
-          <div role="group" aria-label={copy.label} className="relative mx-auto aspect-square w-full">
-            {/* Орбиты кольца: узлы стоят ровно на внешней, внутренняя — декор. */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-agentos-line opacity-50"
-              style={{ width: `${ringRadius * 2}%`, height: `${ringRadius * 2}%` }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-agentos-line opacity-30"
-              style={{ width: `${ringRadius * 2 * 0.69}%`, height: `${ringRadius * 2 * 0.69}%` }}
-            />
-
-            {/* Спицы. viewBox 0..100 совпадает с процентами позиционирования узлов,
-                поэтому концы линий всегда под карточками, а не рядом с ними. */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              className="pointer-events-none absolute inset-0 h-full w-full"
-            >
+          {/* Спицы: SVG растянут по полю (`preserveAspectRatio="none"`), его
+              координаты 390/420 повторяют проценты 39/42 у карточек. */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1000 1000"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
               {nodes.map(({ agent, x, y }, index) => {
                 // Активен не только hover, но и текущий прогон: связь «работает».
                 const highlighted = hoveredId === agent.id || runningId === agent.id;
                 return (
                   <g key={agent.id}>
                     <line
-                      x1={CENTER}
-                      y1={CENTER}
+                      x1={500}
+                      y1={500}
                       x2={x}
                       y2={y}
                       strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
                       className={highlighted ? 'stroke-agentos-ink' : 'stroke-agentos-line'}
-                      strokeWidth={highlighted ? 0.5 : 0.22}
+                      strokeWidth={highlighted ? 3.4 : 1.5}
                       opacity={highlighted ? 1 : 0.9}
                     />
                     <motion.line
-                      x1={CENTER}
-                      y1={CENTER}
+                      x1={500}
+                      y1={500}
                       x2={x}
                       y2={y}
                       strokeLinecap="round"
-                      strokeDasharray="1.1 3.3"
+                      strokeDasharray="7 21"
+                      vectorEffect="non-scaling-stroke"
                       className={
                         highlighted ? 'stroke-agentos-ink' : 'stroke-agentos-neon-violet'
                       }
-                      strokeWidth={highlighted ? 0.62 : 0.3}
+                      strokeWidth={highlighted ? 4.2 : 2}
                       opacity={highlighted ? 0.95 : 0.4}
                       initial={{ strokeDashoffset: 0 }}
-                      animate={reduceMotion ? undefined : { strokeDashoffset: -4.4 }}
+                      animate={reduceMotion ? undefined : { strokeDashoffset: -28 }}
                       transition={
                         reduceMotion
                           ? undefined
@@ -318,8 +301,8 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
               </motion.div>
             </div>
 
-            {/* Worker-агенты по кольцу. */}
-            {nodes.map(({ agent, x, y }, index) => {
+            {/* Worker-агенты: позиция на эллипсе в процентах поля. */}
+            {nodes.map(({ agent, left, top }, index) => {
               const isRunning = runningId === agent.id;
               const isHovered = hoveredId === agent.id;
               const lastRun = compactAgo(agent.lastRunAt);
@@ -331,7 +314,7 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
                 <div
                   key={agent.id}
                   className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: `${x}%`, top: `${y}%` }}
+                  style={{ left: `${left}%`, top: `${top}%` }}
                 >
                   <motion.button
                     type="button"
@@ -346,7 +329,7 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
                     onFocus={() => setHoveredId(agent.id)}
                     onBlur={() => clearHover(agent.id)}
                     className={cn(
-                      'flex w-[160px] flex-col gap-1.5 rounded-agentos border px-2.5 py-2 text-left transition-colors',
+                      'flex w-[clamp(104px,11cqw,130px)] flex-col gap-1 rounded-agentos border px-2.5 py-1 text-left transition-colors',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:cursor-not-allowed disabled:opacity-70',
                       isHovered
                         ? 'border-agentos-ink bg-agentos-soft'
@@ -354,8 +337,8 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] border border-agentos-line bg-agentos-bg text-agentos-muted">
-                        <Bot size={11} strokeWidth={1.7} aria-hidden="true" />
+                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-agentos-line bg-agentos-bg text-agentos-muted">
+                        <Bot size={10} strokeWidth={1.7} aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-agentos-ink">
                         {agent.name}
@@ -368,7 +351,7 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
                       />
                     </span>
 
-                    <span className="grid grid-cols-2 gap-x-2 gap-y-1 font-mono text-[10px] leading-none tabular-nums">
+                    <span className="grid grid-cols-2 gap-x-2 gap-y-0.5 font-mono text-[10px] leading-none tabular-nums">
                       <NodeStat label={t.agents.runs} value={String(agent.runsCount)} />
                       <NodeStat label={t.agents.value} value={String(agent.valueCount)} />
                       <NodeStat label={t.agents.success} value={successRate(agent)} />
@@ -402,7 +385,6 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
               </p>
             )}
           </div>
-        </div>
       </div>
 
       {/* Описание наведённого узла: точный текст из базы, а не пересказ роли. */}
@@ -444,10 +426,6 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
           {copy.runHint}
         </span>
       </div>
-
-      <p className="border-t border-agentos-line px-3 py-2 text-[10.5px] text-agentos-faint md:hidden sm:px-4">
-        {copy.scrollHint}
-      </p>
     </div>
   );
 }
@@ -456,7 +434,7 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
 function NodeStat({ label, value, title }: { label: string; value: string; title?: string }) {
   return (
     <span className="min-w-0" title={title}>
-      <span className="block truncate text-[9px] uppercase tracking-[0.08em] text-agentos-subtle">
+      <span className="block truncate text-[8px] uppercase tracking-[0.08em] text-agentos-subtle">
         {label}
       </span>
       <span className="block truncate text-agentos-ink">{value}</span>
