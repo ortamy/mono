@@ -64,6 +64,11 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       links: [
         { label: 'Для стоматологий', href: '/demo/dental-house/' },
         { label: 'Для отелей', href: '/demo/hotel/' },
+        // Новые ниши под средний бизнес: отдельные JSON-конфиги в
+        // content/demos, один шаблон app/demo/[niche] и живой демо-лендинг.
+        { label: 'Для агентств недвижимости', href: '/demo/real-estate/' },
+        { label: 'Для интернет-магазинов', href: '/demo/ecommerce/' },
+        { label: 'Для юридических фирм', href: '/demo/legal/' },
         // high-ticket оффер перед тарифами на /concierge (id="turnkey").
         { label: 'Внедрение под ключ', href: '/concierge#turnkey' },
         { label: 'Кейсы', href: '/cases' },
@@ -115,6 +120,11 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       links: [
         { label: 'For dental clinics', href: '/en/blog/missed-calls-dental-clinic-ai-receptionist/' },
         { label: 'For hotels', href: '/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/' },
+        // Английских демо для новых ниш пока нет: ярлыки переведены, но сами
+        // страницы русские. Когда появятся /en/demo/*, меняются только href.
+        { label: 'For real estate agencies', href: '/demo/real-estate/' },
+        { label: 'For online stores', href: '/demo/ecommerce/' },
+        { label: 'For law firms', href: '/demo/legal/' },
         { label: 'Turnkey implementation', href: '/en/concierge#turnkey' },
         { label: 'Cases', href: '/en/cases' },
       ],
