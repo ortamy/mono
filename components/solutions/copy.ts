@@ -232,7 +232,7 @@ const RU: SolutionsCopy = {
       },
       {
         title: 'AI-консьерж',
-        desc: 'Отвечает по вашей базе знаний, подбирает варианты и не выдумывает цены.',
+        desc: 'Не только ответы — выполняет действия (записывает на приём, отправляет письма) с подтверждением в один клик.',
       },
       {
         title: 'Заявки в Telegram',
@@ -494,7 +494,7 @@ const EN: SolutionsCopy = {
       },
       {
         title: 'AI concierge',
-        desc: 'Answers from your knowledge base, matches options and never invents prices.',
+        desc: 'Not just answers — it executes actions (books appointments, sends emails) with 1-click approval.',
       },
       {
         title: 'Leads to Telegram',

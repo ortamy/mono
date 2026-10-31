@@ -55,6 +55,18 @@ export default function Architecture({ copy }: { copy: AgentOsCopy['architecture
                 ))}
               </div>
 
+              <ul className="mt-5 space-y-2 border-t border-agentos-line pt-5">
+                {copy.contract.map((item) => (
+                  <li key={item} className="flex gap-2.5 text-[13px] leading-[1.6] text-agentos-muted">
+                    <span
+                      aria-hidden="true"
+                      className="mt-[7px] h-1.5 w-1.5 flex-none rounded-full bg-agentos-neon-violet"
+                    />
+                    <span className="min-w-0 text-pretty">{item}</span>
+                  </li>
+                ))}
+              </ul>
+
               <div className="mt-7">
                 {copy.layers.map((layer, index) => (
                   <div

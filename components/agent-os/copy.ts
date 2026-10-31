@@ -123,6 +123,8 @@ export interface AgentOsCopy {
     }>;
     flowLabel: string;
     flow: readonly string[];
+    /** Guardrails rendered as bullets under the flow in the execution contract. */
+    contract: readonly string[];
     specsLabel: string;
     specs: readonly AgentOsSpec[];
     note: string;
@@ -314,6 +316,9 @@ const EN: AgentOsCopy = {
     ],
     flowLabel: 'execution contract',
     flow: ['intent', 'kernel.plan()', 'agent.execute()', 'policy.check()', 'human.approve()', 'audit.append()'],
+    contract: [
+      'Action Layer: Agents propose database writes, API calls, and outbound messages, which remain in a pending queue until a human signs off.',
+    ],
     specsLabel: 'system specs',
     specs: [
       { label: 'Runtime', value: 'Deterministic' },
@@ -570,6 +575,9 @@ const RU: AgentOsCopy = {
     ],
     flowLabel: 'контракт исполнения',
     flow: ['intent', 'kernel.plan()', 'agent.execute()', 'policy.check()', 'human.approve()', 'audit.append()'],
+    contract: [
+      'Action Layer: агенты предлагают записи в базу, вызовы API и исходящие сообщения; они остаются в очереди на подтверждение, пока человек их не одобрит.',
+    ],
     specsLabel: 'спецификация',
     specs: [
       { label: 'Среда', value: 'Детерминированная' },
