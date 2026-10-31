@@ -289,22 +289,28 @@ export async function listLeads(limit = 100): Promise<AdminLead[]> {
 }
 
 /** Новые заявки за последние N часов — для блока «Требует внимания». */
-export async function countNewLeads(hours = 24): Promise<number> {
+export async function countNewLeads(hours = 24, accountId?: string | null): Promise<number> {
   const since = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+  // Тенант клиентского агента (миграция 041): считаем заявки одного аккаунта.
+  const tenant = typeof accountId === 'string' && accountId.trim().length > 0 ? accountId.trim() : null;
 
   if (await isSupabaseReady()) {
     await seedLeadsFromFileOnce();
     const client = serviceClient();
     if (!client) return 0;
-    const { count, error } = await client
+    let request = client
       .from('landing_leads')
       .select('id', { count: 'exact', head: true })
       .gte('created_at', since);
+    if (tenant) request = request.eq('account_id', tenant);
+    const { count, error } = await request;
     if (error) return 0;
     return count ?? 0;
   }
 
-  return readFileLeads().filter((lead) => lead.createdAt >= since).length;
+  return readFileLeads().filter(
+    (lead) => lead.createdAt >= since && (!tenant || lead.accountId === tenant),
+  ).length;
 }
 /* -------------------------------------------------------------------------- */
 /* Админка: выборка и правка                                                  */

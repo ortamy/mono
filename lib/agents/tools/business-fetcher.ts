@@ -1,6 +1,6 @@
 import { listPayments } from '@/lib/admin/payments';
 import { oneLine } from '@/lib/ai-guard';
-import { countNewLeads, listLeads } from '@/lib/leads/server';
+import { countNewLeads, listLeads, listLeadsFiltered } from '@/lib/leads/server';
 
 import { listTasks } from '../store';
 
@@ -65,20 +65,33 @@ function formatDate(value: string): string {
  *   3. три последние заявки: источник, дата, статус;
  *   4. количество оплат за 30 дней — по `paid_at`, то есть по дате перевода.
  *
+ * `accountId` — тенант клиентского агента (миграция 041): считаем заявки и
+ * оплаты конкретного клиента и не выводим «Open Tasks», потому что таблица
+ * `tasks` принадлежит студии. `null` — внутренний агент, прежнее поведение.
+ *
  * Никогда не бросает: любая ошибка чтения (нет таблицы, миграция не выполнена,
  * база лежит) превращается в `No metrics available.`. Пустая таблица — это не
  * ошибка: счётчики честно вернут 0, а список — пометку об отсутствии заявок.
  */
-export async function fetchBusinessMetrics(): Promise<string> {
+export async function fetchBusinessMetrics(accountId: string | null = null): Promise<string> {
+  const tenant = typeof accountId === 'string' && accountId.trim().length > 0 ? accountId.trim() : null;
+
   try {
-    const [newLeads, recentLeads, tasks, payments] = await Promise.all([
-      countNewLeads(LEADS_WINDOW_DAYS * 24),
-      listLeads(RECENT_LEADS_LIMIT),
-      listTasks(),
-      listPayments({ days: PAYMENTS_WINDOW_DAYS, limit: PAYMENTS_LIMIT }),
+    const [newLeads, recentLeads, payments] = await Promise.all([
+      countNewLeads(LEADS_WINDOW_DAYS * 24, tenant),
+      tenant
+        ? listLeadsFiltered({ accountId: tenant, limit: RECENT_LEADS_LIMIT })
+        : listLeads(RECENT_LEADS_LIMIT),
+      listPayments({
+        days: PAYMENTS_WINDOW_DAYS,
+        limit: PAYMENTS_LIMIT,
+        ...(tenant ? { accountId: tenant } : {}),
+      }),
     ]);
 
-    const openTasks = tasks.filter((task) => task.enabled).length;
+    // `tasks` — таблица студии: у клиентского аккаунта своих задач нет, и
+    // подставлять клинике «открытые задачи mono.» было бы чужими цифрами.
+    const openTasks = tenant ? null : (await listTasks()).filter((task) => task.enabled).length;
     const recentLines = recentLeads.slice(0, RECENT_LEADS_LIMIT).map((lead) => {
       const source = oneLine(lead.source, 40) || 'unknown';
       const status = oneLine(lead.status, 40) || 'unknown';
@@ -87,8 +100,9 @@ export async function fetchBusinessMetrics(): Promise<string> {
 
     return [
       METRICS_HEADER,
+      ...(tenant ? [`Account: ${tenant}`] : []),
       `New Leads (last ${LEADS_WINDOW_DAYS} days): ${newLeads}`,
-      `Open Tasks: ${openTasks}`,
+      ...(openTasks === null ? [] : [`Open Tasks: ${openTasks}`]),
       'Recent Leads:',
       ...(recentLines.length > 0 ? recentLines : ['  (no recent leads)']),
       `Payments (last ${PAYMENTS_WINDOW_DAYS} days): ${payments.totals.count}`,

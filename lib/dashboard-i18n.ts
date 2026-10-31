@@ -539,6 +539,14 @@ export interface DashboardMessages {
       tasks: string;
       success: string;
       lastRun: string;
+      /** Состояние загрузки списка из `GET /api/dashboard/agents`. */
+      loading: string;
+      /** Ошибка загрузки, если сервер не прислал свой текст. */
+      error: string;
+      /** Агентов с `category === 'client'` у аккаунта ещё нет. */
+      empty: string;
+      /** Подпись под списком: это настоящие агенты, а не демо-данные. */
+      realNote: string;
     };
     projects: {
       names: Record<EnterpriseProjectId, { name: string; scope: string }>;
@@ -613,7 +621,7 @@ const ru: DashboardMessages = {
       'Вебхук для заявок и календарь занятости. Сложные системы подключаем по запросу.',
     settings: 'Реквизиты аккаунта, API-ключ и параметры виджета.',
     'control-plane': 'Ядро, агенты и очередь одобрений: всё, что делает ваш оркестратор, на одном экране.',
-    agents: 'Агенты этого аккаунта: нагрузка, задачи и последний запуск.',
+    agents: 'Агенты этого аккаунта: кто они, что делают и как часто запускаются.',
     projects: 'Разработка под вас: этапы, готовность и ежемесячные ретейнеры.',
   },
   empty: {
@@ -1178,6 +1186,11 @@ const ru: DashboardMessages = {
       tasks: 'Задач сегодня',
       success: 'Успешно',
       lastRun: 'Последний запуск',
+      loading: 'Загружаем агентов…',
+      error: 'Не удалось загрузить агентов.',
+      empty: 'Агенты ещё не подключены к вашему аккаунту.',
+      realNote:
+        'Это агенты, которые работают на ваш бизнес: отвечают гостям, квалифицируют заявки и присылают отчёты владельцу.',
     },
     projects: {
       names: {
@@ -1265,7 +1278,7 @@ const en: DashboardMessages = {
       'A lead webhook and a busy-calendar feed. Complex systems are connected on request.',
     settings: 'Account details, API key and widget settings.',
     'control-plane': 'Kernel, agents and the approval queue: everything your orchestrator does on one screen.',
-    agents: 'This account’s agents: load, tasks and last run.',
+    agents: 'This account’s agents: who they are, what they do and how often they run.',
     projects: 'Custom development for you: phases, progress and monthly retainers.',
   },
   empty: {
@@ -1820,6 +1833,11 @@ const en: DashboardMessages = {
       tasks: 'Tasks today',
       success: 'Success',
       lastRun: 'Last run',
+      loading: 'Loading agents…',
+      error: 'Could not load agents.',
+      empty: 'No agents are connected to your account yet.',
+      realNote:
+        'These are the agents working for your business: they answer guests, qualify leads and report to the owner.',
     },
     projects: {
       names: {

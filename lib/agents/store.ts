@@ -5,15 +5,18 @@ import { dirname, join } from 'node:path';
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import { computeNextRunAt } from './schedule';
 import {
+  DEFAULT_AGENT_CATEGORY,
   DEFAULT_AGENT_FREQUENCY,
   DEFAULT_AGENT_PRIORITY,
   DEFAULT_AGENT_TYPE,
+  isAgentCategory,
   isAgentPriority,
   isAgentType,
   isOrchestratorSessionStatus,
 } from './types';
 import type {
   Agent,
+  AgentCategory,
   AgentFeedbackRating,
   AgentLesson,
   AgentRun,
@@ -83,6 +86,7 @@ const SEED_AGENTS: SeedAgent[] = [
     name: 'Ночная смена',
     description: 'Автономный агент: контент, аудит и рутина по расписанию.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: 'Nightly',
   },
@@ -91,6 +95,7 @@ const SEED_AGENTS: SeedAgent[] = [
     name: 'SEO-аудитор',
     description: 'Проверяет мета-теги, заголовки и структуру страниц app/.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: 'Weekly',
   },
@@ -99,6 +104,7 @@ const SEED_AGENTS: SeedAgent[] = [
     name: 'Сторож ссылок',
     description: 'Ищет битые внутренние ссылки в app/ и components/.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: 'Weekly',
   },
@@ -107,6 +113,7 @@ const SEED_AGENTS: SeedAgent[] = [
     name: 'Разведчик',
     description: 'Собирает заметки по конкурентам и формирует сводку.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: 'Weekly',
   },
@@ -115,6 +122,7 @@ const SEED_AGENTS: SeedAgent[] = [
     name: 'Хранитель знаний',
     description: 'Следит за актуальностью раздела «Обучение» и готовит ТЗ на обновление.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: 'Weekly',
   },
@@ -123,6 +131,7 @@ const SEED_AGENTS: SeedAgent[] = [
     name: 'Оператор',
     description: 'Ручные задачи администратора без расписания.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: 'As needed',
   },
@@ -133,6 +142,7 @@ const SEED_AGENTS: SeedAgent[] = [
     description:
       'Анализирует бизнес-метрики, лиды и рыночные тренды. Выдает утренний дайджест и рекомендации по росту.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: 'Weekly',
   },
@@ -142,6 +152,7 @@ const SEED_AGENTS: SeedAgent[] = [
     description:
       'Проверяет безопасность (RLS, API), качество кода и зависимости. Следит за техническим долгом.',
     status: 'idle',
+    category: 'internal',
     priority: 'critical',
     frequency: 'After deploy',
   },
@@ -151,6 +162,7 @@ const SEED_AGENTS: SeedAgent[] = [
     description:
       'Аудит законодательства (GDPR, EU AI Act, 152-ФЗ). Генерация Privacy Policy, DPA и проверка архитектуры на утечки данных.',
     status: 'idle',
+    category: 'internal',
     priority: 'critical',
     frequency: 'After deploy',
   },
@@ -160,6 +172,7 @@ const SEED_AGENTS: SeedAgent[] = [
     description:
       'Квалифицирует последние заявки из базы по ICP. Готовит черновики ответов и отмечает Anti-Persona.',
     status: 'idle',
+    category: 'internal',
     priority: 'critical',
     frequency: 'Daily',
   },
@@ -169,6 +182,7 @@ const SEED_AGENTS: SeedAgent[] = [
     description:
       'Мониторит доступность сайта, скорость загрузки и битые ссылки. Проверяет UI на мобильных.',
     status: 'idle',
+    category: 'internal',
     priority: 'critical',
     frequency: 'Daily',
   },
@@ -178,6 +192,7 @@ const SEED_AGENTS: SeedAgent[] = [
     description:
       'Следит за MRR, статусом платежей и расходами на API. Предупреждает о кассовых разрывах.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: 'Weekly',
   },
@@ -187,6 +202,7 @@ const SEED_AGENTS: SeedAgent[] = [
     description:
       'Анализирует лендинги и тексты. Находит причины низкой конверсии, предлагает A/B тесты и улучшения UX.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: 'After deploy',
   },
@@ -197,6 +213,7 @@ const SEED_AGENTS: SeedAgent[] = [
     description:
       'Визуальный аудит интерфейса. Ищет кривые отступы, проблемы с контрастом и устаревший дизайн.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: 'After deploy',
   },
@@ -206,6 +223,7 @@ const SEED_AGENTS: SeedAgent[] = [
     description:
       'Оценивает конверсию и доверие. Проверяет CTA, понятность оффера и когнитивную нагрузку.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: 'Weekly',
   },
@@ -214,6 +232,7 @@ const SEED_AGENTS: SeedAgent[] = [
     name: 'Meta-Agent (Architect)',
     description: 'Analyzes system logs for patterns and suggests new AI agents.',
     status: 'idle',
+    category: 'internal',
     priority: 'on-demand',
     frequency: 'As needed',
     // Планировщик, а не исполнитель: его нельзя ставить шагом собственного плана.
@@ -224,6 +243,7 @@ const SEED_AGENTS: SeedAgent[] = [
     name: 'Security Auditor',
     description: 'Scans repos for exposed keys and vulnerabilities.',
     status: 'idle',
+    category: 'internal',
     priority: 'critical',
     frequency: 'After commit',
   },
@@ -233,6 +253,7 @@ const SEED_AGENTS: SeedAgent[] = [
     description:
       'Генерирует посты для LinkedIn. Пишет про боли CTO и CEO, используя наши архитектурные фишки и HITL.',
     status: 'idle',
+    category: 'internal',
     priority: 'routine',
     frequency: '3 times a week',
   },
@@ -242,6 +263,43 @@ const SEED_AGENTS: SeedAgent[] = [
     description:
       'Следит за графиком публикаций блога: что выходит на этой неделе, что уже опубликовано и какие посты пора готовить для LinkedIn.',
     status: 'idle',
+    category: 'internal',
+    priority: 'routine',
+    frequency: 'Weekly',
+  },
+  /* ---------------------- Клиентские агенты (SaaS) ----------------------- */
+  /*
+   * Эти агенты работают не на студию, а на бизнес клиента (миграция 041).
+   * Их данные — сайт и база знаний из `accounts` конкретного `account_id`
+   * (lib/agents/tenant.ts), а не getmono.site. Поэтому они единственные
+   * попадают в кабинет клиента: `category: 'client'` — тот самый фильтр.
+   */
+  {
+    slug: 'client-reception',
+    name: 'Администратор 24/7',
+    description:
+      'Отвечает на вопросы гостей и пациентов, записывает на приём и выдаёт QR-билеты.',
+    status: 'idle',
+    category: 'client',
+    priority: 'critical',
+    frequency: 'Daily',
+  },
+  {
+    slug: 'client-sales',
+    name: 'Менеджер по продажам',
+    description: 'Квалифицирует входящие заявки клиники и доводит их до записи на приём.',
+    status: 'idle',
+    category: 'client',
+    priority: 'critical',
+    frequency: 'Daily',
+  },
+  {
+    slug: 'client-insights',
+    name: 'Аналитик клиники',
+    description:
+      'Еженедельный отчёт владельцу: сколько заявок поймано, сколько конверсий и что улучшить.',
+    status: 'idle',
+    category: 'client',
     priority: 'routine',
     frequency: 'Weekly',
   },
@@ -362,6 +420,28 @@ const SEED_TASKS: SeedTask[] = [
     // дальше runner пересчитывает nextRunAt после каждого запуска.
     schedule: 'weekly',
   },
+  /* --------------- Задачи клиентских агентов (SaaS, тенант) --------------- */
+  {
+    agentSlug: 'client-reception',
+    name: 'Ответить на вопросы посетителей и записать на приём',
+    instruction:
+      'Ты — администратор бизнеса клиента, работающий 24/7. Ответь на типовые вопросы посетителей (услуги, цены, часы работы, адрес), предложи свободное время для записи и выдай QR-билет на визит. Опирайся на базу знаний и сайт клиента из блока данных; если данных нет — прямо перечисли, каких сведений не хватает.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'client-sales',
+    name: 'Квалифицировать заявки и дожать на запись',
+    instruction:
+      'Проанализируй последние заявки клиента: квалифицируй их по услугам, оцени готовность к записи и предложи короткое сообщение, которое доводит человека до визита. Не выдумывай заявки, которых нет в блоке данных.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'client-insights',
+    name: 'Недельный отчёт владельцу бизнеса',
+    instruction:
+      'Собери недельный отчёт для владельца бизнеса: сколько заявок поймано, сколько из них конверсий в запись и оплату, где теряются посетители и что улучшить на следующей неделе. Используй только реальные цифры из блока данных; если метрик нет — честно перечисли, какие данные нужны.',
+    schedule: 'manual',
+  },
 ];
 
 /** Задачи по умолчанию для только что добавленных агентов. */
@@ -425,6 +505,11 @@ function withAgentDefaults(agent: Agent, seed?: SeedAgent): Agent {
   const agentType = isAgentType(agent.agentType)
     ? agent.agentType
     : (seed?.agentType ?? DEFAULT_AGENT_TYPE);
+  // До миграции 041 категории в файле нет: неизвестное значение — internal,
+  // иначе чужой ростер всплыл бы в кабинете клиента.
+  const category = isAgentCategory(agent.category)
+    ? agent.category
+    : (seed?.category ?? DEFAULT_AGENT_CATEGORY);
   const priority = isAgentPriority(agent.priority)
     ? agent.priority
     : (seed?.priority ?? DEFAULT_AGENT_PRIORITY);
@@ -434,12 +519,13 @@ function withAgentDefaults(agent: Agent, seed?: SeedAgent): Agent {
       : (seed?.frequency ?? DEFAULT_AGENT_FREQUENCY);
   if (
     agentType === agent.agentType &&
+    category === agent.category &&
     priority === agent.priority &&
     frequency === agent.frequency
   ) {
     return agent;
   }
-  return { ...agent, agentType, priority, frequency };
+  return { ...agent, agentType, category, priority, frequency };
 }
 
 function ensureFileAgents(): Agent[] {
@@ -500,6 +586,8 @@ interface AgentRow {
   frequency?: string | null;
   /** Появляется после миграции 031; до неё роль считается worker. */
   agent_type?: string | null;
+  /** Появляется после миграции 041; до неё агент считается внутренним. */
+  category?: string | null;
   created_at: string;
 }
 
@@ -568,6 +656,7 @@ function mapAgent(row: AgentRow): Agent {
         ? row.frequency
         : DEFAULT_AGENT_FREQUENCY,
     agentType: isAgentType(row.agent_type) ? row.agent_type : DEFAULT_AGENT_TYPE,
+    category: isAgentCategory(row.category) ? row.category : DEFAULT_AGENT_CATEGORY,
     createdAt: row.created_at,
   };
 }
@@ -653,7 +742,7 @@ function normalizeFileAgentRun(run: AgentRun): AgentRun {
 /* Публичный API                                                              */
 /* -------------------------------------------------------------------------- */
 
-export async function listAgents(): Promise<Agent[]> {
+async function readAllAgents(): Promise<Agent[]> {
   if (await isSupabaseReady()) {
     const client = serviceClient();
     if (!client) return [];
@@ -662,6 +751,20 @@ export async function listAgents(): Promise<Agent[]> {
     return ((data || []) as AgentRow[]).map(mapAgent);
   }
   return ensureFileAgents();
+}
+
+/**
+ * Список агентов с необязательным фильтром по категории (миграция 041).
+ *
+ * Фильтрация идёт в памяти, а не `.eq('category', …)`: на базе без миграции 041
+ * запрос с несуществующей колонкой вернул бы 400, и админка перестала бы
+ * открываться целиком. Таблица агентов крошечная (два-три десятка строк), так
+ * что фильтр по массиву дешевле и переживает отстающую миграцию.
+ */
+export async function listAgents(options: { category?: AgentCategory } = {}): Promise<Agent[]> {
+  const agents = await readAllAgents();
+  if (!options.category) return agents;
+  return agents.filter((agent) => agent.category === options.category);
 }
 
 export async function getAgent(id: string): Promise<Agent | null> {

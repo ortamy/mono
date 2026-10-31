@@ -63,14 +63,24 @@ export function formatLeadLine(lead: AdminLead, index: number): string {
 /**
  * Свежие заявки (`status = 'new'`) одним текстовым блоком для промпта.
  *
+ * `accountId` — тенант клиентского агента (миграция 041): «Менеджер по
+ * продажам» смотрит заявки своей клиники, а не лиды студии. `null` — запуск из
+ * админки без тенанта: тогда отдаём общий поток, как было до разделения.
+ *
  * Никогда не бросает: падение базы превращается в строку `Failed to fetch …`,
  * по которой executive.ts понимает, что «зрение» недоступно, и отдаёт обычный
  * промпт вместо 502. Пустая таблица — не ошибка: агент честно получает
  * `No new leads found in the database.` и не выдумывает заявки.
  */
-export async function fetchRecentLeads(): Promise<string> {
+export async function fetchRecentLeads(accountId: string | null = null): Promise<string> {
+  const tenant = typeof accountId === 'string' && accountId.trim().length > 0 ? accountId.trim() : null;
+
   try {
-    const leads = await listLeadsFiltered({ status: 'new', limit: RECENT_LEADS_LIMIT });
+    const leads = await listLeadsFiltered({
+      status: 'new',
+      limit: RECENT_LEADS_LIMIT,
+      ...(tenant ? { accountId: tenant } : {}),
+    });
     if (leads.length === 0) return NO_NEW_LEADS;
 
     return [

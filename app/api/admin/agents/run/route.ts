@@ -21,6 +21,12 @@ export const maxDuration = 120;
 
 const schema = z.object({
   agentId: z.string().uuid('Некорректный id агента'),
+  /**
+   * Тенант для клиентского агента (миграция 041): чей сайт и чью базу знаний
+   * читать. Необязателен: без него агент отработает по fallback-сайту студии и
+   * запишет предупреждение в лог — это отладочный режим, а не боевой запуск.
+   */
+  accountId: z.string().uuid('Некорректный accountId').optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -62,7 +68,7 @@ export async function POST(request: NextRequest) {
     null;
 
   try {
-    const report = await runAgentReport(agent, task);
+    const report = await runAgentReport(agent, task, { accountId: parsed.data.accountId ?? null });
     const run = await store.createAgentRun({
       agentId: agent.id,
       status: 'success',
@@ -80,6 +86,7 @@ export async function POST(request: NextRequest) {
         runId: run.id,
         provider: report.provider,
         taskId: task?.id ?? null,
+        accountId: parsed.data.accountId ?? null,
         valueGenerated: run.valueGenerated,
       },
     });

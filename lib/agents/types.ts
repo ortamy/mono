@@ -49,12 +49,46 @@ export type AgentPriority = (typeof AGENT_PRIORITIES)[number];
 export const DEFAULT_AGENT_PRIORITY: AgentPriority = 'routine';
 export const DEFAULT_AGENT_FREQUENCY = 'As needed';
 
+/**
+ * На кого работает агент (миграция 041).
+ *
+ *   • internal — студия mono.: сайт, код, контент, лиды и деньги студии.
+ *     Такой агент виден только в админке;
+ *   • client   — бизнес клиента (клиника, отель, enterprise). Такой агент
+ *     виден в кабинете клиента и обязан читать данные своего `account_id`
+ *     (website_url и knowledge), а не сайт студии.
+ *
+ * Значение по умолчанию — internal: до миграции 041 все строки принадлежали
+ * студии, и трактовать неизвестную категорию как client было бы утечкой
+ * внутреннего ростера в кабинет клиента.
+ */
+export const AGENT_CATEGORIES = ['internal', 'client'] as const;
+export type AgentCategory = (typeof AGENT_CATEGORIES)[number];
+export const DEFAULT_AGENT_CATEGORY: AgentCategory = 'internal';
+
+export function isAgentCategory(value: unknown): value is AgentCategory {
+  return typeof value === 'string' && (AGENT_CATEGORIES as readonly string[]).includes(value);
+}
+
+/**
+ * Клиентский агент — единственный тип, который имеет право на данные тенанта.
+ *
+ * Сравнение живёт функцией, а не `agent.category === 'client'` по месту: от него
+ * зависит, к какому сайту пойдёт фетчер (сайт клиента или getmono.site) и
+ * покажется ли агент в кабинете клиента.
+ */
+export function isClientAgent(agent: Pick<Agent, 'category'>): boolean {
+  return agent.category === 'client';
+}
+
 export interface Agent {
   id: string;
   slug: string;
   name: string;
   description: string;
   status: AgentStatus;
+  /** Внутренний агент студии или агент бизнеса клиента (миграция 041). */
+  category: AgentCategory;
   /** Насколько агент важен для ежедневной работы совета. */
   priority: AgentPriority;
   /** Рекомендуемая частота запуска: 'Daily', 'Weekly', 'After deploy'… */

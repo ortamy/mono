@@ -190,13 +190,13 @@ export function enterpriseTerminalLines(domain: string): EnterpriseTerminalLine[
   const tenant = domain.trim() || 'tenant.local';
 
   return [
-    { at: '04:50:07', level: 'ok', text: `agent=sales-closer tenant=${tenant} task=lead.qualify score=0.86 → ok` },
-    { at: '04:50:31', level: 'info', text: 'agent=link-keeper task=link.crawl pages=128 broken=0' },
+    { at: '04:50:07', level: 'ok', text: `agent=client-sales tenant=${tenant} task=lead.qualify score=0.86 → ok` },
+    { at: '04:50:31', level: 'info', text: 'agent=client-reception task=guest.chat channels=web,phone' },
     { at: '04:50:58', level: 'ok', text: `policy.check tenant=${tenant} budget=ok pii=redacted` },
     { at: '04:51:20', level: 'warn', text: 'hitl.gate approval=apr-2041 status=pending risk=high' },
-    { at: '04:51:44', level: 'ok', text: `agent=intake-router tenant=${tenant} task=lead.route → ok 412ms` },
-    { at: '04:51:57', level: 'info', text: 'kernel.dispatch agent=intake-router queue=3 priority=routine' },
-    { at: '04:52:11', level: 'ok', text: `agent=support-concierge tenant=${tenant} task=reply.compose → ok 1.8s` },
+    { at: '04:51:44', level: 'ok', text: `agent=client-reception tenant=${tenant} task=booking.create → ok 412ms` },
+    { at: '04:51:57', level: 'info', text: 'kernel.dispatch agent=client-reception queue=3 priority=routine' },
+    { at: '04:52:11', level: 'ok', text: `agent=client-insights tenant=${tenant} task=report.weekly → ok 1.8s` },
     { at: '04:52:18', level: 'ok', text: 'kernel.tick uptime=99.98% p95=240ms' },
   ];
 }

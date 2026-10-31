@@ -5,7 +5,7 @@ import { Bot, CheckCircle2, Clock, LayoutGrid, Loader2, Network, Play, ScrollTex
 
 import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
-import type { AgentPriority, AgentRun, AgentSummary, TaskRun } from '@/lib/agents/types';
+import type { AgentCategory, AgentPriority, AgentRun, AgentSummary, TaskRun } from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
 import AgentsNetwork from './agents-network';
 import AgentResultModal from './agents/agent-result-modal';
@@ -42,6 +42,14 @@ const PRIORITY_DOT: Record<AgentPriority, string> = {
 
 const PRIORITY_FILTERS: Array<'all' | AgentPriority> = ['all', 'critical', 'routine', 'on-demand'];
 
+/**
+ * Фильтр по категории (миграция 041).
+ *
+ * Внутренние агенты работают на студию, клиентские — на бизнес клиента и видны
+ * в его кабинете. Админке нужны обе категории: это её полная армия.
+ */
+const CATEGORY_FILTERS: Array<'all' | AgentCategory> = ['all', 'internal', 'client'];
+
 /** Две визуализации совета: сетка карточек и граф связей «Agent Network». */
 type AgentViewMode = 'grid' | 'network';
 
@@ -65,6 +73,8 @@ export default function AgentsPanel({ active }: { active: boolean }) {
   const [result, setResult] = useState<{ agentName: string; run: AgentRun } | null>(null);
   /** Фильтр по важности: 'all' — показываем весь совет. */
   const [priorityFilter, setPriorityFilter] = useState<'all' | AgentPriority>('all');
+  /** Фильтр по категории: внутренние агенты студии или клиентские (миграция 041). */
+  const [categoryFilter, setCategoryFilter] = useState<'all' | AgentCategory>('all');
   /** Визуализация совета: сетка карточек (по умолчанию) или граф связей. */
   const [viewMode, setViewMode] = useState<AgentViewMode>('grid');
   /** Подвкладка: карточки агентов или журнал аудита. */
@@ -137,8 +147,11 @@ export default function AgentsPanel({ active }: { active: boolean }) {
     setResult({ agentName: agent.name, run });
   }
 
-  const visibleAgents =
-    priorityFilter === 'all' ? agents : agents.filter((agent) => agent.priority === priorityFilter);
+  const visibleAgents = agents.filter(
+    (agent) =>
+      (priorityFilter === 'all' || agent.priority === priorityFilter) &&
+      (categoryFilter === 'all' || agent.category === categoryFilter),
+  );
 
   /**
    * Центр графа — оркестратор, даже если фильтр приоритета его скрыл: без
@@ -278,6 +291,32 @@ export default function AgentsPanel({ active }: { active: boolean }) {
                   })}
                 </div>
 
+                {/* Вторая ось фильтра: чьи это агенты — студии или клиента. */}
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  role="group"
+                  aria-label={t.agents.categoryLabel}
+                >
+                  {CATEGORY_FILTERS.map((value) => {
+                    const isActive = categoryFilter === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setCategoryFilter(value)}
+                        aria-pressed={isActive}
+                        className={`inline-flex h-7 items-center rounded-full border px-2.5 text-[11.5px] transition-colors ${
+                          isActive
+                            ? 'border-agentos-ink bg-agentos-ink text-white'
+                            : 'border-agentos-line bg-agentos-card text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink'
+                        }`}
+                      >
+                        {value === 'all' ? t.agents.filterAll : t.agents.categoryNames[value]}
+                      </button>
+                    );
+                  })}
+                </div>
+
                 {/* Переключатель визуализации: сетка карточек или граф связей. */}
                 <div
                   role="group"
@@ -328,7 +367,12 @@ export default function AgentsPanel({ active }: { active: boolean }) {
                               />
                               <h3 className="truncate text-[14px] font-semibold text-agentos-ink">{agent.name}</h3>
                             </div>
-                            <p className="mt-0.5 font-mono text-[11px] text-agentos-subtle">{agent.slug}</p>
+                            <p className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-agentos-subtle">
+                              {agent.slug}
+                              <span className="rounded-full border border-agentos-line bg-agentos-bg px-1.5 py-0.5 font-sans text-[10px] uppercase tracking-[0.06em]">
+                                {t.agents.categoryNames[agent.category]}
+                              </span>
+                            </p>
                           </div>
                           <span
                             className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${

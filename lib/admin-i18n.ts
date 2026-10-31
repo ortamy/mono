@@ -373,6 +373,9 @@ export interface AdminMessages {
       error: string;
     };
     priorityNames: Record<'critical' | 'routine' | 'on-demand', string>;
+    /** Категория агента (миграция 041): студия или бизнес клиента. */
+    categoryNames: Record<'internal' | 'client', string>;
+    categoryLabel: string;
     frequencyLabel: string;
     filterLabel: string;
     filterAll: string;
@@ -1310,10 +1313,15 @@ const ru: AdminMessages = {
       routine: 'Рутинные',
       'on-demand': 'По запросу',
     },
+    categoryNames: {
+      internal: 'Внутренние',
+      client: 'Клиентские',
+    },
+    categoryLabel: 'Фильтр по категории',
     frequencyLabel: 'Рекомендуемая частота:',
     filterLabel: 'Фильтр по приоритету',
     filterAll: 'Все',
-    filterEmpty: 'С этим приоритетом агентов нет.',
+    filterEmpty: 'С такими фильтрами агентов нет.',
     viewModes: {
       label: 'Вид раздела',
       grid: 'Сетка',
@@ -2266,10 +2274,15 @@ const en: AdminMessages = {
       routine: 'Routine',
       'on-demand': 'On-Demand',
     },
+    categoryNames: {
+      internal: 'Internal',
+      client: 'Client',
+    },
+    categoryLabel: 'Filter by category',
     frequencyLabel: 'Recommended frequency:',
     filterLabel: 'Filter by priority',
     filterAll: 'All',
-    filterEmpty: 'No agents with this priority.',
+    filterEmpty: 'No agents match these filters.',
     viewModes: {
       label: 'View mode',
       grid: 'Grid',
