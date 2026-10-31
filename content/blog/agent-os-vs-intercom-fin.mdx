@@ -1,0 +1,75 @@
+---
+title: "Agent OS vs. Intercom Fin: Why Enterprises Choose Autonomous Agents"
+description: "Fin is an excellent support agent inside Intercom. Agent OS is an operating layer across CRM, billing and ops. A fair comparison of scope, control and cost."
+date: "2026-12-10"
+updated: "2026-12-10"
+keywords: ["Agent OS vs Intercom Fin", "Intercom Fin alternative", "AI support agent comparison", "enterprise AI agents", "autonomous agents"]
+status: "active"
+author: "mono."
+lang: "en"
+---
+
+Support leaders ask a fair question: "We already have Intercom. Why would we buy an Agent OS instead of turning on Fin?"
+
+The honest answer is that for a support-only team living entirely inside Intercom, Fin is a reasonable choice. Fin is an AI agent for customer service: it answers from your help center, resolves conversations and hands off to humans. It is good at that.
+
+The question changes when the agent must do more than answer. That is where the two products stop being comparable.
+
+## The hidden cost of a support-only agent
+
+Support is a function, not a company. The same customer who asks about a refund also has an order in the ERP, a contract in the CRM and a payment in the billing system. A support agent that can only reply inside the helpdesk leaves the actual work where it was:
+
+- The refund is promised in chat, then processed manually.
+- The CRM is updated by a human copying notes.
+- Finance reconciles the month by hand.
+
+You end up with an AI that is fast at the conversation and slow at the outcome. The hidden cost is the handoff — every resolution that ends in "someone will follow up" is a ticket that comes back.
+
+## Where Fin ends and Agent OS begins
+
+| Dimension | Intercom Fin | Agent OS |
+|---|---|---|
+| Primary scope | Customer support conversations | Cross-functional workflows: sales, support, finance, ops |
+| System of record | Intercom workspace | Your existing stack (CRM, ERP, billing, calendar) |
+| Actions | Support actions inside Intercom; handoff for cross-system work | Typed tools that write to your systems |
+| Custom integrations | Platform ecosystem, with limited custom actions | Built as scoped tools per workflow |
+| Approval gates | Human handoff | HITL on irreversible actions, one-click |
+| Audit | Conversation history | Append-only event log across agents |
+| Orchestration | One support agent | Kernel + multiple specialized agents |
+| Pricing model | Per-resolution | Platform engagement, scoped per build |
+| Model flexibility | Vendor-managed | Routed across providers |
+
+Per-resolution pricing is predictable when volume is low. At enterprise volume it becomes a variable cost tied to exactly the metric you are trying to grow — resolved conversations. A platform engagement with fixed scope changes the shape of that curve.
+
+## The architecture difference
+
+Fin lives inside a support platform. Agent OS is a control plane that connects to the systems where work actually happens.
+
+The kernel routes intent to specialized agents, each with scoped tools and permissions. A finance agent can draft a refund, a sales agent can update a deal, an ops agent can reconcile an invoice. When an action is irreversible, the system pauses for a one-click human approval, bound to a hash of the arguments, with an audit event for every step.
+
+This is not "a better chatbot". It is a different product category: not a conversation layer bolted onto a helpdesk, but an execution layer with guardrails.
+
+## Real-world example: the disputed charge
+
+A customer writes that a charge is wrong. In a support-only setup, Fin answers the policy question, apologises, and opens a ticket for a human to inspect the billing system. Resolution time: one to three business days.
+
+On an Agent OS, the support agent reads the order, checks the billing record, drafts the correction and sends an approval card to finance. Finance approves once; the refund executes, the CRM records the outcome, and the customer receives a confirmation in minutes. If the amount exceeds the policy limit, the approval goes to a manager instead — same flow, different approver.
+
+The difference is not the quality of the reply. It is whether the reply is connected to the action.
+
+## When Fin is the right call
+
+- Your operations are entirely inside Intercom.
+- You need better support answers and nothing else.
+- Volume is predictable and the per-resolution model is cheaper than a build.
+
+## When Agent OS wins
+
+- The customer journey spans CRM, ERP, billing and support.
+- You need agents to execute, not just reply.
+- Security review requires scoped permissions, approval gates and audit.
+- You want one control plane for several workflows instead of five point tools.
+
+Buy the layer that owns the outcome, not just the conversation.
+
+For the full architecture, start with [Agent OS](/agent-os), or read how multi-agent deployments are scoped on the [agentic page](/agentic). To compare the two models against your workflow, message [@mono_supporty](https://t.me/mono_supporty) on Telegram.

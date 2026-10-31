@@ -1,0 +1,88 @@
+---
+title: "Integrating AI Concierge with 1C: A Step-by-Step Guide for CTOs"
+description: "Most AI pilots die at the 1C integration. A practical eight-step architecture for typed tools, idempotent writes, scoped permissions and human approval."
+date: "2026-12-01"
+updated: "2026-12-01"
+keywords: ["1C AI integration", "AI concierge 1C", "1C REST API", "ERP automation", "AI integration architecture"]
+status: "active"
+author: "mono."
+lang: "en"
+---
+
+Every CTO running 1C has seen the same demo: an AI assistant that answers questions beautifully, then fails the moment someone asks it to create an order. The pilot dies at integration, not at the model.
+
+That is the right place to be careful. 1C is not a text field — it is the accounting and operational truth of the company. An agent that writes to it carelessly is a liability with a chat interface.
+
+## The hidden cost of a "quick sync"
+
+The shortcut looks tempting: connect to the database, run a few queries, let the model write. It takes an afternoon and creates three problems that outlive the demo.
+
+**Point-to-point scripts.** One script for leads, another for orders, a third for invoices. Each has its own credentials, retry logic and field mapping. Six months later nobody knows which script owns which record.
+
+**Duplicate and partial writes.** A network timeout during a create request leaves the agent unsure whether the order exists. A retry creates a second one. In 1C, duplicates are not cosmetic — they distort stock, invoices and reports.
+
+**A security review that never ends.** Direct database access with a service account means the model can reach every tenant and every table. No enterprise reviewer signs that off.
+
+## The architecture: eight steps
+
+### 1. Inventory entities and write paths
+
+List what the agent must read and write: catalogs (clients, items), documents (orders, invoices), registers and statuses. For each, decide the direction — read-only, create, update — before writing any code. Write paths are the expensive part; keep the list short.
+
+### 2. Use an interface, not the database
+
+Expose 1C through an HTTP service, OData endpoint or message queue. The agent calls a business operation; it never opens a connection to the database. This single decision removes most of the security and schema risk.
+
+### 3. Define typed tool contracts
+
+Every operation becomes a tool with an explicit schema, validation and a bounded result. The model chooses among business verbs you defined; it does not compose queries.
+
+```json
+{
+  "tool": "1c.create_service_request",
+  "input": {
+    "clientRef": "crm:1842",
+    "serviceCode": "AC_DIAG",
+    "preferredDate": "2026-11-03",
+    "source": "ai_concierge"
+  },
+  "idempotencyKey": "conversation:9f2c:attempt:1"
+}
+```
+
+### 4. Authenticate with least privilege
+
+Create a dedicated integration account with rights only for the entities in the inventory. Map every request to a tenant or company. The agent never receives an administrator credential, and the credential never enters the prompt.
+
+### 5. Make writes idempotent
+
+Carry an external reference and an idempotency key through the whole call. If the same request arrives twice, 1C returns the existing document instead of creating a duplicate. Store the mapping between conversation, tool call and 1C document.
+
+### 6. Gate the irreversible actions
+
+Creating a draft is safe. Posting a payment, changing a price, deleting a document or issuing a refund is not. Those actions stop at a human approval card with the exact diff, and the approval is bound to a hash of the arguments. No approval, no write.
+
+### 7. Log and reconcile
+
+Append an audit event for every tool call: intent, arguments, result, approver. Run a daily reconciliation between the agent's records and 1C — counts by status, duplicate check, failed queue. Integration is a pipeline, and pipelines drift.
+
+### 8. Stage, canary, then expand
+
+Run against a copy of the base or a test company first. Launch with one workflow and a small share of traffic. Expand only after the reconciliation report is clean for two weeks.
+
+## Real-world example: a lead becomes a draft order
+
+The [Agent OS architecture](/agent-os) follows this pattern. A customer asks for AC diagnostics in the chat. The agent creates a draft service request in 1C with the client reference, source and preferred date. The document is unposted — a human confirms it in the morning. If the network fails after the write, the retry returns the same draft because the idempotency key matches. The audit log shows the conversation, the tool call, the approver and the document number.
+
+No SQL, no administrator account, no duplicate orders. The agent did the typing; the business kept control.
+
+## What this buys you
+
+- **Integration in days, not quarters**, because the contract is explicit.
+- **Fewer duplicates and failed syncs**, because retries are safe by design.
+- **A security review you can pass**, because permissions are scoped and auditable.
+- **A path to the next workflow**, because the tool layer is reusable.
+
+The model is the easy part. The integration contract is the product.
+
+If your team is weighing a custom deployment, the [Enterprise model](/enterprise) covers the audit, build and retainer. To review your 1C entities and draft the first tool contracts, message [@mono_supporty](https://t.me/mono_supporty) on Telegram.

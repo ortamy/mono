@@ -1,0 +1,88 @@
+---
+title: "Human-in-the-Loop Architecture: Building Systems That Don't Break Your Business"
+description: "HITL is an approval object, not a chat confirmation. How to design risk tiers, action hashes, fail-closed gates and audit trails that survive real incidents."
+date: "2026-12-03"
+updated: "2026-12-03"
+keywords: ["human in the loop architecture", "HITL design", "AI approval workflow", "agent guardrails", "AI risk management"]
+status: "active"
+author: "mono."
+lang: "en"
+---
+
+When an AI agent moves money, deletes a record or emails forty thousand customers, the sentence "the agent approved it" is not an incident response. Someone has to be accountable, and that someone must have seen the consequence before it happened.
+
+Human-in-the-Loop is usually implemented as a confirmation message. That is not a control — the model can generate the confirmation itself, and a human who approves 900 prompts a day stops reading them by Tuesday. Real HITL is an architecture.
+
+## The hidden cost of the wrong gate
+
+There are two failure modes, and companies usually pick one.
+
+**No gate.** The agent has broad tools and executes freely. One hallucinated call, one injected instruction, one retry after a timeout, and the blast radius is the whole database. Recovery is a backup restore and a customer notice.
+
+**Gate theatre.** Every action asks for approval, including reads and harmless writes. Approval fatigue sets in, humans rubber-stamp, and the control becomes a click-through that adds latency without adding safety. The incident still happens — with a signed approval on record.
+
+The cost is not only incidents. It is the deal that stalls because the agent is either too risky or too slow.
+
+## The architecture: an approval object
+
+HITL should be a separate object in your system, bound to the exact action and to the state it will change. A practical shape:
+
+```json
+{
+  "proposalId": "apr_9f2c",
+  "tool": "refund_order",
+  "summary": "Refund $4,200 to Acme Ltd",
+  "diff": { "order": "#4412", "before": "captured", "after": "refunded" },
+  "risk": "irreversible",
+  "actionHash": "sha256:9f2c…",
+  "expiresAt": "2026-10-31T15:10:00Z",
+  "approvedBy": null
+}
+```
+
+Four properties make it a control rather than a notification:
+
+1. **The action hash binds the approval to the arguments.** If anything changes after approval — amount, recipient, order — the hash no longer matches and execution is refused.
+2. **The diff shows the consequence, not the JSON.** The approver sees what will change in business terms.
+3. **The approval expires and is single-use.** A stale click cannot execute an action tomorrow.
+4. **Execution re-reads state.** The world may have changed while the proposal waited; if the invariant no longer holds, the gate fails closed.
+
+## Risk tiers, not a single queue
+
+Tier the work so the human sees only what deserves attention:
+
+| Tier | Examples | Control |
+|---|---|---|
+| Auto | Reads, status updates, draft creation | Log only |
+| Notify | Reversible writes, sends to one customer | Execute, notify, undo window |
+| Approve | Refunds, deletions, price changes, bulk email | HITL, one-click approval |
+| Block | Admin credential use, schema changes, bulk export | Not available to agents |
+
+The tiers are policy, not model judgement. A refund above the limit is an approval regardless of how confident the agent sounds.
+
+## The UX of a good approval
+
+- One card, one decision. Do not stack five proposals into one "approve all".
+- Consequence first: "Refund $4,200 to Acme Ltd" beats "tool: refund_order".
+- Show the evidence: order, policy, diff, requester.
+- Give the approver a hold option with a reason — a rejection is training data.
+- Route by risk and amount, not by whoever is online.
+
+## Real-world example: the refund that changed while waiting
+
+A finance agent proposes a $4,200 refund. The approval sits in the queue for three hours. During that time, support issues a partial credit on the same order. When the manager clicks approve, the server re-reads the order, detects the changed refundable balance, and refuses to execute. The manager sees the reason and the updated diff, then re-approves the corrected amount.
+
+Without the hash, the re-read and the audit event, the business would have refunded $4,200 on top of the credit. The gate did not slow the agent down; it prevented a double refund.
+
+This is the pattern behind the approval console on [Agent OS](/agent-os). For teams running several agents in parallel, the [agentic model](/agentic) shows how one policy gate covers the whole mesh.
+
+## What it buys you
+
+- **A bounded blast radius**, even when the model is wrong or attacked.
+- **Evidence for procurement and audit**, because every action has a proposal, an approver and a result.
+- **Speed with control**, because only the irreversible 5% waits for a human.
+- **Better automation over time**, because rejections reveal the policy gaps.
+
+Autonomy without a gate is a gamble. Autonomy with a gate is infrastructure.
+
+For a review of your approval flow — including what happens when an approval expires or state changes — message [@mono_supporty](https://t.me/mono_supporty) on Telegram.
