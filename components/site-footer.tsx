@@ -69,8 +69,10 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Для агентств недвижимости', href: '/demo/real-estate/' },
         { label: 'Для интернет-магазинов', href: '/demo/ecommerce/' },
         { label: 'Для юридических фирм', href: '/demo/legal/' },
-        // high-ticket оффер перед тарифами на /concierge (id="turnkey").
-        { label: 'Внедрение под ключ', href: '/concierge#turnkey' },
+        // /system — основной SMB-оффер (сайт + AI-консьерж + Telegram).
+        // Прежняя ссылка вела на /concierge#turnkey; оффер переехал на отдельный
+        // лендинг, поэтому в «Решениях» стоит новая точка входа.
+        { label: 'Система лидов', href: '/system/' },
         { label: 'Кейсы', href: '/cases' },
       ],
     },
@@ -125,7 +127,9 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'For real estate agencies', href: '/demo/real-estate/' },
         { label: 'For online stores', href: '/demo/ecommerce/' },
         { label: 'For law firms', href: '/demo/legal/' },
-        { label: 'Turnkey implementation', href: '/en/concierge#turnkey' },
+        // The turnkey offer now lives on its own landing page, so the English
+        // footer points at the EN twin and keeps the language promise.
+        { label: 'Lead System', href: '/en/system/' },
         { label: 'Cases', href: '/en/cases' },
       ],
     },

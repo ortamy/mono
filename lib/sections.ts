@@ -71,6 +71,11 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // EN логотип терял бы название раздела.
   ['/en/enterprise', { label: 'enterprise', tone: 'light' }],
   ['/enterprise', { label: 'enterprise', tone: 'light' }],
+  // /system — лендинг «Система лидов», основной SMB-оффер (сайт + AI-консьерж
+  // + Telegram). Пара RU ↔ EN: подпись в логотипе одинаковая, иначе на
+  // /en/system раздел терялся бы и шапка показывала только бренд.
+  ['/en/system', { label: 'system', tone: 'light' }],
+  ['/system', { label: 'system', tone: 'light' }],
   // Английский блог живёт отдельно: без этой строки /en/blog/* попадал в
   // FALLBACK, и в шапке пропадала подпись раздела.
   ['/en/blog', { label: 'blog', tone: 'light' }],

@@ -75,6 +75,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /enterprise, EN-копия на /en/enterprise. Обе объявляют друг друга через
     // hreflang, иначе английская версия конкурировала бы с русской как дубль.
     { ru: '/enterprise', en: '/en/enterprise', changeFrequency: 'monthly', priority: 0.9 },
+    // /system — «Система лидов»: основной SMB-оффер (сайт + AI-консьерж +
+    // Telegram). Пара RU ↔ EN, поэтому наследует hreflang из этой таблицы.
+    { ru: '/system', en: '/en/system', changeFrequency: 'monthly', priority: 0.9 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/about', en: '/en/about', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/contact', en: '/en/contact', changeFrequency: 'monthly', priority: 0.5 },
