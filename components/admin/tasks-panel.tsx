@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   History,
+  Info,
   Loader2,
   Play,
   Plus,
@@ -25,6 +26,7 @@ import type { Agent, Task, TaskRun, TaskSchedule, TaskType } from '@/lib/agents/
 import type { AdminMessages } from '@/lib/admin-i18n';
 import { localeTag, type Language } from '@/lib/i18n';
 import { markdownToHtml } from '@/lib/markdown';
+import TaskInfoModal from './agents/task-info-modal';
 import { useAdminI18n } from './i18n';
 
 const TYPES: TaskType[] = [
@@ -70,6 +72,8 @@ export default function TasksPanel({ active }: { active: boolean }) {
   const [runsFor, setRunsFor] = useState<string | null>(null);
   const [runs, setRuns] = useState<TaskRun[]>([]);
   const [runsLoading, setRunsLoading] = useState(false);
+  /** id задачи, для которой открыта модалка деталей; null — модалка закрыта. */
+  const [infoTaskId, setInfoTaskId] = useState<string | null>(null);
 
   // Поля формы.
   const [name, setName] = useState('');
@@ -127,6 +131,13 @@ export default function TasksPanel({ active }: { active: boolean }) {
     const map = new Map(agents.map((agent) => [agent.id, agent.name]));
     return (id: string) => map.get(id) || '—';
   }, [agents]);
+
+  // Модалка деталей живёт на данных списка: открываем по id, чтобы после
+  // удаления задачи окно закрылось само, а данные не оказались устаревшими.
+  const infoTask = infoTaskId ? (tasks.find((task) => task.id === infoTaskId) ?? null) : null;
+  const infoAgent = infoTask
+    ? (agents.find((agent) => agent.id === infoTask.agentId) ?? null)
+    : null;
 
   function resetForm() {
     setName('');
@@ -446,14 +457,22 @@ export default function TasksPanel({ active }: { active: boolean }) {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-[8px] border border-agentos-line bg-agentos-card">
-          <table className="w-full min-w-[760px] border-collapse text-left text-[12.5px]">
+          {/*
+            table-fixed держит колонки стабильными, поэтому `truncate` в первой
+            колонке реально обрезает длинное название, а не распирает строку.
+            Менее важные колонки прячем на узких экранах; на совсем маленьких
+            остаётся горизонтальный скролл (overflow-x-auto выше).
+          */}
+          <table className="w-full min-w-[360px] table-fixed border-collapse text-left text-[12.5px] sm:min-w-[600px]">
             <thead>
               <tr className="border-b border-agentos-line text-[11px] uppercase tracking-[0.06em] text-agentos-subtle">
-                <th className="px-4 py-2.5 font-medium">{t.tasks.thTask}</th>
-                <th className="px-4 py-2.5 font-medium">{t.tasks.thAgent}</th>
-                <th className="px-4 py-2.5 font-medium">{t.tasks.thSchedule}</th>
-                <th className="px-4 py-2.5 font-medium">{t.tasks.thStatus}</th>
-                <th className="px-4 py-2.5 font-medium">{t.tasks.thActions}</th>
+                <th className="px-3 py-2.5 font-medium sm:px-4">{t.tasks.thTask}</th>
+                <th className="hidden w-[150px] px-4 py-2.5 font-medium md:table-cell">{t.tasks.thAgent}</th>
+                <th className="hidden w-[130px] px-4 py-2.5 font-medium sm:table-cell">{t.tasks.thSchedule}</th>
+                <th className="hidden w-[104px] px-4 py-2.5 font-medium lg:table-cell">{t.tasks.thStatus}</th>
+                <th className="w-[184px] px-3 py-2.5 text-right font-medium sm:w-[244px] sm:px-4">
+                  {t.tasks.thActions}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -472,12 +491,19 @@ export default function TasksPanel({ active }: { active: boolean }) {
                   onToggle={() => void handleToggle(task)}
                   onHistory={() => void handleHistory(task)}
                   onDelete={() => void handleDelete(task)}
+                  onInfo={() => setInfoTaskId(task.id)}
                 />
               ))}
             </tbody>
           </table>
         </div>
       )}
+
+      <TaskInfoModal
+        task={infoTask}
+        agent={infoAgent}
+        onClose={() => setInfoTaskId(null)}
+      />
     </section>
   );
 }
@@ -495,6 +521,7 @@ function TaskRow({
   onToggle,
   onHistory,
   onDelete,
+  onInfo,
 }: {
   task: Task;
   agentName: string;
@@ -508,49 +535,68 @@ function TaskRow({
   onToggle: () => void;
   onHistory: () => void;
   onDelete: () => void;
+  onInfo: () => void;
 }) {
   return (
     <>
-      <tr className="border-b border-agentos-line/70 align-top last:border-b-0">
-        <td className="px-4 py-3">
-          <p className="font-medium text-agentos-ink">{task.name}</p>
-          <p className="mt-0.5 text-[11.5px] text-agentos-subtle">{t.tasks.typeNames[task.type]}</p>
+      <tr className="border-b border-agentos-line/70 align-middle last:border-b-0">
+        <td className="px-3 py-2.5 sm:px-4">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {/* truncate = overflow-hidden + text-ellipsis + whitespace-nowrap. */}
+            <p className="min-w-0 truncate font-medium text-agentos-ink" title={task.name}>
+              {task.name}
+            </p>
+            <button
+              type="button"
+              onClick={onInfo}
+              aria-label={`${t.tasks.infoTitle}: ${task.name}`}
+              aria-haspopup="dialog"
+              title={t.tasks.infoTitle}
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-agentos-faint transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+            >
+              <Info size={13} strokeWidth={1.9} aria-hidden="true" />
+            </button>
+          </div>
         </td>
-        <td className="px-4 py-3 text-agentos-muted">{agentName}</td>
-        <td className="px-4 py-3">
-          <span className="rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[11px] text-agentos-muted">
+        <td className="hidden px-4 py-2.5 md:table-cell">
+          <span className="block truncate text-agentos-muted" title={agentName}>
+            {agentName}
+          </span>
+        </td>
+        <td className="hidden px-4 py-2.5 sm:table-cell">
+          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[11px] text-agentos-muted">
             {t.tasks.scheduleNames[task.schedule]}
           </span>
-          {task.nextRunAt && (
-            <p className="mt-1 text-[11px] text-agentos-faint">
-              {t.tasks.nextRun(formatDate(task.nextRunAt, lang, t))}
-            </p>
-          )}
         </td>
-        <td className="px-4 py-3">
-          <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] ${statusClass(task.enabled ? 'success' : 'idle')}`}>
+        <td className="hidden px-4 py-2.5 lg:table-cell">
+          <span
+            className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] ${statusClass(
+              task.enabled ? 'success' : 'idle',
+            )}`}
+          >
             {task.enabled ? t.tasks.enabledBadge : t.tasks.disabledBadge}
           </span>
-          <p className="mt-1 text-[11px] text-agentos-faint">{formatDate(task.updatedAt, lang, t)}</p>
         </td>
-        <td className="px-4 py-3">
-          <div className="flex flex-wrap items-center gap-1">
+        <td className="px-3 py-2.5 sm:px-4">
+          <div className="flex items-center justify-end gap-1.5">
             <button
               type="button"
               onClick={onRun}
               disabled={busy}
               title={t.tasks.runNowTitle}
-              className="inline-flex h-8 items-center gap-1 rounded-[5px] border border-agentos-line px-2 text-[11.5px] text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-50"
+              aria-label={t.tasks.run}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-[5px] border border-agentos-line px-0 text-[11.5px] text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-50 sm:w-auto sm:px-2"
             >
               {busy ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
-              {t.tasks.run}
+              <span className="hidden sm:inline">{t.tasks.run}</span>
             </button>
             <button
               type="button"
               onClick={onToggle}
               disabled={busy}
               title={task.enabled ? t.tasks.disable : t.tasks.enable}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-[5px] border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft disabled:opacity-50"
+              aria-label={task.enabled ? t.tasks.disable : t.tasks.enable}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft disabled:opacity-50"
             >
               <Power size={12} aria-hidden="true" />
             </button>
@@ -558,8 +604,9 @@ function TaskRow({
               type="button"
               onClick={onHistory}
               title={t.tasks.history}
+              aria-label={t.tasks.history}
               aria-expanded={runsOpen}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-[5px] border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft"
             >
               {runsOpen ? <ChevronUp size={12} aria-hidden="true" /> : <History size={12} aria-hidden="true" />}
             </button>
@@ -568,7 +615,8 @@ function TaskRow({
               onClick={onDelete}
               disabled={busy}
               title={t.tasks.delete}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-[5px] border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-down/10 hover:text-agentos-down disabled:opacity-50"
+              aria-label={t.tasks.delete}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-down/10 hover:text-agentos-down disabled:opacity-50"
             >
               <Trash2 size={12} aria-hidden="true" />
             </button>

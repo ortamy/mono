@@ -646,6 +646,25 @@ export interface AdminMessages {
     runsLoading: string;
     noRuns: string;
     showResult: string;
+    /** Модалка деталей задачи: полное описание, расписание и данные агента. */
+    infoTitle: string;
+    infoDescription: string;
+    infoDetails: string;
+    infoSettings: string;
+    infoCreated: string;
+    infoUpdated: string;
+    infoNextRun: string;
+    infoNotScheduled: string;
+    infoEmptyDescription: string;
+    infoAudience: string;
+    infoPaths: string;
+    infoUrls: string;
+    infoMaxAgeDays: string;
+    infoScope: string;
+    infoPriority: string;
+    infoCategory: string;
+    infoFrequency: string;
+    infoNoAgent: string;
   };
   /**
    * Отдельная страница «Стратегия»: четыре фазы эволюции продукта.
@@ -1736,6 +1755,25 @@ const ru: AdminMessages = {
     runsLoading: 'Загружаем историю…',
     noRuns: 'Запусков ещё не было.',
     showResult: 'Показать результат',
+    infoTitle: 'Детали задачи',
+    infoDescription: 'Описание',
+    infoDetails: 'Детали',
+    infoSettings: 'Параметры',
+    infoCreated: 'Создана',
+    infoUpdated: 'Обновлена',
+    infoNextRun: 'Следующий запуск',
+    infoNotScheduled: 'не запланирован',
+    infoEmptyDescription:
+      'Дополнительного описания нет — задача работает по настройкам своего типа.',
+    infoAudience: 'Аудитория',
+    infoPaths: 'Маршруты',
+    infoUrls: 'URL-адреса',
+    infoMaxAgeDays: 'Порог, дней',
+    infoScope: 'Область',
+    infoPriority: 'Приоритет',
+    infoCategory: 'Категория',
+    infoFrequency: 'Частота',
+    infoNoAgent: 'Агент для этой задачи не найден',
   },
   blog: {
     statuses: {
@@ -2800,6 +2838,25 @@ const en: AdminMessages = {
     runsLoading: 'Loading history…',
     noRuns: 'No runs yet.',
     showResult: 'Show the result',
+    infoTitle: 'Task details',
+    infoDescription: 'Description',
+    infoDetails: 'Details',
+    infoSettings: 'Settings',
+    infoCreated: 'Created',
+    infoUpdated: 'Updated',
+    infoNextRun: 'Next run',
+    infoNotScheduled: 'not scheduled',
+    infoEmptyDescription:
+      'There is no extra description — the task runs with the defaults of its type.',
+    infoAudience: 'Audience',
+    infoPaths: 'Paths',
+    infoUrls: 'URLs',
+    infoMaxAgeDays: 'Max age, days',
+    infoScope: 'Scope',
+    infoPriority: 'Priority',
+    infoCategory: 'Category',
+    infoFrequency: 'Frequency',
+    infoNoAgent: 'No agent was found for this task',
   },
   blog: {
     statuses: {
