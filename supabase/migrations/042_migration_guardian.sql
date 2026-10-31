@@ -142,7 +142,8 @@ insert into public.applied_migrations (version, name) values
   ('044', '044_outreach_mvp'),
   ('045', '045_growth_advisor'),
   ('046', '046_outreach_admin_run'),
-  ('047', '047_visual_prompt_smith_agent')
+  ('047', '047_visual_prompt_smith_agent'),
+  ('048', '048_linkedin_3tier_content_strategy')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

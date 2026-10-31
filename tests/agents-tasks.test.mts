@@ -127,11 +127,17 @@ try {
       agents.find((agent) => agent.slug === 'security-auditor')?.priority === 'critical' &&
       agents.find((agent) => agent.slug === 'security-auditor')?.frequency === 'After commit',
   );
+  const linkedinAgent = agents.find((agent) => agent.slug === 'linkedin-scribe');
   check(
     'linkedin-scribe is seeded as a routine ghostwriter',
-    agents.find((agent) => agent.slug === 'linkedin-scribe')?.name === 'LinkedIn Ghostwriter' &&
-      agents.find((agent) => agent.slug === 'linkedin-scribe')?.priority === 'routine' &&
-      agents.find((agent) => agent.slug === 'linkedin-scribe')?.frequency === '3 times a week',
+    linkedinAgent?.name === 'LinkedIn Ghostwriter' &&
+      linkedinAgent?.priority === 'routine' &&
+      linkedinAgent?.frequency === '3 times a week' &&
+      Boolean(
+        linkedinAgent?.description.includes('SMB') &&
+          linkedinAgent?.description.includes('mid-market') &&
+          linkedinAgent?.description.includes('enterprise'),
+      ),
   );
   check(
     'content-scheduler is seeded as a routine editor',
@@ -207,14 +213,31 @@ try {
         task.config.instruction.includes('/agentic'),
     ),
   );
+  // Промпт роли — три бизнес-сегмента со своими CTA. Задача называется так же,
+  // но теперь пост адресуется одному из сегментов, а не только CTO/CEO.
+  const linkedinTask = seededTasks.find(
+    (task) => task.agentSlug === 'linkedin-scribe' && typeof task.config.instruction === 'string',
+  );
+  const linkedinInstruction =
+    linkedinTask && typeof linkedinTask.config.instruction === 'string'
+      ? linkedinTask.config.instruction
+      : '';
   check(
-    'LinkedIn agent gets the AI safety post task',
-    seededTasks.some(
-      (task) =>
-        task.name === 'Сгенерировать пост про безопасность ИИ' &&
-        typeof task.config.instruction === 'string' &&
-        task.config.instruction.includes('Human-in-the-Loop'),
-    ),
+    'LinkedIn agent gets the 3-tier content strategy prompt',
+    linkedinTask?.name === 'Сгенерировать пост про безопасность ИИ' &&
+      linkedinInstruction.includes('SMB (Small Business / Local Clinics)') &&
+      linkedinInstruction.includes('Mid-Market (Agencies, Multi-location, Hotels)') &&
+      linkedinInstruction.includes('Enterprise (Corps)') &&
+      linkedinInstruction.includes('getmono.site/solutions') &&
+      linkedinInstruction.includes('getmono.site/agent-os') &&
+      linkedinInstruction.includes('getmono.site/enterprise') &&
+      linkedinInstruction.includes('The headline MUST be exactly ONE sentence.') &&
+      linkedinInstruction.includes('Never use generic links (like /agentic)'),
+  );
+  check(
+    'LinkedIn prompt fits the manual instruction limit',
+    linkedinInstruction.length > 0 && linkedinInstruction.length <= 1000,
+    String(linkedinInstruction.length),
   );
   const schedulerSeedTask = seededTasks.find((task) => task.agentSlug === 'content-scheduler');
   check(
@@ -288,6 +311,20 @@ try {
       smithPrompt?.user.includes('STRICT BRAND RULES') &&
       smithPrompt?.user.includes('NO TEXT') &&
       smithPrompt?.user.includes('Return exactly 3 prompts'),
+  );
+
+  // То же самое для LinkedIn Ghostwriter: инструкция задачи — это промпт роли,
+  // поэтому сегментные CTA и правило про заголовок должны доходить до раннера.
+  const linkedinPrompt = linkedinAgent
+    ? buildExecutivePrompt(linkedinAgent, linkedinTask ?? null)
+    : null;
+  check(
+    'linkedin-scribe prompt carries the segment-specific CTAs',
+    Boolean(linkedinPrompt) &&
+      linkedinPrompt?.system.includes('SMB') &&
+      linkedinPrompt?.user.includes('getmono.site/agent-os') &&
+      linkedinPrompt?.user.includes('getmono.site/enterprise') &&
+      linkedinPrompt?.user.includes('The headline MUST be exactly ONE sentence.'),
   );
 
   // --- Vision-промпт UI/UX-аудиторов ---------------------------------------

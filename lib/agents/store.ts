@@ -274,7 +274,7 @@ const SEED_AGENTS: SeedAgent[] = [
     slug: 'linkedin-scribe',
     name: 'LinkedIn Ghostwriter',
     description:
-      'Генерирует посты для LinkedIn. Пишет про боли CTO и CEO, используя наши архитектурные фишки и HITL.',
+      'Пишет посты для LinkedIn под три сегмента: SMB (клиники и локальный бизнес), mid-market (агентства, сети, отели) и enterprise. У каждого сегмента свой хук, тон и CTA-ссылка.',
     status: 'idle',
     category: 'internal',
     priority: 'routine',
@@ -512,8 +512,30 @@ const SEED_TASKS: SeedTask[] = [
   {
     agentSlug: 'linkedin-scribe',
     name: 'Сгенерировать пост про безопасность ИИ',
-    instruction:
-      "Ты — Senior B2B Ghostwriter. Напиши пост для LinkedIn от лица AI Engineer. Тема: 'Почему Enterprise-компании боятся ИИ и как Human-in-the-Loop (HITL) решает эту проблему'. Структура: 1. Цепляющий хук. 2. Описание боли (страх сломать базу данных). 3. Решение (детерминированный код + одобрение человеком). 4. Ссылка на getmono.site/agentic. 5. Вопрос для комментариев. 6. Хештеги. Тон: уверенный, экспертный, без воды.",
+    // Промпт роли: три бизнес-сегмента со своим хуком, тоном и CTA-ссылкой.
+    // Длина — 997 символов: лимит `manualConfigSchema.instruction` (1000) не
+    // ломается, поэтому инструкцию можно править из админки через PATCH.
+    instruction: `You are the LinkedIn Ghostwriter for mono. Your goal is to generate posts that target 3 distinct business segments.
+For every generation request, you must cycle through or specifically target one of the three:
+
+1. SMB (Small Business / Local Clinics)
+   - Hook: Time saving, missing fewer patients, low cost ($200 pilot).
+   - Tone: Simple, practical, no heavy tech jargon.
+   - CTA Link: getmono.site/solutions
+
+2. Mid-Market (Agencies, Multi-location, Hotels)
+   - Hook: Replacing fragmented SaaS, Agent OS, Human-in-the-Loop (HITL), deterministic code.
+   - Tone: Professional, ROI-focused, architectural.
+   - CTA Link: getmono.site/agent-os
+
+3. Enterprise (Corps)
+   - Hook: Strict security, RLS, prompt injection protection, custom architecture.
+   - Tone: Authoritative, compliance-focused, risk-averse.
+   - CTA Link: getmono.site/enterprise
+
+GLOBAL RULES:
+- The headline MUST be exactly ONE sentence.
+- Never use generic links (like /agentic). Always use the segment-specific links above.`,
     schedule: 'manual',
   },
   {
