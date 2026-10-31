@@ -1,4 +1,4 @@
-import type { AccountPlan } from '@/lib/accounts/types';
+import type { AccountPlan, OnboardingState } from '@/lib/accounts/types';
 
 /**
  * Модель данных админки.
@@ -33,6 +33,11 @@ export interface AdminAccountRow {
   createdAt: string;
   /** Загружена ли база знаний — шаг воронки «Регистрация → Оплата». */
   knowledgeLoaded: boolean;
+  /**
+   * Флаги мастера настройки (миграция 003). Нужны агентам жизненного цикла:
+   * «нет базы знаний» и «не поставили сниппет» — разные письма и разные шаги.
+   */
+  onboarding: OnboardingState;
   /** Административная блокировка: виджет отвечает 403. */
   blocked: boolean;
   /** Причина для клиента; пусто — не указана. */

@@ -3,6 +3,14 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import {
+  isActionStatus,
+  isActionType,
+  type ActionPayload,
+  type ActionStatus,
+  type ActionType,
+  type AgentDraft,
+} from './action-types';
 import { computeNextRunAt } from './schedule';
 import {
   DEFAULT_AGENT_CATEGORY,
@@ -52,6 +60,12 @@ const RUNS_FILE = join(DATA_DIR, 'agents-task-runs.json');
 const AGENT_RUNS_FILE = join(DATA_DIR, 'agent-runs.json');
 const AGENT_LESSONS_FILE = join(DATA_DIR, 'agent-lessons.json');
 const ORCHESTRATOR_SESSIONS_FILE = join(DATA_DIR, 'orchestrator-sessions.json');
+const ACTION_QUEUE_FILE = join(DATA_DIR, 'action-queue.json');
+
+/** Потолок очереди действий в файловом режиме: старые черновики не нужны. */
+const ACTION_QUEUE_MAX = 1000;
+/** Сколько черновиков отдаём админке за один запрос. */
+const ACTION_QUEUE_READ_LIMIT = 200;
 
 /* -------------------------------------------------------------------------- */
 /* Файловый слой                                                              */
@@ -276,6 +290,43 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'routine',
     frequency: 'Weekly',
   },
+  /* --------------------- Агенты жизненного цикла (Phase 0) ------------------ */
+  /*
+   * Пишут не отчёт, а черновик сообщения клиенту. Черновик попадает в очередь
+   * действий (`action_queue`, миграция 043) и уходит только после одобрения
+   * человеком. Поэтому priority `critical`: активация, продление и поддержка —
+   * это деньги, а не плановая рутина.
+   */
+  {
+    slug: 'client-onboarder',
+    name: 'Онбординг-менеджер',
+    description:
+      'Доводит новый аккаунт до первого диалога: готовит приветствие и черновик базы знаний, следит за шагами настройки.',
+    status: 'idle',
+    category: 'internal',
+    priority: 'critical',
+    frequency: 'Daily',
+  },
+  {
+    slug: 'revenue-guardian',
+    name: 'Страж выручки',
+    description:
+      'Следит за сроками оплаты и ретейнерами: готовит черновики напоминаний о продлении, возврате и апгрейде.',
+    status: 'idle',
+    category: 'internal',
+    priority: 'critical',
+    frequency: 'Weekly',
+  },
+  {
+    slug: 'support-concierge',
+    name: 'Служба поддержки',
+    description:
+      'Готовит ответы клиентам о продукте по документации и последним ошибкам виджета; спорное передаёт человеку.',
+    status: 'idle',
+    category: 'internal',
+    priority: 'critical',
+    frequency: 'Daily',
+  },
   /* ---------------------- Клиентские агенты (SaaS) ----------------------- */
   /*
    * Эти агенты работают не на студию, а на бизнес клиента (миграция 041).
@@ -428,6 +479,28 @@ const SEED_TASKS: SeedTask[] = [
     // публикаций. Первое окно (понедельник 02:00 UTC) считает buildSeedTasks,
     // дальше runner пересчитывает nextRunAt после каждого запуска.
     schedule: 'weekly',
+  },
+  /* --------------- Задачи агентов жизненного цикла (Phase 0) --------------- */
+  {
+    agentSlug: 'client-onboarder',
+    name: 'Подготовить приветствие и помочь настроить базу знаний',
+    instruction:
+      'Подготовь приветственное сообщение новому клиенту: предложи помочь заполнить базу знаний, перечисли три шага настройки и не обещай того, чего нет в данных.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'revenue-guardian',
+    name: 'Подготовить напоминание о продлении или просроченном ретейнере',
+    instruction:
+      'Подготовь напоминание о продлении для истекающего аккаунта или о просроченном ретейнере. Не называй сумму скидки и не обещай изменений тарифа.',
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'support-concierge',
+    name: 'Подготовить проактивное сообщение о последних ошибках виджета',
+    instruction:
+      'Подготовь проактивное сообщение клиенту: коротко признай проблему, объясни, что уже делается, и предложи помощь. Опирайся только на реальные данные об ошибках.',
+    schedule: 'manual',
   },
   /* --------------- Задачи клиентских агентов (SaaS, тенант) --------------- */
   {
@@ -1515,4 +1588,256 @@ export async function listOrchestratorSessions(limit = 20): Promise<Orchestrator
   return readJsonArray<OrchestratorSession>(ORCHESTRATOR_SESSIONS_FILE)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, safeLimit);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Очередь действий (Action Layer)                                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Черновики агентов до одобрения человеком.
+ *
+ * Чтение и запись повторяют двойной режим остального стора: Supabase
+ * (`action_queue`, миграция 043) на проде, JSON в `data/` для локальной
+ * разработки. Валидация payload сюда намеренно не входит: стор отвечает за
+ * хранение, а правила формы — `parseActionPayload` в `./action-types`.
+ */
+
+interface ActionQueueRow {
+  id: string;
+  agent_id: string;
+  account_id: string | null;
+  action_type: string;
+  payload: unknown;
+  status: string;
+  error: string | null;
+  executed_at: string | null;
+  created_at: string;
+}
+
+/**
+ * Строка БД → черновик. `null` вместо исключения: одна битая строка не должна
+ * гасить всю очередь в админке. В файловом режиме та же защита — в
+ * `isFileActionDraft`.
+ */
+function mapActionDraftRow(row: ActionQueueRow): AgentDraft | null {
+  if (!isActionType(row.action_type) || !isActionStatus(row.status)) return null;
+  if (!row.payload || typeof row.payload !== 'object') return null;
+
+  return {
+    id: row.id,
+    agentId: row.agent_id,
+    // Имена подставляет `listActionQueue` в action-tools: у стора нет задачи
+    // делать join-ы ради двух строк.
+    agentName: '',
+    agentSlug: '',
+    accountId: row.account_id,
+    accountName: null,
+    actionType: row.action_type,
+    payload: row.payload as ActionPayload,
+    status: row.status,
+    error: row.error,
+    executedAt: row.executed_at,
+    createdAt: row.created_at,
+  };
+}
+
+function isFileActionDraft(value: unknown): value is AgentDraft {
+  if (!value || typeof value !== 'object') return false;
+  const draft = value as Partial<AgentDraft>;
+  return (
+    typeof draft.id === 'string' &&
+    typeof draft.agentId === 'string' &&
+    typeof draft.createdAt === 'string' &&
+    isActionType(draft.actionType) &&
+    isActionStatus(draft.status) &&
+    Boolean(draft.payload) &&
+    typeof draft.payload === 'object'
+  );
+}
+
+export interface CreateActionDraftInput {
+  agentId: string;
+  accountId: string | null;
+  actionType: ActionType;
+  payload: ActionPayload;
+}
+
+/** Создать черновик в статусе `pending`. */
+export async function createActionDraft(input: CreateActionDraftInput): Promise<AgentDraft> {
+  const createdAt = new Date().toISOString();
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const { data, error } = await client
+      .from('action_queue')
+      .insert({
+        agent_id: input.agentId,
+        account_id: input.accountId,
+        action_type: input.actionType,
+        status: 'pending',
+        payload: input.payload,
+      })
+      .select('*')
+      .single();
+    if (error) throw new Error(`action draft insert failed: ${error.message}`);
+    const draft = data ? mapActionDraftRow(data as ActionQueueRow) : null;
+    if (!draft) throw new Error('action draft insert returned an invalid row');
+    return draft;
+  }
+
+  const draft: AgentDraft = {
+    id: randomUUID(),
+    agentId: input.agentId,
+    agentName: '',
+    agentSlug: '',
+    accountId: input.accountId,
+    accountName: null,
+    actionType: input.actionType,
+    payload: input.payload,
+    status: 'pending',
+    error: null,
+    executedAt: null,
+    createdAt,
+  };
+  const rows = readJsonArray<AgentDraft>(ACTION_QUEUE_FILE).filter(isFileActionDraft);
+  writeJsonArray(ACTION_QUEUE_FILE, [draft, ...rows].slice(0, ACTION_QUEUE_MAX));
+  return draft;
+}
+
+/** Последние черновики, свежие сверху; фильтр по статусу — для очереди. */
+export async function listActionDrafts(
+  options: { status?: ActionStatus; limit?: number } = {},
+): Promise<AgentDraft[]> {
+  const safeLimit = Math.min(Math.max(options.limit ?? ACTION_QUEUE_READ_LIMIT, 1), ACTION_QUEUE_READ_LIMIT);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+    let query = client
+      .from('action_queue')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+    if (options.status) query = query.eq('status', options.status);
+    const { data, error } = await query;
+    if (error) throw new Error(`action queue read failed: ${error.message}`);
+    return ((data || []) as ActionQueueRow[])
+      .map(mapActionDraftRow)
+      .filter((draft): draft is AgentDraft => draft !== null);
+  }
+
+  return readJsonArray<AgentDraft>(ACTION_QUEUE_FILE)
+    .filter(isFileActionDraft)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .filter((draft) => !options.status || draft.status === options.status)
+    .slice(0, safeLimit);
+}
+
+export async function getActionDraft(id: string): Promise<AgentDraft | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    const { data, error } = await client.from('action_queue').select('*').eq('id', id).maybeSingle();
+    if (error) throw new Error(`action draft read failed: ${error.message}`);
+    return data ? mapActionDraftRow(data as ActionQueueRow) : null;
+  }
+
+  return (
+    readJsonArray<AgentDraft>(ACTION_QUEUE_FILE)
+      .filter(isFileActionDraft)
+      .find((draft) => draft.id === id) ?? null
+  );
+}
+
+/**
+ * Уже ждущий черновик той же роли для того же клиента.
+ *
+ * Нужен для идемпотентности: повторный запуск агента не должен ставить в
+ * очередь второе письмо по той же причине. Возвращаем существующий черновик, а
+ * не создаём новый.
+ */
+export async function findPendingActionDraft(input: {
+  agentId: string;
+  accountId: string | null;
+  actionType: ActionType;
+}): Promise<AgentDraft | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    let query = client
+      .from('action_queue')
+      .select('*')
+      .eq('agent_id', input.agentId)
+      .eq('action_type', input.actionType)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(1);
+    query = input.accountId ? query.eq('account_id', input.accountId) : query.is('account_id', null);
+    const { data, error } = await query;
+    if (error) throw new Error(`action queue lookup failed: ${error.message}`);
+    const row = (data || [])[0] as ActionQueueRow | undefined;
+    return row ? mapActionDraftRow(row) : null;
+  }
+
+  return (
+    readJsonArray<AgentDraft>(ACTION_QUEUE_FILE)
+      .filter(isFileActionDraft)
+      .find(
+        (draft) =>
+          draft.agentId === input.agentId &&
+          draft.actionType === input.actionType &&
+          draft.status === 'pending' &&
+          draft.accountId === input.accountId,
+      ) ?? null
+  );
+}
+
+export interface UpdateActionDraftPatch {
+  status?: ActionStatus;
+  /**
+   * `null` очищает ошибку: успешное одобрение не должно оставлять на черновике
+   * причину прошлой неудачи.
+   */
+  error?: string | null;
+  executedAt?: string | null;
+}
+
+/** Обновить статус черновика после решения человека или попытки отправки. */
+export async function updateActionDraft(
+  id: string,
+  patch: UpdateActionDraftPatch,
+): Promise<AgentDraft | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const row: Record<string, unknown> = {};
+    if (patch.status !== undefined) row.status = patch.status;
+    if (patch.error !== undefined) row.error = patch.error;
+    if (patch.executedAt !== undefined) row.executed_at = patch.executedAt;
+    if (Object.keys(row).length === 0) return getActionDraft(id);
+
+    const { data, error } = await client
+      .from('action_queue')
+      .update(row)
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (error) throw new Error(`action draft update failed: ${error.message}`);
+    return data ? mapActionDraftRow(data as ActionQueueRow) : null;
+  }
+
+  const rows = readJsonArray<AgentDraft>(ACTION_QUEUE_FILE).filter(isFileActionDraft);
+  const index = rows.findIndex((draft) => draft.id === id);
+  if (index === -1) return null;
+  const next: AgentDraft = {
+    ...rows[index],
+    ...(patch.status !== undefined ? { status: patch.status } : {}),
+    ...(patch.error !== undefined ? { error: patch.error } : {}),
+    ...(patch.executedAt !== undefined ? { executedAt: patch.executedAt } : {}),
+  };
+  rows[index] = next;
+  writeJsonArray(ACTION_QUEUE_FILE, rows);
+  return next;
 }

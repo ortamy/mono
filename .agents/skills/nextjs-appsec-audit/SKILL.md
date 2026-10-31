@@ -49,6 +49,7 @@ description: Аудит безопасности Next.js App Router + React + Ty
 | `app/api/account/*` | `Authorization: Bearer` | файл/Supabase | доступ к чужому кабинету |
 | `app/api/dashboard/knowledge` | admin-cookie или Bearer | `knowledge_base` | prompt poisoning чужого бота |
 | `app/api/admin/*` | HttpOnly `admin_token` (HMAC) | несколько | полный доступ |
+| `app/api/admin/action-queue` | HttpOnly `admin_token` (HMAC) | `action_queue` | отправка клиенту в обход HITL |
 | `app/api/parser` | `isAdminRequest` | чтение | — |
 
 При добавлении роута — добавить строку в таблицу. Роут, которого нет в таблице,

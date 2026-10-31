@@ -23,6 +23,7 @@ import {
   Map as MapIcon,
   RefreshCcw,
   Search,
+  Send,
   ShieldCheck,
   Users,
 } from 'lucide-react';
@@ -35,6 +36,7 @@ import type { AdminOverview } from '@/lib/admin/types';
 import type { EducationGroup } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
+import { ActionQueue } from './action-queue';
 import BlogPanel from './blog-panel';
 import { ClientsPanel } from './clients-panel';
 import ContentCalendarPanel from './content-calendar-panel';
@@ -84,6 +86,7 @@ export type AdminTabId =
   | 'analytics'
   | 'tasks'
   | 'agents'
+  | 'actions'
   | 'roadmap'
   | 'blog'
   | 'content'
@@ -107,6 +110,7 @@ const TABS: TabDefinition[] = [
   { id: 'analytics', icon: BarChart3 },
   { id: 'tasks', icon: ListChecks },
   { id: 'agents', icon: Bot },
+  { id: 'actions', icon: Send },
   { id: 'roadmap', icon: MapIcon },
   { id: 'blog', icon: FileText },
   { id: 'content', icon: Calendar },
@@ -527,6 +531,17 @@ export default function AdminDashboard({
             className="outline-none"
           >
             <AgentsPanel active={activeTab === 'agents'} />
+          </div>
+
+          <div
+            id="admin-panel-actions"
+            role="tabpanel"
+            aria-labelledby="admin-tab-actions"
+            tabIndex={-1}
+            hidden={activeTab !== 'actions'}
+            className="outline-none"
+          >
+            <ActionQueue active={activeTab === 'actions'} />
           </div>
 
           <div

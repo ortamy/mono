@@ -5,6 +5,8 @@ import type { Account } from '@/lib/accounts/types';
 import type { AdminMetrics } from './metrics-types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
 import type { Agent, AgentLesson, AgentRun, AgentSummary, CreateTaskInput, OrchestratorRunResult, OrchestratorSessionStatus, OrchestratorStatusSnapshot, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
+// Только тип: lib/agents/action-types.ts — чистый модуль, но в бандл нужен лишь контракт.
+import type { ActionStatus, AgentDraft } from '@/lib/agents/action-types';
 // Только тип: lib/agents/audit.ts тянет node:fs/Supabase и в бандл попадать не должен.
 import type { AgentAuditEntry } from '@/lib/agents/audit';
 import type {
@@ -504,12 +506,62 @@ export type AdminAgentRunResult =
  * и возвращает полный текст. Может занять до двух минут.
  */
 export async function runAdminAgent(agentId: string): Promise<AdminAgentRunResult> {
-  const result = await request<{ ok: true; run: AgentRun }>('/agents/run', 'POST', { agentId });
+  const result = await request<{ ok: true; run: AgentRun; draft?: AgentDraft | null }>('/agents/run', 'POST', {
+    agentId,
+  });
   if (result.kind === 'offline') {
     return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, run: result.data.run };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Очередь действий (Action Layer)                                            */
+/* -------------------------------------------------------------------------- */
+
+export type AdminActionQueueResult =
+  | { ok: true; actions: AgentDraft[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Черновики агентов; по умолчанию — только ждущие решения. */
+export async function fetchAdminActionQueue(
+  status: ActionStatus = 'pending',
+): Promise<AdminActionQueueResult> {
+  const result = await request<{ ok: true; actions: AgentDraft[] }>(
+    `/action-queue?status=${encodeURIComponent(status)}`,
+    'GET',
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, actions: result.data.actions };
+}
+
+export type AdminActionDecisionResult =
+  | { ok: true; action: AgentDraft }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Решение по черновику. `approve` отправляет сообщение (сервер вызывает
+ * executeAction), `reject` закрывает черновик без побочных эффектов.
+ */
+export async function decideAdminAction(
+  id: string,
+  decision: 'approve' | 'reject',
+  reason?: string,
+): Promise<AdminActionDecisionResult> {
+  const result = await request<{ ok: true; action: AgentDraft }>('/action-queue', 'POST', {
+    id,
+    decision,
+    ...(reason ? { reason } : {}),
+  });
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, action: result.data.action };
 }
 
 export type AdminAgentFeedbackResult =

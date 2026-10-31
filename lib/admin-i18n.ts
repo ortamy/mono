@@ -21,6 +21,7 @@
  */
 
 import { ADMIN_OPS_EN, ADMIN_OPS_RU, type AdminOpsMessages } from './admin-i18n-ops';
+import type { ActionType } from './agents/action-types';
 import type { Language } from './i18n';
 import type { ProjectStatus, ProjectType, RetainerStatus } from './types';
 
@@ -38,6 +39,7 @@ export type AdminTabKey =
   | 'analytics'
   | 'tasks'
   | 'agents'
+  | 'actions'
   | 'roadmap'
   | 'blog'
   | 'content'
@@ -132,6 +134,32 @@ export interface AdminMessages {
     ok: string;
     okTitle: string;
     unknown: string;
+  };
+  /**
+   * Очередь действий (Action Layer): черновики агентов до одобрения.
+   *
+   * Отдельная секция, а не часть `shell`: строки нужны одному компоненту
+   * (`components/admin/action-queue.tsx`) и меняются вместе с ним.
+   */
+  actionQueue: {
+    heading: string;
+    subtitle: string;
+    empty: string;
+    emptyHint: string;
+    loading: string;
+    refresh: string;
+    approve: string;
+    approveHint: string;
+    reject: string;
+    rejectHint: string;
+    clientFallback: string;
+    agentFallback: string;
+    types: Record<ActionType, string>;
+    created: (when: string) => string;
+    pendingCount: (count: number) => string;
+    approveSuccess: string;
+    rejectSuccess: string;
+    errorFallback: string;
   };
   /** Заглушка AdminGate. */
   gate: {
@@ -980,6 +1008,12 @@ const ru: AdminMessages = {
         description:
           'Исполнители задач: кто свободен, кто работает и что каждый сделал в последний раз.',
       },
+      actions: {
+        label: 'Очередь',
+        title: 'Очередь действий',
+        description:
+          'Черновики агентов на одобрение: сообщения, письма и правки базы знаний. До одобрения человеком ничего не отправляется.',
+      },
       roadmap: {
         label: 'Стратегия',
         title: 'Стратегия продукта',
@@ -1034,6 +1068,32 @@ const ru: AdminMessages = {
     ok: 'База данных синхронизирована',
     okTitle: 'Все файлы supabase/migrations применены',
     unknown: 'Проверить миграции не удалось',
+  },
+  actionQueue: {
+    heading: 'Очередь действий',
+    subtitle:
+      'Черновики от агентов. Сообщение уходит клиенту только после одобрения человеком — здесь видно, что именно будет отправлено.',
+    empty: 'Очередь пуста',
+    emptyHint:
+      'Запустите агента в разделе «Агенты»: онбордер, страж выручки и служба поддержки положат черновики сюда.',
+    loading: 'Загружаем очередь…',
+    refresh: 'Обновить',
+    approve: 'Одобрить',
+    approveHint: 'Одобрить и отправить сейчас',
+    reject: 'Отклонить',
+    rejectHint: 'Отклонить без отправки',
+    clientFallback: 'Без привязки к клиенту',
+    agentFallback: 'Агент',
+    types: {
+      send_telegram: 'Telegram',
+      send_email: 'Email',
+      save_knowledge: 'База знаний',
+    },
+    created: (when) => `создано ${when}`,
+    pendingCount: (count) => `В ожидании: ${count}`,
+    approveSuccess: 'Одобрено и отправлено.',
+    rejectSuccess: 'Отклонено.',
+    errorFallback: 'Не удалось выполнить действие.',
   },
   gate: {
     checking: 'Проверяем доступ к админке…',
@@ -1964,6 +2024,12 @@ const en: AdminMessages = {
         description:
           'Task executors: who is idle, who is running and what each did last time.',
       },
+      actions: {
+        label: 'Actions',
+        title: 'Action queue',
+        description:
+          'Agent drafts awaiting approval: messages, emails and knowledge-base edits. Nothing is sent until a human approves it.',
+      },
       roadmap: {
         label: 'Roadmap',
         title: 'Product Roadmap',
@@ -2017,6 +2083,32 @@ const en: AdminMessages = {
     ok: 'Database is in sync',
     okTitle: 'Every file in supabase/migrations is applied',
     unknown: 'Could not check migrations',
+  },
+  actionQueue: {
+    heading: 'Action queue',
+    subtitle:
+      'Drafts prepared by agents. Nothing reaches a client until a human approves it — and you see the exact text before it goes out.',
+    empty: 'The queue is empty',
+    emptyHint:
+      'Run a lifecycle agent on the Agents tab: the onboarder, revenue guardian and support desk will drop drafts here.',
+    loading: 'Loading the queue…',
+    refresh: 'Refresh',
+    approve: 'Approve',
+    approveHint: 'Approve and send now',
+    reject: 'Reject',
+    rejectHint: 'Reject without sending',
+    clientFallback: 'No client attached',
+    agentFallback: 'Agent',
+    types: {
+      send_telegram: 'Telegram',
+      send_email: 'Email',
+      save_knowledge: 'Knowledge base',
+    },
+    created: (when) => `created ${when}`,
+    pendingCount: (count) => `Pending: ${count}`,
+    approveSuccess: 'Approved and sent.',
+    rejectSuccess: 'Rejected.',
+    errorFallback: 'Could not execute the action.',
   },
   gate: {
     checking: 'Checking admin access…',

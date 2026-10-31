@@ -1,0 +1,319 @@
+import { listAccountsForAdmin, updateAccount } from '@/lib/accounts/server';
+import { logAdminAction } from '@/lib/admin/audit';
+import { escapeHtml, sendTelegram } from '@/lib/telegram';
+
+import {
+  MAX_KNOWLEDGE_TEXT,
+  parseActionPayload,
+  type ActionPayload,
+  type ActionStatus,
+  type ActionType,
+  type AgentDraft,
+  type KnowledgeActionPayload,
+  type TelegramActionPayload,
+} from '../action-types';
+import * as store from '../store';
+
+/**
+ * Action Layer: единственное место, где черновик агента превращается в
+ * действие.
+ *
+ * Модель сюда не ходит. `draftAction` вызывает серверный код после ответа
+ * модели, `executeAction` — только API-роут после одобрения человеком в
+ * админке. Инструментов «отправь что угодно» нет: исполнитель берёт payload из
+ * базы, валидирует его заново и сам решает, как отправить.
+ *
+ * Почему `approved` = «исполнено»: таблица `action_queue` знает три статуса
+ * (`pending`, `approved`, `rejected`). Неудачная отправка оставляет `pending` и
+ * пишет причину в `error`, поэтому её можно повторить или отклонить — отдельный
+ * `failed` не нужен и не создаёт «застрявших» строк.
+ *
+ * Безопасность:
+ *   • id действия — единственный вход из UI, payload из тела запроса не
+ *     принимается;
+ *   • Telegram получает экранированный plain-text (Markdown агента в разметку
+ *     HTML не превращается — иначе `<` в тексте ломал бы sendMessage);
+ *   • база знаний пишется через доменный `updateAccount`, а не прямым UPDATE;
+ *   • каждый шаг — запись в `admin_actions`.
+ */
+
+/** Потолок текста ошибки в базе и ответе: длинные ответы провайдера не нужны. */
+const MAX_ERROR_LENGTH = 400;
+
+/**
+ * Действия, которые исполняются прямо сейчас. Защита от двойного клика в двух
+ * вкладках: второй запрос не отправит письмо ещё раз. В памяти процесса —
+ * достаточно для админки, где одобряет один человек.
+ */
+const inFlight = new Set<string>();
+
+export type ActionErrorCode =
+  | 'NOT_FOUND'
+  | 'NOT_PENDING'
+  | 'INVALID_PAYLOAD'
+  | 'CHANNEL_NOT_CONFIGURED'
+  | 'EXECUTION_FAILED';
+
+export type ActionExecution =
+  | { ok: true; action: AgentDraft }
+  | { ok: false; code: ActionErrorCode; error: string; action?: AgentDraft };
+
+/**
+ * Создать черновик действия.
+ *
+ * Повторный запуск агента для того же клиента возвращает уже ждущий черновик:
+ * очередь не должна превращаться в спам из одинаковых писем. Разные клиенты и
+ * разные виды действий не конфликтуют.
+ */
+export async function draftAction(
+  agentId: string,
+  accountId: string | null,
+  actionType: ActionType,
+  payload: ActionPayload,
+): Promise<AgentDraft> {
+  const parsed = parseActionPayload(actionType, payload);
+  if (!parsed.ok) throw new Error(`Некорректный payload действия: ${parsed.error}`);
+
+  const existing = await store.findPendingActionDraft({ agentId, accountId, actionType });
+  if (existing) return existing;
+
+  const draft = await store.createActionDraft({
+    agentId,
+    accountId,
+    actionType,
+    payload: parsed.payload,
+  });
+
+  await logAdminAction({
+    actor: `agent:${agentId}`,
+    action: 'action.draft',
+    entityType: accountId ? 'account' : 'agent',
+    entityId: accountId ?? agentId,
+    details: { draftId: draft.id, actionType },
+  });
+
+  return draft;
+}
+
+/**
+ * Очередь для админки: черновики + имена агента и клиента.
+ *
+ * Имена подставляются здесь, а не в сторе: файловый режим и Supabase должны
+ * отдавать одинаковую проекцию, а `join` в PostgREST не гарантирован для
+ * старых строк без FK.
+ */
+export async function listActionQueue(status?: ActionStatus): Promise<AgentDraft[]> {
+  const drafts = await store.listActionDrafts({ status });
+  if (drafts.length === 0) return [];
+
+  const [agents, accounts] = await Promise.all([
+    store.listAgents().catch(() => []),
+    listAccountsForAdmin().catch(() => []),
+  ]);
+  const agentsById = new Map(agents.map((agent) => [agent.id, agent]));
+  const accountsById = new Map(accounts.map((account) => [account.id, account]));
+
+  return drafts.map((draft) => {
+    const agent = agentsById.get(draft.agentId);
+    const account = draft.accountId ? accountsById.get(draft.accountId) : undefined;
+    return {
+      ...draft,
+      agentName: agent?.name ?? '',
+      agentSlug: agent?.slug ?? '',
+      accountName: account?.clinicName || account?.email || null,
+    };
+  });
+}
+
+/** Пометить черновик исполненным и записать аудит. */
+async function markApproved(
+  draft: AgentDraft,
+  actor: string,
+  details: Record<string, unknown>,
+): Promise<ActionExecution> {
+  const updated = await store.updateActionDraft(draft.id, {
+    status: 'approved',
+    error: null,
+    executedAt: new Date().toISOString(),
+  });
+  if (!updated) {
+    return {
+      ok: false,
+      code: 'EXECUTION_FAILED',
+      error: 'Действие выполнено, но статус черновика не сохранился',
+    };
+  }
+
+  await logAdminAction({
+    actor,
+    action: 'action.execute',
+    entityType: draft.accountId ? 'account' : 'agent',
+    entityId: draft.accountId ?? draft.agentId,
+    details: { draftId: draft.id, actionType: draft.actionType, ...details },
+  });
+
+  return { ok: true, action: updated };
+}
+
+/** Оставить черновик в очереди и показать человеку причину. */
+async function markFailure(
+  draft: AgentDraft,
+  actor: string,
+  code: ActionErrorCode,
+  error: string,
+): Promise<ActionExecution> {
+  const reason = error.slice(0, MAX_ERROR_LENGTH);
+  const updated = await store.updateActionDraft(draft.id, { error: reason }).catch(() => null);
+
+  await logAdminAction({
+    actor,
+    action: 'action.execute_failed',
+    entityType: draft.accountId ? 'account' : 'agent',
+    entityId: draft.accountId ?? draft.agentId,
+    details: { draftId: draft.id, actionType: draft.actionType, code, error: reason },
+  });
+
+  return {
+    ok: false,
+    code,
+    error: reason,
+    action: updated ? { ...updated, error: reason } : { ...draft, error: reason },
+  };
+}
+
+/**
+ * Plain-text для Telegram.
+ *
+ * `sendTelegram` включает parse_mode: HTML, поэтому Markdown агента нужно
+ * снять до экранирования: иначе `**` и `##` уедут клиенту как есть, а `<` в
+ * тексте сломает разметку. Обрезаем до экранирования, чтобы не разрезать
+ * HTML-сущность (`&lt;`) на полуслове.
+ */
+export function telegramDraftText(markdown: string): string {
+  const plain = markdown
+    .replace(/\r\n/g, '\n')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^\s*[-*]\s+/gm, '• ')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1 ($2)')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return escapeHtml(plain.slice(0, 4000));
+}
+
+/**
+ * Исполнить одобренный черновик.
+ *
+ * Детерминированный код, без модели: заново валидирует payload, проверяет
+ * статус и только потом делает побочный эффект. Освобождает черновик после
+ * ошибки — человек может одобрить его снова, когда причина устранена.
+ */
+export async function executeAction(actionId: string, actor = 'admin'): Promise<ActionExecution> {
+  if (inFlight.has(actionId)) {
+    return { ok: false, code: 'NOT_PENDING', error: 'Действие уже выполняется' };
+  }
+  inFlight.add(actionId);
+
+  try {
+    const draft = await store.getActionDraft(actionId);
+    if (!draft) return { ok: false, code: 'NOT_FOUND', error: 'Черновик не найден' };
+    if (draft.status !== 'pending') {
+      return { ok: false, code: 'NOT_PENDING', error: 'Действие уже обработано', action: draft };
+    }
+
+    const parsed = parseActionPayload(draft.actionType, draft.payload);
+    if (!parsed.ok) {
+      return markFailure(draft, actor, 'INVALID_PAYLOAD', `Некорректные данные: ${parsed.error}`);
+    }
+
+    if (draft.actionType === 'send_telegram') {
+      const payload = parsed.payload as TelegramActionPayload;
+      const sent = await sendTelegram(telegramDraftText(payload.text), payload.chatId);
+      if (!sent.ok) {
+        return markFailure(
+          draft,
+          actor,
+          'EXECUTION_FAILED',
+          `Telegram не принял сообщение: ${sent.error ?? 'неизвестная ошибка'}. Проверьте TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID.`,
+        );
+      }
+      return markApproved(draft, actor, {
+        channel: 'telegram',
+        messageId: sent.messageId ?? null,
+        chatId: sent.chatId ?? null,
+      });
+    }
+
+    if (draft.actionType === 'send_email') {
+      // Честная заглушка, а не тихий успех: провайдера почты в окружении нет
+      // (см. .env.example), и делать вид, что письмо ушло, нельзя.
+      return markFailure(
+        draft,
+        actor,
+        'CHANNEL_NOT_CONFIGURED',
+        'Канал email в Phase 0 не подключён: нужен провайдер почты и подтверждение домена. Черновик остаётся в очереди.',
+      );
+    }
+
+    if (draft.actionType === 'save_knowledge') {
+      if (!draft.accountId) {
+        return markFailure(draft, actor, 'INVALID_PAYLOAD', 'Нельзя сохранить базу знаний без привязки к аккаунту');
+      }
+      const payload = parsed.payload as KnowledgeActionPayload;
+      if (payload.text.length > MAX_KNOWLEDGE_TEXT) {
+        return markFailure(draft, actor, 'INVALID_PAYLOAD', 'База знаний превышает допустимый размер');
+      }
+
+      try {
+        await updateAccount(draft.accountId, { knowledge: payload.text });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'не удалось обновить аккаунт';
+        return markFailure(draft, actor, 'EXECUTION_FAILED', `База знаний не сохранена: ${message}`);
+      }
+
+      return markApproved(draft, actor, {
+        channel: 'db',
+        knowledgeChars: payload.text.length,
+      });
+    }
+
+    return markFailure(draft, actor, 'INVALID_PAYLOAD', 'Неизвестный вид действия');
+  } finally {
+    inFlight.delete(actionId);
+  }
+}
+
+/** Отклонить черновик. Причина уходит только в аудит, клиенту — ничего. */
+export async function rejectAction(
+  actionId: string,
+  actor: string,
+  reason?: string,
+): Promise<ActionExecution> {
+  const draft = await store.getActionDraft(actionId);
+  if (!draft) return { ok: false, code: 'NOT_FOUND', error: 'Черновик не найден' };
+  if (draft.status !== 'pending') {
+    return { ok: false, code: 'NOT_PENDING', error: 'Действие уже обработано', action: draft };
+  }
+
+  const updated = await store.updateActionDraft(actionId, { status: 'rejected', error: null });
+  if (!updated) {
+    return { ok: false, code: 'EXECUTION_FAILED', error: 'Не удалось отклонить действие' };
+  }
+
+  await logAdminAction({
+    actor,
+    action: 'action.reject',
+    entityType: draft.accountId ? 'account' : 'agent',
+    entityId: draft.accountId ?? draft.agentId,
+    details: {
+      draftId: draft.id,
+      actionType: draft.actionType,
+      reason: reason ? reason.slice(0, 500) : null,
+    },
+  });
+
+  return { ok: true, action: updated };
+}

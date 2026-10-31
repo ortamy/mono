@@ -3,8 +3,15 @@ import { z } from 'zod';
 
 import { logAdminAction } from '@/lib/admin/audit';
 import { adminRequestLogin } from '@/lib/admin/auth';
+import {
+  actionTypeForLifecycleAgent,
+  isLifecycleAgentSlug,
+  MAX_ACTION_TEXT,
+  type AgentDraft,
+} from '@/lib/agents/action-types';
 import { runAgentReport } from '@/lib/agents/executive';
 import * as store from '@/lib/agents/store';
+import { draftAction } from '@/lib/agents/tools/action-tools';
 
 /**
  * POST /api/admin/agents/run — отчёт агента из карточки (Agent Command Center).
@@ -77,6 +84,34 @@ export async function POST(request: NextRequest) {
       error: null,
     });
 
+    /**
+     * Агент жизненного цикла не отправляет сообщение сам: его ответ — черновик
+     * для очереди действий. Отправка произойдёт только после одобрения
+     * человеком через /api/admin/action-queue (executeAction).
+     *
+     * Ошибка записи черновика не отменяет отчёт: run уже сохранён, и
+     * пользователь должен увидеть текст.
+     */
+    let draft: AgentDraft | null = null;
+    if (isLifecycleAgentSlug(agent.slug) && report.text.trim().length > 0) {
+      try {
+        draft = await draftAction(
+          agent.id,
+          report.targetAccountId ?? null,
+          actionTypeForLifecycleAgent(agent.slug),
+          {
+            kind: 'send_telegram',
+            text: report.text.trim().slice(0, MAX_ACTION_TEXT),
+          },
+        );
+      } catch (draftError) {
+        console.warn(
+          '[api/admin/agents/run] draft create failed:',
+          draftError instanceof Error ? draftError.message.slice(0, 200) : draftError,
+        );
+      }
+    }
+
     await logAdminAction({
       actor,
       action: 'agent.run',
@@ -86,12 +121,13 @@ export async function POST(request: NextRequest) {
         runId: run.id,
         provider: report.provider,
         taskId: task?.id ?? null,
-        accountId: parsed.data.accountId ?? null,
+        accountId: report.targetAccountId ?? parsed.data.accountId ?? null,
+        draftId: draft?.id ?? null,
         valueGenerated: run.valueGenerated,
       },
     });
 
-    return NextResponse.json({ ok: true, run });
+    return NextResponse.json({ ok: true, run, draft });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Не удалось выполнить агента';
     console.error('[api/admin/agents/run]', message.slice(0, 300));

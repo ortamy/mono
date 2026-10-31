@@ -216,6 +216,8 @@ function adminRowOf(account: StoredAccount, dialogsUsed: number): AdminAccountRo
     // onboarding.knowledge оставлен для старых записей, где knowledge пустой,
     // но флаг уже стоял.
     knowledgeLoaded: account.knowledge.trim().length > 0 || account.onboarding.knowledge,
+    // Флаги мастера — для агентов жизненного цикла (онбординг-письма).
+    onboarding: account.onboarding,
     blocked: account.blocked === true,
     blockedReason: account.blockedReason ?? '',
     planExpiresAt: expiresAt,
