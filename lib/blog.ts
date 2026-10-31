@@ -88,7 +88,8 @@ function readPostFile(filePath: string, includeAll = false): BlogPost | null {
     slug,
     content,
     readingTime: parseReadingTime(content),
-    // Файлы в content/blog — только русские: английский блог живёт в базе.
+    // Язык берём из frontmatter: `lang: "en"` публикует файл в /en/blog,
+    // без поля статья считается русской (так жил блог до появления EN-файлов).
     lang: frontmatter.lang === 'en' ? 'en' : 'ru',
   };
 }
@@ -100,15 +101,38 @@ function filePosts(includeAll: boolean): BlogPost[] {
     const post = readPostFile(path.join(BLOG_DIR, f), includeAll);
     if (post) posts.push(post);
   }
-  posts.sort(
-    (a, b) => new Date(b.updated ?? b.date).getTime() - new Date(a.updated ?? a.date).getTime(),
-  );
+  posts.sort(byPostDateDesc);
   return posts;
 }
 
+/** Порядок в списках: новые сверху, по `updated`, иначе по дате публикации. */
+function byPostDateDesc(a: BlogPost, b: BlogPost): number {
+  return new Date(b.updated ?? b.date).getTime() - new Date(a.updated ?? a.date).getTime();
+}
+
 /**
- * Синхронный список постов из файлов (только русские).
- * Нужен там, где нельзя ждать промис: app/sitemap.ts при force-static.
+ * Дополняет выборку из базы статьями из `content/blog`.
+ *
+ * Источник правды — Supabase `blog_posts`: при совпадении slug побеждает строка
+ * из базы, поэтому статью можно править в админке, и файл её не перебьёт.
+ * Файл нужен как способ добавить статью из git: раньше список из базы
+ * (`[]` или непустой) полностью отменял файловый fallback, и MDX-пост не
+ * попадал ни в /blog, ни в sitemap.xml. Теперь файлы добавляются, только если
+ * такого slug в базе нет, — дублей не возникает.
+ */
+function withFilePosts(dbPosts: BlogPost[], lang: BlogLang): BlogPost[] {
+  const dbSlugs = new Set(dbPosts.map((post) => post.slug));
+  const onlyFiles = filePosts(false).filter(
+    (post) => post.lang === lang && !dbSlugs.has(post.slug),
+  );
+  if (onlyFiles.length === 0) return dbPosts;
+  return [...dbPosts, ...onlyFiles].sort(byPostDateDesc);
+}
+
+/**
+ * Синхронный список постов из файлов.
+ * Нужен в generateStaticParams, где нельзя ждать промис; в sitemap.ts
+ * используется асинхронный getAllPosts().
  */
 export function getAllPostsSync(lang: BlogLang = 'ru'): BlogPost[] {
   return filePosts(true).filter(
@@ -135,7 +159,10 @@ export async function getAllPosts(lang: BlogLang = 'ru'): Promise<BlogPost[]> {
     if (error) {
       console.error('[blog] getAllPosts failed:', error.message);
     } else if (data) {
-      return (data as BlogPostRow[]).map(mapRowToPost).filter((post) => post.lang === lang);
+      const dbPosts = (data as BlogPostRow[])
+        .map(mapRowToPost)
+        .filter((post) => post.lang === lang);
+      return withFilePosts(dbPosts, lang);
     }
   }
   return filePosts(false).filter((post) => post.lang === lang);
