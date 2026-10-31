@@ -88,9 +88,9 @@ grant execute on function public.applied_migration_versions() to service_role;
 -- идемпотентна — повторный прогон ничего не меняет, а ручная правка строки не
 -- откатывается.
 --
--- 043, 044, 045 и 046 дописаны в конец списка: это правило «сторож сравнивает
--- файлы с журналом» (см. tests/migration-checker.test.mts). Сами миграции на
--- проде допишут себя в журнал; здесь строки нужны, чтобы сторож не объявлял уже
+-- 043–047 дописаны в конец списка: это правило «сторож сравнивает файлы с
+-- журналом» (см. tests/migration-checker.test.mts). Сами миграции на проде
+-- допишут себя в журнал; здесь строки нужны, чтобы сторож не объявлял уже
 -- существующие файлы отсутствующими. 044 (outreach) и 045 (growth-advisor)
 -- добавлены из параллельной работы в общем рабочем дереве.
 --
@@ -141,7 +141,8 @@ insert into public.applied_migrations (version, name) values
   ('043', '043_action_queue'),
   ('044', '044_outreach_mvp'),
   ('045', '045_growth_advisor'),
-  ('046', '046_outreach_admin_run')
+  ('046', '046_outreach_admin_run'),
+  ('047', '047_visual_prompt_smith_agent')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────
@@ -217,7 +218,7 @@ on conflict (version) do nothing;
 
 -- Проверка после выполнения:
 --   select count(*) from public.applied_migrations;
---   -- ожидаем: 46 (000–041 без 036 + 042 + 043 + 044 + 045 + 046)
+--   -- ожидаем: 47 (000–041 без 036 + 042 + 043–047)
 --
 --   select * from public.applied_migration_versions() order by version desc limit 5;
 --

@@ -343,6 +343,29 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'critical',
     frequency: 'Daily',
   },
+  /* --------------------- Бренд-промпты для визуала (047) ------------------- */
+  /*
+   * Роль-генератор промптов для Midjourney/DALL-E, а не аналитик: запуск
+   * возвращает три готовых промпта по бренд-гайду mono., а не отчёт о
+   * состоянии проекта. Отдельного обработчика нет — инструкция задачи уходит
+   * в executive-промпт как есть, поэтому строгие правила бренда живут в
+   * `config.instruction` (как у legal-compliance и linkedin-scribe).
+   *
+   * `priority`: в постановке было `medium`, но в репозитории шкала
+   * critical/routine/on-demand (миграция 028). `medium` — это плановая,
+   * откладываемая работа, то есть `routine`; расширять шкалу и UI фильтра
+   * ради одной роли незачем.
+   */
+  {
+    slug: 'visual-prompt-smith',
+    name: 'Visual Prompt Smith',
+    description:
+      'Генерирует три промпта для Midjourney/DALL-E по бренд-гайду mono.: маскот-робот, cyberpunk, без текста и логотипов, с динамичным действием.',
+    status: 'idle',
+    category: 'internal',
+    priority: 'routine',
+    frequency: 'As needed',
+  },
   /* ---------------------- Клиентские агенты (SaaS) ----------------------- */
   /*
    * Эти агенты работают не на студию, а на бизнес клиента (миграция 041).
@@ -491,6 +514,24 @@ const SEED_TASKS: SeedTask[] = [
     name: 'Сгенерировать пост про безопасность ИИ',
     instruction:
       "Ты — Senior B2B Ghostwriter. Напиши пост для LinkedIn от лица AI Engineer. Тема: 'Почему Enterprise-компании боятся ИИ и как Human-in-the-Loop (HITL) решает эту проблему'. Структура: 1. Цепляющий хук. 2. Описание боли (страх сломать базу данных). 3. Решение (детерминированный код + одобрение человеком). 4. Ссылка на getmono.site/agentic. 5. Вопрос для комментариев. 6. Хештеги. Тон: уверенный, экспертный, без воды.",
+    schedule: 'manual',
+  },
+  {
+    // Бренд-гайд для генерации картинок. Инструкция — это и есть «системный
+    // промпт» роли: executive-раннер кладёт её в user-блок как
+    // `TASK_INSTRUCTION`, а имя и описание агента — в system-блок.
+    agentSlug: 'visual-prompt-smith',
+    name: 'Сгенерировать 3 промпта для бренд-визуала',
+    instruction: `You are the Lead AI Art Director for 'mono.'. Your goal is to generate 3 distinct image generation prompts (for Midjourney/DALL-E) based on the user's requested topic.
+
+STRICT BRAND RULES:
+1. The Mascot: A cute but professional white robot with a black mustache, a black vest, a bowtie, and glowing blue futuristic VR visor glasses.
+2. The Style: Cyberpunk, enterprise tech, 3D render, Unreal Engine 5, Octane render, cinematic lighting, neon blue and purple ambient colors, highly detailed, 8k resolution.
+3. Constraint 1: Absolutely NO TEXT, NO LETTERS, NO LOGOS in the image.
+4. Constraint 2: The image MUST have dynamic action. Use words like "flying", "dissolving into particles", "swirling data", "dynamic motion", "holographic projections".
+
+OUTPUT FORMAT:
+Return exactly 3 prompts. Each prompt must have a different composition (e.g., close-up, wide shot, from behind, low angle). Include a negative prompt at the end.`,
     schedule: 'manual',
   },
   {

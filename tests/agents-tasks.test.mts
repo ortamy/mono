@@ -155,6 +155,17 @@ try {
       !isVisualAuditAgent('ceo-strategist'),
   );
 
+  const smith = agents.find((agent) => agent.slug === 'visual-prompt-smith');
+  check(
+    'visual-prompt-smith is seeded as an internal routine worker',
+    smith?.name === 'Visual Prompt Smith' &&
+      smith?.category === 'internal' &&
+      smith?.agentType === 'worker' &&
+      smith?.priority === 'routine' &&
+      smith?.frequency === 'As needed',
+    JSON.stringify(smith),
+  );
+
   const seededTasks = await store.listTasks();
   check(
     'every C-suite agent has a default task',
@@ -239,6 +250,19 @@ try {
       ),
   );
 
+  check(
+    'visual-prompt-smith gets the 3-prompt brand task',
+    seededTasks.some(
+      (task) =>
+        task.agentSlug === 'visual-prompt-smith' &&
+        task.name === 'Сгенерировать 3 промпта для бренд-визуала' &&
+        task.schedule === 'manual' &&
+        typeof task.config.instruction === 'string' &&
+        task.config.instruction.includes('STRICT BRAND RULES') &&
+        task.config.instruction.includes('Return exactly 3 prompts'),
+    ),
+  );
+
   // --- Agent Command Center: промпт и история отчётов -----------------------
   const ceo = agents.find((agent) => agent.slug === 'ceo-strategist');
   if (!ceo) throw new Error('ceo-strategist is missing from the seed');
@@ -251,6 +275,19 @@ try {
   check(
     'executive prompt uses the default task instruction',
     executivePrompt.user.includes('Сгенерировать ежедневный отчет по метрикам'),
+  );
+
+  // Правила бренда — это и есть промпт роли: проверяем, что инструкция задачи
+  // доходит до executive-раннера как TASK_INSTRUCTION, а не теряется.
+  const smithTask = seededTasks.find((task) => task.agentId === smith?.id) ?? null;
+  const smithPrompt = smith ? buildExecutivePrompt(smith, smithTask) : null;
+  check(
+    'visual-prompt-smith prompt carries the brand rules',
+    Boolean(smithPrompt) &&
+      smithPrompt?.system.includes('Visual Prompt Smith') &&
+      smithPrompt?.user.includes('STRICT BRAND RULES') &&
+      smithPrompt?.user.includes('NO TEXT') &&
+      smithPrompt?.user.includes('Return exactly 3 prompts'),
   );
 
   // --- Vision-промпт UI/UX-аудиторов ---------------------------------------
