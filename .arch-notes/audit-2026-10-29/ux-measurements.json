@@ -1,0 +1,2379 @@
+{
+  "shots": [
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\home-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\home-mobile-full.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\home-tablet-full.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\concierge-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\concierge-mobile.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\concierge-tablet.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\concierge-open-demo-destination.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\concierge-widget-open-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\concierge-widget-open-mobile.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\pricing-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\pricing-mobile.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\register-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\register-mobile.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\login-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\login-mobile.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\register-empty-submit.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\dashboard-unauth-redirect.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\demo-demo-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\demo-demo-mobile.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\demo-restaurant-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\demo-restaurant-mobile.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\demo-dental-house-mobile.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\404.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\onboarding-step1-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\onboarding-empty-name-error.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\onboarding-step2-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\onboarding-step3-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\dashboard-overview-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\onboarding-step1-mobile.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\dashboard-overview-exhausted-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\crypto-checkout-ready-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\crypto-checkout-paid-desktop.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\crypto-checkout-ready-mobile.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\crypto-checkout-error.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\crypto-checkout-not-configured.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\dashboard-api-500.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\widget-chat-error.png",
+    ".arch-notes\\audit-2026-10-29\\ux-shots\\widget-config-fallback.png"
+  ],
+  "findings": {
+    "console-home-desktop": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-home-mobile": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-home-tablet": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-concierge-desktop": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-concierge-mobile": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-concierge-tablet": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "concierge-links": [
+      {
+        "text": "Начать бесплатно",
+        "href": "/register/"
+      },
+      {
+        "text": "Открыть демо",
+        "href": "/login/"
+      },
+      {
+        "text": "Запросить интеграцию",
+        "href": "/contact/"
+      },
+      {
+        "text": "Начать бесплатно",
+        "href": "/register/"
+      },
+      {
+        "text": "Скачать шаблон",
+        "href": "/product/"
+      },
+      {
+        "text": "Написать лично",
+        "href": "https://t.me/mono_supporty"
+      },
+      {
+        "text": "Начать",
+        "href": "/demo/dental-house/"
+      },
+      {
+        "text": "Начать",
+        "href": "/demo/dental-house/"
+      },
+      {
+        "text": "Связаться",
+        "href": "/contact/"
+      },
+      {
+        "text": "Попробовать бесплатно",
+        "href": "/register/"
+      },
+      {
+        "text": "Все тарифы",
+        "href": "/pricing/"
+      },
+      {
+        "text": "Начать бесплатно",
+        "href": "/register/"
+      },
+      {
+        "text": "Открыть демо",
+        "href": "/login/"
+      },
+      {
+        "text": "Разработать AI-решение под ключ",
+        "href": "/"
+      }
+    ],
+    "concierge-open-demo-url": "http://localhost:3100/login/",
+    "widget-desktop": {
+      "panelAriaModal": "false",
+      "activeInShadow": "input",
+      "focusInPanel": true,
+      "bodyOverflow": "visible",
+      "panelRect": {
+        "x": 1016,
+        "y": 180,
+        "width": 400,
+        "height": 620,
+        "top": 180,
+        "right": 1416,
+        "bottom": 800,
+        "left": 1016
+      },
+      "inputRect": {
+        "x": 1046,
+        "y": 743.203125,
+        "width": 266,
+        "height": 31.59375,
+        "top": 743.203125,
+        "right": 1312,
+        "bottom": 774.796875,
+        "left": 1046
+      },
+      "launcherRect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      }
+    },
+    "widget-esc-closes": true,
+    "widget-mobile": {
+      "panel": {
+        "x": 16,
+        "y": 140,
+        "w": 358,
+        "h": 620,
+        "bottom": 760
+      },
+      "vh": 844,
+      "vw": 390,
+      "inputH": 32,
+      "inputFs": "14px",
+      "bodyOverflow": "visible"
+    },
+    "pricing-links-desktop": [
+      {
+        "text": "В кабинет",
+        "href": "/dashboard/"
+      },
+      {
+        "text": "Связаться",
+        "href": "https://t.me/mono_supporty"
+      },
+      {
+        "text": "Связаться",
+        "href": "https://t.me/mono_supporty"
+      },
+      {
+        "text": "Связаться",
+        "href": "https://t.me/mono_supporty"
+      },
+      {
+        "text": "К кабинету",
+        "href": "/dashboard/"
+      },
+      {
+        "text": "Задать вопрос",
+        "href": "https://t.me/mono_supporty"
+      }
+    ],
+    "console-pricing-desktop": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "pricing-links-mobile": [
+      {
+        "text": "В кабинет",
+        "href": "/dashboard/"
+      },
+      {
+        "text": "Связаться",
+        "href": "https://t.me/mono_supporty"
+      },
+      {
+        "text": "Связаться",
+        "href": "https://t.me/mono_supporty"
+      },
+      {
+        "text": "Связаться",
+        "href": "https://t.me/mono_supporty"
+      },
+      {
+        "text": "К кабинету",
+        "href": "/dashboard/"
+      },
+      {
+        "text": "Задать вопрос",
+        "href": "https://t.me/mono_supporty"
+      }
+    ],
+    "console-pricing-mobile": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-/register-desktop": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-/register-mobile": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-/login-desktop": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-/login-mobile": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "register-empty-submit": {
+      "alerts": [
+        "Проверьте email и пароль (минимум 8 символов)"
+      ],
+      "invalid": [
+        "FORM",
+        "email",
+        "password"
+      ]
+    },
+    "dashboard-unauth-url": "http://localhost:3100/login/?next=/dashboard",
+    "console-dashboard-unauth": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-/demo-desktop": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-/demo-mobile": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-/demo/restaurant-desktop": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-/demo/restaurant-mobile": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-/demo/dental-house-mobile": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "404-title": "mono. — продуктовый дизайн и ИИ-автоматизация",
+    "onboarding-empty-name": [
+      "",
+      "Введите название компании — оно попадёт в приветствие консьержа."
+    ],
+    "onboarding-step2": {
+      "textareaHasVisibleLabel": false,
+      "placeholder": "Например:\nУслуги и цены\n— Стрижка — от 50 GEL\n— Окрашивание — от 120 GEL\n\nРежим работы\nЕжедневно с 10:00 до 20:00.",
+      "continueDisabledNoText": {
+        "disabled": false,
+        "ariaDisabled": null
+      }
+    },
+    "onboarding-empty-knowledge-error": [
+      "",
+      "Вставьте текст базы знаний — без него консьерж не сможет отвечать."
+    ],
+    "onboarding-step3": {
+      "hasCopy": true,
+      "keyMasked": true,
+      "hasPricingLink": true,
+      "hasSkip": false
+    },
+    "console-onboarding": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "console-crypto": [
+      "Loading the stylesheet 'https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap' violates the following Cont"
+    ],
+    "crypto-mobile-geometry": {
+      "x": 16,
+      "y": 319,
+      "w": 359,
+      "h": 207,
+      "bottom": 525,
+      "vh": 844,
+      "overflow": false
+    },
+    "crypto-error-text": "Оплата криптойТариф «Старт» — $49 в USDT или USDC. Деньги идут напрямую на кошелёк проекта.ТарифСтарт$49Рост$99Премиум$199boomОплатить криптой",
+    "crypto-not-configured-text": "Оплата криптойТариф «Старт» — $49 в USDT или USDC. Деньги идут напрямую на кошелёк проекта.ТарифСтарт$49Рост$99Премиум$199Оплата криптой пока не настроена — напишите в поддержку.",
+    "dashboard-api-500-url": "http://localhost:3100/login/?next=/dashboard",
+    "widget-chat-error-text": [
+      "Здравствуйте! Я AI-консьерж ресторана Salobia. Расскажу о меню и винной карте, подскажу про веранду и забронирую столик.",
+      "Сколько стоит хинкали?",
+      "Не удалось получить ответ. Проверьте соединение и попробуйте ещё раз."
+    ],
+    "widget-config-fallback-text": ":host{all:initial}*,*::before,*::after{box-sizing:border-box}.launcher[hidden],.panel[hidden]{display:none!important}.root{position:absolute;inset:0;pointer-events:none;--mw-primary:#0d9488;--mw-on-primary:#ffffff;--mw-bg:#0a0a0a;--mw-text:#ffffff;--mw-text-soft:rgba(255,255,255,.72);--mw-text-dim:r",
+    "widget-reduced-motion": {
+      "animationName": "none",
+      "transition": "none"
+    }
+  },
+  "pages": {
+    "home-desktop": {
+      "vw": 1440,
+      "sw": 1440,
+      "overflowX": false,
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] rou",
+          "right": 1568,
+          "w": 560,
+          "text": ""
+        }
+      ],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 48,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "a",
+          "w": 58,
+          "h": 20,
+          "text": "Консьерж"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 20,
+          "text": "Услуги"
+        },
+        {
+          "tag": "a",
+          "w": 74,
+          "h": 20,
+          "text": "E-commerce"
+        },
+        {
+          "tag": "a",
+          "w": 28,
+          "h": 20,
+          "text": "Стек"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "RU"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "EN"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "KA"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 40,
+          "text": "Написать в Telegram"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "RU"
+        },
+        {
+          "fs": 11,
+          "text": "EN"
+        },
+        {
+          "fs": 11,
+          "text": "KA"
+        },
+        {
+          "fs": 10,
+          "text": "под ключ"
+        },
+        {
+          "fs": 11,
+          "text": "От первого прототипа до метрик в проде —"
+        },
+        {
+          "fs": 11,
+          "text": "/ Услуги"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Разработка AI-решений под ключ"
+      ]
+    },
+    "home-mobile": {
+      "vw": 390,
+      "sw": 390,
+      "overflowX": false,
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] rou",
+          "right": 518,
+          "w": 560,
+          "text": ""
+        }
+      ],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 48,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Включить чёрную тему"
+        },
+        {
+          "tag": "a",
+          "w": 138,
+          "h": 40,
+          "text": "Обсудить проект"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Открыть меню"
+        },
+        {
+          "tag": "a",
+          "w": 305,
+          "h": 32,
+          "text": "портфолио на /agents"
+        },
+        {
+          "tag": "a",
+          "w": 160,
+          "h": 38,
+          "text": "Написать лично"
+        },
+        {
+          "tag": "a",
+          "w": 56,
+          "h": 30,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "input",
+          "w": 350,
+          "h": 40,
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "w": 350,
+          "h": 40,
+          "text": "Подписаться"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 10,
+          "text": "под ключ"
+        },
+        {
+          "fs": 11,
+          "text": "От первого прототипа до метрик в проде —"
+        },
+        {
+          "fs": 11,
+          "text": "/ Услуги"
+        },
+        {
+          "fs": 11,
+          "text": "/ Наш продукт"
+        },
+        {
+          "fs": 11,
+          "text": "Продукт студии"
+        },
+        {
+          "fs": 11,
+          "text": "для бизнеса"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Разработка AI-решений под ключ"
+      ]
+    },
+    "home-tablet": {
+      "vw": 768,
+      "sw": 768,
+      "overflowX": false,
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] rou",
+          "right": 896,
+          "w": 560,
+          "text": ""
+        }
+      ],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 48,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Включить чёрную тему"
+        },
+        {
+          "tag": "a",
+          "w": 142,
+          "h": 40,
+          "text": "Обсудить проект"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Открыть меню"
+        },
+        {
+          "tag": "a",
+          "w": 121,
+          "h": 14,
+          "text": "портфолио на /agents"
+        },
+        {
+          "tag": "a",
+          "w": 160,
+          "h": 38,
+          "text": "Написать лично"
+        },
+        {
+          "tag": "a",
+          "w": 56,
+          "h": 30,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "input",
+          "w": 300,
+          "h": 40,
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "w": 300,
+          "h": 40,
+          "text": "Подписаться"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 10,
+          "text": "под ключ"
+        },
+        {
+          "fs": 11,
+          "text": "От первого прототипа до метрик в проде —"
+        },
+        {
+          "fs": 11,
+          "text": "/ Услуги"
+        },
+        {
+          "fs": 11,
+          "text": "/ Наш продукт"
+        },
+        {
+          "fs": 11,
+          "text": "Продукт студии"
+        },
+        {
+          "fs": 11,
+          "text": "для бизнеса"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Разработка AI-решений под ключ"
+      ]
+    },
+    "concierge-desktop": {
+      "vw": 1440,
+      "sw": 1440,
+      "overflowX": false,
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] rou",
+          "right": 1568,
+          "w": 560,
+          "text": ""
+        }
+      ],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 129,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "a",
+          "w": 102,
+          "h": 20,
+          "text": "Как это работает"
+        },
+        {
+          "tag": "a",
+          "w": 49,
+          "h": 20,
+          "text": "Тарифы"
+        },
+        {
+          "tag": "a",
+          "w": 73,
+          "h": 20,
+          "text": "Аудит сайта"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "RU"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "EN"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "KA"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 40,
+          "text": "Написать в Telegram"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Включить чёрную тему"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "RU"
+        },
+        {
+          "fs": 11,
+          "text": "EN"
+        },
+        {
+          "fs": 11,
+          "text": "KA"
+        },
+        {
+          "fs": 11,
+          "text": "/ Проблема / Решение"
+        },
+        {
+          "fs": 11,
+          "text": "/ Реальность"
+        },
+        {
+          "fs": 11,
+          "text": "/ Наш AI-консьерж"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "AI-консьерж для бизнеса"
+      ]
+    },
+    "concierge-mobile": {
+      "vw": 390,
+      "sw": 390,
+      "overflowX": false,
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] rou",
+          "right": 518,
+          "w": 560,
+          "text": ""
+        },
+        {
+          "tag": "div",
+          "cls": "absolute -inset-8 -z-10 rounded-[36px] bg-[radial-gradient(circle_at_5",
+          "right": 402,
+          "w": 414,
+          "text": ""
+        },
+        {
+          "tag": "code",
+          "cls": "",
+          "right": 674,
+          "w": 633,
+          "text": "<script src=\"https://ortamy.github.io/mo"
+        }
+      ],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 48,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Включить чёрную тему"
+        },
+        {
+          "tag": "a",
+          "w": 185,
+          "h": 40,
+          "text": "Попробовать бесплатно"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Открыть меню"
+        },
+        {
+          "tag": "a",
+          "w": 160,
+          "h": 38,
+          "text": "Написать лично"
+        },
+        {
+          "tag": "a",
+          "w": 350,
+          "h": 21,
+          "text": "Разработать AI-решение под ключ"
+        },
+        {
+          "tag": "a",
+          "w": 56,
+          "h": 30,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "input",
+          "w": 350,
+          "h": 40,
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "w": 350,
+          "h": 40,
+          "text": "Подписаться"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "/ Проблема / Решение"
+        },
+        {
+          "fs": 11,
+          "text": "/ Реальность"
+        },
+        {
+          "fs": 11,
+          "text": "/ Наш AI-консьерж"
+        },
+        {
+          "fs": 11,
+          "text": "/ Как это работает"
+        },
+        {
+          "fs": 11,
+          "text": "widget.js"
+        },
+        {
+          "fs": 11,
+          "text": "одна строка на сайте"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "AI-консьерж для бизнеса"
+      ]
+    },
+    "concierge-tablet": {
+      "vw": 768,
+      "sw": 768,
+      "overflowX": false,
+      "offenders": [
+        {
+          "tag": "div",
+          "cls": "pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] rou",
+          "right": 896,
+          "w": 560,
+          "text": ""
+        },
+        {
+          "tag": "code",
+          "cls": "",
+          "right": 929,
+          "w": 686,
+          "text": "<script src=\"https://ortamy.github.io/mo"
+        }
+      ],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 129,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Включить чёрную тему"
+        },
+        {
+          "tag": "a",
+          "w": 189,
+          "h": 40,
+          "text": "Попробовать бесплатно"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Открыть меню"
+        },
+        {
+          "tag": "a",
+          "w": 160,
+          "h": 38,
+          "text": "Написать лично"
+        },
+        {
+          "tag": "a",
+          "w": 215,
+          "h": 42,
+          "text": "Разработать AI-решение под ключ"
+        },
+        {
+          "tag": "a",
+          "w": 56,
+          "h": 30,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "input",
+          "w": 300,
+          "h": 40,
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "w": 300,
+          "h": 40,
+          "text": "Подписаться"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "/ Проблема / Решение"
+        },
+        {
+          "fs": 11,
+          "text": "/ Реальность"
+        },
+        {
+          "fs": 11,
+          "text": "/ Наш AI-консьерж"
+        },
+        {
+          "fs": 11,
+          "text": "/ Как это работает"
+        },
+        {
+          "fs": 11,
+          "text": "widget.js"
+        },
+        {
+          "fs": 11,
+          "text": "одна строка на сайте"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "AI-консьерж для бизнеса"
+      ]
+    },
+    "pricing-desktop": {
+      "vw": 1440,
+      "sw": 1440,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 106,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "a",
+          "w": 58,
+          "h": 20,
+          "text": "Консьерж"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 20,
+          "text": "Услуги"
+        },
+        {
+          "tag": "a",
+          "w": 74,
+          "h": 20,
+          "text": "E-commerce"
+        },
+        {
+          "tag": "a",
+          "w": 28,
+          "h": 20,
+          "text": "Стек"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "RU"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "EN"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "KA"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 40,
+          "text": "Написать в Telegram"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "RU"
+        },
+        {
+          "fs": 11,
+          "text": "EN"
+        },
+        {
+          "fs": 11,
+          "text": "KA"
+        },
+        {
+          "fs": 11,
+          "text": "Тарифы"
+        },
+        {
+          "fs": 11,
+          "text": "Тариф"
+        },
+        {
+          "fs": 11,
+          "text": "/ месяц"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Выберите тариф для бизнеса"
+      ]
+    },
+    "pricing-mobile": {
+      "vw": 390,
+      "sw": 390,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 48,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Включить чёрную тему"
+        },
+        {
+          "tag": "a",
+          "w": 138,
+          "h": 40,
+          "text": "Обсудить проект"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Открыть меню"
+        },
+        {
+          "tag": "a",
+          "w": 76,
+          "h": 18,
+          "text": "В кабинет"
+        },
+        {
+          "tag": "a",
+          "w": 308,
+          "h": 40,
+          "text": "Связаться"
+        },
+        {
+          "tag": "a",
+          "w": 308,
+          "h": 40,
+          "text": "Связаться"
+        },
+        {
+          "tag": "a",
+          "w": 308,
+          "h": 40,
+          "text": "Связаться"
+        },
+        {
+          "tag": "a",
+          "w": 116,
+          "h": 40,
+          "text": "К кабинету"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "Тарифы"
+        },
+        {
+          "fs": 11,
+          "text": "Тариф"
+        },
+        {
+          "fs": 11,
+          "text": "/ месяц"
+        },
+        {
+          "fs": 11,
+          "text": "Рекомендуем"
+        },
+        {
+          "fs": 11,
+          "text": "/ месяц"
+        },
+        {
+          "fs": 11,
+          "text": "Тариф"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Выберите тариф для бизнеса"
+      ]
+    },
+    "register-desktop": {
+      "vw": 1440,
+      "sw": 1440,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 111,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "a",
+          "w": 58,
+          "h": 20,
+          "text": "Консьерж"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 20,
+          "text": "Услуги"
+        },
+        {
+          "tag": "a",
+          "w": 74,
+          "h": 20,
+          "text": "E-commerce"
+        },
+        {
+          "tag": "a",
+          "w": 28,
+          "h": 20,
+          "text": "Стек"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "RU"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "EN"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "KA"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 40,
+          "text": "Написать в Telegram"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "RU"
+        },
+        {
+          "fs": 11,
+          "text": "EN"
+        },
+        {
+          "fs": 11,
+          "text": "KA"
+        },
+        {
+          "fs": 11,
+          "text": "AI-консьерж для бизнеса"
+        },
+        {
+          "fs": 11,
+          "text": "1"
+        },
+        {
+          "fs": 11,
+          "text": "2"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Отвечает на вопросы клиентов, пока вы работаете"
+      ]
+    },
+    "register-mobile": {
+      "vw": 390,
+      "sw": 390,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 48,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Включить чёрную тему"
+        },
+        {
+          "tag": "a",
+          "w": 138,
+          "h": 40,
+          "text": "Обсудить проект"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Открыть меню"
+        },
+        {
+          "tag": "a",
+          "w": 36,
+          "h": 15,
+          "text": "Войти"
+        },
+        {
+          "tag": "a",
+          "w": 100,
+          "h": 14,
+          "text": "тарифы и лимиты"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "AI-консьерж для бизнеса"
+        },
+        {
+          "fs": 11,
+          "text": "1"
+        },
+        {
+          "fs": 11,
+          "text": "2"
+        },
+        {
+          "fs": 11,
+          "text": "3"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Отвечает на вопросы клиентов, пока вы работаете"
+      ]
+    },
+    "login-desktop": {
+      "vw": 1440,
+      "sw": 1440,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 111,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "a",
+          "w": 58,
+          "h": 20,
+          "text": "Консьерж"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 20,
+          "text": "Услуги"
+        },
+        {
+          "tag": "a",
+          "w": 74,
+          "h": 20,
+          "text": "E-commerce"
+        },
+        {
+          "tag": "a",
+          "w": 28,
+          "h": 20,
+          "text": "Стек"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "RU"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "EN"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "KA"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 40,
+          "text": "Написать в Telegram"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "RU"
+        },
+        {
+          "fs": 11,
+          "text": "EN"
+        },
+        {
+          "fs": 11,
+          "text": "KA"
+        },
+        {
+          "fs": 11,
+          "text": "AI-консьерж для бизнеса"
+        },
+        {
+          "fs": 11,
+          "text": "1"
+        },
+        {
+          "fs": 11,
+          "text": "2"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Отвечает на вопросы клиентов, пока вы работаете"
+      ]
+    },
+    "login-mobile": {
+      "vw": 390,
+      "sw": 390,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 48,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Включить чёрную тему"
+        },
+        {
+          "tag": "a",
+          "w": 138,
+          "h": 40,
+          "text": "Обсудить проект"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Открыть меню"
+        },
+        {
+          "tag": "a",
+          "w": 123,
+          "h": 15,
+          "text": "Зарегистрироваться"
+        },
+        {
+          "tag": "a",
+          "w": 100,
+          "h": 14,
+          "text": "тарифы и лимиты"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "AI-консьерж для бизнеса"
+        },
+        {
+          "fs": 11,
+          "text": "1"
+        },
+        {
+          "fs": 11,
+          "text": "2"
+        },
+        {
+          "fs": 11,
+          "text": "3"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Отвечает на вопросы клиентов, пока вы работаете"
+      ]
+    },
+    "demo-/demo-desktop": {
+      "vw": 1440,
+      "sw": 1440,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 101,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "a",
+          "w": 58,
+          "h": 20,
+          "text": "Консьерж"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 20,
+          "text": "Услуги"
+        },
+        {
+          "tag": "a",
+          "w": 74,
+          "h": 20,
+          "text": "E-commerce"
+        },
+        {
+          "tag": "a",
+          "w": 28,
+          "h": 20,
+          "text": "Стек"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "RU"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "EN"
+        },
+        {
+          "tag": "a",
+          "w": 30,
+          "h": 28,
+          "text": "KA"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 40,
+          "text": "Написать в Telegram"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "RU"
+        },
+        {
+          "fs": 11,
+          "text": "EN"
+        },
+        {
+          "fs": 11,
+          "text": "KA"
+        },
+        {
+          "fs": 11,
+          "text": "Стоматология"
+        },
+        {
+          "fs": 11,
+          "text": "Отель"
+        },
+        {
+          "fs": 11,
+          "text": "Бутик-отель"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Посмотрите, как сайт отвечает клиентам"
+      ]
+    },
+    "demo-/demo-mobile": {
+      "vw": 390,
+      "sw": 390,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 48,
+          "h": 26,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Включить чёрную тему"
+        },
+        {
+          "tag": "a",
+          "w": 138,
+          "h": 40,
+          "text": "Обсудить проект"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Открыть меню"
+        },
+        {
+          "tag": "a",
+          "w": 56,
+          "h": 30,
+          "text": "mono. — на главную"
+        },
+        {
+          "tag": "input",
+          "w": 350,
+          "h": 40,
+          "text": ""
+        },
+        {
+          "tag": "button",
+          "w": 350,
+          "h": 40,
+          "text": "Подписаться"
+        },
+        {
+          "tag": "a",
+          "w": 58,
+          "h": 20,
+          "text": "Консьерж"
+        },
+        {
+          "tag": "a",
+          "w": 40,
+          "h": 20,
+          "text": "Услуги"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "Стоматология"
+        },
+        {
+          "fs": 11,
+          "text": "Отель"
+        },
+        {
+          "fs": 11,
+          "text": "Бутик-отель"
+        },
+        {
+          "fs": 11,
+          "text": "Ресторан"
+        },
+        {
+          "fs": 11,
+          "text": "Кухни и фурнитура"
+        },
+        {
+          "fs": 11,
+          "text": "Красота и wellness"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Посмотрите, как сайт отвечает клиентам"
+      ]
+    },
+    "demo-/demo/restaurant-desktop": {
+      "vw": 1440,
+      "sw": 1440,
+      "overflowX": false,
+      "offenders": [
+        {
+          "tag": "span",
+          "cls": "pointer-events-none absolute -right-6 top-2 select-none font-serif tex",
+          "right": 1464,
+          "w": 180,
+          "text": "S"
+        }
+      ],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 119,
+          "h": 18,
+          "text": "+995 322 55 12 12"
+        },
+        {
+          "tag": "button",
+          "w": 165,
+          "h": 40,
+          "text": "Забронировать столик"
+        },
+        {
+          "tag": "button",
+          "w": 178,
+          "h": 28,
+          "text": "Что сегодня попробовать?"
+        },
+        {
+          "tag": "button",
+          "w": 184,
+          "h": 28,
+          "text": "Подберите вино к хачапури"
+        },
+        {
+          "tag": "button",
+          "w": 188,
+          "h": 28,
+          "text": "Столик на веранде на вечер"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Сказать голосом"
+        },
+        {
+          "tag": "input",
+          "w": 286,
+          "h": 20,
+          "text": "Сообщение консьержу"
+        },
+        {
+          "tag": "button",
+          "w": 36,
+          "h": 36,
+          "text": "Отправить консьержу"
+        },
+        {
+          "tag": "a",
+          "w": 121,
+          "h": 18,
+          "text": "+995 322 55 12 12"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 9,
+          "text": "Демо"
+        },
+        {
+          "fs": 10,
+          "text": "Грузинская кухня · Тбилиси"
+        },
+        {
+          "fs": 9,
+          "text": "Voice first"
+        },
+        {
+          "fs": 10,
+          "text": "Голосовой ввод · RU"
+        },
+        {
+          "fs": 10,
+          "text": "24/7"
+        },
+        {
+          "fs": 10,
+          "text": "Меню и вино"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Хинкали, винои верандав центре"
+      ]
+    },
+    "demo-/demo/restaurant-mobile": {
+      "vw": 390,
+      "sw": 390,
+      "overflowX": false,
+      "offenders": [
+        {
+          "tag": "span",
+          "cls": "pointer-events-none absolute -right-6 top-2 select-none font-serif tex",
+          "right": 414,
+          "w": 135,
+          "text": "S"
+        },
+        {
+          "tag": "div",
+          "cls": "pointer-events-none absolute -right-24 -top-28 h-64 w-64 rounded-full ",
+          "right": 465,
+          "w": 256,
+          "text": ""
+        }
+      ],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "button",
+          "w": 178,
+          "h": 28,
+          "text": "Что сегодня попробовать?"
+        },
+        {
+          "tag": "button",
+          "w": 184,
+          "h": 28,
+          "text": "Подберите вино к хачапури"
+        },
+        {
+          "tag": "button",
+          "w": 188,
+          "h": 28,
+          "text": "Столик на веранде на вечер"
+        },
+        {
+          "tag": "button",
+          "w": 40,
+          "h": 40,
+          "text": "Сказать голосом"
+        },
+        {
+          "tag": "input",
+          "w": 198,
+          "h": 20,
+          "text": "Сообщение консьержу"
+        },
+        {
+          "tag": "button",
+          "w": 36,
+          "h": 36,
+          "text": "Отправить консьержу"
+        },
+        {
+          "tag": "a",
+          "w": 350,
+          "h": 18,
+          "text": "+995 322 55 12 12"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 9,
+          "text": "Демо"
+        },
+        {
+          "fs": 10,
+          "text": "Грузинская кухня · Тбилиси"
+        },
+        {
+          "fs": 10,
+          "text": "Голосовой ввод · RU"
+        },
+        {
+          "fs": 10,
+          "text": "24/7"
+        },
+        {
+          "fs": 10,
+          "text": "Меню и вино"
+        },
+        {
+          "fs": 11,
+          "text": "01"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Хинкали, винои верандав центре"
+      ]
+    },
+    "demo-/demo/dental-house-mobile": {
+      "vw": 390,
+      "sw": 390,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "button",
+          "w": 109,
+          "h": 40,
+          "text": "Записаться"
+        },
+        {
+          "tag": "a",
+          "w": 350,
+          "h": 20,
+          "text": "+995 595 77 48 55"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "Стоматология в Тбилиси"
+        },
+        {
+          "fs": 11,
+          "text": "Что часто спрашивают"
+        },
+        {
+          "fs": 11,
+          "text": "Отвечает 24/7 · без ожидания на линии"
+        },
+        {
+          "fs": 11,
+          "text": "Услуги"
+        },
+        {
+          "fs": 11,
+          "text": "Демо-макет для показа AI-консьержа · Den"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Стоматологиябез страха и очередей"
+      ]
+    },
+    "onboarding-step1-desktop": {
+      "vw": 1440,
+      "sw": 1440,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 123,
+          "h": 26,
+          "text": "mono. / кабинет"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Обзор"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "База знаний"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Диалоги"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Лиды"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Интеграции"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Настройки"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 34,
+          "text": "Мастер настройки"
+        },
+        {
+          "tag": "a",
+          "w": 243,
+          "h": 34,
+          "text": "Поддержка"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "B"
+        },
+        {
+          "fs": 11,
+          "text": "Тариф: free"
+        },
+        {
+          "fs": 10,
+          "text": "Кабинет"
+        },
+        {
+          "fs": 10,
+          "text": "© 2026 mono."
+        },
+        {
+          "fs": 11,
+          "text": "Кабинет клиента"
+        },
+        {
+          "fs": 11,
+          "text": "RU"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Обзор"
+      ]
+    },
+    "dashboard-overview-desktop": {
+      "vw": 1440,
+      "sw": 1440,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 123,
+          "h": 26,
+          "text": "mono. / кабинет"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Обзор"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "База знаний"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Диалоги"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Лиды"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Интеграции"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Настройки"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 34,
+          "text": "Мастер настройки"
+        },
+        {
+          "tag": "a",
+          "w": 243,
+          "h": 34,
+          "text": "Поддержка"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "B"
+        },
+        {
+          "fs": 11,
+          "text": "Тариф: free"
+        },
+        {
+          "fs": 10,
+          "text": "Кабинет"
+        },
+        {
+          "fs": 10,
+          "text": "© 2026 mono."
+        },
+        {
+          "fs": 11,
+          "text": "Кабинет клиента"
+        },
+        {
+          "fs": 11,
+          "text": "RU"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Обзор"
+      ]
+    },
+    "onboarding-step1-mobile": {
+      "vw": 390,
+      "sw": 390,
+      "overflowX": false,
+      "offenders": [
+        {
+          "tag": "button",
+          "cls": "inline-flex h-10 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[",
+          "right": 503,
+          "w": 111,
+          "text": "Интеграции"
+        },
+        {
+          "tag": "button",
+          "cls": "inline-flex h-10 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[",
+          "right": 612,
+          "w": 105,
+          "text": "Настройки"
+        }
+      ],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 117,
+          "h": 24,
+          "text": "mono. / кабинет"
+        },
+        {
+          "tag": "button",
+          "w": 28,
+          "h": 24,
+          "text": "RU"
+        },
+        {
+          "tag": "button",
+          "w": 28,
+          "h": 24,
+          "text": "EN"
+        },
+        {
+          "tag": "button",
+          "w": 81,
+          "h": 40,
+          "text": "Обзор"
+        },
+        {
+          "tag": "button",
+          "w": 115,
+          "h": 40,
+          "text": "База знаний"
+        },
+        {
+          "tag": "button",
+          "w": 92,
+          "h": 40,
+          "text": "Диалоги"
+        },
+        {
+          "tag": "button",
+          "w": 76,
+          "h": 40,
+          "text": "Лиды"
+        },
+        {
+          "tag": "button",
+          "w": 111,
+          "h": 40,
+          "text": "Интеграции"
+        },
+        {
+          "tag": "button",
+          "w": 105,
+          "h": 40,
+          "text": "Настройки"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "RU"
+        },
+        {
+          "fs": 11,
+          "text": "EN"
+        },
+        {
+          "fs": 11,
+          "text": "B"
+        },
+        {
+          "fs": 11,
+          "text": "Кабинет клиента"
+        },
+        {
+          "fs": 11,
+          "text": "RU"
+        },
+        {
+          "fs": 11,
+          "text": "EN"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Обзор"
+      ]
+    },
+    "crypto-checkout-ready-desktop": {
+      "vw": 1440,
+      "sw": 1440,
+      "overflowX": false,
+      "offenders": [],
+      "taps": [
+        {
+          "tag": "a",
+          "w": 190,
+          "h": 43,
+          "text": "Перейти к содержаниюSkip to content"
+        },
+        {
+          "tag": "a",
+          "w": 123,
+          "h": 26,
+          "text": "mono. / кабинет"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Обзор"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "База знаний"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Диалоги"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Лиды"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Интеграции"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 40,
+          "text": "Настройки"
+        },
+        {
+          "tag": "button",
+          "w": 243,
+          "h": 34,
+          "text": "Мастер настройки"
+        },
+        {
+          "tag": "a",
+          "w": 243,
+          "h": 34,
+          "text": "Поддержка"
+        }
+      ],
+      "tiny": [
+        {
+          "fs": 11,
+          "text": "B"
+        },
+        {
+          "fs": 11,
+          "text": "Тариф: free"
+        },
+        {
+          "fs": 10,
+          "text": "Кабинет"
+        },
+        {
+          "fs": 10,
+          "text": "© 2026 mono."
+        },
+        {
+          "fs": 11,
+          "text": "Кабинет клиента"
+        },
+        {
+          "fs": 11,
+          "text": "RU"
+        }
+      ],
+      "noAlt": [],
+      "h1": [
+        "Обзор"
+      ]
+    }
+  }
+}

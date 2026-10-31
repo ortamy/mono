@@ -4,7 +4,7 @@ import { createServiceClient } from '@/utils/supabase/client'
 import { logSystemEvent } from '@/lib/admin/audit'
 import { checkRelevance } from '@/lib/jev'
 import { checkRateLimit } from '@/lib/rate-limit'
-import { filterModelOutput, scanUserInput } from '@/lib/ai-guard'
+import { filterModelOutput, scanHistory, scanUserInput } from '@/lib/ai-guard'
 import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
 import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
 import {
@@ -35,7 +35,13 @@ import { DEFAULT_WORKING_HOURS, bookingStartEnd, upcomingSlots, type Availabilit
 import { fetchBusySlots } from '@/lib/integrations/calendar'
 import { exportBookingIcs } from '@/lib/integrations/calendar'
 import { deliverLeadWebhook } from '@/lib/integrations/webhook'
-import { isWidgetLang, type WidgetLang, type WidgetManager, type WidgetMode } from '@/lib/widget-config'
+import { type WidgetLang, type WidgetManager, type WidgetMode } from '@/lib/widget-config'
+import {
+  parseChatRequest,
+  parseHistory,
+  type BookingActionInput,
+  type ChatHistoryItem,
+} from '@/lib/widget-schema'
 import { buildHandoff, buildBookingCanvas, isCanvasMode, WIDGET_UI_VERSION, type UiBlock } from '@/lib/widget-ui'
 import { createAppointmentPassBlock } from '@/lib/widget-pass'
 import {
@@ -53,7 +59,6 @@ import {
   transferReplyText,
   type AgentOutcome,
   type Appointment,
-  type ChatHistoryItem,
 } from '@/lib/widget-agent'
 import {
   appendManagerMessage,
@@ -94,14 +99,11 @@ const corsJsonHeaders = {
   'Access-Control-Allow-Origin': '*',
 }
 
-/** Сообщение длиннее лимита — спам или попытка раздуть счёт за токены. */
-const MAX_MESSAGE_LENGTH = 1000
-
 /**
- * api_key становится ключом Map в лимитере, поэтому длину ограничиваем и его:
- * иначе перебор с километровыми «ключами» раздувает память процесса.
+ * Пределы сообщения и api_key (1000 и 200) теперь живут в lib/widget-schema.ts
+ * вместе с разбором тела: раньше одни и те же числа были в роуте, в агенте и в
+ * клиенте, и любая правка оставляла один из слоёв устаревшим.
  */
-const MAX_API_KEY_LENGTH = 200
 
 /** Один api_key с одного IP — не больше 10 запросов в минуту. */
 const CHAT_RATE_LIMIT = { windowMs: 60 * 1000, max: 10 }
@@ -237,65 +239,42 @@ type ChatContext = {
   uiV2?: boolean
 }
 
-/**
- * Детерминированное подтверждение из Booking Canvas. Приходит вместо
- * текстового сообщения; LLM не вызывается. Все поля проверяются здесь, а слот
- * повторно сверяется с серверной сеткой в `handleBookingAction`.
+/*
+ * Детерминированное подтверждение из Booking Canvas (BookingActionInput)
+ * описано в lib/widget-schema.ts: схема проверяет все поля до того, как роут
+ * начнёт работу, а слот повторно сверяется с серверной сеткой в
+ * `handleBookingAction`.
  */
-type BookingActionInput = {
-  type: 'booking_confirm'
-  service: string
-  date: string
-  time: string
-  name: string
-  phone: string
-  idempotency_key: string
-  lang: WidgetLang
-}
 
-function parseBookingAction(value: unknown): BookingActionInput | null {
-  if (!value || typeof value !== 'object') return null
-
-  const input = value as Record<string, unknown>
-  if (input.type !== 'booking_confirm') return null
-
-  const service = typeof input.service === 'string' ? input.service.trim().slice(0, 120) : ''
-  const date = typeof input.date === 'string' ? input.date.trim() : ''
-  const time = typeof input.time === 'string' ? input.time.trim() : ''
-  const name = typeof input.name === 'string' ? input.name.trim().slice(0, 120) : ''
-  const phone = typeof input.phone === 'string' ? input.phone.trim().slice(0, 60) : ''
-  const idempotencyKey =
-    typeof input.idempotency_key === 'string' ? input.idempotency_key.trim() : ''
-  const lang = input.lang === 'ka' || input.lang === 'en' ? input.lang : 'ru'
-
-  if (service.length < 2 || name.length < 2) return null
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null
-  if (phone.replace(/\D/g, '').length < 6) return null
-  if (!/^[A-Za-z0-9_-]{8,64}$/.test(idempotencyKey)) return null
-
-  return { type: 'booking_confirm', service, date, time, name, phone, idempotency_key: idempotencyKey, lang }
-}
-
-/** История диалога от виджета: имя и телефон собираются по нескольким репликам. */
+/**
+ * История диалога от виджета: имя и телефон собираются по нескольким репликам.
+ *
+ * Проверка формы — по схеме (historyItemSchema): мусорные реплики отбрасываются,
+ * а не роняют запрос. Затем история сканируется целиком: клиент может подделать
+ * не только свою реплику, но и реплику `assistant`, а инструкция, разрезанная
+ * между двумя репликами, не видна построчному сканированию (scanHistory).
+ */
 function historyFromBody(value: unknown): ChatHistoryItem[] {
-  if (!Array.isArray(value)) return []
+  const items = parseHistory(value)
+  const scan = scanHistory(items)
 
-  return value
-    .filter(
-      (item): item is ChatHistoryItem =>
-        Boolean(item) &&
-        (item as ChatHistoryItem).role !== undefined &&
-        ((item as ChatHistoryItem).role === 'user' || (item as ChatHistoryItem).role === 'assistant') &&
-        typeof (item as ChatHistoryItem).text === 'string' &&
-        Boolean((item as ChatHistoryItem).text.trim()),
-    )
-    .slice(-12)
-    .map((item) => ({ role: item.role, text: item.text.trim().slice(0, 1000) }))
-    // История приходит от клиента: подделанная реплика могла донести инструкции
-    // до модели в обход scanUserInput, который проверяет только текущее
-    // сообщение. Блокированные куски выбрасываем, «flagged» оставляем — это
-    // не атака, а неудачная шутка (P1 из аудита).
-    .filter((item) => scanUserInput(item.text).decision !== 'block')
+  if (scan.blockedIndexes.length > 0) {
+    console.warn('[widget/chat] history injection filtered', {
+      total: items.length,
+      dropped: scan.blockedIndexes.length,
+      combined: scan.combined,
+      categories: scan.categories,
+    })
+
+    const blocked = new Set(scan.blockedIndexes)
+    return items.filter((_, index) => !blocked.has(index))
+  }
+
+  if (scan.decision === 'flag') {
+    console.info('[widget/chat] history injection flagged', { categories: scan.categories })
+  }
+
+  return items
 }
 
 function sessionIdFrom(dialogId: unknown, apiKey: string, ip: string): string {
@@ -1300,39 +1279,26 @@ export async function POST(request: Request) {
     return jsonResponse({ error: 'Некорректный JSON' }, 400)
   }
 
-  const { api_key, message: rawMessage, dialog_id, history, action, lang: rawLang } = (body ?? {}) as {
-    api_key?: unknown
-    message?: unknown
-    dialog_id?: unknown
-    history?: unknown
-    action?: unknown
-    lang?: unknown
+  /**
+   * Тело проверяется одной схемой (lib/widget-schema.ts). Лишние ключи
+   * верхнего уровня отбрасываются: виджет живёт на чужих сайтах, и старый
+   * закэшированный сниппет не должен получать 400 из-за нового поля. А вот
+   * api_key, сообщение и action проверяются строго — они влияют на деньги,
+   * лимиты и запись. Тексты ошибок прежние: на них смотрят логи и документация.
+   */
+  const parsed = parseChatRequest(body)
+
+  if (!parsed.ok) {
+    return jsonResponse({ error: parsed.error }, 400)
   }
 
-  const message = typeof rawMessage === 'string' ? rawMessage : ''
-  const bookingAction = action ? parseBookingAction(action) : null
-  // Язык из переключателя в шапке виджета. Неизвестное значение игнорируем:
-  // старые клиенты его не шлют и должны работать ровно как раньше.
-  const requestedLang = isWidgetLang(rawLang) ? rawLang : undefined
-
-  if (typeof api_key !== 'string' || !api_key || (!message.trim() && !bookingAction)) {
-    return jsonResponse({ error: 'api_key и message или action обязательны' }, 400)
-  }
-
-  if (action && !bookingAction) {
-    return jsonResponse({ error: 'Некорректное действие подтверждения' }, 400)
-  }
-
-  if (api_key.length > MAX_API_KEY_LENGTH) {
-    return jsonResponse({ error: 'Некорректный api_key' }, 400)
-  }
-
-  if (message.length > MAX_MESSAGE_LENGTH) {
-    return jsonResponse(
-      { error: `Сообщение слишком длинное: максимум ${MAX_MESSAGE_LENGTH} символов` },
-      400,
-    )
-  }
+  const {
+    apiKey: api_key,
+    message,
+    dialogId,
+    action: bookingAction,
+    lang: requestedLang,
+  } = parsed.request
 
   // Лимит считается до похода в базу и к LLM: отказ должен быть дешёвым.
   // Три ведра: пара ключ+IP (основное), IP и ключ (против обхода парного).
@@ -1354,8 +1320,10 @@ export async function POST(request: Request) {
     )
   }
 
-  const sessionId = sessionIdFrom(dialog_id, api_key, ip)
-  const chatHistory = historyFromBody(history)
+  const sessionId = sessionIdFrom(dialogId, api_key, ip)
+  // История разбирается схемой и сканируется целиком — до Jev и до LLM:
+  // подделанная реплика `assistant` не должна донести инструкции до модели.
+  const chatHistory = historyFromBody(parsed.request.history)
 
   /**
    * Гард prompt injection (lib/ai-guard.ts) — дешевле Jev и уж точно дешевле

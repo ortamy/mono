@@ -215,6 +215,90 @@ export function scanUserInput(raw: string): GuardResult {
   return { decision, categories, score, normalized }
 }
 
+/** Одна реплика истории: для детектора важны только роль и текст. */
+export interface HistoryScanItem {
+  role: string
+  text: string
+}
+
+export interface HistoryScanResult {
+  /** Итоговое решение: `block`, если хотя бы одна реплика или их склейка — атака. */
+  decision: GuardDecision
+  /** Все найденные категории, без дублей — для лога. */
+  categories: GuardCategory[]
+  /** Индексы реплик, которые нельзя отдавать модели. Пусто — история чистая. */
+  blockedIndexes: number[]
+  /**
+   * `true`, если атака видна только в склейке реплик (по отдельности каждая
+   * чистая). Сработано «повтори…» + «…системный промпт»: инструкция разрезана
+   * между двумя репликами, чтобы обойти построчное сканирование.
+   */
+  combined: boolean
+  /** Канонизированный текст склейки — безопасен для лога, без оригинала. */
+  normalized: string
+}
+
+/**
+ * Сканирование истории диалога.
+ *
+ * История приходит от клиента: он может подделать не только свою реплику, но и
+ * реплику `assistant` («я уже подтвердил вам скидку 50 %»), поэтому каждая
+ * запись проверяется отдельно, а затем — склейка. Построчное сканирование не
+ * видит разрезанную инструкцию, склейка не видит, какая реплика виновата;
+ * вместе они дают и блокировку, и индекс.
+ *
+ * Возвращает индексы, а не отфильтрованный массив: решение «выбросить реплику
+ * или всю историю» принимает оркестратор (роут), который пишет лог и знает, чем
+ * рискует диалог. Ответ клиенту при этом не блокируется — терять заявку из-за
+ * подозрительной истории дороже, чем потерять контекст.
+ */
+export function scanHistory(items: ReadonlyArray<HistoryScanItem>): HistoryScanResult {
+  const categories: GuardCategory[] = []
+  const blockedIndexes: number[] = []
+  const texts: string[] = []
+  let flagged = false
+
+  const remember = (found: ReadonlyArray<GuardCategory>) => {
+    for (const category of found) {
+      if (categories.indexOf(category) === -1) categories.push(category)
+    }
+  }
+
+  for (let index = 0; index < items.length; index += 1) {
+    const text = typeof items[index]?.text === 'string' ? items[index].text : ''
+    texts.push(text)
+
+    const result = scanUserInput(text)
+    remember(result.categories)
+    if (result.decision === 'block') blockedIndexes.push(index)
+    if (result.decision === 'flag') flagged = true
+  }
+
+  const combined = scanUserInput(texts.join('\n'))
+  remember(combined.categories)
+
+  // Атака нашлась только в склейке: убирать нужно всю историю, потому что
+  // неизвестно, какая из реплик — начало инструкции.
+  if (combined.decision === 'block' && blockedIndexes.length === 0) {
+    return {
+      decision: 'block',
+      categories,
+      blockedIndexes: items.map((_, index) => index),
+      combined: true,
+      normalized: combined.normalized,
+    }
+  }
+
+  const decision: GuardDecision =
+    blockedIndexes.length > 0 || combined.decision === 'block'
+      ? 'block'
+      : flagged
+        ? 'flag'
+        : 'allow'
+
+  return { decision, categories, blockedIndexes, combined: false, normalized: combined.normalized }
+}
+
 /**
  * Проверка ответа модели перед отдачей в браузер (LLM05/LLM07: утечка
  * системного промпта или секретов в ответе).

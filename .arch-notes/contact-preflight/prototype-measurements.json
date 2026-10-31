@@ -1,0 +1,562 @@
+[
+  {
+    "path": "/contact",
+    "label": "desktop-1440",
+    "breakH1": true,
+    "pageHeight": 1457,
+    "contentEnd": 868,
+    "footerTop": 868,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 494
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 804,
+      "height": 560,
+      "width": 494
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 494
+    },
+    "columns": "494px 494px"
+  },
+  {
+    "path": "/contact",
+    "label": "desktop-1440",
+    "breakH1": false,
+    "pageHeight": 1457,
+    "contentEnd": 868,
+    "footerTop": 868,
+    "h1": {
+      "top": 133,
+      "bottom": 173,
+      "height": 40,
+      "width": 494
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 804,
+      "height": 560,
+      "width": 494
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 494
+    },
+    "columns": "494px 494px"
+  },
+  {
+    "path": "/contact",
+    "label": "laptop-1280",
+    "breakH1": true,
+    "pageHeight": 1457,
+    "contentEnd": 868,
+    "footerTop": 868,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 494
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 804,
+      "height": 560,
+      "width": 494
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 494
+    },
+    "columns": "494px 494px"
+  },
+  {
+    "path": "/contact",
+    "label": "laptop-1280",
+    "breakH1": false,
+    "pageHeight": 1457,
+    "contentEnd": 868,
+    "footerTop": 868,
+    "h1": {
+      "top": 133,
+      "bottom": 173,
+      "height": 40,
+      "width": 494
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 804,
+      "height": 560,
+      "width": 494
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 494
+    },
+    "columns": "494px 494px"
+  },
+  {
+    "path": "/contact",
+    "label": "lg-edge-1024",
+    "breakH1": true,
+    "pageHeight": 1475,
+    "contentEnd": 886,
+    "footerTop": 886,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 456
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 822,
+      "height": 578,
+      "width": 456
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 456
+    },
+    "columns": "456px 456px"
+  },
+  {
+    "path": "/contact",
+    "label": "lg-edge-1024",
+    "breakH1": false,
+    "pageHeight": 1475,
+    "contentEnd": 886,
+    "footerTop": 886,
+    "h1": {
+      "top": 133,
+      "bottom": 173,
+      "height": 40,
+      "width": 456
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 822,
+      "height": 578,
+      "width": 456
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 456
+    },
+    "columns": "456px 456px"
+  },
+  {
+    "path": "/contact",
+    "label": "tablet-768",
+    "breakH1": true,
+    "pageHeight": 2013,
+    "contentEnd": 1313,
+    "footerTop": 1313,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 704
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 689,
+      "bottom": 1249,
+      "height": 560,
+      "width": 704
+    },
+    "formTitle": {
+      "top": 566,
+      "bottom": 621,
+      "height": 55,
+      "width": 704
+    },
+    "columns": "704px"
+  },
+  {
+    "path": "/contact",
+    "label": "tablet-768",
+    "breakH1": false,
+    "pageHeight": 1974,
+    "contentEnd": 1273,
+    "footerTop": 1273,
+    "h1": {
+      "top": 133,
+      "bottom": 173,
+      "height": 40,
+      "width": 704
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 650,
+      "bottom": 1209,
+      "height": 560,
+      "width": 704
+    },
+    "formTitle": {
+      "top": 526,
+      "bottom": 581,
+      "height": 55,
+      "width": 704
+    },
+    "columns": "704px"
+  },
+  {
+    "path": "/contact",
+    "label": "mobile-390",
+    "breakH1": true,
+    "pageHeight": 2218,
+    "contentEnd": 1358,
+    "footerTop": 1358,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 326
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 733,
+      "bottom": 1294,
+      "height": 562,
+      "width": 326
+    },
+    "formTitle": {
+      "top": 589,
+      "bottom": 644,
+      "height": 55,
+      "width": 326
+    },
+    "columns": "326px"
+  },
+  {
+    "path": "/contact",
+    "label": "mobile-390",
+    "breakH1": false,
+    "pageHeight": 2218,
+    "contentEnd": 1358,
+    "footerTop": 1358,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 326
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 733,
+      "bottom": 1294,
+      "height": 562,
+      "width": 326
+    },
+    "formTitle": {
+      "top": 589,
+      "bottom": 644,
+      "height": 55,
+      "width": 326
+    },
+    "columns": "326px"
+  },
+  {
+    "path": "/en/contact",
+    "label": "desktop-1440",
+    "breakH1": true,
+    "pageHeight": 1454,
+    "contentEnd": 886,
+    "footerTop": 886,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 494
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 822,
+      "height": 578,
+      "width": 494
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 494
+    },
+    "columns": "494px 494px"
+  },
+  {
+    "path": "/en/contact",
+    "label": "desktop-1440",
+    "breakH1": false,
+    "pageHeight": 1454,
+    "contentEnd": 886,
+    "footerTop": 886,
+    "h1": {
+      "top": 133,
+      "bottom": 173,
+      "height": 40,
+      "width": 494
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 822,
+      "height": 578,
+      "width": 494
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 494
+    },
+    "columns": "494px 494px"
+  },
+  {
+    "path": "/en/contact",
+    "label": "laptop-1280",
+    "breakH1": true,
+    "pageHeight": 1454,
+    "contentEnd": 886,
+    "footerTop": 886,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 494
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 822,
+      "height": 578,
+      "width": 494
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 494
+    },
+    "columns": "494px 494px"
+  },
+  {
+    "path": "/en/contact",
+    "label": "laptop-1280",
+    "breakH1": false,
+    "pageHeight": 1454,
+    "contentEnd": 886,
+    "footerTop": 886,
+    "h1": {
+      "top": 133,
+      "bottom": 173,
+      "height": 40,
+      "width": 494
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 822,
+      "height": 578,
+      "width": 494
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 494
+    },
+    "columns": "494px 494px"
+  },
+  {
+    "path": "/en/contact",
+    "label": "lg-edge-1024",
+    "breakH1": true,
+    "pageHeight": 1475,
+    "contentEnd": 886,
+    "footerTop": 886,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 456
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 822,
+      "height": 578,
+      "width": 456
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 456
+    },
+    "columns": "456px 456px"
+  },
+  {
+    "path": "/en/contact",
+    "label": "lg-edge-1024",
+    "breakH1": false,
+    "pageHeight": 1475,
+    "contentEnd": 886,
+    "footerTop": 886,
+    "h1": {
+      "top": 133,
+      "bottom": 173,
+      "height": 40,
+      "width": 456
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 244,
+      "bottom": 822,
+      "height": 578,
+      "width": 456
+    },
+    "formTitle": {
+      "top": 121,
+      "bottom": 176,
+      "height": 55,
+      "width": 456
+    },
+    "columns": "456px 456px"
+  },
+  {
+    "path": "/en/contact",
+    "label": "tablet-768",
+    "breakH1": true,
+    "pageHeight": 1993,
+    "contentEnd": 1313,
+    "footerTop": 1313,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 704
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 689,
+      "bottom": 1249,
+      "height": 560,
+      "width": 704
+    },
+    "formTitle": {
+      "top": 566,
+      "bottom": 621,
+      "height": 55,
+      "width": 704
+    },
+    "columns": "704px"
+  },
+  {
+    "path": "/en/contact",
+    "label": "tablet-768",
+    "breakH1": false,
+    "pageHeight": 1953,
+    "contentEnd": 1273,
+    "footerTop": 1273,
+    "h1": {
+      "top": 133,
+      "bottom": 173,
+      "height": 40,
+      "width": 704
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 650,
+      "bottom": 1209,
+      "height": 560,
+      "width": 704
+    },
+    "formTitle": {
+      "top": 526,
+      "bottom": 581,
+      "height": 55,
+      "width": 704
+    },
+    "columns": "704px"
+  },
+  {
+    "path": "/en/contact",
+    "label": "mobile-390",
+    "breakH1": true,
+    "pageHeight": 2197,
+    "contentEnd": 1358,
+    "footerTop": 1358,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 326
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 733,
+      "bottom": 1294,
+      "height": 562,
+      "width": 326
+    },
+    "formTitle": {
+      "top": 589,
+      "bottom": 644,
+      "height": 55,
+      "width": 326
+    },
+    "columns": "326px"
+  },
+  {
+    "path": "/en/contact",
+    "label": "mobile-390",
+    "breakH1": false,
+    "pageHeight": 2197,
+    "contentEnd": 1358,
+    "footerTop": 1358,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79,
+      "width": 326
+    },
+    "h1Size": "36px",
+    "form": {
+      "top": 733,
+      "bottom": 1294,
+      "height": 562,
+      "width": 326
+    },
+    "formTitle": {
+      "top": 589,
+      "bottom": 644,
+      "height": 55,
+      "width": 326
+    },
+    "columns": "326px"
+  }
+]

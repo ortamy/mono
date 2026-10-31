@@ -28,7 +28,10 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' https://mc.yandex.ru https://yandex.ru wss://mc.yandex.ru",
+  // wss://api.vapi.ai — голосовой агент Vapi подключается из браузера
+  // (тест-звонки/Web SDK). Без этого источник блокируется CSP, и кнопка
+  // звонка молча не работает.
+  "connect-src 'self' https://mc.yandex.ru https://yandex.ru wss://mc.yandex.ru wss://api.vapi.ai",
   "frame-src 'self' https://yandex.ru",
   "frame-ancestors 'self'",
   "base-uri 'self'",

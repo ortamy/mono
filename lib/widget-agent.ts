@@ -13,6 +13,8 @@ import {
   availabilityForPrompt,
   type Availability,
 } from './booking'
+import { parseHistory, type ChatHistoryItem } from './widget-schema'
+import { recordToolCall, salvageEscalationReason, validateToolCall } from './tool-policy'
 
 /**
  * Агентная часть AI-виджета: Tool Calling + Human-in-the-Loop.
@@ -77,10 +79,12 @@ export type LlmProvider = 'openrouter' | 'deepseek'
 /** Сколько раундов «модель → инструмент → модель» допускаем за один запрос. */
 const MAX_TOOL_ROUNDS = 3
 
-/** История диалога от виджета. Больше 12 реплик не нужно: запись — короткий сценарий. */
-const MAX_HISTORY_ITEMS = 12
-
-export type ChatHistoryItem = { role: 'user' | 'assistant'; text: string }
+/**
+ * История диалога от виджета. Форма и пределы (12 реплик, 1000 символов) живут
+ * в lib/widget-schema.ts: роут, агент и клиент обязаны проверять одно и то же
+ * одним кодом, иначе «до 12 реплик» разъезжается между слоями.
+ */
+export type { ChatHistoryItem } from './widget-schema'
 
 export type Appointment = {
   name: string
@@ -744,7 +748,14 @@ function fallbackPromptFor(base: string, mode: WidgetMode): string {
 Инструменты сейчас недоступны. Если клиент явно просит записаться (а не просто спрашивает цену или часы), сначала обязательно спроси удобное время и назови свободные окна из блока ДОСТУПНОЕ ВРЕМЯ. Когда есть имя, телефон и время, верни ТОЛЬКО JSON без текста вокруг: {"type": "booking_form", "service": "название услуги · время"}. В остальных случаях отвечай обычным текстом.`
 }
 
-/** Запись клиента: универсальный сценарий (услуга + время). Аргументы совпадают с формой записи на /demo/*. */
+/**
+ * Запись клиента: универсальный сценарий (услуга + время). Аргументы совпадают с формой записи на /demo/*.
+ *
+ * `maxLength` объявлен там, где модель реально может переполнить поле (услуга,
+ * детали, пожелания, цель): схема `lib/widget-schema.ts` отклоняет длинные
+ * значения, а не обрезает их молча, поэтому лимит должен быть известен модели до
+ * вызова — иначе она тратит один из трёх раундов на отказ.
+ */
 const BOOK_TOOL: ChatCompletionTool = {
   type: 'function',
   function: {
@@ -765,7 +776,11 @@ const BOOK_TOOL: ChatCompletionTool = {
           description:
             'Время визита в формате HH:MM, например «14:00». Бери только из списка доступных слотов; не придумывай свободное время.',
         },
-        service: { type: 'string', description: 'Услуга или товар, на который записывают клиента' },
+        service: {
+          type: 'string',
+          description: 'Услуга или товар, на который записывают клиента',
+          maxLength: 160,
+        },
       },
       required: ['name', 'phone', 'date', 'time', 'service'],
       additionalProperties: false,
@@ -792,6 +807,7 @@ const LEAD_TOOL: ChatCompletionTool = {
         goal: {
           type: 'string',
           description: 'Что нужно клиенту, коротко и его словами: сайт, дизайн, ИИ-агент, аудит',
+          maxLength: 160,
         },
       },
       required: ['name', 'phone', 'goal'],
@@ -875,7 +891,11 @@ const BOOK_SLOT_TOOL: ChatCompletionTool = {
     parameters: {
       type: 'object',
       properties: {
-        service: { type: 'string', description: 'Услуга или программа, на которую записывают клиента' },
+        service: {
+          type: 'string',
+          description: 'Услуга или программа, на которую записывают клиента',
+          maxLength: 160,
+        },
         date: {
           type: 'string',
           description: 'Дата визита в формате YYYY-MM-DD. «Завтра» уже преобразована в конкретную дату.',
@@ -894,6 +914,7 @@ const BOOK_SLOT_TOOL: ChatCompletionTool = {
         notes: {
           type: 'string',
           description: 'Пожелания клиента: язык, трансфер, аллергия, особенности. Необязательно.',
+          maxLength: 200,
         },
       },
       required: ['service', 'date', 'time', 'name', 'phone'],
@@ -915,10 +936,15 @@ const QUOTE_TOOL: ChatCompletionTool = {
     parameters: {
       type: 'object',
       properties: {
-        service: { type: 'string', description: 'Работа или услуга: ТО, диагностика, детейлинг, ремонт' },
+        service: {
+          type: 'string',
+          description: 'Работа или услуга: ТО, диагностика, детейлинг, ремонт',
+          maxLength: 160,
+        },
         details: {
           type: 'string',
           description: 'Детали для расчёта: марка, модель, год, описание проблемы или объём работ',
+          maxLength: 300,
         },
         phone: { type: 'string', description: 'Телефон клиента в любом формате' },
         name: { type: 'string', description: 'Имя клиента, если назвал. Необязательно.' },
@@ -998,28 +1024,14 @@ export function stripBookingJson(reply: string): string {
     .trim()
 }
 
+/**
+ * История для модели. Это недоверенные данные: форма проверяется схемой
+ * (historyItemSchema), битые и лишние реплики отбрасываются, а не роняют диалог.
+ * Фильтрация инъекций (scanHistory) живёт в роуте: там есть лог и IP, а агент
+ * остаётся чистым — он не решает, кому верить.
+ */
 function sanitizeHistory(history: ChatHistoryItem[] | undefined): ChatHistoryItem[] {
-  if (!Array.isArray(history)) return []
-
-  return history
-    .filter(
-      (item): item is ChatHistoryItem =>
-        Boolean(item) &&
-        (item.role === 'user' || item.role === 'assistant') &&
-        typeof item.text === 'string' &&
-        item.text.trim().length > 0,
-    )
-    .slice(-MAX_HISTORY_ITEMS)
-    .map((item) => ({ role: item.role, text: item.text.trim().slice(0, 1000) }))
-}
-
-function parseArguments(raw: string): Record<string, unknown> {
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
-  } catch {
-    return {}
-  }
+  return parseHistory(history)
 }
 
 function stringField(args: Record<string, unknown>, key: string, max: number): string {
@@ -1913,7 +1925,50 @@ async function runToolLoop(
     })
 
     const call = toolCalls[0]
-    const args = parseArguments(call.function.arguments)
+
+    /**
+     * Единая точка политики (lib/tool-policy.ts): allowlist имени инструмента и
+     * проверка аргументов схемой (lib/widget-schema.ts) — до любого побочного
+     * эффекта. Лишний ключ, слишком длинное значение или битый JSON превращаются
+     * в ошибку текстом для модели, а не в запись с мусором.
+     *
+     * Решение уходит в аудит (`admin_actions`, action `tool_call`) без значений
+     * полей: телефон и имя клиента в журнал не попадают, только имена полей и
+     * причина отказа. Поэтому вызов не ждём — заявка не должна зависеть от
+     * доступности журнала.
+     */
+    const decision = validateToolCall(call.function.name, call.function.arguments)
+    void recordToolCall(decision, { mode, round })
+
+    if (!decision.ok) {
+      /**
+       * Предохранитель HITL: перевод на менеджера не может быть потерян из-за
+       * аргументов. До схем (HEAD) такой вызов срабатывал всегда — `parseArguments`
+       * отдавал `{}` на битом JSON, лишние ключи игнорировались, а в причину
+       * подставлялся текст клиента. Теперь строгая схема отсекает такие вызовы, и
+       * без этой ветки последний раунд цикла заканчивался бы «оставьте контакт»,
+       * так и не позвав человека.
+       *
+       * Политика при этом остаётся честной: в аудит уходит `ok: false` с причиной.
+       * Решение «всё равно позвать» принимает цикл — у него есть `onTransferToHuman`,
+       * а у политики нет.
+       */
+      if (call.function.name === 'transfer_to_human') {
+        const salvaged = salvageEscalationReason(call.function.arguments)
+        const reason = escalationReasonWithContacts(
+          input.message,
+          input.history,
+          salvaged || input.message,
+        )
+        await input.onTransferToHuman(reason)
+        return { type: 'human_escalation', reply: transferReplyText(language), reason }
+      }
+
+      messages.push({ role: 'tool', tool_call_id: call.id, content: decision.error })
+      continue
+    }
+
+    const args = decision.args
 
     if (call.function.name === 'transfer_to_human') {
       // Контакты добавляем к причине сами: модель может забыть их, а без

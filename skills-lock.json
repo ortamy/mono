@@ -20,6 +20,20 @@
       "skillPath": ".agents/skills/llm-prompt-injection-guard/SKILL.md",
       "local": true,
       "note": "Архитектурные гарды + regex-детектор; реализация в lib/ai-guard.ts, точка врезки — app/api/widget/chat/route.ts."
+    },
+    "docs-page-update": {
+      "source": "mono.",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/docs-page-update/SKILL.md",
+      "local": true,
+      "note": "Внутренний. Документация /docs собирается из docs/**/*.md через lib/docs.ts; сайдбаром управляют таблицы GROUPS / ORDER / TITLES / GROUP_OVERRIDES."
+    },
+    "landing-page-update": {
+      "source": "mono.",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/landing-page-update/SKILL.md",
+      "local": true,
+      "note": "Внутренний. Главная app/page.tsx: секции, buildMetadata, обязательные docs/ui/RULES.md, паритет RU/EN/KA и тест tests/en-pages.test.mts."
     }
   }
 }

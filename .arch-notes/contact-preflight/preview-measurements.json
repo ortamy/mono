@@ -1,0 +1,176 @@
+[
+  {
+    "path": "/contact",
+    "label": "desktop-1440x900",
+    "step": "measure",
+    "pageHeight": 1438,
+    "sectionTop": 65,
+    "contentEnd": 850,
+    "footerTop": 850,
+    "h1": {
+      "top": 149,
+      "bottom": 189,
+      "height": 40
+    },
+    "left": {
+      "top": 113,
+      "bottom": 415,
+      "height": 302
+    },
+    "right": {
+      "top": 113,
+      "bottom": 794,
+      "height": 681
+    },
+    "form": {
+      "top": 234,
+      "bottom": 794,
+      "height": 560
+    }
+  },
+  {
+    "path": "/contact",
+    "label": "lg-edge-1024x768",
+    "step": "measure",
+    "pageHeight": 1456,
+    "sectionTop": 65,
+    "contentEnd": 868,
+    "footerTop": 868,
+    "h1": {
+      "top": 149,
+      "bottom": 189,
+      "height": 40
+    },
+    "left": {
+      "top": 113,
+      "bottom": 415,
+      "height": 302
+    },
+    "right": {
+      "top": 113,
+      "bottom": 812,
+      "height": 699
+    },
+    "form": {
+      "top": 234,
+      "bottom": 812,
+      "height": 578
+    }
+  },
+  {
+    "path": "/contact",
+    "label": "mobile-390x844",
+    "step": "measure",
+    "pageHeight": 2104,
+    "sectionTop": 65,
+    "contentEnd": 1245,
+    "footerTop": 1245,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79
+    },
+    "left": {
+      "top": 97,
+      "bottom": 462,
+      "height": 365
+    },
+    "right": {
+      "top": 502,
+      "bottom": 1205,
+      "height": 703
+    },
+    "form": {
+      "top": 643,
+      "bottom": 1205,
+      "height": 562
+    }
+  },
+  {
+    "path": "/en/contact",
+    "label": "desktop-1440x900",
+    "step": "measure",
+    "pageHeight": 1436,
+    "sectionTop": 65,
+    "contentEnd": 868,
+    "footerTop": 868,
+    "h1": {
+      "top": 149,
+      "bottom": 189,
+      "height": 40
+    },
+    "left": {
+      "top": 113,
+      "bottom": 415,
+      "height": 302
+    },
+    "right": {
+      "top": 113,
+      "bottom": 812,
+      "height": 699
+    },
+    "form": {
+      "top": 234,
+      "bottom": 812,
+      "height": 578
+    }
+  },
+  {
+    "path": "/en/contact",
+    "label": "lg-edge-1024x768",
+    "step": "measure",
+    "pageHeight": 1456,
+    "sectionTop": 65,
+    "contentEnd": 868,
+    "footerTop": 868,
+    "h1": {
+      "top": 149,
+      "bottom": 189,
+      "height": 40
+    },
+    "left": {
+      "top": 113,
+      "bottom": 415,
+      "height": 302
+    },
+    "right": {
+      "top": 113,
+      "bottom": 812,
+      "height": 699
+    },
+    "form": {
+      "top": 234,
+      "bottom": 812,
+      "height": 578
+    }
+  },
+  {
+    "path": "/en/contact",
+    "label": "mobile-390x844",
+    "step": "measure",
+    "pageHeight": 2063,
+    "sectionTop": 65,
+    "contentEnd": 1225,
+    "footerTop": 1225,
+    "h1": {
+      "top": 133,
+      "bottom": 212,
+      "height": 79
+    },
+    "left": {
+      "top": 97,
+      "bottom": 462,
+      "height": 365
+    },
+    "right": {
+      "top": 502,
+      "bottom": 1185,
+      "height": 683
+    },
+    "form": {
+      "top": 623,
+      "bottom": 1185,
+      "height": 562
+    }
+  }
+]

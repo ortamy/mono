@@ -1,0 +1,1291 @@
+ff7ffd2e3d64611ce8649244702e31877574c489|2026-10-17 02:06:09 +0300|mono dev|On main: cline checkpoint session=session_1792191963332_7exmq run=1
+1480a6986bc100908e8ac84832d3587aca4c7774|2026-10-15 16:48:00 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=3
+450015e4e0066722915d714b8122a23eb9ee77e4|2026-10-15 17:12:25 +0300|mono dev|index on cline checkpoint
+65005b5265430ca9cffe67e3ae8fe783e89254ff|2026-10-21 10:54:36 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=6
+9580fb83d6e25751676146b145b90c0ab3cb8560|2026-10-15 17:21:11 +0300|mono dev|On main: cline checkpoint session=session_1792074061237_2zktu run=1
+ab809ef7cf29bcf4b16e6bf86f5e779ff7fb729b|2026-10-21 20:07:19 +0300|mono dev|cline checkpoint session=session_1792601445309_otdq7 run=5
+d480cd143d834359f3f6a4b69a754da48939e6a1|2026-10-16 19:44:16 +0300|mono dev|untracked files on cline checkpoint
+e080e81ab759343aa3797b6718db657c297a85ba|2026-10-21 11:13:55 +0300|mono dev|untracked files on cline checkpoint
+e800a92fac0891c1472ef1813a625132f2f509bd|2026-10-09 13:40:14 +0300|mono dev|untracked files on cline checkpoint
+0301193740f3816d032f6020cd1f8ed853696e77|2026-10-12 11:18:17 +0300|mono dev|cline checkpoint session=session_1791791575310_8gpw0 run=4
+1a01bf0d1a15fb7fd3833af9c7d584452261d507|2026-10-17 17:36:05 +0300|mono dev|index on cline checkpoint
+1f81ea3d04dfc1bd31ee4fa812c51785e0fb6261|2026-10-17 18:17:30 +0300|mono dev|untracked files on cline checkpoint
+3881fad30ca605c2a09fb454ec8b109370cd61cf|2026-10-17 01:57:04 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+4f01193828fb09503a129e35023a521373b63f3a|2026-10-15 15:34:16 +0300|mono dev|untracked files on cline checkpoint
+ad8108cfe6f9edff0d35c8dcd7434323e9def9b3|2026-10-16 22:26:56 +0300|mono dev|cline checkpoint session=session_1792174783377_ywp2g run=2
+c7011281b9c36201bc683dfba3640459f564471f|2026-10-15 16:47:56 +0300|mono dev|untracked files on cline checkpoint
+ef019cec45b06882cad3229e699c1cd3b52215eb|2026-10-12 12:50:12 +0300|mono dev|On main: cline checkpoint session=session_1791797411999_kkm71 run=3
+2802b3df0f1a96fc02af6128f05f051bb75173e7|2026-10-19 10:10:50 +0300|mono dev|index on main: 7d674aa feat(agents): переработать превью чата support-furniture — живой интерфейс оператора
+4582e21c891801d108246cdc8db6cd43280469aa|2026-10-20 22:42:57 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=14
+580275c7617fab3d882c55b2f2a73dd7e24def77|2026-10-20 22:52:38 +0300|mono dev|cline checkpoint session=session_1792394765448_1sll3 run=2
+660298a62391248906a1ca5d49cacbeb1fcf64c6|2026-10-21 09:57:22 +0300|mono dev|untracked files on cline checkpoint
+6982ea26801073aa01a40bdfb94472022a733971|2026-10-22 11:04:48 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=7
+6f82ee5f6325c05fa4946042f9fa3d209193d32b|2026-10-12 12:50:13 +0300|mono dev|cline checkpoint session=session_1791797411999_kkm71 run=3
+9302cd6a18c77ad80beed1abbd9da2174163667c|2026-10-15 17:20:48 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+b582e2f33ccea0135fa8ae84da2c23f761ae3efe|2026-10-15 17:14:01 +0300|mono dev|untracked files on cline checkpoint
+eb02d91920c345f6d832b430a1672b6eab99aa10|2026-10-16 22:58:35 +0300|mono dev|index on main: 75bf5ba fix(agents): закрыть блокеры аудита — consent, privacy, OG, fallback формы
+ea8277a4074c2f31fefc9ff4d0ab2182e560de3d|2026-10-15 15:34:13 +0300|mono dev|cline checkpoint session=session_1792067637818_8k2iq run=1
+13830db4b4f24cb839980609cd48e0f194cb24c8|2026-10-18 15:59:45 +0300|mono dev|index on main: 73673da fix(agents): заполнить пустоты в сводке продаж marketplace-analyst
+1283293bd01c3d177fbd91e07995ed8903ad2548|2026-10-12 12:51:55 +0300|mono dev|cline checkpoint session=session_1791797411999_kkm71 run=6
+2e831aee6c075710054436e44d78b96c6dea9378|2026-10-21 19:04:08 +0300|mono dev|cline checkpoint session=session_1792598557468_6y85o run=2
+2f03e21a1fc5ee154e59ed2f6abec9a11f40a469|2026-10-22 11:23:05 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=10
+4383c11cf36e3dcf9a2ba10201d1e5a6e3561aec|2026-10-21 09:56:47 +0300|mono dev|On main: cline checkpoint session=session_1792526107989_xzn9e run=4
+658328faca5662d5f82c8330f808a668a5c174fa|2026-10-09 13:40:15 +0300|mono dev|cline checkpoint session=session_1791542405146_mr075 run=1
+828306a15324e4f7e0ee17da8ff8f211e7ca06ff|2026-10-18 12:13:46 +0300|mono dev|cline checkpoint session=session_1792314584567_xkis7 run=2
+92838d4c083bcc4d251d4b6a7534254217d1b617|2026-10-09 21:59:53 +0300|mono dev|untracked files on cline checkpoint
+9683b1c0feec9311e9e9d10bde0bd62e1f53feb3|2026-10-21 10:37:13 +0300|mono dev|cline checkpoint session=session_1792566285755_av83e run=2
+a283fcceb3bfb230f35c214af6f5d8826ff340c3|2026-10-20 22:49:05 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=21
+a5835a124c967c5374c594ac8e0f679208ec67a4|2026-10-21 10:37:12 +0300|mono dev|index on main: 559c31f fix(blog): рендер markdown без next-mdx-remote
+c403930bb72e53fcec9b74976f8ec36f915e3fb2|2026-10-22 14:01:02 +0300|mono dev|cline checkpoint session=session_1792665732036_2ahng run=4
+c8832bfbb51eec7539e64149e824dd27fdc37d90|2026-10-21 14:04:14 +0300|mono dev|On main: cline checkpoint session=session_1792580453887_0gqvs run=2
+db83f87b9a68827777faaaa45ccf64ea3ad979e1|2026-10-22 11:05:09 +0300|mono dev|untracked files on cline checkpoint
+dc8305277d99397c2f3cf3758f9cdac80e8cd962|2026-10-15 17:21:19 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+e203d00007cf7a735446e9d9fa64c1a3d0481444|2026-10-19 10:16:56 +0300|mono dev|On main: cline checkpoint session=session_1792336266600_wizx1 run=5
+e703b2922bb30c4fd9fa5187310e993aa3306a77|2026-10-15 10:10:54 +0300|mono dev|untracked files on cline checkpoint
+eb83e0b851bf680facff443e0544131ea9d7a79d|2026-10-17 01:43:29 +0300|mono dev|untracked files on cline checkpoint
+f30302ad6b04ceb5df3aba876a1bcd94b9fa3b9f|2026-10-17 10:14:04 +0300|mono dev|untracked files on cline checkpoint
+35849b6e6ba4de031af893a994e7e2fadaf99b44|2026-10-17 17:46:46 +0300|mono dev|On main: cline checkpoint session=session_1792222995295_vy0ml run=5
+400467c8075c7fbd0f47e51970bf20b7ceb8b39c|2026-10-15 17:21:08 +0300|mono dev|On main: cline checkpoint session=session_1792074061237_2zktu run=1
+5d84a56f0cd453b3129536706644d26988b8a1cc|2026-10-20 10:22:40 +0300|mono dev|untracked files on cline checkpoint
+7c84dfcfc6e6fa6887bbaeddf74e082ffd0cfddc|2026-10-21 16:09:25 +0300|mono dev|untracked files on cline checkpoint
+8f04edfbc4f4945d12397110c5afdbf0ca34d3ec|2026-10-15 17:20:48 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=8
+9a0444e689a2c45b37ad55aa722991e967ad8b6c|2026-10-22 22:56:42 +0300|mono dev|untracked files on cline checkpoint
+c084a5d1670be98e65b14077c527221c9f18adf3|2026-10-21 09:54:15 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+d4843f850741b7f496833de3678086ad3e6f2a14|2026-10-19 19:36:31 +0300|mono dev|index on main: 2be4e1b feat(agents): аудит и доработка внутренних экранов кейсов — уникализация, детали, фикс верстки
+dd846a1960108d0d57967a7c1b2312ab994b7b43|2026-10-21 13:13:42 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+fd84a8b2cb904893dcd3ac85df67b591bb409fd3|2026-10-17 02:21:14 +0300|mono dev|On main: cline checkpoint session=session_1792192173928_i5hml run=4
+26051cfd0f0495fb0aa3387a877fa89bd5fcb02f|2026-10-21 20:02:14 +0300|mono dev|index on main: 1e294ed fix: сборка, ссылки и позиционирование на главной
+3885286e185d88023d9f0b13c86394b3d7a03a37|2026-10-21 19:04:08 +0300|mono dev|untracked files on cline checkpoint
+4105350deca3bff1943e80ad8ea323d7e138f118|2026-10-15 16:50:30 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=4
+51058e28ff8ad4f323793de25e1102614b8a3149|2026-10-17 17:33:46 +0300|mono dev|index on cline checkpoint
+7f85450d8851b2006e86d4094d18d200d6ce5b10|2026-10-21 19:50:58 +0300|mono dev|untracked files on cline checkpoint
+8985e970b866e67e2c942a16b66c5d2b934e1414|2026-10-21 11:21:35 +0300|mono dev|untracked files on cline checkpoint
+8c055270353bc898dbe9df3363ef89aecd60a7ef|2026-10-22 11:04:50 +0300|mono dev|untracked files on cline checkpoint
+aa854ba147f6dcaab6327cc7766f299646cf67c3|2026-10-21 13:58:51 +0300|mono dev|untracked files on cline checkpoint
+ac05bae64daa555d568c90b7325756e1a5320e3a|2026-10-15 15:34:09 +0300|mono dev|untracked files on cline checkpoint
+c405f5f69b7247540ca33f34a57ce15d83691a2b|2026-10-21 09:54:15 +0300|mono dev|On main: cline checkpoint session=session_1792564317201_fb7ny run=8
+c705ecfb5d10fe142f00bceb676b6c1e926a7dd9|2026-10-21 13:40:08 +0300|mono dev|untracked files on cline checkpoint
+1586ec94989af2c8dc2188b8d396ed125abf4c04|2026-10-17 19:10:45 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+1a0697d0a757bcb86f096c6f656a9ea88266ff7e|2026-10-12 11:04:04 +0300|mono dev|index on main: c3a038d fix(agents): изолировать тему мокапов, починить светлый чат в support-furniture
+4a068a0b6f2cd226f462cba326cbbb2cdddc78c8|2026-10-22 11:07:38 +0300|mono dev|untracked files on cline checkpoint
+4d067276708fb46019d6d52ff6d9c49080de45c1|2026-10-17 10:19:10 +0300|mono dev|index on cline checkpoint
+5c064209a8b8f4ec0c2c517c8567660b8ed5dfb6|2026-10-17 17:33:45 +0300|mono dev|untracked files on cline checkpoint
+64063560ec0284c5e1b0fa751bbbc6f5acc25c7f|2026-10-20 14:05:18 +0300|mono dev|On main: cline checkpoint session=session_1792480471502_fnftz run=3
+65060b97d661990ae2e703516d78cb1d3d7eaeb4|2026-10-20 22:43:27 +0300|mono dev|index on cline checkpoint
+89869a5fa4f6913d89ae5b498511fb1a48c43fee|2026-10-21 11:28:46 +0300|mono dev|untracked files on cline checkpoint
+8e06698f0adf7578dcb7d1d86af5d4429a2a38e4|2026-10-21 11:19:43 +0300|mono dev|index on main: 91689e3 feat(developer): темная тема, сетка пакетов и аккордеон FAQ
+a9066753c94f133fdeda9138b2d5c515cc111275|2026-10-17 02:20:36 +0300|mono dev|On main: cline checkpoint session=session_1792192071781_k26yd run=3
+dd0660c8d7a71dc19c71ae5964fd2f990913e18f|2026-10-12 11:12:32 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=28
+de06d02890eb34cfd9a885b31e12b9d9621df255|2026-10-21 13:38:42 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+e9869aa001d31dcf6b5a339e0681d5facf6bee41|2026-10-16 22:51:05 +0300|mono dev|index on main: 75bf5ba fix(agents): закрыть блокеры аудита — consent, privacy, OG, fallback формы
+02079640b4b99cfab870dd347eff44b5dda9ab3d|2026-10-17 02:07:58 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+33073ba7353a08e48cbf970e46690bb08e69431e|2026-10-12 12:33:14 +0300|mono dev|cline checkpoint session=session_1791712898156_qkf7j run=6
+3b87fd4b5574adc8dc9a8eaab1fa62451bb6d8e9|2026-10-21 19:50:58 +0300|mono dev|index on main: 1e294ed fix: сборка, ссылки и позиционирование на главной
+4207f2f2962d7147e98fadd740a1b294a999ed83|2026-10-12 14:07:46 +0300|mono dev|index on main: 64d58aa fix(ui): скрыть видео-демо, выровнять FAQ, унифицировать футер на всю ширину
+4707e4f6a8f6d96a9ed7c3f0c0a206d1a34285b9|2026-10-16 22:41:34 +0300|mono dev|cline checkpoint session=session_1792178127448_0y5f8 run=2
+778768dc372dbdf02578171f7598d3cc763ec903|2026-10-19 10:26:09 +0300|mono dev|cline checkpoint session=session_1792394765448_1sll3 run=1
+8f873dd66c600d448fd3e2d84cd9896c54f97c69|2026-10-15 16:52:21 +0300|mono dev|On main: cline checkpoint session=session_1792067682048_9lipv run=4
+90876b553f90982ec7ce5d7095a998b58c1aa990|2026-10-17 17:22:48 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=13
+c60705c64eb4bf10e63a62b0117a892b14a6c132|2026-10-17 01:43:30 +0300|mono dev|index on cline checkpoint
+d507737093b9aa36fe3fa12baac88062d2d920f4|2026-10-21 09:32:53 +0300|mono dev|On main: cline checkpoint session=session_1792564317201_fb7ny run=4
+ec87f0e7869cbe61a33ea672918b8ec09337918f|2026-10-21 20:13:18 +0300|mono dev|cline checkpoint session=session_1792601445309_otdq7 run=6
+27087a8d4370fedf9649e18c6bdc83a1799a9367|2026-10-15 17:21:39 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=9
+2a885407334b24de9ac0850902caea951d435d72|2026-10-15 16:47:38 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=2
+2d08567e0e11bd6716442d783c03098d4cbe5f8b|2026-10-12 14:07:46 +0300|mono dev|On main: cline checkpoint session=session_1791800816864_ym3ce run=3
+2e883814b028d4044e5d73d87862ba5c57390347|2026-10-18 10:19:16 +0300|mono dev|On main: cline checkpoint session=session_1791146346867_w3ekl run=25
+5d088b0e2e3920d39d9fd1305cd5e1c8f481e339|2026-10-20 22:55:10 +0300|mono dev|untracked files on cline checkpoint
+82085fdb4a1a2153f636ac4055284c90fd8e726d|2026-10-21 10:01:48 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=22
+bd08d3b3dbc2470b91e1ccceae922183bbd47ba9|2026-10-17 17:34:01 +0300|mono dev|untracked files on cline checkpoint
+c508c993cbb9401cdcc698970ccfd2383cdd56da|2026-10-15 17:33:18 +0300|mono dev|untracked files on cline checkpoint
+e188dd21af9ad64c7757f03ae0c0b37d89e58527|2026-10-17 18:26:54 +0300|mono dev|cline checkpoint session=session_1792250453850_rdwl0 run=4
+eb88ae5cc1860a985c8e01cbcddd62dbef010365|2026-10-17 02:16:49 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+31094714a38d33886a11a792005ff8bf84ae8b49|2026-10-22 14:01:02 +0300|mono dev|On main: cline checkpoint session=session_1792665732036_2ahng run=4
+540914ffc45a3d49e99a8d52af59cb1c8782e950|2026-10-17 02:09:41 +0300|mono dev|cline checkpoint session=session_1792192173928_i5hml run=1
+73091e8b6ba9c825a7c5778db11344df2d8fe959|2026-10-17 02:19:40 +0300|mono dev|On main: cline checkpoint session=session_1792191963332_7exmq run=2
+b609778e824d039af16495e9bc9eb235760f8c99|2026-10-22 13:16:33 +0300|mono dev|untracked files on cline checkpoint
+b7099bb43281dabe3dde7c62f46f20a1469359eb|2026-10-21 10:02:12 +0300|mono dev|untracked files on cline checkpoint
+df09eabf2ef3ce6c39982f02bf5badf10f67d69a|2026-10-21 10:03:42 +0300|mono dev|On main: cline checkpoint session=session_1792566219805_aa0az run=1
+ef09e0ad15b21ef22f631f86355e850f5b86d01c|2026-10-21 10:43:25 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=3
+240a9ec87e726fec23eedb9eed5ead2ad5937ec3|2026-10-17 10:14:20 +0300|mono dev|On main: cline checkpoint session=session_1792191457784_uw3xh run=4
+3e8a0ff031322eb561bd4eafc63e699b5a7ab7ca|2026-10-17 02:16:49 +0300|mono dev|On main: cline checkpoint session=session_1792192173928_i5hml run=2
+728a93997879eb2b96cd6c8efeedbca41ada3518|2026-10-21 19:50:47 +0300|mono dev|index on main: 1e294ed fix: сборка, ссылки и позиционирование на главной
+760a65598c01304f75d2e09c28bc0375a375b38e|2026-10-17 16:37:20 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=12
+7f8acb871659cdb51ff4c3f822333d479a632666|2026-10-18 12:27:51 +0300|mono dev|WIP on main: 3de1649 fix(agents): убрать дубли с главной в кейсе support-furniture
+9b0a78b0fdacd811584b9d965b233d78f187b539|2026-10-17 02:35:10 +0300|mono dev|index on main: 12d2826 feat(agents): усилить кейс wb-content-agent — ROI, гарантия, таймлайн, сравнение
+c78aca0bc1d828dfacde9e5a34fe76519e8068b1|2026-10-17 02:19:40 +0300|mono dev|untracked files on cline checkpoint
+c80a9f7e00372e85275cec81565090fb0910328a|2026-10-21 09:49:38 +0300|mono dev|untracked files on cline checkpoint
+f28ada0a68556c397310d47e7d9221992dda9a36|2026-10-12 11:37:09 +0300|mono dev|untracked files on cline checkpoint
+068bc81b2bbd868c6e8975057d39054eb79e372a|2026-10-21 11:13:56 +0300|mono dev|cline checkpoint session=session_1792566285755_av83e run=4
+4b8b76add4db02ee410ac01a4398cb7ae35218ab|2026-10-20 19:36:10 +0300|mono dev|untracked files on cline checkpoint
+600b571fbcfe990def3879c504c385c5aaf490c0|2026-10-21 14:33:24 +0300|mono dev|index on main: 8592607 fix(demo): валидная страница и сборка; feat(ka): инфраструктура локали
+650b7f058b716a8586375398bb282021a39b062c|2026-10-15 15:34:10 +0300|mono dev|cline checkpoint session=session_1792067637818_8k2iq run=1
+890be9fcd6849b99f5d999fc9f0ca7c520f6451b|2026-10-21 11:34:05 +0300|mono dev|untracked files on cline checkpoint
+b00ba6943ca7b3aff5a02dba6afece766a1f414e|2026-10-17 17:22:47 +0300|mono dev|index on cline checkpoint
+c20bef0d481c965df7a505fa908d8df26b27ae44|2026-10-10 15:51:40 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=14
+d28bd99c05a2103848fdfcd6f88113ef3f4813b3|2026-10-22 13:13:36 +0300|mono dev|index on main: ec62bd8 fix: resolved page.tsx garbage text and updated site.json texts
+e08b8748e62c2232dfed1ff626ca7175fe3e6c77|2026-10-17 10:20:51 +0300|mono dev|untracked files on cline checkpoint
+328c30152f19ae872d20e0fa57de1b1b42c6a7a5|2026-10-15 21:41:56 +0300|mono dev|index on main: bfeba05 feat(agents): конкретный hero — глаголы + цифры, 5 вариантов для A/B
+370ce17d9a859e157a039a3c18f81404d1106437|2026-10-17 19:54:40 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+388c974ff01fe587957006a2cfd3b9787fb150d3|2026-10-21 14:34:32 +0300|mono dev|index on main: 8e02bbd feat: выравнивание сетки всех страниц под /agents
+558c02f8afcb22430f9fc761c260df63b491a20c|2026-10-18 10:27:37 +0300|mono dev|index on main: 62ec901 fix(agents): выровнять плашки-шаги в блоке RAG vs Jev
+5b0cd637cf6e70cadf61b3f68612619ae78464a6|2026-10-20 12:38:37 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=3
+638cd1b3a56884920408d574fe1dec9896733837|2026-10-15 17:21:08 +0300|mono dev|untracked files on cline checkpoint
+660c303ab136c99ecbbc80188357b97c9972ebf6|2026-10-17 02:18:40 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+788cc0268679a813e6f080ede2ec4da081b9dd1e|2026-10-15 16:30:12 +0300|mono dev|untracked files on cline checkpoint
+818c9285a1f60f1ee5204da06549c28bcf09c461|2026-10-17 01:54:40 +0300|mono dev|untracked files on cline checkpoint
+ac0cd504cf732550d81fc7ce769ae000e6916aee|2026-10-12 12:50:18 +0300|mono dev|On main: cline checkpoint session=session_1791797411999_kkm71 run=4
+bd0cea32cd439f44579064b838877a97cc146b5e|2026-10-17 01:43:43 +0300|mono dev|index on cline checkpoint
+c10c6e938c79509241e9259b99624b08f9377dcb|2026-10-15 16:48:00 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=3
+e38c77c5aca43b30dfc0fb9452b08bbb3108b860|2026-10-21 19:13:10 +0300|mono dev|index on main: b158393 Add AI widget (chat-concierge) to mono theme - dark editorial with glassmorphism effect
+fb0cc325054f7ea5c237dfe3e1835ebcd0226597|2026-10-23 14:50:35 +0300|mono dev|feat(widget): шлюз vibecode.moe вместо api.openai.com
+878d052a2de9f3deae1e56a7006f3e1d5213726e|2026-10-20 14:05:11 +0300|mono dev|cline checkpoint session=session_1792480471502_fnftz run=2
+a10d2767875e8b2dcaff481000cc20dffbbabf6f|2026-10-19 10:10:43 +0300|mono dev|On main: cline checkpoint session=session_1792335863101_hi31q run=7
+b90da07da2bc18f33e20bc6f3117589a0ef9c36b|2026-10-20 17:42:28 +0300|mono dev|On main: cline checkpoint session=session_1792480471502_fnftz run=5
+e98d1cf693e6e386172d898351ee781ffa92bdb1|2026-10-10 15:47:14 +0300|mono dev|untracked files on cline checkpoint
+008e9a606fc2d03c1037df3c833f3a6e1fd9f7ad|2026-10-20 14:05:18 +0300|mono dev|untracked files on cline checkpoint
+048e093d332484da3ce55eef32909e378b01845a|2026-10-12 12:50:13 +0300|mono dev|untracked files on cline checkpoint
+078e5ec06acd2044bf8fb4eb388b50cf454d0348|2026-10-17 01:57:04 +0300|mono dev|On main: cline checkpoint session=session_1792191414107_tm1kg run=1
+350eb11f1efdbf8b6469210a30799ca79ccb7558|2026-10-17 01:57:45 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+368e78ddf5bf9f2b2c0db5c5f10b1a55be8100b6|2026-10-15 16:30:12 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=1
+460ec6d1c4182cf47eb1ec7b26db8eb126dd9389|2026-10-12 12:50:18 +0300|mono dev|index on main: d229ee0 chore: ignore local dev helper start-server.cmd
+660ea95ad2091810fa4216e7c638ea4c3c1d5d93|2026-10-20 16:50:03 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=5
+660e79b033cc4582df542e99969567f89c4646fc|2026-10-09 20:31:23 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=7
+8a8e2b443aafe4bd70c5cecc462d1f36524ee1b8|2026-10-20 22:48:03 +0300|mono dev|untracked files on cline checkpoint
+ad8e5bab7a77d84fe3f484d6ee8e6d40d8b95c56|2026-10-15 21:12:02 +0300|mono dev|untracked files on cline checkpoint
+e18ef2f9321bf039d55714b5e9118c5774176ac3|2026-10-21 14:17:44 +0300|mono dev|untracked files on cline checkpoint
+380fbffe163ae746974a18754de790f8944859e2|2026-10-12 14:03:23 +0300|mono dev|untracked files on cline checkpoint
+6f8f31a0a54f7bf5eb0cf337061def08fd476595|2026-10-21 11:21:34 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+b10f6a0b8fb1709f4fb7ae98439cfa5dedb85dab|2026-10-21 14:04:16 +0300|mono dev|cline checkpoint session=session_1792580453887_0gqvs run=2
+bb0fac30cdefb6fc84cebc581e7b9f2fb885a0f4|2026-10-22 23:29:18 +0300|mono dev|index on main: 31b3d05 fix(agents): полное восстановление страницы /agents
+c58fdb1d527474e23c7b70932bfe43bd5a89a3c5|2026-10-17 14:40:50 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=11
+cf0f77fd2c7f528b29d3bd9b023d8cfa11c6d58e|2026-10-17 19:13:25 +0300|mono dev|untracked files on cline checkpoint
+d50fea3a8b763a824b91e55f0c1ae4bb6ba223ea|2026-10-09 16:56:27 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=2
+e00f1c2c4833d61800f0e7224b2425694c2598c0|2026-10-12 13:06:50 +0300|mono dev|On main: cline checkpoint session=session_1791712898156_qkf7j run=8
+ef0fc54cf9d207c7acbde0971b1842515e2b17c4|2026-10-21 09:36:18 +0300|mono dev|On main: cline checkpoint session=session_1792564317201_fb7ny run=5
+001072196a81e1e0c4cef789de812f704d740c22|2026-10-15 15:34:22 +0300|mono dev|index on cline checkpoint
+1a90082f55c1ce015f564efe505076c53c867f21|2026-10-21 10:54:36 +0300|mono dev|untracked files on cline checkpoint
+55908dc396b876301f6d4f7a841b802c032a4a7e|2026-10-12 12:51:54 +0300|mono dev|On main: cline checkpoint session=session_1791797411999_kkm71 run=6
+819080b58723ca1bda7bd1008ce80bb54525933e|2026-10-21 13:12:50 +0300|mono dev|untracked files on cline checkpoint
+8e90c7361e0351412314a9933bfea94c4155011f|2026-10-20 22:20:26 +0300|mono dev|cline checkpoint session=session_1792524021659_wl0np run=1
+cc107ec91dd5d682b8d6d243961349ee67ebab48|2026-10-21 19:08:24 +0300|mono dev|index on main: 1ae77a5 feat(developer): цены в 3 валютах; fix(demo): серверный рендер без fs
+d1904df7d182c96094e155c429be13f1c1f05a9f|2026-10-17 01:57:46 +0300|mono dev|untracked files on cline checkpoint
+d190690d91b3d3c0a78abc649569439d61732984|2026-10-17 10:11:17 +0300|mono dev|cline checkpoint session=session_1792191268472_ktyx4 run=4
+e61052c75ef962d516a32fc02c77525943ed83a4|2026-10-21 13:40:06 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+0191c71f457a703d6dd7f90517fed57db16b5377|2026-10-20 10:03:56 +0300|mono dev|index on cline checkpoint
+2111d2f6cd292920e7c389967eea1b247957db49|2026-10-17 19:10:57 +0300|mono dev|cline checkpoint session=session_1792250453850_rdwl0 run=6
+2e9178775ffea80103c40f4850d80f2a7dc4d67b|2026-10-19 10:10:44 +0300|mono dev|untracked files on cline checkpoint
+3591652bb44b4f413c451b006b3fd4237f7d5bee|2026-10-17 17:23:42 +0300|mono dev|index on cline checkpoint
+72115f1d121090e7881504c1119333d2b8bcaaab|2026-10-15 15:34:11 +0300|mono dev|cline checkpoint session=session_1792067588586_lkaso run=1
+a01148a81a3710c2f8be009743e1a9488c50015b|2026-10-20 12:07:49 +0300|mono dev|index on cline checkpoint
+e411bd6bb529ec4c43d839c513d764b78da1b857|2026-10-17 02:07:59 +0300|mono dev|cline checkpoint session=session_1792192071781_k26yd run=1
+09126eb62726dc7925ec3cd860542250371aaa58|2026-10-22 13:13:37 +0300|mono dev|untracked files on cline checkpoint
+3b92fe39977f7908b46f2d85d3c524f9a3775a7d|2026-10-17 19:13:15 +0300|mono dev|untracked files on cline checkpoint
+5c123d2c0bdc62c804ffbf406e5b595059f28dcf|2026-10-20 20:19:07 +0300|mono dev|index on cline checkpoint
+641229f50335f0c332ffd596fd556fe7af88671d|2026-10-21 11:29:19 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+e012a49001c8d0e5468ea6dff99fda5c12fd776e|2026-10-20 22:20:46 +0300|mono dev|index on cline checkpoint
+e592c82559a6694a567db722b70c1ac6743070f7|2026-10-17 02:18:41 +0300|mono dev|untracked files on cline checkpoint
+f712d940ff61ccd2c8ae4306bb3c212f7d4d42e8|2026-10-19 09:39:08 +0300|mono dev|untracked files on cline checkpoint
+fd92b18b05fc5d37af0611deb1b5032b2ab55b0a|2026-10-18 10:47:12 +0300|mono dev|cline checkpoint session=session_1792309625215_vjlin run=1
+03135733ae3e420723c7ce490a81465ca338dd2f|2026-10-18 12:26:57 +0300|mono dev|index on main: 3de1649 fix(agents): убрать дубли с главной в кейсе support-furniture
+0b934a527ac44100abcf2d943ec0818163adc10a|2026-10-21 11:21:35 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=10
+11137ac90ad7415c6e1ad874d2fba3c83a62e01d|2026-10-17 19:54:19 +0300|mono dev|On main: cline checkpoint session=session_1792250453850_rdwl0 run=7
+2e93d0559781e45cb3a3ade1d4b038726caaba3d|2026-10-16 19:44:17 +0300|mono dev|cline checkpoint session=session_1792087891524_q5j8y run=4
+4a93a683dbe798ac57fa618e44b1e70a96825da4|2026-10-15 16:50:30 +0300|mono dev|untracked files on cline checkpoint
+ba13fdbe8a1723ce94da3235abf77a27f5c6456c|2026-10-22 23:29:18 +0300|mono dev|On main: cline checkpoint session=session_1792687109554_39x4v run=5
+dd137992328be5a569d884a87e4ea5cd308e1517|2026-10-21 09:32:38 +0300|mono dev|cline checkpoint session=session_1792564317201_fb7ny run=3
+e013bfbced58ed0d8a4c5b02a266c3ae1d10fb32|2026-10-20 22:43:36 +0300|mono dev|index on cline checkpoint
+e79383cbbf8f8b6c8be68547284eb25cd66ff2c6|2026-10-12 11:04:04 +0300|mono dev|untracked files on cline checkpoint
+f4936e6acefdbc4b931b1c9d9d65d10083e19598|2026-10-17 01:58:29 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+6794e68e0c8a0d0412469c76de5a9d5df331536e|2026-10-20 17:59:29 +0300|mono dev|index on main: 06da6b4 fix(pages): отключить redirects() в статическом экспорте, чтобы GitHub Pages собирал /agents
+7314c512bbd6e49e485bd3803bc28e5fb2044f64|2026-10-17 02:35:28 +0300|mono dev|cline checkpoint session=session_1792191414107_tm1kg run=5
+859413e4235d9d5cc52b65970df5982cc2a62629|2026-10-21 09:57:07 +0300|mono dev|cline checkpoint session=session_1792526107989_xzn9e run=6
+1315e0acb4ed2ad1ee8ec91ed6bcda7a42c2fd7b|2026-10-27 20:49:17 +0400|mono dev|docs(ui): добавлена документация дизайн-системы и правила UI
+2f95cd83299ab6a09e07ef599ae3f4f054c3c4ad|2026-10-21 14:33:24 +0300|mono dev|untracked files on cline checkpoint
+4a1532db6314013003bdf91ed8c385efba9d9058|2026-10-21 19:22:30 +0300|mono dev|On main: cline checkpoint session=session_1792599747823_g8c8g run=1
+7e95d0ef0dcded1bfa469d507acd5b9050321bae|2026-10-21 14:18:26 +0300|mono dev|untracked files on cline checkpoint
+a61554937f7f09e0f089e0d363334abe7d436776|2026-10-18 11:06:57 +0300|mono dev|On main: cline checkpoint session=session_1792309625215_vjlin run=2
+c19585afac40b34589936823735aa535c3f6a861|2026-10-21 11:34:17 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=27
+e715194fa34a3d7b0427987b13d34603da250763|2026-10-12 11:11:08 +0300|mono dev|index on main: c3a038d fix(agents): изолировать тему мокапов, починить светлый чат в support-furniture
+3216925c22b6ec158ccd0859c70e93ebf9b8e130|2026-10-17 18:12:49 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+39960b3def9de089b25a0e35e63efe2abc637c0c|2026-10-21 09:56:40 +0300|mono dev|On main: cline checkpoint session=session_1792526107989_xzn9e run=3
+63162b46b6cf07f3abdee48ba75137ef9565b187|2026-10-09 14:11:00 +0300|mono dev|untracked files on cline checkpoint
+6e16875dc39fe2e0702af666cc0716342bd5233f|2026-10-20 21:58:37 +0300|mono dev|index on fix/funnel-seo-host: c24782b feat(nav): единый хедер и токены на маркетинговых страницах
+741645b781b4a1d938282f2229f5071b2fff3e04|2026-10-12 12:49:55 +0300|mono dev|cline checkpoint session=session_1791797411999_kkm71 run=2
+a216a2d2243f359f766bd46cead99a107a454d42|2026-10-15 18:56:31 +0300|mono dev|untracked files on cline checkpoint
+b816f7127d58685b328789e15558ba2e4e3283e1|2026-10-21 11:09:26 +0300|mono dev|index on main: 91689e3 feat(developer): темная тема, сетка пакетов и аккордеон FAQ
+bb169ed2176c6d21f116f2ea7d26cff0e63feeaa|2026-10-15 15:51:09 +0300|mono dev|On main: cline checkpoint session=session_1792067588586_lkaso run=2
+c2966fb8ac1448df76b5dc61a9a788acef8859ed|2026-10-22 13:42:15 +0300|mono dev|index on main: 24404dd fix(docs): восстановление страницы документации
+e696e54b9eb517a47f8506757d66a3ec7c7d1f02|2026-10-22 11:04:51 +0300|mono dev|cline checkpoint session=session_1792602132002_ekfn8 run=7
+f01634d4af67f4ed9d2e49b117b86b32bc9813b6|2026-10-15 19:26:34 +0300|mono dev|untracked files on cline checkpoint
+149750e39823ff63527076b5a87213cada28488f|2026-10-22 13:16:33 +0300|mono dev|cline checkpoint session=session_1792602132002_ekfn8 run=13
+39973a476f805e2515c57bdbc66726f07183bda1|2026-10-21 15:53:45 +0300|mono dev|On main: cline checkpoint session=session_1792394765448_1sll3 run=11
+a597380066b12fc156dfdd89ef25d87a2182d4ed|2026-10-16 22:51:05 +0300|mono dev|On main: cline checkpoint session=session_1792174783377_ywp2g run=4
+cc97cb91e3aeadf21acd0f96ef73135a1475fba1|2026-10-23 11:14:36 +0300|mono dev|index on main: 31b3d05 fix(agents): полное восстановление страницы /agents
+e79772a03ab81dca525d25c88b3289f87a04ba15|2026-10-19 19:17:11 +0300|mono dev|untracked files on cline checkpoint
+ff977c516ec9fb9e80219859bc918af81e6ae066|2026-10-17 19:54:41 +0300|mono dev|cline checkpoint session=session_1792250453850_rdwl0 run=8
+1418f05d7b3be179c262eba476ce91b7bd39b19f|2026-10-20 21:30:48 +0300|mono dev|On fix/funnel-seo-host: cline checkpoint session=session_1791551353626_o5qde run=20
+2e98bd49da9a85d605fbb3c8df8ac3a9b4439835|2026-10-20 22:47:24 +0300|mono dev|untracked files on cline checkpoint
+3e98508f079e111c6e4f376c73ce5b6acc4c2cea|2026-10-22 13:49:30 +0300|mono dev|cline checkpoint session=session_1792665732036_2ahng run=2
+5598817d355be216bc81f19b21588c7d9ed2eeb2|2026-10-20 22:20:45 +0300|mono dev|untracked files on cline checkpoint
+5598bdef3e5e92900dc14f63c0d8c3ea3d4b9a0a|2026-10-18 20:12:39 +0300|mono dev|On main: cline checkpoint session=session_1792335863101_hi31q run=2
+6018453243d0517e72759f9b441e797c3b5c3f38|2026-10-21 11:26:09 +0300|mono dev|cline checkpoint session=session_1792566285755_av83e run=5
+8098bb1e538aa2de9dbe32aa6cc7625ed207824b|2026-10-21 10:54:18 +0300|mono dev|untracked files on cline checkpoint
+a598b238cf53c42f9a6674e3d925cb5c16dcbf2f|2026-10-22 13:14:47 +0300|mono dev|cline checkpoint session=session_1792664078154_l4kwz run=1
+b1985600522b93ab1bc0c834448b492bf4656a82|2026-10-17 01:43:30 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=2
+f198b4b7a9cdc9bbe4586fabd2af5da2cb8f86a2|2026-10-28 20:04:20 +0400|mono dev|?feat(i18n): английская версия сайта — /en, продукт, студия и услуги
+0d19a18ac8a3cb6222c1745431349d8ee7c15fa3|2026-10-21 09:32:00 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+2d994088d575036dc55495bc9fca71c52e6afb79|2026-10-17 17:36:04 +0300|mono dev|untracked files on cline checkpoint
+6b991094d8235560a6afb85725baf5b67b3c55af|2026-10-12 12:50:18 +0300|mono dev|untracked files on cline checkpoint
+869973c4e40dddd21b1908ad10ddd7041471637b|2026-10-21 11:32:41 +0300|mono dev|On main: cline checkpoint session=session_1792571261104_3ptc0 run=5
+861956a692ce0c20dd45a6c00123586e61f652d0|2026-10-17 02:18:19 +0300|mono dev|On main: cline checkpoint session=session_1792191457784_uw3xh run=3
+99995a2ea02b676d83d4cd3b7402ca354e7f0133|2026-10-21 09:49:38 +0300|mono dev|On main: cline checkpoint session=session_1792564317201_fb7ny run=6
+ae197c212c293ed2880a6c2546160c777651c5fb|2026-10-21 10:15:57 +0300|mono dev|index on main: 8bdf560 chore(ui): примитивы Button, Card и Input
+ad997f034fa468666f74d878a803c4692faa2fe1|2026-10-22 11:05:09 +0300|mono dev|index on main: 8db6d82 fix(docs): исправлен ввод пароля и добавлен import cn
+b29972d7456f41f95654cd1e37728c1535cbe51f|2026-10-22 11:05:10 +0300|mono dev|cline checkpoint session=session_1792602132002_ekfn8 run=8
+cb9903d685f37069439fe2fbb1fc44e2be017c96|2026-10-18 12:09:52 +0300|mono dev|cline checkpoint session=session_1792314584567_xkis7 run=1
+fb190a5db3b198e98c7370f9e252a26553d07ac2|2026-10-17 10:19:16 +0300|mono dev|index on cline checkpoint
+219acdf8ea5f491220105fb32a836380adf26e8f|2026-10-17 19:51:34 +0300|mono dev|untracked files on cline checkpoint
+259a926e5ab8864a8c0d6dc0622c7a7a71935b8e|2026-10-17 18:18:25 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+4e1a7611b44f18f4e1830940b9f725eaff63e03c|2026-10-16 22:58:11 +0300|mono dev|untracked files on cline checkpoint
+791ad63a7fb815bb803ead8e8d629c283d8eb0dd|2026-10-21 09:57:01 +0300|mono dev|untracked files on cline checkpoint
+799ad00442c5e7a24621a61d1feab2e4b84c35e9|2026-10-17 02:21:18 +0300|mono dev|cline checkpoint session=session_1792192173928_i5hml run=4
+801a18cc33278a7a05fa87d705955269ed1b180e|2026-10-19 10:10:44 +0300|mono dev|cline checkpoint session=session_1792335863101_hi31q run=7
+891abc16ea37dde5e202267c650044830b41b511|2026-10-16 22:51:07 +0300|mono dev|cline checkpoint session=session_1792174783377_ywp2g run=4
+a79a41181af49fbfb326e853fc39f55a3f0d9548|2026-10-17 01:57:06 +0300|mono dev|untracked files on cline checkpoint
+b99aa51719a333e24a662346a567964204ecdb29|2026-10-18 11:06:57 +0300|mono dev|index on main: 62ec901 fix(agents): выровнять плашки-шаги в блоке RAG vs Jev
+c29a37fd890fd2d11736c096f11aedc180b9a1a8|2026-10-15 21:41:56 +0300|mono dev|On main: cline checkpoint session=session_1792087891524_q5j8y run=2
+dc1ab9683f6ec1c9de0f893fea049cb2da8ffdd0|2026-10-12 12:50:19 +0300|mono dev|cline checkpoint session=session_1791797411999_kkm71 run=4
+f51a0182d29e8d7a7874de4f7013f0fda8922431|2026-10-18 09:44:54 +0300|mono dev|cline checkpoint session=session_1792305884862_78ss9 run=1
+f69a175e37dd2cc99385e1a53276c7589e58d9b1|2026-10-19 19:05:30 +0300|mono dev|untracked files on cline checkpoint
+021b7c9673d2f8597019e72fa08bfe5ec095f014|2026-10-22 13:13:37 +0300|mono dev|cline checkpoint session=session_1792663682083_m4ob1 run=2
+1c9b74612bae4badb95a8e2e256c90463bc110dd|2026-10-20 22:43:27 +0300|mono dev|untracked files on cline checkpoint
+2e1be109b44bb1613374135016bd7f3207189f5a|2026-10-18 18:11:09 +0300|mono dev|untracked files on cline checkpoint
+4e1bf0d932499787775875a4a0e62d2508cb158a|2026-10-17 10:14:03 +0300|mono dev|On main: cline checkpoint session=session_1792191414107_tm1kg run=6
+5a9b7ed0e41d5a8f3a5def3d55cfaafd4ba82a6e|2026-10-21 11:28:46 +0300|mono dev|cline checkpoint session=session_1792571261104_3ptc0 run=2
+721bd4a12b699d71d1c5ecded386e6274245633f|2026-10-17 10:12:11 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=6
+799b576985925ceb0dda55ba9234d8bf49d0fc03|2026-10-21 09:51:25 +0300|mono dev|cline checkpoint session=session_1792564317201_fb7ny run=7
+7b1b27b96475141c50521809d69af94e0a3d3a47|2026-10-18 12:19:11 +0300|mono dev|untracked files on cline checkpoint
+951b28876721604385a74cb5d2f8ad843f1a8c88|2026-10-22 18:48:17 +0300|mono dev|index on main: 05c7a9e rewrite ai-widget.tsx: modern chat UI style Intercom/ChatGPT
+9d1bf1c6954fc8e5f96d9dfa24634fadd52f30a5|2026-10-21 19:11:53 +0300|mono dev|On main: cline checkpoint session=session_1792598557468_6y85o run=4
+c99b11593d1868f2cb6acdd41f65fe57f82e2990|2026-10-15 17:34:06 +0300|mono dev|untracked files on cline checkpoint
+e71b055e509838f259df730feee95d6b1e01b6ad|2026-10-15 16:47:37 +0300|mono dev|index on main: 0fa7437 feat(agents): динамические hero-заголовки — 5 вариантов, ротация по дням
+171cb7f85a6ffeb91f73a69a65950d98bcdd9518|2026-10-15 15:40:06 +0300|mono dev|cline checkpoint session=session_1792067993245_mae0i run=1
+329c13ea3fdfc08589585f8bac66ed05517bfa25|2026-10-20 18:03:16 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=9
+6d9c0b56a61c3e6632a707949a68aa82eb3c4815|2026-10-20 12:38:37 +0300|mono dev|index on main: 91b4690 feat(i18n): English /en/agents landing, cases, and 301 /ru/agents
+911ca444062e3f00e2462495d06d9c8be3235076|2026-10-17 17:46:46 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+9b1cc347f463d7cb737ef95a2defb92263e664fe|2026-10-20 09:58:48 +0300|mono dev|untracked files on cline checkpoint
+b09cb72d6d9d37d129a5d6cdee8de41392659075|2026-10-21 09:32:37 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+c39c5b55d723c0c1b6bb5f85156053b76cb53b65|2026-10-20 22:52:38 +0300|mono dev|untracked files on cline checkpoint
+de9c95aae254bbabb07ac134d20acbf8ff392639|2026-10-20 17:59:29 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=8
+eb9c350aa05cf31eb6d5e71ed4a867dae6e819a3|2026-10-17 15:04:45 +0300|mono dev|cline checkpoint session=session_1792222995295_vy0ml run=2
+069d15685f858ea034641a54b3f815c9e05a16a6|2026-10-23 11:14:04 +0300|mono dev|index on main: 31b3d05 fix(agents): полное восстановление страницы /agents
+129d54d63b26dea490d787cabb8cbf766c181ea2|2026-10-17 01:58:59 +0300|mono dev|On main: cline checkpoint session=session_1792191268472_ktyx4 run=2
+311d83f7207173655cd00fbfbefd2d667b3557bb|2026-10-21 14:35:32 +0300|mono dev|cline checkpoint session=session_1792570781714_0woor run=6
+5b1dbd7c975316c637656aa4251298740edf8485|2026-10-21 15:50:08 +0300|mono dev|index on main: ddfeaee fix(developer): типы и сборка; feat(demo): хаб демо
+7b9d93c3104019dd1810de8eb6d4b42c6ba39622|2026-10-18 12:13:44 +0300|mono dev|On main: cline checkpoint session=session_1792314584567_xkis7 run=2
+7a1df23c5d772dc703958e77e8b506b95cbf2d16|2026-10-21 09:57:14 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+8c1db9754d493bb1cb3316b948b4e53f37e5d213|2026-10-20 12:07:49 +0300|mono dev|untracked files on cline checkpoint
+939d57c9051fa199b9a0a1b9c91c92ca61fc699a|2026-10-22 11:07:37 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=9
+949d8d593893f239466e0957829a06ef519e8925|2026-10-17 02:20:38 +0300|mono dev|untracked files on cline checkpoint
+a41dd8b712303229a80bef0099c85f823fe7ffa7|2026-10-21 09:32:37 +0300|mono dev|untracked files on cline checkpoint
+d01d2b395726e49cfbf6db76cbcc740b63e258fc|2026-10-16 22:26:55 +0300|mono dev|untracked files on cline checkpoint
+d21d31f493950475668b5b61cb327623f6bfb924|2026-10-17 02:17:21 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+e21de7c02c1548b218b81560ff6ee03bab5f2cbb|2026-10-21 19:12:54 +0300|mono dev|index on main: b158393 Add AI widget (chat-concierge) to mono theme - dark editorial with glassmorphism effect
+ed1ded39da7dbffb10925ae294cb2dae987cb0ba|2026-10-21 13:17:09 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=13
+ee1d6461ed630f943318224f3db665aabc1b9e53|2026-10-20 16:50:02 +0300|mono dev|index on main: 91b4690 feat(i18n): English /en/agents landing, cases, and 301 /ru/agents
+391e2cf603010d40168defb45faddb8b128de74a|2026-10-12 12:50:12 +0300|mono dev|index on main: d229ee0 chore: ignore local dev helper start-server.cmd
+469e1d47bff48ded3f68457006738f2e010e314d|2026-10-21 13:38:44 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=14
+619eaa903d89d1bfad0686eb1edbef3ed24a26a2|2026-10-12 11:04:29 +0300|mono dev|untracked files on cline checkpoint
+6b1e71842e314d250382c739e7e398652a4c1940|2026-10-17 02:03:15 +0300|mono dev|On main: cline checkpoint session=session_1792191414107_tm1kg run=2
+6c1e8ceb898690d3966b2e585927a595fc1eb925|2026-10-22 23:05:53 +0300|mono dev|untracked files on cline checkpoint
+721e3be10e242de41d09da355e71a6a4e7185711|2026-10-18 15:59:46 +0300|mono dev|untracked files on cline checkpoint
+909e5f29a550a3abe3f168858aaab6292a411fc6|2026-10-15 19:29:22 +0300|mono dev|untracked files on cline checkpoint
+e61e460d712f864d75c7f025a99d35676a299614|2026-10-17 01:54:41 +0300|mono dev|cline checkpoint session=session_1792191268472_ktyx4 run=1
+f71ef180915578c81af0f7092d0b0361916b0183|2026-10-21 19:50:59 +0300|mono dev|cline checkpoint session=session_1792601445309_otdq7 run=2
+fb1ed32461ae58d078df9321d2c78dab3ff176a2|2026-10-21 13:12:49 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+1b1f9ae46a3a6fa084a63369eb7df069db7639fb|2026-10-12 12:33:13 +0300|mono dev|untracked files on cline checkpoint
+351fbdda27b62c68a746d7a50e3b36edc983253e|2026-10-12 11:12:31 +0300|mono dev|untracked files on cline checkpoint
+549f9b012239c5d278e5463e67d6889c30d1d2d0|2026-10-15 15:34:52 +0300|mono dev|cline checkpoint session=session_1792067682048_9lipv run=1
+5a1fe5a1f14812ec6a967c044d60c5e8b34dbfe6|2026-10-21 10:42:16 +0300|mono dev|untracked files on cline checkpoint
+5e1fefde56858904d2dc4001b637c74135ca39a8|2026-10-17 18:26:20 +0300|mono dev|untracked files on cline checkpoint
+7c1fe4ba5e822f3aa12f0d31edc6739731cf97ba|2026-10-17 02:35:26 +0300|mono dev|On main: cline checkpoint session=session_1792191414107_tm1kg run=5
+9c1f4e4f6d99133e69502bf40ee17c1f517a8d16|2026-10-12 14:03:23 +0300|mono dev|cline checkpoint session=session_1791800816864_ym3ce run=2
+a31fd19ec9ce93af78211e7f43fe0945ab877d24|2026-10-17 10:11:16 +0300|mono dev|On main: cline checkpoint session=session_1792191268472_ktyx4 run=4
+b31f0864a65a23ea6a76c777a1610f90e3e02934|2026-10-21 14:00:56 +0300|mono dev|On main: cline checkpoint session=session_1792580453887_0gqvs run=1
+bd9f58b101451e447b4b0e8c2a097b88f58b90ac|2026-10-21 14:34:32 +0300|mono dev|On main: cline checkpoint session=session_1792570781714_0woor run=5
+c99f1b5a55df9e4b9514e2aa4877ba9d0f3b480f|2026-10-15 17:21:20 +0300|mono dev|cline checkpoint session=session_1792074061237_2zktu run=1
+d09f654dc19e7fab9d8b79b9e266a8e6c62b146f|2026-10-17 10:19:16 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=9
+d39f61c64925f3254724608395ab969d33d87354|2026-10-21 10:03:42 +0300|mono dev|index on main: d52c7e8 feat(agents): кнопки Telegram и WhatsApp в блоке заявки
+d51f39db3c74b2557ad8f1f601681c88c77b0c59|2026-10-18 12:08:49 +0300|mono dev|index on main: bf52667 fix(agents): убрать дубли с главной в кейсе support-furniture
+ff9fa0d6cb1e5a6f7b122400500c4c6be6aed767|2026-10-15 15:51:10 +0300|mono dev|cline checkpoint session=session_1792067588586_lkaso run=2
+28a06a179bffe4266fcbe29e214c0c3767285986|2026-10-09 16:56:26 +0300|mono dev|index on main: f413d29 feat: rework free-audit CTA copy and add audit nav entry
+3ea03b86f2d8d084787c6096e32556ace223ad2e|2026-10-20 17:41:34 +0300|mono dev|untracked files on cline checkpoint
+42a0094034f6f61427001797938b44dbd372acf1|2026-10-12 11:37:08 +0300|mono dev|index on main: 709206e refactor(ui): унифицировать логотип — mono. / [раздел] на всех страницах
+4920e7238f9c168704221bd84e0291343d37d28a|2026-10-21 15:22:18 +0300|mono dev|index on main: ddfeaee fix(developer): типы и сборка; feat(demo): хаб демо
+512059a22f647a762228f19fa40847ddc3dfdea7|2026-10-15 16:47:56 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=3
+5a20a6c8b2bf78768d805819f92dd1ea4250ea12|2026-10-21 14:15:40 +0300|mono dev|cline checkpoint session=session_1792566219805_aa0az run=8
+66200fc1d4b3c4526d1bb7ad131d000fb46f3e49|2026-10-12 11:04:04 +0300|mono dev|cline checkpoint session=session_1791791575310_8gpw0 run=2
+84206bac2341b894cd34ceaa7a5f9e321876ac73|2026-10-21 09:32:00 +0300|mono dev|untracked files on cline checkpoint
+9220a3351401d092340ca23409419d47d0c8fd28|2026-10-15 16:24:30 +0300|mono dev|cline checkpoint session=session_1792067682048_9lipv run=2
+a0a01ccadc557ea114c5cafcbf763da571e13fae|2026-10-21 11:27:43 +0300|mono dev|cline checkpoint session=session_1792571261104_3ptc0 run=1
+a6201afd0c496fdac9f6ac51bcbc43194e6901bd|2026-10-11 10:58:27 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=22
+f9a067f653dc3f77acea60a8c3d3d2dbdf84d203|2026-10-15 17:20:56 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=8
+fca0a236214c012ea85ba30cfb1adccae5f24eb2|2026-10-21 10:35:40 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=1
+0b21667e37a915b9208ba7e3340afb2c54e12651|2026-10-21 14:15:39 +0300|mono dev|On main: cline checkpoint session=session_1792566219805_aa0az run=8
+17a1e316df8ae4e1a9da735e8ad21ad9162a8ff9|2026-10-16 22:58:35 +0300|mono dev|On main: cline checkpoint session=session_1792178127448_0y5f8 run=4
+2ea1dccd996e419cee091d57c5c527e14b7d73ba|2026-10-15 17:41:08 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+39a1a294cc39c58a1f646c5608401340ff57bf35|2026-10-15 16:47:38 +0300|mono dev|untracked files on cline checkpoint
+5fa1e156ace684d9284edb910e19be09425009e4|2026-10-17 02:19:09 +0300|mono dev|untracked files on cline checkpoint
+60a1a2cb251e4137681ef5b8538c31e2fd9829c3|2026-10-09 19:20:05 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=5
+61218abfaa34ad3c316c6d2c5c0e4e9630dd2af0|2026-10-21 20:13:17 +0300|mono dev|On main: cline checkpoint session=session_1792601445309_otdq7 run=6
+65215acbbfe28404683bcd4afe5afe035c1ae8c0|2026-10-21 19:08:25 +0300|mono dev|untracked files on cline checkpoint
+6aa130177dfb8285f572247125fdf07cab493f00|2026-10-16 22:15:34 +0300|mono dev|index on cline checkpoint
+88a1d5cf7db723244c5470bd82b3d9c707ee3e3a|2026-10-15 19:18:38 +0300|mono dev|untracked files on cline checkpoint
+d721d3019b6eb096431d2767d6d4d1412a461d8e|2026-10-20 17:50:00 +0300|mono dev|untracked files on cline checkpoint
+ef21295a196678c133c7c5351aa20932f7aea5a0|2026-10-22 19:25:26 +0300|mono dev|cline checkpoint session=session_1792684094922_8a5vr run=4
+1322455b5f2654dfbde17da9d02e1b1c45190869|2026-10-20 16:50:16 +0300|mono dev|untracked files on cline checkpoint
+28a21a688948dea05ff7f233ac57502d82c3e666|2026-10-21 09:57:01 +0300|mono dev|On main: cline checkpoint session=session_1792526107989_xzn9e run=5
+2e22ab3de590303bd9fd7cd5c021fc3582d60ef9|2026-10-18 11:06:59 +0300|mono dev|cline checkpoint session=session_1792309625215_vjlin run=2
+52a2b16b1a30be9d7875cbc0b6c00fc28b0979c2|2026-10-17 18:12:49 +0300|mono dev|On main: cline checkpoint session=session_1792249964997_swfss run=1
+5d22f6ea653e1c25ec1246d7a3fe785f5e800297|2026-10-20 22:43:44 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=19
+6422af23e2816fb94d1c7feaed87070f4d43f8de|2026-10-20 18:20:30 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=10
+92a2d7fc14c7d3be26548db24ebf4920bf63d1a9|2026-10-11 10:58:46 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=23
+96a26d2e784528c39aa6af870d6bd1408220f879|2026-10-22 11:23:07 +0300|mono dev|cline checkpoint session=session_1792602132002_ekfn8 run=10
+9a22888b8ecbd26d97fea73b0188ae3edb86d522|2026-10-20 17:50:00 +0300|mono dev|index on main: 62672e2 refactor(agents): очистить главную от технического шума, фокус на болях и результате
+9ba2ded342fbebbce09efc1a742089b15deb22d3|2026-10-21 11:30:26 +0300|mono dev|On main: cline checkpoint session=session_1792571261104_3ptc0 run=4
+ab226fd8ffd1b1c0b8823c034e02e175b4ce5d7d|2026-10-22 11:07:38 +0300|mono dev|cline checkpoint session=session_1792602132002_ekfn8 run=9
+bda236805fe7d97691c7545f6c23ea9c94a2a34c|2026-10-12 12:33:12 +0300|mono dev|On main: cline checkpoint session=session_1791712898156_qkf7j run=6
+d2222fd55a5902837352c0789b73fe5c0b855074|2026-10-17 10:22:21 +0300|mono dev|index on cline checkpoint
+dca246ba80a46837e807f1ec0e6b663760225a50|2026-10-21 14:00:34 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+eb2219929ba4e6568b98c94f1b6493e1e2840a57|2026-10-15 16:48:00 +0300|mono dev|index on main: 0fa7437 feat(agents): динамические hero-заголовки — 5 вариантов, ротация по дням
+1823ce8266831947e66d4ad4bc74d441bf26aac4|2026-10-21 11:34:05 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+25234f72c4fd0c4dea31960a6c2d63c6630ef26a|2026-10-15 15:40:05 +0300|mono dev|untracked files on cline checkpoint
+592321c5d96212d4f0371a68765079c4dc2f09c4|2026-10-21 14:11:33 +0300|mono dev|index on main: a89ed83 fix(demo): статическая сборка; chore: настройка impeccable и возврат Inter
+69a39445b82dbdad69dc8ea5d12548f9cdd5eabb|2026-10-21 10:35:22 +0300|mono dev|index on main: 559c31f fix(blog): рендер markdown без next-mdx-remote
+70a3c57a3303ff33be7e3e18e31303ebd536093e|2026-10-17 15:01:42 +0300|mono dev|untracked files on cline checkpoint
+7a23074876bdf5993f3b1c8447c9f80c362da064|2026-10-20 14:05:18 +0300|mono dev|cline checkpoint session=session_1792480471502_fnftz run=3
+c8a34626b693168908a26e728acd1a10694895ee|2026-10-15 17:20:52 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=8
+d0232a782fff336551686d4c24493887e73426b1|2026-10-21 11:09:55 +0300|mono dev|cline checkpoint session=session_1792566285755_av83e run=3
+d7a3d156097b98cfb29ad27a8fdd2e1fb3e7d544|2026-10-20 10:14:34 +0300|mono dev|untracked files on cline checkpoint
+d3a3182e5a047cf2ad37d6abbaf8c27156013b4b|2026-10-20 22:20:26 +0300|mono dev|index on cline checkpoint
+e9a325a73ea4ae685966320bb89d1851b8b19833|2026-10-21 09:32:53 +0300|mono dev|untracked files on cline checkpoint
+1a24ff9098948c6a5cb282198cbbb5018a7ba273|2026-10-21 09:57:14 +0300|mono dev|cline checkpoint session=session_1792526107989_xzn9e run=7
+1aa45c23020fbf6db314312c123c85c9bb1b01b8|2026-10-09 16:06:45 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=1
+2f2425ad4f41423a30b905228c3374231086cae0|2026-10-09 16:56:27 +0300|mono dev|untracked files on cline checkpoint
+8524105c99952b156a7f16835583385721adb385|2026-10-17 19:51:34 +0300|mono dev|On main: cline checkpoint session=session_1792253590649_iul99 run=3
+9a2416f12e0b7359f58049be2676ce09fae0591f|2026-10-15 17:59:20 +0300|mono dev|index on main: e7fbb92 fix(agents): email как кнопка с иконкой Mail в блоке заявки
+c424a4aa9c201ad42d0d8eeaf06270b29d5c5466|2026-10-15 17:59:21 +0300|mono dev|cline checkpoint session=session_1792073536541_jpydd run=4
+d5a4951c19983ca921e44cc0bcc80e730a1d4331|2026-10-21 14:22:23 +0300|mono dev|index on main: 8592607 fix(demo): валидная страница и сборка; feat(ka): инфраструктура локали
+d7242e15a72c7435efc9d8ca290be5f63035b857|2026-10-17 17:23:41 +0300|mono dev|untracked files on cline checkpoint
+dea44d8fd4d2446a5cdf85a1c2e12378770d3bba|2026-10-16 21:19:50 +0300|mono dev|untracked files on cline checkpoint
+09a56b5e92547c659b4d938c18ce106a43224723|2026-10-17 19:13:24 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+0c25f19fc9ce86755f068ae17022b4fe2423569f|2026-10-21 10:42:15 +0300|mono dev|index on main: 559c31f fix(blog): рендер markdown без next-mdx-remote
+36a55b79af2a373010255e303f84e2e2285ee471|2026-10-17 10:22:21 +0300|mono dev|cline checkpoint session=session_1792191457784_uw3xh run=5
+42250e625ed5cbc4b48defb31f11511bb4a0f339|2026-10-15 17:32:52 +0300|mono dev|untracked files on cline checkpoint
+4625c7843e03eeb22024bf15598c32fc17f9a724|2026-10-21 10:04:51 +0300|mono dev|On main: cline checkpoint session=session_1792566285755_av83e run=1
+61a5a7fb5c21badc25576150fae79cd45c8c13e2|2026-10-15 15:34:17 +0300|mono dev|cline checkpoint session=session_1792067637818_8k2iq run=1
+72a5f96cf3f395d5a6518d2f7fb4752b5f321522|2026-10-17 18:26:38 +0300|mono dev|On main: cline checkpoint session=session_1792250453850_rdwl0 run=3
+84a56ed17032a6cb5b7b04eea4c78554b74737d0|2026-10-20 16:50:15 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=6
+a625f61ee128d18396e284a2a3b376e80d5178b4|2026-10-15 17:21:40 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=9
+b6257c5f0d0f501f0291c0910eac0cec7a98da46|2026-10-15 17:21:11 +0300|mono dev|cline checkpoint session=session_1792074061237_2zktu run=1
+ba25dcb6aa08b26b63efe80e71070e422ba28bbb|2026-10-18 12:19:08 +0300|mono dev|index on main: 3de1649 fix(agents): убрать дубли с главной в кейсе support-furniture
+c6a51342ce04534c273d81f4e54f9c874d365233|2026-10-17 14:40:50 +0300|mono dev|untracked files on cline checkpoint
+3ca6f33897292911e34ff8f9b21b86dae0db08c4|2026-10-10 12:49:49 +0300|mono dev|untracked files on cline checkpoint
+55a6c75abf0b8118c8bd015cf89ec3d3d0b57992|2026-10-15 16:47:52 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=3
+59a65a1db973c492de4970d5894f07ff710ccd2e|2026-10-23 11:21:41 +0300|mono dev|index on main: 59760c9 fix(ui): выравнивание контейнеров 1100px, фикс overflow, чистка мусора
+6926cbf5a3aea03876bb5aa3f99b2e546f53c421|2026-10-21 11:34:06 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=26
+a4a69ab4c9213b451c5c3f17f706c19f50f91cd8|2026-10-09 14:11:00 +0300|mono dev|cline checkpoint session=session_1791542405146_mr075 run=2
+c8a635dca04a85b0d6b7cf459410a802c7529c27|2026-10-17 10:43:20 +0300|mono dev|On main: cline checkpoint session=session_1792222995295_vy0ml run=1
+db26feeb970de91b7098d29c3e023cb2c2d6a6e2|2026-10-21 11:09:26 +0300|mono dev|untracked files on cline checkpoint
+02a7497ec9ff8cdeb33254a54ffcebf7bcab47b8|2026-10-22 19:25:25 +0300|mono dev|untracked files on cline checkpoint
+2ca71510f2ece29fee6cd3c468d917e18ad78931|2026-10-21 19:32:09 +0300|mono dev|On main: cline checkpoint session=session_1792598557468_6y85o run=6
+2e27c034d34e75b1ef48d9f4c1fcb85e2e34da8c|2026-10-21 10:54:36 +0300|mono dev|index on main: 7118153 feat(developer): редизайн в стиле /agents
+4da76c8186cc8f212a84b536cca9e9e6cd4757d5|2026-10-20 22:48:03 +0300|mono dev|cline checkpoint session=session_1792525679411_nydc3 run=1
+5127fb07dbb76447115177a7fec2576d3f1f8650|2026-10-17 17:53:32 +0300|mono dev|untracked files on cline checkpoint
+5e27dd7db54437b45ce94543aa361b425671c70c|2026-10-15 22:24:06 +0300|mono dev|cline checkpoint session=session_1792087891524_q5j8y run=3
+aca7f0f5f4466a0ce1e28621c99202e84a8c67cc|2026-10-15 18:56:31 +0300|mono dev|cline checkpoint session=session_1792079071223_um4sm run=2
+f2a7744adb55753dce2bdc1d1537e17d752aa011|2026-10-20 21:24:08 +0300|mono dev|cline checkpoint session=session_1792520429177_o3i12 run=2
+1428acc65791b30931955d23e4fc4f4633a3b79b|2026-10-21 19:30:58 +0300|mono dev|index on main: cf66486 Add AI widget (chat-concierge) to mono theme - dark editorial with glassmorphism effect
+18a8dc173ae7bbe60b450bf0483f1bfd572289b7|2026-10-21 14:00:56 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+3328392ee30f6d76f472c932b4ff441308df3342|2026-10-20 22:43:44 +0300|mono dev|untracked files on cline checkpoint
+5b28253b7549b872d71518bd0e1d99a74bf3e54f|2026-10-15 16:50:30 +0300|mono dev|index on main: 0fa7437 feat(agents): динамические hero-заголовки — 5 вариантов, ротация по дням
+7b2865f96531b1bc0ee90cad267bbf49a0feeefe|2026-10-21 14:39:06 +0300|mono dev|index on cline checkpoint
+90a8459a7d87fd5f18ef46399a997b9b8945a232|2026-10-15 15:34:52 +0300|mono dev|index on cline checkpoint
+9228537c7e8ee6ca15ce6a4028b63f20a3f20ad4|2026-10-18 10:47:10 +0300|mono dev|index on main: 62ec901 fix(agents): выровнять плашки-шаги в блоке RAG vs Jev
+b0283ad73d43c21be353440f074394b8580c9fde|2026-10-18 18:04:27 +0300|mono dev|cline checkpoint session=session_1792335863101_hi31q run=1
+b328687f2a99498f8d9fb69bbe26dea22c8c801b|2026-10-21 11:34:18 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=27
+cb28cb378c329968a4bbcec9238a6d89deb76c04|2026-10-17 19:54:40 +0300|mono dev|On main: cline checkpoint session=session_1792250453850_rdwl0 run=8
+e228bac572b890f254c1813f77e4bea01520f2de|2026-10-17 02:09:40 +0300|mono dev|On main: cline checkpoint session=session_1792192173928_i5hml run=1
+e12833b23455e7e9fcb32886c2bf8ad4ddf3172d|2026-10-09 15:10:36 +0300|mono dev|index on main: e634558 feat: unique case previews
+f1280cad04d570613e680d538e080e792120448f|2026-10-20 16:50:51 +0300|mono dev|index on main: 91b4690 feat(i18n): English /en/agents landing, cases, and 301 /ru/agents
+33a99b52876558592464f9e1a2b6b14edc138d52|2026-10-18 12:13:45 +0300|mono dev|untracked files on cline checkpoint
+4529c9594cebd07ce706878e95a335de408ea48a|2026-10-20 14:05:11 +0300|mono dev|untracked files on cline checkpoint
+4f29bbf14c3a21536166162c34a617188a3a76fb|2026-10-20 09:58:49 +0300|mono dev|cline checkpoint session=session_1792424812899_27slf run=2
+52a9d1e44eb4a1ef2f4cd07e2bf4768eaf2c4e70|2026-10-20 10:22:40 +0300|mono dev|index on cline checkpoint
+78293f3901df548737750df63413dba89e81f9cf|2026-10-20 23:24:21 +0300|mono dev|untracked files on cline checkpoint
+7d2979284eeb744f0ee8dd191b18f845694c5ed9|2026-10-16 22:58:37 +0300|mono dev|cline checkpoint session=session_1792178127448_0y5f8 run=4
+8029590b82cbf7f7ecad0fdb31a9ad98a83cdfc2|2026-10-22 23:05:53 +0300|mono dev|cline checkpoint session=session_1792687109554_39x4v run=4
+98a927c423062112330cd0d2d2036bd107aa18aa|2026-10-17 10:20:50 +0300|mono dev|index on main: 9d8abf0 fix(agents): рефакторинг превью marketplace-analyst — отступы, данные, детали
+a3a997095131b772202e4023763dffbacd827228|2026-10-16 22:48:13 +0300|mono dev|cline checkpoint session=session_1792174783377_ywp2g run=3
+b329a59b9d8d8f519af5feba03d06e0505d2b2d9|2026-10-18 11:06:59 +0300|mono dev|untracked files on cline checkpoint
+baa95cc99cc0eaaba9c2ba203e34e74becc136d6|2026-10-21 10:50:34 +0300|mono dev|index on main: e080473 feat(developer): целевая страница для гестхаусов с прямой бронью
+d22952c2b9d819de1c0875a02f1a1058069bbebc|2026-10-12 11:18:17 +0300|mono dev|untracked files on cline checkpoint
+d9a9c189076ea75cdd69df946e03af34c23a7711|2026-10-17 10:14:20 +0300|mono dev|index on main: 9d8abf0 fix(agents): рефакторинг превью marketplace-analyst — отступы, данные, детали
+ff290c6f3a5a18e2550f88fdcc53900dd500aeea|2026-10-20 16:50:51 +0300|mono dev|cline checkpoint session=session_1792480471502_fnftz run=4
+082a793517b7197bd37d86fc385d6bab96622da6|2026-10-12 12:53:23 +0300|mono dev|cline checkpoint session=session_1791712898156_qkf7j run=7
+09aa1d49ff31dccfe466b2079a85ebc48b284c5f|2026-10-15 17:20:56 +0300|mono dev|untracked files on cline checkpoint
+22aa3ddef9c21d87e7cbd9ac2fffb22d9ed3f35b|2026-10-16 21:19:50 +0300|mono dev|cline checkpoint session=session_1792174783377_ywp2g run=1
+6aaa74d90acbbca0d07a931a6972360cc939100c|2026-10-21 11:34:05 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=26
+75aa56d7378114928542fc1c05dfa730a496d66b|2026-10-15 17:32:51 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+852ac4aea36172e19076f934212322cee125a35d|2026-10-19 19:17:11 +0300|mono dev|cline checkpoint session=session_1792425926750_ihw6u run=2
+b2aa301647ea9b1a27e5e208258809d90a4928e2|2026-10-22 11:31:49 +0300|mono dev|index on main: cbc6003 fix: removed garbage text from page.tsx start
+c52aac13d535fc1b0ef6c73ef6df0254d69cee07|2026-10-17 16:37:20 +0300|mono dev|untracked files on cline checkpoint
+d2aa0768a109a90f849ab8dede34293cbf6b7dd0|2026-10-18 10:47:10 +0300|mono dev|On main: cline checkpoint session=session_1792309625215_vjlin run=1
+d9aac50a16e21305d01a59acd5b6ea1c9d29e74d|2026-10-21 19:30:58 +0300|mono dev|On main: cline checkpoint session=session_1792583366448_dt9f8 run=9
+dfaa0183e5924b7bae76bce589a7b2f201d84654|2026-10-18 12:09:49 +0300|mono dev|index on main: bf52667 fix(agents): убрать дубли с главной в кейсе support-furniture
+122b2b4a2cd4cea57c9a76d4e95b26eb0239bb07|2026-10-19 17:28:30 +0300|mono dev|On main: cline checkpoint session=session_1792411271416_ibn12 run=2
+2f2bdaf7b3705222c53197d3dd0aefddd14c94ad|2026-10-15 17:59:20 +0300|mono dev|On main: cline checkpoint session=session_1792073536541_jpydd run=4
+312b1e21007a22248c4fbf22386cd210604e4005|2026-10-21 13:40:09 +0300|mono dev|cline checkpoint session=session_1792571261104_3ptc0 run=6
+3a2ba853a414b5cd6656a340376e538a2c927746|2026-10-15 17:12:25 +0300|mono dev|cline checkpoint session=session_1792073536541_jpydd run=1
+96abf1342759bc648f38ffbea136fb12ffb347b1|2026-10-18 12:08:50 +0300|mono dev|untracked files on cline checkpoint
+972b561de12e785af68ca018a245f2607a7ec99b|2026-10-15 17:34:05 +0300|mono dev|On main: cline checkpoint session=session_1792074836013_38gcr run=1
+baaba1e6c94bff6194b2a3b1009c872f6e93a7b6|2026-10-15 15:40:05 +0300|mono dev|index on main: c0e80c8 fix(mobile): отступы, hero, ROI, таблица, кейсы, форма, footer
+cbab1fa5081c2c7e18472e7dab2e2c3ac099d2b2|2026-10-18 15:59:46 +0300|mono dev|cline checkpoint session=session_1792314584567_xkis7 run=5
+f4ab9f2b7c7c446658549cec749fe1020b7b65c4|2026-10-10 15:47:13 +0300|mono dev|index on main: e03aee5 feat(agents): раздел AI-агентов — кейсы, экраны, превью и лид-форма
+ff2be8e872edfd333d1b60d4a5e735e1e317d0f4|2026-10-17 19:10:56 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+27ac0c8edab67a20434677fe1fda0d1e8adf1dea|2026-10-15 17:04:43 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=5
+37ac640e921e2563a358418e961a2f79ccad0913|2026-10-19 09:30:17 +0300|mono dev|untracked files on cline checkpoint
+4aacc9dc65374dafc8e4d684f1c8e1ddd6b7751b|2026-10-21 11:19:44 +0300|mono dev|cline checkpoint session=session_1792570781714_0woor run=1
+512c8744dcb34a617b007ad9f61de1ee9d05ea89|2026-10-21 19:08:25 +0300|mono dev|cline checkpoint session=session_1792598557468_6y85o run=3
+5bac13b1d3a195d32b0d129b17b053954e6feaf1|2026-10-28 22:17:29 +0400|mono dev|?chore(payments): убрать интеграцию Confirmo
+622ca051b449b578bc048bc0b39227a047a742f6|2026-10-19 09:39:08 +0300|mono dev|cline checkpoint session=session_1792335863101_hi31q run=6
+67ac12a05eae34bcc9021be21d93b798a3980c40|2026-10-12 11:25:53 +0300|mono dev|untracked files on cline checkpoint
+7eac49a537d9040d2921f99470d78d32e2a8b893|2026-10-15 16:48:06 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=3
+7f2c12dda5a5ae22981e050656630fef6c0dd790|2026-10-21 18:59:31 +0300|mono dev|On main: cline checkpoint session=session_1792583366448_dt9f8 run=6
+9d2ccabb30676530883ac7819cbb8d001883f5cd|2026-10-21 15:50:08 +0300|mono dev|On main: cline checkpoint session=session_1792583232107_zzxeq run=2
+aeac5783de937fe3996677524224f1974d756aa2|2026-10-19 19:05:31 +0300|mono dev|cline checkpoint session=session_1792425926750_ihw6u run=1
+cf2cec06e965c752890db630f18f54288e631ab1|2026-10-15 17:21:02 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+d7acf68b65474464319da7f5a12a94748f0b95bd|2026-10-15 15:34:13 +0300|mono dev|untracked files on cline checkpoint
+fb2c8c5230e5b28a5256aef47611842e1f7bc9d0|2026-10-15 22:24:06 +0300|mono dev|index on cline checkpoint
+06adc25934812d51606452a7aec8f0d946059ae1|2026-10-16 22:58:11 +0300|mono dev|cline checkpoint session=session_1792178127448_0y5f8 run=3
+1a2ddef0270694b03e68a00518a794fc09a8e4e0|2026-10-18 12:27:51 +0300|mono dev|index on main: 3de1649 fix(agents): убрать дубли с главной в кейсе support-furniture
+362d6ac6c084053b30c49304fc9a3c583035f89f|2026-10-21 10:56:21 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=7
+45adfdcf345c00c4094cde387a74d031fb324af0|2026-10-21 10:35:40 +0300|mono dev|untracked files on cline checkpoint
+4dad6b4fb71ad7847de4a754f6a86a7d8ee0827a|2026-10-15 17:20:55 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+522d76b5c5e2c480e2977f1efa5a25041c4c4965|2026-10-17 10:14:21 +0300|mono dev|untracked files on cline checkpoint
+8dadf892a01d687f2cf14261d83b63f3624973f4|2026-10-17 10:20:50 +0300|mono dev|On main: cline checkpoint session=session_1792191414107_tm1kg run=7
+c6adcbd19655e615f9218604c4e71a367987006c|2026-10-15 18:44:42 +0300|mono dev|cline checkpoint session=session_1792079071223_um4sm run=1
+c7ad4c7da6b16d9052f632f4e76c45b6aa2dbed9|2026-10-17 17:46:47 +0300|mono dev|untracked files on cline checkpoint
+f5ad0443d146f3f1eec866dec3c74a6e84aae029|2026-10-15 17:14:02 +0300|mono dev|index on cline checkpoint
+2dae3e595b4d0ac62953678928e6f218d0cf3c69|2026-10-21 09:49:39 +0300|mono dev|cline checkpoint session=session_1792564317201_fb7ny run=6
+3aaea85322f0398c5173bc5eb4ca37e3effc96b2|2026-10-20 22:43:44 +0300|mono dev|index on cline checkpoint
+42aecf423aec9d609cc5a9329116f0894cea4eed|2026-10-20 22:52:38 +0300|mono dev|index on cline checkpoint
+6f2e48b9bb79b27e0dbfebf3203300503bf8a8fc|2026-10-22 13:49:30 +0300|mono dev|untracked files on cline checkpoint
+7eae81283e92066d847259fbe37e5432036871be|2026-10-21 10:37:12 +0300|mono dev|On main: cline checkpoint session=session_1792566285755_av83e run=2
+862e82cd096b68337ff54a5eec04b16a3baa62dc|2026-10-21 11:34:18 +0300|mono dev|untracked files on cline checkpoint
+8aae38a1548c62e4a97a45e31ac11c25d7aeffbe|2026-10-21 13:12:50 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=12
+a62e167af5eb18944742e5603ef78767e3a10116|2026-10-21 11:19:44 +0300|mono dev|untracked files on cline checkpoint
+ac2e0c8380e56d39e58438e9a0cbde01c5c0cb80|2026-10-21 10:01:58 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=23
+c42ecb168881a7c9554637bd7e1c1bceb9321f70|2026-10-17 02:30:24 +0300|mono dev|untracked files on cline checkpoint
+c42eaa1625b64b2391d8f9efe37c6995679b88bf|2026-10-17 02:06:09 +0300|mono dev|untracked files on cline checkpoint
+252f38281385ad06c17fa9cf65c73d4859848ace|2026-10-22 22:57:03 +0300|mono dev|untracked files on cline checkpoint
+45af72c759e2fa96462e77b426a58b15932ebb5a|2026-10-27 06:16:23 +0400|mono dev|?feat(blog): мультиязычный блог RU/EN и три английские SEO-статьи
+59afbf0f354c7ebc0511a5507662d30df2993790|2026-10-21 11:21:34 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=10
+7e2f6b227cbea2a98f58ffcef9b81847edc4de5a|2026-10-21 11:32:41 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+982fdbba8b42ae277eef57bf8aedf09ba6815711|2026-10-20 14:05:11 +0300|mono dev|index on main: 91b4690 feat(i18n): English /en/agents landing, cases, and 301 /ru/agents
+af2fd545882269f6ed0a8c2aa3885618fc14eec8|2026-10-21 20:19:31 +0300|mono dev|index on main: ab1f87c fix: AI widget layout - input positioning, glassmorphism effect, design improvements
+b2af6c015ed03f84339ed25ce268877f35b18af9|2026-10-17 02:19:58 +0300|mono dev|cline checkpoint session=session_1792192173928_i5hml run=3
+b62f581b6c335f78c71a066a8c41082d9ec75e5b|2026-10-22 13:14:45 +0300|mono dev|index on main: ec62bd8 fix: resolved page.tsx garbage text and updated site.json texts
+c8af348026e2664458b604ea0c0e37c901bd063f|2026-10-20 10:11:55 +0300|mono dev|untracked files on cline checkpoint
+ccaf08f8edf806932c6fb02417c07bc45c263af5|2026-10-17 10:11:41 +0300|mono dev|untracked files on cline checkpoint
+18300652983cf0a8c6406c2ae73bdf6ac71b7885|2026-10-20 22:43:10 +0300|mono dev|untracked files on cline checkpoint
+21b01a9fa60b5728f7cb3dba890f5d798d9536f8|2026-10-21 11:32:41 +0300|mono dev|cline checkpoint session=session_1792571261104_3ptc0 run=5
+3fb07d6a891c2baaa215a7529fb0b23f3c084c34|2026-10-09 20:46:40 +0300|mono dev|feat(agents): раздел AI-агентов — кейсы, экраны, превью и лид-форма
+4330d467ec8d1bd6d70def0a1c19768fdbe1c990|2026-10-12 12:42:38 +0300|mono dev|untracked files on cline checkpoint
+58b066ceb96829a430ca9e6b1859b7113dcc6df3|2026-10-20 16:50:02 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=5
+73305bb4219b55f77800a263167a83b04ff513b3|2026-10-12 11:18:17 +0300|mono dev|index on main: c3a038d fix(agents): изолировать тему мокапов, починить светлый чат в support-furniture
+81b090fbbf1c1522667bcb559a16e63d1adfcb85|2026-10-16 22:41:32 +0300|mono dev|index on main: 75bf5ba fix(agents): закрыть блокеры аудита — consent, privacy, OG, fallback формы
+e1b0437b9144f60b09c798086d743da42d6c3b0d|2026-10-21 11:13:55 +0300|mono dev|On main: cline checkpoint session=session_1792566285755_av83e run=4
+f1b0053803dfd4324461f3034b890052f5329783|2026-10-21 20:02:14 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=1
+10b10dea92d1fda3ea0a7e87f1d0a20faaa861ba|2026-10-21 11:26:09 +0300|mono dev|untracked files on cline checkpoint
+15312ca68da4f62573d5aab61cbc291ddd41014e|2026-10-16 22:26:54 +0300|mono dev|index on main: 75bf5ba fix(agents): закрыть блокеры аудита — consent, privacy, OG, fallback формы
+4c318f83541cb8198571bfcebb6e280006fa39be|2026-10-20 22:55:10 +0300|mono dev|index on main: 5976d27 fix(seo): канон на Render, цены, 152-ФЗ и ленивые редиректы
+71317b0f9d1051299cd883d4854af7925907432e|2026-10-18 12:08:51 +0300|mono dev|cline checkpoint session=session_1792309625215_vjlin run=3
+8eb1de3fb9a1886a763cb964779e9bcfc19354bf|2026-10-17 19:51:34 +0300|mono dev|cline checkpoint session=session_1792253590649_iul99 run=3
+9a31b402de36eda331cd329ce406d96e271cebe6|2026-10-21 10:28:19 +0300|mono dev|cline checkpoint session=session_1792566219805_aa0az run=3
+a8b1a455f275e5d6adbbd8a78365374eae6ad982|2026-10-18 12:17:18 +0300|mono dev|index on main: 3de1649 fix(agents): убрать дубли с главной в кейсе support-furniture
+a9b176f5ad781e2d8708b161d0e151781a5e6c41|2026-10-18 20:12:44 +0300|mono dev|cline checkpoint session=session_1792335863101_hi31q run=2
+ae313ec6650cc426946e1e9d2763f21b9b86a815|2026-10-21 10:54:37 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=6
+b5315c3edcf0f500b5b376b303f39be823f360d4|2026-10-21 10:03:42 +0300|mono dev|untracked files on cline checkpoint
+beb125a7e7c6098d4aa88c0f0c48ea3303d1f8a5|2026-10-18 09:44:54 +0300|mono dev|untracked files on cline checkpoint
+03b21971cfc245d9ef6ab7c40fb6898eb406c560|2026-10-20 20:19:06 +0300|mono dev|untracked files on cline checkpoint
+06b24c214f578feb5b4790f4fc70edc0e17c5c73|2026-10-17 02:17:21 +0300|mono dev|On main: cline checkpoint session=session_1792192071781_k26yd run=2
+4bb296554409d13807af8fab30fd5c6f6c3b524f|2026-10-21 13:38:43 +0300|mono dev|untracked files on cline checkpoint
+4d32d2047a93fb2ee13f288359ab32c286b37aa5|2026-10-17 18:26:39 +0300|mono dev|untracked files on cline checkpoint
+70b29a25aec6164b77ccc40824eaaa2d1a9bfe21|2026-10-22 10:58:18 +0300|mono dev|index on main: d4b78a2 fix(docs): исправлена ошибка localStorage при сборке static
+9ab212e525132bb0a9416f8391ef99b0e0b73883|2026-10-17 15:04:44 +0300|mono dev|untracked files on cline checkpoint
+ebb2f69f0e03f058f2261d67a4e031aabb828dac|2026-10-17 17:29:47 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=15
+25b3b8f3a53b443661952ef82a75c7bff068fe62|2026-10-20 21:20:33 +0300|mono dev|cline checkpoint session=session_1792520429177_o3i12 run=1
+3433e36771023e020932c87b431a7c8c28f6c656|2026-10-17 02:18:40 +0300|mono dev|On main: cline checkpoint session=session_1792191414107_tm1kg run=3
+62b3c69a9d4865b34774cbf61f6ca6f28b4b0cf8|2026-10-21 09:56:40 +0300|mono dev|cline checkpoint session=session_1792526107989_xzn9e run=3
+7ab3261544a676737dfab405bd3becd1e91583c3|2026-10-17 10:19:10 +0300|mono dev|untracked files on cline checkpoint
+7fb3965a7e67a81220317748ade0b58b8eb541a3|2026-10-21 14:12:16 +0300|mono dev|cline checkpoint session=session_1792566219805_aa0az run=6
+d53303faac38e16817c711a2837f64d0b265797d|2026-10-15 10:27:08 +0300|mono dev|fix(agents): кнопки на всю ширину, короткие тексты, фикс переносов
+dcb33bd4c246439401c1902abf78617f2ef74c55|2026-10-15 21:41:58 +0300|mono dev|cline checkpoint session=session_1792087891524_q5j8y run=2
+ef3378cdc75b9602c291bcb5111ed236d7f33e2f|2026-10-21 11:13:55 +0300|mono dev|index on main: 91689e3 feat(developer): темная тема, сетка пакетов и аккордеон FAQ
+25b4bd6b710b53751c89dd05efbb10b63cf52852|2026-10-17 02:20:39 +0300|mono dev|cline checkpoint session=session_1792192071781_k26yd run=3
+3a340582d1b0414dcdc86420efc2071da1104f11|2026-10-21 14:35:31 +0300|mono dev|untracked files on cline checkpoint
+69b418066422a86812929711c4a3965bbd5de4ce|2026-10-21 21:03:53 +0300|mono dev|index on main: 44273d5 fix(docs): добавлен импорт cn
+813446e5241b62892986d94f68eb59ed9dac8093|2026-10-12 11:25:53 +0300|mono dev|cline checkpoint session=session_1791791934526_n2not run=3
+83b4acf5792f3ad2833e7c0cf0ff5edd97dc4d7d|2026-10-22 13:42:15 +0300|mono dev|On main: cline checkpoint session=session_1792665732036_2ahng run=1
+ab34ea31f67de47035bd1f38558ce158590577ef|2026-10-15 17:21:20 +0300|mono dev|untracked files on cline checkpoint
+b0b447d81d70cc63d97563f567c532d9501314f4|2026-10-21 13:11:09 +0300|mono dev|cline checkpoint session=session_1792570781714_0woor run=4
+c0b4ff833b05adf9463b73248e934177f85deaa4|2026-10-12 11:11:09 +0300|mono dev|untracked files on cline checkpoint
+df3445b6f7676a403eb4bf9e01fe9722de16d568|2026-10-19 15:01:18 +0300|mono dev|cline checkpoint session=session_1792411271416_ibn12 run=1
+f234759c032da6a8dce65f30579c7c260d601920|2026-10-23 11:21:41 +0300|mono dev|On main: cline checkpoint session=session_1792743698763_3atks run=1
+10356082638127d13757dfbb5b2c7ef65bb8b2b4|2026-10-20 22:42:57 +0300|mono dev|untracked files on cline checkpoint
+1b35f9b4c2c800790483cedba88aa7e22490cdc2|2026-10-20 17:59:29 +0300|mono dev|untracked files on cline checkpoint
+39352134bb7d2da5843198fee8f58132a59f85cf|2026-10-22 14:01:02 +0300|mono dev|index on main: 24404dd fix(docs): восстановление страницы документации
+43352a45e0693df2075aa6d7e50d3365d3cb86c7|2026-10-12 12:53:22 +0300|mono dev|index on main: d229ee0 chore: ignore local dev helper start-server.cmd
+573595133be1bbba2211d460c5953090b13fa7c7|2026-10-20 17:42:29 +0300|mono dev|cline checkpoint session=session_1792480471502_fnftz run=5
+7535ceacdbd8e797f34b89662717066a448f5634|2026-10-19 19:17:11 +0300|mono dev|index on cline checkpoint
+a9b5249f837cbbf750c3a8d524bd7c2f55a9c46b|2026-10-17 02:18:20 +0300|mono dev|untracked files on cline checkpoint
+ca354510104044082cb57d1e9afb8cfc1ea2519a|2026-10-15 17:08:16 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=6
+d4b5ae85f71b97a17a2db9dc37499617806c63b4|2026-10-21 13:17:09 +0300|mono dev|untracked files on cline checkpoint
+003619c8df5fda67b7e135c56bc50c6be182cc44|2026-10-21 09:51:24 +0300|mono dev|On main: cline checkpoint session=session_1792564317201_fb7ny run=7
+61b6903b794e2254c60e291fbe24c91c8e1fc031|2026-10-21 10:04:52 +0300|mono dev|untracked files on cline checkpoint
+9a36ebda210e21cada7a9660e5384f8611ef4a7f|2026-10-21 18:42:33 +0300|mono dev|index on main: ce40e37 chore: игнорировать одноразовые артефакты локальных проверок
+a4b62517467c9482003c4f0c91e0753e7f1e936a|2026-10-20 22:43:36 +0300|mono dev|untracked files on cline checkpoint
+acb63ebd0aec2ac035f2863c56a89fd6f8aa276e|2026-10-19 09:30:17 +0300|mono dev|cline checkpoint session=session_1792336266600_wizx1 run=3
+d23602291a80e2ccdcac87ceb128f4d038ab1ca1|2026-10-15 16:48:07 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=3
+f3363bc8d5dfbc31780f56cb25eed2bdf13af0e5|2026-10-22 18:48:17 +0300|mono dev|On main: cline checkpoint session=session_1792684094922_8a5vr run=1
+f6b6f0dda4f5208a76ad6b4730286988c38c4998|2026-10-19 10:17:00 +0300|mono dev|cline checkpoint session=session_1792336266600_wizx1 run=5
+18b76fe124a06a36cd60694bbbdc66959ea32960|2026-10-17 10:12:10 +0300|mono dev|On main: cline checkpoint session=session_1792168866463_ba3dp run=6
+26b778ca0805cc8a62a31e49325f1b898f8d7eac|2026-10-15 19:26:34 +0300|mono dev|index on cline checkpoint
+41b705954fb3a2c457d4efcfc82da1a95aa7da59|2026-10-18 12:19:08 +0300|mono dev|On main: cline checkpoint session=session_1792315143503_ze1t2 run=1
+4437c10fa658543fa189f34f304de89d731f40d6|2026-10-10 15:51:38 +0300|mono dev|index on main: e03aee5 feat(agents): раздел AI-агентов — кейсы, экраны, превью и лид-форма
+5fb745d9ebce0a54785e06628c3d700af9106443|2026-10-20 16:50:03 +0300|mono dev|untracked files on cline checkpoint
+9e37724d3151ead7bdaa60cbe4c3df89d07d2f72|2026-10-21 14:11:34 +0300|mono dev|untracked files on cline checkpoint
+9fb78994e3efadd04ca249422210c8810890ef59|2026-10-17 18:26:19 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+26b8a95e2223e6c5f0bf6cf7f6655842e1de3fc4|2026-10-17 19:51:34 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+45b8921d42260bea9afc4186fbae018d9c2b358e|2026-10-18 20:09:50 +0300|mono dev|index on main: 2b53086 fix(agents): заменить select на чипы для оборота/команды
+9cb8c94d1d0110de61b3fb0728d6531b29331c99|2026-10-20 14:05:18 +0300|mono dev|index on main: 91b4690 feat(i18n): English /en/agents landing, cases, and 301 /ru/agents
+4a393633b55e69b11a9a8471a696e3fe518e537e|2026-10-17 18:18:27 +0300|mono dev|cline checkpoint session=session_1792250243984_fucjc run=2
+5ab99c3f3fc49485b50229bb68ba8b40f9e6a6e7|2026-10-21 14:18:02 +0300|mono dev|untracked files on cline checkpoint
+9d39d7e362aff6465f416528e8ae485c74622f7a|2026-10-21 09:57:14 +0300|mono dev|untracked files on cline checkpoint
+a43908d68ea27c4a970d62ef64c8cc5f33c06978|2026-10-19 09:39:08 +0300|mono dev|index on cline checkpoint
+cb39a2f93c88a8b3024473ef228c8d3cba5d2a60|2026-10-21 11:29:19 +0300|mono dev|untracked files on cline checkpoint
+e7b9b9d57b1c5d242c074a0b7bd39ef0c6247de8|2026-10-10 22:08:25 +0300|mono dev|index on main: 2152b99 feat(seo): публикация /design в sitemap, canonical для кейсов дизайна
+eb395f51403e25f2b7102df73cdf0f6ec106e478|2026-10-22 13:56:13 +0300|mono dev|index on main: 24404dd fix(docs): восстановление страницы документации
+2d3ad6467cadadac183f0fed97f584dee17d1cac|2026-10-15 15:34:09 +0300|mono dev|index on cline checkpoint
+41baf98d1679b7d4a88006edd16b32139443299b|2026-10-21 15:49:42 +0300|mono dev|cline checkpoint session=session_1792583366448_dt9f8 run=3
+43ba7a12baf154850b75889568cf6feaf969f082|2026-10-17 18:18:26 +0300|mono dev|untracked files on cline checkpoint
+773ada3a079423dcd4801935fd177bd0b480cd45|2026-10-09 21:59:52 +0300|mono dev|index on main: e03aee5 feat(agents): раздел AI-агентов — кейсы, экраны, превью и лид-форма
+9b3ac708431e98dd86aa30d16a0a0382474b8719|2026-10-19 10:10:50 +0300|mono dev|untracked files on cline checkpoint
+aabae8d3255d42efa771c3d5fb1b54eea8f8ce71|2026-10-21 20:19:31 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=2
+c13a05e57e3bb652744646d00fd5c4962e3ce2cc|2026-10-22 13:16:32 +0300|mono dev|index on main: 24404dd fix(docs): восстановление страницы документации
+caba52758ba23a2b0068966b559472fe6d1182a8|2026-10-15 16:48:06 +0300|mono dev|index on main: 0fa7437 feat(agents): динамические hero-заголовки — 5 вариантов, ротация по дням
+d1ba3481f0fddcf07a63af3f9fe35a391dc3f7f5|2026-10-17 02:18:20 +0300|mono dev|cline checkpoint session=session_1792191457784_uw3xh run=3
+e1ba5a1fc4aeab7e84fb1985c18644bd7d183319|2026-10-12 12:33:12 +0300|mono dev|index on main: d229ee0 chore: ignore local dev helper start-server.cmd
+12bbe6ddf8d283e8b351b29dc5f05dd05dad0930|2026-10-21 11:09:54 +0300|mono dev|index on main: 91689e3 feat(developer): темная тема, сетка пакетов и аккордеон FAQ
+2a3b8411567db2b54599040788cd2219f48760e6|2026-10-18 20:09:52 +0300|mono dev|untracked files on cline checkpoint
+343b7341481a3e4d8ad0e6e5b066ece28c4b5348|2026-10-21 09:36:19 +0300|mono dev|cline checkpoint session=session_1792564317201_fb7ny run=5
+56bb286e49c3cb2b352d4b173624719bd0b6535b|2026-10-18 12:26:57 +0300|mono dev|cline checkpoint session=session_1792314584567_xkis7 run=4
+7d3b59f605a108e995943e93df9ca5649001dd06|2026-10-21 19:50:58 +0300|mono dev|On main: cline checkpoint session=session_1792601445309_otdq7 run=2
+923b9302296dceafa366e368c1fdbe57630ac403|2026-10-12 11:11:09 +0300|mono dev|cline checkpoint session=session_1791791575310_8gpw0 run=3
+9b3bc0a038f4e095f6ffc9c60ca492266a59b4ec|2026-10-09 19:20:03 +0300|mono dev|index on main: fdce6be feat: фаза 3 — аудит-лид-магнит, локальный favicon, обновление hero (продуктовый дизайн + ИИ)
+a13b7190eab7ebad248c5a6342f85bbbe14fa867|2026-10-09 19:20:04 +0300|mono dev|untracked files on cline checkpoint
+ae3bfb52eb1dc53b7d96046d678ebc950573c8ab|2026-10-21 14:15:39 +0300|mono dev|index on main: a89ed83 fix(demo): статическая сборка; chore: настройка impeccable и возврат Inter
+c53b5d135c0577a0cc4481cdfef284e98037fb2f|2026-10-19 09:27:45 +0300|mono dev|untracked files on cline checkpoint
+fc3b82f9e8322076646534095b9ef2e98f56fc76|2026-10-15 17:33:18 +0300|mono dev|index on cline checkpoint
+45bccef516b822c1f21483da667d6dc4ab4e15fd|2026-10-17 17:33:46 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=16
+473cb8201a493304295eab4035a5e2f669f31c34|2026-10-21 13:17:10 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=13
+703c4fb6a496eec142edbbf2d6927bcf7c698e1f|2026-10-21 11:29:19 +0300|mono dev|On main: cline checkpoint session=session_1792571261104_3ptc0 run=3
+853cd6adddda080fdd87a8d3a1628c60ec90ae76|2026-10-21 11:33:19 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+923c9f60f65677217113ed88c27d530b38e01b86|2026-10-10 12:49:48 +0300|mono dev|index on main: e03aee5 feat(agents): раздел AI-агентов — кейсы, экраны, превью и лид-форма
+94bc77e02c27276b5764c3c59877f447a99a7206|2026-10-21 10:01:58 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=23
+a4bc94fa2b3e0bc5c4a7fecb64e1bcc7906ccaa9|2026-10-15 17:21:19 +0300|mono dev|On main: cline checkpoint session=session_1792074061237_2zktu run=1
+ab3cd473ecc8fa3bb892895590639218567848cc|2026-10-22 13:42:16 +0300|mono dev|cline checkpoint session=session_1792665732036_2ahng run=1
+b33c52ce145109d5131aea3457a66993d35b90a8|2026-10-17 19:54:20 +0300|mono dev|cline checkpoint session=session_1792250453850_rdwl0 run=7
+bfbca3951a6f10c037dd89c8cb0059db494f3aa9|2026-10-09 15:10:37 +0300|mono dev|cline checkpoint session=session_1791542405146_mr075 run=3
+d23c4a2c635ccc90f333048520eec5b446b965a6|2026-10-15 16:47:57 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=3
+dc3c97df7d8bc475ad177958a3df839b34c03519|2026-10-18 18:04:26 +0300|mono dev|untracked files on cline checkpoint
+e1bccee3233857d5db7e7311a0edf022fd641880|2026-10-21 16:09:13 +0300|mono dev|index on main: 8a7bb0e ci(pages): проверка типов перед статической сборкой
+f0bceda6e20b65316ff8950df2d412c72250cb6a|2026-10-17 19:54:40 +0300|mono dev|untracked files on cline checkpoint
+34bdcf12b614326c81ba1f754a2dcd8b31306068|2026-10-20 16:50:16 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=6
+373d55a5a40517230572e03c81095d529a376233|2026-10-21 13:13:42 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=28
+6cbdf147228d96d4ffa11e1c0f23e275fd554169|2026-10-18 10:49:06 +0300|mono dev|On main: cline checkpoint session=session_1792309743702_i1d9t run=1
+82bdb678eef1644b3c8d11aef7dd48320cc5bb38|2026-10-20 09:58:49 +0300|mono dev|index on cline checkpoint
+adbdbf0fc20a471460aa1f6828b474de187231be|2026-10-20 17:50:00 +0300|mono dev|On main: cline checkpoint session=session_1792480471502_fnftz run=6
+bb3d2329d45159bd8ef8a6df90d6ce0caf947dd5|2026-10-17 02:16:49 +0300|mono dev|cline checkpoint session=session_1792192173928_i5hml run=2
+f6bd782f15e1b67450e614d6e2f1ad822f5ada95|2026-10-17 17:34:01 +0300|mono dev|index on cline checkpoint
+ff3dc326881ed580bb6ccf40d0d20f20e22e516f|2026-10-17 18:26:40 +0300|mono dev|cline checkpoint session=session_1792250453850_rdwl0 run=3
+04bef5819234e057309c7fa95315a2c35af40d1f|2026-10-21 11:27:43 +0300|mono dev|On main: cline checkpoint session=session_1792571261104_3ptc0 run=1
+21bea1c95296e3daaca94f6bd7da6cd5431c3822|2026-10-15 17:32:51 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=10
+2b3e217dfeacbf4b5121a2ed3e4530ecd9aff2c0|2026-10-21 14:12:14 +0300|mono dev|On main: cline checkpoint session=session_1792566219805_aa0az run=6
+3abec50829410f075fecaaee14520d8e9e4f4746|2026-10-12 11:12:31 +0300|mono dev|index on main: c3a038d fix(agents): изолировать тему мокапов, починить светлый чат в support-furniture
+4cbe0fcb5457217073f72e68648ffe4c54da892c|2026-10-19 10:10:50 +0300|mono dev|cline checkpoint session=session_1792336266600_wizx1 run=4
+6fbe46798510e3a67f22cdbce7485ea508a4f17c|2026-10-17 02:19:57 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+76be989bccfc9e87c01bb65fe4950db7e9dddda5|2026-10-26 01:04:24 +0400|mono dev|?feat(i18n): under-construction stubs for EN/KA and honest locale switch
+7fbe668bc531ea6f4bc649b627a546fa65c3e072|2026-10-15 17:21:08 +0300|mono dev|cline checkpoint session=session_1792074061237_2zktu run=1
+803e8be0e45d09fb8b235ede8b7280603df088a7|2026-10-21 13:11:08 +0300|mono dev|On main: cline checkpoint session=session_1792570781714_0woor run=4
+b5be76f5be18d8c7ca400d68d344500caee42757|2026-10-15 17:20:52 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+c1be52b046255094e9db3ae00e3d521fcd8bd26e|2026-10-20 22:42:57 +0300|mono dev|index on cline checkpoint
+cebe73399f926e13d4649ad6274ca1497ea4af23|2026-10-20 10:03:57 +0300|mono dev|cline checkpoint session=session_1792425926750_ihw6u run=4
+013f111bd8969b2e32be305dd527478cdc894ce5|2026-10-22 18:31:46 +0300|mono dev|On main: cline checkpoint session=session_1792664078154_l4kwz run=2
+06bfb83224b961471782bad1eb7235d5b22c02ee|2026-10-21 20:02:14 +0300|mono dev|untracked files on cline checkpoint
+2b3f9b7eb85a73b0daf24ff94b0a07015f822932|2026-10-21 10:54:18 +0300|mono dev|index on main: e080473 feat(developer): целевая страница для гестхаусов с прямой бронью
+45bf40050715c6c2b9a433c839881de941baa140|2026-10-20 21:58:38 +0300|mono dev|untracked files on cline checkpoint
+4b3ffa1b17924e16142bf9bf3a90959c2faa0347|2026-10-15 21:41:57 +0300|mono dev|untracked files on cline checkpoint
+6ebfe76e830427c36e719346dcf222f946187e99|2026-10-17 10:19:16 +0300|mono dev|untracked files on cline checkpoint
+93bf767f2848d252e983e8d829eefa94dab62a26|2026-10-17 02:35:26 +0300|mono dev|index on main: 12d2826 feat(agents): усилить кейс wb-content-agent — ROI, гарантия, таймлайн, сравнение
+d03f8807986bcf48f18f31799331e458d9ca3330|2026-10-17 02:18:42 +0300|mono dev|cline checkpoint session=session_1792191414107_tm1kg run=3
+e23f17b2a5a7f0119cd32e048d3bd5d6ed6b3778|2026-10-19 19:36:31 +0300|mono dev|untracked files on cline checkpoint
+e3bf8413e85542c8a8c9f4bebe6591f68f72a83a|2026-10-17 10:19:37 +0300|mono dev|untracked files on cline checkpoint
+0d40c0d6547b63eeb423af3a820f39b9b96859f7|2026-10-21 19:32:09 +0300|mono dev|index on main: cf66486 Add AI widget (chat-concierge) to mono theme - dark editorial with glassmorphism effect
+28c0f7b04a2c247de61e7861583b4e823802922b|2026-10-21 11:26:04 +0300|mono dev|On main: cline checkpoint session=session_1792566285755_av83e run=5
+3040ab1beed47e92cfb6f881ad5f0d942fc1bf64|2026-10-21 11:28:45 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+5fc052de471abd8488c8b3a1780df8a6871bab58|2026-10-21 19:11:53 +0300|mono dev|index on main: b158393 Add AI widget (chat-concierge) to mono theme - dark editorial with glassmorphism effect
+694000af5221e626f184987539b6d47090a2dc93|2026-10-10 22:08:27 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=21
+94402af5a4e7330df530e5a66c58a25a300d0154|2026-10-17 02:19:40 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+35c19a3852478b55f5a4cb027f47c715dc88f991|2026-10-21 14:39:06 +0300|mono dev|untracked files on cline checkpoint
+3a413eda83f101794ceb293fad67a0fd070a0797|2026-10-22 13:49:30 +0300|mono dev|On main: cline checkpoint session=session_1792665732036_2ahng run=2
+3dc15b6e1b0c154513ee5532f98c053382760017|2026-10-22 13:49:30 +0300|mono dev|index on main: 24404dd fix(docs): восстановление страницы документации
+42410633a9a2785e60787b00105f6e451a034e4a|2026-10-15 21:12:02 +0300|mono dev|index on cline checkpoint
+82c13b2d7cd5742cccabd21ccfe03276af661d63|2026-10-21 13:11:08 +0300|mono dev|untracked files on cline checkpoint
+bd413fb39b407a5922dfabdb4b2bf05ab8da5626|2026-10-20 22:43:20 +0300|mono dev|untracked files on cline checkpoint
+d441846ca3619bec5bf376402aa05513d7f77d91|2026-10-21 11:26:04 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+e8415663cfc5d85101adc9ad005e1246286f8b6a|2026-10-21 15:49:38 +0300|mono dev|index on main: ddfeaee fix(developer): типы и сборка; feat(demo): хаб демо
+e941be4f32b654c163288695fc6a1dc7ed454db5|2026-10-21 14:18:03 +0300|mono dev|cline checkpoint session=session_1792394765448_1sll3 run=5
+03c255d2f8b2f13e7c78e20dcfd28db495c71024|2026-10-09 20:41:29 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=9
+1e424b72310be8119f519707d57a8efc493b1420|2026-10-20 10:03:56 +0300|mono dev|untracked files on cline checkpoint
+34c21c09b6b43ca498113d4934f155f73e6b98b7|2026-10-21 13:12:49 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=12
+36c2616d35e58c212c1a0c48627bc483e745ba20|2026-10-15 17:21:39 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+48c22331d18963204f5c444d42a810cfa964d24c|2026-10-20 16:50:15 +0300|mono dev|index on main: 91b4690 feat(i18n): English /en/agents landing, cases, and 301 /ru/agents
+4e42058360761d46735042bdff930762ab5134b1|2026-10-20 22:49:05 +0300|mono dev|index on cline checkpoint
+8ac24e4905fb020d8925ea7865a689f04d19db6e|2026-10-15 15:51:09 +0300|mono dev|untracked files on cline checkpoint
+91c2ca36bc78ef9af2a0e1a1414fb95dde1c192b|2026-10-24 12:51:35 +0400|mono dev|feat(widget): заявки с главной mono. в Telegram
+afc2d477296bf0a7e8a6870f6460dad88d457744|2026-10-19 09:27:56 +0300|mono dev|index on cline checkpoint
+c2c218e50377666efcda6c06b6c3b310d78d6f0e|2026-10-17 18:20:57 +0300|mono dev|On main: cline checkpoint session=session_1792250453850_rdwl0 run=1
+e2c26bf6ea8a9690b8c769fb58fc397e0b56f2a9|2026-10-22 22:57:04 +0300|mono dev|cline checkpoint session=session_1792688767121_w0bsk run=3
+edc26d6ebc4565a671d4797d95dfe273c618d05f|2026-10-17 15:01:42 +0300|mono dev|index on cline checkpoint
+fec27984c26d309a86ee9204bd4805333ea0c00c|2026-10-12 12:42:37 +0300|mono dev|On main: cline checkpoint session=session_1791551172946_i95w7 run=29
+56c3f19b208e7ffb54e0bcd94a3fd566b731ff7f|2026-10-15 17:21:08 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+82c3bcae180aadbdf7c52d74ffdb514aac80e86b|2026-10-18 10:47:11 +0300|mono dev|untracked files on cline checkpoint
+d4433ac8c6b82abbeb4ab1ec426902cc2da3d4ba|2026-10-22 11:04:48 +0300|mono dev|index on main: 8db6d82 fix(docs): исправлен ввод пароля и добавлен import cn
+da438cda5ed9567de26551526d26910a7066f5f3|2026-10-12 12:50:26 +0300|mono dev|untracked files on cline checkpoint
+e54355b1842d4f755691196f360272f9f48de5d5|2026-10-17 19:10:45 +0300|mono dev|On main: cline checkpoint session=session_1792250453850_rdwl0 run=5
+15442015dced67f909111828322f51bcd864d5a9|2026-10-21 11:33:19 +0300|mono dev|untracked files on cline checkpoint
+1944d781abc44b7ee78ebed5d3cf0b3002b970ef|2026-10-15 16:47:53 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=3
+1ec4080f707ef8080f5a0a4afd32a742a7f583b8|2026-10-15 16:52:22 +0300|mono dev|untracked files on cline checkpoint
+5b449ce1389f3d87fe16cb809343659d7fcb6ac7|2026-10-21 11:33:19 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=11
+65c4940f55e0a16bd261ea40d73b414f84c8094b|2026-10-18 09:46:10 +0300|mono dev|On main: cline checkpoint session=session_1791146346867_w3ekl run=24
+76c4a3388fc830c89c79aeb44f2dd51725839038|2026-10-17 01:58:30 +0300|mono dev|cline checkpoint session=session_1792191457784_uw3xh run=2
+9244f00f352fcc4649d8105eb166c0bc5e837473|2026-10-20 22:55:10 +0300|mono dev|On main: cline checkpoint session=session_1792526107989_xzn9e run=1
+a84418c91e962192d535ed796bef39683725b655|2026-10-21 09:56:40 +0300|mono dev|untracked files on cline checkpoint
+44c5f457c2bd77d534d963da4064d0c20d14aa2e|2026-10-28 14:29:33 +0400|mono dev|?feat(marketing): блок «Слово основателя» на главной и лендингах
+494540013fcc02bef83e2e3a1d2df0fd4fe13a20|2026-10-18 18:11:09 +0300|mono dev|index on cline checkpoint
+b545ef68592dff3f5bf8c800dd305fdf1f129de7|2026-10-21 14:11:35 +0300|mono dev|cline checkpoint session=session_1792566219805_aa0az run=5
+bdc5d60d87c17dcf6b1baae1a8d3ab562a28b064|2026-10-17 18:12:51 +0300|mono dev|cline checkpoint session=session_1792249964997_swfss run=1
+ddc5547bb9be14ccd0c05403631b742428f1364a|2026-10-15 15:34:13 +0300|mono dev|index on cline checkpoint
+f045ddbbc8891e21809da0ae41c7490fae668e18|2026-10-21 10:54:18 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=5
+f1c5c59b76fa55eb88edd92144a60459bd988853|2026-10-21 15:49:41 +0300|mono dev|untracked files on cline checkpoint
+fa45833142ebcce087dd108bc7b0d3417957bbae|2026-10-21 10:42:16 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=2
+fe45594f59987c08636657ff8c74154e97d10cfb|2026-10-20 22:47:24 +0300|mono dev|index on cline checkpoint
+01463df88700b0e466e4338333aa6017aaa22f37|2026-10-17 02:20:46 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+184681709ac92eaf4418575b24f0d6e9373cc54c|2026-10-21 10:43:25 +0300|mono dev|index on main: 559c31f fix(blog): рендер markdown без next-mdx-remote
+53467904dcc1639fb789623e67f8c248c85c2fd6|2026-10-21 14:00:57 +0300|mono dev|untracked files on cline checkpoint
+5e46bfe2625ed5b5378d8045485ba8615e6a7954|2026-10-22 13:56:13 +0300|mono dev|On main: cline checkpoint session=session_1792665732036_2ahng run=3
+604602d1b61d9c90632bb42d563b8e86c6d7f458|2026-10-20 22:49:05 +0300|mono dev|untracked files on cline checkpoint
+61c656327214a04b656391effba13da4e0a6f1d8|2026-10-16 22:51:06 +0300|mono dev|untracked files on cline checkpoint
+8146331c605969495a936ca1d2ca83ca17ca8daa|2026-10-18 12:13:44 +0300|mono dev|index on main: 3de1649 fix(agents): убрать дубли с главной в кейсе support-furniture
+93469bdf0f8e6933dd7754991582c3e8b54546d1|2026-10-15 17:34:05 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+97465ce1591b77fe9b7c8e14efa494f35a28df9e|2026-10-17 01:43:43 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=3
+a8c60d9897915ee584e0325a7c53f533d5c27a1d|2026-10-16 19:41:19 +0300|mono dev|index on cline checkpoint
+a946d079c5787dca6966e75959a4b6bf03288b4d|2026-10-21 19:17:15 +0300|mono dev|index on main: cf66486 Add AI widget (chat-concierge) to mono theme - dark editorial with glassmorphism effect
+20c7e07be15755ad7a6ef786e4148ae9adfa6db7|2026-10-20 23:24:21 +0300|mono dev|index on main: 5976d27 fix(seo): канон на Render, цены, 152-ФЗ и ленивые редиректы
+2247f0ea42292bab35bb9d2fda3fab9a5845bc99|2026-10-17 01:57:47 +0300|mono dev|cline checkpoint session=session_1792191457784_uw3xh run=1
+254771a52ddba0e7ff55ee7b8ecc444721c2cbc7|2026-10-15 15:34:23 +0300|mono dev|cline checkpoint session=session_1792067637818_8k2iq run=1
+37478fa5dfdfcfdf39510cb93a30b20243ef41ec|2026-10-22 11:01:36 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=6
+3f4733f42698f61d8395924f41c9a07e4b630667|2026-10-22 11:23:05 +0300|mono dev|index on main: 7fdb219 ci: добавлен .nojekyll для корректной работы GitHub Pages
+7647ba5d8e9c424983890fc82f5af4674a836c6e|2026-10-15 18:56:31 +0300|mono dev|index on cline checkpoint
+80c7224e3435f17b3cb6ea8862c0838acb567671|2026-10-21 20:02:14 +0300|mono dev|cline checkpoint session=session_1792602132002_ekfn8 run=1
+92472150b074a2b45ea1f7b0949cdb9ae876e0c4|2026-10-23 11:14:36 +0300|mono dev|On main: cline checkpoint session=session_1792743274363_47gmo run=1
+9347b01cc9fa852ee452c1c5a98501680653f13d|2026-10-15 18:31:57 +0300|mono dev|index on cline checkpoint
+b1c754fe7494d62ffc2aa57d4a34bc47b2e69fb1|2026-10-10 16:44:54 +0300|mono dev|feat(seo): публикация /design в sitemap, canonical для кейсов дизайна
+cbc7cc4be954b1469b3f96b769d64c711b2353b0|2026-10-17 10:14:22 +0300|mono dev|cline checkpoint session=session_1792191457784_uw3xh run=4
+ec47c52672b400f7ff7141a58b64a1690c2043bb|2026-10-16 19:41:18 +0300|mono dev|untracked files on cline checkpoint
+f347816e923c9a5a386d737dbe2e7b2041ea46ee|2026-10-20 19:36:10 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=11
+2348e902fdfe9c1d3564c779d91b562c44a6e348|2026-10-17 02:21:14 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+4fc890348652a31335d30241d2477c0f5d17c61c|2026-10-15 17:32:52 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=10
+6bc8d81e32abdd8e08b3013f8c9341318fa64368|2026-10-21 09:56:18 +0300|mono dev|cline checkpoint session=session_1792526107989_xzn9e run=2
+dec8406aba1bcf9300e6e8a4d9866670f142c48e|2026-10-19 10:10:50 +0300|mono dev|On main: cline checkpoint session=session_1792336266600_wizx1 run=4
+2dc9ed6a0f678b755f3a090d0763366dfa8be37e|2026-10-18 12:26:57 +0300|mono dev|untracked files on cline checkpoint
+38c9753b5c6569f0d14df76733939dbf627a4152|2026-10-21 10:50:34 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=4
+3f498db96c19099f57bb6b5e83fb4a3aa035f51a|2026-10-15 19:18:39 +0300|mono dev|index on cline checkpoint
+6fc965cb4f545e2f60674b5ba8854953a6b6ca93|2026-10-19 18:46:56 +0300|mono dev|untracked files on cline checkpoint
+c1c9aac51f8d7fe921b514c51db46046cc69ab21|2026-10-17 19:13:14 +0300|mono dev|On main: cline checkpoint session=session_1792253590649_iul99 run=1
+d949b4b633fc62998b70b5e43362dd24abcd3c94|2026-10-17 18:26:52 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+e4c9f50c9e9b40884d99cf98b1d738e298fa14fd|2026-10-20 16:50:51 +0300|mono dev|On main: cline checkpoint session=session_1792480471502_fnftz run=4
+0ecad785967daa85a1952c00d09773955e416134|2026-10-22 11:01:36 +0300|mono dev|index on main: d4b78a2 fix(docs): исправлена ошибка localStorage при сборке static
+234ad35fc437c99c128e030a417cf670c87447e4|2026-10-15 10:10:54 +0300|mono dev|index on cline checkpoint
+384a5cd852fcf7f8d5f74becbea6800563bd6ace|2026-10-21 20:21:34 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=3
+4bca614fd5ddc625e5cbc21d6f185c04d18a31f5|2026-10-21 10:02:12 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=24
+4cca88aa590a43616b999e7eab6bf3ce87a05418|2026-10-17 19:10:56 +0300|mono dev|On main: cline checkpoint session=session_1792250453850_rdwl0 run=6
+4ecacb14181d63d4d20356f78499a2cd19bdcc85|2026-10-18 20:12:43 +0300|mono dev|untracked files on cline checkpoint
+4fca3032228018a282de6707b3e9a2f8cc8abaf8|2026-10-21 20:07:17 +0300|mono dev|index on main: c15bdcd Update ai-widget and Georgian translation
+534a8cdb4fecee24d1ef946ad32158d7a67ed766|2026-10-20 20:19:07 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=12
+58caa25c21fe9c085fb57b8ec87213efd210e568|2026-10-17 17:53:33 +0300|mono dev|cline checkpoint session=session_1792248806128_sciit run=1
+64cafddf9cd4953f3761724e6b070e70bd3ed802|2026-10-21 10:58:44 +0300|mono dev|index on main: 7118153 feat(developer): редизайн в стиле /agents
+674af331ae24b7c4c15b9dea468f13a6b7ebd51a|2026-10-19 17:28:30 +0300|mono dev|index on main: 8de8733 feat(agents): переработать превью support, sales, content — живые макеты
+6e4abb5daf6da1c294d06287813666414cba03ee|2026-10-21 10:04:51 +0300|mono dev|index on main: d52c7e8 feat(agents): кнопки Telegram и WhatsApp в блоке заявки
+89ca5517ebf01e4185e952fefb53e2bdd5c03d4a|2026-10-21 20:19:31 +0300|mono dev|untracked files on cline checkpoint
+894aa4f98a168514407166d7457914e95f164e3e|2026-10-23 12:13:51 +0300|mono dev|index on main: c84c788 fix(ui): typeScript errors - add React type annotations to event handlers
+8ccaf11e46519a671731976a4b025435c4708894|2026-10-21 15:50:25 +0300|mono dev|cline checkpoint session=session_1792583232107_zzxeq run=3
+934a7d231edb5c3ecd77ca0089d6430402ea9900|2026-10-18 18:11:09 +0300|mono dev|cline checkpoint session=session_1792336266600_wizx1 run=1
+95ca56a81b6de0679bdc970502d148c915c249e0|2026-10-17 18:17:31 +0300|mono dev|cline checkpoint session=session_1792250243984_fucjc run=1
+b64a274bda5996f10fef5c78f722274073951020|2026-10-22 23:05:52 +0300|mono dev|index on main: 31b3d05 fix(agents): полное восстановление страницы /agents
+c5cae26db55559679c468f1709cb66d692a16bd4|2026-10-21 15:22:24 +0300|mono dev|cline checkpoint session=session_1792583366448_dt9f8 run=2
+ea4a626a3a4aa994150cf4c18dcc820d859d30ce|2026-10-11 10:58:46 +0300|mono dev|untracked files on cline checkpoint
+ec4a15039b52498be389f0bcadb4f65920ab903a|2026-10-17 17:38:00 +0300|mono dev|index on cline checkpoint
+07cb80675ef946548707a2dd37ec563ff5a116b8|2026-10-17 02:35:12 +0300|mono dev|untracked files on cline checkpoint
+17cbaee3931029595382ae7aec1b24b386918da1|2026-10-15 16:52:21 +0300|mono dev|index on main: 0fa7437 feat(agents): динамические hero-заголовки — 5 вариантов, ротация по дням
+4c4b939eab4b574b0182585fbd4444c362d5b154|2026-10-16 22:15:33 +0300|mono dev|untracked files on cline checkpoint
+50cb32f60863ee23df8193269c2f126a36442401|2026-10-22 13:42:15 +0300|mono dev|untracked files on cline checkpoint
+70cb1a6043b12bfd969c652112d36e6d12839723|2026-10-20 16:50:51 +0300|mono dev|untracked files on cline checkpoint
+72cb59eea311a4ac2d322103ad6e3b49ed1d7732|2026-10-21 19:50:48 +0300|mono dev|cline checkpoint session=session_1792601445309_otdq7 run=1
+924bab8d947302566bb9e7e8eebaafacb599d224|2026-10-18 12:17:20 +0300|mono dev|cline checkpoint session=session_1792314584567_xkis7 run=3
+c8cb0c968338ae89af18ac479062aad504ed50ab|2026-10-21 11:21:09 +0300|mono dev|cline checkpoint session=session_1792570781714_0woor run=3
+d84b74a236473289cf8af0d766adf9a2a51ba2e6|2026-10-18 20:09:53 +0300|mono dev|cline checkpoint session=session_1792336266600_wizx1 run=2
+eccbb06240bbeffbcbd66cca07c7f336c4b862aa|2026-10-21 11:21:08 +0300|mono dev|index on main: 91689e3 feat(developer): темная тема, сетка пакетов и аккордеон FAQ
+edcbe4ffd5025b2848072515353bcc914b57c14b|2026-10-20 18:20:30 +0300|mono dev|index on cline checkpoint
+50cc22673df9853442aabb1a2a434384f8e09a57|2026-10-21 20:07:18 +0300|mono dev|untracked files on cline checkpoint
+524c646a622b7292c5da8e79144e066caf70f924|2026-10-15 16:47:53 +0300|mono dev|untracked files on cline checkpoint
+7dcc600c5729e8123014c6661b1c04bea42d6a42|2026-10-21 10:35:22 +0300|mono dev|On main: cline checkpoint session=session_1792566219805_aa0az run=4
+a7ccbc392d9639bc6c75298f38cca2bfe49c25e0|2026-10-15 17:21:14 +0300|mono dev|untracked files on cline checkpoint
+d8cc058767f3fa07042f65f59eb63b57eb0ad490|2026-10-09 20:31:22 +0300|mono dev|untracked files on cline checkpoint
+e0cc50abd1f0b9b0af1f45ce4b5cd788b7627a35|2026-10-10 12:28:10 +0300|mono dev|untracked files on cline checkpoint
+e5cca52d2b86d3c3ee760b6d1cadc42f695f0530|2026-10-21 20:02:47 +0300|mono dev|On main: cline checkpoint session=session_1792601445309_otdq7 run=4
+074d79c544bac779fffc24ef296b5968cfb6550a|2026-10-12 11:25:52 +0300|mono dev|index on main: 4306240 feat(agents): блоки про контроль галлюцинаций — RAG, Structured Output, Guardrails, Human-in-the-loop
+0e4d35b2f1b6d1379c5b4ca9d62ec311af1db542|2026-10-21 14:22:24 +0300|mono dev|cline checkpoint session=session_1792566219805_aa0az run=9
+114dd47bf19856c0fb464a14f47111611715c755|2026-10-18 10:27:39 +0300|mono dev|untracked files on cline checkpoint
+17cdb7de0c3fba52cc2376a91b8aa3b8e121e04b|2026-10-21 14:12:14 +0300|mono dev|index on main: a89ed83 fix(demo): статическая сборка; chore: настройка impeccable и возврат Inter
+184ddc0799f0b2d083f8d6fe5aff727c7f58b766|2026-10-21 19:22:30 +0300|mono dev|index on main: cf66486 Add AI widget (chat-concierge) to mono theme - dark editorial with glassmorphism effect
+1dcd76fa5f327e2ae1e663e95dd3a0cee64dce84|2026-10-17 10:43:44 +0300|mono dev|untracked files on cline checkpoint
+23cd94a697b5022ba24fee3835e58af5919448d6|2026-10-21 09:32:53 +0300|mono dev|cline checkpoint session=session_1792564317201_fb7ny run=4
+25cd4d80c18c7a6cea2eaba6a396bf1c92a403b6|2026-10-17 18:20:59 +0300|mono dev|cline checkpoint session=session_1792250453850_rdwl0 run=1
+29cd17f2ca50f7306350cda0761658f0ed8c1592|2026-10-21 14:22:23 +0300|mono dev|On main: cline checkpoint session=session_1792566219805_aa0az run=9
+3fcd029a6b725a7a67c6a36b5a7db1ee8ffac659|2026-10-22 22:57:03 +0300|mono dev|On main: cline checkpoint session=session_1792688767121_w0bsk run=3
+5f4d2bbcbf70042c3905b1efdee21d799299bec0|2026-10-16 22:41:33 +0300|mono dev|untracked files on cline checkpoint
+6a4db155c8dece263b277635705719379dd0153a|2026-10-21 10:56:21 +0300|mono dev|untracked files on cline checkpoint
+6c4dd61949b9b8233ecb9818812fd34262913540|2026-10-21 19:12:54 +0300|mono dev|On main: cline checkpoint session=session_1792583366448_dt9f8 run=7
+8c4d40803003dbd22c9f46619a2c880c96d94173|2026-10-18 10:27:40 +0300|mono dev|cline checkpoint session=session_1792253590649_iul99 run=4
+974d5b9720ba1f211468f2197c6720305ae78d88|2026-10-21 14:49:29 +0300|mono dev|index on cline checkpoint
+c3cdbff9eeace3f68c079b60e9bbfc45f4cee758|2026-10-19 10:16:59 +0300|mono dev|untracked files on cline checkpoint
+cd4db43bfd1924e0c4e6fc4ce16980f1746f18bf|2026-10-20 13:57:53 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=4
+d04d481cadcba1092c7a4124fb632c117314cd27|2026-10-17 10:22:21 +0300|mono dev|untracked files on cline checkpoint
+e4cd4e14192ed87c524b21197e0f4b38ef3d96c3|2026-10-20 12:38:38 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=3
+ebcdb007e96dad2eb4b98b6f831692884bd42477|2026-10-15 17:21:14 +0300|mono dev|On main: cline checkpoint session=session_1792074061237_2zktu run=1
+244edda3e8939cce2261e2e515d35e6a9195dd69|2026-10-21 15:22:24 +0300|mono dev|untracked files on cline checkpoint
+4f4ebabd633df0c926d69231202a3f2fb51abb2b|2026-10-18 15:59:45 +0300|mono dev|On main: cline checkpoint session=session_1792314584567_xkis7 run=5
+55ce782dbfd433abe24d438f0d356204bf49f69a|2026-10-20 22:43:36 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=18
+5b4e7cd34bf2d1b6f237b61fcb18d0460e4ead09|2026-10-15 17:21:40 +0300|mono dev|untracked files on cline checkpoint
+65ce2ffc112a752a4728bcdf3f9ced7f489b2872|2026-10-17 02:30:30 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=4
+8fce592c9705e3a499496b37ae3a0e19c59b084f|2026-10-17 18:17:28 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+9fce54747f8e5e2c862fadc9b2fb187803894be1|2026-10-21 19:04:07 +0300|mono dev|index on main: 1ae77a5 feat(developer): цены в 3 валютах; fix(demo): серверный рендер без fs
+a7cec170491a772cdcb7c96a2bf113ca7e4b527c|2026-10-17 10:11:40 +0300|mono dev|index on main: 12d2826 feat(agents): усилить кейс wb-content-agent — ROI, гарантия, таймлайн, сравнение
+ab4e942d6923caf993afe683b6e56c6bb8125870|2026-10-21 14:13:07 +0300|mono dev|untracked files on cline checkpoint
+ca4e77d4b1c51b23c9905fb1d3471907ff1b1116|2026-10-21 14:35:31 +0300|mono dev|On main: cline checkpoint session=session_1792570781714_0woor run=6
+d2cedae04afecde7ea6943cb9a4f161a5fef7e92|2026-10-09 13:36:51 +0300|mono dev|On main: cline restore transaction c54854c8-b7d6-42e4-9aa3-33409d07854d
+ee4e0215c86380f533cbd274eb8031b9f90483b9|2026-10-18 09:44:51 +0300|mono dev|index on main: a09a1f2 feat(agents): усилить кейс competitive-research — ROI, гарантия, таймлайн, сравнение
+ef4e725b25ddcc57d4caa19983086ec9decc2360|2026-10-21 14:17:45 +0300|mono dev|cline checkpoint session=session_1792394765448_1sll3 run=4
+064fe8aef1f9b636e70a7dc0762b3d8c5ee59c83|2026-10-20 13:57:53 +0300|mono dev|index on main: 91b4690 feat(i18n): English /en/agents landing, cases, and 301 /ru/agents
+174f6d8344f069974ad911ca8c9250d26de609a5|2026-10-17 10:11:41 +0300|mono dev|cline checkpoint session=session_1792191268472_ktyx4 run=5
+2acfcda46394365c3927207313ba932025a1464f|2026-10-15 16:47:37 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=2
+44cf92f197cb1fa65b2e2d6f95275b2affbe073d|2026-10-21 19:57:56 +0300|mono dev|On main: cline checkpoint session=session_1792601445309_otdq7 run=3
+afcf9ae8b7f66c76166f69951a4bfa8db0831e14|2026-10-15 10:10:54 +0300|mono dev|cline checkpoint session=session_1791800816864_ym3ce run=7
+b94fb1f03db2086958a22afc287f7fc21ba90376|2026-10-17 19:54:20 +0300|mono dev|untracked files on cline checkpoint
+d64f153f8e40509bd1fc7ac3c18510cee8d6a5cf|2026-10-15 17:08:16 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=6
+f5cff3e8e50093ddbc7ef74ec194527d3f6ddfe2|2026-10-19 18:46:56 +0300|mono dev|cline checkpoint session=session_1792424812899_27slf run=1
+fbcfcfff30db365489656b713d89a8ecc9f9e4b2|2026-10-20 22:43:27 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=17
+fccf67516e6c9b511f96f0bdddc6edaedc4953f4|2026-10-22 22:57:03 +0300|mono dev|index on main: 31b3d05 fix(agents): полное восстановление страницы /agents
+0950dc380e2ea576b900cfbde1d671ab1ffca6bc|2026-10-17 17:36:05 +0300|mono dev|cline checkpoint session=session_1792222995295_vy0ml run=3
+1650bd61131ebf79b156233100d71719438de182|2026-10-21 20:02:48 +0300|mono dev|cline checkpoint session=session_1792601445309_otdq7 run=4
+33508c902b54410954c4f306454b1254b5cfbc37|2026-10-17 19:54:19 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+3d5050c2173c8431bc2d4ffc9ca57f9bb87855d5|2026-10-22 18:31:46 +0300|mono dev|index on main: 24404dd fix(docs): восстановление страницы документации
+5d5016eedf1b52c14288a24a7bc6917939086371|2026-10-17 02:03:15 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+5fd04313e17123628a3293d48f436ce05c4aa776|2026-10-20 18:03:16 +0300|mono dev|untracked files on cline checkpoint
+c050b1fcd01b077c1cc3c656f41889fbd51b9b90|2026-10-17 02:11:48 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+2ad1f42952b22172c25f9225f6d1445f4d0d2a21|2026-10-17 02:30:20 +0300|mono dev|index on main: 12d2826 feat(agents): усилить кейс wb-content-agent — ROI, гарантия, таймлайн, сравнение
+3dd18f4e236c476c5d9b50acabdd391b66465750|2026-10-19 10:10:43 +0300|mono dev|index on main: 7d674aa feat(agents): переработать превью чата support-furniture — живой интерфейс оператора
+4ad1be576fc156f23ff27861e107e3c1d2f34380|2026-10-17 10:43:45 +0300|mono dev|cline checkpoint session=session_1792222995295_vy0ml run=1
+575127cfc88e267c60af5919bd8cad698db166cd|2026-10-12 12:49:55 +0300|mono dev|untracked files on cline checkpoint
+5651a01be79c0f922bbed4773ef44b91bcc5b97d|2026-10-17 02:30:51 +0300|mono dev|index on main: 12d2826 feat(agents): усилить кейс wb-content-agent — ROI, гарантия, таймлайн, сравнение
+6bd198441a93cace4dde2d4d2fe82e3db24fd859|2026-10-17 01:57:07 +0300|mono dev|cline checkpoint session=session_1792191414107_tm1kg run=1
+8dd1e64c436a9cf4c4292d3042ccf080f873d725|2026-10-21 09:32:00 +0300|mono dev|On main: cline checkpoint session=session_1792564317201_fb7ny run=1
+b8d11523b1c698d3b52d939ac784edb0cbfcc07a|2026-10-17 02:03:16 +0300|mono dev|cline checkpoint session=session_1792191414107_tm1kg run=2
+c1512dcd443c2ec95cff5fed2b7efeae279ffb2a|2026-10-17 17:46:48 +0300|mono dev|cline checkpoint session=session_1792222995295_vy0ml run=5
+05524d8f4475a80c8f0c1995b576f79df387c119|2026-10-17 17:40:37 +0300|mono dev|index on cline checkpoint
+07d214866d18fa984de7d55418e46583617839f6|2026-10-17 02:16:49 +0300|mono dev|untracked files on cline checkpoint
+1a52fd8eab16694d8ee092996d7c8e0f34c765ab|2026-10-09 13:36:51 +0300|mono dev|untracked files on main: a96cd64 feat: /design portfolio
+2652539c196ed089196ded2c2c5f970e9d49127a|2026-10-17 02:20:46 +0300|mono dev|WIP on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+2cd234649776d1c0c650abb8fc67bbd5635218bb|2026-10-12 11:11:55 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=27
+78527683d8066af2daec6ed252b73479ca2daf79|2026-10-20 22:43:20 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=16
+b152e62e1581848d0634a006a56ffcc449a1528b|2026-10-17 02:30:51 +0300|mono dev|On main: cline checkpoint session=session_1792168866463_ba3dp run=5
+bf526672ac07f9053829a9614eb89e1d32015ec8|2026-10-18 11:21:35 +0300|mono dev|fix(agents): убрать дубли с главной в кейсе support-furniture
+c7d279e56df51ab4e97833100355355ebe6c7c6b|2026-10-21 09:49:38 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+ddd273f84193df9aaa384712e4bbc9a7d508dec3|2026-10-17 17:23:42 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=14
+e3d271ba3605725185dc750c23e1bae32b8bb185|2026-10-17 10:19:01 +0300|mono dev|index on cline checkpoint
+ecd2bc24b2dfe026569c546b270968b0d857868f|2026-10-20 21:20:31 +0300|mono dev|On fix/funnel-seo-host: cline checkpoint session=session_1792520429177_o3i12 run=1
+f052888661950432e62d049f084455ae1aae0d4f|2026-10-18 12:17:19 +0300|mono dev|untracked files on cline checkpoint
+02d352357a3b1a09197316ea97b4235fa170891a|2026-10-21 09:57:22 +0300|mono dev|On main: cline checkpoint session=session_1792526107989_xzn9e run=8
+165356e42cdba0f80921aa58e1209c01022fde09|2026-10-17 14:40:50 +0300|mono dev|index on cline checkpoint
+2cd364d8c93c026341d86ef3bb06812c12b07576|2026-10-17 10:11:16 +0300|mono dev|index on main: 12d2826 feat(agents): усилить кейс wb-content-agent — ROI, гарантия, таймлайн, сравнение
+6653c2c267e87a07bc9f1d94d916d67fe3bc4636|2026-10-20 21:58:37 +0300|mono dev|On fix/funnel-seo-host: cline checkpoint session=session_1792480957871_sinwk run=13
+9153b71822185ac6052de11be7473fd8b2d2abee|2026-10-21 09:54:15 +0300|mono dev|untracked files on cline checkpoint
+b1533588e60ba9caf5e07b7a34a1cc2ed229618e|2026-10-19 09:28:11 +0300|mono dev|index on cline checkpoint
+b9d3c634300d288ea28dd63090ee8fb4ac9bf669|2026-10-15 16:17:44 +0300|mono dev|untracked files on cline checkpoint
+ddd3f5a2acb58fd170019286243f40637df1f114|2026-10-20 22:20:26 +0300|mono dev|untracked files on cline checkpoint
+0bd4ffbeb2b3edfb8c8f69c6d92aeef0a74fdddf|2026-10-10 12:28:10 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=11
+1ad43d5e4ed35d7adacac6409322dcbdc7677bb6|2026-10-23 19:58:25 +0300|mono dev|feat(widget): демо-режим, форма записи, Jev и фикс max_tokens
+28d4974309e0c40377e7443293b24a5ba0706ad0|2026-10-21 14:39:07 +0300|mono dev|cline checkpoint session=session_1792394765448_1sll3 run=8
+3254628f2ee670cb2825889799b5831efff32c8a|2026-10-15 16:50:31 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=4
+365474fab3c69da69a341ea66d1c9faed386ada1|2026-10-21 14:18:02 +0300|mono dev|On main: cline checkpoint session=session_1792394765448_1sll3 run=5
+56543d9a7149a05806e367fd613c82688e94872d|2026-10-21 19:45:08 +0300|mono dev|index on main: d79bd7c fix: исправление ошибок сборки после редизайна виджета
+625416aae79d81321980fc1fad67bd860e2ce0a7|2026-10-18 18:04:27 +0300|mono dev|index on cline checkpoint
+77d446d047dd317487451433b044bddd8a7bdf9d|2026-10-09 13:36:51 +0300|mono dev|index on main: a96cd64 feat: /design portfolio
+bcd410e42700ece118f01f4d97911f3467c8d874|2026-10-15 17:04:43 +0300|mono dev|untracked files on cline checkpoint
+2055ac6c2a07f7ff7d37ae343aaf0e13932fbd23|2026-10-21 15:50:12 +0300|mono dev|cline checkpoint session=session_1792583232107_zzxeq run=2
+4ad5780b10e8723f439f059b7c963db954926aad|2026-10-17 02:19:58 +0300|mono dev|untracked files on cline checkpoint
+58d57deec65ac57bac4c6ef894f906c84bae65b7|2026-10-16 22:15:34 +0300|mono dev|cline checkpoint session=session_1792178127448_0y5f8 run=1
+5c55d8a2230908a0f09a1ca27b10a9e26478f93a|2026-10-22 10:58:18 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=5
+64d58a36c38e607b9895ec78ca9c8b06dfeea0ed|2026-10-21 19:08:24 +0300|mono dev|On main: cline checkpoint session=session_1792598557468_6y85o run=3
+84d5614bb1742f208cb2210b10d317c1fce26a5b|2026-10-21 10:35:39 +0300|mono dev|index on main: 559c31f fix(blog): рендер markdown без next-mdx-remote
+9a55559f658c3fdbfdc4615b24d2253182e3154b|2026-10-21 09:51:24 +0300|mono dev|untracked files on cline checkpoint
+9dd526cb09ca22fc20f5106f0f878132e5a79804|2026-10-21 10:03:42 +0300|mono dev|cline checkpoint session=session_1792566219805_aa0az run=1
+ad5513b42f83bdc65cbf3b0d4295fc3ce927b911|2026-10-15 16:24:29 +0300|mono dev|untracked files on cline checkpoint
+e555c29a46c056f8cc02ec5f8b85938926c143d9|2026-10-20 17:42:28 +0300|mono dev|untracked files on cline checkpoint
+02d6ec55ea7611dab9c124b936d03f7588189711|2026-10-12 10:59:01 +0300|mono dev|index on main: c3a038d fix(agents): изолировать тему мокапов, починить светлый чат в support-furniture
+16d6b3b9dba273aacc72b78ee6c16f798579c2e1|2026-10-16 19:44:17 +0300|mono dev|index on cline checkpoint
+375614ee20c62366ea263d5b4ccb07b04a9aeecf|2026-10-21 15:53:45 +0300|mono dev|index on main: ddfeaee fix(developer): типы и сборка; feat(demo): хаб демо
+3ed67db68d16dfab355f9a83ccb794bdc55e45d5|2026-10-21 09:51:24 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+86d610245c238ce924534307c87d40e6718ab16d|2026-10-21 11:27:43 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+8ad638181c79031fdaf28dcc40a97d91bd14db2c|2026-10-21 15:22:18 +0300|mono dev|On main: cline checkpoint session=session_1792583366448_dt9f8 run=2
+a0562d31e1c5fc93700c2b81ef0e54c1fb1854e4|2026-10-22 11:31:49 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=11
+bb56be0f1d0f3e86295cf8b0957cfd1a11c9f49d|2026-10-20 22:55:10 +0300|mono dev|cline checkpoint session=session_1792526107989_xzn9e run=1
+be565dc58fd644c4d3ec960bf9e454409d58a6bb|2026-10-21 14:18:25 +0300|mono dev|index on main: a89ed83 fix(demo): статическая сборка; chore: настройка impeccable и возврат Inter
+c5d6925ff6027cc76c24afdf0a9511f043ecae04|2026-10-20 21:58:38 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=13
+ead6dc38be8470723a539f44914b199f539f8568|2026-10-18 20:09:50 +0300|mono dev|On main: cline checkpoint session=session_1792336266600_wizx1 run=2
+205788bcdf3905c26e4fdf6343c4248a1ae20d9c|2026-10-17 01:57:45 +0300|mono dev|On main: cline checkpoint session=session_1792191457784_uw3xh run=1
+32574b64951bbd831983058445137da2330bf9db|2026-10-09 16:56:56 +0300|mono dev|index on main: f413d29 feat: rework free-audit CTA copy and add audit nav entry
+5357bf4af7805d8f974a4d14ede214261b0ef098|2026-10-22 11:23:06 +0300|mono dev|untracked files on cline checkpoint
+82d7b33bcf45f5e835446fcbe9567e53db39b1bb|2026-10-21 09:56:17 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+9c572724e0d3330291af76894a0a53416e5e4fa0|2026-10-15 17:08:16 +0300|mono dev|index on main: 05726d5 fix(agents): отступ у eyebrow-заголовков — не наезжают на разделитель
+34d8325ada3b9d5add8fcec7d70225c945bad631|2026-10-22 22:56:42 +0300|mono dev|index on main: 31b3d05 fix(agents): полное восстановление страницы /agents
+5958b72df986e361d1f819161b167977e3036778|2026-10-17 17:40:36 +0300|mono dev|untracked files on cline checkpoint
+5c5835ea92e2a787676d08be7caa0d3043a7ffab|2026-10-21 09:36:19 +0300|mono dev|untracked files on cline checkpoint
+61d821be97a79ea66a9f5b16970f113810c3ff72|2026-10-19 09:28:11 +0300|mono dev|untracked files on cline checkpoint
+8ed88d967f66a99e0964d6d4054ef53321919fe3|2026-10-15 19:18:39 +0300|mono dev|cline checkpoint session=session_1792078307594_05kaq run=2
+9ed828c6ca6eed73bddfa563816daf7c3e2fd5dc|2026-10-21 11:21:08 +0300|mono dev|On main: cline checkpoint session=session_1792570781714_0woor run=3
+c85874e92279622416176b0d791a612443b54233|2026-10-21 14:34:33 +0300|mono dev|untracked files on cline checkpoint
+dfd8ec97d2c168c00b7dd0854b1f23bbe7a2f6bf|2026-10-20 10:14:35 +0300|mono dev|cline checkpoint session=session_1792480471502_fnftz run=1
+ee588893553acd64dd9192487475941417447907|2026-10-21 15:53:28 +0300|mono dev|index on main: ddfeaee fix(developer): типы и сборка; feat(demo): хаб демо
+f058f278db1ebf9612f9e192cb5faecd11628425|2026-10-15 17:34:06 +0300|mono dev|cline checkpoint session=session_1792074836013_38gcr run=1
+2959876207029f37115b4cb87ffa7a5f8be4f829|2026-10-21 14:13:06 +0300|mono dev|index on main: a89ed83 fix(demo): статическая сборка; chore: настройка impeccable и возврат Inter
+4c5971226ff0c5e38bde2b4b419edd674de64b02|2026-10-21 16:09:13 +0300|mono dev|On main: cline checkpoint session=session_1792583232107_zzxeq run=4
+60598ba7a2706a388060469e74fd3dc872899129|2026-10-21 20:07:17 +0300|mono dev|On main: cline checkpoint session=session_1792601445309_otdq7 run=5
+62d959ad7604472dcac7ca78fdef5f7582aadcb4|2026-10-23 13:14:09 +0300|mono dev|On main: cline checkpoint session=session_1792749888223_dky21 run=5
+79590f3af07607d31df03ede2101a133f636e5a9|2026-10-21 11:30:26 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+7ad95bdab7304d2c40eeeddb4c3da0d49173c7c4|2026-10-21 19:50:47 +0300|mono dev|untracked files on cline checkpoint
+9759e2526536cc5fe5d8a5934960095830c7c6d7|2026-10-21 14:49:29 +0300|mono dev|cline checkpoint session=session_1792583366448_dt9f8 run=1
+ac59199159746e718cd2af8bd2be414896841f29|2026-10-21 13:13:43 +0300|mono dev|untracked files on cline checkpoint
+abd94c6463b0aac4b3c6bb9db4ce7e66fcb5467d|2026-10-20 10:22:40 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=1
+ced97551a34efb5674ceedc1213a31d9ca431ad3|2026-10-17 18:12:50 +0300|mono dev|untracked files on cline checkpoint
+e0d9169f7d4f3e629a0215274e97647a8dd006b6|2026-10-21 11:21:09 +0300|mono dev|untracked files on cline checkpoint
+015a66868672fca9e1c24b91583ecfe40084a6e6|2026-10-17 18:26:38 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+09da5fb61b86c43a416256b9c6fead9c19e46766|2026-10-19 09:28:11 +0300|mono dev|cline checkpoint session=session_1792335863101_hi31q run=5
+17dab658912e1a3423f8189bf35fa46a410e3e48|2026-10-21 19:32:11 +0300|mono dev|cline checkpoint session=session_1792598557468_6y85o run=6
+1a5a19426deb643ecdf4220dca8e6b5ab957f1ad|2026-10-19 10:16:56 +0300|mono dev|index on main: 7d674aa feat(agents): переработать превью чата support-furniture — живой интерфейс оператора
+21daa61a9ab2a620eab4fb2a737728694a61309a|2026-10-12 11:11:54 +0300|mono dev|index on main: c3a038d fix(agents): изолировать тему мокапов, починить светлый чат в support-furniture
+315ab81672c0da86b420e94a227b6ed65563ace0|2026-10-17 18:18:25 +0300|mono dev|On main: cline checkpoint session=session_1792250243984_fucjc run=2
+4bdae70ad48f759250f269ba8c4422c005b3f94c|2026-10-17 19:10:46 +0300|mono dev|untracked files on cline checkpoint
+615a16b48261bbd3cf4ac912c13bd02657d931ed|2026-10-21 20:13:17 +0300|mono dev|index on main: c15bdcd Update ai-widget and Georgian translation
+88da0f8053f9e8247333170c23128aad7f8e2a73|2026-10-21 13:40:06 +0300|mono dev|On main: cline checkpoint session=session_1792571261104_3ptc0 run=6
+afda9abd65617d89bdb1dba07d89da90da05b94c|2026-10-21 10:04:52 +0300|mono dev|cline checkpoint session=session_1792566285755_av83e run=1
+b15a4c5079bce249a3bf061d04c2d6ce5c591a4a|2026-10-18 12:26:57 +0300|mono dev|On main: cline checkpoint session=session_1792314584567_xkis7 run=4
+d25aed6a1507b4e59425b7df1a44af6492f4cfcd|2026-10-21 20:02:47 +0300|mono dev|index on main: 1e294ed fix: сборка, ссылки и позиционирование на главной
+fc5a3cb0eee3c8a2d6a20adb2a0d16c621583b49|2026-10-21 21:03:53 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=4
+20dbafc5eff21d81d4ad9d4c9b838ba521c1ff2f|2026-10-22 13:08:05 +0300|mono dev|index on main: ec62bd8 fix: resolved page.tsx garbage text and updated site.json texts
+55db8b023a8f24f25f7005c145500848658bbe43|2026-10-15 21:12:03 +0300|mono dev|cline checkpoint session=session_1792087891524_q5j8y run=1
+7edb217bb233215ba8eb7d4e51957f1f5405ce65|2026-10-12 12:53:22 +0300|mono dev|On main: cline checkpoint session=session_1791712898156_qkf7j run=7
+87dbb1f90b37b6ecbbd6c19500ad5baaf76a7aa6|2026-10-16 21:19:50 +0300|mono dev|index on cline checkpoint
+9bdb07e965887f9ddd1ab0784adf28c6412c9bd7|2026-10-21 14:00:58 +0300|mono dev|cline checkpoint session=session_1792580453887_0gqvs run=1
+b3db24368a48023604b4081f7f6ef17c861c63bc|2026-10-21 09:54:16 +0300|mono dev|cline checkpoint session=session_1792564317201_fb7ny run=8
+c95be373600e7e5b729af9ec3602da9281376a8c|2026-10-09 13:40:14 +0300|mono dev|index on main: a96cd64 feat: /design portfolio
+07dcffed8c9c3bd6d23dafa04cc11f90c4f2fbaf|2026-10-20 12:07:49 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=2
+205cbd1f14bc401b89ff7d31d3e4754580339e97|2026-10-21 10:35:23 +0300|mono dev|untracked files on cline checkpoint
+37dcca25975bbcaea0d507db2695fc51d580ce93|2026-10-21 19:30:58 +0300|mono dev|untracked files on cline checkpoint
+3adca2944c2149949aaab39a36e5a09a9678b67f|2026-10-21 10:35:23 +0300|mono dev|cline checkpoint session=session_1792566219805_aa0az run=4
+46dcafc360310a43a5948cd53ee7536c0c596f19|2026-10-17 18:26:52 +0300|mono dev|On main: cline checkpoint session=session_1792250453850_rdwl0 run=4
+545c7910505ffa9b3350648aed1829cf044635b7|2026-10-17 10:14:03 +0300|mono dev|index on main: 9d8abf0 fix(agents): рефакторинг превью marketplace-analyst — отступы, данные, детали
+595cc073ae16183969a10889c80b73ade96b6d13|2026-10-12 14:03:22 +0300|mono dev|On main: cline checkpoint session=session_1791800816864_ym3ce run=2
+635cefe8f8cff8e5d14dae655b9fdd055c661fa0|2026-10-21 17:28:21 +0300|mono dev|test: verify git state
+8e5c0d1975b0ea2f1ddf13bf0e903172c761df41|2026-10-17 10:12:10 +0300|mono dev|untracked files on cline checkpoint
+a6dc149b1c0f703611b7e1bc488852213fccc9dc|2026-10-21 14:00:34 +0300|mono dev|On main: cline checkpoint session=session_1792580430390_s8qgj run=1
+b0dcbca82649c8ddb4cc55c3aab9c39112e13b3b|2026-10-15 15:51:09 +0300|mono dev|index on main: 080c4ea fix(mobile): footer — overflow, отступы, шрифт, автоматический год
+b1dcf7b076c1d072a92dedd0e4d4f2adc0a9b29e|2026-10-22 19:25:26 +0300|mono dev|index on cline checkpoint
+b45c1d95cb5d8b6f531ea0466b3c356894c5e204|2026-10-21 11:32:41 +0300|mono dev|untracked files on cline checkpoint
+d8dca97d290dd02bda58a5678a0a8691dc8cc926|2026-10-21 10:50:35 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=4
+d75c7a4036e87228d95e096052e63f68e4749990|2026-10-21 19:04:07 +0300|mono dev|On main: cline checkpoint session=session_1792598557468_6y85o run=2
+10dd3a8e21c069562d0c8a04b64572873d9c2a6b|2026-10-21 09:57:01 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+215dd636c04cddd6b5fc67a350ca9dcdea0b66e4|2026-10-21 11:19:43 +0300|mono dev|On main: cline checkpoint session=session_1792570781714_0woor run=1
+2d5d33c41fdf5059c64696280c4cb3ab6d0b32bd|2026-10-21 10:28:18 +0300|mono dev|index on main: 70247f1 fix(funnel): бесплатный UX-аудит, source заявок и вход в блог
+365deb8312e23180a6a6ec870425b5211ab68491|2026-10-21 11:30:26 +0300|mono dev|untracked files on cline checkpoint
+50dd3ba7ffc72531d2e942670308ca97f53b677b|2026-10-21 18:42:34 +0300|mono dev|untracked files on cline checkpoint
+535df47e63aae47757a3118b172529b3da71783f|2026-10-21 20:19:31 +0300|mono dev|cline checkpoint session=session_1792602132002_ekfn8 run=2
+60ddc796d8787afc2f538170ddfe1d01a2fba3d6|2026-10-17 10:19:01 +0300|mono dev|untracked files on cline checkpoint
+9adda12cb410fea5e56af9ed6c27d2545354dcf8|2026-10-21 10:42:15 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=2
+9edd1515c94e4a3306ef1ca56052bdb11d024c16|2026-10-20 21:24:07 +0300|mono dev|index on fix/funnel-seo-host: c24782b feat(nav): единый хедер и токены на маркетинговых страницах
+ceddecdb2381d76e1f96a7c5b6ed6a35280c4163|2026-10-11 10:58:45 +0300|mono dev|index on main: 2152b99 feat(seo): публикация /design в sitemap, canonical для кейсов дизайна
+d35dc23fdd2ca0e6594118be67cdabbee3c77214|2026-10-21 14:12:15 +0300|mono dev|untracked files on cline checkpoint
+e0dd36ba88940d1cd389c8825558560d0d51573a|2026-10-21 10:01:58 +0300|mono dev|index on main: d52c7e8 feat(agents): кнопки Telegram и WhatsApp в блоке заявки
+ea5d11f282854e8c57c022ae6125089e4e97126a|2026-10-17 18:26:21 +0300|mono dev|cline checkpoint session=session_1792250453850_rdwl0 run=2
+19deb4bbde927ae4e1cde6144d921b96107f2884|2026-10-21 13:11:08 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+945e22b35a8803122af79a824698bce06d269161|2026-10-21 10:35:39 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=1
+9d5e39dfa76f1ef2efa9d755720e34a7090e259f|2026-10-17 17:34:02 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=17
+d3ded66ece626d0a0878614bef4c23f764105ba9|2026-10-15 17:21:11 +0300|mono dev|untracked files on cline checkpoint
+eede76ab142f8773c51626fc72d117e7804da9c7|2026-10-17 19:10:57 +0300|mono dev|untracked files on cline checkpoint
+fedec9307b40a67698e34eddb2f0389634fe809b|2026-10-15 17:41:08 +0300|mono dev|On main: cline checkpoint session=session_1792073536541_jpydd run=3
+fe5eb0df6f636a7d5fec210bd5e9c27544647ab7|2026-10-21 14:22:23 +0300|mono dev|untracked files on cline checkpoint
+095f706fabf38cdb21937662d6a19f914bcbd819|2026-10-21 14:34:34 +0300|mono dev|cline checkpoint session=session_1792570781714_0woor run=5
+2f5fa2ff58f0cc056724cb6d01bca6338b42eeeb|2026-10-15 18:44:42 +0300|mono dev|untracked files on cline checkpoint
+305fa539cd2e89076780250bfcabae59d6965710|2026-10-21 20:21:34 +0300|mono dev|index on main: f7d5f6d feat: add closed internal Wiki documentation system with password protection and SPA navigation
+2edfeb25b6f551e9163eac0f13bd51500018cea0|2026-10-17 17:37:59 +0300|mono dev|untracked files on cline checkpoint
+345fbb43639208d4a47e8f17623e150c3434dfe3|2026-10-20 21:24:07 +0300|mono dev|On fix/funnel-seo-host: cline checkpoint session=session_1792520429177_o3i12 run=2
+3bdf3903460ac5d714cb261cfffcb8401b2e7caa|2026-10-23 11:14:04 +0300|mono dev|On main: cline checkpoint session=session_1792688767121_w0bsk run=4
+625f083ab0068dc53fbc03bf5f7f5b83fe7c6bce|2026-10-12 14:07:46 +0300|mono dev|untracked files on cline checkpoint
+7fdfe55a2c93e52eef857d2b94d5fb65f721bf39|2026-10-21 10:01:58 +0300|mono dev|untracked files on cline checkpoint
+a5df8826549c209ca8c9f7a4fbe96e97079c7617|2026-10-09 16:06:43 +0300|mono dev|index on main: e634558 feat: unique case previews
+a5dfe0b7ee2d4b355b4a97211d6843e17c986bb7|2026-10-19 09:30:17 +0300|mono dev|index on cline checkpoint
+ed5fed4a107650b31292cd8279f7c8640cfb4e7c|2026-10-21 19:50:47 +0300|mono dev|On main: cline checkpoint session=session_1792601445309_otdq7 run=1
+04e0c78430c157c7b0a73945860061c753cd61d2|2026-10-12 14:07:47 +0300|mono dev|cline checkpoint session=session_1791800816864_ym3ce run=3
+0a60be4b88dd3b1ff7b79deb6c432e2e025262dc|2026-10-15 16:52:22 +0300|mono dev|cline checkpoint session=session_1792067682048_9lipv run=4
+13605f9988373cf90baed3e005cae4747e4a25de|2026-10-15 17:20:48 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=8
+1c6021663145b7d588c89b59a6dcf95f25f20b7f|2026-10-17 01:54:40 +0300|mono dev|index on cline checkpoint
+39e0959c7a3388a034e5ba97e18c3faa8163ca3b|2026-10-21 11:09:27 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=9
+5a60d1de6d3f76377697b9277ed6f6e100f3da7f|2026-10-15 17:20:55 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=8
+a9607aad69b239bc507f24dbd6a19cae81939743|2026-10-19 10:26:08 +0300|mono dev|index on cline checkpoint
+ab60fd51c03b00e1386936725c8632ff17449863|2026-10-12 13:06:50 +0300|mono dev|index on main: d229ee0 chore: ignore local dev helper start-server.cmd
+ac60232c2fcb56755d981543f050a2f2e8e9b675|2026-10-21 20:02:47 +0300|mono dev|untracked files on cline checkpoint
+b060fc9faec3855afd9f680de0f306d7826390c9|2026-10-21 16:09:25 +0300|mono dev|cline checkpoint session=session_1792583232107_zzxeq run=4
+b16042366111615043f75a40c39d51b7f2f9aeb8|2026-10-20 14:05:11 +0300|mono dev|On main: cline checkpoint session=session_1792480471502_fnftz run=2
+b760f5f1fbdd207a751403b444fb0cf32dd7fbb6|2026-10-15 15:34:17 +0300|mono dev|index on cline checkpoint
+bee04f14b85e6fcb3602d13bcbfe283702996401|2026-10-09 20:41:28 +0300|mono dev|untracked files on cline checkpoint
+c3e0f58ec5c1423088fdb458e4d5da2e419b4dbc|2026-10-21 19:17:15 +0300|mono dev|On main: cline checkpoint session=session_1792598557468_6y85o run=5
+ca60e6e09bbd74f9af1c7678cf54ab4547f9ba5c|2026-10-21 09:56:18 +0300|mono dev|untracked files on cline checkpoint
+ca603b3975c8ce39fe2a2d1eec9960fad338987e|2026-10-21 09:56:47 +0300|mono dev|cline checkpoint session=session_1792526107989_xzn9e run=4
+d960c43c47cb739df5d6812079441c25b3e208e6|2026-10-21 10:37:13 +0300|mono dev|untracked files on cline checkpoint
+da60accf298b4a75916c8cce7b1e2d48856224a7|2026-10-18 12:17:18 +0300|mono dev|On main: cline checkpoint session=session_1792314584567_xkis7 run=3
+e2e0eb0a6a121f8e356962a5a1286a7772bf4277|2026-10-21 14:49:29 +0300|mono dev|untracked files on cline checkpoint
+ede0e8ee2954cea3935ac6dc3845a6600ad3392a|2026-10-10 12:28:09 +0300|mono dev|index on main: e03aee5 feat(agents): раздел AI-агентов — кейсы, экраны, превью и лид-форма
+1ce16a612e4bd66edeaceb4eaf5fd2c81ee9842f|2026-10-17 10:20:52 +0300|mono dev|cline checkpoint session=session_1792191414107_tm1kg run=7
+32e123d8f86b84952a75b33a330b372f48bb1490|2026-10-21 10:58:44 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=8
+47619487f7cc0cf835659bdc33b9edfc8d1e02c0|2026-10-21 18:42:34 +0300|mono dev|cline checkpoint session=session_1792597349908_xsztr run=1
+4d619309df1f3c00a0e7636aa512d5a4bb5af4ad|2026-10-21 09:57:22 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+8de1ef127d1afe9d8d79a26d3c0e521389256a2c|2026-10-21 10:56:20 +0300|mono dev|index on main: 7118153 feat(developer): редизайн в стиле /agents
+8ee14da1f6ccce2fba86c2fb4c6e856b204797f9|2026-10-21 11:30:26 +0300|mono dev|cline checkpoint session=session_1792571261104_3ptc0 run=4
+dce13b827b565236c7bd2a43b59226e7f5503164|2026-10-21 15:50:23 +0300|mono dev|untracked files on cline checkpoint
+dbe19d81e96d6fc32f9e4fb4caaa3a53a7449341|2026-10-15 16:48:06 +0300|mono dev|untracked files on cline checkpoint
+dfe1c7203aa39c1a70ee0e1b057277891d8fd7af|2026-10-20 17:41:34 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=7
+eee11f0f7b947bb1f10bb81dce31b456fab70c71|2026-10-15 15:34:11 +0300|mono dev|index on cline checkpoint
+fa61d0405dc07576726f7ae4e808e885c95f010a|2026-10-17 01:59:01 +0300|mono dev|untracked files on cline checkpoint
+2062f203a6256cf343eb8a6f39981e6901d785c8|2026-10-20 18:20:30 +0300|mono dev|untracked files on cline checkpoint
+24e28becc432687ee1f9f0c8f2b401edf5f1f1ec|2026-10-15 16:17:44 +0300|mono dev|index on cline checkpoint
+2a621b1ff93718d9ec3dac9ae53744aa21f10cb3|2026-10-21 10:01:48 +0300|mono dev|index on main: d52c7e8 feat(agents): кнопки Telegram и WhatsApp в блоке заявки
+2de2f8c9fac5760262484579fe47665b4b7b7949|2026-10-12 11:04:30 +0300|mono dev|cline checkpoint session=session_1791791934526_n2not run=2
+31e240aaa5a1d032626e0cb04db8a67f49d12862|2026-10-17 02:35:28 +0300|mono dev|untracked files on cline checkpoint
+38e27cab147f96f9d72d43004ea12b4385c3fbec|2026-10-09 20:36:30 +0300|mono dev|untracked files on cline checkpoint
+7a6212452bcab9af848a8aa33c0a335e8ccd1194|2026-10-21 14:17:44 +0300|mono dev|On main: cline checkpoint session=session_1792394765448_1sll3 run=4
+9be23f19e73d74834318be28807480fca8679633|2026-10-21 15:53:28 +0300|mono dev|On main: cline checkpoint session=session_1792394765448_1sll3 run=10
+a1e28d2cd865bcd7c6e90dbcff403b2dcba3dda3|2026-10-17 10:19:10 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=8
+f3e2f82caaaeba68aaf7a3ce9c1491d79fb08f4f|2026-10-20 10:11:55 +0300|mono dev|cline checkpoint session=session_1792425926750_ihw6u run=5
+02632e8f622e503f3119cee33f8beef79e5dab55|2026-10-12 11:37:08 +0300|mono dev|On main: cline checkpoint session=session_1791791575310_8gpw0 run=5
+afe30a0fee9c452275919a184f8eef6231b89f75|2026-10-21 09:56:47 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+b6e30f2d3b1a7d32fc78abf1184e4ad56ccdc6f6|2026-10-15 17:14:02 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=7
+0d6459335d991f8cc3c6d3810cce3f86ad2d04e6|2026-10-17 19:10:46 +0300|mono dev|cline checkpoint session=session_1792250453850_rdwl0 run=5
+1d6447125957d10aa1072c015d043e34b5e309df|2026-10-17 02:21:17 +0300|mono dev|untracked files on cline checkpoint
+21e4de7f2a93fcadcb26bfe16906f6fb25978245|2026-10-20 18:03:15 +0300|mono dev|index on main: 088a83f fix(pages): грузить редиректы из .mjs, Node 20 в Actions не читает .ts в next.config
+2ae430aad5bbc1591846bef45490c45d63352a78|2026-10-15 09:54:00 +0300|mono dev|feat(agents): блок "Обо мне", визуализация до/после, экономика в таймлайне
+47648243b6f727bcd605658be02e96913df7b7fd|2026-10-20 17:50:01 +0300|mono dev|cline checkpoint session=session_1792480471502_fnftz run=6
+78646018f3aed4117de1d24456eea59c5328d2b4|2026-10-21 10:02:12 +0300|mono dev|index on main: d52c7e8 feat(agents): кнопки Telegram и WhatsApp в блоке заявки
+79e4340f2cd5bfa176746ef32af993b711749419|2026-10-17 10:19:37 +0300|mono dev|index on cline checkpoint
+8364d10e592a5eb241d8022ab589e3867dac978d|2026-10-21 10:56:20 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=7
+bde4785ea3c01ff9256cdf77097fe8671528960b|2026-10-21 10:58:44 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=8
+dfe4a2f1c08a032a47e91b2be1e3b218a9ed11d5|2026-10-21 19:32:11 +0300|mono dev|untracked files on cline checkpoint
+05e58b0f9942ffd8c836d89105d596870d4f06d0|2026-10-15 17:21:02 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=8
+1de5c2f9ebcbd0df86fb87a76e06d9f3a14e732b|2026-10-18 12:19:12 +0300|mono dev|cline checkpoint session=session_1792315143503_ze1t2 run=1
+3be55c03b5d3a00a31e793126083552f473f60a8|2026-10-19 10:26:08 +0300|mono dev|untracked files on cline checkpoint
+6be53e77f66ee90db652f40bed0ed5506ad3a974|2026-10-21 14:18:02 +0300|mono dev|index on main: a89ed83 fix(demo): статическая сборка; chore: настройка impeccable и возврат Inter
+8f65dae9e15d2b6e2c9397780a0086bc7c1cf2d1|2026-10-18 12:08:49 +0300|mono dev|On main: cline checkpoint session=session_1792309625215_vjlin run=3
+b36525657475ed3346b60a4037c5edcd48640743|2026-10-21 11:29:19 +0300|mono dev|cline checkpoint session=session_1792571261104_3ptc0 run=3
+b3e5abc285a3c1c644362a00f802e8563ab1e69c|2026-10-21 10:43:25 +0300|mono dev|untracked files on cline checkpoint
+0ee6b8516eefdb39189392a2d3c59a83b61374ac|2026-10-16 22:48:11 +0300|mono dev|On main: cline checkpoint session=session_1792174783377_ywp2g run=3
+13e65d719f3b1aaed284860d9c5cb743a0c1cc89|2026-10-21 14:13:06 +0300|mono dev|On main: cline checkpoint session=session_1792566219805_aa0az run=7
+17665853740411a7334894215af904554a9986f4|2026-10-15 17:08:16 +0300|mono dev|untracked files on cline checkpoint
+17e68dcc77e7b386332adda352ba01ae1d9cf0de|2026-10-17 17:38:00 +0300|mono dev|cline checkpoint session=session_1792191457784_uw3xh run=6
+2a66261395365f8db127d9c2e2f208655fb19d1a|2026-10-21 11:33:20 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=11
+3c66d15625483ac25efb38e5c54275aafe00ff7a|2026-10-15 17:41:08 +0300|mono dev|untracked files on cline checkpoint
+41e63f463ced3097b8de9eb5d1562af7a180f21a|2026-10-10 22:08:27 +0300|mono dev|untracked files on cline checkpoint
+4ee6ce459484212f09dc76751694db68aaf1d0f7|2026-10-20 23:24:21 +0300|mono dev|On main: cline checkpoint session=session_1792394765448_1sll3 run=3
+6fe64fba1f0e72f7ebacfe3c535c295f827e441f|2026-10-20 18:03:15 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=9
+80e6e6271018820bafc0697a955da96baa931d24|2026-10-20 21:20:32 +0300|mono dev|untracked files on cline checkpoint
+dbe6315fa919a18efe8f22dc496d0256bf3991d9|2026-10-20 22:43:10 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=15
+e2663ec6f7b81315ce5c2baf304ddb16ce124f88|2026-10-21 09:32:24 +0300|mono dev|On main: cline checkpoint session=session_1792564317201_fb7ny run=2
+e166a83f38bf68514c72a5d30e1f673ea87a38e1|2026-10-22 22:56:42 +0300|mono dev|On main: cline checkpoint session=session_1792688767121_w0bsk run=2
+e766b73b83cd9ea9d85d8b762cff37d8091b141a|2026-10-22 22:56:43 +0300|mono dev|cline checkpoint session=session_1792688767121_w0bsk run=2
+fce693bd538f58cd4afbeeb1a9209bb539979b49|2026-10-15 15:34:11 +0300|mono dev|untracked files on cline checkpoint
+fd6653b5178627432e3cdce0c41d34b7b3a1043c|2026-10-22 11:31:51 +0300|mono dev|cline checkpoint session=session_1792602132002_ekfn8 run=11
+3767c12ed8a41c5669cb0b081e39d266cba4e62e|2026-10-15 15:34:22 +0300|mono dev|untracked files on cline checkpoint
+6a67a5875b8ebfe9c992c03f9984658f0c681e67|2026-10-21 19:57:56 +0300|mono dev|untracked files on cline checkpoint
+bee7772b2ea84b9dc9a0e336dc7661e386a3b6d8|2026-10-21 15:50:22 +0300|mono dev|index on main: ddfeaee fix(developer): типы и сборка; feat(demo): хаб демо
+fee7445c6e9bca401c354ea8d3a8596f9aa066d6|2026-10-21 15:50:22 +0300|mono dev|On main: cline checkpoint session=session_1792583232107_zzxeq run=3
+13e80909a5311dafcdbeda166b3315698446358b|2026-10-17 10:11:40 +0300|mono dev|On main: cline checkpoint session=session_1792191268472_ktyx4 run=5
+1c68336ebb82effe78b9c16cc3bf3636aef42011|2026-10-09 16:56:56 +0300|mono dev|untracked files on cline checkpoint
+21e888d3c09965113f34054cbed0661db7324434|2026-10-17 01:58:59 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+2e680100e850b093c428265a5f7f816f216b2813|2026-10-22 13:08:05 +0300|mono dev|On main: cline checkpoint session=session_1792663682083_m4ob1 run=1
+5b68411c33e272dfff71c805b37852039abb34f6|2026-10-17 02:17:22 +0300|mono dev|untracked files on cline checkpoint
+73681f93e9609562b7ab0882a65e3a07499e4d05|2026-10-21 09:56:47 +0300|mono dev|untracked files on cline checkpoint
+98686c326d9e6d4c289a554c77b27fac92aa4e12|2026-10-21 09:57:01 +0300|mono dev|cline checkpoint session=session_1792526107989_xzn9e run=5
+9de805ff5ec3fb4a5007a7069eeaceaf30f3ccf1|2026-10-16 22:41:32 +0300|mono dev|On main: cline checkpoint session=session_1792178127448_0y5f8 run=2
+bc68a50a47e5f84c4326d205a9d71f7ef4b2913d|2026-10-12 11:25:52 +0300|mono dev|On main: cline checkpoint session=session_1791791934526_n2not run=3
+c268d7096c7d0e99e4186f051f6654992da171d1|2026-10-11 10:58:27 +0300|mono dev|index on main: 2152b99 feat(seo): публикация /design в sitemap, canonical для кейсов дизайна
+c36807d2c2c15fa8ae71dd2a31e7892f41483c8a|2026-10-17 19:13:24 +0300|mono dev|On main: cline checkpoint session=session_1792253590649_iul99 run=2
+db68738b18795a5e65d3b72003caa6c9c95ce330|2026-10-22 11:31:50 +0300|mono dev|untracked files on cline checkpoint
+de683380dc88a9af39f540840f78cbab68734a6b|2026-10-15 17:04:42 +0300|mono dev|index on main: 05726d5 fix(agents): отступ у eyebrow-заголовков — не наезжают на разделитель
+e6e8ec76224e8b5c837d63a25be98ba293b7a24b|2026-10-15 17:59:21 +0300|mono dev|untracked files on cline checkpoint
+e96853a35d7fd515d9fc71996e66485ba2bbdc2c|2026-10-17 18:26:19 +0300|mono dev|On main: cline checkpoint session=session_1792250453850_rdwl0 run=2
+1fe978ed71143d6651f956f0c8c1bc3eb5f302c6|2026-10-21 20:13:17 +0300|mono dev|untracked files on cline checkpoint
+36692444e77d088781e11e08f0e3fca14afe6ff9|2026-10-21 19:45:08 +0300|mono dev|untracked files on cline checkpoint
+37699cf9445502a4241c2c25d2f2f18cb9ebf464|2026-10-21 09:32:37 +0300|mono dev|On main: cline checkpoint session=session_1792564317201_fb7ny run=3
+396935a41f2117a2ec9a3940faed8657219d4825|2026-10-20 17:59:30 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=8
+51e99992805423dc563b2ff320accea2a93ce758|2026-10-21 13:58:52 +0300|mono dev|cline checkpoint session=session_1792571261104_3ptc0 run=7
+59690b6b1057abb0ab1979593d4c94956a6d5559|2026-10-21 14:18:26 +0300|mono dev|cline checkpoint session=session_1792394765448_1sll3 run=6
+666963ab31b53349d793eb1fe32f07e2d692a012|2026-10-12 12:42:37 +0300|mono dev|index on main: d229ee0 chore: ignore local dev helper start-server.cmd
+73e9828a9d992c6f1f8f51c8108643891fa8c893|2026-10-19 18:46:56 +0300|mono dev|index on cline checkpoint
+98e9517a0c290dc5d76926288dfb3e87a81b08aa|2026-10-20 17:42:28 +0300|mono dev|index on main: 91b4690 feat(i18n): English /en/agents landing, cases, and 301 /ru/agents
+9be9ad8150e430ef98f48f030d48098ede950023|2026-10-21 10:28:18 +0300|mono dev|On main: cline checkpoint session=session_1792566219805_aa0az run=3
+ad69e9bc3b0c1e4aad06a0f05609e4d2e7a7295f|2026-10-15 19:29:22 +0300|mono dev|index on cline checkpoint
+afe98e30c5e3b44d62fbeba8ae0b463cb97221ea|2026-10-10 12:49:49 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=12
+b069190a1bb91b1390e9acd64dd0a344739e7056|2026-10-17 02:09:40 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+ebe9e2e98a6b7858aaabdfa91174ef022abeca44|2026-10-15 19:29:22 +0300|mono dev|cline checkpoint session=session_1792081581205_v85e0 run=2
+fd69bc214ce082d9694dc36c6130ffe773303326|2026-10-17 10:11:16 +0300|mono dev|untracked files on cline checkpoint
+37ea9823be4e79f72803d6ba54905428d2d6f98a|2026-10-23 12:13:51 +0300|mono dev|On main: cline checkpoint session=session_1792743698763_3atks run=2
+40ea5f9d64f042231fc4bfc2364095c8ad8b9a0a|2026-10-21 09:32:01 +0300|mono dev|cline checkpoint session=session_1792564317201_fb7ny run=1
+516a79504356c7597750ddfb8e5a438412647c3a|2026-10-19 15:01:17 +0300|mono dev|untracked files on cline checkpoint
+7eeafa9cf377c3271a0b838df3c8e6214bd2ef96|2026-10-20 21:24:08 +0300|mono dev|untracked files on cline checkpoint
+996a37076c8b2be8f4c57c8be70ceb12f9b8ac20|2026-10-21 09:32:24 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+a8eab587b5f2dc88658dfaceeda7bbfee5a6699f|2026-10-21 11:09:54 +0300|mono dev|On main: cline checkpoint session=session_1792566285755_av83e run=3
+b66ad7958a60a971dc66b674163216a9e6ce8dbf|2026-10-17 19:13:26 +0300|mono dev|cline checkpoint session=session_1792253590649_iul99 run=2
+d7ea89bda301c9f7b1a8b7ba1d1eb53da012047f|2026-10-21 15:53:35 +0300|mono dev|On main: cline checkpoint session=session_1792394765448_1sll3 run=10
+edea4a516b55a41afe04382e8457a11eca89100f|2026-10-22 13:16:32 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=13
+f16aa6f858e250a98c0b4a33baa8444609ce243d|2026-10-21 14:11:33 +0300|mono dev|On main: cline checkpoint session=session_1792566219805_aa0az run=5
+f66ac84013e5568f689774cec474e0cacb25aecd|2026-10-15 16:28:29 +0300|mono dev|cline checkpoint session=session_1792067682048_9lipv run=3
+1f6bbc903536f0e1cd15b6d8b9f932a61b996b97|2026-10-19 19:36:32 +0300|mono dev|cline checkpoint session=session_1792425926750_ihw6u run=3
+1f6b7920c74e6587ddaf595487bf18ffa2bcbf09|2026-10-16 22:26:54 +0300|mono dev|On main: cline checkpoint session=session_1792174783377_ywp2g run=2
+3cebca9572795d8712e5fa6d54d5a95ea81ee9c1|2026-10-17 02:09:40 +0300|mono dev|untracked files on cline checkpoint
+4cebb5e018d34206dc882e994a204063570f7fae|2026-10-17 02:30:54 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=5
+4eebae597b1aaf659f0b530ebf9ccd7f3664cb79|2026-10-17 19:13:14 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+736bfa20ab04a0018d99b3b5886e3893f1df1ac2|2026-10-17 02:19:09 +0300|mono dev|cline checkpoint session=session_1792191268472_ktyx4 run=3
+936bdb6921ea2d95093f02e99c5eb9cd3cb2b692|2026-10-21 14:15:40 +0300|mono dev|untracked files on cline checkpoint
+a16b392d56822b5c696531907d3cf390dc56cdc1|2026-10-17 10:12:10 +0300|mono dev|index on main: 12d2826 feat(agents): усилить кейс wb-content-agent — ROI, гарантия, таймлайн, сравнение
+a16b08602873ef93b78878737cd97c8524d6376a|2026-10-12 12:53:23 +0300|mono dev|untracked files on cline checkpoint
+a26b651e0d077808b3d9837a0ea304138eaf0d10|2026-10-16 22:58:10 +0300|mono dev|On main: cline checkpoint session=session_1792178127448_0y5f8 run=3
+d5eb977f6f7a89c10c039d047e91d80527eb4b08|2026-10-15 17:20:48 +0300|mono dev|untracked files on cline checkpoint
+076c2c2d630403025db850318cfbcc6f38ab78eb|2026-10-17 18:26:53 +0300|mono dev|untracked files on cline checkpoint
+2aecaa8fc2ac5377c886346a23418407924698aa|2026-10-16 22:48:12 +0300|mono dev|untracked files on cline checkpoint
+39ecceef6a01bb13a51c6fcc7aecb74224c03380|2026-10-22 11:07:37 +0300|mono dev|index on main: 7fdb219 ci: добавлен .nojekyll для корректной работы GitHub Pages
+3d6ccd8bf310cca0edc4a42b43f999109f099311|2026-10-21 09:32:24 +0300|mono dev|cline checkpoint session=session_1792564317201_fb7ny run=2
+496c78902b2dc37dbda3ec5e71624a838a39f556|2026-10-15 18:31:57 +0300|mono dev|cline checkpoint session=session_1792078307594_05kaq run=1
+656cc5b5c294e4a94bbd0dac9f92aaf375f1e1ac|2026-10-17 02:06:10 +0300|mono dev|cline checkpoint session=session_1792191963332_7exmq run=1
+666c80e8bbeb26bfdb9e3ecc06c7c31c81bb0301|2026-10-21 13:58:50 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+96ec8e266aeaea5481aea321dcf40d2e534b0410|2026-10-17 17:53:30 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+9decda84b15081afc9c4fd016c52688dff4caa1c|2026-10-18 12:09:49 +0300|mono dev|On main: cline checkpoint session=session_1792314584567_xkis7 run=1
+baecd5e7137bdfd44ebe4a05316a0eae64cb9632|2026-10-21 11:09:26 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=9
+016db51e3bb5c544299ee647bbe0abd35da147a3|2026-10-21 09:57:06 +0300|mono dev|On main: cline checkpoint session=session_1792526107989_xzn9e run=6
+096d9efd9518917df5217e223e0b0a7aff02a4e9|2026-10-15 16:17:44 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=36
+216d058dfea1501d248db6e9da9de482b0818d24|2026-10-09 15:10:37 +0300|mono dev|untracked files on cline checkpoint
+41edfdbaeb560724fdf09201b1e3901410337055|2026-10-20 17:41:34 +0300|mono dev|index on main: 91b4690 feat(i18n): English /en/agents landing, cases, and 301 /ru/agents
+63ed8246b956810de342967f91597a71bca60886|2026-10-17 19:13:16 +0300|mono dev|cline checkpoint session=session_1792253590649_iul99 run=1
+6d6d13051c9ba3fa84e2ad4667174cec20a4c76e|2026-10-17 02:30:52 +0300|mono dev|untracked files on cline checkpoint
+7ded4ddc709d734d7907daf45abafa779e862a6b|2026-10-15 16:30:12 +0300|mono dev|index on cline checkpoint
+976d7cdb07fbc69358dc268971a40220f6064f24|2026-10-21 19:13:10 +0300|mono dev|On main: cline checkpoint session=session_1792583366448_dt9f8 run=8
+a9edd6b9f37cdffe771f409582b5ddcd96812108|2026-10-20 22:47:24 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=20
+c16ddd79ff53dd004687c00e4ba2ad58c50ccb83|2026-10-21 10:28:19 +0300|mono dev|untracked files on cline checkpoint
+eb6d928838199871eb89ea76477a131e1623bc87|2026-10-21 19:45:08 +0300|mono dev|On main: cline checkpoint session=session_1792599747823_g8c8g run=2
+fb6dd5c7b0e005fe87f0933de7d9a11f8a485775|2026-10-17 01:58:29 +0300|mono dev|untracked files on cline checkpoint
+046edcb47ba1a96b1a30d79ce03be340452f99a0|2026-10-09 20:36:31 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=8
+0b6ea28027ac5849dd3a62f9a8d1951ff00a56b1|2026-10-21 11:27:43 +0300|mono dev|untracked files on cline checkpoint
+14ee018a2d3d3dd1b502bc15f25b72ac3a79ff4b|2026-10-21 18:59:31 +0300|mono dev|index on main: 1ae77a5 feat(developer): цены в 3 валютах; fix(demo): серверный рендер без fs
+47eee8bc85e12c7caf6c9a53dfb5b86a0507208c|2026-10-21 14:04:14 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+4d6e7e4cc5893ec2cb3b037fb5d34ca00709853c|2026-10-18 09:44:51 +0300|mono dev|On main: cline checkpoint session=session_1792305884862_78ss9 run=1
+ac6eb188fb7b6a45797ea10112a3b024304c6c87|2026-10-17 17:29:46 +0300|mono dev|index on cline checkpoint
+aeee735919d80b7889e47fd30e43a5b846e00052|2026-10-11 10:58:27 +0300|mono dev|untracked files on cline checkpoint
+caee6e370900f56c32583489bf1b61452a7767f2|2026-10-12 12:50:26 +0300|mono dev|On main: cline checkpoint session=session_1791797411999_kkm71 run=5
+f46eb0e1cea75927c344a7e6e49b5b5a7205ad68|2026-10-15 17:20:52 +0300|mono dev|untracked files on cline checkpoint
+18ef965f3895fc0f89739f3c70adc6320238b0e6|2026-10-15 22:24:05 +0300|mono dev|untracked files on cline checkpoint
+276fa51b9a58499c583b60a308cd660fecb1d2b0|2026-10-17 02:30:20 +0300|mono dev|On main: cline checkpoint session=session_1792168866463_ba3dp run=4
+44efcabc9a0376da91ce1f202db5ee96abc35210|2026-10-20 23:24:22 +0300|mono dev|cline checkpoint session=session_1792394765448_1sll3 run=3
+88ef0d4fbb0aa32ffb32b27c036554109e5179be|2026-10-09 20:41:27 +0300|mono dev|index on main: 38984cf feat: фаза 4 — единое позиционирование (продуктовый дизайн + ИИ), устранение дупликации данных
+8a6fdff209790485323950ef833896a0d80195ee|2026-10-17 02:07:58 +0300|mono dev|On main: cline checkpoint session=session_1792192071781_k26yd run=1
+966fc492d89e221fd43d6a800193bc9c12844f91|2026-10-17 02:20:36 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+9defbebde6aa2580c3a98b3f34e1bc0fe1763299|2026-10-20 13:57:54 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=4
+c2ef1652c7a5de8adaee56680a25ea266a8c54ec|2026-10-20 12:38:38 +0300|mono dev|untracked files on cline checkpoint
+caef731fe3b1a734b3aa27795ca377f28ad64a9b|2026-10-17 17:29:46 +0300|mono dev|untracked files on cline checkpoint
+ca6fd8f05edefb5da1f369bb080347fd8d440cfe|2026-10-21 18:42:33 +0300|mono dev|On main: cline checkpoint session=session_1792597349908_xsztr run=1
+d76f08865c18344ff417a70168785db44c9c09a8|2026-10-16 19:41:19 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=1
+dcefe42b9dab25203a5239a72d9f469670cb1bd9|2026-10-15 16:28:29 +0300|mono dev|index on cline checkpoint
+f46f170a5553d46ac161b69baa3b385010535883|2026-10-15 16:48:00 +0300|mono dev|untracked files on cline checkpoint
+10709ef6259e1c009710bc46929b6b11893f3ae0|2026-10-09 16:56:57 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=3
+2af05fab43d4473ad84296fd9d1fdccc078dd616|2026-10-21 13:38:42 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=14
+89700f4c739ad4de17cdfa491492e2b352052cb5|2026-10-21 14:00:36 +0300|mono dev|cline checkpoint session=session_1792580430390_s8qgj run=1
+977061b38baf2ceddfb81fd0797301e52a512155|2026-10-16 22:58:36 +0300|mono dev|untracked files on cline checkpoint
+a6f0999a6e03c1640d9b29725c02370c76ac0193|2026-10-19 19:36:31 +0300|mono dev|On main: cline checkpoint session=session_1792425926750_ihw6u run=3
+c17072b5a09d0cd9eb9c328077d20e2436ec8292|2026-10-20 17:41:35 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=7
+c670b7976934ac560802287c7f0d160619668100|2026-10-12 12:42:39 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=29
+db702cc9c03c6484b31eff55f1bcc5725fc5159e|2026-10-15 16:24:30 +0300|mono dev|index on cline checkpoint
+04f148171261ff2b3b343cef16a11ec77e0ba5de|2026-10-15 17:12:25 +0300|mono dev|untracked files on cline checkpoint
+07f1cae9823d47ee4b2ae08f2dec2a83b08bbab7|2026-10-17 02:06:09 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+077110cbd41d750b78ed2eafbabca6bdbc7d4f21|2026-10-17 02:35:10 +0300|mono dev|On main: cline checkpoint session=session_1792191414107_tm1kg run=4
+2c71984be5562c54b3133b902dde7237052379a8|2026-10-21 19:02:41 +0300|mono dev|index on main: 1ae77a5 feat(developer): цены в 3 валютах; fix(demo): серверный рендер без fs
+3d71ca995b1d3e206b511070fabf8521acbf0233|2026-10-18 10:27:37 +0300|mono dev|On main: cline checkpoint session=session_1792253590649_iul99 run=4
+4bf165147d55dba4f61a3753692c0e953e2fa4c9|2026-10-19 09:27:56 +0300|mono dev|cline checkpoint session=session_1792335863101_hi31q run=4
+81f17a678ef6ed0f823d51204c936936612ba583|2026-10-22 11:05:09 +0300|mono dev|On main: cline checkpoint session=session_1792602132002_ekfn8 run=8
+abf1e3c70a029c2b5e50ad9e6cca605e8dd2d997|2026-10-09 20:36:29 +0300|mono dev|index on main: 38984cf feat: фаза 4 — единое позиционирование (продуктовый дизайн + ИИ), устранение дупликации данных
+def1342951d99d564691c2e39baf50590ca7f521|2026-10-12 12:50:26 +0300|mono dev|cline checkpoint session=session_1791797411999_kkm71 run=5
+e5f1cc44ed976fcd2c3e24b1b5eee4c2a0cd116c|2026-10-17 02:35:13 +0300|mono dev|cline checkpoint session=session_1792191414107_tm1kg run=4
+fc71d536608c6bfb0301e40482c677e36dccd8d9|2026-10-17 10:43:20 +0300|mono dev|index on main: 9d8abf0 fix(agents): рефакторинг превью marketplace-analyst — отступы, данные, детали
+0af2d1c671c0b981b59c2ae03aac2afaf7e41639|2026-10-21 09:56:17 +0300|mono dev|On main: cline checkpoint session=session_1792526107989_xzn9e run=2
+1ff2c005837539990689a06a5a19107702bbd801|2026-10-17 18:20:57 +0300|mono dev|index on main: 7b92cf3 fix(agents): выровнять кнопки «Обсудить» внизу карточек кейсов
+2972ef276c3b69196b441fcdc79c0d5ae4aa5edd|2026-10-17 16:37:20 +0300|mono dev|index on cline checkpoint
+407218fd78b6d1a1d80984d0f8fd8b583dd0e700|2026-10-22 23:05:52 +0300|mono dev|On main: cline checkpoint session=session_1792687109554_39x4v run=4
+42f234bc0747793dd18ac7e69412e4b337b9b510|2026-10-15 17:21:14 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+7572ba43daa601e7953e96496b173e1de9ddc154|2026-10-20 19:36:10 +0300|mono dev|index on cline checkpoint
+957206a9fa760fb08b5d3e8ce966de8280ab01fd|2026-10-21 15:53:35 +0300|mono dev|index on main: ddfeaee fix(developer): типы и сборка; feat(demo): хаб демо
+b8f2104d9ee4795999607d51db1be84fed1d92be|2026-10-09 20:31:20 +0300|mono dev|index on main: 38984cf feat: фаза 4 — единое позиционирование (продуктовый дизайн + ИИ), устранение дупликации данных
+bdf2dd6ee2260f122975a62740e7e62cb656142e|2026-10-20 21:20:31 +0300|mono dev|index on fix/funnel-seo-host: c24782b feat(nav): единый хедер и токены на маркетинговых страницах
+c572bc68463add1519b421b78f4849b2280afba6|2026-10-10 15:51:39 +0300|mono dev|untracked files on cline checkpoint
+f272e4d5855ac69425e20c4f8ccef11943f4b46c|2026-10-21 15:49:38 +0300|mono dev|On main: cline checkpoint session=session_1792583366448_dt9f8 run=3
+1df39424e469ccd58db9c800abc7023744a002af|2026-10-09 16:06:44 +0300|mono dev|untracked files on cline checkpoint
+21f3006f698225e80bdb48d7666701d19cfd4955|2026-10-12 12:49:55 +0300|mono dev|index on main: d229ee0 chore: ignore local dev helper start-server.cmd
+4c738db99197ed58372c590b7238a2412a59364d|2026-10-12 12:51:54 +0300|mono dev|untracked files on cline checkpoint
+4df327df0966f10da3efddb3601db008b52c9f23|2026-10-20 22:48:03 +0300|mono dev|index on cline checkpoint
+abf3dd2ce8ed4077fbf59beaffc13b7c8badadc2|2026-10-22 14:01:02 +0300|mono dev|untracked files on cline checkpoint
+daf35768d3253c2fa7c866917c5f300e75d6e5d4|2026-10-15 17:20:52 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=8
+de738cb1c26958c52d142872e4380729660cb979|2026-10-17 01:59:01 +0300|mono dev|cline checkpoint session=session_1792191268472_ktyx4 run=2
+e973971c1958f52774a4ed957da57357a9934ba7|2026-10-12 13:06:51 +0300|mono dev|cline checkpoint session=session_1791712898156_qkf7j run=8
+eef3b30a065015b14f79709fd493f6d15ee2966b|2026-10-21 10:01:48 +0300|mono dev|On main: cline checkpoint session=session_1792480957871_sinwk run=22
+f3f3c891931b7a139f4038da88f5799e3c99fd5c|2026-10-21 09:57:22 +0300|mono dev|cline checkpoint session=session_1792526107989_xzn9e run=8
+f4f354a7d8e2b130c0386620a2b2a9ac859fc260|2026-10-21 09:57:14 +0300|mono dev|On main: cline checkpoint session=session_1792526107989_xzn9e run=7
+01f4abf1c0af60fdda92a5213fa293d0e3c97b55|2026-10-20 22:20:46 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=13
+15f4e420173596db5e8b831a0001a40d685ec529|2026-10-21 14:35:31 +0300|mono dev|index on main: 8e02bbd feat: выравнивание сетки всех страниц под /agents
+27744964ee2a089dc1f029022120d01b7bafeeb4|2026-10-15 17:41:08 +0300|mono dev|cline checkpoint session=session_1792073536541_jpydd run=3
+29f403023da9543d3f8ff4057a69cd53a4832821|2026-10-19 17:28:32 +0300|mono dev|untracked files on cline checkpoint
+2d74ee76ef60ae2064149d29001827dc515d6d64|2026-10-15 17:21:02 +0300|mono dev|untracked files on cline checkpoint
+3e743e5cfb0e58f285abd9804536e2dfa6666ac1|2026-10-12 12:51:54 +0300|mono dev|index on main: d229ee0 chore: ignore local dev helper start-server.cmd
+7b74a44e5899af9b0837d69634647ffd7f537d2f|2026-10-09 21:59:54 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=10
+8774f0d68b95726b208040a9692443a4d728ce7a|2026-10-17 02:19:41 +0300|mono dev|cline checkpoint session=session_1792191963332_7exmq run=2
+8cf4c19e0a2b3f8f01cb0a583754e3a9b7ba32f7|2026-10-17 02:03:15 +0300|mono dev|untracked files on cline checkpoint
+9074cdbae49cba0f50912c42bed8e2e33b8c163a|2026-10-21 14:04:15 +0300|mono dev|untracked files on cline checkpoint
+a3742f9632d754bad0af6afdaf581842fd01bddd|2026-10-17 15:04:45 +0300|mono dev|index on cline checkpoint
+edf46f2522111cb9547135dd47790d50e82a1603|2026-10-19 15:01:18 +0300|mono dev|index on cline checkpoint
+0775370337c14c8d38df44b534ce3d18bc9567d5|2026-10-10 15:47:15 +0300|mono dev|cline checkpoint session=session_1791551172946_i95w7 run=13
+1ef5caa93137ed0461086670a4c31c73c6d11582|2026-10-15 16:28:29 +0300|mono dev|untracked files on cline checkpoint
+487566c45b197d7f12cdbf35b5156a7dad519a22|2026-10-21 13:17:09 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+4975c2be7b22b36a651a88d1e16d69ab0da964d1|2026-10-17 15:01:43 +0300|mono dev|cline checkpoint session=session_1792238495254_60fpc run=1
+71f53ae4772bdd65aa75767dd07a61ad6adf7b98|2026-10-17 17:22:47 +0300|mono dev|untracked files on cline checkpoint
+817505a9fa24daf63cb23d70c2ce50e9fa774f57|2026-10-21 19:57:56 +0300|mono dev|cline checkpoint session=session_1792601445309_otdq7 run=3
+ba752550cc22d073b98cf9db099f2057a55d9e37|2026-10-22 13:56:13 +0300|mono dev|cline checkpoint session=session_1792665732036_2ahng run=3
+e775950282c06c86f93a8f8ab2c327386bd6e7bd|2026-10-22 13:13:36 +0300|mono dev|On main: cline checkpoint session=session_1792663682083_m4ob1 run=2
+08f63c4707d0f10a319ba3bbddf0f8493bf87dcc|2026-10-19 09:27:45 +0300|mono dev|cline checkpoint session=session_1792335863101_hi31q run=3
+29768e9b39132ff2fa2aae8ca0721fbc85fd3dc9|2026-10-21 09:36:18 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+7af67d04dd0b40c629c75a2fe37a38e1ed78be7b|2026-10-17 02:18:19 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+8a76f1d1c5c36dc113bac85500447d624794c949|2026-10-15 18:44:42 +0300|mono dev|index on cline checkpoint
+8776fd226b0e339b6bb1cfbbf049f2161822cd7d|2026-10-16 22:48:11 +0300|mono dev|index on main: 75bf5ba fix(agents): закрыть блокеры аудита — consent, privacy, OG, fallback формы
+d67672b2ca3b9c2041c2f9719a241ce6fef9deb9|2026-10-15 16:47:56 +0300|mono dev|index on main: 0fa7437 feat(agents): динамические hero-заголовки — 5 вариантов, ротация по дням
+ee76e67a30ca490d68eb3b1628c00101c93c95c4|2026-10-17 10:14:04 +0300|mono dev|cline checkpoint session=session_1792191414107_tm1kg run=6
+2877dc4cd4cf8151dbc179d1207b03753faaa9d0|2026-10-12 13:06:51 +0300|mono dev|untracked files on cline checkpoint
+39f70758d505c93f086d75bc218420e376edd226|2026-10-20 10:14:35 +0300|mono dev|index on cline checkpoint
+52f7ddb838a78e9cb34ab44ac1db2f9bd9bcf156|2026-10-12 11:04:29 +0300|mono dev|index on main: c3a038d fix(agents): изолировать тему мокапов, починить светлый чат в support-furniture
+6377baeacf04af1ddad83d2c9b8137a4a629e1b2|2026-10-09 14:10:59 +0300|mono dev|index on main: be35722 feat(design): live case screens, mono + Alephy cases, new metrics, prices and contacts
+82f7ae61bfb39bc69d340afd5dff8d59638d1171|2026-10-21 09:57:07 +0300|mono dev|untracked files on cline checkpoint
+8177a9ac70d78f4cc5beb05a6d54f4c9aee32ecf|2026-10-17 02:19:08 +0300|mono dev|On main: cline checkpoint session=session_1792191268472_ktyx4 run=3
+867710a8111a23713b9823f2adcb90c977ff9503|2026-10-17 18:20:59 +0300|mono dev|untracked files on cline checkpoint
+ad778017d38813b0fdc47aefcebe4989775952f1|2026-10-17 02:19:08 +0300|mono dev|index on main: 74a5898 fix(agents): выровнять высоту и отступы в секции «Экраны агента»
+bdf7efd6879532eec29b130558b4253cfb28754e|2026-10-12 14:03:22 +0300|mono dev|index on main: 64d58aa fix(ui): скрыть видео-демо, выровнять FAQ, унифицировать футер на всю ширину
+c4775c233805272bbb07c5df63dedbeb92000c4f|2026-10-12 10:59:01 +0300|mono dev|On main: cline checkpoint session=session_1791791934526_n2not run=1
+1678b4a8fe39a950720f8f5b25ba3af7833d8317|2026-10-15 15:40:05 +0300|mono dev|On main: cline checkpoint session=session_1792067993245_mae0i run=1
+1df8e74ce4630e77264b525526ed9c97e91924c8|2026-10-12 12:50:26 +0300|mono dev|index on main: d229ee0 chore: ignore local dev helper start-server.cmd
+46f8e2eaa576f640f8c4f1c674e5f1b4f2f8584f|2026-10-15 19:26:34 +0300|mono dev|cline checkpoint session=session_1792081581205_v85e0 run=1
+a1f8d6994b10d49a807711e49486984d8b39440c|2026-10-22 13:56:13 +0300|mono dev|untracked files on cline checkpoint
+a97851e1e11fd3bdf7472a526f6a247a8f14ef71|2026-10-20 22:43:20 +0300|mono dev|index on cline checkpoint
+abf800dea72dcf458a61c2e7adababbcf10f2938|2026-10-21 09:56:40 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+d6f8f221077abd0cb057bb85ac69af8fc3177d23|2026-10-21 10:15:57 +0300|mono dev|On main: cline checkpoint session=session_1792566219805_aa0az run=2
+ee788bef7128c4adddc356a3155b4f9bb251a7fd|2026-10-21 09:32:53 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+28f98f564cc3cbcd00e58f008ba5a634ff09df26|2026-10-21 14:18:25 +0300|mono dev|On main: cline checkpoint session=session_1792394765448_1sll3 run=6
+8279fb29622de5d7da7f12848e5fffef2dd5a262|2026-10-15 15:34:52 +0300|mono dev|untracked files on cline checkpoint
+a0795afda75234d406fb0a96368e9b6b5b8685d0|2026-10-21 11:09:55 +0300|mono dev|untracked files on cline checkpoint
+a8f9454a444dadf0d0ac2321a29345e77aa6df1b|2026-10-21 14:13:08 +0300|mono dev|cline checkpoint session=session_1792566219805_aa0az run=7
+b1f91fe16441548454753a08e880c78ecae910bf|2026-10-20 13:57:54 +0300|mono dev|untracked files on cline checkpoint
+b97934ec2f3ba18ea2fa813a9822a60dee1bd70f|2026-10-15 17:21:15 +0300|mono dev|cline checkpoint session=session_1792074061237_2zktu run=1
+c3f9ddd1a940f5d9da580199919dcc3b32b0de63|2026-10-22 13:14:46 +0300|mono dev|untracked files on cline checkpoint
+e979d37c6f27f15ae3b50e11d6e3ecc21fc7fb21|2026-10-21 09:57:06 +0300|mono dev|index on main: 5fd462e fix(agents): цены тарифов в одну строку
+2a7ab4b87cb424867176f030f602cbf2cfa3b7dc|2026-10-19 09:27:56 +0300|mono dev|untracked files on cline checkpoint
+35fa5057bdca7304862cd95d44c23006f1586720|2026-10-21 19:30:59 +0300|mono dev|cline checkpoint session=session_1792583366448_dt9f8 run=9
+4afa2804f8aa313176986697b0669c9a6b7f49e8|2026-10-21 10:50:34 +0300|mono dev|untracked files on cline checkpoint
+aafa8e3fee792610b0f01a8054f931db90085b8e|2026-10-15 17:04:42 +0300|mono dev|On main: cline checkpoint session=session_1792071002338_xa40n run=5
+bcfa28636b438362a5b42fa730e68f07f1716286|2026-10-17 17:40:37 +0300|mono dev|cline checkpoint session=session_1792222995295_vy0ml run=4
+d27a9b187f0b3d5178529e743541c45a0eaf3ba5|2026-10-21 14:17:44 +0300|mono dev|index on main: a89ed83 fix(demo): статическая сборка; chore: настройка impeccable и возврат Inter
+d6fa81f76417248d848df5a917e09e657594ebf1|2026-10-20 10:11:55 +0300|mono dev|index on cline checkpoint
+d8fa89a79f1930bcf9e9b5c1bcd79c0951d8e85e|2026-10-21 10:54:18 +0300|mono dev|On main: cline checkpoint session=session_1792568136825_7jyql run=5
+f97a4cda41e32fcdb96242723a9e65ac491b5ba4|2026-10-19 19:05:31 +0300|mono dev|index on cline checkpoint
+127b0a25b05b0196756c1abbe86aded7a807cf2d|2026-10-17 02:19:57 +0300|mono dev|On main: cline checkpoint session=session_1792192173928_i5hml run=3
+4efb2aff4905816d74f09e03f4953dfd6af39ec7|2026-10-15 17:21:11 +0300|mono dev|index on main: 7b7254c fix(mobile): выровнять кнопку в шапке, симметричные отступы footer
+63fb98d49b4b8630fe237c01af1cbe69facc217e|2026-10-23 14:49:43 +0300|mono dev|feat(widget): шлюз vibecode.moe вместо api.openai.com
+a67b268b36ac8113a80bf9d593cbdd2185d901e4|2026-10-15 17:33:18 +0300|mono dev|cline checkpoint session=session_1792073536541_jpydd run=2
+aefb6ec07f79e660e47a465d91b92d90c42d6da0|2026-10-21 14:00:35 +0300|mono dev|untracked files on cline checkpoint
+d17b51901aebc3d1c96d9234b0144505e1474835|2026-10-17 01:58:29 +0300|mono dev|On main: cline checkpoint session=session_1792191457784_uw3xh run=2
+fbfbe8417db6a5e6cce2b4c5e51dbf28d318245d|2026-10-21 11:34:17 +0300|mono dev|index on main: 12eadc9 feat(web): контракт оффера, триада доверия, честные кейсы и WhatsApp
+037c20ed961a70af118f8ad607001abad846e36b|2026-10-12 11:11:55 +0300|mono dev|untracked files on cline checkpoint
+18fc06edafa372f63f41f1fed16bb50f4e0e3fc3|2026-10-21 11:28:45 +0300|mono dev|On main: cline checkpoint session=session_1792571261104_3ptc0 run=2
+1cfcc6ca994ca2fa3e47d929e96dbb93beb4bee1|2026-10-16 22:58:10 +0300|mono dev|index on main: 75bf5ba fix(agents): закрыть блокеры аудита — consent, privacy, OG, fallback формы
+40fc8c5bc7746e582ae6620ab62f16d3c18dede7|2026-10-21 19:57:56 +0300|mono dev|index on main: 1e294ed fix: сборка, ссылки и позиционирование на главной
+99fc7c944ca4dd153d092207b53fc35763161fe7|2026-10-19 09:27:45 +0300|mono dev|index on cline checkpoint
+a17cda79196468bb8952e105bc62e5cc9846585f|2026-10-21 19:45:08 +0300|mono dev|cline checkpoint session=session_1792599747823_g8c8g run=2
+a87ce624902d39bd2c23e32b4be32d345e7f3357|2026-10-12 12:49:55 +0300|mono dev|On main: cline checkpoint session=session_1791797411999_kkm71 run=2
+f97c67e4abbe2198bdc9a7dbe2da849616b30ace|2026-10-17 17:53:30 +0300|mono dev|On main: cline checkpoint session=session_1792248806128_sciit run=1
+29fd76739c88fb17ce4ac9d4d6725783bad9aed1|2026-10-18 20:12:39 +0300|mono dev|index on main: 2b53086 fix(agents): заменить select на чипы для оборота/команды
+58fd3b5b194979ba4e4a4f624ca98bd8f8a8bbf6|2026-10-17 02:07:59 +0300|mono dev|untracked files on cline checkpoint
+777d3020e7cb50cb4edd6f93616e723c7e59622c|2026-10-15 17:21:03 +0300|mono dev|cline checkpoint session=session_1792071002338_xa40n run=8
+94fd440a80555df0dbb874299c813b821c64788f|2026-10-21 19:02:41 +0300|mono dev|On main: cline checkpoint session=session_1792598557468_6y85o run=1
+b37d93dbd1dc8034455058d5879e6b923877584c|2026-10-12 11:37:10 +0300|mono dev|cline checkpoint session=session_1791791575310_8gpw0 run=5
+e0fd8c9e9378e89ad84d59ffa9b7fff9f13024c0|2026-10-21 10:01:48 +0300|mono dev|untracked files on cline checkpoint
+1c7e1f48d0156373cfbf9b46b02382fc4adc69bb|2026-10-17 02:17:23 +0300|mono dev|cline checkpoint session=session_1792192071781_k26yd run=2
+3afeab0b629c67ef2928f10b4eaf7ad92290c7a6|2026-10-17 18:17:28 +0300|mono dev|On main: cline checkpoint session=session_1792250243984_fucjc run=1
+5afe134babbe580b1c3b7e18ea9e832048b59f74|2026-10-17 01:43:42 +0300|mono dev|untracked files on cline checkpoint
+68fefb0703b007fb8ebc602f2279128bd91d4f79|2026-10-20 22:43:10 +0300|mono dev|index on cline checkpoint
+7cfe7d470f725f901a734213f85b6dfd76216480|2026-10-19 17:28:32 +0300|mono dev|cline checkpoint session=session_1792411271416_ibn12 run=2
+957e6c2b335af2436b91cbacd97b94cd437bd554|2026-10-15 18:31:57 +0300|mono dev|untracked files on cline checkpoint
+b1fecbf0f74c74bc66a1848e7ff6b33a5517668f|2026-10-15 16:47:52 +0300|mono dev|index on main: 0fa7437 feat(agents): динамические hero-заголовки — 5 вариантов, ротация по дням
+b67e7cb94325879f7bb5ee62fc7c88c9061dd1a4|2026-10-22 13:14:45 +0300|mono dev|On main: cline checkpoint session=session_1792664078154_l4kwz run=1
+dd7e7c63e4086ee630225a9bdf6007d4574eec60|2026-10-17 10:19:38 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=10
+e6fe31af3e8ee278ff6387c3c3a594bf15a38bea|2026-10-21 10:43:25 +0300|mono dev|cline checkpoint session=session_1792568136825_7jyql run=3
+ec7edef56c7dfa35ae879f4b27423210646c843c|2026-10-21 15:50:11 +0300|mono dev|untracked files on cline checkpoint
+f97e10ddf09bafea17e9440655c19268ee5f4a65|2026-10-18 12:09:50 +0300|mono dev|untracked files on cline checkpoint
+1e7f61c1a98eee69bd1f2e6216c30ee2acb0e7ac|2026-10-21 14:33:24 +0300|mono dev|On main: cline checkpoint session=session_1792394765448_1sll3 run=7
+68ff67d90ba2c623844105fea749f5a82d2f2ff0|2026-10-21 13:13:44 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=28
+7f7f4e5a27ddfc845991fe66ddf3bfadc4793391|2026-10-17 10:19:01 +0300|mono dev|cline checkpoint session=session_1792168866463_ba3dp run=7
+8d7fc5af117eae9306d52bc870e90e9642e341c7|2026-10-21 10:02:13 +0300|mono dev|cline checkpoint session=session_1792480957871_sinwk run=24
+ebff2e22fe677ef680292fe8b37ae156b06ba6d8|2026-10-21 10:58:44 +0300|mono dev|untracked files on cline checkpoint
+ecff53b3723b60972d9815ab7c35dc01f801ef21|2026-10-21 14:33:24 +0300|mono dev|cline checkpoint session=session_1792394765448_1sll3 run=7
+f2ff45f832d71e15c34325b126bfc3524e3c7c29|2026-10-21 13:58:50 +0300|mono dev|On main: cline checkpoint session=session_1792571261104_3ptc0 run=7
+fc7feda2e99f25af8f4bcfa1f851a078663b7c2e|2026-10-21 09:32:24 +0300|mono dev|untracked files on cline checkpoint

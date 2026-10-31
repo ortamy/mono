@@ -155,8 +155,15 @@
 
 ### `skills-lock.json`
 
-Зафиксирован один skill: `redesign-existing-projects` из `Leonxlnx/taste-skill`
-(файл `.agents/skills/redesign-existing-projects/SKILL.md`).
+Реестр проектных скиллов в `.agents/skills/` (5 шт.):
+
+| Скилл | Источник | Назначение |
+|---|---|---|
+| `redesign-existing-projects` | `Leonxlnx/taste-skill` | редизайн до премиум-уровня |
+| `nextjs-appsec-audit` | адаптация `AhmedNnasser11/nextjs-react-security` | аудит безопасности App Router |
+| `llm-prompt-injection-guard` | адаптация `nkratk/llm-trust-guard` | защита LLM-части виджета |
+| `docs-page-update` | внутренний | страницы `/docs` и меню (`docs/**/*.md` + таблицы `lib/docs.ts`) |
+| `landing-page-update` | внутренний | главная и локали RU/EN/KA (`app/page.tsx`) |
 
 
 ---
@@ -655,3 +662,103 @@ npm run wbgen:typecheck
 - `wbgen` — изолированный инструмент, у него свой `tsconfig` и свои команды;
 - и API-роуты, и Яндекс.Метрика требуют **server-рантайма** — на чистой статике
   они не работают.
+
+---
+
+## Database Migration Protocol for AI Agents
+
+**Правило в одну строку:** агент **не применяет** миграции к продовой базе. Он читает
+`supabase/migrations/`, сверяет файлы с журналом `applied_migrations`, отдаёт человеку **точный** SQL
+для Supabase SQL Editor и фиксирует версию в журнале только после подтверждения.
+
+### 1. Нет прямого DDL-доступа к продовой базе
+
+- `DATABASE_URL` в проекте нет: `.env.example` и `.env.local` содержат только `SUPABASE_URL` и
+  `SUPABASE_SERVICE_KEY`, а Postgres-драйвера (`pg`, `psql`) нет ни в зависимостях, ни в скриптах.
+- Supabase CLI не настроен: `supabase/config.toml` отсутствует, CLI нет в `package.json`, проект не
+  слинкован. `supabase db push` и `supabase migration up` здесь не работают — и не должны
+  использоваться, в том числе «для проверки».
+- Единственный канал — `@supabase/supabase-js` через PostgREST (`/rest/v1/…`), а PostgREST DDL не
+  исполняет: `create table`, `alter table`, `create function`, `grant`/`revoke` оттуда не выполнить.
+- DDL выполняет **только человек** в Supabase Dashboard → SQL Editor. Это контракт, а не ограничение
+  конкретной машины: агент не просит и не хранит ключи с DDL-правами.
+
+### 2. Источник правды — каталог `supabase/migrations/`
+
+- Файлы `NNN_описание.sql` применяются строго по возрастанию номера; пропуск `036` намеренный
+  (файла с таким номером в репозитории нет).
+- `supabase/landing_leads.sql` — разовый bootstrap таблицы заявок до миграций; в нумерацию и в журнал
+  он не входит.
+- **Применённую миграцию не редактируют.** Изменение схемы — новый файл со следующим номером, код —
+  после него: «миграция сначала, код потом» (см. 6.1).
+- Начиная с `042` каждая миграция заканчивается самозаписью в журнал; тот же блок идёт в конец
+  нового файла:
+  `insert into public.applied_migrations … on conflict (version) do nothing`.
+
+### 3. Как проверить, что применено
+
+Только чтение через Supabase JS-клиент (`service_role`, `lib/store/supabase.ts`): RPC
+`public.applied_migration_versions()` из миграции `042` отдаёт журнал `public.applied_migrations` и,
+если схема существует, `supabase_migrations.schema_migrations`. На журнале включён RLS и `revoke all`
+у `anon`/`authenticated`, поэтому отказ чтения под обычным ключом — норма, а не сломанная база.
+
+SQL-файлы «на исполнение» для проверки не запускаем. Готовые пути:
+
+- код — `checkMigrations()` / `getMigrationStatus()`, `lib/agents/tools/migration-checker.ts`;
+- HTTP — `GET /api/admin/migrations-status` (admin-cookie) → `{ ok: true, status }`;
+- админка — баннер `components/admin/migrations-banner.tsx`; агент — `migration-guardian`.
+
+Отчёт три-значный: `✅ All migrations applied.`, `❌ MISSING MIGRATIONS:` со списком файлов,
+`⚠️ Проверка миграций не выполнена: <причина>`. Третье состояние нельзя выдавать за «всё чисто».
+Ведущие нули нормализуются (`041` = `41`), поэтому формат записи версии не важен.
+
+### 4. Нужна миграция — отдать точный SQL человеку
+
+Если файла нет в журнале или задача требует новой миграции, агент выводит SQL для копипаста:
+
+1. один блок кода с языком `sql`, первая строка — комментарий с именем файла и номером;
+2. содержимое **целиком**, как в файле, вместе с блоком самозаписи в журнал (сокращения «…»,
+   «остальное как в 045» запрещены);
+3. точка вставки — Supabase Dashboard → SQL Editor → New query → Run;
+4. несколько файлов — отдельными блоками по возрастанию номера с пометкой «применять в этом порядке»;
+5. после выдачи SQL версия **не** считается применённой — агент ждёт подтверждения человека.
+
+```sql
+-- supabase/migrations/NNN_описание.sql — применить целиком, затем блок журнала
+<полное содержимое файла без сокращений>
+
+insert into public.applied_migrations (version, name)
+values ('NNN', 'NNN_описание')
+on conflict (version) do nothing;
+```
+
+### 5. После подтверждения — запись в журнал
+
+- пишем версию в `public.applied_migrations` через JS-клиент `service_role` (DML, не DDL):
+  `version` — числовой префикс (`'047'`), `name` — имя файла без `.sql`
+  (`'047_outreach_admin_run'`); конфликт по `version` игнорируется — upsert с опцией
+  `{ onConflict: 'version', ignoreDuplicates: true }`, это и есть `on conflict (version) do nothing`.
+- если клиент записать не может (нет `SUPABASE_SERVICE_KEY` в окружении агента, база недоступна) —
+  выдаём человеку тот же `insert` как SQL и **не** объявляем версию применённой;
+- затем повторяем проверку из п. 3 и показываем её вывод; запись без перепроверки — не отчёт;
+- обычно отдельная запись не нужна: файл, выполненный целиком, дописывает себя сам. Она нужна, когда
+  человек применил не весь файл, версия не записалась или SQL собирался вручную.
+
+### Порядок работы
+
+| # | Шаг | Кто | Результат |
+|---|---|---|---|
+| 1 | Сверить файлы с журналом (п. 3) | агент | список missing или `✅` |
+| 2 | Выдать точный SQL (п. 4) | агент | блок `sql` + порядок применения |
+| 3 | Выполнить в SQL Editor | человек | подтверждение |
+| 4 | Записать версию в журнал (п. 5) | агент | строка в `applied_migrations` |
+| 5 | Перепроверить и отчитаться (п. 3) | агент | `✅ All migrations applied.` |
+
+Чего агент не делает: не просит `DATABASE_URL` или `service_role` в чат и не печатает секреты; не
+правит применённые файлы и не переименовывает номера; не пишет «миграция применена» без подтверждения
+человека и повторной проверки; не объединяет миграции и не переписывает SQL «по смыслу».
+
+Реализация и тесты: `supabase/migrations/042_migration_guardian.sql`,
+`lib/agents/tools/migration-checker.ts`, `app/api/admin/migrations-status/route.ts`,
+`tests/migration-checker.test.mts`; технические детали — `ARCHITECTURE.md`, раздел «Database Migration
+Protocol for AI Agents».
