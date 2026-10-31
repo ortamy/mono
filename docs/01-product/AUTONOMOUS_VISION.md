@@ -140,6 +140,7 @@ needed and the question that must be answered before adoption.
 | **Stateful orchestration** | LangGraph | `orchestrator.ts` is a stateless request-scoped pipeline: plan, forecast, gate, execute inside one request. A vision run may suspend for hours waiting on a human, then resume | Who owns checkpoint storage, and how do runs survive deploys and restarts? |
 | **Vector memory** | Pinecone; pgvector | Incidents, fixes, and decisions are not retrievable by similarity; every diagnosis starts from zero | Is per-tenant namespace isolation plus a retention policy enough for enterprise review? |
 | **Autonomous cron + HITL gates** | Scheduler + server-side policy engine | Cron exists only as three presets (`manual`, `nightly`, `weekly`); approval is plan-level, not policy-tiered by action class | What is the smallest approval surface that still feels like control? |
+| **Rule-aware pre-flight** | Hash-pinned copy of `ENGINEERING_RULES.md` + advisory LLM checker | No agent reads the engineering rules before acting; the button-label script exists but CI does not run it, and the rest of the rules rely on review | Does the checker pay for itself per action inside the 90-second run budget, and how do we keep the rules file from being edited to widen its own guardrails? |
 
 What must be true regardless of vendor choice:
 
