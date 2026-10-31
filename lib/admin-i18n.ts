@@ -23,6 +23,8 @@
 import { ADMIN_OPS_EN, ADMIN_OPS_RU, type AdminOpsMessages } from './admin-i18n-ops';
 import type { ActionType } from './agents/action-types';
 import type { Language } from './i18n';
+import type { HealthBand, HealthComponentId } from './admin/metrics-types';
+import type { PulseConfidence, PulseEffort } from './admin/pulse-actions';
 import type { ProjectStatus, ProjectType, RetainerStatus } from './types';
 
 /** Вкладки админки: ключи совпадают с id в components/admin/admin-dashboard.tsx. */
@@ -213,6 +215,53 @@ export interface AdminMessages {
     toPrevMonth: (amount: string) => string;
     toPrev30: string;
     freeToPaid: (percent: string) => string;
+  };
+  /**
+   * «Пульс продукта»: детерминированная оценка здоровья и правила рекомендаций.
+   *
+   * Тексты действий живут в `lib/admin/pulse-actions.ts` (Phase 1 — RU, без
+   * LLM); здесь только подписи интерфейса и шкал, чтобы переключение RU/EN не
+   * ломало каркас.
+   */
+  pulse: {
+    heading: string;
+    subtitle: string;
+    updated: (time: string) => string;
+    refresh: string;
+    healthTitle: string;
+    scoreSuffix: string;
+    bands: Record<HealthBand, string>;
+    components: Record<HealthComponentId, string>;
+    howCalculated: string;
+    formula: string;
+    weightLine: (label: string, weight: number, score: number) => string;
+    targets: string;
+    operationsEvidence: (waiting: number, errors: number, warnings: number) => string;
+    insufficientData: string;
+    lowConfidence: string;
+    lowConfidenceWithWarnings: (count: number) => string;
+    metrics: {
+      billableClients: string;
+      activeConversion: string;
+      activeConversionHint: (percent: string) => string;
+      activeConversionCount: (paid: number, total: number) => string;
+      expired: (count: number) => string;
+      expiring: (count: number) => string;
+    };
+    actions: {
+      heading: string;
+      subtitle: string;
+      why: string;
+      impact: string;
+      success: string;
+      effort: string;
+      confidence: string;
+      open: string;
+      effortLabels: Record<PulseEffort, string>;
+      confidenceLabels: Record<PulseConfidence, string>;
+      rulesNote: string;
+      ruOnlyNote: string;
+    };
   };
   /** Общие элементы метрик: дельта, пик на графике. */
   metricsUi: {
@@ -1165,6 +1214,60 @@ const ru: AdminMessages = {
     toPrevMonth: (amount) => `к началу месяца · ${amount}`,
     toPrev30: 'к прошлым 30 дням',
     freeToPaid: (percent) => `Free→Paid: ${percent}`,
+  },
+  pulse: {
+    heading: 'Пульс продукта',
+    subtitle:
+      'Здоровье продукта и три действия на неделю. Считается детерминированно, без вызова модели.',
+    updated: (time) => `Обновлено ${time}`,
+    refresh: 'Обновить пульс',
+    healthTitle: 'Здоровье продукта',
+    scoreSuffix: 'из 100',
+    bands: {
+      critical: 'Критично',
+      watch: 'Внимание',
+      stable: 'Стабильно',
+      strong: 'Сильно',
+    },
+    components: {
+      revenue: 'Выручка',
+      growth: 'Рост',
+      conversion: 'Конверсия',
+      engagement: 'Вовлечённость',
+      operations: 'Операции',
+    },
+    howCalculated: 'Как считается',
+    formula: 'Оценка — взвешенная сумма пяти компонентов; вес указан в скобках.',
+    weightLine: (label, weight, score) => `${label} (${weight}%): ${score}/100`,
+    targets:
+      'Цели: 10 платных клиентов, $990 MRR, конверсия 20%, активность 50%. Для оценки «выручки» MRR берётся только в USD.',
+    operationsEvidence: (waiting, errors, warnings) =>
+      `HITL: ${waiting} · ошибок: ${errors} · предупреждений: ${warnings}`,
+    insufficientData: 'Нет базы сравнения — компонент получил нейтральные 50.',
+    lowConfidence: 'Неполные данные: оценка приблизительная.',
+    lowConfidenceWithWarnings: (count) => `Неполные данные: предупреждений в метриках — ${count}.`,
+    metrics: {
+      billableClients: 'Платные с действующим сроком',
+      activeConversion: 'Free → Paid (активные)',
+      activeConversionHint: (percent) => `${percent} от всех аккаунтов`,
+      activeConversionCount: (paid, total) => `${paid} из ${total} аккаунтов`,
+      expired: (count) => `Просрочено: ${count}`,
+      expiring: (count) => `Истекает: ${count}`,
+    },
+    actions: {
+      heading: 'Что делать на этой неделе',
+      subtitle: 'Три действия по правилам: сначала остановить потери, затем расти.',
+      why: 'Почему',
+      impact: 'Эффект',
+      success: 'Метрика успеха',
+      effort: 'Усилие',
+      confidence: 'Уверенность',
+      open: 'Открыть',
+      effortLabels: { S: 'S · быстро', M: 'M · средне', L: 'L · долго' },
+      confidenceLabels: { low: 'низкая', medium: 'средняя', high: 'высокая' },
+      rulesNote: 'Рекомендации детерминированные: правила по health score, без LLM.',
+      ruOnlyNote: 'Тексты рекомендаций — RU (Phase 1).',
+    },
   },
   metricsUi: {
     noBase: 'нет базы',
@@ -2180,6 +2283,60 @@ const en: AdminMessages = {
     toPrevMonth: (amount) => `vs month start · ${amount}`,
     toPrev30: 'vs the previous 30 days',
     freeToPaid: (percent) => `Free→Paid: ${percent}`,
+  },
+  pulse: {
+    heading: 'Product pulse',
+    subtitle:
+      'Product health and three actions for the week. Computed deterministically, with no model call.',
+    updated: (time) => `Updated ${time}`,
+    refresh: 'Refresh pulse',
+    healthTitle: 'Product health',
+    scoreSuffix: 'out of 100',
+    bands: {
+      critical: 'Critical',
+      watch: 'Watch',
+      stable: 'Stable',
+      strong: 'Strong',
+    },
+    components: {
+      revenue: 'Revenue',
+      growth: 'Growth',
+      conversion: 'Conversion',
+      engagement: 'Engagement',
+      operations: 'Operations',
+    },
+    howCalculated: 'How it is calculated',
+    formula: 'The score is a weighted sum of five components; weights are in brackets.',
+    weightLine: (label, weight, score) => `${label} (${weight}%): ${score}/100`,
+    targets:
+      'Targets: 10 paying clients, $990 MRR, 20% conversion, 50% active. Revenue uses USD MRR only.',
+    operationsEvidence: (waiting, errors, warnings) =>
+      `HITL: ${waiting} · errors: ${errors} · warnings: ${warnings}`,
+    insufficientData: 'No comparison base — this component gets neutral 50.',
+    lowConfidence: 'Incomplete data: the score is approximate.',
+    lowConfidenceWithWarnings: (count) => `Incomplete data: ${count} metric warnings.`,
+    metrics: {
+      billableClients: 'Active paying clients',
+      activeConversion: 'Free → Paid (active)',
+      activeConversionHint: (percent) => `${percent} of all accounts`,
+      activeConversionCount: (paid, total) => `${paid} of ${total} accounts`,
+      expired: (count) => `Expired: ${count}`,
+      expiring: (count) => `Expiring: ${count}`,
+    },
+    actions: {
+      heading: 'What to do this week',
+      subtitle: 'Three rule-based actions: stop losses first, then grow.',
+      why: 'Why',
+      impact: 'Impact',
+      success: 'Success metric',
+      effort: 'Effort',
+      confidence: 'Confidence',
+      open: 'Open',
+      effortLabels: { S: 'S · quick', M: 'M · medium', L: 'L · long' },
+      confidenceLabels: { low: 'low', medium: 'medium', high: 'high' },
+      rulesNote: 'Rules-based recommendations from the health score; no LLM.',
+      ruOnlyNote: 'Action copy is Russian in Phase 1.',
+    },
   },
   metricsUi: {
     noBase: 'no base',

@@ -5,16 +5,13 @@ import {
   CheckCircle2,
   CircleAlert,
   Gauge,
-  Inbox,
   Loader2,
   MessagesSquare,
-  RefreshCw,
   UserPlus,
-  Users,
-  Wallet,
 } from 'lucide-react';
 
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
+import type { PulseSurface } from '@/lib/admin/pulse-actions';
 import {
   type AdminAccountRow,
   type AdminOverview,
@@ -26,7 +23,7 @@ import { cn } from '@/lib/utils';
 import ActivatePlanDialog from './activate-plan-dialog';
 import { HitlActions } from './hitl-actions';
 import { useAdminI18n } from './i18n';
-import { formatMoney, formatNumber, formatPercent, KpiCard, ProgressBar } from './metrics-ui';
+import { ProductPulse } from './product-pulse';
 import { Card } from './ui';
 
 /**
@@ -39,6 +36,9 @@ import { Card } from './ui';
  */
 
 type OverviewTab = 'clients' | 'leads' | 'analytics';
+
+/** Навигация из карточек пульса: подмножество вкладок админки. */
+type OverviewNavigate = (tab: OverviewTab | PulseSurface) => void;
 
 function timeAgo(iso: string, time: AdminMessages['time']): string {
   const diff = Date.now() - Date.parse(iso);
@@ -159,7 +159,7 @@ export function OverviewPanel({
   refreshing: boolean;
   error: string;
   onRefresh: () => void;
-  onNavigate: (tab: OverviewTab) => void;
+  onNavigate: OverviewNavigate;
 }) {
   const { t } = useAdminI18n();
   const accounts = overview?.accounts ?? [];
@@ -177,44 +177,6 @@ export function OverviewPanel({
 
   return (
     <section aria-labelledby="admin-heading-overview">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2
-              id="admin-heading-overview"
-              className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink"
-            >
-              {t.overview.heading}
-            </h2>
-            <span className="inline-flex items-center rounded-full border border-agentos-line bg-agentos-card px-2 py-0.5 text-[10.5px] tabular-nums text-agentos-muted">
-              {attentionCount}
-            </span>
-          </div>
-          <p className="mt-1 text-[12.5px] leading-[1.6] text-agentos-muted">
-            {t.overview.subtitle}
-          </p>
-          {overview && (
-            <p className="mt-1 text-[10.5px] text-agentos-faint">
-              {t.overview.updated(timeAgo(overview.generatedAt, t.time))}
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={refreshing || loading}
-          className="inline-flex h-8 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
-        >
-          <RefreshCw
-            size={12}
-            strokeWidth={1.8}
-            aria-hidden="true"
-            className={refreshing ? 'animate-spin' : undefined}
-          />
-          {t.common.refresh}
-        </button>
-      </div>
-
       {error && (
         <div
           role="alert"
@@ -239,7 +201,38 @@ export function OverviewPanel({
         </div>
       )}
 
-      <OverviewKpis metrics={metrics} loading={metricsLoading} error={metricsError} />
+      <ProductPulse
+        metrics={metrics}
+        loading={metricsLoading}
+        error={metricsError}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        onNavigate={onNavigate}
+      />
+
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2
+              id="admin-heading-overview"
+              className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink"
+            >
+              {t.overview.heading}
+            </h2>
+            <span className="inline-flex items-center rounded-full border border-agentos-line bg-agentos-card px-2 py-0.5 text-[10.5px] tabular-nums text-agentos-muted">
+              {attentionCount}
+            </span>
+          </div>
+          <p className="mt-1 text-[12.5px] leading-[1.6] text-agentos-muted">
+            {t.overview.subtitle}
+          </p>
+          {overview && (
+            <p className="mt-1 text-[10.5px] text-agentos-faint">
+              {t.overview.updated(timeAgo(overview.generatedAt, t.time))}
+            </p>
+          )}
+        </div>
+      </div>
 
       {loading && !overview ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2" aria-hidden="true">
@@ -259,7 +252,7 @@ export function OverviewPanel({
             </div>
           )}
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div id="admin-attention" className="mt-4 grid gap-3 sm:grid-cols-2">
             <AttentionCard
               icon={UserPlus}
               title={t.overview.newRegistrations.title}
@@ -376,90 +369,5 @@ export function OverviewPanel({
         </p>
       )}
     </section>
-  );
-}
-
-/**
- * Верхний ряд главной админки: деньги и объём за 30 дней.
- *
- * Раньше здесь были только счётчики из overview (всего клиентов / платных /
- * лидов за 24 ч). Теперь те же цифры, что на /admin/analytics, чтобы главная
- * отвечала на «как дела» без перехода на вкладку.
- */
-function OverviewKpis({
-  metrics,
-  loading,
-  error,
-}: {
-  metrics: AdminMetrics | null;
-  loading: boolean;
-  error: string;
-}) {
-  const { lang, t } = useAdminI18n();
-
-  if (loading && !metrics) {
-    return (
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-[132px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card"
-          />
-        ))}
-      </div>
-    );
-  }
-
-  if (!metrics) {
-    if (!error) return null;
-    return (
-      <div
-        role="status"
-        className="mt-4 flex items-start gap-2 rounded-agentos border border-agentos-line bg-agentos-soft/60 px-4 py-3 text-[11.5px] leading-[1.55] text-agentos-muted"
-      >
-        <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
-        {t.errors.map(error)}
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <KpiCard
-        label={t.kpi.mrr}
-        value={formatMoney(metrics.kpi.mrr.current, metrics.kpi.mrr.currency, lang)}
-        delta={metrics.kpi.mrr.deltaPct}
-        deltaLabel={t.kpi.toPrevMonth(formatMoney(metrics.kpi.mrr.previous, metrics.kpi.mrr.currency, lang))}
-        icon={Wallet}
-      />
-      <KpiCard
-        label={t.kpi.paidClients}
-        value={`${formatNumber(metrics.kpi.paidClients.current, lang)} / ${formatNumber(metrics.kpi.paidClients.target, lang)}`}
-        icon={Users}
-      >
-        <ProgressBar
-          value={metrics.kpi.paidClients.current}
-          max={metrics.kpi.paidClients.target}
-          label={t.kpi.paidGoal}
-        />
-        <p className="mt-1.5 text-[10.5px] text-agentos-subtle">
-          {t.kpi.freeToPaid(formatPercent(metrics.kpi.paidClients.conversionPct, 1, lang))}
-        </p>
-      </KpiCard>
-      <KpiCard
-        label={t.kpi.leads30}
-        value={formatNumber(metrics.kpi.leads.current, lang)}
-        delta={metrics.kpi.leads.deltaPct}
-        deltaLabel={t.kpi.toPrev30}
-        icon={Inbox}
-      />
-      <KpiCard
-        label={t.kpi.dialogs30}
-        value={formatNumber(metrics.kpi.dialogs.current, lang)}
-        delta={metrics.kpi.dialogs.deltaPct}
-        deltaLabel={t.kpi.toPrev30}
-        icon={MessagesSquare}
-      />
-    </div>
   );
 }

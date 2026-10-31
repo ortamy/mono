@@ -10,6 +10,8 @@ import { widgetStats } from '@/lib/widget-metrics';
 import { listWaitingSessions } from '@/lib/widget-sessions';
 import { listWidgetEventsSince } from '@/lib/widget-events';
 import { listAdminActions, type AdminActionRecord } from './audit';
+import { computeHealthScore } from './health';
+import { PAID_CLIENTS_TARGET } from './health-config';
 import type {
   AdminMetrics,
   ApiErrorEntry,
@@ -34,7 +36,6 @@ import { ADMIN_PAID_PLANS, ADMIN_PLAN_ORDER } from './types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RANGE_DAYS = 30;
-const PAID_CLIENTS_TARGET = 10;
 const CURRENCY = 'USD';
 const TIME_ZONE = 'Asia/Tbilisi';
 
@@ -500,10 +501,46 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     warnings.push('Журнал системных событий пуст: HITL, фолбэки LLM и токены начнут считаться после первых вызовов.');
   }
 
+  /**
+   * «Пульс продукта»: считаем из уже собранных срезов, без дополнительных
+   * запросов. `billablePaidClients` берём из `plans` (он построен по действующим
+   * аккаунтам), а не из `paidClients`: последний исторически включает
+   * просроченных и нужен старому KPI без изменения семантики.
+   */
+  const plans = buildPlans(billableAccounts);
+  const billablePaidClients = plans.reduce(
+    (total, plan) => (plan.plan === 'free' ? total : total + plan.count),
+    0,
+  );
+  const expiredAccounts = accounts.filter(
+    (account) => planPhaseOf({ plan: account.plan, expiresAt: account.paidUntil }) === 'expired',
+  ).length;
+  const expiringAccounts = accounts.filter(
+    (account) => planPhaseOf({ plan: account.plan, expiresAt: account.paidUntil }) === 'expiring',
+  ).length;
+  const totalAccounts = accounts.length;
+  const health = computeHealthScore({
+    mrr: currentMrr,
+    billablePaidClients,
+    totalAccounts,
+    expiredAccounts,
+    expiringAccounts,
+    activePaidConversionPct: percent(billablePaidClients, totalAccounts),
+    activeRatioPct: percent(activeAccountsInRange, totalAccounts),
+    leadsDeltaPct: deltaPct(leadsInRange.length, leadsPrevious.length),
+    registrationsDeltaPct: deltaPct(registrationsInRange.length, registrationsPrevious.length),
+    waitingNow,
+    errors: system.errors,
+    llmRequests: system.llmRequests,
+    warningsCount: warnings.length,
+    storageMode: mode,
+  });
+
   return {
     generatedAt: now.toISOString(),
     rangeDays: RANGE_DAYS,
     storageMode: mode,
+    health,
     kpi: {
       mrr: {
         current: currentMrr,
@@ -546,7 +583,7 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
       leads: bucketSeries(leadsInRange, dateKeys),
     },
     funnel: buildFunnel(accounts),
-    plans: buildPlans(billableAccounts),
+    plans,
     revenue: {
       payments: revenueRows.length,
       byCurrency: Array.from(revenueByCurrency.entries())

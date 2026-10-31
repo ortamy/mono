@@ -89,10 +89,78 @@ export interface SystemMetricSummary {
   recentErrors: ApiErrorEntry[];
 }
 
+/**
+ * Полоса здоровья продукта.
+ *
+ * Цвет — только подсказка: рядом всегда стоит текстовая подпись, потому что
+ * оценка не должна читаться одним цветом (доступность и скриншоты).
+ */
+export const HEALTH_BANDS = ['critical', 'watch', 'stable', 'strong'] as const;
+export type HealthBand = (typeof HEALTH_BANDS)[number];
+
+/** Пять компонентов, из которых собирается оценка 0–100. */
+export const HEALTH_COMPONENT_IDS = [
+  'revenue',
+  'growth',
+  'conversion',
+  'engagement',
+  'operations',
+] as const;
+export type HealthComponentId = (typeof HEALTH_COMPONENT_IDS)[number];
+
+export interface HealthComponentScore {
+  id: HealthComponentId;
+  /** 0–100. При нехватке данных — нейтральные 50 и `insufficientData`. */
+  score: number;
+  /** Вес компонента, сумма весов = 100. */
+  weight: number;
+  /** true — сравнивать не с чем (пустой период, пустая база). */
+  insufficientData: boolean;
+}
+
+/**
+ * Детерминированная оценка здоровья продукта.
+ *
+ * Считается на сервере в `buildAdminMetrics` и приходит клиенту вместе с
+ * остальными метриками: отдельного запроса и LLM на каждый рендер нет.
+ */
+export interface HealthScore {
+  /** Итог 0–100. */
+  score: number;
+  band: HealthBand;
+  /** Версия формулы; см. `lib/admin/health-config.ts`. */
+  version: number;
+  components: HealthComponentScore[];
+  /** Платные аккаунты с действующим сроком (без просроченных). */
+  billablePaidClients: number;
+  /** Цель по платным клиентам на момент расчёта. */
+  paidTarget: number;
+  totalAccounts: number;
+  /** Платные аккаунты с истёкшим сроком: они уже не приносят MRR. */
+  expiredAccounts: number;
+  /** Платные аккаунты, у которых срок кончается в ближайшие 7 дней. */
+  expiringAccounts: number;
+  /** Активная конверсия free → paid: billable paid / все аккаунты, %. */
+  activePaidConversionPct: number;
+  /** Аккаунты с диалогом за 30 дней / все аккаунты, %. */
+  activeRatioPct: number;
+  /**
+   * true — часть данных неполная (файловый fallback, пустые периоды,
+   * предупреждения). UI обязан показать это явно, а не выдавать оценку за
+   * точную.
+   */
+  lowConfidence: boolean;
+}
+
 export interface AdminMetrics {
   generatedAt: string;
   rangeDays: number;
   storageMode: 'supabase' | 'file';
+  /**
+   * Детерминированная оценка здоровья. Живёт рядом с KPI, а не в отдельной
+   * таблице: пересчитывается из тех же данных и не требует LLM.
+   */
+  health: HealthScore;
   kpi: {
     mrr: MrrMetric;
     paidClients: PaidClientsMetric;
