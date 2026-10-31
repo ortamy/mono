@@ -26,12 +26,13 @@ import { useDashboardI18n } from './i18n';
  * для free/start/growth вовсе. Поэтому SMB-клиент не увидит консоль даже в
  * разметке — это не скрытая вкладка, а другой набор панелей.
  *
- * Экран намеренно тёмный в обеих темах, как продуктовый скриншот консоли:
- * `data-theme="dark"` вместе с `agentos-dark-scope` (components/ui/tokens.css)
- * пересобирает алиасы `--agentos-*` на рамке. Цвета внутри — те же токены, ни
- * HEX, ни `dark:` здесь нет. Тёмная тема страницы при этом работает: хром
- * кабинета (сайдбар, шапка, подвал) остаётся тем, что выбрал пользователь, а
- * консоль — это поверхность продукта, а не тема приложения.
+ * Экран следует глобальной теме, как и остальные панели кабинета: своей
+ * `data-theme`-рамки и `agentos-dark-scope` здесь нет, поэтому переключатель
+ * темы в шапке меняет и консоль. Цвета — только токены `agentos-*`: светлая
+ * тема даёт светлую консоль, тёмная — тёмную, без `dark:`-ветвлений и HEX.
+ * Терминал остаётся «редакторным» в обеих темах за счёт приглушённой
+ * поверхности `bg-agentos-soft` и `font-mono`, а не фиксированной чёрной
+ * заливки.
  *
  * Данные — мок (`lib/enterprise-dashboard-mock.ts`) с честной плашкой
  * `enterprise.mockNote`: агенты клиента ещё не подключены к кабинету, и
@@ -48,9 +49,8 @@ export function ControlPlane({ account }: { account: Account | null }) {
   return (
     <section
       aria-labelledby="control-plane-title"
-      data-theme="dark"
       className={cn(
-        'agentos-dark-scope relative overflow-hidden rounded-agentos border border-agentos-line',
+        'relative overflow-hidden rounded-agentos border border-agentos-line',
         'bg-agentos-bg text-agentos-ink',
       )}
     >
@@ -72,7 +72,7 @@ export function ControlPlane({ account }: { account: Account | null }) {
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-agentos-muted">
           <span className="h-1.5 w-1.5 rounded-full bg-agentos-neon-cyan motion-safe:animate-pulse" aria-hidden="true" />
           <span>{copy.live}</span>
-          <span className="tabular-nums text-agentos-faint">{copy.syncLabel}</span>
+          <span className="tabular-nums text-agentos-subtle">{copy.syncLabel}</span>
         </div>
       </div>
 
@@ -135,7 +135,7 @@ function KernelCard({ copy }: { copy: KernelCopy }) {
           </p>
           <span className="text-[10px] uppercase tracking-[0.12em] text-agentos-subtle">{copy.load}</span>
         </div>
-        <span className="font-mono text-[10px] tabular-nums text-agentos-faint">
+        <span className="font-mono text-[10px] tabular-nums text-agentos-subtle">
           {copy.version} {ENTERPRISE_KERNEL.version.replace('kernel ', '')}
         </span>
       </div>
@@ -181,7 +181,7 @@ function ResourcesCard({
             </p>
           </div>
         </div>
-        <span className="shrink-0 text-[10px] tabular-nums text-agentos-faint">
+        <span className="shrink-0 text-[10px] tabular-nums text-agentos-subtle">
           {number.format(ENTERPRISE_RESOURCES.tokensToday)} / {number.format(ENTERPRISE_RESOURCES.tokenBudget)}
         </span>
       </div>
@@ -356,7 +356,7 @@ const LEVEL_DOT: Record<EnterpriseTerminalLine['level'], string> = {
 /** Нижний блок: журнал выполнения агентов клиента. */
 function TerminalPanel({ copy, lines }: { copy: TerminalCopy; lines: EnterpriseTerminalLine[] }) {
   return (
-    <div className="rounded-agentos border border-agentos-line bg-agentos-card">
+    <div className="overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-agentos-line px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <Terminal size={13} strokeWidth={1.7} aria-hidden="true" className="shrink-0 text-agentos-neon-violet" />
@@ -371,11 +371,11 @@ function TerminalPanel({ copy, lines }: { copy: TerminalCopy; lines: EnterpriseT
 
       <ol
         aria-label={copy.aria}
-        className="max-h-[220px] overflow-y-auto px-3.5 py-3 font-mono text-[11px] leading-[1.7]"
+        className="max-h-[220px] overflow-y-auto bg-agentos-soft px-3.5 py-3 font-mono text-[11px] leading-[1.7]"
       >
         {lines.map((line) => (
           <li key={`${line.at}-${line.text}`} className="flex items-start gap-2.5">
-            <span className="shrink-0 tabular-nums text-agentos-faint">{line.at}</span>
+            <span className="shrink-0 tabular-nums text-agentos-subtle">{line.at}</span>
             <span
               className={cn('mt-1.5 h-1 w-1 shrink-0 rounded-full', LEVEL_DOT[line.level])}
               aria-hidden="true"
