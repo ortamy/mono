@@ -24,6 +24,7 @@ delete process.env.SUPABASE_SERVICE_KEY;
 const { computeNextRunAt, isDue, scheduleLabel } = await import('../lib/agents/schedule.ts');
 const { parseTaskConfig, createTaskSchema, TASK_TYPES, isVisualAuditAgent } = await import('../lib/agents/types.ts');
 const { HANDLERS } = await import('../lib/agents/handlers.ts');
+const { runDueTasks } = await import('../lib/agents/runner.ts');
 const { summarizeEducationFeedback } = await import('../lib/agents/education-sync.ts');
 const store = await import('../lib/agents/store.ts');
 const { buildExecutivePrompt, buildPromptWithLiveData, buildVisualAuditPrompt } = await import('../lib/agents/executive.ts');
@@ -204,16 +205,21 @@ try {
         task.config.instruction.includes('Human-in-the-Loop'),
     ),
   );
+  const schedulerSeedTask = seededTasks.find((task) => task.agentSlug === 'content-scheduler');
   check(
     'content-scheduler gets the publishing reminder task',
-    seededTasks.some(
-      (task) =>
-        task.agentSlug === 'content-scheduler' &&
-        task.name ===
-          'Проверь график публикаций. Какие статьи выходят на этой неделе? Напомни мне подготовить посты для LinkedIn.' &&
-        typeof task.config.instruction === 'string' &&
-        task.config.instruction.includes('график публикаций'),
-    ),
+    Boolean(schedulerSeedTask) &&
+      schedulerSeedTask?.name ===
+        'Проверь график публикаций. Какие статьи выходят на этой неделе? Напомни мне подготовить посты для LinkedIn.' &&
+      typeof schedulerSeedTask?.config.instruction === 'string' &&
+      schedulerSeedTask?.config.instruction.includes('график публикаций'),
+  );
+  check(
+    'content-scheduler task runs weekly with a first window',
+    schedulerSeedTask?.schedule === 'weekly' &&
+      Boolean(schedulerSeedTask?.nextRunAt) &&
+      !isDue(schedulerSeedTask?.nextRunAt ?? null),
+    `schedule=${schedulerSeedTask?.schedule} nextRunAt=${schedulerSeedTask?.nextRunAt}`,
   );
   check(
     'visual auditors get the getmono.site default tasks',
@@ -495,6 +501,62 @@ try {
   check(
     'education-sync summary mentions materials',
     educationResult.summary.includes('Обучение:'),
+  );
+
+  // --- Недельный автозапуск контент-редактора -------------------------------
+  // Это единственный сид с schedule `weekly`, поэтому его запускает cron, а не
+  // человек из карточки: в отчёт должен попасть живой график, иначе недельный
+  // запуск — просто напоминание без дат.
+  const schedulerRun = await HANDLERS['manual']({
+    ...handlerTask,
+    type: 'manual',
+    agentSlug: 'content-scheduler',
+    config: { instruction: 'Проверь график публикаций блога' },
+  } as never);
+  check(
+    'content-scheduler run carries the live blog schedule',
+    schedulerRun.markdown.includes('BLOG PUBLISH SCHEDULE') &&
+      schedulerRun.summary.includes('График публикаций'),
+    schedulerRun.summary,
+  );
+  check(
+    'content-scheduler run keeps the instruction and checklist',
+    schedulerRun.markdown.startsWith('# Контент-редактор: график публикаций') &&
+      schedulerRun.markdown.includes('Проверь график публикаций блога') &&
+      schedulerRun.markdown.includes('## Чек-лист выполнения'),
+  );
+
+  const plainRun = await HANDLERS['manual']({
+    ...handlerTask,
+    type: 'manual',
+    config: { instruction: 'Ручная задача без агента' },
+  } as never);
+  check(
+    'other manual tasks keep the plain checklist',
+    plainRun.markdown.startsWith('# Ручная задача') &&
+      !plainRun.markdown.includes('BLOG PUBLISH SCHEDULE') &&
+      plainRun.summary === 'Ручная задача: инструкция и чек-лист готовы',
+  );
+
+  // --- Планировщик: недельная задача реально запускается ---------------------
+  // Cron вызывает runDueTasks; задача должна быть подобрана, а окно — сдвинуто
+  // на следующий понедельник. Без этого «weekly» остался бы подписью.
+  if (!schedulerSeedTask) throw new Error('content-scheduler task is missing from the seed');
+  await store.updateTask(schedulerSeedTask.id, { nextRunAt: '2000-01-01T00:00:00.000Z' });
+  const dueResults = await runDueTasks(new Date());
+  const dueRun = dueResults.find((row) => row.taskId === schedulerSeedTask.id);
+  check(
+    'scheduler picks up the weekly content task',
+    dueRun?.status === 'success' && dueRun.summary.includes('График публикаций'),
+    JSON.stringify(dueRun),
+  );
+  const afterRun = await store.getTask(schedulerSeedTask.id);
+  check(
+    'next window moves to the following Monday',
+    Boolean(afterRun?.nextRunAt) &&
+      new Date(afterRun?.nextRunAt as string).getTime() > Date.now() &&
+      new Date(afterRun?.nextRunAt as string).getUTCDay() === 1,
+    String(afterRun?.nextRunAt),
   );
 
   // --- Сводка обратной связи по обучению ------------------------------------

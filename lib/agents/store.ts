@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import { computeNextRunAt } from './schedule';
 import {
   DEFAULT_AGENT_FREQUENCY,
   DEFAULT_AGENT_PRIORITY,
@@ -356,7 +357,10 @@ const SEED_TASKS: SeedTask[] = [
     name: 'Проверь график публикаций. Какие статьи выходят на этой неделе? Напомни мне подготовить посты для LinkedIn.',
     instruction:
       'Проверь график публикаций блога (content/blog): перечисли статьи, которые выходят на этой неделе, отметь уже опубликованные и напомни, какие посты подготовить для LinkedIn по свежим материалам.',
-    schedule: 'manual',
+    // Единственный сид не с ручным запуском: это недельный обход графика
+    // публикаций. Первое окно (понедельник 02:00 UTC) считает buildSeedTasks,
+    // дальше runner пересчитывает nextRunAt после каждого запуска.
+    schedule: 'weekly',
   },
 ];
 
@@ -379,7 +383,11 @@ function buildSeedTasks(agents: Agent[]): Task[] {
       enabled: true,
       config: { instruction: seed.instruction },
       lastRunId: null,
-      nextRunAt: null,
+      // Первое окно считаем сразу. `listDueTasks` требует непустой nextRunAt,
+      // поэтому сид с расписанием и null здесь никогда бы не запустился: задача
+      // «каждую неделю» просто висела бы в списке (раньше это было незаметно,
+      // потому что все сиды были manual).
+      nextRunAt: computeNextRunAt(seed.schedule, new Date(now)),
       createdBy: 'seed',
       createdAt: now,
       updatedAt: now,

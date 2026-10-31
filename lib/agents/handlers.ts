@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, type Dirent } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 import { buildEducationSyncReport } from './education-sync';
+import { formatBlogSchedule, readBlogSchedule } from './tools/blog-fetcher';
 import type { Task } from './types';
 
 /**
@@ -349,11 +350,39 @@ const competitorResearchHandler: TaskHandler = async (task) => {
 /* manual: ручная задача                                                      */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Живой график публикаций для «Контент-редактора».
+ *
+ * Эта задача — единственный сид с расписанием `weekly`, поэтому её запускает
+ * не человек из карточки агента, а cron (`/api/cron/tasks`). Отчёт без графика
+ * был бы просто напоминанием без дат, поэтому блок подставляется здесь.
+ * Ошибка чтения не роняет запуск: честно пишем, что каталог недоступен.
+ */
+function contentSchedulerBlock(): { summary: string; block: string } {
+  try {
+    const schedule = readBlogSchedule();
+    return {
+      summary: `График публикаций: ${schedule.upcoming.length} впереди, ${schedule.past.length + schedule.hiddenPast} уже вышло`,
+      block: formatBlogSchedule(schedule),
+    };
+  } catch (error) {
+    return {
+      summary: 'График публикаций: каталог content/blog недоступен',
+      block: `Не удалось прочитать content/blog: ${
+        error instanceof Error ? error.message.slice(0, 200) : 'unknown error'
+      }`,
+    };
+  }
+}
+
 const manualHandler: TaskHandler = async (task) => {
   const instruction = String((task.config as { instruction?: string }).instruction || '').trim();
+  const schedule = task.agentSlug === 'content-scheduler' ? contentSchedulerBlock() : null;
+
   const markdown = [
-    '# Ручная задача',
+    schedule ? '# Контент-редактор: график публикаций' : '# Ручная задача',
     '',
+    ...(schedule ? ['## График публикаций', '', '```', schedule.block, '```', ''] : []),
     '## Инструкция',
     '',
     instruction || '_Инструкция не задана._',
@@ -370,7 +399,7 @@ const manualHandler: TaskHandler = async (task) => {
   ].join('\n');
 
   return {
-    summary: 'Ручная задача: инструкция и чек-лист готовы',
+    summary: schedule ? schedule.summary : 'Ручная задача: инструкция и чек-лист готовы',
     markdown,
   };
 };
