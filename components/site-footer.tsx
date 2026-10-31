@@ -24,47 +24,73 @@ interface FooterColumn {
 /**
  * Четыре навигационные колонки подвала.
  *
- * Ссылки сгруппированы по задаче, а не по типу страницы: «Продукт» — что
- * продаём, «Решения» — готовые сценарии для отраслей, «Ресурсы» — материалы,
- * «Компания» — кто мы и обязательные документы. Так посетитель находит нужное
- * за один взгляд, а не сканирует плоский список из двадцати пунктов.
+ * Колонки повторяют логику бургер-меню (lib/header-nav.ts), а не прежнюю смесь
+ * «продукт + размер»:
+ *
+ *  1. «Решения» — офферная лестница по размеру бизнеса: SMB → /solutions,
+ *     Mid-market → /agent-os, Enterprise → /enterprise. Адреса и порядок
+ *     совпадают с data/offers.ts (OFFER_LADDER) и с первой колонкой меню,
+ *     поэтому подвал, меню и прайс не расходятся.
+ *  2. «Продукты» — что продаём: консьерж, агенты, Agentic AI, голосовой AI,
+ *     цены. Размеры бизнеса сюда не возвращаем: «Enterprise» здесь стоял,
+ *     хотя это уровень лестницы, а не инструмент.
+ *  3. «Отрасли» — вход по вертикалям (стоматологии, отели, недвижимость,
+ *     магазины, юристы). Пока индексируемых /solutions/* нет, ведём на живые
+ *     демо; когда появятся посадочные, меняется только href.
+ *  4. «Компания» — ресурсы и обязательные документы в одной колонке: отдельная
+ *     «Ресурсы» давала пятую колонку, а она на 1024–1100px сжимает столбцы до
+ *     ~99px и ломает длинные юридические подписи.
  *
  * Английская версия собирается из своих колонок, а не переводом меню на месте:
  * в EN-подвале не может быть ссылки на русскую страницу, иначе клиент с запада
  * попадает в текст, которого не понимает. Поэтому «Решения» для EN ведут на
- * английские разборы по нишам, а не на русские демо-сайты.
+ * английские лендинги, а «Отрасли» — на английские разборы по нишам (демо для
+ * трёх ниш пока общие: их локализация — отдельная задача).
  *
- * Статус систем в колонку «Ресурсы» не дублируется: он живёт в нижней панели
+ * Статус систем в колонку «Компания» не дублируется: он живёт в нижней панели
  * ссылкой на /api/health — как у Supabase и как просил заказчик.
  */
 const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
   ru: [
     {
-      title: 'Продукт',
+      // «Решения» — офферная лестница по размеру бизнеса, а не список
+      // продуктов: SMB не знает, чем «Консьерж» отличается от «Agent OS», но
+      // знает свой размер. Порядок и адреса совпадают с data/offers.ts и с
+      // первой колонкой бургер-меню, поэтому подвал не расходится с меню.
+      title: 'Решения',
       links: [
-        // Флагманский Enterprise-продукт стоит первым: это отдельный оффер,
-        // а не ещё один SMB-лендинг.
-        { label: 'Agent OS', href: '/agent-os' },
-        // /enterprise — отдельный high-ticket лендинг. Стоит сразу под флагманом,
-        // повторяя порядок шапки (lib/header-nav.ts): вход в кампанию не теряется
-        // в середине списка, а подвал не расходится с меню.
-        { label: 'Enterprise', href: '/enterprise' },
+        // SMB ведёт на хаб /solutions: это и есть покупка первого уровня.
+        // (/system больше не лендинг, а 301-редирект сюда.)
+        { label: 'Малый бизнес (SMB)', href: '/solutions' },
+        // Agent OS — средний сегмент, а не Enterprise: так он подписан на
+        // хабе решений и в офферной лестнице.
+        { label: 'Средний бизнес (Mid-market)', href: '/agent-os' },
+        // /enterprise — отдельный high-ticket лендинг с EN-парой /en/enterprise.
+        { label: 'Крупный бизнес (Enterprise)', href: '/enterprise' },
+      ],
+    },
+    {
+      // «Продукты» — только инструменты. Размеры бизнеса живут выше, в
+      // «Решениях»: раньше «Enterprise» стоял здесь, хотя это уровень
+      // офферной лестницы, а не продукт.
+      title: 'Продукты',
+      links: [
         // «Консьерж» ведёт на отдельный сайт продукта (/concierge), а не на
         // главную студии: бренд mono. и продукт AI Concierge разделены.
         { label: 'AI Консьерж', href: '/concierge' },
-        { label: 'Голосовой AI', href: '/voice' },
-        { label: 'AI Агенты', href: '/agents' },
-        // /agentic — кампанийный лендинг Agentic AI; ярлык не дублирует «AI Агенты».
+        { label: 'Агенты', href: '/agents' },
+        // /agentic — кампанийный лендинг Agentic AI; ярлык не дублирует «Агенты».
         { label: 'Agentic AI', href: '/agentic' },
+        { label: 'Голосовой AI', href: '/voice' },
         { label: 'Цены', href: '/pricing' },
       ],
     },
     {
-      // «Решения» — вход для поисковых запросов «AI-консьерж для
-      // стоматологии / отеля». Пока индексируемых /solutions/* нет, ведём на
-      // живые демо (они noindex, но показывают продукт). Когда появятся
-      // посадочные страницы, меняется только href, структура остаётся.
-      title: 'Решения',
+      // «Отрасли» — вход для поисковых запросов «AI-консьерж для стоматологии /
+      // отеля». Пока индексируемых /solutions/* нет, ведём на живые демо (они
+      // noindex, но показывают продукт). Когда появятся посадочные страницы,
+      // меняется только href, структура остаётся.
+      title: 'Отрасли',
       links: [
         { label: 'Для стоматологий', href: '/demo/dental-house/' },
         { label: 'Для отелей', href: '/demo/hotel/' },
@@ -73,51 +99,55 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Для агентств недвижимости', href: '/demo/real-estate/' },
         { label: 'Для интернет-магазинов', href: '/demo/ecommerce/' },
         { label: 'Для юридических фирм', href: '/demo/legal/' },
-        // /solutions — единый хаб решений: лендинг этой колонки и точка входа
-        // для отраслевых ссылок выше. Прежний отдельный оффер /system теперь
-        // 301-редиректит сюда, поэтому ссылка ведёт на хаб.
-        { label: 'Все решения', href: '/solutions/' },
-        { label: 'Кейсы', href: '/cases' },
-      ],
-    },
-    {
-      title: 'Ресурсы',
-      links: [
-        { label: 'Блог', href: '/blog' },
+        // Витрина демо стоит в этой же колонке: она открывает все ниши сразу.
         { label: 'Демо-сайты', href: '/demo/' },
-        // Отдельной /faq нет и дубль контента не нужен: FAQ живёт блоком на
-        // лендинге агентов, где к нему уже ведут якоря шапки.
-        { label: 'FAQ', href: '/agents#faq' },
       ],
     },
     {
+      // «Компания» — ресурсы и обязательные документы. Отдельная «Ресурсы»
+      // давала пятую колонку, а она на 1024–1100px сжимает столбцы до ~99px и
+      // ломает длинные юридические подписи. Колонка же сторожит и «Партнёрам»
+      // (tests/affiliate.test.mts), и «Кейсы» (tests/site-header.test.mts).
       title: 'Компания',
       links: [
+        { label: 'Блог', href: '/blog' },
+        { label: 'Кейсы', href: '/cases' },
         { label: 'Обо мне', href: '/about' },
         // Все обращения по проектам идут в официальный Telegram, а не через
         // внутреннюю страницу контактов: она остаётся в шапке и меню.
         { label: 'Контакты', href: TELEGRAM, external: true },
+        // Партнёрская программа — рабочий канал привлечения, поэтому строка
+        // остаётся в подвале даже при сокращении колонок.
+        { label: 'Партнёрам', href: '/partners' },
         { label: 'Политика конфиденциальности', href: '/privacy' },
         { label: 'Пользовательское соглашение', href: '/terms' },
-        // Партнёрская программа — рабочий канал привлечения, поэтому строка
-        // остаётся в подвале даже при сокращении колонок (на неё же ссылается
-        // tests/affiliate.test.mts).
-        { label: 'Партнёрам', href: '/partners' },
       ],
     },
   ],
   en: [
     {
-      title: 'Product',
+      // Size ladder, EN mirror of the RU column: the hrefs come from
+      // data/offers.ts (OFFER_LADDER) and match the first menu column, so the
+      // footer cannot drift away from the menu or the price ladder.
+      title: 'Solutions',
       links: [
-        { label: 'Agent OS', href: '/en/agent-os' },
-        // /en/enterprise is the EN twin of the high-ticket campaign. It sits
-        // right under the flagship to mirror the header menu order.
+        // SMB buys the /en/solutions hub itself; /en/system is a 301 stub now.
+        { label: 'Small business (SMB)', href: '/en/solutions' },
+        // Agent OS is the mid-market tier, not an enterprise-only product.
+        { label: 'Mid-market', href: '/en/agent-os' },
+        // /en/enterprise is the EN twin of the high-ticket landing.
         { label: 'Enterprise', href: '/en/enterprise' },
+      ],
+    },
+    {
+      // Tools only: business sizes live in «Solutions» above. «Enterprise» used
+      // to sit here even though it is a ladder tier, not a product.
+      title: 'Products',
+      links: [
         { label: 'AI concierge', href: '/en/concierge' },
-        { label: 'Voice AI', href: '/en/voice' },
         { label: 'AI agents', href: '/en/agents' },
         { label: 'Agentic AI', href: '/en/agentic' },
+        { label: 'Voice AI', href: '/en/voice' },
         { label: 'Pricing', href: '/en/pricing' },
       ],
     },
@@ -125,7 +155,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       // Английских /solutions/* нет, а русские демо-сайты ломают обещание
       // языка. Ведём на английские отраслевые разборы — это тот же вход по
       // запросу «AI receptionist for dental clinic / hotel».
-      title: 'Solutions',
+      title: 'Industries',
       links: [
         { label: 'For dental clinics', href: '/en/blog/missed-calls-dental-clinic-ai-receptionist/' },
         { label: 'For hotels', href: '/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/' },
@@ -134,25 +164,18 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'For real estate agencies', href: '/demo/real-estate/' },
         { label: 'For online stores', href: '/demo/ecommerce/' },
         { label: 'For law firms', href: '/demo/legal/' },
-        // The unified solutions hub now lives at /en/solutions; the old
-        // /en/system landing 301s there, so the link stays on the EN twin and
-        // keeps the language promise.
-        { label: 'All solutions', href: '/en/solutions/' },
-        { label: 'Cases', href: '/en/cases' },
-      ],
-    },
-    {
-      title: 'Resources',
-      links: [
-        { label: 'Blog', href: '/en/blog' },
         // Витрина демо общая для RU/EN: отдельной английской нет.
         { label: 'Demo sites', href: '/demo/' },
-        { label: 'FAQ', href: '/en/agents#faq' },
       ],
     },
     {
+      // Company + Resources in one column: a separate Resources column would be
+      // the fifth one, and five columns squeeze to ~99px on 1024–1100px and
+      // break the long legal labels.
       title: 'Company',
       links: [
+        { label: 'Blog', href: '/en/blog' },
+        { label: 'Cases', href: '/en/cases' },
         { label: 'About', href: '/en/about' },
         { label: 'Contact', href: TELEGRAM, external: true },
         { label: 'Privacy policy', href: '/en/privacy' },
