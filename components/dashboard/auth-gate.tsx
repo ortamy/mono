@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation';
 
 import { currentSnapshot, signOut } from '@/lib/accounts/browser';
 import type { AuthSnapshot } from '@/lib/accounts/browser';
+import { DashboardSessionProvider } from './dashboard-session';
 import { useDashboardI18n } from './i18n';
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
@@ -67,5 +68,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     return null;
   }
 
-  return <>{children}</>;
+  // Снимок уходит детям контекстом: кабинет узнаёт тариф на первом рендере и
+  // не показывает SMB-интерфейс перед Enterprise.
+  return <DashboardSessionProvider snapshot={snapshot}>{children}</DashboardSessionProvider>;
 }

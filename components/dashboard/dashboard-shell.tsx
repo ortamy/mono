@@ -31,6 +31,7 @@ import {
 import { LanguageToggle } from '@/components/i18n/language-toggle';
 import ThemeToggle from '@/components/theme-toggle';
 import { ControlPlane } from './control-plane';
+import { useDashboardSession } from './dashboard-session';
 import DevPlanToggle, { useSimulatedPlan } from './dev-plan-toggle';
 import { DialogsPanel } from './dialogs-panel';
 import { EnterpriseAgentsPanel } from './enterprise-agents-panel';
@@ -106,9 +107,14 @@ const EMPTY_USAGE: AccountUsage = {
  * панели не рендерятся в SMB-режиме вовсе (не `hidden`, а отсутствуют в
  * дереве), поэтому консоль физически не попадает в разметку free-аккаунта.
  *
- * В dev-сборке рядом с языком живёт переключатель имитации тарифа
- * (`dev-plan-toggle.tsx`): он меняет только вид, не аккаунт. В продакшене
- * компонент возвращает `null`.
+ * В шапке рядом с языком и темой живёт переключатель имитации тарифа
+ * (`dev-plan-toggle.tsx`): он меняет только вид, не аккаунт. Переключатель
+ * доступен и в продакшене — им пользуются на демо, чтобы показать обе ветки
+ * кабинета на одном аккаунте.
+ *
+ * Пока снимок аккаунта не получен, кабинет не рисует ни одну из веток: вместо
+ * этого показывается скелетон. Иначе `plan` по умолчанию (`free`) сначала
+ * отрисовывал SMB, и enterprise-клиент видел вспышку чужого интерфейса.
  *
  * Настоящие данные живут здесь и передаются панелям пропсами: имя компании,
  * ключ, домен и расход диалогов. Онбординг открывается поверх кабинета, если
@@ -122,12 +128,16 @@ export default function DashboardShell({
   initialTab?: DashboardTabId;
 }) {
   const { t } = useDashboardI18n();
-  const [snapshot, setSnapshot] = useState<AuthSnapshot | null>(null);
+  // AuthGate уже проверил сессию и получил снимок; берём его как начальное
+  // состояние. Так тариф известен на первом рендере — без повторного запроса
+  // и без вспышки SMB-кабинета у enterprise-аккаунта.
+  const session = useDashboardSession();
+  const [snapshot, setSnapshot] = useState<AuthSnapshot | null>(session);
   const [selectedTab, setSelectedTab] = useState<DashboardViewId | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [forcedOnboarding, setForcedOnboarding] = useState(false);
 
-  // Имитация тарифа только для разработки: `null` — режим задаёт аккаунт.
+  // Имитация тарифа для демо: `null` — режим задаёт аккаунт.
   const simulatedPlan = useSimulatedPlan();
 
   const account = snapshot?.account ?? null;
@@ -146,6 +156,21 @@ export default function DashboardShell({
   }, []);
 
   useEffect(() => {
+    // Снимок пришёл из AuthGate — повторять `/api/account/me` на монтировании
+    // незачем, он только что ответил. Онбординг решаем по тому же снимку.
+    if (session) {
+      if (
+        session.account &&
+        !onboardingDone(session.account.onboarding) &&
+        !isEnterprisePlan(session.account.plan)
+      ) {
+        setShowOnboarding(true);
+      }
+      return;
+    }
+
+    // Кабинет смонтирован без AuthGate (например, в изолированном тесте):
+    // грузим снимок сами, а до ответа показываем скелетон.
     let cancelled = false;
     currentSnapshot()
       .then((next) => {
@@ -163,7 +188,7 @@ export default function DashboardShell({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [session]);
 
   /**
    * Какую вкладку показать: выбор пользователя, иначе стартовую для режима.
@@ -231,6 +256,13 @@ export default function DashboardShell({
     document.getElementById(`tab-${nextTab.id}`)?.focus();
   }
 
+  // Тариф ещё не подтверждён: не рисуем ни SMB, ни Enterprise. Иначе первый
+  // рендер по умолчанию уходил в SMB (`plan === 'free'`) и перерисовывался
+  // после ответа сервера — та самая вспышка чужого интерфейса.
+  if (!snapshot) {
+    return <DashboardSkeleton />;
+  }
+
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased lg:flex">
       <MobileNav
@@ -268,7 +300,8 @@ export default function DashboardShell({
               {/* Переключатели стоят рядом с состоянием аккаунта, а не в меню:
                   это единственные контролы шапки, которыми пользуются повторно.
                   Язык и тема меняют вид на месте — адрес и сессия те же.
-                  Dev-переключатель тарифа сам скрывается в продакшене. */}
+                  Переключатель вида (Free / Enterprise) тоже меняет только
+                  разметку: он нужен для демо и работает в продакшене. */}
               <LanguageToggle label={t.nav.languageLabel} />
               <ThemeToggle
                 labelDark={t.nav.themeDark}
@@ -470,6 +503,53 @@ export default function DashboardShell({
           onClose={forcedOnboarding ? () => setShowOnboarding(false) : undefined}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * Скелетон кабинета на время, пока тариф не подтверждён.
+ *
+ * Рисует только нейтральные заглушки: ни SMB-, ни enterprise-панели не
+ * монтируются, поэтому чужой интерфейс не мелькает перед своим.
+ */
+function DashboardSkeleton() {
+  const { t } = useDashboardI18n();
+
+  return (
+    <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased lg:flex">
+      <div
+        aria-hidden="true"
+        className="hidden w-[268px] shrink-0 border-r border-agentos-line bg-agentos-card lg:block"
+      >
+        <div className="h-[68px] border-b border-agentos-line" />
+        <div className="space-y-1.5 px-3 py-5">
+          {[0, 1, 2, 3, 4].map((item) => (
+            <div key={item} className="h-9 animate-pulse rounded-[6px] bg-agentos-soft" />
+          ))}
+        </div>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="border-b border-agentos-line">
+          <div className="mx-auto w-full max-w-[1120px] px-5 pb-6 pt-6 sm:px-8 sm:pt-7">
+            <div className="h-2.5 w-24 animate-pulse rounded bg-agentos-soft" />
+            <div className="mt-3 h-7 w-56 animate-pulse rounded bg-agentos-soft" />
+          </div>
+        </div>
+        <main className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-5 sm:px-8 lg:py-6">
+          <p role="status" className="sr-only">
+            {t.auth.loading}
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((item) => (
+              <div
+                key={item}
+                className="h-28 animate-pulse rounded-agentos border border-agentos-line bg-agentos-card"
+              />
+            ))}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

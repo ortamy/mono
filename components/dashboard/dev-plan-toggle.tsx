@@ -6,7 +6,7 @@ import type { AccountPlan } from '@/lib/accounts/types';
 import { useDashboardI18n } from './i18n';
 
 /**
- * Dev-переключатель тарифа — только для разработки.
+ * Переключатель вида кабинета — для демонстрации обоих тарифов.
  *
  * Зачем: enterprise-режим кабинета нельзя включить через интерфейс (тариф
  * ставит админ, а `PATCH /api/account/me` его намеренно не принимает — это
@@ -15,8 +15,9 @@ import { useDashboardI18n } from './i18n';
  * влияет на лимиты, ключи и базу знаний. Меняется только то, какой набор
  * вкладок рисует кабинет.
  *
- * В продакшене компонент не рендерится вовсе: `process.env.NODE_ENV` —
- * подстановка сборки, поэтому ветку вырезает минификатор, а не пользователь.
+ * Компонент доступен и в продакшене: им пользуются на демо, чтобы показать
+ * SMB- и Enterprise-ветку без отдельного аккаунта. Выбор хранится в
+ * `localStorage` этого браузера, поэтому демо переживает перезагрузку.
  */
 
 const STORAGE_KEY = 'mono.dashboard.sim-plan.v1';
@@ -76,10 +77,8 @@ export default function DevPlanToggle({ accountPlan }: { accountPlan: AccountPla
   const { t } = useDashboardI18n();
   const simulated = useSimulatedPlan();
 
-  if (process.env.NODE_ENV === 'production') return null;
-
   // Если имитации нет, селект показывает реальный тариф аккаунта — врать
-  // «Free» аккаунту на платном тарифе нельзя даже в dev-режиме.
+  // «Free» аккаунту на платном тарифе нельзя даже в демо-режиме.
   const value = simulated ?? ACCOUNT_OPTION;
   const onChange = (next: string) => {
     writePlan(next === 'free' || next === 'enterprise' ? next : null);
