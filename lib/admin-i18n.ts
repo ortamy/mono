@@ -400,6 +400,12 @@ export interface AdminMessages {
       emptyRing: string;
       /** Мобильная подсказка: поле прокручивается по горизонтали. */
       scrollHint: string;
+      /** Короткая подпись времени запуска в карточке узла. */
+      lastRunShort: string;
+      /** Значение «ещё не запускался» в карточке узла. */
+      never: string;
+      /** Подсказка под графом, пока не наведён ни один узел. */
+      descriptionHint: string;
     };
     /** Meta-Orchestrator: цель, план, прогноз и HITL-гейт. */
     orchestrator: {
@@ -1270,6 +1276,9 @@ const ru: AdminMessages = {
       runHint: 'Нажмите узел, чтобы запустить',
       emptyRing: 'С этим приоритетом worker-агентов нет — в центре только оркестратор.',
       scrollHint: 'Прокрутите поле по горизонтали, чтобы увидеть всё кольцо.',
+      lastRunShort: 'Посл.',
+      never: 'Никогда',
+      descriptionHint: 'Наведите на узел — покажем, что делает агент.',
     },
     orchestrator: {
       heading: 'Meta-Orchestrator',
@@ -2151,6 +2160,9 @@ const en: AdminMessages = {
       runHint: 'Click a node to run',
       emptyRing: 'No worker agents with this priority — only the orchestrator is shown.',
       scrollHint: 'Scroll the field horizontally to see the whole ring.',
+      lastRunShort: 'Last',
+      never: 'Never',
+      descriptionHint: 'Hover a node to see what the agent does.',
     },
     orchestrator: {
       heading: 'Meta-Orchestrator',

@@ -73,6 +73,10 @@
   --mono-neon-cyan-soft: #ecfeff;
   --mono-neon-cyan-line: #a5f3fc;
 
+  /* Свечение оркестратора в графе. В светлой теме это сдержанная тень, в
+     тёмной — неоновое гало: компонент не ветвится по теме, а читает токен. */
+  --mono-glow: 0 16px 36px -24px rgba(10, 10, 10, 0.45);
+
   /* Роль администратора: янтарный, а не «опасность». В шапке это бейдж-корона
      и подсветка пункта «Админ-панель» — цвет должен читаться как статус, но не
      спорить с чёрной CTA-кнопкой. */
@@ -117,6 +121,7 @@
   --agentos-neon-cyan: var(--mono-neon-cyan);
   --agentos-neon-cyan-soft: var(--mono-neon-cyan-soft);
   --agentos-neon-cyan-line: var(--mono-neon-cyan-line);
+  --agentos-glow: var(--mono-glow);
 
   /* Совместимость: хром шапки */
   --hdr-bg: var(--mono-card);
@@ -181,6 +186,9 @@
   --mono-neon-cyan-soft: rgba(34, 211, 238, 0.1);
   --mono-neon-cyan-line: rgba(34, 211, 238, 0.3);
 
+  /* Тёмная тема возвращает неоновое гало: на #141416 тень не читается. */
+  --mono-glow: 0 0 44px -10px rgba(34, 211, 238, 0.5);
+
   /* Янтарный в тёмной теме — светлее: на #141416 тёмно-оранжевый не читается. */
   --mono-admin: #fbbf24;
   --mono-admin-soft: rgba(251, 191, 36, 0.16);
@@ -231,6 +239,7 @@
   --agentos-neon-cyan: var(--mono-neon-cyan);
   --agentos-neon-cyan-soft: var(--mono-neon-cyan-soft);
   --agentos-neon-cyan-line: var(--mono-neon-cyan-line);
+  --agentos-glow: var(--mono-glow);
 }
 
 /*

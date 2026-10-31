@@ -66,6 +66,10 @@ const config: Config = {
       fontFamily: {
         agentos: ['Inter', 'Arial', 'sans-serif'],
       },
+      boxShadow: {
+        // Свечение узла графа: в светлой теме сдержанная тень, в тёмной — неон.
+        agentos: 'var(--agentos-glow)',
+      },
     },
   },
   plugins: [],

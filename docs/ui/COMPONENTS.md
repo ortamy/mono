@@ -113,6 +113,11 @@ import { Input } from '@/components/ui/input';
 несколько legacy-утилит (`.bg-agentos-*`, `.rounded-*`). Подключён в
 `app/layout.tsx` **до** `globals.css`. Руками не импортируется.
 
+Единственный не-цветовой токен — `--agentos-glow`: готовая тень
+(`box-shadow`) центрального узла Agent Network. В светлой теме это сдержанная
+тень, в тёмной — неоновое гало, поэтому компонент не ветвится по теме
+(`shadow-agentos` в `tailwind.config.ts`).
+
 ## 2. Хром сайта
 
 ### 2.1 SiteHeader — `components/site-header.tsx`
