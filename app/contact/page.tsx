@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ArrowUpRight } from 'lucide-react';
 import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import Reveal from '@/components/reveal';
@@ -21,37 +22,74 @@ export default function ContactPage() {
   return (
     <>
       <main id="main-content">
-      <SiteHeader />
+        <SiteHeader />
 
-      <section className="page-hero">
-        <p className="eyebrow">/ Контакты</p>
-        <h1>Расскажите<br /><span>о задаче.</span></h1>
-        <p className="page-sub">Отвечу в течение рабочего дня. Удобный формат — форма на сайте, Telegram или WhatsApp.</p>
-      </section>
+        <section className="mx-auto max-w-[1100px] px-5 pb-10 pt-8 sm:px-8 sm:pb-14 sm:pt-12">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:items-start lg:gap-12">
+            <Reveal className="min-w-0">
+              <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">/ Контакты</p>
+              <h1 className="mt-4 text-4xl font-semibold leading-[1.1] tracking-[-1.4px] text-agentos-ink">
+                Расскажите <span className="text-agentos-muted">о задаче.</span>
+              </h1>
+              <p className="mt-4 max-w-[420px] text-[15px] leading-[1.55] text-agentos-muted">
+                Отвечу в течение рабочего дня. Форма на сайте, Telegram или WhatsApp.
+              </p>
 
-      <section className="mx-auto max-w-[1100px] px-5 sm:px-8 space-y-12">
-        <Reveal>
-          <div className="contact-info">
-            <div className="contact-links">
-              <a href={site.contacts.telegram} target="_blank" rel="noreferrer">Telegram <span className="arrow">↗</span></a>
-              <a href={whatsapp} target="_blank" rel="noreferrer">WhatsApp {site.contacts.phone ?? '+995 501 442 150'} <span className="arrow">↗</span></a>
-            </div>
-            <div className="site-panel-status"><span className="status-dot" />Открыт к проектам</div>
+              <div className="mt-7 flex flex-col gap-2.5">
+                <a
+                  href={site.contacts.telegram}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group inline-flex h-11 items-center justify-between gap-4 rounded-control border border-agentos-line bg-agentos-card px-4 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+                >
+                  Telegram
+                  <ArrowUpRight
+                    size={15}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="text-agentos-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
+                </a>
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group inline-flex h-11 items-center justify-between gap-4 rounded-control border border-agentos-line bg-agentos-card px-4 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+                >
+                  WhatsApp {site.contacts.phone ?? '+995 501 442 150'}
+                  <ArrowUpRight
+                    size={15}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="text-agentos-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  />
+                </a>
+              </div>
+
+              <p className="mt-5 inline-flex items-center gap-2 text-[12px] text-agentos-muted">
+                <span className="h-1.5 w-1.5 rounded-full bg-agentos-up" aria-hidden="true" />
+                Открыт к проектам
+              </p>
+            </Reveal>
+
+            <Reveal className="min-w-0">
+              <div id="contact-form" className="scroll-mt-24">
+                <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">/ Связь</p>
+                <h2 className="mt-2.5 text-2xl font-semibold leading-[1.2] tracking-[-0.8px] text-agentos-ink">
+                  Оставьте заявку
+                </h2>
+                <p className="mt-2 max-w-[380px] text-[13px] leading-[1.55] text-agentos-muted">
+                  Имя, контакт и задача — отвечу с планом работ.
+                </p>
+                <div className="mt-5">
+                  <ContactForm source="contact" />
+                </div>
+              </div>
+            </Reveal>
           </div>
-        </Reveal>
-        <Reveal>
-          <div id="contact-form" className="contact-form-block">
-            <p className="eyebrow">/ Связь</p>
-            <h3 className="contact-big-title">Оставьте<br />заявку</h3>
-            <p className="contact-big-sub">Имя, контакт и задача — отвечу с планом работ. Если форма не откроется, напишите в Telegram или WhatsApp.</p>
-            <ContactForm source="contact" />
-          </div>
-        </Reveal>
-      </section>
-
+        </section>
       </main>
       <SiteFooter />
     </>
   );
 }
-
