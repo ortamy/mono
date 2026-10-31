@@ -33,9 +33,44 @@ const DocsBrowser: React.FC<DocsBrowserProps> = ({ groups }) => {
 
   const activeDoc = docs.find((doc) => doc.slug === activeSlug) ?? docs[0];
 
+  /**
+   * Deep link на конкретный документ: у страницы документации один маршрут
+   * (`/docs`), поэтому выбранный файл кодируется в hash —
+   * `/docs#01-product/AUTONOMOUS_VISION` (или с `.md`). Так из админки и из
+   * внешних ссылок можно открыть нужный документ, а не первый в дереве.
+   * Hash читается на монтировании, а не на сервере, иначе статический экспорт
+   * упал бы на отсутствии `window`.
+   */
+  React.useEffect(() => {
+    const applyHash = () => {
+      let slug = window.location.hash.replace(/^#/, '');
+      try {
+        slug = decodeURIComponent(slug);
+      } catch {
+        return;
+      }
+      if (!slug) return;
+
+      // Slug'ом считается путь с `.md`; принимаем и короткую форму без расширения.
+      const match = [slug, `${slug}.md`, slug.replace(/\.md$/i, '')].find((candidate) =>
+        slugs.includes(candidate),
+      );
+      if (match) setActiveSlug(match);
+    };
+
+    applyHash();
+    window.addEventListener('hashchange', applyHash);
+    return () => window.removeEventListener('hashchange', applyHash);
+  }, [slugs]);
+
   const select = (slug: string) => {
     setActiveSlug(slug);
     setMobileOpen(false);
+
+    const nextHash = `#${slug}`;
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash);
+    }
   };
 
   return (

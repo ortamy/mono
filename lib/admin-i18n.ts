@@ -528,7 +528,7 @@ export interface AdminMessages {
     showResult: string;
   };
   /**
-   * Отдельная страница «Стратегия»: три фазы эволюции продукта.
+   * Отдельная страница «Стратегия»: четыре фазы эволюции продукта.
    *
    * Здесь нет данных и действий — только текст и статусы. Формулировки фаз
    * совпадают с docs/01-product/ROADMAP.md и ENTERPRISE_VISION.md: это
@@ -540,11 +540,11 @@ export interface AdminMessages {
     /** «Фаза 1» / «Phase 1» — номер идёт из порядка массива в компоненте. */
     phaseLabel: (index: number) => string;
     phases: Record<
-      'solo' | 'smb' | 'enterprise',
-      { title: string; body: string; status: string }
+      'solo' | 'smb' | 'enterprise' | 'evolving',
+      { title: string; body: string; status: string; badge?: string }
     >;
-    /** Бейдж только у третьей фазы: гипотеза, а не план. */
-    iceboxBadge: string;
+    /** Подпись ссылки на документ-основание у vision-фазы. */
+    learnMore: string;
   };
   /** Вкладка «Блог». */
   blog: {
@@ -917,7 +917,7 @@ const ru: AdminMessages = {
         label: 'Стратегия',
         title: 'Стратегия продукта',
         description:
-          'Три фазы развития mono: соло-фаундер с сетью агентов, внедрения для малого бизнеса и гипотеза Enterprise Agentic OS.',
+          'Четыре фазы развития mono: соло-фаундер с сетью агентов, внедрения для малого бизнеса, гипотеза Enterprise Agentic OS и vision Self-Evolving Enterprise.',
       },
       blog: {
         label: 'Блог',
@@ -1370,9 +1370,16 @@ const ru: AdminMessages = {
         title: 'Enterprise Agentic OS',
         body: 'Гипотеза масштабирования. Мультитенантная сеть агентов, встроенная в корпоративные ERP. Автономные межотдельные процессы. Прогнозный чек: $100k+ за внедрение.',
         status: 'Icebox',
+        badge: 'Icebox-гипотеза',
+      },
+      evolving: {
+        title: 'Self-Evolving Enterprise',
+        body: 'Событийные агенты следят за логами, базой данных и GitHub. Самостоятельная генерация фиксов с одобрением в один клик через HITL. Zero-touch operations.',
+        status: 'Vision',
+        badge: 'Icebox (2027)',
       },
     },
-    iceboxBadge: 'Icebox-гипотеза',
+    learnMore: 'Подробнее',
   },
   tasks: {
     typeNames: {
@@ -1813,7 +1820,7 @@ const en: AdminMessages = {
         label: 'Roadmap',
         title: 'Product Roadmap',
         description:
-          'Three phases of mono: a solo founder running an agent network, SMB deployments and the Enterprise Agentic OS hypothesis.',
+          'Four phases of mono: a solo founder running an agent network, SMB deployments, the Enterprise Agentic OS hypothesis and the Self-Evolving Enterprise vision.',
       },
       blog: {
         label: 'Blog',
@@ -2253,9 +2260,16 @@ const en: AdminMessages = {
         title: 'Enterprise Agentic OS',
         body: 'The scaling hypothesis. A multi-tenant web of agents integrated into corporate ERPs. Autonomous cross-department workflows. Forecast pricing: $100k+ implementation.',
         status: 'Icebox',
+        badge: 'Icebox Hypothesis',
+      },
+      evolving: {
+        title: 'Self-Evolving Enterprise',
+        body: 'Event-driven agents that monitor logs, DB, and GitHub. Autonomous fix generation with 1-click HITL approval. Zero-touch operations.',
+        status: 'Vision',
+        badge: 'Icebox (2027)',
       },
     },
-    iceboxBadge: 'Icebox Hypothesis',
+    learnMore: 'Learn more',
   },
   tasks: {
     typeNames: {

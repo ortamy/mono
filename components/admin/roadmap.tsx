@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
+
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 
 /**
- * «Стратегия»: три фазы эволюции mono.
+ * «Стратегия»: четыре фазы эволюции mono.
  *
  * Страница читается как документ, а не как пульт: ни запросов, ни кнопок, ни
  * таблиц. Порядок фаз задаёт массив PHASES, текст — lib/admin-i18n.ts, поэтому
@@ -13,15 +15,35 @@ import { useAdminI18n } from './i18n';
  * Палитра подчёркнуто монохромная: цветом выделена только точка статуса
  * (up — активная фаза, warn — в работе, faint — icebox), остальное — ink,
  * muted и line. Так страница остаётся стратегией, а не дашбордом.
+ *
+ * Четвёртая фаза — vision-документ `docs/01-product/AUTONOMOUS_VISION.md`. Она
+ * ведёт на `/docs#01-product/AUTONOMOUS_VISION`: у документации один маршрут,
+ * конкретный документ открывается hash'ем (см. `components/docs/DocsBrowser`).
  */
 
-type RoadmapPhaseId = 'solo' | 'smb' | 'enterprise';
+type RoadmapPhaseId = 'solo' | 'smb' | 'enterprise' | 'evolving';
+
+type RoadmapPhase = {
+  id: RoadmapPhaseId;
+  /** Заливка точки статуса. */
+  dot: string;
+  /** Цвет текста статуса в бейдже. */
+  statusText: string;
+  /** Ссылка на документ-основание, если фаза им описана. */
+  docHref?: string;
+};
 
 /** Фазы по порядку и цвет их статуса: заливка точки и текст бейджа. */
-const PHASES: Array<{ id: RoadmapPhaseId; dot: string; statusText: string }> = [
+const PHASES: RoadmapPhase[] = [
   { id: 'solo', dot: 'bg-agentos-up', statusText: 'text-agentos-upText' },
   { id: 'smb', dot: 'bg-agentos-warn', statusText: 'text-agentos-warn' },
   { id: 'enterprise', dot: 'bg-agentos-faint', statusText: 'text-agentos-subtle' },
+  {
+    id: 'evolving',
+    dot: 'bg-agentos-faint',
+    statusText: 'text-agentos-subtle',
+    docHref: '/docs#01-product/AUTONOMOUS_VISION',
+  },
 ];
 
 export default function RoadmapPanel() {
@@ -43,7 +65,6 @@ export default function RoadmapPanel() {
         {PHASES.map((phase, index) => {
           const copy = t.roadmap.phases[phase.id];
           const isLast = index === PHASES.length - 1;
-          const isIcebox = phase.id === 'enterprise';
 
           return (
             <li
@@ -89,9 +110,9 @@ export default function RoadmapPanel() {
                     <span className={cn('h-1 w-1 rounded-full', phase.dot)} aria-hidden="true" />
                     {copy.status}
                   </span>
-                  {isIcebox && (
+                  {copy.badge && (
                     <span className="inline-flex items-center rounded-full border border-dashed border-agentos-line px-2 py-0.5 text-[10.5px] font-medium text-agentos-subtle">
-                      {t.roadmap.iceboxBadge}
+                      {copy.badge}
                     </span>
                   )}
                 </div>
@@ -100,6 +121,16 @@ export default function RoadmapPanel() {
                   {copy.title}
                 </h3>
                 <p className="mt-1.5 text-[13px] leading-[1.65] text-agentos-muted">{copy.body}</p>
+
+                {phase.docHref && (
+                  <Link
+                    href={phase.docHref}
+                    className="mt-2.5 inline-flex items-center gap-1 rounded-[3px] text-[12px] font-medium text-agentos-ink underline underline-offset-2 transition-colors hover:text-agentos-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                  >
+                    {t.roadmap.learnMore}
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                )}
               </article>
             </li>
           );
