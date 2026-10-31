@@ -21,6 +21,9 @@ export const metadata: Metadata = {
   title: 'Документация',
   description:
     'Документация проекта mono.: позиционирование, продукт, архитектура, разработка, маркетинг и архив принятых решений.',
+  // Страница закрыта админской сессией в proxy.ts. noindex — второй барьер:
+  // если правило когда-нибудь снимут, внутренние документы не попадут в выдачу.
+  robots: { index: false, follow: false, nocache: true },
 };
 
 export default function DocsPage() {

@@ -29,6 +29,9 @@ function resolveNextPath(): string {
   if (raw.endsWith('/admin/leads')) return '/admin/leads';
   if (raw.endsWith('/admin/roadmap')) return '/admin/roadmap';
   if (raw.endsWith('/admin/education')) return '/admin/education';
+  // /docs закрыт админской сессией: после входа возвращаем ровно на /docs,
+  // без хвостового слэша и query. Любой другой путь — только /admin.
+  if (raw.split(/[?#]/, 1)[0].replace(/\/$/, '') === '/docs') return '/docs';
   return '/admin';
 }
 

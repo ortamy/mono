@@ -24,6 +24,7 @@ const packagesSrc = read('../data/agent-packages.ts');
 const contactPageSrc = read('../app/contact/page.tsx');
 const contactFormSrc = read('../components/shop/contact-form.tsx');
 const configSrc = read('../next.config.mjs');
+const proxySrc = read('../proxy.ts');
 const agentsSrc = read('../app/agents/page.tsx');
 const siteJson = JSON.parse(read('../data/site.json')) as { meta: { site_url: string } };
 const envExample = read('../.env.example');
@@ -41,8 +42,15 @@ check('buildMetadata uses canonicalPageUrl', metaSrc.includes('canonicalPageUrl'
 check('robots points at the canonical host', robotsSrc.includes('CANONICAL_HOST'));
 check(
   'robots disallows internal routes',
-  robotsSrc.includes("'/agentos'") && robotsSrc.includes("'/api/'"),
+  robotsSrc.includes("'/agentos'") && robotsSrc.includes("'/api/'") && robotsSrc.includes("'/docs'"),
 );
+check('sitemap excludes internal docs', !sitemapSrc.includes("'/docs'"));
+check(
+  'proxy gates docs before the RSC bypass',
+  proxySrc.includes('if (isDocsPath(pathname))') &&
+    proxySrc.indexOf('if (isDocsPath(pathname))') < proxySrc.indexOf("has('_rsc')"),
+);
+check('next config marks docs noindex', configSrc.includes("source: '/docs/:path*'"));
 check('sitemap emits canonical URLs', sitemapSrc.includes('canonicalPageUrl') || sitemapSrc.includes('CANONICAL_HOST'));
 
 check('packages export AGENT_PRICE_RANGE', packagesSrc.includes('export const AGENT_PRICE_RANGE'));

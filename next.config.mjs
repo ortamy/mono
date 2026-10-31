@@ -87,6 +87,13 @@ const nextConfig = {
               headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }],
             },
             {
+              // Внутренняя документация: proxy.ts закрывает её админской
+              // сессией, а заголовок страхует от индексации, если страница
+              // когда-нибудь отдастся без прокси (например, статический экспорт).
+              source: '/docs/:path*',
+              headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }],
+            },
+            {
               // Виджет (public/widget.js) встраивается на чужие домены через
               // <script src>. nosniff и CSP ему не мешают, а вот X-Frame-Options
               // к статике применять незачем — оставляем общий набор для страниц.

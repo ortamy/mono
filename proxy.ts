@@ -105,6 +105,14 @@ function isAdminPath(pathname: string): boolean {
 }
 
 /**
+ * `/docs` — внутренняя документация: стратегический отчёт, слабые места,
+ * дыры безопасности. Живёт под той же HMAC-сессией, что и `/admin`.
+ */
+function isDocsPath(pathname: string): boolean {
+  return pathname === '/docs' || pathname.startsWith('/docs/');
+}
+
+/**
  * `/admin/login` и его подпути — единственная публичная часть админки.
  * Сравниваем без хвостового слэша: при trailingSlash: true матчер отдаёт
  * `/admin/login/`, и точное сравнение с `/admin/login` не сработало бы.
@@ -116,7 +124,7 @@ function isAdminLoginPath(pathname: string): boolean {
 
 /**
  * Куда вернуть администратора после входа. Берём `next` из query, но только
- * если это адрес внутри /admin. Иначе получаются дыры:
+ * если это адрес внутри /admin или /docs. Иначе получаются дыры:
  *   - `?next=https://evil.example` — открытый редирект: форма входа выглядит
  *     «своей», а уводит на чужой домен;
  *   - `?next=//evil.example` — браузер считает `//` protocol-relative URL;
@@ -129,7 +137,7 @@ function resolveAdminNext(request: NextRequest): string {
   if (!raw || raw.includes('//') || raw.includes('\\')) return '/admin';
 
   const path = raw.split(/[?#]/, 1)[0];
-  if (!isAdminPath(path)) return '/admin';
+  if (!isAdminPath(path) && !isDocsPath(path)) return '/admin';
   if (isAdminLoginPath(path)) return '/admin';
 
   return raw;
@@ -185,9 +193,26 @@ function redirectToAdminPanel(request: NextRequest, target: string, refCode: str
 export function proxy(request: NextRequest) {
   const refCode = normalizeReferralCodeOrNull(request.nextUrl.searchParams.get(REFERRAL_PARAM));
 
-  // Пропускаем RSC-запросы мягкой навигации первыми: если завернуть их в
-  // редирект, клиентский роутер получает вместо flight-данных HTML-страницу и
-  // зацикливается (ERR_TOO_MANY_REDIRECTS). Поэтому до всех проверок.
+  const { pathname } = request.nextUrl;
+
+  /**
+   * /docs — внутренняя документация: стратегический отчёт, слабые места и
+   * дыры безопасности. Проверяем её ДО общего RSC-обхода: иначе `?_rsc=`
+   * вернул бы server-rendered payload страницы анонимному запросу.
+   *
+   * Редирект на /admin/login, а не 404: администратор возвращается к документу
+   * после входа, внешний посетитель не видит даже оглавления.
+   */
+  if (isDocsPath(pathname)) {
+    const login = readAdminToken(request.cookies.get(ADMIN_COOKIE_NAME)?.value);
+    if (!login) return redirectToAdminLogin(request, refCode);
+    return applyReferralCookie(nextWithLang(request), refCode);
+  }
+
+  // Пропускаем RSC-запросы мягкой навигации: если завернуть их в редирект,
+  // клиентский роутер получает вместо flight-данных HTML-страницу и
+  // зацикливается (ERR_TOO_MANY_REDIRECTS). /docs проверен выше, поэтому
+  // обход не может слить внутренние документы.
   //
   // Побочный эффект: RSC-запрос к /admin без куки тоже проходит мимо проверки.
   // Сейчас это не сливает данные — server components админки получают только
@@ -197,8 +222,6 @@ export function proxy(request: NextRequest) {
   if (request.nextUrl.searchParams.has('_rsc')) {
     return nextWithLang(request);
   }
-
-  const { pathname } = request.nextUrl;
 
   if (isAdminPath(pathname)) {
     const login = readAdminToken(request.cookies.get(ADMIN_COOKIE_NAME)?.value);

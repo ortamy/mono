@@ -10,11 +10,12 @@ export const dynamic = 'force-static';
 /**
  * robots.txt. Единственный индексный хост — Render.
  *
- * /agentos — внутренний дашборд, /admin — панель управления. Оба закрыты от
- * индексации: даже если на них где-то останется ссылка, поисковик не должен
- * притащить внутренние экраны в выдачу. У /admin дополнительно стоит
- * X-Robots-Tag в next.config.mjs — robots.txt запрещает обход, но не мешает
- * проиндексировать страницу, если ссылка уже известна.
+ * /agentos — внутренний дашборд, /admin — панель управления, /docs — внутренняя
+ * документация. Все три закрыты от индексации: даже если на них где-то
+ * останется ссылка, поисковик не должен притащить внутренние экраны в выдачу.
+ * У /admin и /docs дополнительно стоит X-Robots-Tag в next.config.mjs —
+ * robots.txt запрещает обход, но не мешает проиндексировать страницу, если
+ * ссылка уже известна.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -22,7 +23,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/agentos', '/admin', '/api/'],
+        disallow: ['/agentos', '/admin', '/docs', '/api/'],
       },
     ],
     sitemap: `${CANONICAL_HOST}/sitemap.xml`,
