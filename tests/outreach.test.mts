@@ -218,6 +218,23 @@ try {
   const englishCheck = prompt.validateHunterDraft(english, 'en');
   check('a good 3-sentence draft passes', englishCheck.ok, englishCheck.errors.join('; '));
 
+  const hunterSystem = prompt.hunterSystemPrompt('en');
+  check(
+    'hunter prompt carries the Altegio capability hook',
+    hunterSystem.includes('Altegio') && hunterSystem.includes('we can hook into Altegio'),
+  );
+
+  const altegioDraft = english.replace(
+    'We build clinics a fast site with an AI concierge that answers 24/7 and sends every request to your Telegram.',
+    'We build clinics a fast site with an AI concierge that answers 24/7, sends every request to your Telegram, and can hook into Altegio so bookings land in your system.',
+  );
+  const altegioCheck = prompt.validateHunterDraft(altegioDraft, 'en');
+  check(
+    'an Altegio capability mention still passes the validator',
+    altegioCheck.ok,
+    altegioCheck.errors.join('; '),
+  );
+
   const priced = english.replace('Interested in seeing a 2-min demo?', 'Interested for $49?');
   check('a price is rejected', !prompt.validateHunterDraft(priced, 'en').ok);
 

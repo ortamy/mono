@@ -326,6 +326,18 @@ try {
       linkedinPrompt?.user.includes('getmono.site/enterprise') &&
       linkedinPrompt?.user.includes('The headline MUST be exactly ONE sentence.'),
   );
+  // LinkedIn-роль пишет пост, а не отчёт: общий executive-промпт требовал
+  // русский Markdown со структурой `## Сводка` и перебивал английскую
+  // инструкцию. Проверяем, что для этого slug системный блок — про пост.
+  check(
+    'linkedin-scribe prompt is an English post, not a Russian report',
+    Boolean(linkedinPrompt) &&
+      linkedinPrompt?.system.includes('LinkedIn post') &&
+      linkedinPrompt?.system.includes('Write in English') &&
+      !linkedinPrompt?.system.includes('Структура отчёта') &&
+      !linkedinPrompt?.system.includes('Пиши на русском') &&
+      !linkedinPrompt?.user.includes('Сгенерируй отчёт'),
+  );
 
   // --- Vision-промпт UI/UX-аудиторов ---------------------------------------
   const uiAuditor = agents.find((agent) => agent.slug === 'ui-auditor');
