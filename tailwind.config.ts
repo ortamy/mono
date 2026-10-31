@@ -40,6 +40,16 @@ const config: Config = {
           llmText: 'var(--agentos-llm-text)',
           llmSoft: 'var(--agentos-llm-soft)',
           llmLine: 'var(--agentos-llm-line)',
+          // Agent OS: неон только для визуала ОС (граф, статусы, approval-узел).
+          // В тексте, кнопках и обычных карточках не используется.
+          neon: {
+            violet: 'var(--agentos-neon-violet)',
+            'violet-soft': 'var(--agentos-neon-violet-soft)',
+            'violet-line': 'var(--agentos-neon-violet-line)',
+            cyan: 'var(--agentos-neon-cyan)',
+            'cyan-soft': 'var(--agentos-neon-cyan-soft)',
+            'cyan-line': 'var(--agentos-neon-cyan-line)',
+          },
           // Янтарный статус (приоритет «рутинный», роль админа): в обеих темах
           // это не «опасность», а спокойный тёплый акцент.
           warn: 'var(--mono-admin)',
@@ -55,6 +65,7 @@ const config: Config = {
       },
       fontFamily: {
         agentos: ['Inter', 'Arial', 'sans-serif'],
+        mono: ['DM Mono', 'JetBrains Mono', 'monospace'],
       },
     },
   },

@@ -66,9 +66,10 @@ markdown в `task_runs.result_md`, история видна в админке.
   Каждый провайдер пробуется ровно один раз. Без единого ключа роут честно
   отвечает 502; если отказали все три — текст ошибки прямо просит проверить
   балансы OpenRouter, DeepSeek и Vibecode.
-- Адрес Vibecode по умолчанию — `https://vibecode.bitrix24.com/v1`, модель —
-  `bitrix/bitrixgpt-5.5` (бесплатный тариф); переопределяются
-  `VIBECODE_BASE_URL` и `VIBECODE_MODEL`.
+- Адрес Vibecode по умолчанию — `https://vibecode.moe/v1` (тот же шлюз, что у
+  Jev), модель — `gpt-6-sol` (проверена по OpenAI-контракту); переопределяются
+  `VIBECODE_BASE_URL` и `VIBECODE_MODEL`. Для ключей Bitrix24 —
+  `https://vibecode.bitrix24.com/v1`.
 
 ## Хранитель знаний (`education-sync`)
 

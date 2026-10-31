@@ -44,6 +44,13 @@ const INTERNAL_PREFIXES = ['/admin', '/dashboard'] as const
 const AGENTIC_PREFIXES = ['/agentic', '/en/agentic'] as const
 
 /**
+ * /agent-os — флагманский Enterprise-лендинг с единственным CTA в Telegram.
+ * Плавающий консьерж студии конкурирует за клик и говорит по-русски на
+ * английской версии, поэтому на обеих копиях его нет.
+ */
+const AGENT_OS_PREFIXES = ['/agent-os', '/en/agent-os'] as const
+
+/**
  * /enterprise — отдельный английский high-ticket лендинг с единственным CTA
  * в Telegram. Плавающий консьерж студии здесь конкурирует за клик и говорит
  * по-русски, поэтому на маршруте его нет — как на /agentic.
@@ -104,6 +111,7 @@ export function isWidgetRouteExcluded(pathname: string | null | undefined): bool
   return (
     INTERNAL_PREFIXES.some((prefix) => underPrefix(path, prefix)) ||
     AGENTIC_PREFIXES.some((prefix) => underPrefix(path, prefix)) ||
+    AGENT_OS_PREFIXES.some((prefix) => underPrefix(path, prefix)) ||
     ENTERPRISE_PREFIXES.some((prefix) => underPrefix(path, prefix))
   )
 }

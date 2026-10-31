@@ -63,6 +63,16 @@
   --mono-llm-soft: #f5f3ff;
   --mono-llm-line: #ddd6fe;
 
+  /* Agent OS — «неон» только для визуала ОС: связи графа, статусные точки,
+     подсветка узла одобрения. В тексте, кнопках и хроме не используется:
+     палитра страницы остаётся нейтральной 90/9/1. */
+  --mono-neon-violet: #6d28d9;
+  --mono-neon-violet-soft: #f5f3ff;
+  --mono-neon-violet-line: #ddd6fe;
+  --mono-neon-cyan: #0e7490;
+  --mono-neon-cyan-soft: #ecfeff;
+  --mono-neon-cyan-line: #a5f3fc;
+
   /* Роль администратора: янтарный, а не «опасность». В шапке это бейдж-корона
      и подсветка пункта «Админ-панель» — цвет должен читаться как статус, но не
      спорить с чёрной CTA-кнопкой. */
@@ -101,6 +111,12 @@
   --agentos-llm-text: var(--mono-llm-text);
   --agentos-llm-soft: var(--mono-llm-soft);
   --agentos-llm-line: var(--mono-llm-line);
+  --agentos-neon-violet: var(--mono-neon-violet);
+  --agentos-neon-violet-soft: var(--mono-neon-violet-soft);
+  --agentos-neon-violet-line: var(--mono-neon-violet-line);
+  --agentos-neon-cyan: var(--mono-neon-cyan);
+  --agentos-neon-cyan-soft: var(--mono-neon-cyan-soft);
+  --agentos-neon-cyan-line: var(--mono-neon-cyan-line);
 
   /* Совместимость: хром шапки */
   --hdr-bg: var(--mono-card);
@@ -156,6 +172,15 @@
   --mono-llm-soft: rgba(139, 92, 246, 0.1);
   --mono-llm-line: rgba(139, 92, 246, 0.32);
 
+  /* Agent OS: на тёмной поверхности неон должен быть прозрачным, иначе он
+     превращается в заливку и спорит с текстом. Точки/линии — плотнее. */
+  --mono-neon-violet: #a78bfa;
+  --mono-neon-violet-soft: rgba(167, 139, 250, 0.12);
+  --mono-neon-violet-line: rgba(167, 139, 250, 0.32);
+  --mono-neon-cyan: #22d3ee;
+  --mono-neon-cyan-soft: rgba(34, 211, 238, 0.1);
+  --mono-neon-cyan-line: rgba(34, 211, 238, 0.3);
+
   /* Янтарный в тёмной теме — светлее: на #141416 тёмно-оранжевый не читается. */
   --mono-admin: #fbbf24;
   --mono-admin-soft: rgba(251, 191, 36, 0.16);
@@ -200,6 +225,36 @@
   --agentos-llm-text: var(--mono-llm-text);
   --agentos-llm-soft: var(--mono-llm-soft);
   --agentos-llm-line: var(--mono-llm-line);
+  --agentos-neon-violet: var(--mono-neon-violet);
+  --agentos-neon-violet-soft: var(--mono-neon-violet-soft);
+  --agentos-neon-violet-line: var(--mono-neon-violet-line);
+  --agentos-neon-cyan: var(--mono-neon-cyan);
+  --agentos-neon-cyan-soft: var(--mono-neon-cyan-soft);
+  --agentos-neon-cyan-line: var(--mono-neon-cyan-line);
+}
+
+/*
+ * /agent-os — тёмная страница по определению. Она не следует переключателю
+ * темы: флагманский продукт живёт в одном тёмном режиме, как консоль.
+ * Класс ставится на обёртку страницы вместе с `data-theme="dark"` и
+ * пересобирает поверхность (включая хром шапки) на точный near-black #0a0a0a.
+ */
+[data-theme='dark'].agentos-dark-scope.agent-os-page {
+  --agentos-bg: #0a0a0a;
+  /* Хром шапки: `--hdr-*` объявлены на :root и уже свернулись в светлые
+     значения, поэтому тёмный скоуп пересобирает их явно. Без этого на
+     тёмной странице оставалась светлая линия под шапкой. */
+  --hdr-bg: #0a0a0a;
+  --hdr-ink: var(--mono-ink);
+  --hdr-muted: var(--mono-muted);
+  --hdr-line: var(--mono-line);
+  --hdr-soft: var(--mono-soft);
+  --hdr-accent-bg: var(--mono-accent-bg);
+  --hdr-accent-ink: var(--mono-accent-ink);
+  --hdr-accent-hover: var(--mono-accent-hover);
+  --hdr-admin: var(--mono-admin);
+  --hdr-admin-soft: var(--mono-admin-soft);
+  --hdr-danger: var(--mono-down-text);
 }
 
 /* Радиусы */

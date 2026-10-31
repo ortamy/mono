@@ -36,6 +36,7 @@ const EN_PAGES = [
   'app/en/voice/page.tsx',
   'app/en/cases/page.tsx',
   'app/en/agentic/page.tsx',
+  'app/en/agent-os/page.tsx',
 ];
 
 /** JSON-источники английского текста: копии лежат рядом с компонентами не зря. */
@@ -250,6 +251,7 @@ for (const [ruPath, enPath] of [
   ['/voice', '/en/voice'],
   ['/cases', '/en/cases'],
   ['/agentic', '/en/agentic'],
+  ['/agent-os', '/en/agent-os'],
 ] as Array<[string, string]>) {
   check(`sitemap pairs ${ruPath} with ${enPath}`, sitemap.includes(`'${enPath}'`), enPath);
 }

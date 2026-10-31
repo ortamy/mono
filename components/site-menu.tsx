@@ -342,18 +342,44 @@ export default function SiteMenu({
                             aria-current={active ? 'page' : undefined}
                             className={cn(
                               'group flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] transition-colors sm:px-3 sm:py-2.5 sm:text-[17px]',
+                              link.featured &&
+                                'mb-1 border border-[var(--hdr-line)] bg-[var(--hdr-soft)] font-medium text-[var(--hdr-ink)]',
                               active
                                 ? 'bg-[var(--hdr-soft)] font-medium text-[var(--hdr-ink)]'
                                 : 'text-[var(--hdr-muted)] hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)]',
                             )}
                           >
-                            <span>{link.label}</span>
-                            <ArrowUpRight
-                              size={15}
-                              strokeWidth={1.5}
-                              aria-hidden="true"
-                              className="opacity-0 transition-opacity group-hover:opacity-100"
-                            />
+                            <span className="flex min-w-0 items-center gap-2">
+                              {link.featured ? (
+                                <span
+                                  className="flex h-5 w-5 flex-none items-center justify-center rounded-[4px] border border-[var(--hdr-line)] bg-[var(--hdr-bg)]"
+                                  aria-hidden="true"
+                                >
+                                  <span className="h-1.5 w-1.5 rounded-[1px] bg-[var(--hdr-ink)]" />
+                                </span>
+                              ) : null}
+                              <span className="truncate">{link.label}</span>
+                            </span>
+                            {link.badge ? (
+                              <span className="flex flex-none items-center gap-1.5">
+                                <span className="rounded-[4px] border border-[var(--hdr-line)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--hdr-muted)]">
+                                  {link.badge}
+                                </span>
+                                <ArrowUpRight
+                                  size={15}
+                                  strokeWidth={1.5}
+                                  aria-hidden="true"
+                                  className="opacity-0 transition-opacity group-hover:opacity-100"
+                                />
+                              </span>
+                            ) : (
+                              <ArrowUpRight
+                                size={15}
+                                strokeWidth={1.5}
+                                aria-hidden="true"
+                                className="opacity-0 transition-opacity group-hover:opacity-100"
+                              />
+                            )}
                           </Link>
                         </li>
                       );

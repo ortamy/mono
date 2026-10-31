@@ -54,11 +54,12 @@ npm run check:buttons
 
 **Кампанийные CTA.** Подписи в словарях кампанийных лендингов —
 `components/agentic/copy.ts` («Find business leaks →», «Discuss your project on
-Telegram →»), `components/about/copy.ts` («Message me directly →») и
+Telegram →»), `components/about/copy.ts` («Message me directly →»),
 `components/enterprise/copy.ts` («Book an Enterprise Discovery →», «Book a
-Discovery Call →») — утверждены клиентом как часть оффера. Это узкое исключение
-из лимита §1 только для этих трёх словарей: обычные кнопки интерфейса
-по-прежнему не длиннее двух слов.
+Discovery Call →») и `components/agent-os/copy.ts` («Deploy your Agent OS →»,
+«Book an Enterprise Demo →», «Развернуть Agent OS →») — утверждены клиентом как
+часть оффера. Это узкое исключение из лимита §1 только для этих четырёх
+словарей: обычные кнопки интерфейса по-прежнему не длиннее двух слов.
 
 **Исключения — только для контента, а не для действия:**
 

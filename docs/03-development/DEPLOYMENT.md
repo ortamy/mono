@@ -33,8 +33,8 @@
 | `DEEPSEEK_API_KEY` | рекомендуется | Резерв при 402/502 |
 | `DEEPSEEK_BASE_URL` | нет | По умолчанию `https://api.deepseek.com` |
 | `VIBECODE_API_KEY` | нет | Последний резерв агентов после OpenRouter и DeepSeek |
-| `VIBECODE_BASE_URL` | нет | По умолчанию `https://vibecode.bitrix24.com/v1` |
-| `VIBECODE_MODEL` | нет | По умолчанию `bitrix/bitrixgpt-5.5` |
+| `VIBECODE_BASE_URL` | нет | По умолчанию `https://vibecode.moe/v1` |
+| `VIBECODE_MODEL` | нет | По умолчанию `gpt-6-sol` |
 | `TYPESAFE_API_KEY` | нет | Фильтр офтопа; без него fail-open |
 | `TELEGRAM_BOT_TOKEN` | да для заявок | Уведомления |
 | `TELEGRAM_CHAT_ID` | да для заявок | Общий чат студии |

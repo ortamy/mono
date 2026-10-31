@@ -154,6 +154,13 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
    * бренду. На русских страницах остаётся канонический «/».
    */
   const homeHref = lang === 'en' ? '/en/' : '/';
+  /** Флагманский продукт: отдельный таб в баре, а не пункт общего меню. */
+  const agentOsHref = lang === 'en' ? '/en/agent-os' : '/agent-os';
+  const agentOsActive =
+    pathname === '/agent-os' ||
+    pathname.startsWith('/agent-os/') ||
+    pathname === '/en/agent-os' ||
+    pathname.startsWith('/en/agent-os/');
 
   // После закрытия возвращаем фокус на бургер: иначе он теряется в body.
   useEffect(() => {
@@ -169,17 +176,46 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
       data-header-auth={user ? (user.isAdmin ? 'admin' : 'user') : 'guest'}
     >
       <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-4 px-5 sm:px-8">
-        <Link
-          href={homeHref}
-          aria-label={copy.logoAria}
-          className="whitespace-nowrap text-[17px] font-semibold tracking-[-0.6px] text-[var(--hdr-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]"
-        >
-          <Logo
-            section={meta.label ?? undefined}
-            mutedClassName="text-[var(--hdr-muted)]"
-            sectionClassName="hidden sm:inline"
-          />
-        </Link>
+        <div className="flex min-w-0 items-center gap-3">
+          <Link
+            href={homeHref}
+            aria-label={copy.logoAria}
+            className="whitespace-nowrap text-[17px] font-semibold tracking-[-0.6px] text-[var(--hdr-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--hdr-bg)]"
+          >
+            <Logo
+              section={meta.label ?? undefined}
+              mutedClassName="text-[var(--hdr-muted)]"
+              sectionClassName="hidden sm:inline"
+            />
+          </Link>
+
+          {/* Продуктовый таб флагмана. До lg он живёт в бургере (SiteMenu),
+              где пункт выделен как featured; в баре не дублируем, чтобы не
+              отнимать место у языка, темы и CTA. */}
+          <span className="hidden h-5 w-px bg-[var(--hdr-line)] lg:block" aria-hidden="true" />
+          <Link
+            href={agentOsHref}
+            aria-current={agentOsActive ? 'page' : undefined}
+            className={cn(
+              'group hidden h-9 flex-none items-center gap-2 rounded-[8px] border px-2.5 text-[12px] font-medium transition-colors lg:inline-flex',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]',
+              agentOsActive
+                ? 'border-[var(--hdr-line)] bg-[var(--hdr-soft)] text-[var(--hdr-ink)]'
+                : 'border-transparent text-[var(--hdr-muted)] hover:border-[var(--hdr-line)] hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)]',
+            )}
+          >
+            <span
+              className="flex h-4 w-4 flex-none items-center justify-center rounded-[4px] border border-[var(--hdr-line)] bg-[var(--hdr-bg)]"
+              aria-hidden="true"
+            >
+              <span className="h-1.5 w-1.5 rounded-[1px] bg-[var(--hdr-ink)]" />
+            </span>
+            <span className="whitespace-nowrap">{copy.agentOs}</span>
+            <span className="hidden whitespace-nowrap rounded-[4px] border border-[var(--hdr-line)] px-1 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--hdr-muted)] xl:inline">
+              {copy.agentOsBadge}
+            </span>
+          </Link>
+        </div>
 
         <div className="flex items-center gap-2">
           {/* Десктопных текстовых ссылок здесь намеренно нет: навигация живёт

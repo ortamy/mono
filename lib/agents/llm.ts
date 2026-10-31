@@ -29,17 +29,22 @@ const OPENROUTER_VISION_MODEL = process.env.AGENTS_VISION_MODEL || 'openai/gpt-4
 /**
  * Vibecode — OpenAI-совместимый шлюз и последний провайдер лестницы агентов.
  *
- * По умолчанию бьём в `vibecode.bitrix24.com/v1`: этот хост отвечает и
- * принимает ключ в `X-Api-Key`. Прокси `api.vibecode.moe/v1` из ТЗ в этой сети
- * не резолвится (DNS), поэтому он не дефолт, а вариант через `VIBECODE_BASE_URL`.
+ * По умолчанию — `https://vibecode.moe/v1`: это тот же шлюз, через который в
+ * репозитории работает Jev, и ключи `vk-...` выдаются именно там. Вариант
+ * `vibecode.bitrix24.com/v1` — отдельный шлюз под ключи Bitrix24, его можно
+ * включить через `VIBECODE_BASE_URL`. Прокси `api.vibecode.moe/v1` не
+ * резолвится (DNS), поэтому дефолтом быть не может.
+ *
  * Ключ — `VIBECODE_API_KEY`; без него провайдер просто выключен.
  *
- * Модель по умолчанию — бесплатный тариф `bitrix/bitrixgpt-5.5`.
- * `VIBECODE_MODEL` позволяет переехать на платную модель (например,
- * `anthropic/claude-3.5-sonnet`), не трогая код.
+ * Модель по умолчанию — `gpt-6-sol`: проверено живым запросом, что шлюз отдаёт
+ * её по OpenAI-контракту и она возвращает корректный JSON. Модели `claude-*`
+ * на этом шлюзе доступны только через `/v1/messages` (Anthropic-формат), а
+ * `bitrix/bitrixgpt-5.5` из исходного ТЗ в каталоге отсутствует — поэтому
+ * `VIBECODE_MODEL` нужен для выбора конкретной доступной модели.
  */
-const VIBECODE_DEFAULT_BASE_URL = 'https://vibecode.bitrix24.com/v1';
-const VIBECODE_DEFAULT_MODEL = 'bitrix/bitrixgpt-5.5';
+const VIBECODE_DEFAULT_BASE_URL = 'https://vibecode.moe/v1';
+const VIBECODE_DEFAULT_MODEL = 'gpt-6-sol';
 
 /** Модель должна ответить за минуту; дольше — считаем провайдера недоступным. */
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -276,11 +281,12 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
 /**
  * Вызов vision-модели: тот же OpenRouter, но с картинкой в `image_url`.
  *
- * Почему без лестницы: DeepSeek не принимает изображения, а бесплатная модель
- * Vibecode по умолчанию текстовая. Тихо отправить туда текстовую часть значило
- * бы получить «аудит» модели, которая сайт не видела. Поэтому здесь только
- * OpenRouter, а вызывающая сторона (executive.ts) при ошибке честно переходит
- * на общий текстовый разбор (OpenRouter → DeepSeek → Vibecode).
+ * Почему без лестницы: DeepSeek не принимает изображения, а Vibecode в этой
+ * лестнице используется только как текстовая модель. Тихо отправить туда
+ * текстовую часть значило бы получить «аудит» модели, которая сайт не видела.
+ * Поэтому здесь только OpenRouter, а вызывающая сторона (executive.ts) при
+ * ошибке честно переходит на общий текстовый разбор
+ * (OpenRouter → DeepSeek → Vibecode).
  *
  * 402 (кончился баланс) — ожидаемая ошибка: админ увидит причину в отчёте.
  */
@@ -290,7 +296,7 @@ export async function callAgentVision(
   const openRouterKey = process.env.OPENROUTER_API_KEY;
   if (!openRouterKey) {
     throw new Error(
-      'Для визуального аудита нужен OPENROUTER_API_KEY: DeepSeek и бесплатная модель Vibecode не принимают изображения',
+      'Для визуального аудита нужен OPENROUTER_API_KEY: DeepSeek и Vibecode используются как текстовые модели',
     );
   }
 

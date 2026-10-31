@@ -42,6 +42,9 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
     {
       title: 'Продукт',
       links: [
+        // Флагманский Enterprise-продукт стоит первым: это отдельный оффер,
+        // а не ещё один SMB-лендинг.
+        { label: 'Agent OS', href: '/agent-os' },
         // «Консьерж» ведёт на отдельный сайт продукта (/concierge), а не на
         // главную студии: бренд mono. и продукт AI Concierge разделены.
         { label: 'AI Консьерж', href: '/concierge' },
@@ -96,6 +99,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
     {
       title: 'Product',
       links: [
+        { label: 'Agent OS', href: '/en/agent-os' },
         { label: 'AI concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice' },
         { label: 'AI agents', href: '/en/agents' },

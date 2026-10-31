@@ -68,6 +68,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { ru: '/voice', en: '/en/voice', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/cases', en: '/en/cases', changeFrequency: 'monthly', priority: 0.8 },
     { ru: '/agentic', en: '/en/agentic', changeFrequency: 'monthly', priority: 0.8 },
+    // /agent-os — флагманский Enterprise-оффер: отдельная пара RU ↔ EN,
+    // поэтому наследует hreflang из TRANSLATED, а не живёт одиночным URL.
+    { ru: '/agent-os', en: '/en/agent-os', changeFrequency: 'monthly', priority: 0.9 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/about', en: '/en/about', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/contact', en: '/en/contact', changeFrequency: 'monthly', priority: 0.5 },

@@ -25,6 +25,10 @@ export interface HeaderLink {
   href: string;
   /** Внешняя ссылка — target=_blank + rel. */
   external?: boolean;
+  /** Микро-подпись справа (например, «Enterprise» у флагмана). */
+  badge?: string;
+  /** Выделенный продуктовый пункт, а не обычная строка списка. */
+  featured?: boolean;
 }
 
 export interface NavGroup {
@@ -49,6 +53,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // после разделения бренда (студия) и продукта (SaaS-консьерж).
       title: 'Продукт',
       links: [
+        // /agent-os — флагманский Enterprise-продукт. Стоит первым и выделен
+        // в меню, потому что это отдельный оффер, а не ещё один SMB-лендинг.
+        { label: 'Agent OS', href: '/agent-os', badge: 'Enterprise', featured: true },
         { label: 'Консьерж', href: '/concierge' },
         { label: 'Агенты', href: '/agents' },
         // /agentic — кампанийный лендинг Agentic AI. RU-версия каноническая,
@@ -101,6 +108,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // существующая EN-страница.
       title: 'Product',
       links: [
+        // /agent-os is the flagship Enterprise offer; its EN twin lives under
+        // /en/agent-os, so the English menu stays all-English.
+        { label: 'Agent OS', href: '/en/agent-os', badge: 'Enterprise', featured: true },
         { label: 'Concierge', href: '/en/concierge' },
         { label: 'Agents', href: '/en/agents' },
         // Английская копия /agentic живёт под /en/agentic — EN-меню остаётся
@@ -364,6 +374,9 @@ export interface HeaderCopy {
   /** Блок «не знаете, с чего начать» в меню на широком экране. */
   promoTitle: string;
   promoText: string;
+  /** Флагманский продуктовый таб в шапке и его микро-бейдж. */
+  agentOs: string;
+  agentOsBadge: string;
 }
 
 const COPY: Record<'ru' | 'en', HeaderCopy> = {
@@ -390,6 +403,8 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     logoAria: 'mono. — на главную',
     promoTitle: 'Не знаете, с чего начать?',
     promoText: 'Разберём задачу и скажем, что даст результат быстрее всего.',
+    agentOs: 'Agent OS',
+    agentOsBadge: 'Enterprise',
   },
   en: {
     nav: 'Sections',
@@ -414,6 +429,8 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     logoAria: 'mono. — home',
     promoTitle: 'Not sure where to start?',
     promoText: 'Tell us the task — we will say what moves the needle fastest.',
+    agentOs: 'Agent OS',
+    agentOsBadge: 'Enterprise',
   },
 };
 

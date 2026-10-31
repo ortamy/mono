@@ -48,6 +48,12 @@ Tailwind-классы — `agentos.*`. Ключи **не переименовы�
 | LLM, текст | `text-agentos-llmText` | `--mono-llm-text` | `#5b21b6` | `#c4b5fd` |
 | LLM, заливка | `bg-agentos-llmSoft` | `--mono-llm-soft` | `#f5f3ff` | `rgba(139,92,246,.10)` |
 | LLM, линия | `border-agentos-llmLine` | `--mono-llm-line` | `#ddd6fe` | `rgba(139,92,246,.32)` |
+| Agent OS, неон | `text-agentos-neon-violet` | `--mono-neon-violet` | `#6d28d9` | `#a78bfa` |
+| Agent OS, заливка | `bg-agentos-neon-violet-soft` | `--mono-neon-violet-soft` | `#f5f3ff` | `rgba(167,139,250,.12)` |
+| Agent OS, линия | `border-agentos-neon-violet-line` | `--mono-neon-violet-line` | `#ddd6fe` | `rgba(167,139,250,.32)` |
+| Agent OS, циан | `text-agentos-neon-cyan` | `--mono-neon-cyan` | `#0e7490` | `#22d3ee` |
+| Agent OS, заливка | `bg-agentos-neon-cyan-soft` | `--mono-neon-cyan-soft` | `#ecfeff` | `rgba(34,211,238,.10)` |
+| Agent OS, линия | `border-agentos-neon-cyan-line` | `--mono-neon-cyan-line` | `#a5f3fc` | `rgba(34,211,238,.30)` |
 | Инверсия, фон | `bg-agentos-inverse` | `--mono-inverse-bg` | `#0a0a0a` | `#fafafa` |
 | Инверсия, текст | `text-agentos-inverseInk` | `--mono-inverse-ink` | `#fafafa` | `#0a0a0a` |
 | Инверсия, вторичный | `text-agentos-inverseMuted` | `--mono-inverse-muted` | `#a1a1aa` | `#52525b` |
@@ -69,8 +75,12 @@ Tailwind-классы — `agentos.*`. Ключи **не переименовы�
   `bg-agentos-llmSoft`, `border-agentos-llmLine` — только для узла «LLM» в
   детерминированной схеме. Это не статус и не шестой семантический цвет:
   других применений у фиолетового нет.
-- Инверсия — единственный «акцент». Главная CTA — единственное место, где
-  заливка равна `ink`.
+- **Agent OS (`/agent-os`):** `neon-violet` и `neon-cyan` — только для визуала
+  консоли: связи графа, статусные точки, узел одобрения, терминал. В тексте,
+  кнопках, обычных карточках и хроме их нет; страница остаётся нейтральной
+  90/9/1, а неон — её единственная иллюстрация.
+- Инверсия — единственный «акцент» в тексте и кнопках. Главная CTA —
+  единственное место, где заливка равна `ink`.
 
 **Чего нет в `agentos.*`.** Эти роли есть в CSS, но не заведены ключами
 Tailwind. Пока используйте `var(--...)` или arbitrary-класс, а не хардкод:

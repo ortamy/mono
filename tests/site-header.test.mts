@@ -84,7 +84,13 @@ check('menu has three groups', ru.length === 3, String(ru.length));
 // 13 = 5+3+5. 2026-10-30: добавлен пункт «Agentic AI» (/agentic) в «Продукт»;
 // раньше «Цены» и «Кейсы» расширили меню до 12, теперь кампанийный лендинг тоже в нём.
 // RU-версия — каноническая, английская — /en/agentic.
-check('menu covers 13 sections', ru.flatMap((g) => g.links).length === 13);
+// 14 = 6+3+5. 2026-10-31: добавлен флагманский Agent OS (/agent-os) первым
+// пунктом «Продукта» — он выделен как featured и ведёт на отдельный оффер.
+check('menu covers 14 sections', ru.flatMap((g) => g.links).length === 14);
+check(
+  'menu links the Agent OS flagship',
+  ru.flatMap((g) => g.links).some((l) => l.label === 'Agent OS' && l.href === '/agent-os' && l.featured && l.badge === 'Enterprise'),
+);
 check('menu links the product site', ru.flatMap((g) => g.links).some((l) => l.label === 'Консьерж' && l.href === '/concierge'));
 check('menu links agents (renamed from services)', ru.flatMap((g) => g.links).some((l) => l.label === 'Агенты' && l.href === '/agents'));
 check('menu links the agentic landing', ru.flatMap((g) => g.links).some((l) => l.label === 'Agentic AI' && l.href === '/agentic'));
@@ -113,7 +119,11 @@ check(
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has three groups', en.length === 3, String(en.length));
-check('en menu covers 11 sections', enLinks.length === 11, String(enLinks.length));
+check('en menu covers 12 sections', enLinks.length === 12, String(enLinks.length));
+check(
+  'EN menu links the Agent OS flagship',
+  enLinks.some((l) => l.label === 'Agent OS' && l.href === '/en/agent-os' && l.featured && l.badge === 'Enterprise'),
+);
 check('EN menu links the voice AI page', enLinks.some((l) => l.label === 'Voice AI' && l.href === '/en/voice'));
 check('EN menu links the agentic landing', enLinks.some((l) => l.label === 'Agentic AI' && l.href === '/en/agentic'));
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
@@ -404,6 +414,8 @@ check('developer has its own metadata', read('app/developer/page.tsx').includes(
 /* ------------------------- одна шапка на всех страницах ------------------- */
 
 const PUBLIC_PAGES = [
+  'app/agent-os/page.tsx',
+  'app/en/agent-os/page.tsx',
   'app/page.tsx',
   'app/about/page.tsx',
   'app/audit/page.tsx',

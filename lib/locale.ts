@@ -144,6 +144,9 @@ const EN_BASE_ROUTES = [
   // (/agentic), EN-копия app/en/agentic, чтобы переключатель не уводил
   // на заглушку и не показывал английский текст под русским адресом.
   '/agentic/',
+  // /agent-os — флагманский Enterprise-лендинг. Пара app/agent-os ↔
+  // app/en/agent-os, поэтому переключатель остаётся на той же странице.
+  '/agent-os/',
 ];
 
 function hasEnRoute(base: string): boolean {
