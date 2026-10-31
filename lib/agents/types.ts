@@ -263,6 +263,17 @@ export interface OrchestratorSession {
   status: OrchestratorSessionStatus;
   plan: OrchestratorPlan;
   forecast: ForecastResult;
+  /**
+   * Сколько шагов плана уже завершено (0 — исполнение ещё не начиналось).
+   * Обновляется после каждого агента, поэтому UI может рисовать прогресс-бар
+   * по данным из базы, а не по локальному таймеру.
+   */
+  currentStep: number;
+  /**
+   * Отчёты завершённых шагов. Дописываются по одному после каждого агента:
+   * если процесс упадёт посреди плана, готовые отчёты не потеряются.
+   */
+  results: OrchestratorStepResult[];
   createdAt: string;
 }
 
@@ -276,6 +287,21 @@ export interface OrchestratorStepResult {
   runId: string | null;
   report: string;
   error: string | null;
+}
+
+/**
+ * Ответ `GET /api/admin/agents/orchestrate/status`.
+ *
+ * Отдельный тип, а не `OrchestratorSession`: клиенту для экрана исполнения
+ * нужны только прогресс и отчёты, а цель и прогноз он уже получил при
+ * планировании. Так в ответ не уезжает лишний JSONB.
+ */
+export interface OrchestratorStatusSnapshot {
+  status: OrchestratorSessionStatus;
+  /** Число завершённых шагов; следующий по счёту шаг ещё выполняется. */
+  currentStep: number;
+  totalSteps: number;
+  results: OrchestratorStepResult[];
 }
 
 /** Полный ответ оркестратора: сессия + исполнение (или ожидание одобрения). */

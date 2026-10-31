@@ -8,19 +8,20 @@ import {
   OrchestratorError,
   approveOrchestrator,
   rejectOrchestrator,
+  runOrchestratorSteps,
 } from '@/lib/agents/orchestrator';
 
 /**
  * POST /api/admin/agents/orchestrate/approve — HITL-гейт и единственный запуск.
  *
- * `action: 'approve'` (по умолчанию) исполняет сессию, которая ждала человека:
- * только после этого вызова запускаются агенты и пишутся `agent_runs`.
- * `action: 'reject'` закрывает её без запуска. Оба перехода — условный UPDATE
- * по статусу `awaiting_approval`, поэтому двойной клик не запустит план дважды
- * и не спишет токены повторно.
+ * `action: 'approve'` (по умолчанию) «занимает» сессию, которая ждала
+ * человека: статус меняется на `executing`, HTTP-ответ возвращается сразу.
+ * Шаги исполняются фоновым `runOrchestratorSteps` — клиент опрашивает
+ * `GET /orchestrate/status?sessionId=...` и рисует прогресс по карточкам.
+ * `action: 'reject'` закрывает сессию без запуска.
  *
- * Исполнение синхронное: роут возвращает уже готовые отчёты, чтобы модалка
- * показала результат сразу после одобрения.
+ * Оба перехода — условный UPDATE по статусу `awaiting_approval`, поэтому
+ * двойной клик не запустит план дважды и не спишет токены повторно.
  */
 
 export const runtime = 'nodejs';
@@ -67,16 +68,19 @@ export async function POST(request: NextRequest) {
         details: { goal: session.goal, impact: session.forecast.impact },
       });
 
-      return NextResponse.json({
-        ok: true,
-        session,
-        requiresApproval: false,
-        executed: false,
-        results: [],
-      });
+      return NextResponse.json({ ok: true, sessionId, status: session.status });
     }
 
     const result = await approveOrchestrator(sessionId);
+
+    // Фон: без `await` — ответ уходит сразу, а исполнение живёт своей жизнью.
+    // Catch обязателен: иначе необработанный rejection уронит процесс.
+    void runOrchestratorSteps(sessionId).catch((error: unknown) => {
+      console.error(
+        '[api/admin/agents/orchestrate/approve] background execution:',
+        error instanceof Error ? error.message.slice(0, 300) : 'unknown error',
+      );
+    });
 
     await logAdminAction({
       actor,
@@ -87,11 +91,11 @@ export async function POST(request: NextRequest) {
         goal: result.session.goal,
         impact: result.session.forecast.impact,
         steps: result.session.plan.steps.length,
-        succeeded: result.results.filter((step) => step.status === 'success').length,
+        async: true,
       },
     });
 
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json({ ok: true, sessionId, status: result.session.status });
   } catch (error) {
     if (error instanceof OrchestratorError) {
       return NextResponse.json(

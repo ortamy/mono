@@ -4,7 +4,7 @@ import { publicPath } from '@/lib/site';
 import type { Account } from '@/lib/accounts/types';
 import type { AdminMetrics } from './metrics-types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
-import type { Agent, AgentLesson, AgentRun, AgentSummary, CreateTaskInput, OrchestratorRunResult, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
+import type { Agent, AgentLesson, AgentRun, AgentSummary, CreateTaskInput, OrchestratorRunResult, OrchestratorSessionStatus, OrchestratorStatusSnapshot, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
 // Только тип: lib/agents/audit.ts тянет node:fs/Supabase и в бандл попадать не должен.
 import type { AgentAuditEntry } from '@/lib/agents/audit';
 import type {
@@ -98,6 +98,39 @@ async function post<T>(path: string, body?: unknown): Promise<PostResult<T>> {
   }
 
   // 404/405/501 — статический хостинг без API. Это не ошибка ввода.
+  if (response.status === 404 || response.status === 405 || response.status === 501) {
+    return { kind: 'offline' };
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    return { kind: 'offline' };
+  }
+
+  const payload = (await response.json().catch(() => ({}))) as { error?: string };
+  if (!response.ok) {
+    return { kind: 'error', status: response.status, error: payload.error || 'Не удалось выполнить запрос' };
+  }
+  return { kind: 'ok', data: payload as T };
+}
+
+/**
+ * GET-двойник `post`: те же правила offline/error, чтобы polling-эндпоинт
+ * оркестратора не изобретал собственный разбор ответов.
+ */
+async function get<T>(path: string): Promise<PostResult<T>> {
+  let response: Response;
+
+  try {
+    response = await fetch(adminApiUrl(path), {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+  } catch {
+    return { kind: 'offline' };
+  }
+
   if (response.status === 404 || response.status === 405 || response.status === 501) {
     return { kind: 'offline' };
   }
@@ -517,9 +550,9 @@ export type AdminOrchestrationResult =
   | { ok: false; error: string; status?: number; unavailable?: boolean };
 
 /**
- * План и прогноз по цели. Может занять несколько минут: два вызова модели и,
- * при низком влиянии, исполнение агентов. При `requiresApproval` сессия уже
- * сохранена как `awaiting_approval` — исполнения ещё не было.
+ * План и прогноз по цели. Может занять несколько минут: два вызова модели.
+ * При `requiresApproval` сессия уже сохранена как `awaiting_approval` —
+ * исполнения ещё не было; запуск плана идёт отдельным асинхронным вызовом.
  */
 export async function orchestrateAdminAgents(goal: string): Promise<AdminOrchestrationResult> {
   const result = await request<{ ok: true } & OrchestratorRunResult>('/agents/orchestrate', 'POST', {
@@ -532,30 +565,60 @@ export async function orchestrateAdminAgents(goal: string): Promise<AdminOrchest
   return result.data;
 }
 
-/** Одобрить план: сервер исполняет шаги и возвращает отчёты агентов. */
+/** Одобрить план: сервер только «занимает» сессию и отвечает сразу. */
+export type AdminOrchestrationDecisionResult =
+  | { ok: true; sessionId: string; status: OrchestratorSessionStatus }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Асинхронный запуск плана.
+ *
+ * Ответ приходит, как только сессия перешла в `executing`; агенты ещё думают.
+ * Прогресс и отчёты забирает `fetchAdminOrchestrationStatus` — модалка делает
+ * это раз в две секунды.
+ */
 export async function approveAdminOrchestration(
   sessionId: string,
-): Promise<AdminOrchestrationResult> {
-  const result = await request<{ ok: true } & OrchestratorRunResult>(
+): Promise<AdminOrchestrationDecisionResult> {
+  const result = await post<{ ok: true; sessionId: string; status: OrchestratorSessionStatus }>(
     '/agents/orchestrate/approve',
-    'POST',
     { sessionId },
   );
   if (result.kind === 'offline') {
     return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
-  return result.data;
+  return { ok: true, sessionId: result.data.sessionId, status: result.data.status };
 }
 
 /** Отклонить план: сессия закрывается, ни один агент не запускается. */
 export async function rejectAdminOrchestration(
   sessionId: string,
-): Promise<AdminOrchestrationResult> {
-  const result = await request<{ ok: true } & OrchestratorRunResult>(
+): Promise<AdminOrchestrationDecisionResult> {
+  const result = await post<{ ok: true; sessionId: string; status: OrchestratorSessionStatus }>(
     '/agents/orchestrate/approve',
-    'POST',
     { sessionId, action: 'reject' },
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, sessionId: result.data.sessionId, status: result.data.status };
+}
+
+export type AdminOrchestrationStatusResult =
+  | ({ ok: true } & OrchestratorStatusSnapshot)
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Прогресс исполнения для polling. `currentStep` — число завершённых шагов,
+ * `results` — уже готовые отчёты (они дописываются по одному).
+ */
+export async function fetchAdminOrchestrationStatus(
+  sessionId: string,
+): Promise<AdminOrchestrationStatusResult> {
+  const result = await get<{ ok: true } & OrchestratorStatusSnapshot>(
+    `/agents/orchestrate/status?sessionId=${encodeURIComponent(sessionId)}`,
   );
   if (result.kind === 'offline') {
     return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };

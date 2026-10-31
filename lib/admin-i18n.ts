@@ -438,6 +438,22 @@ export interface AdminMessages {
       done: string;
       errorFallback: string;
       agentFallback: string;
+      /** Экран асинхронного исполнения после одобрения. */
+      executionTitle: string;
+      executionSubtitle: string;
+      /** «Выполняем: шаг 2 из 7» — номер текущего, а не завершённого шага. */
+      executingStep: (step: number, total: number) => string;
+      executionDone: string;
+      executionFailed: string;
+      executionHint: string;
+      /** Состояния карточки агента в очереди исполнения. */
+      statusPending: string;
+      statusRunning: string;
+      statusCompleted: string;
+      statusFailed: string;
+      openReport: (agent: string) => string;
+      /** Ошибка polling-запроса: исполнение на сервере при этом не остановлено. */
+      pollError: string;
     };
     /** Подвкладки внутри «Агентов»: карточки и журнал аудита. */
     subTabs: {
@@ -1313,6 +1329,19 @@ const ru: AdminMessages = {
       done: 'Готово',
       errorFallback: 'Не удалось запустить оркестратор',
       agentFallback: 'Агент',
+      executionTitle: 'Исполнение',
+      executionSubtitle:
+        'Агенты выполняют план по шагам. Готовые отчёты открываются по клику на карточку.',
+      executingStep: (step, total) => `Выполняем: шаг ${step} из ${total}`,
+      executionDone: 'План выполнен. Откройте карточку, чтобы прочитать отчёт.',
+      executionFailed: 'Исполнение завершилось с ошибками — отчётов нет.',
+      executionHint: 'Можно закрыть окно: исполнение продолжится на сервере.',
+      statusPending: 'Ожидает…',
+      statusRunning: 'Думает…',
+      statusCompleted: 'Отчёт готов',
+      statusFailed: 'Ошибка',
+      openReport: (agent) => `Открыть отчёт: ${agent}`,
+      pollError: 'Не удалось обновить статус — пробуем ещё раз.',
     },
     subTabs: {
       agents: 'Агенты',
@@ -2203,6 +2232,19 @@ const en: AdminMessages = {
       done: 'Done',
       errorFallback: 'Could not start the orchestrator',
       agentFallback: 'Agent',
+      executionTitle: 'Execution',
+      executionSubtitle:
+        'Agents execute the plan step by step. Click a completed card to read its report.',
+      executingStep: (step, total) => `Executing: step ${step} of ${total}`,
+      executionDone: 'Plan completed. Open a card to read its report.',
+      executionFailed: 'Execution finished with errors — no reports were produced.',
+      executionHint: 'You can close this window: execution continues on the server.',
+      statusPending: 'Waiting…',
+      statusRunning: 'Thinking…',
+      statusCompleted: 'Report ready',
+      statusFailed: 'Failed',
+      openReport: (agent) => `Open report: ${agent}`,
+      pollError: 'Could not refresh the status — retrying.',
     },
     subTabs: {
       agents: 'Agents',

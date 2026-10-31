@@ -19,12 +19,14 @@ import OrchestratorModal, { type OrchestratorModalData } from './orchestrator-mo
  *   2. сервер ВСЕГДА возвращает сессию `awaiting_approval` — модалка показывает
  *      «ПРЕДЛОЖЕННЫЙ ПЛАН» с «Одобрить и запустить» / «Отклонить», агенты ещё
  *      не запущены (гейт не зависит от impact);
- *   3. «Одобрить и запустить» → `POST /orchestrate/approve` → отчёты агентов в
- *      той же модалке;
+ *   3. «Одобрить и запустить» → `POST /orchestrate/approve` отвечает сразу,
+ *      сессия уходит в `executing`, а модалка переключается на экран исполнения
+ *      и сама опрашивает `GET /orchestrate/status` раз в две секунды;
  *   4. «Отклонить» → сессия закрывается, ничего не исполняется.
  *
- * Состояние живёт здесь, а модалка — только представление: так после одобрения
- * можно обновить счётчики ценности в родительской панели одним `onCompleted`.
+ * Состояние живёт здесь, а модалка — только представление: так после завершения
+ * фонового исполнения можно обновить счётчики ценности в родительской панели
+ * одним `onCompleted`.
  */
 export default function OrchestratorPanel({ onCompleted }: { onCompleted?: () => void }) {
   const { t } = useAdminI18n();
@@ -77,8 +79,22 @@ export default function OrchestratorPanel({ onCompleted }: { onCompleted?: () =>
       return;
     }
 
-    setModal({ session: result.session, results: result.results, executed: result.executed });
-    onCompleted?.();
+    // Роут отвечает до начала исполнения: переключаем модалку на экран
+    // «Исполнение». Дальше она сама опрашивает статус и рисует карточки.
+    setModal((current) =>
+      current && current.session.id === result.sessionId
+        ? {
+            session: {
+              ...current.session,
+              status: result.status,
+              currentStep: 0,
+              results: [],
+            },
+            results: [],
+            executed: false,
+          }
+        : current,
+    );
   }
 
   async function handleReject() {
@@ -170,6 +186,7 @@ export default function OrchestratorPanel({ onCompleted }: { onCompleted?: () =>
         error={modalError}
         onApprove={() => void handleApprove()}
         onReject={() => void handleReject()}
+        onExecutionFinished={onCompleted}
         onClose={() => {
           setModal(null);
           setModalError('');

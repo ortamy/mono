@@ -23,6 +23,7 @@ import type {
   OrchestratorPlanStep,
   OrchestratorSession,
   OrchestratorSessionStatus,
+  OrchestratorStepResult,
   Task,
   TaskRun,
   TaskType,
@@ -234,6 +235,15 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'routine',
     frequency: '3 times a week',
   },
+  {
+    slug: 'content-scheduler',
+    name: 'Контент-редактор',
+    description:
+      'Следит за графиком публикаций блога: что выходит на этой неделе, что уже опубликовано и какие посты пора готовить для LinkedIn.',
+    status: 'idle',
+    priority: 'routine',
+    frequency: 'Weekly',
+  },
 ];
 
 /**
@@ -339,6 +349,13 @@ const SEED_TASKS: SeedTask[] = [
     name: 'Сгенерировать пост про безопасность ИИ',
     instruction:
       "Ты — Senior B2B Ghostwriter. Напиши пост для LinkedIn от лица AI Engineer. Тема: 'Почему Enterprise-компании боятся ИИ и как Human-in-the-Loop (HITL) решает эту проблему'. Структура: 1. Цепляющий хук. 2. Описание боли (страх сломать базу данных). 3. Решение (детерминированный код + одобрение человеком). 4. Ссылка на getmono.site/agentic. 5. Вопрос для комментариев. 6. Хештеги. Тон: уверенный, экспертный, без воды.",
+    schedule: 'manual',
+  },
+  {
+    agentSlug: 'content-scheduler',
+    name: 'Проверь график публикаций. Какие статьи выходят на этой неделе? Напомни мне подготовить посты для LinkedIn.',
+    instruction:
+      'Проверь график публикаций блога (content/blog): перечисли статьи, которые выходят на этой неделе, отметь уже опубликованные и напомни, какие посты подготовить для LinkedIn по свежим материалам.',
     schedule: 'manual',
   },
 ];
@@ -1107,6 +1124,8 @@ interface OrchestratorSessionRow {
   status: string;
   plan_json: unknown;
   forecast_json: unknown;
+  current_step: number | null;
+  results: unknown;
   created_at: string;
 }
 
@@ -1180,6 +1199,36 @@ function asForecast(value: unknown): ForecastResult {
   };
 }
 
+/**
+ * JSONB → массив отчётов шагов. Читаем защитно по той же причине, что и план:
+ * строка, записанная другой версией приложения, не должна ронять статус
+ * исполнения исключением приведения типа.
+ */
+function asStepResult(value: unknown): OrchestratorStepResult | null {
+  if (!isRecord(value)) return null;
+  if (typeof value.agentId !== 'string' || !value.agentId.trim()) return null;
+  if (typeof value.task !== 'string') return null;
+  if (value.status !== 'success' && value.status !== 'failed') return null;
+
+  return {
+    agentId: value.agentId,
+    agentSlug: typeof value.agentSlug === 'string' ? value.agentSlug : '',
+    agentName: typeof value.agentName === 'string' ? value.agentName : '',
+    task: value.task,
+    status: value.status,
+    runId: typeof value.runId === 'string' ? value.runId : null,
+    report: typeof value.report === 'string' ? value.report : '',
+    error: typeof value.error === 'string' ? value.error : null,
+  };
+}
+
+function asStepResults(value: unknown): OrchestratorStepResult[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(asStepResult)
+    .filter((result): result is OrchestratorStepResult => result !== null);
+}
+
 function mapOrchestratorSession(row: OrchestratorSessionRow): OrchestratorSession {
   return {
     id: row.id,
@@ -1187,6 +1236,11 @@ function mapOrchestratorSession(row: OrchestratorSessionRow): OrchestratorSessio
     status: isOrchestratorSessionStatus(row.status) ? row.status : 'planning',
     plan: asPlan(row.plan_json),
     forecast: asForecast(row.forecast_json),
+    currentStep:
+      typeof row.current_step === 'number' && Number.isFinite(row.current_step)
+        ? Math.max(0, Math.trunc(row.current_step))
+        : 0,
+    results: asStepResults(row.results),
     createdAt: row.created_at,
   };
 }
@@ -1196,12 +1250,16 @@ export interface CreateOrchestratorSessionInput {
   status: OrchestratorSessionStatus;
   plan: OrchestratorPlan;
   forecast: ForecastResult;
+  currentStep?: number;
+  results?: OrchestratorStepResult[];
 }
 
 export interface UpdateOrchestratorSessionPatch {
   status?: OrchestratorSessionStatus;
   plan?: OrchestratorPlan;
   forecast?: ForecastResult;
+  currentStep?: number;
+  results?: OrchestratorStepResult[];
 }
 
 export async function createOrchestratorSession(
@@ -1217,6 +1275,8 @@ export async function createOrchestratorSession(
         status: input.status,
         plan_json: input.plan,
         forecast_json: input.forecast,
+        current_step: input.currentStep ?? 0,
+        results: input.results ?? [],
       })
       .select('*')
       .single();
@@ -1230,6 +1290,8 @@ export async function createOrchestratorSession(
     status: input.status,
     plan: input.plan,
     forecast: input.forecast,
+    currentStep: input.currentStep ?? 0,
+    results: input.results ?? [],
     createdAt: new Date().toISOString(),
   };
   const sessions = readJsonArray<OrchestratorSession>(ORCHESTRATOR_SESSIONS_FILE);
@@ -1277,7 +1339,11 @@ export async function updateOrchestratorSession(
     if (patch.status !== undefined) row.status = patch.status;
     if (patch.plan !== undefined) row.plan_json = patch.plan;
     if (patch.forecast !== undefined) row.forecast_json = patch.forecast;
+    if (patch.currentStep !== undefined) row.current_step = patch.currentStep;
+    if (patch.results !== undefined) row.results = patch.results;
     if (Object.keys(row).length === 0) return getOrchestratorSession(id);
+    // Диагностика зависших исполнений: видно, когда сессию трогали в последний раз.
+    row.updated_at = new Date().toISOString();
 
     const { data, error } = await client
       .from('orchestrator_sessions')

@@ -498,11 +498,29 @@ export interface OrchestratorDependencies {
   runStep?: (agent: Agent, task: Task) => Promise<{ text: string; provider?: string }>;
 }
 
+export interface OrchestratorExecutionResult {
+  session: OrchestratorSession;
+  results: OrchestratorStepResult[];
+}
+
+/**
+ * Исполнения, которые уже идут в этом процессе.
+ *
+ * Ключ — id сессии: повторный фоновый запуск (двойной клик, ретрай роута) не
+ * должен исполнять дорогой план дважды. Это не распределённая блокировка —
+ * она защищает только от дублей внутри одного Node-процесса, чего достаточно:
+ * статус `executing` выставляется условным UPDATE, и две сессии не совпадут.
+ */
+const activeExecutions = new Map<string, Promise<OrchestratorExecutionResult>>();
+
 /**
  * Выполнить уже «занятую» сессию (статус `executing`).
  *
- * Вызывается только из `approveOrchestrator` после того, как человек нажал
- * «Одобрить и запустить»: другого пути к исполнению плана нет.
+ * Каждый шаг идёт через `runAgentReport` и сразу после завершения сохраняется:
+ * `current_step` увеличивается, отчёт дописывается в `results`. Благодаря
+ * этому UI может опрашивать статус и показывать готовые карточки, даже пока
+ * следующие агенты ещё думают, а падение процесса не теряет уже готовые
+ * отчёты.
  *
  * Ошибка одного шага не отменяет остальные: план — это набор независимых
  * отчётов, и падение SEO-аудитора не повод не запускать CRO-оптимизатора.
@@ -512,86 +530,163 @@ export interface OrchestratorDependencies {
 async function executeOrchestratorSession(
   session: OrchestratorSession,
   deps: OrchestratorDependencies,
-): Promise<{ session: OrchestratorSession; results: OrchestratorStepResult[] }> {
+): Promise<OrchestratorExecutionResult> {
   const agents = await store.listAgents();
   const byId = new Map(agents.map((agent) => [agent.id, agent]));
-  const results: OrchestratorStepResult[] = [];
+  const results: OrchestratorStepResult[] = [...session.results];
   const runStep = deps.runStep ?? ((agent, task) => runAgentReport(agent, task));
+  let currentStep = session.currentStep;
+  // Уже завершённые шаги не переигрываем: если процесс перезапустили посреди
+  // плана и исполнение повторили, отчёты из `results` остаются валидными.
+  const startIndex = Math.min(session.results.length, session.plan.steps.length);
 
-  for (const step of session.plan.steps) {
-    const agent = byId.get(step.agentId);
-    if (!agent) {
-      results.push({
-        agentId: step.agentId,
-        agentSlug: step.agentSlug,
-        agentName: step.agentName,
-        task: step.task,
-        status: 'failed',
-        runId: null,
-        report: '',
-        error: 'Агент из плана не найден в базе',
-      });
-      continue;
-    }
+  try {
+    for (let index = startIndex; index < session.plan.steps.length; index += 1) {
+      const step = session.plan.steps[index];
+      const agent = byId.get(step.agentId);
 
-    const task = buildPlanTask(agent, step);
-
-    try {
-      const report = await runStep(agent, task);
-      const text = report.text.trim();
-      const run = await store.createAgentRun({
-        agentId: agent.id,
-        status: 'success',
-        outputText: text,
-        valueGenerated: text.length > 0,
-        error: null,
-      });
-      results.push({
-        agentId: agent.id,
-        agentSlug: agent.slug,
-        agentName: agent.name,
-        task: step.task,
-        status: 'success',
-        runId: run.id,
-        report: text,
-        error: null,
-      });
-    } catch (error) {
-      const message = errorMessage(error);
-      let runId: string | null = null;
-      try {
-        const failed = await store.createAgentRun({
-          agentId: agent.id,
+      if (!agent) {
+        results.push({
+          agentId: step.agentId,
+          agentSlug: step.agentSlug,
+          agentName: step.agentName,
+          task: step.task,
           status: 'failed',
-          outputText: '',
-          valueGenerated: false,
-          error: message.slice(0, 2000),
+          runId: null,
+          report: '',
+          error: 'Агент из плана не найден в базе',
         });
-        runId = failed.id;
+      } else {
+        const task = buildPlanTask(agent, step);
+
+        try {
+          const report = await runStep(agent, task);
+          const text = report.text.trim();
+          const run = await store.createAgentRun({
+            agentId: agent.id,
+            status: 'success',
+            outputText: text,
+            valueGenerated: text.length > 0,
+            error: null,
+          });
+          results.push({
+            agentId: agent.id,
+            agentSlug: agent.slug,
+            agentName: agent.name,
+            task: step.task,
+            status: 'success',
+            runId: run.id,
+            report: text,
+            error: null,
+          });
+        } catch (error) {
+          const message = errorMessage(error);
+          let runId: string | null = null;
+          try {
+            const failed = await store.createAgentRun({
+              agentId: agent.id,
+              status: 'failed',
+              outputText: '',
+              valueGenerated: false,
+              error: message.slice(0, 2000),
+            });
+            runId = failed.id;
+          } catch (writeError) {
+            // Ошибка записи не должна маскировать исходную причину падения агента.
+            console.warn(
+              '[agents/orchestrator] failed run write:',
+              errorMessage(writeError).slice(0, 200),
+            );
+          }
+          results.push({
+            agentId: agent.id,
+            agentSlug: agent.slug,
+            agentName: agent.name,
+            task: step.task,
+            status: 'failed',
+            runId,
+            report: '',
+            error: message.slice(0, 2000),
+          });
+        }
+      }
+
+      currentStep = index + 1;
+
+      // Сохраняем прогресс ПОСЛЕ каждого агента, а не в конце плана: именно
+      // это делает исполнение наблюдаемым для polling-эндпоинта.
+      try {
+        await store.updateOrchestratorSession(session.id, {
+          results: [...results],
+          currentStep,
+        });
       } catch (writeError) {
-        // Ошибка записи не должна маскировать исходную причину падения агента.
+        // Если база не приняла прогресс, не срываем план: отчёты уже есть в
+        // памяти и будут записаны в финальном обновлении сессии.
         console.warn(
-          '[agents/orchestrator] failed run write:',
+          '[agents/orchestrator] progress write failed:',
           errorMessage(writeError).slice(0, 200),
         );
       }
-      results.push({
-        agentId: agent.id,
-        agentSlug: agent.slug,
-        agentName: agent.name,
-        task: step.task,
-        status: 'failed',
-        runId,
-        report: '',
-        error: message.slice(0, 2000),
-      });
     }
+  } catch (error) {
+    // Сюда попадают ошибки, не связанные с отдельным агентом (например,
+    // чтение каталога). План помечается failed, чтобы UI не опрашивал вечно.
+    console.error('[agents/orchestrator] execution failed:', errorMessage(error).slice(0, 300));
+    const failed = await store.updateOrchestratorSession(session.id, {
+      status: 'failed',
+      results: [...results],
+      currentStep,
+    });
+    return {
+      session:
+        failed ?? { ...session, status: 'failed', results: [...results], currentStep },
+      results,
+    };
   }
 
   const successCount = results.filter((result) => result.status === 'success').length;
   const status = successCount > 0 ? 'completed' : 'failed';
-  const updated = await store.updateOrchestratorSession(session.id, { status });
-  return { session: updated ?? session, results };
+  const updated = await store.updateOrchestratorSession(session.id, {
+    status,
+    results: [...results],
+    currentStep,
+  });
+  return {
+    session: updated ?? { ...session, status, results: [...results], currentStep },
+    results,
+  };
+}
+
+/**
+ * Фоновый запуск исполнения по id сессии — точка входа для роута одобрения.
+ *
+ * Роут вызывает её без `await` (`void runOrchestratorSteps(sessionId)`), поэтому
+ * HTTP-ответ возвращается сразу, а UI опрашивает статус. Повторный вызов для
+ * уже идущей сессии вернёт тот же промис, а не запустит план второй раз.
+ * Если сессия ещё не в `executing`, ничего не делает — исполнение возможно
+ * только после HITL-гейта.
+ */
+export async function runOrchestratorSteps(
+  sessionId: string,
+  deps: OrchestratorDependencies = {},
+): Promise<OrchestratorExecutionResult> {
+  const session = await store.getOrchestratorSession(sessionId);
+  if (!session) {
+    throw new OrchestratorError('not_found', 'Сессия оркестратора не найдена');
+  }
+  if (session.status !== 'executing') {
+    return { session, results: session.results };
+  }
+
+  const running = activeExecutions.get(sessionId);
+  if (running) return running;
+
+  const execution = executeOrchestratorSession(session, deps).finally(() => {
+    activeExecutions.delete(sessionId);
+  });
+  activeExecutions.set(sessionId, execution);
+  return execution;
 }
 
 /**
@@ -630,17 +725,18 @@ export async function runOrchestrator(
 }
 
 /**
- * Шаг 3 (одобрение): выполнить сессию, которая ждала человека.
+ * Шаг 3 (одобрение): «занять» сессию, которая ждала человека.
  *
  * Это единственный путь запуска плана: до вызова этой функции никакие агенты
  * не запускались. Статус меняется условным UPDATE (`awaiting_approval` →
  * `executing`), поэтому двойной клик по «Одобрить и запустить» не запустит
  * план и не спишет токены дважды.
+ *
+ * Само исполнение НЕ выполняется здесь: функция только переводит сессию в
+ * `executing` и сбрасывает прогресс, а вызывающий роут запускает
+ * `runOrchestratorSteps` в фоне. Иначе HTTP-запрос висел бы минуты.
  */
-export async function approveOrchestrator(
-  sessionId: string,
-  deps: OrchestratorDependencies = {},
-): Promise<OrchestratorRunResult> {
+export async function approveOrchestrator(sessionId: string): Promise<OrchestratorRunResult> {
   const session = await store.getOrchestratorSession(sessionId);
   if (!session) {
     throw new OrchestratorError('not_found', 'Сессия оркестратора не найдена');
@@ -654,7 +750,7 @@ export async function approveOrchestrator(
 
   const claimed = await store.updateOrchestratorSession(
     sessionId,
-    { status: 'executing' },
+    { status: 'executing', currentStep: 0, results: [] },
     'awaiting_approval',
   );
   if (!claimed) {
@@ -664,12 +760,11 @@ export async function approveOrchestrator(
     );
   }
 
-  const execution = await executeOrchestratorSession(claimed, deps);
   return {
-    session: execution.session,
+    session: claimed,
     requiresApproval: false,
     executed: true,
-    results: execution.results,
+    results: [],
   };
 }
 

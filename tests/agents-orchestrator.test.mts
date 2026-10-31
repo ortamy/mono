@@ -169,20 +169,56 @@ try {
     stored?.plan.steps.length === plan.steps.length && stored?.forecast.impact === 'high',
   );
 
-  // --- Одобрение: исполнение и запись в agent_runs ---------------------------
+  // --- Одобрение: claim → фоновое исполнение и запись в agent_runs ----------
   let approvedStepCalls = 0;
-  const approved = await orchestrator.approveOrchestrator(high.session.id, {
+  const claimed = await orchestrator.approveOrchestrator(high.session.id);
+  check(
+    'approve only claims the session and returns at once',
+    claimed.executed === true &&
+      claimed.session.status === 'executing' &&
+      claimed.results.length === 0 &&
+      approvedStepCalls === 0,
+  );
+  const claimedStored = await store.getOrchestratorSession(high.session.id);
+  check(
+    'claimed session is persisted as executing with a clean progress',
+    claimedStored?.status === 'executing' &&
+      claimedStored.currentStep === 0 &&
+      claimedStored.results.length === 0,
+  );
+
+  // Читаем сессию из стора изнутри второго шага: первый уже должен быть
+  // записан. Это проверяет, что прогресс идёт по одному агенту, а не в конце.
+  let midflight: { currentStep: number; reports: number } | null = null;
+  const approved = await orchestrator.runOrchestratorSteps(high.session.id, {
     runStep: async () => {
+      if (approvedStepCalls === 1) {
+        const snapshot = await store.getOrchestratorSession(high.session.id);
+        midflight = {
+          currentStep: snapshot?.currentStep ?? -1,
+          reports: snapshot?.results.length ?? -1,
+        };
+      }
       approvedStepCalls += 1;
       return { text: '## Отчёт\n\nТестовый отчёт агента' };
     },
   });
   check(
+    'progress is persisted after each finished agent',
+    midflight?.currentStep === 1 && midflight?.reports === 1,
+    JSON.stringify(midflight),
+  );
+  check(
     'approve executes every plan step',
-    approved.executed === true && approvedStepCalls === plan.steps.length,
+    approvedStepCalls === plan.steps.length,
     String(approvedStepCalls),
   );
   check('approved session is completed', approved.session.status === 'completed');
+  check(
+    'final session stores current_step and all results',
+    approved.session.currentStep === plan.steps.length &&
+      approved.session.results.length === plan.steps.length,
+  );
 
   const runsAfterApprove = await store.listAgentRuns({ limit: 50 });
   check(
@@ -196,9 +232,7 @@ try {
 
   let doubleApproveCode = '';
   try {
-    await orchestrator.approveOrchestrator(high.session.id, {
-      runStep: async () => ({ text: 'повтор' }),
-    });
+    await orchestrator.approveOrchestrator(high.session.id);
   } catch (error) {
     doubleApproveCode = error instanceof orchestrator.OrchestratorError ? error.code : 'unknown';
   }
@@ -251,7 +285,14 @@ try {
   );
 
   let lowApprovedCalls = 0;
-  const lowApproved = await orchestrator.approveOrchestrator(lowPending.session.id, {
+  await orchestrator.approveOrchestrator(lowPending.session.id);
+  check(
+    'approving a low-impact session only claims it',
+    (await store.getOrchestratorSession(lowPending.session.id))?.status === 'executing' &&
+      lowApprovedCalls === 0,
+  );
+
+  const lowApproved = await orchestrator.runOrchestratorSteps(lowPending.session.id, {
     runStep: async () => {
       lowApprovedCalls += 1;
       return { text: '## Аудит\n\nОтчёт без изменений' };
@@ -259,9 +300,7 @@ try {
   });
   check(
     'approving a low-impact session executes every step',
-    lowApproved.executed === true &&
-      lowApprovedCalls === plan.steps.length &&
-      lowApproved.session.status === 'completed',
+    lowApprovedCalls === plan.steps.length && lowApproved.session.status === 'completed',
     String(lowApprovedCalls),
   );
   const runsAfterLow = await store.listAgentRuns({ limit: 100 });
@@ -293,7 +332,8 @@ try {
     String(partialCalls),
   );
 
-  const partial = await orchestrator.approveOrchestrator(partialPending.session.id, {
+  await orchestrator.approveOrchestrator(partialPending.session.id);
+  const partial = await orchestrator.runOrchestratorSteps(partialPending.session.id, {
     runStep: async () => {
       partialCalls += 1;
       if (partialCalls === 1) throw new Error('llm down');
@@ -303,6 +343,11 @@ try {
   check(
     'a failed step does not abort the plan',
     partialCalls === plan.steps.length && partial.results.some((result) => result.status === 'failed'),
+  );
+  check(
+    'a partial failure still stores every step result',
+    partial.session.currentStep === plan.steps.length &&
+      partial.session.results.length === plan.steps.length,
   );
   check('partially successful session is completed', partial.session.status === 'completed');
   check(
