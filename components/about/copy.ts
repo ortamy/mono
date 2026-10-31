@@ -15,9 +15,11 @@ import { TELEGRAM } from '@/lib/header-nav';
 
 export type AboutLang = 'ru' | 'en';
 
-/** Identity line under the portrait. Latin on purpose — it is a signature. */
-export const FOUNDER_NAME = 'ARTEM TOKOVININ';
-export const FOUNDER_ROLE = 'FOUNDER & AI ENGINEER';
+/**
+ * Identity line under the portrait. Re-exported from `lib/founder` so the
+ * /agent-os founder block signs itself with the exact same name and role.
+ */
+export { FOUNDER_NAME, FOUNDER_ROLE } from '@/lib/founder';
 
 export interface AboutCopy {
   meta: {

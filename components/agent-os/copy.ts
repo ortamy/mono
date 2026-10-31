@@ -155,8 +155,11 @@ export interface AgentOsCopy {
   founderDemo: {
     founder: {
       label: string;
-      title: string;
-      text: string;
+      /**
+       * Founder quote, verbatim. The UI renders it as display type without
+       * quotation marks — the signature under it is enough attribution.
+       */
+      quote: string;
       photoAlt: string;
     };
     demo: {
@@ -387,8 +390,8 @@ const EN: AgentOsCopy = {
   founderDemo: {
     founder: {
       label: 'Founder',
-      title: 'Built by Artem Tokovinin, AI Engineer.',
-      text: 'I built the mono. Agent OS to run my own company. I don’t sell tools. I deploy working infrastructure.',
+      quote:
+        'I built Agent OS to run my company without a bloated headcount. I don’t sell software. I deploy working infrastructure.',
       photoAlt: 'Artem Tokovinin, founder and AI engineer at mono.',
     },
     demo: {
@@ -643,8 +646,8 @@ const RU: AgentOsCopy = {
   founderDemo: {
     founder: {
       label: 'Основатель',
-      title: 'Сделано Артёмом Токовининым, AI-инженером.',
-      text: 'Я построил mono. Agent OS, чтобы управлять собственной компанией. Я не продаю инструменты. Я внедряю работающую инфраструктуру.',
+      quote:
+        'Я построил Agent OS, чтобы управлять компанией без раздутого штата. Я не продаю софт. Я внедряю работающую инфраструктуру.',
       photoAlt: 'Артём Токовинин, основатель и AI-инженер mono.',
     },
     demo: {

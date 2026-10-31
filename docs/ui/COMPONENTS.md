@@ -425,7 +425,7 @@ hydration mismatch.
 | `Problem` | «SaaS Graveyard»: 10 инструментов против одной ОС |
 | `Engagements` | «How we work.»: Discovery $10k → Implementation from $100k → Retainer $10k+/mo |
 | `Stack` | Next.js / Supabase / OpenRouter / DeepSeek и три гарантии |
-| `FounderDemo` | портрет основателя и mid-page CTA «Book a Demo →» в Telegram |
+| `FounderDemo` | крупный портрет и цитата основателя с подписью (имя/роль из `lib/founder`) + mid-page CTA «Book a Demo →» в Telegram |
 | `FinalCta` | финальная полоса «Ready to upgrade your company's OS?» |
 
 **Светлая и тёмная темы.** Страница следует общему переключателю темы:
@@ -460,7 +460,57 @@ import { Card, Eyebrow, StatusPill } from '@/components/dashboard/ui';
 </Card>
 ```
 
-## 5. Брендовые исключения
+## 5. Enterprise-режим кабинета — `components/dashboard/control-plane.tsx`
+
+**stable · mixed.** Один маршрут `/dashboard` обслуживает два продукта, и
+режим выбирается только тарифом: `isEnterprisePlan(account.plan)` из
+`lib/accounts/types.ts`. Для `free` / `start` / `growth` кабинет остаётся
+прежним; `enterprise` получает вкладки Overview, Control Plane, Agents,
+Projects, Settings. `/api/account/me` уже отдаёт `plan`, поэтому сервер не
+менялся, а `PATCH /api/account/me` по-прежнему не принимает тариф.
+
+| Компонент | Роль |
+|---|---|
+| `DashboardShell` | ветка SMB/Enterprise, наборы вкладок, шапка, подвал |
+| `ControlPlane` | тёмная консоль: ядро, ресурсы и политика, HITL-гейт, терминал |
+| `EnterpriseOverviewPanel` | обзор: метрики контура, агенты, переход в консоль |
+| `EnterpriseAgentsPanel` | активные агенты клиента: статус, нагрузка, задачи |
+| `EnterpriseProjectsPanel` | проекты и ретейнеры: фазы, прогресс, вехи |
+| `DevPlanToggle` | dev-имитация тарифа для проверки обеих веток |
+
+**Ветка — не `hidden`.** SMB- и enterprise-панели монтируются
+взаимоисключающе: у free-клиента `#panel-control-plane` вообще нет в DOM.
+Это важно для безопасности — консоль не должна попадать в разметку даже
+скрытой.
+
+```tsx
+const plan = simulatedPlan ?? account?.plan ?? 'free';
+const enterprise = isEnterprisePlan(plan);
+const tabs = enterprise ? ENTERPRISE_TABS : SMB_TABS;
+```
+
+**Тёмная консоль.** `ControlPlane` ставит `data-theme="dark"` и
+`agentos-dark-scope` (тот же приём, что в §3.7–3.8): экран остаётся тёмным в
+обеих темах, потому что это поверхность продукта, а не тема приложения.
+Хром кабинета — сайдбар, шапка, подвал — следует общему `ThemeToggle`, который
+в кабинете появился впервые: у `/dashboard` своего site-header нет.
+
+**Данные.** Цифры enterprise-экранов — мок `lib/enterprise-dashboard-mock.ts`
+с плашкой `enterprise.mockNote`: агенты клиента ещё не подключены к кабинету,
+и выдавать вымышленные значения за телеметрию нельзя. Тексты — в
+`lib/dashboard-i18n.ts` (блок `enterprise`), оба языка обязательны: тип
+`DashboardMessages` не соберётся с пропуском.
+
+**Dev-переключатель.** `DevPlanToggle` живёт в шапке рядом с языком и темой,
+пишет выбор в `localStorage` (`mono.dashboard.sim-plan.v1`) и меняет только
+вид — не аккаунт, лимиты, ключи и базу знаний. В продакшене компонент
+возвращает `null`, поэтому клиент его не увидит.
+
+**Подписи.** Пункт «Projects & Retainers» в сайдбаре сокращён до «Проекты» /
+«Projects»: правило §1 в [RULES.md](RULES.md) ограничивает подпись двумя
+словами, полное имя живёт в заголовке панели.
+
+## 6. Брендовые исключения
 
 | Компонент | Путь | Почему исключение |
 |---|---|---|
@@ -468,10 +518,10 @@ import { Card, Eyebrow, StatusPill } from '@/components/dashboard/ui';
 | `RobotMark` | `components/brand/robot-mark.tsx` | кастомная брендовая SVG-марка консьержа (`size`, `ink`, `cutout`, `title`) |
 
 Это единственные SVG-компоненты UI-слоя помимо `lucide-react`; SVG внутри
-мокапов портфолио и демо — контент макета (см. §6). Иконки приложения — файлы
+мокапов портфолио и демо — контент макета (см. §7). Иконки приложения — файлы
 `public/favicon.svg` и `app/icon.svg`.
 
-## 6. Что не входит в дизайн-систему
+## 7. Что не входит в дизайн-систему
 
 - `app/demo/**` — мокапы сайтов клиентов (отель, ресторан): у них свои
   бренд-цвета, их правила намеренно не действуют.
@@ -482,7 +532,7 @@ import { Card, Eyebrow, StatusPill } from '@/components/dashboard/ui';
 - `components/admin/**`, `components/dashboard/*` — панели: используют токены,
   но собственные таблицы, формы и состояния.
 
-## 7. Чек-лист нового компонента
+## 8. Чек-лист нового компонента
 
 - [ ] Путь `components/ui/<name>.tsx`, именованный экспорт.
 - [ ] `'use client'` только при необходимости хуков/состояния.
