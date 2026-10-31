@@ -26,6 +26,8 @@ export const REFERRAL_COOKIE = 'mono_ref';
 export const REFERRAL_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
 /** Комиссия партнёра по умолчанию, проценты. */
+// TODO: Implement dynamic rate calculation based on product_type and plan_tier (currently hardcoded to 0.20).
+// В affiliate.ts ставка хранится в процентах: COMMISSION_RATE = 20 (0.20 в долях).
 export const COMMISSION_RATE = 20;
 
 /**

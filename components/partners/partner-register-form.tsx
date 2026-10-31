@@ -90,7 +90,7 @@ export function PartnerRegisterForm() {
       </Button>
 
       <p className="mt-3 text-center text-[12px] leading-[1.5] text-agentos-subtle">
-        Регистрируясь, вы принимаете условия программы: 20% с каждого платежа привлечённого клиента.
+        Регистрируясь, вы принимаете условия программы: от 20% до 30% с платежей за виджеты, и от 10% до 15% за внедрения Agent OS.
       </p>
     </form>
   );
