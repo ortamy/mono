@@ -240,6 +240,13 @@ export interface AdminLeadRow {
   /** Желаемая дата визита (свободный текст: дата, иногда с временем). */
   visitDate: string;
   source: string;
+  /**
+   * true — демо/тестовая заявка. Сервер выставляет флаг по source/payload
+   * (lib/leads/demo.ts): у `AdminLeadRow` нет payload, и клиент не должен
+   * повторять правила сопоставления у себя. Такие строки видны в таблице, но
+   * не входят в метрики.
+   */
+  isDemo: boolean;
   status: 'new' | 'contacted' | 'booked' | 'won' | 'lost';
   notes: string;
   createdAt: string;

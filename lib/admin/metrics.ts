@@ -1,5 +1,7 @@
 import { listAccountLogsForAnalytics, listAccountsForAdmin } from '@/lib/accounts/server';
+import { isDemoAccountEmail } from '@/lib/accounts/demo';
 import type { AccountPlan } from '@/lib/accounts/types';
+import { isDemoLead } from '@/lib/leads/demo';
 import { listLeads } from '@/lib/leads/server';
 import { planPhaseOf } from '@/lib/accounts/lifecycle';
 import { listPayments } from './payments';
@@ -375,6 +377,28 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     ),
   ]);
 
+  /**
+   * Демо-данные вычитаются до любых расчётов, а не из готовых цифр: иначе
+   * демо-кабинет попадёт в знаменатель конверсии и воронку, его журнал — в
+   * «диалоги» и «активность», а сидовые заявки — в «Лиды за 30 дней».
+   *
+   * Маркеры намеренно разные, потому что разные сущности:
+   *   • демо-кабинет — единственный машинный признак это email (lib/accounts/demo.ts);
+   *   • его диалоги и события виджета — по client_id аккаунта;
+   *   • заявки — по source/payload (lib/leads/demo.ts), причём `source = 'demo'`
+   *     там считается РЕАЛЬНЫМ источником брони с витрины.
+   */
+  const demoAccountIds = new Set(
+    accounts.filter((account) => isDemoAccountEmail(account.email)).map((account) => account.id),
+  );
+  const measuredAccounts = accounts.filter((account) => !isDemoAccountEmail(account.email));
+  const measuredLogs = logs.filter((row) => !demoAccountIds.has(row.clientId));
+  const measuredLeads = leads.filter((lead) => !isDemoLead(lead));
+  const excludedDemoLeads = leads.length - measuredLeads.length;
+  const measuredPayments = payments.filter(
+    (payment) => !payment.accountId || !demoAccountIds.has(payment.accountId),
+  );
+
   let waitingNow = 0;
   try {
     waitingNow = listWaitingSessions().length;
@@ -390,36 +414,40 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
   // платные аккаунты без разбора срока: клиент, оплативший один месяц, приносил
   // «выручку» в дашборде навсегда, и метрика могла только расти. Просроченные
   // видны отдельно в блоке внимания и в статусах клиентов.
-  const billableAccounts = accounts.filter(
+  const billableAccounts = measuredAccounts.filter(
     (account) => planPhaseOf({ plan: account.plan, expiresAt: account.paidUntil }) !== 'expired',
   );
   const currentMrr = billableAccounts.reduce((total, account) => total + planPrice(account.plan), 0);
-  const previous = snapshotAt(accounts, planActions, monthStartMs);
-  const paidClients = accounts.filter((account) => account.plan !== 'free').length;
-  const freeClients = accounts.length - paidClients;
+  const previous = snapshotAt(measuredAccounts, planActions, monthStartMs);
+  const paidClients = measuredAccounts.filter((account) => account.plan !== 'free').length;
+  const freeClients = measuredAccounts.length - paidClients;
 
-  const registrationsInRange = accounts.filter((account) => inRange(account.createdAt, fromMs, nowMs));
-  const registrationsPrevious = accounts.filter((account) =>
+  const registrationsInRange = measuredAccounts.filter((account) =>
+    inRange(account.createdAt, fromMs, nowMs),
+  );
+  const registrationsPrevious = measuredAccounts.filter((account) =>
     inRange(account.createdAt, previousFromMs, fromMs),
   );
 
-  const dialogs = firstSeenDialogs(logs);
+  const dialogs = firstSeenDialogs(measuredLogs);
   const dialogsInRange = dialogs.filter((dialog) => inRange(dialog.createdAt, fromMs, nowMs));
   const dialogsPrevious = dialogs.filter((dialog) => inRange(dialog.createdAt, previousFromMs, fromMs));
 
   // Активный = был диалог за окно. `firstSeenDialogs` уже сгруппировал строки
   // журнала, но клиент в них потерян — поэтому считаем по исходным записям.
   const activeClientIds = new Set(
-    logs.filter((row) => inRange(row.createdAt, fromMs, nowMs)).map((row) => row.clientId),
+    measuredLogs.filter((row) => inRange(row.createdAt, fromMs, nowMs)).map((row) => row.clientId),
   );
-  const activeAccountsInRange = accounts.filter((account) => activeClientIds.has(account.id)).length;
+  const activeAccountsInRange = measuredAccounts.filter((account) => activeClientIds.has(account.id)).length;
   const activeAccountsPrevious = new Set(
-    logs.filter((row) => inRange(row.createdAt, previousFromMs, fromMs)).map((row) => row.clientId),
+    measuredLogs
+      .filter((row) => inRange(row.createdAt, previousFromMs, fromMs))
+      .map((row) => row.clientId),
   ).size;
 
   // Выручка по книге: только платежи с датой оплаты внутри окна. Валюта
   // сохраняется как есть — USD и GEL не складываются.
-  const revenueRows = payments.filter((payment) => inRange(payment.paidAt, fromMs, nowMs));
+  const revenueRows = measuredPayments.filter((payment) => inRange(payment.paidAt, fromMs, nowMs));
   const revenueByCurrency = new Map<string, number>();
   for (const payment of revenueRows) {
     const currency = payment.currency || 'USD';
@@ -445,8 +473,10 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     );
   }
 
-  const leadsInRange = leads.filter((lead) => inRange(lead.createdAt, fromMs, nowMs));
-  const leadsPrevious = leads.filter((lead) => inRange(lead.createdAt, previousFromMs, fromMs));
+  const leadsInRange = measuredLeads.filter((lead) => inRange(lead.createdAt, fromMs, nowMs));
+  const leadsPrevious = measuredLeads.filter((lead) =>
+    inRange(lead.createdAt, previousFromMs, fromMs),
+  );
 
   const actionsInRange = actions.filter((action) => inRange(action.createdAt, fromMs, nowMs));
   const parser = buildParserSummary(findings, actions, fromMs, nowMs);
@@ -454,7 +484,13 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
 
   let widget: AdminMetrics['widget'];
   if (widgetEvents !== null) {
-    const currentEvents = widgetEvents.filter((event) => inRange(event.createdAt, fromMs, nowMs));
+    // События демо-кабинета — его client_id. У демо-пилотов client_id = null,
+    // но отличить их от реальных пилотов в журнале нечем, поэтому их не трогаем.
+    const currentEvents = widgetEvents.filter(
+      (event) =>
+        inRange(event.createdAt, fromMs, nowMs) &&
+        !(event.clientId !== null && demoAccountIds.has(event.clientId)),
+    );
     const opens = currentEvents.filter((event) => event.eventType === 'open').length;
     const messages = currentEvents.filter((event) => event.eventType === 'message').length;
     const bookingStarted = currentEvents.filter(
@@ -512,13 +548,13 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     (total, plan) => (plan.plan === 'free' ? total : total + plan.count),
     0,
   );
-  const expiredAccounts = accounts.filter(
+  const expiredAccounts = measuredAccounts.filter(
     (account) => planPhaseOf({ plan: account.plan, expiresAt: account.paidUntil }) === 'expired',
   ).length;
-  const expiringAccounts = accounts.filter(
+  const expiringAccounts = measuredAccounts.filter(
     (account) => planPhaseOf({ plan: account.plan, expiresAt: account.paidUntil }) === 'expiring',
   ).length;
-  const totalAccounts = accounts.length;
+  const totalAccounts = measuredAccounts.length;
   const health = computeHealthScore({
     mrr: currentMrr,
     billablePaidClients,
@@ -554,7 +590,7 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
         deltaPct: deltaPct(paidClients, previous.paid),
         target: PAID_CLIENTS_TARGET,
         free: freeClients,
-        conversionPct: percent(paidClients, accounts.length),
+        conversionPct: percent(paidClients, measuredAccounts.length),
       },
       leads: {
         current: leadsInRange.length,
@@ -582,8 +618,10 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
       dialogs: bucketSeries(dialogsInRange, dateKeys),
       leads: bucketSeries(leadsInRange, dateKeys),
     },
-    funnel: buildFunnel(accounts),
+    funnel: buildFunnel(measuredAccounts),
     plans,
+    /** Сколько демо/тестовых заявок не попало в цифры (для честной подписи в UI). */
+    excludedDemoLeads,
     revenue: {
       payments: revenueRows.length,
       byCurrency: Array.from(revenueByCurrency.entries())

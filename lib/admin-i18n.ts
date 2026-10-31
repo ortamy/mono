@@ -215,6 +215,8 @@ export interface AdminMessages {
     toPrevMonth: (amount: string) => string;
     toPrev30: string;
     freeToPaid: (percent: string) => string;
+    /** Подпись под «Лидами за 30 дней»: сколько демо/тестовых заявок вычтено. */
+    excludedDemoLeads: (count: number) => string;
   };
   /**
    * «Пульс продукта»: детерминированная оценка здоровья и правила рекомендаций.
@@ -1214,6 +1216,17 @@ const ru: AdminMessages = {
     toPrevMonth: (amount) => `к началу месяца · ${amount}`,
     toPrev30: 'к прошлым 30 дням',
     freeToPaid: (percent) => `Free→Paid: ${percent}`,
+    excludedDemoLeads: (count) => {
+      const mod10 = count % 10;
+      const mod100 = count % 100;
+      const phrase =
+        mod10 === 1 && mod100 !== 11
+          ? 'тестовая заявка исключена'
+          : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+            ? 'тестовые заявки исключены'
+            : 'тестовых заявок исключено';
+      return `${count} ${phrase} из метрик`;
+    },
   },
   pulse: {
     heading: 'Пульс продукта',
@@ -2283,6 +2296,8 @@ const en: AdminMessages = {
     toPrevMonth: (amount) => `vs month start · ${amount}`,
     toPrev30: 'vs the previous 30 days',
     freeToPaid: (percent) => `Free→Paid: ${percent}`,
+    excludedDemoLeads: (count) =>
+      `${count} test ${count === 1 ? 'lead' : 'leads'} excluded from metrics`,
   },
   pulse: {
     heading: 'Product pulse',

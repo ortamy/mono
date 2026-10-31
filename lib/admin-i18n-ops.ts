@@ -64,6 +64,10 @@ export interface AdminOpsMessages {
     thVisit: string;
     thStatus: string;
     thSource: string;
+    /** Бейдж демо/тестовой заявки рядом с именем клиента. */
+    demoBadge: string;
+    /** Подсказка к бейджу: строка видна, но в метрики не входит. */
+    demoHint: string;
     statuses: Record<'new' | 'contacted' | 'booked' | 'won' | 'lost', string>;
     filterAll: string;
     filterAria: string;
@@ -209,6 +213,8 @@ export const ADMIN_OPS_RU: AdminOpsMessages = {
     thVisit: 'Визит',
     thStatus: 'Статус',
     thSource: 'Источник',
+    demoBadge: 'Демо',
+    demoHint: 'Демо-данные: не входят в метрики',
     statuses: {
       new: 'Новая',
       contacted: 'Связались',
@@ -355,6 +361,8 @@ export const ADMIN_OPS_EN: AdminOpsMessages = {
     thVisit: 'Visit',
     thStatus: 'Status',
     thSource: 'Source',
+    demoBadge: 'Demo',
+    demoHint: 'Demo data — excluded from metrics',
     statuses: {
       new: 'New',
       contacted: 'Contacted',

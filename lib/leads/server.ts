@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import { isDemoLead } from './demo';
 import { LeadError } from './errors';
 
 /**
@@ -288,16 +289,46 @@ export async function listLeads(limit = 100): Promise<AdminLead[]> {
     .slice(0, limit);
 }
 
+/** Опции чтения заявок для счётчиков: демо-строки по умолчанию не считаем. */
+export interface LeadReadOptions {
+  /** true — учитывать демо/тестовые заявки. Метрикам это не нужно. */
+  includeDemo?: boolean;
+}
+
 /** Новые заявки за последние N часов — для блока «Требует внимания». */
-export async function countNewLeads(hours = 24, accountId?: string | null): Promise<number> {
+export async function countNewLeads(
+  hours = 24,
+  accountId?: string | null,
+  options: LeadReadOptions = {},
+): Promise<number> {
   const since = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
   // Тенант клиентского агента (миграция 041): считаем заявки одного аккаунта.
   const tenant = typeof accountId === 'string' && accountId.trim().length > 0 ? accountId.trim() : null;
+  const includeDemo = options.includeDemo === true;
 
   if (await isSupabaseReady()) {
     await seedLeadsFromFileOnce();
     const client = serviceClient();
     if (!client) return 0;
+
+    if (!includeDemo) {
+      // Демо-строки вычитаем в памяти, а не фильтром PostgREST: нужно
+      // одновременно отсечь `source like %demo%` и сохранить настоящий источник
+      // `demo` (брони с витрин), а jsonb-условие «payload->>demo <> true» в SQL
+      // выкинуло бы все строки с payload = null. Окно — часы/дни, поэтому
+      // выбирать строки дешевле, чем ошибиться в цифрах.
+      let request = client
+        .from('landing_leads')
+        .select('source, payload')
+        .gte('created_at', since);
+      if (tenant) request = request.eq('account_id', tenant);
+      const { data, error } = await request.limit(20_000);
+      if (error) return 0;
+      return ((data || []) as { source: string | null; payload: Record<string, unknown> | null }[])
+        .filter((row) => !isDemoLead({ source: row.source ?? '', payload: row.payload }))
+        .length;
+    }
+
     let request = client
       .from('landing_leads')
       .select('id', { count: 'exact', head: true })
@@ -309,7 +340,10 @@ export async function countNewLeads(hours = 24, accountId?: string | null): Prom
   }
 
   return readFileLeads().filter(
-    (lead) => lead.createdAt >= since && (!tenant || lead.accountId === tenant),
+    (lead) =>
+      lead.createdAt >= since &&
+      (!tenant || lead.accountId === tenant) &&
+      (includeDemo || !isDemoLead(lead)),
   ).length;
 }
 /* -------------------------------------------------------------------------- */

@@ -401,7 +401,13 @@ export function ProductPulse({
             delta={metrics.kpi.leads.deltaPct}
             deltaLabel={t.kpi.toPrev30}
             icon={Inbox}
-          />
+          >
+            {metrics.excludedDemoLeads > 0 && (
+              <p className="text-[10px] leading-[1.4] text-agentos-subtle">
+                {t.kpi.excludedDemoLeads(metrics.excludedDemoLeads)}
+              </p>
+            )}
+          </KpiCard>
           <KpiCard
             label={t.pulse.metrics.activeConversion}
             value={formatPercent(health.activePaidConversionPct, 1, lang)}

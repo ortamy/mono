@@ -1,4 +1,5 @@
 import { listAccountsForAdmin } from '@/lib/accounts/server';
+import { isDemoAccountEmail } from '@/lib/accounts/demo';
 import { deriveExpiryFromPayments, planPhaseOf } from '@/lib/accounts/lifecycle';
 import { listParserFindings } from '@/lib/parser-findings';
 import { countNewLeads } from '@/lib/leads/server';
@@ -107,6 +108,10 @@ function buildStats(
   newLeads24h: number,
   waitingManagers: number,
 ): AdminStats {
+  // Демо-кабинет остаётся в таблице клиентов (это живая учётка для витрины),
+  // но в счётчики обзора не входит: иначе «всего аккаунтов» и конверсия
+  // считают демо как клиента.
+  const measuredAccounts = accounts.filter((account) => !isDemoAccountEmail(account.email));
   const countByPlan: Record<string, number> = {};
   let dialogsUsed = 0;
   const since = Date.now() - DAY_MS;
@@ -116,7 +121,7 @@ function buildStats(
   let expiringAccounts = 0;
   let openEndedAccounts = 0;
 
-  for (const account of accounts) {
+  for (const account of measuredAccounts) {
     countByPlan[account.plan] = (countByPlan[account.plan] ?? 0) + 1;
     dialogsUsed += account.dialogsUsed;
     if (Date.parse(account.createdAt) >= since) newAccounts24h += 1;
@@ -136,11 +141,11 @@ function buildStats(
   }));
 
   return {
-    totalAccounts: accounts.length,
-    paidAccounts: accounts.filter((account) => account.plan !== 'free').length,
-    trialAccounts: accounts.filter((account) => account.status === 'trial').length,
-    limitAccounts: accounts.filter((account) => account.status === 'limit').length,
-    disabledWidgets: accounts.filter((account) => account.status === 'disabled').length,
+    totalAccounts: measuredAccounts.length,
+    paidAccounts: measuredAccounts.filter((account) => account.plan !== 'free').length,
+    trialAccounts: measuredAccounts.filter((account) => account.status === 'trial').length,
+    limitAccounts: measuredAccounts.filter((account) => account.status === 'limit').length,
+    disabledWidgets: measuredAccounts.filter((account) => account.status === 'disabled').length,
     dialogsUsed,
     foundWidgets: foundChats.length,
     newAccounts24h,
@@ -159,7 +164,7 @@ export async function buildAdminOverview(): Promise<AdminOverview> {
     listAccountsForAdmin(),
     listParserFindings(),
     storageMode(),
-    countNewLeads(24),
+    countNewLeads(24, null, { includeDemo: false }),
     // Ошибка чтения книги не должна ронять обзор: без неё админка теряет
     // только «оплачено до» и последний платёж, а клиентов показывает.
     listPayments({ limit: PAYMENTS_FOR_TERMS }).catch((error: unknown) => {

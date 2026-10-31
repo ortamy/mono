@@ -289,9 +289,12 @@ export function LeadsPanel({ active }: { active: boolean }) {
                 <li key={row.id} className="px-4 py-3.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="break-all text-[12.5px] font-medium leading-[1.5] text-agentos-ink">
-                        {row.name.trim() || row.accountEmail || '—'}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="break-all text-[12.5px] font-medium leading-[1.5] text-agentos-ink">
+                          {row.name.trim() || row.accountEmail || '—'}
+                        </p>
+                        {row.isDemo && <DemoBadge />}
+                      </div>
                       <p className="mt-0.5 text-[10.5px] tabular-nums text-agentos-subtle">
                         {dayLabel(row.createdAt, lang)}
                       </p>
@@ -417,9 +420,12 @@ function LeadRows({
           {dayLabel(row.createdAt, lang)}
         </td>
         <td className="px-4 py-3.5 sm:px-5">
-          <p className="break-all text-[12.5px] font-medium leading-[1.5] text-agentos-ink">
-            {row.accountName.trim() || '—'}
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="break-all text-[12.5px] font-medium leading-[1.5] text-agentos-ink">
+              {row.accountName.trim() || '—'}
+            </p>
+            {row.isDemo && <DemoBadge />}
+          </div>
           <p className="mt-0.5 break-all text-[10.5px] text-agentos-subtle">{row.accountEmail}</p>
         </td>
         <td className="px-4 py-3.5 text-[12.5px] leading-[1.5] text-agentos-graphite sm:px-5">
@@ -589,6 +595,24 @@ function NotesEditor({
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Бейдж демо/тестовой заявки: серая пилюля рядом с именем клиента. Строка
+ * остаётся в таблице, но визуально не путается с живым клиентом; в метрики она
+ * не входит (см. lib/leads/demo.ts).
+ */
+function DemoBadge() {
+  const { t } = useAdminI18n();
+
+  return (
+    <span
+      title={t.ops.leads.demoHint}
+      className="inline-flex items-center whitespace-nowrap rounded-full border border-agentos-line bg-agentos-soft px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-agentos-muted"
+    >
+      {t.ops.leads.demoBadge}
+    </span>
   );
 }
 

@@ -21,6 +21,19 @@ import type { ChatLogEntry } from './types';
 export const DEMO_EMAIL = 'demo@clinic.ge';
 export const DEMO_PASSWORD = 'demo-pass-123';
 
+/**
+ * Демо-кабинет не должен попадать в метрики продукта: он бесплатный, но
+ * добавляет «аккаунт» в знаменатель конверсии, воронку и активность, а его
+ * журнал — три фиктивных диалога. Наличие такого аккаунта в базе не ошибка:
+ * его создаёт кнопка «Войти в демо» (lib/accounts/server.ts), поэтому
+ * исключение делается при чтении метрик, а не удалением записи.
+ *
+ * Признак — email: других машинных маркеров у демо-аккаунта нет.
+ */
+export function isDemoAccountEmail(email?: string | null): boolean {
+  return (email ?? '').trim().toLowerCase() === DEMO_EMAIL;
+}
+
 /** Название компании: попадает в приветствие консьержа и шапку кабинета. */
 export const DEMO_CLINIC_NAME = 'Dental House Tbilisi';
 

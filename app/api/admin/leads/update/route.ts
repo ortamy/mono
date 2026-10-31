@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { adminRequestLogin } from '@/lib/admin/auth';
 import { logAdminAction } from '@/lib/admin/audit';
 import { listAccountsForAdmin } from '@/lib/accounts/server';
+import { isDemoLead } from '@/lib/leads/demo';
 import { updateLead } from '@/lib/leads/server';
 import { LeadError } from '@/lib/leads/errors';
 import type { AdminLeadRow } from '@/lib/admin/types';
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest) {
       goal: lead.goal ?? '',
       visitDate: lead.visitDate ?? '',
       source: lead.source,
+      isDemo: isDemoLead(lead),
       status: lead.status as AdminLeadRow['status'],
       notes: lead.notes ?? '',
       createdAt: lead.createdAt,
