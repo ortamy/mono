@@ -75,12 +75,6 @@ export interface EnterpriseMetric {
   value: string;
 }
 
-export interface EnterpriseFooterLink {
-  label: string;
-  href: string;
-  external?: boolean;
-}
-
 export interface EnterpriseCopy {
   meta: {
     title: string;
@@ -142,11 +136,6 @@ export interface EnterpriseCopy {
     cta: EnterpriseCta;
     meta: readonly string[];
     note: string;
-  };
-  footer: {
-    tagline: string;
-    links: readonly EnterpriseFooterLink[];
-    rights: string;
   };
 }
 
@@ -337,17 +326,6 @@ const EN: EnterpriseCopy = {
     meta: ['30 min', 'CTO / COO', 'Telegram'],
     note: 'Bring one workflow. We will map where the hours go.',
   },
-
-  footer: {
-    tagline: 'Agentic Operating System for enterprise.',
-    links: [
-      { label: 'Privacy', href: '/en/privacy' },
-      { label: 'Terms', href: '/en/terms' },
-      { label: 'Telegram', href: ENTERPRISE_TELEGRAM, external: true },
-      { label: 'Email', href: 'mailto:monoai_support@proton.me' },
-    ],
-    rights: 'Agentic Operating System · Enterprise',
-  },
 };
 
 const RU: EnterpriseCopy = {
@@ -536,17 +514,6 @@ const RU: EnterpriseCopy = {
     },
     meta: ['30 мин', 'CTO / COO', 'Telegram'],
     note: 'Принесите один процесс. Мы покажем, куда уходят часы.',
-  },
-
-  footer: {
-    tagline: 'Agentic Operating System для enterprise.',
-    links: [
-      { label: 'Конфиденциальность', href: '/privacy' },
-      { label: 'Условия', href: '/terms' },
-      { label: 'Telegram', href: ENTERPRISE_TELEGRAM, external: true },
-      { label: 'Почта', href: 'mailto:monoai_support@proton.me' },
-    ],
-    rights: 'Agentic Operating System · Enterprise',
   },
 };
 

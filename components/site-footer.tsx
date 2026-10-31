@@ -45,6 +45,10 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         // Флагманский Enterprise-продукт стоит первым: это отдельный оффер,
         // а не ещё один SMB-лендинг.
         { label: 'Agent OS', href: '/agent-os' },
+        // /enterprise — отдельный high-ticket лендинг. Стоит сразу под флагманом,
+        // повторяя порядок шапки (lib/header-nav.ts): вход в кампанию не теряется
+        // в середине списка, а подвал не расходится с меню.
+        { label: 'Enterprise', href: '/enterprise' },
         // «Консьерж» ведёт на отдельный сайт продукта (/concierge), а не на
         // главную студии: бренд mono. и продукт AI Concierge разделены.
         { label: 'AI Консьерж', href: '/concierge' },
@@ -107,6 +111,9 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       title: 'Product',
       links: [
         { label: 'Agent OS', href: '/en/agent-os' },
+        // /en/enterprise is the EN twin of the high-ticket campaign. It sits
+        // right under the flagship to mirror the header menu order.
+        { label: 'Enterprise', href: '/en/enterprise' },
         { label: 'AI concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice' },
         { label: 'AI agents', href: '/en/agents' },

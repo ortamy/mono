@@ -386,16 +386,16 @@ directly →» — утверждённые строки и исключение
 | `SolutionSection` | пять шагов Intent → Orchestrator → Sub-agents → Human approver → Execution; approval-шаг — единственная инверсная карточка |
 | `PricingSection` | Discovery $10k → Implementation from $100k → Retainer $10k+/mo |
 | `FinalCta` | единственный полностью инверсный блок на странице |
-| `EnterpriseFooter` | подвал кампании: юридические ссылки и прямой канал, локализован по `lang` |
 | `Reveal` | client-обёртка Framer Motion для scroll-reveal |
 
-**Общая шапка.** `/enterprise` и `/en/enterprise` рендерят тот же `SiteHeader`
-(`components/site-header-server.tsx`), что и остальные страницы: бургер-меню,
-переключатель языка и тема — часть хрома сайта, а не настройка кампании.
+**Общий хром.** `/enterprise` и `/en/enterprise` рендерят тот же `SiteHeader`
+(`components/site-header-server.tsx`) и тот же `SiteFooter`
+(`components/site-footer.tsx`), что и остальные страницы: бургер-меню,
+переключатель языка, тема, подписка и четыре колонки ссылок — часть хрома
+сайта, а не настройка кампании. Своего подвала у кампании больше нет: короткий
+`EnterpriseFooter` удалён, чтобы подвал не расходился с глобальным.
 `langFromPathname` и proxy выводят язык из пути, а `lib/sections.ts`
-подписывает логотип «mono. / enterprise» на обеих версиях. Локального header у
-страницы нет; в подвале остаётся `EnterpriseFooter` — короткий набор
-юридических ссылок и один прямой канал на языке страницы.
+подписывает логотип «mono. / enterprise» на обеих версиях.
 
 **Тёмный мокап.** `AgentNetwork` ставит `data-theme="dark"` и класс
 `agentos-dark-scope` на рамку дашборда: экран остаётся тёмным в обеих темах
