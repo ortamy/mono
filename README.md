@@ -121,7 +121,7 @@ npm start        # продакшн
 единственный прод-хост: `https://mono-79im.onrender.com`. GitHub Pages и
 статическое зеркало больше не используются.
 
-- Build: `npm ci && npm run build`; Start: `npm start`; Node 20.
+- Build: `npm ci && npm run build`; Start: `npm start`; Node 22.
 - Переменные окружения, вебхук Telegram и миграции — в
   [`docs/03-development/DEPLOYMENT.md`](docs/03-development/DEPLOYMENT.md).
 - `npm run build:static` собирает `out/` только для локальной проверки
