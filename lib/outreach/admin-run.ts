@@ -1,5 +1,4 @@
 import { oneLine } from '@/lib/ai-guard';
-import type { Task } from '@/lib/agents/types';
 
 import { draftBatch, HUNTER_SLUG, type DraftBatchResult } from './hunter';
 
@@ -15,12 +14,14 @@ import { draftBatch, HUNTER_SLUG, type DraftBatchResult } from './hunter';
  * проспектов) не должны случаться при шаге оркестратора.
  */
 
-/** Дедлайн под `maxDuration = 120` в роуте: 100 с на пайплайн и запас на запись. */
-export const OUTREACH_RUN_DEADLINE_MS = 100_000;
+/**
+ * Мягкий дедлайн под `maxDuration = 300` в роуте: 240 с на пайплайн и минута
+ * запаса, чтобы запись `agent_runs`/аудита успела завершиться до обрыва запроса.
+ */
+export const OUTREACH_RUN_DEADLINE_MS = 240_000;
 
 export const DEFAULT_OUTREACH_LIMIT = 5;
 export const MAX_OUTREACH_LIMIT = 10;
-export const MAX_OUTREACH_STEP = 5;
 
 export interface OutreachRunOptions {
   limit: number;
@@ -49,27 +50,28 @@ export interface OutreachRunResult {
   stats: OutreachRunStats;
 }
 
-function clampInt(value: unknown, fallback: number, min: number, max: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, Math.trunc(value)));
-}
-
 /**
- * Настройки запуска из `tasks.config`.
+ * Настройки запуска из окружения.
  *
- * Значения необязательные: старая задача без `limit`/`enrich` должна работать.
- * Никогда не парсим число из `instruction` — это текст для человека, а не
- * конфиг, и он легко ломается при редактировании.
+ * Кнопка в карточке не спрашивает параметры: для SaaS-запуска «одна кнопка — до
+ * пяти черновиков» это лишний шаг. Значения по умолчанию — 5 проспектов, enrich
+ * включён, первый шаг последовательности. Настройки читаются из env, а не из
+ * `tasks.config`: конфиг задачи относится к расписанию, а не к ручному запуску,
+ * и в админке его всё равно негде редактировать.
  */
-export function readOutreachRunOptions(task: Task | null): OutreachRunOptions {
-  const config = task?.config ?? {};
+export function readOutreachRunOptions(): OutreachRunOptions {
+  const rawLimit = process.env.OUTREACH_BATCH_LIMIT?.trim();
+  const parsedLimit = rawLimit ? Number.parseInt(rawLimit, 10) : Number.NaN;
+  const limit = Number.isFinite(parsedLimit)
+    ? Math.min(MAX_OUTREACH_LIMIT, Math.max(1, parsedLimit))
+    : DEFAULT_OUTREACH_LIMIT;
 
-  return {
-    limit: clampInt(config.limit, DEFAULT_OUTREACH_LIMIT, 1, MAX_OUTREACH_LIMIT),
-    // Enrich — часть пайплайна; отключается только явным `enrich: false`.
-    enrich: typeof config.enrich === 'boolean' ? config.enrich : true,
-    step: clampInt(config.step, 1, 1, MAX_OUTREACH_STEP),
-  };
+  const rawEnrich = process.env.OUTREACH_ENRICH?.trim().toLowerCase();
+  const enrich = rawEnrich
+    ? rawEnrich !== '0' && rawEnrich !== 'false' && rawEnrich !== 'off'
+    : true;
+
+  return { limit, enrich, step: 1 };
 }
 
 function safeName(value: string): string {
@@ -157,10 +159,9 @@ export function formatOutreachSummary(
 
 export async function runOutreachAgent(input: {
   agentId: string;
-  task: Task | null;
   deadlineAt: number;
 }): Promise<OutreachRunResult> {
-  const options = readOutreachRunOptions(input.task);
+  const options = readOutreachRunOptions();
   const result = await draftBatch({
     agentId: input.agentId,
     limit: options.limit,

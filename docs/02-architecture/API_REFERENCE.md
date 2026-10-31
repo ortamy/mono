@@ -500,6 +500,7 @@ Email клиентов в ответ не входит.
 | POST | `/api/admin/tasks/[id]/run/` | Ручной запуск | 409, если задача уже `running`; таймаут 90 с |
 | GET | `/api/admin/tasks/[id]/runs/` | История запусков | `?limit` до 200 |
 | GET | `/api/admin/agents/` | Агенты со счётчиками и последними run | Только админ-cookie |
+| POST | `/api/admin/agents/run/` | Отчёт агента из карточки; у `outreach-hunter` — пакет черновиков в очередь | `agentId`; только админ-cookie; 300 с; до 5 черновиков с enrichment |
 | POST | `/api/cron/tasks/` | Тик планировщика | `x-cron-secret` = `CRON_SECRET`; без секрета 503 |
 | POST | `/api/analytics/track/` | Granular-события воронки виджета | Публичный; 12 событий, `metadata.event` без миграции CHECK |
 | GET | `/api/og/` | OG-картинка 1200×630 | `force-static`, в static export → `/og.png` |

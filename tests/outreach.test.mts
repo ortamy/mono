@@ -7,8 +7,6 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Task } from '../lib/agents/types.ts';
-
 let pass = 0;
 let fail = 0;
 const check = (name: string, ok: boolean, extra = '') => {
@@ -128,21 +126,33 @@ try {
   );
 
   // --- Настройки и summary админского запуска -------------------------------
-  const defaults = readOutreachRunOptions(null);
+  delete process.env.OUTREACH_BATCH_LIMIT;
+  delete process.env.OUTREACH_ENRICH;
+  const defaults = readOutreachRunOptions();
   check(
     'defaults: limit 5, enrich on, step 1',
     defaults.limit === 5 && defaults.enrich === true && defaults.step === 1,
     JSON.stringify(defaults),
   );
 
-  const clamped = readOutreachRunOptions({
-    config: { limit: 99, enrich: false, step: 99 },
-  } as unknown as Task);
+  process.env.OUTREACH_BATCH_LIMIT = '99';
+  process.env.OUTREACH_ENRICH = '0';
+  const fromEnv = readOutreachRunOptions();
   check(
-    'task config is clamped: limit 10, enrich off, step 5',
-    clamped.limit === 10 && clamped.enrich === false && clamped.step === 5,
-    JSON.stringify(clamped),
+    'env overrides clamp limit to 10 and disable enrich',
+    fromEnv.limit === 10 && fromEnv.enrich === false && fromEnv.step === 1,
+    JSON.stringify(fromEnv),
   );
+
+  process.env.OUTREACH_BATCH_LIMIT = 'not-a-number';
+  delete process.env.OUTREACH_ENRICH;
+  const badEnv = readOutreachRunOptions();
+  check(
+    'invalid env falls back to the defaults',
+    badEnv.limit === 5 && badEnv.enrich === true,
+    JSON.stringify(badEnv),
+  );
+  delete process.env.OUTREACH_BATCH_LIMIT;
 
   let deadlineError = false;
   try {

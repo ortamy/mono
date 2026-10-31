@@ -450,6 +450,11 @@ export interface AdminMessages {
     runStarting: string;
     value: string;
     reports: (count: number) => string;
+    /** Сводка запуска аутрич-пакета (карточка Outreach Agent). */
+    outreach: {
+      notice: (created: number, skipped: number, failed: number) => string;
+      openQueue: string;
+    };
     resultTitle: string;
     resultSubtitle: string;
     resultValue: string;
@@ -1494,6 +1499,11 @@ const ru: AdminMessages = {
     runStarting: 'Запускаем…',
     value: 'Ценность',
     reports: (count) => `Отчётов: ${count}`,
+    outreach: {
+      notice: (created, skipped, failed) =>
+        `Черновиков создано: ${created}, пропущено: ${skipped}, ошибок: ${failed}.`,
+      openQueue: 'Открыть очередь',
+    },
     resultTitle: 'Отчёт агента',
     resultSubtitle: 'Ответ модели по роли и задаче агента. Сохранён в истории запусков.',
     resultValue: 'Ценность создана',
@@ -2553,6 +2563,11 @@ const en: AdminMessages = {
     runStarting: 'Running…',
     value: 'Value',
     reports: (count) => `Reports: ${count}`,
+    outreach: {
+      notice: (created, skipped, failed) =>
+        `Drafts created: ${created}, skipped: ${skipped}, errors: ${failed}.`,
+      openQueue: 'Open queue',
+    },
     resultTitle: 'Agent report',
     resultSubtitle: 'The model output for this agent role and task. Saved to the run history.',
     resultValue: 'Value generated',

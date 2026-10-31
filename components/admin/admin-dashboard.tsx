@@ -530,7 +530,10 @@ export default function AdminDashboard({
             hidden={activeTab !== 'agents'}
             className="outline-none"
           >
-            <AgentsPanel active={activeTab === 'agents'} />
+            <AgentsPanel
+              active={activeTab === 'agents'}
+              onOpenActions={() => handleSelectTab('actions')}
+            />
           </div>
 
           <div

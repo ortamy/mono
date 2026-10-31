@@ -27,11 +27,15 @@ import { storageMode } from '@/lib/store/supabase';
  * отчёта. Никаких инструментов и побочных действий модель не получает —
  * только Markdown. «Ценность» карточки считается по успешным записям
  * `agent_runs` (value_generated = true).
+ *
+ * Исключение — `outreach-hunter`: его карточка запускает пакет черновиков
+ * (несколько LLM-вызовов), поэтому роут держит запас по времени и уходит в
+ * `lib/outreach/admin-run.ts` вместо `runAgentReport`.
  */
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /**
  * Запуск аутрича — тяжёлая операция с несколькими LLM-вызовами. Два таба или
@@ -134,17 +138,23 @@ export async function POST(request: NextRequest) {
 
         const batch = await runOutreachAgent({
           agentId: agent.id,
-          task,
           deadlineAt: Date.now() + OUTREACH_RUN_DEADLINE_MS,
         });
 
+        /**
+         * Пакет без единого созданного черновика, где были ошибки провайдера,
+         * честно пишем как failed: иначе история показывала бы успех при
+         * нескольких упавших проспектах. Отчёт всё равно отдаём в outputText,
+         * чтобы админ видел причины.
+         */
+        const batchFailed = batch.result.created === 0 && batch.result.failed > 0;
         const run = await store.createAgentRun({
           agentId: agent.id,
-          status: 'success',
+          status: batchFailed ? 'failed' : 'success',
           outputText: batch.summary,
           // Новые черновики — это ценность запуска; «уже было» — не новая работа.
           valueGenerated: batch.result.created > 0,
-          error: null,
+          error: batchFailed ? batch.summary.slice(0, 2000) : null,
         });
 
         await logAdminAction({
@@ -155,6 +165,7 @@ export async function POST(request: NextRequest) {
           details: {
             runId: run.id,
             taskId: task?.id ?? null,
+            valueGenerated: run.valueGenerated,
             outreach: batch.stats,
           },
         });

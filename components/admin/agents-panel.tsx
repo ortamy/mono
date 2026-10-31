@@ -7,6 +7,7 @@ import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
 import type { AgentCategory, AgentPriority, AgentRun, AgentSummary, TaskRun } from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import AgentsNetwork from './agents-network';
 import AgentResultModal from './agents/agent-result-modal';
 import AuditLog from './agents/audit-log';
@@ -61,12 +62,24 @@ const VIEW_MODES: Array<{ id: AgentViewMode; icon: typeof LayoutGrid }> = [
 /** Две подвкладки раздела «Агенты»: карточки и журнал аудита. */
 type AgentsView = 'agents' | 'audit';
 
-export default function AgentsPanel({ active }: { active: boolean }) {
+export default function AgentsPanel({
+  active,
+  onOpenActions,
+}: {
+  active: boolean;
+  /** Переключить админку на «Очередь действий» после аутрич-пакета. */
+  onOpenActions?: () => void;
+}) {
   const { lang, t } = useAdminI18n();
   const [agents, setAgents] = useState<AgentSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState(false);
+  /** Итог последнего аутрич-пакета: сколько черновиков легло в очередь. */
+  const [outreachNotice, setOutreachNotice] = useState<{
+    text: string;
+    tone: 'ok' | 'warn';
+  } | null>(null);
   /** Какой агент сейчас генерирует отчёт: карточка показывает спиннер. */
   const [runningId, setRunningId] = useState<string | null>(null);
   /** Открытый результат: null — модалка закрыта. */
@@ -118,11 +131,15 @@ export default function AgentsPanel({ active }: { active: boolean }) {
    * Пока запрос в полёте, блокируем все кнопки — два одновременных платных
    * вызова не нужны. После успеха обновляем счётчик ценности локально, не
    * перезагружая всю панель, и открываем модалку с полным текстом.
+   *
+   * Для `outreach-hunter` сервер дополнительно возвращает счётчики пакета:
+   * показываем их строкой-сводкой и кнопкой перехода в очередь.
    */
   async function handleRun(agent: AgentSummary) {
     if (runningId) return;
     setRunningId(agent.id);
     setError('');
+    setOutreachNotice(null);
 
     const response = await runAdminAgent(agent.id);
     setRunningId(null);
@@ -144,6 +161,19 @@ export default function AgentsPanel({ active }: { active: boolean }) {
           : row,
       ),
     );
+    if (response.outreach) {
+      setOutreachNotice({
+        text: t.agents.outreach.notice(
+          response.outreach.created,
+          response.outreach.skipped,
+          response.outreach.failed,
+        ),
+        tone:
+          response.outreach.failed > 0 || response.outreach.partial || run.status === 'failed'
+            ? 'warn'
+            : 'ok',
+      });
+    }
     setResult({ agentName: agent.name, run });
   }
 
@@ -251,6 +281,30 @@ export default function AgentsPanel({ active }: { active: boolean }) {
             <p role="alert" className="mb-4 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] text-agentos-down">
               {t.errors.map(error)}
             </p>
+          )}
+
+          {outreachNotice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={cn(
+                'mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border px-3 py-2 text-[12.5px] leading-[1.55]',
+                outreachNotice.tone === 'warn'
+                  ? 'border-agentos-warn/40 bg-agentos-warn/5 text-agentos-warn'
+                  : 'border-agentos-up/30 bg-agentos-up/5 text-agentos-upText',
+              )}
+            >
+              <span>{outreachNotice.text}</span>
+              {onOpenActions ? (
+                <button
+                  type="button"
+                  onClick={onOpenActions}
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                >
+                  {t.agents.outreach.openQueue}
+                </button>
+              ) : null}
+            </div>
           )}
 
           {loading ? (

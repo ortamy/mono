@@ -26,6 +26,8 @@ import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopic
 // Только тип: lib/admin/content-calendar.ts читает node:fs и в бандл попадать не должен.
 import type { ContentCalendarEntry } from './content-calendar';
 import type { MigrationStatus } from '@/lib/agents/tools/migration-checker';
+// Только тип: lib/outreach/admin-run.ts тянет LLM/стор и в бандл попадать не должен.
+import type { OutreachRunStats } from '@/lib/outreach/admin-run';
 import type { Project, ProjectStatus, ProjectType, Retainer, RetainerStatus } from '@/lib/types';
 
 /**
@@ -498,22 +500,32 @@ export async function seedAdminDemoData(): Promise<AdminSeedDemoResult> {
 }
 
 export type AdminAgentRunResult =
-  | { ok: true; run: AgentRun }
+  | { ok: true; run: AgentRun; outreach?: OutreachRunStats }
   | { ok: false; error: string; status?: number; unavailable?: boolean };
 
 /**
  * Запуск агента из карточки: модель генерирует отчёт, сервер пишет `agent_runs`
- * и возвращает полный текст. Может занять до двух минут.
+ * и возвращает полный текст. Может занять до двух минут. Для `outreach-hunter`
+ * возвращает ещё и счётчики пакета черновиков (`outreach`).
  */
 export async function runAdminAgent(agentId: string): Promise<AdminAgentRunResult> {
-  const result = await request<{ ok: true; run: AgentRun; draft?: AgentDraft | null }>('/agents/run', 'POST', {
+  const result = await request<{
+    ok: true;
+    run: AgentRun;
+    draft?: AgentDraft | null;
+    outreach?: OutreachRunStats;
+  }>('/agents/run', 'POST', {
     agentId,
   });
   if (result.kind === 'offline') {
     return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
-  return { ok: true, run: result.data.run };
+  return {
+    ok: true,
+    run: result.data.run,
+    ...(result.data.outreach ? { outreach: result.data.outreach } : {}),
+  };
 }
 
 /* -------------------------------------------------------------------------- */
