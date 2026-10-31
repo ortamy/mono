@@ -22,6 +22,7 @@
 
 import { ADMIN_OPS_EN, ADMIN_OPS_RU, type AdminOpsMessages } from './admin-i18n-ops';
 import type { Language } from './i18n';
+import type { ProjectStatus, ProjectType, RetainerStatus } from './types';
 
 /** Вкладки админки: ключи совпадают с id в components/admin/admin-dashboard.tsx. */
 export type AdminTabKey =
@@ -31,6 +32,8 @@ export type AdminTabKey =
   | 'payments'
   | 'dialogs'
   | 'clients'
+  | 'projects'
+  | 'retainers'
   | 'partners'
   | 'analytics'
   | 'tasks'
@@ -638,6 +641,92 @@ export interface AdminMessages {
     footnote: string;
   };
   /**
+   * CRM: воронка проектов и ретейнеры — вкладки «Проекты» и «Ретейнеры».
+   *
+   * Проект живёт в воронке продаж, ретейнер — в ежемесячной выручке. Второй
+   * не подменяет первый: сданный проект остаётся в архиве сделок, а деньги
+   * приходят уже строкой MRR.
+   */
+  crm: {
+    projects: {
+      heading: string;
+      subtitle: string;
+      /** «Пайплайн: $X» — сумма всех сделок, кроме потерянных. */
+      pipeline: (amount: string) => string;
+      pipelineTitle: string;
+      newProject: string;
+      loading: string;
+      empty: string;
+      columnEmpty: string;
+      retainerBadge: string;
+      createRetainer: string;
+      statusLabel: string;
+      typeLabels: Record<ProjectType, string>;
+      statusLabels: Record<ProjectStatus, string>;
+      valueLabel: string;
+      contactLabel: string;
+      formTitle: string;
+      formSubtitle: string;
+      fieldClient: string;
+      fieldClientPlaceholder: string;
+      fieldCompany: string;
+      fieldCompanyPlaceholder: string;
+      fieldContact: string;
+      fieldContactPlaceholder: string;
+      fieldValue: string;
+      fieldStatus: string;
+      fieldType: string;
+      fieldNotes: string;
+      notesPlaceholder: string;
+      submit: string;
+      submitting: string;
+      closeAria: string;
+      clientError: string;
+      valueError: string;
+      createError: string;
+      createdNotice: (client: string) => string;
+      updateError: string;
+      retainer: {
+        title: string;
+        subtitle: (client: string) => string;
+        monthly: string;
+        nextBilling: string;
+        notes: string;
+        notesPlaceholder: string;
+        submit: string;
+        submitting: string;
+        monthlyError: string;
+        dateError: string;
+        createError: string;
+        createdNotice: (client: string) => string;
+      };
+    };
+    retainers: {
+      heading: string;
+      subtitle: string;
+      /** «MRR: $X» — сумма только активных ретейнеров. */
+      mrr: (amount: string) => string;
+      mrrTitle: string;
+      activeCount: (count: number) => string;
+      loading: string;
+      emptyTitle: string;
+      emptyText: string;
+      thClient: string;
+      thMonthly: string;
+      thNextBilling: string;
+      thStatus: string;
+      thAction: string;
+      statusLabels: Record<RetainerStatus, string>;
+      statusLabel: string;
+      addMonth: string;
+      addMonthTitle: string;
+      updating: string;
+      updateError: string;
+      billingUpdated: (date: string) => string;
+      overdue: string;
+    };
+  };
+  /**
    * Подписи, приходящие с сервера: шаги воронки и предупреждения метрик.
    * Серверный payload не меняем — переводим по известным русским строкам,
    * неизвестную строку оставляем как есть.
@@ -758,6 +847,18 @@ const ru: AdminMessages = {
         title: 'Клиенты',
         description:
           'Все аккаунты self-serve: компания, тариф, израсходованные диалоги и состояние виджета.',
+      },
+      projects: {
+        label: 'Проекты',
+        title: 'Проекты',
+        description:
+          'Воронка продаж кастомной разработки: от лида до сдачи. Сданный проект можно перевести в ретейнер.',
+      },
+      retainers: {
+        label: 'Ретейнеры',
+        title: 'Ретейнеры',
+        description:
+          'Ежемесячная выручка на поддержке: клиент, сумма в месяц, следующее списание и статус.',
       },
       partners: {
         label: 'Партнёры',
@@ -1447,6 +1548,98 @@ const ru: AdminMessages = {
     footnote:
       '«Отметить как выплачено» переводит все неоплаченные начисления партнёра в статус «выплачено» и обнуляет его баланс. Действие фиксируется в журнале админки.',
   },
+  crm: {
+    projects: {
+      heading: 'Проекты',
+      subtitle: 'Воронка продаж: от лида до сдачи. Пайплайн считается без потерянных сделок.',
+      pipeline: (amount) => `Пайплайн: ${amount}`,
+      pipelineTitle: 'Сумма всех сделок, кроме потерянных',
+      newProject: 'Новый проект',
+      loading: 'Загружаю проекты…',
+      empty: 'Проектов пока нет. Создайте первый — воронка начнётся с лида.',
+      columnEmpty: 'Пусто',
+      retainerBadge: 'Ретейнер есть',
+      createRetainer: 'Создать ретейнер',
+      statusLabel: 'Статус проекта',
+      typeLabels: {
+        'agent-os': 'Agent OS',
+        'custom-dev': 'Custom Dev',
+      },
+      statusLabels: {
+        lead: 'Лид',
+        discovery: 'Дискавери',
+        proposal: 'Предложение',
+        negotiation: 'Переговоры',
+        won: 'Сделка',
+        delivered: 'Сдан',
+        lost: 'Потерян',
+      },
+      valueLabel: 'Сумма',
+      contactLabel: 'Контакт',
+      formTitle: 'Новый проект',
+      formSubtitle: 'Клиент, сумма и этап. Дальше карточка двигается по воронке сменой статуса.',
+      fieldClient: 'Клиент',
+      fieldClientPlaceholder: 'Иван Петров',
+      fieldCompany: 'Компания',
+      fieldCompanyPlaceholder: 'ООО «Ромашка»',
+      fieldContact: 'Контакт',
+      fieldContactPlaceholder: 'Telegram, телефон или email',
+      fieldValue: 'Сумма, USD',
+      fieldStatus: 'Статус',
+      fieldType: 'Тип проекта',
+      fieldNotes: 'Заметки',
+      notesPlaceholder: 'Что обсудили и что дальше',
+      submit: 'Создать проект',
+      submitting: 'Создаём…',
+      closeAria: 'Закрыть',
+      clientError: 'Укажите клиента',
+      valueError: 'Укажите корректную сумму',
+      createError: 'Не удалось создать проект',
+      createdNotice: (client) => `Проект «${client}» создан.`,
+      updateError: 'Не удалось обновить проект',
+      retainer: {
+        title: 'Новый ретейнер',
+        subtitle: (client) => `${client} · ежемесячная поддержка`,
+        monthly: 'Сумма в месяц, USD',
+        nextBilling: 'Следующее списание',
+        notes: 'Заметки',
+        notesPlaceholder: 'Что входит в ретейнер',
+        submit: 'Создать ретейнер',
+        submitting: 'Создаём…',
+        monthlyError: 'Укажите корректную сумму',
+        dateError: 'Укажите дату списания',
+        createError: 'Не удалось создать ретейнер',
+        createdNotice: (client) => `Ретейнер для «${client}» создан.`,
+      },
+    },
+    retainers: {
+      heading: 'Ретейнеры',
+      subtitle: 'Ежемесячная выручка: кто на поддержке, сколько платит и когда следующее списание.',
+      mrr: (amount) => `Ежемесячная выручка (MRR): ${amount}`,
+      mrrTitle: 'Сумма активных ретейнеров',
+      activeCount: (count) => `Активных: ${count}`,
+      loading: 'Загружаю ретейнеры…',
+      emptyTitle: 'Ретейнеров пока нет',
+      emptyText: 'Создайте ретейнер из карточки сданного проекта — или заведите первый проект.',
+      thClient: 'Клиент',
+      thMonthly: 'В месяц',
+      thNextBilling: 'Следующее списание',
+      thStatus: 'Статус',
+      thAction: 'Действие',
+      statusLabels: {
+        active: 'Активен',
+        paused: 'Пауза',
+        cancelled: 'Отменён',
+      },
+      statusLabel: 'Статус ретейнера',
+      addMonth: '+1 месяц',
+      addMonthTitle: 'Перенести списание на месяц вперёд',
+      updating: 'Обновляем…',
+      updateError: 'Не удалось обновить ретейнер',
+      billingUpdated: (date) => `Следующее списание: ${date}.`,
+      overdue: 'Просрочено',
+    },
+  },
   metricLabels: {
     funnel: (label) => label,
     warning: (text) => text,
@@ -1533,6 +1726,18 @@ const en: AdminMessages = {
         title: 'Clients',
         description:
           'Every self-serve account: company, plan, conversations used and widget status.',
+      },
+      projects: {
+        label: 'Projects',
+        title: 'Projects',
+        description:
+          'Custom development pipeline from lead to delivery. A delivered project can become a retainer.',
+      },
+      retainers: {
+        label: 'Retainers',
+        title: 'Retainers',
+        description:
+          'Monthly support revenue: client, monthly value, next billing date and status.',
       },
       partners: {
         label: 'Partners',
@@ -2202,6 +2407,98 @@ const en: AdminMessages = {
     paidNotice: (name, amount) => `${name}: paid ${amount}. Balance cleared.`,
     footnote:
       '“Mark as paid” moves all unpaid accruals of the partner to “paid” and resets the balance. The action is recorded in the admin log.',
+  },
+  crm: {
+    projects: {
+      heading: 'Projects',
+      subtitle: 'Sales pipeline from lead to delivery. Total pipeline excludes lost deals.',
+      pipeline: (amount) => `Total pipeline: ${amount}`,
+      pipelineTitle: 'Sum of all deals except lost',
+      newProject: 'New project',
+      loading: 'Loading projects…',
+      empty: 'No projects yet. Create the first one — the pipeline starts as a lead.',
+      columnEmpty: 'Empty',
+      retainerBadge: 'Retainer active',
+      createRetainer: 'Create retainer',
+      statusLabel: 'Project status',
+      typeLabels: {
+        'agent-os': 'Agent OS',
+        'custom-dev': 'Custom Dev',
+      },
+      statusLabels: {
+        lead: 'Lead',
+        discovery: 'Discovery',
+        proposal: 'Proposal',
+        negotiation: 'Negotiation',
+        won: 'Won',
+        delivered: 'Delivered',
+        lost: 'Lost',
+      },
+      valueLabel: 'Value',
+      contactLabel: 'Contact',
+      formTitle: 'New project',
+      formSubtitle: 'Client, value and stage. The card moves across the pipeline by changing its status.',
+      fieldClient: 'Client',
+      fieldClientPlaceholder: 'Jane Doe',
+      fieldCompany: 'Company',
+      fieldCompanyPlaceholder: 'Acme Inc.',
+      fieldContact: 'Contact',
+      fieldContactPlaceholder: 'Telegram, phone or email',
+      fieldValue: 'Value, USD',
+      fieldStatus: 'Status',
+      fieldType: 'Project type',
+      fieldNotes: 'Notes',
+      notesPlaceholder: 'What was discussed and what comes next',
+      submit: 'Create project',
+      submitting: 'Creating…',
+      closeAria: 'Close',
+      clientError: 'Enter the client name',
+      valueError: 'Enter a valid value',
+      createError: 'Could not create the project',
+      createdNotice: (client) => `Project “${client}” created.`,
+      updateError: 'Could not update the project',
+      retainer: {
+        title: 'New retainer',
+        subtitle: (client) => `${client} · monthly support`,
+        monthly: 'Monthly value, USD',
+        nextBilling: 'Next billing date',
+        notes: 'Notes',
+        notesPlaceholder: 'What the retainer covers',
+        submit: 'Create retainer',
+        submitting: 'Creating…',
+        monthlyError: 'Enter a valid amount',
+        dateError: 'Pick the billing date',
+        createError: 'Could not create the retainer',
+        createdNotice: (client) => `Retainer for “${client}” created.`,
+      },
+    },
+    retainers: {
+      heading: 'Retainers',
+      subtitle: 'Monthly revenue: who is on support, how much they pay and when the next charge is due.',
+      mrr: (amount) => `Monthly Recurring Revenue (MRR): ${amount}`,
+      mrrTitle: 'Sum of active retainers',
+      activeCount: (count) => `Active: ${count}`,
+      loading: 'Loading retainers…',
+      emptyTitle: 'No retainers yet',
+      emptyText: 'Create a retainer from a delivered project card — or add the first project.',
+      thClient: 'Client',
+      thMonthly: 'Monthly',
+      thNextBilling: 'Next billing',
+      thStatus: 'Status',
+      thAction: 'Action',
+      statusLabels: {
+        active: 'Active',
+        paused: 'Paused',
+        cancelled: 'Cancelled',
+      },
+      statusLabel: 'Retainer status',
+      addMonth: '+1 month',
+      addMonthTitle: 'Move the billing date one month forward',
+      updating: 'Updating…',
+      updateError: 'Could not update the retainer',
+      billingUpdated: (date) => `Next billing date: ${date}.`,
+      overdue: 'Overdue',
+    },
   },
   metricLabels: {
     funnel: (label) => FUNNEL_LABELS_EN[label] ?? label,

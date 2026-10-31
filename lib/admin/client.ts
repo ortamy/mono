@@ -21,6 +21,7 @@ import type {
   PaymentMethod,
 } from './types';
 import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopicIdea } from '@/lib/blog-types';
+import type { Project, ProjectStatus, ProjectType, Retainer, RetainerStatus } from '@/lib/types';
 
 /**
  * Клиентский слой админки: только вызовы /api/admin/*.
@@ -800,4 +801,133 @@ export async function closeHitlSession(sessionId: string): Promise<AdminHitlResu
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, status: result.data.status };
+}
+
+/* -------------------------------------------------------------------------- */
+/* CRM: проекты и ретейнеры                                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Воронка проектов и ежемесячные ретейнеры.
+ *
+ * Это отдельная от `overview` пара сущностей: пайплайн — не клиенты и не
+ * платежи, а сделки, которых в базе клиентов ещё нет. Запросы уходят только
+ * когда вкладка открыта, иначе каждая загрузка «Клиентов» тянула бы CRM.
+ */
+
+export type AdminProjectsResult =
+  | { ok: true; projects: Project[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminProjects(): Promise<AdminProjectsResult> {
+  const result = await request<{ ok: true; projects: Project[] }>('/projects', 'GET');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, projects: result.data.projects };
+}
+
+/** Поля, которые администратор задаёт при создании проекта. */
+export interface CreateProjectInput {
+  clientName: string;
+  company?: string;
+  contact?: string;
+  projectType: ProjectType;
+  totalValueUsd: number;
+  status: ProjectStatus;
+  notes?: string;
+}
+
+export type AdminProjectResult =
+  | { ok: true; project: Project }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function createAdminProject(input: CreateProjectInput): Promise<AdminProjectResult> {
+  const result = await request<{ ok: true; project: Project }>('/projects', 'POST', input);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, project: result.data.project };
+}
+
+/** Изменение проекта: смена этапа воронки — тот же PATCH, что и правка полей. */
+export async function updateAdminProject(
+  input: { id: string } & Partial<CreateProjectInput>,
+): Promise<AdminProjectResult> {
+  const result = await request<{ ok: true; project: Project }>('/projects', 'PATCH', input);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, project: result.data.project };
+}
+
+export async function deleteAdminProject(id: string): Promise<{ ok: boolean; error?: string }> {
+  const result = await request<{ ok: true }>(`/projects?id=${encodeURIComponent(id)}`, 'DELETE');
+  if (result.kind === 'offline') return { ok: false, error: 'API админки недоступен.' };
+  if (result.kind === 'error') return { ok: false, error: result.error };
+  return { ok: true };
+}
+
+export type AdminRetainersResult =
+  | { ok: true; retainers: Retainer[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminRetainers(): Promise<AdminRetainersResult> {
+  const result = await request<{ ok: true; retainers: Retainer[] }>('/retainers', 'GET');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, retainers: result.data.retainers };
+}
+
+/** `projectId` — ссылка на сданный проект; ретейнер можно завести и вручную. */
+export interface CreateRetainerInput {
+  projectId?: string | null;
+  clientName: string;
+  monthlyValueUsd: number;
+  nextBillingDate: string;
+  status?: RetainerStatus;
+  notes?: string;
+}
+
+export type AdminRetainerResult =
+  | { ok: true; retainer: Retainer }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function createAdminRetainer(input: CreateRetainerInput): Promise<AdminRetainerResult> {
+  const result = await request<{ ok: true; retainer: Retainer }>('/retainers', 'POST', input);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, retainer: result.data.retainer };
+}
+
+/** Обновление ретейнера: перенос списания на месяц и смена статуса. */
+export async function updateAdminRetainer(input: {
+  id: string;
+  clientName?: string;
+  projectId?: string | null;
+  monthlyValueUsd?: number;
+  nextBillingDate?: string;
+  status?: RetainerStatus;
+  notes?: string;
+}): Promise<AdminRetainerResult> {
+  const result = await request<{ ok: true; retainer: Retainer }>('/retainers', 'PATCH', input);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, retainer: result.data.retainer };
+}
+
+export async function deleteAdminRetainer(id: string): Promise<{ ok: boolean; error?: string }> {
+  const result = await request<{ ok: true }>(`/retainers?id=${encodeURIComponent(id)}`, 'DELETE');
+  if (result.kind === 'offline') return { ok: false, error: 'API админки недоступен.' };
+  if (result.kind === 'error') return { ok: false, error: result.error };
+  return { ok: true };
 }

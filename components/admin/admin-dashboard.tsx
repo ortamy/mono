@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Bot,
+  Briefcase,
   CreditCard,
   FileText,
   GraduationCap,
@@ -19,6 +20,7 @@ import {
   Loader2,
   LogOut,
   Map as MapIcon,
+  RefreshCcw,
   Search,
   ShieldCheck,
   Users,
@@ -34,6 +36,7 @@ import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
 import BlogPanel from './blog-panel';
 import { ClientsPanel } from './clients-panel';
+import CrmPanel from './crm-panel';
 import { DialogsPanel } from './dialogs-panel';
 import { LeadsPanel } from './leads-panel';
 import { PaymentsPanel } from './payments-panel';import EducationPanel from './education-panel';
@@ -72,6 +75,8 @@ export type AdminTabId =
   | 'payments'
   | 'dialogs'
   | 'clients'
+  | 'projects'
+  | 'retainers'
   | 'partners'
   | 'analytics'
   | 'tasks'
@@ -92,6 +97,8 @@ const TABS: TabDefinition[] = [
   { id: 'payments', icon: CreditCard },
   { id: 'dialogs', icon: MessagesSquare },
   { id: 'clients', icon: Users },
+  { id: 'projects', icon: Briefcase },
+  { id: 'retainers', icon: RefreshCcw },
   { id: 'partners', icon: Handshake },
   { id: 'analytics', icon: BarChart3 },
   { id: 'tasks', icon: ListChecks },
@@ -428,6 +435,28 @@ export default function AdminDashboard({
               error={loadError}
               onRefresh={() => void loadOverview('refresh')}
             />
+          </div>
+
+          <div
+            id="admin-panel-projects"
+            role="tabpanel"
+            aria-labelledby="admin-tab-projects"
+            tabIndex={-1}
+            hidden={activeTab !== 'projects'}
+            className="outline-none"
+          >
+            <CrmPanel view="projects" active={activeTab === 'projects'} />
+          </div>
+
+          <div
+            id="admin-panel-retainers"
+            role="tabpanel"
+            aria-labelledby="admin-tab-retainers"
+            tabIndex={-1}
+            hidden={activeTab !== 'retainers'}
+            className="outline-none"
+          >
+            <CrmPanel view="retainers" active={activeTab === 'retainers'} />
           </div>
 
           <div
