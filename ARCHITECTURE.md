@@ -26,8 +26,9 @@ RLS, сессии (TTL 30 дней + HttpOnly-кука), шапка с SSR-се�
 3. Виджет — отдельный vanilla-JS скрипт в Shadow DOM, не версионируется ⇒ контракт `/api/widget/*` ломать нельзя.
 4. Вся LLM-логика: Jev (дешёвый фильтр, fail-open) → OpenRouter `deepseek-chat` → DeepSeek direct
    (только на 402/502).
-5. Календарь — **только чтение** занятости из ICS. Запись брони уходит в Telegram / `landing_leads` /
-   webhook клиники; события в календарь код не создаёт.
+5. Календарь — **только чтение** занятости из ICS. Подтверждённая бронь пишется в `bookings` (024) со
+   слотом под unique-индексом, заявка уходит в `landing_leads` / Telegram / webhook клиники; событие в
+   чужом календаре код не создаёт.
 6. Четыре независимых контура авторизации без общего слоя и без middleware: admin (HMAC-cookie),
    кабинет (Bearer; плюс HttpOnly-кука `mono_account` для SSR-шапки), партнёр (opaque-cookie),
    cron (shared secret). Отдельно — реферальная cookie партнёрки `mono_ref`: это трекинг, не сессия.
@@ -413,10 +414,12 @@ account_chat_logs / widget_events(nullable)`; `partners 1─* referrals 1─* co
 
 ## 6. Поток данных: от виджета до записи
 
-**Ключевая честная деталь: события в календарь код не пишет.** Интеграция с календарём реализована только
-на **чтение** занятости (ICS). «Запись» = заявка, доставленная в `landing_leads` / Telegram / webhook
-клиники. Ни `events.insert`, ни Google Calendar API, ни таблицы `bookings` в репозитории нет (L2 в
-`docs/02-architecture/INTEGRATIONS_ROADMAP.md` не начат). Ниже — фактическая цепочка.
+**Ключевая честная деталь: события во внешний календарь код не пишет.** Интеграция с календарём
+реализована только на **чтение** занятости (ICS). «Запись» = заявка, доставленная в `landing_leads` /
+Telegram / webhook клиники, **плюс подтверждённая бронь в таблице `bookings`** (миграция
+`024_bookings.sql`, без неё — файловый стор `data/bookings.json`). Ни `events.insert`, ни Google Calendar
+API в репозитории нет (L2 в `docs/02-architecture/INTEGRATIONS_ROADMAP.md` не начат). Ниже — фактическая
+цепочка.
 
 ### Шаг 0. Посетитель → виджет
 
@@ -460,8 +463,15 @@ availabilityFor()   [только mode = 'booking']
 ```
 
 Если ICS недоступен — `ok:false`, работаем по своей сетке, пишем `console.warn`.
-Своих броней система не помнит: два посетителя в разных диалогах могут выбрать одно время, если оно не
-занято в ICS.
+
+**Свои брони система помнит** (миграция `024_bookings.sql`). Подтверждённый слот пишется в `bookings`:
+уникальный частичный индекс `bookings_active_slot_uidx (owner_key, start_time) where status = 'confirmed'`
+закрывает гонку двух посетителей на уровне БД, а `lib/bookings.ts` (`createBooking`) проверяет пересечение
+интервалов и возвращает `slot_taken` — роут отвечает «Это время уже занято. Выберите другое» и заново
+отдаёт сетку. Занятые интервалы из `bookings` подмешиваются в сетку (`takenByDateFromBookings`), поэтому
+слот, взятый в другом диалоге, из списка исчезает. Слот считается свободным, только если он свободен и в
+ICS, **и** в `bookings`; без Supabase работает файловый стор `data/bookings.json` с той же проверкой
+пересечений.
 
 ### Шаг 3. LLM
 
@@ -483,6 +493,7 @@ runWidgetAgent
 
 | # | Действие | Когда | При сбое |
 |---|---|---|---|
+| 0 | `createBooking(...)` → `bookings` — **резерв слота до записи лида** (`booking_status='confirmed'`) | только `mode = 'booking'`; `lib/bookings.ts` + `024_bookings.sql` | таблицы нет → `data/bookings.json`; слот занят → `{ok:false, code:'slot_taken'}`, лид не создаётся |
 | 1 | `saveLead(...)` → `landing_leads` (`account_id`, `source='widget'`, `status='new'`, `service`, `visit_date`, `payload`) | пилоты и self-serve; `lib/leads/server.ts` | файловый стор `data/leads.json`, если Supabase нет |
 | 1a | `landing_leads.insert(...)` напрямую (услуга+дата текстом в `product`) | только legacy-ветка (есть `context.supabase`) | `savedToDb=false`, идём в п.3 |
 | 2 | `sendTelegram(text, chatId)` — **основной канал уведомления** | всегда (чат клиента или `TELEGRAM_CHAT_ID`) | `console.warn`, идём в п.3 |
@@ -494,9 +505,10 @@ runWidgetAgent
 
 > **Где здесь календарь.** `webhook_url` — это точка стыковки с внешним миром: клиент принимает событие своим
 > обработчиком (n8n / Make / CRM / скрипт с Google Calendar API) и создаёт событие уже у себя. Из mono.
-> событие в чужой календарь **не пишется никогда**. Отдельно: `POST /api/widget/lead` передаёт дату
-> **без времени** в поле `date`, поэтому час визита сохраняется только через tool-call `book_appointment`
-> (время живёт внутри строки `date` / `visit_date` с текстом).
+> событие в чужой календарь **не пишется никогда**: `exportBookingIcs` кладёт `.ics` в
+> `data/bookings-ics/` — это файл для менеджера, а не запись в календарь клиента. Отдельно:
+> `POST /api/widget/lead` передаёт дату **без времени** в поле `date`, поэтому час визита сохраняется
+> только через tool-call `book_appointment` (время живёт внутри строки `date` / `visit_date` с текстом).
 
 ### Шаг 5. Что видит посетитель и что остаётся в системе
 
