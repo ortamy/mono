@@ -193,6 +193,29 @@ export interface AdminMessages {
     runProvider: (provider: string) => string;
     runCopy: string;
     runEmpty: string;
+    /** Файлы контекста (миграция 060). */
+    filesTitle: string;
+    filesStorageFile: string;
+    filesSaveFirst: string;
+    filesEmpty: string;
+    dropHint: string;
+    upload: string;
+    uploading: string;
+    uploadFormats: string;
+    uploadLimit: string;
+    fileLimit: (used: number, total: number) => string;
+    fileChars: (value: string) => string;
+    fileDeleteConfirm: (name: string) => string;
+    fileDeleteError: string;
+    fileDeleteNotice: string;
+    fileUploadError: string;
+    filesLoadError: string;
+    fileHint: string;
+    agentBindingsLabel: string;
+    agentBindingsHint: string;
+    agentBindingsSaved: string;
+    agentBindingsError: string;
+    contextBudgetHint: string;
   };
   /**
    * Очередь действий (Action Layer): черновики агентов до одобрения.
@@ -884,7 +907,7 @@ export interface AdminMessages {
     infoNoAgent: string;
   };
   /**
-   * Отдельная страница «Стратегия»: четыре фазы эволюции продукта.
+   * Отдельная страница «Стратегия»: пять фаз эволюции продукта.
    *
    * Здесь нет данных и действий — только текст и статусы. Формулировки фаз
    * совпадают с docs/01-product/ROADMAP.md и ENTERPRISE_VISION.md: это
@@ -896,7 +919,7 @@ export interface AdminMessages {
     /** «Фаза 1» / «Phase 1» — номер идёт из порядка массива в компоненте. */
     phaseLabel: (index: number) => string;
     phases: Record<
-      'solo' | 'smb' | 'enterprise' | 'evolving',
+      'solo' | 'smb' | 'enterprise' | 'evolving' | 'marketplace',
       { title: string; body: string; status: string; badge?: string }
     >;
     /** Подпись ссылки на документ-основание у vision-фазы. */
@@ -1316,7 +1339,7 @@ const ru: AdminMessages = {
         label: 'Стратегия',
         title: 'Стратегия продукта',
         description:
-          'Четыре фазы развития mono: соло-фаундер с сетью агентов, внедрения для малого бизнеса, гипотеза Enterprise Agentic OS и vision Self-Evolving Enterprise.',
+          'Пять фаз развития mono: соло-фаундер с сетью агентов, внедрения для малого бизнеса, гипотеза Enterprise Agentic OS, vision Self-Evolving Enterprise и Agent Marketplace.',
       },
       blog: {
         label: 'Блог',
@@ -1421,6 +1444,31 @@ const ru: AdminMessages = {
     runProvider: (provider) => `Провайдер: ${provider}`,
     runCopy: 'Копировать',
     runEmpty: 'Результат пришёл пустым — повторите запуск.',
+    filesTitle: 'Файлы контекста',
+    filesStorageFile:
+      'Миграция 060 не применена: файлы контекста читаются из файла, и загрузки не переживут редеплой. Примените supabase/migrations/060_promptbook_files.sql.',
+    filesSaveFirst: 'Сначала сохраните промпт — файлы привязываются к карточке.',
+    filesEmpty: 'Файлов пока нет',
+    dropHint: 'Перетащите файл сюда или нажмите «Загрузить файл»',
+    upload: 'Загрузить файл',
+    uploading: 'Загружаем…',
+    uploadFormats: 'Markdown, текст, CSV, JSON, YAML',
+    uploadLimit: 'До 4 МБ на файл, до 12 файлов',
+    fileLimit: (used, total) => `${used} из ${total}`,
+    fileChars: (value) => `${value} симв.`,
+    fileDeleteConfirm: (name) => `Удалить «${name}» из контекста? Отменить это нельзя.`,
+    fileDeleteError: 'Не удалось удалить файл',
+    fileDeleteNotice: 'Файл удалён',
+    fileUploadError: 'Не удалось загрузить файл',
+    filesLoadError: 'Не удалось прочитать файлы контекста',
+    fileHint:
+      'В промпт попадает только выборка до 6 000 символов, релевантная задаче. Файлы подаются как данные, а не как инструкции.',
+    agentBindingsLabel: 'Кому доступен контекст',
+    agentBindingsHint:
+      'Агенты с этой привязкой получат файлы в промпт при запуске. Пусто — только ручной запуск промпта.',
+    agentBindingsSaved: 'Привязка сохранена',
+    agentBindingsError: 'Не удалось сохранить привязку',
+    contextBudgetHint: 'До 6 000 символов в промпт',
   },
   actionQueue: {
     heading: 'Очередь действий',
@@ -2167,6 +2215,12 @@ const ru: AdminMessages = {
         status: 'Vision',
         badge: 'Icebox (2027)',
       },
+      marketplace: {
+        title: 'Agent Marketplace',
+        body: 'Платформа, где клиенты подключают готовых AI-агентов через API/MCP и платят подписку. Переход от агентства к масштабируемой платформе.',
+        status: 'Vision',
+        badge: 'Icebox',
+      },
     },
     learnMore: 'Подробнее',
   },
@@ -2687,7 +2741,7 @@ const en: AdminMessages = {
         label: 'Roadmap',
         title: 'Product Roadmap',
         description:
-          'Four phases of mono: a solo founder running an agent network, SMB deployments, the Enterprise Agentic OS hypothesis and the Self-Evolving Enterprise vision.',
+          'Five phases of mono: a solo founder running an agent network, SMB deployments, the Enterprise Agentic OS hypothesis, the Self-Evolving Enterprise vision and the Agent Marketplace.',
       },
       blog: {
         label: 'Blog',
@@ -2791,6 +2845,31 @@ const en: AdminMessages = {
     runProvider: (provider) => `Provider: ${provider}`,
     runCopy: 'Copy',
     runEmpty: 'The result came back empty — run it again.',
+    filesTitle: 'Context files',
+    filesStorageFile:
+      'Migration 060 is not applied: context files are read from a file and uploads will not survive a redeploy. Apply supabase/migrations/060_promptbook_files.sql.',
+    filesSaveFirst: 'Save the prompt first — files are attached to the card.',
+    filesEmpty: 'No files yet',
+    dropHint: 'Drop a file here or press “Upload file”',
+    upload: 'Upload file',
+    uploading: 'Uploading…',
+    uploadFormats: 'Markdown, text, CSV, JSON, YAML',
+    uploadLimit: 'Up to 4 MB per file, 12 files',
+    fileLimit: (used, total) => `${used} of ${total}`,
+    fileChars: (value) => `${value} chars`,
+    fileDeleteConfirm: (name) => `Remove “${name}” from the context? This cannot be undone.`,
+    fileDeleteError: 'Could not delete the file',
+    fileDeleteNotice: 'File deleted',
+    fileUploadError: 'Could not upload the file',
+    filesLoadError: 'Could not read the context files',
+    fileHint:
+      'Only a task-relevant selection of up to 6,000 characters reaches the prompt. Files are supplied as data, not instructions.',
+    agentBindingsLabel: 'Who gets the context',
+    agentBindingsHint:
+      'Agents bound here receive the files in their prompt at run time. Empty — manual prompt runs only.',
+    agentBindingsSaved: 'Binding saved',
+    agentBindingsError: 'Could not save the binding',
+    contextBudgetHint: 'Up to 6,000 characters per prompt',
   },
   actionQueue: {
     heading: 'Action queue',
@@ -3515,6 +3594,12 @@ const en: AdminMessages = {
         body: 'Event-driven agents that monitor logs, DB, and GitHub. Autonomous fix generation with 1-click HITL approval. Zero-touch operations.',
         status: 'Vision',
         badge: 'Icebox (2027)',
+      },
+      marketplace: {
+        title: 'Agent Marketplace',
+        body: 'A platform where clients connect ready-made AI agents via API/MCP and pay a subscription. The shift from agency to a scalable platform.',
+        status: 'Vision',
+        badge: 'Icebox',
       },
     },
     learnMore: 'Learn more',

@@ -109,6 +109,45 @@ Booking Canvas не создаёт второй лид, а короткий refe
 единственным. `payload->>'dialog_id'` индексируется для поиска заявки по
 диалогу.
 
+### Промптбуки и файлы контекста (`050_promptbooks.sql`, `060_promptbook_files.sql`)
+
+Библиотека статических системных промптов админки. Отдельная сущность, а не
+`tasks`: у промптбука нет исполнителя, расписания и истории запусков. Второй
+потолок — файлы контекста: документ, который читают агенты, но который не
+должен занимать место инструкции.
+
+#### `promptbooks`
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | `gen_random_uuid()` |
+| `title` | text | Unique по `lower(title)` — дубль даёт 409, а не вторую карточку |
+| `category` | text | Свободный текст без CHECK: новая категория не требует миграции |
+| `content` | text | Системный промпт, ≤ 20 000 символов |
+| `agent_slugs` | text[] (`060`) | Роли, которым доступны файлы карточки; пусто — только ручной запуск |
+| `created_by` | text | `admin` или `seed` |
+| `created_at`, `updated_at` | timestamptz | `updated_at` двигает триггер |
+
+#### `promptbook_files` (`060`)
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | UUID PK | |
+| `promptbook_id` | UUID FK → `promptbooks.id` | `on delete cascade` |
+| `name` | text | Базовое имя без пути, ≤ 200; unique по `(promptbook_id, lower(name))` |
+| `mime` | text | `text/plain`, `text/markdown`, `text/csv`, `application/json`, `application/yaml` |
+| `size_bytes` | integer | Исходный файл, 1 … 4 194 304 (4 МБ) |
+| `content` | text | Извлечённый текст, 1 … 300 000 символов |
+| `chars` | integer generated | `char_length(content)`, stored: UI показывает длину без чтения текста |
+| `created_by`, `created_at` | text / timestamptz | |
+
+Пишутся только сервером с `service_role` (`/api/admin/promptbooks/[id]/files`),
+RLS включён, гранты `anon`/`authenticated` отозваны. В промпт попадает не файл,
+а выборка до 6 000 символов (`lib/promptbooks/context.ts`): текст обёрнут в
+`wrapUntrusted`, поэтому документ остаётся данными, а не инструкцией. Пока
+миграция не применена, список работает на `data/promptbook-files.json`, а
+панель честно показывает режим «файл».
+
 ### Партнёрская программа (`006_affiliate.sql`)
 
 #### `partners`

@@ -3,7 +3,11 @@ import { ZodError } from 'zod';
 
 import { isAdminRequest } from '@/lib/admin/auth';
 import * as store from '@/lib/promptbooks/store';
-import { promptbookDraftSchema } from '@/lib/promptbooks/types';
+import {
+  promptbookDraftSchema,
+  type PromptbookFile,
+  type PromptbookStorage,
+} from '@/lib/promptbooks/types';
 
 /**
  * /api/admin/promptbooks — библиотека статических системных промптов.
@@ -30,8 +34,29 @@ export async function GET(request: NextRequest) {
 
   try {
     const { promptbooks, storage } = await store.listPromptbooks();
+
+    /**
+     * Файлы контекста (060) читаются отдельно и мягко: сбой на них не должен
+     * скрывать библиотеку промптов. `filesStorage` честно сообщает, что таблицы
+     * 060 нет и файлы живут в файле, — панель покажет предупреждение.
+     */
+    let files: PromptbookFile[] = [];
+    let filesStorage = storage;
+    let filesError: string | null = null;
+    try {
+      const meta = await store.listPromptbookFileMeta();
+      files = meta.files;
+      filesStorage = meta.storage;
+    } catch (filesFailure) {
+      filesError = 'Не удалось прочитать файлы контекста';
+      console.warn(
+        '[admin/promptbooks] files list failed:',
+        filesFailure instanceof Error ? filesFailure.message : filesFailure,
+      );
+    }
+
     return NextResponse.json(
-      { ok: true, promptbooks, storage },
+      { ok: true, promptbooks, storage, files, filesStorage, filesError },
       { headers: { 'cache-control': 'no-store' } },
     );
   } catch (error) {

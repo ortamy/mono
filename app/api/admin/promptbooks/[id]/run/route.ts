@@ -5,6 +5,7 @@ import { logAdminAction } from '@/lib/admin/audit';
 import { adminRequestLogin } from '@/lib/admin/auth';
 import { wrapUntrusted } from '@/lib/ai-guard';
 import { callAgentText } from '@/lib/agents/llm';
+import { buildPromptbookFileContext } from '@/lib/promptbooks/context';
 import * as store from '@/lib/promptbooks/store';
 import { promptbookRunSchema, type Promptbook } from '@/lib/promptbooks/types';
 
@@ -24,8 +25,10 @@ import { promptbookRunSchema, type Promptbook } from '@/lib/promptbooks/types';
  *
  * Стоимость. Один вызов модели на нажатие кнопки: лимит длины входа (4 000) и
  * выхода (20 000 символов) не даёт случайно вставить документ и сжечь бюджет.
- * В журнал пишутся длины и провайдер, но не текст: материал может содержать
- * данные клиента.
+ * Файлы контекста карточки (060) добавляются отдельным блоком данных с
+ * собственным потолком 6 000 символов — они не расширяют пользовательский
+ * ввод, а заменяют его продолжение фактами из документа. В журнал пишутся
+ * длины и провайдер, но не текст: материал может содержать данные клиента.
  */
 
 export const runtime = 'nodejs';
@@ -71,9 +74,20 @@ export async function POST(request: NextRequest, { params }: Params) {
 
   const input = parsed.data.input;
   try {
+    /**
+     * Файлы контекста карточки (060). Они уходят отдельным блоком данных перед
+     * материалом: модель видит и документ, и запрос, но не путает их с
+     * системным промптом. Отбор ограничен бюджетом внутри сборщика, поэтому
+     * большой файл не раздувает запрос.
+     */
+    const fileContext = await buildPromptbookFileContext(promptbook.id, input);
+    const userBlock = [fileContext.block, wrapUntrusted('REQUEST', input)]
+      .filter(Boolean)
+      .join('\n\n');
+
     const result = await callAgentText({
       system: promptbook.content,
-      user: wrapUntrusted('REQUEST', input),
+      user: userBlock,
       // Ниже стандартных 0.6: перевод в ценность должен быть устойчивым, а не
       // креативным — иначе два запуска дадут разные цифры и разные выводы.
       temperature: 0.4,
@@ -88,6 +102,9 @@ export async function POST(request: NextRequest, { params }: Params) {
       details: {
         title: promptbook.title,
         inputChars: input.length,
+        // Только длины: текст файла — данные администратора, в журнал он не идёт.
+        files: fileContext.files,
+        fileChars: fileContext.chars,
         outputChars: result.text.length,
         provider: result.provider,
       },

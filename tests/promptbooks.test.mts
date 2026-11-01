@@ -61,6 +61,15 @@ try {
   check('panel buttons do not wrap', panel.includes('whitespace-nowrap'));
   check('panel uses only agentos tokens', !/#[0-9a-fA-F]{3,8}/.test(panel) && !/dark:/.test(panel));
 
+  // Файлы контекста (060): загрузка, удаление и привязка ролей — в той же панели.
+  check('panel uploads context files', panel.includes('uploadAdminPromptbookFile'));
+  check('panel deletes context files', panel.includes('deleteAdminPromptbookFile'));
+  check('panel binds agents to the context', panel.includes('updateAdminPromptbookAgents'));
+  check('panel has a file input', panel.includes('type="file"'));
+  check('panel accepts drag and drop', panel.includes('onDrop'));
+  check('panel shows the context files section', panel.includes('t.promptbooks.filesTitle'));
+  check('panel warns when files live in the file fallback', panel.includes('t.promptbooks.filesStorageFile'));
+
   /* --------------------------------- API ---------------------------------- */
 
   const routes = [
@@ -88,11 +97,45 @@ try {
   check('run caps the provider timeout budget', runRoute.includes('maxDuration'));
   check('run audits the launch without the prompt text', runRoute.includes('promptbook_run'));
 
+  /**
+   * Файлы контекста (060). Три инварианта: роуты закрыты сессией, загрузка не
+   * притворяется парсером PDF/DOCX, а бинарь отсекается до записи в базу.
+   */
+  const fileRoutes = [
+    'app/api/admin/promptbooks/[id]/files/route.ts',
+    'app/api/admin/promptbooks/[id]/files/[fileId]/route.ts',
+  ];
+  const missingFileRoutes = fileRoutes.filter((route) => !existsSync(new URL(`../${route}`, import.meta.url)));
+  check('file routes exist', missingFileRoutes.length === 0, missingFileRoutes.join(', '));
+  for (const route of fileRoutes) {
+    const source = read(route);
+    check(`file route requires an admin session: ${route}`, source.includes('adminRequestLogin'));
+    check(`file route sets no-store: ${route}`, source.includes('no-store'));
+  }
+
+  const uploadRoute = read(fileRoutes[0]);
+  check('upload lists the supported text formats', uploadRoute.includes('.md, .txt, .csv, .json, .yml или .yaml'));
+  check('upload rejects PDF explicitly', uploadRoute.includes('PDF и DOCX пока не читаются'));
+  check('upload decodes UTF-8 and rejects binaries', uploadRoute.includes('TextDecoder') && uploadRoute.includes('buffer.includes(0)'));
+  check('upload never writes file content to the audit log', !uploadRoute.includes('content:') || !uploadRoute.includes('details: { content'));
+  check(
+    'delete passes both the promptbook and the file id',
+    read(fileRoutes[1]).includes('deletePromptbookFile(id, fileId)'),
+  );
+  check('run injects the promptbook context block', runRoute.includes('fileContext.block'));
+  check('run audits file lengths, not file text', runRoute.includes('fileChars'));
+
   /* ------------------------------ типы/стор -------------------------------- */
 
   const types = read('lib/promptbooks/types.ts');
   check('content limit mirrors the DB check', types.includes('20_000'));
   check('run input limit exists', types.includes('4_000'));
+  check('file text limit mirrors the 060 check', types.includes('PROMPTBOOK_FILE_TEXT_MAX = 300_000'));
+  check('file size limit mirrors the 060 check', types.includes('PROMPTBOOK_FILE_MAX_BYTES = 4 * 1024 * 1024'));
+  check('file count limit exists', types.includes('PROMPTBOOK_FILES_MAX = 12'));
+  check('file schema exists', types.includes('promptbookFileSchema'));
+  check('agent binding schema is strict', types.includes('promptbookAgentsSchema') && types.includes('.strict()'));
+  check('file names are stripped of paths', types.includes('normalizeFileName'));
   check(
     'draft schema trims and requires a title',
     types.includes('promptbookDraftSchema') &&
@@ -112,6 +155,26 @@ try {
   check(
     'store seeds the marketing matrix from its own module',
     store.includes('MARKETING_MATRIX_TITLE') && store.includes('MARKETING_MATRIX_CONTENT'),
+  );
+
+  // Файлы контекста (060): стор обязан уметь их создавать, удалять и привязывать.
+  check('store creates context files', store.includes('createPromptbookFile'));
+  check('store deletes context files', store.includes('deletePromptbookFile'));
+  check('store binds agents to promptbooks', store.includes('setPromptbookAgents'));
+  check('store finds promptbooks for an agent', store.includes('listPromptbooksForAgent'));
+  check('store keeps agent_slugs when the column is missing', store.includes('isMissingColumn'));
+  check('store reports the 060 migration when the column is absent', store.includes('PromptbookMigrationError'));
+  check('store writes context files to a file fallback', store.includes('promptbook-files.json'));
+
+  // Контекст: бюджет, обёртка и отбор живут в отдельном модуле.
+  const context = read('lib/promptbooks/context.ts');
+  check('context module exists', existsSync(new URL('../lib/promptbooks/context.ts', import.meta.url)));
+  check('context caps the prompt budget at 6000 chars', context.includes('FILE_CONTEXT_MAX_CHARS = 6_000'));
+  check('context wraps files as untrusted data', context.includes("wrapUntrusted('KNOWLEDGE_FILE'"));
+  check('context is wired into the agent prompt builder', read('lib/agents/executive.ts').includes('withKnowledgeFileContext'));
+  check(
+    'context is wired into the promptbook run route',
+    read('app/api/admin/promptbooks/[id]/run/route.ts').includes('buildPromptbookFileContext'),
   );
 
   /* ------------------------------- миграция -------------------------------- */
@@ -273,6 +336,35 @@ try {
     read('supabase/migrations/042_migration_guardian.sql').includes('058_marketing_matrix_promptbook'),
   );
 
+  /* --------------------------- файлы контекста (060) ----------------------- */
+
+  const filesMigration = 'supabase/migrations/060_promptbook_files.sql';
+  check('Migration 060 exists', existsSync(new URL(`../${filesMigration}`, import.meta.url)));
+  const sql060 = read(filesMigration);
+  check(
+    'migration 060 creates the promptbook_files table',
+    sql060.includes('create table if not exists public.promptbook_files'),
+  );
+  check(
+    'migration 060 links files to the card with cascade',
+    sql060.includes('references public.promptbooks(id) on delete cascade'),
+  );
+  check('migration 060 caps the extracted text', sql060.includes('char_length(content) between 1 and 300000'));
+  check('migration 060 caps the raw file size', sql060.includes('size_bytes between 1 and 4194304'));
+  check('migration 060 makes names unique per card', sql060.includes('promptbook_files_name_key'));
+  check('migration 060 adds agent bindings', sql060.includes('add column if not exists agent_slugs text[]'));
+  check('migration 060 enables RLS', sql060.includes('alter table public.promptbook_files enable row level security'));
+  check('migration 060 revokes browser access', sql060.includes('revoke all on public.promptbook_files from anon, authenticated'));
+  check('migration 060 grants service_role', sql060.includes('grant all on public.promptbook_files to service_role'));
+  check(
+    'migration 060 self-records in applied_migrations',
+    sql060.includes("'060', '060_promptbook_files'"),
+  );
+  check(
+    'guardian ledger lists 060',
+    read('supabase/migrations/042_migration_guardian.sql').includes('060_promptbook_files'),
+  );
+
   /* -------------------------------- словари -------------------------------- */
 
   const ru = adminMessages('ru');
@@ -295,6 +387,8 @@ try {
     ru.promptbooks.run,
     ru.promptbooks.runSubmit,
     ru.promptbooks.delete,
+    ru.promptbooks.upload,
+    ru.promptbooks.uploading,
   ];
   const enButtons = [
     en.promptbooks.newPrompt,
@@ -305,6 +399,8 @@ try {
     en.promptbooks.run,
     en.promptbooks.runSubmit,
     en.promptbooks.delete,
+    en.promptbooks.upload,
+    en.promptbooks.uploading,
   ];
   check(
     'RU button labels stay within two words',
@@ -323,11 +419,28 @@ try {
       ru.promptbooks.copyError.length > 0 &&
       en.promptbooks.copyError.length > 0,
   );
+  check(
+    'files copy is complete in both languages',
+    ru.promptbooks.filesTitle.length > 0 &&
+      en.promptbooks.filesTitle.length > 0 &&
+      ru.promptbooks.filesStorageFile.includes('060') &&
+      en.promptbooks.filesStorageFile.includes('060'),
+  );
+  check(
+    'file upload label fits the two-word rule',
+    ru.promptbooks.upload.trim().split(/\s+/).length <= 2 &&
+      en.promptbooks.upload.trim().split(/\s+/).length <= 2,
+    `${ru.promptbooks.upload} / ${en.promptbooks.upload}`,
+  );
 
   /* --------------------------------- гейт ---------------------------------- */
 
   const pkg = JSON.parse(read('package.json')) as { scripts?: Record<string, string> };
   check('promptbooks test is part of npm test', (pkg.scripts?.test ?? '').includes('tests/promptbooks.test.mts'));
+  check(
+    'promptbook context test is part of npm test',
+    (pkg.scripts?.test ?? '').includes('tests/promptbook-context.test.mts'),
+  );
 } catch (error) {
   fail++;
   console.log('FAIL unexpected', error);

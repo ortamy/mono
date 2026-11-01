@@ -35,7 +35,12 @@ import type { MigrationStatus } from '@/lib/agents/tools/migration-checker';
 import type { OutreachRunStats } from '@/lib/outreach/admin-run';
 import type { Project, ProjectStatus, ProjectType, Retainer, RetainerStatus } from '@/lib/types';
 // Только тип: контракт промптбуков, без импорта zod в клиентский бандл.
-import type { Promptbook, PromptbookDraft, PromptbookStorage } from '@/lib/promptbooks/types';
+import type {
+  Promptbook,
+  PromptbookDraft,
+  PromptbookFile,
+  PromptbookStorage,
+} from '@/lib/promptbooks/types';
 
 /**
  * Клиентский слой админки: только вызовы /api/admin/*.
@@ -1220,28 +1225,81 @@ export async function deleteAdminRetainer(id: string): Promise<{ ok: boolean; er
 /* Промптбуки (миграция 050)                                                  */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * POST multipart: загрузка файла — единственное место, где тело запроса не
+ * JSON. Content-Type не ставим руками: браузер обязан сам добавить boundary,
+ * иначе сервер не разберёт formData.
+ */
+async function uploadForm<T>(path: string, form: FormData): Promise<RequestResult<T>> {
+  let response: Response;
+  try {
+    response = await fetch(adminApiUrl(path), {
+      method: 'POST',
+      body: form,
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+  } catch {
+    return { kind: 'offline' };
+  }
+
+  if (response.status === 404 || response.status === 405 || response.status === 501) {
+    return { kind: 'offline' };
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) return { kind: 'offline' };
+
+  const payload = (await response.json().catch(() => ({}))) as { error?: string };
+  if (!response.ok) {
+    return { kind: 'error', status: response.status, error: payload.error || 'Не удалось загрузить файл' };
+  }
+  return { kind: 'ok', data: payload as T };
+}
+
 export type AdminPromptbooksResult =
-  | { ok: true; promptbooks: Promptbook[]; storage: PromptbookStorage }
+  | {
+      ok: true;
+      promptbooks: Promptbook[];
+      storage: PromptbookStorage;
+      /** Файлы контекста без текста (миграция 060). */
+      files: PromptbookFile[];
+      /** Режим хранения файлов: может отличаться от `storage` до миграции 060. */
+      filesStorage: PromptbookStorage;
+      /** Не удалось прочитать файлы — библиотека при этом работает. */
+      filesError: string | null;
+    }
   | { ok: false; error: string; status?: number; unavailable?: boolean };
 
 /**
- * Список промптов и режим хранения.
+ * Список промптов, режим хранения и метаданные файлов контекста.
  *
  * `storage: 'file'` означает, что таблицы `promptbooks` ещё нет и панель
  * работает на файловом fallback: UI обязан предупредить, что правки не
- * переживут редеплой, пока не применена миграция 050.
+ * переживут редеплой, пока не применена миграция 050. `filesStorage` — то же
+ * самое для 060: карточки могут жить в базе, а файлы ещё в файле.
  */
 export async function fetchAdminPromptbooks(): Promise<AdminPromptbooksResult> {
   const result = await request<{
     ok: true;
     promptbooks: Promptbook[];
     storage: PromptbookStorage;
+    files: PromptbookFile[];
+    filesStorage: PromptbookStorage;
+    filesError?: string | null;
   }>('/promptbooks', 'GET');
   if (result.kind === 'offline') {
     return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
-  return { ok: true, promptbooks: result.data.promptbooks, storage: result.data.storage };
+  return {
+    ok: true,
+    promptbooks: result.data.promptbooks,
+    storage: result.data.storage,
+    files: result.data.files ?? [],
+    filesStorage: result.data.filesStorage ?? result.data.storage,
+    filesError: result.data.filesError ?? null,
+  };
 }
 
 export type AdminPromptbookResult =
@@ -1299,4 +1357,67 @@ export async function runAdminPromptbook(
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, output: result.data.output, provider: result.data.provider };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Файлы контекста промптбуков (миграция 060)                                 */
+/* -------------------------------------------------------------------------- */
+
+export type AdminPromptbookFileResult =
+  | { ok: true; file: PromptbookFile }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Загрузка документа к карточке. Тело — `FormData` с полем `file`; имя файла
+ * браузер отдаёт в `File.name`, сервер его нормализует и проверяет формат.
+ */
+export async function uploadAdminPromptbookFile(
+  promptbookId: string,
+  file: File,
+): Promise<AdminPromptbookFileResult> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+
+  const result = await uploadForm<{ ok: true; file: PromptbookFile }>(
+    `/promptbooks/${encodeURIComponent(promptbookId)}/files`,
+    form,
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, file: result.data.file };
+}
+
+export async function deleteAdminPromptbookFile(
+  promptbookId: string,
+  fileId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const result = await request<{ ok: true }>(
+    `/promptbooks/${encodeURIComponent(promptbookId)}/files/${encodeURIComponent(fileId)}`,
+    'DELETE',
+  );
+  if (result.kind === 'offline') return { ok: false, error: 'API админки недоступен.' };
+  if (result.kind === 'error') return { ok: false, error: result.error };
+  return { ok: true };
+}
+
+/**
+ * Привязка ролей: тот же PATCH, что у текста, но телом `{ agentSlugs }`.
+ * `null` при успехе не бывает — возвращается обновлённая карточка.
+ */
+export async function updateAdminPromptbookAgents(
+  id: string,
+  agentSlugs: string[],
+): Promise<AdminPromptbookResult> {
+  const result = await request<{ ok: true; promptbook: Promptbook }>(
+    `/promptbooks/${encodeURIComponent(id)}`,
+    'PATCH',
+    { agentSlugs },
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, promptbook: result.data.promptbook };
 }

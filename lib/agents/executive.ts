@@ -1,5 +1,8 @@
 import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 import { buildCroBriefing } from '@/lib/cro/fetcher';
+// Файлы контекста промптбуков (060): один общий блок на все роли, см. конец
+// `buildPromptWithLiveData`. Импорт только серверный — модуль читает стор.
+import { withKnowledgeFileContext } from '@/lib/promptbooks/context';
 
 import { isLifecycleAgentSlug } from './action-types';
 import { buildCroPrompt, CRO_MAX_TOKENS, REVENUE_GUARDIAN_SLUG } from './cro';
@@ -600,7 +603,7 @@ interface LlmRequest {
  * Функция экспортирована для теста: проверяем, что executive-роли получают
  * цифры, а остальные — нет.
  */
-export async function buildPromptWithLiveData(
+async function buildBasePromptWithLiveData(
   agent: Agent,
   task: Task | null,
   tenant?: AgentTenant | null,
@@ -778,6 +781,25 @@ export async function buildPromptWithLiveData(
   }
 
   return request;
+}
+
+/**
+ * Промпт агента: живые данные из `buildBasePromptWithLiveData` плюс файлы
+ * контекста промптбуков (миграция 060).
+ *
+ * Блок файлов добавляется последним и только если карточки привязаны к роли
+ * (`agent_slugs`). Отбор и бюджет — в `lib/promptbooks/context.ts`: до 6 000
+ * символов, обёрнутых в `wrapUntrusted`. Без привязки промпт не меняется.
+ * Ошибка чтения файлов не роняет запуск — контекст необязателен, как и все
+ * остальные источники выше.
+ */
+export async function buildPromptWithLiveData(
+  agent: Agent,
+  task: Task | null,
+  tenant?: AgentTenant | null,
+): Promise<LlmRequest> {
+  const request = await buildBasePromptWithLiveData(agent, task, tenant);
+  return withKnowledgeFileContext(agent, task, request);
 }
 
 /** Сайт клиента как источник фактов для администратора 24/7. */

@@ -14,9 +14,16 @@ import {
   SOCIAL_STRATEGY_TITLE,
 } from './social-strategy';
 import {
+  PROMPTBOOK_FILES_MAX,
+  mimeForFileName,
+  normalizeAgentSlugs,
   normalizeCategory,
+  normalizeFileName,
   type Promptbook,
   type PromptbookDraft,
+  type PromptbookFile,
+  type PromptbookFileDraft,
+  type PromptbookFileMime,
   type PromptbookStorage,
 } from './types';
 
@@ -38,6 +45,12 @@ import {
 
 const DATA_DIR = process.env.MONO_PROMPTBOOKS_STORE_DIR || join(process.cwd(), 'data');
 const FILE = join(DATA_DIR, 'promptbooks.json');
+/**
+ * Файлы контекста в файловом режиме (060): отдельный JSON, а не поле в
+ * `promptbooks.json`. Причина та же, что и у отдельной таблицы в базе: список
+ * карточек не должен тянуть 300 КБ текста на каждое чтение.
+ */
+const FILES_FILE = join(DATA_DIR, 'promptbook-files.json');
 
 /** Тот же текст, что в сиде миграции 050: правки синхронизируются в двух местах. */
 const BUSINESS_VALUE_TRANSLATOR = `Ты — Business Value Translator. Переводи описание фичи, продукта или навыка на язык бизнес-ценности: что это меняет в деньгах, времени и рисках для владельца бизнеса.
@@ -103,6 +116,36 @@ export class PromptbookConflictError extends Error {
   }
 }
 
+/** Два файла с одним именем в одной карточке: 409, как у промпта. */
+export class PromptbookFileConflictError extends Error {
+  constructor(message = 'Файл с таким именем уже прикреплён') {
+    super(message);
+    this.name = 'PromptbookFileConflictError';
+  }
+}
+
+/** Потолок файлов на карточку: 409 с инструкцией удалить лишние. */
+export class PromptbookFileLimitError extends Error {
+  constructor(message = `К промптбуку можно прикрепить не больше ${PROMPTBOOK_FILES_MAX} файлов`) {
+    super(message);
+    this.name = 'PromptbookFileLimitError';
+  }
+}
+
+/**
+ * Колонка `agent_slugs` не создана: миграция 060 не применена. Это не повод
+ * молча писать в файл (карточки живут в Supabase): админ должен увидеть
+ * конкретную инструкцию, а не «сохранено», которое не сохранилось.
+ */
+export class PromptbookMigrationError extends Error {
+  constructor(
+    message = 'Миграция 060 не применена: привязка ролей недоступна. Выполните supabase/migrations/060_promptbook_files.sql.',
+  ) {
+    super(message);
+    this.name = 'PromptbookMigrationError';
+  }
+}
+
 /* -------------------------------------------------------------------------- */
 /* Файловый слой                                                              */
 /* -------------------------------------------------------------------------- */
@@ -111,7 +154,14 @@ function readJsonArray(file: string): Promptbook[] {
   try {
     if (!existsSync(file)) return [];
     const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    return Array.isArray(parsed) ? (parsed as Promptbook[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    // Старые файлы писались до 060: `agentSlugs` в них нет. Нормализация при
+    // чтении, а не миграция JSON, — иначе первое же чтение упало бы на
+    // отсутствующем поле.
+    return (parsed as Promptbook[]).map((row) => ({
+      ...row,
+      agentSlugs: normalizeAgentSlugs(row.agentSlugs),
+    }));
   } catch {
     return [];
   }
@@ -133,6 +183,7 @@ function ensureFilePromptbooks(): Promptbook[] {
       title: draft.title,
       category: normalizeCategory(draft.category),
       content: draft.content,
+      agentSlugs: [] as string[],
       createdBy: 'seed',
       createdAt: now,
       updatedAt: now,
@@ -149,6 +200,66 @@ function findFileTitle(rows: Promptbook[], title: string, exceptId?: string): bo
 }
 
 /* -------------------------------------------------------------------------- */
+/* Файлы контекста: файловый слой (060)                                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Строка файлового JSON. Текст живёт в `content`; наружу (в список панели) он
+ * не отдаётся — только через `getPromptbookFilesWithContent`.
+ */
+interface PromptbookFileRecord extends PromptbookFile {
+  content: string;
+  createdBy: string;
+}
+
+function readFileRecords(): PromptbookFileRecord[] {
+  try {
+    if (!existsSync(FILES_FILE)) return [];
+    const parsed: unknown = JSON.parse(readFileSync(FILES_FILE, 'utf8'));
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as PromptbookFileRecord[]).filter(
+      (row) =>
+        row &&
+        typeof row.id === 'string' &&
+        typeof row.promptbookId === 'string' &&
+        typeof row.name === 'string' &&
+        typeof row.content === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeFileRecords(rows: PromptbookFileRecord[]): void {
+  mkdirSync(dirname(FILES_FILE), { recursive: true });
+  const temp = `${FILES_FILE}.tmp`;
+  writeFileSync(temp, `${JSON.stringify(rows, null, 2)}\n`, 'utf8');
+  renameSync(temp, FILES_FILE);
+}
+
+function toFileMeta(record: PromptbookFileRecord): PromptbookFile {
+  return {
+    id: record.id,
+    promptbookId: record.promptbookId,
+    name: record.name,
+    mime: record.mime,
+    sizeBytes: record.sizeBytes,
+    chars: record.content.length,
+    createdAt: record.createdAt,
+  };
+}
+
+function findFileRecord(rows: PromptbookFileRecord[], promptbookId: string, name: string, exceptId?: string): boolean {
+  const needle = name.trim().toLowerCase();
+  return rows.some(
+    (row) =>
+      row.id !== exceptId &&
+      row.promptbookId === promptbookId &&
+      row.name.trim().toLowerCase() === needle,
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /* Supabase                                                                   */
 /* -------------------------------------------------------------------------- */
 
@@ -157,6 +268,11 @@ interface PromptbookRow {
   title: string;
   category: string;
   content: string;
+  /**
+   * Появилась в 060. Читается `select('*')` и без миграции приходит
+   * `undefined` — тогда считаем, что ролей нет, и не роняем список.
+   */
+  agent_slugs?: string[] | null;
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -168,9 +284,32 @@ function mapRow(row: PromptbookRow): Promptbook {
     title: row.title,
     category: row.category,
     content: row.content,
+    agentSlugs: normalizeAgentSlugs(row.agent_slugs),
     createdBy: row.created_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+interface PromptbookFileRow {
+  id: string;
+  promptbook_id: string;
+  name: string;
+  mime: PromptbookFileMime;
+  size_bytes: number;
+  chars: number;
+  created_at: string;
+}
+
+function mapFileRow(row: PromptbookFileRow): PromptbookFile {
+  return {
+    id: row.id,
+    promptbookId: row.promptbook_id,
+    name: row.name,
+    mime: row.mime,
+    sizeBytes: row.size_bytes,
+    chars: row.chars,
+    createdAt: row.created_at,
   };
 }
 
@@ -190,6 +329,22 @@ function isDuplicateTitle(error: { code?: string; message?: string } | null): bo
   if (!error) return false;
   if (error.code === '23505') return true;
   return /duplicate key|promptbooks_title_lower_key/i.test(error.message ?? '');
+}
+
+/**
+ * `true`, если Postgres ответил «такой колонки нет» (42703). Отдельно от
+ * `isMissingTable`: таблица `promptbooks` есть, а `agent_slugs` из 060 — нет.
+ */
+function isMissingColumn(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  if (error.code === '42703') return true;
+  return /column .* does not exist|schema cache.*column/i.test(error.message ?? '');
+}
+
+function isDuplicateFileName(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  if (error.code === '23505') return true;
+  return /duplicate key|promptbook_files_name_key/i.test(error.message ?? '');
 }
 
 /* -------------------------------------------------------------------------- */
@@ -271,6 +426,7 @@ export async function createPromptbook(input: PromptbookDraft): Promise<Promptbo
     title: draft.title,
     category: draft.category,
     content: draft.content,
+    agentSlugs: [],
     createdBy: 'admin',
     createdAt: now,
     updatedAt: now,
@@ -342,5 +498,273 @@ export async function deletePromptbook(id: string): Promise<boolean> {
   const rows = ensureFilePromptbooks();
   const remaining = rows.filter((row) => row.id !== id);
   writeJsonArray(FILE, remaining);
+  // В базе файлы удаляет `on delete cascade` (060); в файловом режиме каскада
+  // нет, поэтому чистим явно — иначе осиротевшие записи всплывут при повторном
+  // создании карточки с тем же id (его не бывает) и просто копятся в JSON.
+  writeFileRecords(readFileRecords().filter((record) => record.promptbookId !== id));
   return remaining.length !== rows.length;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Файлы контекста (060)                                                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Метаданные всех файлов — для панели. Текст не читается: список карточек
+ * должен оставаться лёгким даже с десятком документов на каждой.
+ *
+ * `storage` отдельный от `listPromptbooks`: миграция 050 может быть применена,
+ * а 060 — ещё нет. Тогда карточки живут в базе, а файлы — в файле, и UI обязан
+ * сказать это честно, а не молча потерять загрузку.
+ */
+export async function listPromptbookFileMeta(): Promise<{
+  files: PromptbookFile[];
+  storage: PromptbookStorage;
+}> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (client) {
+      const { data, error } = await client
+        .from('promptbook_files')
+        .select('id, promptbook_id, name, mime, size_bytes, chars, created_at')
+        .order('created_at', { ascending: true });
+      if (!error) {
+        return {
+          files: ((data || []) as PromptbookFileRow[]).map(mapFileRow),
+          storage: 'supabase',
+        };
+      }
+      if (!isMissingTable(error)) {
+        throw new Error(`promptbook files read failed: ${error.message}`);
+      }
+      console.warn(
+        '[promptbooks] promptbook_files is missing, using file fallback — выполните supabase/migrations/060_promptbook_files.sql',
+      );
+    }
+  }
+
+  return { files: readFileRecords().map(toFileMeta), storage: 'file' };
+}
+
+/**
+ * Полные тексты файлов выбранных карточек — единственный путь, которым текст
+ * попадает в промпт. Возвращает `[]`, если файлов нет.
+ */
+export async function getPromptbookFilesWithContent(
+  promptbookIds: readonly string[],
+): Promise<{ id: string; name: string; content: string }[]> {
+  const ids = new Set(promptbookIds.filter((id) => typeof id === 'string' && id.length > 0));
+  if (ids.size === 0) return [];
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (client) {
+      const { data, error } = await client
+        .from('promptbook_files')
+        .select('id, promptbook_id, name, content')
+        .in('promptbook_id', Array.from(ids))
+        .order('created_at', { ascending: true });
+      if (!error) {
+        return ((data || []) as { id: string; name: string; content: string }[]).map((row) => ({
+          id: row.id,
+          name: row.name,
+          content: row.content,
+        }));
+      }
+      if (!isMissingTable(error)) {
+        throw new Error(`promptbook files content read failed: ${error.message}`);
+      }
+      console.warn('[promptbooks] promptbook_files is missing on content read, using the file fallback');
+    }
+  }
+
+  return readFileRecords()
+    .filter((record) => ids.has(record.promptbookId))
+    .map((record) => ({ id: record.id, name: record.name, content: record.content }));
+}
+
+/**
+ * Прикрепить файл. `null` — карточки нет (роут отдаст 404), конфликт и потолок
+ * — отдельными классами, чтобы UI показал их текстом, а не 500.
+ */
+export async function createPromptbookFile(
+  promptbookId: string,
+  draft: PromptbookFileDraft,
+): Promise<PromptbookFile | null> {
+  const name = normalizeFileName(draft.name);
+  const mime = draft.mime ?? mimeForFileName(name);
+  if (!name || !mime) return null;
+
+  const content = draft.content.replace(/\r\n?/g, '\n').trim();
+  if (!content) return null;
+  const sizeBytes = Math.max(1, Math.round(draft.sizeBytes ?? Buffer.byteLength(content, 'utf8')));
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (client) {
+      const existing = await listPromptbookFileMeta();
+      if (existing.storage === 'supabase') {
+        const forCard = existing.files.filter((file) => file.promptbookId === promptbookId);
+        if (forCard.length >= PROMPTBOOK_FILES_MAX) throw new PromptbookFileLimitError();
+        if (
+          forCard.some((file) => file.name.trim().toLowerCase() === name.trim().toLowerCase())
+        ) {
+          throw new PromptbookFileConflictError();
+        }
+
+        const { data, error } = await client
+          .from('promptbook_files')
+          .insert({
+            promptbook_id: promptbookId,
+            name,
+            mime,
+            size_bytes: sizeBytes,
+            content,
+            created_by: 'admin',
+          })
+          .select('id, promptbook_id, name, mime, size_bytes, chars, created_at')
+          .single();
+        if (!error) return mapFileRow(data as PromptbookFileRow);
+        if (isDuplicateFileName(error)) throw new PromptbookFileConflictError();
+        if (!isMissingTable(error)) {
+          throw new Error(`promptbook file insert failed: ${error.message}`);
+        }
+        console.warn(
+          '[promptbooks] promptbook_files is missing on insert, writing to the file fallback',
+        );
+      }
+    }
+  }
+
+  const records = readFileRecords();
+  const forCard = records.filter((record) => record.promptbookId === promptbookId);
+  if (forCard.length >= PROMPTBOOK_FILES_MAX) throw new PromptbookFileLimitError();
+  if (findFileRecord(records, promptbookId, name)) throw new PromptbookFileConflictError();
+
+  const now = new Date().toISOString();
+  const record: PromptbookFileRecord = {
+    id: randomUUID(),
+    promptbookId,
+    name,
+    mime,
+    sizeBytes,
+    chars: content.length,
+    createdAt: now,
+    content,
+    createdBy: 'admin',
+  };
+  writeFileRecords([...records, record]);
+  return toFileMeta(record);
+}
+
+/** Удалить файл и вернуть его метаданные (для журнала аудита). */
+export async function deletePromptbookFile(
+  promptbookId: string,
+  fileId: string,
+): Promise<PromptbookFile | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (client) {
+      const { data, error } = await client
+        .from('promptbook_files')
+        .delete()
+        .eq('id', fileId)
+        .eq('promptbook_id', promptbookId)
+        .select('id, promptbook_id, name, mime, size_bytes, chars, created_at')
+        .maybeSingle();
+      if (!error) return data ? mapFileRow(data as PromptbookFileRow) : null;
+      if (!isMissingTable(error)) {
+        throw new Error(`promptbook file delete failed: ${error.message}`);
+      }
+      console.warn('[promptbooks] promptbook_files is missing on delete, using the file fallback');
+    }
+  }
+
+  const records = readFileRecords();
+  const target = records.find(
+    (record) => record.id === fileId && record.promptbookId === promptbookId,
+  );
+  if (!target) return null;
+  writeFileRecords(records.filter((record) => record.id !== fileId));
+  return toFileMeta(target);
+}
+
+/**
+ * Привязать роли к карточке. В базе это `agent_slugs` (060); если колонки нет,
+ * честно бросаем `PromptbookMigrationError` — писать «сохранено» в файл, пока
+ * карточки живут в Supabase, было бы ложью.
+ */
+export async function setPromptbookAgents(id: string, slugs: string[]): Promise<Promptbook | null> {
+  const agentSlugs = normalizeAgentSlugs(slugs);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (client) {
+      const { data, error } = await client
+        .from('promptbooks')
+        .update({ agent_slugs: agentSlugs, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select('*')
+        .maybeSingle();
+      if (!error) return data ? mapRow(data as PromptbookRow) : null;
+      if (isMissingColumn(error)) throw new PromptbookMigrationError();
+      if (!isMissingTable(error)) {
+        throw new Error(`promptbook agents update failed: ${error.message}`);
+      }
+      console.warn('[promptbooks] table is missing on agents update, writing to the file fallback');
+    }
+  }
+
+  const rows = ensureFilePromptbooks();
+  const index = rows.findIndex((row) => row.id === id);
+  if (index === -1) return null;
+  const merged: Promptbook = {
+    ...rows[index],
+    agentSlugs,
+    updatedAt: new Date().toISOString(),
+  };
+  rows[index] = merged;
+  writeJsonArray(FILE, rows);
+  return merged;
+}
+
+/**
+ * Карточки, привязанные к роли. Функция не бросает: это необязательный
+ * источник контекста, и упавшая привязка не должна ронять запуск агента —
+ * промпт соберётся без файлов, причина уйдёт в лог.
+ */
+export async function listPromptbooksForAgent(slug: string): Promise<Promptbook[]> {
+  const needle = typeof slug === 'string' ? slug.trim().toLowerCase() : '';
+  if (!needle) return [];
+
+  try {
+    if (await isSupabaseReady()) {
+      const client = serviceClient();
+      if (client) {
+        const { data, error } = await client
+          .from('promptbooks')
+          .select('*')
+          .contains('agent_slugs', [needle])
+          .order('created_at', { ascending: false });
+        if (!error) return ((data || []) as PromptbookRow[]).map(mapRow);
+        if (isMissingColumn(error)) {
+          console.warn(
+            '[promptbooks] agent_slugs is missing — выполните supabase/migrations/060_promptbook_files.sql; агенты запускаются без файлов контекста',
+          );
+          return [];
+        }
+        if (!isMissingTable(error)) {
+          throw new Error(`promptbooks by agent read failed: ${error.message}`);
+        }
+      }
+    }
+
+    return ensureFilePromptbooks().filter((promptbook) => promptbook.agentSlugs.includes(needle));
+  } catch (error) {
+    console.warn(
+      '[promptbooks] agent promptbook lookup failed:',
+      error instanceof Error ? error.message.slice(0, 200) : error,
+    );
+    return [];
+  }
 }
