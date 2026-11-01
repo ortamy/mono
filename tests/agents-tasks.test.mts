@@ -363,6 +363,21 @@ try {
       translatorPrompt?.user.includes('business-focused bullet points'),
   );
 
+  // Роль пишет английские буллеты, а не русский отчёт: без отдельной ветки
+  // общий системный блок требовал бы «Пиши на русском» и `## Сводка`,
+  // перебивая инструкцию задачи.
+  check(
+    'value-translator prompt is English bullets, not a Russian report',
+    Boolean(translatorPrompt) &&
+      translatorPrompt?.system.includes('Write in English') &&
+      translatorPrompt?.system.includes('exactly 3 punchy bullet points') &&
+      translatorPrompt?.system.includes('So What?') &&
+      translatorPrompt?.system.includes('clinic owner or agency CEO') &&
+      !translatorPrompt?.system.includes('Структура отчёта') &&
+      !translatorPrompt?.system.includes('Пиши на русском') &&
+      !translatorPrompt?.user.includes('Сгенерируй отчёт'),
+  );
+
   // То же самое для LinkedIn Ghostwriter: инструкция задачи — это промпт роли,
   // поэтому сегментные CTA и правило про заголовок должны доходить до раннера.
   const linkedinPrompt = linkedinAgent
