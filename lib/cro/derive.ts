@@ -205,11 +205,13 @@ function buildCandidates(input: CroInput): Candidate[] {
 }
 
 function dataGapsFor(input: CroInput): string[] {
-  const gaps: string[] = [];
+  const gaps: string[] = [
+    'LLM-токены учитывают только вызовы с llm_request (виджет); запуски агентов не сохраняют usage, поэтому реальный расход API может быть выше.',
+  ];
 
   if (input.estimatedCostUsd === null && input.totalTokens30 > 0) {
     gaps.push(
-      'Расход API известен только в токенах: запуски агентов не сохраняют usage, а цена за 1K токенов не задана (LLM_COST_PER_1K_TOKENS_USD).',
+      'Расход API известен только в токенах: цена за 1K токенов не задана (LLM_COST_PER_1K_TOKENS_USD).',
     );
   }
   if (input.storageMode === 'file') {

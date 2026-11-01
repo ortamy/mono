@@ -162,7 +162,7 @@ export function formatCroBriefing(input: CroInput, alert: CroAlert): string {
     `HITL: ждут менеджера ${input.waitingNow}.`,
     `LLM за 30 дней: ${input.llmRequests30} запросов, ${input.totalTokens30} токенов, стоимость: ${
       input.estimatedCostUsd === null ? 'не настроена' : `$${input.estimatedCostUsd}`
-    }.`,
+    }. Учтены только вызовы с llm_request; запуски агентов usage не сохраняют.`,
     `Хранилище: ${input.storageMode}.`,
     `Правила CRO: ${alert.status}; следующее действие: ${alert.primaryAction}`,
     blockers ? `Блокеры по правилам:\n${blockers}` : 'Блокеров по правилам нет.',

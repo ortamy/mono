@@ -265,6 +265,10 @@ export interface AgentDraft {
  * Список живёт здесь, а не в executive.ts: по нему принимают решение три
  * стороны — построение промпта, роут запуска (создавать ли черновик) и
  * тесты/сид. Ошибка в одной строке иначе разъехалась бы между ними.
+ *
+ * `revenue-guardian` вышел из списка в Phase 2: CRO больше не отправляет
+ * сообщение одному клиенту, его ответ — ежедневный план выручки
+ * (`lib/agents/cro.ts`), а не черновик в Action Queue.
  */
 export const LIFECYCLE_AGENT_SLUGS = ['client-onboarder', 'support-concierge'] as const;
 

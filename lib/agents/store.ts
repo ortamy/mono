@@ -331,8 +331,8 @@ const SEED_AGENTS: SeedAgent[] = [
   /*
    * Пишут не отчёт, а черновик сообщения клиенту. Черновик попадает в очередь
    * действий (`action_queue`, миграция 043) и уходит только после одобрения
-   * человеком. Поэтому priority `critical`: активация, продление и поддержка —
-   * это деньги, а не плановая рутина.
+   * человеком. Поэтому priority `critical`: активация и поддержка — это деньги,
+   * а не плановая рутина.
    */
   {
     slug: 'client-onboarder',
@@ -345,6 +345,17 @@ const SEED_AGENTS: SeedAgent[] = [
     frequency: 'Daily',
   },
   {
+    slug: 'support-concierge',
+    name: 'Служба поддержки',
+    description:
+      'Готовит ответы клиентам о продукте по документации и последним ошибкам виджета; спорное передаёт человеку.',
+    status: 'idle',
+    category: 'internal',
+    priority: 'critical',
+    frequency: 'Daily',
+  },
+  /* ------------------------ CRO — выручка (Phase 2) ----------------------- */
+  {
     /*
      * CRO, а не lifecycle-агент: смотрит на всю выручку (MRR, Action Queue,
      * лиды, счета, токены), а не на одного клиента. Черновик письма больше не
@@ -353,16 +364,6 @@ const SEED_AGENTS: SeedAgent[] = [
     slug: REVENUE_GUARDIAN_SLUG,
     name: CRO_NAME,
     description: CRO_DESCRIPTION,
-    status: 'idle',
-    category: 'internal',
-    priority: 'critical',
-    frequency: 'Daily',
-  },
-  {
-    slug: 'support-concierge',
-    name: 'Служба поддержки',
-    description:
-      'Готовит ответы клиентам о продукте по документации и последним ошибкам виджета; спорное передаёт человеку.',
     status: 'idle',
     category: 'internal',
     priority: 'critical',
