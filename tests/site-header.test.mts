@@ -124,9 +124,9 @@ const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has four groups', ru.length === 4, String(ru.length));
 // 18 = 5+4+4+5. 2026-11-01: колонки по размеру бизнеса плюс «Компания»; AI
-// Audience стоит во всех трёх размерных колонках. Бейджи в строках — статус
-// продукта (см. матрицу ниже), а не размер бизнеса: размер уже в заголовке
-// колонки, дублировать его бейджем — печатать мысль дважды.
+// Audience стоит первым во всех трёх размерных колонках. Бейджи в строках —
+// статус продукта (см. матрицу ниже), а не размер бизнеса: размер уже
+// в заголовке колонки, дублировать его бейджем — печатать мысль дважды.
 check('menu covers 18 sections', ru.flatMap((g) => g.links).length === 18);
 check(
   'columns are ordered by business size',
@@ -135,42 +135,44 @@ check(
 );
 // SMB продаёт готовое: три живых продукта и «Клиентский поток» — бывший
 // Lead Gen System, переименованный, но по-прежнему продающийся ($1,000 setup +
-// $100/mo). Его бейджа нет; у голосового AI — «Бета», потому что продукт
-// работает, но ещё незрелый.
+// $100/mo). Бейджи — статус страницы: «Бета» у голосового AI (продукт работает,
+// но ещё незрелый), «Скоро» у «Клиентского потока» (лендинга ещё нет, /lead-gen
+// открывает заглушку). AI Audience открывает каждую размерную колонку.
 check(
-  'small business column links the four SMB products plus AI Audience',
-  ru[0].links.map((l) => l.href).join() === '/concierge,/voice,/lead-gen,/agents,/ai-audience',
+  'small business column leads with AI Audience then the four SMB products',
+  ru[0].links.map((l) => l.href).join() === '/ai-audience,/concierge,/voice,/lead-gen,/agents',
   ru[0].links.map((l) => l.href).join(),
 );
 check(
-  'mid-market column links the three in-development products plus AI Audience',
+  'mid-market column leads with AI Audience then the three in-development products',
   ru[1].links.map((l) => l.href).join() ===
-    '/mid-market/agentic-system,/mid-market/customer-ai-team,/mid-market/growth-ai-team,/ai-audience',
+    '/ai-audience,/mid-market/agentic-system,/mid-market/customer-ai-team,/mid-market/growth-ai-team',
   ru[1].links.map((l) => l.href).join(),
 );
 check(
-  'enterprise column links three products plus AI Audience',
+  'enterprise column leads with AI Audience then the three enterprise products',
   ru[2].links.map((l) => l.href).join() ===
-    '/agent-os,/enterprise,/enterprise/argus,/ai-audience',
+    '/ai-audience,/agent-os,/enterprise,/enterprise/argus',
   ru[2].links.map((l) => l.href).join(),
 );
 // Статус — единственный смысл бейджа; отсутствие бейджа значит «готово».
 // Матрица фиксирует его по строкам, чтобы «Скоро» случайно не переехало на
-// живой оффер, а «Бета» — на готовый.
+// живой оффер, а «Бета» — на готовый. AI Audience статуса не имеет: тариф —
+// не статус (см. lib/header-nav.ts, правило 5).
 const rowStatus = (link: { badge?: string }) => link.badge ?? 'ready';
 check(
-  'SMB statuses: Beta on voice, ready elsewhere',
-  ru[0].links.map(rowStatus).join('|') === 'ready|Бета|ready|ready|ready',
+  'SMB statuses: Beta on voice, coming soon on Client Flow',
+  ru[0].links.map(rowStatus).join('|') === 'ready|ready|Бета|Скоро|ready',
   ru[0].links.map(rowStatus).join('|'),
 );
 check(
-  'mid-market statuses: placeholders are coming soon, AI Audience is live',
-  ru[1].links.map(rowStatus).join('|') === 'Скоро|Скоро|Скоро|ready',
+  'mid-market statuses: AI Audience live, placeholders are coming soon',
+  ru[1].links.map(rowStatus).join('|') === 'ready|Скоро|Скоро|Скоро',
   ru[1].links.map(rowStatus).join('|'),
 );
 check(
-  'enterprise statuses: Beta on Agent OS, coming soon on A.R.G.U.S., AI Audience live',
-  ru[2].links.map(rowStatus).join('|') === 'Бета|ready|Скоро|ready',
+  'enterprise statuses: Beta on Agent OS and Custom Architecture, coming soon on A.R.G.U.S.',
+  ru[2].links.map(rowStatus).join('|') === 'ready|Бета|Бета|Скоро',
   ru[2].links.map(rowStatus).join('|'),
 );
 check('company rows carry no product status', ru[3].links.every((l) => !l.badge));
@@ -196,6 +198,16 @@ check(
   'menu links AI Audience in every business-size column',
   [ru[0], ru[1], ru[2]].every((group) => group.links.some((l) => l.href === '/ai-audience')) &&
     !ru[3].links.some((l) => l.href === '/ai-audience'),
+);
+// Порядок внутри колонки — часть контракта: AI Audience открывает каждую
+// размерную колонку, чтобы сквозной продукт был первым и чтобы правка не
+// вернула его в хвост по привычке. Проверяем позицию, а не только наличие.
+check(
+  'AI Audience leads every business-size column',
+  [0, 1, 2].every(
+    (index) => ru[index].links[0].href === '/ai-audience' && en[index].links[0].href === '/en/ai-audience',
+  ),
+  [ru[0], ru[1], ru[2]].map((group) => group.links[0].href).join(' '),
 );
 check('menu keeps blog in the company column', ru[3].links.some((l) => l.label === 'Блог' && l.href === '/blog'));
 check(
@@ -237,35 +249,35 @@ check(
   en.map((g) => g.title).join('|'),
 );
 check(
-  'EN small business column links the four SMB products plus AI Audience',
-  en[0].links.map((l) => l.href).join() === '/en/concierge,/en/voice,/en/lead-gen,/en/agents,/en/ai-audience',
+  'EN small business column leads with AI Audience then the four SMB products',
+  en[0].links.map((l) => l.href).join() === '/en/ai-audience,/en/concierge,/en/voice,/en/lead-gen,/en/agents',
   en[0].links.map((l) => l.href).join(),
 );
 check(
-  'EN mid-market column links the three EN placeholders plus AI Audience',
+  'EN mid-market column leads with AI Audience then the three EN placeholders',
   en[1].links.map((l) => l.href).join() ===
-    '/en/mid-market/agentic-system,/en/mid-market/customer-ai-team,/en/mid-market/growth-ai-team,/en/ai-audience',
+    '/en/ai-audience,/en/mid-market/agentic-system,/en/mid-market/customer-ai-team,/en/mid-market/growth-ai-team',
   en[1].links.map((l) => l.href).join(),
 );
 check(
-  'EN enterprise column links three products plus AI Audience',
+  'EN enterprise column leads with AI Audience then the three enterprise products',
   en[2].links.map((l) => l.href).join() ===
-    '/en/agent-os,/en/enterprise,/en/enterprise/argus,/en/ai-audience',
+    '/en/ai-audience,/en/agent-os,/en/enterprise,/en/enterprise/argus',
   en[2].links.map((l) => l.href).join(),
 );
 check(
-  'EN SMB statuses: Beta on voice, ready elsewhere',
-  en[0].links.map(rowStatus).join('|') === 'ready|Beta|ready|ready|ready',
+  'EN SMB statuses: Beta on voice, coming soon on Client Flow',
+  en[0].links.map(rowStatus).join('|') === 'ready|ready|Beta|Coming soon|ready',
   en[0].links.map(rowStatus).join('|'),
 );
 check(
-  'EN mid-market statuses: placeholders are coming soon, AI Audience is live',
-  en[1].links.map(rowStatus).join('|') === 'Coming soon|Coming soon|Coming soon|ready',
+  'EN mid-market statuses: AI Audience live, placeholders are coming soon',
+  en[1].links.map(rowStatus).join('|') === 'ready|Coming soon|Coming soon|Coming soon',
   en[1].links.map(rowStatus).join('|'),
 );
 check(
-  'EN enterprise statuses: Beta on Agent OS, coming soon on A.R.G.U.S., AI Audience live',
-  en[2].links.map(rowStatus).join('|') === 'Beta|ready|Coming soon|ready',
+  'EN enterprise statuses: Beta on Agent OS and Custom Architecture, coming soon on A.R.G.U.S.',
+  en[2].links.map(rowStatus).join('|') === 'ready|Beta|Beta|Coming soon',
   en[2].links.map(rowStatus).join('|'),
 );
 check(
@@ -379,9 +391,10 @@ check(
   'in-development template points its CTA at contact',
   inDevSrc.includes("'/contact'") && inDevSrc.includes("'/en/contact'"),
 );
-// «Клиентский поток» — единственная запись реестра с живым оффером: бейджа
-// «Скоро» у неё быть не должно, а текст обязан называть цену и состав (сайт +
-// консьерж + Telegram), иначе страница врёт о статусе продукта.
+// «Клиентский поток» — единственная запись реестра с живым оффером: он
+// продаётся, но лендинга ещё нет, поэтому в меню стоит «Скоро» — бейдж говорит
+// о странице-заглушке, а не об отсутствии продукта. Текст обязан называть цену
+// и состав (сайт + консьерж + Telegram), иначе страница врёт о статусе продукта.
 const leadGen = DEV_PAGES.find((page) => page.id === 'lead-gen');
 check(
   'Client Flow page keeps the live offer copy',
@@ -392,9 +405,9 @@ check(
   ),
 );
 check(
-  'Client Flow is a ready product, not a coming-soon one',
-  ru[0].links.some((l) => l.href === '/lead-gen' && !l.badge) &&
-    en[0].links.some((l) => l.href === '/en/lead-gen' && !l.badge),
+  'Client Flow is marked coming soon in both menus',
+  ru[0].links.some((l) => l.href === '/lead-gen' && l.badge === 'Скоро') &&
+    en[0].links.some((l) => l.href === '/en/lead-gen' && l.badge === 'Coming soon'),
 );
 
 /* ------------------- размер бизнеса = офферная лестница ------------------- */
