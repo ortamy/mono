@@ -631,49 +631,56 @@ check(
     footerSrc.includes("href: '/en/agentic'") &&
     footerSrc.includes("label: 'Agentic AI'"),
 );
-// Колонки подвала повторяют меню по размеру бизнеса (lib/header-nav.ts), а не
-// держат прежнюю смесь «Решения + Продукты»: иначе меню и подвал разъезжаются
-// при первой же правке.
+// Подвал держит четыре плоские колонки одного веса: продукты, отрасли, компания
+// и ресурсы. Это самостоятельная карта подвала, а не копия меню по размеру
+// бизнеса: с 2026-11-01 вложенных подгрупп в нём нет.
 check(
-  'footer columns follow the header business sizes',
-  ['Малый бизнес', 'Средний бизнес', 'Крупный бизнес', 'Компания'].every((title) =>
+  'footer columns are products, industries, company and resources',
+  ['Продукты', 'Отрасли', 'Компания', 'Ресурсы'].every((title) =>
     footerSrc.includes(`title: '${title}'`),
   ) &&
-    ['Small business', 'Mid-market', 'Enterprise', 'Company'].every((title) =>
+    ['Products', 'Industries', 'Company', 'Resources'].every((title) =>
       footerSrc.includes(`title: '${title}'`),
     ),
 );
 check(
-  'footer links the in-development and flagship products',
+  'footer links the products and flagship pages',
   [
+    '/concierge',
+    '/voice',
+    '/lead-gen',
     '/mid-market/agentic-system',
-    '/mid-market/customer-ai-team',
-    '/mid-market/growth-ai-team',
     '/agent-os',
     '/enterprise',
-    '/enterprise/argus',
   ].every((href) => footerSrc.includes(`href: '${href}'`)),
 );
 check(
-  'footer keeps EN twins of the in-development links',
+  'footer keeps EN twins of the product links',
   [
+    '/en/concierge',
+    '/en/voice',
+    '/en/lead-gen',
     '/en/mid-market/agentic-system',
-    '/en/mid-market/customer-ai-team',
-    '/en/mid-market/growth-ai-team',
-    '/en/enterprise/argus',
+    '/en/agent-os',
+    '/en/enterprise',
     '/en/ai-audience',
   ].every((href) => footerSrc.includes(`href: '${href}'`)),
 );
+// AI Audience — один продукт, один вход: раньше он стоял в трёх колонках и
+// читался как три разных продукта. Теперь он в «Продуктах» один раз.
 check(
-  'footer links AI Audience in all three size columns',
-  (footerSrc.match(/href: '\/ai-audience'/g) ?? []).length === 3,
+  'footer lists AI Audience once',
+  (footerSrc.match(/href: '\/ai-audience'/g) ?? []).length === 1,
   String((footerSrc.match(/href: '\/ai-audience'/g) ?? []).length),
 );
-// Подгруппы («Отрасли», «Ресурсы») держат ссылки, которым не хватило места в
-// четырёх колонках меню, и рендерятся отдельным блоком, а не пятой колонкой.
+// Подгрупп в подвале больше нет: «Отрасли» и «Ресурсы» стали полноценными
+// колонками, поэтому механизм вложенных блоков из компонента удалён, а ссылки
+// печатаются одним плоским списком.
 check(
-  'footer renders subgroup headings',
-  footerSrc.includes('subgroup?: string') && footerSrc.includes('linkBlocks(column.links)'),
+  'footer columns are flat, without nested blocks',
+  !footerSrc.includes('subgroup') &&
+    !footerSrc.includes('linkBlocks') &&
+    footerSrc.includes('column.links.map'),
 );
 // Контракт нового подвала: статус-ссылка на healthcheck, обязательные
 // юридические страницы, RU/EN-переключатель и брендовые иконки соцсетей.
