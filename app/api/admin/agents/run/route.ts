@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { logAdminAction } from '@/lib/admin/audit';
 import { adminRequestLogin } from '@/lib/admin/auth';
+import { parseBriefForAgent } from '@/lib/agents/briefs';
 import {
   actionTypeForLifecycleAgent,
   isLifecycleAgentSlug,
@@ -12,6 +13,7 @@ import {
 import { runAgentReport } from '@/lib/agents/executive';
 import * as store from '@/lib/agents/store';
 import { draftAction } from '@/lib/agents/tools/action-tools';
+import { isLeadDeveloperBrief, isRevenueScoutBrief } from '@/lib/agents/types';
 import {
   HUNTER_SLUG,
   OUTREACH_RUN_DEADLINE_MS,
@@ -52,14 +54,11 @@ const activeOutreachRuns = new Set<string>();
  * `icpCount` — проверенное человеком число клиентов. Если оно есть, промпт
  * запрещает модели «уточнять» его оценкой. `note` может содержать данные
  * клиента, поэтому в аудит уходит только длина, а не текст.
+ *
+ * Схема и разбор живут в `lib/agents/briefs.ts`: там же бриф «Ведущего
+ * разработчика». Маршрут валидирует `brief` схемой конкретного slug уже после
+ * чтения агента, поэтому бриф одной роли не может уехать в промпт другой.
  */
-const revenueScoutBriefSchema = z.object({
-  industry: z.string().trim().min(2, 'Укажите отрасль').max(80),
-  city: z.string().trim().min(2, 'Укажите город').max(80),
-  icpCount: z.number().int().min(0).max(1_000_000).optional(),
-  note: z.string().trim().max(300).optional(),
-});
-
 const schema = z.object({
   agentId: z.string().uuid('Некорректный id агента'),
   /**
@@ -69,11 +68,12 @@ const schema = z.object({
    */
   accountId: z.string().uuid('Некорректный accountId').optional(),
   /**
-   * Бриф карточки «Разведчик выручки». Другие роли поле игнорируют; без брифа
-   * роль честно скажет, что нужны отрасль и город (или возьмёт их из
-   * инструкции — например, при запуске оркестратором).
+   * Бриф карточки агента. Форму задаёт роль: отрасль/город у разведчика,
+   * запрос на фичу у ведущего разработчика. Поле намеренно `unknown` —
+   * конкретную zod-схему выбирает `parseBriefForAgent` после чтения агента.
+   * Без брифа роль честно скажет, чего не хватает.
    */
-  brief: revenueScoutBriefSchema.optional(),
+  brief: z.unknown().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -101,6 +101,17 @@ export async function POST(request: NextRequest) {
   if (!agent) {
     return NextResponse.json({ ok: false, error: 'Агент не найден' }, { status: 404 });
   }
+
+  /**
+   * Бриф валидируется схемой роли, а не общей формой: две формы несовместимы,
+   * и «широкая» схема молча пропускала бы бриф одной роли в промпт другой.
+   * 400 с понятным текстом — до вызова модели, чтобы не платить за пустой вход.
+   */
+  const briefResult = parseBriefForAgent(agent.slug, parsed.data.brief);
+  if (!briefResult.ok) {
+    return NextResponse.json({ ok: false, error: briefResult.error }, { status: 400 });
+  }
+  const brief = briefResult.brief;
 
   // «Системный промпт» агента живёт в его задаче по умолчанию: название и
   // config.instruction. Если у агента несколько задач, предпочитаем ту, где
@@ -198,7 +209,7 @@ export async function POST(request: NextRequest) {
 
     const report = await runAgentReport(agent, task, {
       accountId: parsed.data.accountId ?? null,
-      brief: parsed.data.brief ?? null,
+      brief,
     });
     const run = await store.createAgentRun({
       agentId: agent.id,
@@ -252,16 +263,29 @@ export async function POST(request: NextRequest) {
         // колонки в `agent_runs` нет, а `admin_actions.details` уже хранит
         // разбор запуска — миграция ради одного поля не нужна.
         skills: report.skills ?? [],
-        // Бриф разведки: отрасль и город не секрет, заметка может содержать
-        // данные клиента — поэтому в журнал уходит только её длина.
-        scout: parsed.data.brief
+        // Что реально попало в промпт из файлов промптбука (060): без этих
+        // цифр нельзя отличить «канон прочитан» от «файлов нет» — пустой
+        // контекст не пишет ошибку и не меняет промпт ни на символ.
+        knowledge: report.knowledge ?? null,
+        // Бриф: у разведки отрасль и город не секрет, заметка может содержать
+        // данные клиента — в журнал уходит только её длина. Запрос на фичу у
+        // ведущего разработчика тоже может содержать данные клиента, поэтому
+        // логируются только длины полей, без текста.
+        brief: isLeadDeveloperBrief(brief)
           ? {
-              industry: parsed.data.brief.industry.slice(0, 80),
-              city: parsed.data.brief.city.slice(0, 80),
-              icpCount: parsed.data.brief.icpCount ?? null,
-              noteChars: parsed.data.brief.note?.length ?? 0,
+              kind: 'lead-developer',
+              requestChars: brief.featureRequest.length,
+              constraintsChars: brief.constraints?.length ?? 0,
             }
-          : null,
+          : isRevenueScoutBrief(brief)
+            ? {
+                kind: 'revenue-scout',
+                industry: brief.industry.slice(0, 80),
+                city: brief.city.slice(0, 80),
+                icpCount: brief.icpCount ?? null,
+                noteChars: brief.note?.length ?? 0,
+              }
+            : null,
       },
     });
 

@@ -105,8 +105,14 @@ export interface Agent {
  * (черновики в `action_queue`, смена статусов проспектов). Если оркестратор
  * выберет его шагом, `runAgentReport` выдаст обычный Markdown и ничего не
  * поставит в очередь. Поэтому роль запускается только из своей карточки.
+ *
+ * `lead-developer` — тот же случай по другой причине: его ответ — техническое
+ * задание для внешнего кодового агента, а не отчёт для человека. План
+ * оркестратора не содержит брифа «что построить», поэтому шаг без брифа
+ * сгенерировал бы ТЗ на выдуманную фичу, потратив ~4 800 выходных токенов.
+ * Роль запускается только из карточки с бриф-модалкой.
  */
-export const NON_ORCHESTRATABLE_AGENT_SLUGS = ['outreach-hunter'] as const;
+export const NON_ORCHESTRATABLE_AGENT_SLUGS = ['outreach-hunter', 'lead-developer'] as const;
 
 export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
   return !(NON_ORCHESTRATABLE_AGENT_SLUGS as readonly string[]).includes(agent.slug);
@@ -134,6 +140,66 @@ export interface RevenueScoutBrief {
   city: string;
   icpCount?: number | null;
   note?: string;
+}
+
+/**
+ * «Ведущий разработчик» — внутренний агент, который пишет технические задания.
+ *
+ * Отвечает не на «что происходит», а на «что и где писать код»: читает канон
+ * репозитория из файлов промптбуков и выдаёт Markdown-ТЗ для DSH (файлы,
+ * миграции, API, UI, критерии приёмки). Код не пишет и миграции не применяет.
+ *
+ * Слаг и форма брифа живут здесь по той же причине, что у разведчика:
+ * их читают и сервер (ветка промпта, сид, миграция), и клиентская панель
+ * (по слагу открывается бриф-модалка). Импорт серверного модуля роли в клиент
+ * притащил бы в бандл весь системный промпт и `node:fs` из промптбуков.
+ */
+export const LEAD_DEVELOPER_SLUG = 'lead-developer';
+
+/**
+ * Вход запуска «Ведущего разработчика».
+ *
+ * `featureRequest` — что построить (например, «Agent Marketplace»);
+ * `constraints` — ограничения владельца: что не трогать, без новых
+ * зависимостей, только free-тариф. Оба поля уходят в промпт как недоверенные
+ * данные и в аудит — только длинами, потому что запрос может содержать данные
+ * клиента.
+ */
+export interface LeadDeveloperBrief {
+  featureRequest: string;
+  constraints?: string | null;
+}
+
+/**
+ * Любой бриф карточки агента. Поле `brief` в `POST /api/admin/agents/run`
+ * одно на все роли: маршрут валидирует его схемой конкретного slug
+ * (`lib/agents/briefs.ts`), а не «общей формой, которую кто-нибудь разберёт».
+ */
+export type AgentBrief = RevenueScoutBrief | LeadDeveloperBrief;
+
+/**
+ * Структурные охранники брифа.
+ *
+ * Нужны, потому что формы несовместимы, а `brief` приходит из одного
+ * JSON-поля: без проверки сервер отдал бы бриф разведки в промпт разработчика
+ * и наоборот. Поля проверяются на непустоту, а не только на наличие: пустая
+ * строка — такой же невалидный вход, как отсутствие поля.
+ */
+export function isRevenueScoutBrief(value: unknown): value is RevenueScoutBrief {
+  if (!value || typeof value !== 'object') return false;
+  const brief = value as Record<string, unknown>;
+  return (
+    typeof brief.industry === 'string' &&
+    brief.industry.trim().length >= 2 &&
+    typeof brief.city === 'string' &&
+    brief.city.trim().length >= 2
+  );
+}
+
+export function isLeadDeveloperBrief(value: unknown): value is LeadDeveloperBrief {
+  if (!value || typeof value !== 'object') return false;
+  const brief = value as Record<string, unknown>;
+  return typeof brief.featureRequest === 'string' && brief.featureRequest.trim().length >= 10;
 }
 
 export function isAgentPriority(value: unknown): value is AgentPriority {

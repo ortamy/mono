@@ -8,6 +8,7 @@ import {
   Clock,
   Code2,
   Crosshair,
+  FileCode2,
   HeartHandshake,
   Image,
   Info,
@@ -29,12 +30,13 @@ import {
 import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
 import {
+  LEAD_DEVELOPER_SLUG,
   REVENUE_SCOUT_SLUG,
+  type AgentBrief,
   type AgentCategory,
   type AgentPriority,
   type AgentRun,
   type AgentSummary,
-  type RevenueScoutBrief,
   type TaskRun,
 } from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
@@ -44,6 +46,7 @@ import AgentPassportModal from './agents/agent-passport-modal';
 import AgentResultModal from './agents/agent-result-modal';
 import AgentRunProgressModal, { type RunProgressPhase } from './agents/agent-run-progress-modal';
 import AuditLog from './agents/audit-log';
+import LeadDeveloperBriefModal from './agents/lead-developer-brief-modal';
 import RevenueScoutBriefModal from './agents/revenue-scout-brief-modal';
 import OrchestratorPanel from './agents/orchestrator-panel';
 import { PRIORITY_DOT } from './agents/priority-dot';
@@ -105,6 +108,7 @@ const AGENT_ICONS: Record<string, LucideIcon> = {
   'meta-orchestrator': Network,
   'visual-prompt-smith': Image,
   'revenue-scout': Telescope,
+  'lead-developer': FileCode2,
 };
 
 /** Иконка агента по slug; неизвестный slug (новая миграция) получает `Bot`. */
@@ -114,6 +118,19 @@ function agentIcon(slug: string): LucideIcon {
 
 /** Две подвкладки раздела «Агенты»: карточки и журнал аудита. */
 type AgentsView = 'agents' | 'audit';
+
+/**
+ * Роль, которой для запуска нужен бриф, и сам агент.
+ *
+ * `kind` — слаг, а не флаг «есть бриф»: формы у ролей несовместимы (отрасль и
+ * город против запроса фичи и ограничений), и рендер выбирает модалку по нему.
+ * Без признака роли один `AgentSummary` открывал бы форму чужой роли. Значения
+ * берутся из констант `lib/agents/types`, чтобы сравнение в `startRun` и рендер
+ * не разошлись со списком слагов.
+ */
+type BriefRequest =
+  | { kind: typeof REVENUE_SCOUT_SLUG; agent: AgentSummary }
+  | { kind: typeof LEAD_DEVELOPER_SLUG; agent: AgentSummary };
 
 export default function AgentsPanel({
   active,
@@ -144,8 +161,8 @@ export default function AgentsPanel({
   } | null>(null);
   /** Открытый «паспорт агента»: null — модалка закрыта. */
   const [passportAgent, setPassportAgent] = useState<AgentSummary | null>(null);
-  /** Открытый бриф «Разведчика выручки»: null — модалка закрыта. */
-  const [briefAgent, setBriefAgent] = useState<AgentSummary | null>(null);
+  /** Открытый бриф роли, которой нужен вход: null — модалки нет. */
+  const [brief, setBrief] = useState<BriefRequest | null>(null);
   /** Фильтр по важности: 'all' — показываем весь совет. */
   const [priorityFilter, setPriorityFilter] = useState<'all' | AgentPriority>('all');
   /** Фильтр по категории: внутренние агенты студии или клиентские (миграция 041). */
@@ -216,8 +233,12 @@ export default function AgentsPanel({
    *
    * Для `outreach-hunter` сервер дополнительно возвращает счётчики пакета:
    * показываем их строкой-сводкой и кнопкой перехода в очередь.
+   *
+   * `brief` — вход роли, которой он нужен (разведка рынка, техническое задание).
+   * Тип — объединение брифов: сервер валидирует форму схемой конкретного слага,
+   * поэтому модалка своей роли и объект брифа всегда едут вместе.
    */
-  async function handleRun(agent: AgentSummary, brief?: RevenueScoutBrief) {
+  async function handleRun(agent: AgentSummary, brief?: AgentBrief) {
     if (runningId) return;
     setRunningId(agent.id);
     setError('');
@@ -285,8 +306,12 @@ export default function AgentsPanel({
 
   /**
    * Единая точка входа запуска: карточка, паспорт и граф зовут её, а не
-   * `handleRun` напрямую. Иначе у «Разведчика выручки» запуск из графа или
-   * паспорта ушёл бы без брифа и модель получила бы пустой вход.
+   * `handleRun` напрямую. Иначе у ролей с брифом запуск из графа или паспорта
+   * ушёл бы без входа и модель получила бы пустую формулировку.
+   *
+   * Ролей с брифом две, и формы разные — поэтому в состояние кладётся слаг роли
+   * (`kind`), а не один `agent`: иначе модалка разведчика открылась бы для
+   * «Ведущего разработчика» и попросила отрасль с городом.
    *
    * Остальные роли запускаются одним кликом, как раньше: лишняя модалка ради
    * единообразия только замедляла бы ежедневные запуски.
@@ -294,7 +319,11 @@ export default function AgentsPanel({
   function startRun(agent: AgentSummary) {
     if (runningId) return;
     if (agent.slug === REVENUE_SCOUT_SLUG) {
-      setBriefAgent(agent);
+      setBrief({ kind: REVENUE_SCOUT_SLUG, agent });
+      return;
+    }
+    if (agent.slug === LEAD_DEVELOPER_SLUG) {
+      setBrief({ kind: LEAD_DEVELOPER_SLUG, agent });
       return;
     }
     void handleRun(agent);
@@ -685,17 +714,30 @@ export default function AgentsPanel({
             }}
           />
 
-          {/* Бриф разведки: открывается только для своего slug. Родитель
-              размонтирует модалку после отправки, поэтому поля не переживают
-              закрытие и не подставляют прошлый город в следующий запуск. */}
-          {briefAgent ? (
+          {/* Брифы: у каждой роли с обязательным входом своя модалка, а
+              `brief.kind` решает, какая откроется. Родитель размонтирует
+              модалку после отправки, поэтому поля не переживают закрытие и не
+              подставляют прошлый город или запрос в следующий запуск. */}
+          {brief?.kind === REVENUE_SCOUT_SLUG ? (
             <RevenueScoutBriefModal
-              agent={briefAgent}
+              agent={brief.agent}
               runningId={runningId}
-              onClose={() => setBriefAgent(null)}
-              onSubmit={(agent, brief) => {
-                setBriefAgent(null);
-                void handleRun(agent, brief);
+              onClose={() => setBrief(null)}
+              onSubmit={(agent, scoutBrief) => {
+                setBrief(null);
+                void handleRun(agent, scoutBrief);
+              }}
+            />
+          ) : null}
+
+          {brief?.kind === LEAD_DEVELOPER_SLUG ? (
+            <LeadDeveloperBriefModal
+              agent={brief.agent}
+              runningId={runningId}
+              onClose={() => setBrief(null)}
+              onSubmit={(agent, developerBrief) => {
+                setBrief(null);
+                void handleRun(agent, developerBrief);
               }}
             />
           ) : null}

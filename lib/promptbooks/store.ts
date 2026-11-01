@@ -3,11 +3,17 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import { LEAD_DEVELOPER_SLUG } from '@/lib/agents/types';
 import {
   MARKETING_MATRIX_CATEGORY,
   MARKETING_MATRIX_CONTENT,
   MARKETING_MATRIX_TITLE,
 } from './marketing-matrix';
+import {
+  REPO_CONTEXT_CATEGORY,
+  REPO_CONTEXT_CONTENT,
+  REPO_CONTEXT_TITLE,
+} from './repo-context';
 import {
   SOCIAL_STRATEGY_CATEGORY,
   SOCIAL_STRATEGY_CONTENT,
@@ -73,7 +79,16 @@ const BUSINESS_VALUE_TRANSLATOR = `Ты — Business Value Translator. Пере�
 - Если на входе уже готовый оффер, не переписывай его, а назови слабое место.`;
 
 /** Сид файлового режима: заголовок и категория совпадают с миграцией 050. */
-const SEED: PromptbookDraft[] = [
+type SeedPromptbookDraft = PromptbookDraft & {
+  /**
+   * Привязка ролей для сида (060). `PromptbookDraft` — тело API-запроса, и
+   * расширять его здесь нельзя: клиент не должен назначать роли при создании
+   * карточки, привязка идёт отдельным PATCH. Это только локальный сид.
+   */
+  agentSlugs?: string[];
+};
+
+const SEED: SeedPromptbookDraft[] = [
   {
     title: 'Business Value Translator',
     category: 'sales',
@@ -98,6 +113,19 @@ const SEED: PromptbookDraft[] = [
     title: MARKETING_MATRIX_TITLE,
     category: MARKETING_MATRIX_CATEGORY,
     content: MARKETING_MATRIX_CONTENT,
+  },
+  /**
+   * Контекст репозитория (миграция 063): карточка, к которой скрипт
+   * `promptbooks:sync` прикладывает ARCHITECTURE.md и HANDOFF.md. Текст и
+   * заголовок — в `./repo-context`, чтобы файловый режим и SQL-сид не
+   * разъезжались. Привязка к `lead-developer` — свойство карточки; пустая
+   * привязка означала бы, что роль читает канон только при ручном запуске.
+   */
+  {
+    title: REPO_CONTEXT_TITLE,
+    category: REPO_CONTEXT_CATEGORY,
+    content: REPO_CONTEXT_CONTENT,
+    agentSlugs: [LEAD_DEVELOPER_SLUG],
   },
 ];
 
@@ -183,7 +211,7 @@ function ensureFilePromptbooks(): Promptbook[] {
       title: draft.title,
       category: normalizeCategory(draft.category),
       content: draft.content,
-      agentSlugs: [] as string[],
+      agentSlugs: normalizeAgentSlugs(draft.agentSlugs ?? []),
       createdBy: 'seed',
       createdAt: now,
       updatedAt: now,
@@ -655,6 +683,106 @@ export async function createPromptbookFile(
   };
   writeFileRecords([...records, record]);
   return toFileMeta(record);
+}
+
+/** Поля, которые разрешено менять у существующего файла. */
+export interface PromptbookFileUpdateDraft {
+  name?: string;
+  mime?: PromptbookFileMime;
+  sizeBytes?: number;
+  content: string;
+}
+
+/**
+ * Обновить содержимое уже прикреплённого файла.
+ *
+ * Зачем отдельная функция, если есть `create`/`delete`: скрипт синхронизации
+ * репозитория (`lib/promptbooks/repo-sync.ts`) обязан обновлять ARCHITECTURE.md
+ * и HANDOFF.md на месте. Уникальность имени — выражение `(promptbook_id,
+ * lower(name))`, а PostgREST не умеет `upsert(on_conflict)` по выражению
+ * (ошибка 42P10), поэтому upsert собирается из «найти → обновить → или
+ * создать», и update здесь — единственный недостающий кирпич.
+ *
+ * Имя проверяется так же, как при создании: basename, без управляющих
+ * символов; `null` — невалидный вход, роут/скрипт пропускает запись.
+ */
+export async function updatePromptbookFile(
+  promptbookId: string,
+  fileId: string,
+  draft: PromptbookFileUpdateDraft,
+): Promise<PromptbookFile | null> {
+  const name = draft.name ? normalizeFileName(draft.name) : '';
+  if (draft.name && !name) return null;
+
+  const content = draft.content.replace(/\r\n?/g, '\n').trim();
+  if (!content) return null;
+  const sizeBytes = Math.max(1, Math.round(draft.sizeBytes ?? Buffer.byteLength(content, 'utf8')));
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (client) {
+      const existing = await listPromptbookFileMeta();
+      if (existing.storage === 'supabase') {
+        const target = existing.files.find(
+          (file) => file.id === fileId && file.promptbookId === promptbookId,
+        );
+        if (!target) return null;
+        const nextName = name || target.name;
+        if (
+          existing.files.some(
+            (file) =>
+              file.id !== fileId &&
+              file.promptbookId === promptbookId &&
+              file.name.trim().toLowerCase() === nextName.trim().toLowerCase(),
+          )
+        ) {
+          throw new PromptbookFileConflictError();
+        }
+
+        const nextMime = draft.mime ?? mimeForFileName(nextName) ?? target.mime;
+        const { data, error } = await client
+          .from('promptbook_files')
+          .update({ name: nextName, mime: nextMime, size_bytes: sizeBytes, content })
+          .eq('id', fileId)
+          .eq('promptbook_id', promptbookId)
+          .select('id, promptbook_id, name, mime, size_bytes, chars, created_at')
+          .maybeSingle();
+        if (!error) return data ? mapFileRow(data as PromptbookFileRow) : null;
+        if (isDuplicateFileName(error)) throw new PromptbookFileConflictError();
+        if (!isMissingTable(error)) {
+          throw new Error(`promptbook file update failed: ${error.message}`);
+        }
+        console.warn(
+          '[promptbooks] promptbook_files is missing on update, writing to the file fallback',
+        );
+      }
+    }
+  }
+
+  const records = readFileRecords();
+  const index = records.findIndex(
+    (record) => record.id === fileId && record.promptbookId === promptbookId,
+  );
+  if (index === -1) return null;
+
+  const current = records[index];
+  const nextName = name || current.name;
+  const nextMime = draft.mime ?? mimeForFileName(nextName) ?? current.mime;
+  if (findFileRecord(records, promptbookId, nextName, fileId)) {
+    throw new PromptbookFileConflictError();
+  }
+
+  const updated: PromptbookFileRecord = {
+    ...current,
+    name: nextName,
+    mime: nextMime,
+    sizeBytes,
+    content,
+    chars: content.length,
+  };
+  records[index] = updated;
+  writeFileRecords(records);
+  return toFileMeta(updated);
 }
 
 /** Удалить файл и вернуть его метаданные (для журнала аудита). */

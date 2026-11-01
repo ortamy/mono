@@ -603,6 +603,38 @@ import PartnerLanding from '@/components/partners/partner-landing';
 <PartnerLanding lang="en" />   // app/en/partners
 ```
 
+### 3.13 Бриф-модалка «Ведущего разработчика» — `components/admin/agents/lead-developer-brief-modal.tsx`
+
+**stable · client.** Панель `/admin/agents` не входит в дизайн-систему (§7:
+`components/admin/**` держит свои таблицы, формы и состояния), но модалки панели
+используют общий паттерн Radix Dialog и те же токены `agentos.*`, поэтому фиксируем
+их здесь. Эта модалка заменяет одношаговый запуск: у роли нет входа по умолчанию —
+ей нужен бриф «что построить», иначе ТЗ было бы про выдуманную фичу.
+
+| Что | Как |
+|---|---|
+| Триггер | «Запустить» на карточке, в паспорте и в графе при `agent.slug === 'lead-developer'`; остальные роли стартуют одним кликом |
+| Обязательный вход | `textarea` «Запрос на фичу», 10–2 000 символов — тот же предел, что у `leadDeveloperBriefSchema` (`lib/agents/briefs.ts`), поэтому клиент и сервер не расходятся в том, что валидно |
+| Необязательное | «Ограничения», ≤ 500 символов: что не трогать, без новых зависимостей, только free-тариф |
+| Подсказки | три чипа (`copy.presets`); клик заменяет поле, только если оно пустое или всё ещё содержит предыдущую подсказку, — уже написанный текст не стирается |
+| Контракт | `onSubmit(agent, LeadDeveloperBrief)`; родитель передаёт бриф в `handleRun` → `runAdminAgent(agent.id, brief)` (поле `brief` в `POST /api/admin/agents/run`) |
+| Доступность | `Dialog.Title` + `Dialog.Description`, фокус-трап Radix, Escape, возврат фокуса на кнопку запуска, `role="alert"` у ошибки, иконки lucide без эмодзи |
+| Состояния | пусто / ошибка валидации / `runningId !== null` блокирует повторный платный запуск |
+
+```tsx
+import LeadDeveloperBriefModal from '@/components/admin/agents/lead-developer-brief-modal';
+
+<LeadDeveloperBriefModal
+  agent={briefAgent}
+  runningId={runningId}
+  onClose={() => setBriefAgent(null)}
+  onSubmit={(agent, brief) => void handleRun(agent, brief)}
+/>
+```
+
+Ответ — длинный Markdown (ТЗ), поэтому отдельного экрана у роли нет: модалка
+результата уже даёт «Копировать» raw-текст для вставки в DSH и печать в PDF.
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

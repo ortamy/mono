@@ -1,10 +1,11 @@
-// «Паспорт агента» и печатная версия отчёта: контракт UI.
+// «Паспорт агента», брифы перед запуском и печатная версия отчёта: контракт UI.
 //
 // Тест статический и намеренно не рендерит Radix-модалки: в Node нет DOM, а
 // печатную верстку браузеры строят по своим правилам. Проверяем то, от чего
-// зависят оба экрана и что легко сломать незаметно: id печатного контейнера,
+// зависят экраны и что легко сломать незаметно: id печатного контейнера,
 // классы цепочки предков (их сбрасывает `@media print`), вызов window.print(),
-// общий обработчик запуска и строки в обоих словарях.
+// общий обработчик запуска, маршрутизацию брифов по слагу и строки в обоих
+// словарях.
 import { existsSync, readFileSync } from 'node:fs';
 
 import { adminMessages } from '../lib/admin-i18n.ts';
@@ -51,6 +52,52 @@ try {
   );
   check('panel renders the passport next to the result modal', panel.includes('<AgentPassportModal'));
 
+  /* ---------------------- брифы перед запуском (две роли) ---------------- */
+
+  // Состояние брифа — размеченное объединение по слагу, а не один
+  // `AgentSummary`: иначе форма одной роли открывалась бы для другой.
+  check(
+    'panel keeps the brief state as a slug union',
+    panel.includes('type BriefRequest =') &&
+      panel.includes('kind: typeof REVENUE_SCOUT_SLUG') &&
+      panel.includes('kind: typeof LEAD_DEVELOPER_SLUG'),
+  );
+  check(
+    'panel branches on both brief slugs',
+    panel.includes('setBrief({ kind: REVENUE_SCOUT_SLUG, agent })') &&
+      panel.includes('setBrief({ kind: LEAD_DEVELOPER_SLUG, agent })'),
+  );
+  check(
+    'the lead developer branch lives inside startRun',
+    panel
+      .slice(panel.indexOf('function startRun('), panel.indexOf('const visibleAgents'))
+      .includes('LEAD_DEVELOPER_SLUG'),
+  );
+  check(
+    'panel imports both brief modals',
+    panel.includes("from './agents/revenue-scout-brief-modal'") &&
+      panel.includes("from './agents/lead-developer-brief-modal'"),
+  );
+  check(
+    'panel renders both brief modals',
+    panel.includes('<RevenueScoutBriefModal') && panel.includes('<LeadDeveloperBriefModal'),
+  );
+  check(
+    'each brief modal receives the agent of its own kind',
+    panel.includes('brief?.kind === REVENUE_SCOUT_SLUG') &&
+      panel.includes('brief?.kind === LEAD_DEVELOPER_SLUG') &&
+      panel.includes('agent={brief.agent}'),
+  );
+  check(
+    'panel still funnels every entry point through startRun',
+    panel.includes('void handleRun(agent);') && /onRun=\{\(agent\) => \{\s*setPassportAgent\(null\);\s*startRun\(agent\);/.test(panel),
+  );
+  check(
+    'the brief reaches the run handler unchanged',
+    panel.includes('void handleRun(agent, scoutBrief)') &&
+      panel.includes('void handleRun(agent, developerBrief)'),
+  );
+
   /* ------------------------ иконки в карточках агентов ------------------- */
 
   // Карта роль → иконка: слаг — стабильный ключ, поэтому проверяем пары
@@ -68,6 +115,7 @@ try {
     ['meta-orchestrator', 'Network'],
     ['visual-prompt-smith', 'Image'],
     ['revenue-scout', 'Telescope'],
+    ['lead-developer', 'FileCode2'],
   ] as const;
 
   const missingIcons = iconMap.filter(
@@ -103,6 +151,88 @@ try {
   check(
     'priority dot is shared by the card and the passport',
     priority.includes('PRIORITY_DOT') && passport.includes("from './priority-dot'"),
+  );
+
+  /* ------------ бриф «Ведущего разработчика»: статический контракт -------- */
+
+  const leadModalPath = 'components/admin/agents/lead-developer-brief-modal.tsx';
+  check(
+    'lead developer brief modal file exists',
+    existsSync(new URL(`../${leadModalPath}`, import.meta.url)),
+  );
+
+  const lead = read(leadModalPath);
+  check('lead modal is a client component', lead.includes("'use client'"));
+  check(
+    'lead modal is a Radix dialog with title and description',
+    lead.includes('<Dialog.Title') && lead.includes('<Dialog.Description'),
+  );
+  check(
+    'lead modal close button has a dictionary label',
+    lead.includes('aria-label={t.common.close}'),
+  );
+  check(
+    'lead modal uses the shared submit and cancel copy',
+    lead.includes('{copy.submit}') && lead.includes('{copy.cancel}'),
+  );
+  check(
+    'lead modal reports validation errors',
+    lead.includes('role="alert"') && lead.includes('copy.invalid'),
+  );
+  check(
+    'lead modal blocks a second paid run',
+    lead.includes('disabled={isBlocked}') &&
+      lead.includes('aria-busy={isRunning}') &&
+      lead.includes('if (isBlocked) return;'),
+  );
+  check(
+    'lead modal shows a spinner while running',
+    lead.includes('Loader2') && lead.includes('animate-spin'),
+  );
+  check(
+    'lead modal caps the request at 2000 and constraints at 500',
+    lead.includes('maxLength={2000}') && lead.includes('maxLength={500}'),
+  );
+  check(
+    'lead modal requires ten characters after trim',
+    lead.includes('trimmedRequest.length < 10'),
+  );
+  check(
+    'lead modal autofocuses the request textarea',
+    lead.includes('autoFocus') && lead.includes('rows={5}'),
+  );
+  // Иконка вместо эмодзи: UI-правило запрещает эмодзи, а предупреждение нужно.
+  check(
+    'lead modal warns with an icon, not an emoji',
+    lead.includes('<AlertTriangle') && !/\p{Extended_Pictographic}/u.test(lead),
+  );
+  check(
+    'lead modal uses agentos tokens for its shell',
+    [
+      'rounded-agentos',
+      'rounded-control',
+      'border-agentos-line',
+      'bg-agentos-card',
+      'text-agentos-ink',
+      'bg-agentos-ink',
+      'rounded-full',
+    ].every((cls) => lead.includes(cls)),
+  );
+  check('lead modal has no hex colors', !/#[0-9a-fA-F]{3,8}\b/.test(lead));
+  check('lead modal has no dark: overrides', !lead.includes('dark:'));
+  // Чип не должен стирать уже написанный запрос — только пустое поле или
+  // предыдущую подсказку.
+  check(
+    'preset chips fill the request only while it is untouched',
+    lead.includes('appliedPreset') && lead.includes('trimmed !== appliedPreset'),
+  );
+  check(
+    'lead modal takes its brief type from the client-safe types module',
+    lead.includes("from '@/lib/agents/types'") && lead.includes('LeadDeveloperBrief'),
+  );
+  check(
+    'lead modal never imports the server role module',
+    !lead.includes("from '@/lib/agents/lead-developer'"),
   );
 
   /* ----------------------- печатная версия отчёта ------------------------ */
@@ -178,6 +308,77 @@ try {
       twoWords(en.agents.downloadPdf) &&
       twoWords(ru.agents.passport.runButton) &&
       twoWords(en.agents.passport.runButton),
+  );
+
+  /* --------------- словари брифа «Ведущего разработчика» ------------------ */
+
+  const noEmoji = (text: string) => !/\p{Extended_Pictographic}/u.test(text);
+
+  // Строковые ключи блока: `presets` и `presetAria` проверяются отдельно —
+  // у них другая форма, и «непустота» доказывается иначе.
+  const leadCopyKeys = [
+    'title',
+    'subtitle',
+    'requestLabel',
+    'requestPlaceholder',
+    'requestHint',
+    'constraintsLabel',
+    'constraintsPlaceholder',
+    'constraintsHint',
+    'contextHint',
+    'warning',
+    'submit',
+    'cancel',
+    'invalid',
+  ] as const;
+
+  const leadStrings = (copy: typeof ru.agents.leadDeveloper) => [
+    ...leadCopyKeys.map((key) => copy[key]),
+    ...Object.values(copy.presets),
+    copy.presetAria('x'),
+  ];
+
+  check(
+    'RU lead developer copy is complete',
+    leadCopyKeys.every((key) => ru.agents.leadDeveloper[key].trim().length > 0),
+  );
+  check(
+    'EN lead developer copy is complete',
+    leadCopyKeys.every((key) => en.agents.leadDeveloper[key].trim().length > 0),
+  );
+  check(
+    'both languages label three presets',
+    (['marketplace', 'billing', 'census'] as const).every(
+      (key) =>
+        ru.agents.leadDeveloper.presets[key].trim().length > 0 &&
+        en.agents.leadDeveloper.presets[key].trim().length > 0,
+    ),
+  );
+  check(
+    'preset aria label names the action and the example',
+    ru.agents.leadDeveloper.presetAria('X').includes('X') &&
+      en.agents.leadDeveloper.presetAria('X').includes('X'),
+  );
+  check(
+    'lead developer submit and cancel stay within two words',
+    twoWords(ru.agents.leadDeveloper.submit) &&
+      twoWords(en.agents.leadDeveloper.submit) &&
+      twoWords(ru.agents.leadDeveloper.cancel) &&
+      twoWords(en.agents.leadDeveloper.cancel),
+  );
+  check(
+    'lead developer copy is emoji-free in both languages',
+    [...leadStrings(ru.agents.leadDeveloper), ...leadStrings(en.agents.leadDeveloper)].every(noEmoji),
+  );
+  check(
+    'EN lead developer copy has no Cyrillic',
+    leadStrings(en.agents.leadDeveloper).every((text) => !/[\u0400-\u04FF]/.test(text)),
+  );
+  check(
+    'RU lead developer copy is translated, not copied',
+    ru.agents.leadDeveloper.title !== en.agents.leadDeveloper.title &&
+      ru.agents.leadDeveloper.subtitle !== en.agents.leadDeveloper.subtitle &&
+      ru.agents.leadDeveloper.warning !== en.agents.leadDeveloper.warning,
   );
 
   /* ------------------------- Battle Card в очереди ------------------------ */

@@ -12,6 +12,13 @@ import {
   REVENUE_GUARDIAN_SLUG,
 } from './cro';
 import {
+  LEAD_DEVELOPER_DESCRIPTION,
+  LEAD_DEVELOPER_INSTRUCTION,
+  LEAD_DEVELOPER_NAME,
+  LEAD_DEVELOPER_SLUG,
+  LEAD_DEVELOPER_TASK_NAME,
+} from './lead-developer';
+import {
   MARKETING_STRATEGIST_DESCRIPTION,
   MARKETING_STRATEGIST_INSTRUCTION,
   MARKETING_STRATEGIST_NAME,
@@ -347,6 +354,25 @@ const SEED_AGENTS: SeedAgent[] = [
     slug: REVENUE_SCOUT_SLUG,
     name: REVENUE_SCOUT_NAME,
     description: REVENUE_SCOUT_DESCRIPTION,
+    status: 'idle',
+    category: 'internal',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
+  /* ---------------------- Техническое задание (063) ------------------------ */
+  {
+    /*
+     * Роль пишет не отчёт, а ТЗ для внешнего кодового агента (DSH), поэтому
+     * запускается только из карточки с брифом: без запроса «что построить»
+     * получилось бы ТЗ на выдуманную фичу. Частота «As needed» — рекомендация,
+     * а не расписание; задача `manual`, потому что cron LLM не зовёт.
+     *
+     * Тексты роли и инструкции — в `./lead-developer`: те же строки нужны
+     * миграции 063 и тесту, который ловит дрейф.
+     */
+    slug: LEAD_DEVELOPER_SLUG,
+    name: LEAD_DEVELOPER_NAME,
+    description: LEAD_DEVELOPER_DESCRIPTION,
     status: 'idle',
     category: 'internal',
     priority: 'on-demand',
@@ -699,6 +725,18 @@ OUTPUT: [3 business-focused bullet points]`,
     agentSlug: REVENUE_SCOUT_SLUG,
     name: REVENUE_SCOUT_TASK_NAME,
     instruction: REVENUE_SCOUT_INSTRUCTION,
+    schedule: 'manual',
+  },
+  {
+    /*
+     * Ведущий разработчик: бриф (запрос на фичу) приходит из карточки, поэтому
+     * расписание ручное. Формат ТЗ и «Блокнот бэклога» живут в системном
+     * промпте (`buildLeadDeveloperPrompt`), а не здесь: лимит инструкции —
+     * 1 000 символов.
+     */
+    agentSlug: LEAD_DEVELOPER_SLUG,
+    name: LEAD_DEVELOPER_TASK_NAME,
+    instruction: LEAD_DEVELOPER_INSTRUCTION,
     schedule: 'manual',
   },
   /* --------------- Задачи агентов жизненного цикла (Phase 0) --------------- */

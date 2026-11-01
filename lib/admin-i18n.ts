@@ -815,6 +815,30 @@ export interface AdminMessages {
       defaultCity: string;
     };
     /**
+     * Бриф «Ведущего разработчика»: запрос фичи и ограничения перед запуском.
+     *
+     * `presets` — подсказки-чипы: они заполняют запрос, только пока админ не
+     * написал свой текст. `presetAria` озвучивает действие, а не пример:
+     * скринридер должен слышать «подставить пример», а не голое название.
+     */
+    leadDeveloper: {
+      title: string;
+      subtitle: string;
+      requestLabel: string;
+      requestPlaceholder: string;
+      requestHint: string;
+      constraintsLabel: string;
+      constraintsPlaceholder: string;
+      constraintsHint: string;
+      contextHint: string;
+      warning: string;
+      presets: Record<'marketplace' | 'billing' | 'census', string>;
+      presetAria: (name: string) => string;
+      submit: string;
+      cancel: string;
+      invalid: string;
+    };
+    /**
      * Прогресс запуска агента: модалка со стадиями, пока модель отвечает.
      *
      * Стадии идут по часам на клиенте: сервер отвечает одним JSON в конце и
@@ -2324,6 +2348,32 @@ const ru: AdminMessages = {
       icpInvalid: 'Число клиентов — целое от 0',
       defaultIndustry: 'Стоматологии',
       defaultCity: 'Тбилиси',
+    },
+    leadDeveloper: {
+      title: 'Техническое задание',
+      subtitle:
+        'Опишите фичу — агент вернёт ТЗ для DSH. Скопируйте его до закрытия окна: открыть прошлый запуск нельзя.',
+      requestLabel: 'Что построить',
+      requestPlaceholder:
+        'Например: Agent Marketplace — витрина внутренних агентов с карточками и запуском в один клик',
+      requestHint:
+        'Минимум 10 символов. Что построить, для кого и зачем — архитектуру агент выведет сам.',
+      constraintsLabel: 'Ограничения',
+      constraintsPlaceholder: 'Что не трогать, какие зависимости запрещены, какой тариф',
+      constraintsHint: 'Необязательно. Уходит в ТЗ как рамки, а не как задача.',
+      contextHint:
+        'Ответ — Markdown-ТЗ для DSH: файлы, миграции, API, UI и критерии приёмки. Код агент не пишет.',
+      warning:
+        'ТЗ может опираться на устаревший снимок репозитория. Проверьте пути и миграции до запуска.',
+      presets: {
+        marketplace: 'Agent Marketplace',
+        billing: 'Self-serve биллинг',
+        census: 'Архитектурная перепись',
+      },
+      presetAria: (name) => `Подставить пример: ${name}`,
+      submit: 'Составить ТЗ',
+      cancel: 'Отмена',
+      invalid: 'Опишите фичу: минимум 10 символов',
     },
     runProgress: {
       title: 'Прогресс запуска',
@@ -3850,6 +3900,32 @@ const en: AdminMessages = {
       icpInvalid: 'Client count must be a whole number',
       defaultIndustry: 'Dental clinics',
       defaultCity: 'Tbilisi',
+    },
+    leadDeveloper: {
+      title: 'Build specification',
+      subtitle:
+        'Describe the feature — the agent returns a spec for DSH. Copy it before closing this window: a past run cannot be reopened.',
+      requestLabel: 'What to build',
+      requestPlaceholder:
+        'For example: Agent Marketplace — a catalogue of internal agents with cards and one-click runs',
+      requestHint:
+        'At least 10 characters. What to build, for whom and why — the agent derives the architecture itself.',
+      constraintsLabel: 'Constraints',
+      constraintsPlaceholder: 'What not to touch, banned dependencies, which plan',
+      constraintsHint: 'Optional. Goes into the spec as a boundary, not as a task.',
+      contextHint:
+        'The answer is a Markdown spec for DSH: files, migrations, API, UI and acceptance criteria. The agent writes no code.',
+      warning:
+        'The spec may rely on an outdated snapshot of the repository. Verify paths and migrations before running it.',
+      presets: {
+        marketplace: 'Agent Marketplace',
+        billing: 'Self-serve billing',
+        census: 'Architecture census',
+      },
+      presetAria: (name) => `Insert example: ${name}`,
+      submit: 'Build spec',
+      cancel: 'Cancel',
+      invalid: 'Describe the feature: at least 10 characters',
     },
     runProgress: {
       title: 'Run progress',

@@ -81,6 +81,13 @@ export interface AgentLlmRequest {
   temperature?: number;
   maxTokens?: number;
   /**
+   * Потолок ожидания одной попытки провайдера. По умолчанию 60 секунд — этого
+   * хватает отчёту на 1 400 токенов, но не длинному техническому заданию
+   * (4 800 токенов). Роль может попросить больше; значение всё равно
+   * зажимается мягким дедлайном `deadlineAt`.
+   */
+  timeoutMs?: number;
+  /**
    * Абсолютный дедлайн (ms epoch). Если задан, каждый провайдер получает не
    * больше оставшегося времени; после дедлайна лестница бросает
    * `AgentDeadlineError`, а не продолжает жечь таймаут.
@@ -298,15 +305,16 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
   const failures: string[] = [];
 
   for (const attempt of attempts) {
+    const budget = request.timeoutMs ?? REQUEST_TIMEOUT_MS;
     const remaining =
-      typeof deadlineAt === 'number' ? deadlineAt - Date.now() : REQUEST_TIMEOUT_MS;
+      typeof deadlineAt === 'number' ? deadlineAt - Date.now() : budget;
     if (remaining <= 0) {
       throw new AgentDeadlineError(
         `Дедлайн запуска исчерпан перед провайдером ${attempt.provider}`,
       );
     }
 
-    const timeoutMs = Math.max(1, Math.min(REQUEST_TIMEOUT_MS, Math.floor(remaining)));
+    const timeoutMs = Math.max(1, Math.min(budget, Math.floor(remaining)));
 
     try {
       const text = await attempt.call(attempt.key, timeoutMs);
