@@ -7,7 +7,10 @@ import {
   CircleAlert,
   Cpu,
   Database,
+  Eye,
+  FileText,
   Gauge,
+  Globe,
   Inbox,
   Loader2,
   MessageSquareText,
@@ -18,11 +21,12 @@ import {
   Zap,
 } from 'lucide-react';
 
-import type { AdminMetrics } from '@/lib/admin/metrics-types';
+import type { AdminMetrics, SiteDevice, SiteMetricSummary } from '@/lib/admin/metrics-types';
 import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 import {
+  DeltaBadge,
   DeltaLine,
   formatCompact,
   formatMoney,
@@ -222,6 +226,8 @@ function AnalyticsContent({ metrics }: { metrics: AdminMetrics }) {
           />
         </KpiCard>
       </div>
+
+      <SiteTrafficSection site={metrics.site} />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card className="p-5 sm:p-6">
@@ -595,6 +601,181 @@ function AnalyticsContent({ metrics }: { metrics: AdminMetrics }) {
           <Database size={11} strokeWidth={1.8} aria-hidden="true" />
           {metrics.storageMode === 'supabase' ? t.analytics.dataSupabase : t.analytics.dataFiles}
         </span>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Трафик самого сайта: просмотры, источники и страницы.
+ *
+ * Стоит сразу под рядом KPI и до воронки: это вход воронки — сколько людей
+ * вообще пришло и откуда. Данные приходят тем же /api/admin/metrics, отдельного
+ * запроса нет, внешних счётчиков тоже.
+ *
+ * Состояние «счётчика нет» (`source === 'unavailable'`) — не нули, а одна
+ * честная строка с номером миграции: пустой график читался бы как «на сайте
+ * никто не был».
+ */
+function SiteTrafficSection({ site }: { site: SiteMetricSummary }) {
+  const { lang, t } = useAdminI18n();
+
+  if (site.source === 'unavailable') {
+    return (
+      <Card className="mt-4 px-5 py-4 sm:px-6">
+        <p className="text-[11.5px] leading-[1.55] text-agentos-muted">
+          {t.analytics.siteTableNoteBefore}
+          <code className="font-mono text-[10.5px]">{t.analytics.siteTableNoteCode}</code>
+          {t.analytics.siteTableNoteAfter}
+        </p>
+      </Card>
+    );
+  }
+
+  const deviceLabels: Record<SiteDevice, string> = {
+    mobile: t.analytics.siteDeviceMobile,
+    desktop: t.analytics.siteDeviceDesktop,
+    tablet: t.analytics.siteDeviceTablet,
+  };
+  const shareOfViews = (count: number): number =>
+    site.totalViews > 0 ? (count / site.totalViews) * 100 : 0;
+  const maxSource = Math.max(...site.sources.map((entry) => entry.count), 1);
+  const maxPath = Math.max(...site.paths.map((entry) => entry.count), 1);
+
+  return (
+    <>
+      <Card className="mt-4 p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-[14px] font-semibold tracking-[-0.2px] text-agentos-ink">
+              {t.analytics.siteViewsTitle}
+            </h3>
+            <p className="mt-0.5 text-[11.5px] text-agentos-muted">
+              {t.analytics.siteViewsSubtitle}
+            </p>
+          </div>
+          <Eye size={15} strokeWidth={1.7} className="text-agentos-subtle" aria-hidden="true" />
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p className="text-[26px] font-semibold leading-none tracking-[-1px] tabular-nums text-agentos-ink">
+            {formatNumber(site.totalViews, lang)}
+          </p>
+          <DeltaBadge delta={site.deltaPct} emptyLabel={t.analytics.siteViewsEmpty} />
+          <span className="text-[10.5px] text-agentos-subtle">
+            {t.analytics.siteViewsDeltaLabel}
+          </span>
+        </div>
+
+        <div className="mt-3">
+          <Sparkline points={site.series} label={t.analytics.siteViewsSparkline} />
+        </div>
+
+        {site.totalViews > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-agentos-line pt-3 text-[10.5px] text-agentos-subtle">
+            {site.devices.map((device) => (
+              <span key={device.id}>
+                {deviceLabels[device.id]}{' '}
+                <strong className="font-medium tabular-nums text-agentos-ink">
+                  {formatPercent(shareOfViews(device.count), 0, lang)}
+                </strong>
+              </span>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card className="p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-[14px] font-semibold tracking-[-0.2px] text-agentos-ink">
+                {t.analytics.siteSourcesTitle}
+              </h3>
+              <p className="mt-0.5 text-[11.5px] text-agentos-muted">
+                {t.analytics.siteSourcesSubtitle}
+              </p>
+            </div>
+            <Globe size={15} strokeWidth={1.7} className="text-agentos-subtle" aria-hidden="true" />
+          </div>
+
+          {site.sources.length === 0 ? (
+            <p className="mt-3 text-[11.5px] leading-[1.55] text-agentos-subtle">
+              {t.analytics.siteSourcesEmpty}
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-2.5">
+              {site.sources.map((source) => (
+                <li key={source.id}>
+                  <div className="flex items-baseline justify-between gap-2 text-[11px]">
+                    <span className="truncate text-agentos-graphite">
+                      {t.analytics.siteSourceName(source.id)}
+                    </span>
+                    <span className="shrink-0 tabular-nums text-agentos-subtle">
+                      {formatNumber(source.count, lang)} · {formatPercent(shareOfViews(source.count), 0, lang)}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-agentos-soft">
+                    <div
+                      className="h-full rounded-full bg-agentos-ink"
+                      style={{ width: `${Math.max(4, (source.count / maxSource) * 100)}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {site.restSources > 0 && (
+            <p className="mt-3 text-[10px] text-agentos-subtle">
+              {t.analytics.siteSourcesRest(
+                formatNumber(site.restSources, lang),
+                formatNumber(site.restSourceViews, lang),
+              )}
+            </p>
+          )}
+        </Card>
+
+        <Card className="p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-[14px] font-semibold tracking-[-0.2px] text-agentos-ink">
+                {t.analytics.sitePathsTitle}
+              </h3>
+              <p className="mt-0.5 text-[11.5px] text-agentos-muted">
+                {t.analytics.sitePathsSubtitle}
+              </p>
+            </div>
+            <FileText size={15} strokeWidth={1.7} className="text-agentos-subtle" aria-hidden="true" />
+          </div>
+
+          {site.paths.length === 0 ? (
+            <p className="mt-3 text-[11.5px] leading-[1.55] text-agentos-subtle">
+              {t.analytics.sitePathsEmpty}
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-2.5">
+              {site.paths.map((page) => (
+                <li key={page.id}>
+                  <div className="flex items-baseline justify-between gap-2 text-[11px]">
+                    <span className="truncate text-agentos-graphite" title={page.id}>
+                      {page.id}
+                    </span>
+                    <span className="shrink-0 tabular-nums text-agentos-subtle">
+                      {formatNumber(page.count, lang)}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1 overflow-hidden rounded-full bg-agentos-soft">
+                    <div
+                      className="h-full rounded-full bg-agentos-graphite"
+                      style={{ width: `${Math.max(4, (page.count / maxPath) * 100)}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </div>
     </>
   );

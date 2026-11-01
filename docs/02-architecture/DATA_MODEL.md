@@ -186,6 +186,31 @@ RLS включён на всех пяти таблицах, политик не�
 аналитика падает в файловый `tmp-metrics/state.json` и честно пишет об этом в
 `warnings`; чат и заявки не ломаются.
 
+#### `site_analytics` (`059_site_analytics.sql`)
+
+Собственный счётчик просмотров страниц сайта: внешние счётчики для вопроса
+«сколько людей пришло и откуда» не нужны, а чужой скрипт — это лишняя нагрузка
+и передача данных наружу.
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | bigint identity PK | Строки не адресуются по id |
+| `path` | text | Путь без query и хвостового слэша, ≤ 200 |
+| `referrer_host` | text | Хост реферера, `null` — прямой заход; ≤ 100 |
+| `source` | text | `direct`, `google`, `yandex`, `telegram`, `linkedin`, `facebook`, `instagram`, `email`, `other` |
+| `device_type` | text | `desktop`, `mobile`, `tablet` |
+| `created_at` | timestamptz | |
+
+Пишет только `proxy.ts` → `lib/site-analytics.ts` (service_role, INSERT уходит
+в `event.waitUntil`, поэтому ответ не задерживается). Тот же фильтр отсекает
+ботов, prefetch и RSC-навигации, `/admin`, `/docs`, кабинет и `/api`; визит
+администратора с cookie `admin_token` не считается. `source` хранится готовым:
+`referrer_host` не восстанавливает `utm_source`, потому что Telegram и LinkedIn
+обрезают referer. Строка ~90 байт с индексом: 200 просмотров в день ≈ 0.8 МБ в
+месяц, а строки старше 180 дней удаляет `POST /api/cron/analytics-retention/`
+(`.github/workflows/analytics-retention.yml`). Пока миграции нет, `/admin/analytics`
+показывает одну строку с номером миграции, а не нули.
+
 #### `bookings` (`024_bookings.sql`)
 
 | Колонка | Тип | Заметки |

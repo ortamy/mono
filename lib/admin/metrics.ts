@@ -21,8 +21,14 @@ import type {
   FunnelStep,
   ParserMetricSummary,
   PlanMetric,
+  SiteCountEntry,
+  SiteDevice,
+  SiteMetricSummary,
+  SiteSource,
+  SiteViewRow,
 } from './metrics-types';
 import { ADMIN_PAID_PLANS, ADMIN_PLAN_ORDER } from './types';
+import { MAX_VIEW_ROWS, listSiteViewsSince } from '@/lib/site-analytics';
 
 /**
  * Агрегация внутренних метрик админки.
@@ -293,6 +299,95 @@ function buildParserSummary(
   };
 }
 
+/** Сколько строк показываем в каждом топе. */
+const SITE_TOP_LIMIT = 5;
+
+/**
+ * Порядок устройств в подписи. Фиксирован намеренно: телефон, компьютер,
+ * планшет — так подпись не переставляется от месяца к месяцу.
+ */
+const SITE_DEVICE_ORDER: readonly SiteDevice[] = ['mobile', 'desktop', 'tablet'];
+
+/**
+ * Трафик самого сайта для верхнего блока «Аналитики».
+ *
+ * Источник — журнал `site_analytics` (миграция 059). Окна и дельты считаются по
+ * тем же правилам, что и остальные метрики: календарные дни Тбилиси, 30 дней
+ * против предыдущих 30.
+ *
+ * `rows === null` — не «нет просмотров», а «счётчика нет» (таблица не создана
+ * или чтение упало). Это отдельное состояние `source: 'unavailable'`: UI обязан
+ * показать инструкцию, а не нули.
+ */
+export function buildSiteSummary(
+  rows: readonly SiteViewRow[] | null,
+  now: Date,
+): SiteMetricSummary {
+  const dateKeys = lastDateKeys(now, RANGE_DAYS);
+  const zeroSeries: DailyMetricPoint[] = dateKeys.map((date) => ({ date, value: 0 }));
+  const emptyDevices: SiteCountEntry<SiteDevice>[] = SITE_DEVICE_ORDER.map((id) => ({ id, count: 0 }));
+
+  if (rows === null) {
+    return {
+      source: 'unavailable',
+      totalViews: 0,
+      previousViews: 0,
+      deltaPct: null,
+      series: zeroSeries,
+      sources: [],
+      restSources: 0,
+      restSourceViews: 0,
+      paths: [],
+      devices: emptyDevices,
+    };
+  }
+
+  const nowMs = now.getTime();
+  const fromMs = nowMs - RANGE_DAYS * DAY_MS;
+  const previousFromMs = fromMs - RANGE_DAYS * DAY_MS;
+
+  const current = rows.filter((row) => inRange(row.createdAt, fromMs, nowMs));
+  const previous = rows.filter((row) => inRange(row.createdAt, previousFromMs, fromMs));
+
+  const sourceCounts = new Map<SiteSource, number>();
+  const pathCounts = new Map<string, number>();
+  const deviceCounts = new Map<SiteDevice, number>();
+
+  for (const row of current) {
+    sourceCounts.set(row.source, (sourceCounts.get(row.source) ?? 0) + 1);
+    pathCounts.set(row.path, (pathCounts.get(row.path) ?? 0) + 1);
+    deviceCounts.set(row.device, (deviceCounts.get(row.device) ?? 0) + 1);
+  }
+
+  const sourceEntries = Array.from(sourceCounts.entries())
+    .map(([id, count]) => ({ id, count }))
+    // При равенстве сортируем по метке: иначе порядок «топа» прыгал бы между
+    // пересчётами и сравнивать скриншоты было бы нельзя.
+    .sort((left, right) => right.count - left.count || left.id.localeCompare(right.id));
+
+  const pathEntries = Array.from(pathCounts.entries())
+    .map(([path, count]) => ({ id: path, count }))
+    .sort((left, right) => right.count - left.count || left.id.localeCompare(right.id))
+    .slice(0, SITE_TOP_LIMIT);
+
+  return {
+    source: 'supabase',
+    totalViews: current.length,
+    previousViews: previous.length,
+    deltaPct: deltaPct(current.length, previous.length),
+    series: bucketSeries(current, dateKeys),
+    sources: sourceEntries.slice(0, SITE_TOP_LIMIT),
+    restSources: Math.max(0, sourceEntries.length - SITE_TOP_LIMIT),
+    restSourceViews: sourceEntries
+      .slice(SITE_TOP_LIMIT)
+      .reduce((total, entry) => total + entry.count, 0),
+    paths: pathEntries,
+    // Порядок устройств фиксирован: подпись «с телефона / с компьютера /
+    // планшеты» не должна переставляться от месяца к месяцу.
+    devices: SITE_DEVICE_ORDER.map((id) => ({ id, count: deviceCounts.get(id) ?? 0 })),
+  };
+}
+
 function buildSystemSummary(
   actions: readonly AdminActionRecord[],
   actionsInRange: readonly AdminActionRecord[],
@@ -359,7 +454,7 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
   const monthStartMs = currentMonthStartMs(now);
   const dateKeys = lastDateKeys(now, RANGE_DAYS);
 
-  const [mode, accounts, logs, leads, findings, actions, widgetEvents, payments] = await Promise.all([
+  const [mode, accounts, logs, leads, findings, actions, widgetEvents, payments, siteViews] = await Promise.all([
     safeLoad('режим хранилища', storageMode(), 'file' as const, warnings),
     safeLoad('клиенты', listAccountsForAdmin(), [], warnings),
     safeLoad('журнал диалогов', listAccountLogsForAnalytics(new Date(previousFromMs).toISOString()), [], warnings),
@@ -375,6 +470,9 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
       [],
       warnings,
     ),
+    // Просмотры своего счётчика: окно в 60 дней, потому что из него же считается
+    // дельта к предыдущим 30. `null` — таблицы нет (миграция 059 не выполнена).
+    safeLoad('просмотры сайта', listSiteViewsSince(new Date(previousFromMs).toISOString()), null, warnings),
   ]);
 
   /**
@@ -525,6 +623,22 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     );
   }
 
+  /**
+   * Трафик сайта. Отдельного флага «миграция не выполнена» в health score нет:
+   * это не деградация данных, а честно отсутствующий счётчик, поэтому только
+   * warning и отдельное состояние в UI.
+   */
+  const site = buildSiteSummary(siteViews, now);
+  if (site.source === 'unavailable') {
+    warnings.push(
+      'Таблица site_analytics ещё не создана — блок трафика сайта скрыт. Выполните supabase/migrations/059_site_analytics.sql.',
+    );
+  } else if (siteViews !== null && siteViews.length >= MAX_VIEW_ROWS) {
+    warnings.push(
+      `Просмотров больше потолка выборки (${MAX_VIEW_ROWS} строк за 60 дней): цифры трафика занижены. Выполните чистку /api/cron/analytics-retention или агрегируйте старые строки.`,
+    );
+  }
+
   if (mode === 'file') {
     warnings.push('Supabase недоступен: часть метрик собрана из файлового fallback.');
   }
@@ -629,6 +743,7 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
         .sort((left, right) => right.amount - left.amount),
     },
     widget,
+    site,
     parser,
     system,
     warnings,

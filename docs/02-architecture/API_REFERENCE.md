@@ -510,7 +510,7 @@ Email клиентов в ответ не входит.
 | POST | `/api/admin/partners/payout/` | Отметить выплату партнёру | `partnerId`; audit log |
 | POST | `/api/admin/login/` | Вход в админку | `ADMIN_LOGIN`/`ADMIN_PASSWORD`, HttpOnly-cookie |
 | POST | `/api/admin/overview/` | Клиенты и аналитика | Только с валидной cookie, иначе 401 |
-| POST | `/api/admin/metrics/` | MRR, воронка, диалоги, HITL, LLM, парсер | Только админ; агрегат из Supabase |
+| POST | `/api/admin/metrics/` | MRR, воронка, диалоги, HITL, LLM, парсер, трафик сайта | Только админ; агрегат из Supabase |
 | GET | `/api/admin/tasks/` | Задачи и агенты для `/admin/tasks` | Только админ-cookie |
 | POST | `/api/admin/tasks/` | Создать задачу | `name`, `agentId`, `type`, `schedule`, `enabled`, `config`; zod |
 | PATCH | `/api/admin/tasks/[id]/` | Изменить/включить/выключить | Частичный patch; config валидируется по типу |
@@ -521,6 +521,7 @@ Email клиентов в ответ не входит.
 | POST | `/api/admin/agents/run/` | Отчёт агента из карточки; у `outreach-hunter` — пакет черновиков в очередь | `agentId`; только админ-cookie; 300 с; до 5 черновиков с enrichment |
 | GET | `/api/admin/agents/pipeline/` | Снимок пайплайна Hunter для вкладки «Пайплайн»: 4 стадии, медианы по меткам времени, последние проспекты и черновики | Только админ-cookie; read-only; в Supabase без миграции 044 — 503 с инструкцией |
 | POST | `/api/cron/tasks/` | Тик планировщика | `x-cron-secret` = `CRON_SECRET`; без секрета 503 |
+| POST | `/api/cron/analytics-retention/` | Чистка `site_analytics` старше 180 дней | `x-cron-secret` = `CRON_SECRET`; без секрета 503; без миграции 059 — `skipped: true` |
 | POST | `/api/analytics/track/` | Granular-события воронки виджета | Публичный; 12 событий, `metadata.event` без миграции CHECK |
 | GET | `/api/og/` | OG-картинка 1200×630 | `force-static`, в static export → `/og.png` |
 

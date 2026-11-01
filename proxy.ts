@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
 
 import {
   REFERRAL_COOKIE,
@@ -7,6 +7,7 @@ import {
   normalizeReferralCodeOrNull,
 } from '@/lib/affiliate';
 import { ADMIN_COOKIE_NAME, readAdminToken } from '@/lib/admin/auth';
+import { pageViewFor, recordPageView } from '@/lib/site-analytics';
 
 /**
  * Defensive-guard от цикла редиректов (ERR_TOO_MANY_REDIRECTS) при
@@ -47,6 +48,11 @@ import { ADMIN_COOKIE_NAME, readAdminToken } from '@/lib/admin/auth';
  * статическом экспорте (output: 'export') файл компилируется, но платформа его
  * не исполняет — на GitHub Pages /admin по-прежнему прикрыт только клиентским
  * AdminGate, серверных данных там и нет.
+ *
+ * И счётчик просмотров страниц: единственный вызов `queuePageView` на выходе
+ * функции. Он пишет в `site_analytics` (миграция 059) через event.waitUntil,
+ * поэтому ответ не задерживает. В статическом экспорте proxy не исполняется —
+ * счётчика там нет, и витрине GitHub Pages он не нужен.
  */
 function applyReferralCookie(response: NextResponse, code: string | null): NextResponse {
   if (!code) return response;
@@ -190,7 +196,35 @@ function redirectToAdminPanel(request: NextRequest, target: string, refCode: str
   return applyReferralCookie(NextResponse.redirect(url, 307), refCode);
 }
 
-export function proxy(request: NextRequest) {
+/**
+ * Учёт просмотра страницы — без внешних счётчиков и без задержки ответа.
+ *
+ * `event.waitUntil` забирает INSERT в фон, который Next дожимает уже после
+ * отправки ответа: на TTFB это не влияет, а запись не теряется (на Node-рантайме
+ * Next собирает такие промисы через getWaitUntilPromiseFromEvent). Решение
+ * «считать ли» принимает `pageViewFor` — чистая функция из lib/site-analytics.ts:
+ * она отсекает ботов, prefetch и RSC-навигации, API, /admin, /docs и остальные
+ * служебные разделы. Визит вошедшего администратора тоже не считается — иначе
+ * свои же проверки раздували бы цифры.
+ *
+ * Ошибка записи не влияет на ответ: recordPageView не бросает и не ждёт.
+ */
+function queuePageView(request: NextRequest, event: NextFetchEvent): void {
+  try {
+    const view = pageViewFor({
+      method: request.method,
+      pathname: request.nextUrl.pathname,
+      search: request.nextUrl.search,
+      header: (name) => request.headers.get(name),
+      hasAdminCookie: Boolean(request.cookies.get(ADMIN_COOKIE_NAME)?.value),
+    });
+    if (view) event.waitUntil(recordPageView(view));
+  } catch {
+    // Счётчик не имеет права ломать навигацию — молча пропускаем.
+  }
+}
+
+export function proxy(request: NextRequest, event: NextFetchEvent) {
   const refCode = normalizeReferralCodeOrNull(request.nextUrl.searchParams.get(REFERRAL_PARAM));
 
   const { pathname } = request.nextUrl;
@@ -240,6 +274,11 @@ export function proxy(request: NextRequest) {
     const rest = pathname.slice('/ru/agents'.length);
     return redirectPermanently(request, `/agents${rest || '/'}`, refCode);
   }
+
+  // Счётчик просмотров — только на этом выходе: всё выше — редиректы,
+  // RSC-prefetch и админка. Раздел /admin сюда доходит лишь у вошедшего
+  // администратора, и его отсекает фильтр путей вместе с cookie.
+  queuePageView(request, event);
 
   return applyReferralCookie(nextWithLang(request), refCode);
 }

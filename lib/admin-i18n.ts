@@ -479,6 +479,27 @@ export interface AdminMessages {
     snapshot: (date: string, days: number) => string;
     dataSupabase: string;
     dataFiles: string;
+    /** Трафик сайта — собственный счётчик (миграция 059). */
+    siteViewsTitle: string;
+    siteViewsSubtitle: string;
+    siteViewsSparkline: string;
+    siteViewsDeltaLabel: string;
+    siteViewsEmpty: string;
+    siteDeviceMobile: string;
+    siteDeviceDesktop: string;
+    siteDeviceTablet: string;
+    siteSourcesTitle: string;
+    siteSourcesSubtitle: string;
+    siteSourcesEmpty: string;
+    siteSourcesRest: (count: string, views: string) => string;
+    sitePathsTitle: string;
+    sitePathsSubtitle: string;
+    sitePathsEmpty: string;
+    /** Подпись источника по метке из БД (`direct`, `google`, …). */
+    siteSourceName: (id: string) => string;
+    siteTableNoteBefore: string;
+    siteTableNoteCode: string;
+    siteTableNoteAfter: string;
   };
   /** Вкладка «Клиенты». */
   clients: {
@@ -1745,6 +1766,39 @@ const ru: AdminMessages = {
     snapshot: (date, days) => `Снимок: ${date} · период ${days} дней`,
     dataSupabase: 'Данные из Supabase',
     dataFiles: 'Часть данных из файлов',
+    siteViewsTitle: 'Просмотры',
+    siteViewsSubtitle: 'Просмотры страниц за 30 дней',
+    siteViewsSparkline: 'График просмотров за 30 дней',
+    siteViewsDeltaLabel: 'к прошлым 30 дням',
+    siteViewsEmpty: 'Просмотров пока нет',
+    siteDeviceMobile: 'С телефона',
+    siteDeviceDesktop: 'С компьютера',
+    siteDeviceTablet: 'Планшеты',
+    siteSourcesTitle: 'Источники трафика',
+    siteSourcesSubtitle: 'Топ-5 за 30 дней',
+    siteSourcesEmpty: 'Данных пока нет — переходы появятся после первых визитов.',
+    siteSourcesRest: (count, views) => `ещё источников: ${count} · просмотров: ${views}`,
+    sitePathsTitle: 'Популярные страницы',
+    sitePathsSubtitle: 'Топ-5 за 30 дней',
+    sitePathsEmpty: 'Страниц пока нет.',
+    siteSourceName: (id) =>
+      (
+        {
+          direct: 'Прямые',
+          google: 'Google',
+          yandex: 'Яндекс',
+          telegram: 'Telegram',
+          linkedin: 'LinkedIn',
+          facebook: 'Facebook',
+          instagram: 'Instagram',
+          email: 'E-mail',
+          other: 'Другое',
+        } as Record<string, string>
+      )[id] ?? 'Другое',
+    siteTableNoteBefore: 'Таблица ',
+    siteTableNoteCode: 'site_analytics',
+    siteTableNoteAfter:
+      ' ещё не создана — счётчик просмотров не пишет. Выполните миграцию 059.',
   },
   clients: {
     heading: 'Клиенты',
@@ -3058,6 +3112,39 @@ const en: AdminMessages = {
     snapshot: (date, days) => `Snapshot: ${date} · ${days}-day period`,
     dataSupabase: 'Data from Supabase',
     dataFiles: 'Some data from files',
+    siteViewsTitle: 'Page views',
+    siteViewsSubtitle: 'Page views in the last 30 days',
+    siteViewsSparkline: 'Page views chart, 30 days',
+    siteViewsDeltaLabel: 'vs the previous 30 days',
+    siteViewsEmpty: 'No views yet',
+    siteDeviceMobile: 'Mobile',
+    siteDeviceDesktop: 'Desktop',
+    siteDeviceTablet: 'Tablets',
+    siteSourcesTitle: 'Traffic sources',
+    siteSourcesSubtitle: 'Top 5 in 30 days',
+    siteSourcesEmpty: 'No data yet — sources appear after the first visits.',
+    siteSourcesRest: (count, views) => `more sources: ${count} · views: ${views}`,
+    sitePathsTitle: 'Top pages',
+    sitePathsSubtitle: 'Top 5 in 30 days',
+    sitePathsEmpty: 'No pages yet.',
+    siteSourceName: (id) =>
+      (
+        {
+          direct: 'Direct',
+          google: 'Google',
+          yandex: 'Yandex',
+          telegram: 'Telegram',
+          linkedin: 'LinkedIn',
+          facebook: 'Facebook',
+          instagram: 'Instagram',
+          email: 'E-mail',
+          other: 'Other',
+        } as Record<string, string>
+      )[id] ?? 'Other',
+    siteTableNoteBefore: 'The ',
+    siteTableNoteCode: 'site_analytics',
+    siteTableNoteAfter:
+      ' table does not exist yet — page views are not recorded. Run migration 059.',
   },
   clients: {
     heading: 'Clients',

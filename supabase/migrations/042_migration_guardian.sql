@@ -96,6 +96,11 @@ grant execute on function public.applied_migration_versions() to service_role;
 -- тем же правилом; строка 051 обязательна, пока тест требует бэкфилл каждого
 -- файла из supabase/migrations/ (см. tests/migration-checker.test.mts).
 --
+-- 059_site_analytics: файл изначально назывался 058_site_analytics.sql, но
+-- префикс 058 уже занят 058_marketing_matrix_promptbook.sql. Два файла с одним
+-- номером «Сторож миграций» не различает — он сверяет числовой префикс, — так
+-- что файл сдвинут на 059.
+--
 -- Пропуск 036 намеренный: файла с таким номером в репозитории нет.
 
 insert into public.applied_migrations (version, name) values
@@ -155,7 +160,8 @@ insert into public.applied_migrations (version, name) values
   ('055', '055_customer_success_officer'),
   ('056', '056_cro_agent'),
   ('057', '057_update_social_strategy_promptbook'),
-  ('058', '058_marketing_matrix_promptbook')
+  ('058', '058_marketing_matrix_promptbook'),
+  ('059', '059_site_analytics')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

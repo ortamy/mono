@@ -75,6 +75,67 @@ export interface ParserMetricSummary {
   recent: { url: string; widget: string; foundAt: string | null }[];
 }
 
+/** Источники трафика: те же метки, что в CHECK таблицы `site_analytics`. */
+export const SITE_SOURCES = [
+  'direct',
+  'google',
+  'yandex',
+  'telegram',
+  'linkedin',
+  'facebook',
+  'instagram',
+  'email',
+  'other',
+] as const;
+export type SiteSource = (typeof SITE_SOURCES)[number];
+
+/** Устройства: три значения CHECK-а таблицы `site_analytics.device_type`. */
+export const SITE_DEVICES = ['mobile', 'desktop', 'tablet'] as const;
+export type SiteDevice = (typeof SITE_DEVICES)[number];
+
+/**
+ * Строка журнала просмотров (`site_analytics`, миграция 059).
+ *
+ * Имена полей в camelCase: строки приходят из Supabase и сразу
+ * перекладываются в эту форму, чтобы агрегатор не зависел от имён колонок.
+ */
+export interface SiteViewRow {
+  path: string;
+  referrerHost: string | null;
+  source: SiteSource;
+  device: SiteDevice;
+  createdAt: string;
+}
+
+/** Пара «метка → число» для топов и разрезов. */
+export interface SiteCountEntry<T extends string> {
+  id: T;
+  count: number;
+}
+
+/**
+ * Трафик самого сайта: собственный счётчик вместо внешних.
+ *
+ * `source = 'unavailable'` — таблица ещё не создана (миграция 059 не
+ * выполнена). Тогда UI показывает одну честную строку с инструкцией, а не
+ * нули: «0 просмотров» и «счётчика нет» — разные новости.
+ */
+export interface SiteMetricSummary {
+  source: 'supabase' | 'unavailable';
+  totalViews: number;
+  previousViews: number;
+  deltaPct: number | null;
+  series: DailyMetricPoint[];
+  /** Топ-5 источников; остальное сведено в `restSources`/`restSourceViews`. */
+  sources: SiteCountEntry<SiteSource>[];
+  restSources: number;
+  restSourceViews: number;
+  /** Топ-5 страниц. */
+  paths: SiteCountEntry<string>[];
+  /** Все три устройства всегда на месте, чтобы подпись не прыгала. */
+  devices: SiteCountEntry<SiteDevice>[];
+}
+
 export interface SystemMetricSummary {
   llmRequests: number;
   promptTokens: number;
@@ -201,6 +262,8 @@ export interface AdminMetrics {
     byCurrency: { currency: string; amount: number }[];
   };
   widget: WidgetMetricSummary;
+  /** Трафик сайта: свой счётчик (миграция 059), без внешних сервисов. */
+  site: SiteMetricSummary;
   parser: ParserMetricSummary;
   system: SystemMetricSummary;
   /** Некритичные проблемы: нет миграции, упал запрос, файловый fallback. */
