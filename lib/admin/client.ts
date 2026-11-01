@@ -29,6 +29,8 @@ import type { MigrationStatus } from '@/lib/agents/tools/migration-checker';
 // Только тип: lib/outreach/admin-run.ts тянет LLM/стор и в бандл попадать не должен.
 import type { OutreachRunStats } from '@/lib/outreach/admin-run';
 import type { Project, ProjectStatus, ProjectType, Retainer, RetainerStatus } from '@/lib/types';
+// Только тип: контракт промптбуков, без импорта zod в клиентский бандл.
+import type { Promptbook, PromptbookDraft, PromptbookStorage } from '@/lib/promptbooks/types';
 
 /**
  * Клиентский слой админки: только вызовы /api/admin/*.
@@ -1129,4 +1131,89 @@ export async function deleteAdminRetainer(id: string): Promise<{ ok: boolean; er
   if (result.kind === 'offline') return { ok: false, error: 'API админки недоступен.' };
   if (result.kind === 'error') return { ok: false, error: result.error };
   return { ok: true };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Промптбуки (миграция 050)                                                  */
+/* -------------------------------------------------------------------------- */
+
+export type AdminPromptbooksResult =
+  | { ok: true; promptbooks: Promptbook[]; storage: PromptbookStorage }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Список промптов и режим хранения.
+ *
+ * `storage: 'file'` означает, что таблицы `promptbooks` ещё нет и панель
+ * работает на файловом fallback: UI обязан предупредить, что правки не
+ * переживут редеплой, пока не применена миграция 050.
+ */
+export async function fetchAdminPromptbooks(): Promise<AdminPromptbooksResult> {
+  const result = await request<{
+    ok: true;
+    promptbooks: Promptbook[];
+    storage: PromptbookStorage;
+  }>('/promptbooks', 'GET');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, promptbooks: result.data.promptbooks, storage: result.data.storage };
+}
+
+export type AdminPromptbookResult =
+  | { ok: true; promptbook: Promptbook }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function createAdminPromptbook(payload: PromptbookDraft): Promise<AdminPromptbookResult> {
+  const result = await request<{ ok: true; promptbook: Promptbook }>('/promptbooks', 'POST', payload);
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, promptbook: result.data.promptbook };
+}
+
+export async function updateAdminPromptbook(
+  id: string,
+  patch: Partial<PromptbookDraft>,
+): Promise<AdminPromptbookResult> {
+  const result = await request<{ ok: true; promptbook: Promptbook }>(
+    `/promptbooks/${encodeURIComponent(id)}`,
+    'PATCH',
+    patch,
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, promptbook: result.data.promptbook };
+}
+
+export async function deleteAdminPromptbook(id: string): Promise<{ ok: boolean; error?: string }> {
+  const result = await request<{ ok: true }>(`/promptbooks/${encodeURIComponent(id)}`, 'DELETE');
+  if (result.kind === 'offline') return { ok: false, error: 'API админки недоступен.' };
+  if (result.kind === 'error') return { ok: false, error: result.error };
+  return { ok: true };
+}
+
+export type AdminPromptbookRunResult =
+  | { ok: true; output: string; provider: string }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Выполнение промпта на сервере: один вызов модели, до 90 секунд. */
+export async function runAdminPromptbook(
+  id: string,
+  input: string,
+): Promise<AdminPromptbookRunResult> {
+  const result = await request<{ ok: true; output: string; provider: string }>(
+    `/promptbooks/${encodeURIComponent(id)}/run`,
+    'POST',
+    { input },
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, output: result.data.output, provider: result.data.provider };
 }

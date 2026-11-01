@@ -29,6 +29,9 @@ export const metadata: Metadata = buildMetadata({
 export default function EnContactPage() {
   const site = loadDataJSON<SiteConfig>('site.json');
   const whatsapp = site.contacts.whatsapp ?? 'https://wa.me/995501442150';
+  // Номер-фолбэк вынесен из JSX: внутри подписи кнопки WhatsApp он читался бы
+  // как часть текста действия (4 слова), а это контакт, а не CTA.
+  const phoneFallback = '+995 501 442 150';
 
   return (
     <div lang="en">
@@ -67,7 +70,7 @@ export default function EnContactPage() {
                   rel="noreferrer"
                   className="group inline-flex h-11 items-center justify-between gap-4 rounded-control border border-agentos-line bg-agentos-card px-4 text-[14px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
                 >
-                  WhatsApp {site.contacts.phone ?? '+995 501 442 150'}
+                  WhatsApp {site.contacts.phone ?? phoneFallback}
                   <ArrowUpRight
                     size={15}
                     strokeWidth={1.5}

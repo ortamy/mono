@@ -42,6 +42,7 @@ export type AdminTabKey =
   | 'tasks'
   | 'agents'
   | 'actions'
+  | 'promptbooks'
   | 'roadmap'
   | 'blog'
   | 'content'
@@ -136,6 +137,56 @@ export interface AdminMessages {
     ok: string;
     okTitle: string;
     unknown: string;
+  };
+  /**
+   * Промптбуки (миграция 050): библиотека статических системных промптов.
+   *
+   * Отдельная секция, а не часть `shell`: строки нужны одной панели
+   * (`components/admin/promptbooks-panel.tsx`) и меняются вместе с ней.
+   */
+  promptbooks: {
+    heading: string;
+    subtitle: string;
+    storageFile: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    allCategories: string;
+    newPrompt: string;
+    empty: string;
+    emptyHint: string;
+    loading: string;
+    selectHint: string;
+    titleLabel: string;
+    titlePlaceholder: string;
+    categoryLabel: string;
+    categoryPlaceholder: string;
+    contentLabel: string;
+    contentHint: string;
+    contentPlaceholder: string;
+    save: string;
+    saving: string;
+    saved: string;
+    copy: string;
+    copied: string;
+    copyError: string;
+    run: string;
+    delete: string;
+    deleteConfirm: (title: string) => string;
+    titleRequired: string;
+    contentRequired: string;
+    saveError: string;
+    deleteError: string;
+    deleteNotice: string;
+    runTitle: string;
+    runSubtitle: string;
+    runInputLabel: string;
+    runInputPlaceholder: string;
+    runSubmit: string;
+    running: string;
+    runResultLabel: string;
+    runProvider: (provider: string) => string;
+    runCopy: string;
+    runEmpty: string;
   };
   /**
    * Очередь действий (Action Layer): черновики агентов до одобрения.
@@ -1152,6 +1203,12 @@ const ru: AdminMessages = {
         description:
           'Критические ситуации, онбординг клиентов и скрипты продаж — пошагово, с поиском по всем материалам.',
       },
+      promptbooks: {
+        label: 'Промптбуки',
+        title: 'Промптбуки',
+        description:
+          'Библиотека статических системных промптов: текст, категория, копирование и запуск на реальном материале — без правок кода.',
+      },
     },
     storageSupabase: 'Хранилище: Supabase',
     storageFile: 'Хранилище: файл',
@@ -1182,6 +1239,55 @@ const ru: AdminMessages = {
     ok: 'База данных синхронизирована',
     okTitle: 'Все файлы supabase/migrations применены',
     unknown: 'Проверить миграции не удалось',
+  },
+  promptbooks: {
+    heading: 'Промптбуки',
+    subtitle:
+      'Статические системные промпты: храните текст, копируйте в любой чат или запускайте здесь же на реальном материале.',
+    storageFile:
+      'Миграция 050 не применена: промпты читаются из файла, и правки не переживут редеплой. Примените supabase/migrations/050_promptbooks.sql.',
+    searchLabel: 'Поиск по промптам',
+    searchPlaceholder: 'Название или текст',
+    allCategories: 'Все',
+    newPrompt: 'Новый промпт',
+    empty: 'Промптов пока нет',
+    emptyHint:
+      'Создайте первый промпт или примените миграцию 050 — в ней лежит Business Value Translator.',
+    loading: 'Загружаем промпты…',
+    selectHint: 'Выберите промпт слева, чтобы прочитать или изменить текст.',
+    titleLabel: 'Название',
+    titlePlaceholder: 'Например, Business Value Translator',
+    categoryLabel: 'Категория',
+    categoryPlaceholder: 'sales, content, ops',
+    contentLabel: 'Системный промпт',
+    contentHint:
+      'Этот текст уходит модели как system. Подстановок нет: материал приходит отдельным блоком REQUEST.',
+    contentPlaceholder: 'Ты — …',
+    save: 'Сохранить',
+    saving: 'Сохраняем…',
+    saved: 'Сохранено',
+    copy: 'Копировать',
+    copied: 'Скопировано',
+    copyError: 'Не удалось скопировать — выделите текст вручную',
+    run: 'Запустить',
+    delete: 'Удалить',
+    deleteConfirm: (title) => `Удалить «${title}»? Отменить это нельзя.`,
+    titleRequired: 'Введите название',
+    contentRequired: 'Введите текст промпта',
+    saveError: 'Не удалось сохранить промпт',
+    deleteError: 'Не удалось удалить промпт',
+    deleteNotice: 'Промпт удалён',
+    runTitle: 'Запуск промпта',
+    runSubtitle:
+      'Вставьте материал: описание фичи, письмо или заметку. Модель применит промпт и вернёт результат.',
+    runInputLabel: 'Материал',
+    runInputPlaceholder: 'Что перевести в бизнес-ценность…',
+    runSubmit: 'Запустить',
+    running: 'Модель думает…',
+    runResultLabel: 'Результат',
+    runProvider: (provider) => `Провайдер: ${provider}`,
+    runCopy: 'Копировать',
+    runEmpty: 'Результат пришёл пустым — повторите запуск.',
   },
   actionQueue: {
     heading: 'Очередь действий',
@@ -2290,6 +2396,12 @@ const en: AdminMessages = {
         description:
           'Incidents, client onboarding and sales scripts — step by step, searchable across every material.',
       },
+      promptbooks: {
+        label: 'Promptbooks',
+        title: 'Promptbooks',
+        description:
+          'A library of static system prompts: text, category, copy and a run against real material — without touching code.',
+      },
     },
     storageSupabase: 'Storage: Supabase',
     storageFile: 'Storage: file',
@@ -2319,6 +2431,55 @@ const en: AdminMessages = {
     ok: 'Database is in sync',
     okTitle: 'Every file in supabase/migrations is applied',
     unknown: 'Could not check migrations',
+  },
+  promptbooks: {
+    heading: 'Promptbooks',
+    subtitle:
+      'Static system prompts: keep the text, copy it into any chat or run it here against real material.',
+    storageFile:
+      'Migration 050 is not applied: prompts are read from a file and edits will not survive a redeploy. Apply supabase/migrations/050_promptbooks.sql.',
+    searchLabel: 'Search prompts',
+    searchPlaceholder: 'Title or text',
+    allCategories: 'All',
+    newPrompt: 'New prompt',
+    empty: 'No prompts yet',
+    emptyHint:
+      'Create the first prompt or apply Migration 050 — it seeds the Business Value Translator.',
+    loading: 'Loading prompts…',
+    selectHint: 'Pick a prompt on the left to read or edit its text.',
+    titleLabel: 'Title',
+    titlePlaceholder: 'For example, Business Value Translator',
+    categoryLabel: 'Category',
+    categoryPlaceholder: 'sales, content, ops',
+    contentLabel: 'System prompt',
+    contentHint:
+      'This text is sent to the model as the system message. No placeholders: the material arrives in a separate REQUEST block.',
+    contentPlaceholder: 'You are …',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Saved',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyError: 'Could not copy — select the text manually',
+    run: 'Run',
+    delete: 'Delete',
+    deleteConfirm: (title) => `Delete “${title}”? This cannot be undone.`,
+    titleRequired: 'Enter a title',
+    contentRequired: 'Enter the prompt text',
+    saveError: 'Could not save the prompt',
+    deleteError: 'Could not delete the prompt',
+    deleteNotice: 'Prompt deleted',
+    runTitle: 'Run prompt',
+    runSubtitle:
+      'Paste the material: a feature description, an email or a note. The model applies the prompt and returns the result.',
+    runInputLabel: 'Material',
+    runInputPlaceholder: 'What should become business value…',
+    runSubmit: 'Run',
+    running: 'The model is thinking…',
+    runResultLabel: 'Result',
+    runProvider: (provider) => `Provider: ${provider}`,
+    runCopy: 'Copy',
+    runEmpty: 'The result came back empty — run it again.',
   },
   actionQueue: {
     heading: 'Action queue',

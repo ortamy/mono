@@ -21,6 +21,7 @@ import {
   Loader2,
   LogOut,
   Map as MapIcon,
+  NotebookPen,
   RefreshCcw,
   Search,
   Send,
@@ -52,10 +53,11 @@ import PartnersPanel from './partners-panel';
 import TasksPanel from './tasks-panel';
 import AgentsPanel from './agents-panel';
 import RoadmapPanel from './roadmap';
+import PromptbooksPanel from './promptbooks-panel';
 
 /**
  * Админка: вкладки — обзор, лиды, клиенты, партнёры, аналитика, задачи, агенты,
- * стратегия, блог, контент и обучение.
+ * промптбуки, стратегия, блог, контент и обучение.
  *
  * Данные клиентов приходят только из защищённого /api/admin/overview после
  * проверки AdminGate. В исходниках страницы нет ни одного аккаунта: статический
@@ -87,6 +89,7 @@ export type AdminTabId =
   | 'tasks'
   | 'agents'
   | 'actions'
+  | 'promptbooks'
   | 'roadmap'
   | 'blog'
   | 'content'
@@ -111,6 +114,7 @@ const TABS: TabDefinition[] = [
   { id: 'tasks', icon: ListChecks },
   { id: 'agents', icon: Bot },
   { id: 'actions', icon: Send },
+  { id: 'promptbooks', icon: NotebookPen },
   { id: 'roadmap', icon: MapIcon },
   { id: 'blog', icon: FileText },
   { id: 'content', icon: Calendar },
@@ -125,6 +129,7 @@ function adminNextPath(path: string): string {
   if (path.startsWith('/admin/dialogs')) return '/admin/dialogs';
   if (path.startsWith('/admin/tasks')) return '/admin/tasks';
   if (path.startsWith('/admin/agents')) return '/admin/agents';
+  if (path.startsWith('/admin/promptbooks')) return '/admin/promptbooks';
   if (path.startsWith('/admin/roadmap')) return '/admin/roadmap';
   if (path.startsWith('/admin/blog')) return '/admin/blog';
   if (path.startsWith('/admin/content')) return '/admin/content';
@@ -548,6 +553,17 @@ export default function AdminDashboard({
             className="outline-none"
           >
             <ActionQueue active={activeTab === 'actions'} />
+          </div>
+
+          <div
+            id="admin-panel-promptbooks"
+            role="tabpanel"
+            aria-labelledby="admin-tab-promptbooks"
+            tabIndex={-1}
+            hidden={activeTab !== 'promptbooks'}
+            className="outline-none"
+          >
+            <PromptbooksPanel active={activeTab === 'promptbooks'} />
           </div>
 
           <div

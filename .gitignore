@@ -87,5 +87,9 @@ refs/
 /data/outreach-prospects.json.tmp
 /data/action-queue.json
 /data/action-queue.json.tmp
+# Промптбуки в файловом режиме: на проде таблица promptbooks (миграция 050),
+# локально — этот файл. Внутренние промпты в git не коммитим.
+/data/promptbooks.json
+/data/promptbooks.json.tmp
 # Входные списки клиник содержат контакты — в git им не место.
 /outreach/
