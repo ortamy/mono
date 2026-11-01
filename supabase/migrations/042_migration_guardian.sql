@@ -123,6 +123,13 @@ grant execute on function public.applied_migration_versions() to service_role;
 -- в бэкфилле обязательна по тому же правилу, что выше: без неё «Сторож
 -- миграций» объявит начисление отсутствующим на проде.
 --
+-- 067_more_agent_stubs — шесть будущих агентов-анонсов (Phase 2–5). Новый файл
+-- миграции, значит строка в бэкфилле обязательна по тому же правилу. Номер
+-- сдвинут с 066: префикс 066 занят `066_outreach_visual_shots.sql`, а два файла
+-- с одним номером сторож не различает (он сверяет числовой префикс). Таблицы
+-- миграция не создаёт, поэтому без записи баннер объявил бы её неприменённой на
+-- проде.
+--
 -- Пропуск 036 намеренный: файла с таким номером в репозитории нет.
 
 insert into public.applied_migrations (version, name) values
@@ -190,7 +197,8 @@ insert into public.applied_migrations (version, name) values
   ('063', '063_lead_developer'),
   ('064', '064_partner_commission_products'),
   ('065', '065_video_creator_agent_stub'),
-  ('066', '066_outreach_visual_shots')
+  ('066', '066_outreach_visual_shots'),
+  ('067', '067_more_agent_stubs')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

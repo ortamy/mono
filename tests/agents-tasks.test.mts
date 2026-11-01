@@ -22,8 +22,14 @@ delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_KEY;
 
 const { computeNextRunAt, isDue, scheduleLabel } = await import('../lib/agents/schedule.ts');
-const { parseTaskConfig, createTaskSchema, TASK_TYPES, isVisualAuditAgent, STUB_AGENT_SLUGS } =
-  await import('../lib/agents/types.ts');
+const {
+  parseTaskConfig,
+  createTaskSchema,
+  TASK_TYPES,
+  isVisualAuditAgent,
+  isOrchestratableAgent,
+  STUB_AGENT_SLUGS,
+} = await import('../lib/agents/types.ts');
 const { HANDLERS } = await import('../lib/agents/handlers.ts');
 const { runDueTasks } = await import('../lib/agents/runner.ts');
 const { summarizeEducationFeedback } = await import('../lib/agents/education-sync.ts');
@@ -203,6 +209,47 @@ try {
     JSON.stringify(videoAgent),
   );
   check('the video stub stays in STUB_AGENT_SLUGS', STUB_AGENT_SLUGS.includes('video-creator'));
+
+  // Шесть анонсов Phase 2–5 (миграция 067). Проверяем сразу три стыка, которые
+  // ломаются молча: поля карточки, список заглушек (иначе кнопка «Запустить»
+  // работает) и оркестратор (иначе роль попадает шагом плана, и `runAgentReport`
+  // выдаёт отчёт от роли, у которой нет промпта).
+  const futureStubSlugs = [
+    'email-hunter',
+    'case-study-writer',
+    'invoice-collector',
+    'onboarding-specialist',
+    'video-scripter',
+    'product-manager',
+  ];
+  const brokenFutureStubs = futureStubSlugs.filter((slug) => {
+    const agent = agents.find((row) => row.slug === slug);
+    if (!agent) return true;
+    return !(
+      agent.category === 'internal' &&
+      agent.agentType === 'worker' &&
+      agent.priority === 'on-demand' &&
+      agent.frequency === 'As needed' &&
+      agent.status === 'idle' &&
+      /В разработке \(Phase [0-9]\)/.test(agent.description)
+    );
+  });
+  check(
+    'future stubs are seeded as internal on-demand announcements',
+    brokenFutureStubs.length === 0,
+    brokenFutureStubs.join(','),
+  );
+  check(
+    'every future stub is declared in STUB_AGENT_SLUGS',
+    futureStubSlugs.every((slug) => STUB_AGENT_SLUGS.includes(slug)),
+  );
+  check(
+    'stub agents are never offered to the orchestrator',
+    futureStubSlugs.every((slug) => {
+      const agent = agents.find((row) => row.slug === slug);
+      return agent ? !isOrchestratableAgent(agent) : false;
+    }),
+  );
 
   const seededTasks = await store.listTasks();
   check(

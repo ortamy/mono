@@ -403,6 +403,82 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'routine',
     frequency: 'As needed',
   },
+  /* --------------- Будущие агенты — анонсы Phase 2–5 (067) ----------------- */
+  /*
+   * Шесть ролей, которые попадут в совет позже: карточка нужна, чтобы владелец
+   * видел роадмап в самом продукте, а не только в `docs/01-product/ROADMAP.md`.
+   * Запускать их нечем — ни промпта, ни инструкции задачи, поэтому все шесть
+   * лежат в `STUB_AGENT_SLUGS` (`./types`): панель блокирует кнопку, паспорт и
+   * узел графа, а `POST /api/admin/agents/run` отвечает 409.
+   *
+   * `priority: on-demand` — роль запускают по требованию (письмо, кейс, счёт),
+   * а не по расписанию; `frequency: 'As needed'` это подчёркивает. Задач у
+   * заглушек нет намеренно: пустая `manual`-задача дала бы кнопке «Запустить»
+   * видимость работы и подставила бы в промпт инструкцию, которой у роли нет.
+   *
+   * На проде строки создаёт миграция `067_more_agent_stubs.sql` — этот сид
+   * работает только в файловом fallback (`MONO_AGENTS_STORE_DIR`).
+   */
+  {
+    slug: 'email-hunter',
+    name: 'Email-разведчик',
+    description:
+      'Находит публичные рабочие адреса клиник и отелей по сайту и каталогам, проверяет формат и передаёт контакты в аутрич. В разработке (Phase 2).',
+    status: 'idle',
+    category: 'internal',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
+  {
+    slug: 'case-study-writer',
+    name: 'Автор кейсов',
+    description:
+      'Собирает кейс из реальных метрик клиента: было и стало, срок, цитата — в формате страницы портфолио. В разработке (Phase 3).',
+    status: 'idle',
+    category: 'internal',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
+  {
+    slug: 'invoice-collector',
+    name: 'Сборщик счетов',
+    description:
+      'Готовит счёт и напоминание об оплате клиенту, следит за сроком и статусом платежа. В разработке (Phase 2).',
+    status: 'idle',
+    category: 'internal',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
+  {
+    slug: 'onboarding-specialist',
+    name: 'Специалист по онбордингу',
+    description:
+      'Ведёт нового клиента по шагам запуска от оплаты до первого результата и напоминает о зависших шагах. В разработке (Phase 3).',
+    status: 'idle',
+    category: 'internal',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
+  {
+    slug: 'video-scripter',
+    name: 'Сценарист видео',
+    description:
+      'Пишет сценарии коротких роликов для студии: хук, раскадровка и титры. В разработке (Phase 4).',
+    status: 'idle',
+    category: 'internal',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
+  {
+    slug: 'product-manager',
+    name: 'Продакт-менеджер',
+    description:
+      'Сводит фидбэк клиентов и метрики в приоритизированный бэклог продукта. В разработке (Phase 5).',
+    status: 'idle',
+    category: 'internal',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
   /* --------------------- Агенты жизненного цикла (Phase 0) ------------------ */
   /*
    * Пишут не отчёт, а черновик сообщения клиенту. Черновик попадает в очередь

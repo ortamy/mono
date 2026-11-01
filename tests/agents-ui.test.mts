@@ -117,6 +117,12 @@ try {
     ['revenue-scout', 'Telescope'],
     ['lead-developer', 'FileCode2'],
     ['video-creator', 'Video'],
+    ['email-hunter', 'Mail'],
+    ['case-study-writer', 'FileText'],
+    ['invoice-collector', 'Receipt'],
+    ['onboarding-specialist', 'UserCheck'],
+    ['video-scripter', 'Film'],
+    ['product-manager', 'Briefcase'],
   ] as const;
 
   const missingIcons = iconMap.filter(

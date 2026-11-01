@@ -112,17 +112,16 @@ export interface Agent {
  * сгенерировал бы ТЗ на выдуманную фичу, потратив ~4 800 выходных токенов.
  * Роль запускается только из карточки с бриф-модалкой.
  *
- * `video-creator` — заглушка (см. `STUB_AGENT_SLUGS`): ни промпта, ни рендера
- * ещё нет, а запуск отключён в UI и отклоняется роутом. Шаг плана с такой
- * ролью дал бы «успешный» прогон без результата.
+ * Заглушки (см. `STUB_AGENT_SLUGS`) проверяются отдельно, а не перечислением в
+ * этом списке: у роли вроде `video-creator` нет ни промпта, ни задачи, и шаг
+ * плана дал бы «успешный» прогон без результата. Иначе каждый новый анонс
+ * приходилось бы вписывать дважды, и забытая строка вернула бы планировщику
+ * роль, которую нельзя запускать.
  */
-export const NON_ORCHESTRATABLE_AGENT_SLUGS = [
-  'outreach-hunter',
-  'lead-developer',
-  'video-creator',
-] as const;
+export const NON_ORCHESTRATABLE_AGENT_SLUGS = ['outreach-hunter', 'lead-developer'] as const;
 
 export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
+  if (isStubAgent(agent.slug)) return false;
   return !(NON_ORCHESTRATABLE_AGENT_SLUGS as readonly string[]).includes(agent.slug);
 }
 
@@ -135,11 +134,25 @@ export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
  * иначе админ получил бы обычный Markdown-отчёт от роли, которая называется
  * «Видео-Агент», и решил бы, что ролик сгенерирован.
  *
+ * `email-hunter`, `case-study-writer`, `invoice-collector`,
+ * `onboarding-specialist`, `video-scripter`, `product-manager` — анонсы Phase
+ * 2–5 (миграция `067`). У них есть карточка, но нет ни промпта, ни
+ * инструкции задачи, поэтому запуск тоже запрещён: общий executive-промпт выдал
+ * бы правдоподобный отчёт от роли, которой ещё не существует.
+ *
  * Список живёт в изоморфном модуле, а не в UI: его читают клиентская панель,
  * роут запуска и файловый сид, поэтому заблокировать кнопку в одном месте и
  * забыть в другом не получится.
  */
-export const STUB_AGENT_SLUGS = ['video-creator'] as const;
+export const STUB_AGENT_SLUGS = [
+  'video-creator',
+  'email-hunter',
+  'case-study-writer',
+  'invoice-collector',
+  'onboarding-specialist',
+  'video-scripter',
+  'product-manager',
+] as const;
 
 export function isStubAgent(slug: string): boolean {
   return (STUB_AGENT_SLUGS as readonly string[]).includes(slug);
