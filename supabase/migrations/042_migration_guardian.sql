@@ -118,6 +118,11 @@ grant execute on function public.applied_migration_versions() to service_role;
 -- создаёт, поэтому без записи «Сторож миграций» считал бы её неприменённой и
 -- показывал бы ложное предупреждение на проде.
 --
+-- 064_partner_commission_products — продукт, ставка, валюта и payment_id в
+-- `commissions` (идемпотентность начислений). Новый файл миграции, значит строка
+-- в бэкфилле обязательна по тому же правилу, что выше: без неё «Сторож
+-- миграций» объявит начисление отсутствующим на проде.
+--
 -- Пропуск 036 намеренный: файла с таким номером в репозитории нет.
 
 insert into public.applied_migrations (version, name) values
@@ -182,7 +187,8 @@ insert into public.applied_migrations (version, name) values
   ('060', '060_promptbook_files'),
   ('061', '061_marketplace_waitlist'),
   ('062', '062_revenue_scout'),
-  ('063', '063_lead_developer')
+  ('063', '063_lead_developer'),
+  ('064', '064_partner_commission_products')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

@@ -18,7 +18,11 @@ import {
 import { CopyButton } from '@/components/dashboard/copy-button';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
 import { fetchPartnerDashboard, logoutPartnerAccount } from '@/lib/partners/client';
-import { COMMISSION_RATE } from '@/lib/affiliate';
+import {
+  PARTNER_PRODUCTS,
+  PARTNER_PRODUCT_LABEL,
+  PARTNER_PRODUCT_RATE,
+} from '@/lib/partners/products';
 import type {
   CommissionStatus,
   PartnerDashboardData,
@@ -40,6 +44,17 @@ import { cn } from '@/lib/utils';
 
 const money = (value: number) =>
   `$${value.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+
+/**
+ * Ставки по продуктам — из того же модуля, что и начисление.
+ *
+ * Раньше кабинет обещал одну ставку «20%» текстом: после введения сетки
+ * 20/15/10 это стало бы ложью при первом же контракте Agent OS. Числа берём из
+ * `lib/partners/products.ts`, чтобы подпись не могла разойтись с деньгами.
+ */
+const RATE_LIST = PARTNER_PRODUCTS.map(
+  (product) => `${PARTNER_PRODUCT_RATE[product]}% ${PARTNER_PRODUCT_LABEL[product]}`,
+).join(', ');
 
 const shortDate = (iso: string) => {
   const time = Date.parse(iso);
@@ -226,8 +241,8 @@ export default function PartnerDashboard() {
         </div>
 
         <p className="mt-3 text-[12px] leading-[1.55] text-agentos-subtle">
-          Клиент, который перейдёт по ссылке, закрепляется за вами на 30 дней. С каждого его
-          платежа начисляется {COMMISSION_RATE}%.
+          Клиент, который перейдёт по ссылке, закрепляется за вами на 30 дней. Вознаграждение
+          начисляется с каждого подтверждённого платежа.
         </p>
       </Card>
 
@@ -332,7 +347,7 @@ export default function PartnerDashboard() {
               История начислений
             </h2>
             <p className="mt-0.5 text-[12px] text-agentos-subtle">
-              {COMMISSION_RATE}% от каждого подтверждённого платежа.
+              Ставка зависит от продукта: {RATE_LIST}.
             </p>
           </div>
           <span className="inline-flex h-7 items-center rounded-full border border-agentos-line bg-agentos-bg px-2.5 text-[11px] tabular-nums text-agentos-muted">

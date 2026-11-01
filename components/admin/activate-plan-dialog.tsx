@@ -16,6 +16,12 @@ import {
   type PaymentCurrency,
   type PaymentMethod,
 } from '@/lib/admin/types';
+import {
+  PARTNER_PRODUCTS,
+  PARTNER_PRODUCT_LABEL,
+  PARTNER_PRODUCT_RATE,
+  type PartnerProduct,
+} from '@/lib/partners/products';
 import { localeTag, type Language } from '@/lib/i18n';
 import { useAdminI18n } from './i18n';
 
@@ -78,6 +84,7 @@ export default function ActivatePlanDialog({
   const [paidAt, setPaidAt] = useState(todayTbilisi());
   const [method, setMethod] = useState<PaymentMethod>('bank_transfer');
   const [currency, setCurrency] = useState<PaymentCurrency>('USD');
+  const [product, setProduct] = useState<PartnerProduct | 'none'>('none');
   const [periods, setPeriods] = useState(1);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -91,6 +98,7 @@ export default function ActivatePlanDialog({
     setPaidAt(todayTbilisi());
     setMethod('bank_transfer');
     setCurrency('USD');
+    setProduct('none');
     setPeriods(1);
     setNote('');
     setError('');
@@ -135,6 +143,7 @@ export default function ActivatePlanDialog({
       method,
       currency,
       periods,
+      product: product === 'none' ? undefined : product,
       note: note.trim() || undefined,
     });
 
@@ -237,6 +246,30 @@ export default function ActivatePlanDialog({
                   className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
                 />
               </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor={`product-${account.id}`}
+                className="block text-[12px] font-medium text-agentos-graphite"
+              >
+                {t.activatePlan.productLabel}{' '}
+                <span className="font-normal text-agentos-subtle">{t.activatePlan.noteOptional}</span>
+              </label>
+              <select
+                id={`product-${account.id}`}
+                value={product}
+                onChange={(event) => setProduct(event.target.value as PartnerProduct | 'none')}
+                disabled={submitting}
+                className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+              >
+                <option value="none">{t.activatePlan.productNone}</option>
+                {PARTNER_PRODUCTS.map((id) => (
+                  <option key={id} value={id}>
+                    {t.activatePlan.productOption(PARTNER_PRODUCT_LABEL[id], PARTNER_PRODUCT_RATE[id])}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="grid grid-cols-2 gap-3">

@@ -3,6 +3,8 @@ import { nextPlanExpiry } from '@/lib/accounts/lifecycle';
 import { logSystemEvent } from '@/lib/admin/audit';
 import { createPayment, findPaymentByNote } from '@/lib/admin/payments';
 import type { PaidPlan } from '@/lib/admin/types';
+import { createCommissionForPayment, type CommissionResult } from '@/lib/partners/server';
+import type { PartnerProduct } from '@/lib/partners/products';
 import { escapeHtml, sendTelegram } from '@/lib/telegram';
 import { cryptoPlanById, type CryptoPlanId } from './plans';
 
@@ -49,6 +51,12 @@ export interface ActivatePlanInput {
   manual?: boolean;
   /** Откуда узнали об оплате: вебхук или cron-сверка. */
   source?: 'webhook' | 'reconcile';
+  /**
+   * Продукт партнёрской программы, если платёж — контракт, а не виджет-тариф.
+   * Крипто-каталог (`plans.ts`) продаёт только виджеты, поэтому обычно пусто:
+   * тогда партнёр получает прежние 20% из `referrals.commission_rate`.
+   */
+  product?: PartnerProduct | null;
 }
 
 export interface ActivatePlanResult {
@@ -149,6 +157,36 @@ export async function activatePlan(input: ActivatePlanInput): Promise<ActivatePl
     throw error;
   }
 
+  /**
+   * Партнёрское начисление с криптоплатежа.
+   *
+   * До этой правки комиссию создавала только админская активация тарифа
+   * (`app/api/admin/accounts/plan`), а вебхук провайдера — нет: клиент,
+   * пришедший от партнёра и оплативший криптой, не приносил партнёру ничего, и
+   * это было не видно ни в одном отчёте.
+   *
+   * Ошибка начисления не отменяет активацию и не роняет вебхук: деньги уже
+   * приняты, тариф включён. `paymentId` — ключ идемпотентности, поэтому даже
+   * повтор вебхука в обход проверки по `note` не начислит дважды.
+   */
+  let partnerCommission: CommissionResult | null = null;
+  if (paymentId) {
+    try {
+      partnerCommission = await createCommissionForPayment({
+        accountId: input.accountId,
+        amount: roundMoney(input.amountUsd),
+        currency: 'USD',
+        product: input.product ?? null,
+        paymentId,
+      });
+    } catch (commissionError) {
+      console.error(
+        '[payments/activate] partner commission failed:',
+        commissionError instanceof Error ? commissionError.message : commissionError,
+      );
+    }
+  }
+
   // Имя действия и структура details совпадают с админской активацией
   // (`plan_activated` + `details.to`) намеренно. Раньше здесь стояло
   // `plan.activated` + `details.plan`, а метрика фильтровала по первому имени и
@@ -170,6 +208,16 @@ export async function activatePlan(input: ActivatePlanInput): Promise<ActivatePl
       note,
       manual: Boolean(input.manual),
       source: input.source ?? 'webhook',
+      // След в audit log: админу видно, что начисление было (и не удвоилось).
+      partnerCommission: partnerCommission
+        ? {
+            partnerId: partnerCommission.partnerId,
+            amount: partnerCommission.amount,
+            rate: partnerCommission.rate,
+            product: partnerCommission.product,
+            duplicate: partnerCommission.duplicate,
+          }
+        : null,
     },
   }).catch((error: unknown) => {
     console.warn(

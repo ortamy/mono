@@ -6,6 +6,8 @@
  * ни `next/server` здесь быть не должно.
  */
 
+import type { PartnerProduct } from './products';
+
 /** Cookie сессии кабинета партнёра. HttpOnly — выставляется сервером. */
 export const PARTNER_SESSION_COOKIE = 'mono_partner';
 
@@ -65,6 +67,12 @@ export interface PartnerCommissionView {
   amount: number;
   status: CommissionStatus;
   clinicName: string;
+  /** Продукт программы; null — платёж без продукта (виджет-тариф). */
+  product?: PartnerProduct | null;
+  /** Ставка, применённая к платежу: 20/15/10. */
+  rate?: number | null;
+  /** Валюта начисления. Всегда USD. */
+  currency?: 'USD';
   createdAt: string;
 }
 

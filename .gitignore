@@ -109,3 +109,7 @@ refs/
 /data/cs/
 # Входные списки клиник содержат контакты — в git им не место.
 /outreach/
+# Партнёрский файловый fallback: scrypt-хеши паролей, клики и начисления.
+# Прод читает Supabase (миграции 006 и 064), локально — data/partners.json.
+/data/partners.json
+/data/partners.json.tmp

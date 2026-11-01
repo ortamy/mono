@@ -6,7 +6,8 @@ import { logAdminAction } from '@/lib/admin/audit';
 import { AccountError, accountById, setDashboardTier, updateAccountPlan } from '@/lib/accounts/server';
 import { nextPlanExpiry } from '@/lib/accounts/lifecycle';
 import { createPayment, findRecentDuplicatePayment } from '@/lib/admin/payments';
-import { createCommissionForPayment } from '@/lib/partners/server';
+import { createCommissionForPayment, type CommissionResult } from '@/lib/partners/server';
+import { PARTNER_PRODUCTS, PARTNER_PRODUCT_LABEL } from '@/lib/partners/products';
 import { escapeHtml, sendTelegram } from '@/lib/telegram';
 import { ADMIN_MAX_PLAN_PERIODS, ADMIN_PAID_PLANS, ADMIN_PAYMENT_METHODS } from '@/lib/admin/types';
 
@@ -55,6 +56,14 @@ const schema = z.object({
    * контракт Agent OS включал Mid-Market-кабинет, а не только тариф.
    */
   dashboardTier: z.enum(['smb', 'mid', 'enterprise']).optional(),
+  /**
+   * Продукт партнёрской программы. Необязателен: у виджет-тарифа и криптооплаты
+   * его нет, и тогда партнёр получает прежние 20% из `referrals.commission_rate`.
+   * Для Client Flow / Agent OS / Custom Architecture ставка берётся по продукту
+   * (20/15/10) — см. `lib/partners/products.ts`. Поле денежное (определяет сумму
+   * начисления), но не меняет тариф аккаунта: план и продукт — разные сущности.
+   */
+  product: z.enum(PARTNER_PRODUCTS).optional(),
 });
 
 function planLabel(plan: string): string {
@@ -99,7 +108,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { accountId, plan, amount, paidAt, method, currency, periods, note } = parsed.data;
+  const { accountId, plan, amount, paidAt, method, currency, periods, note, product } =
+    parsed.data;
 
   try {
     const account = await accountById(accountId);
@@ -172,6 +182,7 @@ export async function POST(request: NextRequest) {
         method,
         expiresAt,
         paymentId: payment.id,
+        product: product ?? null,
       },
     });
 
@@ -179,15 +190,20 @@ export async function POST(request: NextRequest) {
      * Партнёрское начисление — после записи платежа. Ошибка здесь не отменяет
      * оплату: деньги уже приняты, тариф активирован, а комиссию можно
      * пересчитать/доначислить вручную. Поэтому только лог и флаг в ответе.
+     *
+     * `paymentId` — ключ идемпотентности: даже если админ повторит активацию
+     * (или два запроса придут одновременно), второе начисление по тому же
+     * платежу не появится. Продукт определяет ставку 20/15/10.
      */
-    let affiliateCommission: {
-      partnerId: string;
-      commissionId: string;
-      amount: number;
-      rate: number;
-    } | null = null;
+    let affiliateCommission: CommissionResult | null = null;
     try {
-      affiliateCommission = await createCommissionForPayment(accountId, amount);
+      affiliateCommission = await createCommissionForPayment({
+        accountId,
+        amount,
+        currency,
+        product: product ?? null,
+        paymentId: payment.id,
+      });
     } catch (commissionError) {
       console.error(
         '[api/admin/plan] affiliate commission failed:',
@@ -208,7 +224,11 @@ export async function POST(request: NextRequest) {
         `Дата оплаты: ${escapeHtml(paidAt)}`,
         `Способ: ${escapeHtml(methodLabel(method))}`,
         affiliateCommission
-          ? `Партнёру: $${affiliateCommission.amount} (${affiliateCommission.rate}%)`
+          ? `Партнёру: $${affiliateCommission.amount} (${affiliateCommission.rate}%)${
+              affiliateCommission.product
+                ? ` · ${PARTNER_PRODUCT_LABEL[affiliateCommission.product]}`
+                : ''
+            }${affiliateCommission.duplicate ? ' — уже начислено, повтор пропущен' : ''}`
           : '',
         note ? `Заметка: ${escapeHtml(note)}` : '',
       ]

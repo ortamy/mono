@@ -702,6 +702,10 @@ export interface AdminMessages {
     planLabel: string;
     planOption: (label: string, amount: number) => string;
     amountLabel: string;
+    /** Партнёрский продукт: по нему выбирается ставка 20/15/10 (lib/partners/products.ts). */
+    productLabel: string;
+    productNone: string;
+    productOption: (label: string, rate: number) => string;
     dateLabel: string;
     methodLabel: string;
     noteLabel: string;
@@ -2231,6 +2235,9 @@ const ru: AdminMessages = {
     planLabel: 'Тариф',
     planOption: (label, amount) => `${label} — $${amount} / месяц`,
     amountLabel: 'Сумма, USD',
+    productLabel: 'Партнёрский продукт',
+    productNone: 'Без продукта — 20%',
+    productOption: (label, rate) => `${label} — ${rate}% партнёру`,
     dateLabel: 'Дата оплаты',
     methodLabel: 'Способ оплаты',
     noteLabel: 'Заметка',
@@ -3792,6 +3799,9 @@ const en: AdminMessages = {
     planLabel: 'Plan',
     planOption: (label, amount) => `${label} — $${amount} / month`,
     amountLabel: 'Amount, USD',
+    productLabel: 'Partner product',
+    productNone: 'No product — 20%',
+    productOption: (label, rate) => `${label} — ${rate}% to the partner`,
     dateLabel: 'Payment date',
     methodLabel: 'Payment method',
     noteLabel: 'Note',

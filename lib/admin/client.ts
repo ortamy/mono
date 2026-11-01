@@ -5,6 +5,8 @@ import type { Account } from '@/lib/accounts/types';
 import type { AdminMetrics } from './metrics-types';
 import type { CroAlert } from '@/lib/cro/types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
+// Только тип: ставка продукта нужна админке для подписи, а не для расчёта.
+import type { PartnerProduct } from '@/lib/partners/products';
 import type { Agent, AgentBrief, AgentLesson, AgentRun, AgentSummary, CreateTaskInput, OrchestratorRunResult, OrchestratorSessionStatus, OrchestratorStatusSnapshot, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
 // Только тип: lib/agents/action-types.ts — чистый модуль, но в бандл нужен лишь контракт.
 import type { ActionStatus, AgentDraft } from '@/lib/agents/action-types';
@@ -338,6 +340,11 @@ export interface ActivatePlanInput {
   currency?: PaymentCurrency;
   /** Сколько периодов оплачено (1 = месяц). Продлевает срок подписки. */
   periods?: number;
+  /**
+   * Продукт партнёрской программы: от него зависит ставка начисления
+   * (20/15/10). Без продукта — прежние 20% (`referrals.commission_rate`).
+   */
+  product?: PartnerProduct;
 }
 
 export interface ActivatePlanResult {

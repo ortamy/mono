@@ -12,6 +12,12 @@ import {
 import { listAccountsForAdmin } from '@/lib/accounts/server';
 import { serviceClient, supabaseConfigured } from '@/lib/store/supabase';
 import { siteUrl } from '@/lib/site';
+import { roundMoney, toPayoutUsd } from './money';
+import {
+  commissionRateForProduct,
+  partnerProductOrNull,
+  type PartnerProduct,
+} from './products';
 import type {
   AdminPartnerRow,
   AdminPartnersSnapshot,
@@ -70,6 +76,22 @@ interface StoredCommission {
   id: string;
   partnerId: string;
   referralId: string;
+  /**
+   * Платёж (`payments.id`), из которого выросло начисление. Ключ
+   * идемпотентности: повторный вебхук не должен начислить второй раз. У строк,
+   * созданных до миграции 064, поля нет.
+   */
+  paymentId?: string | null;
+  /** Продукт программы; null — платёж без продукта (виджет-тариф, 20%). */
+  product?: PartnerProduct | null;
+  /** Ставка, применённая к этому платежу: 20/15/10. Снимок, а не ссылка. */
+  rate?: number | null;
+  /** Валюта начисления. Всегда USD: партнёру платят в долларах. */
+  currency?: string | null;
+  /** Что заплатил клиент — до перевода в валюту выплаты. */
+  sourceAmount?: number | null;
+  sourceCurrency?: string | null;
+  /** Сумма начисления в USD. */
   amount: number;
   status: CommissionStatus;
   createdAt: string;
@@ -199,10 +221,6 @@ function publicPartner(partner: StoredPartner): Partner {
   };
 }
 
-function roundMoney(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
 /* -------------------------------------------------------------------------- */
 /* Supabase                                                                   */
 /* -------------------------------------------------------------------------- */
@@ -230,6 +248,13 @@ interface CommissionRow {
   id: string;
   partner_id: string;
   referral_id: string;
+  /** Колонки миграции 064: до неё запросы их не выбирают (см. `commissionsHaveLedgerColumns`). */
+  payment_id?: string | null;
+  product?: string | null;
+  rate?: number | string | null;
+  currency?: string | null;
+  source_amount?: number | string | null;
+  source_currency?: string | null;
   amount: number | string;
   status: string;
   created_at: string;
@@ -317,6 +342,15 @@ function commissionFromRow(row: CommissionRow): StoredCommission {
     id: row.id,
     partnerId: row.partner_id,
     referralId: row.referral_id,
+    paymentId: row.payment_id ?? null,
+    product: partnerProductOrNull(row.product),
+    rate: row.rate === null || row.rate === undefined ? null : Number(row.rate),
+    currency: row.currency ?? 'USD',
+    sourceAmount:
+      row.source_amount === null || row.source_amount === undefined
+        ? null
+        : Number(row.source_amount),
+    sourceCurrency: row.source_currency ?? null,
     amount: Number(row.amount ?? 0),
     status: row.status === 'paid' ? 'paid' : 'unpaid',
     createdAt: row.created_at,
@@ -408,6 +442,75 @@ async function supabaseClickCount(partnerId: string): Promise<number> {
   return count ?? 0;
 }
 
+/**
+ * Применена ли миграция 064 — есть ли в `commissions` колонки продукта, ставки,
+ * валюты и `payment_id`.
+ *
+ * Деплой кода раньше SQL не должен останавливать начисления: без этих колонок
+ * вставка падает, а деньги партнёру уже обещаны. Поэтому колонки проверяются
+ * один раз (как готовность схемы партнёрки), и при их отсутствии начисление
+ * пишется прежним набором полей — 20% без привязки к платежу.
+ */
+let commissionColumnsReady: boolean | null = null;
+let commissionProbeAt = 0;
+const COMMISSION_PROBE_RETRY_MS = 30_000;
+
+async function commissionsHaveLedgerColumns(): Promise<boolean> {
+  if (commissionColumnsReady === true) return true;
+  if (
+    commissionColumnsReady === false &&
+    Date.now() - commissionProbeAt < COMMISSION_PROBE_RETRY_MS
+  ) {
+    return false;
+  }
+
+  const { error } = await supabaseClientOrThrow()
+    .from('commissions')
+    .select('id, payment_id, product, rate, currency, source_amount, source_currency')
+    .limit(1);
+
+  commissionColumnsReady = !error;
+
+  if (error) {
+    commissionProbeAt = Date.now();
+    console.warn(
+      '[partners] commissions ledger columns are missing, using legacy insert:',
+      error.message,
+      '— выполните supabase/migrations/064_partner_commission_products.sql',
+    );
+  }
+
+  return commissionColumnsReady;
+}
+
+/** Сброс кэша проверки колонок — для тестов и скриптов миграции. */
+export function resetCommissionColumnsCache(): void {
+  commissionColumnsReady = null;
+  commissionProbeAt = 0;
+}
+
+/** Начисление по платежу. null — платёж не начислялся. */
+async function supabaseCommissionByPaymentId(paymentId: string): Promise<StoredCommission | null> {
+  const { data, error } = await supabaseClientOrThrow()
+    .from('commissions')
+    .select('*')
+    .eq('payment_id', paymentId)
+    .maybeSingle();
+
+  // Проверка идемпотентности не должна превращать повтор вебхука в 500.
+  if (error) {
+    console.warn('[partners] commission lookup by payment failed:', error.message);
+    return null;
+  }
+  return data ? commissionFromRow(data as CommissionRow) : null;
+}
+
+/** Ошибки PostgREST/PostgreSQL «такой колонки нет» — признак неприменённой 064. */
+function isMissingColumnError(error: { code?: string; message?: string }): boolean {
+  if (error.code === '42703' || error.code === 'PGRST204') return true;
+  return /column .* does not exist/i.test(error.message ?? '');
+}
+
 /* -------------------------------------------------------------------------- */
 /* Сборка среза                                                               */
 /* -------------------------------------------------------------------------- */
@@ -486,6 +589,9 @@ function commissionViews(
       amount: roundMoney(commission.amount),
       status: commission.status,
       clinicName: referral ? clinicNames[referral.accountId] || 'Компания без названия' : '—',
+      product: commission.product ?? null,
+      rate: commission.rate ?? null,
+      currency: 'USD',
       createdAt: commission.createdAt,
     };
   });
@@ -807,35 +913,92 @@ export async function createReferralForAccount(
 /* Комиссии                                                                   */
 /* -------------------------------------------------------------------------- */
 
+/** Что нужно знать о платеже, чтобы начислить партнёру комиссию. */
+export interface CommissionInput {
+  /** Аккаунт клиента, чей платёж комиссионируется. */
+  accountId: string;
+  /** Сумма платежа в его собственной валюте (USD или GEL). */
+  amount: number;
+  /** Валюта платежа. По умолчанию USD. */
+  currency?: string;
+  /**
+   * Что продал партнёр. null/undefined — платёж без продукта: виджет-тариф или
+   * крипто-оплата. Тогда работает прежняя ставка из `referrals.commission_rate`.
+   */
+  product?: PartnerProduct | null;
+  /** `payments.id`: ключ идемпотентности. Без него защита от двойного начисления — нет. */
+  paymentId?: string | null;
+}
+
 export interface CommissionResult {
   partnerId: string;
   commissionId: string;
+  /** Сумма начисления в валюте выплаты (USD). */
   amount: number;
-  /** Ставка конкретной связки — для сообщения в Telegram, а не константа. */
+  /** Ставка, применённая к этому платежу: 20/15/10. */
   rate: number;
+  currency: 'USD';
+  product: PartnerProduct | null;
+  /** true — платёж уже начислялся; повторно деньги не считались и баланс не менялся. */
+  duplicate: boolean;
+}
+
+function commissionResultOf(commission: StoredCommission): CommissionResult {
+  const product = commission.product ?? null;
+  return {
+    partnerId: commission.partnerId,
+    commissionId: commission.id,
+    amount: roundMoney(commission.amount),
+    rate: commission.rate ?? commissionRateForProduct(product),
+    currency: 'USD',
+    product,
+    duplicate: true,
+  };
 }
 
 /**
  * Начисление партнёру с платежа клиента.
  *
- * Вызывается после успешной записи платежа (активация тарифа в админке) и не
- * бросает исключение наружу в вызывающий роут: платёж уже принят, а ошибка
- * партнёрского начисления не должна откатывать тариф. Ошибку логируем и
- * возвращаем null — деньги можно начислить повторно вручную.
+ * Вызывается после успешной записи платежа — и из админской активации тарифа, и
+ * из крипто-вебхука (`lib/payments/activate.ts`). Раньше второй путь комиссию не
+ * создавал вовсе: клиент, оплативший криптой, приносил партнёру ноль, и это было
+ * не видно ни в одном отчёте.
  *
- * `amount` — сумма платежа без комиссии партнёра. 20% считается от неё.
+ * Ставка выбирается по продукту (`PARTNER_PRODUCT_RATE`: 20/15/10), а для
+ * платежей без продукта — по `referrals.commission_rate` (исторические 20%).
+ * Сумма всегда переводится в валюту выплаты: партнёру платят в долларах, поэтому
+ * платёж в лари сначала делится на курс, а не выдаётся за доллар.
+ *
+ * Не бросает исключение наружу: платёж уже принят, и ошибка начисления не должна
+ * откатывать тариф или ломать вебхук провайдера. Ошибку логируем, возвращаем null.
  */
 export async function createCommissionForPayment(
-  accountId: string,
-  amount: number,
+  input: CommissionInput,
 ): Promise<CommissionResult | null> {
-  if (!Number.isFinite(amount) || amount <= 0) return null;
+  if (!Number.isFinite(input.amount) || input.amount <= 0) return null;
+
+  // Клиент заплатил 99 ₾ — это 99/курс долларов, а не $99.
+  const payout = toPayoutUsd(input.amount, input.currency ?? 'USD');
+  if (payout.amount <= 0) return null;
+
+  const product = partnerProductOrNull(input.product);
+  const paymentId = input.paymentId?.trim() || null;
 
   if (await useSupabase()) {
+    const ledger = await commissionsHaveLedgerColumns();
+
+    // Быстрая проверка до вставки: повтор вебхука должен вернуть уже созданное
+    // начисление, а не второе. Гонку двух одновременных запросов закрывает
+    // unique-индекс `commissions_payment_id_key` (миграция 064).
+    if (ledger && paymentId) {
+      const existing = await supabaseCommissionByPaymentId(paymentId);
+      if (existing) return commissionResultOf(existing);
+    }
+
     const { data, error } = await supabaseClientOrThrow()
       .from('referrals')
       .select('id, partner_id, commission_rate')
-      .eq('account_id', accountId)
+      .eq('account_id', input.accountId)
       .eq('status', 'active')
       .maybeSingle();
 
@@ -846,42 +1009,106 @@ export async function createCommissionForPayment(
     if (!data) return null;
 
     const referral = data as { id: string; partner_id: string; commission_rate: number | string };
-    const rate = Number(referral.commission_rate);
-    const commission = commissionAmount(amount, rate);
+    // Продукт важнее ставки связки: 20/15/10 — условия программы, а не договор
+    // конкретного партнёра. Без продукта — прежнее поведение.
+    const rate = product
+      ? commissionRateForProduct(product)
+      : Number(referral.commission_rate);
+    const commission = commissionAmount(payout.amount, rate);
     if (commission <= 0) return null;
 
     const commissionId = randomUUID();
-    const { error: insertError } = await supabaseClientOrThrow().from('commissions').insert({
+    const signature = {
       id: commissionId,
       partner_id: referral.partner_id,
       referral_id: referral.id,
       amount: commission,
       status: 'unpaid',
       created_at: new Date().toISOString(),
-    });
+    };
+    const withLedger = {
+      ...signature,
+      payment_id: paymentId,
+      product,
+      rate,
+      currency: payout.currency,
+      source_amount: payout.sourceAmount,
+      source_currency: payout.sourceCurrency,
+    };
+
+    const { error: insertError } = await supabaseClientOrThrow()
+      .from('commissions')
+      .insert(ledger ? withLedger : signature);
 
     if (insertError) {
-      console.error('[partners] commission insert failed:', insertError.message);
-      return null;
+      // 23505 — гонка вебхуков: строку успел вставить соседний запрос.
+      if (insertError.code === '23505' && ledger && paymentId) {
+        const existing = await supabaseCommissionByPaymentId(paymentId);
+        if (existing) return commissionResultOf(existing);
+      }
+
+      // Миграция 064 не применена: пишем в прежнем виде, чтобы начисление не
+      // потерялось, и запоминаем, что колонок нет, до следующей проверки.
+      if (ledger && isMissingColumnError(insertError)) {
+        commissionColumnsReady = false;
+        commissionProbeAt = Date.now();
+        console.warn(
+          '[partners] commissions ledger columns are missing, falling back to legacy insert',
+        );
+
+        const { error: legacyError } = await supabaseClientOrThrow()
+          .from('commissions')
+          .insert(signature);
+
+        if (legacyError) {
+          console.error('[partners] commission insert failed:', legacyError.message);
+          return null;
+        }
+      } else {
+        console.error('[partners] commission insert failed:', insertError.message);
+        return null;
+      }
     }
 
     await incrementSupabaseBalance(referral.partner_id, commission);
-    return { partnerId: referral.partner_id, commissionId, amount: commission, rate };
+    return {
+      partnerId: referral.partner_id,
+      commissionId,
+      amount: commission,
+      rate,
+      currency: payout.currency,
+      product,
+      duplicate: false,
+    };
   }
 
   return mutate((store) => {
+    if (paymentId) {
+      const existing = store.commissions.find((item) => item.paymentId === paymentId);
+      if (existing) return commissionResultOf(existing);
+    }
+
     const referral = store.referrals.find(
-      (item) => item.accountId === accountId && item.status === 'active',
+      (item) => item.accountId === input.accountId && item.status === 'active',
     );
     if (!referral) return null;
 
-    const commission = commissionAmount(amount, referral.commissionRate);
+    const rate = product
+      ? commissionRateForProduct(product)
+      : referral.commissionRate;
+    const commission = commissionAmount(payout.amount, rate);
     if (commission <= 0) return null;
 
     const record: StoredCommission = {
       id: randomUUID(),
       partnerId: referral.partnerId,
       referralId: referral.id,
+      paymentId,
+      product,
+      rate,
+      currency: payout.currency,
+      sourceAmount: payout.sourceAmount,
+      sourceCurrency: payout.sourceCurrency,
       amount: commission,
       status: 'unpaid',
       createdAt: new Date().toISOString(),
@@ -895,7 +1122,10 @@ export async function createCommissionForPayment(
       partnerId: referral.partnerId,
       commissionId: record.id,
       amount: commission,
-      rate: referral.commissionRate,
+      rate,
+      currency: payout.currency,
+      product,
+      duplicate: false,
     };
   });
 }
