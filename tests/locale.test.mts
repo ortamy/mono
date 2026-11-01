@@ -125,6 +125,9 @@ try {
     // на той же странице.
     ['/lead-gen/', '/en/lead-gen/'],
     ['/lead-gen', '/en/lead-gen/'],
+    // AI Audience — продуктовая пара RU ↔ EN, как /agentic и /lead-gen.
+    ['/ai-audience/', '/en/ai-audience/'],
+    ['/ai-audience', '/en/ai-audience/'],
     // Хаб решений заменил пару /system ↔ /en/system: переключатель с /solutions/
     // ведёт на английский хаб, а не на заглушку.
     ['/solutions/', '/en/solutions/'],

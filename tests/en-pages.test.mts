@@ -38,6 +38,8 @@ const EN_PAGES = [
   'app/en/agentic/page.tsx',
   'app/en/agent-os/page.tsx',
   'app/en/enterprise/page.tsx',
+  // AI Audience — полноценный продуктовый лендинг с RU-двойником /ai-audience.
+  'app/en/ai-audience/page.tsx',
   // /en/mid-market/* и /en/enterprise/argus — заглушки «В разработке»
   // (lib/dev-pages.ts): полноценные EN-страницы с шапкой, подвалом и hreflang,
   // но noindex, пока не станут настоящими лендингами. Русские двойники —
@@ -275,6 +277,8 @@ for (const [ruPath, enPath] of [
   ['/enterprise', '/en/enterprise'],
   // Хаб решений: /solutions ↔ /en/solutions (бывшая пара /system ↔ /en/system).
   ['/solutions', '/en/solutions'],
+  // AI Audience: RU-канонический лендинг и его EN-двойник.
+  ['/ai-audience', '/en/ai-audience'],
 ] as Array<[string, string]>) {
   check(`sitemap pairs ${ruPath} with ${enPath}`, sitemap.includes(`'${enPath}'`), enPath);
 }

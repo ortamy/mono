@@ -38,6 +38,7 @@ if (typeof site.canonicalPageUrl === 'function') {
   check('canonical home', site.canonicalPageUrl('/') === 'https://mono-79im.onrender.com/');
   check('canonical audit', site.canonicalPageUrl('/audit') === 'https://mono-79im.onrender.com/audit/');
   check('canonical agents', site.canonicalPageUrl('/agents/') === 'https://mono-79im.onrender.com/agents/');
+  check('canonical ai-audience', site.canonicalPageUrl('/ai-audience') === 'https://mono-79im.onrender.com/ai-audience/');
 }
 
 try {

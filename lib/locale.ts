@@ -160,6 +160,9 @@ const EN_BASE_ROUTES = [
   // пока нет лендинга. EN-двойник существует, поэтому переключатель с
   // /lead-gen/ ведёт на /en/lead-gen/, а не на заглушку.
   '/lead-gen/',
+  // /ai-audience — продуктовый лендинг AI Audience. Пара app/ai-audience ↔
+  // app/en/ai-audience, поэтому переключатель остаётся на той же странице.
+  '/ai-audience/',
   // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
   // Enterprise). Пара app/solutions ↔ app/en/solutions, поэтому EN-переключатель
   // остаётся на той же странице. Прежний /system больше не отдельный лендинг:

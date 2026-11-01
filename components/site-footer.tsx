@@ -39,9 +39,10 @@ interface FooterColumn {
  *     запросов «AI-консьерж для стоматологии / отеля», а отдельной пятой
  *     колонкой они сжали бы остальные до обрезки подписей.
  *  2. «Средний бизнес» — три заглушки «В разработке» (lib/dev-pages.ts):
- *     страницы существуют и ведут в /contact, а не в 404.
- *  3. «Крупный бизнес» — Agent OS, Custom Architecture (/enterprise) и
- *     A.R.G.U.S. (/enterprise/argus).
+ *     страницы существуют и ведут в /contact, а не в 404. AI Audience стоит
+ *     здесь же: страница живая, платный тариф считается по запросу.
+ *  3. «Крупный бизнес» — Agent OS, Custom Architecture (/enterprise),
+ *     A.R.G.U.S. (/enterprise/argus) и AI Audience.
  *  4. «Компания» — ресурсы и обязательные документы в одной колонке плюс
  *     подгруппа «Ресурсы»: /pricing, /agentic и юридические страницы из меню
  *     ушли, но из подвала не пропадают — здесь их единственный общий вход.
@@ -70,6 +71,9 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'AI Консьерж', href: '/concierge' },
         { label: 'Голосовой AI', href: '/voice' },
         { label: 'Agents', href: '/agents' },
+        // AI Audience — новый продукт: бесплатный тариф для SMB. Платные
+        // планы стоят в колонках среднего и крупного бизнеса ниже.
+        { label: 'AI Audience', href: '/ai-audience' },
         // Подгруппа «Отрасли»: тот же вход для поисковых запросов «AI-консьерж
         // для стоматологии / отеля», что и раньше, но внутри колонки SMB.
         { subgroup: 'Отрасли', label: 'Для стоматологий', href: '/demo/dental-house/' },
@@ -92,16 +96,19 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Агентная система', href: '/mid-market/agentic-system' },
         { label: 'Customer AI Team', href: '/mid-market/customer-ai-team' },
         { label: 'Growth AI Team', href: '/mid-market/growth-ai-team' },
+        { label: 'AI Audience', href: '/ai-audience' },
       ],
     },
     {
       // «Крупный бизнес» — Agent OS (флагман), Custom Architecture
-      // (high-ticket лендинг /enterprise) и A.R.G.U.S. (/enterprise/argus).
+      // (high-ticket лендинг /enterprise), A.R.G.U.S. (/enterprise/argus)
+      // и AI Audience с Enterprise-планом.
       title: 'Крупный бизнес',
       links: [
         { label: 'Agent OS', href: '/agent-os' },
         { label: 'Custom Architecture', href: '/enterprise' },
         { label: 'A.R.G.U.S.', href: '/enterprise/argus' },
+        { label: 'AI Audience', href: '/ai-audience' },
       ],
     },
     {
@@ -143,6 +150,10 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'AI concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice' },
         { label: 'AI agents', href: '/en/agents' },
+        // AI Audience is free for SMB; the paid plans sit in the two columns
+        // below. Keeping the same label in all three columns makes the product
+        // read as one offer, not three different products.
+        { label: 'AI Audience', href: '/en/ai-audience' },
         { subgroup: 'Industries', label: 'For dental clinics', href: '/en/blog/missed-calls-dental-clinic-ai-receptionist/' },
         { label: 'For hotels', href: '/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/' },
         { label: 'For real estate agencies', href: '/demo/real-estate/' },
@@ -160,15 +171,18 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Agentic System', href: '/en/mid-market/agentic-system' },
         { label: 'Customer AI Team', href: '/en/mid-market/customer-ai-team' },
         { label: 'Growth AI Team', href: '/en/mid-market/growth-ai-team' },
+        { label: 'AI Audience', href: '/en/ai-audience' },
       ],
     },
     {
-      // Enterprise — the flagship Agent OS, Custom Architecture and A.R.G.U.S.
+      // Enterprise — the flagship Agent OS, Custom Architecture, A.R.G.U.S.
+      // and AI Audience with its Enterprise plan.
       title: 'Enterprise',
       links: [
         { label: 'Agent OS', href: '/en/agent-os' },
         { label: 'Custom Architecture', href: '/en/enterprise' },
         { label: 'A.R.G.U.S.', href: '/en/enterprise/argus' },
+        { label: 'AI Audience', href: '/en/ai-audience' },
       ],
     },
     {

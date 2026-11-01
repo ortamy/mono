@@ -69,6 +69,12 @@ check(
     sectionMeta('/en/lead-gen').label === 'lead-gen' &&
     sectionMeta('/lead-gen').tone === 'light',
 );
+check(
+  'ai-audience is its own light section',
+  sectionMeta('/ai-audience').label === 'ai-audience' &&
+    sectionMeta('/en/ai-audience').label === 'ai-audience' &&
+    sectionMeta('/ai-audience').tone === 'light',
+);
 
 /* -------------------- EN-копии в справочнике разделов --------------------- */
 
@@ -90,6 +96,8 @@ const EN_SECTIONS: Array<[string, string, string]> = [
   ['/en/mid-market/agentic-system', 'mid-market', 'light'],
   ['/en/enterprise/argus', 'argus', 'light'],
   ['/en/lead-gen', 'lead-gen', 'light'],
+  // AI Audience: EN-двойник подписан так же, как RU-оригинал.
+  ['/en/ai-audience', 'ai-audience', 'light'],
 ];
 for (const [path, label, tone] of EN_SECTIONS) {
   const meta = sectionMeta(path);
@@ -115,9 +123,10 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has four groups', ru.length === 4, String(ru.length));
-// 18 = 4+3+3+8. 2026-11-01: колонки по размеру бизнеса плюс «Компания». Бейджи
-// в строках — статус продукта (см. матрицу ниже), а не размер бизнеса: размер
-// уже в заголовке колонки, дублировать его бейджем — печатать мысль дважды.
+// 18 = 5+4+4+5. 2026-11-01: колонки по размеру бизнеса плюс «Компания»; AI
+// Audience стоит во всех трёх размерных колонках. Бейджи в строках — статус
+// продукта (см. матрицу ниже), а не размер бизнеса: размер уже в заголовке
+// колонки, дублировать его бейджем — печатать мысль дважды.
 check('menu covers 18 sections', ru.flatMap((g) => g.links).length === 18);
 check(
   'columns are ordered by business size',
@@ -129,19 +138,20 @@ check(
 // $100/mo). Его бейджа нет; у голосового AI — «Бета», потому что продукт
 // работает, но ещё незрелый.
 check(
-  'small business column links the four SMB products',
-  ru[0].links.map((l) => l.href).join() === '/concierge,/voice,/lead-gen,/agents',
+  'small business column links the four SMB products plus AI Audience',
+  ru[0].links.map((l) => l.href).join() === '/concierge,/voice,/lead-gen,/agents,/ai-audience',
   ru[0].links.map((l) => l.href).join(),
 );
 check(
-  'mid-market column links the three in-development products',
+  'mid-market column links the three in-development products plus AI Audience',
   ru[1].links.map((l) => l.href).join() ===
-    '/mid-market/agentic-system,/mid-market/customer-ai-team,/mid-market/growth-ai-team',
+    '/mid-market/agentic-system,/mid-market/customer-ai-team,/mid-market/growth-ai-team,/ai-audience',
   ru[1].links.map((l) => l.href).join(),
 );
 check(
-  'enterprise column links Agent OS, custom architecture and A.R.G.U.S.',
-  ru[2].links.map((l) => l.href).join() === '/agent-os,/enterprise,/enterprise/argus',
+  'enterprise column links three products plus AI Audience',
+  ru[2].links.map((l) => l.href).join() ===
+    '/agent-os,/enterprise,/enterprise/argus,/ai-audience',
   ru[2].links.map((l) => l.href).join(),
 );
 // Статус — единственный смысл бейджа; отсутствие бейджа значит «готово».
@@ -150,17 +160,17 @@ check(
 const rowStatus = (link: { badge?: string }) => link.badge ?? 'ready';
 check(
   'SMB statuses: Beta on voice, ready elsewhere',
-  ru[0].links.map(rowStatus).join('|') === 'ready|Бета|ready|ready',
+  ru[0].links.map(rowStatus).join('|') === 'ready|Бета|ready|ready|ready',
   ru[0].links.map(rowStatus).join('|'),
 );
 check(
-  'mid-market rows are marked as coming soon',
-  ru[1].links.map(rowStatus).join('|') === 'Скоро|Скоро|Скоро',
+  'mid-market statuses: placeholders are coming soon, AI Audience is live',
+  ru[1].links.map(rowStatus).join('|') === 'Скоро|Скоро|Скоро|ready',
   ru[1].links.map(rowStatus).join('|'),
 );
 check(
-  'enterprise statuses: Beta on Agent OS, coming soon on A.R.G.U.S.',
-  ru[2].links.map(rowStatus).join('|') === 'Бета|ready|Скоро',
+  'enterprise statuses: Beta on Agent OS, coming soon on A.R.G.U.S., AI Audience live',
+  ru[2].links.map(rowStatus).join('|') === 'Бета|ready|Скоро|ready',
   ru[2].links.map(rowStatus).join('|'),
 );
 check('company rows carry no product status', ru[3].links.every((l) => !l.badge));
@@ -172,8 +182,21 @@ check(
   'menu renames Lead Gen System to Client Flow',
   ru[0].links.some((l) => l.label === 'Клиентский поток' && l.href === '/lead-gen'),
 );
-check('menu links design (renamed from portfolio)', ru.flatMap((g) => g.links).some((l) => l.label === 'Дизайн' && l.href === '/design'));
-check('menu links AI development (renamed from web)', ru.flatMap((g) => g.links).some((l) => l.label === 'AI Development' && l.href === '/web'));
+// 2026-11-01: блок «Работы» снят с меню. Сами страницы остаются живыми и в
+// sitemap — это осознанное решение, а не удаление разделов.
+check(
+  'menu no longer links the work tracks',
+  !ru.flatMap((g) => g.links).some((l) => ['/audit', '/design', '/web'].includes(l.href)),
+);
+check(
+  'work pages stay live outside the menu',
+  ['app/audit/page.tsx', 'app/design/page.tsx', 'app/web/page.tsx'].every(exists),
+);
+check(
+  'menu links AI Audience in every business-size column',
+  [ru[0], ru[1], ru[2]].every((group) => group.links.some((l) => l.href === '/ai-audience')) &&
+    !ru[3].links.some((l) => l.href === '/ai-audience'),
+);
 check('menu keeps blog in the company column', ru[3].links.some((l) => l.label === 'Блог' && l.href === '/blog'));
 check(
   'company column keeps the studio links',
@@ -195,49 +218,59 @@ check(
   'inline slot includes pricing and cases',
   topLinks('ru').some((l) => l.href === '/pricing') && topLinks('ru').some((l) => l.href === '/cases'),
 );
+check(
+  'inline slot includes AI Audience',
+  topLinks('ru').some((l) => l.href === '/ai-audience'),
+);
 
 /* ------------------------- английское меню и CTA -------------------------- */
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has four groups', en.length === 4, String(en.length));
-// 16 = 4+3+3+6: EN-зеркало колонок. «Small business» держит английские
-// продуктовые страницы (включая Client Flow), «Company» — блок Work.
-check('en menu covers 16 sections', enLinks.length === 16, String(enLinks.length));
+// 18 = 5+4+4+5: EN-зеркало колонок. «Small business» держит английские
+// продуктовые страницы (включая Client Flow и AI Audience), «Company» больше
+// не содержит блок Work.
+check('en menu covers 18 sections', enLinks.length === 18, String(enLinks.length));
 check(
   'EN columns mirror the RU business sizes',
   en.map((g) => g.title).join('|') === 'Small business|Mid-market|Enterprise|Company',
   en.map((g) => g.title).join('|'),
 );
 check(
-  'EN small business column links the four SMB products',
-  en[0].links.map((l) => l.href).join() === '/en/concierge,/en/voice,/en/lead-gen,/en/agents',
+  'EN small business column links the four SMB products plus AI Audience',
+  en[0].links.map((l) => l.href).join() === '/en/concierge,/en/voice,/en/lead-gen,/en/agents,/en/ai-audience',
   en[0].links.map((l) => l.href).join(),
 );
 check(
-  'EN mid-market column links the three EN placeholders',
+  'EN mid-market column links the three EN placeholders plus AI Audience',
   en[1].links.map((l) => l.href).join() ===
-    '/en/mid-market/agentic-system,/en/mid-market/customer-ai-team,/en/mid-market/growth-ai-team',
+    '/en/mid-market/agentic-system,/en/mid-market/customer-ai-team,/en/mid-market/growth-ai-team,/en/ai-audience',
   en[1].links.map((l) => l.href).join(),
 );
 check(
-  'EN enterprise column links Agent OS, custom architecture and A.R.G.U.S.',
-  en[2].links.map((l) => l.href).join() === '/en/agent-os,/en/enterprise,/en/enterprise/argus',
+  'EN enterprise column links three products plus AI Audience',
+  en[2].links.map((l) => l.href).join() ===
+    '/en/agent-os,/en/enterprise,/en/enterprise/argus,/en/ai-audience',
   en[2].links.map((l) => l.href).join(),
 );
 check(
   'EN SMB statuses: Beta on voice, ready elsewhere',
-  en[0].links.map(rowStatus).join('|') === 'ready|Beta|ready|ready',
+  en[0].links.map(rowStatus).join('|') === 'ready|Beta|ready|ready|ready',
   en[0].links.map(rowStatus).join('|'),
 );
 check(
-  'EN mid-market rows are marked as coming soon',
-  en[1].links.map(rowStatus).join('|') === 'Coming soon|Coming soon|Coming soon',
+  'EN mid-market statuses: placeholders are coming soon, AI Audience is live',
+  en[1].links.map(rowStatus).join('|') === 'Coming soon|Coming soon|Coming soon|ready',
   en[1].links.map(rowStatus).join('|'),
 );
 check(
-  'EN enterprise statuses: Beta on Agent OS, coming soon on A.R.G.U.S.',
-  en[2].links.map(rowStatus).join('|') === 'Beta|ready|Coming soon',
+  'EN enterprise statuses: Beta on Agent OS, coming soon on A.R.G.U.S., AI Audience live',
+  en[2].links.map(rowStatus).join('|') === 'Beta|ready|Coming soon|ready',
   en[2].links.map(rowStatus).join('|'),
+);
+check(
+  'EN menu no longer links the work track',
+  !enLinks.some((l) => l.href === '/en/web'),
 );
 check('EN company rows carry no product status', en[3].links.every((l) => !l.badge));
 check(
@@ -266,7 +299,7 @@ check(
 );
 check(
   'EN menu links the EN product pages',
-  ['/en/concierge', '/en/agents', '/en/voice', '/en/enterprise', '/en/agent-os'].every((href) =>
+  ['/en/concierge', '/en/agents', '/en/voice', '/en/enterprise', '/en/agent-os', '/en/ai-audience'].every((href) =>
     enLinks.some((l) => l.href === href),
   ),
 );
@@ -286,7 +319,7 @@ check(
 check(
   'EN menu has no RU-only routes',
   !enLinks.some((l) =>
-    ['/stack', '/design', '/product', '/audit', '/blog', '/concierge', '/agents', '/pricing', '/agentic', '/solutions'].includes(l.href),
+    ['/stack', '/design', '/product', '/audit', '/web', '/ai-audience', '/blog', '/concierge', '/agents', '/pricing', '/agentic', '/solutions'].includes(l.href),
   ),
 );
 check(
@@ -422,6 +455,17 @@ check(
   'EN CTA on /en/concierge starts the free trial',
   ctaFor('/en/concierge', 'en').label === 'Start free' && ctaFor('/en/concierge', 'en').href === '/register',
 );
+// AI Audience — второй продуктовый лендинг с бесплатным стартом SMB.
+check(
+  'CTA on /ai-audience starts free',
+  ctaFor('/ai-audience', 'ru').href === '/register' &&
+    ctaFor('/ai-audience', 'ru').label === 'Попробовать бесплатно',
+);
+check(
+  'EN CTA on /en/ai-audience starts free',
+  ctaFor('/en/ai-audience', 'en').href === '/register' &&
+    ctaFor('/en/ai-audience', 'en').label === 'Start free',
+);
 check('ka CTA opens Telegram support', ctaFor('/ka/agents/', 'ka').href === SUPPORT_TELEGRAM);
 
 /* ---------------------- якоря разделов существуют ------------------------- */
@@ -435,6 +479,8 @@ const ANCHOR_HOSTS: Record<string, string[]> = {
   design: ['app/design/page.tsx'],
   audit: ['app/audit/page.tsx'],
   concierge: ['app/concierge/page.tsx'],
+  // AI Audience рендерит секции из общего компонента, а не из page.tsx.
+  'ai-audience': ['components/ai-audience/landing.tsx'],
 };
 for (const [section, files] of Object.entries(ANCHOR_HOSTS)) {
   const sources = files.map(read).join('\n');
@@ -615,7 +661,13 @@ check(
     '/en/mid-market/customer-ai-team',
     '/en/mid-market/growth-ai-team',
     '/en/enterprise/argus',
+    '/en/ai-audience',
   ].every((href) => footerSrc.includes(`href: '${href}'`)),
+);
+check(
+  'footer links AI Audience in all three size columns',
+  (footerSrc.match(/href: '\/ai-audience'/g) ?? []).length === 3,
+  String((footerSrc.match(/href: '\/ai-audience'/g) ?? []).length),
 );
 // Подгруппы («Отрасли», «Ресурсы») держат ссылки, которым не хватило места в
 // четырёх колонках меню, и рендерятся отдельным блоком, а не пятой колонкой.
@@ -713,6 +765,8 @@ const PUBLIC_PAGES = [
   // 'app/robots/page.tsx',
   'app/voice/page.tsx',
   'app/web/page.tsx',
+  // AI Audience — полноценный продуктовый лендинг с общей шапкой и подвалом.
+  'app/ai-audience/page.tsx',
   // Заглушки «В разработке»: шапка и подвал у них те же, что у остальных
   // публичных страниц (components/in-development.tsx — только контент).
   // /lead-gen — «Клиентский поток»: живой оффер, поэтому у него свой статус
@@ -739,6 +793,9 @@ const PUBLIC_PAGES = [
   'app/en/voice/page.tsx',
   'app/en/privacy/page.tsx',
   'app/en/web/page.tsx',
+  // EN-двойник AI Audience: у /en нет общего layout, поэтому страница сама
+  // рендерит общую шапку и подвал.
+  'app/en/ai-audience/page.tsx',
   // EN-двойники заглушек «В разработке»: у /en нет общего layout, поэтому
   // каждая страница рендерит шапку и подвал сама.
   'app/en/lead-gen/page.tsx',

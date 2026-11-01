@@ -21,9 +21,12 @@
  *     колонки стоят продукты этого сегмента. Всё, что не поместилось в четыре
  *     колонки (/pricing, /agentic, демо, /partners, юридические страницы),
  *     живёт в подвале — там же, где раньше, и меню от этого не становится
- *     шестиколоночным.
+ *     шестиколоночным. /audit, /design и /web сняты из меню 2026-11-01, но
+ *     остаются живыми страницами, на них по-прежнему ведут контентные ссылки.
  *  5. Бейдж в строке — статус продукта, а не размер бизнеса и не тариф:
  *     «Бета»/«Beta» и «Скоро»/«Coming soon». Готовые продукты идут без бейджа.
+ *     AI Audience — бесплатный для SMB и платный для остальных, но это тариф,
+ *     а не статус, поэтому бейджа у продукта нет.
  */
 import { agentsHomePath, type Lang } from '@/lib/locale';
 import { normalizePath } from '@/lib/sections';
@@ -45,10 +48,9 @@ export interface HeaderLink {
   featured?: boolean;
   /**
    * Заголовок подгруппы внутри колонки: печатается перед этой ссылкой и
-   * открывает новый блок списка. Меню держит четыре колонки, как подвал, а
-   * «Компания» внутри себя — ещё и блок «Работы»: так /design, /web и /audit
-   * остаются в меню, но не требуют пятой колонки, которая сжала бы остальные
-   * ниже их подписей.
+   * открывает новый блок списка. Сейчас в шапке подгрупп нет: блок «Работы»
+   * снят 2026-11-01. Поле остаётся общим механизмом — если колонке снова
+   * понадобится отдельный блок ссылок, пятой колонки для этого не потребуется.
    */
   subgroup?: string;
 }
@@ -74,9 +76,10 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // в «Решениях» одной строкой-входом на /solutions, а продукты — отдельной
       // колонкой «Продукты». Теперь размер — это колонка, и внутри неё стоят
       // продукты, которые сегмент покупает. SMB покупает готовое (консьерж,
-      // голосовой администратор, клиентский поток, агенты), а не «платформу».
+      // голосовой администратор, клиентский поток, агенты) плюс бесплатный
+      // AI Audience, а не «платформу».
       // Бейджи здесь — только статус: «Бета» у голосового AI и ничего у других,
-      // потому что остальные три оффера уже продаются (Client Flow переименован
+      // потому что остальные офферы уже продаются (Client Flow переименован
       // из Lead Gen System, см. data/offers.ts).
       title: 'Малый бизнес',
       links: [
@@ -94,18 +97,24 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // «Agents» — подпись совпадает с EN-колонкой: структура должна
         // читаться как одна сетка в обеих локалях, а не как перевод на месте.
         { label: 'Agents', href: '/agents' },
+        // «AI Audience» — новый продукт: сегменты и портреты аудитории.
+        // Бесплатный тариф для SMB, платные — в колонках среднего и крупного
+        // бизнеса, поэтому продукт стоит во всех трёх колонках.
+        { label: 'AI Audience', href: '/ai-audience' },
       ],
     },
     {
-      // «Средний бизнес» — вторая колонка. Все три продукта пока заглушки
+      // «Средний бизнес» — вторая колонка. Три продукта пока заглушки
       // «В разработке» (lib/dev-pages.ts → components/in-development.tsx):
       // ссылки ведут на настоящие страницы с CTA в /contact, а не в 404.
-      // Бейдж «Скоро» говорит об этом ещё в меню, до клика.
+      // Бейдж «Скоро» говорит об этом ещё в меню, до клика. AI Audience
+      // продаётся отдельно: платный тариф по запросу, но страница живая.
       title: 'Средний бизнес',
       links: [
         { label: 'Агентная система', href: '/mid-market/agentic-system', badge: 'Скоро' },
         { label: 'Customer AI Team', href: '/mid-market/customer-ai-team', badge: 'Скоро' },
         { label: 'Growth AI Team', href: '/mid-market/growth-ai-team', badge: 'Скоро' },
+        { label: 'AI Audience', href: '/ai-audience' },
       ],
     },
     {
@@ -114,21 +123,23 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // /enterprise, A.R.G.U.S. — заглушка /enterprise/argus. Agent OS помечен
       // «Бета», A.R.G.U.S. — «Скоро»; data/offers.ts пока называет Agent OS
       // средним уровнем за $5,000: это расхождение осознанное, прайс и
-      // лендинги не трогаем — офферную лестницу чиним отдельно.
+      // лендинги не трогаем — офферную лестницу чиним отдельно. AI Audience
+      // здесь продаётся как Enterprise-план по запросу.
       title: 'Крупный бизнес',
       links: [
         { label: 'Agent OS', href: '/agent-os', badge: 'Бета' },
         { label: 'Custom Architecture', href: '/enterprise' },
         { label: 'A.R.G.U.S.', href: '/enterprise/argus', badge: 'Скоро' },
+        { label: 'AI Audience', href: '/ai-audience' },
       ],
     },
     {
-      // «Компания» — кто мы и обязательные документы. Блок «Работы» остаётся
-      // подгруппой: /design, /web и /audit живут только в этом меню (подвал и
-      // шапка на них не ссылаются), а пятой колонкой они снова сжали бы
-      // остальные ниже их подписей. Подвал повторяет не весь набор, а колонки
-      // по размеру бизнеса: /pricing, /agentic, демо, /partners и юридические
-      // страницы из меню ушли и остались только в подвале.
+      // «Компания» — кто мы и обязательные документы. Блок «Работы» снят
+      // 2026-11-01: /audit, /design и /web остаются живыми страницами и
+      // сохраняют индексацию, но глобальное меню на них больше не ссылается.
+      // Подвал повторяет не весь набор, а колонки по размеру бизнеса:
+      // /pricing, /agentic, демо, /partners и юридические страницы из меню
+      // ушли и остались только в подвале.
       title: 'Компания',
       links: [
         { label: 'Обо мне', href: '/about' },
@@ -138,13 +149,6 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'Блог', href: '/blog' },
         { label: 'Контакты', href: '/contact' },
         { label: 'Политика', href: '/privacy' },
-        { subgroup: 'Работы', label: 'Аудит', href: '/audit' },
-        // «Дизайн» — бывшее «Портфолио»: раздел /design остаётся, меняется
-        // только подпись, чтобы пункт читался как направление, а не как архив.
-        { label: 'Дизайн', href: '/design' },
-        // «AI Development» — бывший «Web»: подпись отражает суть направления,
-        // адрес /web не меняется, чтобы не ломать внешние ссылки.
-        { label: 'AI Development', href: '/web' },
       ],
     },
   ],
@@ -152,44 +156,49 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     {
       // Small business: the first business-size column. The size owns the
       // column and the products this segment buys live inside it. Badges are
-      // product status only: "Beta" on Voice AI, nothing on the other three,
+      // product status only: "Beta" on Voice AI and nothing on the others,
       // because those offers are already sold (Client Flow is the renamed
-      // Lead Gen System — see data/offers.ts).
+      // Lead Gen System — see data/offers.ts). AI Audience is free for SMB;
+      // the paid plans live in the mid-market and enterprise columns.
       title: 'Small business',
       links: [
         { label: 'AI Concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice', badge: 'Beta' },
         { label: 'Client Flow', href: '/en/lead-gen' },
         { label: 'Agents', href: '/en/agents' },
+        { label: 'AI Audience', href: '/en/ai-audience' },
       ],
     },
     {
       // Mid-market products are placeholders for now (lib/dev-pages.ts): every
       // href opens a real "in development" page with a contact CTA instead of a
-      // 404. The "Coming soon" badge says so before the click.
+      // 404. The "Coming soon" badge says so before the click. AI Audience is
+      // the exception: the page is live, the plan is scoped on request.
       title: 'Mid-market',
       links: [
         { label: 'Agentic System', href: '/en/mid-market/agentic-system', badge: 'Coming soon' },
         { label: 'Customer AI Team', href: '/en/mid-market/customer-ai-team', badge: 'Coming soon' },
         { label: 'Growth AI Team', href: '/en/mid-market/growth-ai-team', badge: 'Coming soon' },
+        { label: 'AI Audience', href: '/en/ai-audience' },
       ],
     },
     {
       // Enterprise: Agent OS stays the flagship (and keeps its own header tab),
       // Custom Architecture is the EN twin of /enterprise, A.R.G.U.S. is the
       // /en/enterprise/argus placeholder. Agent OS is "Beta", A.R.G.U.S. is
-      // "Coming soon"; Custom Architecture is live.
+      // "Coming soon"; Custom Architecture is live. AI Audience sells the
+      // enterprise plan on request.
       title: 'Enterprise',
       links: [
         { label: 'Agent OS', href: '/en/agent-os', badge: 'Beta' },
         { label: 'Custom Architecture', href: '/en/enterprise' },
         { label: 'A.R.G.U.S.', href: '/en/enterprise/argus', badge: 'Coming soon' },
+        { label: 'AI Audience', href: '/en/ai-audience' },
       ],
     },
     {
-      // Company + the Work block. Work stays a subgroup rather than a fifth
-      // column: /en/web is in the sitemap and this menu is its main entry,
-      // while a fifth column would squeeze four tracks below their labels.
+      // Company. The Work block is gone (2026-11-01): /en/web stays a live,
+      // indexed page but the global menu no longer links to it.
       title: 'Company',
       links: [
         { label: 'About', href: '/en/about' },
@@ -197,7 +206,6 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'Blog', href: '/en/blog' },
         { label: 'Contact', href: '/en/contact' },
         { label: 'Privacy', href: '/en/privacy' },
-        { subgroup: 'Work', label: 'AI Development', href: '/en/web' },
       ],
     },
   ],
@@ -224,7 +232,7 @@ const TOP_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
     { label: 'Голосовой AI', href: '/voice' },
     { label: 'Цены', href: '/pricing' },
     { label: 'Кейсы', href: '/cases' },
-    { label: 'Дизайн', href: '/design' },
+    { label: 'AI Audience', href: '/ai-audience' },
   ],
   en: [
     { label: 'Concierge', href: '/en/concierge' },
@@ -233,7 +241,7 @@ const TOP_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
     { label: 'Voice AI', href: '/en/voice' },
     { label: 'Pricing', href: '/en/pricing' },
     { label: 'Cases', href: '/en/cases' },
-    { label: 'AI Development', href: '/en/web' },
+    { label: 'AI Audience', href: '/en/ai-audience' },
   ],
 };
 
@@ -288,6 +296,22 @@ const SECTION_ANCHORS: Record<string, Record<'ru' | 'en', HeaderLink[]>> = {
       { label: 'Cases', href: '/design' },
     ],
   },
+  // AI Audience — продуктовый лендинг: якоря ведут по его блокам, а «Тарифы» —
+  // к единой лестнице Free / Mid-Market / Enterprise, а не на общий /pricing.
+  aiAudience: {
+    ru: [
+      { label: 'Возможности', href: '#features' },
+      { label: 'Как это работает', href: '#how' },
+      { label: 'Тарифы', href: '#pricing' },
+      { label: 'FAQ', href: '#faq' },
+    ],
+    en: [
+      { label: 'Capabilities', href: '#features' },
+      { label: 'How it works', href: '#how' },
+      { label: 'Pricing', href: '#pricing' },
+      { label: 'FAQ', href: '#faq' },
+    ],
+  },
   // Лендинг продукта: якоря ведут по его собственным блокам, а «Тарифы» —
   // на тот же #pricing, что и карточки тарифов. Страница тарифов /pricing
   // существует отдельно (туда ведёт кнопка «Все тарифы»), но в шапке нужен
@@ -335,6 +359,17 @@ export function sectionLinks(pathname: string, lang: Lang): HeaderLink[] {
     return SECTION_ANCHORS.concierge[locale];
   }
 
+  // RU- и EN-двойники AI Audience делят один набор якорей: страница одна и та
+  // же, меняется только словарь.
+  if (
+    path === '/ai-audience' ||
+    path.startsWith('/ai-audience/') ||
+    path === '/en/ai-audience' ||
+    path.startsWith('/en/ai-audience/')
+  ) {
+    return SECTION_ANCHORS.aiAudience[locale];
+  }
+
   // /en/pricing — витрина тарифов: собственных якорей у неё нет, поэтому в
   // шапке общий набор EN-ссылок (те же четыре пункта, что и в меню).
   if (path === '/en/pricing' || path.startsWith('/en/pricing/')) {
@@ -367,7 +402,8 @@ export interface HeaderCta {
 
 /**
  * Одна фраза на весь сайт. Адресат детерминирован:
- *  - /concierge и /en/concierge (продуктовые лендинги) → бесплатный старт /register;
+ *  - /concierge, /ai-audience и их EN-двойники (продуктовые лендинги с бесплатным
+ *    стартом) → /register;
  *  - все остальные страницы → официальный Telegram-аккаунт поддержки, внешняя
  *    ссылка с target=_blank (components/site-header.tsx рендерит external-ветку).
  *
@@ -385,6 +421,10 @@ export function ctaFor(pathname: string, lang: Lang): HeaderCta {
     if (path === '/en/concierge' || path.startsWith('/en/concierge/')) {
       return { label: 'Start free', shortLabel: 'Start', href: '/register' };
     }
+    // AI Audience продаёт бесплатный старт SMB так же, как консьерж.
+    if (path === '/en/ai-audience' || path.startsWith('/en/ai-audience/')) {
+      return { label: 'Start free', shortLabel: 'Start', href: '/register' };
+    }
     return { label: 'Discuss project', shortLabel: 'Discuss', href: TELEGRAM, external: true };
   }
 
@@ -394,6 +434,12 @@ export function ctaFor(pathname: string, lang: Lang): HeaderCta {
 
   // Продуктовый лендинг продаёт подписку, а не проект: его CTA — бесплатный старт.
   if (path === '/concierge' || path.startsWith('/concierge/')) {
+    return { label: 'Попробовать бесплатно', shortLabel: 'Начать', href: '/register' };
+  }
+
+  // AI Audience — продукт с бесплатным тарифом для SMB: шапка ведёт в тот же
+  // /register, что и hero-кнопка страницы.
+  if (path === '/ai-audience' || path.startsWith('/ai-audience/')) {
     return { label: 'Попробовать бесплатно', shortLabel: 'Начать', href: '/register' };
   }
 

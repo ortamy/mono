@@ -89,6 +89,11 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // продукт, а не страница студии.
   ['/en/lead-gen', { label: 'lead-gen', tone: 'light' }],
   ['/lead-gen', { label: 'lead-gen', tone: 'light' }],
+  // /ai-audience — лендинг продукта AI Audience: сегменты и портреты аудитории.
+  // Пара RU ↔ EN подписана одинаково, иначе на /en/ai-audience в логотипе
+  // пропадал бы раздел и страница выглядела бы «чужой».
+  ['/en/ai-audience', { label: 'ai-audience', tone: 'light' }],
+  ['/ai-audience', { label: 'ai-audience', tone: 'light' }],
   // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
   // Enterprise). Пара RU ↔ EN: подпись в логотипе одинаковая, иначе на
   // /en/solutions раздел терялся бы и шапка показывала только бренд.

@@ -80,6 +80,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // этой таблицы. Прежние /system и /product в карту не входят: они стали 301
     // на хаб, а заглушки помечены noindex и не должны индексироваться.
     { ru: '/solutions', en: '/en/solutions', changeFrequency: 'monthly', priority: 0.9 },
+    // AI Audience — новый продукт с бесплатным тарифом для SMB и платными
+    // планами. Пара RU ↔ EN, поэтому обе версии должны объявлять друг друга
+    // через hreflang, иначе английская копия конкурировала бы с русской.
+    { ru: '/ai-audience', en: '/en/ai-audience', changeFrequency: 'monthly', priority: 0.8 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
     { ru: '/about', en: '/en/about', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/contact', en: '/en/contact', changeFrequency: 'monthly', priority: 0.5 },
