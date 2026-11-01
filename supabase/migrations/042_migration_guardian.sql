@@ -108,6 +108,10 @@ grant execute on function public.applied_migration_versions() to service_role;
 -- бэкфилл обязателен, иначе «Сторож миграций» объявит таблицу отсутствующей на
 -- проде сразу после деплоя.
 --
+-- 062_revenue_scout — агент «Разведчик выручки»: новый файл миграции, значит
+-- строка в бэкфилле обязательна. Иначе баннер объявит миграцию отсутствующей
+-- на проде сразу после деплоя, хотя таблицы она не создаёт.
+--
 -- Пропуск 036 намеренный: файла с таким номером в репозитории нет.
 
 insert into public.applied_migrations (version, name) values
@@ -170,7 +174,8 @@ insert into public.applied_migrations (version, name) values
   ('058', '058_marketing_matrix_promptbook'),
   ('059', '059_site_analytics'),
   ('060', '060_promptbook_files'),
-  ('061', '061_marketplace_waitlist')
+  ('061', '061_marketplace_waitlist'),
+  ('062', '062_revenue_scout')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

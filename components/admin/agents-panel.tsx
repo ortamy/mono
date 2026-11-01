@@ -20,6 +20,7 @@ import {
   ScrollText,
   ShieldCheck,
   Stethoscope,
+  Telescope,
   TrendingUp,
   XCircle,
   type LucideIcon,
@@ -27,7 +28,15 @@ import {
 
 import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
-import type { AgentCategory, AgentPriority, AgentRun, AgentSummary, TaskRun } from '@/lib/agents/types';
+import {
+  REVENUE_SCOUT_SLUG,
+  type AgentCategory,
+  type AgentPriority,
+  type AgentRun,
+  type AgentSummary,
+  type RevenueScoutBrief,
+  type TaskRun,
+} from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import AgentsNetwork from './agents-network';
@@ -35,6 +44,7 @@ import AgentPassportModal from './agents/agent-passport-modal';
 import AgentResultModal from './agents/agent-result-modal';
 import AgentRunProgressModal, { type RunProgressPhase } from './agents/agent-run-progress-modal';
 import AuditLog from './agents/audit-log';
+import RevenueScoutBriefModal from './agents/revenue-scout-brief-modal';
 import OrchestratorPanel from './agents/orchestrator-panel';
 import { PRIORITY_DOT } from './agents/priority-dot';
 import { useAdminI18n } from './i18n';
@@ -94,6 +104,7 @@ const AGENT_ICONS: Record<string, LucideIcon> = {
   'customer-success-officer': HeartHandshake,
   'meta-orchestrator': Network,
   'visual-prompt-smith': Image,
+  'revenue-scout': Telescope,
 };
 
 /** Иконка агента по slug; неизвестный slug (новая миграция) получает `Bot`. */
@@ -133,6 +144,8 @@ export default function AgentsPanel({
   } | null>(null);
   /** Открытый «паспорт агента»: null — модалка закрыта. */
   const [passportAgent, setPassportAgent] = useState<AgentSummary | null>(null);
+  /** Открытый бриф «Разведчика выручки»: null — модалка закрыта. */
+  const [briefAgent, setBriefAgent] = useState<AgentSummary | null>(null);
   /** Фильтр по важности: 'all' — показываем весь совет. */
   const [priorityFilter, setPriorityFilter] = useState<'all' | AgentPriority>('all');
   /** Фильтр по категории: внутренние агенты студии или клиентские (миграция 041). */
@@ -204,7 +217,7 @@ export default function AgentsPanel({
    * Для `outreach-hunter` сервер дополнительно возвращает счётчики пакета:
    * показываем их строкой-сводкой и кнопкой перехода в очередь.
    */
-  async function handleRun(agent: AgentSummary) {
+  async function handleRun(agent: AgentSummary, brief?: RevenueScoutBrief) {
     if (runningId) return;
     setRunningId(agent.id);
     setError('');
@@ -212,7 +225,7 @@ export default function AgentsPanel({
     progressDismissed.current = false;
     setRunProgress({ agentName: agent.name, phase: 'running' });
 
-    const response = await runAdminAgent(agent.id);
+    const response = await runAdminAgent(agent.id, brief);
 
     if (!response.ok) {
       // Ошибка — не повод рисовать «готово»: закрываем прогресс, причину
@@ -268,6 +281,23 @@ export default function AgentsPanel({
       setRunProgress(null);
       setResult({ agentName: agent.name, run });
     }, 700);
+  }
+
+  /**
+   * Единая точка входа запуска: карточка, паспорт и граф зовут её, а не
+   * `handleRun` напрямую. Иначе у «Разведчика выручки» запуск из графа или
+   * паспорта ушёл бы без брифа и модель получила бы пустой вход.
+   *
+   * Остальные роли запускаются одним кликом, как раньше: лишняя модалка ради
+   * единообразия только замедляла бы ежедневные запуски.
+   */
+  function startRun(agent: AgentSummary) {
+    if (runningId) return;
+    if (agent.slug === REVENUE_SCOUT_SLUG) {
+      setBriefAgent(agent);
+      return;
+    }
+    void handleRun(agent);
   }
 
   const visibleAgents = agents.filter(
@@ -584,7 +614,7 @@ export default function AgentsPanel({
                         <div className="mt-auto flex items-center gap-2 pt-3">
                           <button
                             type="button"
-                            onClick={() => void handleRun(agent)}
+                            onClick={() => startRun(agent)}
                             disabled={runningId !== null}
                             aria-busy={isRunning}
                             className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] bg-agentos-ink px-3 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
@@ -617,7 +647,7 @@ export default function AgentsPanel({
                   agents={networkWorkers}
                   orchestrator={orchestrator}
                   runningId={runningId}
-                  onRun={(agent) => void handleRun(agent)}
+                  onRun={(agent) => startRun(agent)}
                 />
               )}
             </>
@@ -651,9 +681,24 @@ export default function AgentsPanel({
             onClose={() => setPassportAgent(null)}
             onRun={(agent) => {
               setPassportAgent(null);
-              void handleRun(agent);
+              startRun(agent);
             }}
           />
+
+          {/* Бриф разведки: открывается только для своего slug. Родитель
+              размонтирует модалку после отправки, поэтому поля не переживают
+              закрытие и не подставляют прошлый город в следующий запуск. */}
+          {briefAgent ? (
+            <RevenueScoutBriefModal
+              agent={briefAgent}
+              runningId={runningId}
+              onClose={() => setBriefAgent(null)}
+              onSubmit={(agent, brief) => {
+                setBriefAgent(null);
+                void handleRun(agent, brief);
+              }}
+            />
+          ) : null}
         </div>
       ) : (
         <div

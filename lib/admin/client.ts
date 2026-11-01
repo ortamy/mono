@@ -5,7 +5,7 @@ import type { Account } from '@/lib/accounts/types';
 import type { AdminMetrics } from './metrics-types';
 import type { CroAlert } from '@/lib/cro/types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
-import type { Agent, AgentLesson, AgentRun, AgentSummary, CreateTaskInput, OrchestratorRunResult, OrchestratorSessionStatus, OrchestratorStatusSnapshot, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
+import type { Agent, AgentLesson, AgentRun, AgentSummary, CreateTaskInput, OrchestratorRunResult, OrchestratorSessionStatus, OrchestratorStatusSnapshot, RevenueScoutBrief, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
 // Только тип: lib/agents/action-types.ts — чистый модуль, но в бандл нужен лишь контракт.
 import type { ActionStatus, AgentDraft } from '@/lib/agents/action-types';
 // Только тип: lib/agents/audit.ts тянет node:fs/Supabase и в бандл попадать не должен.
@@ -627,8 +627,15 @@ export type AdminAgentRunResult =
  * Запуск агента из карточки: модель генерирует отчёт, сервер пишет `agent_runs`
  * и возвращает полный текст. Может занять до двух минут. Для `outreach-hunter`
  * возвращает ещё и счётчики пакета черновиков (`outreach`).
+ *
+ * `brief` — только для «Разведчика выручки»: отрасль и город (плюс
+ * необязательный проверенный ICP). Остальные роли поле не получают, и сервер
+ * его игнорирует.
  */
-export async function runAdminAgent(agentId: string): Promise<AdminAgentRunResult> {
+export async function runAdminAgent(
+  agentId: string,
+  brief?: RevenueScoutBrief,
+): Promise<AdminAgentRunResult> {
   const result = await request<{
     ok: true;
     run: AgentRun;
@@ -636,6 +643,7 @@ export async function runAdminAgent(agentId: string): Promise<AdminAgentRunResul
     outreach?: OutreachRunStats;
   }>('/agents/run', 'POST', {
     agentId,
+    ...(brief ? { brief } : {}),
   });
   if (result.kind === 'offline') {
     return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };

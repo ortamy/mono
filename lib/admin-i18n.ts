@@ -794,6 +794,26 @@ export interface AdminMessages {
       runButton: string;
       runStarting: string;
     };
+    /** Бриф «Разведчика выручки»: отрасль/город перед запуском. */
+    revenueScout: {
+      title: string;
+      subtitle: string;
+      industryLabel: string;
+      industryPlaceholder: string;
+      cityLabel: string;
+      cityPlaceholder: string;
+      icpLabel: string;
+      icpHint: string;
+      noteLabel: string;
+      notePlaceholder: string;
+      warning: string;
+      submit: string;
+      cancel: string;
+      invalid: string;
+      icpInvalid: string;
+      defaultIndustry: string;
+      defaultCity: string;
+    };
     /**
      * Прогресс запуска агента: модалка со стадиями, пока модель отвечает.
      *
@@ -2285,6 +2305,25 @@ const ru: AdminMessages = {
       categoryLabel: 'Категория',
       runButton: 'Запустить',
       runStarting: 'Запускаем…',
+    },
+    revenueScout: {
+      title: 'Разведка рынка',
+      subtitle: 'Отрасль и город. Оценки LLM — проверьте до отправки клиенту.',
+      industryLabel: 'Отрасль',
+      industryPlaceholder: 'Стоматологии',
+      cityLabel: 'Город',
+      cityPlaceholder: 'Тбилиси',
+      icpLabel: 'Клиентов известно',
+      icpHint: 'Если считали вручную — введите. Иначе агент даст диапазон.',
+      noteLabel: 'Заметка',
+      notePlaceholder: 'Источник данных или что учесть',
+      warning: 'Оценки основаны на знаниях LLM. Проверьте цифры до отправки клиенту.',
+      submit: 'Запустить',
+      cancel: 'Отмена',
+      invalid: 'Проверьте отрасль и город',
+      icpInvalid: 'Число клиентов — целое от 0',
+      defaultIndustry: 'Стоматологии',
+      defaultCity: 'Тбилиси',
     },
     runProgress: {
       title: 'Прогресс запуска',
@@ -3792,6 +3831,25 @@ const en: AdminMessages = {
       categoryLabel: 'Category',
       runButton: 'Run agent',
       runStarting: 'Running…',
+    },
+    revenueScout: {
+      title: 'Market reconnaissance',
+      subtitle: 'Industry and city. LLM estimates — verify before sending to a client.',
+      industryLabel: 'Industry',
+      industryPlaceholder: 'Dental clinics',
+      cityLabel: 'City',
+      cityPlaceholder: 'Tbilisi',
+      icpLabel: 'Known clients',
+      icpHint: 'Enter a manually counted number. Otherwise the agent gives a range.',
+      noteLabel: 'Note',
+      notePlaceholder: 'Data source or what to consider',
+      warning: 'Estimates are based on LLM knowledge. Verify the numbers before sending to a client.',
+      submit: 'Run agent',
+      cancel: 'Cancel',
+      invalid: 'Check industry and city',
+      icpInvalid: 'Client count must be a whole number',
+      defaultIndustry: 'Dental clinics',
+      defaultCity: 'Tbilisi',
     },
     runProgress: {
       title: 'Run progress',

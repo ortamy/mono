@@ -112,6 +112,30 @@ export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
   return !(NON_ORCHESTRATABLE_AGENT_SLUGS as readonly string[]).includes(agent.slug);
 }
 
+/**
+ * «Разведчик выручки» — внутренний агент оценки рынка и GTM.
+ *
+ * Слаг живёт здесь, а не только в `revenue-scout.ts`, потому что его читают обе
+ * стороны: сервер (ветка промпта, сид, миграция) и клиентская панель агентов,
+ * которая по нему открывает бриф-модалку. Импорт серверного модуля в клиент
+ * притащил бы в бандл `data/offers.ts` и `node:crypto` из стора.
+ */
+export const REVENUE_SCOUT_SLUG = 'revenue-scout';
+
+/**
+ * Вход запуска «Разведчика выручки».
+ *
+ * `icpCount` — проверенное человеком число клиентов: если оно есть, модель не
+ * имеет права «уточнять» его оценкой. `note` — свободный комментарий (источник
+ * данных, ограничения города); в промпт уходит как недоверенные данные.
+ */
+export interface RevenueScoutBrief {
+  industry: string;
+  city: string;
+  icpCount?: number | null;
+  note?: string;
+}
+
 export function isAgentPriority(value: unknown): value is AgentPriority {
   return typeof value === 'string' && (AGENT_PRIORITIES as readonly string[]).includes(value);
 }

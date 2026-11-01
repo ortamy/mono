@@ -110,10 +110,17 @@ try {
   );
 
   const openAt = panel.indexOf("phase: 'running'");
-  const requestAt = panel.indexOf('await runAdminAgent(agent.id);');
+  // Вызов принимает бриф вторым аргументом (`runAdminAgent(agent.id, brief)`),
+  // поэтому ищем имя функции без закрывающей скобки: тест про порядок
+  // «прогресс → запрос», а не про точную сигнатуру клиента.
+  const requestAt = panel.indexOf('await runAdminAgent(agent.id');
   check(
     'progress opens before the request',
     openAt !== -1 && requestAt !== -1 && openAt < requestAt,
+  );
+  check(
+    'the brief reaches the client call',
+    panel.includes('runAdminAgent(agent.id, brief)'),
   );
 
   const errorAt = panel.indexOf('if (!response.ok) {');

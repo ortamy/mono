@@ -46,6 +46,20 @@ export const maxDuration = 300;
  */
 const activeOutreachRuns = new Set<string>();
 
+/**
+ * Бриф «Разведчика выручки»: отрасль и город плюс необязательные факты.
+ *
+ * `icpCount` — проверенное человеком число клиентов. Если оно есть, промпт
+ * запрещает модели «уточнять» его оценкой. `note` может содержать данные
+ * клиента, поэтому в аудит уходит только длина, а не текст.
+ */
+const revenueScoutBriefSchema = z.object({
+  industry: z.string().trim().min(2, 'Укажите отрасль').max(80),
+  city: z.string().trim().min(2, 'Укажите город').max(80),
+  icpCount: z.number().int().min(0).max(1_000_000).optional(),
+  note: z.string().trim().max(300).optional(),
+});
+
 const schema = z.object({
   agentId: z.string().uuid('Некорректный id агента'),
   /**
@@ -54,6 +68,12 @@ const schema = z.object({
    * запишет предупреждение в лог — это отладочный режим, а не боевой запуск.
    */
   accountId: z.string().uuid('Некорректный accountId').optional(),
+  /**
+   * Бриф карточки «Разведчик выручки». Другие роли поле игнорируют; без брифа
+   * роль честно скажет, что нужны отрасль и город (или возьмёт их из
+   * инструкции — например, при запуске оркестратором).
+   */
+  brief: revenueScoutBriefSchema.optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -176,7 +196,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const report = await runAgentReport(agent, task, { accountId: parsed.data.accountId ?? null });
+    const report = await runAgentReport(agent, task, {
+      accountId: parsed.data.accountId ?? null,
+      brief: parsed.data.brief ?? null,
+    });
     const run = await store.createAgentRun({
       agentId: agent.id,
       status: 'success',
@@ -229,6 +252,16 @@ export async function POST(request: NextRequest) {
         // колонки в `agent_runs` нет, а `admin_actions.details` уже хранит
         // разбор запуска — миграция ради одного поля не нужна.
         skills: report.skills ?? [],
+        // Бриф разведки: отрасль и город не секрет, заметка может содержать
+        // данные клиента — поэтому в журнал уходит только её длина.
+        scout: parsed.data.brief
+          ? {
+              industry: parsed.data.brief.industry.slice(0, 80),
+              city: parsed.data.brief.city.slice(0, 80),
+              icpCount: parsed.data.brief.icpCount ?? null,
+              noteChars: parsed.data.brief.note?.length ?? 0,
+            }
+          : null,
       },
     });
 

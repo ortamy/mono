@@ -67,6 +67,7 @@ try {
     ['customer-success-officer', 'HeartHandshake'],
     ['meta-orchestrator', 'Network'],
     ['visual-prompt-smith', 'Image'],
+    ['revenue-scout', 'Telescope'],
   ] as const;
 
   const missingIcons = iconMap.filter(

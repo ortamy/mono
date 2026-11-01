@@ -18,6 +18,13 @@ import {
   MARKETING_STRATEGIST_SLUG,
   MARKETING_STRATEGIST_TASK_NAME,
 } from './marketing-strategist';
+import {
+  REVENUE_SCOUT_DESCRIPTION,
+  REVENUE_SCOUT_INSTRUCTION,
+  REVENUE_SCOUT_NAME,
+  REVENUE_SCOUT_SLUG,
+  REVENUE_SCOUT_TASK_NAME,
+} from './revenue-scout';
 import { computeNextRunAt } from './schedule';
 import {
   DEFAULT_AGENT_CATEGORY,
@@ -326,6 +333,24 @@ const SEED_AGENTS: SeedAgent[] = [
     category: 'internal',
     priority: 'routine',
     frequency: 'Weekly',
+  },
+  /* ------------------------ Разведка рынка / GTM (062) --------------------- */
+  {
+    /*
+     * Роль отвечает на вопрос «сколько клиентов и денег в этом городе и как
+     * туда зайти», а не «что делать с текущими клиентами». Поэтому on-demand:
+     * запуск нужен при выходе в новую отрасль или город, а не по расписанию.
+     *
+     * Текст роли и инструкции — в `./revenue-scout`: те же строки нужны
+     * миграции 062 и тесту, который ловит дрейф.
+     */
+    slug: REVENUE_SCOUT_SLUG,
+    name: REVENUE_SCOUT_NAME,
+    description: REVENUE_SCOUT_DESCRIPTION,
+    status: 'idle',
+    category: 'internal',
+    priority: 'on-demand',
+    frequency: 'As needed',
   },
   /* --------------------- Агенты жизненного цикла (Phase 0) ------------------ */
   /*
@@ -663,6 +688,17 @@ OUTPUT: [3 business-focused bullet points]`,
     agentSlug: MARKETING_STRATEGIST_SLUG,
     name: MARKETING_STRATEGIST_TASK_NAME,
     instruction: MARKETING_STRATEGIST_INSTRUCTION,
+    schedule: 'manual',
+  },
+  {
+    /*
+     * Разведчик выручки: бриф (отрасль/город) приходит из карточки агента,
+     * поэтому расписание ручное. Инструкция — контракт ответа, формат и канон
+     * цен задаёт `buildRevenueScoutPrompt` в executive.ts.
+     */
+    agentSlug: REVENUE_SCOUT_SLUG,
+    name: REVENUE_SCOUT_TASK_NAME,
+    instruction: REVENUE_SCOUT_INSTRUCTION,
     schedule: 'manual',
   },
   /* --------------- Задачи агентов жизненного цикла (Phase 0) --------------- */
