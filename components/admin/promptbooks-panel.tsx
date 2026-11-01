@@ -19,6 +19,7 @@ import type { AgentSummary } from '@/lib/agents/types';
 import type { Promptbook, PromptbookFile, PromptbookStorage } from '@/lib/promptbooks/types';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
+import KnowledgeChecklist from './knowledge-checklist';
 
 /**
  * Промптбуки: библиотека статических системных промптов.
@@ -534,6 +535,26 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
           {notice}
         </p>
       )}
+
+      {/* Чек-лист обязательных документов. Стоит выше ветки загрузки: это
+          ориентир «чего не хватает», а не часть редактора, и он должен быть
+          виден сразу, пока список промптов ещё грузится. */}
+      <KnowledgeChecklist
+        promptbooks={promptbooks}
+        files={files}
+        filesError={filesError}
+        filesStorage={filesStorage}
+        loading={loading}
+        loaded={loaded}
+        onPromptbookCreated={(promptbook) => {
+          setPromptbooks((rows) => [
+            promptbook,
+            ...rows.filter((row) => row.id !== promptbook.id),
+          ]);
+          selectPromptbook(promptbook);
+        }}
+        onFileUploaded={(file) => setFiles((rows) => [...rows, file])}
+      />
 
       {loading ? (
         <p className="inline-flex items-center gap-2 py-8 text-[13px] text-agentos-muted">

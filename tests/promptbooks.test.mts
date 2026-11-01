@@ -433,6 +433,112 @@ try {
     `${ru.promptbooks.upload} / ${en.promptbooks.upload}`,
   );
 
+  /* ---------------------- готовность базы знаний --------------------------- */
+
+  const checklistFile = 'components/admin/knowledge-checklist.tsx';
+  check('knowledge checklist exists', existsSync(new URL(`../${checklistFile}`, import.meta.url)));
+  const checklist = read(checklistFile);
+
+  check(
+    'checklist imports the shared knowledge health model',
+    checklist.includes("from '@/lib/knowledge-health'") &&
+      checklist.includes('analyzeAdminKnowledgeFromPromptbooks'),
+  );
+  // Скоринг и сопоставление имён — одна точка правды в lib/knowledge-health.ts.
+  // Копия весов или токенов здесь означала бы два разных процента на экранах.
+  check(
+    'checklist does not reimplement scoring or name matching',
+    !checklist.includes('REQUIRED_DOC_WEIGHTS') &&
+      !checklist.includes('UNBOUND_DOC_FACTOR') &&
+      !checklist.includes('REQUIRED_DOC_TOKENS') &&
+      !checklist.includes('matchRequiredDoc'),
+  );
+  check(
+    'checklist does not fetch promptbooks a second time',
+    !checklist.includes('fetchAdminPromptbooks') && !checklist.includes('/api/admin/promptbooks'),
+  );
+  check('panel wires the checklist in', panel.includes('<KnowledgeChecklist'));
+  check(
+    'panel passes its own files state and both callbacks',
+    panel.includes('files={files}') &&
+      panel.includes('filesError={filesError}') &&
+      panel.includes('onPromptbookCreated=') &&
+      panel.includes('onFileUploaded='),
+  );
+  check(
+    'checklist shows a dash instead of a zero score when files are unreadable',
+    checklist.includes('health.known') && checklist.includes("'—'"),
+  );
+  check(
+    'checklist treats 409 as an already-uploaded notice',
+    checklist.includes('result.status === 409') && checklist.includes('role="status"'),
+  );
+  check(
+    'checklist disables uploads without a target card',
+    checklist.includes('!targetCard') && checklist.includes('aria-busy'),
+  );
+  check(
+    'checklist badges follow the status tokens',
+    checklist.includes('border-agentos-upLine bg-agentos-upSoft text-agentos-upText') &&
+      checklist.includes('border-agentos-line bg-agentos-soft text-agentos-warn') &&
+      checklist.includes('border-agentos-downLine bg-agentos-downSoft text-agentos-down'),
+  );
+  check('checklist renders one row per required document', checklist.includes('health.docs.map'));
+
+  // Словарь: одна секция в интерфейсе и в обоих литералах — иначе TypeScript
+  // пропустит ключ, а английский экран покажет русскую строку.
+  const adminI18nSource = read('lib/admin-i18n.ts');
+  check(
+    'knowledge base section is declared once per dictionary',
+    (adminI18nSource.match(/knowledgeBase: \{/g) ?? []).length === 3,
+  );
+  check(
+    'knowledge base labels are filled in both languages',
+    ru.knowledgeBase.title.length > 0 &&
+      en.knowledgeBase.title.length > 0 &&
+      ru.knowledgeBase.note.length > 0 &&
+      en.knowledgeBase.note.length > 0 &&
+      ru.knowledgeBase.foundAs('x').length > 0 &&
+      en.knowledgeBase.foundAs('x').length > 0,
+  );
+  check(
+    'knowledge base copy differs between locales',
+    ru.knowledgeBase.title !== en.knowledgeBase.title &&
+      ru.knowledgeBase.note !== en.knowledgeBase.note &&
+      ru.knowledgeBase.docs.pricing.purpose !== en.knowledgeBase.docs.pricing.purpose,
+  );
+  check(
+    'knowledge base statuses are text, not colour only',
+    ru.knowledgeBase.status.ready === 'Готово' &&
+      ru.knowledgeBase.status.unbound === 'Загружено' &&
+      ru.knowledgeBase.status.missing === 'Нет файла',
+  );
+  check(
+    'knowledge base upload label fits the two-word rule',
+    twoWords(ru.knowledgeBase.upload) && twoWords(en.knowledgeBase.upload),
+    `${ru.knowledgeBase.upload} / ${en.knowledgeBase.upload}`,
+  );
+  check(
+    'knowledge base statuses stay within two words',
+    [
+      ru.knowledgeBase.status.ready,
+      ru.knowledgeBase.status.unbound,
+      ru.knowledgeBase.status.missing,
+      en.knowledgeBase.status.ready,
+      en.knowledgeBase.status.unbound,
+      en.knowledgeBase.status.missing,
+    ].every(twoWords),
+  );
+  check(
+    'knowledge base documents are named in both dictionaries',
+    [ru, en].every(
+      (messages) =>
+        messages.knowledgeBase.docs.pricing.name.length > 0 &&
+        messages.knowledgeBase.docs.salesPlaybook.name.length > 0 &&
+        messages.knowledgeBase.docs.architecture.name.length > 0,
+    ),
+  );
+
   /* --------------------------------- гейт ---------------------------------- */
 
   const pkg = JSON.parse(read('package.json')) as { scripts?: Record<string, string> };

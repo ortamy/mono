@@ -221,6 +221,43 @@ export interface AdminMessages {
     contextBudgetHint: string;
   };
   /**
+   * Готовность базы знаний администратора: обязательные документы контекста.
+   *
+   * Отдельная секция, а не часть `promptbooks`: строки нужны одному компоненту
+   * (`components/admin/knowledge-checklist.tsx`) и меняются вместе с ним.
+   */
+  knowledgeBase: {
+    eyebrow: string;
+    title: string;
+    note: string;
+    scoreUnknown: string;
+    loading: string;
+    targetLabel: string;
+    targetEmpty: string;
+    targetCreate: string;
+    creating: string;
+    created: string;
+    createError: string;
+    noTarget: string;
+    upload: string;
+    uploading: string;
+    uploadError: string;
+    uploaded: string;
+    alreadyUploaded: string;
+    foundAs: (name: string) => string;
+    status: {
+      ready: string;
+      unbound: string;
+      missing: string;
+    };
+    docs: {
+      pricing: { name: string; purpose: string };
+      salesPlaybook: { name: string; purpose: string };
+      architecture: { name: string; purpose: string };
+    };
+    storageFile: string;
+  };
+  /**
    * Очередь действий (Action Layer): черновики агентов до одобрения.
    *
    * Отдельная секция, а не часть `shell`: строки нужны одному компоненту
@@ -1554,6 +1591,47 @@ const ru: AdminMessages = {
     agentBindingsSaved: 'Привязка сохранена',
     agentBindingsError: 'Не удалось сохранить привязку',
     contextBudgetHint: 'До 6 000 символов в промпт',
+  },
+  knowledgeBase: {
+    eyebrow: 'База знаний',
+    title: 'Готовность базы знаний администратора',
+    note: 'Файлы контекста читаются только у агентов, к которым привязана карточка (привязка — ниже в этой панели), поэтому загруженный документ без привязки — не «готово».',
+    scoreUnknown: 'Список файлов не прочитан: оценка неизвестна, а не равна нулю',
+    loading: 'Загружаем документы…',
+    targetLabel: 'Карточка для загрузки',
+    targetEmpty: 'Выберите карточку',
+    targetCreate: 'Создать «Mono Knowledge Base»',
+    creating: 'Создаём карточку…',
+    created: 'Карточка создана — можно загружать документы',
+    createError: 'Не удалось создать карточку',
+    noTarget: 'Сначала выберите карточку: файлы привязываются к ней.',
+    upload: 'Загрузить',
+    uploading: 'Загрузка…',
+    uploadError: 'Не удалось загрузить файл',
+    uploaded: 'Файл загружен',
+    alreadyUploaded: 'Файл с таким именем уже есть в карточке — замените его в списке ниже.',
+    foundAs: (name) => `найден как ${name}`,
+    status: {
+      ready: 'Готово',
+      unbound: 'Загружено',
+      missing: 'Нет файла',
+    },
+    docs: {
+      pricing: {
+        name: 'PRICING.md',
+        purpose: 'Цены, тарифы и что входит в каждый пакет.',
+      },
+      salesPlaybook: {
+        name: 'SALES-PLAYBOOK.md',
+        purpose: 'Скрипты, возражения и следующий шаг в разговоре.',
+      },
+      architecture: {
+        name: 'ARCHITECTURE.md',
+        purpose: 'Как устроен продукт: контуры, данные и интеграции.',
+      },
+    },
+    storageFile:
+      'Файлы контекста читаются из файла: загрузки не переживут редеплой, пока не применена миграция 060.',
   },
   actionQueue: {
     heading: 'Очередь действий',
@@ -3042,6 +3120,47 @@ const en: AdminMessages = {
     agentBindingsSaved: 'Binding saved',
     agentBindingsError: 'Could not save the binding',
     contextBudgetHint: 'Up to 6,000 characters per prompt',
+  },
+  knowledgeBase: {
+    eyebrow: 'Knowledge base',
+    title: 'Admin knowledge base readiness',
+    note: 'Context files are read only for the agents a card is bound to (bindings are further down this panel), so an uploaded document without a binding is not “ready”.',
+    scoreUnknown: 'The file list could not be read: the score is unknown, not zero',
+    loading: 'Loading documents…',
+    targetLabel: 'Target card',
+    targetEmpty: 'Select a card',
+    targetCreate: 'Create “Mono Knowledge Base”',
+    creating: 'Creating the card…',
+    created: 'Card created — documents can be uploaded',
+    createError: 'Could not create the card',
+    noTarget: 'Select a card first: files are attached to it.',
+    upload: 'Upload',
+    uploading: 'Uploading…',
+    uploadError: 'Could not upload the file',
+    uploaded: 'File uploaded',
+    alreadyUploaded: 'A file with this name is already on the card — replace it in the list below.',
+    foundAs: (name) => `matched as ${name}`,
+    status: {
+      ready: 'Ready',
+      unbound: 'Uploaded',
+      missing: 'No file',
+    },
+    docs: {
+      pricing: {
+        name: 'PRICING.md',
+        purpose: 'Prices, plans and what each package includes.',
+      },
+      salesPlaybook: {
+        name: 'SALES-PLAYBOOK.md',
+        purpose: 'Scripts, objections and the next step in a conversation.',
+      },
+      architecture: {
+        name: 'ARCHITECTURE.md',
+        purpose: 'How the product is shaped: surfaces, data and integrations.',
+      },
+    },
+    storageFile:
+      'Context files are read from a file: uploads will not survive a redeploy until migration 060 is applied.',
   },
   actionQueue: {
     heading: 'Action queue',

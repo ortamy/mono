@@ -15,6 +15,7 @@
  */
 
 import type { GettingStartedStepId } from './accounts/types';
+import type { KnowledgeSectionId } from './knowledge-health';
 import type { Language } from './i18n';
 import type {
   EnterpriseAgentSlug,
@@ -247,6 +248,33 @@ export interface DashboardMessages {
     closeToast: string;
     /** Размер загруженного файла: «2,4 КБ» / «2.4 KB». */
     fileSize: (bytes: number) => string;
+
+    /* Редактор по разделам и карточка готовности. */
+    /** Подпись группы переключателя «По разделам / Текст». */
+    modeAria: string;
+    modeSections: string;
+    modeText: string;
+    sectionsLabel: string;
+    sectionLabels: Record<KnowledgeSectionId, string>;
+    sectionPlaceholders: Record<KnowledgeSectionId, string>;
+    sectionHints: Record<KnowledgeSectionId, string>;
+    extraLabel: string;
+    extraPlaceholder: string;
+    extraHint: string;
+    /** Заголовок и подпись оценки: «Готовность базы знаний». */
+    healthAria: string;
+    healthProgress: (done: number, total: number) => string;
+    statusFilled: string;
+    statusDetected: string;
+    statusMissing: string;
+    /** Почему раздел «найден», а не «заполнен». */
+    detectedHint: string;
+    /** Объяснение потолка, пока пусты контакты. */
+    capNote: string;
+    fillAction: string;
+    splitAction: string;
+    splitHint: string;
+    splitDone: string;
   };
   dialogs: {
     statusBooked: string;
@@ -876,8 +904,8 @@ const ru: DashboardMessages = {
       'Способы записи: телефон, WhatsApp, форма',
       'Правила переноса и отмены записи',
     ],
-    checkEyebrow: 'Проверьте текст',
-    checkTitle: 'Что агент берёт в ответ',
+    checkEyebrow: 'Готовность',
+    checkTitle: 'Готовность базы знаний',
     noAnswer:
       'Если ответа нет в тексте, агент честно скажет об этом и предложит оставить телефон.',
     toastSaved: 'Сохранено',
@@ -890,6 +918,43 @@ const ru: DashboardMessages = {
     closeToast: 'Закрыть уведомление',
     fileSize: (bytes) =>
       bytes < 1024 ? `${bytes} Б` : `${(bytes / 1024).toFixed(1).replace('.', ',')} КБ`,
+
+    modeAria: 'Режим редактирования',
+    modeSections: 'По разделам',
+    modeText: 'Текст',
+    sectionsLabel: 'Разделы базы знаний',
+    sectionLabels: {
+      services: 'Услуги',
+      prices: 'Цены',
+      hours: 'Часы работы',
+      contacts: 'Контакты',
+    },
+    sectionPlaceholders: {
+      services: 'Стрижка, окрашивание, укладка — что вы делаете',
+      prices: 'Стрижка — 40 ₾, окрашивание — от 120 ₾',
+      hours: 'Пн–Сб 10:00–20:00, Вс — выходной, адрес',
+      contacts: '+995 595 12 34 56, Telegram @studio',
+    },
+    sectionHints: {
+      services: 'Агент называет только те услуги, что перечислены здесь',
+      prices: 'Цены и границы «от»: без выдуманных скидок',
+      hours: 'Режим работы и выходные',
+      contacts: 'Как записаться: телефон, WhatsApp, форма',
+    },
+    extraLabel: 'Дополнительно',
+    extraPlaceholder: 'Правила переноса и отмены, гарантии, всё, что не вошло в разделы',
+    extraHint: 'Сюда же попадает старый текст без заголовков',
+    healthAria: 'Готовность базы знаний',
+    healthProgress: (done, total) => `Разделов готово: ${done} из ${total}`,
+    statusFilled: 'Готово',
+    statusDetected: 'Найдено',
+    statusMissing: 'Не хватает',
+    detectedHint: 'Данные есть в свободном тексте — вынесите их в раздел',
+    capNote: 'Пока пусты «Контакты», готовность не выше 69%: без телефона заявка не дойдёт.',
+    fillAction: 'Заполнить',
+    splitAction: 'Разбить текст',
+    splitHint: 'Разложим старый текст по разделам по заголовкам и ключевым словам.',
+    splitDone: 'Текст разложен по разделам. Проверьте и сохраните.',
   },
   dialogs: {
     statusBooked: 'Записан',
@@ -1648,8 +1713,8 @@ const en: DashboardMessages = {
       'Ways to book: phone, WhatsApp, form',
       'Rescheduling and cancellation rules',
     ],
-    checkEyebrow: 'Check the text',
-    checkTitle: 'What the agent quotes',
+    checkEyebrow: 'Readiness',
+    checkTitle: 'Knowledge base readiness',
     noAnswer: 'If the answer is not in the text, the agent says so honestly and offers to leave a phone number.',
     toastSaved: 'Saved',
     toastSaveError: 'Could not save. Check your connection and try again.',
@@ -1661,6 +1726,43 @@ const en: DashboardMessages = {
     closeToast: 'Dismiss notification',
     fileSize: (bytes) =>
       bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`,
+
+    modeAria: 'Editing mode',
+    modeSections: 'By section',
+    modeText: 'Text',
+    sectionsLabel: 'Knowledge base sections',
+    sectionLabels: {
+      services: 'Services',
+      prices: 'Prices',
+      hours: 'Hours',
+      contacts: 'Contacts',
+    },
+    sectionPlaceholders: {
+      services: 'Haircut, colouring, styling — what you do',
+      prices: 'Haircut — 40 ₾, colouring — from 120 ₾',
+      hours: 'Mon–Sat 10:00–20:00, Sun closed, address',
+      contacts: '+995 595 12 34 56, Telegram @studio',
+    },
+    sectionHints: {
+      services: 'The agent names only the services listed here',
+      prices: 'Prices and “from” ranges: no invented discounts',
+      hours: 'Opening hours and days off',
+      contacts: 'How to book: phone, WhatsApp, form',
+    },
+    extraLabel: 'More details',
+    extraPlaceholder: 'Rescheduling and cancellation rules, guarantees, anything outside the sections',
+    extraHint: 'Old text without headings lands here too',
+    healthAria: 'Knowledge base readiness',
+    healthProgress: (done, total) => `Sections ready: ${done} of ${total}`,
+    statusFilled: 'Ready',
+    statusDetected: 'Detected',
+    statusMissing: 'Missing',
+    detectedHint: 'Found in the free-form text — move it into a section',
+    capNote: 'While Contacts are empty, readiness stays at 69% or below: without a phone number no lead reaches you.',
+    fillAction: 'Fill in',
+    splitAction: 'Split text',
+    splitHint: 'We will sort the old text into sections by headings and keywords.',
+    splitDone: 'The text is split into sections. Review it and save.',
   },
   dialogs: {
     statusBooked: 'Booked',
