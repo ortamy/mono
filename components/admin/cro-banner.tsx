@@ -55,11 +55,14 @@ export function CroBanner({
   loading,
   error,
   onNavigate,
+  onOpenNotifications,
 }: {
   cro: CroAlert | null;
   loading: boolean;
   error: string;
   onNavigate: (tab: CroTab) => void;
+  /** Ссылка в ленту: баннер отвечает «что сейчас», лента — «что было». */
+  onOpenNotifications?: () => void;
 }) {
   const { t } = useAdminI18n();
   const copy = t.overview.cro;
@@ -168,6 +171,16 @@ export function CroBanner({
             ? copy.sourceAgent(runLabel(cro.runAt))
             : copy.sourceRules}
         </span>
+        {onOpenNotifications && (
+          <button
+            type="button"
+            onClick={onOpenNotifications}
+            className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+          >
+            {t.notifications.openFeed}
+            <ArrowRight size={11} strokeWidth={1.9} aria-hidden="true" />
+          </button>
+        )}
         {cro.dataGaps.length > 0 && (
           <span className="min-w-0 truncate" title={cro.dataGaps.join(' ')}>
             {copy.dataGaps}: {cro.dataGaps[0]}

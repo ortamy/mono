@@ -1399,6 +1399,69 @@ export async function listAgentRuns(
 }
 
 /**
+ * Шапка прогона агента — без `output_text`.
+ *
+ * Ленте уведомлений нужны только статус, время и текст ошибки; полный отчёт
+ * бывает на десятки килобайт, и `listAgentRuns` (select *) на сотне строк
+ * тянул бы его целиком. Проекция делает чтение дешёвым, а контракт — явным.
+ */
+export interface AgentRunHeader {
+  id: string;
+  agentId: string;
+  status: AgentRun['status'];
+  valueGenerated: boolean;
+  error: string | null;
+  createdAt: string;
+}
+
+interface AgentRunHeaderRow {
+  id: string;
+  agent_id: string;
+  status: AgentRun['status'];
+  value_generated: boolean;
+  error: string | null;
+  created_at: string;
+}
+
+/** Последние прогоны агентов без текста отчёта. Границы те же, что у отчётов. */
+export async function listAgentRunHeaders(limit = 100): Promise<AgentRunHeader[]> {
+  const normalized = Number.isFinite(limit) ? Math.trunc(limit) : 100;
+  const safeLimit = Math.min(Math.max(normalized, 1), 200);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+    const { data, error } = await client
+      .from('agent_runs')
+      .select('id, agent_id, status, value_generated, error, created_at')
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+    if (error) throw new Error(`agent run headers read failed: ${error.message}`);
+    return ((data || []) as AgentRunHeaderRow[]).map((row) => ({
+      id: row.id,
+      agentId: row.agent_id,
+      status: row.status,
+      valueGenerated: row.value_generated,
+      error: row.error,
+      createdAt: row.created_at,
+    }));
+  }
+
+  return readJsonArray<AgentRun>(AGENT_RUNS_FILE)
+    .map(normalizeFileAgentRun)
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+    .slice(0, safeLimit)
+    .map((run) => ({
+      id: run.id,
+      agentId: run.agentId,
+      status: run.status,
+      valueGenerated: run.valueGenerated,
+      error: run.error,
+      createdAt: run.createdAt,
+    }));
+}
+
+/**
  * Записать результат запуска агента. Статус финальный: роут ждёт модель
  * синхронно, поэтому отдельного «running» в базе не бывает — при обрыве
  * запроса записи просто не будет.

@@ -47,7 +47,14 @@ import { WatchdogBanner } from './watchdog-banner';
  * и «Агентов» — это те же вкладки админки, просто объявленные здесь, чтобы
  * панель не зависела от полного списка в dashboard.
  */
-type OverviewTab = 'clients' | 'leads' | 'analytics' | 'tasks' | 'actions' | 'agents';
+type OverviewTab =
+  | 'clients'
+  | 'leads'
+  | 'analytics'
+  | 'tasks'
+  | 'actions'
+  | 'agents'
+  | 'notifications';
 
 /** Навигация из карточек пульса: подмножество вкладок админки. */
 type OverviewNavigate = (tab: OverviewTab | PulseSurface) => void;
@@ -230,6 +237,7 @@ export function OverviewPanel({
         loading={croLoading}
         error={croError}
         onNavigate={(tab) => onNavigate(tab)}
+        onOpenNotifications={() => onNavigate('notifications')}
       />
 
       <WatchdogBanner

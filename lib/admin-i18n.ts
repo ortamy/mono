@@ -22,6 +22,8 @@
 
 import { ADMIN_OPS_EN, ADMIN_OPS_RU, type AdminOpsMessages } from './admin-i18n-ops';
 import type { ActionStatus, ActionType, OutreachChannel } from './agents/action-types';
+// Только тип: lib/admin/notifications.ts читает стор и журнал — в бандл нельзя.
+import type { NotificationKind, NotificationSeverity } from './admin/notifications';
 import type { Language } from './i18n';
 import type { HealthBand, HealthComponentId } from './admin/metrics-types';
 import type { PulseConfidence, PulseEffort } from './admin/pulse-actions';
@@ -35,6 +37,7 @@ import type { ProspectStatus } from './outreach/types';
 /** Вкладки админки: ключи совпадают с id в components/admin/admin-dashboard.tsx. */
 export type AdminTabKey =
   | 'overview'
+  | 'notifications'
   | 'leads'
   | 'parser'
   | 'payments'
@@ -256,6 +259,82 @@ export interface AdminMessages {
       copied: string;
       copyFailed: string;
       channels: Record<OutreachChannel, string>;
+    };
+  };
+  /**
+   * «Уведомления»: курируемая лента событий (журнал аудита + отчёты агентов).
+   *
+   * Заголовок строки собирается здесь, а не на сервере: сервер отдаёт `action`
+   * и разрешённый `subject`, клиент подставляет их в функции словаря — поэтому
+   * RU и EN выходят вместе, а данные остаются языконезависимыми.
+   */
+  notifications: {
+    heading: string;
+    subtitle: string;
+    refresh: string;
+    loading: string;
+    retry: string;
+    empty: string;
+    emptyHint: string;
+    filterEmpty: string;
+    filterEmptyHint: string;
+    now: string;
+    nowHint: string;
+    nowLoading: string;
+    nowEmpty: string;
+    open: string;
+    openFeed: string;
+    filterAgent: string;
+    filterType: string;
+    allAgents: string;
+    systemAgent: string;
+    allTypes: string;
+    /** `errors` — не вид, а фильтр по severity: «покажи только ошибки». */
+    types: Record<Exclude<NotificationKind, 'error'> | 'errors', string>;
+    severities: Record<NotificationSeverity, string>;
+    unread: (count: number) => string;
+    shown: (visible: number, total: number) => string;
+    groups: { today: string; yesterday: string };
+    sources: {
+      fileMode: string;
+      unavailable: (labels: string) => string;
+    };
+    titles: {
+      taskRun: (name: string) => string;
+      taskRunFailed: (name: string) => string;
+      agentReport: (agent: string) => string;
+      agentReportFailed: (agent: string) => string;
+      feedbackNegative: (agent: string) => string;
+      draftCreated: string;
+      actionExecuted: string;
+      actionFailed: string;
+      actionRejected: string;
+      orchestratorAwaiting: (goal: string) => string;
+      orchestratorApproved: (goal: string) => string;
+      orchestratorRejected: (goal: string) => string;
+      hitlEscalation: (client: string) => string;
+      hitlReply: string;
+      hitlClosed: string;
+      llmError: (provider: string) => string;
+      planActivated: string;
+      tierSet: string;
+      accountBlocked: (email: string) => string;
+      accountUnblocked: (email: string) => string;
+      leadUpdated: string;
+      partnerPaid: string;
+      promptbookRun: string;
+      promptbookFileUpload: string;
+      promptbookFileDelete: string;
+      dunning: string;
+      watchdogAlert: string;
+      unknown: (action: string) => string;
+    };
+    fallbacks: {
+      agent: string;
+      task: string;
+      client: string;
+      provider: string;
+      goal: string;
     };
   };
   /**
@@ -1257,6 +1336,12 @@ const ru: AdminMessages = {
         description:
           'Что требует внимания сегодня: новые регистрации, исчерпанный лимит, выключенные виджеты и очередь эскалаций.',
       },
+      notifications: {
+        label: 'Уведомления',
+        title: 'Уведомления',
+        description:
+          'Что произошло в системе: ошибки, отчёты агентов, завершённые задачи и события очереди — одной лентой, без телеметрии.',
+      },
       leads: {
         label: 'Заявки',
         title: 'Заявки',
@@ -1511,6 +1596,87 @@ const ru: AdminMessages = {
         phone: 'Телефон',
         website: 'Сайт',
       },
+    },
+  },
+  notifications: {
+    heading: 'Уведомления',
+    subtitle:
+      'Курируемая лента: сигналы системы, отчёты агентов, завершённые задачи и черновики на одобрение. Телеметрия моделей сюда не попадает.',
+    refresh: 'Обновить',
+    loading: 'Загружаем уведомления…',
+    retry: 'Повторить',
+    empty: 'Пока тихо',
+    emptyHint:
+      'Здесь появятся ошибки, отчёты агентов и выполненные задачи. Если пусто и дальше — проверьте, что агенты и задачи запускаются.',
+    filterEmpty: 'Ничего не найдено',
+    filterEmptyHint: 'Сбросьте фильтры или выберите другого агента.',
+    now: 'Сейчас',
+    nowHint:
+      'Текущее состояние, а не история: Watchdog и CRO пересчитываются при каждом обновлении.',
+    nowLoading: 'Читаем состояние системы…',
+    nowEmpty: 'Состояние системы пока не прочитано.',
+    open: 'Открыть',
+    openFeed: 'Все уведомления',
+    filterAgent: 'Агент',
+    filterType: 'Тип',
+    allAgents: 'Все агенты',
+    systemAgent: 'Система',
+    allTypes: 'Все',
+    types: {
+      errors: 'Ошибки',
+      report: 'Отчёты',
+      task: 'Задачи',
+      queue: 'Очередь',
+      hitl: 'HITL',
+      money: 'Деньги',
+      admin: 'Действия',
+      system: 'Система',
+    },
+    severities: { error: 'Ошибка', warn: 'Внимание', info: 'Инфо', success: 'Успех' },
+    unread: (count) => `Непрочитанных: ${count}`,
+    shown: (visible, total) => `Показано ${visible} из ${total}`,
+    groups: { today: 'Сегодня', yesterday: 'Вчера' },
+    sources: {
+      fileMode:
+        'Системные события (LLM, HITL, сверка платежей) пишутся только в Supabase — в файловом режиме их нет.',
+      unavailable: (labels) => `Источники не прочитаны: ${labels}`,
+    },
+    titles: {
+      taskRun: (name) => `Задача «${name}» выполнена`,
+      taskRunFailed: (name) => `Задача «${name}» упала`,
+      agentReport: (agent) => `${agent}: отчёт готов`,
+      agentReportFailed: (agent) => `${agent}: отчёт не создан`,
+      feedbackNegative: (agent) => `${agent}: отчёт отклонён человеком`,
+      draftCreated: 'Черновик ждёт одобрения',
+      actionExecuted: 'Действие выполнено',
+      actionFailed: 'Действие не выполнено',
+      actionRejected: 'Черновик отклонён',
+      orchestratorAwaiting: (goal) => `План ждёт одобрения: ${goal}`,
+      orchestratorApproved: (goal) => `План запущен: ${goal}`,
+      orchestratorRejected: (goal) => `План отклонён: ${goal}`,
+      hitlEscalation: (client) => `${client} ждёт менеджера`,
+      hitlReply: 'Ответ менеджера отправлен',
+      hitlClosed: 'Обращение закрыто',
+      llmError: (provider) => `Ошибка LLM: ${provider}`,
+      planActivated: 'Тариф активирован',
+      tierSet: 'Сегмент кабинета обновлён',
+      accountBlocked: (email) => `Аккаунт заблокирован: ${email}`,
+      accountUnblocked: (email) => `Аккаунт разблокирован: ${email}`,
+      leadUpdated: 'Заявка обновлена',
+      partnerPaid: 'Выплата партнёру проведена',
+      promptbookRun: 'Промптбук запущен',
+      promptbookFileUpload: 'Файл контекста загружен',
+      promptbookFileDelete: 'Файл контекста удалён',
+      dunning: 'Платежи требуют внимания',
+      watchdogAlert: 'Watchdog: есть проблемы',
+      unknown: (action) => `Событие: ${action}`,
+    },
+    fallbacks: {
+      agent: 'Агент',
+      task: 'задача',
+      client: 'Клиент',
+      provider: 'провайдер',
+      goal: 'цель',
     },
   },
   pipeline: {
@@ -2659,6 +2825,12 @@ const en: AdminMessages = {
         description:
           'What needs attention today: new signups, exhausted limits, disabled widgets and the escalation queue.',
       },
+      notifications: {
+        label: 'Notifications',
+        title: 'Notifications',
+        description:
+          'What happened in the system: errors, agent reports, finished tasks and queue events in one feed, without telemetry.',
+      },
       leads: {
         label: 'Leads',
         title: 'Leads',
@@ -2912,6 +3084,86 @@ const en: AdminMessages = {
         phone: 'Phone',
         website: 'Website',
       },
+    },
+  },
+  notifications: {
+    heading: 'Notifications',
+    subtitle:
+      'One curated feed: system alerts, agent reports, finished tasks and drafts awaiting approval. Model telemetry stays out.',
+    refresh: 'Refresh',
+    loading: 'Loading notifications…',
+    retry: 'Retry',
+    empty: 'All quiet',
+    emptyHint:
+      'Errors, agent reports and finished tasks will show up here. If it stays empty, check that agents and tasks actually run.',
+    filterEmpty: 'Nothing matches',
+    filterEmptyHint: 'Clear the filters or pick another agent.',
+    now: 'Now',
+    nowHint: 'Live state, not history: Watchdog and CRO are recomputed on every refresh.',
+    nowLoading: 'Reading system state…',
+    nowEmpty: 'System state has not been read yet.',
+    open: 'Open',
+    openFeed: 'All notifications',
+    filterAgent: 'Agent',
+    filterType: 'Type',
+    allAgents: 'All agents',
+    systemAgent: 'System',
+    allTypes: 'All',
+    types: {
+      errors: 'Errors',
+      report: 'Reports',
+      task: 'Tasks',
+      queue: 'Queue',
+      hitl: 'HITL',
+      money: 'Money',
+      admin: 'Actions',
+      system: 'System',
+    },
+    severities: { error: 'Error', warn: 'Attention', info: 'Info', success: 'Success' },
+    unread: (count) => `Unread: ${count}`,
+    shown: (visible, total) => `Showing ${visible} of ${total}`,
+    groups: { today: 'Today', yesterday: 'Yesterday' },
+    sources: {
+      fileMode:
+        'System events (LLM, HITL, payment sweep) are written to Supabase only — none of them exist in file mode.',
+      unavailable: (labels) => `Sources not read: ${labels}`,
+    },
+    titles: {
+      taskRun: (name) => `Task “${name}” finished`,
+      taskRunFailed: (name) => `Task “${name}” failed`,
+      agentReport: (agent) => `${agent}: report ready`,
+      agentReportFailed: (agent) => `${agent}: report failed`,
+      feedbackNegative: (agent) => `${agent}: report rejected by a human`,
+      draftCreated: 'Draft awaits approval',
+      actionExecuted: 'Action executed',
+      actionFailed: 'Action failed',
+      actionRejected: 'Draft rejected',
+      orchestratorAwaiting: (goal) => `Plan awaits approval: ${goal}`,
+      orchestratorApproved: (goal) => `Plan started: ${goal}`,
+      orchestratorRejected: (goal) => `Plan rejected: ${goal}`,
+      hitlEscalation: (client) => `${client} is waiting for a manager`,
+      hitlReply: 'Manager reply sent',
+      hitlClosed: 'Conversation closed',
+      llmError: (provider) => `LLM error: ${provider}`,
+      planActivated: 'Plan activated',
+      tierSet: 'Dashboard segment updated',
+      accountBlocked: (email) => `Account blocked: ${email}`,
+      accountUnblocked: (email) => `Account unblocked: ${email}`,
+      leadUpdated: 'Lead updated',
+      partnerPaid: 'Partner payout recorded',
+      promptbookRun: 'Promptbook run',
+      promptbookFileUpload: 'Context file uploaded',
+      promptbookFileDelete: 'Context file deleted',
+      dunning: 'Payments need attention',
+      watchdogAlert: 'Watchdog: issues found',
+      unknown: (action) => `Event: ${action}`,
+    },
+    fallbacks: {
+      agent: 'Agent',
+      task: 'task',
+      client: 'Client',
+      provider: 'provider',
+      goal: 'goal',
     },
   },
   pipeline: {

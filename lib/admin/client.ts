@@ -30,6 +30,8 @@ import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopic
 import type { ContentCalendarEntry } from './content-calendar';
 // Только тип: lib/admin/watchdog.ts читает стор и журнал аудита — в бандл нельзя.
 import type { WatchdogStatus } from './watchdog';
+// Только тип: lib/admin/notifications.ts читает стор и журнал — в бандл нельзя.
+import type { AdminNotificationsFeed } from './notifications';
 import type { MigrationStatus } from '@/lib/agents/tools/migration-checker';
 // Только тип: lib/outreach/admin-run.ts тянет LLM/стор и в бандл попадать не должен.
 import type { OutreachRunStats } from '@/lib/outreach/admin-run';
@@ -295,6 +297,34 @@ export async function fetchAdminWatchdog(): Promise<AdminWatchdogResult> {
     return { ok: false, status: result.status, error: result.error };
   }
   return { ok: true, watchdog: result.data.watchdog };
+}
+
+export type AdminNotificationsResult =
+  | { ok: true; feed: AdminNotificationsFeed }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Лента уведомлений для вкладки «Уведомления».
+ *
+ * Отдельный запрос, как у CRO и Watchdog: панель читает журнал аудита, отчёты
+ * агентов и имена задач, которых в обзоре нет. Ошибка локальная — вкладка
+ * показывает баннер, остальные данные админки остаются.
+ */
+export async function fetchAdminNotifications(limit = 100): Promise<AdminNotificationsResult> {
+  const result = await request<{ ok: true; feed: AdminNotificationsFeed }>(
+    `/notifications?limit=${encodeURIComponent(String(limit))}`,
+    'GET',
+  );
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API уведомлений недоступен. Проверьте, что сайт запущен на серверной версии.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, feed: result.data.feed };
 }
 
 export interface ActivatePlanInput {

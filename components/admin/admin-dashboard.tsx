@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowUpRight,
   BarChart3,
+  Bell,
   Bot,
   Briefcase,
   Calendar,
@@ -32,8 +33,9 @@ import {
 import type { LucideIcon } from 'lucide-react';
 
 import { LanguageToggle } from '@/components/i18n/language-toggle';
-import { adminLogout, fetchAdminCro, fetchAdminMetrics, fetchAdminOverview, fetchAdminWatchdog } from '@/lib/admin/client';
+import { adminLogout, fetchAdminCro, fetchAdminMetrics, fetchAdminNotifications, fetchAdminOverview, fetchAdminWatchdog } from '@/lib/admin/client';
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
+import type { AdminNotificationsFeed } from '@/lib/admin/notifications';
 import type { AdminOverview } from '@/lib/admin/types';
 // Только тип: серверный модуль Watchdog в клиентский бандл попадать не должен.
 import type { WatchdogStatus } from '@/lib/admin/watchdog';
@@ -54,6 +56,8 @@ import LeadParser from './lead-parser';
 import MigrationsBanner from './migrations-banner';
 import { OverviewPanel } from './overview-panel';
 import PartnersPanel from './partners-panel';
+import { NotificationsPanel } from './notifications-panel';
+import { useNotificationSeen } from './use-notification-seen';
 import TasksPanel from './tasks-panel';
 import AgentsPanel from './agents-panel';
 import PipelinePanel from './pipeline-panel';
@@ -82,6 +86,7 @@ import PromptbooksPanel from './promptbooks-panel';
 
 export type AdminTabId =
   | 'overview'
+  | 'notifications'
   | 'leads'
   | 'parser'
   | 'payments'
@@ -108,6 +113,7 @@ interface TabDefinition {
 
 const TABS: TabDefinition[] = [
   { id: 'overview', icon: LayoutDashboard },
+  { id: 'notifications', icon: Bell },
   { id: 'leads', icon: Inbox },
   { id: 'parser', icon: Search },
   { id: 'payments', icon: CreditCard },
@@ -172,9 +178,17 @@ export default function AdminDashboard({
   const [watchdog, setWatchdog] = useState<WatchdogStatus | null>(null);
   const [watchdogLoading, setWatchdogLoading] = useState(true);
   const [watchdogError, setWatchdogError] = useState('');
+  const [notificationsFeed, setNotificationsFeed] = useState<AdminNotificationsFeed | null>(null);
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
+  const [notificationsError, setNotificationsError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
 
   const activeTabCopy = t.shell.tabs[activeTab];
+  const notifications = useMemo(
+    () => notificationsFeed?.notifications ?? [],
+    [notificationsFeed],
+  );
+  const { unreadCount, highlightedIds, markSeen } = useNotificationSeen(notifications);
 
   const loadOverview = useCallback(
     async (mode: 'initial' | 'refresh') => {
@@ -286,6 +300,34 @@ export default function AdminDashboard({
     [router],
   );
 
+  const loadNotifications = useCallback(
+    async (mode: 'initial' | 'refresh') => {
+      // Отдельного спиннера у бейджа нет: ошибка локальная, вкладка покажет
+      // баннер, а остальные сигналы обзора останутся на месте.
+      if (mode === 'initial') setNotificationsLoading(true);
+      setNotificationsError('');
+
+      const result = await fetchAdminNotifications();
+
+      if (result.ok) {
+        setNotificationsFeed(result.feed);
+        setNotificationsLoading(false);
+        return;
+      }
+
+      if (result.status === 401) {
+        const path = typeof window !== 'undefined' ? window.location.pathname : '/admin';
+        const next = adminNextPath(path);
+        router.replace(`/admin/login?next=${encodeURIComponent(next)}`);
+        return;
+      }
+
+      setNotificationsError(result.error);
+      setNotificationsLoading(false);
+    },
+    [router],
+  );
+
   useEffect(() => {
     // Загрузку запускаем в следующем тике: синхронный setState в теле эффекта
     // запрещён правилом react-hooks/set-state-in-effect.
@@ -294,15 +336,17 @@ export default function AdminDashboard({
       void loadMetrics('initial');
       void loadCro('initial');
       void loadWatchdog('initial');
+      void loadNotifications('initial');
     }, 0);
     return () => clearTimeout(timer);
-  }, [loadCro, loadMetrics, loadOverview, loadWatchdog]);
+  }, [loadCro, loadMetrics, loadNotifications, loadOverview, loadWatchdog]);
 
   function refreshAll() {
     void loadOverview('refresh');
     void loadMetrics('refresh');
     void loadCro('refresh');
     void loadWatchdog('refresh');
+    void loadNotifications('refresh');
   }
 
   function handleSelectTab(tab: AdminTabId) {
@@ -373,6 +417,7 @@ export default function AdminDashboard({
         onKeyDown={handleTabKeyDown}
         onLogout={handleLogout}
         loggingOut={loggingOut}
+        unreadCount={unreadCount}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -381,6 +426,7 @@ export default function AdminDashboard({
           onSelect={handleSelectTab}
           onLogout={handleLogout}
           loggingOut={loggingOut}
+          unreadCount={unreadCount}
         />
 
         <header className="border-b border-agentos-line">
@@ -463,6 +509,33 @@ export default function AdminDashboard({
               error={loadError}
               onRefresh={refreshAll}
               onNavigate={setActiveTab}
+            />
+          </div>
+
+          <div
+            id="admin-panel-notifications"
+            role="tabpanel"
+            aria-labelledby="admin-tab-notifications"
+            tabIndex={-1}
+            hidden={activeTab !== 'notifications'}
+            className="outline-none"
+          >
+            <NotificationsPanel
+              active={activeTab === 'notifications'}
+              feed={notificationsFeed}
+              loading={notificationsLoading}
+              error={notificationsError}
+              onRefresh={() => void loadNotifications('refresh')}
+              onNavigate={handleSelectTab}
+              hasUnread={unreadCount > 0}
+              highlightedIds={highlightedIds}
+              onSeen={markSeen}
+              cro={cro}
+              croLoading={croLoading}
+              croError={croError}
+              watchdog={watchdog}
+              watchdogLoading={watchdogLoading}
+              watchdogError={watchdogError}
             />
           </div>
 
@@ -722,12 +795,14 @@ function DesktopSidebar({
   onKeyDown,
   onLogout,
   loggingOut,
+  unreadCount,
 }: {
   activeTab: AdminTabId;
   onSelect: (tab: AdminTabId) => void;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   onLogout: () => void;
   loggingOut: boolean;
+  unreadCount: number;
 }) {
   const { t } = useAdminI18n();
 
@@ -807,6 +882,14 @@ function DesktopSidebar({
                   )}
                 />
                 <span className="flex-1">{t.shell.tabs[tab.id].label}</span>
+                {tab.id === 'notifications' && unreadCount > 0 && (
+                  <span
+                    title={t.notifications.unread(unreadCount)}
+                    className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-agentos-ink px-1 text-[10px] font-medium tabular-nums text-white"
+                  >
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
                 {isActive && <span className="h-1 w-1 rounded-full bg-agentos-ink" aria-hidden="true" />}
               </button>
             );
@@ -854,11 +937,13 @@ function MobileHeader({
   onSelect,
   onLogout,
   loggingOut,
+  unreadCount,
 }: {
   activeTab: AdminTabId;
   onSelect: (tab: AdminTabId) => void;
   onLogout: () => void;
   loggingOut: boolean;
+  unreadCount: number;
 }) {
   const { t } = useAdminI18n();
 
@@ -910,6 +995,17 @@ function MobileHeader({
             >
               <Icon size={14} strokeWidth={1.7} aria-hidden="true" />
               {t.shell.tabs[tab.id].label}
+              {tab.id === 'notifications' && unreadCount > 0 && (
+                <span
+                  title={t.notifications.unread(unreadCount)}
+                  className={cn(
+                    'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-medium tabular-nums',
+                    isActive ? 'bg-white text-agentos-ink' : 'bg-agentos-ink text-white',
+                  )}
+                >
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
             </button>
           );
         })}

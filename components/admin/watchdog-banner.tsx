@@ -18,7 +18,7 @@ import { useAdminI18n } from './i18n';
  * расчёт на баннер и на Telegram, иначе каналы со временем разойдутся.
  */
 
-type WatchdogTab = 'tasks' | 'actions' | 'agents';
+type WatchdogTab = 'tasks' | 'actions' | 'agents' | 'notifications';
 
 /** Куда ведёт кнопка для каждой проверки. */
 const CHECK_TAB: Record<WatchdogItem['id'], WatchdogTab> = {
@@ -218,6 +218,14 @@ export function WatchdogBanner({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-agentos-line/70 px-5 py-2.5 text-[10.5px] text-agentos-faint">
         <span>{copy.checkedAt(checkedLabel(watchdog.checkedAt))}</span>
+        <button
+          type="button"
+          onClick={() => onNavigate('notifications')}
+          className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+        >
+          {t.notifications.openFeed}
+          <ArrowRight size={11} strokeWidth={1.9} aria-hidden="true" />
+        </button>
         {watchdog.warnings.length > 0 && (
           <span className="min-w-0 truncate" title={watchdog.warnings.join(' ')}>
             {copy.dataGaps}: {watchdog.warnings[0]}
