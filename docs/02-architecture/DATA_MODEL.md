@@ -7,7 +7,7 @@
 1. **Supabase** — основной стор (`clients`, `knowledge_base`, `chat_logs`,
    `accounts`, `account_sessions`, `account_chat_logs`, `leads`, `payments`,
    `parser_findings`, `admin_actions`, `widget_events`, `landing_leads`,
-   `partners`, `referrals`, `commissions`).
+   `marketplace_waitlist`, `partners`, `referrals`, `commissions`).
 2. **JSON в репозитории** — пилотные клиенты (`content/clients/*.json`).
 3. **Файлы на диске инстанса** — fallback для self-serve/HITL/метрик, если
    Supabase недоступен (`data/accounts.json`, `tmp-*`).
@@ -108,6 +108,26 @@ DDL: `supabase/landing_leads.sql`; миграция `source`:
 Booking Canvas не создаёт второй лид, а короткий reference остаётся
 единственным. `payload->>'dialog_id'` индексируется для поиска заявки по
 диалогу.
+
+### `marketplace_waitlist` (`061_marketplace_waitlist.sql`)
+
+Лист ожидания Agent Marketplace (smoke test): форма `/marketplace` и
+`/en/marketplace` собирает только email, поэтому заявка не пишется ни в
+`landing_leads` (там обязательны `name`/`phone`), ни в
+`newsletter_subscribers` (это воронка рассылки).
+
+| Колонка | Тип | Заметки |
+|---|---|---|
+| `id` | uuid PK | `gen_random_uuid()` |
+| `email` | text | not null, unique; ≤ 254 символа, роут приводит к нижнему регистру |
+| `locale` | text | `ru` / `en`, по умолчанию `ru` |
+| `source` | text | по умолчанию `marketplace_landing` |
+| `created_at` | timestamptz | `now()` |
+
+RLS включён без политик: читает и пишет только `service_role` через
+`app/api/marketplace/waitlist`. Индекс — `created_at desc`. Страница закрыта
+`robots: { index: false, follow: true }` до запуска каталога, в `app/sitemap.ts`
+не входит.
 
 ### Промптбуки и файлы контекста (`050_promptbooks.sql`, `060_promptbook_files.sql`)
 

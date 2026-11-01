@@ -26,9 +26,14 @@
  *     шестиколоночным. /audit, /design и /web сняты из меню 2026-11-01, но
  *     остаются живыми страницами, на них по-прежнему ведут контентные ссылки.
  *  5. Бейдж в строке — статус продукта, а не размер бизнеса и не тариф:
- *     «Бета»/«Beta» и «Скоро»/«Coming soon». Готовые продукты идут без бейджа.
- *     AI Audience — бесплатный для SMB и платный для остальных, но это тариф,
- *     а не статус, поэтому бейджа у продукта нет.
+ *     «Бета»/«Beta», «Скоро»/«Coming soon» и «Waitlist». Готовые продукты идут
+ *     без бейджа. AI Audience — бесплатный для SMB и платный для остальных, но
+ *     это тариф, а не статус, поэтому бейджа у продукта нет. «Waitlist» появился
+ *     вместе с Agent Marketplace (smoke test): каталога ещё нет, страница
+ *     собирает email, поэтому «Бета» была бы неправдой. В русском меню бейдж
+ *     оставлен английским намеренно: «Лист ожидания» не влезает в колонку
+ *     222 px и обрезает подпись «Маркетплейс», а статус — термин, а не текст
+ *     интерфейса (как «Agents» и «AI Audience» в том же меню).
  */
 import { agentsHomePath, type Lang } from '@/lib/locale';
 import { normalizePath } from '@/lib/sections';
@@ -82,9 +87,10 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // AI Audience, а не «платформу».
       // Бейджи здесь — только статус страницы: «Бета» у голосового AI (продукт
       // продаётся, но ещё незрелый), «Скоро» у «Клиентского потока» (оффер
-      // живой, но лендинга ещё нет, /lead-gen — заглушка). Остальные продукты
-      // готовы и идут без бейджа. AI Audience открывает колонку, как и две
-      // другие.
+      // живой, но лендинга ещё нет, /lead-gen — заглушка), «Waitlist» у Agent
+      // Marketplace (лендинг есть, каталога ещё нет — smoke test собирает
+      // email). Остальные продукты готовы и идут без бейджа. AI Audience
+      // открывает колонку, как и две другие.
       title: 'Малый бизнес',
       links: [
         // «AI Audience» — новый продукт: сегменты и портреты аудитории.
@@ -105,6 +111,10 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // «Agents» — подпись совпадает с EN-колонкой: структура должна
         // читаться как одна сетка в обеих локалях, а не как перевод на месте.
         { label: 'Agents', href: '/agents' },
+        // Agent Marketplace — витрина готовых агентов. Каталога ещё нет, поэтому
+        // бейдж «Waitlist»: страница /marketplace собирает email и закрыта
+        // noindex до запуска. См. правило 5 выше.
+        { label: 'Маркетплейс', href: '/marketplace', badge: 'Waitlist' },
       ],
     },
     {
@@ -174,6 +184,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'Voice AI', href: '/en/voice', badge: 'Beta' },
         { label: 'Client Flow', href: '/en/lead-gen', badge: 'Coming soon' },
         { label: 'Agents', href: '/en/agents' },
+        // Agent Marketplace: the catalog is not built yet, so the badge says
+        // "Waitlist" — honest about the smoke-test status. See rule 5 above.
+        { label: 'Marketplace', href: '/en/marketplace', badge: 'Waitlist' },
       ],
     },
     {

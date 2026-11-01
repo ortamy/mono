@@ -54,6 +54,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
    * добавлении перевода легко забыть вторую строку и получить страницу-сироту
    * без hreflang. Непереведённые разделы (/product, /stack, /audit, /design…)
    * в таблицу не входят — у них английской копии нет.
+   *
+   * /marketplace (Agent Marketplace, smoke test) в таблицу не входит намеренно:
+   * страница закрыта `robots: { index: false, follow: true }` до запуска
+   * каталога, и индексировать пустую витрину с листом ожидания нечего. Когда
+   * каталог откроется, страница снимется с noindex и добавится сюда парой
+   * `/marketplace` ↔ `/en/marketplace`.
    */
   const TRANSLATED: Array<{
     ru: string;

@@ -163,6 +163,10 @@ const EN_BASE_ROUTES = [
   // /ai-audience — продуктовый лендинг AI Audience. Пара app/ai-audience ↔
   // app/en/ai-audience, поэтому переключатель остаётся на той же странице.
   '/ai-audience/',
+  // /marketplace — Agent Marketplace (smoke test). EN-двойник app/en/marketplace
+  // существует, поэтому переключатель остаётся на той же странице, а не уводит
+  // на /en/under-construction/.
+  '/marketplace/',
   // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
   // Enterprise). Пара app/solutions ↔ app/en/solutions, поэтому EN-переключатель
   // остаётся на той же странице. Прежний /system больше не отдельный лендинг:

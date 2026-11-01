@@ -42,6 +42,7 @@ description: Аудит безопасности Next.js App Router + React + Ty
 | Роут | Авторизация | Запись в БД | Риск при регрессе |
 |---|---|---|---|
 | `app/api/lead` | публичный, rate-limit по IP | `landing_leads` | спам заявок |
+| `app/api/marketplace/waitlist` | публичный, rate-limit по IP | `marketplace_waitlist` | спам email в лист ожидания |
 | `app/api/widget/chat` | `api_key` + домен + подписка | `chat_logs` | сжигание бюджета LLM |
 | `app/api/widget/lead` | `api_key` + домен + подписка | `landing_leads` | спам в Telegram клиента |
 | `app/api/widget/config` | `api_key` + домен | чтение | утечка базы знаний |

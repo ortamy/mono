@@ -30,12 +30,14 @@ interface FooterColumn {
  * них жил второй уровень заголовков с разделителями. Теперь подвал — своя карта
  * из четырёх равных колонок:
  *
- *  1. «Продукты» — семь продуктов по лестнице офферов (`data/offers.ts`):
- *     SMB (консьерж, голосовой AI, клиентский поток), средний бизнес (агентная
- *     система), enterprise (Agent OS, Custom Architecture) и AI Audience, плюс
- *     кампанийный лендинг Agentic AI: `/agentic` ушёл из меню, поэтому подвал —
- *     его единственный общий вход. AI Audience стоит здесь один раз: раньше он
- *     повторялся в трёх колонках и читался как три разных продукта.
+ *  1. «Продукты» — девять продуктов по лестнице офферов (`data/offers.ts`):
+ *     SMB (консьерж, голосовой AI, клиентский поток, маркетплейс агентов),
+ *     средний бизнес (агентная система), enterprise (Agent OS, Custom
+ *     Architecture) и AI Audience, плюс кампанийный лендинг Agentic AI:
+ *     `/agentic` ушёл из меню, поэтому подвал — его единственный общий вход.
+ *     AI Audience стоит здесь один раз: раньше он повторялся в трёх колонках и
+ *     читался как три разных продукта. У маркетплейса в подвале нет бейджа:
+ *     подвал статусы не печатает, статус живёт в шапке.
  *  2. «Отрасли» — нишевые демо и витрина `/demo/`: вход для поисковых запросов
  *     «AI-консьерж для стоматологии / отеля».
  *  3. «Компания» — о студии, кейсы, блог, контакт, партнёрская программа
@@ -67,6 +69,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Agent OS', href: '/agent-os' },
         { label: 'Custom Architecture', href: '/enterprise' },
         { label: 'AI Audience', href: '/ai-audience' },
+        { label: 'Маркетплейс', href: '/marketplace' },
         { label: 'Agentic AI', href: '/agentic' },
       ],
     },
@@ -121,6 +124,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Agent OS', href: '/en/agent-os' },
         { label: 'Custom Architecture', href: '/en/enterprise' },
         { label: 'AI Audience', href: '/en/ai-audience' },
+        { label: 'Marketplace', href: '/en/marketplace' },
         { label: 'Agentic AI', href: '/en/agentic' },
       ],
     },

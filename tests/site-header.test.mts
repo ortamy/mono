@@ -99,6 +99,8 @@ const EN_SECTIONS: Array<[string, string, string]> = [
   ['/en/lead-gen', 'lead-gen', 'light'],
   // AI Audience: EN-двойник подписан так же, как RU-оригинал.
   ['/en/ai-audience', 'ai-audience', 'light'],
+  // Agent Marketplace: EN-двойник подписан так же, как RU-оригинал.
+  ['/en/marketplace', 'marketplace', 'light'],
 ];
 for (const [path, label, tone] of EN_SECTIONS) {
   const meta = sectionMeta(path);
@@ -124,11 +126,12 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has four groups', ru.length === 4, String(ru.length));
-// 18 = 5+4+4+5. 2026-11-01: колонки по размеру бизнеса плюс «Компания»; AI
-// Audience стоит первым во всех трёх размерных колонках. Бейджи в строках —
-// статус продукта (см. матрицу ниже), а не размер бизнеса: размер уже
-// в заголовке колонки, дублировать его бейджем — печатать мысль дважды.
-check('menu covers 18 sections', ru.flatMap((g) => g.links).length === 18);
+// 19 = 6+4+4+5. 2026-11-01: колонки по размеру бизнеса плюс «Компания»; AI
+// Audience стоит первым во всех трёх размерных колонках, Agent Marketplace —
+// последним в SMB со статусом «Лист ожидания». Бейджи в строках — статус
+// продукта (см. матрицу ниже), а не размер бизнеса: размер уже в заголовке
+// колонки, дублировать его бейджем — печатать мысль дважды.
+check('menu covers 19 sections', ru.flatMap((g) => g.links).length === 19);
 check(
   'columns are ordered by business size',
   ru.map((g) => g.title).join('|') === 'Малый бизнес|Средний бизнес|Крупный бизнес|Компания',
@@ -140,8 +143,9 @@ check(
 // но ещё незрелый), «Скоро» у «Клиентского потока» (лендинга ещё нет, /lead-gen
 // открывает заглушку). AI Audience открывает каждую размерную колонку.
 check(
-  'small business column leads with AI Audience then the four SMB products',
-  ru[0].links.map((l) => l.href).join() === '/ai-audience,/concierge,/voice,/lead-gen,/agents',
+  'small business column leads with AI Audience then the four SMB products and the marketplace',
+  ru[0].links.map((l) => l.href).join() ===
+    '/ai-audience,/concierge,/voice,/lead-gen,/agents,/marketplace',
   ru[0].links.map((l) => l.href).join(),
 );
 check(
@@ -162,8 +166,8 @@ check(
 // не статус (см. lib/header-nav.ts, правило 5).
 const rowStatus = (link: { badge?: string }) => link.badge ?? 'ready';
 check(
-  'SMB statuses: Beta on voice, coming soon on Client Flow',
-  ru[0].links.map(rowStatus).join('|') === 'ready|ready|Бета|Скоро|ready',
+  'SMB statuses: Beta on voice, coming soon on Client Flow, waitlist on Marketplace',
+  ru[0].links.map(rowStatus).join('|') === 'ready|ready|Бета|Скоро|ready|Waitlist',
   ru[0].links.map(rowStatus).join('|'),
 );
 check(
@@ -240,18 +244,19 @@ check(
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has four groups', en.length === 4, String(en.length));
-// 18 = 5+4+4+5: EN-зеркало колонок. «Small business» держит английские
-// продуктовые страницы (включая Client Flow и AI Audience), «Company» больше
-// не содержит блок Work.
-check('en menu covers 18 sections', enLinks.length === 18, String(enLinks.length));
+// 19 = 6+4+4+5: EN-зеркало колонок. «Small business» держит английские
+// продуктовые страницы (включая Client Flow, AI Audience и Agent Marketplace),
+// «Company» больше не содержит блок Work.
+check('en menu covers 19 sections', enLinks.length === 19, String(enLinks.length));
 check(
   'EN columns mirror the RU business sizes',
   en.map((g) => g.title).join('|') === 'Small business|Mid-market|Enterprise|Company',
   en.map((g) => g.title).join('|'),
 );
 check(
-  'EN small business column leads with AI Audience then the four SMB products',
-  en[0].links.map((l) => l.href).join() === '/en/ai-audience,/en/concierge,/en/voice,/en/lead-gen,/en/agents',
+  'EN small business column leads with AI Audience then the four SMB products and the marketplace',
+  en[0].links.map((l) => l.href).join() ===
+    '/en/ai-audience,/en/concierge,/en/voice,/en/lead-gen,/en/agents,/en/marketplace',
   en[0].links.map((l) => l.href).join(),
 );
 check(
@@ -267,8 +272,8 @@ check(
   en[2].links.map((l) => l.href).join(),
 );
 check(
-  'EN SMB statuses: Beta on voice, coming soon on Client Flow',
-  en[0].links.map(rowStatus).join('|') === 'ready|ready|Beta|Coming soon|ready',
+  'EN SMB statuses: Beta on voice, coming soon on Client Flow, waitlist on Marketplace',
+  en[0].links.map(rowStatus).join('|') === 'ready|ready|Beta|Coming soon|ready|Waitlist',
   en[0].links.map(rowStatus).join('|'),
 );
 check(
@@ -312,8 +317,8 @@ check(
 );
 check(
   'EN menu links the EN product pages',
-  ['/en/concierge', '/en/agents', '/en/voice', '/en/enterprise', '/en/agent-os', '/en/ai-audience'].every((href) =>
-    enLinks.some((l) => l.href === href),
+  ['/en/concierge', '/en/agents', '/en/voice', '/en/enterprise', '/en/agent-os', '/en/ai-audience', '/en/marketplace'].every(
+    (href) => enLinks.some((l) => l.href === href),
   ),
 );
 check(
@@ -677,6 +682,18 @@ check(
   footerColumn('Продукты').includes("href: '/agentic'") &&
     footerColumn('Products').includes("href: '/en/agentic'"),
 );
+// Agent Marketplace — новый SMB-продукт: в шапке у него бейдж «Лист ожидания»,
+// в подвале — обычная ссылка в «Продуктах» (подвал статусы не печатает).
+check(
+  'menu links Agent Marketplace with a waitlist badge',
+  ru[0].links.some((l) => l.href === '/marketplace' && l.badge === 'Waitlist') &&
+    en[0].links.some((l) => l.href === '/en/marketplace' && l.badge === 'Waitlist'),
+);
+check(
+  'footer puts Marketplace in the products column',
+  footerColumn('Продукты').includes("href: '/marketplace'") &&
+    footerColumn('Products').includes("href: '/en/marketplace'"),
+);
 check(
   'footer resources column is legal-only',
   ['Ресурсы', 'Resources'].every((title) => {
@@ -699,6 +716,7 @@ check(
     '/mid-market/agentic-system',
     '/agent-os',
     '/enterprise',
+    '/marketplace',
   ].every((href) => footerSrc.includes(`href: '${href}'`)),
 );
 check(
@@ -711,6 +729,7 @@ check(
     '/en/agent-os',
     '/en/enterprise',
     '/en/ai-audience',
+    '/en/marketplace',
   ].every((href) => footerSrc.includes(`href: '${href}'`)),
 );
 // AI Audience — один продукт, один вход: раньше он стоял в трёх колонках и
@@ -882,6 +901,8 @@ const PUBLIC_PAGES = [
   'app/web/page.tsx',
   // AI Audience — полноценный продуктовый лендинг с общей шапкой и подвалом.
   'app/ai-audience/page.tsx',
+  // Agent Marketplace — smoke-test лендинг с листом ожидания (noindex).
+  'app/marketplace/page.tsx',
   // Заглушки «В разработке»: шапка и подвал у них те же, что у остальных
   // публичных страниц (components/in-development.tsx — только контент).
   // /lead-gen — «Клиентский поток»: живой оффер, поэтому у него свой статус
@@ -911,6 +932,8 @@ const PUBLIC_PAGES = [
   // EN-двойник AI Audience: у /en нет общего layout, поэтому страница сама
   // рендерит общую шапку и подвал.
   'app/en/ai-audience/page.tsx',
+  // EN-двойник Agent Marketplace: та же страница под /en, тоже noindex.
+  'app/en/marketplace/page.tsx',
   // EN-двойники заглушек «В разработке»: у /en нет общего layout, поэтому
   // каждая страница рендерит шапку и подвал сама.
   'app/en/lead-gen/page.tsx',

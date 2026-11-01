@@ -534,6 +534,45 @@ const page = devPage('argus');
 Когда у продукта появляется настоящий лендинг, на странице меняется только
 компонент; запись в реестре остаётся источником заголовка и описания.
 
+### 3.11 Agent Marketplace — `components/marketplace/*`
+
+**draft · server + client.** Smoke-test лендинг `/marketplace` и его EN-двойник
+`/en/marketplace`: три заглушки агентов (`Sales Agent`, `HR Agent`,
+`Support Agent`) и лист ожидания вместо покупки. Каталога ещё нет, поэтому
+страницы закрыты `robots: { index: false, follow: true }` и не входят в
+`app/sitemap.ts`; в шапке пункт стоит в SMB-колонке с бейджем «Waitlist»
+(английский термин в обеих локалях — «Лист ожидания» обрезает подпись в колонке),
+в подвале — в «Продуктах» без бейджа.
+
+- `copy.ts` — `marketplaceCopy(lang)`; единственный источник видимых строк
+  (RU/EN). Подписи кнопок в словаре, поэтому лимит §1 проверяется глазами:
+  сейчас все ≤ 2 слов.
+- `landing.tsx` — server component, проп `lang`: hero с макетом каталога,
+  `#agents` (карточки, действие-список прижато через `mt-auto`), «Как это
+  работает», `#waitlist`.
+- `waitlist-form.tsx` — client, проп `lang`; POST на
+  `/api/marketplace/waitlist/` с `{ email, locale }`. Состояния
+  idle/loading/success/error, `role="alert"`, `aria-live="polite"`; копия
+  берётся из общего словаря по `lang`, потому что `successText(email)` — функция
+  и не сериализуется через границу server/client.
+
+```tsx
+import MarketplaceLanding from '@/components/marketplace/landing';
+
+<MarketplaceLanding lang="ru" />
+```
+
+```bash
+curl -X POST http://localhost:3000/api/marketplace/waitlist/ \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@company.com","locale":"ru"}'
+```
+
+Заявка пишется в `marketplace_waitlist` (миграция `061`), а не в
+`landing_leads`/`newsletter_subscribers`: это отдельная воронка.
+Миграция применяется вручную в Supabase SQL Editor; до неё роут честно
+отвечает 503.
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

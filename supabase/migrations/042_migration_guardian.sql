@@ -104,6 +104,10 @@ grant execute on function public.applied_migration_versions() to service_role;
 -- 060_promptbook_files дописан тем же правилом: новый файл миграции обязан
 -- попасть в бэкфилл, иначе баннер объявит его отсутствующим на проде.
 --
+-- 061_marketplace_waitlist — лист ожидания Agent Marketplace (smoke test):
+-- бэкфилл обязателен, иначе «Сторож миграций» объявит таблицу отсутствующей на
+-- проде сразу после деплоя.
+--
 -- Пропуск 036 намеренный: файла с таким номером в репозитории нет.
 
 insert into public.applied_migrations (version, name) values
@@ -165,7 +169,8 @@ insert into public.applied_migrations (version, name) values
   ('057', '057_update_social_strategy_promptbook'),
   ('058', '058_marketing_matrix_promptbook'),
   ('059', '059_site_analytics'),
-  ('060', '060_promptbook_files')
+  ('060', '060_promptbook_files'),
+  ('061', '061_marketplace_waitlist')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

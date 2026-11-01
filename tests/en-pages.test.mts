@@ -40,6 +40,9 @@ const EN_PAGES = [
   'app/en/enterprise/page.tsx',
   // AI Audience — полноценный продуктовый лендинг с RU-двойником /ai-audience.
   'app/en/ai-audience/page.tsx',
+  // Agent Marketplace — smoke-test лендинг со листом ожидания: пара к
+  // /marketplace, noindex до запуска каталога (см. app/sitemap.ts).
+  'app/en/marketplace/page.tsx',
   // /en/mid-market/* и /en/enterprise/argus — заглушки «В разработке»
   // (lib/dev-pages.ts): полноценные EN-страницы с шапкой, подвалом и hreflang,
   // но noindex, пока не станут настоящими лендингами. Русские двойники —

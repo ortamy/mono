@@ -128,6 +128,10 @@ try {
     // AI Audience — продуктовая пара RU ↔ EN, как /agentic и /lead-gen.
     ['/ai-audience/', '/en/ai-audience/'],
     ['/ai-audience', '/en/ai-audience/'],
+    // Agent Marketplace — smoke-test лендинг с EN-двойником: переключатель
+    // остаётся на той же странице, а не уводит на заглушку.
+    ['/marketplace/', '/en/marketplace/'],
+    ['/marketplace', '/en/marketplace/'],
     // Хаб решений заменил пару /system ↔ /en/system: переключатель с /solutions/
     // ведёт на английский хаб, а не на заглушку.
     ['/solutions/', '/en/solutions/'],

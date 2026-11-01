@@ -94,6 +94,11 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // пропадал бы раздел и страница выглядела бы «чужой».
   ['/en/ai-audience', { label: 'ai-audience', tone: 'light' }],
   ['/ai-audience', { label: 'ai-audience', tone: 'light' }],
+  // /marketplace — Agent Marketplace (smoke test): витрина готовых агентов с
+  // листом ожидания. Пара RU ↔ EN подписана одинаково, иначе на EN-копии в
+  // логотипе пропадал бы раздел. Тон светлый — как у остальных лендингов.
+  ['/en/marketplace', { label: 'marketplace', tone: 'light' }],
+  ['/marketplace', { label: 'marketplace', tone: 'light' }],
   // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
   // Enterprise). Пара RU ↔ EN: подпись в логотипе одинаковая, иначе на
   // /en/solutions раздел терялся бы и шапка показывала только бренд.
