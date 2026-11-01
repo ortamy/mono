@@ -4,6 +4,11 @@ import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import {
+  MARKETING_MATRIX_CATEGORY,
+  MARKETING_MATRIX_CONTENT,
+  MARKETING_MATRIX_TITLE,
+} from './marketing-matrix';
+import {
   SOCIAL_STRATEGY_CATEGORY,
   SOCIAL_STRATEGY_CONTENT,
   SOCIAL_STRATEGY_TITLE,
@@ -70,6 +75,16 @@ const SEED: PromptbookDraft[] = [
     title: SOCIAL_STRATEGY_TITLE,
     category: SOCIAL_STRATEGY_CATEGORY,
     content: SOCIAL_STRATEGY_CONTENT,
+  },
+  /**
+   * Матрица маркетинга и влияния (миграция 058): какая фаза роста, каналы,
+   * плейбук и аудитория. Текст — в `./marketing-matrix`, чтобы файловый режим и
+   * SQL-сид не разъезжались.
+   */
+  {
+    title: MARKETING_MATRIX_TITLE,
+    category: MARKETING_MATRIX_CATEGORY,
+    content: MARKETING_MATRIX_CONTENT,
   },
 ];
 

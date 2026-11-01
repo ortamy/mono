@@ -109,6 +109,10 @@ try {
     'store seeds the social strategy from its own module',
     store.includes('SOCIAL_STRATEGY_TITLE') && store.includes('SOCIAL_STRATEGY_CONTENT'),
   );
+  check(
+    'store seeds the marketing matrix from its own module',
+    store.includes('MARKETING_MATRIX_TITLE') && store.includes('MARKETING_MATRIX_CONTENT'),
+  );
 
   /* ------------------------------- миграция -------------------------------- */
 
@@ -198,6 +202,75 @@ try {
   check(
     'guardian ledger lists 052',
     read('supabase/migrations/042_migration_guardian.sql').includes('052_social_strategy_promptbook'),
+  );
+
+  /* ------------------ матрица маркетинга и влияния (058) ------------------ */
+
+  const matrixFile = 'lib/promptbooks/marketing-matrix.ts';
+  const matrixMigration = 'supabase/migrations/058_marketing_matrix_promptbook.sql';
+  check('marketing matrix module exists', existsSync(new URL(`../${matrixFile}`, import.meta.url)));
+  check('migration 058 exists', existsSync(new URL(`../${matrixMigration}`, import.meta.url)));
+
+  const matrixSource = read(matrixFile);
+  const sql058 = read(matrixMigration);
+  const matrixTs = /export const MARKETING_MATRIX_CONTENT = `([\s\S]*?)`;/.exec(matrixSource);
+  const matrixSql = /\$matrix\$([\s\S]*?)\$matrix\$/.exec(sql058);
+  check(
+    'marketing matrix text is identical in marketing-matrix.ts and 058',
+    Boolean(matrixTs) && Boolean(matrixSql) && matrixTs[1].trim() === matrixSql[1].trim(),
+    matrixTs && matrixSql
+      ? `${matrixTs[1].trim().length} vs ${matrixSql[1].trim().length}`
+      : 'not found',
+  );
+
+  if (matrixTs) {
+    const matrixText = matrixTs[1];
+    check(
+      'marketing matrix fits the promptbook content limit',
+      matrixText.length <= 20_000,
+      String(matrixText.length),
+    );
+    check(
+      'marketing matrix covers all four phases',
+      ['Фаза 1', 'Фаза 2', 'Фаза 3', 'Фаза 4'].every((phase) => matrixText.includes(phase)),
+    );
+    check(
+      'marketing matrix names every channel',
+      ['X', 'Telegram', 'Facebook', 'Instagram', 'Google Maps', 'LinkedIn', 'YouTube'].every(
+        (channel) => matrixText.includes(channel),
+      ),
+    );
+    check(
+      'marketing matrix names every audience',
+      ['Founders', 'Clinic Owners', 'CTO', 'Ops Directors'].every((audience) =>
+        matrixText.includes(audience),
+      ),
+    );
+    check(
+      'marketing matrix keeps phase 4 a hypothesis',
+      matrixText.includes('Agentic Affiliate Network') && matrixText.includes('гипотеза'),
+    );
+    check(
+      'marketing matrix is built from Markdown tables',
+      matrixText.includes('| Фаза | Сегмент | Каналы |') && matrixText.includes('|---|'),
+    );
+  }
+
+  check(
+    'marketing matrix title matches the card',
+    matrixSource.includes("export const MARKETING_MATRIX_TITLE = 'Матрица маркетинга и влияния'"),
+  );
+  check(
+    'migration 058 stores the marketing category',
+    sql058.includes("'marketing'") && sql058.includes('Матрица маркетинга и влияния'),
+  );
+  check(
+    'migration 058 self-records in applied_migrations',
+    sql058.includes("'058', '058_marketing_matrix_promptbook'"),
+  );
+  check(
+    'guardian ledger lists 058',
+    read('supabase/migrations/042_migration_guardian.sql').includes('058_marketing_matrix_promptbook'),
   );
 
   /* -------------------------------- словари -------------------------------- */
