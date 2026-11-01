@@ -34,7 +34,13 @@ const repoContext = await import('../lib/promptbooks/repo-context.ts');
 const repoSync = await import('../lib/promptbooks/repo-sync.ts');
 const promptbooks = await import('../lib/promptbooks/store.ts');
 
-const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+/**
+ * Чтение файла с нормализацией CRLF: на Windows git выкладывает SQL с `\r\n`,
+ * а константы роли в TS — с `\n`. Без нормализации сравнение «текст миграции
+ * дословно совпадает с константой» падало бы только на Windows-клоне.
+ */
+const read = (rel: string) =>
+  readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8').replace(/\r\n?/g, '\n');
 const MIGRATION = 'supabase/migrations/063_lead_developer.sql';
 
 /** Документ-канон для проверки бюджета: заметно длиннее одного куска. */
