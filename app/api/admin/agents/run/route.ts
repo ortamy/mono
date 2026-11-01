@@ -225,6 +225,10 @@ export async function POST(request: NextRequest) {
         accountId: report.targetAccountId ?? parsed.data.accountId ?? null,
         draftId: draft?.id ?? null,
         valueGenerated: run.valueGenerated,
+        // Аудит skill-гайдов: какие методики включились и почему. Отдельной
+        // колонки в `agent_runs` нет, а `admin_actions.details` уже хранит
+        // разбор запуска — миграция ради одного поля не нужна.
+        skills: report.skills ?? [],
       },
     });
 

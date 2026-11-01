@@ -11,6 +11,13 @@ import {
   MARKETING_STRATEGIST_MAX_TOKENS,
   MARKETING_STRATEGIST_SLUG,
 } from './marketing-strategist';
+import {
+  EMPTY_SKILL_EVIDENCE,
+  evidenceFromErrorPatterns,
+  selectSkills,
+  SYSTEM_DOCTOR_SLUG,
+  withSkills,
+} from './skill-guides';
 import { createAgentLesson, listAgentLessons } from './store';
 import { fetchBlogSchedule } from './tools/blog-fetcher';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
@@ -184,13 +191,6 @@ const CONTENT_SCHEDULER_SLUG = 'content-scheduler';
 const MIGRATION_GUARDIAN_SLUG = 'migration-guardian';
 
 /**
- * Системный доктор: разбор инцидентов по корпусу ошибок
- * (`lib/agents/tools/error-fetcher.ts`). Сравнение — по slug, как и у остальных
- * ролей: `agent.id` — UUID, а человекочитаемый идентификатор живёт в `slug`.
- */
-const SYSTEM_DOCTOR_SLUG = 'system-doctor';
-
-/**
  * Маркетинг-стратег: единственная роль, чей ответ — план и тексты постов, а не
  * отчёт совета директоров. Канон приходит блоком `SOCIAL_STRATEGY` из
  * промптбука (052), график блога — соседним блоком.
@@ -221,6 +221,8 @@ const BLOG_SCHEDULE_PREAMBLE =
 export interface ExecutiveReport {
   text: string;
   provider: AgentLlmProvider;
+  /** id сработавших skill-гайдов: роут пишет их в аудит запуска. */
+  skills?: string[];
   /**
    * Клиент, которому адресован черновик. Заполняют только агенты жизненного
    * цикла: по нему роут запуска создаёт запись в очереди действий. `undefined`
@@ -580,6 +582,8 @@ export function buildVisualAuditPrompt(
 interface LlmRequest {
   system: string;
   user: string;
+  /** id сработавших skill-гайдов; undefined — ни один не включился. */
+  skills?: string[];
 }
 
 /**
@@ -622,13 +626,21 @@ async function buildBasePromptWithLiveData(
    * Системный доктор: единственная роль, чей отчёт строится на корпусе ошибок.
    * Источник, как и у остальных веток, необязательный: недоступный журнал — это
    * промпт без фактов и честная пометка, а не 502.
+   *
+   * Гайд `systematic-debugging` включается здесь, а не в общем хвосте: только в
+   * этой ветке под рукой уже прочитанный корпус, а «застрял» — это повторяющийся
+   * класс ошибки в системе, не собственные падения доктора.
    */
   if (agent.slug === SYSTEM_DOCTOR_SLUG) {
     const corpus = await fetchErrorCorpus();
-    return withLessons(
+    const base = await withLessons(
       agent,
       buildSystemDoctorPrompt(agent, task, corpus.ok ? corpus.digest : null),
     );
+    const evidence = corpus.ok
+      ? evidenceFromErrorPatterns(corpus.patterns, corpus.events)
+      : EMPTY_SKILL_EVIDENCE;
+    return withSkills(base, selectSkills({ agent, task, evidence }));
   }
 
   /**
@@ -784,12 +796,18 @@ async function buildBasePromptWithLiveData(
 }
 
 /**
- * Промпт агента: живые данные из `buildBasePromptWithLiveData` плюс файлы
- * контекста промптбуков (миграция 060).
+ * Промпт агента: живые данные из `buildBasePromptWithLiveData`, ролевые
+ * skill-гайды и файлы контекста промптбуков (миграция 060).
  *
- * Блок файлов добавляется последним и только если карточки привязаны к роли
- * (`agent_slugs`). Отбор и бюджет — в `lib/promptbooks/context.ts`: до 6 000
- * символов, обёрнутых в `wrapUntrusted`. Без привязки промпт не меняется.
+ * Порядок блоков важен:
+ *   1. роль, живые данные и уроки — как раньше;
+ *   2. skill-гайд — в `system`, последним: это методика из кода, а не данные;
+ *   3. файлы контекста — в `user`, в `wrapUntrusted`: это документы, а не
+ *      инструкции, и бюджет у них свой (до 6 000 символов).
+ *
+ * У системного доктора гайд уже выбран в его ветке (там есть корпус ошибок);
+ * `withSkills` идемпотентен, поэтому общий вызов ниже для него — no-op.
+ * Без триггера промпт не меняется ни на символ; без привязки файлов — тоже.
  * Ошибка чтения файлов не роняет запуск — контекст необязателен, как и все
  * остальные источники выше.
  */
@@ -799,7 +817,11 @@ export async function buildPromptWithLiveData(
   tenant?: AgentTenant | null,
 ): Promise<LlmRequest> {
   const request = await buildBasePromptWithLiveData(agent, task, tenant);
-  return withKnowledgeFileContext(agent, task, request);
+  const guided = withSkills(
+    request,
+    selectSkills({ agent, task, evidence: EMPTY_SKILL_EVIDENCE }),
+  );
+  return withKnowledgeFileContext(agent, task, guided);
 }
 
 /** Сайт клиента как источник фактов для администратора 24/7. */
@@ -1022,5 +1044,5 @@ export async function runAgentReport(
     temperature: 0.6,
     maxTokens,
   });
-  return { text: result.text, provider: result.provider };
+  return { text: result.text, provider: result.provider, skills: request.skills };
 }

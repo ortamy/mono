@@ -120,7 +120,22 @@ export interface ErrorCorpusMeta {
 }
 
 export type ErrorCorpusResult =
-  | { ok: true; digest: string; unavailable: string[] }
+  | {
+      ok: true;
+      digest: string;
+      unavailable: string[];
+      /**
+       * Сколько событий попало в окно. Ноль — либо чистое окно, либо слепой
+       * источник; различать их должен читатель по `unavailable`.
+       */
+      events: number;
+      /**
+       * Паттерны по классам в порядке частоты. Нужны не промпту (там уже
+       * `digest`), а детерминированному триггеру skill-гайдов: «один класс
+       * повторился» — это структурный факт, а не текст отчёта.
+       */
+      patterns: ErrorPattern[];
+    }
   | { ok: false; error: string };
 
 export function isErrorAction(value: string): value is ErrorAction {
@@ -488,6 +503,10 @@ export async function fetchErrorCorpus(
         unavailable,
       }),
       unavailable,
+      events: events.length,
+      // Группировка повторяется ещё раз внутри `formatErrorCorpus`: события уже
+      // в памяти, поэтому второй проход дешевле, чем менять контракт форматтера.
+      patterns: groupErrorPatterns(events),
     };
   } catch (error) {
     // Сюда попадаем только при неожиданной ошибке вне safeLoad: пусть агент

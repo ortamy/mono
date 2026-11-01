@@ -2,6 +2,7 @@ import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 
 import { runAgentReport } from './executive';
 import { callAgentJson } from './llm';
+import { buildPlannerSkillsBlock } from './skill-guides';
 import * as store from './store';
 import { isOrchestratableAgent, isOrchestratorImpact } from './types';
 import type {
@@ -199,6 +200,11 @@ export function buildPlanPrompt(
     '- expectedOutcome is one measurable sentence.',
     '- Do not include the orchestrator itself in the plan.',
     '- Write summary, task and expectedOutcome in Russian.',
+    // Дисциплина плана из skill-гайда: включается всегда, потому что планировщик
+    // и есть та задача, для которой она написана. Формат JSON выше главнее:
+    // гайд меняет метод, а не контракт ответа.
+    '',
+    buildPlannerSkillsBlock(),
   ].join('\n');
 
   const user = [

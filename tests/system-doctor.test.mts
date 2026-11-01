@@ -194,6 +194,10 @@ try {
     check('file mode names the unavailable journal', corpus.digest.includes('admin_actions'));
     check('file mode reports no events in readable sources', corpus.digest.includes('No error events'));
     check('file mode lists the unavailable source separately', corpus.unavailable.length === 1, String(corpus.unavailable.length));
+    // Поля для триггера skill-гайдов: пустой файловый стор — ноль событий и
+    // ноль паттернов, а не «undefined».
+    check('file mode exposes the event count', corpus.events === 0, String(corpus.events));
+    check('file mode exposes grouped patterns', Array.isArray(corpus.patterns) && corpus.patterns.length === 0);
   }
 
   // --- Миграция -------------------------------------------------------------
