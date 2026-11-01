@@ -17,6 +17,25 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      # Dummy values for CI — .env.local secrets are gitignored and not available in Actions.
+      # These mock values let typecheck/test/build pass without real external connections.
+      SUPABASE_URL: https://example.supabase.co
+      SUPABASE_SERVICE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRxZHp2dWlyZHVqYnF1aGhyZ3lzIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5MjYwMTg5NCwiZXhwIjoyMTA4MTc3ODk0fQ.4uTUCiBG-mROTV2u2UQceTGesR9236XD0f1wU6hi67U
+      CRON_SECRET: dummy-cron-secret-key-do-not-use-in-prod
+      TELEGRAM_BOT_TOKEN: 1234567890:AA placeholder-bot-token-do-not-use
+      TELEGRAM_CHAT_ID: -1001234567890
+      NEXT_PUBLIC_SITE_URL: https://mono.example.com
+      NEXT_PUBLIC_CANONICAL_URL: https://mono.example.com
+      NEXT_PUBLIC_BASE_PATH: 
+      NEXT_PUBLIC_METRIKA_ID: 
+      OPENROUTER_API_KEY: sk-or-v1-mock-key-do-not-use
+      BLOCKBEE_API_KEY: mock-blockbee-key-do-not-use
+      BLOCKBEE_DOMAIN_VERIFICATION: 
+      ADMIN_LOGIN: admin
+      ADMIN_PASSWORD: changeme
+      VIBECODE_API_KEY: vk-mock-key-do-not-use
+      TYPESAFE_API_KEY: vk-mock-key-do-not-use
+      TYPESAFE_API_URL: https://vibecode.moe/v1/systemone
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +44,12 @@ jobs:
           # иначе createClient() бросает "native WebSocket not found" (Node 20).
           node-version: 22
           cache: npm
+      - name: Environment summary
+        run: |
+          echo '=== ci.yml env block ==='
+          grep -E "^      [A-Z_]+:" .github/workflows/ci.yml | head -20
+          echo '=== .env.local extract ==='
+          cat .env.local
       - run: npm ci
       - name: Typecheck
         run: npm run typecheck
