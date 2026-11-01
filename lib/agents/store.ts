@@ -11,6 +11,13 @@ import {
   type ActionType,
   type AgentDraft,
 } from './action-types';
+import {
+  MARKETING_STRATEGIST_DESCRIPTION,
+  MARKETING_STRATEGIST_INSTRUCTION,
+  MARKETING_STRATEGIST_NAME,
+  MARKETING_STRATEGIST_SLUG,
+  MARKETING_STRATEGIST_TASK_NAME,
+} from './marketing-strategist';
 import { computeNextRunAt } from './schedule';
 import {
   DEFAULT_AGENT_CATEGORY,
@@ -300,6 +307,21 @@ const SEED_AGENTS: SeedAgent[] = [
     name: 'Контент-редактор',
     description:
       'Следит за графиком публикаций блога: что выходит на этой неделе, что уже опубликовано и какие посты пора готовить для LinkedIn.',
+    status: 'idle',
+    category: 'internal',
+    priority: 'routine',
+    frequency: 'Weekly',
+  },
+  {
+    /*
+     * Маркетинг-стратег: канон соцсетей живёт в промптбуке (052) и читается в
+     * рантайме (`tools/social-strategy-fetcher`), поэтому правка стратегии в
+     * админке не требует пересева роли. Инструкция задачи — контракт ответа,
+     * формат плана задаёт `buildMarketingStrategistPrompt` в executive.ts.
+     */
+    slug: MARKETING_STRATEGIST_SLUG,
+    name: MARKETING_STRATEGIST_NAME,
+    description: MARKETING_STRATEGIST_DESCRIPTION,
     status: 'idle',
     category: 'internal',
     priority: 'routine',
@@ -625,6 +647,18 @@ OUTPUT: [3 business-focused bullet points]`,
     // публикаций. Первое окно (понедельник 02:00 UTC) считает buildSeedTasks,
     // дальше runner пересчитывает nextRunAt после каждого запуска.
     schedule: 'weekly',
+  },
+  {
+    /*
+     * Маркетинг-стратег: ручной запуск, потому что план на неделю нужен по
+     * запросу, а `HANDLERS.manual` LLM не вызывает — генерация идёт из карточки
+     * агента. Инструкция короче лимита 1 000 символов, значит её можно править
+     * через PATCH из админки.
+     */
+    agentSlug: MARKETING_STRATEGIST_SLUG,
+    name: MARKETING_STRATEGIST_TASK_NAME,
+    instruction: MARKETING_STRATEGIST_INSTRUCTION,
+    schedule: 'manual',
   },
   /* --------------- Задачи агентов жизненного цикла (Phase 0) --------------- */
   {

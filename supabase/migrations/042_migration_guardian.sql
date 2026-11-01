@@ -149,7 +149,8 @@ insert into public.applied_migrations (version, name) values
   ('049', '049_business_value_translator'),
   ('050', '050_promptbooks'),
   ('051', '051_system_doctor'),
-  ('052', '052_social_strategy_promptbook')
+  ('052', '052_social_strategy_promptbook'),
+  ('053', '053_marketing_strategist')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────
