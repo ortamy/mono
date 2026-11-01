@@ -1,7 +1,29 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Bot, CheckCircle2, Clock, Info, LayoutGrid, Loader2, Network, Play, ScrollText, XCircle } from 'lucide-react';
+import {
+  Bot,
+  Briefcase,
+  CheckCircle2,
+  Clock,
+  Code2,
+  Crosshair,
+  HeartHandshake,
+  Image,
+  Info,
+  LayoutGrid,
+  Loader2,
+  Megaphone,
+  Network,
+  PenTool,
+  Play,
+  ScrollText,
+  ShieldCheck,
+  Stethoscope,
+  TrendingUp,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react';
 
 import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
@@ -54,6 +76,30 @@ const VIEW_MODES: Array<{ id: AgentViewMode; icon: typeof LayoutGrid }> = [
   { id: 'grid', icon: LayoutGrid },
   { id: 'network', icon: Network },
 ];
+
+/**
+ * Иконка роли в карточке агента: одна на slug, чтобы совет читался с первого
+ * взгляда. Слаг — стабильный ключ (миграции меняют имя, но не slug), а для
+ * незнакомых строк остаётся `Bot`: список агентов пополняется без правок UI.
+ */
+const AGENT_ICONS: Record<string, LucideIcon> = {
+  'outreach-hunter': Crosshair,
+  'linkedin-scribe': PenTool,
+  'system-doctor': Stethoscope,
+  'migration-guardian': ShieldCheck,
+  'revenue-guardian': TrendingUp,
+  'cto-architect': Code2,
+  'ceo-strategist': Briefcase,
+  'marketing-strategist': Megaphone,
+  'customer-success-officer': HeartHandshake,
+  'meta-orchestrator': Network,
+  'visual-prompt-smith': Image,
+};
+
+/** Иконка агента по slug; неизвестный slug (новая миграция) получает `Bot`. */
+function agentIcon(slug: string): LucideIcon {
+  return AGENT_ICONS[slug] ?? Bot;
+}
 
 /** Две подвкладки раздела «Агенты»: карточки и журнал аудита. */
 type AgentsView = 'agents' | 'audit';
@@ -455,6 +501,7 @@ export default function AgentsPanel({
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {visibleAgents.map((agent) => {
                     const isRunning = runningId === agent.id;
+                    const AgentIcon = agentIcon(agent.slug);
                     return (
                       <article key={agent.id} className="flex flex-col rounded-[8px] border border-agentos-line bg-agentos-card p-4">
                         <div className="flex items-start justify-between gap-3">
@@ -466,7 +513,13 @@ export default function AgentsPanel({
                                 title={t.agents.priorityNames[agent.priority]}
                                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${PRIORITY_DOT[agent.priority]}`}
                               />
-                              <h3 className="truncate text-[14px] font-semibold text-agentos-ink">{agent.name}</h3>
+                              <AgentIcon
+                                size={16}
+                                strokeWidth={1.8}
+                                className="shrink-0 text-agentos-muted"
+                                aria-hidden="true"
+                              />
+                              <h3 className="min-w-0 truncate text-[14px] font-semibold text-agentos-ink">{agent.name}</h3>
                             </div>
                             <p className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-agentos-subtle">
                               {agent.slug}

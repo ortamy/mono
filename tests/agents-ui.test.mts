@@ -51,6 +51,53 @@ try {
   );
   check('panel renders the passport next to the result modal', panel.includes('<AgentPassportModal'));
 
+  /* ------------------------ иконки в карточках агентов ------------------- */
+
+  // Карта роль → иконка: слаг — стабильный ключ, поэтому проверяем пары
+  // «слаг : компонент», а не порядок строк в файле.
+  const iconMap = [
+    ['outreach-hunter', 'Crosshair'],
+    ['linkedin-scribe', 'PenTool'],
+    ['system-doctor', 'Stethoscope'],
+    ['migration-guardian', 'ShieldCheck'],
+    ['revenue-guardian', 'TrendingUp'],
+    ['cto-architect', 'Code2'],
+    ['ceo-strategist', 'Briefcase'],
+    ['marketing-strategist', 'Megaphone'],
+    ['customer-success-officer', 'HeartHandshake'],
+    ['meta-orchestrator', 'Network'],
+    ['visual-prompt-smith', 'Image'],
+  ] as const;
+
+  const missingIcons = iconMap.filter(
+    ([slug, icon]) => !new RegExp(`'${slug}'\\s*:\\s*${icon}\\b`).test(panel),
+  );
+  check(
+    'every role slug maps to its lucide icon',
+    missingIcons.length === 0,
+    missingIcons.map(([slug]) => slug).join(','),
+  );
+  check('fallback icon is Bot', /AGENT_ICONS\[slug\]\s*\?\?\s*Bot/.test(panel));
+
+  const iconAt = panel.indexOf('<AgentIcon');
+  const nameAt = panel.indexOf('{agent.name}');
+  check(
+    'card renders the icon right before the agent name',
+    iconAt !== -1 && nameAt !== -1 && iconAt < nameAt,
+  );
+  const iconSnippet = panel.slice(iconAt, iconAt + 260);
+  check(
+    'card icon is 16px, muted and decorative',
+    iconSnippet.includes('size={16}') &&
+      iconSnippet.includes('text-agentos-muted') &&
+      iconSnippet.includes('aria-hidden="true"'),
+  );
+  check(
+    'agent name row aligns icon and text vertically',
+    /flex items-center gap-1\.5[\s\S]{0,600}<AgentIcon/.test(panel),
+  );
+  check('card looks the icon up by slug', panel.includes('agentIcon(agent.slug)'));
+
   const priority = read('components/admin/agents/priority-dot.ts');
   check(
     'priority dot is shared by the card and the passport',
