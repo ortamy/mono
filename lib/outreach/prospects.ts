@@ -412,9 +412,10 @@ export async function reopenProspect(id: string): Promise<OutreachProspect | nul
 /** Сохранить факты с сайта (enrich). Ошибка записи не должна ронять пакет. */
 export async function updateProspectFacts(
   id: string,
-  facts: { title: string; description: string },
+  facts: { title: string; description: string; email?: string },
 ): Promise<void> {
   const enrichedAt = new Date().toISOString();
+  const email = facts.email ?? '';
   if (await isSupabaseReady()) {
     const client = serviceClient();
     if (!client) return;
@@ -423,6 +424,7 @@ export async function updateProspectFacts(
       .update({
         site_title: facts.title,
         site_description: facts.description,
+        email,
         enriched_at: enrichedAt,
       })
       .eq('id', id);
@@ -437,6 +439,7 @@ export async function updateProspectFacts(
     ...prospects[index],
     siteTitle: facts.title,
     siteDescription: facts.description,
+    email,
     enrichedAt,
   };
   writeFileProspects(prospects);

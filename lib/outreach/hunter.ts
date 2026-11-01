@@ -286,7 +286,7 @@ async function withFacts(prospect: OutreachProspect, enrich: boolean): Promise<O
     );
   }
 
-  return { ...prospect, siteTitle: facts.title, siteDescription: facts.description };
+  return { ...prospect, siteTitle: facts.title, siteDescription: facts.description, email: facts.email ?? prospect.email };
 }
 
 export async function draftBatch(options: DraftBatchOptions = {}): Promise<DraftBatchResult> {

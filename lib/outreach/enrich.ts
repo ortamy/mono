@@ -27,6 +27,7 @@ const USER_AGENT = 'mono-outreach/1.0 (+https://getmono.site)';
 export interface SiteFacts {
   title: string;
   description: string;
+  email?: string;
 }
 
 function assertPublicUrl(url: URL): void {
@@ -134,6 +135,16 @@ function extractH1(html: string): string {
 }
 
 /** meta description или og:description; порядок атрибутов в HTML не важен. */
+export function extractEmailsFromHtml(html: string): string[] {
+  const set = new Set<string>();
+  const mailto = /mailto:([^\s'"<>]+)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = mailto.exec(html)) !== null) set.add(m[1]);
+  const email = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+  while ((m = email.exec(html)) !== null) set.add(m[0]);
+  return Array.from(set);
+}
+
 function extractDescription(html: string): string {
   const metaTags = html.match(/<meta\b[^>]*>/gi) ?? [];
 
@@ -171,8 +182,9 @@ export async function fetchSiteFacts(website: string): Promise<SiteFacts> {
     const html = await readCapped(response);
     const title = extractTitle(html);
     const description = extractDescription(html) || extractH1(html);
+    const emails = extractEmailsFromHtml(html);
 
-    return { title, description };
+    return { title, description, email: emails.length > 0 ? emails.join(', ') : '' };
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 200) : 'неизвестная ошибка';
     console.warn('[outreach/enrich] site fetch failed:', message);
