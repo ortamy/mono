@@ -152,10 +152,19 @@ import SiteHeader from '@/components/site-header';
 монтируется. Собрано на `framer-motion` (анимация) и ручном focus trap; Radix в
 меню не используется.
 
+Колонок всегда четыре, и они собраны по размеру бизнеса (малый / средний /
+крупный) плюс «Компания» — см. `GROUPS` в `lib/header-nav.ts`. Внутри колонки
+стоят продукты этого сегмента, а подзаголовок `subgroup` (например «Работы»)
+делит колонку на блоки. Всё, что не поместилось (`/pricing`, `/agentic`, демо,
+`/partners`, юридические страницы), живёт в подвале, а не в меню.
+
 ### 2.3 SiteFooter — `components/site-footer.tsx`
 
 **stable · server.** Подвал: бренд-блок с подпиской (`FooterNewsletter`),
-четыре колонки ссылок и нижняя панель. Колонки — нативный аккордеон
+четыре колонки ссылок и нижняя панель. Колонки повторяют меню по размеру
+бизнеса (малый / средний / крупный + «Компания»), а `subgroup` внутри колонки
+(«Отрасли», «Ресурсы») печатает отдельный блок — так в подвал помещаются ссылки,
+которым не хватило места в четырёх колонках меню. Колонки — нативный аккордеон
 `<details>` на мобильных и всегда раскрыты на десктопе (`lg:flex`), поэтому
 ссылки остаются в SSR-HTML без второго набора разметки.
 
@@ -475,6 +484,42 @@ import ProductTiers from '@/components/home/product-tiers';
 <ProductTiers />              // RU-главная
 <ProductTiers lang="en" />    // /en
 ```
+
+### 3.10 InDevelopment — `components/in-development.tsx`
+
+**stable · server.** Заглушка «В разработке» для продуктов, которые уже стоят
+в меню, но ещё не собраны. От `UnderConstruction` отличается намеренно: там
+«перевода нет» и авто-переход через пять секунд, здесь страницы нет вообще,
+поэтому пользователь остаётся на своём адресе и уходит в `/contact` (CTA
+«Обсудить проект»). JavaScript не нужен: кнопка — обычная ссылка.
+
+| Проп | Тип | По умолчанию |
+|---|---|---|
+| `lang` | `'ru' \| 'en'` | — |
+| `section` | `'mid-market' \| 'enterprise'` | — (подпись «Средний/Крупный бизнес» в надзаголовке) |
+| `title` | `string` | — (название продукта, `h1`) |
+| `summary` | `string` | — (абзац под заголовком) |
+| `backHref` | `string` | `/solutions` (EN — `/en/solutions`) |
+| `backLabel` | `string` | «Все решения» / «All solutions» |
+
+Тексты страниц — только в реестре `lib/dev-pages.ts` (`DEV_PAGES`: id, секция,
+RU- и EN-копия с `title`, `summary`, `path`). Страницы — тонкие обёртки
+`app/mid-market/*/page.tsx`, `app/enterprise/argus/page.tsx` и их EN-двойники;
+metadata собирается через `buildMetadata` с hreflang и `robots: { index: false,
+follow: true }`, в `app/sitemap.ts` заглушки не входят. `tests/site-header.test.mts`
+читает реестр и проверяет, что у каждого пункта меню есть файл страницы, а сама
+страница закрыта noindex.
+
+```tsx
+import { devPage } from '@/lib/dev-pages';
+
+const page = devPage('argus');
+
+<InDevelopment lang="ru" section={page.section} title={page.ru.title} summary={page.ru.summary} />
+```
+
+Когда у продукта появляется настоящий лендинг, на странице меняется только
+компонент; запись в реестре остаётся источником заголовка и описания.
 
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 

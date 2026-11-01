@@ -112,6 +112,14 @@ try {
     ['/agent-os', '/en/agent-os/'],
     ['/enterprise/', '/en/enterprise/'],
     ['/enterprise', '/en/enterprise/'],
+    // Заглушки «В разработке» (lib/dev-pages.ts): у каждой пары есть EN-двойник,
+    // поэтому переключатель остаётся на той же странице, а не уводит на
+    // /en/under-construction/.
+    ['/mid-market/agentic-system/', '/en/mid-market/agentic-system/'],
+    ['/mid-market/customer-ai-team/', '/en/mid-market/customer-ai-team/'],
+    ['/mid-market/growth-ai-team/', '/en/mid-market/growth-ai-team/'],
+    ['/enterprise/argus/', '/en/enterprise/argus/'],
+    ['/enterprise/argus', '/en/enterprise/argus/'],
     // Хаб решений заменил пару /system ↔ /en/system: переключатель с /solutions/
     // ведёт на английский хаб, а не на заглушку.
     ['/solutions/', '/en/solutions/'],

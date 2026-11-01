@@ -148,6 +148,14 @@ const EN_BASE_ROUTES = [
   // app/en/enterprise; без этой строки EN-переключатель уводил бы на заглушку
   // вместо английской копии.
   '/enterprise/',
+  // Заглушки «В разработке» (lib/dev-pages.ts): средний бизнес и A.R.G.U.S.
+  // У каждой пары есть EN-двойник, поэтому переключатель остаётся на той же
+  // странице, а не уводит на /en/under-construction/. Список явный, как и
+  // остальной EN_BASE_ROUTES: здесь только реально собранные страницы.
+  '/mid-market/agentic-system/',
+  '/mid-market/customer-ai-team/',
+  '/mid-market/growth-ai-team/',
+  '/enterprise/argus/',
   // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
   // Enterprise). Пара app/solutions ↔ app/en/solutions, поэтому EN-переключатель
   // остаётся на той же странице. Прежний /system больше не отдельный лендинг:

@@ -7,7 +7,7 @@
 //  - /stack показывал якоря агентов (#chatbot, #work…), которых там нет;
 //  - логотип в портфолио вёл на /design, а не на главную с консьержем.
 import { existsSync, readFileSync } from 'node:fs';
-import { OFFER_LADDER } from '../data/offers.ts';
+import { DEV_PAGES } from '../lib/dev-pages.ts';
 import { sectionMeta, normalizePath, SECTION_ROUTES } from '../lib/sections.ts';
 import { ctaFor, navGroups, sectionLinks, topLinks } from '../lib/header-nav.ts';
 
@@ -20,6 +20,11 @@ const check = (name: string, ok: boolean, extra = '') => {
 
 const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 const exists = (rel: string) => existsSync(new URL(`../${rel}`, import.meta.url));
+/** Сайт-путь → файл страницы: '/mid-market/x' → 'app/mid-market/x/page.tsx'. */
+const pageFileFor = (href: string) => {
+  const clean = href.split(/[?#]/)[0].replace(/\/+$/, '').replace(/^\/+/, '');
+  return clean ? `app/${clean}/page.tsx` : 'app/page.tsx';
+};
 
 /* --------------------------- справочник разделов -------------------------- */
 
@@ -44,6 +49,20 @@ check(
 check('home stays the studio, not the product', sectionMeta('/').label === null && sectionMeta('/concierge').label !== null);
 check('voice is its own light section', sectionMeta('/voice').label === 'voice' && sectionMeta('/voice').tone === 'light');
 check('cases is its own light section', sectionMeta('/cases').label === 'cases' && sectionMeta('/cases').tone === 'light');
+// Заглушки «В разработке»: раздел у них всё равно должен быть, иначе в логотипе
+// на пункте из меню останется один бренд и страница выглядит «чужой».
+check(
+  'mid-market placeholders share one light section',
+  sectionMeta('/mid-market/agentic-system').label === 'mid-market' &&
+    sectionMeta('/mid-market/growth-ai-team').label === 'mid-market' &&
+    sectionMeta('/mid-market/customer-ai-team').tone === 'light',
+);
+check(
+  'argus is its own light section under enterprise',
+  sectionMeta('/enterprise/argus').label === 'argus' &&
+    sectionMeta('/en/enterprise/argus').label === 'argus' &&
+    sectionMeta('/enterprise/argus').tone === 'light',
+);
 
 /* -------------------- EN-копии в справочнике разделов --------------------- */
 
@@ -61,6 +80,9 @@ const EN_SECTIONS: Array<[string, string, string]> = [
   ['/en/web', 'web', 'dark'],
   ['/en/blog', 'blog', 'light'],
   ['/en/agents', 'agents', 'auto'],
+  // EN-двойники заглушек «В разработке»: подпись та же, что у RU-страниц.
+  ['/en/mid-market/agentic-system', 'mid-market', 'light'],
+  ['/en/enterprise/argus', 'argus', 'light'],
 ];
 for (const [path, label, tone] of EN_SECTIONS) {
   const meta = sectionMeta(path);
@@ -86,49 +108,49 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has four groups', ru.length === 4, String(ru.length));
-// 21 = 3+5+5+8. 2026-11-01: меню собрано как подвал (components/site-footer.tsx):
-// «Решения» — три уровня офферной лестницы (data/offers.ts), «Продукты» —
-// инструменты, «Отрасли» — вертикали, «Компания» — ресурсы и документы плюс
-// блок «Работы» (/design, /web и /audit живут только в этом меню).
-check('menu covers 21 sections', ru.flatMap((g) => g.links).length === 21);
-// Размер бизнеса — это уровни офферной лестницы, а не выдумка меню: SMB ведёт
-// на /solutions (хаб), Mid-Market — на /agent-os, Enterprise — на /enterprise.
-// /system в меню не возвращаем: это редирект-заглушка, а не лендинг.
+// 17 = 3+3+3+8. 2026-11-01: колонки собраны по размеру бизнеса (малый /
+// средний / крупный) плюс «Компания» — заказчик объединил прежние «Решения» и
+// «Продукты». Внутри колонки — продукты своего сегмента; /pricing, /agentic,
+// демо, /partners и юридические страницы живут в подвале.
+check('menu covers 17 sections', ru.flatMap((g) => g.links).length === 17);
 check(
-  'product column leads with the size ladder',
-  ['/solutions', '/agent-os', '/enterprise'].every((href, i) => ru[0].links[i]?.href === href),
-  ru[0].links.slice(0, 3).map((l) => l.href).join(' '),
+  'columns are ordered by business size',
+  ru.map((g) => g.title).join('|') === 'Малый бизнес|Средний бизнес|Крупный бизнес|Компания',
+  ru.map((g) => g.title).join('|'),
+);
+// SMB покупает готовое, а не «платформу»: в колонке только живые страницы.
+check(
+  'small business column links the live SMB products',
+  ru[0].links.map((l) => l.href).join() === '/concierge,/voice,/agents',
+  ru[0].links.map((l) => l.href).join(),
 );
 check(
-  'size rows are labelled and badged',
-  ru[0].links[0]?.label === 'Малый бизнес' &&
-    ru[0].links[0]?.badge === 'SMB' &&
-    ru[0].links[1]?.label === 'Средний бизнес' &&
-    ru[0].links[1]?.badge === 'MID' &&
-    ru[0].links[2]?.label === 'Крупный бизнес' &&
-    ru[0].links[2]?.badge === 'ENT',
+  'mid-market column links the three in-development products',
+  ru[1].links.map((l) => l.href).join() ===
+    '/mid-market/agentic-system,/mid-market/customer-ai-team,/mid-market/growth-ai-team',
+  ru[1].links.map((l) => l.href).join(),
 );
 check(
-  'menu links the Agent OS flagship as the mid-market tier',
-  ru[0].links.some((l) => l.label === 'Средний бизнес' && l.href === '/agent-os' && l.featured) &&
-    ru[0].links.findIndex((l) => l.href === '/agent-os') + 1 ===
-      ru[0].links.findIndex((l) => l.href === '/enterprise'),
+  'enterprise column links Agent OS, custom architecture and A.R.G.U.S.',
+  ru[2].links.map((l) => l.href).join() === '/agent-os,/enterprise,/enterprise/argus',
+  ru[2].links.map((l) => l.href).join(),
 );
-check('menu links the product site', ru.flatMap((g) => g.links).some((l) => l.label === 'Консьерж' && l.href === '/concierge'));
-check('menu links agents (renamed from services)', ru.flatMap((g) => g.links).some((l) => l.label === 'Агенты' && l.href === '/agents'));
-check('menu links the agentic landing', ru.flatMap((g) => g.links).some((l) => l.label === 'Agentic AI' && l.href === '/agentic'));
-// /solutions — единый хаб решений (бывший /product и /system). В меню он вход
-// «Малый бизнес»: так называется SMB-уровень офферной лестницы.
+// Размер бизнеса теперь в заголовке колонки, поэтому микро-бейджи SMB/MID/ENT
+// и выделение «популярного» уровня из строк ушли: иначе одна и та же мысль
+// печаталась бы дважды.
 check(
-  'menu links the solutions hub as the SMB entry',
-  ru.flatMap((g) => g.links).some((l) => l.label === 'Малый бизнес' && l.href === '/solutions'),
+  'menu rows carry no size badges or featured flag',
+  ru.flatMap((g) => g.links).every((l) => !l.badge && !l.featured),
 );
-check('menu links the voice AI page', ru.flatMap((g) => g.links).some((l) => l.label === 'Голосовой AI' && l.href === '/voice'));
-check('menu links pricing', ru.flatMap((g) => g.links).some((l) => l.label === 'Цены' && l.href === '/pricing'));
-check('menu links cases', ru.flatMap((g) => g.links).some((l) => l.label === 'Кейсы' && l.href === '/cases'));
 check('menu links design (renamed from portfolio)', ru.flatMap((g) => g.links).some((l) => l.label === 'Дизайн' && l.href === '/design'));
 check('menu links AI development (renamed from web)', ru.flatMap((g) => g.links).some((l) => l.label === 'AI Development' && l.href === '/web'));
 check('menu keeps blog in the company column', ru[3].links.some((l) => l.label === 'Блог' && l.href === '/blog'));
+check(
+  'company column keeps the studio links',
+  ['/about', '/cases', '/blog', '/contact', '/privacy'].every((href) =>
+    ru[3].links.some((l) => l.href === href),
+  ),
+);
 check(
   'menu has no removed directions',
   !ru.flatMap((g) => g.links).some((l) => ['/mono', '/brand', '/stack', '/e-commerce'].includes(l.href)),
@@ -148,45 +170,33 @@ check(
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has four groups', en.length === 4, String(en.length));
-// 19 = 3+5+5+6: EN-зеркало подвала. «Industries» — две английские статьи и три
-// общие демо-страницы (единственное исключение из правила языка, см. ниже),
-// «Company» держит блок Work.
-check('en menu covers 19 sections', enLinks.length === 19, String(enLinks.length));
+// 15 = 3+3+3+6: EN-зеркало колонок. «Small business» держит английские
+// продуктовые страницы, «Company» — блок Work, как и раньше.
+check('en menu covers 15 sections', enLinks.length === 15, String(enLinks.length));
 check(
-  'EN product column leads with the size ladder',
-  ['/en/solutions', '/en/agent-os', '/en/enterprise'].every((href, i) => en[0].links[i]?.href === href),
-  en[0].links.slice(0, 3).map((l) => l.href).join(' '),
+  'EN columns mirror the RU business sizes',
+  en.map((g) => g.title).join('|') === 'Small business|Mid-market|Enterprise|Company',
+  en.map((g) => g.title).join('|'),
 );
 check(
-  'EN size rows are labelled and badged',
-  en[0].links[0]?.label === 'Small business' &&
-    en[0].links[0]?.badge === 'SMB' &&
-    en[0].links[1]?.label === 'Mid-market' &&
-    en[0].links[1]?.badge === 'MID' &&
-    en[0].links[2]?.label === 'Enterprise' &&
-    en[0].links[2]?.badge === 'ENT',
+  'EN small business column links the live SMB products',
+  en[0].links.map((l) => l.href).join() === '/en/concierge,/en/voice,/en/agents',
+  en[0].links.map((l) => l.href).join(),
 );
 check(
-  'EN menu links the Agent OS flagship as the mid-market tier',
-  enLinks.some((l) => l.label === 'Mid-market' && l.href === '/en/agent-os' && l.featured) &&
-    en[0].links.findIndex((l) => l.href === '/en/agent-os') + 1 ===
-      en[0].links.findIndex((l) => l.href === '/en/enterprise'),
+  'EN mid-market column links the three EN placeholders',
+  en[1].links.map((l) => l.href).join() ===
+    '/en/mid-market/agentic-system,/en/mid-market/customer-ai-team,/en/mid-market/growth-ai-team',
+  en[1].links.map((l) => l.href).join(),
 );
-// /enterprise — RU-версия лендинга, английская копия живёт под /en/enterprise,
-// поэтому EN-меню ведёт на неё, а не на русский /enterprise.
 check(
-  'EN menu links the EN enterprise landing under Agent OS',
-  enLinks.some((l) => l.label === 'Enterprise' && l.href === '/en/enterprise') &&
-    en[0].links.findIndex((l) => l.href === '/en/agent-os') + 1 ===
-      en[0].links.findIndex((l) => l.href === '/en/enterprise'),
+  'EN enterprise column links Agent OS, custom architecture and A.R.G.U.S.',
+  en[2].links.map((l) => l.href).join() === '/en/agent-os,/en/enterprise,/en/enterprise/argus',
+  en[2].links.map((l) => l.href).join(),
 );
-check('EN menu links the voice AI page', enLinks.some((l) => l.label === 'Voice AI' && l.href === '/en/voice'));
-check('EN menu links the agentic landing', enLinks.some((l) => l.label === 'Agentic AI' && l.href === '/en/agentic'));
-// /en/solutions — EN-хаб решений (пара к /solutions). В меню он вход
-// «Small business», то есть SMB-уровень, а не отдельный ярлык «Solutions».
 check(
-  'EN menu links the solutions hub as the SMB entry',
-  enLinks.some((l) => l.label === 'Small business' && l.href === '/en/solutions'),
+  'EN menu rows carry no size badges or featured flag',
+  enLinks.every((l) => !l.badge && !l.featured),
 );
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
@@ -195,9 +205,9 @@ check(
 //
 // Исключение ровно одно и узкое: /demo/*. Демо-сайты (content/demos) пока
 // только русские, английских двойников нет, а подвал уже ведёт на них с
-// переведёнными ярлыками — меню повторяет этот набор, иначе колонка
-// «Industries» расходится с подвалом. Это allowlist, а не ослабление правила:
-// любой другой русский путь по-прежнему падает здесь.
+// переведёнными ярлыками — это та же оговорка, только колонка «Industries»
+// теперь живёт в подвале. Это allowlist, а не ослабление правила: любой
+// другой русский путь по-прежнему падает здесь.
 const EN_DEMO_EXCEPTION = /^\/demo\//;
 check(
   'every EN menu href is English content (demo pages excepted)',
@@ -210,14 +220,15 @@ check(
 );
 check(
   'EN menu links the EN product pages',
-  ['/en/concierge', '/en/agents', '/en/voice', '/en/pricing'].every((href) => enLinks.some((l) => l.href === href)),
+  ['/en/concierge', '/en/agents', '/en/voice', '/en/enterprise', '/en/agent-os'].every((href) =>
+    enLinks.some((l) => l.href === href),
+  ),
 );
 check(
   'EN menu links the EN studio pages',
   ['/en/about', '/en/contact', '/en/privacy'].every((href) => enLinks.some((l) => l.href === href)),
 );
 check('EN menu has no Home', !enLinks.some((l) => l.label === 'Home' && l.href === '/en/'));
-check('EN menu has Pricing', enLinks.some((l) => l.label === 'Pricing' && l.href === '/en/pricing'));
 check(
   'EN menu keeps blog in the company column',
   en[3].links.some((l) => l.label === 'Blog' && l.href === '/en/blog'),
@@ -226,26 +237,77 @@ check(
   'EN menu points cases at the EN cases page',
   enLinks.some((l) => l.href === '/en/cases'),
 );
-check('EN menu has no RU-only routes', !enLinks.some((l) => ['/stack', '/design', '/product', '/audit', '/blog', '/concierge', '/agents'].includes(l.href)));
+check(
+  'EN menu has no RU-only routes',
+  !enLinks.some((l) =>
+    ['/stack', '/design', '/product', '/audit', '/blog', '/concierge', '/agents', '/pricing', '/agentic', '/solutions'].includes(l.href),
+  ),
+);
 check(
   'EN menu has no removed directions',
   !enLinks.some((l) => ['/en/mono', '/en/brand', '/mono', '/brand'].includes(l.href)),
 );
 
+/* ---------------------- ссылки меню открывают страницы -------------------- */
+
+// Регрессия, которую сторожит этот блок: пункт есть в меню, а файла нет — и
+// клиент получает 404. Раньше такая рассинхронизация ловилась только глазами.
+// Демо-страницы живут в динамическом app/demo/[niche] плюс JSON в content/demos,
+// поэтому для них проверяется контент, а не файл маршрута.
+const DEMO_LINK = /^\/demo\/([a-z0-9][a-z0-9-]*)\/?$/i;
+const menuHrefs = [...new Set([...ru, ...en].flatMap((g) => g.links).map((l) => l.href))];
+const unresolved = menuHrefs.filter((href) => {
+  const demo = href.match(DEMO_LINK);
+  if (demo) return !(exists(`app/demo/${demo[1]}/page.tsx`) || exists(`content/demos/${demo[1]}.json`));
+  return !exists(pageFileFor(href));
+});
+check('every menu href opens a page', unresolved.length === 0, unresolved.join(' '));
+
+/* ------------------- заглушки «В разработке» (lib/dev-pages) -------------- */
+
+// Реестр — единственный источник текстов новых страниц; меню и подвал обязаны
+// ссылаться ровно на его адреса, иначе пункт уводил бы на несуществующий файл.
+const devHrefs = DEV_PAGES.flatMap((page) => [page.ru.path, page.en.path]);
+check(
+  'menu links every in-development page',
+  devHrefs.every((href) => menuHrefs.includes(href)),
+  devHrefs.filter((href) => !menuHrefs.includes(href)).join(' '),
+);
+check(
+  'in-development pages keep a ru/en twin',
+  DEV_PAGES.every((page) => page.en.path === `/en${page.ru.path}`),
+);
+// noindex + отсутствие в sitemap: это плашки, а не лендинги. Как только продукт
+// получит страницу, он перестаёт быть заглушкой и появляется в карте сайта.
+const sitemapSrc = read('app/sitemap.ts');
+for (const page of DEV_PAGES) {
+  for (const copy of [page.ru, page.en]) {
+    const file = pageFileFor(copy.path);
+    const src = exists(file) ? read(file) : '';
+    check(`${file} exists`, src.length > 0);
+    check(
+      `${file} is a noindex placeholder`,
+      src.includes('index: false') && src.includes('follow: true'),
+      src.includes('index: false') ? '' : 'no index:false',
+    );
+    check(`${copy.path} stays out of the sitemap`, !sitemapSrc.includes(`'${copy.path}'`));
+  }
+}
+// CTA заглушки обязан вести в форму, а не в Telegram шапки: на странице без
+// лендинга нужна заявка с контекстом «какой продукт интересует».
+const inDevSrc = read('components/in-development.tsx');
+check(
+  'in-development template points its CTA at contact',
+  inDevSrc.includes("'/contact'") && inDevSrc.includes("'/en/contact'"),
+);
+
 /* ------------------- размер бизнеса = офферная лестница ------------------- */
 
-// Меню не должно разъезжаться с прайсом: ссылка уровня меняется в
-// data/offers.ts, а расхождение падает здесь, а не в проде.
-check(
-  'RU size ladder matches the offer ladder',
-  ru[0].links.slice(0, 3).map((l) => l.href).join() === OFFER_LADDER.ru.tiers.map((t) => t.href).join(),
-  ru[0].links.slice(0, 3).map((l) => l.href).join(),
-);
-check(
-  'EN size ladder matches the offer ladder',
-  en[0].links.slice(0, 3).map((l) => l.href).join() === OFFER_LADDER.en.tiers.map((t) => t.href).join(),
-  en[0].links.slice(0, 3).map((l) => l.href).join(),
-);
+// Меню и офферную лестницу (data/offers.ts) больше нельзя сверять построчно:
+// Agent OS по решению заказчика стоит в колонке «Крупный бизнес», а в прайсе
+// пока остаётся средним уровнем за $5,000. Расхождение осознанное — лестницу
+// чиним отдельно, вместе с позиционированием, поэтому тест держит только то,
+// что не должно вернуться случайно.
 // /system — редирект-заглушка на /solutions/: SMB не должен попадать туда
 // кликом из меню, иначе «не знаю, какой продукт мой» лечится редиректом.
 check(
@@ -451,6 +513,44 @@ check(
     footerSrc.includes("href: '/en/agentic'") &&
     footerSrc.includes("label: 'Agentic AI'"),
 );
+// Колонки подвала повторяют меню по размеру бизнеса (lib/header-nav.ts), а не
+// держат прежнюю смесь «Решения + Продукты»: иначе меню и подвал разъезжаются
+// при первой же правке.
+check(
+  'footer columns follow the header business sizes',
+  ['Малый бизнес', 'Средний бизнес', 'Крупный бизнес', 'Компания'].every((title) =>
+    footerSrc.includes(`title: '${title}'`),
+  ) &&
+    ['Small business', 'Mid-market', 'Enterprise', 'Company'].every((title) =>
+      footerSrc.includes(`title: '${title}'`),
+    ),
+);
+check(
+  'footer links the in-development and flagship products',
+  [
+    '/mid-market/agentic-system',
+    '/mid-market/customer-ai-team',
+    '/mid-market/growth-ai-team',
+    '/agent-os',
+    '/enterprise',
+    '/enterprise/argus',
+  ].every((href) => footerSrc.includes(`href: '${href}'`)),
+);
+check(
+  'footer keeps EN twins of the in-development links',
+  [
+    '/en/mid-market/agentic-system',
+    '/en/mid-market/customer-ai-team',
+    '/en/mid-market/growth-ai-team',
+    '/en/enterprise/argus',
+  ].every((href) => footerSrc.includes(`href: '${href}'`)),
+);
+// Подгруппы («Отрасли», «Ресурсы») держат ссылки, которым не хватило места в
+// четырёх колонках меню, и рендерятся отдельным блоком, а не пятой колонкой.
+check(
+  'footer renders subgroup headings',
+  footerSrc.includes('subgroup?: string') && footerSrc.includes('linkBlocks(column.links)'),
+);
 // Контракт нового подвала: статус-ссылка на healthcheck, обязательные
 // юридические страницы, RU/EN-переключатель и брендовые иконки соцсетей.
 check(
@@ -541,6 +641,12 @@ const PUBLIC_PAGES = [
   // 'app/robots/page.tsx',
   'app/voice/page.tsx',
   'app/web/page.tsx',
+  // Заглушки «В разработке»: шапка и подвал у них те же, что у остальных
+  // публичных страниц (components/in-development.tsx — только контент).
+  'app/mid-market/agentic-system/page.tsx',
+  'app/mid-market/customer-ai-team/page.tsx',
+  'app/mid-market/growth-ai-team/page.tsx',
+  'app/enterprise/argus/page.tsx',
   'components/auth/auth-screen.tsx',
   'components/docs/DocsBrowser.tsx',
   'components/design/design-shell.tsx',
@@ -558,6 +664,12 @@ const PUBLIC_PAGES = [
   'app/en/voice/page.tsx',
   'app/en/privacy/page.tsx',
   'app/en/web/page.tsx',
+  // EN-двойники заглушек «В разработке»: у /en нет общего layout, поэтому
+  // каждая страница рендерит шапку и подвал сама.
+  'app/en/mid-market/agentic-system/page.tsx',
+  'app/en/mid-market/customer-ai-team/page.tsx',
+  'app/en/mid-market/growth-ai-team/page.tsx',
+  'app/en/enterprise/argus/page.tsx',
   // Грузинским страницам шапку даёт layout, а не каждая страница.
   'app/ka/layout.tsx',
 ];

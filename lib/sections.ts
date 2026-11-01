@@ -71,6 +71,18 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // EN логотип терял бы название раздела.
   ['/en/enterprise', { label: 'enterprise', tone: 'light' }],
   ['/enterprise', { label: 'enterprise', tone: 'light' }],
+  // A.R.G.U.S. — заглушка «В разработке» внутри /enterprise (lib/dev-pages.ts).
+  // Подпись отдельная, а не унаследованная «enterprise»: страница
+  // самостоятельная, и в логотипе должно быть видно, куда вы попали. Правило
+  // «самый длинный совпавший префикс» выбирает эти строки вместо /enterprise.
+  ['/en/enterprise/argus', { label: 'argus', tone: 'light' }],
+  ['/enterprise/argus', { label: 'argus', tone: 'light' }],
+  // Заглушки среднего бизнеса: три страницы «В разработке» из
+  // lib/dev-pages.ts. Подпись — «mid-market», а не название продукта: продукта
+  // ещё нет, а раздел уже есть. EN-двойники подписаны так же, как у остальных
+  // пар, иначе при переходе на английский раздел терялся бы в логотипе.
+  ['/en/mid-market', { label: 'mid-market', tone: 'light' }],
+  ['/mid-market', { label: 'mid-market', tone: 'light' }],
   // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
   // Enterprise). Пара RU ↔ EN: подпись в логотипе одинаковая, иначе на
   // /en/solutions раздел терялся бы и шапка показывала только бренд.

@@ -38,6 +38,15 @@ const EN_PAGES = [
   'app/en/agentic/page.tsx',
   'app/en/agent-os/page.tsx',
   'app/en/enterprise/page.tsx',
+  // /en/mid-market/* и /en/enterprise/argus — заглушки «В разработке»
+  // (lib/dev-pages.ts): полноценные EN-страницы с шапкой, подвалом и hreflang,
+  // но noindex, пока не станут настоящими лендингами. Русские двойники —
+  // app/mid-market/* и app/enterprise/argus, их существование и noindex
+  // сторожит tests/site-header.test.mts.
+  'app/en/mid-market/agentic-system/page.tsx',
+  'app/en/mid-market/customer-ai-team/page.tsx',
+  'app/en/mid-market/growth-ai-team/page.tsx',
+  'app/en/enterprise/argus/page.tsx',
   // /en/solutions — EN-хаб решений. Заменил /en/system: старая страница теперь
   // noindex-заглушка на /en/solutions/ и в контракт английских страниц не входит.
   'app/en/solutions/page.tsx',

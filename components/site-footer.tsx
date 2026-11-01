@@ -14,6 +14,13 @@ interface FooterLink {
   href: string;
   /** Внешняя ссылка (например, Telegram): target=_blank + rel. */
   external?: boolean;
+  /**
+   * Заголовок подгруппы внутри колонки: печатается перед этой ссылкой и
+   * открывает новый блок списка. Так «Отрасли» и «Ресурсы» остаются в подвале,
+   * не требуя пятой и шестой колонки в сетке 4× — та же механика, что у меню
+   * (components/site-menu.tsx → linkBlocks).
+   */
+  subgroup?: string;
 }
 
 interface FooterColumn {
@@ -24,28 +31,26 @@ interface FooterColumn {
 /**
  * Четыре навигационные колонки подвала.
  *
- * Колонки повторяют логику бургер-меню (lib/header-nav.ts), а не прежнюю смесь
- * «продукт + размер»:
+ * Колонки повторяют структуру меню (lib/header-nav.ts) — размер бизнеса плюс
+ * «Компания», а не прежняя смесь «Решения + Продукты»:
  *
- *  1. «Решения» — офферная лестница по размеру бизнеса: SMB → /solutions,
- *     Mid-market → /agent-os, Enterprise → /enterprise. Адреса и порядок
- *     совпадают с data/offers.ts (OFFER_LADDER) и с первой колонкой меню,
- *     поэтому подвал, меню и прайс не расходятся.
- *  2. «Продукты» — что продаём: консьерж, агенты, Agentic AI, голосовой AI,
- *     цены. Размеры бизнеса сюда не возвращаем: «Enterprise» здесь стоял,
- *     хотя это уровень лестницы, а не инструмент.
- *  3. «Отрасли» — вход по вертикалям (стоматологии, отели, недвижимость,
- *     магазины, юристы). Пока индексируемых /solutions/* нет, ведём на живые
- *     демо; когда появятся посадочные, меняется только href.
- *  4. «Компания» — ресурсы и обязательные документы в одной колонке: отдельная
- *     «Ресурсы» давала пятую колонку, а она на 1024–1100px сжимает столбцы до
- *     ~99px и ломает длинные юридические подписи.
+ *  1. «Малый бизнес» — продукты SMB и подгруппа «Отрасли» с нишевыми демо:
+ *     пять вертикалей остаются в подвале, потому что это вход для поисковых
+ *     запросов «AI-консьерж для стоматологии / отеля», а отдельной пятой
+ *     колонкой они сжали бы остальные до обрезки подписей.
+ *  2. «Средний бизнес» — три заглушки «В разработке» (lib/dev-pages.ts):
+ *     страницы существуют и ведут в /contact, а не в 404.
+ *  3. «Крупный бизнес» — Agent OS, Custom Architecture (/enterprise) и
+ *     A.R.G.U.S. (/enterprise/argus).
+ *  4. «Компания» — ресурсы и обязательные документы в одной колонке плюс
+ *     подгруппа «Ресурсы»: /pricing, /agentic и юридические страницы из меню
+ *     ушли, но из подвала не пропадают — здесь их единственный общий вход.
  *
  * Английская версия собирается из своих колонок, а не переводом меню на месте:
  * в EN-подвале не может быть ссылки на русскую страницу, иначе клиент с запада
- * попадает в текст, которого не понимает. Поэтому «Решения» для EN ведут на
- * английские лендинги, а «Отрасли» — на английские разборы по нишам (демо для
- * трёх ниш пока общие: их локализация — отдельная задача).
+ * попадает в текст, которого не понимает. Поэтому «Industries» для EN ведут на
+ * английские разборы по нишам, а демо для трёх ниш пока русские — та же
+ * осознанная оговорка, что и в меню (ярлыки переведены, локализация отдельно).
  *
  * Статус систем в колонку «Компания» не дублируется: он живёт в нижней панели
  * ссылкой на /api/health — как у Supabase и как просил заказчик.
@@ -53,61 +58,59 @@ interface FooterColumn {
 const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
   ru: [
     {
-      // «Решения» — офферная лестница по размеру бизнеса, а не список
-      // продуктов: SMB не знает, чем «Консьерж» отличается от «Agent OS», но
-      // знает свой размер. Порядок и адреса совпадают с data/offers.ts и с
-      // первой колонкой бургер-меню, поэтому подвал не расходится с меню.
-      title: 'Решения',
+      // «Малый бизнес» — продукты SMB плюс подгруппа «Отрасли». Ниши остаются
+      // здесь, а не отдельной колонкой: пять вертикалей — это вход для SMB, а
+      // пятая колонка на 1024–1100px сжала бы остальные до обрезки подписей.
+      // Ссылки на демо живые (сами демо показывают продукт), индексируемых
+      // посадочных /solutions/* пока нет — когда появятся, меняется только href.
+      title: 'Малый бизнес',
       links: [
-        // SMB ведёт на хаб /solutions: это и есть покупка первого уровня.
-        // (/system больше не лендинг, а 301-редирект сюда.)
-        { label: 'Малый бизнес (SMB)', href: '/solutions' },
-        // Agent OS — средний сегмент, а не Enterprise: так он подписан на
-        // хабе решений и в офферной лестнице.
-        { label: 'Средний бизнес (Mid-market)', href: '/agent-os' },
-        // /enterprise — отдельный high-ticket лендинг с EN-парой /en/enterprise.
-        { label: 'Крупный бизнес (Enterprise)', href: '/enterprise' },
-      ],
-    },
-    {
-      // «Продукты» — только инструменты. Размеры бизнеса живут выше, в
-      // «Решениях»: раньше «Enterprise» стоял здесь, хотя это уровень
-      // офферной лестницы, а не продукт.
-      title: 'Продукты',
-      links: [
-        // «Консьерж» ведёт на отдельный сайт продукта (/concierge), а не на
+        // «AI Консьерж» ведёт на отдельный сайт продукта (/concierge), а не на
         // главную студии: бренд mono. и продукт AI Concierge разделены.
         { label: 'AI Консьерж', href: '/concierge' },
-        { label: 'Агенты', href: '/agents' },
-        // /agentic — кампанийный лендинг Agentic AI; ярлык не дублирует «Агенты».
-        { label: 'Agentic AI', href: '/agentic' },
         { label: 'Голосовой AI', href: '/voice' },
-        { label: 'Цены', href: '/pricing' },
-      ],
-    },
-    {
-      // «Отрасли» — вход для поисковых запросов «AI-консьерж для стоматологии /
-      // отеля». Пока индексируемых /solutions/* нет, ведём на живые демо (они
-      // noindex, но показывают продукт). Когда появятся посадочные страницы,
-      // меняется только href, структура остаётся.
-      title: 'Отрасли',
-      links: [
-        { label: 'Для стоматологий', href: '/demo/dental-house/' },
+        { label: 'Agents', href: '/agents' },
+        // Подгруппа «Отрасли»: тот же вход для поисковых запросов «AI-консьерж
+        // для стоматологии / отеля», что и раньше, но внутри колонки SMB.
+        { subgroup: 'Отрасли', label: 'Для стоматологий', href: '/demo/dental-house/' },
         { label: 'Для отелей', href: '/demo/hotel/' },
         // Новые ниши под средний бизнес: отдельные JSON-конфиги в
         // content/demos, один шаблон app/demo/[niche] и живой демо-лендинг.
         { label: 'Для агентств недвижимости', href: '/demo/real-estate/' },
         { label: 'Для интернет-магазинов', href: '/demo/ecommerce/' },
         { label: 'Для юридических фирм', href: '/demo/legal/' },
-        // Витрина демо стоит в этой же колонке: она открывает все ниши сразу.
+        // Витрина демо открывает все ниши сразу и остаётся в этой же группе.
         { label: 'Демо-сайты', href: '/demo/' },
       ],
     },
     {
-      // «Компания» — ресурсы и обязательные документы. Отдельная «Ресурсы»
-      // давала пятую колонку, а она на 1024–1100px сжимает столбцы до ~99px и
-      // ломает длинные юридические подписи. Колонка же сторожит и «Партнёрам»
-      // (tests/affiliate.test.mts), и «Кейсы» (tests/site-header.test.mts).
+      // «Средний бизнес» — три заглушки «В разработке» (lib/dev-pages.ts):
+      // страницы существуют и уводят лид в /contact, поэтому ссылка в подвале
+      // не бьётся в 404, даже пока лендингов нет.
+      title: 'Средний бизнес',
+      links: [
+        { label: 'Агентная система', href: '/mid-market/agentic-system' },
+        { label: 'Customer AI Team', href: '/mid-market/customer-ai-team' },
+        { label: 'Growth AI Team', href: '/mid-market/growth-ai-team' },
+      ],
+    },
+    {
+      // «Крупный бизнес» — Agent OS (флагман), Custom Architecture
+      // (high-ticket лендинг /enterprise) и A.R.G.U.S. (/enterprise/argus).
+      title: 'Крупный бизнес',
+      links: [
+        { label: 'Agent OS', href: '/agent-os' },
+        { label: 'Custom Architecture', href: '/enterprise' },
+        { label: 'A.R.G.U.S.', href: '/enterprise/argus' },
+      ],
+    },
+    {
+      // «Компания» — ресурсы и обязательные документы. Сюда же переехали
+      // ссылки, которым не хватило места в четырёх колонках меню: цены,
+      // Agentic AI и юридические страницы. Подгруппа «Ресурсы» печатает их
+      // отдельным блоком, чтобы длинные юридические подписи не спорили с
+      // названиями разделов. Колонка же сторожит «Партнёрам»
+      // (tests/affiliate.test.mts) и «Кейсы» (tests/site-header.test.mts).
       title: 'Компания',
       links: [
         { label: 'Блог', href: '/blog' },
@@ -119,6 +122,10 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         // Партнёрская программа — рабочий канал привлечения, поэтому строка
         // остаётся в подвале даже при сокращении колонок.
         { label: 'Партнёрам', href: '/partners' },
+        // Подгруппа «Ресурсы»: единственный общий вход к ценам и кампанийному
+        // лендингу Agentic AI — из меню они ушли вместе с колонкой «Продукты».
+        { subgroup: 'Ресурсы', label: 'Цены', href: '/pricing' },
+        { label: 'Agentic AI', href: '/agentic' },
         { label: 'Политика конфиденциальности', href: '/privacy' },
         { label: 'Пользовательское соглашение', href: '/terms' },
       ],
@@ -126,41 +133,18 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
   ],
   en: [
     {
-      // Size ladder, EN mirror of the RU column: the hrefs come from
-      // data/offers.ts (OFFER_LADDER) and match the first menu column, so the
-      // footer cannot drift away from the menu or the price ladder.
-      title: 'Solutions',
-      links: [
-        // SMB buys the /en/solutions hub itself; /en/system is a 301 stub now.
-        { label: 'Small business (SMB)', href: '/en/solutions' },
-        // Agent OS is the mid-market tier, not an enterprise-only product.
-        { label: 'Mid-market', href: '/en/agent-os' },
-        // /en/enterprise is the EN twin of the high-ticket landing.
-        { label: 'Enterprise', href: '/en/enterprise' },
-      ],
-    },
-    {
-      // Tools only: business sizes live in «Solutions» above. «Enterprise» used
-      // to sit here even though it is a ladder tier, not a product.
-      title: 'Products',
+      // Small business — the first size column, mirroring the menu. Industries
+      // stay a subgroup: the niche demos are the SMB entry. The demos for real
+      // estate, stores and law firms are Russian only — the same deliberate
+      // exception the header menu makes (labels translated, localisation
+      // pending). When /en/demo/* appears, only the hrefs change.
+      title: 'Small business',
       links: [
         { label: 'AI concierge', href: '/en/concierge' },
-        { label: 'AI agents', href: '/en/agents' },
-        { label: 'Agentic AI', href: '/en/agentic' },
         { label: 'Voice AI', href: '/en/voice' },
-        { label: 'Pricing', href: '/en/pricing' },
-      ],
-    },
-    {
-      // Английских /solutions/* нет, а русские демо-сайты ломают обещание
-      // языка. Ведём на английские отраслевые разборы — это тот же вход по
-      // запросу «AI receptionist for dental clinic / hotel».
-      title: 'Industries',
-      links: [
-        { label: 'For dental clinics', href: '/en/blog/missed-calls-dental-clinic-ai-receptionist/' },
+        { label: 'AI agents', href: '/en/agents' },
+        { subgroup: 'Industries', label: 'For dental clinics', href: '/en/blog/missed-calls-dental-clinic-ai-receptionist/' },
         { label: 'For hotels', href: '/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/' },
-        // Английских демо для новых ниш пока нет: ярлыки переведены, но сами
-        // страницы русские. Когда появятся /en/demo/*, меняются только href.
         { label: 'For real estate agencies', href: '/demo/real-estate/' },
         { label: 'For online stores', href: '/demo/ecommerce/' },
         { label: 'For law firms', href: '/demo/legal/' },
@@ -169,9 +153,29 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       ],
     },
     {
+      // Mid-market — in-development placeholders (lib/dev-pages.ts): the pages
+      // exist and send the lead to /en/contact instead of a 404.
+      title: 'Mid-market',
+      links: [
+        { label: 'Agentic System', href: '/en/mid-market/agentic-system' },
+        { label: 'Customer AI Team', href: '/en/mid-market/customer-ai-team' },
+        { label: 'Growth AI Team', href: '/en/mid-market/growth-ai-team' },
+      ],
+    },
+    {
+      // Enterprise — the flagship Agent OS, Custom Architecture and A.R.G.U.S.
+      title: 'Enterprise',
+      links: [
+        { label: 'Agent OS', href: '/en/agent-os' },
+        { label: 'Custom Architecture', href: '/en/enterprise' },
+        { label: 'A.R.G.U.S.', href: '/en/enterprise/argus' },
+      ],
+    },
+    {
       // Company + Resources in one column: a separate Resources column would be
       // the fifth one, and five columns squeeze to ~99px on 1024–1100px and
-      // break the long legal labels.
+      // break the long legal labels. The subgroup carries the links the four
+      // menu columns no longer hold (pricing, Agentic AI).
       title: 'Company',
       links: [
         { label: 'Blog', href: '/en/blog' },
@@ -182,6 +186,8 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         // Английская версия условий — app/en/terms/page.tsx: юридически
         // полный перевод, а не заглушка «перевода нет».
         { label: 'Terms of use', href: '/en/terms' },
+        { subgroup: 'Resources', label: 'Pricing', href: '/en/pricing' },
+        { label: 'Agentic AI', href: '/en/agentic' },
       ],
     },
   ],
@@ -233,6 +239,24 @@ const COPY: Record<
     email: 'Send an email',
   },
 };
+
+/**
+ * Делит пункты колонки на блоки по `subgroup`.
+ *
+ * Копия механики меню (components/site-menu.tsx): подгруппа начинает новый блок
+ * с заголовком, ссылки без `subgroup` идут одним блоком без заголовка. Без этого
+ * «Отрасли» и «Ресурсы» пришлось бы выносить в отдельные колонки, а сетка
+ * подвала 4× на 1024–1100px уже сжата до ~99px.
+ */
+function linkBlocks(links: FooterLink[]): Array<{ title?: string; links: FooterLink[] }> {
+  const blocks: Array<{ title?: string; links: FooterLink[] }> = [];
+  for (const link of links) {
+    const last = blocks[blocks.length - 1];
+    if (last && last.title === link.subgroup) last.links.push(link);
+    else blocks.push({ title: link.subgroup, links: [link] });
+  }
+  return blocks;
+}
 
 interface SiteFooterProps {
   /**
@@ -335,26 +359,40 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
                       className="shrink-0 text-agentos-subtle transition-transform duration-200 group-open:rotate-45 lg:hidden"
                     />
                   </summary>
-                  <ul className="mt-3 hidden flex-col gap-2.5 pb-1 group-open:flex sm:mt-4 lg:flex lg:pb-0">
-                    {column.links.map((link) => (
-                      <li key={link.href}>
-                        {link.external ? (
-                          <a
-                            href={link.href}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={LINK_CLASS}
-                          >
-                            {link.label}
-                          </a>
-                        ) : (
-                          <Link href={link.href} className={LINK_CLASS}>
-                            {link.label}
-                          </Link>
-                        )}
-                      </li>
+                  <div className="mt-3 hidden flex-col gap-3 pb-1 group-open:flex sm:mt-4 lg:flex lg:pb-0">
+                    {linkBlocks(column.links).map((block, index) => (
+                      <div
+                        key={block.title ?? `block-${index}`}
+                        className={cn(index > 0 && 'border-t border-agentos-line pt-3')}
+                      >
+                        {block.title ? (
+                          <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-agentos-subtle">
+                            {block.title}
+                          </p>
+                        ) : null}
+                        <ul className={cn('flex flex-col gap-2.5', block.title ? 'mt-2' : 'mt-0')}>
+                          {block.links.map((link) => (
+                            <li key={link.href}>
+                              {link.external ? (
+                                <a
+                                  href={link.href}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className={LINK_CLASS}
+                                >
+                                  {link.label}
+                                </a>
+                              ) : (
+                                <Link href={link.href} className={LINK_CLASS}>
+                                  {link.label}
+                                </Link>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 </details>
               </nav>
             ))}

@@ -16,6 +16,12 @@
  *     туда же, куда и hero-кнопка лендинга.
  *  3. Контекстные ссылки раздела не могут быть битыми: якоря объявлены здесь
  *     рядом с разделом, и их наличие проверяет tests/site-header.test.mts.
+ *  4. Колонки меню — по размеру бизнеса (малый / средний / крупный) плюс
+ *     «Компания»: клиент знает свой размер, а не названия продуктов. Внутри
+ *     колонки стоят продукты этого сегмента. Всё, что не поместилось в четыре
+ *     колонки (/pricing, /agentic, демо, /partners, юридические страницы),
+ *     живёт в подвале — там же, где раньше, и меню от этого не становится
+ *     шестиколоночным.
  */
 import { agentsHomePath, type Lang } from '@/lib/locale';
 import { normalizePath } from '@/lib/sections';
@@ -56,63 +62,58 @@ export const WHATSAPP = 'https://wa.me/995501442150';
 const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
   ru: [
     {
-      // «Решения» — офферная лестница по размеру бизнеса, а не по названиям
-      // продуктов: SMB не знает, чем «Консьерж» отличается от «Agent OS», но
-      // знает свой размер. Три размера — это три уровня лестницы из
-      // data/offers.ts, поэтому адреса повторяют её: SMB → /solutions (хаб,
-      // где SMB-оффер стоит первым; /system больше не лендинг, а редирект),
-      // Mid-Market → /agent-os, Enterprise → /enterprise.
-      title: 'Решения',
+      // «Малый бизнес» — первая колонка нового меню. Раньше размер бизнеса жил
+      // в «Решениях» одной строкой-входом на /solutions, а продукты — отдельной
+      // колонкой «Продукты». Теперь размер — это колонка, и внутри неё стоят
+      // продукты, которые сегмент покупает. SMB покупает готовое (консьерж,
+      // голосовой администратор, агенты), а не «платформу», поэтому здесь
+      // только живые продуктовые страницы. Хаб /solutions из меню ушёл: он
+      // продаёт всю лестницу сразу и остаётся входом с главной и с /concierge.
+      title: 'Малый бизнес',
       links: [
-        { label: 'Малый бизнес', href: '/solutions', badge: 'SMB' },
-        // Agent OS — средний сегмент, а не «Enterprise»: так он подписан на
-        // хабе решений и в офферной лестнице. Выделен как популярный уровень.
-        { label: 'Средний бизнес', href: '/agent-os', badge: 'MID', featured: true },
-        // /enterprise — отдельный high-ticket лендинг. Пара RU ↔ EN:
-        // русская версия на /enterprise, английская на /en/enterprise.
-        { label: 'Крупный бизнес', href: '/enterprise', badge: 'ENT' },
-      ],
-    },
-    {
-      // «Продукты» — только инструменты, как в подвале. Размеры бизнеса живут
-      // выше, в «Решениях»: раньше «Enterprise» стоял здесь, хотя это уровень
-      // лестницы, а не продукт. Колонка повторяет подвал один в один
-      // (components/site-footer.tsx), чтобы меню и подвал не разъезжались.
-      title: 'Продукты',
-      links: [
-        // «Консьерж» — отдельный сайт продукта (/concierge), а не главная
+        // «AI Консьерж» — отдельный сайт продукта (/concierge), а не главная
         // студии: бренд mono. и продукт AI Concierge разделены.
-        { label: 'Консьерж', href: '/concierge' },
-        { label: 'Агенты', href: '/agents' },
-        // /agentic — кампанийный лендинг Agentic AI. RU-версия каноническая,
-        // английская живёт под /en/agentic.
-        { label: 'Agentic AI', href: '/agentic' },
+        { label: 'AI Консьерж', href: '/concierge' },
         // «Голосовой AI» — отдельный продукт для B2B, страница публичная.
         { label: 'Голосовой AI', href: '/voice' },
-        // Цены — главный коммерческий вопрос: страница в меню и подвале.
-        { label: 'Цены', href: '/pricing' },
+        // «Agents» — подпись совпадает с EN-колонкой: структура должна читаться
+        // как одна сетка в обеих локалях, а не как перевод на месте.
+        { label: 'Agents', href: '/agents' },
       ],
     },
     {
-      // «Отрасли» — вход по вертикалям, тот же набор, что в подвале. Ярлыки
-      // короче подвальных («Стоматологии», а не «Для стоматологий»): на
-      // четырёх колонках в полное имя «Для агентств недвижимости» нужно
-      // 232 px, колонка получает ~222 px и текст обрезался бы многоточием.
-      // href'ы ведут на живые демо: индексируемых /solutions/* пока нет.
-      title: 'Отрасли',
+      // «Средний бизнес» — вторая колонка. Все три продукта пока заглушки
+      // «В разработке» (lib/dev-pages.ts → components/in-development.tsx):
+      // ссылки ведут на настоящие страницы с CTA в /contact, а не в 404.
+      // Так меню описывает будущую линейку, а лид всё равно доходит до формы.
+      title: 'Средний бизнес',
       links: [
-        { label: 'Стоматологии', href: '/demo/dental-house/' },
-        { label: 'Отели', href: '/demo/hotel/' },
-        { label: 'Недвижимость', href: '/demo/real-estate/' },
-        { label: 'Интернет-магазины', href: '/demo/ecommerce/' },
-        { label: 'Юристы', href: '/demo/legal/' },
+        { label: 'Агентная система', href: '/mid-market/agentic-system' },
+        { label: 'Customer AI Team', href: '/mid-market/customer-ai-team' },
+        { label: 'Growth AI Team', href: '/mid-market/growth-ai-team' },
       ],
     },
     {
-      // «Компания» — кто мы и обязательные документы; подвал держит тот же
-      // набор. Блок «Работы» остаётся подгруппой: /design, /web и /audit
-      // живут только в этом меню (подвал и шапка на них не ссылаются), а
-      // пятой колонкой они снова сжали бы остальные ниже их подписей.
+      // «Крупный бизнес» — третья колонка. Agent OS остаётся флагманом (у него
+      // ещё и отдельный таб в шапке), Custom Architecture — high-ticket лендинг
+      // /enterprise, A.R.G.U.S. — новая заглушка /enterprise/argus.
+      // data/offers.ts пока называет Agent OS средним уровнем за $5,000: это
+      // расхождение осознанное, прайс и лендинги в этой правке не трогаем —
+      // офферную лестницу чиним отдельно, вместе с позиционированием.
+      title: 'Крупный бизнес',
+      links: [
+        { label: 'Agent OS', href: '/agent-os' },
+        { label: 'Custom Architecture', href: '/enterprise' },
+        { label: 'A.R.G.U.S.', href: '/enterprise/argus' },
+      ],
+    },
+    {
+      // «Компания» — кто мы и обязательные документы. Блок «Работы» остаётся
+      // подгруппой: /design, /web и /audit живут только в этом меню (подвал и
+      // шапка на них не ссылаются), а пятой колонкой они снова сжали бы
+      // остальные ниже их подписей. Подвал повторяет не весь набор, а колонки
+      // по размеру бизнеса: /pricing, /agentic, демо, /partners и юридические
+      // страницы из меню ушли и остались только в подвале.
       title: 'Компания',
       links: [
         { label: 'Обо мне', href: '/about' },
@@ -134,47 +135,38 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
   ],
   en: [
     {
-      // English mirror of the RU column: business size → the offer ladder from
-      // data/offers.ts. Addresses are /en/* only — the English menu must not
-      // send a western visitor into Russian text.
-      title: 'Solutions',
+      // Small business: the first business-size column. The size owns the
+      // column and the products this segment buys live inside it. Business
+      // sizes are no longer a single entry pointing at the /en/solutions hub:
+      // the hub still sells the whole ladder and stays the entry from the home
+      // page and from /en/concierge.
+      title: 'Small business',
       links: [
-        { label: 'Small business', href: '/en/solutions', badge: 'SMB' },
-        // /en/agent-os is the Agent OS pilot, the mid-market tier; the badge
-        // names the size, not the product: the product name is on the landing.
-        { label: 'Mid-market', href: '/en/agent-os', badge: 'MID', featured: true },
-        // /en/enterprise is the EN twin of the high-ticket landing.
-        { label: 'Enterprise', href: '/en/enterprise', badge: 'ENT' },
-      ],
-    },
-    {
-      // Products only, the same split as RU and the footer: business sizes live
-      // in «Solutions» above, and «Enterprise» used to sit here although it is
-      // a ladder tier rather than a product.
-      title: 'Products',
-      links: [
-        { label: 'Concierge', href: '/en/concierge' },
-        { label: 'Agents', href: '/en/agents' },
-        // Английская копия /agentic живёт под /en/agentic.
-        { label: 'Agentic AI', href: '/en/agentic' },
-        // Английская копия /voice — app/en/voice/page.tsx.
+        { label: 'AI Concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice' },
-        // Pricing — та же коммерческая точка, что и «Цены» в RU-меню.
-        { label: 'Pricing', href: '/en/pricing' },
+        { label: 'Agents', href: '/en/agents' },
       ],
     },
     {
-      // Industries: two EN articles plus the shared demos. There is no /en/demo
-      // yet, so the last three hrefs are Russian pages — the same deliberate
-      // exception the footer makes (labels translated, localisation pending).
-      // tests/site-header.test.mts allows exactly /demo/* and nothing else.
-      title: 'Industries',
+      // Mid-market products are placeholders for now (lib/dev-pages.ts): every
+      // href opens a real "in development" page with a contact CTA instead of a
+      // 404, so the menu can describe the upcoming line today.
+      title: 'Mid-market',
       links: [
-        { label: 'For dental clinics', href: '/en/blog/missed-calls-dental-clinic-ai-receptionist/' },
-        { label: 'For hotels', href: '/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/' },
-        { label: 'For real estate agencies', href: '/demo/real-estate/' },
-        { label: 'For online stores', href: '/demo/ecommerce/' },
-        { label: 'For law firms', href: '/demo/legal/' },
+        { label: 'Agentic System', href: '/en/mid-market/agentic-system' },
+        { label: 'Customer AI Team', href: '/en/mid-market/customer-ai-team' },
+        { label: 'Growth AI Team', href: '/en/mid-market/growth-ai-team' },
+      ],
+    },
+    {
+      // Enterprise: Agent OS stays the flagship (and keeps its own header tab),
+      // Custom Architecture is the EN twin of /enterprise, A.R.G.U.S. is the
+      // new /en/enterprise/argus placeholder.
+      title: 'Enterprise',
+      links: [
+        { label: 'Agent OS', href: '/en/agent-os' },
+        { label: 'Custom Architecture', href: '/en/enterprise' },
+        { label: 'A.R.G.U.S.', href: '/en/enterprise/argus' },
       ],
     },
     {
