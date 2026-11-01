@@ -32,16 +32,16 @@ interface FooterColumn {
  *
  *  1. «Продукты» — семь продуктов по лестнице офферов (`data/offers.ts`):
  *     SMB (консьерж, голосовой AI, клиентский поток), средний бизнес (агентная
- *     система), enterprise (Agent OS, Custom Architecture) и AI Audience.
- *     AI Audience стоит здесь один раз: раньше он повторялся в трёх колонках и
- *     читался как три разных продукта.
+ *     система), enterprise (Agent OS, Custom Architecture) и AI Audience, плюс
+ *     кампанийный лендинг Agentic AI: `/agentic` ушёл из меню, поэтому подвал —
+ *     его единственный общий вход. AI Audience стоит здесь один раз: раньше он
+ *     повторялся в трёх колонках и читался как три разных продукта.
  *  2. «Отрасли» — нишевые демо и витрина `/demo/`: вход для поисковых запросов
  *     «AI-консьерж для стоматологии / отеля».
- *  3. «Компания» — о студии, кейсы, блог, контакт и партнёрская программа
- *     (`/partners`, `tests/affiliate.test.mts`).
- *  4. «Ресурсы» — цены, кампанийный лендинг Agentic AI и обязательные
- *     юридические документы: `/pricing` и `/agentic` ушли из меню, поэтому
- *     подвал — их единственный общий вход.
+ *  3. «Компания» — о студии, кейсы, блог, контакт, партнёрская программа
+ *     (`/partners`, `tests/affiliate.test.mts`) и цены: `/pricing` тоже ушёл из
+ *     меню, поэтому подвал — его единственный общий вход.
+ *  4. «Ресурсы» — только обязательные юридические документы: Privacy и Terms.
  *
  * Английская версия собирается из своих колонок, а не переводом меню на месте:
  * в EN-подвале не может быть ссылки на русскую страницу. Исключение — демо
@@ -67,6 +67,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Agent OS', href: '/agent-os' },
         { label: 'Custom Architecture', href: '/enterprise' },
         { label: 'AI Audience', href: '/ai-audience' },
+        { label: 'Agentic AI', href: '/agentic' },
       ],
     },
     {
@@ -93,15 +94,14 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Блог', href: '/blog' },
         { label: 'Контакты', href: TELEGRAM, external: true },
         { label: 'Партнёрам', href: '/partners' },
+        { label: 'Цены', href: '/pricing' },
       ],
     },
     {
-      // Цены и Agentic AI — единственный общий вход после того, как они ушли из
-      // меню; юридические документы обязательны в подвале.
+      // Только юридические документы: цены живут в «Компании», Agentic AI — в
+      // «Продуктах».
       title: 'Ресурсы',
       links: [
-        { label: 'Цены', href: '/pricing' },
-        { label: 'Agentic AI', href: '/agentic' },
         { label: 'Политика конфиденциальности', href: '/privacy' },
         { label: 'Пользовательское соглашение', href: '/terms' },
       ],
@@ -109,8 +109,9 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
   ],
   en: [
     {
-      // Products: the same seven products as RU, ordered down the offer ladder.
-      // AI Audience appears once for the same reason: one product, one entry.
+      // Products: the same products as RU, ordered down the offer ladder, plus
+      // the Agentic AI campaign landing. AI Audience appears once for the same
+      // reason: one product, one entry.
       title: 'Products',
       links: [
         { label: 'AI concierge', href: '/en/concierge' },
@@ -120,6 +121,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Agent OS', href: '/en/agent-os' },
         { label: 'Custom Architecture', href: '/en/enterprise' },
         { label: 'AI Audience', href: '/en/ai-audience' },
+        { label: 'Agentic AI', href: '/en/agentic' },
       ],
     },
     {
@@ -137,22 +139,22 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
     },
     {
       // Company. There is no /en/partners page yet, so the English footer keeps
-      // four links; the affiliate programme lives on the RU footer.
+      // the affiliate programme off its list; pricing lives here because it left
+      // the menu and the footer is its only shared entry point.
       title: 'Company',
       links: [
         { label: 'About', href: '/en/about' },
         { label: 'Cases', href: '/en/cases' },
         { label: 'Blog', href: '/en/blog' },
         { label: 'Contact', href: TELEGRAM, external: true },
+        { label: 'Pricing', href: '/en/pricing' },
       ],
     },
     {
-      // Resources: pricing, the Agentic AI landing and the full English legal
-      // copies — not stubs.
+      // Resources: only the legal documents. Pricing moved to Company and the
+      // Agentic AI landing moved to Products.
       title: 'Resources',
       links: [
-        { label: 'Pricing', href: '/en/pricing' },
-        { label: 'Agentic AI', href: '/en/agentic' },
         { label: 'Privacy policy', href: '/en/privacy' },
         { label: 'Terms of use', href: '/en/terms' },
       ],

@@ -656,6 +656,39 @@ check(
       footerSrc.includes(`title: '${title}'`),
     ),
 );
+/** Текст одной колонки: от её title до title следующей колонки. */
+const footerColumn = (title: string) => {
+  const start = footerSrc.indexOf(`title: '${title}'`);
+  if (start === -1) return '';
+  const next = footerSrc.indexOf("title: '", start + 1);
+  return footerSrc.slice(start, next === -1 ? undefined : next);
+};
+// С 2026-11-01 «Цены» переехали в «Компанию», а Agentic AI — в «Продукты»:
+// «Ресурсы» отвечают только за юридические документы. Проверяем именно
+// колонку, а не наличие href в файле, иначе переезд можно откатить незаметно.
+check(
+  'footer puts pricing in the company column',
+  footerColumn('Компания').includes("href: '/pricing'") &&
+    footerColumn('Company').includes("href: '/en/pricing'"),
+);
+check(
+  'footer puts Agentic AI in the products column',
+  footerColumn('Продукты').includes("href: '/agentic'") &&
+    footerColumn('Products').includes("href: '/en/agentic'"),
+);
+check(
+  'footer resources column is legal-only',
+  ['Ресурсы', 'Resources'].every((title) => {
+    const block = footerColumn(title);
+    return (
+      block.includes('/privacy') &&
+      block.includes('/terms') &&
+      !block.includes('/pricing') &&
+      !block.includes('/agentic') &&
+      (block.match(/href: '/g) ?? []).length === 2
+    );
+  }),
+);
 check(
   'footer links the products and flagship pages',
   [
