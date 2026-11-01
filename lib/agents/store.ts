@@ -1933,9 +1933,9 @@ export async function createActionDraft(input: CreateActionDraftInput): Promise<
   return draft;
 }
 
-/** Последние черновики, свежие сверху; фильтр по статусу — для очереди. */
+/** Последние черновики, свежие сверху; фильтр по статусу и аккаунту — для очереди. */
 export async function listActionDrafts(
-  options: { status?: ActionStatus; limit?: number } = {},
+  options: { status?: ActionStatus; accountId?: string; limit?: number } = {},
 ): Promise<AgentDraft[]> {
   const safeLimit = Math.min(Math.max(options.limit ?? ACTION_QUEUE_READ_LIMIT, 1), ACTION_QUEUE_READ_LIMIT);
 
@@ -1948,6 +1948,9 @@ export async function listActionDrafts(
       .order('created_at', { ascending: false })
       .limit(safeLimit);
     if (options.status) query = query.eq('status', options.status);
+    // Кабинет читает только свои черновики. Фильтр в БД, а не после чтения:
+    // иначе лимит строк мог вытеснить черновик клиента чужими записями.
+    if (options.accountId) query = query.eq('account_id', options.accountId);
     const { data, error } = await query;
     if (error) throw new Error(`action queue read failed: ${error.message}`);
     return ((data || []) as ActionQueueRow[])
@@ -1959,6 +1962,7 @@ export async function listActionDrafts(
     .filter(isFileActionDraft)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .filter((draft) => !options.status || draft.status === options.status)
+    .filter((draft) => !options.accountId || draft.accountId === options.accountId)
     .slice(0, safeLimit);
 }
 

@@ -28,16 +28,45 @@ const KEY_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 export type AccountPlan = 'free' | 'start' | 'growth' | 'enterprise';
 
 /**
+ * Сегмент кабинета. Это ось **опыта**, а не оплаты: SMB-клиент видит
+ * операционные вкладки, Mid-Market — агентов и одобрения, Enterprise — ещё и
+ * контроль контура. Хранится в `accounts.dashboard_tier` (миграция 054),
+ * пустое значение выводится из тарифа.
+ */
+export type DashboardTier = 'smb' | 'mid' | 'enterprise';
+
+export const DASHBOARD_TIERS: readonly DashboardTier[] = ['smb', 'mid', 'enterprise'];
+
+/**
  * Enterprise-тариф — единственный, который включает Control Plane.
  *
- * Отдельная функция, а не сравнение `plan === 'enterprise'` по месту: режим
- * кабинета (сайдбар, стартовая вкладка, монтирование консоли) читают и
- * серверный снимок, и dev-переключатель, и оба обязаны понимать «enterprise»
- * одинаково. `unknown` в аргументе — на случай старых записей и мок-стора, где
- * поле могло не дойти: любой чужой тариф трактуется как SMB, а не как enterprise.
+ * Оставлено для обратной совместимости: тариф и сегмент больше не одно и то
+ * же, режим кабинета читает `dashboardTierOf`. `unknown` в аргументе — на
+ * случай старых записей и мок-стора: любой чужой тариф трактуется как SMB.
  */
 export function isEnterprisePlan(plan: AccountPlan | string | null | undefined): boolean {
   return plan === 'enterprise';
+}
+
+/** Валидатор для серверных входов (админка, SQL-строки): чужое значение — не сегмент. */
+export function isDashboardTier(value: unknown): value is DashboardTier {
+  return value === 'smb' || value === 'mid' || value === 'enterprise';
+}
+
+/**
+ * Сегмент кабинета: явная колонка важнее тарифа.
+ *
+ * Пустая/неизвестная колонка — не ошибка: записи до миграции 054 и файловый
+ * стор её не имеют. Тогда работает прежнее правило «enterprise → enterprise,
+ * остальное → SMB», поэтому деплой не требует выполнения миграции. Mid-Market
+ * без явной колонки не выводится: угадывать сегмент по сумме платежа нельзя.
+ */
+export function dashboardTierOf(
+  stored: unknown,
+  plan: AccountPlan | string | null | undefined,
+): DashboardTier {
+  if (isDashboardTier(stored)) return stored;
+  return isEnterprisePlan(plan) ? 'enterprise' : 'smb';
 }
 
 /**
@@ -74,6 +103,11 @@ export interface Account {
   /** База знаний, на которую опирается виджет. */
   knowledge: string;
   plan: AccountPlan;
+  /**
+   * Сегмент кабинета (миграция 054). `undefined` — колонки ещё нет или клиент
+   * её не заполнял: сегмент выводится из тарифа через `dashboardTierOf`.
+   */
+  dashboardTier?: DashboardTier;
   /**
    * Роль аккаунта (миграция 022). `undefined` — колонка ещё не создана или
    * запись прочитана старым стором; для UI это `user`.

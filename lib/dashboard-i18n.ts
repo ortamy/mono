@@ -49,6 +49,9 @@ export interface DashboardMessages {
     'control-plane': string;
     agents: string;
     projects: string;
+    /** Mid-Market-навигация: одобрения и результаты автоматизации. */
+    approvals: string;
+    outcomes: string;
     setupWizard: string;
     support: string;
     backToSite: string;
@@ -82,6 +85,10 @@ export interface DashboardMessages {
     /** Dev-переключатель тарифа: видимая метка и пункт «вернуть тариф аккаунта». */
     simPlanLabel: string;
     simPlanAccount: string;
+    /** Названия сегментов в dev-переключателе. */
+    simPlanSmb: string;
+    simPlanMid: string;
+    simPlanEnterprise: string;
   };
   /** Описание активной вкладки (заголовок берётся из nav). */
   tabs: {
@@ -94,6 +101,9 @@ export interface DashboardMessages {
     'control-plane': string;
     agents: string;
     projects: string;
+    /** Mid-Market: очередь одобрений и результаты автоматизации. */
+    approvals: string;
+    outcomes: string;
   };
   /** Пустые состояния вкладок. */
   empty: {
@@ -118,6 +128,20 @@ export interface DashboardMessages {
     monthLabel: string;
     dialogsThisMonth: string;
     leadsCollected: string;
+    /** SMB-обзор: реальные записи, спасённые диалоги и качество ответов. */
+    bookingsThisMonth: string;
+    bookingsUpcoming: (count: number) => string;
+    savedHandoffs: string;
+    savedHandoffsHint: (shown: number) => string;
+    feedbackLabel: string;
+    feedbackValue: (up: number, total: number) => string;
+    feedbackNone: string;
+    /** SMB: доля заявок от диалогов за 30 дней. */
+    leadsFromDialogs: (pct: number) => string;
+    metricsLoading: string;
+    metricsError: string;
+    metricsRetry: string;
+    chartAria: string;
     unlimitedByPlan: string;
     limitExhausted: string;
     remainingOf: (remaining: number, limit: number) => string;
@@ -532,6 +556,8 @@ export interface DashboardMessages {
       };
     };
     overview: {
+      /** Описание вкладки в шапке: общее `tabs.overview` — про консьержа. */
+      description: string;
       metrics: {
         tasks: string;
         approvals: string;
@@ -572,6 +598,64 @@ export interface DashboardMessages {
       milestoneDone: string;
     };
   };
+  /**
+   * Mid-Market-кабинет (Agent OS). Отдельно от enterprise: у Mid другой
+   * продукт — очередь одобрений и результаты, а не Control Plane и SLA.
+   */
+  midmarket: {
+    overview: {
+      kicker: string;
+      /** Описание вкладки в шапке: общее `tabs.overview` — про консьержа. */
+      description: string;
+      pendingApprovals: string;
+      activeAgents: string;
+      executed: string;
+      outcomes: string;
+      openApprovals: string;
+      openAgents: string;
+      openOutcomes: string;
+      loading: string;
+      error: string;
+      emptyApprovals: string;
+      hint: string;
+      approvalsBadge: (count: number) => string;
+    };
+    approvals: {
+      title: string;
+      text: string;
+      loading: string;
+      error: string;
+      retry: string;
+      emptyTitle: string;
+      emptyText: string;
+      approve: string;
+      reject: string;
+      approved: string;
+      rejected: string;
+      failed: string;
+      pending: string;
+      agentFallback: string;
+      actions: { send_telegram: string; send_email: string; save_knowledge: string };
+      noText: string;
+    };
+    outcomes: {
+      title: string;
+      text: string;
+      loading: string;
+      error: string;
+      bookings: string;
+      leads: string;
+      dialogs: string;
+      handoffs: string;
+      conversion: string;
+      conversionValue: (pct: number) => string;
+      quality: string;
+      qualityValue: (up: number, total: number) => string;
+      noQuality: string;
+      chartAria: string;
+      footnote: string;
+    };
+  };
   ui: {
     statusActive: string;
   };
@@ -591,6 +675,8 @@ const ru: DashboardMessages = {
     'control-plane': 'Control Plane',
     agents: 'Агенты',
     projects: 'Проекты',
+    approvals: 'Одобрения',
+    outcomes: 'Результаты',
     setupWizard: 'Мастер настройки',
     support: 'Поддержка',
     backToSite: 'На сайт',
@@ -600,7 +686,17 @@ const ru: DashboardMessages = {
     sectionsAria: 'Разделы кабинета',
     sectionsMobileAria: 'Разделы кабинета — мобильные',
     accountFallback: 'Ваша компания',
-    plan: (plan) => `Тариф: ${plan === 'enterprise' ? 'Enterprise' : plan}`,
+    plan: (plan) => {
+      const labels: Record<string, string> = {
+        free: 'Free',
+        start: 'Старт',
+        growth: 'Рост',
+        enterprise: 'Enterprise',
+        smb: 'SMB',
+        mid: 'Mid-Market',
+      };
+      return `Тариф: ${labels[plan] ?? plan}`;
+    },
     footerBrand: 'mono. · кабинет клиента',
     footerSupport: 'Поддержка ↗',
     demoModeTitle: 'Демо-режим витрины.',
@@ -623,6 +719,9 @@ const ru: DashboardMessages = {
     badgeRemaining: (remaining) => `Осталось ${remaining} диалогов`,
     simPlanLabel: 'демо',
     simPlanAccount: 'аккаунт',
+    simPlanSmb: 'SMB',
+    simPlanMid: 'Mid',
+    simPlanEnterprise: 'Enterprise',
   },
   tabs: {
     overview: 'Сводка по AI-консьержу: сколько диалогов он провёл и сколько заявок собрал за месяц.',
@@ -636,6 +735,8 @@ const ru: DashboardMessages = {
     'control-plane': 'Ядро, агенты и очередь одобрений: всё, что делает ваш оркестратор, на одном экране.',
     agents: 'Агенты этого аккаунта: кто они, что делают и как часто запускаются.',
     projects: 'Разработка под вас: этапы, готовность и ежемесячные ретейнеры.',
+    approvals: 'Что агенты предлагают сделать: одобрите или отклоните — до решения ничего не отправляется.',
+    outcomes: 'Что автоматизация поймала за 30 дней: записи, заявки и спасённые диалоги.',
   },
   empty: {
     dialogsTitle: 'Список диалогов пока недоступен',
@@ -666,6 +767,18 @@ const ru: DashboardMessages = {
     monthLabel: 'окт. 2026',
     dialogsThisMonth: 'Диалогов за месяц',
     leadsCollected: 'Лидов собрано',
+    bookingsThisMonth: 'Записей за 30 дней',
+    bookingsUpcoming: (count) => `Ближайших: ${count}`,
+    savedHandoffs: 'Спасённых диалогов',
+    savedHandoffsHint: (shown) => `Передано человеку: ${shown}`,
+    feedbackLabel: 'Оценка ответов',
+    feedbackValue: (up, total) => `${up} из ${total} 👍`,
+    feedbackNone: 'Оценок пока нет',
+    leadsFromDialogs: (pct) => `${pct}% от диалогов`,
+    metricsLoading: 'Загружаем цифры…',
+    metricsError: 'Не удалось загрузить цифры — обновите страницу.',
+    metricsRetry: 'Повторить',
+    chartAria: 'Диалоги по дням за 30 дней',
     unlimitedByPlan: 'Безлимит по тарифу',
     limitExhausted: 'Лимит исчерпан',
     remainingOf: (remaining, limit) => `Осталось ${remaining} из ${limit}`,
@@ -1204,6 +1317,8 @@ const ru: DashboardMessages = {
       },
     },
     overview: {
+      description:
+        'Метрики контура, агенты и очередь одобрений: сводка по вашему Enterprise-кабинету.',
       metrics: {
         tasks: 'Задач сегодня',
         approvals: 'Ждут одобрения',
@@ -1261,6 +1376,65 @@ const ru: DashboardMessages = {
       milestoneDone: 'Веха пройдена',
     },
   },
+  midmarket: {
+    overview: {
+      kicker: 'Agent OS',
+      description:
+        'Очередь одобрений, работа агентов и то, что автоматизация поймала за 30 дней — только по вашему аккаунту.',
+      pendingApprovals: 'Ждут одобрения',
+      activeAgents: 'Агенты в работе',
+      executed: 'Действий выполнено за 30 дней',
+      outcomes: 'Поймано записей и заявок',
+      openApprovals: 'Открыть одобрения',
+      openAgents: 'К агентам',
+      openOutcomes: 'Результаты',
+      loading: 'Загружаем сводку…',
+      error: 'Не удалось загрузить сводку. Обновите страницу.',
+      emptyApprovals: 'Очередь пуста — агенты не ждут решения.',
+      hint: 'Одобрения и результаты — только по вашему аккаунту; агенты — общий ростер платформы.',
+      approvalsBadge: (count) => `Ждут ${count}`,
+    },
+    approvals: {
+      title: 'Одобрения агентов',
+      text: 'Агент предлагает действие, вы подтверждаете. До одобрения ничего не отправляется.',
+      loading: 'Загружаем очередь…',
+      error: 'Не удалось загрузить очередь.',
+      retry: 'Повторить',
+      emptyTitle: 'Очередь пуста',
+      emptyText: 'Когда агент подготовит сообщение или правку базы знаний, черновик появится здесь.',
+      approve: 'Одобрить',
+      reject: 'Отклонить',
+      approved: 'Одобрено',
+      rejected: 'Отклонено',
+      failed: 'Не удалось выполнить действие',
+      pending: 'ждёт',
+      agentFallback: 'Агент',
+      actions: {
+        send_telegram: 'Сообщение в Telegram',
+        send_email: 'Письмо',
+        save_knowledge: 'Обновление базы знаний',
+      },
+      noText: 'Без текста',
+    },
+    outcomes: {
+      title: 'Результаты автоматизации',
+      text: 'За последние 30 дней: что поймал консьерж и сколько диалогов спасено.',
+      loading: 'Считаем результаты…',
+      error: 'Не удалось загрузить результаты.',
+      bookings: 'Записей',
+      leads: 'Заявок',
+      dialogs: 'Диалогов',
+      handoffs: 'Спасённых диалогов',
+      conversion: 'Заявки из диалогов',
+      conversionValue: (pct) => `${pct}% от диалогов`,
+      quality: 'Оценка ответов',
+      qualityValue: (up, total) => `${up} из ${total} 👍`,
+      noQuality: 'Оценок пока нет',
+      chartAria: 'Диалоги по дням за 30 дней',
+      footnote:
+        'Данные из вашего аккаунта. «Спасённый диалог» — сессия, где агент передал вопрос человеку и клиент записался.',
+    },
+  },
   ui: {
     statusActive: 'Активен',
   },
@@ -1280,6 +1454,8 @@ const en: DashboardMessages = {
     'control-plane': 'Control Plane',
     agents: 'Agents',
     projects: 'Projects',
+    approvals: 'Approvals',
+    outcomes: 'Outcomes',
     setupWizard: 'Setup wizard',
     support: 'Support',
     backToSite: 'Back to site',
@@ -1289,7 +1465,17 @@ const en: DashboardMessages = {
     sectionsAria: 'Dashboard sections',
     sectionsMobileAria: 'Dashboard sections — mobile',
     accountFallback: 'Your company',
-    plan: (plan) => `Plan: ${plan === 'enterprise' ? 'Enterprise' : plan}`,
+    plan: (plan) => {
+      const labels: Record<string, string> = {
+        free: 'Free',
+        start: 'Starter',
+        growth: 'Growth',
+        enterprise: 'Enterprise',
+        smb: 'SMB',
+        mid: 'Mid-Market',
+      };
+      return `Plan: ${labels[plan] ?? plan}`;
+    },
     footerBrand: 'mono. · client dashboard',
     footerSupport: 'Support ↗',
     demoModeTitle: 'Showcase demo mode.',
@@ -1312,6 +1498,9 @@ const en: DashboardMessages = {
     badgeRemaining: (remaining) => `${remaining} conversations left`,
     simPlanLabel: 'dev',
     simPlanAccount: 'account',
+    simPlanSmb: 'SMB',
+    simPlanMid: 'Mid',
+    simPlanEnterprise: 'Enterprise',
   },
   tabs: {
     overview: 'How the AI concierge is doing: conversations handled and leads collected this month.',
@@ -1325,6 +1514,8 @@ const en: DashboardMessages = {
     'control-plane': 'Kernel, agents and the approval queue: everything your orchestrator does on one screen.',
     agents: 'This account’s agents: who they are, what they do and how often they run.',
     projects: 'Custom development for you: phases, progress and monthly retainers.',
+    approvals: 'What agents propose to do: approve or reject — nothing is sent before your decision.',
+    outcomes: 'What automation caught in the last 30 days: bookings, leads and saved conversations.',
   },
   empty: {
     dialogsTitle: 'The conversation list is not available yet',
@@ -1355,6 +1546,18 @@ const en: DashboardMessages = {
     monthLabel: 'Oct 2026',
     dialogsThisMonth: 'Conversations this month',
     leadsCollected: 'Leads collected',
+    bookingsThisMonth: 'Bookings in 30 days',
+    bookingsUpcoming: (count) => `Upcoming: ${count}`,
+    savedHandoffs: 'Saved conversations',
+    savedHandoffsHint: (shown) => `Handed off: ${shown}`,
+    feedbackLabel: 'Answer rating',
+    feedbackValue: (up, total) => `${up} of ${total} 👍`,
+    feedbackNone: 'No ratings yet',
+    leadsFromDialogs: (pct) => `${pct}% of conversations`,
+    metricsLoading: 'Loading numbers…',
+    metricsError: 'Could not load numbers — refresh the page.',
+    metricsRetry: 'Retry',
+    chartAria: 'Conversations per day over 30 days',
     unlimitedByPlan: 'Unlimited on your plan',
     limitExhausted: 'Limit reached',
     remainingOf: (remaining, limit) => `${remaining} of ${limit} left`,
@@ -1883,6 +2086,8 @@ const en: DashboardMessages = {
       },
     },
     overview: {
+      description:
+        'Control-plane metrics, agents and the approval queue: a summary of your Enterprise dashboard.',
       metrics: {
         tasks: 'Tasks today',
         approvals: 'Awaiting approval',
@@ -1938,6 +2143,65 @@ const en: DashboardMessages = {
       milestone: (days) => `Milestone in ${days} days`,
       nextMilestone: 'Next milestone',
       milestoneDone: 'Milestone reached',
+    },
+  },
+  midmarket: {
+    overview: {
+      kicker: 'Agent OS',
+      description:
+        'Approvals, agent activity and what automation caught in the last 30 days — your account only.',
+      pendingApprovals: 'Awaiting approval',
+      activeAgents: 'Agents at work',
+      executed: 'Actions executed in 30 days',
+      outcomes: 'Bookings and leads captured',
+      openApprovals: 'Open approvals',
+      openAgents: 'View agents',
+      openOutcomes: 'Outcomes',
+      loading: 'Loading the summary…',
+      error: 'Could not load the summary. Refresh the page.',
+      emptyApprovals: 'The queue is empty — no agent is waiting for a decision.',
+      hint: 'Approvals and outcomes are your account only; agents are the shared platform roster.',
+      approvalsBadge: (count) => `${count} waiting`,
+    },
+    approvals: {
+      title: 'Agent approvals',
+      text: 'An agent proposes an action; you confirm. Nothing is sent before approval.',
+      loading: 'Loading the queue…',
+      error: 'Could not load the queue.',
+      retry: 'Retry',
+      emptyTitle: 'The queue is empty',
+      emptyText: 'When an agent drafts a message or a knowledge-base update, it appears here.',
+      approve: 'Approve',
+      reject: 'Reject',
+      approved: 'Approved',
+      rejected: 'Rejected',
+      failed: 'Could not execute the action',
+      pending: 'waiting',
+      agentFallback: 'Agent',
+      actions: {
+        send_telegram: 'Telegram message',
+        send_email: 'Email',
+        save_knowledge: 'Knowledge-base update',
+      },
+      noText: 'No text',
+    },
+    outcomes: {
+      title: 'Automation outcomes',
+      text: 'The last 30 days: what the concierge caught and how many conversations were saved.',
+      loading: 'Counting outcomes…',
+      error: 'Could not load outcomes.',
+      bookings: 'Bookings',
+      leads: 'Leads',
+      dialogs: 'Conversations',
+      handoffs: 'Saved conversations',
+      conversion: 'Leads from conversations',
+      conversionValue: (pct) => `${pct}% of conversations`,
+      quality: 'Answer rating',
+      qualityValue: (up, total) => `${up} of ${total} 👍`,
+      noQuality: 'No ratings yet',
+      chartAria: 'Conversations per day over 30 days',
+      footnote:
+        'Data from your account. A “saved conversation” is a session where the agent handed off to a human and the customer booked.',
     },
   },
   ui: {

@@ -151,6 +151,7 @@ insert into public.applied_migrations (version, name) values
   ('051', '051_system_doctor'),
   ('052', '052_social_strategy_promptbook'),
   ('053', '053_marketing_strategist'),
+  ('054', '054_dashboard_tier'),
   ('055', '055_customer_success_officer')
 on conflict (version) do nothing;
 

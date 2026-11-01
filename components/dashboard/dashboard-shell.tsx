@@ -13,19 +13,23 @@ import {
   MessageSquare,
   Network,
   Settings,
+  ShieldCheck,
   Terminal,
+  TrendingUp,
   Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { DashboardTabId, DashboardViewId } from '@/lib/dashboard-mock';
+import { fallbackTabForTier, startTabForTier, tabIdsForTier } from '@/lib/dashboard-tabs';
 import { cn } from '@/lib/utils';
 import { currentSnapshot, type AuthSnapshot } from '@/lib/accounts/browser';
 import { DEMO_EMAIL } from '@/lib/accounts/demo';
 import {
   FREE_DIALOGS,
-  isEnterprisePlan,
+  dashboardTierOf,
   type AccountPlan,
   type AccountUsage,
+  type DashboardTier,
 } from '@/lib/accounts/types';
 import { LanguageToggle } from '@/components/i18n/language-toggle';
 import ThemeToggle from '@/components/theme-toggle';
@@ -38,6 +42,9 @@ import { EnterpriseOverviewPanel } from './enterprise-overview-panel';
 import { EnterpriseProjectsPanel } from './enterprise-projects-panel';
 import { KnowledgePanel } from './knowledge-panel';
 import { LeadsTable } from './leads-table';
+import { MidMarketApprovalsPanel } from './midmarket-approvals-panel';
+import { MidMarketOutcomesPanel } from './midmarket-outcomes-panel';
+import { MidMarketOverviewPanel } from './midmarket-overview-panel';
 import { RealDialogsPanel } from './real-dialogs-panel';
 import { RealLeadsPanel } from './real-leads-panel';
 import { OverviewPanel } from './overview-panel';
@@ -52,34 +59,22 @@ interface TabDefinition {
 }
 
 /**
- * Вкладки SMB-кабинета: текущий вид без изменений.
- *
- * Подписи и описания живут в словаре (lib/dashboard-i18n.ts), поэтому
- * переключение языка не пересоздаёт навигацию, а просто меняет тексты.
+ * Иконки вкладок. Набор вкладок по сегменту живёт в `lib/dashboard-tabs.ts` —
+ * это правило доступа, его тестируют отдельно; здесь только визуальная опора.
  */
-const SMB_TABS: TabDefinition[] = [
-  { id: 'overview', icon: LayoutDashboard },
-  { id: 'knowledge', icon: BookOpen },
-  { id: 'dialogs', icon: MessageSquare },
-  { id: 'leads', icon: Users },
-  { id: 'integrations', icon: Cable },
-  { id: 'settings', icon: Settings },
-];
-
-/**
- * Вкладки enterprise-кабинета: Control Plane вместо SMB-инструментов.
- *
- * Режим определяется только `plan === 'enterprise'` (lib/accounts/types.ts).
- * Control Plane стоит первым осознанно: это главный экран Enterprise-клиента,
- * а не дополнительная вкладка к консьержу — обзор и настройки общие с SMB.
- */
-const ENTERPRISE_TABS: TabDefinition[] = [
-  { id: 'overview', icon: LayoutDashboard },
-  { id: 'control-plane', icon: Terminal },
-  { id: 'agents', icon: Network },
-  { id: 'projects', icon: FolderKanban },
-  { id: 'settings', icon: Settings },
-];
+const TAB_ICONS: Record<DashboardViewId, LucideIcon> = {
+  overview: LayoutDashboard,
+  knowledge: BookOpen,
+  dialogs: MessageSquare,
+  leads: Users,
+  integrations: Cable,
+  'control-plane': Terminal,
+  agents: Network,
+  projects: FolderKanban,
+  approvals: ShieldCheck,
+  outcomes: TrendingUp,
+  settings: Settings,
+};
 
 const SUPPORT_URL = 'https://t.me/mono_supporty';
 
@@ -97,22 +92,23 @@ const EMPTY_USAGE: AccountUsage = {
  *
  * Один маршрут обслуживает два продукта:
  *
- *   free / start / growth — текущий кабинет: обзор, база знаний, диалоги,
- *                           лиды, интеграции, настройки;
- *   enterprise            — Control Plane, агенты, проекты и ретейнеры.
+ *   free / start / growth — SMB: операционные вкладки консьержа;
+ *   mid                  — Mid-Market: агенты, одобрения и результаты;
+ *   enterprise           — Enterprise: Control Plane вдобавок к остальному.
  *
- * Ветка выбирается по `account.plan`, а не по email или поддомену: тариф —
- * единственный источник правды, и его отдаёт `/api/account/me`. Enterprise-
- * панели не рендерятся в SMB-режиме вовсе (не `hidden`, а отсутствуют в
- * дереве), поэтому консоль физически не попадает в разметку free-аккаунта.
+ * Ветка выбирается по `dashboardTierOf(account.dashboardTier, account.plan)`, а
+ * не по email или поддомену: сегмент — единственный источник правды для
+ * навигации, и его отдаёт `/api/account/me`. Панели чужого сегмента не
+ * рендерятся вовсе (не `hidden`, а отсутствуют в дереве), поэтому консоль
+ * физически не попадает в разметку SMB-аккаунта.
  *
- * В шапке рядом с языком и темой живёт переключатель имитации тарифа
+ * В шапке рядом с языком и темой живёт переключатель имитации сегмента
  * (`dev-plan-toggle.tsx`): он меняет только вид, не аккаунт. Переключатель
- * доступен и в продакшене — им пользуются на демо, чтобы показать обе ветки
+ * доступен и в продакшене — им пользуются на демо, чтобы показать все ветки
  * кабинета на одном аккаунте.
  *
  * Пока снимок аккаунта не получен, кабинет не рисует ни одну из веток: вместо
- * этого показывается скелетон. Иначе `plan` по умолчанию (`free`) сначала
+ * этого показывается скелетон. Иначе сегмент по умолчанию (`smb`) сначала
  * отрисовывал SMB, и enterprise-клиент видел вспышку чужого интерфейса.
  *
  * Настоящие данные живут здесь и передаются панелям пропсами: имя компании,
@@ -128,7 +124,7 @@ export default function DashboardShell({
 }) {
   const { t } = useDashboardI18n();
   // AuthGate уже проверил сессию и получил снимок; берём его как начальное
-  // состояние. Так тариф известен на первом рендере — без повторного запроса
+  // состояние. Так сегмент известен на первом рендере — без повторного запроса
   // и без вспышки SMB-кабинета у enterprise-аккаунта.
   const session = useDashboardSession();
   const [snapshot, setSnapshot] = useState<AuthSnapshot | null>(session);
@@ -136,16 +132,18 @@ export default function DashboardShell({
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [forcedOnboarding, setForcedOnboarding] = useState(false);
 
-  // Имитация тарифа для демо: `null` — режим задаёт аккаунт.
-  const simulatedPlan = useSimulatedPlan();
+  // Имитация сегмента для демо: `null` — сегмент задаёт аккаунт.
+  const simulatedTier = useSimulatedPlan();
 
   const account = snapshot?.account ?? null;
   const usage = snapshot?.usage ?? EMPTY_USAGE;
   const accountPlan: AccountPlan = account?.plan ?? 'free';
-  const plan: AccountPlan = simulatedPlan ?? accountPlan;
-  const enterprise = isEnterprisePlan(plan);
+  const accountTier: DashboardTier = dashboardTierOf(account?.dashboardTier, accountPlan);
+  const tier: DashboardTier = simulatedTier ?? accountTier;
+  const enterprise = tier === 'enterprise';
+  const midmarket = tier === 'mid';
 
-  const tabs = enterprise ? ENTERPRISE_TABS : SMB_TABS;
+  const tabs: TabDefinition[] = tabIdsForTier(tier).map((id) => ({ id, icon: TAB_ICONS[id] }));
 
   /** Свежий снимок аккаунта: после сохранения онбординга кабинет обязан обновиться. */
   const refresh = useCallback(async () => {
@@ -176,29 +174,39 @@ export default function DashboardShell({
   }, [session]);
 
   /**
-   * Какую вкладку показать: выбор пользователя, иначе стартовую для режима.
+   * Какую вкладку показать: выбор пользователя, иначе стартовую для сегмента.
    *
-   * Enterprise по умолчанию открывает Control Plane, а не «Обзор» — это его
-   * главный экран. Глубокие ссылки (/dashboard/settings) сохраняются. Если
-   * выбранная вкладка не существует в текущем режиме (переключили тариф в
-   * dev-режиме или enterprise-клиент открыл /dashboard/integrations), берём
-   * безопасную стартовую вкладку режима, а не пустой экран.
+   * Enterprise по умолчанию открывает Control Plane, Mid и SMB — «Обзор».
+   * Глубокие ссылки (/dashboard/settings) сохраняются. Если выбранная вкладка
+   * не существует в текущем сегменте (переключили имитацию или enterprise-
+   * клиент открыл /dashboard/integrations), берём безопасную стартовую
+   * вкладку сегмента, а не пустой экран.
    */
-  const modeStart: DashboardViewId = enterprise
-    ? initialTab === 'overview'
-      ? 'control-plane'
-      : initialTab
-    : initialTab;
+  const modeStart: DashboardViewId = startTabForTier(tier, initialTab);
   const requestedTab: DashboardViewId = selectedTab ?? modeStart;
-  const fallbackTab: DashboardViewId = enterprise ? 'control-plane' : 'overview';
+  const fallbackTab: DashboardViewId = fallbackTabForTier(tier);
   const activeTab: DashboardViewId = tabs.some((tab) => tab.id === requestedTab) ? requestedTab : fallbackTab;
+
+  /**
+   * Описание вкладки в шапке. «Обзор» у каждого сегмента свой: SMB-текст
+   * говорит про диалоги консьержа, и показывать его Mid/Enterprise-клиенту
+   * значит объяснять продукт не тому покупателю.
+   */
+  const tabDescription =
+    activeTab === 'overview'
+      ? enterprise
+        ? t.enterprise.overview.description
+        : midmarket
+          ? t.midmarket.overview.description
+          : t.tabs.overview
+      : t.tabs[activeTab];
 
   // Моки живут только в демо-аккаунте и только с явной плашкой: показывать
   // Dental House и «Анну Ковалёву» клиенту как его кабинет нельзя (P0-03).
   const demo = account?.email === DEMO_EMAIL;
   // У платного тарифа пробег не ограничен, поэтому «Осталось 0» — ложь:
-  // считаем не остаток, а факт оплаты. Enterprise тоже безлимитный по тарифу.
-  const paid = enterprise || usage.plan !== 'free';
+  // считаем не остаток, а факт оплаты. Mid/Enterprise безлимитны по продукту.
+  const paid = midmarket || enterprise || usage.plan !== 'free';
 
   /**
    * Переход по вкладке из кнопки внутри панели («Настройки виджета» и т.п.).
@@ -263,8 +271,8 @@ export default function DashboardShell({
         onKeyDown={handleTabKeyDown}
         clinicName={account?.clinicName}
         domain={account?.domain}
-        plan={plan}
-        showSetupWizard={!enterprise}
+        plan={accountPlan}
+        showSetupWizard={tier === 'smb'}
         onReplayOnboarding={() => {
           setForcedOnboarding(true);
           setShowOnboarding(true);
@@ -279,7 +287,7 @@ export default function DashboardShell({
               <h1 className="mt-2 text-[26px] font-semibold leading-[1.1] tracking-[-1px] text-agentos-ink sm:text-[32px]">
                 {t.nav[activeTab]}
               </h1>
-              <p className="mt-2 max-w-[560px] text-[14px] leading-[1.6] text-agentos-muted">{t.tabs[activeTab]}</p>
+              <p className="mt-2 max-w-[560px] text-[14px] leading-[1.6] text-agentos-muted">{tabDescription}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {/* Переключатели стоят рядом с состоянием аккаунта, а не в меню:
@@ -293,7 +301,7 @@ export default function DashboardShell({
                 labelLight={t.nav.themeLight}
                 className="h-8 w-8 rounded-control"
               />
-              <DevPlanToggle accountPlan={accountPlan} />
+              <DevPlanToggle accountTier={accountTier} />
               <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
                 <span
                   className={cn('h-1.5 w-1.5 rounded-full', usage.exhausted ? 'bg-agentos-down' : 'bg-agentos-up')}
@@ -350,6 +358,8 @@ export default function DashboardShell({
           >
             {enterprise ? (
               <EnterpriseOverviewPanel account={account} onNavigate={navigate} />
+            ) : midmarket ? (
+              <MidMarketOverviewPanel account={account} onNavigate={navigate} />
             ) : (
               <OverviewPanel
                 onNavigate={navigate}
@@ -397,21 +407,62 @@ export default function DashboardShell({
             </>
           )}
 
-          {/* SMB-панели. База знаний, диалоги, лиды и интеграции остаются ровно
-              такими же, как до появления enterprise-режима: их набор не
-              зависит от enterprise-кода, а лимиты и ключи работают как раньше. */}
-          {!enterprise && (
+          {midmarket && (
             <>
               <div
-                id="panel-knowledge"
+                id="panel-approvals"
                 role="tabpanel"
-                aria-labelledby="tab-knowledge"
+                aria-labelledby="tab-approvals"
                 tabIndex={-1}
-                hidden={activeTab !== 'knowledge'}
+                hidden={activeTab !== 'approvals'}
                 className="outline-none"
               >
-                <KnowledgePanel account={account} onSaved={refresh} />
+                <MidMarketApprovalsPanel />
               </div>
+              <div
+                id="panel-agents"
+                role="tabpanel"
+                aria-labelledby="tab-agents"
+                tabIndex={-1}
+                hidden={activeTab !== 'agents'}
+                className="outline-none"
+              >
+                <EnterpriseAgentsPanel account={account} />
+              </div>
+              <div
+                id="panel-outcomes"
+                role="tabpanel"
+                aria-labelledby="tab-outcomes"
+                tabIndex={-1}
+                hidden={activeTab !== 'outcomes'}
+                className="outline-none"
+              >
+                <MidMarketOutcomesPanel />
+              </div>
+            </>
+          )}
+
+          {/* База знаний нужна и SMB, и Mid: это тот же виджет, просто у
+              Mid-клиента поверх него работает автоматизация. Диалоги, лиды и
+              интеграции пока остаются в SMB-наборе — Mid видит их результаты
+              на «Результатах», а не сырым списком. */}
+          {(tier === 'smb' || midmarket) && (
+            <div
+              id="panel-knowledge"
+              role="tabpanel"
+              aria-labelledby="tab-knowledge"
+              tabIndex={-1}
+              hidden={activeTab !== 'knowledge'}
+              className="outline-none"
+            >
+              <KnowledgePanel account={account} onSaved={refresh} />
+            </div>
+          )}
+
+          {/* SMB-панели. Набор не зависит от Mid/Enterprise-кода: лимиты и
+              ключи работают как раньше. */}
+          {tier === 'smb' && (
+            <>
               <div
                 id="panel-dialogs"
                 role="tabpanel"
@@ -480,7 +531,7 @@ export default function DashboardShell({
       {/* Мастер настройки открывается только кнопкой в меню («Мастер
           настройки») и только в SMB-режиме: это повторный просмотр, а не
           блокирующий онбординг. */}
-      {showOnboarding && !enterprise && (
+      {showOnboarding && tier === 'smb' && (
         <OnboardingFlow
           onComplete={() => {
             setShowOnboarding(false);

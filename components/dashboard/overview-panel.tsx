@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Eye, EyeOff, LifeBuoy, MessageSquare, UserPlus } from 'lucide-react';
+import { ArrowUpRight, Eye, EyeOff, LifeBuoy } from 'lucide-react';
 import { buildInstallSnippet, type DashboardTabId } from '@/lib/dashboard-mock';
 import { FREE_DIALOGS, type Account, type AccountUsage } from '@/lib/accounts/types';
 import { saveAccount } from '@/lib/accounts/browser';
@@ -10,7 +10,8 @@ import { CopyButton } from './copy-button';
 import { FreeTrialCard } from './free-trial-card';
 import { GettingStartedChecklist } from './getting-started-checklist';
 import { InstallGuideDialog } from './install-guide-dialog';
-import { Card, Eyebrow, StatusPill } from './ui';
+import { OutcomeMetricsCard } from './outcome-metrics';
+import { Card, StatusPill } from './ui';
 import { useDashboardI18n } from './i18n';
 
 interface OverviewPanelProps {
@@ -25,55 +26,6 @@ interface OverviewPanelProps {
 }
 
 const SUPPORT_URL = 'https://t.me/mono_supporty';
-
-/** Тонкий график без осей: показывает форму роста, точные цифры стоят рядом. */
-function Sparkline({ values, className }: { values: readonly number[]; className?: string }) {
-  const width = 104;
-  const height = 36;
-  const padding = 2;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-
-  const points = values.map((value, index) => {
-    const x = padding + (index * (width - padding * 2)) / Math.max(values.length - 1, 1);
-    const y = height - padding - ((value - min) / span) * (height - padding * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-  const line = `M${points.join(' L')}`;
-  const area = `${line} L${(width - padding).toFixed(1)},${height} L${padding},${height} Z`;
-  const gradientId = 'dashboard-spark-fill';
-
-  return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      className={cn('h-9 w-[104px] shrink-0 text-agentos-ink', className)}
-      fill="none"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.1" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
-        </linearGradient>
-      </defs>
-      <path d={area} fill={`url(#${gradientId})`} />
-      <path d={line} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** Компактная иконка-плашка рядом с цифрой: визуальная опора метрики. */
-function StatIcon({ children }: { children: ReactNode }) {
-  return (
-    <span
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] border border-agentos-line bg-agentos-bg text-agentos-ink"
-      aria-hidden="true"
-    >
-      {children}
-    </span>
-  );
-}
 
 /** Монограмма из названия компании: первые буквы двух слов. */
 function monogramOf(name: string): string {
@@ -243,84 +195,7 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage, demo = false
           </dl>
         </Card>
 
-        <Card className="flex flex-col">
-          {/* Заголовок только для скринридера: в globals.css есть лендинговое
-              правило h1,h2 { font-size: clamp(38px,5.2vw,70px) }, из-за которого
-              скрытый заголовок раздувался до 70px. Явный размер его перекрывает. */}
-          <h2 className="sr-only text-[15px]">{t.overview.statsSrTitle}</h2>
-          <div className="flex items-center gap-3 border-b border-agentos-line px-5 py-3.5 sm:px-6">
-            <Eyebrow>{t.overview.last30days}</Eyebrow>
-            <div className="ml-auto flex items-center gap-3">
-              {/* На lg карточка узкая (две колонки): график там не помещается и
-                  переносил бы подпись периода на две строки. */}
-              {/* Фейковый график роста — только у демо-аккаунта: у реального
-                  клиента тренда нет, а рисовать вымышленный нельзя. */}
-              {demo ? (
-                <Sparkline
-                  values={[38, 44, 41, 52, 49, 58, 63, 59, 71, 68, 79, 86]}
-                  className="hidden h-7 w-[84px] xl:block"
-                />
-              ) : null}
-              <span className="shrink-0 font-mono text-[11px] text-agentos-subtle">{t.overview.monthLabel}</span>
-            </div>
-          </div>
-
-          {/* Метрики в строку. Вертикальный стек делал правую карточку выше
-              левой: внизу оставалась пустая полоса, а цифры «висели» по центру. */}
-          <dl className="grid flex-1 grid-cols-2 divide-x divide-agentos-line">
-            <div className="flex min-w-0 flex-col justify-center px-5 py-4 sm:px-6">
-              <dt className="text-[12px] font-medium leading-[1.4] text-agentos-graphite">
-                {t.overview.dialogsThisMonth}
-              </dt>
-              <dd className="mt-2">
-                <div className="flex items-center gap-2.5">
-                  <StatIcon>
-                    <MessageSquare size={16} strokeWidth={1.6} />
-                  </StatIcon>
-                  <span className="text-[32px] font-semibold leading-none tracking-[-1.4px] tabular-nums text-agentos-ink">
-                    {usage.used}
-                  </span>
-                </div>
-                <span className="mt-1.5 block text-[11px] leading-[1.5] text-agentos-subtle">
-                  {paid ? (
-                    <span className="font-medium text-agentos-upText">{t.overview.unlimitedByPlan}</span>
-                  ) : usage.exhausted ? (
-                    <span className="font-medium text-agentos-down">{t.overview.limitExhausted}</span>
-                  ) : (
-                    <span className="font-medium text-agentos-upText">
-                      {t.overview.remainingOf(usage.remaining, usage.limit)}
-                    </span>
-                  )}
-                </span>
-              </dd>
-            </div>
-
-            <div className="flex min-w-0 flex-col justify-center px-5 py-4 sm:px-6">
-              <dt className="text-[12px] font-medium leading-[1.4] text-agentos-graphite">{t.overview.leadsCollected}</dt>
-              <dd className="mt-2">
-                <div className="flex items-center gap-2.5">
-                  <StatIcon>
-                    <UserPlus size={16} strokeWidth={1.6} />
-                  </StatIcon>
-                  <span className="text-[32px] font-semibold leading-none tracking-[-1.4px] tabular-nums text-agentos-ink">
-                    {demo ? Math.max(Math.round(usage.used * 0.085), 1) : '—'}
-                  </span>
-                </div>
-                <span className="mt-1.5 block text-[11px] leading-[1.5] text-agentos-subtle">
-                  {demo
-                    ? usage.used > 0
-                      ? t.overview.leadsShare
-                      : t.overview.leadsAfterFirst
-                    : t.overview.leadsPending}
-                </span>
-              </dd>
-            </div>
-          </dl>
-
-          <p className="border-t border-agentos-line px-5 py-2.5 text-[11px] text-agentos-subtle sm:px-6">
-            {t.overview.statsFootnote}
-          </p>
-        </Card>
+        <OutcomeMetricsCard usage={usage} demo={demo} />
       </div>
 
       {/* Freemium-лимит: сразу под сводкой, потому что «сколько осталось» —

@@ -240,6 +240,44 @@ export async function listActiveBookings(
   )
 }
 
+/**
+ * Все подтверждённые брони владельца — без окна по времени.
+ *
+ * Нужен кабинету: «сколько записей сделали за 30 дней» считается по
+ * `createdAt`, а `listActiveBookings` фильтрует по `start_time` и для этого не
+ * годится. Сетка слотов продолжает пользоваться оконной версией.
+ */
+export async function listBookingsForOwner(ownerKey: string, limit = 1000): Promise<Booking[]> {
+  const safeLimit = Math.min(Math.max(limit, 1), 5000)
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient()
+    if (!client) return []
+    const { data, error } = await client
+      .from('bookings')
+      .select('*')
+      .eq('owner_key', ownerKey)
+      .eq('status', 'confirmed')
+      .order('start_time', { ascending: false })
+      .limit(safeLimit)
+
+    if (!error) return ((data || []) as BookingRow[]).map(mapRow)
+    if (isMissingTable(error.message)) {
+      if (!missingTableWarned) {
+        missingTableWarned = true
+        console.warn('[bookings] table is missing — run migration 024; using file store')
+      }
+    } else {
+      throw new Error(error.message)
+    }
+  }
+
+  return readFileBookings()
+    .filter((booking) => booking.ownerKey === ownerKey && booking.status === 'confirmed')
+    .sort((left, right) => right.startTime.localeCompare(left.startTime))
+    .slice(0, safeLimit)
+}
+
 /** Отменить/освободить бронь. Используется, если заявка не сохранилась. */
 export async function cancelBooking(id: string): Promise<void> {
   if (await isSupabaseReady()) {

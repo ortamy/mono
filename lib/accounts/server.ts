@@ -9,6 +9,7 @@ import { billingPlanOf, nextPlanExpiry, planPhaseOf } from './lifecycle';
 import {
   FREE_DIALOGS,
   countDialogs,
+  dashboardTierOf,
   generateApiKey,
   isSelfServeKey,
   normalizeDomain,
@@ -18,6 +19,7 @@ import {
   type AccountPlan,
   type AccountUsage,
   type ChatLogEntry,
+  type DashboardTier,
   type OnboardingState,
 } from './types';
 import {
@@ -161,6 +163,8 @@ function publicAccount(account: StoredAccount): Account {
     // Миграция 022: у старых записей и файлового стора роли нет — это `user`,
     // а не undefined, чтобы клиент не решал каждый раз «а вдруг админ».
     role: rest.role === 'admin' ? 'admin' : 'user',
+    // Миграция 054: пустой сегмент — не ошибка, а «выведи из тарифа».
+    dashboardTier: dashboardTierOf(rest.dashboardTier, rest.plan),
   };
 }
 
@@ -305,6 +309,12 @@ interface SupabaseAccountRow {
   api_key: string;
   knowledge: string | null;
   plan: string | null;
+  /**
+   * Миграция 054. Колонка nullable: пустое значение означает «сегмент не
+   * задан», и код выводит его из тарифа. Поле необязательное, чтобы деплой не
+   * требовал выполненной миграции.
+   */
+  dashboard_tier?: string | null;
   created_at: string;
   onboarding: unknown;
   widget_enabled: boolean | null;
@@ -353,6 +363,7 @@ function accountFromSupabase(row: SupabaseAccountRow): StoredAccount {
     apiKey: row.api_key,
     knowledge,
     plan: normalizePlan(row.plan),
+    dashboardTier: dashboardTierOf(row.dashboard_tier, normalizePlan(row.plan)),
     createdAt: row.created_at,
     onboarding: normalizeOnboarding(row.onboarding, { clinicName, knowledge }),
     widgetEnabled: row.widget_enabled !== false,
@@ -375,6 +386,9 @@ function accountToSupabase(account: StoredAccount) {
   // `role` здесь сознательно не пишется: колонка появляется миграцией 022, а
   // деплой не должен требовать её выполнения. Новая запись получает default
   // 'user'; администратора назначают SQL-ом из миграции.
+  //
+  // `dashboard_tier` (054) — то же правило: сегмент меняет только
+  // `setDashboardTier`, иначе INSERT упал бы на базе без колонки.
   return {
     id: account.id,
     email: account.email,
@@ -946,6 +960,42 @@ export async function updateAccountPlan(
       account.planStartedAt = activation.startedAt;
       account.planExpiresAt = activation.expiresAt;
     }
+    return publicAccount(account);
+  });
+}
+
+/**
+ * Смена сегмента кабинета (SMB / Mid-Market / Enterprise).
+ *
+ * Отдельно от `updateAccountPlan`: тариф — это деньги, сегмент — это то, какой
+ * продукт клиент купил. Смешивать их в одном PATCH значило бы разрешить
+ * клиентскому кабинету менять себе консоль. Колонка появилась миграцией 054;
+ * без неё функция честно отвечает 503, а не молча врёт.
+ */
+export async function setDashboardTier(accountId: string, tier: DashboardTier): Promise<Account> {
+  if (await useSupabase()) {
+    const { data, error } = await supabaseClientOrThrow()
+      .from('accounts')
+      .update({ dashboard_tier: tier })
+      .eq('id', accountId)
+      .select('*')
+      .maybeSingle();
+
+    if (error) {
+      if (/dashboard_tier|column .* does not exist|schema cache/i.test(error.message)) {
+        throw new AccountError('Сегмент кабинета недоступен: примените миграцию 054', 503);
+      }
+      throw new AccountError('Не удалось обновить сегмент кабинета', 500);
+    }
+    if (!data) throw new AccountError('Аккаунт не найден', 404);
+
+    return publicAccount(accountFromSupabase(data as SupabaseAccountRow));
+  }
+
+  return mutate((store) => {
+    const account = store.accounts.find((item) => item.id === accountId);
+    if (!account) throw new AccountError('Аккаунт не найден', 404);
+    account.dashboardTier = tier;
     return publicAccount(account);
   });
 }

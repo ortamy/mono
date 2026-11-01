@@ -76,6 +76,8 @@ export interface WidgetEventInput {
 export interface WidgetEventRecord {
   clientId: string | null;
   eventType: WidgetEventType;
+  /** Сессия виджета: по ней связываются handoff и завершённая запись. */
+  sessionId: string | null;
   metadata: Record<string, unknown> | null;
   createdAt: string;
 }
@@ -83,6 +85,7 @@ export interface WidgetEventRecord {
 interface WidgetEventRow {
   client_id: string | null;
   event_type: WidgetEventType;
+  session_id: string | null;
   metadata: Record<string, unknown> | null;
   created_at: string;
 }
@@ -168,19 +171,29 @@ export async function recordWidgetEventInDb(input: WidgetEventInput): Promise<vo
 /**
  * События за период. `null` — таблицы ещё нет (или чтение не удалось), значит
  * дашборд должен взять файловый счётчик `lib/widget-metrics.ts`.
+ *
+ * `clientId` сужает выборку до одного аккаунта. Для кабинета это обязательно:
+ * без фильтра в процесс попадают события всех клиентов, а «показать только
+ * свои» на клиенте — маскировка, а не изоляция.
  */
-export async function listWidgetEventsSince(sinceIso: string): Promise<WidgetEventRecord[] | null> {
+export async function listWidgetEventsSince(
+  sinceIso: string,
+  clientId?: string,
+): Promise<WidgetEventRecord[] | null> {
   try {
     if (!(await isSupabaseReady())) return null;
     const client = serviceClient();
     if (!client) return null;
 
-    const { data, error } = await client
+    let query = client
       .from('widget_events')
-      .select('client_id, event_type, metadata, created_at')
+      .select('client_id, event_type, session_id, metadata, created_at')
       .gte('created_at', sinceIso)
       .order('created_at', { ascending: true })
       .limit(20_000);
+    if (clientId) query = query.eq('client_id', clientId);
+
+    const { data, error } = await query;
 
     if (error) {
       if (isMissingTable(error.message)) return null;
@@ -191,6 +204,7 @@ export async function listWidgetEventsSince(sinceIso: string): Promise<WidgetEve
     return ((data || []) as WidgetEventRow[]).map((row) => ({
       clientId: row.client_id,
       eventType: row.event_type,
+      sessionId: row.session_id,
       metadata: row.metadata,
       createdAt: row.created_at,
     }));

@@ -1,0 +1,170 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { z } from 'zod';
+
+import { accountByToken } from '@/lib/accounts/server';
+import { accountTokenFromRequest } from '@/lib/accounts/request-session';
+import type { AgentDraft } from '@/lib/agents/action-types';
+import * as store from '@/lib/agents/store';
+import {
+  executeAction,
+  rejectAction,
+  type ActionErrorCode,
+  type ActionExecution,
+} from '@/lib/agents/tools/action-tools';
+import { checkRateLimit } from '@/lib/rate-limit';
+
+/**
+ * /api/dashboard/approvals — очередь черновиков агента для кабинета клиента.
+ *
+ * GET  — только `pending` и только своего аккаунта. Имена агентов подставляются
+ *        здесь, payload сужается до текста: внутренние поля очереди (dedupeKey,
+ *        prospectId, chatId) клиенту не нужны.
+ * POST — решение `approve`/`reject`. Перед исполнением черновик перечитывается
+ *        и проверяется на принадлежность аккаунту: id из тела — не пропуск.
+ *
+ * Почему это отдельный роут, а не `/api/admin/action-queue`: админский роут
+ * отдаёт очередь всей студии и требует admin_token. Клиент не должен получать
+ * чужие черновики даже в виде 403-ошибки, поэтому фильтрация — в выборке.
+ */
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const decideSchema = z.object({
+  id: z.string().uuid('Некорректный id действия'),
+  decision: z.enum(['approve', 'reject']),
+  reason: z.string().trim().max(500).optional(),
+});
+
+const DECISION_RATE_LIMIT = { windowMs: 60 * 60 * 1000, max: 120 };
+
+function statusFor(code: ActionErrorCode): number {
+  switch (code) {
+    case 'NOT_FOUND':
+      return 404;
+    case 'NOT_PENDING':
+      return 409;
+    case 'INVALID_PAYLOAD':
+      return 422;
+    case 'CHANNEL_NOT_CONFIGURED':
+      return 503;
+    case 'EXECUTION_FAILED':
+      return 502;
+  }
+}
+
+function failureResponse(result: Extract<ActionExecution, { ok: false }>) {
+  return NextResponse.json(
+    { ok: false, error: result.error, code: result.code, action: result.action ?? null },
+    { status: statusFor(result.code) },
+  );
+}
+
+/** Текст черновика: единственное поле payload, которое видит клиент. */
+function draftText(agentAction: AgentDraft): string {
+  const text = agentAction.payload?.text;
+  return typeof text === 'string' ? text.slice(0, 4000) : '';
+}
+
+export async function GET(request: NextRequest) {
+  const account = await accountByToken(await accountTokenFromRequest(request));
+  if (!account) {
+    return NextResponse.json({ ok: false, error: 'Требуется вход в кабинет' }, { status: 401 });
+  }
+
+  try {
+    const [drafts, agents] = await Promise.all([
+      store.listActionDrafts({ accountId: account.id, status: 'pending', limit: 100 }),
+      store.listAgents().catch(() => []),
+    ]);
+    const agentsById = new Map(agents.map((agent) => [agent.id, agent]));
+
+    const response = NextResponse.json({
+      ok: true,
+      actions: drafts.map((draft) => ({
+        id: draft.id,
+        actionType: draft.actionType,
+        status: draft.status,
+        createdAt: draft.createdAt,
+        agentName: agentsById.get(draft.agentId)?.name ?? '',
+        agentSlug: agentsById.get(draft.agentId)?.slug ?? '',
+        text: draftText(draft),
+      })),
+    });
+    response.headers.set('cache-control', 'no-store');
+    return response;
+  } catch (error) {
+    console.warn(
+      '[api/dashboard/approvals] read failed:',
+      error instanceof Error ? error.message.slice(0, 200) : error,
+    );
+    return NextResponse.json({ ok: false, error: 'Не удалось загрузить очередь' }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const account = await accountByToken(await accountTokenFromRequest(request));
+  if (!account) {
+    return NextResponse.json({ ok: false, error: 'Требуется вход в кабинет' }, { status: 401 });
+  }
+
+  const limit = await checkRateLimit(`dashboard-approvals:${account.id}`, DECISION_RATE_LIMIT);
+  if (limit.limited) {
+    return NextResponse.json(
+      { ok: false, error: 'Слишком много решений подряд — попробуйте позже' },
+      { status: 429 },
+    );
+  }
+
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json({ ok: false, error: 'Ожидается JSON' }, { status: 400 });
+  }
+
+  const parsed = decideSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { ok: false, error: parsed.error.issues[0]?.message ?? 'Проверьте решение' },
+      { status: 400 },
+    );
+  }
+
+  // Черновик читается до решения: проверка владельца обязана быть здесь, а не
+  // в UI. 404 вместо 403 — чтобы по ответу нельзя было перебирать чужие id.
+  let draft: AgentDraft | null;
+  try {
+    draft = await store.getActionDraft(parsed.data.id);
+  } catch (error) {
+    console.warn(
+      '[api/dashboard/approvals] draft read failed:',
+      error instanceof Error ? error.message.slice(0, 200) : error,
+    );
+    return NextResponse.json({ ok: false, error: 'Не удалось прочитать действие' }, { status: 500 });
+  }
+
+  if (!draft || draft.accountId !== account.id) {
+    return NextResponse.json({ ok: false, error: 'Действие не найдено' }, { status: 404 });
+  }
+
+  // Актор в аудите — клиент, а не админ: по журналу должно быть видно, кто
+  // именно одобрил отправку.
+  const actor = `account:${account.email}`;
+
+  try {
+    if (parsed.data.decision === 'approve') {
+      const result = await executeAction(draft.id, actor);
+      if (!result.ok) return failureResponse(result);
+      return NextResponse.json({ ok: true, action: result.action });
+    }
+
+    const result = await rejectAction(draft.id, actor, parsed.data.reason);
+    if (!result.ok) return failureResponse(result);
+    return NextResponse.json({ ok: true, action: result.action });
+  } catch (error) {
+    console.warn(
+      '[api/dashboard/approvals] decision failed:',
+      error instanceof Error ? error.message.slice(0, 200) : error,
+    );
+    return NextResponse.json({ ok: false, error: 'Не удалось обработать действие' }, { status: 500 });
+  }
+}

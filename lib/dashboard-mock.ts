@@ -15,17 +15,26 @@ import { FREE_TRIAL_MESSAGES } from '@/data/agent-packages';
 export type DashboardTabId = 'overview' | 'knowledge' | 'dialogs' | 'leads' | 'integrations' | 'settings';
 
 /**
- * Вкладки enterprise-кабинета.
+ * Вкладки Enterprise-кабинета.
  *
- * Набор зависит от тарифа, а не от адреса: enterprise не «получает больше
+ * Набор зависит от сегмента, а не от адреса: enterprise не «получает больше
  * вкладок», он получает другой продукт — Control Plane, агентов и проекты
- * вместо базы знаний, диалогов, лидов и интеграций. Общие у режимов только
- * «Обзор» и «Настройки».
+ * вдобавок к операционным инструментам. Общие у всех режимов — «Обзор» и
+ * «Настройки».
  */
 export type EnterpriseTabId = 'overview' | 'control-plane' | 'agents' | 'projects' | 'settings';
 
-/** Любая вкладка кабинета: конкретный набор выбирает режим по тарифу. */
-export type DashboardViewId = DashboardTabId | EnterpriseTabId;
+/**
+ * Вкладки Mid-Market-кабинета (Agent OS).
+ *
+ * Ядро продукта — очередь одобрений и агенты; «Результаты» показывают, что
+ * автоматизация поймала (записи, заявки, спасённые диалоги). База знаний,
+ * диалоги и интеграции остаются: это тот же виджет, просто с автоматизацией.
+ */
+export type MidMarketTabId = 'overview' | 'approvals' | 'agents' | 'outcomes' | 'settings';
+
+/** Любая вкладка кабинета: конкретный набор выбирает сегмент по тарифу/колонке. */
+export type DashboardViewId = DashboardTabId | MidMarketTabId | EnterpriseTabId;
 
 export type DialogRole = 'client' | 'agent';
 

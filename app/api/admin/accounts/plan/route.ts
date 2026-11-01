@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { adminRequestLogin } from '@/lib/admin/auth';
 import { logAdminAction } from '@/lib/admin/audit';
-import { AccountError, accountById, updateAccountPlan } from '@/lib/accounts/server';
+import { AccountError, accountById, setDashboardTier, updateAccountPlan } from '@/lib/accounts/server';
 import { nextPlanExpiry } from '@/lib/accounts/lifecycle';
 import { createPayment, findRecentDuplicatePayment } from '@/lib/admin/payments';
 import { createCommissionForPayment } from '@/lib/partners/server';
@@ -49,6 +49,12 @@ const schema = z.object({
   /** Сколько периодов (месяцев) оплачено. Один период — 30 дней. */
   periods: z.number().int().min(1).max(ADMIN_MAX_PLAN_PERIODS).default(1),
   note: z.string().trim().max(1000).optional(),
+  /**
+   * Сегмент кабинета (миграция 054). Необязательное поле: старый клиент
+   * админки его не присылает, и поведение остаётся прежним. Нужно, чтобы
+   * контракт Agent OS включал Mid-Market-кабинет, а не только тариф.
+   */
+  dashboardTier: z.enum(['smb', 'mid', 'enterprise']).optional(),
 });
 
 function planLabel(plan: string): string {
@@ -210,9 +216,44 @@ export async function POST(request: NextRequest) {
         .join('\n'),
     );
 
+    let responseAccount = updated;
+    /**
+     * Сегмент кабинета — отдельно от тарифа и необязательно. Ошибка здесь не
+     * отменяет оплату: деньги приняты, тариф включён. Админ увидит
+     * `dashboardTierError` и сможет повторить (например, если миграция 054 ещё
+     * не применена).
+     */
+    let dashboardTier: string | null = responseAccount.dashboardTier ?? null;
+    let dashboardTierError: string | null = null;
+    if (parsed.data.dashboardTier) {
+      try {
+        const withTier = await setDashboardTier(accountId, parsed.data.dashboardTier);
+        responseAccount = withTier;
+        dashboardTier = withTier.dashboardTier ?? null;
+        await logAdminAction({
+          actor,
+          action: 'dashboard_tier_set',
+          entityType: 'account',
+          entityId: accountId,
+          details: { tier: parsed.data.dashboardTier },
+        });
+      } catch (tierError) {
+        dashboardTierError =
+          tierError instanceof AccountError
+            ? tierError.message
+            : 'Не удалось обновить сегмент кабинета';
+        console.error(
+          '[api/admin/plan] dashboard tier failed:',
+          tierError instanceof Error ? tierError.message : tierError,
+        );
+      }
+    }
+
     const response = NextResponse.json({
       ok: true,
-      account: updated,
+      account: responseAccount,
+      dashboardTier,
+      dashboardTierError,
       payment: { id: payment.id, createdAt: payment.createdAt },
       period: { startedAt: updated.planStartedAt ?? null, expiresAt: updated.planExpiresAt ?? null },
       affiliate: affiliateCommission
