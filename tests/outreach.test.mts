@@ -550,6 +550,67 @@ try {
   const noQuestion = english.replace('Interested in seeing a 2-min demo?', 'Interested in a demo.');
   check('a draft without a question is rejected', !prompt.validateHunterDraft(noQuestion, 'en').ok);
 
+  // --- Expert Frame & Takeaway (Phase 2) ------------------------------------
+  check(
+    'hunter prompt asks for under 4 sentences',
+    hunterSystem.includes('under 4 sentences'),
+  );
+  check(
+    'hunter prompt instructs the scarcity / takeaway frame',
+    hunterSystem.includes('taking on only 3 new clinics this month') &&
+      hunterSystem.includes('SCARCITY'),
+  );
+  check(
+    'hunter prompt instructs the polite opt-out',
+    hunterSystem.includes('close your file') && hunterSystem.includes("'No'"),
+  );
+  check(
+    'hunter prompt sets the doctor-diagnosis tone and forbids begging',
+    hunterSystem.includes('EXPERT FRAME') &&
+      hunterSystem.includes('begging') &&
+      hunterSystem.includes('I hope this finds you well'),
+  );
+
+  // A draft that follows the frame: fact + cure + scarcity, then opt-out + CTA.
+  const russianExpert = 'Клиника на сайте рассказывает об имплантации, но записаться онлайн нельзя, поэтому пациенты уходят. Мы делаем клиникам быстрый сайт с AI-консьержем, который отвечает круглосуточно и присылает заявки в Telegram. Сейчас мы берем только 3 новые клиники в этом месяце из-за загрузки. Если это не приоритет, просто ответьте «Нет» и я закрою ваш файл — интересно посмотреть двухминутное демо?';
+  const russianExpertCheck = prompt.validateHunterDraft(russianExpert, 'ru');
+  check(
+    'Russian draft with scarcity and opt-out passes',
+    russianExpertCheck.ok,
+    russianExpertCheck.errors.join('; '),
+  );
+
+  const englishExpert = 'Your site lists implants but has no online booking, so patients who find you after hours leave. We build clinics a fast site with an AI concierge that answers 24/7 and sends every request to your Telegram. We are currently taking on only 3 new clinics this month due to setup capacity. If this isnt a priority, just reply No and Ill close your file — interested in seeing a 2-min demo?';
+  const englishExpertCheck = prompt.validateHunterDraft(englishExpert, 'en');
+  check(
+    'English draft with scarcity and opt-out passes',
+    englishExpertCheck.ok,
+    englishExpertCheck.errors.join('; '),
+  );
+
+  const expertNoQuestion = prompt.validateHunterDraft(englishExpert.replace(/\?$/, '.'), 'en');
+  check(
+    'the expert frame must still end with a question',
+    !expertNoQuestion.ok &&
+      expertNoQuestion.errors.some((e) => e.includes('does not end with a question')),
+    expertNoQuestion.errors.join('; '),
+  );
+
+  const expertPriced = prompt.validateHunterDraft(englishExpert.replace('2-min demo?', '$49 per month?'), 'en');
+  check(
+    'the expert frame still rejects prices',
+    !expertPriced.ok &&
+      expertPriced.errors.some((e) => e.includes('currency') || e.includes('price')),
+    expertPriced.errors.join('; '),
+  );
+
+  const expertLinked = prompt.validateHunterDraft(englishExpert.replace('2-min demo?', 'https://example.com?'), 'en');
+  check(
+    'the expert frame still rejects links',
+    !expertLinked.ok && expertLinked.errors.some((e) => e.includes('contains a link')),
+    expertLinked.errors.join('; '),
+  );
+
   const russian =
     'Клиника на сайте рассказывает об имплантации, но записаться онлайн нельзя, поэтому пациенты уходят. Мы делаем клиникам быстрый сайт с AI-консьержем, который отвечает круглосуточно и присылает заявки в Telegram. Интересно посмотреть двухминутное демо?';
   const russianCheck = prompt.validateHunterDraft(russian, 'ru');

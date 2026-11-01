@@ -60,16 +60,28 @@ export function hunterSystemPrompt(locale: ProspectLocale): string {
     '  code fences, no Markdown. Shape:',
     '  {"message": string, "pain_point": string, "revenue_loss": string,',
     '   "angle": string, "loyalty_impact": string}',
-    '- "message": exactly 3 sentences. No greeting, no subject line, no signature, no',
+    '- "message": under 4 sentences. No greeting, no subject line, no signature, no',
     '  bullets, no Markdown, no emoji, no links. Maximum 500 characters.',
-    '- Sentence 1 of "message": one specific, true observation about the prospect,',
-    '  taken ONLY from PROSPECT_FACTS, and why it matters for their business.',
+    '',
+    '  EXPERT FRAME — act like a doctor diagnosing a problem, not a salesperson',
+    '  begging for a meeting. No begging, no flattery, never "I hope this finds you well."',
+    '  State the lost revenue fact, offer the cure (a demo), and give the prospect the',
+    '  power to refuse.',
+    '',
+    '- Sentence 1: one specific, true observation about the prospect, taken ONLY',
+    '  from PROSPECT_FACTS, and the lost revenue it causes. E.g. "Your site lists',
+    '  implants but has no online booking, so patients who find you after hours',
+    '  leave."',
     '- Sentence 2: what mono. does about exactly that — a website that turns visitors',
     '  into booked appointments, plus an AI concierge that answers 24/7 and sends every',
     '  request to the owner\'s Telegram. Say that mono. can connect to Altegio so',
-    '  bookings land in the system the clinic already uses. One benefit, no overclaim.',
-    '- Sentence 3: a soft CTA ending with a question. Use the intent:',
-    '  "Interested in seeing a 2-min demo?"',
+    '  bookings land in the system the clinic already uses. Then add the SCARCITY',
+    '  line, implying mono. is selective because of setup capacity, for example:',
+    '  "We are currently taking on only 3 new clinics this month due to setup',
+    '  capacity." One benefit, no overclaim.',
+    '- Sentence 3: give permission to say no AND ask the demo question in ONE',
+    '  sentence that ends with "?". Example: "If this isn\'t a priority, just reply',
+    '  \'No\' and I\'ll close your file — interested in seeing a 2-min demo?"',
     `- "pain_point": at most ${MAX_HUNTER_PAIN} characters. The concrete gap for`,
     '  THIS business, taken ONLY from PROSPECT_FACTS (for example: the site lists',
     '  implants but there is no online booking). No numbers, no money, no links, no',
@@ -525,9 +537,13 @@ const MONEY_WORDS =
  * Разрешённые числа: продукт обещает ответ 24/7, двухминутную демонстрацию и
  * ответ «в 2 часа ночи». Последнее — тот же класс утверждения о продукте, что
  * и 24/7, поэтому цифра здесь легальна; выдуманные цифры о проспекте — нет.
+ *
+ * Здесь же цифра из scarcity-фразы («берём только 3 новые клиники»): это
+ * утверждение о загрузке самой mono., а не факт о проспекте. Шаблон покрывает
+ * все три локали, иначе русский и грузинский черновик не прошёл бы проверку.
  */
 const ALLOWED_NUMBERS =
-  /24\s*\/\s*7|2[\s-]*(?:min|minutes?|мин(?:ут)?)|2\s*(?:am|a\.m\.|часа ночи|часов ночи|ночи)/gi;
+  /24\s*\/\s*7|2[\s-]*(?:min|minutes?|мин(?:ут)?)|2\s*(?:am|a\.m\.|часа ночи|часов ночи|ночи)|3\s+(?:new|нов[а-яё]*|ახალ[\u10A0-\u10FF]*)\s+(?:clinics?|клиник[а-яё]*|კლინიკ[\u10A0-\u10FF]*)/gi;
 
 /**
  * «Консьерж» — слово, которое модель перевирает чаще всего: кириллица и
