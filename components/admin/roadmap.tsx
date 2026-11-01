@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 
 /**
- * «Стратегия»: четыре фазы эволюции mono.
+ * «Стратегия»: пять фаз эволюции mono.
  *
  * Страница читается как документ, а не как пульт: ни запросов, ни кнопок, ни
  * таблиц. Порядок фаз задаёт массив PHASES, текст — lib/admin-i18n.ts, поэтому
@@ -16,12 +16,17 @@ import { useAdminI18n } from './i18n';
  * (up — активная фаза, warn — в работе, faint — icebox), остальное — ink,
  * muted и line. Так страница остаётся стратегией, а не дашбордом.
  *
- * Четвёртая фаза — vision-документ `docs/01-product/AUTONOMOUS_VISION.md`. Она
- * ведёт на `/docs#01-product/AUTONOMOUS_VISION`: у документации один маршрут,
- * конкретный документ открывается hash'ем (см. `components/docs/DocsBrowser`).
+ * Четвёртая фаза — vision-документ `docs/01-product/AUTONOMOUS_VISION.md`,
+ * пятая (Agent Marketplace) — раздел «Фаза 5» в `docs/01-product/ROADMAP.md`. Обе
+ * ведут на `/docs#<slug>`: у документации один маршрут, конкретный документ
+ * открывается hash'ем (см. `components/docs/DocsBrowser`).
+ *
+ * Число фаз нигде не захардкожено: рельса, отступы и обрыв линии считаются от
+ * длины `PHASES`, поэтому шестая фаза добавляется одной строкой в массив и
+ * текстом в `lib/admin-i18n.ts`.
  */
 
-type RoadmapPhaseId = 'solo' | 'smb' | 'enterprise' | 'evolving';
+type RoadmapPhaseId = 'solo' | 'smb' | 'enterprise' | 'evolving' | 'marketplace';
 
 type RoadmapPhase = {
   id: RoadmapPhaseId;
@@ -43,6 +48,12 @@ const PHASES: RoadmapPhase[] = [
     dot: 'bg-agentos-faint',
     statusText: 'text-agentos-subtle',
     docHref: '/docs#01-product/AUTONOMOUS_VISION',
+  },
+  {
+    id: 'marketplace',
+    dot: 'bg-agentos-faint',
+    statusText: 'text-agentos-subtle',
+    docHref: '/docs#01-product/ROADMAP',
   },
 ];
 
