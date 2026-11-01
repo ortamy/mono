@@ -158,7 +158,10 @@ import SiteHeader from '@/components/site-header';
 снят, а `/audit`, `/design` и `/web` остаются живыми страницами без глобального
 меню. Механизм `subgroup` сохранён для будущих колонок меню. В подвале подгрупп
 нет: там четыре плоские колонки (см. 2.3). Всё, что не поместилось в меню
-(`/pricing`, `/agentic`, демо, `/partners`, юридические страницы), живёт в подвале.
+(`/pricing`, `/agentic`, демо, юридические страницы), живёт в подвале.
+Исключение — партнёрская программа: «Партнёрам» / «Partners» стоит в «Компании»
+между «Контактами» и «Политикой», потому что вход к программе — такой же канал
+продаж, как и прямой клиент, и не должен жить только ниже первого экрана.
 
 Бейдж справа от подписи — статус продукта: «Бета» / «Beta» (работает, но
 незрелый) и «Скоро» / «Coming soon» (есть только страница-заглушка). Готовые
@@ -572,6 +575,33 @@ curl -X POST http://localhost:3000/api/marketplace/waitlist/ \
 `landing_leads`/`newsletter_subscribers`: это отдельная воронка.
 Миграция применяется вручную в Supabase SQL Editor; до неё роут честно
 отвечает 503.
+
+### 3.12 Partner programme — `components/partners/*`
+
+**stable · server + client.** Партнёрский лендинг `/partners` и его EN-двойник
+`/en/partners`. Обе страницы тонкие (`app/partners/page.tsx`,
+`app/en/partners/page.tsx`): метаданные, общий хром и `<PartnerLanding lang=…>`
+из `components/partners/partner-landing.tsx`.
+
+| Компонент | Роль |
+|---|---|
+| `partner-landing.tsx` | server, проп `lang`: hero, «Лестница» (3 Client Flow vs 1 Agent OS vs 1 Custom Architecture), «Кому подходит», шаги, условия с таблицей ставок, форма. Рендерит только `<main id="main-content">`, шапку и подвал добавляет страница. |
+| `partner-copy.ts` | словарь RU/EN; единственный источник видимых строк. Числа собираются из `lib/partner-tiers.ts`, поэтому правка тарифа не оставляет на странице старые суммы. |
+| `commission-calculator.tsx` | client, проп `lang`: три вкладки (Client Flow / Agent OS / Custom Architecture), ARIA tablist, стрелки/Home/End, все панели остаются в статическом HTML. |
+| `partner-register-form.tsx` | client, проп `lang`: регистрация партнёра, подписи и дисклеймер из словаря. |
+
+Данные и ставки — [`lib/partner-tiers.ts`](../../lib/partner-tiers.ts):
+20% с Client Flow, 15% с пилота Agent OS, 10% с Custom Architecture. Ретейнера в
+программе нет, SaaS-тарифов $49/$99/$199 на лендинге нет: программа продаёт
+системы, а не виджеты. Подписи кнопок ≤ 2 слов («Стать партнёром», «Sign up»),
+цветов вне `agentos.*` нет, тёмная тема наследуется от общего переключателя.
+
+```tsx
+import PartnerLanding from '@/components/partners/partner-landing';
+
+<PartnerLanding lang="ru" />   // app/partners
+<PartnerLanding lang="en" />   // app/en/partners
+```
 
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 

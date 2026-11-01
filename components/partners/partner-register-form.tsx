@@ -5,18 +5,25 @@ import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PARTNER_COPY } from '@/components/partners/partner-copy';
 import { registerPartnerAccount } from '@/lib/partners/client';
+import type { PartnerLang } from '@/lib/partner-tiers';
 
 /**
- * Форма регистрации партнёра на /partners.
+ * Форма регистрации партнёра на /partners и /en/partners.
  *
  * После успеха сервер уже поставил HttpOnly-куку сессии, поэтому достаточно
  * перейти в кабинет: повторный вход не нужен. Ошибки показываем текстом над
  * кнопкой — отдельный toast здесь избыточен.
+ *
+ * Подписи берутся из общего словаря по `lang`. Кабинет один и он русский
+ * (`/partners/dashboard`), поэтому с английской страницы после регистрации
+ * партнёр попадает туда же: кабинет — отдельный авторизованный продукт, его
+ * локализация в эту задачу не входит.
  */
-
-export function PartnerRegisterForm() {
+export function PartnerRegisterForm({ lang }: { lang: PartnerLang }) {
   const router = useRouter();
+  const copy = PARTNER_COPY[lang].register;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,7 +38,7 @@ export function PartnerRegisterForm() {
     const result = await registerPartnerAccount({ name, email, password });
 
     if (!result.ok) {
-      setError(result.error || 'Не удалось зарегистрироваться');
+      setError(result.error || copy.errorFallback);
       setPending(false);
       return;
     }
@@ -43,17 +50,17 @@ export function PartnerRegisterForm() {
   return (
     <form onSubmit={handleSubmit} noValidate>
       <Input
-        label="Имя"
+        label={copy.name}
         name="name"
         required
         value={name}
         onChange={(event) => setName(event.target.value)}
-        placeholder="Как к вам обращаться"
+        placeholder={copy.namePlaceholder}
         autoComplete="name"
       />
 
       <Input
-        label="Email"
+        label={copy.email}
         name="email"
         type="email"
         required
@@ -65,15 +72,15 @@ export function PartnerRegisterForm() {
       />
 
       <Input
-        label="Пароль"
+        label={copy.password}
         name="password"
         type="password"
         required
         value={password}
         onChange={(event) => setPassword(event.target.value)}
-        placeholder="Минимум 8 символов"
+        placeholder={copy.passwordPlaceholder}
         autoComplete="new-password"
-        helper="Пароль хранится только в виде хеша."
+        helper={copy.passwordHelper}
       />
 
       {error && (
@@ -86,11 +93,11 @@ export function PartnerRegisterForm() {
       )}
 
       <Button type="submit" size="lg" className="w-full" isLoading={pending} disabled={pending}>
-        {pending ? 'Создаю кабинет…' : 'Стать партнёром'}
+        {pending ? copy.pending : copy.submit}
       </Button>
 
       <p className="mt-3 text-center text-[12px] leading-[1.5] text-agentos-subtle">
-        Регистрируясь, вы принимаете условия программы: от 20% до 30% с платежей за виджеты, и от 10% до 15% за внедрения Agent OS.
+        {copy.disclaimer}
       </p>
     </form>
   );

@@ -135,6 +135,11 @@ try {
     // Хаб решений заменил пару /system ↔ /en/system: переключатель с /solutions/
     // ведёт на английский хаб, а не на заглушку.
     ['/solutions/', '/en/solutions/'],
+    // /partners — партнёрская программа: с переходом на три high-ticket уровня
+    // появилась английская копия app/en/partners, поэтому переключатель
+    // остаётся на той же странице, а не уводит на заглушку.
+    ['/partners/', '/en/partners/'],
+    ['/partners', '/en/partners/'],
     ['/blog/', '/en/blog/'],
     ['/blog/hello-world/', '/en/blog/hello-world/'],
   ];
@@ -144,15 +149,15 @@ try {
 
   /* --------- непереведённые страницы честно уходят на заглушку EN ---------- */
 
-  // /product, /stack, /audit, /design, /partners, /developer и /demo/*
+  // /product, /stack, /audit, /design, /developer и /demo/*
   // английской копии не имеют: переключатель не должен вести на 404 или на
-  // чужую страницу вроде /en/agents. (/voice и /terms переведены — см. EN_TWINS.)
+  // чужую страницу вроде /en/agents. (/voice, /terms и /partners переведены —
+  // см. EN_TWINS.)
   const UNTRANSLATED = [
     '/product/',
     '/stack/',
     '/audit/',
     '/design/',
-    '/partners/',
     '/developer/',
     '/demo/dentist/',
     '/unknown-page/',

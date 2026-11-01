@@ -91,6 +91,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // через hreflang, иначе английская копия конкурировала бы с русской.
     { ru: '/ai-audience', en: '/en/ai-audience', changeFrequency: 'monthly', priority: 0.8 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
+    // /partners — партнёрская программа: три high-ticket уровня (Client Flow,
+    // Agent OS, Custom Architecture). Пара RU ↔ EN: английская копия
+    // app/en/partners появилась вместе с новой сеткой, и без hreflang обе
+    // версии конкурировали бы в индексе как дубли. Кабинет /partners/dashboard
+    // и вход /partners/login закрыты noindex и остаются вне карты.
+    { ru: '/partners', en: '/en/partners', changeFrequency: 'monthly', priority: 0.6 },
     { ru: '/about', en: '/en/about', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/contact', en: '/en/contact', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/privacy', en: '/en/privacy', changeFrequency: 'yearly', priority: 0.3 },
@@ -138,10 +144,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /voice — лендинг голосового AI-администратора для B2B. Стоит в главном
     // меню и в подвале (RU и EN), поэтому объявлен парой RU ↔ EN в TRANSLATED
     // выше, а не отдельной записью: иначе обе версии выпали бы из hreflang.
-    // /partners — партнёрская программа: публичный лендинг с условиями и формой.
-    // Кабинет /partners/dashboard и вход /partners/login закрыты noindex и в
-    // карту не входят.
-    { url: canonicalPageUrl('/partners'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
+    // /partners объявлен парой RU ↔ EN в TRANSLATED выше: иначе английская
+    // копия выпала бы из hreflang. Кабинет /partners/dashboard и вход
+    // /partners/login по-прежнему закрыты noindex и в карту не входят.
     // /terms и /en/terms объявлены парой в TRANSLATED выше: иначе английская
     // версия выпала бы из hreflang и конкурировала с русской как дубль.
     // Страницы кейсов AI-агентов (/agents/work/*): решение от 10.10.2026 —

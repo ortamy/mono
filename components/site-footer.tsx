@@ -41,8 +41,10 @@ interface FooterColumn {
  *  2. «Отрасли» — нишевые демо и витрина `/demo/`: вход для поисковых запросов
  *     «AI-консьерж для стоматологии / отеля».
  *  3. «Компания» — о студии, кейсы, блог, контакт, партнёрская программа
- *     (`/partners`, `tests/affiliate.test.mts`) и цены: `/pricing` тоже ушёл из
- *     меню, поэтому подвал — его единственный общий вход.
+ *     (`/partners`, `tests/affiliate.test.mts`) и цены. `/partners` с 2026-11-01
+ *     стоит и в шапке (колонка «Компания»), подвал остаётся вторым входом к
+ *     программе; `/pricing` по-прежнему только здесь — из меню он ушёл, поэтому
+ *     подвал — его единственный общий вход.
  *  4. «Ресурсы» — только обязательные юридические документы: Privacy и Terms.
  *
  * Английская версия собирается из своих колонок, а не переводом меню на месте:
@@ -142,15 +144,17 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       ],
     },
     {
-      // Company. There is no /en/partners page yet, so the English footer keeps
-      // the affiliate programme off its list; pricing lives here because it left
-      // the menu and the footer is its only shared entry point.
+      // Company. Mirrors the RU column order: the partner programme, then
+      // pricing. /en/partners is a real page now that the programme moved to
+      // three high-ticket tiers; the RU twin is /partners, and both are declared
+      // as a language pair in app/sitemap.ts.
       title: 'Company',
       links: [
         { label: 'About', href: '/en/about' },
         { label: 'Cases', href: '/en/cases' },
         { label: 'Blog', href: '/en/blog' },
         { label: 'Contact', href: TELEGRAM, external: true },
+        { label: 'Partner program', href: '/en/partners' },
         { label: 'Pricing', href: '/en/pricing' },
       ],
     },

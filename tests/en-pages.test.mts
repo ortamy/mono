@@ -38,6 +38,9 @@ const EN_PAGES = [
   'app/en/agentic/page.tsx',
   'app/en/agent-os/page.tsx',
   'app/en/enterprise/page.tsx',
+  // /en/partners — английский двойник /partners: партнёрская программа с тремя
+  // high-ticket уровнями. Собирается из общего PartnerLanding, страница тонкая.
+  'app/en/partners/page.tsx',
   // AI Audience — полноценный продуктовый лендинг с RU-двойником /ai-audience.
   'app/en/ai-audience/page.tsx',
   // Agent Marketplace — smoke-test лендинг со листом ожидания: пара к
@@ -282,6 +285,8 @@ for (const [ruPath, enPath] of [
   ['/solutions', '/en/solutions'],
   // AI Audience: RU-канонический лендинг и его EN-двойник.
   ['/ai-audience', '/en/ai-audience'],
+  // Партнёрская программа: три high-ticket уровня, EN-копия app/en/partners.
+  ['/partners', '/en/partners'],
 ] as Array<[string, string]>) {
   check(`sitemap pairs ${ruPath} with ${enPath}`, sitemap.includes(`'${enPath}'`), enPath);
 }

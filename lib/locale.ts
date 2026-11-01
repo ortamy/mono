@@ -115,7 +115,7 @@ function hasKaRoute(base: string): boolean {
  * продукт (/concierge, /pricing), студия (/about, /contact, /privacy, /terms) и
  * услуги (/web) плюс уже жившие под /en разделы агентов и блога. E-commerce
  * (/mono) и Brand (/brand) удалены из проекта, поэтому их здесь нет.
- * Всё остальное (/product, /stack, /audit, /design, /partners, /developer,
+ * Всё остальное (/product, /stack, /audit, /design, /developer,
  * /demo/*) английской копии не имеет и уводит на заглушку
  * /en/under-construction/ — это честнее, чем 404 или чужая страница.
  */
@@ -173,6 +173,10 @@ const EN_BASE_ROUTES = [
   // он 301-редиректит сюда, и в этом списке его быть не должно — иначе
   // переключатель языка на заглушке /system/ уводил бы на /en/system/.
   '/solutions/',
+  // /partners — партнёрская программа. Пара app/partners ↔ app/en/partners
+  // собирается из общего `PartnerLanding`, поэтому переключатель остаётся на
+  // той же странице, а не уводит на /en/under-construction/.
+  '/partners/',
 ];
 
 function hasEnRoute(base: string): boolean {
