@@ -23,6 +23,7 @@ import {
   Stethoscope,
   Telescope,
   TrendingUp,
+  Video,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
@@ -30,8 +31,10 @@ import {
 import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
 import {
+  isStubAgent,
   LEAD_DEVELOPER_SLUG,
   REVENUE_SCOUT_SLUG,
+  STUB_AGENT_SLUGS,
   type AgentBrief,
   type AgentCategory,
   type AgentPriority,
@@ -109,6 +112,8 @@ const AGENT_ICONS: Record<string, LucideIcon> = {
   'visual-prompt-smith': Image,
   'revenue-scout': Telescope,
   'lead-developer': FileCode2,
+  // Заглушка «Видео-Агент (Reels)»: иконка есть, запуска ещё нет.
+  'video-creator': Video,
 };
 
 /** Иконка агента по slug; неизвестный slug (новая миграция) получает `Bot`. */
@@ -318,6 +323,10 @@ export default function AgentsPanel({
    */
   function startRun(agent: AgentSummary) {
     if (runningId) return;
+    // Заглушка Phase 1: карточка, паспорт и граф уже блокируют кнопку, но вход
+    // один — страховка на случай нового пути запуска. Молча ничего не делаем:
+    // сервер ответил бы 409, а красный баннер на карточке «в разработке» — шум.
+    if (isStubAgent(agent.slug)) return;
     if (agent.slug === REVENUE_SCOUT_SLUG) {
       setBrief({ kind: REVENUE_SCOUT_SLUG, agent });
       return;
@@ -560,6 +569,7 @@ export default function AgentsPanel({
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {visibleAgents.map((agent) => {
                     const isRunning = runningId === agent.id;
+                    const isStub = isStubAgent(agent.slug);
                     const AgentIcon = agentIcon(agent.slug);
                     return (
                       <article key={agent.id} className="flex flex-col rounded-[8px] border border-agentos-line bg-agentos-card p-4">
@@ -585,6 +595,13 @@ export default function AgentsPanel({
                               <span className="rounded-full border border-agentos-line bg-agentos-bg px-1.5 py-0.5 font-sans text-[10px] uppercase tracking-[0.06em]">
                                 {t.agents.categoryNames[agent.category]}
                               </span>
+                              {/* Заглушка: запуска ещё нет, поэтому чип честно
+                                  говорит об этом рядом со слагом. */}
+                              {isStub && (
+                                <span className="rounded-full border border-agentos-warn/40 bg-agentos-warn/5 px-1.5 py-0.5 font-sans text-[10px] uppercase tracking-[0.06em] text-agentos-warn">
+                                  {t.agents.stubBadge}
+                                </span>
+                              )}
                             </p>
                           </div>
                           <span
@@ -644,8 +661,9 @@ export default function AgentsPanel({
                           <button
                             type="button"
                             onClick={() => startRun(agent)}
-                            disabled={runningId !== null}
+                            disabled={runningId !== null || isStub}
                             aria-busy={isRunning}
+                            title={isStub ? t.agents.stubRunHint : undefined}
                             className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] bg-agentos-ink px-3 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {isRunning ? (
@@ -677,6 +695,7 @@ export default function AgentsPanel({
                   orchestrator={orchestrator}
                   runningId={runningId}
                   onRun={(agent) => startRun(agent)}
+                  disabledSlugs={STUB_AGENT_SLUGS}
                 />
               )}
             </>

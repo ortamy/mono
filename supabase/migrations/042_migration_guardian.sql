@@ -188,7 +188,9 @@ insert into public.applied_migrations (version, name) values
   ('061', '061_marketplace_waitlist'),
   ('062', '062_revenue_scout'),
   ('063', '063_lead_developer'),
-  ('064', '064_partner_commission_products')
+  ('064', '064_partner_commission_products'),
+  ('065', '065_video_creator_agent_stub'),
+  ('066', '066_outreach_visual_shots')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

@@ -116,6 +116,7 @@ try {
     ['visual-prompt-smith', 'Image'],
     ['revenue-scout', 'Telescope'],
     ['lead-developer', 'FileCode2'],
+    ['video-creator', 'Video'],
   ] as const;
 
   const missingIcons = iconMap.filter(

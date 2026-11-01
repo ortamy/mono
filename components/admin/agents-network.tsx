@@ -47,6 +47,11 @@ type GraphViewProps = {
   runningId: string | null;
   /** Запуск агента: тот же обработчик, что у кнопки в сетке. */
   onRun: (agent: AgentSummary) => void;
+  /**
+   * Роли-заглушки: узел рисуется (роль видна в совете), но запуск выключен.
+   * Список приходит из `STUB_AGENT_SLUGS`, чтобы граф и карточка не разошлись.
+   */
+  disabledSlugs?: readonly string[];
 };
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -101,7 +106,7 @@ const PRIORITY_DOT: Record<AgentPriority, string> = {
 
 const PRIORITY_ORDER: AgentPriority[] = ['critical', 'routine', 'on-demand'];
 
-export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }: GraphViewProps) {
+export default function AgentsNetwork({ agents, orchestrator, runningId, onRun, disabledSlugs }: GraphViewProps) {
   const { t, lang } = useAdminI18n();
   const copy = t.agents.network;
   const reduceMotion = useReducedMotion();
@@ -305,6 +310,8 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
             {nodes.map(({ agent, left, top }, index) => {
               const isRunning = runningId === agent.id;
               const isHovered = hoveredId === agent.id;
+              /** Заглушка: узел виден, но запуск заблокирован (как на карточке). */
+              const isStub = disabledSlugs?.includes(agent.slug) ?? false;
               const lastRun = compactAgo(agent.lastRunAt);
               const lastRunTitle = agent.lastRunAt
                 ? `${t.agents.lastRunLabel}: ${new Date(agent.lastRunAt).toLocaleString(lang === 'en' ? 'en-US' : 'ru-RU')}`
@@ -319,11 +326,13 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun }
                   <motion.button
                     type="button"
                     {...enter(0.3 + index * 0.035)}
-                    onClick={() => onRun(agent)}
-                    disabled={busy}
+                    onClick={() => {
+                      if (!isStub) onRun(agent);
+                    }}
+                    disabled={busy || isStub}
                     aria-busy={isRunning}
-                    aria-label={copy.runNode(agent.name)}
-                    title={copy.runNode(agent.name)}
+                    aria-label={isStub ? t.agents.stubRunHint : copy.runNode(agent.name)}
+                    title={isStub ? t.agents.stubRunHint : copy.runNode(agent.name)}
                     onMouseEnter={() => setHoveredId(agent.id)}
                     onMouseLeave={() => clearHover(agent.id)}
                     onFocus={() => setHoveredId(agent.id)}

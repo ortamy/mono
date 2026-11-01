@@ -111,11 +111,38 @@ export interface Agent {
  * оркестратора не содержит брифа «что построить», поэтому шаг без брифа
  * сгенерировал бы ТЗ на выдуманную фичу, потратив ~4 800 выходных токенов.
  * Роль запускается только из карточки с бриф-модалкой.
+ *
+ * `video-creator` — заглушка (см. `STUB_AGENT_SLUGS`): ни промпта, ни рендера
+ * ещё нет, а запуск отключён в UI и отклоняется роутом. Шаг плана с такой
+ * ролью дал бы «успешный» прогон без результата.
  */
-export const NON_ORCHESTRATABLE_AGENT_SLUGS = ['outreach-hunter', 'lead-developer'] as const;
+export const NON_ORCHESTRATABLE_AGENT_SLUGS = [
+  'outreach-hunter',
+  'lead-developer',
+  'video-creator',
+] as const;
 
 export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
   return !(NON_ORCHESTRATABLE_AGENT_SLUGS as readonly string[]).includes(agent.slug);
+}
+
+/**
+ * Роли-заглушки: карточка и паспорт уже видны в админке, но запускать их нечем.
+ *
+ * `video-creator` — «Видео-Агент (Reels)» из Phase 1: слаг, имя и описание есть,
+ * скрипта, промпта и рендера ещё нет. Поэтому кнопка «Запустить» заблокирована
+ * в карточке, паспорте и графе, а `POST /api/admin/agents/run` отвечает 409 —
+ * иначе админ получил бы обычный Markdown-отчёт от роли, которая называется
+ * «Видео-Агент», и решил бы, что ролик сгенерирован.
+ *
+ * Список живёт в изоморфном модуле, а не в UI: его читают клиентская панель,
+ * роут запуска и файловый сид, поэтому заблокировать кнопку в одном месте и
+ * забыть в другом не получится.
+ */
+export const STUB_AGENT_SLUGS = ['video-creator'] as const;
+
+export function isStubAgent(slug: string): boolean {
+  return (STUB_AGENT_SLUGS as readonly string[]).includes(slug);
 }
 
 /**

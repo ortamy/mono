@@ -22,7 +22,8 @@ delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_KEY;
 
 const { computeNextRunAt, isDue, scheduleLabel } = await import('../lib/agents/schedule.ts');
-const { parseTaskConfig, createTaskSchema, TASK_TYPES, isVisualAuditAgent } = await import('../lib/agents/types.ts');
+const { parseTaskConfig, createTaskSchema, TASK_TYPES, isVisualAuditAgent, STUB_AGENT_SLUGS } =
+  await import('../lib/agents/types.ts');
 const { HANDLERS } = await import('../lib/agents/handlers.ts');
 const { runDueTasks } = await import('../lib/agents/runner.ts');
 const { summarizeEducationFeedback } = await import('../lib/agents/education-sync.ts');
@@ -185,6 +186,23 @@ try {
       Boolean(translator?.description.includes('экономия времени, денег и снижение рисков')),
     JSON.stringify(translator),
   );
+
+  // Заглушка «Видео-Агент (Reels)»: карточка в совете есть, генерировать пока
+  // нечего. Слаг лежит в STUB_AGENT_SLUGS — этим списком блокируются кнопка
+  // «Запустить», узел графа и серверный запуск. Тест ловит расхождение сида и
+  // списка: роль с рабочей кнопкой упала бы в 409 прямо из интерфейса.
+  const videoAgent = agents.find((agent) => agent.slug === 'video-creator');
+  check(
+    'video-creator is seeded as an internal routine stub',
+    videoAgent?.name === 'Видео-Агент (Reels)' &&
+      videoAgent?.category === 'internal' &&
+      videoAgent?.agentType === 'worker' &&
+      videoAgent?.priority === 'routine' &&
+      videoAgent?.frequency === 'As needed' &&
+      Boolean(videoAgent?.description.includes('В разработке (Phase 4)')),
+    JSON.stringify(videoAgent),
+  );
+  check('the video stub stays in STUB_AGENT_SLUGS', STUB_AGENT_SLUGS.includes('video-creator'));
 
   const seededTasks = await store.listTasks();
   check(

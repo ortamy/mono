@@ -3,7 +3,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { Clock, Loader2, Play, X } from 'lucide-react';
 
-import type { AgentSummary } from '@/lib/agents/types';
+import { isStubAgent, type AgentSummary } from '@/lib/agents/types';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from '../i18n';
 import { PRIORITY_DOT } from './priority-dot';
@@ -42,6 +42,7 @@ export default function AgentPassportModal({
 
   const isRunning = runningId === agent.id;
   const isBlocked = runningId !== null;
+  const isStub = isStubAgent(agent.slug);
 
   return (
     <Dialog.Root
@@ -78,6 +79,17 @@ export default function AgentPassportModal({
 
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
             <p className="font-mono text-[11px] text-agentos-subtle">{agent.slug}</p>
+
+            {/* Заглушка: честная причина, почему «Запустить» выключена, а не
+                молчаливый disabled без объяснения. */}
+            {isStub && (
+              <p
+                role="note"
+                className="mt-2 rounded-control border border-agentos-warn/40 bg-agentos-warn/5 px-2.5 py-1.5 text-[11.5px] leading-[1.5] text-agentos-warn"
+              >
+                {t.agents.stubRunHint}
+              </p>
+            )}
 
             <dl className="mt-4 space-y-4">
               <div>
@@ -144,8 +156,9 @@ export default function AgentPassportModal({
             <button
               type="button"
               onClick={() => onRun(agent)}
-              disabled={isBlocked}
+              disabled={isBlocked || isStub}
               aria-busy={isRunning}
+              title={isStub ? t.agents.stubRunHint : undefined}
               className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isRunning ? (

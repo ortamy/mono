@@ -303,6 +303,18 @@ export interface AdminMessages {
       copied: string;
       copyFailed: string;
       channels: Record<OutreachChannel, string>;
+      /**
+       * Скриншоты сайта проспекта. Подписи короткие: это ярлыки под превью, а не
+       * инструкции. `missing` — вторая версия не снялась, `failed` — аудит
+       * деградировал (сайт не открылся, модель недоступна, Storage молчит).
+       */
+      visual: {
+        heading: string;
+        desktop: string;
+        mobile: string;
+        missing: string;
+        failed: string;
+      };
     };
   };
   /**
@@ -777,6 +789,10 @@ export interface AdminMessages {
     taskFallback: string;
     runButton: string;
     runStarting: string;
+    /** Чип роли-заглушки на карточке: запуска ещё нет. */
+    stubBadge: string;
+    /** Причина, почему «Запустить» выключена у роли-заглушки. */
+    stubRunHint: string;
     value: string;
     reports: (count: number) => string;
     /** Сводка запуска аутрич-пакета (карточка Outreach Agent). */
@@ -1733,6 +1749,13 @@ const ru: AdminMessages = {
         phone: 'Телефон',
         website: 'Сайт',
       },
+      visual: {
+        heading: 'Визуальный аудит',
+        desktop: 'Десктоп',
+        mobile: 'Телефон',
+        missing: 'нет снимка',
+        failed: 'Аудит деградировал: часть проверок недоступна',
+      },
     },
   },
   notifications: {
@@ -2321,6 +2344,8 @@ const ru: AdminMessages = {
     taskFallback: 'Задача',
     runButton: 'Запустить',
     runStarting: 'Запускаем…',
+    stubBadge: 'В разработке',
+    stubRunHint: 'Агент в разработке — запуск ещё недоступен.',
     value: 'Ценность',
     reports: (count) => `Отчётов: ${count}`,
     outreach: {
@@ -3314,6 +3339,13 @@ const en: AdminMessages = {
         phone: 'Phone',
         website: 'Website',
       },
+      visual: {
+        heading: 'Visual audit',
+        desktop: 'Desktop',
+        mobile: 'Mobile',
+        missing: 'no shot',
+        failed: 'Audit degraded: some checks are unavailable',
+      },
     },
   },
   notifications: {
@@ -3880,6 +3912,8 @@ const en: AdminMessages = {
     taskFallback: 'Task',
     runButton: 'Run agent',
     runStarting: 'Running…',
+    stubBadge: 'In development',
+    stubRunHint: 'This agent is in development — running is not available yet.',
     value: 'Value',
     reports: (count) => `Reports: ${count}`,
     outreach: {

@@ -13,7 +13,7 @@ import {
 import { runAgentReport } from '@/lib/agents/executive';
 import * as store from '@/lib/agents/store';
 import { draftAction } from '@/lib/agents/tools/action-tools';
-import { isLeadDeveloperBrief, isRevenueScoutBrief } from '@/lib/agents/types';
+import { isLeadDeveloperBrief, isRevenueScoutBrief, isStubAgent } from '@/lib/agents/types';
 import {
   HUNTER_SLUG,
   OUTREACH_RUN_DEADLINE_MS,
@@ -100,6 +100,22 @@ export async function POST(request: NextRequest) {
   const agent = await store.getAgent(parsed.data.agentId);
   if (!agent) {
     return NextResponse.json({ ok: false, error: 'Агент не найден' }, { status: 404 });
+  }
+
+  /**
+   * Роль-заглушка (`video-creator`, Phase 1): карточка в списке уже есть, но
+   * промпта и рендера нет. 409 до чтения задач и вызова модели: иначе общий
+   * системный промпт выдал бы Markdown-отчёт от роли «Видео-Агент», админ решил
+   * бы, что ролик сгенерирован, а токены были бы потрачены впустую.
+   *
+   * В UI кнопка «Запустить» заблокирована списком `STUB_AGENT_SLUGS`; эта ветка
+   * нужна для прямого POST и для бота/скрипта, который обходит панель.
+   */
+  if (isStubAgent(agent.slug)) {
+    return NextResponse.json(
+      { ok: false, error: 'Агент в разработке — запуск ещё недоступен.' },
+      { status: 409 },
+    );
   }
 
   /**
