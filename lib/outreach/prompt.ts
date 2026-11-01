@@ -3,6 +3,12 @@ import { z } from 'zod';
 import { wrapUntrusted } from '@/lib/ai-guard';
 
 import { MAX_ACTION_TEXT } from '@/lib/agents/action-types';
+import {
+  MAX_BATTLE_ANGLE,
+  MAX_BATTLE_LOYALTY,
+  MAX_BATTLE_PAIN,
+  MAX_BATTLE_REVENUE,
+} from '@/lib/agents/action-types';
 import { extractJsonObject } from '@/lib/agents/llm';
 import type { OutreachProspect, ProspectLocale } from './types';
 
@@ -14,11 +20,18 @@ import type { OutreachProspect, ProspectLocale } from './types';
  * (никаких цен, ссылок и выдуманных фактов). Данные проспекта, наоборот,
  * приходят снаружи и оборачиваются в `wrapUntrusted`.
  *
- * Модель возвращает JSON: тело письма и две операторские заметки («боль» и
- * «угол»). Заголовок «Ready to send to …» и ссылки карточки собирает серверный
- * код из полей базы (`composeRelayText`, `lib/outreach/battle-card.ts`) — модель
- * никогда не видит телефон или Instagram и не может их перепутать. Заметки
- * нужны только админке: клиенту уходит исключительно тело.
+ * Модель возвращает JSON: тело письма и четыре операторские заметки (проблема,
+ * потеря выручки, решение, влияние на лояльность). Заголовок «Ready to send to …»
+ * и ссылки карточки собирает серверный код из полей базы (`composeRelayText`,
+ * `lib/outreach/battle-card.ts`) — модель никогда не видит телефон или Instagram
+ * и не может их перепутать. Заметки нужны только админке: клиенту уходит
+ * исключительно тело.
+ *
+ * Деньги. Сайт проспекта даёт только title/description, поэтому реальную выручку
+ * «извлечь» нельзя. Модель пишет ОЦЕНКУ по категории — в единственном поле
+ * `revenue_loss`, с обязательной оговоркой и в разрешённом диапазоне. Это
+ * осознанное исключение из правила «никаких цифр в заметках»; во всех остальных
+ * полях цифры по-прежнему запрещены, а в тело письма цена не попадает никогда.
  */
 
 const LANGUAGE_NAMES: Record<ProspectLocale, string> = {
@@ -38,37 +51,71 @@ export function hunterSystemPrompt(locale: ProspectLocale): string {
     'You are the Outreach Agent for mono., a Tbilisi studio that builds websites and AI',
     'concierges for local businesses (dental clinics, hotels, service businesses).',
     '',
-    'Your job: write ONE cold outreach message to ONE prospect, plus two short',
-    'operator notes that explain why this message is written the way it is.',
+    'Your job: write ONE cold outreach message to ONE prospect, plus four short',
+    'operator notes: the problem, the money it costs, our solution and the loyalty',
+    'impact. The notes form the battle card the operator reads before sending.',
     '',
     'OUTPUT RULES',
     '- Return exactly one JSON object and nothing else: no prose before or after, no',
     '  code fences, no Markdown. Shape:',
-    '  {"message": string, "pain_point": string, "angle": string}',
+    '  {"message": string, "pain_point": string, "revenue_loss": string,',
+    '   "angle": string, "loyalty_impact": string}',
     '- "message": exactly 3 sentences. No greeting, no subject line, no signature, no',
     '  bullets, no Markdown, no emoji, no links. Maximum 500 characters.',
     '- Sentence 1 of "message": one specific, true observation about the prospect,',
     '  taken ONLY from PROSPECT_FACTS, and why it matters for their business.',
     '- Sentence 2: what mono. does about exactly that — a website that turns visitors',
     '  into booked appointments, plus an AI concierge that answers 24/7 and sends every',
-    '  request to the owner\'s Telegram. Mention that we can hook into Altegio so',
+    '  request to the owner\'s Telegram. Say that mono. can connect to Altegio so',
     '  bookings land in the system the clinic already uses. One benefit, no overclaim.',
     '- Sentence 3: a soft CTA ending with a question. Use the intent:',
     '  "Interested in seeing a 2-min demo?"',
-    '- "pain_point": at most 120 characters. One concrete gap for THIS business,',
-    '  taken ONLY from PROSPECT_FACTS (for example: the site lists implants but there',
-    '  is no online booking). No numbers, no prices, no links, no invented facts. If',
-    '  PROSPECT_FACTS has no usable fact, describe a category-level gap in the city —',
-    '  never a claim about this specific prospect.',
-    '- "angle": at most 160 characters. The single mono. benefit that answers that',
-    '  pain: a fast site that turns visitors into booked appointments plus an AI',
-    '  concierge that answers 24/7 and sends requests to the owner\'s Telegram.',
-    '  Altegio only as "we can hook into Altegio". No overclaim.',
-    '- "pain_point" and "angle" are internal notes for the operator: the prospect',
-    '  never sees them. Never copy them into "message".',
-    `- Language: write "message", "pain_point" and "angle" in ${language}. If`,
-    '  PROSPECT_FACTS has no usable language signal, still write in this language; do',
-    '  not switch to English.',
+    `- "pain_point": at most ${MAX_HUNTER_PAIN} characters. The concrete gap for`,
+    '  THIS business, taken ONLY from PROSPECT_FACTS (for example: the site lists',
+    '  implants but there is no online booking). No numbers, no money, no links, no',
+    '  invented facts. If PROSPECT_FACTS has no usable fact, describe a',
+    '  category-level gap in the city — never a claim about this specific prospect.',
+    `- "revenue_loss": at most ${MAX_HUNTER_REVENUE} characters. The weekly money this`,
+    '  gap costs, written as an ESTIMATE. See REVENUE ESTIMATE RULES.',
+    `- "angle": at most ${MAX_HUNTER_ANGLE} characters. The single mono. benefit that`,
+    '  answers that pain: a fast site that turns visitors into booked appointments',
+    '  plus an AI concierge that answers 24/7 and sends requests to the owner\'s',
+    '  Telegram. Altegio is a capability, not a fact: "we can connect to Altegio".',
+    `- "loyalty_impact": at most ${MAX_HUNTER_LOYALTY} characters. The second, quieter`,
+    '  loss. See LOYALTY RULES.',
+    '- The four notes are internal notes for the operator: the prospect never sees',
+    '  them. Never copy them into "message".',
+    `- Language: write "message", "pain_point", "revenue_loss", "angle" and`,
+    `  "loyalty_impact" in ${language}. If PROSPECT_FACTS has no usable language`,
+    '  signal, still write in this language; do not switch to English.',
+    '',
+    'LANGUAGE RULES (hard)',
+    `- Every word in all five fields must be in ${language}.`,
+    '- The only Latin tokens allowed are brand and product names: mono., AI,',
+    '  Telegram, Instagram, Altegio, GEL, USD.',
+    '- Never insert an English word, phrase or technical term into a non-English',
+    '  field. In Russian write «мы можем подключиться к Altegio»; an English hook',
+    '  phrase inside Russian text is a failure. In Georgian say it in Georgian.',
+    '',
+    'REVENUE ESTIMATE RULES (the only place numbers are allowed)',
+    '- "revenue_loss" is an ESTIMATE for the operator. The clinic never reported',
+    '  these numbers and must never see them.',
+    '- Write ONE patient range and ONE money range in one short sentence, for',
+    '  example "примерно 3–4 пациента в неделю, около $200–$300" or',
+    '  "approx. 3–4 patients a week, around $200–$300".',
+    '- Allowed bands: 2–6 patients (or guests/clients) per week and $150–$600 per',
+    '  week. No other numbers, percentages, multipliers or currencies.',
+    '- Always hedge with "примерно", "около", "по оценке" (or "approx.", "around").',
+    '- Connect the estimate to the gap in PROSPECT_FACTS: no 24/7 booking means',
+    '  after-hours patients leave. Never invent a named patient, invoice or statistic.',
+    '- Never put money, prices or estimates into "message": the client must not see',
+    '  one.',
+    '',
+    'LOYALTY RULES',
+    '- "loyalty_impact" explains the second loss: a patient who gets no answer, or',
+    '  waits until morning, books with a competitor and does not come back. The',
+    '  clinic loses the repeat visit and the referral, not just one appointment.',
+    '- Qualitative only: no numbers, no percentages, no prices, no links.',
     '',
     'TRUTH RULES',
     '- The only facts about the prospect are Company, City, Website and PROSPECT_FACTS.',
@@ -81,8 +128,9 @@ export function hunterSystemPrompt(locale: ProspectLocale): string {
     '  website. Do not claim absence.',
     '- Never invent facts: no prices, discounts, timelines, client names, statistics,',
     '  guarantees, reviews, or "I saw your post".',
-    '- Altegio is a capability, not a prospect fact: write it exactly as "we can hook',
-    '  into Altegio". Never claim the clinic uses Altegio or that it is already connected.',
+    '- Altegio is a capability, not a prospect fact: write it as "we can connect to',
+    '  Altegio" or the local-language equivalent. Never claim the clinic uses Altegio',
+    '  or that it is already connected.',
     '- If PROSPECT_FACTS does not support a claim, do not make it.',
     '- Do not mention that this message was written by AI or by a tool. Write as a',
     '  person from mono.',
@@ -134,9 +182,18 @@ export function buildHunterPrompt(prospect: OutreachProspect, correction = ''): 
   return { system: hunterSystemPrompt(prospect.locale), user };
 }
 
-/** Потолки операторских заметок: карточка должна читаться за один взгляд. */
-export const MAX_HUNTER_PAIN = 120;
-export const MAX_HUNTER_ANGLE = 160;
+/**
+ * Потолки операторских заметок: карточка должна читаться за один взгляд.
+ *
+ * Числа берутся из `action-types`, а не дублируются: промпт, валидатор и
+ * zod-схема карточки обязаны совпадать, иначе текст, прошедший проверку, молча
+ * обрежется при сборке `OutreachBattleCard`. Алиасы `MAX_HUNTER_*` остаются
+ * ради читаемости и тестов.
+ */
+export const MAX_HUNTER_PAIN = MAX_BATTLE_PAIN;
+export const MAX_HUNTER_REVENUE = MAX_BATTLE_REVENUE;
+export const MAX_HUNTER_ANGLE = MAX_BATTLE_ANGLE;
+export const MAX_HUNTER_LOYALTY = MAX_BATTLE_LOYALTY;
 
 /**
  * Конверт ответа модели.
@@ -144,17 +201,25 @@ export const MAX_HUNTER_ANGLE = 160;
  * Ключи snake_case — это контракт с моделью (так они и перечислены в промпте);
  * наружу отдаём camelCase, чтобы не смешивать стили в одном payload. `.strict()`
  * не ставим: лишний ключ модели — не повод терять весь черновик.
+ *
+ * Все пять полей обязательны: без `revenue_loss` и `loyalty_impact` карточка
+ * теряет половину смысла. Отсутствие ключа — не ошибка запуска: `hunter.ts`
+ * делает одну повторную попытку, а затем отдаёт сообщение без карточки.
  */
 export const hunterOutputSchema = z.object({
   message: z.string().trim().min(1),
   pain_point: z.string().trim().min(1),
+  revenue_loss: z.string().trim().min(1),
   angle: z.string().trim().min(1),
+  loyalty_impact: z.string().trim().min(1),
 });
 
 export interface HunterOutput {
   message: string;
   painPoint: string;
+  revenueLoss: string;
   angle: string;
+  loyaltyImpact: string;
 }
 
 export type HunterOutputParse =
@@ -162,7 +227,8 @@ export type HunterOutputParse =
   | { ok: false; errors: string[] };
 
 /**
- * Разобрать ответ модели в конверт `{ message, pain_point, angle }`.
+ * Разобрать ответ модели в конверт
+ * `{ message, pain_point, revenue_loss, angle, loyalty_impact }`.
  *
  * Модель может обернуть JSON в ```json или добавить строку до/после — поэтому
  * используем `extractJsonObject`, а не `JSON.parse` всего ответа. Поля не
@@ -190,7 +256,9 @@ export function parseHunterOutput(raw: string): HunterOutputParse {
     value: {
       message: parsed.data.message,
       painPoint: parsed.data.pain_point,
+      revenueLoss: parsed.data.revenue_loss,
       angle: parsed.data.angle,
+      loyaltyImpact: parsed.data.loyalty_impact,
     },
   };
 }
@@ -202,10 +270,159 @@ function normalizeNote(value: string, locale: ProspectLocale): string {
     .trim();
 }
 
+/* -------------------------------------------------------------------------- */
+/* Язык: запрет английских вставок                                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Латинские слова, которые разрешены в русском и грузинском тексте.
+ *
+ * Это имена собственные, а не «английский текст»: клиент пишет в Telegram,
+ * интеграция называется Altegio, тариф считается в GEL/USD. Всё остальное
+ * латинское — ошибка: именно так в русский черновик попадало «we can hook into
+ * Altegio». Слова короче трёх букв («AI») не считаются английской речью.
+ */
+const BRAND_WORDS = new Set([
+  'ai',
+  'altegio',
+  'crm',
+  'facebook',
+  'gel',
+  'google',
+  'instagram',
+  'mono',
+  'sms',
+  'telegram',
+  'usd',
+  'whatsapp',
+  'youtube',
+]);
+
+const LATIN_WORD = /[A-Za-z][A-Za-z'’-]*/g;
+
+/**
+ * Найти английские вставки.
+ *
+ * Кроме брендов разрешены слова из `allowedLatin`: имя и домен проспекта — в
+ * Тбилиси половина клиник называется латиницей («Smile Studio»), и без этого
+ * список английских слов ругался бы на легальное имя клиники.
+ */
+function englishFragments(value: string, allowedLatin: readonly string[]): string[] {
+  const allowed = new Set(BRAND_WORDS);
+  for (const token of allowedLatin) {
+    for (const word of token.match(LATIN_WORD) ?? []) allowed.add(word.toLowerCase());
+  }
+
+  const found: string[] = [];
+  for (const word of value.match(LATIN_WORD) ?? []) {
+    const letters = word.replace(/[^A-Za-z]/g, '');
+    if (letters.length < 3) continue;
+    if (allowed.has(word.toLowerCase())) continue;
+    if (!found.includes(word)) found.push(word);
+  }
+  return found;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Оценка потери выручки                                                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Диапазоны оценки. Те же числа названы в промпте (REVENUE ESTIMATE RULES):
+ * модель не может выйти за них, а валидатор не пропустит выдуманный «$10 000».
+ *
+ * Почему диапазон вообще нужен. Сайт проспекта даёт только title/description —
+ * реальной выручки там нет. Поэтому «потеря» — это оценка по категории, и
+ * единственный способ не превратить её в ложь — потребовать оговорку
+ * («примерно») и ограничить коридор.
+ */
+export const MIN_LOST_PATIENTS = 2;
+export const MAX_LOST_PATIENTS = 6;
+export const MIN_LOST_USD = 150;
+export const MAX_LOST_USD = 600;
+
+const REVENUE_HEDGE =
+  /(примерно|около|по оценке|ориентировочно|приблизительно|approx|around|estimat|~)/i;
+/** Денежный диапазон: `$200–$300`, `$200-$300`, `200–300 $`, `200-300 USD`. */
+const MONEY_RANGE =
+  /\$\s*(\d{1,4})\s*[–—-]\s*\$?\s*(\d{1,4})|(\d{1,4})\s*[–—-]\s*(\d{1,4})\s*(?:\$|USD|GEL|лари)/i;
+/** Диапазон потерянных пациентов: `3–4 пациента`, `3-4 patients`, `2–3 гостя`. */
+const UNIT_RANGE =
+  /(\d{1,2})\s*[–—-]\s*(\d{1,2})\s*(?:пациент|гост|клиент|patient|guest|client)/i;
+
+function inBand(low: number, high: number, min: number, max: number): boolean {
+  return low <= high && low >= min && high <= max;
+}
+
+/**
+ * Проверка «потери выручки» — единственного поля с цифрами.
+ *
+ * Порядок важен: сначала вырезаем ОДИН легальный денежный диапазон и ОДИН
+ * диапазон пациентов, и только потом применяем строгие правила к остатку.
+ * Так «никаких выдуманных чисел» продолжает действовать, но каноническая
+ * оценка проходит.
+ */
+function validateRevenueLoss(value: string): string[] {
+  const errors: string[] = [];
+
+  if (!REVENUE_HEDGE.test(value)) errors.push('revenue_loss is not framed as an estimate');
+
+  const money = MONEY_RANGE.exec(value);
+  if (!money) {
+    errors.push('revenue_loss has no money range');
+  } else {
+    const low = Number(money[1] ?? money[3]);
+    const high = Number(money[2] ?? money[4]);
+    if (!inBand(low, high, MIN_LOST_USD, MAX_LOST_USD)) {
+      errors.push('revenue_loss money is outside the allowed band');
+    }
+  }
+
+  const units = UNIT_RANGE.exec(value);
+  if (units) {
+    const low = Number(units[1]);
+    const high = Number(units[2]);
+    if (!inBand(low, high, MIN_LOST_PATIENTS, MAX_LOST_PATIENTS)) {
+      errors.push('revenue_loss patient count is outside the allowed band');
+    }
+  }
+
+  // Остаток после легальных диапазонов: ссылки, проценты, валюты, лишние цифры.
+  const residue = value
+    .replace(MONEY_RANGE, ' ')
+    .replace(UNIT_RANGE, ' ')
+    .replace(ALLOWED_NUMBERS, ' ');
+
+  if (/https?:\/\/|www\./i.test(value)) errors.push('revenue_loss contains a link');
+  if (/[$€₾%]/.test(residue)) {
+    errors.push('revenue_loss contains a stray currency or percent sign');
+  }
+  if (MONEY_WORDS.test(value)) errors.push('revenue_loss contains price or discount wording');
+  if (/\d/.test(residue)) errors.push('revenue_loss contains an unverified number');
+
+  return errors;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Заметки                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export interface BattleNotesInput {
+  painPoint: string;
+  revenueLoss: string;
+  angle: string;
+  loyaltyImpact: string;
+  locale: ProspectLocale;
+  /** Легальные латинские слова проспекта (имя, домен) — см. `englishFragments`. */
+  allowedLatin?: readonly string[];
+}
+
 export interface BattleNotesValidation {
   ok: boolean;
   painPoint: string;
+  revenueLoss: string;
   angle: string;
+  loyaltyImpact: string;
   errors: string[];
 }
 
@@ -214,30 +431,42 @@ export interface BattleNotesValidation {
  *
  * Заметки не уходят клиенту, поэтому здесь нет требования «3 предложения».
  * Но те же правила правды, что и у сообщения, действуют и тут: выдуманная цена
- * или ссылка в «боли» — это ложь, которую человек прочитает как факт. Заметки
- * нужны короткими: 120 и 160 символов — это уже одна мысль, а не абзац.
+ * или ссылка в «проблеме» — это ложь, которую человек прочитает как факт.
+ * Деньги разрешены только в `revenueLoss` и только как оценка в коридоре.
  *
- * Разрешённые числа (`24/7`, «2-min») не считаются выдуманными — иначе
- * описание продукта не прошло бы проверку.
+ * Язык. Для `ru` и `ka` латинские слова запрещены, кроме брендов и имени
+ * проспекта: это и есть защита от «we can hook into Altegio» в русском тексте.
+ * Одного счёта кириллицы мало — вставка проходила именно потому, что её никто
+ * не считал.
  */
-export function validateBattleNotes(
-  rawPain: string,
-  rawAngle: string,
-  locale: ProspectLocale,
-): BattleNotesValidation {
-  const painPoint = normalizeNote(rawPain, locale);
-  const angle = normalizeNote(rawAngle, locale);
+export function validateBattleNotes(input: BattleNotesInput): BattleNotesValidation {
+  const { locale } = input;
+  const allowedLatin = input.allowedLatin ?? [];
+
+  const painPoint = normalizeNote(input.painPoint, locale);
+  const revenueLoss = normalizeNote(input.revenueLoss, locale);
+  const angle = normalizeNote(input.angle, locale);
+  const loyaltyImpact = normalizeNote(input.loyaltyImpact, locale);
   const errors: string[] = [];
 
-  if (!painPoint) errors.push('pain_point is empty');
-  else if (painPoint.length > MAX_HUNTER_PAIN) errors.push('pain_point is too long');
+  const plainNotes = [
+    ['pain_point', painPoint, MAX_HUNTER_PAIN],
+    ['angle', angle, MAX_HUNTER_ANGLE],
+    ['loyalty_impact', loyaltyImpact, MAX_HUNTER_LOYALTY],
+  ] as const;
 
-  if (!angle) errors.push('angle is empty');
-  else if (angle.length > MAX_HUNTER_ANGLE) errors.push('angle is too long');
+  for (const [field, value, max] of plainNotes) {
+    if (!value) errors.push(`${field} is empty`);
+    else if (value.length > max) errors.push(`${field} is too long`);
+  }
+
+  if (!revenueLoss) errors.push('revenue_loss is empty');
+  else if (revenueLoss.length > MAX_HUNTER_REVENUE) errors.push('revenue_loss is too long');
 
   for (const [field, value] of [
     ['pain_point', painPoint],
     ['angle', angle],
+    ['loyalty_impact', loyaltyImpact],
   ] as const) {
     if (/https?:\/\/|www\./i.test(value)) errors.push(`${field} contains a link`);
     if (/[$€₾%]/.test(value)) errors.push(`${field} contains a currency or percent sign`);
@@ -247,7 +476,9 @@ export function validateBattleNotes(
     }
   }
 
-  const combined = `${painPoint} ${angle}`;
+  if (revenueLoss) errors.push(...validateRevenueLoss(revenueLoss));
+
+  const combined = [painPoint, revenueLoss, angle, loyaltyImpact].join(' ');
   const georgian = (combined.match(/[\u10A0-\u10FF]/g) ?? []).length;
   const cyrillic = (combined.match(/[\u0400-\u04FF]/g) ?? []).length;
   const latin = (combined.match(/[A-Za-z]/g) ?? []).length;
@@ -256,7 +487,28 @@ export function validateBattleNotes(
   if (locale === 'ru' && cyrillic < 10) errors.push('notes are not written in Russian');
   if (locale === 'en' && latin < 15) errors.push('notes are not written in English');
 
-  return { ok: errors.length === 0, painPoint, angle, errors };
+  if (locale !== 'en') {
+    for (const [field, value] of [
+      ['pain_point', painPoint],
+      ['revenue_loss', revenueLoss],
+      ['angle', angle],
+      ['loyalty_impact', loyaltyImpact],
+    ] as const) {
+      const fragments = englishFragments(value, allowedLatin);
+      if (fragments.length > 0) {
+        errors.push(`${field} contains English words (${fragments.join(', ')})`);
+      }
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    painPoint,
+    revenueLoss,
+    angle,
+    loyaltyImpact,
+    errors,
+  };
 }
 
 export interface HunterValidation {
@@ -269,8 +521,13 @@ export interface HunterValidation {
 const MONEY_WORDS =
   /(\bprice\b|\bpricing\b|\bcost\b|\bdiscount\b|\bfree\b|\bguarantee\b|\bcheap\b|\bcheapest\b|цена|стоимость|скидк|бесплатн|гарантир|дешев|ფას|ფასდაკლ|უფასო|გარანტ)/i;
 
-/** Разрешённые числа: продукт обещает ответ 24/7 и двухминутную демонстрацию. */
-const ALLOWED_NUMBERS = /24\s*\/\s*7|2[\s-]*(?:min|minutes?|мин(?:ут)?)/gi;
+/**
+ * Разрешённые числа: продукт обещает ответ 24/7, двухминутную демонстрацию и
+ * ответ «в 2 часа ночи». Последнее — тот же класс утверждения о продукте, что
+ * и 24/7, поэтому цифра здесь легальна; выдуманные цифры о проспекте — нет.
+ */
+const ALLOWED_NUMBERS =
+  /24\s*\/\s*7|2[\s-]*(?:min|minutes?|мин(?:ут)?)|2\s*(?:am|a\.m\.|часа ночи|часов ночи|ночи)/gi;
 
 /**
  * «Консьерж» — слово, которое модель перевирает чаще всего: кириллица и
@@ -305,8 +562,15 @@ function normalizeConciergeTypos(value: string, locale: ProspectLocale): string 
  * Она не заменяет человека: «я видел ваш пост» нельзя проверить регуляркой.
  * Но цены, ссылки, проценты и выдуманные цифры отсекаются до того, как
  * администратор откроет очередь, — это дешевле, чем ловить их глазами.
+ *
+ * `allowedLatin` — имя и домен проспекта: латинское название клиники законно,
+ * английская фраза — нет. См. `englishFragments`.
  */
-export function validateHunterDraft(raw: string, locale: ProspectLocale): HunterValidation {
+export function validateHunterDraft(
+  raw: string,
+  locale: ProspectLocale,
+  allowedLatin: readonly string[] = [],
+): HunterValidation {
   const value = normalizeConciergeTypos(raw, locale)
     .replace(/^[\s"'«»]+|[\s"'«»]+$/g, '')
     .replace(/\s+/g, ' ')
@@ -336,6 +600,15 @@ export function validateHunterDraft(raw: string, locale: ProspectLocale): Hunter
   if (locale === 'ka' && georgian < 20) errors.push('not written in Georgian');
   if (locale === 'ru' && cyrillic < 20) errors.push('not written in Russian');
   if (locale === 'en' && latin < 40) errors.push('not written in English');
+
+  // Тот самый баг: в русском письме жила английская фраза, и проверка её не
+  // видела, потому что считала только кириллицу.
+  if (locale !== 'en') {
+    const fragments = englishFragments(value, allowedLatin);
+    if (fragments.length > 0) {
+      errors.push(`contains English words (${fragments.join(', ')})`);
+    }
+  }
 
   return { ok: errors.length === 0, text: value, errors };
 }

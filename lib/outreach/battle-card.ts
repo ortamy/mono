@@ -4,7 +4,9 @@ import {
   MAX_BATTLE_CLINIC,
   MAX_BATTLE_DRAFT,
   MAX_BATTLE_LABEL,
+  MAX_BATTLE_LOYALTY,
   MAX_BATTLE_PAIN,
+  MAX_BATTLE_REVENUE,
   MAX_BATTLE_SOCIALS,
   type OutreachBattleCard,
   type OutreachChannel,
@@ -120,25 +122,37 @@ export function buildSocialLinks(prospect: OutreachProspect): OutreachSocialLink
 }
 
 export interface BattleCardInput {
+  /** «Проблема»: качественный разрыв без цифр. */
   painPoint: string;
+  /** «Потеря выручки»: оценка в деньгах; пустая строка — поля в карточке нет. */
+  revenueLoss: string;
+  /** «Наше решение»: как mono. закрывает разрыв. */
   angle: string;
+  /** «Влияние на лояльность»: почему пациент не возвращается. */
+  loyaltyImpact: string;
   /** Тело сообщения без служебного заголовка — то, что копирует оператор. */
   draftBody: string;
 }
 
-/** Карточка без заметок бессмысленна: заголовок и ссылки уже видны из текста. */
+/**
+ * Карточка без «проблемы», «решения» и тела бессмысленна: заголовок и ссылки
+ * уже видны из текста. А вот пустая оценка выручки карточку не роняет — старая
+ * строка без неё должна по-прежнему открываться в очереди.
+ */
 export function buildBattleCard(
   prospect: OutreachProspect,
   input: BattleCardInput,
 ): OutreachBattleCard | null {
   const clinicName = clip(prospect.companyName, MAX_BATTLE_CLINIC);
   const painPoint = clip(input.painPoint, MAX_BATTLE_PAIN);
+  const revenueLoss = clip(input.revenueLoss, MAX_BATTLE_REVENUE);
   const angle = clip(input.angle, MAX_BATTLE_ANGLE);
+  const loyaltyImpact = clip(input.loyaltyImpact, MAX_BATTLE_LOYALTY);
   const draftBody = clip(input.draftBody, MAX_BATTLE_DRAFT);
 
   if (!clinicName || !painPoint || !angle || !draftBody) return null;
 
-  return {
+  const card: OutreachBattleCard = {
     clinicName,
     city: clip(prospect.city, MAX_BATTLE_CITY),
     painPoint,
@@ -147,4 +161,10 @@ export function buildBattleCard(
     targetSocials: buildSocialLinks(prospect),
     draftBody,
   };
+
+  // Поля необязательные: пустая оценка не должна появляться в UI пустым блоком.
+  if (revenueLoss) card.revenueLoss = revenueLoss;
+  if (loyaltyImpact) card.loyaltyImpact = loyaltyImpact;
+
+  return card;
 }

@@ -217,7 +217,9 @@ try {
   // --- Battle Card: сборка и хранение ---------------------------------------
   const card = battle.buildBattleCard(withPhone, {
     painPoint: 'Нет онлайн-записи на сайте',
+    revenueLoss: 'Примерно 3–4 пациента в неделю, около $200–$300',
     angle: 'Сайт с AI-консьержем, заявки приходят в Telegram',
+    loyaltyImpact: 'Пациент не ждёт до утра и уходит к соседней клинике',
     draftBody: 'Тело сообщения.',
   });
   check(
@@ -250,13 +252,36 @@ try {
     ),
   );
   check(
+    'the card carries the revenue estimate and the loyalty impact',
+    card?.revenueLoss === 'Примерно 3–4 пациента в неделю, около $200–$300' &&
+      card?.loyaltyImpact === 'Пациент не ждёт до утра и уходит к соседней клинике',
+  );
+  check(
+    'an empty estimate is omitted instead of rendered as an empty block',
+    battle.buildBattleCard(withPhone, {
+      painPoint: 'Нет записи',
+      revenueLoss: '',
+      angle: 'Консьерж 24/7',
+      loyaltyImpact: '',
+      draftBody: 'Тело.',
+    })?.revenueLoss === undefined,
+  );
+  check(
     'the card is not built without a pain point',
-    battle.buildBattleCard(withPhone, { painPoint: '', angle: 'Угол', draftBody: 'Тело.' }) === null,
+    battle.buildBattleCard(withPhone, {
+      painPoint: '',
+      revenueLoss: '',
+      angle: 'Угол',
+      loyaltyImpact: '',
+      draftBody: 'Тело.',
+    }) === null,
   );
 
   const instagramCard = battle.buildBattleCard(instagramOnly, {
     painPoint: 'No online booking',
+    revenueLoss: 'Approx. 3–4 patients a week, around $200–$300',
     angle: 'AI concierge answers 24/7 and sends requests to Telegram',
+    loyaltyImpact: 'Patients do not wait until morning and leave for a competitor',
     draftBody: 'Body.',
   });
   check(
@@ -276,7 +301,8 @@ try {
   check(
     'the battle card is persisted in the payload',
     withCard.payload.kind === 'send_telegram' &&
-      withCard.payload.battleCard?.painPoint === card.painPoint,
+      withCard.payload.battleCard?.painPoint === card.painPoint &&
+      withCard.payload.battleCard?.revenueLoss === card.revenueLoss,
   );
   check(
     'the payload keeps the relay text unchanged',
@@ -302,6 +328,29 @@ try {
   });
   check('a legacy payload without a card still parses', legacyPayload.ok);
 
+  // Карточки, созданные до разделения на четыре заметки: полей выручки и
+  // лояльности в JSONB нет, и они обязаны остаться валидными.
+  const legacyCard = parseActionPayload('send_telegram', {
+    kind: 'send_telegram',
+    text: 'Legacy card',
+    battleCard: {
+      clinicName: 'Old Clinic',
+      city: 'Tbilisi',
+      painPoint: 'No online booking',
+      angle: 'Fast site',
+      recommendedChannel: 'telegram',
+      targetSocials: [],
+      draftBody: 'Old body.',
+    },
+  });
+  check(
+    'a card created before the revenue split still parses',
+    legacyCard.ok &&
+      legacyCard.payload.kind === 'send_telegram' &&
+      legacyCard.payload.battleCard?.revenueLoss === undefined &&
+      legacyCard.payload.battleCard?.loyaltyImpact === undefined,
+  );
+
   // --- Валидаторы -----------------------------------------------------------
   const english =
     'Smile Studio lists implants and orthodontics but has no online booking, so patients who find you after hours leave. We build clinics a fast site with an AI concierge that answers 24/7 and sends every request to your Telegram. Interested in seeing a 2-min demo?';
@@ -311,17 +360,27 @@ try {
   const hunterSystem = prompt.hunterSystemPrompt('en');
   check(
     'hunter prompt carries the Altegio capability hook',
-    hunterSystem.includes('Altegio') && hunterSystem.includes('we can hook into Altegio'),
+    hunterSystem.includes('Altegio') && hunterSystem.includes('we can connect to Altegio'),
   );
   check(
-    'hunter prompt asks for the JSON battle-card envelope',
+    'hunter prompt no longer orders the English hook phrase',
+    !hunterSystem.includes('we can hook into Altegio'),
+  );
+  check(
+    'hunter prompt asks for the four-note JSON envelope',
     hunterSystem.includes('"message"') &&
       hunterSystem.includes('"pain_point"') &&
-      hunterSystem.includes('"angle"'),
+      hunterSystem.includes('"revenue_loss"') &&
+      hunterSystem.includes('"angle"') &&
+      hunterSystem.includes('"loyalty_impact"'),
   );
   check(
     'hunter prompt keeps the notes internal',
     hunterSystem.includes('internal notes for the operator'),
+  );
+  check(
+    'hunter prompt names the allowed money band',
+    hunterSystem.includes('$150–$600') && hunterSystem.includes('2–6 patients'),
   );
 
   const hunterUser = prompt.buildHunterPrompt(withPhone, '').user;
@@ -334,14 +393,16 @@ try {
   );
 
   const fencedJson = prompt.parseHunterOutput(
-    '```json\n{"message":"Hello there?","pain_point":"No online booking","angle":"Site and AI concierge"}\n```',
+    '```json\n{"message":"Hello there?","pain_point":"No online booking","revenue_loss":"Approx. 3-4 patients a week, around $200-$300","angle":"Site and AI concierge","loyalty_impact":"Patients leave and never come back"}\n```',
   );
   check('a fenced JSON answer is parsed', fencedJson.ok);
   if (fencedJson.ok) {
     check(
       'JSON keys are mapped to camelCase',
       fencedJson.value.painPoint === 'No online booking' &&
-        fencedJson.value.angle === 'Site and AI concierge',
+        fencedJson.value.revenueLoss.startsWith('Approx.') &&
+        fencedJson.value.angle === 'Site and AI concierge' &&
+        fencedJson.value.loyaltyImpact === 'Patients leave and never come back',
     );
   }
   check('plain text is not a JSON envelope', !prompt.parseHunterOutput('Three sentences without JSON.').ok);
@@ -349,36 +410,124 @@ try {
     'an envelope without angle is rejected',
     !prompt.parseHunterOutput('{"message":"Hi?","pain_point":"No booking"}').ok,
   );
-
-  const goodNotes = prompt.validateBattleNotes(
-    'Нет онлайн-записи на сайте',
-    'Сайт с AI-консьержем: заявки приходят в Telegram',
-    'ru',
+  check(
+    'an envelope without loyalty_impact is rejected',
+    !prompt.parseHunterOutput(
+      '{"message":"Hi?","pain_point":"No booking","revenue_loss":"Approx. 3-4 patients, around $200-$300","angle":"Site"}',
+    ).ok,
   );
+
+  const goodNotes = prompt.validateBattleNotes({
+    painPoint: 'Нет онлайн-записи на сайте',
+    revenueLoss: 'Примерно 3–4 пациента в неделю, около $200–$300',
+    angle: 'Сайт с AI-консьержем: заявки приходят в Telegram',
+    loyaltyImpact: 'Пациент не ждёт до утра и уходит к соседней клинике',
+    locale: 'ru',
+  });
   check('good Russian notes pass', goodNotes.ok, goodNotes.errors.join('; '));
 
-  const notes24 = prompt.validateBattleNotes(
-    'No online booking on the site',
-    'AI concierge answers 24/7 and sends requests to Telegram',
-    'en',
-  );
+  const notes24 = prompt.validateBattleNotes({
+    painPoint: 'No online booking on the site',
+    revenueLoss: 'Approx. 3–4 patients a week, around $200–$300',
+    angle: 'AI concierge answers 24/7 and sends requests to Telegram',
+    loyaltyImpact: 'Patients do not wait until morning and leave for a competitor',
+    locale: 'en',
+  });
   check('24/7 is allowed in the angle', notes24.ok, notes24.errors.join('; '));
 
   check(
+    'an estimate outside the allowed band is rejected',
+    !prompt.validateBattleNotes({
+      painPoint: 'No online booking',
+      revenueLoss: 'Approx. 30–40 patients a week, around $2000–$3000',
+      angle: 'AI concierge answers 24/7',
+      loyaltyImpact: 'Patients leave',
+      locale: 'en',
+    }).ok,
+  );
+
+  const unhedged = prompt.validateBattleNotes({
+    painPoint: 'No online booking',
+    revenueLoss: '3–4 patients a week, $200–$300',
+    angle: 'AI concierge answers 24/7',
+    loyaltyImpact: 'Patients leave',
+    locale: 'en',
+  });
+  check(
+    'an unhedged estimate is rejected',
+    !unhedged.ok && unhedged.errors.some((error) => error.includes('not framed as an estimate')),
+    unhedged.errors.join('; '),
+  );
+
+  check(
     'a price in the notes is rejected',
-    !prompt.validateBattleNotes('No online booking', 'Only $49 per month', 'en').ok,
+    !prompt.validateBattleNotes({
+      painPoint: 'No online booking',
+      revenueLoss: 'Approx. 3–4 patients, around $200–$300',
+      angle: 'Only $49 per month',
+      loyaltyImpact: 'Patients leave',
+      locale: 'en',
+    }).ok,
   );
   check(
     'a link in the notes is rejected',
-    !prompt.validateBattleNotes('No booking', 'See https://example.ge for the demo', 'en').ok,
+    !prompt.validateBattleNotes({
+      painPoint: 'No booking',
+      revenueLoss: 'Approx. 3–4 patients, around $200–$300',
+      angle: 'See https://example.ge for the demo',
+      loyaltyImpact: 'Patients leave',
+      locale: 'en',
+    }).ok,
   );
   check(
     'notes in the wrong language are rejected',
-    !prompt.validateBattleNotes('No online booking', 'AI concierge answers 24/7', 'ka').ok,
+    !prompt.validateBattleNotes({
+      painPoint: 'No online booking',
+      revenueLoss: 'Approx. 3–4 patients, around $200–$300',
+      angle: 'AI concierge answers 24/7',
+      loyaltyImpact: 'Patients leave',
+      locale: 'ka',
+    }).ok,
   );
   check(
     'an overlong pain is rejected',
-    !prompt.validateBattleNotes('no booking '.repeat(20), 'AI concierge answers 24/7', 'en').ok,
+    !prompt.validateBattleNotes({
+      painPoint: 'no booking '.repeat(20),
+      revenueLoss: 'Approx. 3–4 patients, around $200–$300',
+      angle: 'AI concierge answers 24/7',
+      loyaltyImpact: 'Patients leave',
+      locale: 'en',
+    }).ok,
+  );
+  check(
+    'a number in the loyalty impact is rejected',
+    !prompt.validateBattleNotes({
+      painPoint: 'No online booking',
+      revenueLoss: 'Approx. 3–4 patients, around $200–$300',
+      angle: 'AI concierge answers 24/7',
+      loyaltyImpact: 'Patients return within 2 days',
+      locale: 'en',
+    }).ok,
+  );
+  check(
+    'Altegio stays allowed as a brand inside Russian notes',
+    prompt.validateBattleNotes({
+      painPoint: 'Нет онлайн-записи',
+      revenueLoss: 'Примерно 3–4 пациента в неделю, около $200–$300',
+      angle: 'Консьерж отвечает 24/7, мы можем подключиться к Altegio',
+      loyaltyImpact: 'Пациент не уходит к соседней клинике',
+      locale: 'ru',
+    }).ok,
+  );
+  check(
+    '2 AM is allowed in the solution',
+    prompt.validateBattleNotes({
+      painPoint: 'Нет онлайн-записи',
+      revenueLoss: 'Примерно 3–4 пациента в неделю, около $200–$300',
+      angle: 'Консьерж отвечает в 2 часа ночи и сразу записывает',
+      loyaltyImpact: 'Пациент не уходит к соседней клинике',
+      locale: 'ru',
+    }).ok,
   );
 
   const altegioDraft = english.replace(
@@ -406,6 +555,28 @@ try {
   const russianCheck = prompt.validateHunterDraft(russian, 'ru');
   check('a good Russian draft passes', russianCheck.ok, russianCheck.errors.join('; '));
   check('a Russian draft fails the Georgian locale check', !prompt.validateHunterDraft(russian, 'ka').ok);
+
+  // Тот самый баг: в русское письмо попадала английская фраза, и счётчик
+  // кириллицы её не видел. Теперь её ловит список английских слов.
+  const injectedRu = russian.replace(
+    'и присылает заявки в Telegram.',
+    'и присылает заявки в Telegram, и we can hook into Altegio, чтобы записи попадали в систему.',
+  );
+  const injectedCheck = prompt.validateHunterDraft(injectedRu, 'ru');
+  check(
+    'an English phrase inside a Russian draft is rejected',
+    !injectedCheck.ok &&
+      injectedCheck.errors.some((error) => error.includes('contains English words')),
+    injectedCheck.errors.join('; '),
+  );
+  check(
+    'a Latin clinic name does not trip the English guard',
+    prompt.validateHunterDraft(
+      russian.replace('Клиника на сайте', 'Smile Studio на сайте'),
+      'ru',
+      ['Smile', 'Studio'],
+    ).ok,
+  );
 
   // Регрессия: именно эти две формы модель выдала в первых боевых черновиках.
   const typoKoncirzh = prompt.validateHunterDraft(russian.replace('AI-консьержем', 'AI-концирж'), 'ru');

@@ -123,9 +123,10 @@ async function generateDraft(
     user: prompt.user,
     // Чуть выше базы: письмо должно звучать живо, но правила всё равно держат.
     temperature: 0.7,
-    // JSON-конверт добавляет ключи к телу: 700 токенов покрывают 500 символов
-    // сообщения плюс две заметки и не режут ответ на середине объекта.
-    maxTokens: 700,
+    // JSON-конверт добавляет ключи к телу: 1000 токенов покрывают 500 символов
+    // сообщения плюс четыре заметки (120 + 140 + 160 + 160) и не режут ответ на
+    // середине объекта. 700 не хватало: кириллица токенизируется плотнее.
+    maxTokens: 1000,
     deadlineAt,
   });
   return { raw: result.text, provider: result.provider };
@@ -134,12 +135,25 @@ async function generateDraft(
 interface AcceptedNotes {
   message: string;
   painPoint: string;
+  revenueLoss: string;
   angle: string;
+  loyaltyImpact: string;
 }
 
 type Acceptance =
   | { ok: true; value: AcceptedNotes }
   | { ok: false; errors: string[] };
+
+/**
+ * Легальные латинские слова проспекта: имя клиники и домен сайта.
+ *
+ * В Тбилиси половина клиник называется латиницей («Smile Studio»). Без этого
+ * списка проверка «нет английских слов» ругалась бы на законное имя и после
+ * двух попыток оставила бы проспекта без карточки.
+ */
+function allowedLatinFor(prospect: OutreachProspect): string[] {
+  return [prospect.companyName, prospect.website].join(' ').match(/[A-Za-z][A-Za-z'’-]*/g) ?? [];
+}
 
 /**
  * Строгий разбор ответа: JSON-конверт + правила сообщения + правила заметок.
@@ -152,8 +166,16 @@ function acceptStrict(raw: string, prospect: OutreachProspect): Acceptance {
   const parsed = parseHunterOutput(raw);
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
 
-  const message = validateHunterDraft(parsed.value.message, prospect.locale);
-  const notes = validateBattleNotes(parsed.value.painPoint, parsed.value.angle, prospect.locale);
+  const allowedLatin = allowedLatinFor(prospect);
+  const message = validateHunterDraft(parsed.value.message, prospect.locale, allowedLatin);
+  const notes = validateBattleNotes({
+    painPoint: parsed.value.painPoint,
+    revenueLoss: parsed.value.revenueLoss,
+    angle: parsed.value.angle,
+    loyaltyImpact: parsed.value.loyaltyImpact,
+    locale: prospect.locale,
+    allowedLatin,
+  });
   const errors = [
     ...message.errors.map((error) => `message: ${error}`),
     ...notes.errors,
@@ -163,30 +185,50 @@ function acceptStrict(raw: string, prospect: OutreachProspect): Acceptance {
 
   return {
     ok: true,
-    value: { message: message.text, painPoint: notes.painPoint, angle: notes.angle },
+    value: {
+      message: message.text,
+      painPoint: notes.painPoint,
+      revenueLoss: notes.revenueLoss,
+      angle: notes.angle,
+      loyaltyImpact: notes.loyaltyImpact,
+    },
   };
 }
 
 /**
  * Деградация после двух неудач: принимаем нормальное сообщение без карточки.
  *
- * Черновик без «боли» оператор всё равно может отправить, а потерянный проспект
+ * Черновик без заметок оператор всё равно может отправить, а потерянный проспект
  * (статус `failed`) требует ручной починки. После отклонения дедупликация
  * позволяет создать новый черновик с уже исправленным промптом.
  */
 function acceptDegraded(raw: string, prospect: OutreachProspect): AcceptedNotes | null {
   const parsed = parseHunterOutput(raw);
-  const message = validateHunterDraft(parsed.ok ? parsed.value.message : raw, prospect.locale);
+  const allowedLatin = allowedLatinFor(prospect);
+  const message = validateHunterDraft(
+    parsed.ok ? parsed.value.message : raw,
+    prospect.locale,
+    allowedLatin,
+  );
   if (!message.ok) return null;
 
   const notes = parsed.ok
-    ? validateBattleNotes(parsed.value.painPoint, parsed.value.angle, prospect.locale)
+    ? validateBattleNotes({
+        painPoint: parsed.value.painPoint,
+        revenueLoss: parsed.value.revenueLoss,
+        angle: parsed.value.angle,
+        loyaltyImpact: parsed.value.loyaltyImpact,
+        locale: prospect.locale,
+        allowedLatin,
+      })
     : null;
 
   return {
     message: message.text,
     painPoint: notes?.ok ? notes.painPoint : '',
+    revenueLoss: notes?.ok ? notes.revenueLoss : '',
     angle: notes?.ok ? notes.angle : '',
+    loyaltyImpact: notes?.ok ? notes.loyaltyImpact : '',
   };
 }
 
@@ -202,7 +244,15 @@ async function generateValidated(
   prospect: OutreachProspect,
   deadlineAt?: number,
 ): Promise<
-  | { ok: true; message: string; painPoint: string; angle: string; provider: AgentLlmProvider }
+  | {
+      ok: true;
+      message: string;
+      painPoint: string;
+      revenueLoss: string;
+      angle: string;
+      loyaltyImpact: string;
+      provider: AgentLlmProvider;
+    }
   | { ok: false; errors: string[] }
 > {
   const first = await generateDraft(prospect, '', deadlineAt);
@@ -346,7 +396,9 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
       const relayText = composeRelayText(prospect, generated.message);
       const battleCard = buildBattleCard(prospect, {
         painPoint: generated.painPoint,
+        revenueLoss: generated.revenueLoss,
         angle: generated.angle,
+        loyaltyImpact: generated.loyaltyImpact,
         draftBody: generated.message,
       });
 

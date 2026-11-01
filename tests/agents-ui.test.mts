@@ -386,8 +386,11 @@ try {
   check(
     'RU battle card copy is complete',
     Boolean(
-      ru.actionQueue.battleCard.pain &&
-        ru.actionQueue.battleCard.angle &&
+      ru.actionQueue.battleCard.issue &&
+        ru.actionQueue.battleCard.revenueLoss &&
+        ru.actionQueue.battleCard.estimate &&
+        ru.actionQueue.battleCard.solution &&
+        ru.actionQueue.battleCard.loyaltyImpact &&
         ru.actionQueue.battleCard.channel &&
         ru.actionQueue.battleCard.draftLabel &&
         ru.actionQueue.battleCard.channels.phone,
@@ -396,12 +399,20 @@ try {
   check(
     'EN battle card copy is complete',
     Boolean(
-      en.actionQueue.battleCard.pain &&
-        en.actionQueue.battleCard.angle &&
+      en.actionQueue.battleCard.issue &&
+        en.actionQueue.battleCard.revenueLoss &&
+        en.actionQueue.battleCard.estimate &&
+        en.actionQueue.battleCard.solution &&
+        en.actionQueue.battleCard.loyaltyImpact &&
         en.actionQueue.battleCard.channel &&
         en.actionQueue.battleCard.draftLabel &&
         en.actionQueue.battleCard.channels.phone,
     ),
+  );
+  check(
+    'the revenue note is labelled as an estimate in both languages',
+    ru.actionQueue.battleCard.estimate === 'оценка' &&
+      en.actionQueue.battleCard.estimate === 'estimate',
   );
 
   const channelKinds = ['telegram', 'instagram', 'email', 'phone', 'website'] as const;
@@ -431,6 +442,16 @@ try {
     'the queue falls back to the plain payload text',
     queue.includes('action.payload.text'),
   );
+  check(
+    'the queue renders all four battle-card notes',
+    queue.includes('battleCard.painPoint') &&
+      queue.includes('battleCard.revenueLoss') &&
+      queue.includes('battleCard.angle') &&
+      queue.includes('battleCard.loyaltyImpact'),
+  );
+  check('the queue marks the revenue note as an estimate', queue.includes('battleCard.estimate'));
+  check('the queue has no hex colors', !/#[0-9a-fA-F]{3,8}\b/.test(queue));
+  check('the queue has no dark: overrides', !queue.includes('dark:'));
 } catch (error) {
   fail++;
   console.log('FAIL unexpected', error);

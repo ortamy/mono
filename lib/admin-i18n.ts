@@ -287,8 +287,15 @@ export interface AdminMessages {
      * копировать. Метки короткие — это надписи над значениями, а не текст.
      */
     battleCard: {
-      pain: string;
-      angle: string;
+      issue: string;
+      revenueLoss: string;
+      /**
+       * Чип «оценка» рядом с «Потеря выручки»: напоминает оператору, что
+       * деньги в карточке — прогноз по категории, а не измерение клиники.
+       */
+      estimate: string;
+      solution: string;
+      loyaltyImpact: string;
       channel: string;
       draftLabel: string;
       copy: string;
@@ -1703,8 +1710,11 @@ const ru: AdminMessages = {
     rejectSuccess: 'Отклонено.',
     errorFallback: 'Не удалось выполнить действие.',
     battleCard: {
-      pain: 'Боль',
-      angle: 'Угол',
+      issue: 'Проблема',
+      revenueLoss: 'Потеря выручки',
+      estimate: 'оценка',
+      solution: 'Наше решение',
+      loyaltyImpact: 'Влияние на лояльность',
       channel: 'Канал',
       draftLabel: 'Черновик',
       copy: 'Копировать',
@@ -3277,8 +3287,11 @@ const en: AdminMessages = {
     rejectSuccess: 'Rejected.',
     errorFallback: 'Could not execute the action.',
     battleCard: {
-      pain: 'Pain',
-      angle: 'Angle',
+      issue: 'Problem',
+      revenueLoss: 'Revenue loss',
+      estimate: 'estimate',
+      solution: 'Our solution',
+      loyaltyImpact: 'Loyalty impact',
       channel: 'Channel',
       draftLabel: 'Draft',
       copy: 'Copy',

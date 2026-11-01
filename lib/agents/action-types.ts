@@ -53,8 +53,12 @@ export const MAX_DEDUPE_KEY = 200;
  * писать (боль и угол), что именно отправлять (тело).
  *
  * Границы доверия:
- *   • `painPoint` и `angle` пишет модель по фактам с сайта — это заметки для
- *     оператора, проспект их никогда не видит;
+ *   • `painPoint`, `revenueLoss`, `angle` и `loyaltyImpact` пишет модель по
+ *     фактам с сайта — это заметки для оператора, проспект их никогда не видит;
+ *   • `revenueLoss` — единственная заметка, где разрешена цифра: это ОЦЕНКА
+ *     недельной потери в деньгах, а не факт о клинике (см.
+ *     `validateBattleNotes` в `lib/outreach/prompt.ts`). UI помечает её чипом
+ *     «оценка», чтобы оператор не принял диапазон за измерение;
  *   • `clinicName`, `city`, `recommendedChannel`, `targetSocials` собирает
  *     сервер из базы (`lib/outreach/battle-card.ts`), потому что модель по
  *     контракту не знает контактов и не может выдумать чужую ссылку;
@@ -66,8 +70,14 @@ export type OutreachChannel = (typeof OUTREACH_CHANNELS)[number];
 
 export const MAX_BATTLE_CLINIC = 200;
 export const MAX_BATTLE_CITY = 80;
+/** «Проблема»: качественный разрыв, без цифр и денег. */
 export const MAX_BATTLE_PAIN = 120;
+/** «Потеря выручки»: единственная заметка, где разрешена оценка в деньгах. */
+export const MAX_BATTLE_REVENUE = 140;
+/** «Наше решение»: что именно делает mono. */
 export const MAX_BATTLE_ANGLE = 160;
+/** «Влияние на лояльность»: вторая, тихая потеря — пациент не возвращается. */
+export const MAX_BATTLE_LOYALTY = 160;
 export const MAX_BATTLE_SOCIALS = 6;
 export const MAX_BATTLE_LABEL = 80;
 export const MAX_BATTLE_HREF = 500;
@@ -91,8 +101,19 @@ export interface OutreachSocialLink {
 export interface OutreachBattleCard {
   clinicName: string;
   city: string;
+  /** «Проблема»: конкретный разрыв, замеченный на сайте. */
   painPoint: string;
+  /**
+   * «Потеря выручки»: недельная оценка в деньгах (единственная заметка с
+   * цифрами). Необязательное поле, потому что карточки, созданные до этой
+   * версии, лежат в `action_queue.payload` без него — обязательность
+   * `battleCardSchema` отбросила бы такие строки целиком (`.catch(undefined)`).
+   */
+  revenueLoss?: string;
+  /** «Наше решение»: как mono. закрывает эту проблему. */
   angle: string;
+  /** «Влияние на лояльность»: почему пациент не возвращается. */
+  loyaltyImpact?: string;
   recommendedChannel: OutreachChannel;
   targetSocials: OutreachSocialLink[];
   /** Тело сообщения без служебного заголовка — то, что копирует оператор. */
@@ -156,7 +177,9 @@ const battleCardSchema = z.object({
   clinicName: z.string().trim().min(1).max(MAX_BATTLE_CLINIC),
   city: z.string().trim().max(MAX_BATTLE_CITY),
   painPoint: z.string().trim().min(1).max(MAX_BATTLE_PAIN),
+  revenueLoss: z.string().trim().max(MAX_BATTLE_REVENUE).optional(),
   angle: z.string().trim().min(1).max(MAX_BATTLE_ANGLE),
+  loyaltyImpact: z.string().trim().max(MAX_BATTLE_LOYALTY).optional(),
   recommendedChannel: outreachChannelSchema,
   targetSocials: z.array(socialLinkSchema).max(MAX_BATTLE_SOCIALS),
   draftBody: z.string().trim().min(1).max(MAX_BATTLE_DRAFT),

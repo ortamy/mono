@@ -21,10 +21,15 @@ import { Card } from './ui';
  * черновик остаётся в очереди с причиной — поэтому после ошибки список
  * перечитывается, а не просто показывает тост.
  *
- * Аутрич-черновик рисуется как «Battle Card»: клиника и ссылки сверху, «боль» и
- * «угол» в мягком бейдже, ниже — тело сообщения с кнопкой копирования.
+ * Аутрич-черновик рисуется как «Battle Card»: клиника и ссылки сверху, затем
+ * четыре заметки в сетке 2×2 — «Проблема», «Потеря выручки», «Наше решение»,
+ * «Влияние на лояльность»; ниже — тело сообщения с кнопкой копирования.
  * Контекст приходит из `payload.battleCard`; черновики без него (жизненный
  * цикл, старые строки) рендерятся по-прежнему одной строкой текста.
+ *
+ * Деньги на карточке — ОЦЕНКА, а не факт: у «Потери выручки» стоит чип
+ * «оценка», чтобы оператор не пересказал клиенту диапазон как измерение.
+ * Старые карточки без новых полей показывают две заметки — без пустых блоков.
  */
 
 const PRIMARY_BUTTON_CLASS =
@@ -267,6 +272,40 @@ export function ActionQueue({ active }: { active: boolean }) {
             // старые черновики и действия жизненного цикла отдают весь текст.
             const draftText = battleCard?.draftBody ?? action.payload.text;
             const ChannelIcon = battleCard ? CHANNEL_ICON[battleCard.recommendedChannel] : null;
+            // Заметки карточки. Новые поля необязательные: у старых строк их нет,
+            // и пустые ячейки не рисуются — карточка просто короче.
+            const notes = battleCard
+              ? [
+                  {
+                    key: 'issue',
+                    label: t.actionQueue.battleCard.issue,
+                    value: battleCard.painPoint,
+                    estimate: false,
+                    emphasis: false,
+                  },
+                  {
+                    key: 'revenue',
+                    label: t.actionQueue.battleCard.revenueLoss,
+                    value: battleCard.revenueLoss ?? '',
+                    estimate: true,
+                    emphasis: true,
+                  },
+                  {
+                    key: 'solution',
+                    label: t.actionQueue.battleCard.solution,
+                    value: battleCard.angle,
+                    estimate: false,
+                    emphasis: false,
+                  },
+                  {
+                    key: 'loyalty',
+                    label: t.actionQueue.battleCard.loyaltyImpact,
+                    value: battleCard.loyaltyImpact ?? '',
+                    estimate: false,
+                    emphasis: false,
+                  },
+                ].filter((note) => note.value)
+              : [];
 
             return (
               <li key={action.id}>
@@ -324,26 +363,30 @@ export function ActionQueue({ active }: { active: boolean }) {
                     </div>
                   )}
 
-                  {battleCard && (
+                  {battleCard && notes.length > 0 && (
                     <div className="mt-3 rounded-[6px] border border-agentos-llmLine bg-agentos-llmSoft px-3 py-2.5">
-                      <div className="grid gap-1.5">
-                        <div className="flex items-start gap-2">
-                          <span className="w-[58px] shrink-0 pt-[2px] text-[10px] font-medium uppercase tracking-[0.06em] text-agentos-muted">
-                            {t.actionQueue.battleCard.pain}
-                          </span>
-                          <p className="min-w-0 text-[12.5px] leading-[1.55] text-agentos-ink">
-                            {battleCard.painPoint}
-                          </p>
-                        </div>
-                        <div className="flex items-start gap-2">
-                          <span className="w-[58px] shrink-0 pt-[2px] text-[10px] font-medium uppercase tracking-[0.06em] text-agentos-muted">
-                            {t.actionQueue.battleCard.angle}
-                          </span>
-                          <p className="min-w-0 text-[12.5px] leading-[1.55] text-agentos-ink">
-                            {battleCard.angle}
-                          </p>
-                        </div>
-                      </div>
+                      <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
+                        {notes.map((note) => (
+                          <div key={note.key} className="min-w-0">
+                            <dt className="flex flex-wrap items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.06em] text-agentos-muted">
+                              {note.label}
+                              {note.estimate && (
+                                <span className="rounded-full border border-agentos-llmLine bg-agentos-card px-1.5 py-0.5 text-[9px] font-medium normal-case tracking-[0.02em] text-agentos-llmText">
+                                  {t.actionQueue.battleCard.estimate}
+                                </span>
+                              )}
+                            </dt>
+                            <dd
+                              className={cn(
+                                'mt-0.5 break-words text-[12.5px] leading-[1.55] text-agentos-ink',
+                                note.emphasis && 'font-medium tabular-nums',
+                              )}
+                            >
+                              {note.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
 
                       <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-agentos-llmLine pt-2">
                         <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-agentos-muted">
