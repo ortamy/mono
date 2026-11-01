@@ -120,6 +120,11 @@ try {
     ['/mid-market/growth-ai-team/', '/en/mid-market/growth-ai-team/'],
     ['/enterprise/argus/', '/en/enterprise/argus/'],
     ['/enterprise/argus', '/en/enterprise/argus/'],
+    // «Клиентский поток» / Client Flow (бывший Lead Gen System): живой оффер,
+    // чья страница пока заглушка, но с EN-двойником — переключатель остаётся
+    // на той же странице.
+    ['/lead-gen/', '/en/lead-gen/'],
+    ['/lead-gen', '/en/lead-gen/'],
     // Хаб решений заменил пару /system ↔ /en/system: переключатель с /solutions/
     // ведёт на английский хаб, а не на заглушку.
     ['/solutions/', '/en/solutions/'],

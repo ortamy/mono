@@ -158,6 +158,13 @@ import SiteHeader from '@/components/site-header';
 делит колонку на блоки. Всё, что не поместилось (`/pricing`, `/agentic`, демо,
 `/partners`, юридические страницы), живёт в подвале, а не в меню.
 
+Бейдж справа от подписи — статус продукта: «Бета» / «Beta» (работает, но
+незрелый) и «Скоро» / «Coming soon» (есть только страница-заглушка). Готовые
+продукты идут без бейджа; размер бизнеса бейджем не дублируется — он уже в
+заголовке колонки. Плашка — рамка `--hdr-line`, `--hdr-soft` и muted-текст, без
+цветового кодирования статуса; в строке с бейджем стрелка не рендерится, иначе
+длинная подпись + «COMING SOON» не влезают в колонку ~222 px.
+
 ### 2.3 SiteFooter — `components/site-footer.tsx`
 
 **stable · server.** Подвал: бренд-блок с подпиской (`FooterNewsletter`),
@@ -465,13 +472,13 @@ Demo →», «Развернуть Agent OS →» и «Записаться на
 ### 3.9 ProductTiers — `components/home/product-tiers.tsx`
 
 **stable · server.** Секция «Уровни автоматизации» на главной `/` и `/en`:
-три продукта (Lead Gen System → Agent OS → Enterprise AI) в сетке 3 колонки
+три продукта (Клиентский поток → Agent OS → Enterprise AI) в сетке 3 колонки
 (до `lg` карточки стоят друг под другом). Ставится сразу после блока
 AI-консьержа и перед `FounderBlock`, порядок в обеих локалях одинаковый.
 
 Пропс один: `lang?: 'ru' | 'en'` (по умолчанию `'ru'`). Тексты и ссылки обоих
-языков лежат в одном словаре `COPY`: RU-карточки ведут на `/system`,
-`/agent-os`, `/enterprise`, EN-копия — на `/en/system`, `/en/agent-os`,
+языков лежат в одном словаре `COPY`: RU-карточки ведут на `/solutions`,
+`/agent-os`, `/enterprise`, EN-копия — на `/en/solutions`, `/en/agent-os`,
 `/en/enterprise`, поэтому переключатель языка не оставляет посетителя на
 русской странице. Средняя карточка выделена `border-agentos-ink` и полосой
 «Популярный» / «Popular» — новых цветов нет. CTA — ссылка-строка с
@@ -496,19 +503,22 @@ import ProductTiers from '@/components/home/product-tiers';
 | Проп | Тип | По умолчанию |
 |---|---|---|
 | `lang` | `'ru' \| 'en'` | — |
-| `section` | `'mid-market' \| 'enterprise'` | — (подпись «Средний/Крупный бизнес» в надзаголовке) |
+| `section` | `'smb' \| 'mid-market' \| 'enterprise'` | — (подпись «Малый/Средний/Крупный бизнес» в надзаголовке) |
 | `title` | `string` | — (название продукта, `h1`) |
 | `summary` | `string` | — (абзац под заголовком) |
+| `status` | `string` | «В РАЗРАБОТКЕ» / «IN DEVELOPMENT»; «Клиентский поток» передаёт «Страница готовится» — оффер живой, готовится только лендинг |
 | `backHref` | `string` | `/solutions` (EN — `/en/solutions`) |
 | `backLabel` | `string` | «Все решения» / «All solutions» |
 
 Тексты страниц — только в реестре `lib/dev-pages.ts` (`DEV_PAGES`: id, секция,
-RU- и EN-копия с `title`, `summary`, `path`). Страницы — тонкие обёртки
-`app/mid-market/*/page.tsx`, `app/enterprise/argus/page.tsx` и их EN-двойники;
-metadata собирается через `buildMetadata` с hreflang и `robots: { index: false,
-follow: true }`, в `app/sitemap.ts` заглушки не входят. `tests/site-header.test.mts`
-читает реестр и проверяет, что у каждого пункта меню есть файл страницы, а сама
-страница закрыта noindex.
+RU- и EN-копия с `title`, `summary`, `path`; пять записей — четыре новых
+продукта и живой SMB-оффер «Клиентский поток»). Страницы — тонкие обёртки
+`app/lead-gen/page.tsx`, `app/mid-market/*/page.tsx`,
+`app/enterprise/argus/page.tsx` и их EN-двойники; metadata собирается через
+`buildMetadata` с hreflang и `robots: { index: false, follow: true }`, в
+`app/sitemap.ts` заглушки не входят. `tests/site-header.test.mts` читает реестр
+и проверяет, что у каждого пункта меню есть файл страницы, а сама страница
+закрыта noindex.
 
 ```tsx
 import { devPage } from '@/lib/dev-pages';

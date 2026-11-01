@@ -24,6 +24,7 @@ export type InDevelopmentLang = 'ru' | 'en';
 
 /** Подпись колонки меню, из которой пришёл пользователь. */
 const SECTION_LABEL: Record<DevPageSection, Record<InDevelopmentLang, string>> = {
+  smb: { ru: 'Малый бизнес', en: 'Small business' },
   'mid-market': { ru: 'Средний бизнес', en: 'Mid-market' },
   enterprise: { ru: 'Крупный бизнес', en: 'Enterprise' },
 };
@@ -66,6 +67,13 @@ export interface InDevelopmentProps {
   /** Один абзац: что это за продукт. */
   summary: string;
   /**
+   * Статус в надзаголовке. По умолчанию «В РАЗРАБОТКЕ» / «IN DEVELOPMENT», но
+   * у живой страницы-заглушки («Клиентский поток»: оффер продаётся, готовится
+   * только лендинг) честнее сказать «СТРАНИЦА ГОТОВИТСЯ» — статус страницы не
+   * должен читаться как статус продукта.
+   */
+  status?: string;
+  /**
    * Куда возвращаться. По умолчанию — хаб решений своего языка: у среднего и
    * крупного сегмента общего хаба пока нет, а /solutions продаёт всю лестницу.
    */
@@ -85,6 +93,7 @@ export default function InDevelopment({
   section,
   title,
   summary,
+  status: statusOverride,
   backHref,
   backLabel,
 }: InDevelopmentProps) {
@@ -99,7 +108,7 @@ export default function InDevelopment({
     >
       <div className="mx-auto w-full max-w-[680px] px-5 py-16 sm:px-8 sm:py-24">
         <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.08em] text-agentos-subtle">
-          / {SECTION_LABEL[section][lang]} — {copy.status}
+          / {SECTION_LABEL[section][lang]} — {statusOverride ?? copy.status}
         </p>
 
         <h1 className="text-[clamp(28px,5vw,42px)] font-semibold leading-[1.15] tracking-[-1px]">

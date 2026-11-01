@@ -393,17 +393,18 @@ export default function SiteMenu({
                                   ) : null}
                                   <span className="truncate">{link.label}</span>
                                 </span>
+                                {/* Статус продукта — тихая плашка, а не действие:
+                                    рамка, приглушённая поверхность и muted-текст
+                                    из токенов `--hdr-*`, никаких цветов статуса
+                                    (docs/ui/RULES.md §2). Стрелки в строке с
+                                    бейджем нет: справа уже стоит статус, а на
+                                    четырёх колонках ~222 px подпись + «COMING
+                                    SOON» + стрелка не влезают. */}
                                 {link.badge ? (
-                                  <span className="flex flex-none items-center gap-1.5">
-                                    <span className="rounded-[4px] border border-[var(--hdr-line)] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--hdr-muted)]">
+                                  <span className="flex flex-none items-center">
+                                    <span className="whitespace-nowrap rounded-[4px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] px-1.5 py-0.5 font-mono text-[9px] uppercase leading-3 tracking-[0.06em] text-[var(--hdr-muted)]">
                                       {link.badge}
                                     </span>
-                                    <ArrowUpRight
-                                      size={15}
-                                      strokeWidth={1.5}
-                                      aria-hidden="true"
-                                      className="opacity-0 transition-opacity group-hover:opacity-100"
-                                    />
                                   </span>
                                 ) : (
                                   <ArrowUpRight

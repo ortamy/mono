@@ -22,6 +22,8 @@
  *     колонки (/pricing, /agentic, демо, /partners, юридические страницы),
  *     живёт в подвале — там же, где раньше, и меню от этого не становится
  *     шестиколоночным.
+ *  5. Бейдж в строке — статус продукта, а не размер бизнеса и не тариф:
+ *     «Бета»/«Beta» и «Скоро»/«Coming soon». Готовые продукты идут без бейджа.
  */
 import { agentsHomePath, type Lang } from '@/lib/locale';
 import { normalizePath } from '@/lib/sections';
@@ -31,7 +33,13 @@ export interface HeaderLink {
   href: string;
   /** Внешняя ссылка — target=_blank + rel. */
   external?: boolean;
-  /** Микро-подпись справа: размер бизнеса (SMB / MID / ENT) или тариф. */
+  /**
+   * Статус продукта справа от подписи: «Бета» / «Beta» — продукт уже работает,
+   * но ещё незрелый; «Скоро» / «Coming soon» — страница-заглушка есть, лендинга
+   * нет. Готовый продукт бейджа не имеет: отсутствие статуса и значит «можно
+   * покупать сегодня». Размер бизнеса сюда не возвращаем — он уже в заголовке
+   * колонки, и дублировать его бейджем значит печатать одну мысль дважды.
+   */
   badge?: string;
   /** Выделенный продуктовый пункт, а не обычная строка списка. */
   featured?: boolean;
@@ -66,18 +74,25 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // в «Решениях» одной строкой-входом на /solutions, а продукты — отдельной
       // колонкой «Продукты». Теперь размер — это колонка, и внутри неё стоят
       // продукты, которые сегмент покупает. SMB покупает готовое (консьерж,
-      // голосовой администратор, агенты), а не «платформу», поэтому здесь
-      // только живые продуктовые страницы. Хаб /solutions из меню ушёл: он
-      // продаёт всю лестницу сразу и остаётся входом с главной и с /concierge.
+      // голосовой администратор, клиентский поток, агенты), а не «платформу».
+      // Бейджи здесь — только статус: «Бета» у голосового AI и ничего у других,
+      // потому что остальные три оффера уже продаются (Client Flow переименован
+      // из Lead Gen System, см. data/offers.ts).
       title: 'Малый бизнес',
       links: [
         // «AI Консьерж» — отдельный сайт продукта (/concierge), а не главная
         // студии: бренд mono. и продукт AI Concierge разделены.
         { label: 'AI Консьерж', href: '/concierge' },
-        // «Голосовой AI» — отдельный продукт для B2B, страница публичная.
-        { label: 'Голосовой AI', href: '/voice' },
-        // «Agents» — подпись совпадает с EN-колонкой: структура должна читаться
-        // как одна сетка в обеих локалях, а не как перевод на месте.
+        // «Голосовой AI» — отдельный продукт для B2B: продаётся, но помечен
+        // «Бета», чтобы клиент не ждал зрелости консьержа.
+        { label: 'Голосовой AI', href: '/voice', badge: 'Бета' },
+        // «Клиентский поток» — бывший Lead Gen System, тот же оффер за
+        // $1,000 setup + $100/mo. Переименован, чтобы убрать SaaS-жаргон;
+        // продукт живой, поэтому бейджа нет. Лендинга ещё нет: /lead-gen
+        // открывает заглушку с описанием оффера (lib/dev-pages.ts).
+        { label: 'Клиентский поток', href: '/lead-gen' },
+        // «Agents» — подпись совпадает с EN-колонкой: структура должна
+        // читаться как одна сетка в обеих локалях, а не как перевод на месте.
         { label: 'Agents', href: '/agents' },
       ],
     },
@@ -85,26 +100,26 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // «Средний бизнес» — вторая колонка. Все три продукта пока заглушки
       // «В разработке» (lib/dev-pages.ts → components/in-development.tsx):
       // ссылки ведут на настоящие страницы с CTA в /contact, а не в 404.
-      // Так меню описывает будущую линейку, а лид всё равно доходит до формы.
+      // Бейдж «Скоро» говорит об этом ещё в меню, до клика.
       title: 'Средний бизнес',
       links: [
-        { label: 'Агентная система', href: '/mid-market/agentic-system' },
-        { label: 'Customer AI Team', href: '/mid-market/customer-ai-team' },
-        { label: 'Growth AI Team', href: '/mid-market/growth-ai-team' },
+        { label: 'Агентная система', href: '/mid-market/agentic-system', badge: 'Скоро' },
+        { label: 'Customer AI Team', href: '/mid-market/customer-ai-team', badge: 'Скоро' },
+        { label: 'Growth AI Team', href: '/mid-market/growth-ai-team', badge: 'Скоро' },
       ],
     },
     {
       // «Крупный бизнес» — третья колонка. Agent OS остаётся флагманом (у него
       // ещё и отдельный таб в шапке), Custom Architecture — high-ticket лендинг
-      // /enterprise, A.R.G.U.S. — новая заглушка /enterprise/argus.
-      // data/offers.ts пока называет Agent OS средним уровнем за $5,000: это
-      // расхождение осознанное, прайс и лендинги в этой правке не трогаем —
-      // офферную лестницу чиним отдельно, вместе с позиционированием.
+      // /enterprise, A.R.G.U.S. — заглушка /enterprise/argus. Agent OS помечен
+      // «Бета», A.R.G.U.S. — «Скоро»; data/offers.ts пока называет Agent OS
+      // средним уровнем за $5,000: это расхождение осознанное, прайс и
+      // лендинги не трогаем — офферную лестницу чиним отдельно.
       title: 'Крупный бизнес',
       links: [
-        { label: 'Agent OS', href: '/agent-os' },
+        { label: 'Agent OS', href: '/agent-os', badge: 'Бета' },
         { label: 'Custom Architecture', href: '/enterprise' },
-        { label: 'A.R.G.U.S.', href: '/enterprise/argus' },
+        { label: 'A.R.G.U.S.', href: '/enterprise/argus', badge: 'Скоро' },
       ],
     },
     {
@@ -136,37 +151,39 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
   en: [
     {
       // Small business: the first business-size column. The size owns the
-      // column and the products this segment buys live inside it. Business
-      // sizes are no longer a single entry pointing at the /en/solutions hub:
-      // the hub still sells the whole ladder and stays the entry from the home
-      // page and from /en/concierge.
+      // column and the products this segment buys live inside it. Badges are
+      // product status only: "Beta" on Voice AI, nothing on the other three,
+      // because those offers are already sold (Client Flow is the renamed
+      // Lead Gen System — see data/offers.ts).
       title: 'Small business',
       links: [
         { label: 'AI Concierge', href: '/en/concierge' },
-        { label: 'Voice AI', href: '/en/voice' },
+        { label: 'Voice AI', href: '/en/voice', badge: 'Beta' },
+        { label: 'Client Flow', href: '/en/lead-gen' },
         { label: 'Agents', href: '/en/agents' },
       ],
     },
     {
       // Mid-market products are placeholders for now (lib/dev-pages.ts): every
       // href opens a real "in development" page with a contact CTA instead of a
-      // 404, so the menu can describe the upcoming line today.
+      // 404. The "Coming soon" badge says so before the click.
       title: 'Mid-market',
       links: [
-        { label: 'Agentic System', href: '/en/mid-market/agentic-system' },
-        { label: 'Customer AI Team', href: '/en/mid-market/customer-ai-team' },
-        { label: 'Growth AI Team', href: '/en/mid-market/growth-ai-team' },
+        { label: 'Agentic System', href: '/en/mid-market/agentic-system', badge: 'Coming soon' },
+        { label: 'Customer AI Team', href: '/en/mid-market/customer-ai-team', badge: 'Coming soon' },
+        { label: 'Growth AI Team', href: '/en/mid-market/growth-ai-team', badge: 'Coming soon' },
       ],
     },
     {
       // Enterprise: Agent OS stays the flagship (and keeps its own header tab),
       // Custom Architecture is the EN twin of /enterprise, A.R.G.U.S. is the
-      // new /en/enterprise/argus placeholder.
+      // /en/enterprise/argus placeholder. Agent OS is "Beta", A.R.G.U.S. is
+      // "Coming soon"; Custom Architecture is live.
       title: 'Enterprise',
       links: [
-        { label: 'Agent OS', href: '/en/agent-os' },
+        { label: 'Agent OS', href: '/en/agent-os', badge: 'Beta' },
         { label: 'Custom Architecture', href: '/en/enterprise' },
-        { label: 'A.R.G.U.S.', href: '/en/enterprise/argus' },
+        { label: 'A.R.G.U.S.', href: '/en/enterprise/argus', badge: 'Coming soon' },
       ],
     },
     {

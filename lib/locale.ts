@@ -156,6 +156,10 @@ const EN_BASE_ROUTES = [
   '/mid-market/customer-ai-team/',
   '/mid-market/growth-ai-team/',
   '/enterprise/argus/',
+  // «Клиентский поток» (бывший Lead Gen System): живой SMB-оффер, у которого
+  // пока нет лендинга. EN-двойник существует, поэтому переключатель с
+  // /lead-gen/ ведёт на /en/lead-gen/, а не на заглушку.
+  '/lead-gen/',
   // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
   // Enterprise). Пара app/solutions ↔ app/en/solutions, поэтому EN-переключатель
   // остаётся на той же странице. Прежний /system больше не отдельный лендинг:

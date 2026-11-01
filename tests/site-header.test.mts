@@ -63,6 +63,12 @@ check(
     sectionMeta('/en/enterprise/argus').label === 'argus' &&
     sectionMeta('/enterprise/argus').tone === 'light',
 );
+check(
+  'lead-gen is its own light section',
+  sectionMeta('/lead-gen').label === 'lead-gen' &&
+    sectionMeta('/en/lead-gen').label === 'lead-gen' &&
+    sectionMeta('/lead-gen').tone === 'light',
+);
 
 /* -------------------- EN-копии в справочнике разделов --------------------- */
 
@@ -83,6 +89,7 @@ const EN_SECTIONS: Array<[string, string, string]> = [
   // EN-двойники заглушек «В разработке»: подпись та же, что у RU-страниц.
   ['/en/mid-market/agentic-system', 'mid-market', 'light'],
   ['/en/enterprise/argus', 'argus', 'light'],
+  ['/en/lead-gen', 'lead-gen', 'light'],
 ];
 for (const [path, label, tone] of EN_SECTIONS) {
   const meta = sectionMeta(path);
@@ -108,20 +115,22 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has four groups', ru.length === 4, String(ru.length));
-// 17 = 3+3+3+8. 2026-11-01: колонки собраны по размеру бизнеса (малый /
-// средний / крупный) плюс «Компания» — заказчик объединил прежние «Решения» и
-// «Продукты». Внутри колонки — продукты своего сегмента; /pricing, /agentic,
-// демо, /partners и юридические страницы живут в подвале.
-check('menu covers 17 sections', ru.flatMap((g) => g.links).length === 17);
+// 18 = 4+3+3+8. 2026-11-01: колонки по размеру бизнеса плюс «Компания». Бейджи
+// в строках — статус продукта (см. матрицу ниже), а не размер бизнеса: размер
+// уже в заголовке колонки, дублировать его бейджем — печатать мысль дважды.
+check('menu covers 18 sections', ru.flatMap((g) => g.links).length === 18);
 check(
   'columns are ordered by business size',
   ru.map((g) => g.title).join('|') === 'Малый бизнес|Средний бизнес|Крупный бизнес|Компания',
   ru.map((g) => g.title).join('|'),
 );
-// SMB покупает готовое, а не «платформу»: в колонке только живые страницы.
+// SMB продаёт готовое: три живых продукта и «Клиентский поток» — бывший
+// Lead Gen System, переименованный, но по-прежнему продающийся ($1,000 setup +
+// $100/mo). Его бейджа нет; у голосового AI — «Бета», потому что продукт
+// работает, но ещё незрелый.
 check(
-  'small business column links the live SMB products',
-  ru[0].links.map((l) => l.href).join() === '/concierge,/voice,/agents',
+  'small business column links the four SMB products',
+  ru[0].links.map((l) => l.href).join() === '/concierge,/voice,/lead-gen,/agents',
   ru[0].links.map((l) => l.href).join(),
 );
 check(
@@ -135,12 +144,33 @@ check(
   ru[2].links.map((l) => l.href).join() === '/agent-os,/enterprise,/enterprise/argus',
   ru[2].links.map((l) => l.href).join(),
 );
-// Размер бизнеса теперь в заголовке колонки, поэтому микро-бейджи SMB/MID/ENT
-// и выделение «популярного» уровня из строк ушли: иначе одна и та же мысль
-// печаталась бы дважды.
+// Статус — единственный смысл бейджа; отсутствие бейджа значит «готово».
+// Матрица фиксирует его по строкам, чтобы «Скоро» случайно не переехало на
+// живой оффер, а «Бета» — на готовый.
+const rowStatus = (link: { badge?: string }) => link.badge ?? 'ready';
 check(
-  'menu rows carry no size badges or featured flag',
-  ru.flatMap((g) => g.links).every((l) => !l.badge && !l.featured),
+  'SMB statuses: Beta on voice, ready elsewhere',
+  ru[0].links.map(rowStatus).join('|') === 'ready|Бета|ready|ready',
+  ru[0].links.map(rowStatus).join('|'),
+);
+check(
+  'mid-market rows are marked as coming soon',
+  ru[1].links.map(rowStatus).join('|') === 'Скоро|Скоро|Скоро',
+  ru[1].links.map(rowStatus).join('|'),
+);
+check(
+  'enterprise statuses: Beta on Agent OS, coming soon on A.R.G.U.S.',
+  ru[2].links.map(rowStatus).join('|') === 'Бета|ready|Скоро',
+  ru[2].links.map(rowStatus).join('|'),
+);
+check('company rows carry no product status', ru[3].links.every((l) => !l.badge));
+check(
+  'menu no longer uses size badges',
+  !ru.flatMap((g) => g.links).some((l) => ['SMB', 'MID', 'ENT'].includes(l.badge ?? '')),
+);
+check(
+  'menu renames Lead Gen System to Client Flow',
+  ru[0].links.some((l) => l.label === 'Клиентский поток' && l.href === '/lead-gen'),
 );
 check('menu links design (renamed from portfolio)', ru.flatMap((g) => g.links).some((l) => l.label === 'Дизайн' && l.href === '/design'));
 check('menu links AI development (renamed from web)', ru.flatMap((g) => g.links).some((l) => l.label === 'AI Development' && l.href === '/web'));
@@ -170,17 +200,17 @@ check(
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has four groups', en.length === 4, String(en.length));
-// 15 = 3+3+3+6: EN-зеркало колонок. «Small business» держит английские
-// продуктовые страницы, «Company» — блок Work, как и раньше.
-check('en menu covers 15 sections', enLinks.length === 15, String(enLinks.length));
+// 16 = 4+3+3+6: EN-зеркало колонок. «Small business» держит английские
+// продуктовые страницы (включая Client Flow), «Company» — блок Work.
+check('en menu covers 16 sections', enLinks.length === 16, String(enLinks.length));
 check(
   'EN columns mirror the RU business sizes',
   en.map((g) => g.title).join('|') === 'Small business|Mid-market|Enterprise|Company',
   en.map((g) => g.title).join('|'),
 );
 check(
-  'EN small business column links the live SMB products',
-  en[0].links.map((l) => l.href).join() === '/en/concierge,/en/voice,/en/agents',
+  'EN small business column links the four SMB products',
+  en[0].links.map((l) => l.href).join() === '/en/concierge,/en/voice,/en/lead-gen,/en/agents',
   en[0].links.map((l) => l.href).join(),
 );
 check(
@@ -195,8 +225,24 @@ check(
   en[2].links.map((l) => l.href).join(),
 );
 check(
-  'EN menu rows carry no size badges or featured flag',
-  enLinks.every((l) => !l.badge && !l.featured),
+  'EN SMB statuses: Beta on voice, ready elsewhere',
+  en[0].links.map(rowStatus).join('|') === 'ready|Beta|ready|ready',
+  en[0].links.map(rowStatus).join('|'),
+);
+check(
+  'EN mid-market rows are marked as coming soon',
+  en[1].links.map(rowStatus).join('|') === 'Coming soon|Coming soon|Coming soon',
+  en[1].links.map(rowStatus).join('|'),
+);
+check(
+  'EN enterprise statuses: Beta on Agent OS, coming soon on A.R.G.U.S.',
+  en[2].links.map(rowStatus).join('|') === 'Beta|ready|Coming soon',
+  en[2].links.map(rowStatus).join('|'),
+);
+check('EN company rows carry no product status', en[3].links.every((l) => !l.badge));
+check(
+  'EN menu renames Lead Gen System to Client Flow',
+  en[0].links.some((l) => l.label === 'Client Flow' && l.href === '/en/lead-gen'),
 );
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
@@ -299,6 +345,23 @@ const inDevSrc = read('components/in-development.tsx');
 check(
   'in-development template points its CTA at contact',
   inDevSrc.includes("'/contact'") && inDevSrc.includes("'/en/contact'"),
+);
+// «Клиентский поток» — единственная запись реестра с живым оффером: бейджа
+// «Скоро» у неё быть не должно, а текст обязан называть цену и состав (сайт +
+// консьерж + Telegram), иначе страница врёт о статусе продукта.
+const leadGen = DEV_PAGES.find((page) => page.id === 'lead-gen');
+check(
+  'Client Flow page keeps the live offer copy',
+  Boolean(
+    leadGen?.ru.summary.includes('$1,000') &&
+      leadGen.ru.summary.includes('Telegram') &&
+      leadGen.en.summary.includes('$1,000'),
+  ),
+);
+check(
+  'Client Flow is a ready product, not a coming-soon one',
+  ru[0].links.some((l) => l.href === '/lead-gen' && !l.badge) &&
+    en[0].links.some((l) => l.href === '/en/lead-gen' && !l.badge),
 );
 
 /* ------------------- размер бизнеса = офферная лестница ------------------- */
@@ -489,6 +552,15 @@ check(
   menuSrc.includes("open ? 'visible opacity-100'") &&
     menuSrc.includes('invisible pointer-events-none opacity-0'),
 );
+// Статус — тихая плашка: только токены `--hdr-*`, без цветов статуса; в строке
+// с бейджем стрелка не рендерится, иначе длинная подпись + статус не влезают
+// в колонку ~222 px.
+check(
+  'menu renders status badges as quiet chips',
+  menuSrc.includes('bg-[var(--hdr-soft)]') &&
+    menuSrc.includes('text-[9px] uppercase') &&
+    menuSrc.includes('whitespace-nowrap'),
+);
 // Подвал теперь языко-зависимый: с EN-страницы логотип ведёт на /en/, а не на
 // русскую главную, иначе переход по логотипу выглядел бы как потеря языка.
 // Поэтому литерала href="/" в файле больше нет — проверяем вычисленный homeHref.
@@ -643,6 +715,9 @@ const PUBLIC_PAGES = [
   'app/web/page.tsx',
   // Заглушки «В разработке»: шапка и подвал у них те же, что у остальных
   // публичных страниц (components/in-development.tsx — только контент).
+  // /lead-gen — «Клиентский поток»: живой оффер, поэтому у него свой статус
+  // «Страница готовится», но страница всё равно из этого реестра.
+  'app/lead-gen/page.tsx',
   'app/mid-market/agentic-system/page.tsx',
   'app/mid-market/customer-ai-team/page.tsx',
   'app/mid-market/growth-ai-team/page.tsx',
@@ -666,6 +741,7 @@ const PUBLIC_PAGES = [
   'app/en/web/page.tsx',
   // EN-двойники заглушек «В разработке»: у /en нет общего layout, поэтому
   // каждая страница рендерит шапку и подвал сама.
+  'app/en/lead-gen/page.tsx',
   'app/en/mid-market/agentic-system/page.tsx',
   'app/en/mid-market/customer-ai-team/page.tsx',
   'app/en/mid-market/growth-ai-team/page.tsx',

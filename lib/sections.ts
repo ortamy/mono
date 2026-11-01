@@ -83,6 +83,12 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // пар, иначе при переходе на английский раздел терялся бы в логотипе.
   ['/en/mid-market', { label: 'mid-market', tone: 'light' }],
   ['/mid-market', { label: 'mid-market', tone: 'light' }],
+  // /lead-gen — «Клиентский поток» (бывший Lead Gen System): живой SMB-оффер,
+  // у которого пока нет лендинга, поэтому адрес открывает заглушку из того же
+  // реестра. Подпись в логотипе — «lead-gen»: по ней видно, что это отдельный
+  // продукт, а не страница студии.
+  ['/en/lead-gen', { label: 'lead-gen', tone: 'light' }],
+  ['/lead-gen', { label: 'lead-gen', tone: 'light' }],
   // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
   // Enterprise). Пара RU ↔ EN: подпись в логотипе одинаковая, иначе на
   // /en/solutions раздел терялся бы и шапка показывала только бренд.

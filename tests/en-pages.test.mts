@@ -43,6 +43,10 @@ const EN_PAGES = [
   // но noindex, пока не станут настоящими лендингами. Русские двойники —
   // app/mid-market/* и app/enterprise/argus, их существование и noindex
   // сторожит tests/site-header.test.mts.
+  // /en/lead-gen — «Client Flow», бывший Lead Gen System: живой SMB-оффер,
+  // у которого пока нет лендинга, поэтому страница построена на общем шаблоне
+  // (noindex). Русский двойник — app/lead-gen/page.tsx.
+  'app/en/lead-gen/page.tsx',
   'app/en/mid-market/agentic-system/page.tsx',
   'app/en/mid-market/customer-ai-team/page.tsx',
   'app/en/mid-market/growth-ai-team/page.tsx',
