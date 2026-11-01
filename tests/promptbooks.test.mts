@@ -105,6 +105,10 @@ try {
   check('store seeds the Business Value Translator', store.includes("title: 'Business Value Translator'"));
   check('store falls back to a file when the table is missing', store.includes('isMissingTable'));
   check('store reports the file storage mode', store.includes("storage: 'file'"));
+  check(
+    'store seeds the social strategy from its own module',
+    store.includes('SOCIAL_STRATEGY_TITLE') && store.includes('SOCIAL_STRATEGY_CONTENT'),
+  );
 
   /* ------------------------------- миграция -------------------------------- */
 
@@ -135,6 +139,66 @@ try {
       ['1. Суть', '2. Боль', '3. Эффект', '4. Разговор'].every((block) => seedText.includes(block)),
     );
   }
+
+  /* ---------------------- стратегия соцсетей (052) ------------------------ */
+
+  const strategyFile = 'lib/promptbooks/social-strategy.ts';
+  const strategyMigration = 'supabase/migrations/052_social_strategy_promptbook.sql';
+  check('social strategy module exists', existsSync(new URL(`../${strategyFile}`, import.meta.url)));
+  check('migration 052 exists', existsSync(new URL(`../${strategyMigration}`, import.meta.url)));
+
+  const strategySource = read(strategyFile);
+  const sql052 = read(strategyMigration);
+  const strategyTs = /export const SOCIAL_STRATEGY_CONTENT = `([\s\S]*?)`;/.exec(strategySource);
+  const strategySql = /\$strategy\$([\s\S]*?)\$strategy\$/.exec(sql052);
+  check(
+    'social strategy text is identical in social-strategy.ts and 052',
+    Boolean(strategyTs) && Boolean(strategySql) && strategyTs[1].trim() === strategySql[1].trim(),
+    strategyTs && strategySql
+      ? `${strategyTs[1].trim().length} vs ${strategySql[1].trim().length}`
+      : 'not found',
+  );
+
+  if (strategyTs) {
+    const strategyText = strategyTs[1];
+    check(
+      'strategy fits the promptbook content limit',
+      strategyText.length <= 20_000,
+      String(strategyText.length),
+    );
+    check(
+      'strategy covers all three segments',
+      ['SMB', 'Mid-Market', 'Enterprise'].every((segment) => strategyText.includes(segment)),
+    );
+    check(
+      'strategy keeps the price canon',
+      strategyText.includes('$1,000 setup + $100/mo') &&
+        strategyText.includes('от $5,000') &&
+        strategyText.includes('от $100,000'),
+    );
+    check(
+      'strategy sends the $200 hook to DMs only',
+      strategyText.includes('только в личных сообщениях') && strategyText.includes('не цена продукта'),
+    );
+    check('strategy supports Georgian pitches', strategyText.includes('грузинский'));
+    check(
+      'strategy states the weekly output contract',
+      strategyText.includes('## 13. Формат ответа'),
+    );
+  }
+
+  check(
+    'migration 052 stores the marketing category',
+    sql052.includes("'marketing'") && sql052.includes('Social Media Strategy'),
+  );
+  check(
+    'migration 052 self-records in applied_migrations',
+    sql052.includes("'052', '052_social_strategy_promptbook'"),
+  );
+  check(
+    'guardian ledger lists 052',
+    read('supabase/migrations/042_migration_guardian.sql').includes('052_social_strategy_promptbook'),
+  );
 
   /* -------------------------------- словари -------------------------------- */
 

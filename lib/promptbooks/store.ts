@@ -4,6 +4,11 @@ import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import {
+  SOCIAL_STRATEGY_CATEGORY,
+  SOCIAL_STRATEGY_CONTENT,
+  SOCIAL_STRATEGY_TITLE,
+} from './social-strategy';
+import {
   normalizeCategory,
   type Promptbook,
   type PromptbookDraft,
@@ -55,6 +60,16 @@ const SEED: PromptbookDraft[] = [
     title: 'Business Value Translator',
     category: 'sales',
     content: BUSINESS_VALUE_TRANSLATOR,
+  },
+  /**
+   * Стратегия соцсетей (миграция 052). Текст живёт в `./social-strategy`: его же
+   * читает агент `marketing-strategist`, поэтому литерал здесь был бы третьей
+   * копией и разошёлся бы с миграцией.
+   */
+  {
+    title: SOCIAL_STRATEGY_TITLE,
+    category: SOCIAL_STRATEGY_CATEGORY,
+    content: SOCIAL_STRATEGY_CONTENT,
   },
 ];
 
