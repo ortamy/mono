@@ -126,12 +126,14 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has four groups', ru.length === 4, String(ru.length));
-// 19 = 6+4+4+5. 2026-11-01: колонки по размеру бизнеса плюс «Компания»; AI
+// 20 = 6+4+4+6. 2026-11-01: колонки по размеру бизнеса плюс «Компания»; AI
 // Audience стоит первым во всех трёх размерных колонках, Agent Marketplace —
-// последним в SMB со статусом «Лист ожидания». Бейджи в строках — статус
-// продукта (см. матрицу ниже), а не размер бизнеса: размер уже в заголовке
-// колонки, дублировать его бейджем — печатать мысль дважды.
-check('menu covers 19 sections', ru.flatMap((g) => g.links).length === 19);
+// последним в SMB со статусом «Лист ожидания». «Компания» — шесть строк:
+// к четырём студийным ссылкам добавились «Партнёрам» (публичный лендинг
+// партнёрской программы) и «Политика». Бейджи в строках — статус продукта
+// (см. матрицу ниже), а не размер бизнеса: размер уже в заголовке колонки,
+// дублировать его бейджем — печатать мысль дважды.
+check('menu covers 20 sections', ru.flatMap((g) => g.links).length === 20);
 check(
   'columns are ordered by business size',
   ru.map((g) => g.title).join('|') === 'Малый бизнес|Средний бизнес|Крупный бизнес|Компания',
@@ -217,9 +219,16 @@ check(
 check('menu keeps blog in the company column', ru[3].links.some((l) => l.label === 'Блог' && l.href === '/blog'));
 check(
   'company column keeps the studio links',
-  ['/about', '/cases', '/blog', '/contact', '/privacy'].every((href) =>
+  ['/about', '/cases', '/blog', '/contact', '/partners', '/privacy'].every((href) =>
     ru[3].links.some((l) => l.href === href),
   ),
+);
+// Место «Партнёрам» в колонке — контракт, а не вкусовщина: после «Контактов»
+// (сначала связь) и до «Политики» (юридический документ замыкает список).
+check(
+  'RU company column places the partner programme between contact and privacy',
+  ru[3].links.map((l) => l.href).join() === '/about,/cases,/blog,/contact,/partners,/privacy',
+  ru[3].links.map((l) => l.href).join(),
 );
 check(
   'menu has no removed directions',
@@ -244,10 +253,11 @@ check(
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has four groups', en.length === 4, String(en.length));
-// 19 = 6+4+4+5: EN-зеркало колонок. «Small business» держит английские
+// 20 = 6+4+4+6: EN-зеркало колонок. «Small business» держит английские
 // продуктовые страницы (включая Client Flow, AI Audience и Agent Marketplace),
-// «Company» больше не содержит блок Work.
-check('en menu covers 19 sections', enLinks.length === 19, String(enLinks.length));
+// «Company» — шесть строк, как и в RU: партнёрская программа стоит между
+// Contact и Privacy. Блок Work в «Company» отсутствует.
+check('en menu covers 20 sections', enLinks.length === 20, String(enLinks.length));
 check(
   'EN columns mirror the RU business sizes',
   en.map((g) => g.title).join('|') === 'Small business|Mid-market|Enterprise|Company',
@@ -291,6 +301,14 @@ check(
   !enLinks.some((l) => l.href === '/en/web'),
 );
 check('EN company rows carry no product status', en[3].links.every((l) => !l.badge));
+// EN-зеркало RU-порядка: «Partners» между Contact и Privacy, чтобы колонка
+// читалась одинаково в обеих локалях, а не как перевод на месте.
+check(
+  'EN company column places the partner programme between contact and privacy',
+  en[3].links.map((l) => l.href).join() ===
+    '/en/about,/en/cases,/en/blog,/en/contact,/en/partners,/en/privacy',
+  en[3].links.map((l) => l.href).join(),
+);
 check(
   'EN menu renames Lead Gen System to Client Flow',
   en[0].links.some((l) => l.label === 'Client Flow' && l.href === '/en/lead-gen'),
@@ -323,7 +341,9 @@ check(
 );
 check(
   'EN menu links the EN studio pages',
-  ['/en/about', '/en/contact', '/en/privacy'].every((href) => enLinks.some((l) => l.href === href)),
+  ['/en/about', '/en/contact', '/en/partners', '/en/privacy'].every((href) =>
+    enLinks.some((l) => l.href === href),
+  ),
 );
 check('EN menu has no Home', !enLinks.some((l) => l.label === 'Home' && l.href === '/en/'));
 check(
