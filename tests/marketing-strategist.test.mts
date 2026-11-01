@@ -27,7 +27,13 @@ const { SOCIAL_STRATEGY_CONTENT, SOCIAL_STRATEGY_TITLE } = await import(
   '../lib/promptbooks/social-strategy.ts'
 );
 
-const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+/**
+ * Чтение с нормализацией CRLF: на Windows-клоне git выкладывает SQL с `\r\n`,
+ * а в тексте 053 встречаются строки с `\n` (инструкция вставлялась отдельно).
+ * Без нормализации проверка «дословно совпадает» падала бы только на Windows.
+ */
+const read = (rel: string) =>
+  readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8').replace(/\r\n?/g, '\n');
 const MIGRATION = 'supabase/migrations/053_marketing_strategist.sql';
 
 try {
