@@ -332,6 +332,15 @@ try {
       dashboard.includes('<NotificationsPanel'),
   );
   check(
+    'the notifications tab surfaces watchdog and CRO state',
+    panel.includes('Watchdog · ') && panel.includes('CRO · '),
+  );
+  check(
+    'the overview no longer mounts the banners',
+    !read('components/admin/overview-panel.tsx').includes('CroBanner') &&
+      !read('components/admin/overview-panel.tsx').includes('WatchdogBanner'),
+  );
+  check(
     'the sidebar badge is fed by the unread hook',
     dashboard.includes('useNotificationSeen') &&
       dashboard.includes('unreadCount={unreadCount}'),

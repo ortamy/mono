@@ -498,12 +498,6 @@ export default function AdminDashboard({
               metrics={metrics}
               metricsLoading={metricsLoading}
               metricsError={metricsError}
-              cro={cro}
-              croLoading={croLoading}
-              croError={croError}
-              watchdog={watchdog}
-              watchdogLoading={watchdogLoading}
-              watchdogError={watchdogError}
               loading={loading}
               refreshing={refreshing || metricsLoading}
               error={loadError}

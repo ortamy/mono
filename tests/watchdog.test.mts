@@ -300,8 +300,12 @@ try {
     read('lib/admin/client.ts').includes('fetchAdminWatchdog'),
   );
   check(
-    'the overview renders the watchdog banner',
-    read('components/admin/overview-panel.tsx').includes('WatchdogBanner'),
+    'the overview no longer renders the watchdog banner',
+    !read('components/admin/overview-panel.tsx').includes('WatchdogBanner'),
+  );
+  check(
+    'the notifications tab keeps the watchdog status row',
+    read('components/admin/notifications-panel.tsx').includes('Watchdog · '),
   );
   check(
     'both locales carry the watchdog labels',

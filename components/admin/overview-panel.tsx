@@ -12,7 +12,6 @@ import {
 
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { PulseSurface } from '@/lib/admin/pulse-actions';
-import type { CroAlert } from '@/lib/cro/types';
 import {
   type AdminAccountRow,
   type AdminOverview,
@@ -20,16 +19,12 @@ import {
   type PaidPlan,
 } from '@/lib/admin/types';
 import type { AdminMessages } from '@/lib/admin-i18n';
-// Только тип: модуль Watchdog читает стор и журнал аудита — в бандл нельзя.
-import type { WatchdogStatus } from '@/lib/admin/watchdog';
 import { cn } from '@/lib/utils';
 import ActivatePlanDialog from './activate-plan-dialog';
-import { CroBanner } from './cro-banner';
 import { HitlActions } from './hitl-actions';
 import { useAdminI18n } from './i18n';
 import { ProductPulse } from './product-pulse';
 import { Card } from './ui';
-import { WatchdogBanner } from './watchdog-banner';
 
 /**
  * Обзор «Требует внимания».
@@ -43,9 +38,8 @@ import { WatchdogBanner } from './watchdog-banner';
 /**
  * Вкладки, куда уводит навигация из обзора.
  *
- * Шире, чем три карточки: баннер Watchdog ведёт в «Задачи», «Очередь действий»
- * и «Агентов» — это те же вкладки админки, просто объявленные здесь, чтобы
- * панель не зависела от полного списка в dashboard.
+ * Набор шире карточек внимания: «Пульс продукта» ведёт в свои разделы, поэтому
+ * панель объявляет вкладки сама, не завися от полного списка в dashboard.
  */
 type OverviewTab =
   | 'clients'
@@ -164,12 +158,6 @@ export function OverviewPanel({
   metrics,
   metricsLoading,
   metricsError,
-  cro,
-  croLoading,
-  croError,
-  watchdog,
-  watchdogLoading,
-  watchdogError,
   loading,
   refreshing,
   error,
@@ -180,12 +168,6 @@ export function OverviewPanel({
   metrics: AdminMetrics | null;
   metricsLoading: boolean;
   metricsError: string;
-  cro: CroAlert | null;
-  croLoading: boolean;
-  croError: string;
-  watchdog: WatchdogStatus | null;
-  watchdogLoading: boolean;
-  watchdogError: string;
   loading: boolean;
   refreshing: boolean;
   error: string;
@@ -208,6 +190,15 @@ export function OverviewPanel({
 
   return (
     <section aria-labelledby="admin-heading-overview">
+      <ProductPulse
+        metrics={metrics}
+        loading={metricsLoading}
+        error={metricsError}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        onNavigate={onNavigate}
+      />
+
       {error && (
         <div
           role="alert"
@@ -231,30 +222,6 @@ export function OverviewPanel({
           </span>
         </div>
       )}
-
-      <CroBanner
-        cro={cro}
-        loading={croLoading}
-        error={croError}
-        onNavigate={(tab) => onNavigate(tab)}
-        onOpenNotifications={() => onNavigate('notifications')}
-      />
-
-      <WatchdogBanner
-        watchdog={watchdog}
-        loading={watchdogLoading}
-        error={watchdogError}
-        onNavigate={onNavigate}
-      />
-
-      <ProductPulse
-        metrics={metrics}
-        loading={metricsLoading}
-        error={metricsError}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-        onNavigate={onNavigate}
-      />
 
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <div>
