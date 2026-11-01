@@ -21,7 +21,7 @@
  */
 
 import { ADMIN_OPS_EN, ADMIN_OPS_RU, type AdminOpsMessages } from './admin-i18n-ops';
-import type { ActionType } from './agents/action-types';
+import type { ActionType, OutreachChannel } from './agents/action-types';
 import type { Language } from './i18n';
 import type { HealthBand, HealthComponentId } from './admin/metrics-types';
 import type { PulseConfidence, PulseEffort } from './admin/pulse-actions';
@@ -213,6 +213,21 @@ export interface AdminMessages {
     approveSuccess: string;
     rejectSuccess: string;
     errorFallback: string;
+    /**
+     * «Battle Card» аутрич-черновика: кто получатель, почему пишем и что
+     * копировать. Метки короткие — это надписи над значениями, а не текст.
+     */
+    battleCard: {
+      pain: string;
+      angle: string;
+      channel: string;
+      draftLabel: string;
+      copy: string;
+      copyHint: string;
+      copied: string;
+      copyFailed: string;
+      channels: Record<OutreachChannel, string>;
+    };
   };
   /** Заглушка AdminGate. */
   gate: {
@@ -1314,6 +1329,23 @@ const ru: AdminMessages = {
     approveSuccess: 'Одобрено и отправлено.',
     rejectSuccess: 'Отклонено.',
     errorFallback: 'Не удалось выполнить действие.',
+    battleCard: {
+      pain: 'Боль',
+      angle: 'Угол',
+      channel: 'Канал',
+      draftLabel: 'Черновик',
+      copy: 'Копировать',
+      copyHint: 'Скопировать сообщение без заголовка',
+      copied: 'Скопировано',
+      copyFailed: 'Не удалось скопировать текст',
+      channels: {
+        telegram: 'Telegram',
+        instagram: 'Instagram',
+        email: 'Email',
+        phone: 'Телефон',
+        website: 'Сайт',
+      },
+    },
   },
   gate: {
     checking: 'Проверяем доступ к админке…',
@@ -2506,6 +2538,23 @@ const en: AdminMessages = {
     approveSuccess: 'Approved and sent.',
     rejectSuccess: 'Rejected.',
     errorFallback: 'Could not execute the action.',
+    battleCard: {
+      pain: 'Pain',
+      angle: 'Angle',
+      channel: 'Channel',
+      draftLabel: 'Draft',
+      copy: 'Copy',
+      copyHint: 'Copy the message without the header',
+      copied: 'Copied',
+      copyFailed: 'Could not copy the text',
+      channels: {
+        telegram: 'Telegram',
+        instagram: 'Instagram',
+        email: 'Email',
+        phone: 'Phone',
+        website: 'Website',
+      },
+    },
   },
   gate: {
     checking: 'Checking admin access…',

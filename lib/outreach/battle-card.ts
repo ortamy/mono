@@ -1,0 +1,150 @@
+import {
+  MAX_BATTLE_ANGLE,
+  MAX_BATTLE_CITY,
+  MAX_BATTLE_CLINIC,
+  MAX_BATTLE_DRAFT,
+  MAX_BATTLE_LABEL,
+  MAX_BATTLE_PAIN,
+  MAX_BATTLE_SOCIALS,
+  type OutreachBattleCard,
+  type OutreachChannel,
+  type OutreachSocialLink,
+} from '@/lib/agents/action-types';
+
+import type { OutreachProspect } from './types';
+
+/**
+ * Сборка «Battle Card» — контекста для администратора в очереди действий.
+ *
+ * Разделение ответственности то же, что у заголовка «Ready to send to …»:
+ *   • заметки («боль», «угол») пишет модель по фактам с сайта;
+ *   • имя клиники, город, рекомендованный канал и ссылки собирает этот модуль
+ *     из `outreach_prospects` — модель контактов не видит и выдумать чужую
+ *     ссылку не может;
+ *   • тело сообщения приходит из валидатора (правила правды уже применены там).
+ *
+ * Модуль изоморфный: только типы и чистые функции, без Supabase и `fs`. Поэтому
+ * его можно проверять в тестах и переиспользовать в будущем CLI.
+ */
+
+/** Обрезать по потолку схемы: карточка — отображение, падать из-за длины нельзя. */
+function clip(value: string, max: number): string {
+  return value.trim().slice(0, max);
+}
+
+/** Хэндл Instagram → ссылка. Допустимы латиница, цифры, точка и подчёркивание. */
+export function instagramUrl(handle: string): string | null {
+  const clean = handle
+    .trim()
+    .replace(/^@+/, '')
+    .replace(/[^A-Za-z0-9._]/g, '');
+  return clean ? `https://instagram.com/${clean}` : null;
+}
+
+/** Сайт → ссылка. Только http/https: `javascript:` в `href` — это XSS в админке. */
+export function websiteUrl(website: string): string | null {
+  const value = website.trim();
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Телефон → `tel:`-ссылка. Слишком короткий номер ссылкой не делаем. */
+export function phoneUrl(phone: string): string | null {
+  const digits = phone.replace(/[^\d+]/g, '');
+  return /^\+?\d{7,}$/.test(digits) ? `tel:${digits}` : null;
+}
+
+export function emailUrl(email: string): string | null {
+  const value = email.trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? `mailto:${value}` : null;
+}
+
+/**
+ * Куда писать в первую очередь — те же приоритеты, что у заголовка релея:
+ * телефон → Instagram → email → сайт.
+ *
+ * `telegram` — честный фолбэк для строки, которую пропустил бы фильтр контактов:
+ * сообщение всё равно уходит в наш собственный чат.
+ */
+export function recommendedChannelFor(prospect: OutreachProspect): OutreachChannel {
+  if (prospect.phone.trim()) return 'phone';
+  if (prospect.instagram.trim()) return 'instagram';
+  if (prospect.email.trim()) return 'email';
+  if (prospect.website.trim()) return 'website';
+  return 'telegram';
+}
+
+/**
+ * Ссылки карточки в порядке «сначала соцсеть, потом сайт, затем контакты».
+ * YouTube-стиля «всё, что нашлось» здесь нет: карточка — рабочая записка, а не
+ * профиль компании.
+ */
+export function buildSocialLinks(prospect: OutreachProspect): OutreachSocialLink[] {
+  const links: OutreachSocialLink[] = [];
+
+  const instagramHref = instagramUrl(prospect.instagram);
+  if (instagramHref) {
+    links.push({
+      kind: 'instagram',
+      label: clip(prospect.instagram, MAX_BATTLE_LABEL),
+      href: instagramHref,
+    });
+  }
+
+  const websiteHref = websiteUrl(prospect.website);
+  if (websiteHref) {
+    links.push({
+      kind: 'website',
+      label: clip(websiteHref.replace(/^https?:\/\//i, '').replace(/\/$/, ''), MAX_BATTLE_LABEL),
+      href: websiteHref,
+    });
+  }
+
+  const phone = prospect.phone.trim();
+  if (phone) {
+    links.push({ kind: 'phone', label: clip(phone, MAX_BATTLE_LABEL), href: phoneUrl(phone) });
+  }
+
+  const email = prospect.email.trim();
+  if (email) {
+    links.push({ kind: 'email', label: clip(email, MAX_BATTLE_LABEL), href: emailUrl(email) });
+  }
+
+  return links.slice(0, MAX_BATTLE_SOCIALS);
+}
+
+export interface BattleCardInput {
+  painPoint: string;
+  angle: string;
+  /** Тело сообщения без служебного заголовка — то, что копирует оператор. */
+  draftBody: string;
+}
+
+/** Карточка без заметок бессмысленна: заголовок и ссылки уже видны из текста. */
+export function buildBattleCard(
+  prospect: OutreachProspect,
+  input: BattleCardInput,
+): OutreachBattleCard | null {
+  const clinicName = clip(prospect.companyName, MAX_BATTLE_CLINIC);
+  const painPoint = clip(input.painPoint, MAX_BATTLE_PAIN);
+  const angle = clip(input.angle, MAX_BATTLE_ANGLE);
+  const draftBody = clip(input.draftBody, MAX_BATTLE_DRAFT);
+
+  if (!clinicName || !painPoint || !angle || !draftBody) return null;
+
+  return {
+    clinicName,
+    city: clip(prospect.city, MAX_BATTLE_CITY),
+    painPoint,
+    angle,
+    recommendedChannel: recommendedChannelFor(prospect),
+    targetSocials: buildSocialLinks(prospect),
+    draftBody,
+  };
+}

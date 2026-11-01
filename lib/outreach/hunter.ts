@@ -1,13 +1,17 @@
 import { AgentDeadlineError, callAgentText, type AgentLlmProvider } from '@/lib/agents/llm';
+import type { TelegramActionPayload } from '@/lib/agents/action-types';
 import * as store from '@/lib/agents/store';
 import { draftAction } from '@/lib/agents/tools/action-tools';
 
+import { buildBattleCard } from './battle-card';
 import { fetchSiteFacts } from './enrich';
 import {
   buildHunterPrompt,
   composeRelayText,
   hasOutreachContact,
   outreachDedupeKey,
+  parseHunterOutput,
+  validateBattleNotes,
   validateHunterDraft,
 } from './prompt';
 import { listProspects, updateProspectFacts, updateProspectStatus } from './prospects';
@@ -104,7 +108,7 @@ async function resolveHunterAgent(): Promise<{ id: string; slug: string }> {
 }
 
 interface Generation {
-  text: string;
+  raw: string;
   provider: AgentLlmProvider;
 }
 
@@ -119,29 +123,98 @@ async function generateDraft(
     user: prompt.user,
     // Чуть выше базы: письмо должно звучать живо, но правила всё равно держат.
     temperature: 0.7,
-    maxTokens: 400,
+    // JSON-конверт добавляет ключи к телу: 700 токенов покрывают 500 символов
+    // сообщения плюс две заметки и не режут ответ на середине объекта.
+    maxTokens: 700,
     deadlineAt,
   });
-  return { text: result.text, provider: result.provider };
+  return { raw: result.text, provider: result.provider };
+}
+
+interface AcceptedNotes {
+  message: string;
+  painPoint: string;
+  angle: string;
+}
+
+type Acceptance =
+  | { ok: true; value: AcceptedNotes }
+  | { ok: false; errors: string[] };
+
+/**
+ * Строгий разбор ответа: JSON-конверт + правила сообщения + правила заметок.
+ *
+ * Промпт просит JSON, но модель может ответить прозой. Это не ошибка запуска:
+ * ошибка возвращается вызывающей стороне, а та делает одну повторную попытку с
+ * перечнем причин. Отдельный путь деградации — `acceptDegraded`.
+ */
+function acceptStrict(raw: string, prospect: OutreachProspect): Acceptance {
+  const parsed = parseHunterOutput(raw);
+  if (!parsed.ok) return { ok: false, errors: parsed.errors };
+
+  const message = validateHunterDraft(parsed.value.message, prospect.locale);
+  const notes = validateBattleNotes(parsed.value.painPoint, parsed.value.angle, prospect.locale);
+  const errors = [
+    ...message.errors.map((error) => `message: ${error}`),
+    ...notes.errors,
+  ];
+
+  if (errors.length > 0) return { ok: false, errors };
+
+  return {
+    ok: true,
+    value: { message: message.text, painPoint: notes.painPoint, angle: notes.angle },
+  };
 }
 
 /**
- * Сгенерировать текст с одной повторной попыткой.
+ * Деградация после двух неудач: принимаем нормальное сообщение без карточки.
  *
- * Вторая попытка получает список ошибок валидатора. Это дешевле, чем оставить
- * проспекта без черновика из-за одного лишнего числа.
+ * Черновик без «боли» оператор всё равно может отправить, а потерянный проспект
+ * (статус `failed`) требует ручной починки. После отклонения дедупликация
+ * позволяет создать новый черновик с уже исправленным промптом.
+ */
+function acceptDegraded(raw: string, prospect: OutreachProspect): AcceptedNotes | null {
+  const parsed = parseHunterOutput(raw);
+  const message = validateHunterDraft(parsed.ok ? parsed.value.message : raw, prospect.locale);
+  if (!message.ok) return null;
+
+  const notes = parsed.ok
+    ? validateBattleNotes(parsed.value.painPoint, parsed.value.angle, prospect.locale)
+    : null;
+
+  return {
+    message: message.text,
+    painPoint: notes?.ok ? notes.painPoint : '',
+    angle: notes?.ok ? notes.angle : '',
+  };
+}
+
+/**
+ * Сгенерировать черновик с одной повторной попыткой.
+ *
+ * Вторая попытка получает список ошибок валидаторов (включая «ответ не JSON»).
+ * Это дешевле, чем оставить проспекта без черновика из-за одного лишнего числа.
+ * Если и вторая попытка не дала карточку, но текст сообщения валиден — отдаём
+ * его без заметок.
  */
 async function generateValidated(
   prospect: OutreachProspect,
   deadlineAt?: number,
-): Promise<{ ok: true; text: string; provider: AgentLlmProvider } | { ok: false; errors: string[] }> {
+): Promise<
+  | { ok: true; message: string; painPoint: string; angle: string; provider: AgentLlmProvider }
+  | { ok: false; errors: string[] }
+> {
   const first = await generateDraft(prospect, '', deadlineAt);
-  const firstCheck = validateHunterDraft(first.text, prospect.locale);
-  if (firstCheck.ok) return { ok: true, text: firstCheck.text, provider: first.provider };
+  const firstCheck = acceptStrict(first.raw, prospect);
+  if (firstCheck.ok) return { ok: true, ...firstCheck.value, provider: first.provider };
 
   const second = await generateDraft(prospect, firstCheck.errors.join('; '), deadlineAt);
-  const secondCheck = validateHunterDraft(second.text, prospect.locale);
-  if (secondCheck.ok) return { ok: true, text: secondCheck.text, provider: second.provider };
+  const secondCheck = acceptStrict(second.raw, prospect);
+  if (secondCheck.ok) return { ok: true, ...secondCheck.value, provider: second.provider };
+
+  const degraded = acceptDegraded(second.raw, prospect);
+  if (degraded) return { ok: true, ...degraded, provider: second.provider };
 
   return { ok: false, errors: secondCheck.errors };
 }
@@ -268,7 +341,14 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
         continue;
       }
 
-      const relayText = composeRelayText(prospect, generated.text);
+      // Тело без заголовка уходит и в релей, и в карточку: заголовок собирает
+      // `composeRelayText`, оператор копирует `draftBody`.
+      const relayText = composeRelayText(prospect, generated.message);
+      const battleCard = buildBattleCard(prospect, {
+        painPoint: generated.painPoint,
+        angle: generated.angle,
+        draftBody: generated.message,
+      });
 
       if (preview) {
         result.items.push({
@@ -285,11 +365,14 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
 
       if (!agent) throw new Error('Агент не разрешён в режиме preview');
 
+      const payload: TelegramActionPayload = { kind: 'send_telegram', text: relayText };
+      if (battleCard) payload.battleCard = battleCard;
+
       const draft = await draftAction(
         agent.id,
         null,
         'send_telegram',
-        { kind: 'send_telegram', text: relayText },
+        payload,
         { dedupeKey, prospectId: prospect.id },
       );
 

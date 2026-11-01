@@ -26,6 +26,8 @@ delete process.env.VIBECODE_API_KEY;
 
 const store = await import('../lib/agents/store.ts');
 const { draftAction, rejectAction } = await import('../lib/agents/tools/action-tools.ts');
+const { parseActionPayload } = await import('../lib/agents/action-types.ts');
+const battle = await import('../lib/outreach/battle-card.ts');
 const prospects = await import('../lib/outreach/prospects.ts');
 const prompt = await import('../lib/outreach/prompt.ts');
 const { formatOutreachSummary, readOutreachRunOptions } = await import('../lib/outreach/admin-run.ts');
@@ -212,6 +214,94 @@ try {
     prompt.outreachDedupeKey(withPhone) === `outreach:${withPhone.campaign}:${withPhone.id}:step1`,
   );
 
+  // --- Battle Card: сборка и хранение ---------------------------------------
+  const card = battle.buildBattleCard(withPhone, {
+    painPoint: 'Нет онлайн-записи на сайте',
+    angle: 'Сайт с AI-консьержем, заявки приходят в Telegram',
+    draftBody: 'Тело сообщения.',
+  });
+  check(
+    'battle card names the clinic and the city',
+    card?.clinicName === 'Smile Studio' && card?.city === 'Tbilisi',
+  );
+  check('phone-first prospect recommends the phone channel', card?.recommendedChannel === 'phone');
+  check(
+    'instagram handle becomes a profile link',
+    Boolean(
+      card?.targetSocials.some(
+        (link) => link.kind === 'instagram' && link.href === 'https://instagram.com/smilestudio',
+      ),
+    ),
+  );
+  check(
+    'the website chip keeps the scheme',
+    Boolean(
+      card?.targetSocials.some(
+        (link) => link.kind === 'website' && link.href === 'https://smilestudio.ge/',
+      ),
+    ),
+  );
+  check(
+    'the phone chip is a tel link',
+    Boolean(
+      card?.targetSocials.some(
+        (link) => link.kind === 'phone' && link.href === 'tel:+995555111222',
+      ),
+    ),
+  );
+  check(
+    'the card is not built without a pain point',
+    battle.buildBattleCard(withPhone, { painPoint: '', angle: 'Угол', draftBody: 'Тело.' }) === null,
+  );
+
+  const instagramCard = battle.buildBattleCard(instagramOnly, {
+    painPoint: 'No online booking',
+    angle: 'AI concierge answers 24/7 and sends requests to Telegram',
+    draftBody: 'Body.',
+  });
+  check(
+    'an instagram-only prospect recommends instagram',
+    instagramCard?.recommendedChannel === 'instagram',
+  );
+
+  if (!card) throw new Error('battle card was not built');
+  const relayWithCard = prompt.composeRelayText(withPhone, card.draftBody);
+  const withCard = await draftAction(
+    hunter.id,
+    null,
+    'send_telegram',
+    { kind: 'send_telegram', text: relayWithCard, battleCard: card },
+    { dedupeKey: 'outreach:test:card:step1', prospectId: smile.id },
+  );
+  check(
+    'the battle card is persisted in the payload',
+    withCard.payload.kind === 'send_telegram' &&
+      withCard.payload.battleCard?.painPoint === card.painPoint,
+  );
+  check(
+    'the payload keeps the relay text unchanged',
+    withCard.payload.text === relayWithCard && relayWithCard.startsWith('Ready to send to'),
+  );
+
+  // Доставку нельзя ломать из-за карточки: битое поле отбрасывается схемой.
+  const malformedCard = parseActionPayload('send_telegram', {
+    kind: 'send_telegram',
+    text: 'Valid text',
+    battleCard: { painPoint: 5 },
+  });
+  check(
+    'a malformed battle card is dropped without blocking the message',
+    malformedCard.ok &&
+      malformedCard.payload.kind === 'send_telegram' &&
+      malformedCard.payload.battleCard === undefined,
+  );
+
+  const legacyPayload = parseActionPayload('send_telegram', {
+    kind: 'send_telegram',
+    text: 'Legacy draft without a card',
+  });
+  check('a legacy payload without a card still parses', legacyPayload.ok);
+
   // --- Валидаторы -----------------------------------------------------------
   const english =
     'Smile Studio lists implants and orthodontics but has no online booking, so patients who find you after hours leave. We build clinics a fast site with an AI concierge that answers 24/7 and sends every request to your Telegram. Interested in seeing a 2-min demo?';
@@ -222,6 +312,73 @@ try {
   check(
     'hunter prompt carries the Altegio capability hook',
     hunterSystem.includes('Altegio') && hunterSystem.includes('we can hook into Altegio'),
+  );
+  check(
+    'hunter prompt asks for the JSON battle-card envelope',
+    hunterSystem.includes('"message"') &&
+      hunterSystem.includes('"pain_point"') &&
+      hunterSystem.includes('"angle"'),
+  );
+  check(
+    'hunter prompt keeps the notes internal',
+    hunterSystem.includes('internal notes for the operator'),
+  );
+
+  const hunterUser = prompt.buildHunterPrompt(withPhone, '').user;
+  check('user prompt asks for the JSON object', hunterUser.includes('Return only the JSON object'));
+  const correctionUser = prompt.buildHunterPrompt(withPhone, 'answer is not a JSON object').user;
+  check(
+    'the retry carries the rejection reason',
+    correctionUser.includes('answer is not a JSON object') &&
+      correctionUser.includes('corrected JSON object'),
+  );
+
+  const fencedJson = prompt.parseHunterOutput(
+    '```json\n{"message":"Hello there?","pain_point":"No online booking","angle":"Site and AI concierge"}\n```',
+  );
+  check('a fenced JSON answer is parsed', fencedJson.ok);
+  if (fencedJson.ok) {
+    check(
+      'JSON keys are mapped to camelCase',
+      fencedJson.value.painPoint === 'No online booking' &&
+        fencedJson.value.angle === 'Site and AI concierge',
+    );
+  }
+  check('plain text is not a JSON envelope', !prompt.parseHunterOutput('Three sentences without JSON.').ok);
+  check(
+    'an envelope without angle is rejected',
+    !prompt.parseHunterOutput('{"message":"Hi?","pain_point":"No booking"}').ok,
+  );
+
+  const goodNotes = prompt.validateBattleNotes(
+    'Нет онлайн-записи на сайте',
+    'Сайт с AI-консьержем: заявки приходят в Telegram',
+    'ru',
+  );
+  check('good Russian notes pass', goodNotes.ok, goodNotes.errors.join('; '));
+
+  const notes24 = prompt.validateBattleNotes(
+    'No online booking on the site',
+    'AI concierge answers 24/7 and sends requests to Telegram',
+    'en',
+  );
+  check('24/7 is allowed in the angle', notes24.ok, notes24.errors.join('; '));
+
+  check(
+    'a price in the notes is rejected',
+    !prompt.validateBattleNotes('No online booking', 'Only $49 per month', 'en').ok,
+  );
+  check(
+    'a link in the notes is rejected',
+    !prompt.validateBattleNotes('No booking', 'See https://example.ge for the demo', 'en').ok,
+  );
+  check(
+    'notes in the wrong language are rejected',
+    !prompt.validateBattleNotes('No online booking', 'AI concierge answers 24/7', 'ka').ok,
+  );
+  check(
+    'an overlong pain is rejected',
+    !prompt.validateBattleNotes('no booking '.repeat(20), 'AI concierge answers 24/7', 'en').ok,
   );
 
   const altegioDraft = english.replace(

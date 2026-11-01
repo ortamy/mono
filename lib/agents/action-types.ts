@@ -40,6 +40,66 @@ export const MAX_CHAT_ID = 64;
 export const MAX_DEDUPE_KEY = 200;
 
 /* -------------------------------------------------------------------------- */
+/* Battle Card (аутрич)                                                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * «Battle Card» — карточка боевого контекста для администратора.
+ *
+ * Зачем. Черновик аутрича раньше был одной строкой текста: клиника, боль и
+ * канал жили только внутри «Ready to send to …». Оператор не видел, почему
+ * сообщение написано именно так, и не мог скопировать тело без служебного
+ * заголовка. Карточка разделяет три вещи: кто получатель (ссылки), зачем ему
+ * писать (боль и угол), что именно отправлять (тело).
+ *
+ * Границы доверия:
+ *   • `painPoint` и `angle` пишет модель по фактам с сайта — это заметки для
+ *     оператора, проспект их никогда не видит;
+ *   • `clinicName`, `city`, `recommendedChannel`, `targetSocials` собирает
+ *     сервер из базы (`lib/outreach/battle-card.ts`), потому что модель по
+ *     контракту не знает контактов и не может выдумать чужую ссылку;
+ *   • поле необязательное и «мягкое»: битая карточка отбрасывается, но не
+ *     блокирует отправку черновика.
+ */
+export const OUTREACH_CHANNELS = ['telegram', 'instagram', 'email', 'phone', 'website'] as const;
+export type OutreachChannel = (typeof OUTREACH_CHANNELS)[number];
+
+export const MAX_BATTLE_CLINIC = 200;
+export const MAX_BATTLE_CITY = 80;
+export const MAX_BATTLE_PAIN = 120;
+export const MAX_BATTLE_ANGLE = 160;
+export const MAX_BATTLE_SOCIALS = 6;
+export const MAX_BATTLE_LABEL = 80;
+export const MAX_BATTLE_HREF = 500;
+/**
+ * Потолок тела черновика в карточке. Промпт просит ≤500 символов, здесь запас:
+ * карточка — слой отображения, обрезать по нему сообщение нельзя.
+ */
+export const MAX_BATTLE_DRAFT = 1000;
+
+/** Куда можно написать: ссылка либо ярлык без ссылки (href = null). */
+export interface OutreachSocialLink {
+  kind: OutreachChannel;
+  label: string;
+  /**
+   * `https://…`, `tel:…` или `mailto:…`. `null` — значение есть, но ссылкой не
+   * становится: UI покажет чип без перехода.
+   */
+  href: string | null;
+}
+
+export interface OutreachBattleCard {
+  clinicName: string;
+  city: string;
+  painPoint: string;
+  angle: string;
+  recommendedChannel: OutreachChannel;
+  targetSocials: OutreachSocialLink[];
+  /** Тело сообщения без служебного заголовка — то, что копирует оператор. */
+  draftBody: string;
+}
+
+/* -------------------------------------------------------------------------- */
 /* Payload                                                                    */
 /* -------------------------------------------------------------------------- */
 
@@ -48,6 +108,12 @@ export interface TelegramActionPayload {
   text: string;
   /** Чат получателя. Пусто — TELEGRAM_CHAT_ID студии (Phase 0). */
   chatId?: string;
+  /**
+   * Контекст для админки. Исполнитель его не читает: наружу уходит только
+   * `text`. Поле необязательное — черновики жизненного цикла и строки,
+   * созданные до этой версии, остаются валидными.
+   */
+  battleCard?: OutreachBattleCard;
 }
 
 export interface EmailActionPayload {
@@ -64,10 +130,43 @@ export interface KnowledgeActionPayload {
 
 export type ActionPayload = TelegramActionPayload | EmailActionPayload | KnowledgeActionPayload;
 
+const outreachChannelSchema = z.enum(OUTREACH_CHANNELS);
+
+/**
+ * Ссылка карточки. Схема разрешает только безопасные схемы: `javascript:` в
+ * поле, которое UI рендерит как `href`, — это XSS в админке.
+ */
+const socialLinkSchema = z.object({
+  kind: outreachChannelSchema,
+  label: z.string().trim().min(1).max(MAX_BATTLE_LABEL),
+  href: z
+    .string()
+    .trim()
+    .max(MAX_BATTLE_HREF)
+    .regex(/^(https?:\/\/|tel:|mailto:)/i, 'недопустимая схема ссылки')
+    .nullable(),
+});
+
+/**
+ * `battleCard` намеренно «мягкий»: `.catch(undefined)` отбрасывает битую
+ * карточку, а не весь payload. Иначе опечатка в заметке модели заблокировала бы
+ * одобрение сообщения, которое само по себе корректно.
+ */
+const battleCardSchema = z.object({
+  clinicName: z.string().trim().min(1).max(MAX_BATTLE_CLINIC),
+  city: z.string().trim().max(MAX_BATTLE_CITY),
+  painPoint: z.string().trim().min(1).max(MAX_BATTLE_PAIN),
+  angle: z.string().trim().min(1).max(MAX_BATTLE_ANGLE),
+  recommendedChannel: outreachChannelSchema,
+  targetSocials: z.array(socialLinkSchema).max(MAX_BATTLE_SOCIALS),
+  draftBody: z.string().trim().min(1).max(MAX_BATTLE_DRAFT),
+});
+
 const telegramPayloadSchema = z.object({
   kind: z.literal('send_telegram'),
   text: z.string().trim().min(1).max(MAX_ACTION_TEXT),
   chatId: z.string().trim().min(1).max(MAX_CHAT_ID).optional(),
+  battleCard: battleCardSchema.optional().catch(undefined),
 });
 
 const emailPayloadSchema = z.object({

@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Check, Inbox, Loader2, RefreshCw, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AtSign, Check, Copy, Globe, Inbox, Loader2, Mail, Phone, RefreshCw, Send, X } from 'lucide-react';
 
 import { decideAdminAction, fetchAdminActionQueue } from '@/lib/admin/client';
-import type { AgentDraft } from '@/lib/agents/action-types';
+import type { AgentDraft, OutreachChannel } from '@/lib/agents/action-types';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 import { Card } from './ui';
@@ -20,6 +20,11 @@ import { Card } from './ui';
  * отправка не удалась (нет токена Telegram, провайдер почты не подключён),
  * черновик остаётся в очереди с причиной — поэтому после ошибки список
  * перечитывается, а не просто показывает тост.
+ *
+ * Аутрич-черновик рисуется как «Battle Card»: клиника и ссылки сверху, «боль» и
+ * «угол» в мягком бейдже, ниже — тело сообщения с кнопкой копирования.
+ * Контекст приходит из `payload.battleCard`; черновики без него (жизненный
+ * цикл, старые строки) рендерятся по-прежнему одной строкой текста.
  */
 
 const PRIMARY_BUTTON_CLASS =
@@ -30,6 +35,60 @@ const SECONDARY_BUTTON_CLASS =
 
 const ICON_BUTTON_CLASS =
   'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60';
+
+/**
+ * Чип ссылки в шапке карточки. Живёт без иконок брендов: в lucide-react нет
+ * логотипов Telegram/Instagram, а эмодзи в UI запрещены правилами проекта.
+ */
+const CHIP_CLASS =
+  'inline-flex h-7 max-w-full items-center gap-1 whitespace-nowrap rounded-full border border-agentos-line bg-agentos-soft px-2.5 text-[11px] font-medium text-agentos-muted';
+
+/** Иконки каналов. Ключи совпадают с `OutreachChannel` из action-types. */
+const CHANNEL_ICON: Record<OutreachChannel, typeof Globe> = {
+  telegram: Send,
+  instagram: AtSign,
+  email: Mail,
+  phone: Phone,
+  website: Globe,
+};
+
+/** Сколько держать состояние «Скопировано» на кнопке. */
+const COPY_FEEDBACK_MS = 2400;
+
+/**
+ * Копирование в буфер.
+ *
+ * `navigator.clipboard` доступен только в secure context (https или localhost).
+ * На http-стендах он молча отсутствует, поэтому второй путь — временный
+ * textarea + `execCommand('copy')`: старый способ, но единственный, который
+ * работает без HTTPS.
+ */
+async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Падение Clipboard API — пробуем fallback ниже.
+  }
+
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const copied = document.execCommand('copy');
+    document.body.removeChild(area);
+    return copied;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Дата создания черновика. Админка живёт на двух языках (ru/en), поэтому
@@ -57,6 +116,8 @@ export function ActionQueue({ active }: { active: boolean }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
@@ -80,6 +141,26 @@ export function ActionQueue({ active }: { active: boolean }) {
     }, 0);
     return () => clearTimeout(timer);
   }, [active, load]);
+
+  // Таймер подтверждения копирования не должен пережить размонтирование.
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    };
+  }, []);
+
+  async function handleCopy(actionId: string, text: string) {
+    const copied = await copyToClipboard(text);
+    if (!copied) {
+      setError(t.actionQueue.battleCard.copyFailed);
+      return;
+    }
+
+    setError('');
+    setCopiedId(actionId);
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopiedId(null), COPY_FEEDBACK_MS);
+  }
 
   async function handleDecision(action: AgentDraft, decision: 'approve' | 'reject') {
     if (busyId) return;
@@ -177,6 +258,15 @@ export function ActionQueue({ active }: { active: boolean }) {
           {actions.map((action) => {
             const busy = busyId === action.id;
             const disabled = busyId !== null;
+            // Battle Card есть только у аутрич-черновиков: остальные действия
+            // рендерятся ровно как раньше.
+            const battleCard =
+              action.payload.kind === 'send_telegram' ? action.payload.battleCard : undefined;
+            const copied = copiedId === action.id;
+            // Оператор копирует тело без служебного заголовка «Ready to send to …»;
+            // старые черновики и действия жизненного цикла отдают весь текст.
+            const draftText = battleCard?.draftBody ?? action.payload.text;
+            const ChannelIcon = battleCard ? CHANNEL_ICON[battleCard.recommendedChannel] : null;
 
             return (
               <li key={action.id}>
@@ -184,12 +274,14 @@ export function ActionQueue({ active }: { active: boolean }) {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-[13px] font-semibold text-agentos-ink">
-                        {action.agentName || t.actionQueue.agentFallback}
+                        {battleCard ? battleCard.clinicName : action.agentName || t.actionQueue.agentFallback}
                       </p>
                       <p className="mt-0.5 truncate text-[11.5px] text-agentos-muted">
-                        {action.accountName || t.actionQueue.clientFallback}
-                        {' · '}
-                        {t.actionQueue.created(formatCreatedAt(action.createdAt, lang))}
+                        {battleCard
+                          ? [battleCard.city, t.actionQueue.created(formatCreatedAt(action.createdAt, lang))]
+                              .filter(Boolean)
+                              .join(' · ')
+                          : `${action.accountName || t.actionQueue.clientFallback} · ${t.actionQueue.created(formatCreatedAt(action.createdAt, lang))}`}
                       </p>
                     </div>
                     <span className="inline-flex shrink-0 items-center rounded-full border border-agentos-line bg-agentos-soft px-2.5 py-1 text-[10.5px] font-medium text-agentos-muted">
@@ -197,8 +289,97 @@ export function ActionQueue({ active }: { active: boolean }) {
                     </span>
                   </div>
 
-                  <p className="mt-3 max-h-[320px] overflow-y-auto whitespace-pre-wrap break-words rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.6] text-agentos-ink">
-                    {action.payload.text}
+                  {battleCard && battleCard.targetSocials.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      {battleCard.targetSocials.map((social, index) => {
+                        const Icon = CHANNEL_ICON[social.kind];
+                        const external = social.href?.startsWith('http') ?? false;
+                        const content = (
+                          <>
+                            <Icon size={11} strokeWidth={1.9} aria-hidden="true" />
+                            <span className="max-w-[150px] truncate">{social.label}</span>
+                          </>
+                        );
+
+                        return social.href ? (
+                          <a
+                            key={`${social.kind}-${index}`}
+                            href={social.href}
+                            title={social.label}
+                            aria-label={social.label}
+                            {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                            className={cn(
+                              CHIP_CLASS,
+                              'transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card',
+                            )}
+                          >
+                            {content}
+                          </a>
+                        ) : (
+                          <span key={`${social.kind}-${index}`} title={social.label} className={CHIP_CLASS}>
+                            {content}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {battleCard && (
+                    <div className="mt-3 rounded-[6px] border border-agentos-llmLine bg-agentos-llmSoft px-3 py-2.5">
+                      <div className="grid gap-1.5">
+                        <div className="flex items-start gap-2">
+                          <span className="w-[58px] shrink-0 pt-[2px] text-[10px] font-medium uppercase tracking-[0.06em] text-agentos-muted">
+                            {t.actionQueue.battleCard.pain}
+                          </span>
+                          <p className="min-w-0 text-[12.5px] leading-[1.55] text-agentos-ink">
+                            {battleCard.painPoint}
+                          </p>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <span className="w-[58px] shrink-0 pt-[2px] text-[10px] font-medium uppercase tracking-[0.06em] text-agentos-muted">
+                            {t.actionQueue.battleCard.angle}
+                          </span>
+                          <p className="min-w-0 text-[12.5px] leading-[1.55] text-agentos-ink">
+                            {battleCard.angle}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-agentos-llmLine pt-2">
+                        <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-agentos-muted">
+                          {t.actionQueue.battleCard.channel}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-agentos-llmLine bg-agentos-card px-2 py-0.5 text-[10.5px] font-medium text-agentos-llmText">
+                          {ChannelIcon && <ChannelIcon size={11} strokeWidth={1.9} aria-hidden="true" />}
+                          {t.actionQueue.battleCard.channels[battleCard.recommendedChannel]}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-agentos-muted">
+                      {t.actionQueue.battleCard.draftLabel}
+                    </span>
+                    {battleCard && (
+                      <button
+                        type="button"
+                        title={t.actionQueue.battleCard.copyHint}
+                        onClick={() => void handleCopy(action.id, draftText)}
+                        className={ICON_BUTTON_CLASS}
+                      >
+                        {copied ? (
+                          <Check size={12} strokeWidth={2.2} aria-hidden="true" />
+                        ) : (
+                          <Copy size={12} strokeWidth={1.8} aria-hidden="true" />
+                        )}
+                        {copied ? t.actionQueue.battleCard.copied : t.actionQueue.battleCard.copy}
+                      </button>
+                    )}
+                  </div>
+
+                  <p className="mt-2 max-h-[320px] overflow-y-auto whitespace-pre-wrap break-words rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.6] text-agentos-ink">
+                    {draftText}
                   </p>
 
                   {action.error && (

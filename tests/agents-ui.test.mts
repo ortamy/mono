@@ -131,6 +131,57 @@ try {
       twoWords(ru.agents.passport.runButton) &&
       twoWords(en.agents.passport.runButton),
   );
+
+  /* ------------------------- Battle Card в очереди ------------------------ */
+
+  check(
+    'RU battle card copy is complete',
+    Boolean(
+      ru.actionQueue.battleCard.pain &&
+        ru.actionQueue.battleCard.angle &&
+        ru.actionQueue.battleCard.channel &&
+        ru.actionQueue.battleCard.draftLabel &&
+        ru.actionQueue.battleCard.channels.phone,
+    ),
+  );
+  check(
+    'EN battle card copy is complete',
+    Boolean(
+      en.actionQueue.battleCard.pain &&
+        en.actionQueue.battleCard.angle &&
+        en.actionQueue.battleCard.channel &&
+        en.actionQueue.battleCard.draftLabel &&
+        en.actionQueue.battleCard.channels.phone,
+    ),
+  );
+
+  const channelKinds = ['telegram', 'instagram', 'email', 'phone', 'website'] as const;
+  check(
+    'every outreach channel is labelled in both languages',
+    channelKinds.every(
+      (kind) =>
+        Boolean(ru.actionQueue.battleCard.channels[kind]) &&
+        Boolean(en.actionQueue.battleCard.channels[kind]),
+    ),
+  );
+  check(
+    'battle card button labels stay within two words',
+    twoWords(ru.actionQueue.battleCard.copy) &&
+      twoWords(en.actionQueue.battleCard.copy) &&
+      twoWords(ru.actionQueue.battleCard.copied) &&
+      twoWords(en.actionQueue.battleCard.copied),
+  );
+
+  const queue = read('components/admin/action-queue.tsx');
+  check('the queue reads the battle card from the payload', queue.includes('payload.battleCard'));
+  check(
+    'the queue copies the draft body, not the relay header',
+    queue.includes('battleCard?.draftBody'),
+  );
+  check(
+    'the queue falls back to the plain payload text',
+    queue.includes('action.payload.text'),
+  );
 } catch (error) {
   fail++;
   console.log('FAIL unexpected', error);
