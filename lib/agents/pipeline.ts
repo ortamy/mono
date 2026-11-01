@@ -61,6 +61,7 @@ export interface PipelineProspectRow {
   /** Обогащение проспекта, мс; `null` — сайт не читали. */
   enrichMs: number | null;
   siteTitle: string;
+  email: string;
 }
 
 /**
@@ -279,6 +280,7 @@ export function buildPipelineSnapshot(input: PipelineInput): PipelineSnapshot {
       enrichedAt: prospect.enrichedAt,
       enrichMs: prospect.enrichedAt ? elapsedMs(prospect.createdAt, prospect.enrichedAt) : null,
       siteTitle: prospect.siteTitle,
+      email: prospect.email,
     })),
     drafts: linkedDrafts.slice(0, PIPELINE_INSPECTOR_LIMIT).map((draft) => {
       const prospect = prospectById.get(draft.prospectId ?? '');

@@ -313,7 +313,7 @@ function ProspectTable({
   const copy = t.pipeline;
 
   return (
-    <table className="w-full min-w-[620px] border-collapse text-left text-[11.5px]">
+    <table className="w-full min-w-[720px] border-collapse text-left text-[11.5px]">
       <thead>
         <tr className="border-b border-agentos-line text-[9.5px] uppercase tracking-[0.1em] text-agentos-subtle">
           <th scope="col" className="px-4 py-2 font-medium">
@@ -324,6 +324,9 @@ function ProspectTable({
           </th>
           <th scope="col" className="px-3 py-2 font-medium">
             {copy.prospectColumns.status}
+          </th>
+          <th scope="col" className="px-3 py-2 font-medium">
+            {copy.prospectColumns.email}
           </th>
           <th scope="col" className="px-3 py-2 font-medium">
             {copy.prospectColumns.created}
@@ -339,7 +342,7 @@ function ProspectTable({
       <tbody>
         {rows.length === 0 && (
           <tr>
-            <td colSpan={6} className="px-4 py-3 text-agentos-subtle">
+            <td colSpan={7} className="px-4 py-3 text-agentos-subtle">
               {copy.emptyRow}
             </td>
           </tr>
@@ -357,6 +360,12 @@ function ProspectTable({
               <span className={cn(CHIP_CLASS, PROSPECT_STATUS_CLASS[row.status])}>
                 {copy.prospectStatuses[row.status]}
               </span>
+            </td>
+            <td
+              className="max-w-[180px] truncate px-3 py-2 text-agentos-muted"
+              title={row.email || undefined}
+            >
+              {row.email || copy.noData}
             </td>
             <td className="whitespace-nowrap px-3 py-2 font-mono tabular-nums text-agentos-muted">
               {formatWhen(row.createdAt, lang)}

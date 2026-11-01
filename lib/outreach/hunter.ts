@@ -286,7 +286,13 @@ async function withFacts(prospect: OutreachProspect, enrich: boolean): Promise<O
     );
   }
 
-  return { ...prospect, siteTitle: facts.title, siteDescription: facts.description, email: facts.email ?? prospect.email };
+  return {
+    ...prospect,
+    siteTitle: facts.title,
+    siteDescription: facts.description,
+    // Пустая добыча не должна стирать контакт, который уже был в базе.
+    email: facts.email || prospect.email,
+  };
 }
 
 export async function draftBatch(options: DraftBatchOptions = {}): Promise<DraftBatchResult> {

@@ -426,6 +426,7 @@ export interface AdminMessages {
       name: string;
       city: string;
       status: string;
+      email: string;
       created: string;
       enriched: string;
       facts: string;
@@ -1871,6 +1872,7 @@ const ru: AdminMessages = {
       name: 'Компания',
       city: 'Город',
       status: 'Статус',
+      email: 'Email',
       created: 'Добавлен',
       enriched: 'Обогащён',
       facts: 'Факты',
@@ -3450,6 +3452,7 @@ const en: AdminMessages = {
       name: 'Company',
       city: 'City',
       status: 'Status',
+      email: 'Email',
       created: 'Added',
       enriched: 'Enriched',
       facts: 'Facts',

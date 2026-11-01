@@ -415,19 +415,35 @@ export async function updateProspectFacts(
   facts: { title: string; description: string; email?: string },
 ): Promise<void> {
   const enrichedAt = new Date().toISOString();
-  const email = facts.email ?? '';
+  const email = (facts.email ?? '').trim();
   if (await isSupabaseReady()) {
     const client = serviceClient();
     if (!client) return;
-    const { error } = await client
-      .from('outreach_prospects')
-      .update({
-        site_title: facts.title,
-        site_description: facts.description,
-        email,
-        enriched_at: enrichedAt,
-      })
-      .eq('id', id);
+
+    const patch: {
+      site_title: string;
+      site_description: string;
+      enriched_at: string;
+      email?: string;
+    } = {
+      site_title: facts.title,
+      site_description: facts.description,
+      enriched_at: enrichedAt,
+    };
+
+    if (email) {
+      // Дозаполняем только пустую колонку: адрес, введённый оператором вручную,
+      // скрапер не должен перетирать своим.
+      const { data: current, error: readError } = await client
+        .from('outreach_prospects')
+        .select('email')
+        .eq('id', id)
+        .maybeSingle();
+      if (readError) throw new Error(`outreach prospect email read failed: ${readError.message}`);
+      if (!String(current?.email ?? '').trim()) patch.email = email;
+    }
+
+    const { error } = await client.from('outreach_prospects').update(patch).eq('id', id);
     if (error) throw new Error(`outreach prospect facts update failed: ${error.message}`);
     return;
   }
@@ -435,11 +451,13 @@ export async function updateProspectFacts(
   const prospects = readFileProspects();
   const index = prospects.findIndex((prospect) => prospect.id === id);
   if (index === -1) return;
+  const current = prospects[index];
+  const nextEmail = email && !current.email.trim() ? email : current.email;
   prospects[index] = {
-    ...prospects[index],
+    ...current,
     siteTitle: facts.title,
     siteDescription: facts.description,
-    email,
+    email: nextEmail,
     enrichedAt,
   };
   writeFileProspects(prospects);
