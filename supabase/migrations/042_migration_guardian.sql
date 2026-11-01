@@ -92,7 +92,9 @@ grant execute on function public.applied_migration_versions() to service_role;
 -- журналом» (см. tests/migration-checker.test.mts). Сами миграции на проде
 -- допишут себя в журнал; здесь строки нужны, чтобы сторож не объявлял уже
 -- существующие файлы отсутствующими. 044 (outreach) и 045 (growth-advisor)
--- добавлены из параллельной работы в общем рабочем дереве.
+-- добавлены из параллельной работы в общем рабочем дереве. 048–051 дописаны
+-- тем же правилом; строка 051 обязательна, пока тест требует бэкфилл каждого
+-- файла из supabase/migrations/ (см. tests/migration-checker.test.mts).
 --
 -- Пропуск 036 намеренный: файла с таким номером в репозитории нет.
 
@@ -145,7 +147,8 @@ insert into public.applied_migrations (version, name) values
   ('047', '047_visual_prompt_smith_agent'),
   ('048', '048_linkedin_3tier_content_strategy'),
   ('049', '049_business_value_translator'),
-  ('050', '050_promptbooks')
+  ('050', '050_promptbooks'),
+  ('051', '051_system_doctor')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────
