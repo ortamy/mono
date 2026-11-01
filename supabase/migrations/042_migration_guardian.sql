@@ -152,7 +152,8 @@ insert into public.applied_migrations (version, name) values
   ('052', '052_social_strategy_promptbook'),
   ('053', '053_marketing_strategist'),
   ('054', '054_dashboard_tier'),
-  ('055', '055_customer_success_officer')
+  ('055', '055_customer_success_officer'),
+  ('056', '056_cro_agent')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

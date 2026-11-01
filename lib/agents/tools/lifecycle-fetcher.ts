@@ -9,10 +9,13 @@ import type { LifecycleAgentSlug } from '../action-types';
 /**
  * «Зрение» агентов жизненного цикла (Phase 0).
  *
- * Здесь три роли берут факты для одного сообщения клиенту:
+ * Здесь две роли берут факты для одного сообщения клиенту:
  *   • `client-onboarder`    — accounts.onboarding + сайт;
- *   • `revenue-guardian`    — accounts.plan_expires_at + retainers;
  *   • `support-concierge`   — widget_feedback + admin_actions.
+ *
+ * `revenue-guardian` больше не lifecycle-роль: CRO смотрит на всю выручку
+ * (MRR, очередь действий, лиды, счета) и собирает ежедневный план в
+ * `lib/cro/fetcher.ts`. Старый черновик «напоминание о продлении» удалён.
  *
  * Модуль ничего не меняет и никогда не бросает: недоступный источник — это
  * отсутствие фактов, а не упавший запуск. Решение «кому пишем» принимает
@@ -27,10 +30,6 @@ import type { LifecycleAgentSlug } from '../action-types';
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Новый аккаунт считаем «свежим» столько дней: дальше онбординг уже не новость. */
 const ONBOARDING_WINDOW_DAYS = 14;
-/** Горизонт «скоро истекает» — тот же, что EXPIRING_SOON_DAYS в админке. */
-const EXPIRING_WINDOW_DAYS = 7;
-/** Ретейнеры, которые пора выставлять. */
-const RETAINER_HORIZON_DAYS = 7;
 /** Окно негативных оценок виджета. */
 const FEEDBACK_WINDOW_DAYS = 14;
 /** Окно системных ошибок для проактивного сообщения. */
@@ -44,13 +43,6 @@ export interface LifecycleTarget {
   reason: string;
   /** Факты для промпта, по одной строке на показатель. */
   context: string;
-}
-
-interface RetainerDue {
-  clientName: string;
-  monthlyValueUsd: number;
-  nextBillingDate: string;
-  daysUntil: number;
 }
 
 interface FeedbackSummary {
@@ -79,48 +71,6 @@ async function accountsSafe(): Promise<AdminAccountRow[]> {
   } catch (error) {
     console.warn(
       '[agents/lifecycle] accounts read failed:',
-      error instanceof Error ? error.message.slice(0, 200) : error,
-    );
-    return [];
-  }
-}
-
-/**
- * Ретейнеры к выставлению. Таблица живёт только в Supabase (миграция 034);
- * в файловом режиме строк нет — это честный пустой список, а не ошибка.
- */
-async function dueRetainers(): Promise<RetainerDue[]> {
-  if (!(await isSupabaseReady())) return [];
-  const client = serviceClient();
-  if (!client) return [];
-
-  const horizon = new Date(Date.now() + RETAINER_HORIZON_DAYS * DAY_MS).toISOString().slice(0, 10);
-  try {
-    const { data, error } = await client
-      .from('retainers')
-      .select('client_name, monthly_value_usd, next_billing_date')
-      .eq('status', 'active')
-      .lte('next_billing_date', horizon)
-      .order('next_billing_date', { ascending: true })
-      .limit(10);
-    if (error) throw new Error(error.message);
-
-    return ((data || []) as {
-      client_name: string;
-      monthly_value_usd: string | number | null;
-      next_billing_date: string;
-    }[]).map((row) => {
-      const due = Date.parse(`${row.next_billing_date}T00:00:00Z`);
-      return {
-        clientName: row.client_name.slice(0, 120),
-        monthlyValueUsd: Number(row.monthly_value_usd ?? 0),
-        nextBillingDate: row.next_billing_date,
-        daysUntil: Number.isFinite(due) ? Math.ceil((due - Date.now()) / DAY_MS) : 0,
-      };
-    });
-  } catch (error) {
-    console.warn(
-      '[agents/lifecycle] retainers read failed:',
       error instanceof Error ? error.message.slice(0, 200) : error,
     );
     return [];
@@ -211,19 +161,6 @@ function accountContext(account: AdminAccountRow): string {
   ].join('\n');
 }
 
-function retainerLines(retainers: RetainerDue[]): string {
-  if (retainers.length === 0) return 'Retainers due within 7 days: none';
-  return [
-    'Retainers due within 7 days:',
-    ...retainers.map(
-      (row) =>
-        `- ${row.clientName}: $${row.monthlyValueUsd}/month, due ${row.nextBillingDate} (${
-          row.daysUntil <= 0 ? 'overdue' : `${row.daysUntil} days left`
-        })`,
-    ),
-  ].join('\n');
-}
-
 /** Онбординг: новый аккаунт, у которого не закрыты шаги настройки. */
 function onboardingTarget(accounts: AdminAccountRow[]): LifecycleTarget | null {
   const incomplete = accounts.filter(
@@ -261,50 +198,6 @@ function onboardingTarget(accounts: AdminAccountRow[]): LifecycleTarget | null {
     ]
       .filter(Boolean)
       .join('\n'),
-  };
-}
-
-/** Продление: просроченные, истекающие и упёршиеся в лимит аккаунты. */
-async function revenueTarget(accounts: AdminAccountRow[]): Promise<LifecycleTarget | null> {
-  const retainers = await dueRetainers();
-
-  const expired: AdminAccountRow[] = [];
-  const expiring: AdminAccountRow[] = [];
-  const limited: AdminAccountRow[] = [];
-
-  for (const account of accounts) {
-    const phase = planPhaseOf({ plan: account.plan, expiresAt: account.planExpiresAt });
-    const left = daysUntilExpiry(account.planExpiresAt);
-    if (phase === 'expired') expired.push(account);
-    else if (phase === 'expiring' && left !== null && left <= EXPIRING_WINDOW_DAYS) expiring.push(account);
-    else if (account.status === 'limit') limited.push(account);
-  }
-
-  const candidate = expired[0] ?? expiring[0] ?? limited[0];
-  if (candidate) {
-    const phase = planPhaseOf({ plan: candidate.plan, expiresAt: candidate.planExpiresAt });
-    const reason =
-      phase === 'expired'
-        ? 'subscription expired'
-        : phase === 'expiring'
-          ? 'subscription expires within 7 days'
-          : 'free dialogue limit reached';
-    return {
-      accountId: candidate.id,
-      accountName: displayName(candidate),
-      reason,
-      context: [accountContext(candidate), retainerLines(retainers)].join('\n'),
-    };
-  }
-
-  const retainer = retainers[0];
-  if (!retainer) return null;
-
-  return {
-    accountId: null,
-    accountName: retainer.clientName,
-    reason: retainer.daysUntil <= 0 ? 'retainer is overdue' : 'retainer is due this week',
-    context: retainerLines(retainers),
   };
 }
 
@@ -389,7 +282,6 @@ export async function resolveLifecycleTarget(
     () => LifecycleTarget | null | Promise<LifecycleTarget | null>
   > = {
     'client-onboarder': () => onboardingTarget(accounts),
-    'revenue-guardian': () => revenueTarget(accounts),
     'support-concierge': () => supportTarget(accounts),
   };
 

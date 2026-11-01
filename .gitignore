@@ -91,5 +91,16 @@ refs/
 # локально — этот файл. Внутренние промпты в git не коммитим.
 /data/promptbooks.json
 /data/promptbooks.json.tmp
+# Файловый стор агентов и задач: на проде это Supabase (миграции 008/026),
+# локально — эти файлы. Они генерируются из сидов и не коммитятся.
+/data/agents.json
+/data/agents.json.tmp
+/data/agents-tasks.json
+/data/agents-tasks.json.tmp
+/data/agent-runs.json
+/data/agent-runs.json.tmp
+# Customer Success: память агента, история циклов и посещаемость клиентов.
+# Прод читает Supabase, локально — data/cs/; записи клиентов в git не нужны.
+/data/cs/
 # Входные списки клиник содержат контакты — в git им не место.
 /outreach/

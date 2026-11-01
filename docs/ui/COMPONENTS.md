@@ -553,34 +553,46 @@ import { Card, Eyebrow, StatusPill } from '@/components/dashboard/ui';
 </Card>
 ```
 
-## 5. Enterprise-режим кабинета — `components/dashboard/control-plane.tsx`
+## 5. Сегменты кабинета — `components/dashboard/dashboard-shell.tsx`
 
-**stable · mixed.** Один маршрут `/dashboard` обслуживает два продукта, и
-режим выбирается только тарифом: `isEnterprisePlan(account.plan)` из
-`lib/accounts/types.ts`. Для `free` / `start` / `growth` кабинет остаётся
-прежним; `enterprise` получает вкладки Overview, Control Plane, Agents,
-Projects, Settings. `/api/account/me` уже отдаёт `plan`, поэтому сервер не
-менялся, а `PATCH /api/account/me` по-прежнему не принимает тариф.
+**stable · mixed.** Один маршрут `/dashboard` обслуживает три сегмента. Режим
+выбирается не тарифом, а `dashboardTierOf(account.dashboardTier, account.plan)`
+из `lib/accounts/types.ts`: тариф — это деньги, сегмент — это продукт.
+`accounts.dashboard_tier` появился миграцией 054; пустое значение выводится из
+тарифа (`enterprise → enterprise`, остальное → `smb`), поэтому деплой не
+требует миграции.
+
+| Сегмент | Вкладки |
+|---|---|
+| SMB (`free` / `start` / `growth`) | Overview, Knowledge, Dialogs, Leads, Integrations, Settings |
+| Mid-Market (`mid`) | Overview, Approvals, Agents, Outcomes, Knowledge, Settings |
+| Enterprise (`enterprise`) | Overview, Control Plane, Agents, Projects, Settings |
 
 | Компонент | Роль |
 |---|---|
-| `DashboardShell` | ветка SMB/Enterprise, наборы вкладок, шапка, подвал |
-| `ControlPlane` | консоль кабинета: ядро, ресурсы и политика, HITL-гейт, терминал |
-| `EnterpriseOverviewPanel` | обзор: метрики контура, агенты, переход в консоль |
-| `EnterpriseAgentsPanel` | активные агенты клиента: статус, нагрузка, задачи |
-| `EnterpriseProjectsPanel` | проекты и ретейнеры: фазы, прогресс, вехи |
-| `DevPlanToggle` | переключатель вида кабинета (Free / Enterprise) для демо |
+| `DashboardShell` | выбор сегмента, вкладки, шапка, подвал |
+| `ControlPlane` | консоль Enterprise: ядро, ресурсы и политика, HITL-гейт, терминал |
+| `EnterpriseOverviewPanel` | обзор Enterprise (демо-метрики с плашкой) |
+| `EnterpriseAgentsPanel` | ростер клиентских агентов (реальный API) |
+| `EnterpriseProjectsPanel` | проекты и ретейнеры (демо-данные с плашкой) |
+| `MidMarketOverviewPanel` | обзор Agent OS: одобрения, агенты, действия, исходы |
+| `MidMarketApprovalsPanel` | очередь одобрений: одобрить/отклонить, только свой аккаунт |
+| `MidMarketOutcomesPanel` | результаты за 30 дней: записи, заявки, спасённые диалоги |
+| `OutcomeMetricsCard` | SMB-сводка: записи, диалоги, заявки, handoff, качество ответов |
+| `DevPlanToggle` | имитация сегмента (SMB / Mid / Enterprise) для демо |
 
-**Ветка — не `hidden`.** SMB- и enterprise-панели монтируются
-взаимоисключающе: у free-клиента `#panel-control-plane` вообще нет в DOM.
+**Ветка — не `hidden`.** Панели чужого сегмента монтируются
+взаимоисключающе: у SMB-клиента `#panel-control-plane` вообще нет в DOM.
 Это важно для безопасности — консоль не должна попадать в разметку даже
 скрытой.
 
 ```tsx
-const plan = simulatedPlan ?? account?.plan ?? 'free';
-const enterprise = isEnterprisePlan(plan);
-const tabs = enterprise ? ENTERPRISE_TABS : SMB_TABS;
+const tier = simulatedTier ?? dashboardTierOf(account?.dashboardTier, account?.plan);
+const tabs = tabIdsForTier(tier).map((id) => ({ id, icon: TAB_ICONS[id] }));
 ```
+
+Набор вкладок живёт в `lib/dashboard-tabs.ts` (чистый модуль, покрыт
+`tests/dashboard-tiers.test.mts`), иконки — в `dashboard-shell.tsx`.
 
 **Тема консоли.** `ControlPlane` живёт в теме кабинета: `data-theme` и
 `agentos-dark-scope` на его рамке **не** ставятся, поэтому переключатель темы в
@@ -595,17 +607,21 @@ HITL-заявки; в тексте и кнопках они не использ�
 общему `ThemeToggle` в шапке: у `/dashboard` своего site-header нет, поэтому
 переключение темы сразу видно и на консоли.
 
-**Данные.** Цифры enterprise-экранов — мок `lib/enterprise-dashboard-mock.ts`
-с плашкой `enterprise.mockNote`: агенты клиента ещё не подключены к кабинету,
-и выдавать вымышленные значения за телеметрию нельзя. Тексты — в
-`lib/dashboard-i18n.ts` (блок `enterprise`), оба языка обязательны: тип
-`DashboardMessages` не соберётся с пропуском.
+**Данные.** SMB- и Mid-сводки считаются из реальных таблиц
+(`/api/dashboard/overview`, `lib/dashboard-metrics.ts`); записи читает
+`/api/dashboard/bookings`, одобрения — `/api/dashboard/approvals` с фильтром по
+`account_id` сессии. Цифры Enterprise-экранов пока мок
+`lib/enterprise-dashboard-mock.ts` с плашкой `enterprise.mockNote`: телеметрия
+контура ещё не подключена, и выдавать вымышленные значения за неё нельзя.
+Тексты — в `lib/dashboard-i18n.ts` (блоки `overview`, `midmarket`,
+`enterprise`), оба языка обязательны: тип `DashboardMessages` не соберётся с
+пропуском.
 
 **Переключатель вида.** `DevPlanToggle` живёт в шапке рядом с языком и темой,
 пишет выбор в `localStorage` (`mono.dashboard.sim-plan.v1`) и меняет только
-вид — не аккаунт, лимиты, ключи и базу знаний. Компонент доступен и в
-продакшене: им пользуются на демо, чтобы показать SMB- и Enterprise-ветку на
-одном аккаунте.
+вид — не аккаунт, лимиты, ключи и базу знаний. Старое значение `free` читается
+как `smb`. Компонент доступен и в продакшене: им пользуются на демо, чтобы
+показать все три сегмента на одном аккаунте.
 
 **Подписи.** Пункт «Projects & Retainers» в сайдбаре сокращён до «Проекты» /
 «Projects»: правило §1 в [RULES.md](RULES.md) ограничивает подпись двумя
@@ -614,7 +630,7 @@ HITL-заявки; в тексте и кнопках они не использ�
 ### 5.1 GettingStartedChecklist — `components/dashboard/getting-started-checklist.tsx`
 
 **stable · client.** Необязательный чек-лист «Начало работы» вверху вкладки
-«Обзор» (SMB-ветка; у enterprise свой обзор). Пришёл на смену блокирующему
+«Обзор» (SMB и Mid; у Enterprise свой обзор). Пришёл на смену блокирующему
 онбордингу: мастер настройки остался в меню («Мастер настройки»), а новый
 клиент сразу видит кабинет.
 

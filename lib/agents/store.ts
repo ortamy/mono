@@ -3,14 +3,14 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import { isActionStatus, isActionType, type ActionPayload, type ActionStatus, type ActionType, type AgentDraft } from './action-types';
 import {
-  isActionStatus,
-  isActionType,
-  type ActionPayload,
-  type ActionStatus,
-  type ActionType,
-  type AgentDraft,
-} from './action-types';
+  CRO_DESCRIPTION,
+  CRO_INSTRUCTION,
+  CRO_NAME,
+  CRO_TASK_NAME,
+  REVENUE_GUARDIAN_SLUG,
+} from './cro';
 import {
   MARKETING_STRATEGIST_DESCRIPTION,
   MARKETING_STRATEGIST_INSTRUCTION,
@@ -345,14 +345,18 @@ const SEED_AGENTS: SeedAgent[] = [
     frequency: 'Daily',
   },
   {
-    slug: 'revenue-guardian',
-    name: 'Страж выручки',
-    description:
-      'Следит за сроками оплаты и ретейнерами: готовит черновики напоминаний о продлении, возврате и апгрейде.',
+    /*
+     * CRO, а не lifecycle-агент: смотрит на всю выручку (MRR, Action Queue,
+     * лиды, счета, токены), а не на одного клиента. Черновик письма больше не
+     * создаёт — его ответ это ежедневный план разблокировки.
+     */
+    slug: REVENUE_GUARDIAN_SLUG,
+    name: CRO_NAME,
+    description: CRO_DESCRIPTION,
     status: 'idle',
     category: 'internal',
     priority: 'critical',
-    frequency: 'Weekly',
+    frequency: 'Daily',
   },
   {
     slug: 'support-concierge',
@@ -669,10 +673,9 @@ OUTPUT: [3 business-focused bullet points]`,
     schedule: 'manual',
   },
   {
-    agentSlug: 'revenue-guardian',
-    name: 'Подготовить напоминание о продлении или просроченном ретейнере',
-    instruction:
-      'Подготовь напоминание о продлении для истекающего аккаунта или о просроченном ретейнере. Не называй сумму скидки и не обещай изменений тарифа.',
+    agentSlug: REVENUE_GUARDIAN_SLUG,
+    name: CRO_TASK_NAME,
+    instruction: CRO_INSTRUCTION,
     schedule: 'manual',
   },
   {
@@ -791,6 +794,30 @@ function seedFileTasks(agents: Agent[]): void {
 }
 
 /**
+ * File-mode task migration for the CRO (the SQL twin is 056).
+ *
+ * Seeds never rename an existing task, so without this a local admin would keep
+ * the old "renewal reminder" instruction and the CRO prompt would be built from
+ * a retracted contract. The match is exact on the seeded name; custom tasks are
+ * left alone.
+ */
+function upgradeFileRevenueTask(): void {
+  const tasks = readJsonArray<Task>(TASKS_FILE);
+  let changed = false;
+  for (const task of tasks) {
+    if (
+      task.agentSlug === REVENUE_GUARDIAN_SLUG &&
+      task.name === 'Подготовить напоминание о продлении или просроченном ретейнере'
+    ) {
+      task.name = CRO_TASK_NAME;
+      task.config = { ...task.config, instruction: CRO_INSTRUCTION };
+      changed = true;
+    }
+  }
+  if (changed) writeJsonArray(TASKS_FILE, tasks);
+}
+
+/**
  * Приоритет и частота для агента из старого `agents.json`.
  *
  * Файл мог быть создан до миграции 028: поля отсутствуют только у таких строк.
@@ -798,6 +825,28 @@ function seedFileTasks(agents: Agent[]): void {
  * заполненные поля (в том числе ручные правки) не трогаем.
  */
 function withAgentDefaults(agent: Agent, seed?: SeedAgent): Agent {
+  /**
+   * File-mode migration for the CRO. Supabase rows are upgraded by 056; a local
+   * `agents.json` written before this change would otherwise keep the old
+   * "revenue guardian" card forever, because seeds only fill missing fields.
+   * The match is on the old seeded name, so a human-edited card is untouched.
+   */
+  if (agent.slug === REVENUE_GUARDIAN_SLUG && agent.name === 'Страж выручки') {
+    return {
+      ...agent,
+      name: CRO_NAME,
+      description: CRO_DESCRIPTION,
+      priority: 'critical',
+      frequency: 'Daily',
+      agentType: isAgentType(agent.agentType)
+        ? agent.agentType
+        : (seed?.agentType ?? DEFAULT_AGENT_TYPE),
+      category: isAgentCategory(agent.category)
+        ? agent.category
+        : (seed?.category ?? DEFAULT_AGENT_CATEGORY),
+    };
+  }
+
   // До миграции 031 поля `agentType` в файле нет. Недостающее значение берём из
   // сида (meta-agent → orchestrator), иначе — worker.
   const agentType = isAgentType(agent.agentType)
@@ -829,6 +878,7 @@ function withAgentDefaults(agent: Agent, seed?: SeedAgent): Agent {
 function ensureFileAgents(): Agent[] {
   const now = new Date().toISOString();
   const existing = readJsonArray<Agent>(AGENTS_FILE);
+  upgradeFileRevenueTask();
   const seedBySlug = new Map(SEED_AGENTS.map((seed) => [seed.slug, seed]));
 
   if (existing.length > 0) {

@@ -27,13 +27,15 @@ import {
   Send,
   ShieldCheck,
   Users,
+  Workflow,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import { LanguageToggle } from '@/components/i18n/language-toggle';
-import { adminLogout, fetchAdminMetrics, fetchAdminOverview } from '@/lib/admin/client';
+import { adminLogout, fetchAdminCro, fetchAdminMetrics, fetchAdminOverview } from '@/lib/admin/client';
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { AdminOverview } from '@/lib/admin/types';
+import type { CroAlert } from '@/lib/cro/types';
 import type { EducationGroup } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
@@ -52,12 +54,13 @@ import { OverviewPanel } from './overview-panel';
 import PartnersPanel from './partners-panel';
 import TasksPanel from './tasks-panel';
 import AgentsPanel from './agents-panel';
+import PipelinePanel from './pipeline-panel';
 import RoadmapPanel from './roadmap';
 import PromptbooksPanel from './promptbooks-panel';
 
 /**
  * Админка: вкладки — обзор, лиды, клиенты, партнёры, аналитика, задачи, агенты,
- * промптбуки, стратегия, блог, контент и обучение.
+ * пайплайн Hunter, промптбуки, стратегия, блог, контент и обучение.
  *
  * Данные клиентов приходят только из защищённого /api/admin/overview после
  * проверки AdminGate. В исходниках страницы нет ни одного аккаунта: статический
@@ -88,6 +91,7 @@ export type AdminTabId =
   | 'analytics'
   | 'tasks'
   | 'agents'
+  | 'pipeline'
   | 'actions'
   | 'promptbooks'
   | 'roadmap'
@@ -113,6 +117,7 @@ const TABS: TabDefinition[] = [
   { id: 'analytics', icon: BarChart3 },
   { id: 'tasks', icon: ListChecks },
   { id: 'agents', icon: Bot },
+  { id: 'pipeline', icon: Workflow },
   { id: 'actions', icon: Send },
   { id: 'promptbooks', icon: NotebookPen },
   { id: 'roadmap', icon: MapIcon },
@@ -159,6 +164,9 @@ export default function AdminDashboard({
   const [metricsLoading, setMetricsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [metricsError, setMetricsError] = useState('');
+  const [cro, setCro] = useState<CroAlert | null>(null);
+  const [croLoading, setCroLoading] = useState(true);
+  const [croError, setCroError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
 
   const activeTabCopy = t.shell.tabs[activeTab];
@@ -219,19 +227,47 @@ export default function AdminDashboard({
     [router],
   );
 
+  const loadCro = useCallback(
+    async (mode: 'initial' | 'refresh') => {
+      if (mode === 'initial') setCroLoading(true);
+      setCroError('');
+
+      const result = await fetchAdminCro();
+
+      if (result.ok) {
+        setCro(result.cro);
+        setCroLoading(false);
+        return;
+      }
+
+      if (result.status === 401) {
+        const path = typeof window !== 'undefined' ? window.location.pathname : '/admin';
+        const next = adminNextPath(path);
+        router.replace(`/admin/login?next=${encodeURIComponent(next)}`);
+        return;
+      }
+
+      setCroError(result.error);
+      setCroLoading(false);
+    },
+    [router],
+  );
+
   useEffect(() => {
     // Загрузку запускаем в следующем тике: синхронный setState в теле эффекта
     // запрещён правилом react-hooks/set-state-in-effect.
     const timer = setTimeout(() => {
       void loadOverview('initial');
       void loadMetrics('initial');
+      void loadCro('initial');
     }, 0);
     return () => clearTimeout(timer);
-  }, [loadMetrics, loadOverview]);
+  }, [loadCro, loadMetrics, loadOverview]);
 
   function refreshAll() {
     void loadOverview('refresh');
     void loadMetrics('refresh');
+    void loadCro('refresh');
   }
 
   function handleSelectTab(tab: AdminTabId) {
@@ -381,6 +417,9 @@ export default function AdminDashboard({
               metrics={metrics}
               metricsLoading={metricsLoading}
               metricsError={metricsError}
+              cro={cro}
+              croLoading={croLoading}
+              croError={croError}
               loading={loading}
               refreshing={refreshing || metricsLoading}
               error={loadError}
@@ -542,6 +581,17 @@ export default function AdminDashboard({
               active={activeTab === 'agents'}
               onOpenActions={() => handleSelectTab('actions')}
             />
+          </div>
+
+          <div
+            id="admin-panel-pipeline"
+            role="tabpanel"
+            aria-labelledby="admin-tab-pipeline"
+            tabIndex={-1}
+            hidden={activeTab !== 'pipeline'}
+            className="outline-none"
+          >
+            <PipelinePanel active={activeTab === 'pipeline'} />
           </div>
 
           <div

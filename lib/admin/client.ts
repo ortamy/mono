@@ -3,12 +3,15 @@
 import { publicPath } from '@/lib/site';
 import type { Account } from '@/lib/accounts/types';
 import type { AdminMetrics } from './metrics-types';
+import type { CroAlert } from '@/lib/cro/types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
 import type { Agent, AgentLesson, AgentRun, AgentSummary, CreateTaskInput, OrchestratorRunResult, OrchestratorSessionStatus, OrchestratorStatusSnapshot, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
 // Только тип: lib/agents/action-types.ts — чистый модуль, но в бандл нужен лишь контракт.
 import type { ActionStatus, AgentDraft } from '@/lib/agents/action-types';
 // Только тип: lib/agents/audit.ts тянет node:fs/Supabase и в бандл попадать не должен.
 import type { AgentAuditEntry } from '@/lib/agents/audit';
+// Только тип: lib/agents/pipeline.ts читает сторы (node:fs/Supabase) — в бандл нельзя.
+import type { PipelineSnapshot } from '@/lib/agents/pipeline';
 import type {
   AdminChatMessage,
   AdminDialogRow,
@@ -230,6 +233,33 @@ export async function fetchAdminMetrics(): Promise<AdminMetricsResult> {
     return { ok: false, status: result.status, error: result.error };
   }
   return { ok: true, metrics: result.data.metrics };
+}
+
+export type AdminCroResult =
+  | { ok: true; cro: CroAlert }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * CRO-алерт для баннера на «Обзоре».
+ *
+ * Отдельный запрос, а не поле `overview`: он читает очередь действий и счета,
+ * которых в обзоре нет, и может отдать последний запуск агента. Падение CRO не
+ * должно скрывать клиентов, поэтому ошибка здесь локальная.
+ */
+export async function fetchAdminCro(): Promise<AdminCroResult> {
+  const result = await post<{ ok: true; cro: CroAlert }>('/cro');
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API CRO недоступен. Проверьте, что сайт запущен на серверной версии.',
+    };
+  }
+  if (result.kind === 'error') {
+    return { ok: false, status: result.status, error: result.error };
+  }
+  return { ok: true, cro: result.data.cro };
 }
 
 export interface ActivatePlanInput {
@@ -470,6 +500,29 @@ export async function fetchAdminAgentAudit(limit = 50): Promise<AdminAgentAuditR
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, entries: result.data.entries };
+}
+
+export type AdminPipelineResult =
+  | { ok: true; snapshot: PipelineSnapshot }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Снимок пайплайна Hunter: четыре стадии, медианы по меткам времени и разбор
+ * последних записей.
+ *
+ * 503 здесь — не сбой сети, а неприменённая миграция 044: сервер сам объясняет
+ * это в `error`, поэтому текст показываем как пришёл, без своей подмены.
+ */
+export async function fetchAdminPipeline(): Promise<AdminPipelineResult> {
+  const result = await request<{ ok: true; snapshot: PipelineSnapshot }>(
+    '/agents/pipeline',
+    'GET',
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, snapshot: result.data.snapshot };
 }
 
 export type AdminSeedDemoResult =

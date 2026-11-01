@@ -21,11 +21,16 @@
  */
 
 import { ADMIN_OPS_EN, ADMIN_OPS_RU, type AdminOpsMessages } from './admin-i18n-ops';
-import type { ActionType, OutreachChannel } from './agents/action-types';
+import type { ActionStatus, ActionType, OutreachChannel } from './agents/action-types';
 import type { Language } from './i18n';
 import type { HealthBand, HealthComponentId } from './admin/metrics-types';
 import type { PulseConfidence, PulseEffort } from './admin/pulse-actions';
 import type { ProjectStatus, ProjectType, RetainerStatus } from './types';
+// Только типы: lib/agents/pipeline.ts читает сторы, в клиентский бандл он не идёт.
+import type { PipelineRunStatus, PipelineStageId } from './agents/pipeline';
+// Чистый модуль форматирования: его значения можно импортировать и в браузере.
+import type { PipelineDurationUnit } from './agents/pipeline-format';
+import type { ProspectStatus } from './outreach/types';
 
 /** Вкладки админки: ключи совпадают с id в components/admin/admin-dashboard.tsx. */
 export type AdminTabKey =
@@ -41,6 +46,7 @@ export type AdminTabKey =
   | 'analytics'
   | 'tasks'
   | 'agents'
+  | 'pipeline'
   | 'actions'
   | 'promptbooks'
   | 'roadmap'
@@ -229,6 +235,64 @@ export interface AdminMessages {
       channels: Record<OutreachChannel, string>;
     };
   };
+  /**
+   * «Пайплайн» (Hunter): путь одного запуска от проспекта до очереди.
+   *
+   * Отдельная секция, а не часть `shell`: строки нужны одной панели
+   * (`components/admin/pipeline-panel.tsx`) и меняются вместе с ней.
+   *
+   * `telemetryMissing` — не украшение, а часть контракта: токенов, стоимости и
+   * длительности прогона в базе нет, и интерфейс обязан сказать это словами, а
+   * не показать ноль.
+   */
+  pipeline: {
+    heading: string;
+    subtitle: string;
+    refresh: string;
+    loading: string;
+    unavailable: string;
+    errorFallback: string;
+    empty: string;
+    emptyHint: string;
+    /** Четыре стадии: ключи совпадают с `PipelineStageId`. */
+    stages: Record<PipelineStageId, { label: string; hint: string }>;
+    countLabel: string;
+    waitingLabel: string;
+    medianLabel: string;
+    /** Почему медианы нет: не хватает одной из двух меток времени. */
+    medianMissing: string;
+    samplesLabel: (count: number) => string;
+    /** Единый прочерк для метрики, которой нет: «—». */
+    noData: string;
+    telemetryTitle: string;
+    tokensLabel: string;
+    costLabel: string;
+    durationLabel: string;
+    telemetryMissing: string;
+    lastRunTitle: string;
+    noRuns: string;
+    runValue: string;
+    runNoValue: string;
+    runStatuses: Record<PipelineRunStatus, string>;
+    inspectorTitle: string;
+    inspectorHint: string;
+    prospectColumns: {
+      name: string;
+      city: string;
+      status: string;
+      created: string;
+      enriched: string;
+      facts: string;
+    };
+    draftColumns: { company: string; status: string; created: string; llm: string };
+    queueColumns: { company: string; status: string; created: string; wait: string };
+    draftStatuses: Record<ActionStatus, string>;
+    prospectStatuses: Record<ProspectStatus, string>;
+    warningSampled: string;
+    warningAgentMissing: string;
+    units: Record<PipelineDurationUnit, string>;
+    emptyRow: string;
+  };
   /** Заглушка AdminGate. */
   gate: {
     checking: string;
@@ -270,6 +334,20 @@ export interface AdminMessages {
     plansLine: (names: string) => string;
     allClients: string;
     updating: string;
+    /** Баннер CRO: статус выручки и одно точное действие. */
+    cro: {
+      title: string;
+      status: Record<'red' | 'yellow' | 'green', string>;
+      nextAction: string;
+      blockers: string;
+      open: string;
+      sourceAgent: (time: string) => string;
+      sourceRules: string;
+      dataGaps: string;
+      moneyAtRisk: (amount: string) => string;
+      loading: string;
+      error: string;
+    };
   };
   /** Верхний ряд KPI (общий для обзора и аналитики). */
   kpi: {
@@ -1188,6 +1266,12 @@ const ru: AdminMessages = {
         description:
           'Исполнители задач: кто свободен, кто работает и что каждый сделал в последний раз.',
       },
+      pipeline: {
+        label: 'Пайплайн',
+        title: 'Пайплайн Hunter',
+        description:
+          'Путь одного запуска: проспект, обогащение, черновик, очередь. Видно, где застревают данные и что ждёт человека.',
+      },
       actions: {
         label: 'Очередь',
         title: 'Очередь действий',
@@ -1347,6 +1431,100 @@ const ru: AdminMessages = {
       },
     },
   },
+  pipeline: {
+    heading: 'Пайплайн Hunter',
+    subtitle:
+      'Путь одного запуска: проспект, обогащение, черновик, очередь. Показаны только метрики, которые реально лежат в базе.',
+    refresh: 'Обновить',
+    loading: 'Читаем пайплайн…',
+    unavailable: 'API админки недоступен. Откройте серверную версию.',
+    errorFallback: 'Не удалось прочитать пайплайн',
+    empty: 'Проспектов ещё нет',
+    emptyHint: 'Импортируйте базу клиник, чтобы пайплайн ожил.',
+    stages: {
+      prospect: {
+        label: 'Проспект',
+        hint: 'Клиника из импорта: откуда начинается первое сообщение.',
+      },
+      enrich: {
+        label: 'Обогащение',
+        hint: 'Чтение сайта клиники: заголовок и описание для письма.',
+      },
+      draft: {
+        label: 'Черновик',
+        hint: 'Модель пишет сообщение, валидатор проверяет правила.',
+      },
+      queue: {
+        label: 'Очередь',
+        hint: 'Черновик ждёт человека. Без одобрения ничего не уходит.',
+      },
+    },
+    countLabel: 'Дошло',
+    waitingLabel: 'Ждут',
+    medianLabel: 'Медиана',
+    medianMissing: 'Не хватает пары меток времени: измерять нечего.',
+    samplesLabel: (count) => `по ${count} зап.`,
+    noData: '—',
+    telemetryTitle: 'Телеметрия запуска',
+    tokensLabel: 'Токены',
+    costLabel: 'Стоимость',
+    durationLabel: 'Длительность',
+    telemetryMissing:
+      'Пока не пишется в базу: agent_runs хранит только created_at, а llm.ts не сохраняет usage. Прочерк честнее нуля.',
+    lastRunTitle: 'Последний запуск',
+    noRuns: 'Запусков ещё не было',
+    runValue: 'Новые черновики',
+    runNoValue: 'Без новых черновиков',
+    runStatuses: {
+      running: 'Идёт',
+      success: 'Успех',
+      failed: 'Ошибка',
+      timeout: 'Таймаут',
+    },
+    inspectorTitle: 'Разбор стадии',
+    inspectorHint: 'Нажмите стадию, чтобы увидеть записи.',
+    prospectColumns: {
+      name: 'Компания',
+      city: 'Город',
+      status: 'Статус',
+      created: 'Добавлен',
+      enriched: 'Обогащён',
+      facts: 'Факты',
+    },
+    draftColumns: {
+      company: 'Компания',
+      status: 'Статус',
+      created: 'Создан',
+      llm: 'Черновик',
+    },
+    queueColumns: {
+      company: 'Компания',
+      status: 'Статус',
+      created: 'Создан',
+      wait: 'Исполнение',
+    },
+    draftStatuses: {
+      pending: 'Ждёт',
+      approved: 'Одобрен',
+      rejected: 'Отклонён',
+    },
+    prospectStatuses: {
+      new: 'Новый',
+      drafted: 'Черновик',
+      skipped: 'Пропущен',
+      replied: 'Ответил',
+      suppressed: 'Подавлен',
+    },
+    warningSampled: 'В базе больше проспектов, чем в выборке: медианы считаны по последним 500.',
+    warningAgentMissing: 'Агент outreach-hunter не найден в базе — истории запусков может не быть.',
+    units: {
+      ms: 'мс',
+      s: 'с',
+      min: 'мин',
+      h: 'ч',
+    },
+    emptyRow: 'Записей нет',
+  },
   gate: {
     checking: 'Проверяем доступ к админке…',
   },
@@ -1407,6 +1585,19 @@ const ru: AdminMessages = {
       `Тарифы: ${names}. Активация — в карточке «Лимит исчерпан» или во вкладке «Клиенты».`,
     allClients: 'Все клиенты',
     updating: 'Обновляем сигналы…',
+    cro: {
+      title: 'CRO: ежедневный план',
+      status: { red: 'Критично', yellow: 'Риск', green: 'Норма' },
+      nextAction: 'Следующее действие',
+      blockers: 'Что блокирует выручку',
+      open: 'Открыть',
+      sourceAgent: (time) => `План из запуска CRO ${time}`,
+      sourceRules: 'Рассчитано по правилам, без модели',
+      dataGaps: 'Дыры в данных',
+      moneyAtRisk: (amount) => `Под риском: ${amount}`,
+      loading: 'CRO считает выручку…',
+      error: 'CRO временно недоступен: остальные сигналы показаны.',
+    },
   },
   kpi: {
     mrr: 'MRR',
@@ -2398,6 +2589,12 @@ const en: AdminMessages = {
         description:
           'Task executors: who is idle, who is running and what each did last time.',
       },
+      pipeline: {
+        label: 'Pipeline',
+        title: 'Hunter pipeline',
+        description:
+          'One run from prospect to queue. See where data gets stuck and what is waiting for a human.',
+      },
       actions: {
         label: 'Actions',
         title: 'Action queue',
@@ -2556,6 +2753,100 @@ const en: AdminMessages = {
       },
     },
   },
+  pipeline: {
+    heading: 'Hunter pipeline',
+    subtitle:
+      'One run from prospect to queue. Only metrics that actually exist in the database are shown.',
+    refresh: 'Refresh',
+    loading: 'Reading the pipeline…',
+    unavailable: 'Admin API is offline. Open the server build.',
+    errorFallback: 'Could not read the pipeline',
+    empty: 'No prospects yet',
+    emptyHint: 'Import a clinic list to bring the pipeline to life.',
+    stages: {
+      prospect: {
+        label: 'Prospect',
+        hint: 'A clinic from the import: where the first message starts.',
+      },
+      enrich: {
+        label: 'Enrich',
+        hint: 'Reading the clinic website for the title and description.',
+      },
+      draft: {
+        label: 'Draft',
+        hint: 'The model writes the message, the validator checks the rules.',
+      },
+      queue: {
+        label: 'Queue',
+        hint: 'The draft waits for a human. Nothing is sent without approval.',
+      },
+    },
+    countLabel: 'Reached',
+    waitingLabel: 'Waiting',
+    medianLabel: 'Median',
+    medianMissing: 'No matching timestamp pair: nothing to measure.',
+    samplesLabel: (count) => `n=${count}`,
+    noData: '—',
+    telemetryTitle: 'Run telemetry',
+    tokensLabel: 'Tokens',
+    costLabel: 'Cost',
+    durationLabel: 'Duration',
+    telemetryMissing:
+      'Not recorded yet: agent_runs keeps only created_at, and llm.ts drops usage. A dash is more honest than zero.',
+    lastRunTitle: 'Last run',
+    noRuns: 'No runs yet',
+    runValue: 'New drafts',
+    runNoValue: 'No new drafts',
+    runStatuses: {
+      running: 'Running',
+      success: 'Success',
+      failed: 'Failed',
+      timeout: 'Timeout',
+    },
+    inspectorTitle: 'Stage breakdown',
+    inspectorHint: 'Click a stage to see its records.',
+    prospectColumns: {
+      name: 'Company',
+      city: 'City',
+      status: 'Status',
+      created: 'Added',
+      enriched: 'Enriched',
+      facts: 'Facts',
+    },
+    draftColumns: {
+      company: 'Company',
+      status: 'Status',
+      created: 'Created',
+      llm: 'Draft',
+    },
+    queueColumns: {
+      company: 'Company',
+      status: 'Status',
+      created: 'Created',
+      wait: 'Executed',
+    },
+    draftStatuses: {
+      pending: 'Pending',
+      approved: 'Approved',
+      rejected: 'Rejected',
+    },
+    prospectStatuses: {
+      new: 'New',
+      drafted: 'Drafted',
+      skipped: 'Skipped',
+      replied: 'Replied',
+      suppressed: 'Suppressed',
+    },
+    warningSampled: 'The database holds more prospects than the sample: medians cover the latest 500.',
+    warningAgentMissing: 'outreach-hunter is missing from the database — run history may be empty.',
+    units: {
+      ms: 'ms',
+      s: 's',
+      min: 'min',
+      h: 'h',
+    },
+    emptyRow: 'No records',
+  },
   gate: {
     checking: 'Checking admin access…',
   },
@@ -2616,6 +2907,19 @@ const en: AdminMessages = {
       `Plans: ${names}. Activation is in the “Limit reached” card or on the “Clients” tab.`,
     allClients: 'All clients',
     updating: 'Updating signals…',
+    cro: {
+      title: 'CRO: daily plan',
+      status: { red: 'Critical', yellow: 'At risk', green: 'OK' },
+      nextAction: 'Next action',
+      blockers: 'What blocks revenue',
+      open: 'Open',
+      sourceAgent: (time) => `Plan from the CRO run ${time}`,
+      sourceRules: 'Computed by rules, without a model',
+      dataGaps: 'Data gaps',
+      moneyAtRisk: (amount) => `At risk: ${amount}`,
+      loading: 'CRO is checking revenue…',
+      error: 'CRO is temporarily unavailable; the other signals are still shown.',
+    },
   },
   kpi: {
     mrr: 'MRR',

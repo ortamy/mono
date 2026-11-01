@@ -266,11 +266,7 @@ export interface AgentDraft {
  * стороны — построение промпта, роут запуска (создавать ли черновик) и
  * тесты/сид. Ошибка в одной строке иначе разъехалась бы между ними.
  */
-export const LIFECYCLE_AGENT_SLUGS = [
-  'client-onboarder',
-  'revenue-guardian',
-  'support-concierge',
-] as const;
+export const LIFECYCLE_AGENT_SLUGS = ['client-onboarder', 'support-concierge'] as const;
 
 export type LifecycleAgentSlug = (typeof LIFECYCLE_AGENT_SLUGS)[number];
 
@@ -289,8 +285,6 @@ export function isLifecycleAgentSlug(value: string): value is LifecycleAgentSlug
 export function actionTypeForLifecycleAgent(slug: LifecycleAgentSlug): ActionType {
   switch (slug) {
     case 'client-onboarder':
-      return 'send_telegram';
-    case 'revenue-guardian':
       return 'send_telegram';
     case 'support-concierge':
       return 'send_telegram';

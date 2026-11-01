@@ -12,6 +12,7 @@ import {
 
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { PulseSurface } from '@/lib/admin/pulse-actions';
+import type { CroAlert } from '@/lib/cro/types';
 import {
   type AdminAccountRow,
   type AdminOverview,
@@ -21,6 +22,7 @@ import {
 import type { AdminMessages } from '@/lib/admin-i18n';
 import { cn } from '@/lib/utils';
 import ActivatePlanDialog from './activate-plan-dialog';
+import { CroBanner } from './cro-banner';
 import { HitlActions } from './hitl-actions';
 import { useAdminI18n } from './i18n';
 import { ProductPulse } from './product-pulse';
@@ -145,6 +147,9 @@ export function OverviewPanel({
   metrics,
   metricsLoading,
   metricsError,
+  cro,
+  croLoading,
+  croError,
   loading,
   refreshing,
   error,
@@ -155,6 +160,9 @@ export function OverviewPanel({
   metrics: AdminMetrics | null;
   metricsLoading: boolean;
   metricsError: string;
+  cro: CroAlert | null;
+  croLoading: boolean;
+  croError: string;
   loading: boolean;
   refreshing: boolean;
   error: string;
@@ -200,6 +208,13 @@ export function OverviewPanel({
           </span>
         </div>
       )}
+
+      <CroBanner
+        cro={cro}
+        loading={croLoading}
+        error={croError}
+        onNavigate={(tab) => onNavigate(tab)}
+      />
 
       <ProductPulse
         metrics={metrics}

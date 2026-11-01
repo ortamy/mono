@@ -1,6 +1,8 @@
 import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
+import { buildCroBriefing } from '@/lib/cro/fetcher';
 
 import { isLifecycleAgentSlug } from './action-types';
+import { buildCroPrompt, CRO_MAX_TOKENS, REVENUE_GUARDIAN_SLUG } from './cro';
 import { callAgentText, callAgentVision, type AgentLlmProvider } from './llm';
 import {
   MARKETING_STRATEGIST_MAX_TOKENS,
@@ -626,6 +628,17 @@ export async function buildPromptWithLiveData(
     );
   }
 
+  /**
+   * CRO: единственная роль, которая смотрит не на один клиент, а на всю
+   * выручку — MRR, очередь действий, лиды, счета и расход API. Факты собирает
+   * `lib/cro/fetcher`, промпт требует три блокера и одно точное действие.
+   * Ветка стоит до lifecycle: revenue-guardian больше не пишет черновик письма.
+   */
+  if (agent.slug === REVENUE_GUARDIAN_SLUG) {
+    const briefing = await buildCroBriefing();
+    return withLessons(agent, buildCroPrompt(agent, task, briefing));
+  }
+
   const request = await withLessons(agent, buildExecutivePrompt(agent, task));
 
   if (agent.slug === 'seo-auditor') {
@@ -973,9 +986,14 @@ export async function runAgentReport(
 
   const request = await buildPromptWithLiveData(agent, task, tenant);
   // План на неделю по трём сегментам не влезает в отчётные 1 400 токенов:
-  // роль получает собственный потолок, остальные — прежний.
+  // роль получает собственный потолок, остальные — прежний. CRO нужен третий:
+  // три блокера + план на день + JSON-контракт.
   const maxTokens =
-    agent.slug === MARKETING_STRATEGIST_SLUG ? MARKETING_STRATEGIST_MAX_TOKENS : REPORT_MAX_TOKENS;
+    agent.slug === REVENUE_GUARDIAN_SLUG
+      ? CRO_MAX_TOKENS
+      : agent.slug === MARKETING_STRATEGIST_SLUG
+        ? MARKETING_STRATEGIST_MAX_TOKENS
+        : REPORT_MAX_TOKENS;
   const result = await callAgentText({
     system: request.system,
     user: request.user,
