@@ -24,7 +24,13 @@ const store = await import('../lib/agents/store.ts');
 const { buildExecutivePrompt, buildPromptWithLiveData } = await import('../lib/agents/executive.ts');
 const { OFFER_LADDER } = await import('../data/offers.ts');
 
-const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+/**
+ * Чтение с нормализацией CRLF: на Windows-клоне git выкладывает SQL с `\r\n`,
+ * а блок инструкции в 062 содержит строки с `\n`. Без нормализации проверка
+ * «дословно совпадает» падала бы только на Windows.
+ */
+const read = (rel: string) =>
+  readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8').replace(/\r\n?/g, '\n');
 const MIGRATION = 'supabase/migrations/062_revenue_scout.sql';
 
 try {
