@@ -20,6 +20,8 @@ import {
   type PaidPlan,
 } from '@/lib/admin/types';
 import type { AdminMessages } from '@/lib/admin-i18n';
+// Только тип: модуль Watchdog читает стор и журнал аудита — в бандл нельзя.
+import type { WatchdogStatus } from '@/lib/admin/watchdog';
 import { cn } from '@/lib/utils';
 import ActivatePlanDialog from './activate-plan-dialog';
 import { CroBanner } from './cro-banner';
@@ -27,6 +29,7 @@ import { HitlActions } from './hitl-actions';
 import { useAdminI18n } from './i18n';
 import { ProductPulse } from './product-pulse';
 import { Card } from './ui';
+import { WatchdogBanner } from './watchdog-banner';
 
 /**
  * Обзор «Требует внимания».
@@ -37,7 +40,14 @@ import { Card } from './ui';
  * или сразу открывают активацию тарифа.
  */
 
-type OverviewTab = 'clients' | 'leads' | 'analytics';
+/**
+ * Вкладки, куда уводит навигация из обзора.
+ *
+ * Шире, чем три карточки: баннер Watchdog ведёт в «Задачи», «Очередь действий»
+ * и «Агентов» — это те же вкладки админки, просто объявленные здесь, чтобы
+ * панель не зависела от полного списка в dashboard.
+ */
+type OverviewTab = 'clients' | 'leads' | 'analytics' | 'tasks' | 'actions' | 'agents';
 
 /** Навигация из карточек пульса: подмножество вкладок админки. */
 type OverviewNavigate = (tab: OverviewTab | PulseSurface) => void;
@@ -150,6 +160,9 @@ export function OverviewPanel({
   cro,
   croLoading,
   croError,
+  watchdog,
+  watchdogLoading,
+  watchdogError,
   loading,
   refreshing,
   error,
@@ -163,6 +176,9 @@ export function OverviewPanel({
   cro: CroAlert | null;
   croLoading: boolean;
   croError: string;
+  watchdog: WatchdogStatus | null;
+  watchdogLoading: boolean;
+  watchdogError: string;
   loading: boolean;
   refreshing: boolean;
   error: string;
@@ -214,6 +230,13 @@ export function OverviewPanel({
         loading={croLoading}
         error={croError}
         onNavigate={(tab) => onNavigate(tab)}
+      />
+
+      <WatchdogBanner
+        watchdog={watchdog}
+        loading={watchdogLoading}
+        error={watchdogError}
+        onNavigate={onNavigate}
       />
 
       <ProductPulse

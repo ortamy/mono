@@ -348,6 +348,19 @@ export interface AdminMessages {
       loading: string;
       error: string;
     };
+    /** Баннер Watchdog: три технические проверки и их статус. */
+    watchdog: {
+      title: string;
+      status: Record<'ok' | 'warn' | 'red', string>;
+      checkedAt: (time: string) => string;
+      open: string;
+      allClear: string;
+      loading: string;
+      error: string;
+      dataGaps: string;
+      /** Подписи проверок; id приходят из lib/admin/watchdog.ts. */
+      checks: Record<'overdue-tasks' | 'stale-queue' | 'critical-errors', string>;
+    };
   };
   /** Верхний ряд KPI (общий для обзора и аналитики). */
   kpi: {
@@ -1618,6 +1631,21 @@ const ru: AdminMessages = {
       moneyAtRisk: (amount) => `Под риском: ${amount}`,
       loading: 'CRO считает выручку…',
       error: 'CRO временно недоступен: остальные сигналы показаны.',
+    },
+    watchdog: {
+      title: 'Watchdog',
+      status: { ok: 'Норма', warn: 'Внимание', red: 'Критично' },
+      checkedAt: (time) => `Проверено ${time}`,
+      open: 'Открыть',
+      allClear: 'Все три проверки чистые: задачи, очередь и ошибки.',
+      loading: 'Watchdog проверяет задачи, очередь и ошибки…',
+      error: 'Watchdog временно недоступен: остальные сигналы показаны.',
+      dataGaps: 'Данные неполные',
+      checks: {
+        'overdue-tasks': 'Задачи',
+        'stale-queue': 'Очередь',
+        'critical-errors': 'Ошибки',
+      },
     },
   },
   kpi: {
@@ -2973,6 +3001,21 @@ const en: AdminMessages = {
       moneyAtRisk: (amount) => `At risk: ${amount}`,
       loading: 'CRO is checking revenue…',
       error: 'CRO is temporarily unavailable; the other signals are still shown.',
+    },
+    watchdog: {
+      title: 'Watchdog',
+      status: { ok: 'OK', warn: 'Warning', red: 'Critical' },
+      checkedAt: (time) => `Checked ${time}`,
+      open: 'Open',
+      allClear: 'All three checks are clean: tasks, the queue and errors.',
+      loading: 'Watchdog is checking tasks, the queue and errors…',
+      error: 'Watchdog is temporarily unavailable; the other signals are still shown.',
+      dataGaps: 'Incomplete data',
+      checks: {
+        'overdue-tasks': 'Tasks',
+        'stale-queue': 'Queue',
+        'critical-errors': 'Errors',
+      },
     },
   },
   kpi: {

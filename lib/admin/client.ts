@@ -28,6 +28,8 @@ import type {
 import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopicIdea } from '@/lib/blog-types';
 // Только тип: lib/admin/content-calendar.ts читает node:fs и в бандл попадать не должен.
 import type { ContentCalendarEntry } from './content-calendar';
+// Только тип: lib/admin/watchdog.ts читает стор и журнал аудита — в бандл нельзя.
+import type { WatchdogStatus } from './watchdog';
 import type { MigrationStatus } from '@/lib/agents/tools/migration-checker';
 // Только тип: lib/outreach/admin-run.ts тянет LLM/стор и в бандл попадать не должен.
 import type { OutreachRunStats } from '@/lib/outreach/admin-run';
@@ -260,6 +262,34 @@ export async function fetchAdminCro(): Promise<AdminCroResult> {
     return { ok: false, status: result.status, error: result.error };
   }
   return { ok: true, cro: result.data.cro };
+}
+
+export type AdminWatchdogResult =
+  | { ok: true; watchdog: WatchdogStatus }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Состояние Watchdog для баннера на «Обзоре».
+ *
+ * Сервер считает тот же объект, из которого cron собирает Telegram-сообщение:
+ * один расчёт на два канала, поэтому баннер и чат не расходятся. Отдельный
+ * запрос, а не поле `overview`, — проверки читают очередь, запуски агентов и
+ * журнал аудита, которых в обзоре клиентов нет.
+ */
+export async function fetchAdminWatchdog(): Promise<AdminWatchdogResult> {
+  const result = await post<{ ok: true; watchdog: WatchdogStatus }>('/watchdog');
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API Watchdog недоступен. Проверьте, что сайт запущен на серверной версии.',
+    };
+  }
+  if (result.kind === 'error') {
+    return { ok: false, status: result.status, error: result.error };
+  }
+  return { ok: true, watchdog: result.data.watchdog };
 }
 
 export interface ActivatePlanInput {

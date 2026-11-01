@@ -32,9 +32,11 @@ import {
 import type { LucideIcon } from 'lucide-react';
 
 import { LanguageToggle } from '@/components/i18n/language-toggle';
-import { adminLogout, fetchAdminCro, fetchAdminMetrics, fetchAdminOverview } from '@/lib/admin/client';
+import { adminLogout, fetchAdminCro, fetchAdminMetrics, fetchAdminOverview, fetchAdminWatchdog } from '@/lib/admin/client';
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { AdminOverview } from '@/lib/admin/types';
+// Только тип: серверный модуль Watchdog в клиентский бандл попадать не должен.
+import type { WatchdogStatus } from '@/lib/admin/watchdog';
 import type { CroAlert } from '@/lib/cro/types';
 import type { EducationGroup } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
@@ -167,6 +169,9 @@ export default function AdminDashboard({
   const [cro, setCro] = useState<CroAlert | null>(null);
   const [croLoading, setCroLoading] = useState(true);
   const [croError, setCroError] = useState('');
+  const [watchdog, setWatchdog] = useState<WatchdogStatus | null>(null);
+  const [watchdogLoading, setWatchdogLoading] = useState(true);
+  const [watchdogError, setWatchdogError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
 
   const activeTabCopy = t.shell.tabs[activeTab];
@@ -253,6 +258,34 @@ export default function AdminDashboard({
     [router],
   );
 
+  const loadWatchdog = useCallback(
+    async (mode: 'initial' | 'refresh') => {
+      // Отдельный флаг «refresh» не нужен: баннер показывает время проверки, а
+      // не спиннер. Ошибка локальная — обзор клиентов она не скрывает.
+      if (mode === 'initial') setWatchdogLoading(true);
+      setWatchdogError('');
+
+      const result = await fetchAdminWatchdog();
+
+      if (result.ok) {
+        setWatchdog(result.watchdog);
+        setWatchdogLoading(false);
+        return;
+      }
+
+      if (result.status === 401) {
+        const path = typeof window !== 'undefined' ? window.location.pathname : '/admin';
+        const next = adminNextPath(path);
+        router.replace(`/admin/login?next=${encodeURIComponent(next)}`);
+        return;
+      }
+
+      setWatchdogError(result.error);
+      setWatchdogLoading(false);
+    },
+    [router],
+  );
+
   useEffect(() => {
     // Загрузку запускаем в следующем тике: синхронный setState в теле эффекта
     // запрещён правилом react-hooks/set-state-in-effect.
@@ -260,14 +293,16 @@ export default function AdminDashboard({
       void loadOverview('initial');
       void loadMetrics('initial');
       void loadCro('initial');
+      void loadWatchdog('initial');
     }, 0);
     return () => clearTimeout(timer);
-  }, [loadCro, loadMetrics, loadOverview]);
+  }, [loadCro, loadMetrics, loadOverview, loadWatchdog]);
 
   function refreshAll() {
     void loadOverview('refresh');
     void loadMetrics('refresh');
     void loadCro('refresh');
+    void loadWatchdog('refresh');
   }
 
   function handleSelectTab(tab: AdminTabId) {
@@ -420,6 +455,9 @@ export default function AdminDashboard({
               cro={cro}
               croLoading={croLoading}
               croError={croError}
+              watchdog={watchdog}
+              watchdogLoading={watchdogLoading}
+              watchdogError={watchdogError}
               loading={loading}
               refreshing={refreshing || metricsLoading}
               error={loadError}
