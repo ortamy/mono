@@ -5,103 +5,98 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Check, MessageSquare } from 'lucid
 import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
+import { OFFER_LADDER } from '@/data/offers';
 import { buildMetadata } from '@/lib/meta';
-import { FREE_TRIAL_MESSAGES, WIDGET_PLANS_EN } from '@/data/agent-packages';
 
 /**
  * /en/pricing — английский двойник /pricing.
  *
  * Структура повторяет русскую страницу: шапка, центрированный заголовок,
- * три карточки тарифов и блок «как подключить» — оплата счётом, без
- * самостоятельного checkout. Отличия ровно три:
- *  1. Тарифы берутся из WIDGET_PLANS_EN (USD, английские описания), а не из
- *     WIDGET_PLANS: русский каталог читают кабинет и тесты.
- *  2. Все ссылки ведут в /en/* (или в /register, /login, Telegram) — на
- *     русский /dashboard отсюда попадать нельзя: английского кабинета нет, и
- *     клиент оказался бы в русском интерфейсе.
+ * три уровня бизнеса из OFFER_LADDER.en и блоки «Payment» / «How to subscribe» —
+ * оплата счётом, без самостоятельного checkout. Отличия ровно три:
+ *  1. Копия берётся из OFFER_LADDER.en, а не из русского каталога: английские
+ *     названия уровней нельзя подмешивать в RU-витрину.
+ *  2. Все ссылки ведут в /en/* (или в Telegram) — на русские страницы отсюда
+ *     попадать нельзя: английского кабинета нет.
  *  3. Добавлен подвал: страница публичная, и на неё ссылаются лендинг и шапка.
  *
- * CTA карточек берутся из каталога (`plan.cta`): Start/Growth ведут на
- * регистрацию, Premium — на форму связи. Раньше все кнопки вели в Telegram.
+ * Так же как на русской странице, цены и состав не дублируются: они приходят из
+ * data/offers.ts, поэтому $1,000 / $5,000 / $100,000 не могут разъехаться с
+ * /en/solutions и с главной. Сверку держит tests/site-header.test.mts.
  */
 
 export const metadata: Metadata = buildMetadata({
-  title: 'AI concierge pricing — Start $49, Growth $99, Premium $199',
-  description: `AI concierge pricing in USD: Start — $49/mo, Growth — $99/mo, Premium — $199/mo. Free start with ${FREE_TRIAL_MESSAGES} dialogues, then a subscription sized to your request volume.`,
+  title: 'Pricing and Solutions for Business',
+  description:
+    'mono. pricing in USD: SMB Client Flow — $1,000 setup + $100/mo, Agent OS — from $5,000, Enterprise AI — from $100,000. Turnkey website with an AI concierge, custom agents with CRM and multi-agent networks with an SLA.',
   path: '/en/pricing',
   languages: { ru: '/pricing', en: '/en/pricing', 'x-default': '/pricing' },
 });
 
-/**
- * Самостоятельного checkout нет: тариф подключаем вручную — счёт, оплата
- * переводом/картой и активация в кабинете. Поэтому единственный CTA ведёт в
- * Telegram, а не на мёртвую внешнюю страницу оплаты.
- */
+/** The only channel for an invoice: implementation is set up by hand, not by card. */
 const CONTACT_URL = 'https://t.me/mono_supporty';
 
-/** Общие классы нижних кнопок: те же, что на русской странице тарифов. */
+/** Shared classes for the secondary buttons: same as on the RU pricing page. */
 const SECONDARY_LINK =
   'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
 
 export default function EnPricingPage() {
+  const copy = OFFER_LADDER.en;
+
   return (
     <div lang="en" className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <SiteHeader />
       <main id="main-content" className="mx-auto w-full max-w-[1120px] px-5 py-10 sm:px-8 sm:py-14">
         <Link
-          href="/en/concierge"
+          href="/en/solutions"
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
         >
           <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
-          Back to the concierge
+          All solutions
         </Link>
 
         <div className="mx-auto mt-8 max-w-[640px] text-center">
           <Eyebrow>Pricing</Eyebrow>
           <h1 className="mt-3 text-[32px] font-semibold leading-[1.1] tracking-[-1.2px] text-agentos-ink sm:text-[40px]">
-            Choose a plan for your company
+            Pricing and Solutions for Business
           </h1>
           <p className="mt-4 text-[15px] leading-[1.65] text-agentos-muted">
-            A free start — {FREE_TRIAL_MESSAGES} dialogues without a card. When the limit
-            runs out the concierge pauses: a plan puts it back to work and removes the cap.
+            Three levels of automation — from a turnkey website with an AI concierge to a
+            multi-agent network of your own. Prices are in USD: implementation is invoiced, the
+            SMB subscription is billed monthly.
           </p>
         </div>
 
         <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {WIDGET_PLANS_EN.map((plan) => (
+          {copy.tiers.map((tier) => (
             <Card
-              key={plan.id}
+              key={tier.id}
               className={
-                plan.popular
+                tier.popular
                   ? 'flex flex-col border-agentos-ink ring-1 ring-agentos-ink/25'
                   : 'flex flex-col border-agentos-line'
               }
             >
               <div className="flex items-start justify-between gap-3 px-5 pt-5">
                 <div>
-                  <Eyebrow>{plan.popular ? 'Recommended' : 'Plan'}</Eyebrow>
+                  <Eyebrow>{tier.target}</Eyebrow>
                   <h2 className="mt-2 text-[18px] font-semibold tracking-[-0.3px] text-agentos-ink">
-                    {plan.title}
+                    {tier.title}
                   </h2>
                 </div>
-                <div className="text-right">
-                  <p className="text-[24px] font-semibold leading-none tracking-[-0.8px] text-agentos-ink">
-                    {plan.price}
-                  </p>
-                  <p className="mt-1 text-[11px] leading-tight text-agentos-subtle">{plan.term}</p>
-                </div>
+                {tier.popular ? (
+                  <span className="shrink-0 whitespace-nowrap rounded-full border border-agentos-ink px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-agentos-ink">
+                    {copy.popular}
+                  </span>
+                ) : null}
               </div>
 
-              <p className="mt-3 px-5 text-[13px] leading-[1.55] text-agentos-muted">{plan.desc}</p>
-
-              {typeof plan.free_messages === 'number' && (
-                <p className="mt-3 px-5 text-[12px] font-medium text-agentos-graphite">
-                  {plan.free_messages} free dialogues before you pay
-                </p>
-              )}
+              <p className="mt-4 px-5 text-[20px] font-semibold leading-tight tracking-[-0.4px] text-agentos-ink">
+                {tier.price}
+              </p>
 
               <ul className="mt-4 flex-1 space-y-2 px-5 pb-1">
-                {plan.features.map((feature) => (
+                {tier.features.map((feature) => (
                   <li
                     key={feature}
                     className="flex items-start gap-2 text-[13px] leading-[1.55] text-agentos-graphite"
@@ -119,14 +114,14 @@ export default function EnPricingPage() {
 
               <div className="mt-6 px-5 pb-5">
                 <Link
-                  href={plan.cta.href}
+                  href={tier.href}
                   className={
-                    plan.popular
+                    tier.popular
                       ? 'flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card'
                       : 'flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card text-[13px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card'
                   }
                 >
-                  {plan.cta.label}
+                  {tier.cta}
                   <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
                 </Link>
               </div>
@@ -134,16 +129,48 @@ export default function EnPricingPage() {
           ))}
         </div>
 
+        {/* Footnote from the catalog: without it $5,000 (a pilot) reads as all of Agent OS. */}
+        <p className="mt-5 max-w-[760px] text-[12.5px] leading-[1.6] text-agentos-subtle">
+          {copy.footnote}
+        </p>
+
+        {/*
+          Payment: the new offers have no self-serve checkout. SMB is a small setup
+          fee plus a subscription; Agent OS and Enterprise are invoiced in stages.
+          Crypto stays a way to pay an invoice, not a widget-plan purchase.
+        */}
+        <Card className="mt-10">
+          <div className="flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+            <div className="max-w-[560px]">
+              <Eyebrow>Payment</Eyebrow>
+              <h2 className="mt-2 text-[17px] font-semibold tracking-[-0.3px] text-agentos-ink">
+                Invoice to your company, paid in stages
+              </h2>
+              <p className="mt-2 text-[13px] leading-[1.65] text-agentos-muted">
+                SMB — $1,000 setup and $100/mo. Agent OS — from $5,000 for a pilot, Enterprise
+                AI — from $100,000 for implementation. We invoice your company: bank transfer in
+                USD, card through the bank link, or crypto (USDT/USDC). The SMB subscription is
+                billed monthly; implementation is paid in stages once the plan is agreed.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={CONTACT_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+              >
+                <MessageSquare size={14} strokeWidth={1.8} aria-hidden="true" />
+                Discuss invoice
+              </a>
+            </div>
+          </div>
+        </Card>
+
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-[13px]">
-          <Link
-            href="/register"
-            className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
-          >
-            Start free
-          </Link>
-          <Link href="/en/concierge" className={SECONDARY_LINK}>
-            Product overview
+          <Link href="/en/solutions" className={SECONDARY_LINK}>
             <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
+            All solutions
           </Link>
           <a href={CONTACT_URL} target="_blank" rel="noreferrer" className={SECONDARY_LINK}>
             <MessageSquare size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -152,23 +179,23 @@ export default function EnPricingPage() {
         </div>
 
         <Card className="mt-14">
-          <div className="max-w-[640px] px-5 py-6 sm:px-7">
+          <div className="max-w-[760px] px-5 py-6 sm:px-7">
             <Eyebrow>How to subscribe</Eyebrow>
             <h2 className="mt-2 text-[17px] font-semibold tracking-[-0.3px] text-agentos-ink">
-              Invoice, payment and activation — set up for you
+              Request, invoice and launch
             </h2>
             <p className="mt-3 text-[13px] leading-[1.65] text-agentos-muted">
-              Message us on Telegram: we confirm the plan, issue an invoice for your company
-              and switch the plan on in your dashboard once the payment lands. The free-limit
-              cap is lifted automatically — the snippet on your site stays as it is. Pay by
-              bank transfer in USD; by card through the bank link we send with the invoice.
-              Or pay in crypto (USDT/USDC) in the dashboard: the payment is verified automatically.
+              Message us on Telegram: we agree the level, fix the scope and price, and issue an
+              invoice. After payment we start delivery. SMB — a website and an AI concierge that
+              sends leads to Telegram. Agent OS — custom agents, CRM integration and the Control
+              Plane dashboard. Enterprise AI — a multi-agent network with HITL, security and an
+              SLA. Crypto (USDT/USDC) is accepted against the invoice and verified automatically.
             </p>
           </div>
         </Card>
 
-        {/* Кросс-ссылка на студию: продукт и бренд разделены, и человек, которому
-            нужен сайт или агент под ключ, не должен искать это в меню. */}
+        {/* Cross-link to the studio: product and brand are split, and someone who
+            needs a website or a turnkey agent should not have to hunt for it. */}
         <div className="mt-10 flex flex-col gap-3 border-t border-agentos-line pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[13px] leading-[1.6] text-agentos-muted">
             Need a website, design or a turnkey AI agent? That is the mono. studio.

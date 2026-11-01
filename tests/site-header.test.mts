@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
 import { sectionMeta, normalizePath, SECTION_ROUTES } from '../lib/sections.ts';
 import { ctaFor, navGroups, sectionLinks, topLinks } from '../lib/header-nav.ts';
+import { OFFER_LADDER } from '../data/offers.ts';
 
 let pass = 0;
 let fail = 0;
@@ -754,6 +755,67 @@ check(
 // Старый «мягкий градиент» нарушал docs/ui/RULES.md §2 (glow в UI запрещён).
 check('footer has no gradient glow', !footerSrc.includes('radial-gradient'));
 check('design footer links to the site home', read('components/design/design-footer.tsx').includes('href="/"'));
+
+/* ---------------------- тарифы: три уровня бизнеса ------------------------ */
+
+// /pricing после смены стратегии продаёт три уровня из data/offers.ts, а не
+// виджет-подписки $49/$99/$199. Проверяем источник, метаданные и то, что
+// старые карточки не вернулись: страница обязана рендерить каталог, а не
+// дублировать цифры, иначе цена снова начнёт расходиться с лестницей.
+const ruPricing = read('app/pricing/page.tsx');
+const enPricing = read('app/en/pricing/page.tsx');
+check(
+  'pricing pages read the shared offer ladder',
+  ruPricing.includes("from '@/data/offers'") && enPricing.includes("from '@/data/offers'"),
+);
+check(
+  'RU pricing renders every tier from the ladder',
+  ruPricing.includes('OFFER_LADDER.ru') && ruPricing.includes('copy.tiers.map'),
+);
+check(
+  'EN pricing renders every tier from the ladder',
+  enPricing.includes('OFFER_LADDER.en') && enPricing.includes('copy.tiers.map'),
+);
+check(
+  'the offer ladder keeps three tiers for both locales',
+  OFFER_LADDER.ru.tiers.length === 3 && OFFER_LADDER.en.tiers.length === 3,
+  `${OFFER_LADDER.ru.tiers.length}/${OFFER_LADDER.en.tiers.length}`,
+);
+check(
+  'pricing drops the widget subscription cards',
+  !ruPricing.includes('WIDGET_PLANS') &&
+    !enPricing.includes('WIDGET_PLANS') &&
+    !/\$49|\$99|\$199/.test(ruPricing) &&
+    !/\$49|\$99|\$199/.test(enPricing),
+);
+check(
+  'pricing title sells business solutions, not a concierge plan',
+  ruPricing.includes('Тарифы и решения для бизнеса') &&
+    enPricing.includes('Pricing and Solutions for Business'),
+);
+check(
+  'pricing keeps the invoice and activation sections',
+  ruPricing.includes('Оплата') &&
+    ruPricing.includes('Как подключить') &&
+    enPricing.includes('Payment') &&
+    enPricing.includes('How to subscribe'),
+);
+check(
+  'pricing copy names the new entry prices',
+  /\$1,000/.test(ruPricing) &&
+    /\$100/.test(ruPricing) &&
+    /\$5,000/.test(ruPricing) &&
+    /\$100,000/.test(ruPricing) &&
+    /\$1,000/.test(enPricing) &&
+    /\$100/.test(enPricing) &&
+    /\$5,000/.test(enPricing) &&
+    /\$100,000/.test(enPricing),
+);
+check(
+  'pricing CTAs resolve to real pages',
+  OFFER_LADDER.ru.tiers.every((tier) => exists(pageFileFor(tier.href))) &&
+    OFFER_LADDER.en.tiers.every((tier) => exists(pageFileFor(tier.href))),
+);
 
 /* --------------------------- главная: «Для кого» --------------------------- */
 
