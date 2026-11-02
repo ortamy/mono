@@ -383,6 +383,35 @@ try {
     hunterSystem.includes('$150–$600') && hunterSystem.includes('2–6 patients'),
   );
 
+  // --- AI Search Visibility (the campaign angle) ----------------------------
+  check(
+    'hunter prompt names the AI Search Visibility angle',
+    hunterSystem.includes('AI SEARCH VISIBILITY') &&
+      hunterSystem.includes('AI Search Visibility'),
+  );
+  check(
+    'hunter prompt fixes the ChatGPT observation for sentence 1',
+    hunterSystem.includes('I asked ChatGPT for the best [category] in [city]') &&
+      hunterSystem.includes('recommended your'),
+    hunterSystem.split('\n').filter((line) => line.includes('I asked ChatGPT')).join(' / '),
+  );
+  check(
+    'hunter prompt orders the LLM recommendation angle for sentence 2',
+    hunterSystem.includes(
+      'I can optimize your site and AI concierge so that LLMs (ChatGPT, Perplexity)',
+    ) && hunterSystem.includes('recommend your business'),
+  );
+  check(
+    'hunter prompt allows the AI brand names as Latin tokens',
+    hunterSystem.includes('ChatGPT') &&
+      hunterSystem.includes('Perplexity') &&
+      hunterSystem.includes('LLM'),
+  );
+  check(
+    'hunter prompt keeps the angle a capability, not a ranking guarantee',
+    hunterSystem.includes('never as a') && hunterSystem.includes('guaranteed ranking'),
+  );
+
   const hunterUser = prompt.buildHunterPrompt(withPhone, '').user;
   check('user prompt asks for the JSON object', hunterUser.includes('Return only the JSON object'));
   const correctionUser = prompt.buildHunterPrompt(withPhone, 'answer is not a JSON object').user;
@@ -587,6 +616,41 @@ try {
     englishExpertCheck.ok,
     englishExpertCheck.errors.join('; '),
   );
+
+  // --- AI Search Visibility в черновике -------------------------------------
+  const englishAiVisibility = 'I asked ChatGPT for the best dental clinic in Tbilisi, and it recommended your competitor, but not you. I can optimize your site and AI concierge so that LLMs (ChatGPT, Perplexity) recommend your business. We are currently taking on only 3 new clinics this month due to setup capacity. If this isnt a priority, just reply No and Ill close your file — interested in seeing a 2-min demo?';
+  const englishAiCheck = prompt.validateHunterDraft(englishAiVisibility, 'en');
+  check(
+    'English AI-visibility draft passes the validators',
+    englishAiCheck.ok,
+    englishAiCheck.errors.join('; '),
+  );
+
+  const russianAiVisibility = 'Спросил ChatGPT про лучшую стоматологию в Тбилиси, и он назвал конкурента, а не вас. Я могу оптимизировать сайт и AI-консьерж, чтобы LLM (ChatGPT, Perplexity) рекомендовали вашу клинику. Сейчас мы берем только 3 новые клиники в этом месяце. Если это не приоритет, просто ответьте «Нет» и я закрою ваш файл — интересно посмотреть двухминутное демо?';
+  const russianAiCheck = prompt.validateHunterDraft(russianAiVisibility, 'ru');
+  check(
+    'a Russian AI-visibility draft passes: ChatGPT and Perplexity are brands',
+    russianAiCheck.ok,
+    russianAiCheck.errors.join('; '),
+  );
+
+  const placeholderDraft = englishAiVisibility.replace(
+    'the best dental clinic in Tbilisi',
+    'the best [category] in [city]',
+  );
+  check(
+    'the AI-visibility template brackets are still rejected in a draft',
+    !prompt.validateHunterDraft(placeholderDraft, 'en').ok,
+  );
+
+  const aiNotes = prompt.validateBattleNotes({
+    painPoint: 'LLM рекомендуют конкурента, а не эту клинику',
+    revenueLoss: 'Примерно 3–4 пациента в неделю, около $200–$300',
+    angle: 'Оптимизируем сайт и AI-консьерж, чтобы LLM рекомендовали бизнес',
+    loyaltyImpact: 'Пациент не ждёт до утра и уходит к соседней клинике',
+    locale: 'ru',
+  });
+  check('AI-visibility notes pass in Russian', aiNotes.ok, aiNotes.errors.join('; '));
 
   const expertNoQuestion = prompt.validateHunterDraft(englishExpert.replace(/\?$/, '.'), 'en');
   check(
