@@ -501,6 +501,10 @@ rules-of-hooks in `lib/accounts/**`, `lib/partners/server.ts`) and
   or an `account_id` column on `outreach_prospects`. Decision is open; the demo
   does not depend on it.
 
+## Phase 3: Client Dashboard Analytics
+
+- [ ] Client Dashboard Analytics: Add Lead Scoring (1-100) to the prospect table, a Sales Funnel visualization (Scanned -> Sent -> Replied -> Hot -> Deal), and an API Cost vs. Leads Generated KPI. Requires `account_id` on prospects and reply-capture.
+
 ## Связанные документы
 
 - [Продукт: что такое `mono.`](OVERVIEW.md)
