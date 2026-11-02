@@ -143,7 +143,10 @@
   `STUB_AGENT_SLUGS` — запуск запрещён);
 - аккаунт `diana@demo.com` с `dashboard_tier = 'mid'`;
 - 3 черновика с `payload.battleCard` для её `account_id`, автор — заглушка;
-- `MidMarketApprovalsPanel` рисует Pain / Angle / Draft и копирование текста.
+- `MidMarketApprovalsPanel` рисует Pain / Angle / Draft и копирование текста;
+- кнопка «Одобрить» безопасна: в payload стоит `seed: 'demo'`, поэтому
+  `executeAction` только переводит черновик в `approved` (канал `demo`) без
+  отправки в Telegram и без записи в базу знаний.
 
 **Чего в демо сознательно нет:** генерации черновиков моделью, фильтра админской
 очереди (`listActionQueue` по-прежнему отдаёт клиентские черновики), промпта
@@ -362,11 +365,14 @@ Changes:
    approval, **Agents** shows HR Hunter, **Approvals** shows 4 Battle Cards.
 3. Admin panel (`/admin/action-queue`) shows **none** of them (after §2.2b).
 
-**Open demo risk — the Approve click.** Approve runs `executeAction` with real
-side effects: `send_telegram` posts into the studio's `TELEGRAM_CHAT_ID` (a
-client's message landing in the studio chat — conceptually wrong for a tenant
-demo), `send_email` always returns `CHANNEL_NOT_CONFIGURED` (draft stays pending,
-red error — a bad demo ending). Two candidate resolutions in §7 D1.
+**Demo risk — the Approve click (resolved).** Approve used to run `executeAction`
+with real side effects: `send_telegram` posted into the studio's
+`TELEGRAM_CHAT_ID` (a client's message landing in the studio chat — conceptually
+wrong for a tenant demo), `send_email` always returned
+`CHANNEL_NOT_CONFIGURED` (draft stays pending, red error — a bad demo ending).
+The shipped demo uses option (a) from §7 D1: `payload.seed === 'demo'` marks the
+draft approved with `channel: 'demo'`, sends nothing, and the UI shows the
+ordinary «Одобрено / Approved» state.
 
 ### 5. Proposed prompt for `client-hr-hunter`
 
@@ -468,13 +474,16 @@ rules-of-hooks in `lib/accounts/**`, `lib/partners/server.ts`) and
 
 ### 7. Decisions before building the real agent
 
-- **D1 — Approve in the demo.** (a) *Recommended:* add a gated demo
-  acknowledgement — `payload.seed === 'demo'` + `NEXT_PUBLIC_DEMO_SEED=1` →
-  `executeAction` marks approved with `channel: 'demo'`, audit
-  `action.execute {demo:true}`, nothing sent; production without the flag fails
-  loudly as today. (b) Seed as `send_telegram` and accept delivery into the
-  studio's `TELEGRAM_CHAT_ID` (works only with `TELEGRAM_*` set). (c) Seed
-  `send_email` and accept the honest `CHANNEL_NOT_CONFIGURED` error on screen.
+- **D1 — Approve in the demo.** *Resolved — option (a), implemented.* The seed
+  writes `payload.seed: 'demo'`; `executeAction` checks it before any channel
+  branch, marks the draft `approved` with `channel: 'demo'` and audits
+  `action.execute {channel:'demo', demo:true}`. Nothing is sent, and the
+  `NEXT_PUBLIC_DEMO_SEED` flag from the draft plan proved unnecessary: the marker
+  exists only in seed payloads, and an unknown value is rejected by the payload
+  schema. For reference, the rejected alternatives were: (b) seed as
+  `send_telegram` and accept delivery into the studio's `TELEGRAM_CHAT_ID`;
+  (c) seed `send_email` and accept the honest `CHANNEL_NOT_CONFIGURED` error on
+  screen.
 - **D2 — Battle Card on email payloads.** Required for the "email outreach"
   story; small schema + admin render-gate change. Otherwise all demo drafts
   become Telegram DMs.

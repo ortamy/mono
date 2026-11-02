@@ -243,6 +243,17 @@ export interface ClientBattleCard {
 /* Payload                                                                    */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Пометка демо-сида. Сейчас единственное значение — `'demo'`.
+ *
+ * Зачем: витрина показывает черновики с настоящим текстом, но по кнопке
+ * «Одобрить» сообщение не должно уходить реальному адресату. Исполнитель
+ * (`executeAction`) видит метку и только фиксирует статус, без побочных
+ * эффектов. В обычных черновиках поля нет — их поведение не меняется, а
+ * неизвестное значение схема отбрасывает (`.optional()` не пропускает мусор).
+ */
+export type DemoSeedMarker = 'demo';
+
 export interface TelegramActionPayload {
   kind: 'send_telegram';
   text: string;
@@ -254,6 +265,8 @@ export interface TelegramActionPayload {
    * созданные до этой версии, остаются валидными.
    */
   battleCard?: OutreachBattleCard;
+  /** Демо-сид: одобрить, но ничего не отправлять (см. `DemoSeedMarker`). */
+  seed?: DemoSeedMarker;
 }
 
 export interface EmailActionPayload {
@@ -261,11 +274,15 @@ export interface EmailActionPayload {
   to: string;
   subject: string;
   text: string;
+  /** Демо-сид: одобрить, но ничего не отправлять (см. `DemoSeedMarker`). */
+  seed?: DemoSeedMarker;
 }
 
 export interface KnowledgeActionPayload {
   kind: 'save_knowledge';
   text: string;
+  /** Демо-сид: одобрить, но не перезаписывать базу знаний. */
+  seed?: DemoSeedMarker;
 }
 
 export type ActionPayload = TelegramActionPayload | EmailActionPayload | KnowledgeActionPayload;
@@ -351,6 +368,7 @@ const telegramPayloadSchema = z.object({
   text: z.string().trim().min(1).max(MAX_ACTION_TEXT),
   chatId: z.string().trim().min(1).max(MAX_CHAT_ID).optional(),
   battleCard: battleCardSchema.optional().catch(undefined),
+  seed: z.literal('demo').optional(),
 });
 
 const emailPayloadSchema = z.object({
@@ -358,11 +376,13 @@ const emailPayloadSchema = z.object({
   to: z.string().trim().email().max(MAX_ACTION_EMAIL),
   subject: z.string().trim().min(1).max(MAX_ACTION_SUBJECT),
   text: z.string().trim().min(1).max(MAX_ACTION_TEXT),
+  seed: z.literal('demo').optional(),
 });
 
 const knowledgePayloadSchema = z.object({
   kind: z.literal('save_knowledge'),
   text: z.string().trim().min(10).max(MAX_KNOWLEDGE_TEXT),
+  seed: z.literal('demo').optional(),
 });
 
 const PAYLOAD_SCHEMAS = {

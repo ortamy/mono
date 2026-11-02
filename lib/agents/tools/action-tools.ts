@@ -56,8 +56,17 @@ export type ActionErrorCode =
   | 'CHANNEL_NOT_CONFIGURED'
   | 'EXECUTION_FAILED';
 
+/**
+ * Куда ушло исполненное действие.
+ *
+ * `demo` — черновик демо-сида: статус одобрен, но ни Telegram, ни почта не
+ * вызывались. Отдельное значение, а не «telegram», чтобы в журнале и в ответе
+ * было видно, что доставки не было.
+ */
+export type ActionExecutionChannel = 'telegram' | 'db' | 'demo';
+
 export type ActionExecution =
-  | { ok: true; action: AgentDraft }
+  | { ok: true; action: AgentDraft; channel?: ActionExecutionChannel }
   | { ok: false; code: ActionErrorCode; error: string; action?: AgentDraft };
 
 /**
@@ -193,6 +202,7 @@ async function markApproved(
   draft: AgentDraft,
   actor: string,
   details: Record<string, unknown>,
+  channel: ActionExecutionChannel,
 ): Promise<ActionExecution> {
   const updated = await store.updateActionDraft(draft.id, {
     status: 'approved',
@@ -212,10 +222,10 @@ async function markApproved(
     action: 'action.execute',
     entityType: draft.accountId ? 'account' : 'agent',
     entityId: draft.accountId ?? draft.agentId,
-    details: { draftId: draft.id, actionType: draft.actionType, ...details },
+    details: { draftId: draft.id, actionType: draft.actionType, channel, ...details },
   });
 
-  return { ok: true, action: updated };
+  return { ok: true, action: updated, channel };
 }
 
 /** Оставить черновик в очереди и показать человеку причину. */
@@ -292,6 +302,18 @@ export async function executeAction(actionId: string, actor = 'admin'): Promise<
       return markFailure(draft, actor, 'INVALID_PAYLOAD', `Некорректные данные: ${parsed.error}`);
     }
 
+    /**
+     * Демо-сид: одобряем, но ничего не отправляем.
+     *
+     * Проверка стоит до ветвлений по каналу, поэтому покрывает и Telegram, и
+     * почту, и базу знаний: витрина показывает настоящий текст, но одобрение
+     * не уходит реальному адресату и не портит данные. Нет поля — поведение
+     * прежнее.
+     */
+    if (parsed.payload.seed === 'demo') {
+      return markApproved(draft, actor, { demo: true }, 'demo');
+    }
+
     if (draft.actionType === 'send_telegram') {
       const payload = parsed.payload as TelegramActionPayload;
       const sent = await sendTelegram(telegramDraftText(payload.text), payload.chatId);
@@ -303,11 +325,15 @@ export async function executeAction(actionId: string, actor = 'admin'): Promise<
           `Telegram не принял сообщение: ${sent.error ?? 'неизвестная ошибка'}. Проверьте TELEGRAM_BOT_TOKEN и TELEGRAM_CHAT_ID.`,
         );
       }
-      return markApproved(draft, actor, {
-        channel: 'telegram',
-        messageId: sent.messageId ?? null,
-        chatId: sent.chatId ?? null,
-      });
+      return markApproved(
+        draft,
+        actor,
+        {
+          messageId: sent.messageId ?? null,
+          chatId: sent.chatId ?? null,
+        },
+        'telegram',
+      );
     }
 
     if (draft.actionType === 'send_email') {
@@ -337,10 +363,7 @@ export async function executeAction(actionId: string, actor = 'admin'): Promise<
         return markFailure(draft, actor, 'EXECUTION_FAILED', `База знаний не сохранена: ${message}`);
       }
 
-      return markApproved(draft, actor, {
-        channel: 'db',
-        knowledgeChars: payload.text.length,
-      });
+      return markApproved(draft, actor, { knowledgeChars: payload.text.length }, 'db');
     }
 
     return markFailure(draft, actor, 'INVALID_PAYLOAD', 'Неизвестный вид действия');

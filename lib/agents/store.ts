@@ -2428,6 +2428,13 @@ export interface UpdateActionDraftPatch {
    */
   error?: string | null;
   executedAt?: string | null;
+  /**
+   * Новый payload целиком. Нужен для миграции уже созданных черновиков: демо-сид
+   * помечает старые строки меткой `seed: 'demo'`, чтобы кнопка «Одобрить» перестала
+   * отправлять настоящие сообщения. Частичного патча нет намеренно — payload
+   * валидируется перед записью целиком, как и при создании черновика.
+   */
+  payload?: ActionPayload;
 }
 
 /** Обновить статус черновика после решения человека или попытки отправки. */
@@ -2442,6 +2449,7 @@ export async function updateActionDraft(
     if (patch.status !== undefined) row.status = patch.status;
     if (patch.error !== undefined) row.error = patch.error;
     if (patch.executedAt !== undefined) row.executed_at = patch.executedAt;
+    if (patch.payload !== undefined) row.payload = patch.payload;
     if (Object.keys(row).length === 0) return getActionDraft(id);
 
     const { data, error } = await client
@@ -2462,6 +2470,7 @@ export async function updateActionDraft(
     ...(patch.status !== undefined ? { status: patch.status } : {}),
     ...(patch.error !== undefined ? { error: patch.error } : {}),
     ...(patch.executedAt !== undefined ? { executedAt: patch.executedAt } : {}),
+    ...(patch.payload !== undefined ? { payload: patch.payload } : {}),
   };
   rows[index] = next;
   writeJsonArray(ACTION_QUEUE_FILE, rows);

@@ -20,9 +20,9 @@
  * (дедупликация по `dedupeKey`).
  *
  * Ничего не отправляется: черновики лежат в статусе `pending` и ждут решения
- * человека. Внимание к демо-клику «Одобрить»: `send_telegram` реально уйдёт в
- * `TELEGRAM_CHAT_ID` среды, `send_email` вернёт «канал не подключён» — это
- * поведение исполнения, а не сида.
+ * человека. В payload стоит `seed: 'demo'`, поэтому и кнопка «Одобрить» в демо
+ * не делает побочных эффектов: `executeAction` только фиксирует статус
+ * `approved`. Если метки нет (старая строка), сид её досыпает при запуске.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -279,11 +279,23 @@ async function main() {
 
   let created = 0;
   let skipped = 0;
+  let marked = 0;
 
   for (const draft of DRAFTS) {
     const existing = await store.findActionDraftByDedupe(draft.dedupeKey);
     if (existing) {
       skipped += 1;
+      // Старые строки созданы до появления метки: без неё «Одобрить» отправило
+      // бы настоящее сообщение. Досыпаем метку и пересохраняем payload целиком.
+      if ((existing.payload as { seed?: string }).seed !== 'demo') {
+        const payload = parseActionPayload(existing.actionType, {
+          ...existing.payload,
+          seed: 'demo',
+        });
+        if (!payload.ok) throw new Error(`${draft.card.clinicName}: ${payload.error}`);
+        await store.updateActionDraft(existing.id, { payload: payload.payload });
+        marked += 1;
+      }
       continue;
     }
 
@@ -292,6 +304,8 @@ async function main() {
       // В Telegram уходит только текст; карточка — контекст для одобрения.
       text: draft.card.draftBody,
       battleCard: draft.card,
+      // Демо-сид: одобрение не отправляет сообщение (см. executeAction).
+      seed: 'demo',
     });
     if (!payload.ok) {
       throw new Error(`${draft.card.clinicName}: ${payload.error}`);
@@ -317,6 +331,7 @@ async function main() {
   console.log(`Account: ${DEMO_EMAIL} (tier ${tiered.dashboardTier}, plan ${tiered.plan})`);
   console.log(`Agent:   ${agent.name} (${agent.slug})`);
   console.log(`Drafts:  +${created} создано, ${skipped} уже было; pending для аккаунта: ${pending.length}`);
+  if (marked > 0) console.log(`Seed:    ${marked} старых черновиков помечены seed=demo`);
   if (retired > 0) console.log(`Legacy:  ${retired} черновиков первой версии помечены rejected`);
   console.log(`Login:   ${DEMO_EMAIL} / ${password}`);
 }

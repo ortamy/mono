@@ -114,6 +114,15 @@ try {
       'draftBody:',
     ].every((field) => seed.includes(field)),
   );
+  check(
+    'seed marks new drafts as demo so approval sends nothing',
+    seed.includes("seed: 'demo'"),
+  );
+  check(
+    'seed backfills the demo marker on existing drafts',
+    seed.includes('updateActionDraft(existing.id, { payload: payload.payload })') &&
+      seed.includes('existing.payload as { seed?: string }'),
+  );
 
   /* --------------------- проекция Battle Card в кабинет ------------------ */
 

@@ -282,6 +282,11 @@ export interface AdminMessages {
     types: Record<ActionType, string>;
     created: (when: string) => string;
     pendingCount: (count: number) => string;
+    /**
+     * Подтверждение одобрения. Нейтральное «Одобрено», а не «отправлено»:
+     * черновик демо-сида закрывается без доставки (`channel: 'demo'`), и
+     * обещать отправку в тосте было бы неправдой.
+     */
     approveSuccess: string;
     rejectSuccess: string;
     errorFallback: string;
@@ -1803,7 +1808,7 @@ const ru: AdminMessages = {
     },
     created: (when) => `создано ${when}`,
     pendingCount: (count) => `В ожидании: ${count}`,
-    approveSuccess: 'Одобрено и отправлено.',
+    approveSuccess: 'Одобрено.',
     rejectSuccess: 'Отклонено.',
     errorFallback: 'Не удалось выполнить действие.',
     battleCard: {
@@ -3522,7 +3527,7 @@ const en: AdminMessages = {
     },
     created: (when) => `created ${when}`,
     pendingCount: (count) => `Pending: ${count}`,
-    approveSuccess: 'Approved and sent.',
+    approveSuccess: 'Approved.',
     rejectSuccess: 'Rejected.',
     errorFallback: 'Could not execute the action.',
     battleCard: {
