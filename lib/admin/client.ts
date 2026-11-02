@@ -37,6 +37,11 @@ import type { WatchdogStatus } from './watchdog';
 // Только тип: lib/admin/notifications.ts читает стор и журнал — в бандл нельзя.
 import type { AdminNotificationsFeed } from './notifications';
 import type { MigrationStatus } from '@/lib/agents/tools/migration-checker';
+import type {
+  ClientCompetitor,
+  ClientIntelligenceArtifacts,
+  ClientVisualAudit,
+} from '@/lib/intelligence/types';
 // Только тип: lib/outreach/admin-run.ts тянет LLM/стор и в бандл попадать не должен.
 import type { OutreachRunStats } from '@/lib/outreach/admin-run';
 import type { Project, ProjectStatus, ProjectType, Retainer, RetainerStatus } from '@/lib/types';
@@ -469,6 +474,62 @@ async function request<T>(
   return { kind: 'ok', data: payload as T };
 }
 
+export type AdminArtifactsResult =
+  | { ok: true; artifacts: ClientIntelligenceArtifacts }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Артефакты интеллекта клиента: аудит и конкурентные заметки. */
+export async function fetchAdminIntelligenceArtifacts(
+  accountId: string,
+): Promise<AdminArtifactsResult> {
+  const result = await request<{ ok: true; artifacts: ClientIntelligenceArtifacts }>(
+    `/accounts/intelligence/artifacts?accountId=${encodeURIComponent(accountId)}`,
+    'GET',
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, artifacts: result.data.artifacts };
+}
+
+export type AdminVisualAuditResult =
+  | { ok: true; audit: ClientVisualAudit }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function runAdminVisualAudit(accountId: string): Promise<AdminVisualAuditResult> {
+  const result = await request<{ ok: true; audit: ClientVisualAudit }>(
+    '/accounts/intelligence/artifacts',
+    'POST',
+    { accountId, action: 'audit' },
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, audit: result.data.audit };
+}
+
+export type AdminCompetitorsResult =
+  | { ok: true; competitors: ClientCompetitor[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function saveAdminCompetitors(
+  accountId: string,
+  competitors: ClientCompetitor[],
+): Promise<AdminCompetitorsResult> {
+  const result = await request<{ ok: true; competitors: ClientCompetitor[] }>(
+    '/accounts/intelligence/artifacts',
+    'POST',
+    { accountId, action: 'competitors', competitors },
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, competitors: result.data.competitors };
+}
+
 export type AdminTasksResult =
   | { ok: true; tasks: Task[]; agents: Agent[] }
   | { ok: false; error: string; status?: number; unavailable?: boolean };
@@ -697,6 +758,7 @@ export type AdminAgentRunResult =
 export async function runAdminAgent(
   agentId: string,
   brief?: AgentBrief,
+  options: { followUp?: boolean } = {},
 ): Promise<AdminAgentRunResult> {
   const result = await request<{
     ok: true;
@@ -706,6 +768,7 @@ export async function runAdminAgent(
   }>('/agents/run', 'POST', {
     agentId,
     ...(brief ? { brief } : {}),
+    ...(options.followUp ? { outreachFollowUp: true } : {}),
   });
   if (result.kind === 'offline') {
     return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };

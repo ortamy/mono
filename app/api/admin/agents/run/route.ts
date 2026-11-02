@@ -74,6 +74,11 @@ const schema = z.object({
    * Без брифа роль честно скажет, чего не хватает.
    */
   brief: z.unknown().optional(),
+  /**
+   * «Следующий шаг» для аутрича: сервер сам определит, у кого 1→2, а у кого
+   * 2→3, по истории одобренных черновиков. Игнорируется остальными ролями.
+   */
+  outreachFollowUp: z.boolean().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -186,6 +191,7 @@ export async function POST(request: NextRequest) {
         const batch = await runOutreachAgent({
           agentId: agent.id,
           deadlineAt: Date.now() + OUTREACH_RUN_DEADLINE_MS,
+          followUp: parsed.data.outreachFollowUp === true,
         });
 
         /**

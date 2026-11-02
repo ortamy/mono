@@ -66,6 +66,9 @@ function runIcon(status: TaskRun['status']) {
 
 const PRIORITY_FILTERS: Array<'all' | AgentPriority> = ['all', 'critical', 'routine', 'on-demand'];
 
+/** Аутрич-агент: у него одного есть второй вход «следующий шаг». */
+const FOLLOW_UP_SLUG = 'outreach-hunter';
+
 /**
  * Фильтр по категории (миграция 041).
  *
@@ -206,7 +209,11 @@ export default function AgentsPanel({
    * Тип — объединение брифов: сервер валидирует форму схемой конкретного слага,
    * поэтому модалка своей роли и объект брифа всегда едут вместе.
    */
-  async function handleRun(agent: AgentSummary, brief?: AgentBrief) {
+  async function handleRun(
+    agent: AgentSummary,
+    brief?: AgentBrief,
+    options: { followUp?: boolean } = {},
+  ) {
     if (runningId) return;
     setRunningId(agent.id);
     setError('');
@@ -214,7 +221,9 @@ export default function AgentsPanel({
     progressDismissed.current = false;
     setRunProgress({ agentName: agent.name, phase: 'running' });
 
-    const response = await runAdminAgent(agent.id, brief);
+    const response = options.followUp
+      ? await runAdminAgent(agent.id, brief, { followUp: true })
+      : await runAdminAgent(agent.id, brief);
 
     if (!response.ok) {
       // Ошибка — не повод рисовать «готово»: закрываем прогресс, причину
@@ -239,11 +248,18 @@ export default function AgentsPanel({
     );
     if (response.outreach) {
       setOutreachNotice({
-        text: t.agents.outreach.notice(
-          response.outreach.created,
-          response.outreach.skipped,
-          response.outreach.failed,
-        ),
+        text: response.outreach.followUp
+          ? t.agents.outreach.followUpNotice(
+              response.outreach.created,
+              response.outreach.awaiting,
+              response.outreach.notDue,
+              response.outreach.completed,
+            )
+          : t.agents.outreach.notice(
+              response.outreach.created,
+              response.outreach.skipped,
+              response.outreach.failed,
+            ),
         tone:
           response.outreach.failed > 0 || response.outreach.partial || run.status === 'failed'
             ? 'warn'
@@ -638,6 +654,17 @@ export default function AgentsPanel({
                             )}
                             {isRunning ? t.agents.runStarting : t.agents.runButton}
                           </button>
+                          {agent.slug === FOLLOW_UP_SLUG && (
+                            <button
+                              type="button"
+                              onClick={() => void handleRun(agent, undefined, { followUp: true })}
+                              disabled={runningId !== null}
+                              title={t.agents.outreach.followUpHint}
+                              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              {t.agents.outreach.followUpButton}
+                            </button>
+                          )}
                           {/* Паспорт: полное описание роли, частота и приоритет без ухода со страницы. */}
                           <button
                             type="button"

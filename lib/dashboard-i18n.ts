@@ -450,6 +450,20 @@ export interface DashboardMessages {
     intelligenceStandard: string;
     intelligenceMindful: string;
     intelligenceSuper: string;
+    intelligenceUntil: (date: string) => string;
+    intelligenceExpired: (date: string) => string;
+    intelligenceNoExpiry: string;
+    intelligenceArtifactsTitle: string;
+    intelligenceAudit: string;
+    intelligenceAuditEmpty: string;
+    intelligenceAuditLocked: string;
+    intelligenceFindings: string;
+    intelligenceSignals: string;
+    intelligenceCompetitors: string;
+    intelligenceCompetitorsEmpty: string;
+    intelligenceCompetitorsLocked: string;
+    intelligenceArtifactsUnavailable: string;
+    intelligenceArtifactsError: string;
     intelligenceNote: string;
     intelligenceCta: string;
     freePlanLine: (dialogs: number) => string;
@@ -1197,6 +1211,20 @@ const ru: DashboardMessages = {
     intelligenceStandard: 'Standard — короткий разбор: одна боль и AI-видимость.',
     intelligenceMindful: 'Mindful — детальный разбор с визуальным аудитом сайта.',
     intelligenceSuper: 'Super Smart — конкуренты и план следующего касания.',
+    intelligenceUntil: (date) => `Активно до ${date}`,
+    intelligenceExpired: (date) => `Срок истёк ${date} — действует уровень сегмента`,
+    intelligenceNoExpiry: 'Бессрочно',
+    intelligenceArtifactsTitle: 'Материалы анализа',
+    intelligenceAudit: 'Аудит сайта',
+    intelligenceAuditEmpty: 'Аудита пока нет — студия запустит его после подключения уровня.',
+    intelligenceAuditLocked: 'Аудит сайта входит в Mindful.',
+    intelligenceFindings: 'Наблюдения',
+    intelligenceSignals: 'Сигналы',
+    intelligenceCompetitors: 'Конкуренты в AI-поиске',
+    intelligenceCompetitorsEmpty: 'Заметок о конкурентах пока нет.',
+    intelligenceCompetitorsLocked: 'Конкурентный разбор входит в Super Smart.',
+    intelligenceArtifactsUnavailable: 'Материалы станут доступны после обновления кабинета.',
+    intelligenceArtifactsError: 'Не удалось загрузить материалы анализа.',
     intelligenceNote:
       'Уровень не меняет тариф. Mindful и Super Smart подключаются как аддон: напишите в поддержку, и мы включим его после счёта.',
     intelligenceCta: 'Уровни',
@@ -2047,6 +2075,20 @@ const en: DashboardMessages = {
     intelligenceStandard: 'Standard — brief analysis: one pain point and AI visibility.',
     intelligenceMindful: 'Mindful — detailed analysis with a visual site audit.',
     intelligenceSuper: 'Super Smart — competitors and the next-touch plan.',
+    intelligenceUntil: (date) => `Active until ${date}`,
+    intelligenceExpired: (date) => `Expired on ${date} — the segment level applies`,
+    intelligenceNoExpiry: 'No expiry',
+    intelligenceArtifactsTitle: 'Analysis materials',
+    intelligenceAudit: 'Website audit',
+    intelligenceAuditEmpty: 'No audit yet — the studio runs it once the level is connected.',
+    intelligenceAuditLocked: 'The website audit is part of Mindful.',
+    intelligenceFindings: 'Findings',
+    intelligenceSignals: 'Signals',
+    intelligenceCompetitors: 'AI-search competitors',
+    intelligenceCompetitorsEmpty: 'No competitor notes yet.',
+    intelligenceCompetitorsLocked: 'Competitor analysis is part of Super Smart.',
+    intelligenceArtifactsUnavailable: 'Materials will appear after the dashboard is updated.',
+    intelligenceArtifactsError: 'Could not load the analysis materials.',
     intelligenceNote:
       'A level does not change your plan. Mindful and Super Smart are add-ons: message support and we will enable one after an invoice.',
     intelligenceCta: 'Levels',

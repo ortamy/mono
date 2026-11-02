@@ -12,6 +12,7 @@ import {
 } from '@/lib/agents/action-types';
 import { extractJsonObject } from '@/lib/agents/llm';
 import { PROSPECT_LANGUAGE_NAMES, englishFragments } from './language';
+import { outreachStepPromptLabel } from './sequence';
 import type { ProspectLocale, OutreachProspect } from './types';
 import { formatSignalsBlock } from './visual/signals';
 import type { VisualAuditFacts } from './visual/prompt';
@@ -57,7 +58,7 @@ const LEVEL_NAMES: Record<IntelligenceLevel, string> = {
  * Инвариант про TRUTH/LANGUAGE/OUTPUT обязателен: без него модель воспринимает
  * уровень как разрешение приукрасить разбор.
  */
-function intelligenceRules(level: IntelligenceLevel, visual: boolean): string[] {
+function intelligenceRules(level: IntelligenceLevel, visual: boolean, step = 1): string[] {
   const lines = [
     `INTELLIGENCE LEVEL: ${LEVEL_NAMES[level]} (analysis depth, not a licence to invent)`,
     '- This section changes how deep the analysis goes. It never overrides TRUTH,',
@@ -88,26 +89,62 @@ function intelligenceRules(level: IntelligenceLevel, visual: boolean): string[] 
       '  ranking, a price or a quote.',
       '- If COMPETITOR_FACTS is absent, do not name a competitor: keep the',
       '  AI-visibility framing with "a competitor" and do not pretend to have compared.',
-      '- Follow-up steps are generated separately. This message is step 1: make it easy',
-      '  to answer and do not write the whole sequence into one message.',
+      step === 1
+        ? '- Follow-up steps are generated separately. This message is step 1: make it easy to answer and do not write the whole sequence into one message.'
+        : '- This is a follow-up, not a new cold pitch. Do not repeat the step-1 script.',
     );
   }
 
   return lines;
 }
 
+/**
+ * Правила follow-up. Первое касание их не видит, иначе модель начнёт «напоминать»
+ * о письме, которого ещё не было.
+ *
+ * Блок стоит в самом конце системного промпта: он перекрывает сценарные правила
+ * первого касания, которые остаются выше ради TRUTH/LANGUAGE/OUTPUT. Это не
+ * второй набор фактов, а замена сценария — данные и запреты те же.
+ */
+function followUpRules(step: number): string[] {
+  return [
+    '',
+    `FOLLOW-UP OVERRIDE — this is ${outreachStepPromptLabel(step)}, not a first touch.`,
+    '- The step-1 script above does NOT apply to "message": do not open with the',
+    '  ChatGPT test, do not repeat the competitor line, the scarcity line or the demo',
+    '  question. The prospect already received them.',
+    '- PREVIOUS_TOUCH is our earlier message. Refer to it in at most one short clause',
+    '  ("I wrote last week about ..."), then move on. Never quote it at length and',
+    '  never pretend they replied.',
+    '- Add exactly ONE new thing: a single VISUAL_AUDIT finding that was not used in',
+    '  step 1, or one concrete observation from PROSPECT_FACTS. No second finding, no',
+    '  new invented fact, no price, no link.',
+    '- No guilt, no "just following up", no "did you see my email", no pressure and no',
+    '  fake deadline. Respect gives the prospect the power to refuse.',
+    '- "message" is 2–3 sentences and at most 350 characters. End with ONE low-friction',
+    '  question, or with an explicit permission to stop ("if this is not relevant,',
+    '  reply stop and I will close the file").',
+    step === 3
+      ? '- This is the FINAL follow-up: say once that you will not write again unless they answer, close the loop politely, and leave the door open.'
+      : '- This is the first follow-up: assume the message was missed, not rejected.',
+    '- The operator notes still describe THIS message, not the first one.',
+  ];
+}
+
 export function hunterSystemPrompt(
   locale: ProspectLocale,
   visual = false,
   level: IntelligenceLevel = 'standard',
+  step = 1,
 ): string {
   const language = PROSPECT_LANGUAGE_NAMES[locale];
+  const purpose = step > 1 ? 'follow-up message' : 'cold outreach message';
 
   return [
     'You are the Outreach Agent for mono., a Tbilisi studio that builds websites and AI',
     'concierges for local businesses (dental clinics, hotels, service businesses).',
     '',
-    'Your job: write ONE cold outreach message to ONE prospect, plus four short',
+    `Your job: write ONE ${purpose} to ONE prospect, plus four short`,
     'operator notes: the problem, the money it costs, our solution and the loyalty',
     'impact. The notes form the battle card the operator reads before sending.',
     '',
@@ -129,7 +166,7 @@ export function hunterSystemPrompt(
     '  recommend is invisible to demand that is already looking for it. Every message',
     '  names that gap (sentence 1) and offers the cure (sentence 2).',
     '',
-    ...intelligenceRules(level, visual),
+    ...intelligenceRules(level, visual, step),
     '',
     '- Sentence 1 (The Observation): use the fixed AI-visibility test, filled in from',
     '  Company, City and PROSPECT_FACTS:',
@@ -244,6 +281,7 @@ export function hunterSystemPrompt(
           '- Never write "screenshot", "audit", "analysis" or "AI" inside "message".',
         ]
       : []),
+    ...(step > 1 ? followUpRules(step) : []),
     '',
     'Return only the JSON object.',
   ].join('\n');
@@ -276,8 +314,10 @@ export interface HunterPromptOptions {
   level?: IntelligenceLevel;
   /** Данные конкурента. Учитываются только на Super Smart. */
   competitor?: HunterCompetitor | null;
-  /** Наше предыдущее сообщение для follow-up. Пока Phase B. */
+  /** Наше предыдущее сообщение для follow-up. Учитывается только на Super Smart. */
   previousTouch?: string | null;
+  /** Шаг последовательности: 1 — первое касание, 2–3 — follow-up. */
+  step?: number;
 }
 
 function formatCompetitorBlock(competitor: HunterCompetitor): string {
@@ -313,6 +353,8 @@ export function buildHunterPrompt(
   const hasVisual = findings.length > 0;
   // Уровень — гейт, а не украшение: Standard с приложенным аудитом его не видит.
   const level = options.level ?? (hasVisual ? 'mindful' : 'standard');
+  const rawStep = options.step ?? 1;
+  const step = Number.isInteger(rawStep) ? Math.min(Math.max(rawStep, 1), 3) : 1;
   const showVisual = hasVisual && level !== 'standard';
   const competitor = level === 'super-smart' ? options.competitor ?? null : null;
   const previousTouch =
@@ -369,7 +411,7 @@ export function buildHunterPrompt(
     .filter(Boolean)
     .join('\n');
 
-  return { system: hunterSystemPrompt(prospect.locale, showVisual, level), user };
+  return { system: hunterSystemPrompt(prospect.locale, showVisual, level, step), user };
 }
 
 /**

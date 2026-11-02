@@ -1,5 +1,9 @@
 import { AgentDeadlineError, callAgentText, type AgentLlmProvider } from '@/lib/agents/llm';
-import type { OutreachVisualAudit, TelegramActionPayload } from '@/lib/agents/action-types';
+import type {
+  AgentDraft,
+  OutreachVisualAudit,
+  TelegramActionPayload,
+} from '@/lib/agents/action-types';
 import { levelAtLeast } from '@/lib/agents/intelligence';
 import type { IntelligenceLevel } from '@/lib/accounts/types';
 import * as store from '@/lib/agents/store';
@@ -18,6 +22,7 @@ import {
   validateHunterDraft,
 } from './prompt';
 import { listProspects, updateProspectFacts, updateProspectStatus } from './prospects';
+import { isFollowUpDue, MAX_OUTREACH_STEP, nextOutreachStep, outreachStepFromDedupeKey } from './sequence';
 import type { OutreachProspect } from './types';
 import { runVisualAudit } from './visual/audit';
 import type { VisualAuditFacts } from './visual/prompt';
@@ -53,6 +58,12 @@ export interface DraftBatchOptions {
   preview?: boolean;
   /** Шаг последовательности: 1 — первое касание. */
   step?: number;
+  /**
+   * Следующий шаг для уже одобренных проспектов: шаг вычисляется по истории
+   * очереди (1 → 2 → 3), а не задаётся снаружи. Так кнопка «Follow-up» не должна
+   * знать, у кого какое касание было последним.
+   */
+  followUp?: boolean;
   /**
    * Уровень интеллекта запуска. Standard — прежнее поведение; Mindful включает
    * визуальный аудит в промпт; Super Smart дополнительно разрешает конкурентов
@@ -93,6 +104,8 @@ export interface DraftBatchItem {
   prospectId: string;
   companyName: string;
   status: DraftBatchItemStatus;
+  /** Касание, к которому относится черновик. */
+  step: number;
   draftId?: string;
   /** Готовый текст «Ready to send to …» — для preview и для лога. */
   relayText?: string;
@@ -130,6 +143,12 @@ export interface DraftBatchResult {
   failed: number;
   /** Проспекты без телефона/Instagram/email: им некуда отправлять вручную. */
   skipped: number;
+  /** Follow-up: у проспекта ещё нет одобренного первого касания. */
+  awaiting: number;
+  /** Follow-up: предыдущий шаг одобрен, но задержка ещё не прошла. */
+  notDue: number;
+  /** Follow-up: финальный шаг уже одобрен, продолжать нечего. */
+  completed: number;
   /** true — пакет остановлен по дедлайну, часть проспектов не обработана. */
   partial: boolean;
   /** Причина остановки; null — пакет доработал до конца очереди/лимита. */
@@ -162,14 +181,24 @@ interface Generation {
   provider: AgentLlmProvider;
 }
 
+interface DraftContext {
+  level: IntelligenceLevel;
+  step: number;
+  previousTouch?: string | null;
+}
+
 async function generateDraft(
   prospect: OutreachProspect,
   correction: string,
-  deadlineAt?: number,
-  visual: VisualAuditFacts | null = null,
-  level: IntelligenceLevel = 'standard',
+  deadlineAt: number | undefined,
+  visual: VisualAuditFacts | null,
+  context: DraftContext,
 ): Promise<Generation> {
-  const prompt = buildHunterPrompt(prospect, correction, visual, { level });
+  const prompt = buildHunterPrompt(prospect, correction, visual, {
+    level: context.level,
+    step: context.step,
+    previousTouch: context.previousTouch ?? null,
+  });
   const result = await callAgentText({
     system: prompt.system,
     user: prompt.user,
@@ -309,9 +338,9 @@ function acceptDegraded(
  */
 async function generateValidated(
   prospect: OutreachProspect,
-  deadlineAt?: number,
-  visual: VisualAuditFacts | null = null,
-  level: IntelligenceLevel = 'standard',
+  deadlineAt: number | undefined,
+  visual: VisualAuditFacts | null,
+  context: DraftContext,
 ): Promise<
   | {
       ok: true;
@@ -324,11 +353,11 @@ async function generateValidated(
     }
   | { ok: false; errors: string[] }
 > {
-  const first = await generateDraft(prospect, '', deadlineAt, visual, level);
+  const first = await generateDraft(prospect, '', deadlineAt, visual, context);
   const firstCheck = acceptStrict(first.raw, prospect, visual);
   if (firstCheck.ok) return { ok: true, ...firstCheck.value, provider: first.provider };
 
-  const second = await generateDraft(prospect, firstCheck.errors.join('; '), deadlineAt, visual, level);
+  const second = await generateDraft(prospect, firstCheck.errors.join('; '), deadlineAt, visual, context);
   const secondCheck = acceptStrict(second.raw, prospect, visual);
   if (secondCheck.ok) return { ok: true, ...secondCheck.value, provider: second.provider };
 
@@ -364,10 +393,29 @@ async function withFacts(prospect: OutreachProspect, enrich: boolean): Promise<O
   };
 }
 
+/** Шаг из ключа `outreach:...:stepN`. `null` — ключ не нашего формата. */
+function stepFromDraft(draft: AgentDraft): number | null {
+  return outreachStepFromDedupeKey(draft.dedupeKey);
+}
+
+/** Тело предыдущего письма без служебного заголовка «Ready to send to …». */
+function bodyFromDraft(draft: AgentDraft): string {
+  const text = draft.payload?.text;
+  if (typeof text !== 'string') return '';
+  return text
+    .trim()
+    .replace(/^Ready to send to[^\n]*\n+/i, '')
+    .slice(0, 1200);
+}
+
 export async function draftBatch(options: DraftBatchOptions = {}): Promise<DraftBatchResult> {
   const limit = Math.min(Math.max(options.limit ?? 5, 1), 25);
-  const step = Math.max(1, Math.floor(options.step ?? 1));
   const level = options.level ?? 'standard';
+  const followUp = options.followUp === true;
+  if (followUp && !levelAtLeast(level, 'super-smart')) {
+    throw new Error('Follow-up доступен только на уровне Super Smart');
+  }
+  const requestedStep = Math.min(Math.max(Math.floor(options.step ?? 1), 1), MAX_OUTREACH_STEP);
   const preview = options.preview === true;
   const deadlineAt = options.deadlineAt;
   const outOfTime = (): boolean =>
@@ -393,7 +441,20 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
    * должен собрать `limit` черновиков, а не «сколько получилось из первых строк».
    */
   const poolLimit = Math.min(limit * 10, 200);
-  const prospects = await listProspects({ status: 'new', limit: poolLimit });
+  const prospects = followUp
+    ? await listProspects({ statuses: ['drafted'], limit: poolLimit })
+    : await listProspects({ status: 'new', limit: poolLimit });
+  const approvedHistory = followUp
+    ? await store.listActionDraftsForProspects(prospects.map((prospect) => prospect.id), 'approved')
+    : [];
+  const historyByProspect = new Map<string, AgentDraft[]>();
+  for (const draft of approvedHistory) {
+    if (!draft.prospectId) continue;
+    const rows = historyByProspect.get(draft.prospectId) ?? [];
+    rows.push(draft);
+    historyByProspect.set(draft.prospectId, rows);
+  }
+
   const result: DraftBatchResult = {
     items: [],
     created: 0,
@@ -401,6 +462,9 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
     preview: 0,
     failed: 0,
     skipped: 0,
+    awaiting: 0,
+    notDue: 0,
+    completed: 0,
     partial: false,
     stoppedReason: null,
     ...(visualEnabled ? { visual: visualStats } : {}),
@@ -423,7 +487,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
       break;
     }
 
-    const prospect = await withFacts(initial, options.enrich === true);
+    const prospect = followUp ? initial : await withFacts(initial, options.enrich === true);
 
     // Обогащение ходит в сеть: после него дедлайн мог уже наступить. Не начинаем
     // модельный вызов, который всё равно не успеет, и не помечаем проспекта
@@ -434,18 +498,63 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
       break;
     }
 
+    /**
+     * Шаг. Для follow-up он не задаётся снаружи, а вычисляется по последнему
+     * одобренному касанию: так один запуск честно двигает каждого проспекта на
+     * его собственный следующий шаг и не пишет второй follow-up тому, кто ещё не
+     * получил первый.
+     */
+    let step = requestedStep;
+    let previousTouch: string | null = null;
+    let previousVisual: OutreachVisualAudit | null = null;
+
+    if (followUp) {
+      const approved = (historyByProspect.get(prospect.id) ?? [])
+        .map((draft) => ({ draft, step: stepFromDraft(draft) }))
+        .filter((row): row is { draft: AgentDraft; step: number } => row.step !== null)
+        .sort((left, right) => right.step - left.step);
+
+      const latest = approved[0];
+      if (!latest) {
+        result.awaiting += 1;
+        continue;
+      }
+
+      const next = nextOutreachStep(latest.step);
+      if (!next) {
+        // Финальный шаг уже одобрен: писать больше нечего, но проспект не ошибка.
+        result.completed += 1;
+        continue;
+      }
+
+      if (!isFollowUpDue(latest.draft.executedAt, next)) {
+        result.notDue += 1;
+        continue;
+      }
+
+      step = next;
+      previousTouch = bodyFromDraft(latest.draft) || null;
+      previousVisual =
+        latest.draft.payload.kind === 'send_telegram'
+          ? latest.draft.payload.battleCard?.visualAudit ?? null
+          : null;
+    }
+
     const dedupeKey = outreachDedupeKey(prospect, step);
 
     if (!hasOutreachContact(prospect)) {
       // Помечаем, чтобы следующая пачка не начиналась с тех же пустых строк.
-      // Если контакт появится позже, строку можно вернуть в `new` вручную.
-      try {
-        await updateProspectStatus(prospect.id, 'skipped');
-      } catch (error) {
-        console.warn(
-          '[outreach/hunter] skip status update failed:',
-          error instanceof Error ? error.message.slice(0, 200) : error,
-        );
+      // Follow-up не трогает статус: проспект уже `drafted`, и повторный
+      // follow-up невозможен без нового одобрения.
+      if (!followUp) {
+        try {
+          await updateProspectStatus(prospect.id, 'skipped');
+        } catch (error) {
+          console.warn(
+            '[outreach/hunter] skip status update failed:',
+            error instanceof Error ? error.message.slice(0, 200) : error,
+          );
+        }
       }
       result.skipped += 1;
       continue;
@@ -458,6 +567,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
           prospectId: prospect.id,
           companyName: prospect.companyName,
           status: 'existing',
+          step,
           draftId: existing.id,
         });
         result.existing += 1;
@@ -473,10 +583,13 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
        * опереться. Ошибка аудита не прерывает черновик — он просто пишется по
        * фактам сайта, как до этой возможности.
        */
-      let visualFacts: VisualAuditFacts | null = null;
-      let visualAudit: OutreachVisualAudit | null = null;
+      let visualFacts: VisualAuditFacts | null =
+        previousVisual && previousVisual.findings.length > 0
+          ? { findings: previousVisual.findings, signals: previousVisual.signals }
+          : null;
+      let visualAudit: OutreachVisualAudit | null = previousVisual;
 
-      if (visualRemaining > 0 && !outOfTime() && prospect.website.trim()) {
+      if (!followUp && visualRemaining > 0 && !outOfTime() && prospect.website.trim()) {
         visualRemaining -= 1;
         visualStats.attempted += 1;
 
@@ -489,7 +602,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
         if (outcome.error) visualStats.failed += 1;
       }
 
-      const visualSummary = visualAudit
+      const visualSummary = visualAudit && !followUp
         ? {
             captured: Boolean(visualAudit.desktop || visualAudit.mobile),
             findings: visualAudit.findings.length,
@@ -497,12 +610,17 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
           }
         : undefined;
 
-      const generated = await generateValidated(prospect, deadlineAt, visualFacts, level);
+      const generated = await generateValidated(prospect, deadlineAt, visualFacts, {
+        level,
+        step,
+        previousTouch,
+      });
       if (!generated.ok) {
         result.items.push({
           prospectId: prospect.id,
           companyName: prospect.companyName,
           status: 'failed',
+          step,
           error: `Валидатор: ${generated.errors.join('; ')}`,
         });
         result.failed += 1;
@@ -530,6 +648,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
           prospectId: prospect.id,
           companyName: prospect.companyName,
           status: 'preview',
+          step,
           relayText,
           provider: generated.provider,
           ...(visualSummary ? { visual: visualSummary } : {}),
@@ -553,7 +672,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
       );
 
       try {
-        await updateProspectStatus(prospect.id, 'drafted');
+        if (!followUp) await updateProspectStatus(prospect.id, 'drafted');
       } catch (error) {
         console.warn(
           '[outreach/hunter] status update failed:',
@@ -565,6 +684,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
         prospectId: prospect.id,
         companyName: prospect.companyName,
         status: 'created',
+        step,
         draftId: draft.id,
         relayText,
         provider: generated.provider,
@@ -585,6 +705,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
         prospectId: prospect.id,
         companyName: prospect.companyName,
         status: 'failed',
+        step,
         error: error instanceof Error ? error.message.slice(0, 300) : 'неизвестная ошибка',
       });
       result.failed += 1;

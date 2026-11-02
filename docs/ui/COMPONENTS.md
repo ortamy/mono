@@ -948,6 +948,24 @@ Telegram — не шаг: отдельной интеграции нет, под
 `tests/knowledge-health.test.mts`, копирайт — `lib/dashboard-i18n.ts`
 (`knowledge`), оба языка обязательны.
 
+### 5.3 IntelligenceArtifacts — `components/dashboard/intelligence-artifacts.tsx`
+
+**stable · client.** Материалы анализа в карточке уровня интеллекта: наблюдения
+визуального аудита сайта и конкурентные заметки. Данные читает
+`GET /api/dashboard/intelligence`; аккаунт берётся из сессии, поэтому `accountId`
+в запросе не передаётся. Сервер сам вырезает закрытый уровень: компонент рисует
+`locked` и пустоту, но не решает, что можно показывать.
+
+```tsx
+<IntelligenceArtifacts />
+```
+
+Правило доступа — `featureUnlocked`: аудит с Mindful, конкуренты с Super Smart.
+Скриншоты в кабинет не уходят — только проверяемые наблюдения. Пустая таблица
+071 показывается честным «материалы станут доступны», а не пустым блоком.
+Копирайт — `lib/dashboard-i18n.ts` (`settings.intelligence*`), оба языка
+обязательны; серверная часть — `lib/intelligence/artifacts.ts`.
+
 ## 6. Брендовые исключения
 
 | Компонент | Путь | Почему исключение |

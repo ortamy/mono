@@ -53,6 +53,8 @@ export interface OutreachRunOptions {
   limit: number;
   enrich: boolean;
   step: number;
+  /** Следующий шаг для уже одобренных проспектов (1 → 2 → 3). */
+  followUp: boolean;
   /** Глубина разбора: Standard / Mindful / Super Smart. */
   level: IntelligenceLevel;
   /** Снимать ли сайты скриншотами и смотреть их vision-моделью. */
@@ -75,6 +77,13 @@ export interface OutreachRunStats {
   limit: number;
   enrich: boolean;
   step: number;
+  followUp: boolean;
+  /** Follow-up: у скольких проспектов ещё нет одобренного первого касания. */
+  awaiting: number;
+  /** Follow-up: предыдущий шаг одобрен, но задержка не прошла. */
+  notDue: number;
+  /** Follow-up: финальный шаг уже одобрен. */
+  completed: number;
   level: IntelligenceLevel;
   draftIds: string[];
   visual: {
@@ -146,7 +155,15 @@ export function readOutreachRunOptions(): OutreachRunOptions {
       ? 'mindful'
       : DEFAULT_OUTREACH_LEVEL;
 
-  return { limit, enrich, step: 1, level, visual: visual && level !== 'standard', visualLimit };
+  return {
+    limit,
+    enrich,
+    step: 1,
+    followUp: false,
+    level,
+    visual: visual && level !== 'standard',
+    visualLimit,
+  };
 }
 
 function safeName(value: string): string {
@@ -199,8 +216,14 @@ export function formatOutreachSummary(
     `- Уже было в очереди: ${result.existing}`,
     `- Пропущено без контакта: ${result.skipped}`,
     `- Ошибок: ${result.failed}`,
-    `- Лимит: ${options.limit} · Enrich: ${options.enrich ? 'да' : 'нет'} · Шаг: ${options.step} · Уровень: ${levelLabel(options.level)}`,
+    `- Лимит: ${options.limit} · Enrich: ${options.enrich ? 'да' : 'нет'} · Шаг: ${options.followUp ? 'следующий' : options.step} · Уровень: ${levelLabel(options.level)}`,
   ];
+
+  if (options.followUp) {
+    lines.push(
+      `- Follow-up: ждут первого одобрения ${result.awaiting} · ещё не по сроку ${result.notDue} · финал уже одобрен ${result.completed}`,
+    );
+  }
 
   if (options.visual) {
     const visual = result.visual;
@@ -227,10 +250,17 @@ export function formatOutreachSummary(
           ? ` · аудит: ${item.visual.findings} набл.`
           : ' · аудит без наблюдений'
         : '';
-      lines.push(`- «${safeName(item.companyName)}» — ${statusLabel(item)}${visual}${draft}`);
+      lines.push(`- «${safeName(item.companyName)}» — шаг ${item.step}: ${statusLabel(item)}${visual}${draft}`);
     }
   } else if (!result.partial) {
-    if (result.skipped > 0) {
+    if (options.followUp) {
+      lines.push(
+        '',
+        result.notDue > 0
+          ? 'Follow-up пока не по сроку: задержка после одобренного шага ещё не прошла. Вернитесь позже.'
+          : 'Нет проспектов с одобренным предыдущим шагом. Сначала одобрите первое касание в «Очереди действий».',
+      );
+    } else if (result.skipped > 0) {
       lines.push(
         '',
         'Найденные проспекты пропущены: у них нет телефона, Instagram или email. Проверьте базу через `npm run outreach:import` или добавьте контакты вручную.',
@@ -256,13 +286,22 @@ export function formatOutreachSummary(
 export async function runOutreachAgent(input: {
   agentId: string;
   deadlineAt: number;
+  /** Следующий шаг для уже одобренных проспектов вместо первого касания. */
+  followUp?: boolean;
 }): Promise<OutreachRunResult> {
-  const options = readOutreachRunOptions();
+  const options: OutreachRunOptions = {
+    ...readOutreachRunOptions(),
+    followUp: input.followUp === true,
+  };
+  if (options.followUp && options.level !== 'super-smart') {
+    throw new Error('Follow-up доступен только на уровне Super Smart: задайте OUTREACH_LEVEL=super-smart');
+  }
   const result = await draftBatch({
     agentId: input.agentId,
     limit: options.limit,
     enrich: options.enrich,
     step: options.step,
+    followUp: options.followUp,
     preview: false,
     deadlineAt: input.deadlineAt,
     level: options.level,
@@ -285,6 +324,10 @@ export async function runOutreachAgent(input: {
       limit: options.limit,
       enrich: options.enrich,
       step: options.step,
+      followUp: options.followUp,
+      awaiting: result.awaiting,
+      notDue: result.notDue,
+      completed: result.completed,
       level: options.level,
       draftIds: result.items
         .map((item) => item.draftId)

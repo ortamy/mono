@@ -168,12 +168,15 @@ function publicAccount(account: StoredAccount): Account {
     role: rest.role === 'admin' ? 'admin' : 'user',
     // Миграция 054: пустой сегмент — не ошибка, а «выведи из тарифа».
     dashboardTier: dashboardTierOf(rest.dashboardTier, rest.plan),
-    // Миграция 069: явная настройка важнее сегмента. Срока действия нет:
-    // уровень выдают вручную и бессрочно (Phase A).
+    // Миграция 069: явная настройка важнее сегмента. Миграция 071: истёкший
+    // аддон уступает сегменту, но остаётся в админке как «что было выдано».
     intelligenceLevel: intelligenceLevelOf(
       rest.intelligenceLevelPurchased ?? rest.intelligenceLevel,
       dashboardTierOf(rest.dashboardTier, rest.plan),
+      rest.intelligenceExpiresAt,
     ),
+    intelligenceExpiresAt:
+      typeof rest.intelligenceExpiresAt === 'string' ? rest.intelligenceExpiresAt : null,
     // Сырое значение отдаём только валидным: битая строка из файлового стора
     // не должна доезжать до админской ручки как «уровень».
     intelligenceLevelPurchased: isIntelligenceLevel(rest.intelligenceLevelPurchased)
@@ -229,10 +232,12 @@ function adminRowOf(account: StoredAccount, dialogsUsed: number): AdminAccountRo
     intelligenceLevel: intelligenceLevelOf(
       account.intelligenceLevelPurchased ?? account.intelligenceLevel,
       dashboardTierOf(account.dashboardTier, account.plan),
+      account.intelligenceExpiresAt,
     ),
     intelligenceLevelPurchased: isIntelligenceLevel(account.intelligenceLevelPurchased)
       ? account.intelligenceLevelPurchased
       : null,
+    intelligenceExpiresAt: account.intelligenceExpiresAt ?? null,
     dialogsUsed,
     dialogLimit: FREE_DIALOGS,
     status,
@@ -341,6 +346,12 @@ interface SupabaseAccountRow {
    * деплой не должен требовать выполнения миграции.
    */
   intelligence_level?: string | null;
+  /**
+   * Миграция 071. Срок действия аддона. Пусто — бессрочно. Необязательное
+   * поле: код читает его, но запись идёт отдельной ручкой, поэтому деплой не
+   * требует выполненной миграции.
+   */
+  intelligence_expires_at?: string | null;
   created_at: string;
   onboarding: unknown;
   widget_enabled: boolean | null;
@@ -395,6 +406,7 @@ function accountFromSupabase(row: SupabaseAccountRow): StoredAccount {
     intelligenceLevelPurchased: isIntelligenceLevel(row.intelligence_level)
       ? row.intelligence_level
       : null,
+    intelligenceExpiresAt: row.intelligence_expires_at ?? null,
     createdAt: row.created_at,
     onboarding: normalizeOnboarding(row.onboarding, { clinicName, knowledge }),
     widgetEnabled: row.widget_enabled !== false,
@@ -1039,13 +1051,19 @@ export async function setDashboardTier(accountId: string, tier: DashboardTier): 
  * возвращает уровень, выведенный из сегмента. Колонка появилась миграцией 069;
  * без неё функция честно отвечает 503, а не молча врёт.
  *
- * Срока действия нет: Phase A выдаёт уровень вручную и бессрочно.
+ * Срока действия в Phase A не было; Phase B добавила его отдельной колонкой
+ * (миграция 071). `expiresAt = null` — бессрочно; `level = null` снимает и
+ * уровень, и срок.
  */
 export async function setIntelligenceLevel(
   accountId: string,
   level: IntelligenceLevel | null,
+  expiresAt: string | null = null,
 ): Promise<Account> {
-  const patch = { intelligence_level: level };
+  const patch = {
+    intelligence_level: level,
+    intelligence_expires_at: level === null ? null : expiresAt,
+  };
 
   if (await useSupabase()) {
     const { data, error } = await supabaseClientOrThrow()
@@ -1056,8 +1074,8 @@ export async function setIntelligenceLevel(
       .maybeSingle();
 
     if (error) {
-      if (/intelligence_level|column .* does not exist|schema cache/i.test(error.message)) {
-        throw new AccountError('Уровень интеллекта недоступен: примените миграцию 069', 503);
+      if (/intelligence_(level|expires_at)|column .* does not exist|schema cache/i.test(error.message)) {
+        throw new AccountError('Уровень интеллекта недоступен: примените миграции 069 и 071', 503);
       }
       throw new AccountError('Не удалось обновить уровень интеллекта', 500);
     }
@@ -1070,11 +1088,13 @@ export async function setIntelligenceLevel(
     const account = store.accounts.find((item) => item.id === accountId);
     if (!account) throw new AccountError('Аккаунт не найден', 404);
     account.intelligenceLevelPurchased = level;
+    account.intelligenceExpiresAt = level === null ? null : expiresAt;
     // Действующий уровень пересчитает `publicAccount`; здесь дублируем, чтобы
     // запись в файловом сторе читалась одинаково старым и новым кодом.
     account.intelligenceLevel = intelligenceLevelOf(
       level,
       dashboardTierOf(account.dashboardTier, account.plan),
+      account.intelligenceExpiresAt,
     );
     return publicAccount(account);
   });

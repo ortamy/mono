@@ -39,6 +39,12 @@ export interface VisualAuditInput {
   prospect: OutreachProspect;
   step: number;
   deadlineAt?: number;
+  /**
+   * Сохранять ли скриншоты в Storage. Клиентский аудит Phase B их не хранит:
+   * наружу уходят только наблюдения, а внутренний бакет `outreach-shots` —
+   * не место для картинок клиента.
+   */
+  persistShots?: boolean;
 }
 
 function clipError(message: string): string {
@@ -51,6 +57,7 @@ function dataUrl(buffer: Buffer): string {
 
 export async function runVisualAudit(input: VisualAuditInput): Promise<VisualAuditOutcome> {
   const { prospect, step, deadlineAt } = input;
+  const persistShots = input.persistShots !== false;
 
   if (!prospect.website.trim()) {
     return { audit: null, facts: null, error: null };
@@ -145,10 +152,14 @@ export async function runVisualAudit(input: VisualAuditInput): Promise<VisualAud
   }
 
   // --- 3. Storage -----------------------------------------------------------
-  const desktop = await saveShot(prospect.id, step, 'desktop', capture.desktop);
-  const mobile = capture.mobile ? await saveShot(prospect.id, step, 'mobile', capture.mobile) : null;
+  // Клиентский аудит не пишет в внутренний бакет: наблюдения уходят в
+  // `account_intelligence`, а скриншоты остаются внутренним инструментом аутрича.
+  const desktop = persistShots ? await saveShot(prospect.id, step, 'desktop', capture.desktop) : null;
+  const mobile = persistShots && capture.mobile
+    ? await saveShot(prospect.id, step, 'mobile', capture.mobile)
+    : null;
 
-  if (!desktop && !mobile && !fileUploadDisabled()) {
+  if (persistShots && !desktop && !mobile && !fileUploadDisabled()) {
     error = clipError(`${error ? `${error}; ` : ''}скриншоты не сохранены`);
   }
 

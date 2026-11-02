@@ -280,6 +280,8 @@ export interface AdminMessages {
     clientFallback: string;
     agentFallback: string;
     types: Record<ActionType, string>;
+    /** Метка шага follow-up в карточке: первое касание не подписываем. */
+    followUpStep: (step: number) => string;
     created: (when: string) => string;
     pendingCount: (count: number) => string;
     /**
@@ -807,6 +809,10 @@ export interface AdminMessages {
     /** Сводка запуска аутрич-пакета (карточка Outreach Agent). */
     outreach: {
       notice: (created: number, skipped: number, failed: number) => string;
+      /** Сводка запуска следующего шага: он не создаёт первое касание. */
+      followUpNotice: (created: number, awaiting: number, notDue: number, completed: number) => string;
+      followUpButton: string;
+      followUpHint: string;
       openQueue: string;
     };
     resultTitle: string;
@@ -1807,6 +1813,7 @@ const ru: AdminMessages = {
       send_email: 'Email',
       save_knowledge: 'База знаний',
     },
+    followUpStep: (step) => (step === 2 ? 'Follow-up 1' : 'Follow-up 2'),
     created: (when) => `создано ${when}`,
     pendingCount: (count) => `В ожидании: ${count}`,
     approveSuccess: 'Одобрено.',
@@ -2434,6 +2441,10 @@ const ru: AdminMessages = {
     outreach: {
       notice: (created, skipped, failed) =>
         `Черновиков создано: ${created}, пропущено: ${skipped}, ошибок: ${failed}.`,
+      followUpNotice: (created, awaiting, notDue, completed) =>
+        `Follow-up: создано ${created}. Ждут первого одобрения: ${awaiting}, ещё не по сроку: ${notDue}, финал уже одобрен: ${completed}.`,
+      followUpButton: 'Follow-up',
+      followUpHint: 'Следующий шаг для уже одобренных проспектов. Нужен уровень Super Smart.',
       openQueue: 'Открыть очередь',
     },
     resultTitle: 'Отчёт агента',
@@ -3527,6 +3538,7 @@ const en: AdminMessages = {
       send_email: 'Email',
       save_knowledge: 'Knowledge base',
     },
+    followUpStep: (step) => (step === 2 ? 'Follow-up 1' : 'Follow-up 2'),
     created: (when) => `created ${when}`,
     pendingCount: (count) => `Pending: ${count}`,
     approveSuccess: 'Approved.',
@@ -4132,6 +4144,10 @@ const en: AdminMessages = {
     outreach: {
       notice: (created, skipped, failed) =>
         `Drafts created: ${created}, skipped: ${skipped}, errors: ${failed}.`,
+      followUpNotice: (created, awaiting, notDue, completed) =>
+        `Follow-up: ${created} created. Awaiting first approval: ${awaiting}, not due yet: ${notDue}, sequence complete: ${completed}.`,
+      followUpButton: 'Follow-up',
+      followUpHint: 'Next step for already approved prospects. Requires Super Smart.',
       openQueue: 'Open queue',
     },
     resultTitle: 'Agent report',

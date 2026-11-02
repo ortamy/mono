@@ -201,7 +201,8 @@ insert into public.applied_migrations (version, name) values
   ('067', '067_more_agent_stubs'),
   ('068', '068_client_hr_hunter'),
   ('069', '069_agent_intelligence'),
-  ('070', '070_client_aeo_agents')
+  ('070', '070_client_aeo_agents'),
+  ('071', '071_intelligence_addon_lifecycle')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

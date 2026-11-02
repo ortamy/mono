@@ -5,6 +5,7 @@ import { AtSign, Check, Copy, Globe, Inbox, Loader2, Mail, Phone, RefreshCw, Sen
 
 import { decideAdminAction, fetchAdminActionQueue } from '@/lib/admin/client';
 import type { AgentDraft, OutreachChannel } from '@/lib/agents/action-types';
+import { outreachStepFromDedupeKey } from '@/lib/outreach/sequence';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 import { Card } from './ui';
@@ -269,6 +270,9 @@ export function ActionQueue({ active }: { active: boolean }) {
             const battleCard =
               action.payload.kind === 'send_telegram' ? action.payload.battleCard : undefined;
             const copied = copiedId === action.id;
+            // Шаг читаем из ключа идемпотентности: отдельного поля в очереди нет,
+            // а ключ уже различает касания (`:step2`).
+            const step = outreachStepFromDedupeKey(action.dedupeKey);
             // Оператор копирует тело без служебного заголовка «Ready to send to …»;
             // старые черновики и действия жизненного цикла отдают весь текст.
             const draftText = battleCard?.draftBody ?? action.payload.text;
@@ -327,6 +331,11 @@ export function ActionQueue({ active }: { active: boolean }) {
                     <span className="inline-flex shrink-0 items-center rounded-full border border-agentos-line bg-agentos-soft px-2.5 py-1 text-[10.5px] font-medium text-agentos-muted">
                       {t.actionQueue.types[action.actionType]}
                     </span>
+                    {step !== null && step > 1 && (
+                      <span className="inline-flex shrink-0 items-center rounded-full border border-agentos-line bg-agentos-bg px-2.5 py-1 text-[10.5px] font-medium text-agentos-graphite">
+                        {t.actionQueue.followUpStep(step)}
+                      </span>
+                    )}
                   </div>
 
                   {battleCard && battleCard.targetSocials.length > 0 && (

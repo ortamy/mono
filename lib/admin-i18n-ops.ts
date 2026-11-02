@@ -131,10 +131,31 @@ export interface AdminOpsMessages {
     knowledgeYes: string;
     knowledgeNo: string;
     intelligenceLabel: string;
+    intelligenceUntilLabel: string;
     intelligenceAuto: string;
     intelligenceSaved: string;
     intelligenceFailed: string;
     intelligenceHint: string;
+    /** Артефакты уровня: аудит сайта и конкурентные заметки. */
+    artifacts: {
+      title: string;
+      audit: string;
+      auditing: string;
+      noAudit: string;
+      findings: string;
+      signals: string;
+      unavailable: string;
+      locked: string;
+      error: string;
+      competitors: string;
+      name: string;
+      website: string;
+      finding: string;
+      add: string;
+      remove: string;
+      limit: string;
+      empty: string;
+    };
     dialogsLabel: string;
     createdLabel: string;
     periodInfo: (until: string) => string;
@@ -286,10 +307,31 @@ export const ADMIN_OPS_RU: AdminOpsMessages = {
     knowledgeYes: 'загружена',
     knowledgeNo: 'нет',
     intelligenceLabel: 'Уровень интеллекта',
+    intelligenceUntilLabel: 'Действует до',
     intelligenceAuto: 'Из сегмента',
     intelligenceSaved: 'Уровень обновлён',
     intelligenceFailed: 'Не удалось изменить уровень',
-    intelligenceHint: 'Глубина анализа. Тариф и срок подписки не меняются.',
+    intelligenceHint:
+      'Глубина анализа. Тариф и срок подписки не меняются. Пустая дата — бессрочно; после срока действует уровень сегмента.',
+    artifacts: {
+      title: 'Материалы уровня',
+      audit: 'Аудит',
+      auditing: 'Снимаем…',
+      noAudit: 'Аудита ещё нет',
+      findings: 'Наблюдения',
+      signals: 'Сигналы',
+      unavailable: 'Таблица артефактов не создана — примените миграцию 071.',
+      locked: 'Аудит откроется клиенту с уровня Mindful.',
+      error: 'Не удалось загрузить материалы',
+      competitors: 'Конкуренты',
+      name: 'Название',
+      website: 'Сайт',
+      finding: 'Наблюдение',
+      add: 'Добавить',
+      remove: 'Удалить',
+      limit: 'До шести заметок.',
+      empty: 'Заметок пока нет.',
+    },
     dialogsLabel: 'Диалоги',
     createdLabel: 'Регистрация',
     periodInfo: (until) => `Оплачено до ${until}`,
@@ -439,10 +481,31 @@ export const ADMIN_OPS_EN: AdminOpsMessages = {
     knowledgeYes: 'loaded',
     knowledgeNo: 'none',
     intelligenceLabel: 'Intelligence level',
+    intelligenceUntilLabel: 'Active until',
     intelligenceAuto: 'From segment',
     intelligenceSaved: 'Level updated',
     intelligenceFailed: 'Could not change the level',
-    intelligenceHint: 'Analysis depth. The plan and its term do not change.',
+    intelligenceHint:
+      'Analysis depth. The plan and its term do not change. An empty date means no expiry; after it, the segment level applies.',
+    artifacts: {
+      title: 'Level materials',
+      audit: 'Audit',
+      auditing: 'Capturing…',
+      noAudit: 'No audit yet',
+      findings: 'Findings',
+      signals: 'Signals',
+      unavailable: 'The artifacts table is missing — apply migration 071.',
+      locked: 'The audit becomes visible at the Mindful level.',
+      error: 'Could not load materials',
+      competitors: 'Competitors',
+      name: 'Name',
+      website: 'Website',
+      finding: 'Finding',
+      add: 'Add',
+      remove: 'Remove',
+      limit: 'Up to six notes.',
+      empty: 'No notes yet.',
+    },
     dialogsLabel: 'Dialogs',
     createdLabel: 'Registered',
     periodInfo: (until) => `Paid until ${until}`,

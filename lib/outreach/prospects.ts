@@ -233,6 +233,13 @@ function writeFileProspects(prospects: OutreachProspect[]): void {
 
 export interface ListProspectsOptions {
   status?: ProspectStatus;
+  /**
+   * Несколько статусов сразу — для follow-up: первый шаг уже отправлен, поэтому
+   * проспект `drafted`, а не `new`. Пустой массив означает «ничего не читать», а
+   * не «любой статус»: иначе случайная ошибка вызывающей стороны вернула бы всю
+   * базу и пакет написал бы повторно всем.
+   */
+  statuses?: ProspectStatus[];
   campaign?: string;
   limit?: number;
 }
@@ -240,6 +247,8 @@ export interface ListProspectsOptions {
 /** Проспекты в порядке импорта (старые сверху): пакет черновиков идёт с начала. */
 export async function listProspects(options: ListProspectsOptions = {}): Promise<OutreachProspect[]> {
   const limit = Math.min(Math.max(options.limit ?? DEFAULT_READ_LIMIT, 1), 500);
+  const statuses = options.statuses ?? (options.status ? [options.status] : undefined);
+  if (statuses && statuses.length === 0) return [];
 
   if (await isSupabaseReady()) {
     const client = serviceClient();
@@ -249,7 +258,7 @@ export async function listProspects(options: ListProspectsOptions = {}): Promise
       .select('*')
       .order('created_at', { ascending: true })
       .limit(limit);
-    if (options.status) query = query.eq('status', options.status);
+    if (statuses) query = query.in('status', statuses);
     if (options.campaign) query = query.eq('campaign', options.campaign);
     const { data, error } = await query;
     if (error) throw new Error(`outreach prospects read failed: ${error.message}`);
@@ -257,7 +266,7 @@ export async function listProspects(options: ListProspectsOptions = {}): Promise
   }
 
   return readFileProspects()
-    .filter((prospect) => !options.status || prospect.status === options.status)
+    .filter((prospect) => !statuses || statuses.includes(prospect.status))
     .filter((prospect) => !options.campaign || prospect.campaign === options.campaign)
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
     .slice(0, limit);

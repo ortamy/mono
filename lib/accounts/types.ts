@@ -109,21 +109,39 @@ export function defaultIntelligenceLevelFor(tier: DashboardTier): IntelligenceLe
 }
 
 /**
+ * Срок действия аддона истёк? `false` — срока нет или он ещё впереди.
+ *
+ * Битая дата считается истёкшей: платный уровень без валидного срока не должен
+ * оставаться включённым навсегда из-за опечатки в админке. Пустая строка и
+ * `null` — это «бессрочно», а не ошибка.
+ */
+export function intelligenceExpired(expiresAt: unknown, now: number = Date.now()): boolean {
+  if (typeof expiresAt !== 'string' || !expiresAt.trim()) return false;
+  const parsed = Date.parse(expiresAt);
+  if (Number.isNaN(parsed)) return true;
+  return parsed <= now;
+}
+
+/**
  * Действующий уровень интеллекта: явная настройка важнее сегмента.
  *
  * Порядок:
- *   1. явная колонка валидна → она;
+ *   1. явная колонка валидна и срок не истёк → она;
  *   2. иначе уровень по сегменту (`defaultIntelligenceLevelFor`).
  *
- * Срока действия нет намеренно: в Phase A админ выдаёт уровень вручную и
- * бессрочно. Когда появится платный SKU с продлением, срок добавится отдельной
- * миграцией вместе с биллингом, а не «на всякий случай» сейчас.
+ * Phase B добавила срок (`intelligence_expires_at`, миграция 071): аддон можно
+ * выдать на месяц и не помнить о продлении. Истёкший аддон не стирает колонку —
+ * история остаётся, а действует снова сегмент. Явный уровень без срока
+ * (Enterprise, ручное «бессрочно») работает как раньше.
  */
 export function intelligenceLevelOf(
   stored: unknown,
   tier: DashboardTier,
+  expiresAt?: unknown,
+  now: number = Date.now(),
 ): IntelligenceLevel {
   if (!isIntelligenceLevel(stored)) return defaultIntelligenceLevelFor(tier);
+  if (intelligenceExpired(expiresAt, now)) return defaultIntelligenceLevelFor(tier);
   return stored;
 }
 
@@ -168,10 +186,16 @@ export interface Account {
   dashboardTier?: DashboardTier;
   /**
    * Действующий уровень интеллекта (миграция 069). Резолвится `publicAccount`:
-   * явная настройка важнее сегмента, срока действия нет — админ выдаёт уровень
-   * вручную и бессрочно. `undefined` у старых записей — читается как Standard.
+   * явная настройка важнее сегмента, но истёкший аддон (071) уступает сегменту.
+   * `undefined` у старых записей — читается как Standard.
    */
   intelligenceLevel?: IntelligenceLevel;
+  /**
+   * Срок действия аддона (миграция 071). `null`/`undefined` — бессрочно или
+   * срока нет. Истёкший срок не стирает `intelligenceLevelPurchased`: админка
+   * видит, что было выдано, а кабинет — что действует сейчас.
+   */
+  intelligenceExpiresAt?: string | null;
   /**
    * Явно выставленный уровень из колонки, без резолва. Нужен админке, чтобы
    * показать «что задано» отдельно от «что сейчас действует». `null` — не задан,

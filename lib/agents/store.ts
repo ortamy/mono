@@ -2358,6 +2358,45 @@ export async function listActionDrafts(
     .slice(0, safeLimit);
 }
 
+/**
+ * Черновики нескольких проспектов сразу — для follow-up.
+ *
+ * Пакету нужно понять, какой шаг уже одобрен у каждого проспекта, и не делать
+ * по одному запросу на шаг. `in` по `prospect_id` дешевле трёх `findActionDraftByDedupe`
+ * на строку и не зависит от формата ключа: ключ остаётся источником истины для
+ * дедупликации, а история читается по внешнему ключу.
+ */
+export async function listActionDraftsForProspects(
+  prospectIds: string[],
+  status?: ActionStatus,
+): Promise<AgentDraft[]> {
+  const ids = Array.from(new Set(prospectIds.filter(Boolean))).slice(0, 200);
+  if (ids.length === 0) return [];
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+    let query = client
+      .from('action_queue')
+      .select('*')
+      .in('prospect_id', ids)
+      .order('created_at', { ascending: false })
+      .limit(ACTION_QUEUE_READ_LIMIT);
+    if (status) query = query.eq('status', status);
+    const { data, error } = await query;
+    if (error) throw new Error(`action queue read failed: ${error.message}`);
+    return ((data || []) as ActionQueueRow[])
+      .map(mapActionDraftRow)
+      .filter((draft): draft is AgentDraft => draft !== null);
+  }
+
+  return readJsonArray<AgentDraft>(ACTION_QUEUE_FILE)
+    .filter(isFileActionDraft)
+    .filter((draft) => draft.prospectId !== null && ids.includes(draft.prospectId))
+    .filter((draft) => !status || draft.status === status)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
 export async function getActionDraft(id: string): Promise<AgentDraft | null> {
   if (await isSupabaseReady()) {
     const client = serviceClient();

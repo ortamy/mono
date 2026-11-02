@@ -27,7 +27,25 @@ export const dynamic = 'force-dynamic';
 const schema = z.object({
   accountId: z.string().uuid('Некорректный id аккаунта'),
   level: z.enum(['standard', 'mindful', 'super-smart']).nullable(),
+  /**
+   * `YYYY-MM-DD` (действует до конца дня, UTC) или ISO-дата. `null` — снять
+   * срок, `undefined` — не менять (при смене уровня сохраняем прежний срок).
+   */
+  expiresAt: z.string().trim().max(40).nullable().optional(),
 });
+
+/** Дата из админки → ISO на конце дня. Ошибка — 400, а не молчаливый сброс. */
+function normalizeExpiry(raw: string | null | undefined): { ok: true; value: string | null } | { ok: false } {
+  if (raw === null) return { ok: true, value: null };
+  if (raw === undefined) return { ok: true, value: null };
+  const value = raw.trim();
+  if (!value) return { ok: true, value: null };
+
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const parsed = Date.parse(dateOnly ? `${value}T23:59:59.999Z` : value);
+  if (Number.isNaN(parsed)) return { ok: false };
+  return { ok: true, value: new Date(parsed).toISOString() };
+}
 
 export async function POST(request: NextRequest) {
   const actor = adminRequestLogin(request);
@@ -52,6 +70,13 @@ export async function POST(request: NextRequest) {
 
   const { accountId } = parsed.data;
   const level = parsed.data.level;
+  const expiry = normalizeExpiry(parsed.data.expiresAt);
+  if (!expiry.ok) {
+    return NextResponse.json(
+      { ok: false, error: 'Срок действия должен быть датой YYYY-MM-DD или ISO' },
+      { status: 400 },
+    );
+  }
 
   try {
     const before = await accountById(accountId);
@@ -59,7 +84,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Аккаунт не найден' }, { status: 404 });
     }
 
-    const updated = await setIntelligenceLevel(accountId, level);
+    // Явный `null` — снять срок; отсутствие поля — сохранить прежний. Сброс
+    // уровня всегда обнуляет и срок: аддона больше нет.
+    const expiresAt =
+      level === null
+        ? null
+        : parsed.data.expiresAt === undefined
+          ? before.intelligenceExpiresAt ?? null
+          : expiry.value;
+
+    const updated = await setIntelligenceLevel(accountId, level, expiresAt);
 
     await logAdminAction({
       actor,
@@ -69,6 +103,8 @@ export async function POST(request: NextRequest) {
       details: {
         from: before.intelligenceLevelPurchased ?? null,
         to: level,
+        expiresFrom: before.intelligenceExpiresAt ?? null,
+        expiresTo: expiresAt,
       },
     });
 
@@ -78,6 +114,7 @@ export async function POST(request: NextRequest) {
         id: updated.id,
         intelligenceLevel: updated.intelligenceLevel,
         intelligenceLevelPurchased: updated.intelligenceLevelPurchased ?? null,
+        intelligenceExpiresAt: updated.intelligenceExpiresAt ?? null,
       },
     });
     response.headers.set('cache-control', 'no-store');

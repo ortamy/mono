@@ -11,6 +11,8 @@ import { regenerateApiKey, saveAccount, signOut } from '@/lib/accounts/browser';
 import { FREE_DIALOGS, maskApiKey, type Account, type IntelligenceLevel } from '@/lib/accounts/types';
 import { intelligenceRank } from '@/lib/agents/intelligence';
 import { IntelligenceBadge, intelligenceLabel } from '@/components/ui/intelligence-badge';
+import { intelligenceExpired } from '@/lib/accounts/types';
+import { IntelligenceArtifacts } from './intelligence-artifacts';
 import {
   MAX_QUICK_REPLIES,
   MAX_QUICK_REPLY_LENGTH,
@@ -74,6 +76,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
   // /pricing#intelligence, а не в клиентскую мутацию: уровень — денежная
   // сущность, её выдаёт команда после счёта.
   const currentLevel: IntelligenceLevel = account?.intelligenceLevel ?? 'standard';
+  const purchasedLevel = account?.intelligenceLevelPurchased ?? null;
   const levelRows: Array<{ id: IntelligenceLevel; text: string }> = [
     { id: 'standard', text: t.settings.intelligenceStandard },
     { id: 'mindful', text: t.settings.intelligenceMindful },
@@ -596,6 +599,15 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[12px] text-agentos-muted">{t.settings.intelligenceNow}</span>
             <IntelligenceBadge level={currentLevel} size="sm" />
+            {purchasedLevel && (
+              <span className="text-[11px] text-agentos-subtle">
+                {account?.intelligenceExpiresAt
+                  ? intelligenceExpired(account.intelligenceExpiresAt)
+                    ? t.settings.intelligenceExpired(account.intelligenceExpiresAt.slice(0, 10))
+                    : t.settings.intelligenceUntil(account.intelligenceExpiresAt.slice(0, 10))
+                  : t.settings.intelligenceNoExpiry}
+              </span>
+            )}
           </div>
 
           <ul className="space-y-1.5">
@@ -643,6 +655,8 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
               <ArrowUpRight size={13} strokeWidth={1.8} aria-hidden="true" />
             </a>
           </div>
+
+          <IntelligenceArtifacts />
         </div>
       </Card>
 

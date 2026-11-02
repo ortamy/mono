@@ -32,6 +32,8 @@ export interface AdminAccountRow {
   intelligenceLevel: IntelligenceLevel;
   /** Явно заданный уровень без резолва. null — не задан, уровень выведен из tier. */
   intelligenceLevelPurchased: IntelligenceLevel | null;
+  /** Срок действия аддона (миграция 071); `null` — бессрочно. */
+  intelligenceExpiresAt: string | null;
   /** Уникальные диалоги в журнале (`chatLogs`), а не число сообщений. */
   dialogsUsed: number;
   /** Бесплатный лимит тарифа — тем же числом, что видит клиент в кабинете. */
