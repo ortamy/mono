@@ -29,6 +29,10 @@ delete process.env.TELEGRAM_CHAT_ID;
 const store = await import('../lib/agents/store.ts');
 const { executeAction } = await import('../lib/agents/tools/action-tools.ts');
 const { parseActionPayload } = await import('../lib/agents/action-types.ts');
+// Тайминги очереди — чистый модуль: часы приходят параметром, поэтому тест
+// проверяет границы 24/36 ч и окно отправки без зависимости от дня запуска.
+const timing = await import('../lib/draft-timing.ts');
+const { dashboardMessages } = await import('../lib/dashboard-i18n.ts');
 
 const AGENT_ID = '11111111-1111-4111-8111-111111111111';
 const read = (file: string): string => readFileSync(join(process.cwd(), file), 'utf8');
@@ -190,6 +194,129 @@ try {
       adminCopy.includes("approveSuccess: 'Одобрено.'") &&
       adminCopy.includes("approveSuccess: 'Approved.'"),
   );
+
+  /* ------------------- тайминги: свежесть и окно отправки ---------------- */
+
+  // Тбилиси — UTC+4 круглый год, поэтому фиксированные моменты не зависят от
+  // часов машины: 02.11.2026 — понедельник, 07.11 — суббота, 08.11 — воскресенье.
+  const tbilisi = (day: number, hour: number, minute = 0): number =>
+    Date.UTC(2026, 10, day, hour - 4, minute);
+
+  const mondayMorning = timing.nextSendWindow(tbilisi(2, 8));
+  check(
+    'Monday 08:00 waits for the same day window',
+    mondayMorning !== null &&
+      mondayMorning.state === 'upcoming' &&
+      mondayMorning.dayOffset === 0 &&
+      mondayMorning.hour === 9 &&
+      mondayMorning.minute === 0,
+  );
+
+  const mondayOpen = timing.nextSendWindow(tbilisi(2, 9, 30));
+  check('Monday 09:30 is inside the window', mondayOpen !== null && mondayOpen.state === 'open');
+
+  const mondayNoon = timing.nextSendWindow(tbilisi(2, 12));
+  check(
+    'Monday noon moves to Tuesday',
+    mondayNoon !== null && mondayNoon.state === 'upcoming' && mondayNoon.dayOffset === 1,
+  );
+
+  const saturdayNoon = timing.nextSendWindow(tbilisi(7, 12));
+  check(
+    'Saturday noon skips Sunday',
+    saturdayNoon !== null && saturdayNoon.state === 'upcoming' && saturdayNoon.dayOffset === 2,
+  );
+
+  const sunday = timing.nextSendWindow(tbilisi(8, 10));
+  check(
+    'Sunday moves to Monday',
+    sunday !== null && sunday.state === 'upcoming' && sunday.dayOffset === 1,
+  );
+
+  const utcMorning = timing.nextSendWindow(Date.UTC(2026, 10, 2, 7, 30), 'UTC');
+  const utcOpen = timing.nextSendWindow(Date.UTC(2026, 10, 2, 9, 30), 'UTC');
+  check(
+    'the window follows an explicit time zone',
+    utcMorning !== null &&
+      utcMorning.dayOffset === 0 &&
+      utcOpen !== null &&
+      utcOpen.state === 'open',
+  );
+  check('unparsable now has no window', timing.nextSendWindow(Number.NaN) === null);
+
+  const nowMs = Date.parse('2026-11-02T12:00:00Z');
+  const hoursAgo = (hours: number): string => new Date(nowMs - hours * 3_600_000).toISOString();
+
+  const fresh = timing.draftFreshness(hoursAgo(2), nowMs);
+  check(
+    'a two-hour draft is fresh and keeps 34 hours',
+    fresh !== null && fresh.state === 'fresh' && fresh.leftMs === 34 * 3_600_000,
+  );
+
+  const ending = timing.draftFreshness(hoursAgo(25), nowMs);
+  check('a 25-hour draft is ending', ending !== null && ending.state === 'ending');
+
+  const exactly = timing.draftFreshness(hoursAgo(36), nowMs);
+  check(
+    '36 hours is the expiry line',
+    exactly !== null && exactly.state === 'expired' && exactly.leftMs === 0,
+  );
+
+  const stale = timing.draftFreshness(hoursAgo(40), nowMs);
+  check(
+    'a 40-hour draft is expired',
+    stale !== null && stale.state === 'expired' && stale.leftMs < 0 && stale.ageMs === 40 * 3_600_000,
+  );
+
+  check('a broken timestamp hides the indicator', timing.draftFreshness('not-a-date', nowMs) === null);
+  check(
+    'clock skew is not a negative age',
+    timing.draftFreshness(hoursAgo(-1), nowMs)?.ageMs === 0,
+  );
+
+  const longLeft = timing.durationParts(35 * 3_600_000 + 12 * 60_000);
+  check('duration splits hours and minutes', longLeft.hours === 35 && longLeft.minutes === 12);
+  const overdue = timing.durationParts(-(2 * 3_600_000 + 5 * 60_000));
+  check('duration ignores the sign', overdue.hours === 2 && overdue.minutes === 5);
+  check('clock label pads the hour', timing.clockLabel(9, 0) === '09:00');
+
+  /* ---------------------- UI: индикаторы и их токены --------------------- */
+
+  const panel = read('components/dashboard/midmarket-approvals-panel.tsx');
+  check(
+    'freshness uses the up token',
+    panel.includes('bg-agentos-up') && panel.includes('text-agentos-upText'),
+  );
+  check(
+    'expiry uses the down token',
+    panel.includes('bg-agentos-down') && panel.includes('text-agentos-down'),
+  );
+  check('the panel renders the timing line', panel.includes('<DraftTiming'));
+  check('the panel owns no timer of its own', !panel.includes('setInterval'));
+
+  const clock = read('components/dashboard/minute-clock.ts');
+  check(
+    'one clock serves the whole cabinet',
+    clock.includes('useSyncExternalStore') &&
+      clock.includes('listeners.size === 1') &&
+      clock.includes('clearInterval'),
+  );
+  check('the clock pauses in a hidden tab', clock.includes("visibilityState === 'hidden'"));
+
+  for (const lang of ['ru', 'en'] as const) {
+    const copy = dashboardMessages(lang).midmarket.approvals;
+    check(
+      `${lang} freshness copy exists`,
+      typeof copy.freshness.left === 'function' && typeof copy.freshness.expired === 'function',
+    );
+    check(`${lang} freshness pads minutes`, copy.freshness.left(3, 5).includes('05'));
+    check(
+      `${lang} send-window copy exists`,
+      typeof copy.sendWindow.at === 'function' &&
+        copy.sendWindow.hint.includes('09:00') &&
+        copy.sendWindow.tomorrow.length > 0,
+    );
+  }
 } catch (error) {
   fail += 1;
   console.log('FAIL unexpected', error);

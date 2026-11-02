@@ -27,6 +27,9 @@ import type {
   EnterpriseRisk,
 } from './enterprise-dashboard-mock';
 
+/** Две цифры для минут: «9:5» в подписи таймера выглядело бы опечаткой. */
+const twoDigits = (value: number): string => String(value).padStart(2, '0');
+
 /** Кусок текста инструкции: обычный текст, инлайн-код или выделение. */
 export type GuideToken = { kind: 'text' | 'code' | 'strong'; value: string };
 
@@ -676,6 +679,23 @@ export interface DashboardMessages {
       agentFallback: string;
       actions: { send_telegram: string; send_email: string; save_knowledge: string };
       noText: string;
+      /**
+       * Свежесть черновика: срок интерфейса — 36 ч. Подписи принимают часы и
+       * минуты, а не готовую строку: «12 ч 05 мин» собирает словарь, а не
+       * компонент, иначе формат уехал бы в разметку.
+       */
+      freshness: {
+        left: (hours: number, minutes: number) => string;
+        expired: (hours: number, minutes: number) => string;
+      };
+      /** Окно отправки: будни и суббота, 09:00–11:00 по времени клиники. */
+      sendWindow: {
+        open: string;
+        at: (day: string, time: string) => string;
+        today: string;
+        tomorrow: string;
+        hint: string;
+      };
       /**
        * Battle Card клиентского аутрича: три блока, которые владелец бизнеса
        * читает перед одобрением. Язык карточки — язык кабинета, а не язык
@@ -1515,6 +1535,23 @@ const ru: DashboardMessages = {
         save_knowledge: 'Обновление базы знаний',
       },
       noText: 'Без текста',
+      freshness: {
+        left: (hours, minutes) =>
+          hours > 0
+            ? `Осталось ${hours} ч ${twoDigits(minutes)} мин`
+            : `Осталось ${minutes} мин`,
+        expired: (hours, minutes) =>
+          hours > 0
+            ? `Срок истёк ${hours} ч ${twoDigits(minutes)} мин назад`
+            : `Срок истёк ${minutes} мин назад`,
+      },
+      sendWindow: {
+        open: 'Сейчас — хорошее окно',
+        at: (day, time) => `Лучше отправить: ${day}, ${time}`,
+        today: 'сегодня',
+        tomorrow: 'завтра',
+        hint: 'Окно отправки: будни и суббота, 09:00–11:00 по времени клиники (Asia/Tbilisi)',
+      },
       battleCard: {
         pain: 'Боль',
         angle: 'Решение',
@@ -2340,6 +2377,21 @@ const en: DashboardMessages = {
         save_knowledge: 'Knowledge-base update',
       },
       noText: 'No text',
+      freshness: {
+        left: (hours, minutes) =>
+          hours > 0 ? `${hours} h ${twoDigits(minutes)} min left` : `${minutes} min left`,
+        expired: (hours, minutes) =>
+          hours > 0
+            ? `Expired ${hours} h ${twoDigits(minutes)} min ago`
+            : `Expired ${minutes} min ago`,
+      },
+      sendWindow: {
+        open: 'Good window right now',
+        at: (day, time) => `Best to send: ${day}, ${time}`,
+        today: 'today',
+        tomorrow: 'tomorrow',
+        hint: 'Send window: Mon–Sat, 09:00–11:00 clinic time (Asia/Tbilisi)',
+      },
       battleCard: {
         pain: 'Pain',
         angle: 'Angle',

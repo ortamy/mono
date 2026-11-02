@@ -1,12 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, RefreshCw } from 'lucide-react';
+import { Clock, ExternalLink, RefreshCw } from 'lucide-react';
 
 import type { ActionType, ClientBattleCard } from '@/lib/agents/action-types';
+import {
+  DRAFT_TIME_ZONE,
+  clockLabel,
+  draftFreshness,
+  durationParts,
+  nextSendWindow,
+} from '@/lib/draft-timing';
 import { cn } from '@/lib/utils';
 import { CopyButton } from './copy-button';
 import { useDashboardI18n } from './i18n';
+import { useMinuteClock } from './minute-clock';
 import { Card, Eyebrow } from './ui';
 
 /**
@@ -127,6 +135,97 @@ function NoteBlock({ label, value }: { label: string; value: string }) {
       </p>
       <p className="mt-0.5 text-[12px] leading-[1.55] text-agentos-ink">{value}</p>
     </div>
+  );
+}
+
+/**
+ * Тайминги одного черновика: сколько осталось до 36-часового срока и когда
+ * сообщение лучше отправить.
+ *
+ * Стоит отдельно от карточки и подписан на общие часы кабинета
+ * (`minute-clock.ts`): раз в минуту перерисовывается только эта строка, а не
+ * весь список из сотни Battle Card.
+ *
+ * Срок — правило интерфейса, а не сервера: по возрасту черновик не
+ * отклоняется и не удаляется, поэтому «срок истёк» — предупреждение, а не
+ * заблокированная кнопка (см. комментарий в `lib/draft-timing.ts`).
+ */
+function DraftTiming({ createdAt, actionType }: { createdAt: string; actionType: ActionType }) {
+  const { t, lang } = useDashboardI18n();
+  const copy = t.midmarket.approvals;
+  const locale = lang === 'en' ? 'en-US' : 'ru-RU';
+  // 0 — сервер и гидратация: часы ещё не пошли, индикатор не рисуем.
+  const nowMs = useMinuteClock();
+
+  const freshness = nowMs > 0 ? draftFreshness(createdAt, nowMs) : null;
+  // У правки базы знаний нет канала отправки: окно ей не нужно.
+  const sendWindow = nowMs > 0 && actionType !== 'save_knowledge' ? nextSendWindow(nowMs) : null;
+
+  if (!freshness && !sendWindow) return null;
+
+  let freshnessText = '';
+  if (freshness) {
+    const { hours, minutes } = durationParts(freshness.leftMs);
+    freshnessText =
+      freshness.state === 'expired'
+        ? copy.freshness.expired(hours, minutes)
+        : copy.freshness.left(hours, minutes);
+  }
+
+  let windowText = '';
+  if (sendWindow) {
+    if (sendWindow.state === 'open') {
+      windowText = copy.sendWindow.open;
+    } else {
+      let day = copy.sendWindow.today;
+      if (sendWindow.dayOffset === 1) {
+        day = copy.sendWindow.tomorrow;
+      } else if (sendWindow.dayOffset > 1) {
+        // В Тбилиси нет DST: прибавленные сутки не сдвигают день недели.
+        day = new Date(nowMs + sendWindow.dayOffset * 86_400_000).toLocaleDateString(locale, {
+          weekday: 'short',
+          timeZone: DRAFT_TIME_ZONE,
+        });
+      }
+      windowText = copy.sendWindow.at(day, clockLabel(sendWindow.hour, sendWindow.minute));
+    }
+  }
+
+  return (
+    <>
+      {freshness ? (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums',
+            freshness.state === 'expired'
+              ? 'text-agentos-down'
+              : freshness.state === 'ending'
+                ? 'text-agentos-muted'
+                : 'text-agentos-upText',
+          )}
+        >
+          <span
+            className={cn(
+              'h-1.5 w-1.5 shrink-0 rounded-full',
+              freshness.state === 'expired' ? 'bg-agentos-down' : 'bg-agentos-up',
+            )}
+            aria-hidden="true"
+          />
+          {freshnessText}
+        </span>
+      ) : null}
+      {freshness && sendWindow ? (
+        <span className="text-agentos-faint" aria-hidden="true">
+          ·
+        </span>
+      ) : null}
+      {sendWindow ? (
+        <span className="inline-flex min-w-0 items-center gap-1.5" title={copy.sendWindow.hint}>
+          <Clock size={12} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+          <span>{windowText}</span>
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -321,10 +420,15 @@ export function MidMarketApprovalsPanel() {
                   </pre>
                 )}
 
-                {/* Решение — в подвале карточки, после черновика и контакта
-                    (RULES §6.1). Раньше кнопки стояли в правой колонке шапки и
-                    были оторваны от текста, к которому относятся. */}
-                <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-agentos-line pt-3">
+                {/* Подвал: слева — тайминги черновика, справа — решение
+                    (RULES §6.1). Индикаторы стоят рядом с кнопкой, потому что
+                    отвечают на вопрос «стоит ли отправлять именно сейчас», а
+                    не описывают карточку. На узком экране строка таймингов
+                    переносится над кнопками, а кнопки остаются справа. */}
+                <div className="mt-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-agentos-line pt-3">
+                  <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-[1.45]">
+                    <DraftTiming createdAt={action.createdAt} actionType={action.actionType} />
+                  </div>
                   {decided ? (
                     <span className="text-[11px] uppercase tracking-[0.1em] text-agentos-muted">
                       {decided === 'approved' ? copy.approved : copy.rejected}
