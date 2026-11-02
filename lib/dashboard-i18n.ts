@@ -606,6 +606,17 @@ export interface DashboardMessages {
       tasks: string;
       success: string;
       lastRun: string;
+      /**
+       * Кнопка «Запустить» на карточке клиентского агента. Пока она есть только
+       * у HR-охотника: запуск демо-симуляция, поэтому `done` говорит об этом
+       * прямо, а не выдаёт подготовленный черновик за работу модели.
+       */
+      run: {
+        button: string;
+        running: string;
+        done: string;
+        error: string;
+      };
       /** Состояние загрузки списка из `GET /api/dashboard/agents`. */
       loading: string;
       /** Ошибка загрузки, если сервер не прислал свой текст. */
@@ -1429,6 +1440,12 @@ const ru: DashboardMessages = {
       tasks: 'Задач сегодня',
       success: 'Успешно',
       lastRun: 'Последний запуск',
+      run: {
+        button: 'Запустить',
+        running: 'Запускаю…',
+        done: 'Демо-запуск: черновик готов и ждёт одобрения.',
+        error: 'Не удалось запустить агента.',
+      },
       loading: 'Загружаем агентов…',
       error: 'Не удалось загрузить агентов.',
       empty: 'Агенты ещё не подключены к вашему аккаунту.',
@@ -2248,6 +2265,12 @@ const en: DashboardMessages = {
       tasks: 'Tasks today',
       success: 'Success',
       lastRun: 'Last run',
+      run: {
+        button: 'Run',
+        running: 'Starting…',
+        done: 'Demo run: a draft is ready and waiting for approval.',
+        error: 'Could not start the agent.',
+      },
       loading: 'Loading agents…',
       error: 'Could not load agents.',
       empty: 'No agents are connected to your account yet.',

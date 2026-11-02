@@ -215,6 +215,44 @@ try {
   check('panel copies the draft body', panel.includes('<CopyButton') && panel.includes('iconOnly'));
   check('panel keeps the plain-text fallback', panel.includes('{action.text || copy.noText}'));
 
+  /* ---------------------- запуск из кабинета (демо) ---------------------- */
+
+  // Кнопка «Запустить» на карточке HR-агента не вызывает модель и не идёт в
+  // админский роут: тот требует admin_token и отвечает 409 ролям-заглушкам.
+  // Вместо этого сервер создаёт демо-черновик (`seed: 'demo'`) в очереди
+  // одобрений — одобрение такого черновика ничего не отправляет.
+  const runRoute = read('app/api/dashboard/agents/run/route.ts');
+  check(
+    'the client run route requires a cabinet session',
+    runRoute.includes('accountByToken') && runRoute.includes('status: 401'),
+  );
+  check(
+    'the client run route enforces the account scope before writing',
+    runRoute.includes('filterClientAgents([agent], account)'),
+  );
+  check('the client run route only serves the HR demo role', runRoute.includes('agent.slug !== HR_HUNTER_SLUG'));
+  check('the client run route marks the draft as demo', runRoute.includes("seed: 'demo'"));
+  check(
+    'the client run route never calls the model or the admin run route',
+    !runRoute.includes('runAgentReport') && !runRoute.includes('/api/admin/agents/run'),
+  );
+  check('a pending run draft is reused instead of duplicated', runRoute.includes('RUN_DEDUPE_PREFIX'));
+  check(
+    'the run card is a demo fixture with a battle card',
+    read('lib/accounts/demo.ts').includes('HR_DEMO_RUN_CARD'),
+  );
+
+  const agentsPanel = read('components/dashboard/enterprise-agents-panel.tsx');
+  check(
+    'the agents panel shows the run button only for the HR hunter',
+    agentsPanel.includes('agent.slug === HR_HUNTER_SLUG') &&
+      agentsPanel.includes("'/api/dashboard/agents/run'"),
+  );
+  check(
+    'the run button reports success and errors',
+    agentsPanel.includes('copy.run.done') && agentsPanel.includes('copy.run.error'),
+  );
+
   /* ------------------------------- UI-словарь ---------------------------- */
 
   const i18n = read('lib/dashboard-i18n.ts');
@@ -236,6 +274,14 @@ try {
   check(
     'channel labels cover every outreach channel',
     i18n.includes("email: 'Почта'") && i18n.includes("website: 'Website'"),
+  );
+  check(
+    'the client run button copy exists in RU and EN',
+    i18n.includes("button: 'Запустить'") && i18n.includes("button: 'Run'"),
+  );
+  check(
+    'run copy names the demo explicitly',
+    i18n.includes("done: 'Демо-запуск") && i18n.includes("done: 'Demo run"),
   );
 } catch (error) {
   fail += 1;

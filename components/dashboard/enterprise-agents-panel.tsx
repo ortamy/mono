@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Loader2, Play } from 'lucide-react';
 
 import type { Account } from '@/lib/accounts/types';
 import type { Agent } from '@/lib/agents/types';
+import { HR_HUNTER_SLUG } from '@/lib/dashboard-scope';
 import { cn } from '@/lib/utils';
 import { Card } from './ui';
 import { useDashboardI18n } from './i18n';
@@ -92,6 +94,14 @@ export function EnterpriseAgentsPanel({ account }: { account: Account | null }) 
   const copy = t.enterprise.agents;
   const company = account?.clinicName?.trim() || t.nav.accountFallback;
   const [state, setState] = useState<AgentsState>({ status: 'loading' });
+  /** Id агента, который запускается прямо сейчас: кнопка занята до ответа. */
+  const [runningId, setRunningId] = useState<string | null>(null);
+  /** Результат последнего запуска: подпись показывается под карточкой агента. */
+  const [notice, setNotice] = useState<{
+    agentId: string;
+    status: 'ok' | 'error';
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     // Сессия кабинета — HttpOnly-cookie: токен вручную не передаём, а
@@ -127,6 +137,43 @@ export function EnterpriseAgentsPanel({ account }: { account: Account | null }) 
 
     return () => controller.abort();
   }, []);
+
+  /**
+   * Демо-запуск HR-агента. Настоящей модели здесь нет: сервер кладёт в
+   * «Одобрения» подготовленный черновик с меткой `seed: 'demo'`, поэтому клик
+   * безопасен и повторяем. Пока ждём ответ, кнопка занята и не даёт создать
+   * вторую карточку случайным двойным кликом.
+   */
+  async function runAgent(agentId: string) {
+    setRunningId(agentId);
+    setNotice(null);
+
+    try {
+      const response = await fetch('/api/dashboard/agents/run', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ agentId }),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        setNotice({
+          agentId,
+          status: 'error',
+          text: serverError(payload) || copy.run.error,
+        });
+        return;
+      }
+
+      setNotice({ agentId, status: 'ok', text: copy.run.done });
+    } catch {
+      setNotice({ agentId, status: 'error', text: copy.run.error });
+    } finally {
+      setRunningId(null);
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -170,9 +217,40 @@ export function EnterpriseAgentsPanel({ account }: { account: Account | null }) 
                 </span>
               </div>
 
-              <p className="mt-3 border-t border-agentos-line pt-3 text-[11px] text-agentos-subtle">
-                {agent.frequency}
-              </p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-agentos-line pt-3">
+                <p className="text-[11px] text-agentos-subtle">{agent.frequency}</p>
+                {/* Кнопка — только у HR-охотника: остальные клиентские роли
+                    пока не поддерживают запуск из кабинета, и рисовать им
+                    неактивную кнопку значило бы обещать действие, которого нет. */}
+                {agent.slug === HR_HUNTER_SLUG && (
+                  <button
+                    type="button"
+                    onClick={() => void runAgent(agent.id)}
+                    disabled={runningId !== null}
+                    aria-busy={runningId === agent.id}
+                    className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-2.5 text-[11px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {runningId === agent.id ? (
+                      <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Play size={12} strokeWidth={2.2} aria-hidden="true" />
+                    )}
+                    {runningId === agent.id ? copy.run.running : copy.run.button}
+                  </button>
+                )}
+              </div>
+
+              {notice?.agentId === agent.id && (
+                <p
+                  role={notice.status === 'error' ? 'alert' : 'status'}
+                  className={cn(
+                    'mt-2 text-[11px] leading-[1.5]',
+                    notice.status === 'error' ? 'text-agentos-down' : 'text-agentos-upText',
+                  )}
+                >
+                  {notice.text}
+                </p>
+              )}
             </Card>
           ))}
         </div>
