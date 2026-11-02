@@ -46,11 +46,12 @@ const EN_PAGES = [
   // Agent Marketplace — smoke-test лендинг со листом ожидания: пара к
   // /marketplace, noindex до запуска каталога (см. app/sitemap.ts).
   'app/en/marketplace/page.tsx',
-  // /en/mid-market/* и /en/enterprise/argus — заглушки «В разработке»
-  // (lib/dev-pages.ts): полноценные EN-страницы с шапкой, подвалом и hreflang,
-  // но noindex, пока не станут настоящими лендингами. Русские двойники —
-  // app/mid-market/* и app/enterprise/argus, их существование и noindex
-  // сторожит tests/site-header.test.mts.
+  // /en/mid-market/* — заглушки «В разработке» (lib/dev-pages.ts): полноценные
+  // EN-страницы с шапкой, подвалом и hreflang, но noindex, пока не станут
+  // настоящими лендингами. Русские двойники — app/mid-market/*, их
+  // существование и noindex сторожит tests/site-header.test.mts.
+  // A.R.G.U.S. — индексируемый лендинг безопасности ИИ, пара к
+  // app/enterprise/argus; его метаданные и sitemap проверяет tests/argus.test.mts.
   // /en/lead-gen — «Client Flow», бывший Lead Gen System: живой SMB-оффер,
   // у которого пока нет лендинга, поэтому страница построена на общем шаблоне
   // (noindex). Русский двойник — app/lead-gen/page.tsx.
@@ -281,6 +282,8 @@ for (const [ruPath, enPath] of [
   ['/agentic', '/en/agentic'],
   ['/agent-os', '/en/agent-os'],
   ['/enterprise', '/en/enterprise'],
+  // A.R.G.U.S.: RU-канонический лендинг безопасности ИИ и его EN-двойник.
+  ['/enterprise/argus', '/en/enterprise/argus'],
   // Хаб решений: /solutions ↔ /en/solutions (бывшая пара /system ↔ /en/system).
   ['/solutions', '/en/solutions'],
   // AI Audience: RU-канонический лендинг и его EN-двойник.

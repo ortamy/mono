@@ -517,19 +517,20 @@ import ProductTiers from '@/components/home/product-tiers';
 | `backLabel` | `string` | «Все решения» / «All solutions» |
 
 Тексты страниц — только в реестре `lib/dev-pages.ts` (`DEV_PAGES`: id, секция,
-RU- и EN-копия с `title`, `summary`, `path`; пять записей — четыре новых
-продукта и живой SMB-оффер «Клиентский поток»). Страницы — тонкие обёртки
-`app/lead-gen/page.tsx`, `app/mid-market/*/page.tsx`,
-`app/enterprise/argus/page.tsx` и их EN-двойники; metadata собирается через
-`buildMetadata` с hreflang и `robots: { index: false, follow: true }`, в
-`app/sitemap.ts` заглушки не входят. `tests/site-header.test.mts` читает реестр
-и проверяет, что у каждого пункта меню есть файл страницы, а сама страница
-закрыта noindex.
+RU- и EN-копия с `title`, `summary`, `path`; четыре записи — три продукта
+среднего бизнеса и «Клиентский поток»). Страницы — тонкие обёртки
+`app/lead-gen/page.tsx`, `app/mid-market/*/page.tsx` и их EN-двойники;
+metadata собирается через `buildMetadata` с hreflang и
+`robots: { index: false, follow: true }`, в `app/sitemap.ts` заглушки не
+входят. `tests/site-header.test.mts` читает реестр и проверяет, что у каждого
+пункта меню есть файл страницы, а сама страница закрыта noindex.
+`/enterprise/argus` вышел из реестра: там лендинг A.R.G.U.S. (см. 3.15);
+`/lead-gen` остаётся заглушкой.
 
 ```tsx
 import { devPage } from '@/lib/dev-pages';
 
-const page = devPage('argus');
+const page = devPage('agentic-system');
 
 <InDevelopment lang="ru" section={page.section} title={page.ru.title} summary={page.ru.summary} />
 ```
@@ -677,6 +678,47 @@ import AgentPassportModal from '@/components/admin/agents/agent-passport-modal';
 рисует `null`, поэтому без пересоздания паспорт открывался бы на вкладке, где
 его закрыли. Запуск и открытие отчёта закрывают паспорт первыми — две
 Radix-модалки одновременно конкурируют за фокус и блокировку скролла.
+
+### 3.15 A.R.G.U.S. security landing — `components/argus/*`
+
+**stable · mixed.** Лендинг безопасности ИИ для крупного бизнеса на
+`/enterprise/argus` и его EN-двойнике `/en/enterprise/argus`. Один
+`ArgusLanding` собирает секции в фиксированном порядке, поэтому обе версии не
+разъезжаются. Копирайт — только в `components/argus/copy.ts`:
+`argusCopy(lang)` возвращает типизированный словарь `ru | en`; страницы
+передают `lang` в общий компонент, а не дублируют разметку.
+
+| Компонент | Роль |
+|---|---|
+| `Hero` | бейдж «A.R.G.U.S. / AI security plane», H1 «Deploy AI without risking your data.», один CTA, три proof-строки |
+| `SecurityConsole` | client-мокап тёмной security plane: входящий prompt injection, маскирование PII, `BLOCKED`, ноль вызовов модели, audit hash |
+| `ThreatLedger` | три строки модели угроз: PII в промпте, инструкция внутри данных, непроверенное исполнение |
+| `ControlPillars` | bento 7/5 → 5/7: AI firewall, deterministic execution, immutable audit log, autonomous red teaming |
+| `DataPath` | пять шагов `Request → AI firewall → LLM → Executor → System of record` и панель `audit.trace` |
+| `Pricing` | фиксированное внедрение от `$10,000` setup + `$2,000/mo` и Enterprise custom после аудита |
+| `FinalCta` | единственный полностью инверсный блок: «Bring one prompt. We will show you where it leaks.» |
+| `Reveal`, `SectionHeading` | переиспользуются из `components/enterprise/*`, новых копий нет |
+
+**Мокапы.** `SecurityConsole` ставит `data-theme="dark"` и
+`agentos-dark-scope` на рамку, поэтому остаётся тёмным в обеих темах, как
+продуктовый скриншот. Рамка — один `role="img"` с `aria-label`; подпись под ней
+прямо говорит, что запрос иллюстративный. Console и `audit.trace` используют
+один `req_01J8K4M2Q7`, чтобы страница рассказывала одну трассировку, а не набор
+несвязанных цифр. Никакой агрегированной телеметрии, логотипов клиентов и
+процентов не выдумывается.
+
+**Индекс и меню.** Обе страницы индексируются (без `noindex`), объявлены парой
+RU ↔ EN в `app/sitemap.ts` и больше не входят в `DEV_PAGES`. В меню
+`lib/header-nav.ts` пункт A.R.G.U.S. помечен «Бета» / «Beta»: оффер новый, но
+страница уже продаёт. `lib/sections.ts` подписывает логотип «mono. / argus» на
+обеих версиях.
+
+**Кнопки и тексты.** CTA — «Book audit» / «Запросить аудит» и «Contact sales» /
+«Связаться», не длиннее двух слов и с `whitespace-nowrap`; цены и описания
+лежат в словаре, поэтому `npm run check:buttons` их не видит. Про аудит пишем
+«append-only», а не «tamper-proof», «WORM» или «SOC 2 certified»: в репозитории
+нет подтверждения сертификации. Точные строки, цена и отсутствие ложных
+гарантий зафиксированы в `tests/argus.test.mts`.
 
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 

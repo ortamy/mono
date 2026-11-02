@@ -178,8 +178,8 @@ check(
   ru[1].links.map(rowStatus).join('|'),
 );
 check(
-  'enterprise statuses: Beta on Agent OS and Custom Architecture, coming soon on A.R.G.U.S.',
-  ru[2].links.map(rowStatus).join('|') === 'ready|Бета|Бета|Скоро',
+  'enterprise statuses: Beta on all three enterprise products',
+  ru[2].links.map(rowStatus).join('|') === 'ready|Бета|Бета|Бета',
   ru[2].links.map(rowStatus).join('|'),
 );
 check('company rows carry no product status', ru[3].links.every((l) => !l.badge));
@@ -292,8 +292,8 @@ check(
   en[1].links.map(rowStatus).join('|'),
 );
 check(
-  'EN enterprise statuses: Beta on Agent OS and Custom Architecture, coming soon on A.R.G.U.S.',
-  en[2].links.map(rowStatus).join('|') === 'ready|Beta|Beta|Coming soon',
+  'EN enterprise statuses: Beta on all three enterprise products',
+  en[2].links.map(rowStatus).join('|') === 'ready|Beta|Beta|Beta',
   en[2].links.map(rowStatus).join('|'),
 );
 check(

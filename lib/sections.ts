@@ -71,9 +71,9 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // EN логотип терял бы название раздела.
   ['/en/enterprise', { label: 'enterprise', tone: 'light' }],
   ['/enterprise', { label: 'enterprise', tone: 'light' }],
-  // A.R.G.U.S. — заглушка «В разработке» внутри /enterprise (lib/dev-pages.ts).
-  // Подпись отдельная, а не унаследованная «enterprise»: страница
-  // самостоятельная, и в логотипе должно быть видно, куда вы попали. Правило
+  // A.R.G.U.S. — лендинг безопасности ИИ внутри /enterprise. Подпись
+  // отдельная, а не унаследованная «enterprise»: страница самостоятельная, и
+  // в логотипе должно быть видно, куда вы попали. Правило
   // «самый длинный совпавший префикс» выбирает эти строки вместо /enterprise.
   ['/en/enterprise/argus', { label: 'argus', tone: 'light' }],
   ['/enterprise/argus', { label: 'argus', tone: 'light' }],

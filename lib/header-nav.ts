@@ -142,7 +142,8 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // флагманом (у него ещё и отдельный таб в шапке) и помечен «Бета»;
       // Custom Architecture — high-ticket лендинг /enterprise, тоже «Бета»:
       // продукт продаётся, но позиционирование ещё уточняется. A.R.G.U.S. —
-      // заглушка /enterprise/argus, «Скоро». data/offers.ts пока называет
+      // лендинг безопасности ИИ /enterprise/argus: оффер новый, поэтому «Бета».
+      // data/offers.ts пока называет
       // Agent OS средним уровнем за $5,000: это расхождение осознанное, прайс
       // и лендинги не трогаем — офферную лестницу чиним отдельно.
       title: 'Крупный бизнес',
@@ -150,7 +151,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'AI Audience', href: '/ai-audience' },
         { label: 'Agent OS', href: '/agent-os', badge: 'Бета' },
         { label: 'Custom Architecture', href: '/enterprise', badge: 'Бета' },
-        { label: 'A.R.G.U.S.', href: '/enterprise/argus', badge: 'Скоро' },
+        { label: 'A.R.G.U.S.', href: '/enterprise/argus', badge: 'Бета' },
       ],
     },
     {
@@ -218,13 +219,13 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // on request. Agent OS stays the flagship (and keeps its own header tab),
       // Custom Architecture is the EN twin of /enterprise; both are "Beta" —
       // they sell, but their positioning is still being settled. A.R.G.U.S. is
-      // the /en/enterprise/argus placeholder, so it is "Coming soon".
+      // the /en/enterprise/argus security landing; the offer is new, so "Beta".
       title: 'Enterprise',
       links: [
         { label: 'AI Audience', href: '/en/ai-audience' },
         { label: 'Agent OS', href: '/en/agent-os', badge: 'Beta' },
         { label: 'Custom Architecture', href: '/en/enterprise', badge: 'Beta' },
-        { label: 'A.R.G.U.S.', href: '/en/enterprise/argus', badge: 'Coming soon' },
+        { label: 'A.R.G.U.S.', href: '/en/enterprise/argus', badge: 'Beta' },
       ],
     },
     {

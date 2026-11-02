@@ -81,6 +81,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /enterprise, EN-копия на /en/enterprise. Обе объявляют друг друга через
     // hreflang, иначе английская версия конкурировала бы с русской как дубль.
     { ru: '/enterprise', en: '/en/enterprise', changeFrequency: 'monthly', priority: 0.9 },
+    // A.R.G.U.S. — лендинг безопасности ИИ внутри /enterprise: платный оффер,
+    // поэтому пара индексируется вместе с enterprise-страницами.
+    { ru: '/enterprise/argus', en: '/en/enterprise/argus', changeFrequency: 'monthly', priority: 0.8 },
     // /solutions — единый хаб решений: сайт с AI-консьержем (SMB), Agent OS и
     // Enterprise на одной странице. Пара RU ↔ EN, поэтому наследует hreflang из
     // этой таблицы. Прежние /system и /product в карту не входят: они стали 301

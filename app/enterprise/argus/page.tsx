@@ -1,49 +1,43 @@
 import type { Metadata } from 'next';
-import InDevelopment from '@/components/in-development';
+import ArgusLanding from '@/components/argus/landing';
+import { argusCopy } from '@/components/argus/copy';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
-import { devPage } from '@/lib/dev-pages';
 import { buildMetadata } from '@/lib/meta';
 
 /**
- * «A.R.G.U.S.» — заглушка крупного бизнеса.
+ * «A.R.G.U.S.» — лендинг безопасности ИИ для крупного бизнеса.
  *
- * Живёт внутри /enterprise: раздел уже существует (high-ticket лендинг
- * Custom Architecture), а продукт — следующий уровень. lib/sections.ts
- * подписывает страницу «argus», поэтому в логотипе видно, где вы находитесь,
- * а не общее «enterprise».
+ * Живёт внутри /enterprise: раздел уже продаёт Custom Architecture, а
+ * A.R.G.U.S. — отдельный продукт безопасности поверх Agent OS. lib/sections.ts
+ * подписывает страницу «argus», поэтому в логотипе видно, где вы находитесь.
  *
- * EN-двойник — app/en/enterprise/argus. noindex: лендинга пока нет, в sitemap
- * заглушка не входит. CTA уводит в /contact — заявку разбирает человек.
+ * EN-двойник — app/en/enterprise/argus. Пара индексируется и входит в sitemap;
+ * тексты RU/EN лежат в components/argus/copy.ts, разметка общая. CTA ведёт в
+ * /contact: заявку на аудит разбирает человек, а не бот.
  */
-const page = devPage('argus');
+const copy = argusCopy('ru');
 
-export const metadata: Metadata = {
-  ...buildMetadata({
-    title: `${page.ru.title} — в разработке`,
-    description: page.ru.summary,
-    path: '/enterprise/argus',
-    languages: {
-      ru: '/enterprise/argus',
-      en: '/en/enterprise/argus',
-      'x-default': '/enterprise/argus',
-    },
-  }),
-  robots: { index: false, follow: true },
-};
+export const metadata: Metadata = buildMetadata({
+  title: copy.meta.title,
+  description: copy.meta.description,
+  path: '/enterprise/argus',
+  languages: {
+    ru: '/enterprise/argus',
+    en: '/en/enterprise/argus',
+    'x-default': '/enterprise/argus',
+  },
+});
 
 export default function ArgusPage() {
   return (
     <div lang="ru" className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <SiteHeader />
-      <InDevelopment
-        lang="ru"
-        section={page.section}
-        title={page.ru.title}
-        summary={page.ru.summary}
-        backHref="/enterprise"
-        backLabel="Custom Architecture"
-      />
+
+      <main id="main-content">
+        <ArgusLanding lang="ru" />
+      </main>
+
       <SiteFooter lang="ru" />
     </div>
   );

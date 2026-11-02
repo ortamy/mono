@@ -361,6 +361,64 @@
 - Подписи кнопок — не длиннее двух слов (`docs/ui/RULES.md` §1); тексты
   тарифов лежат в data-словаре, поэтому `npm run check:buttons` их не видит.
 
+## `/enterprise/argus` — A.R.G.U.S. (RU + EN)
+
+**Задача:** продать крупному бизнесу защитный контур вокруг LLM, а не ещё один
+чат-бот. Страница отвечает на вопрос CISO: что происходит с промптом до
+модели, что исполняется после неё и чем это подтверждается.
+
+**Ключевой оффер:** «Deploy AI without risking your data.» / «Разворачивайте ИИ
+не рискуя данными.»
+
+**Цена:**
+
+| Формат | Цена | Что входит |
+|---|---|---|
+| A.R.G.U.S. deployment | от $10,000 setup + $2,000/мес мониторинг | пакет политик prompt injection и PII, Zod-валидация исполнения, append-only журнал аудита + SIEM, 30-дневный baseline состязательных тестов, runbook и передача |
+| Enterprise custom | по запросу после аудита | выделенный набор политик и evals, кастомные интеграции и residency, квартальный red teaming, поддержка security review, SLA и named security engineer |
+
+**Структура:**
+
+1. Hero: обещание, CTA «Book audit», три proof-строки и тёмная консоль
+   `SecurityConsole`: prompt injection заблокирован до инференса, PII
+   замаскирован, `model calls 0`, запись аудита добавлена.
+2. `#threat-model`: три строки — PII в промпте, инструкция внутри данных,
+   непроверенное исполнение. Мысль: периметр — путь данных, а не модель.
+3. `#platform`: четыре контроля в bento — AI firewall, deterministic execution,
+   immutable audit log, autonomous red teaming; у каждого мини-визуал.
+4. `#data-path`: пять шагов `Request → AI firewall → LLM → Executor → System of
+   record` и панель `audit.trace` с тем же `req_01J8K4M2Q7`.
+5. `#pricing`: фиксированное внедрение и Enterprise custom.
+6. Инверсный финальный CTA: «Bring one prompt. We will show you where it leaks.»
+   / «Принесите один промпт. Покажем, где он течёт.» — 45-минутный разбор.
+
+**Файлы:**
+
+- `app/enterprise/argus/page.tsx`, `app/en/enterprise/argus/page.tsx` —
+  метаданные, hreflang, общий хром.
+- `components/argus/landing.tsx` — порядок секций и состав страницы.
+- `components/argus/copy.ts` — RU/EN тексты, цена, CTA и данные мокапов;
+  единственный источник видимых строк.
+- `components/argus/security-console.tsx` — client-мокап; остальные секции
+  серверные.
+- `tests/argus.test.mts` — hero, четыре контроля, цена, hreflang, sitemap, меню
+  и запрет ложных гарантий.
+
+**Что важно:**
+
+- Мокапы иллюстративные; подпись под консолью и `aria-label` прямо это
+  говорят. Не выдавайте `risk 0.98`, `9f2c…a41d` и `req_01J8K4M2Q7` за
+  телеметрию клиента.
+- Пишем «append-only», а не «tamper-proof», «WORM» или «SOC 2 certified»: в
+  репозитории нет подтверждения сертификации. Не обещайте «100% защиту» и не
+  добавляйте логотипы клиентов/агрегаты, которых нет в продукте.
+- CTA ведёт в `/contact` (EN — `/en/contact`); заявку разбирает человек.
+  Кнопки — не длиннее двух слов, с `whitespace-nowrap`.
+- Обе версии индексируются и входят в `app/sitemap.ts`; из `DEV_PAGES` запись
+  удалена, иначе тест заглушек снова потребует `noindex`.
+- В меню `lib/header-nav.ts` стоит «Бета» / «Beta», а не «Скоро»: страница
+  продаёт, но оффер новый.
+
 ## Общие правила правок
 
 1. **Мобильная версия.** Проверить 375 px: нет горизонтального скролла, CTA не
