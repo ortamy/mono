@@ -76,6 +76,17 @@ try {
     ),
   );
   check(
+    'seed keeps the requested mobile careers-page pain point',
+    seed.includes('Careers page is not mobile-friendly'),
+  );
+  const recommendedChannels = seed.match(/recommendedChannel: '([a-z]+)'/g) ?? [];
+  check(
+    'every card recommends the channel it is executed through',
+    recommendedChannels.length === 3 &&
+      recommendedChannels.every((line) => line === "recommendedChannel: 'telegram'"),
+    recommendedChannels.join(', '),
+  );
+  check(
     'seed pitches staffing, not the studio website',
     seed.includes('HR Studio закрывает такие роли') && seed.includes('сорсинг-команду'),
   );
