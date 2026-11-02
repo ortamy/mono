@@ -55,6 +55,7 @@ export type AdminTabKey =
   | 'actions'
   | 'promptbooks'
   | 'roadmap'
+  | 'backlog'
   | 'blog'
   | 'content'
   | 'education';
@@ -1168,6 +1169,20 @@ export interface AdminMessages {
     /** Подпись ссылки на документ-основание у vision-фазы. */
     learnMore: string;
   };
+  /**
+   * Вкладка «Бэклог»: read-only-просмотр `docs/01-product/ROADMAP.md`.
+   *
+   * Отдельная секция, а не часть `shell`: строки нужны одной панели
+   * (`components/admin/backlog-panel.tsx`) и меняются вместе с ней. Текст
+   * документа здесь не дублируется — он приходит из markdown-файла.
+   */
+  backlog: {
+    heading: string;
+    subtitle: string;
+    loading: string;
+    empty: string;
+    unavailable: string;
+  };
   /** Вкладка «Блог». */
   blog: {
     statuses: Record<'draft' | 'active' | 'needs_revision', string>;
@@ -1589,6 +1604,12 @@ const ru: AdminMessages = {
         title: 'Стратегия продукта',
         description:
           'Пять фаз развития mono: соло-фаундер с сетью агентов, внедрения для малого бизнеса, гипотеза Enterprise Agentic OS, vision Self-Evolving Enterprise и Agent Marketplace.',
+      },
+      backlog: {
+        label: 'Бэклог',
+        title: 'Бэклог продукта',
+        description:
+          'Только чтение: roadmap-документ из docs/01-product/ROADMAP.md — что в работе, что дальше и что отложено.',
       },
       blog: {
         label: 'Блог',
@@ -2771,6 +2792,14 @@ const ru: AdminMessages = {
     },
     learnMore: 'Подробнее',
   },
+  backlog: {
+    heading: 'Бэклог',
+    subtitle:
+      'Живой план из docs/01-product/ROADMAP.md: что в работе, что дальше и что отложено. Только чтение — документ правят в репозитории.',
+    loading: 'Загружаем бэклог…',
+    empty: 'В бэклоге пока нет задач.',
+    unavailable: 'API админки недоступен. Откройте серверную версию сайта.',
+  },
   tasks: {
     typeNames: {
       'content-draft': 'Черновик статьи',
@@ -3295,6 +3324,12 @@ const en: AdminMessages = {
         title: 'Product Roadmap',
         description:
           'Five phases of mono: a solo founder running an agent network, SMB deployments, the Enterprise Agentic OS hypothesis, the Self-Evolving Enterprise vision and the Agent Marketplace.',
+      },
+      backlog: {
+        label: 'Backlog',
+        title: 'Product backlog',
+        description:
+          'Read-only: the roadmap document from docs/01-product/ROADMAP.md — what is in progress, what is next and what is parked.',
       },
       blog: {
         label: 'Blog',
@@ -4452,6 +4487,14 @@ const en: AdminMessages = {
       },
     },
     learnMore: 'Learn more',
+  },
+  backlog: {
+    heading: 'Backlog',
+    subtitle:
+      'The live plan from docs/01-product/ROADMAP.md: what is in progress, what is next and what is parked. Read-only — the document is edited in the repository.',
+    loading: 'Loading backlog…',
+    empty: 'The backlog has no tasks yet.',
+    unavailable: 'Admin API is unavailable. Open the server build of the site.',
   },
   tasks: {
     typeNames: {

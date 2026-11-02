@@ -994,6 +994,37 @@ export async function fetchAdminContentCalendar(): Promise<AdminContentCalendarR
 }
 
 /* -------------------------------------------------------------------------- */
+/* Бэклог                                                                     */
+/* -------------------------------------------------------------------------- */
+
+export type AdminBacklogResult =
+  | { ok: true; markdown: string }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Roadmap-документ для вкладки «Бэклог»: `docs/01-product/ROADMAP.md`.
+ *
+ * Отдельный запрос, а не часть overview: markdown весит десятки килобайт, и
+ * тянуть его на каждой странице админки незачем — как календарь контента.
+ * Рендерится на клиенте общим `markdownToHtml`, поэтому сюда приходит сырой
+ * markdown, а не HTML.
+ */
+export async function fetchAdminBacklog(): Promise<AdminBacklogResult> {
+  const result = await request<{ ok: true; markdown: string }>('/backlog', 'GET');
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API админки недоступен. Откройте серверную версию сайта.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+
+  return { ok: true, markdown: result.data.markdown };
+}
+
+/* -------------------------------------------------------------------------- */
 /* Миграции                                                                   */
 /* -------------------------------------------------------------------------- */
 

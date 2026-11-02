@@ -19,6 +19,7 @@ import {
   Handshake,
   LayoutDashboard,
   ListChecks,
+  ListTodo,
   Loader2,
   LogOut,
   Map as MapIcon,
@@ -44,6 +45,7 @@ import type { EducationGroup } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
 import { AnalyticsPanel } from './analytics-panel';
 import { ActionQueue } from './action-queue';
+import BacklogPanel from './backlog-panel';
 import BlogPanel from './blog-panel';
 import { ClientsPanel } from './clients-panel';
 import ContentCalendarPanel from './content-calendar-panel';
@@ -66,7 +68,7 @@ import PromptbooksPanel from './promptbooks-panel';
 
 /**
  * Админка: вкладки — обзор, лиды, клиенты, партнёры, аналитика, задачи, агенты,
- * пайплайн Hunter, промптбуки, стратегия, блог, контент и обучение.
+ * пайплайн Hunter, промптбуки, стратегия, бэклог, блог, контент и обучение.
  *
  * Данные клиентов приходят только из защищённого /api/admin/overview после
  * проверки AdminGate. В исходниках страницы нет ни одного аккаунта: статический
@@ -102,6 +104,7 @@ export type AdminTabId =
   | 'actions'
   | 'promptbooks'
   | 'roadmap'
+  | 'backlog'
   | 'blog'
   | 'content'
   | 'education';
@@ -129,6 +132,7 @@ const TABS: TabDefinition[] = [
   { id: 'actions', icon: Send },
   { id: 'promptbooks', icon: NotebookPen },
   { id: 'roadmap', icon: MapIcon },
+  { id: 'backlog', icon: ListTodo },
   { id: 'blog', icon: FileText },
   { id: 'content', icon: Calendar },
   { id: 'education', icon: GraduationCap },
@@ -730,6 +734,18 @@ export default function AdminDashboard({
             className="outline-none"
           >
             <RoadmapPanel />
+          </div>
+
+          <div
+            id="admin-panel-backlog"
+            role="tabpanel"
+            aria-labelledby="admin-tab-backlog"
+            tabIndex={-1}
+            hidden={activeTab !== 'backlog'}
+            className="outline-none"
+          >
+            {/* Read-only roadmap: запрос уходит только при открытии вкладки. */}
+            <BacklogPanel active={activeTab === 'backlog'} />
           </div>
 
           <div

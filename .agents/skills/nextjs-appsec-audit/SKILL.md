@@ -54,6 +54,7 @@ description: Аудит безопасности Next.js App Router + React + Ty
 | `app/api/admin/agents/run` | HttpOnly `admin_token` (HMAC) | `agent_runs`, `action_queue`, `outreach_prospects` | платный LLM-пакет и запись черновиков без HITL при регрессе |
 | `app/api/admin/outreach/shot/[draftId]/[viewport]` | HttpOnly `admin_token` (HMAC) | чтение Storage `outreach-shots` | чтение произвольного объекта Storage, если путь из payload не проверен шаблоном `SHOT_PATH_PATTERN`; утечка скриншотов чужих сайтов через публичный бакет |
 | `app/api/admin/promptbooks` (+ `[id]`, `[id]/run`) | HttpOnly `admin_token` (HMAC) | `promptbooks`, `admin_actions` | правка/удаление системных промптов любым, кто знает URL; платный вызов модели в `[id]/run` при регрессе guard |
+| `app/api/admin/backlog` | HttpOnly `admin_token` (HMAC) | чтение `docs/01-product/ROADMAP.md` | утечка внутреннего roadmap мимо админки, если проверка сессии пропадёт; путь к файлу фиксирован, query/тело не участвуют |
 | `app/api/parser` | `isAdminRequest` | чтение | — |
 
 При добавлении роута — добавить строку в таблицу. Роут, которого нет в таблице,
