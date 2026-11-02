@@ -26,6 +26,8 @@ export const PROSPECT_LANGUAGE_NAMES: Record<ProspectLocale, string> = {
  * Altegio». Слова короче трёх букв («AI») не считаются английской речью.
  */
 const BRAND_WORDS = new Set([
+  'aeo',
+  'agent',
   'ai',
   'altegio',
   'chatgpt',
@@ -65,7 +67,13 @@ export function englishFragments(value: string, allowedLatin: readonly string[])
   for (const word of value.match(LATIN_WORD) ?? []) {
     const letters = word.replace(/[^A-Za-z]/g, '');
     if (letters.length < 3) continue;
-    if (allowed.has(word.toLowerCase())) continue;
+    /**
+     * Грузинский приклеивает послелог через дефис к латинскому имени
+     * («Smile Studio-სთვის»), и шаблон слова захватывает хвостовой дефис.
+     * Сравниваем и с буквами без пунктуации, иначе легальное имя клиники
+     * считалось бы английской вставкой в грузинском блоке.
+     */
+    if (allowed.has(word.toLowerCase()) || allowed.has(letters.toLowerCase())) continue;
     if (!found.includes(word)) found.push(word);
   }
   return found;

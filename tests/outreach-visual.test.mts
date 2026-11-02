@@ -275,8 +275,8 @@ try {
   check('prompt with audit wraps page signals as untrusted', withVisual.user.includes('<<<PAGE_SIGNALS_START>>>'));
   check('system prompt with audit has visual rules', withVisual.system.includes('VISUAL AUDIT RULES'));
   check(
-    'system prompt requires the strongest finding in sentence 1',
-    withVisual.system.includes('Sentence 1 of "message" MUST restate'),
+    'system prompt requires the strongest finding in step 2 of every block',
+    withVisual.system.includes('Step 2 of every block MUST restate'),
   );
 
   const emptyFindings = hunterPrompt.buildHunterPrompt(prospect, '', {

@@ -112,7 +112,13 @@ check('step 2 prompt forbids the first-touch script', step2.includes('FOLLOW-UP 
 check('step 2 prompt asks for one new thing', step2.includes('exactly ONE new thing'));
 check('step 2 prompt forbids guilt', step2.includes('No guilt'));
 check('step 3 prompt closes the loop', step3.includes('FINAL follow-up'));
-check('follow-up prompt keeps the 350 char cap', step2.includes('350 characters'));
+check('follow-up prompt keeps the 600 char cap', step2.includes('600 characters'));
+check(
+  'follow-up prompt keeps the three-language contract',
+  step2.includes('All three language blocks are still required') &&
+    step2.includes('[GEORGIAN_TRANSLATION_NEEDED]'),
+);
+check('follow-up prompt forbids a second link', step2.includes('The link belongs to step 1 only'));
 
 const withTouch = buildHunterPrompt(prospect, '', null, {
   level: 'super-smart',

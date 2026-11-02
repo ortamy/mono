@@ -14,13 +14,16 @@ import { fetchSiteFacts } from './enrich';
 import { allowedLatinForProspect } from './language';
 import {
   buildHunterPrompt,
+  composeOutreachBody,
   composeRelayText,
   hasOutreachContact,
   outreachDedupeKey,
+  parseHunterMessages,
   parseHunterOutput,
   validateBattleNotes,
-  validateHunterDraft,
+  validateOutreachMessages,
 } from './prompt';
+import type { OutreachMessages } from './prompt';
 import { listProspects, updateProspectFacts, updateProspectStatus } from './prospects';
 import { isFollowUpDue, MAX_OUTREACH_STEP, nextOutreachStep, outreachStepFromDedupeKey } from './sequence';
 import type { OutreachProspect } from './types';
@@ -204,17 +207,19 @@ async function generateDraft(
     user: prompt.user,
     // Чуть выше базы: письмо должно звучать живо, но правила всё равно держат.
     temperature: 0.7,
-    // JSON-конверт добавляет ключи к телу: 1000 токенов покрывают 500 символов
-    // сообщения плюс четыре заметки (120 + 140 + 160 + 160) и не режут ответ на
-    // середине объекта. 700 не хватало: кириллица токенизируется плотнее.
-    maxTokens: 1000,
+    // Три языковых блока (до 1000 символов каждый) плюс четыре заметки.
+    // Грузинский токенизируется в 2–3 раза дороже латиницы, поэтому запас
+    // 4000, а не расчётные 2 500: обрезанный JSON теряет весь черновик, а
+    // max_tokens — это потолок, а не расход.
+    maxTokens: 4000,
     deadlineAt,
   });
   return { raw: result.text, provider: result.provider };
 }
 
 interface AcceptedNotes {
-  message: string;
+  /** Три блока одного и того же письма: ru, en, ka (ka может быть плейсхолдером). */
+  messages: OutreachMessages;
   painPoint: string;
   revenueLoss: string;
   angle: string;
@@ -253,13 +258,14 @@ function allowedLatinFor(prospect: OutreachProspect, visual?: VisualAuditFacts |
 function acceptStrict(
   raw: string,
   prospect: OutreachProspect,
+  step: number,
   visual?: VisualAuditFacts | null,
 ): Acceptance {
   const parsed = parseHunterOutput(raw);
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
 
   const allowedLatin = allowedLatinFor(prospect, visual);
-  const message = validateHunterDraft(parsed.value.message, prospect.locale, allowedLatin);
+  const messages = validateOutreachMessages(parsed.value.messages, { step, allowedLatin });
   const notes = validateBattleNotes({
     painPoint: parsed.value.painPoint,
     revenueLoss: parsed.value.revenueLoss,
@@ -268,17 +274,15 @@ function acceptStrict(
     locale: prospect.locale,
     allowedLatin,
   });
-  const errors = [
-    ...message.errors.map((error) => `message: ${error}`),
-    ...notes.errors,
-  ];
+  // Ошибки блоков уже префиксированы локалью (`ru: ...`), заметок — полем.
+  const errors = [...messages.errors, ...notes.errors];
 
   if (errors.length > 0) return { ok: false, errors };
 
   return {
     ok: true,
     value: {
-      message: message.text,
+      messages: messages.messages,
       painPoint: notes.painPoint,
       revenueLoss: notes.revenueLoss,
       angle: notes.angle,
@@ -297,17 +301,22 @@ function acceptStrict(
 function acceptDegraded(
   raw: string,
   prospect: OutreachProspect,
+  step: number,
   visual?: VisualAuditFacts | null,
 ): AcceptedNotes | null {
-  const parsed = parseHunterOutput(raw);
-  const allowedLatin = allowedLatinFor(prospect, visual);
-  const message = validateHunterDraft(
-    parsed.ok ? parsed.value.message : raw,
-    prospect.locale,
-    allowedLatin,
-  );
-  if (!message.ok) return null;
+  /**
+   * Деградируем только по заметкам. Письма без трёх блоков больше не бывает:
+   * один русский текст — это не «частично валидный» черновик, а нарушение
+   * главного требования CRO. JSON с `messages`, но без заметок — принимаем.
+   */
+  const messagesParse = parseHunterMessages(raw);
+  if (!messagesParse.ok) return null;
 
+  const allowedLatin = allowedLatinFor(prospect, visual);
+  const messages = validateOutreachMessages(messagesParse.value, { step, allowedLatin });
+  if (!messages.ok) return null;
+
+  const parsed = parseHunterOutput(raw);
   const notes = parsed.ok
     ? validateBattleNotes({
         painPoint: parsed.value.painPoint,
@@ -320,7 +329,7 @@ function acceptDegraded(
     : null;
 
   return {
-    message: message.text,
+    messages: messages.messages,
     painPoint: notes?.ok ? notes.painPoint : '',
     revenueLoss: notes?.ok ? notes.revenueLoss : '',
     angle: notes?.ok ? notes.angle : '',
@@ -344,7 +353,7 @@ async function generateValidated(
 ): Promise<
   | {
       ok: true;
-      message: string;
+      messages: OutreachMessages;
       painPoint: string;
       revenueLoss: string;
       angle: string;
@@ -354,14 +363,14 @@ async function generateValidated(
   | { ok: false; errors: string[] }
 > {
   const first = await generateDraft(prospect, '', deadlineAt, visual, context);
-  const firstCheck = acceptStrict(first.raw, prospect, visual);
+  const firstCheck = acceptStrict(first.raw, prospect, context.step, visual);
   if (firstCheck.ok) return { ok: true, ...firstCheck.value, provider: first.provider };
 
   const second = await generateDraft(prospect, firstCheck.errors.join('; '), deadlineAt, visual, context);
-  const secondCheck = acceptStrict(second.raw, prospect, visual);
+  const secondCheck = acceptStrict(second.raw, prospect, context.step, visual);
   if (secondCheck.ok) return { ok: true, ...secondCheck.value, provider: second.provider };
 
-  const degraded = acceptDegraded(second.raw, prospect, visual);
+  const degraded = acceptDegraded(second.raw, prospect, context.step, visual);
   if (degraded) return { ok: true, ...degraded, provider: second.provider };
 
   return { ok: false, errors: secondCheck.errors };
@@ -402,10 +411,12 @@ function stepFromDraft(draft: AgentDraft): number | null {
 function bodyFromDraft(draft: AgentDraft): string {
   const text = draft.payload?.text;
   if (typeof text !== 'string') return '';
+  // Три языковых блока — это ~2 000 символов; прежние 1 200 резали предыдущее
+  // касание посередине и врали модели о том, что уже было сказано.
   return text
     .trim()
     .replace(/^Ready to send to[^\n]*\n+/i, '')
-    .slice(0, 1200);
+    .slice(0, 3200);
 }
 
 export async function draftBatch(options: DraftBatchOptions = {}): Promise<DraftBatchResult> {
@@ -629,8 +640,10 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
       }
 
       // Тело без заголовка уходит и в релей, и в карточку: заголовок собирает
-      // `composeRelayText`, оператор копирует `draftBody`.
-      const relayText = composeRelayText(prospect, generated.message);
+      // `composeRelayText`, оператор копирует `draftBody`. В карточку кладём все
+      // три блока — оператор выбирает язык получателя, а не ищет его в релее.
+      const body = composeOutreachBody(generated.messages);
+      const relayText = composeRelayText(prospect, generated.messages);
       const battleCard = buildBattleCard(
         prospect,
         {
@@ -638,7 +651,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
           revenueLoss: generated.revenueLoss,
           angle: generated.angle,
           loyaltyImpact: generated.loyaltyImpact,
-          draftBody: generated.message,
+          draftBody: body,
         },
         visualAudit,
       );
