@@ -177,6 +177,29 @@ try {
   check('admin route is not client-session writable', !adminRoute.includes('accountByToken'));
   check('admin route audits the change', adminRoute.includes("action: 'intelligence_level_set'"));
   check('admin route disables cache', adminRoute.includes('no-store'));
+
+  // --- Витрина, кабинет и админка ------------------------------------------
+  const pricingRu = read('app/pricing/page.tsx');
+  const pricingEn = read('app/en/pricing/page.tsx');
+  check('RU pricing renders the levels section', pricingRu.includes('<IntelligenceSection lang="ru" />'));
+  check('EN pricing renders the levels section', pricingEn.includes('<IntelligenceSection lang="en" />'));
+
+  const section = read('components/pricing/intelligence-section.tsx');
+  check('levels section is anchored for deep links', section.includes('id="intelligence"'));
+  check('levels section sells no invented price', !/[$€]\s?\d/.test(section));
+  check('levels section names all three levels', ['Standard', 'Mindful', 'Super Smart'].every((name) => section.includes(name)));
+
+  const settings = read('components/dashboard/settings-panel.tsx');
+  check('settings card reads the account level', settings.includes('account?.intelligenceLevel'));
+  check('settings card links to the pricing anchor', settings.includes('/pricing#intelligence'));
+  check('settings card renders the badge', settings.includes('IntelligenceBadge'));
+
+  const drawer = read('components/admin/account-drawer.tsx');
+  check('admin drawer can set the level', drawer.includes('/api/admin/accounts/intelligence'));
+  check('admin drawer shows the stored level, not the derived one', drawer.includes('intelligenceLevelPurchased'));
+
+  const clientPanel = read('components/dashboard/enterprise-agents-panel.tsx');
+  check('client agent card shows the account level', clientPanel.includes('IntelligenceBadge'));
 } catch (error) {
   console.error(error);
   fail += 1;

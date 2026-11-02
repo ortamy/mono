@@ -185,7 +185,7 @@ export default function IntelligenceSection({ lang = 'ru' }: { lang?: Lang }) {
           href={CONTACT_URL}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-[13px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
         >
           <MessageSquare size={14} strokeWidth={1.8} aria-hidden="true" />
           {copy.cta}
