@@ -1,4 +1,5 @@
 import type { AccountPlan, IntelligenceLevel, OnboardingState } from '@/lib/accounts/types';
+import type { AddonLevel } from '@/lib/payments/addons';
 
 /**
  * Модель данных админки.
@@ -126,8 +127,12 @@ export interface AdminWaitingSession {
 /** Откуда админка читает данные: Supabase или локальный файл. */
 export type AdminStorageMode = 'supabase' | 'file';
 
-/** Платный тариф, который можно активировать из админки. */
-export type PaidPlan = Exclude<AccountPlan, 'free'>;
+/**
+ * Что можно активировать и что попадает в книгу платежей: тариф подписки или
+ * аддон интеллекта. Уровни (`mindful` / `super-smart`) — такие же SKU, как
+ * `start` / `growth`, но живут в `intelligence_*`, а не в `accounts.plan`.
+ */
+export type PaidPlan = Exclude<AccountPlan, 'free'> | AddonLevel;
 
 /**
  * Способ оплаты. `crypto` — платежи через BlockBee: они приходят сами, но в

@@ -6,6 +6,8 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Bitcoin, CheckCircle2, Loader2, TriangleAlert, X } from 'lucide-react';
 
 import { sessionToken } from '@/lib/accounts/browser';
+import { intelligenceRank } from '@/lib/agents/intelligence';
+import { ADDON_TITLES, type AddonLevel } from '@/lib/payments/addons';
 import { CRYPTO_PAYMENT_PLANS, type CryptoPlanId } from '@/lib/payments/plans';
 import { cn } from '@/lib/utils';
 import { CopyButton } from './copy-button';
@@ -37,6 +39,7 @@ interface CryptoInvoice {
   qr: string;
   expiresAt: string;
   minimumCoin: number;
+  planTitle?: string;
 }
 
 type Status = 'idle' | 'loading' | 'ready' | 'error' | 'paid' | 'not-configured' | 'auth';
@@ -47,8 +50,19 @@ interface CryptoCheckoutProps {
   className?: string;
   /** Своя подпись кнопки: в кабинете это «Подключить · $49/мес». */
   label?: string;
+  /** Доступное имя, если рядом стоит название уровня. */
+  ariaLabel?: string;
   /** solid — тёмная кнопка для главного CTA (кабинет, /pricing). */
   variant?: 'outline' | 'solid';
+  /**
+   * Режим аддона интеллекта: одна касса на конкретный уровень, без выбора
+   * тарифа. Тариф при этом не меняется — сервер включает только уровень.
+   */
+  addonLevel?: AddonLevel;
+  /** Продление: уровень уже активен, поэтому ждём сдвига срока, а не смены уровня. */
+  addonRenewal?: boolean;
+  /** Срок до открытия кассы: база для проверки продления. */
+  addonCurrentExpiry?: string | null;
 }
 
 /** Счёт живёт 30 минут — тот же TTL, что у интента на сервере. */
@@ -71,7 +85,16 @@ function isInvoice(value: unknown): value is CryptoInvoice {
   );
 }
 
-export function CryptoCheckout({ defaultPlanId, className, label, variant = 'outline' }: CryptoCheckoutProps) {
+export function CryptoCheckout({
+  defaultPlanId,
+  className,
+  label,
+  ariaLabel,
+  variant = 'outline',
+  addonLevel,
+  addonRenewal = false,
+  addonCurrentExpiry = null,
+}: CryptoCheckoutProps) {
   const { t } = useDashboardI18n();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
@@ -107,7 +130,7 @@ export function CryptoCheckout({ defaultPlanId, className, label, variant = 'out
             'content-type': 'application/json',
             authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ planId: selectedId }),
+          body: JSON.stringify({ planId: addonLevel ?? selectedId }),
           signal,
         });
 
@@ -140,7 +163,7 @@ export function CryptoCheckout({ defaultPlanId, className, label, variant = 'out
     // t.crypto.error меняется вместе с языком кабинета, но счёт перезапрашивать
     // из-за этого не нужно — поэтому в зависимостях только тариф.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedId],
+    [selectedId, addonLevel],
   );
 
   useEffect(() => {
@@ -177,8 +200,46 @@ export function CryptoCheckout({ defaultPlanId, className, label, variant = 'out
         const payload: unknown = await response.json().catch(() => null);
         const account =
           payload && typeof payload === 'object'
-            ? (payload as { account?: { plan?: unknown } }).account
+            ? (payload as {
+                account?: {
+                  plan?: unknown;
+                  intelligenceLevel?: unknown;
+                  intelligenceExpiresAt?: unknown;
+                };
+              }).account
             : null;
+
+        if (addonLevel) {
+          const level = account?.intelligenceLevel;
+          if (addonRenewal) {
+            const before =
+              typeof addonCurrentExpiry === 'string' ? Date.parse(addonCurrentExpiry) : Number.NaN;
+            const after =
+              typeof account?.intelligenceExpiresAt === 'string'
+                ? Date.parse(account.intelligenceExpiresAt)
+                : Number.NaN;
+            if (
+              !cancelled &&
+              Number.isFinite(before) &&
+              Number.isFinite(after) &&
+              after > before
+            ) {
+              setStatus('paid');
+            }
+            return;
+          }
+
+          if (
+            !cancelled &&
+            typeof level === 'string' &&
+            (level === 'mindful' || level === 'super-smart' || level === 'standard') &&
+            intelligenceRank(level) >= intelligenceRank(addonLevel)
+          ) {
+            setStatus('paid');
+          }
+          return;
+        }
+
         const currentPlan = account && typeof account.plan === 'string' ? account.plan : 'free';
 
         if (!cancelled && currentPlan !== 'free') {
@@ -196,7 +257,7 @@ export function CryptoCheckout({ defaultPlanId, className, label, variant = 'out
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [open, status]);
+  }, [open, status, addonLevel, addonRenewal, addonCurrentExpiry]);
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -220,12 +281,15 @@ export function CryptoCheckout({ defaultPlanId, className, label, variant = 'out
   const minutesLeft = invoice
     ? Math.max(1, Math.round((Date.parse(invoice.expiresAt) - Date.now()) / 60_000))
     : INVOICE_TTL_MINUTES;
+  const planTitleLabel =
+    invoice?.planTitle ?? (addonLevel ? ADDON_TITLES[addonLevel] : plan?.title ?? '');
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Trigger asChild>
         <button
           type="button"
+          aria-label={ariaLabel}
           className={cn(
             'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card',
             variant === 'solid'
@@ -235,7 +299,7 @@ export function CryptoCheckout({ defaultPlanId, className, label, variant = 'out
           )}
         >
           <Bitcoin size={14} strokeWidth={1.8} aria-hidden="true" />
-          {label ?? t.crypto.button}
+          {label ?? (addonLevel ? t.crypto.addonButton : t.crypto.button)}
         </button>
       </Dialog.Trigger>
 
@@ -251,10 +315,12 @@ export function CryptoCheckout({ defaultPlanId, className, label, variant = 'out
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-agentos-line px-5 py-4">
             <div className="min-w-0">
               <Dialog.Title className="text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
-                {t.crypto.title}
+                {addonLevel ? t.crypto.addonTitle : t.crypto.title}
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-[12px] leading-[1.5] text-agentos-muted">
-                {t.crypto.subtitle(plan?.title ?? '', plan ? `$${plan.amount}` : '')}
+                {addonLevel
+                  ? t.crypto.addonSubtitle(planTitleLabel)
+                  : t.crypto.subtitle(plan?.title ?? '', plan ? `$${plan.amount}` : '')}
               </Dialog.Description>
             </div>
             <Dialog.Close
@@ -267,7 +333,7 @@ export function CryptoCheckout({ defaultPlanId, className, label, variant = 'out
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
             {/* Переключатель тарифов: до оплаты — всегда, после — не нужен. */}
-            {status !== 'paid' ? (
+            {!addonLevel && status !== 'paid' ? (
               <div className="mb-3.5">
                 <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-agentos-subtle">
                   {t.crypto.planLabel}
@@ -320,7 +386,9 @@ export function CryptoCheckout({ defaultPlanId, className, label, variant = 'out
             {status === 'paid' ? (
               <div className="flex items-start gap-2.5 rounded-[8px] border border-agentos-line bg-agentos-bg px-3.5 py-3">
                 <CheckCircle2 size={16} strokeWidth={1.8} className="mt-0.5 shrink-0 text-agentos-upText" aria-hidden="true" />
-                <p className="text-[13px] leading-[1.5] text-agentos-graphite">{t.crypto.paid}</p>
+                <p className="text-[13px] leading-[1.5] text-agentos-graphite">
+                  {addonLevel ? t.crypto.addonPaid : t.crypto.paid}
+                </p>
               </div>
             ) : null}
 

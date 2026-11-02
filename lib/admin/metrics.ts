@@ -553,15 +553,18 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     revenueByCurrency.set(currency, (revenueByCurrency.get(currency) ?? 0) + payment.amount);
   }
   // Сверка: MRR — что должны платить в месяц по тарифам, выручка — что реально
-  // пришло. Расхождение больше 10% почти всегда означает забытую активацию или
-  // платёж, записанный в чужой валюте, и его дешевле увидеть здесь, чем искать
-  // в конце месяца.
-  const usdRevenueInRange = revenueByCurrency.get('USD') ?? 0;
-  if (currentMrr > 0 && usdRevenueInRange > 0) {
-    const divergencePct = Math.abs(currentMrr - usdRevenueInRange) / currentMrr;
+  // пришло. Аддоны интеллекта (`mindful` / `super-smart`) — разовые покупки:
+  // они попадают в книгу выручки, но не в MRR, поэтому для сверки берём только
+  // подписки, иначе каждая покупка аддона выглядела бы как «забытая активация».
+  const usdSubscriptionRevenueInRange = revenueRows
+    .filter((payment) => payment.plan !== 'mindful' && payment.plan !== 'super-smart')
+    .filter((payment) => (payment.currency || 'USD') === 'USD')
+    .reduce((total, payment) => total + payment.amount, 0);
+  if (currentMrr > 0 && usdSubscriptionRevenueInRange > 0) {
+    const divergencePct = Math.abs(currentMrr - usdSubscriptionRevenueInRange) / currentMrr;
     if (divergencePct > 0.1) {
       warnings.push(
-        `MRR $${Math.round(currentMrr)} и поступления по книге за 30 дней $${Math.round(usdRevenueInRange)} расходятся на ${Math.round(divergencePct * 100)}% — сверьте активации и платежи.`,
+        `MRR $${Math.round(currentMrr)} и поступления по подпискам за 30 дней $${Math.round(usdSubscriptionRevenueInRange)} расходятся на ${Math.round(divergencePct * 100)}% — сверьте активации и платежи.`,
       );
     }
   }

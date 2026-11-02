@@ -220,6 +220,11 @@ export interface DashboardMessages {
     close: string;
     expire: (minutes: number) => string;
     warning: string;
+    /** Оплата аддона интеллекта: та же касса, но без переключателя тарифов. */
+    addonButton: string;
+    addonTitle: string;
+    addonSubtitle: (level: string) => string;
+    addonPaid: string;
   };
   knowledge: {
     title: string;
@@ -466,6 +471,11 @@ export interface DashboardMessages {
     intelligenceArtifactsError: string;
     intelligenceNote: string;
     intelligenceCta: string;
+    intelligenceBuy: string;
+    intelligenceRenew: string;
+    intelligenceOfferPrice: (price: string, days: number) => string;
+    intelligenceOfferNote: string;
+    intelligenceOfferError: string;
     freePlanLine: (dialogs: number) => string;
     paidPlanLine: (plan: string) => string;
     signOut: string;
@@ -946,6 +956,11 @@ const ru: DashboardMessages = {
     close: 'Закрыть',
     expire: (minutes) => `Адрес действует ${minutes} минут.`,
     warning: 'Отправляйте только в указанной сети: перевод в другой сети дойдёт до чужого адреса.',
+    addonButton: 'Подключить',
+    addonTitle: 'Оплата уровня',
+    addonSubtitle: (level) =>
+      `Уровень ${level} — оплата в USDT или USDC. Срок добавится сразу после подтверждения сети.`,
+    addonPaid: 'Оплата прошла: уровень подключён. Обновите страницу, если срок ещё не виден.',
   },
   knowledge: {
     title: 'Прайс-лист и правила',
@@ -1226,8 +1241,14 @@ const ru: DashboardMessages = {
     intelligenceArtifactsUnavailable: 'Материалы станут доступны после обновления кабинета.',
     intelligenceArtifactsError: 'Не удалось загрузить материалы анализа.',
     intelligenceNote:
-      'Уровень не меняет тариф. Mindful и Super Smart подключаются как аддон: напишите в поддержку, и мы включим его после счёта.',
+      'Уровень не меняет тариф. Mindful и Super Smart можно подключить здесь: если аддон доступен аккаунту, ниже появятся цена и срок. Оплата криптой, сложности — через поддержку.',
     intelligenceCta: 'Уровни',
+    intelligenceBuy: 'Подключить',
+    intelligenceRenew: 'Продлить',
+    intelligenceOfferPrice: (price, days) => `${price} / ${days} дн.`,
+    intelligenceOfferNote:
+      'Оплата криптой. Срок добавляется сразу после подтверждения сети, тариф и сегмент не меняются.',
+    intelligenceOfferError: 'Не удалось загрузить условия подключения.',
     freePlanLine: (dialogs) => `бесплатный тариф, ${dialogs} диалогов`,
     paidPlanLine: (plan) => `тариф ${plan}`,
     signOut: 'Выйти',
@@ -1820,6 +1841,11 @@ const en: DashboardMessages = {
     close: 'Close',
     expire: (minutes) => `This address is valid for ${minutes} minutes.`,
     warning: 'Send in the stated network only: a transfer on another network goes to an unreachable address.',
+    addonButton: 'Activate',
+    addonTitle: 'Activate level',
+    addonSubtitle: (level) =>
+      `The ${level} level is paid in USDT or USDC. The term is added as soon as the network confirms.`,
+    addonPaid: 'Payment received: the level is active. Refresh the page if the term is not visible yet.',
   },
   knowledge: {
     title: 'Price list and policies',
@@ -2090,8 +2116,14 @@ const en: DashboardMessages = {
     intelligenceArtifactsUnavailable: 'Materials will appear after the dashboard is updated.',
     intelligenceArtifactsError: 'Could not load the analysis materials.',
     intelligenceNote:
-      'A level does not change your plan. Mindful and Super Smart are add-ons: message support and we will enable one after an invoice.',
+      'A level does not change your plan. Mindful and Super Smart can be activated here: if the add-on is available to your account, its price and term appear below. Paid in crypto; contact support if something goes wrong.',
     intelligenceCta: 'Levels',
+    intelligenceBuy: 'Activate',
+    intelligenceRenew: 'Renew',
+    intelligenceOfferPrice: (price, days) => `${price} / ${days} days`,
+    intelligenceOfferNote:
+      'Paid in crypto. The term is added after network confirmation; your plan and segment stay the same.',
+    intelligenceOfferError: 'Could not load the activation terms.',
     freePlanLine: (dialogs) => `free plan, ${dialogs} conversations`,
     paidPlanLine: (plan) => `${plan} plan`,
     signOut: 'Sign out',

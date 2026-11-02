@@ -61,7 +61,7 @@ export type AdminTabKey =
   | 'education';
 
 /** Ключи тарифов, статусов и способов оплаты — те же union'ы, что в lib/admin/types.ts. */
-export type AdminPlanKey = 'free' | 'start' | 'growth' | 'enterprise';
+export type AdminPlanKey = 'free' | 'start' | 'growth' | 'enterprise' | 'mindful' | 'super-smart';
 export type AdminStatusKey = 'active' | 'trial' | 'limit' | 'disabled' | 'expired' | 'blocked';
 export type AdminPaymentMethodKey = 'bank_transfer' | 'cash' | 'card' | 'crypto' | 'other';
 
@@ -1495,6 +1495,8 @@ const ru: AdminMessages = {
     start: 'Старт',
     growth: 'Рост',
     enterprise: 'Премиум',
+    mindful: 'Mindful',
+    'super-smart': 'Super Smart',
   },
   statuses: {
     active: 'Активен',
@@ -3221,6 +3223,8 @@ const en: AdminMessages = {
     start: 'Starter',
     growth: 'Growth',
     enterprise: 'Premium',
+    mindful: 'Mindful',
+    'super-smart': 'Super Smart',
   },
   statuses: {
     active: 'Active',

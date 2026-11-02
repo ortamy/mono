@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
-import type { CryptoPlanId } from './plans';
+import type { PaymentSku } from './sku';
 
 /**
  * Открытые счета на оплату криптой — «намерения», а не платежи.
@@ -42,7 +42,7 @@ export interface PaymentIntent {
   /** Токен счёта из callback-URL: по нему вебхук находит интент. */
   token: string;
   accountId: string;
-  planId: CryptoPlanId;
+  planId: PaymentSku;
   /** Тикер BlockBee (`trc20_usdt`). */
   coin: string;
   /** Адрес, выданный провайдером на этот счёт. */
@@ -58,7 +58,7 @@ export interface PaymentIntent {
 export interface CreateIntentInput {
   token: string;
   accountId: string;
-  planId: CryptoPlanId;
+  planId: PaymentSku;
   coin: string;
   addressIn: string;
   amountUsd: number;
@@ -118,7 +118,7 @@ function intentFromRow(row: IntentRow): PaymentIntent {
     id: row.id,
     token: row.token,
     accountId: row.account_id,
-    planId: (row.plan as CryptoPlanId) ?? 'start',
+    planId: (row.plan as PaymentSku) ?? 'start',
     coin: row.coin,
     addressIn: row.address_in,
     amountUsd: Number(row.amount_usd) || 0,
@@ -241,7 +241,7 @@ export async function listOpenIntents(olderThan: Date, limit = 50): Promise<Paym
  */
 export async function findReusableIntent(
   accountId: string,
-  planId: CryptoPlanId,
+  planId: PaymentSku,
   maxAgeMs: number,
 ): Promise<PaymentIntent | null> {
   const threshold = new Date(Date.now() - maxAgeMs).toISOString();

@@ -1,6 +1,6 @@
 import { createHmac, createVerify, timingSafeEqual } from 'node:crypto';
 
-import type { CryptoPlanId } from './plans';
+import { parsePaymentSku, type PaymentSku } from './sku';
 
 /**
  * Клиент BlockBee: некастодиальный приём USDT/USDC.
@@ -163,8 +163,8 @@ export const PAYMENT_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 interface PaymentTokenPayload {
   /** accountId */
   a: string;
-  /** planId */
-  p: CryptoPlanId;
+  /** planId: тариф или уровень аддона */
+  p: PaymentSku;
   /** issuedAt, epoch ms */
   t: number;
 }
@@ -174,7 +174,7 @@ function tokenSignature(payload: string, secret: string): string {
 }
 
 export function createPaymentToken(
-  input: { accountId: string; planId: CryptoPlanId; issuedAt?: number },
+  input: { accountId: string; planId: PaymentSku; issuedAt?: number },
   secret: string = paymentTokenSecret(),
 ): string {
   if (!secret) throw new BlockBeeError('Секрет для токена не задан', 0);
@@ -190,7 +190,7 @@ export function createPaymentToken(
 
 export interface ParsedPaymentToken {
   accountId: string;
-  planId: CryptoPlanId;
+  planId: PaymentSku;
   issuedAt: number;
 }
 
@@ -233,12 +233,13 @@ export function parsePaymentToken(
   const { a, p, t } = payload as Partial<PaymentTokenPayload>;
 
   if (typeof a !== 'string' || !a || typeof p !== 'string' || typeof t !== 'number') return null;
-  if (p !== 'start' && p !== 'growth' && p !== 'enterprise') return null;
+  const planId = parsePaymentSku(p);
+  if (!planId) return null;
   if (!Number.isFinite(t)) return null;
   if (t > now + 60_000) return null; // токен из будущего — подпись не та
   if (now - t > ttlMs) return null;
 
-  return { accountId: a, planId: p, issuedAt: t };
+  return { accountId: a, planId, issuedAt: t };
 }
 
 /* -------------------------------------------------------------------------- */

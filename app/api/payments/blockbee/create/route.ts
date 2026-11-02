@@ -15,8 +15,10 @@ import {
   parsePaymentToken,
 } from '@/lib/payments/blockbee';
 import { notifyPaymentProblem } from '@/lib/payments/activate';
+import { canBuyAddon } from '@/lib/payments/intelligence-activate';
 import { createPaymentIntent, findReusableIntent } from '@/lib/payments/intents';
-import { cryptoPlanById, parseCryptoPlanId, usdToStable } from '@/lib/payments/plans';
+import { parsePaymentSku, resolvePaymentSku } from '@/lib/payments/sku';
+import { usdToStable } from '@/lib/payments/plans';
 import { paymentQrDataUri } from '@/lib/payments/qr';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { pageUrl, siteUrl } from '@/lib/site';
@@ -38,8 +40,8 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Счетов за окно на аккаунт. Реальных пользователей ограничивает не это число, а
- * переиспользование счёта ниже: уникальных адресов у человека максимум три (по
- * числу тарифов), остальное — повторные клики. Лимит остаётся страховкой от
+ * переиспользование счёта ниже: уникальных адресов у человека максимум пять (три
+ * тарифа и два аддона), остальное — повторные клики. Лимит остаётся страховкой от
  * скрипта, который выписывает forwarder-адреса пачками.
  */
 const CREATE_RATE_LIMIT = { windowMs: 10 * 60 * 1000, max: 8 };
@@ -106,9 +108,38 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const plan = cryptoPlanById(parseCryptoPlanId(parsed.data.planId));
-  if (!plan) {
+  const requestedSku = parsePaymentSku(parsed.data.planId);
+  if (!requestedSku) {
     return NextResponse.json({ ok: false, error: 'Неизвестный тариф' }, { status: 400 });
+  }
+
+  // Тариф и аддон — один каталог счетов. У аддона может быть не задана цена:
+  // это не «неизвестный тариф», а ненастроенный продукт, поэтому 503.
+  const sku = resolvePaymentSku(requestedSku);
+  if (!sku) {
+    return NextResponse.json(
+      { ok: false, code: 'NOT_CONFIGURED', error: 'Оплата этого уровня пока не настроена' },
+      { status: 503 },
+    );
+  }
+
+  if (sku.kind === 'addon') {
+    const check = canBuyAddon(account, sku.level);
+    if (!check.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: 'ADDON_NOT_AVAILABLE',
+          error:
+            check.reason === 'lower-active'
+              ? 'У вас уже действует более высокий уровень'
+              : check.reason === 'already-active'
+                ? 'Этот уровень уже активен бессрочно'
+                : 'Этот уровень уже входит в ваш тариф',
+        },
+        { status: 409 },
+      );
+    }
   }
 
   // Fail-closed: без ключа адрес не выставить, а притворяться, что «сейчас
@@ -129,7 +160,7 @@ export async function POST(request: NextRequest) {
    * а BlockBee плодит forwarder-адреса. Тот же аккаунт и тот же тариф безопасно
    * получить повторно — клиент увидит тот же QR.
    */
-  const reusable = await findReusableIntent(account.id, plan.id, REUSE_WINDOW_MS).catch(
+  const reusable = await findReusableIntent(account.id, sku.id, REUSE_WINDOW_MS).catch(
     (error: unknown) => {
       console.warn(
         '[api/payments/blockbee/create] reuse lookup failed:',
@@ -148,8 +179,8 @@ export async function POST(request: NextRequest) {
       asset: labels.asset,
       network: labels.network,
       amountUsd: reusable.amountUsd,
-      plan: plan.id,
-      planTitle: plan.title,
+      plan: sku.id,
+      planTitle: sku.title,
       qr: await paymentQrDataUri(reusable.addressIn),
       expiresAt: reusable.expiresAt,
       minimumCoin: 0,
@@ -184,7 +215,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const token = createPaymentToken({ accountId: account.id, planId: plan.id });
+  const token = createPaymentToken({ accountId: account.id, planId: sku.id });
   const verified = parsePaymentToken(token);
   if (!verified) {
     // Значит, секрет токена отсутствует или непригоден: счёт выставить нельзя.
@@ -210,7 +241,7 @@ export async function POST(request: NextRequest) {
       ticker: blockbeeTicker(),
     });
 
-    const amountUsd = usdToStable(plan.amount);
+    const amountUsd = usdToStable(sku.amount);
     const expiresAt = new Date(Date.now() + INTENT_TTL_MINUTES * 60_000).toISOString();
 
     // Интент нужен сверке, но его сбой не должен отменять показ адреса клиенту.
@@ -218,7 +249,7 @@ export async function POST(request: NextRequest) {
       await createPaymentIntent({
         token,
         accountId: account.id,
-        planId: plan.id,
+        planId: sku.id,
         coin: created.ticker,
         addressIn: created.addressIn,
         amountUsd,
@@ -240,8 +271,8 @@ export async function POST(request: NextRequest) {
       asset: labels.asset,
       network: labels.network,
       amountUsd,
-      plan: plan.id,
-      planTitle: plan.title,
+      plan: sku.id,
+      planTitle: sku.title,
       qr: await paymentQrDataUri(created.addressIn),
       expiresAt,
       // Подсказка клиенту: сколько минимум принимает провайдер в этой сети.

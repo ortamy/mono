@@ -13,6 +13,7 @@ import { intelligenceRank } from '@/lib/agents/intelligence';
 import { IntelligenceBadge, intelligenceLabel } from '@/components/ui/intelligence-badge';
 import { intelligenceExpired } from '@/lib/accounts/types';
 import { IntelligenceArtifacts } from './intelligence-artifacts';
+import { IntelligenceCheckout } from './intelligence-checkout';
 import {
   MAX_QUICK_REPLIES,
   MAX_QUICK_REPLY_LENGTH,
@@ -656,6 +657,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
             </a>
           </div>
 
+          <IntelligenceCheckout />
           <IntelligenceArtifacts />
         </div>
       </Card>

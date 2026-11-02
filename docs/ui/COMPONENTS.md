@@ -966,6 +966,28 @@ Telegram — не шаг: отдельной интеграции нет, под
 Копирайт — `lib/dashboard-i18n.ts` (`settings.intelligence*`), оба языка
 обязательны; серверная часть — `lib/intelligence/artifacts.ts`.
 
+### 5.4 IntelligenceCheckout — `components/dashboard/intelligence-checkout.tsx`
+
+**stable · client.** Самоподключение аддона в карточке уровня: Mindful и Super
+Smart покупаются той же криптокассой, что и тариф, но без переключателя тарифов
+(`CryptoCheckout` с `addonLevel`). Цены и доступность отдаёт
+`GET /api/dashboard/intelligence/offer`; аккаунт берётся из сессии, `accountId`
+в запросе нет. Кнопка не рисуется, если сервер сказал «нельзя»: уровень уже
+входит в сегмент, ниже активного или выдан бессрочно.
+
+```tsx
+<IntelligenceCheckout />
+```
+
+Цены живут только в env (`INTELLIGENCE_MINDFUL_PRICE_USD`,
+`INTELLIGENCE_SUPER_SMART_PRICE_USD`, `INTELLIGENCE_ADDON_DAYS`): пустая цена —
+уровень не продаётся, а не «бесплатно». Покупка не меняет `accounts.plan` и
+`dashboard_tier`, только `intelligence_level` + `intelligence_expires_at`.
+Продление того же уровня добавляет период к текущему сроку, апгрейд начинает
+новый срок с момента оплаты; оплата младшего уровня не понижает активный.
+Идемпотентность — `intelligence_purchases.note` (адрес счёта), миграция 072.
+Покрытие — `tests/intelligence-billing.test.mts`.
+
 ## 6. Брендовые исключения
 
 | Компонент | Путь | Почему исключение |

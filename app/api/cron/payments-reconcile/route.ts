@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { activatePlan, notifyPaymentProblem, paymentNote } from '@/lib/payments/activate';
+import { activateIntelligenceAddon } from '@/lib/payments/intelligence-activate';
 import {
   blockbeeInfoSettled,
   fetchBlockbeePaymentInfo,
@@ -10,7 +11,8 @@ import {
   type BlockbeeTicker,
 } from '@/lib/payments/blockbee';
 import { closeIntent, listOpenIntents } from '@/lib/payments/intents';
-import { cryptoPlanById, isAmountSufficient } from '@/lib/payments/plans';
+import { isAmountSufficient } from '@/lib/payments/plans';
+import { resolvePaymentSku } from '@/lib/payments/sku';
 
 /**
  * POST/GET /api/cron/payments-reconcile — сверка «висящих» счетов.
@@ -121,18 +123,21 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       continue;
     }
 
-    const plan = cryptoPlanById(claims.planId);
-    if (!plan) {
+    const sku = resolvePaymentSku(claims.planId);
+    if (!sku) {
       summary.skipped += 1;
       continue;
     }
 
+    // Аддон мог подорожать после выставления счёта: сверяемся с суммой интента.
+    const expectedUsd =
+      sku.kind === 'addon' && intent.amountUsd > 0 ? intent.amountUsd : sku.amount;
     const received = Number.isFinite(settled.valueCoin) ? settled.valueCoin : Number.NaN;
-    if (!isAmountSufficient(received, plan.amount)) {
+    if (!isAmountSufficient(received, expectedUsd)) {
       await closeIntent(intent.id, 'underpaid').catch(() => undefined);
       summary.underpaid += 1;
-      await notifyPaymentProblem('Сверка: недоплата, тариф не активирован', {
-        tariff: `${plan.title} ($${plan.amount})`,
+      await notifyPaymentProblem('Сверка: недоплата, уровень не активирован', {
+        tariff: `${sku.title} ($${expectedUsd})`,
         received: Number.isFinite(received) ? `$${Math.round(received * 100) / 100}` : 'неизвестно',
         'адрес оплаты': intent.addressIn,
         аккаунт: intent.accountId,
@@ -141,16 +146,28 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     }
 
     try {
-      const result = await activatePlan({
-        accountId: claims.accountId,
-        planId: plan.id,
-        provider: 'blockbee',
-        providerPaymentId: intent.addressIn,
-        amountUsd: plan.amount,
-        paidAt: new Date().toISOString(),
-        note: paymentNote('blockbee', intent.addressIn),
-        source: 'reconcile',
-      });
+      const result =
+        sku.kind === 'addon'
+          ? await activateIntelligenceAddon({
+              accountId: claims.accountId,
+              product: sku.product,
+              provider: 'blockbee',
+              providerPaymentId: intent.addressIn,
+              amountUsd: expectedUsd,
+              paidAt: new Date().toISOString(),
+              note: paymentNote('blockbee', intent.addressIn),
+              source: 'reconcile',
+            })
+          : await activatePlan({
+              accountId: claims.accountId,
+              planId: sku.id,
+              provider: 'blockbee',
+              providerPaymentId: intent.addressIn,
+              amountUsd: sku.amount,
+              paidAt: new Date().toISOString(),
+              note: paymentNote('blockbee', intent.addressIn),
+              source: 'reconcile',
+            });
 
       await closeIntent(intent.id, 'paid').catch(() => undefined);
       if (result.status === 'duplicate') summary.duplicates += 1;
