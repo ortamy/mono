@@ -1,0 +1,92 @@
+import { createElement } from 'react';
+import {
+  Bot,
+  Briefcase,
+  Code2,
+  Crosshair,
+  FileCode2,
+  FileText,
+  Film,
+  HeartHandshake,
+  Image,
+  Mail,
+  Megaphone,
+  Network,
+  PenTool,
+  Receipt,
+  ShieldCheck,
+  Stethoscope,
+  Telescope,
+  TrendingUp,
+  UserCheck,
+  Video,
+  type LucideIcon,
+} from 'lucide-react';
+
+/**
+ * Иконка роли: одна на slug, чтобы совет читался с первого взгляда.
+ *
+ * Вынесена из `agents-panel.tsx`, потому что её теперь рисуют двое — карточка
+ * в сетке и шапка паспорта. Копия карты разошлась бы при первой новой роли:
+ * карточка получила бы иконку, а паспорт остался с `Bot`.
+ *
+ * Слаг — стабильный ключ: миграции меняют имя, но не slug. Для незнакомых
+ * строк остаётся `Bot`: ростер пополняется миграциями без правок UI.
+ */
+const AGENT_ICONS: Record<string, LucideIcon> = {
+  'outreach-hunter': Crosshair,
+  'linkedin-scribe': PenTool,
+  'system-doctor': Stethoscope,
+  'migration-guardian': ShieldCheck,
+  'revenue-guardian': TrendingUp,
+  'cto-architect': Code2,
+  'ceo-strategist': Briefcase,
+  'marketing-strategist': Megaphone,
+  'customer-success-officer': HeartHandshake,
+  'meta-orchestrator': Network,
+  'visual-prompt-smith': Image,
+  'revenue-scout': Telescope,
+  'lead-developer': FileCode2,
+  // Заглушка «Видео-Агент (Reels)»: иконка есть, запуска ещё нет.
+  'video-creator': Video,
+  // Анонсы Phase 2–5 (миграция 067) — те же заглушки, иконки по смыслу роли.
+  'email-hunter': Mail,
+  'case-study-writer': FileText,
+  'invoice-collector': Receipt,
+  'onboarding-specialist': UserCheck,
+  'video-scripter': Film,
+  'product-manager': Briefcase,
+};
+
+/** Иконка агента по slug; неизвестный slug (новая миграция) получает `Bot`. */
+export function agentIcon(slug: string): LucideIcon {
+  return AGENT_ICONS[slug] ?? Bot;
+}
+
+/**
+ * Глиф роли для JSX — единственный способ рисовать иконку в разметке.
+ *
+ * Почему не `const Icon = agentIcon(slug)` в компоненте: правило
+ * `react-hooks/static-components` считает такой компонент созданным в рендере и
+ * требует постоянной идентичности. Лукавые иконки stateless, но правило этого
+ * не знает. `createElement` с элементом константной карты даёт ту же иконку и
+ * ту же стабильную идентичность между рендерами, не споря с линтером.
+ */
+export function AgentGlyph({
+  slug,
+  size = 16,
+  strokeWidth = 1.8,
+  className,
+}: {
+  slug: string;
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+}) {
+  return createElement(AGENT_ICONS[slug] ?? Bot, {
+    size,
+    strokeWidth,
+    className,
+    'aria-hidden': true,
+  });
+}

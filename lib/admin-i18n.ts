@@ -32,6 +32,8 @@ import type { ProjectStatus, ProjectType, RetainerStatus } from './types';
 import type { PipelineRunStatus, PipelineStageId } from './agents/pipeline';
 // Чистый модуль форматирования: его значения можно импортировать и в браузере.
 import type { PipelineDurationUnit } from './agents/pipeline-format';
+// Только тип: карта стека изоморфная, словарю нужен лишь союз id инструментов.
+import type { StackToolId } from './agents/tech-stack';
 import type { ProspectStatus } from './outreach/types';
 
 /** Вкладки админки: ключи совпадают с id в components/admin/admin-dashboard.tsx. */
@@ -806,7 +808,14 @@ export interface AdminMessages {
     resultEmpty: string;
     /** Кнопка печати отчёта: window.print() + печатные стили отчёта. */
     downloadPdf: string;
-    /** «Паспорт агента» — модалка с полной ролью, задачей и регламентом. */
+    /**
+     * «Паспорт агента» — модалка-дашборд: обзор, стек и история запусков.
+     *
+     * Ключи сгруппированы по вкладкам, а не по экрану: подпись живёт там, где
+     * её читают, и при правке одной вкладки не приходится листать весь словарь.
+     * `tools` — карта id инструмента из `lib/agents/tech-stack.ts`; id, которого
+     * нет в словаре, — ошибка TypeScript, а не пустая строка на экране.
+     */
     passport: {
       /** aria-label иконки-кнопки ⓘ на карточке агента. */
       open: string;
@@ -821,6 +830,52 @@ export interface AdminMessages {
       categoryLabel: string;
       runButton: string;
       runStarting: string;
+      tabs: {
+        /** aria-label списка вкладок: скринридеру нужнее смысл, чем три слова. */
+        label: string;
+        overview: string;
+        stack: string;
+        history: string;
+      };
+      overview: {
+        reports: string;
+        /** Пояснение к числу отчётов: это не запуски, а созданные документы. */
+        reportsHint: string;
+        lastRun: string;
+        success: string;
+        /** «4 из 5»: процент без знаменателя админ проверить не может. */
+        successHint: (ok: number, total: number) => string;
+        tasks: string;
+        schedule: string;
+        runHint: string;
+      };
+      stack: {
+        modelLabel: string;
+        modelText: string;
+        modelVision: string;
+        chainHint: string;
+        toolsLabel: string;
+        noTools: string;
+        memoryLabel: string;
+        memoryText: string;
+        approvalLabel: string;
+        approvalText: string;
+        stubTitle: string;
+        stubText: string;
+        tools: Record<StackToolId, { label: string; detail: string }>;
+      };
+      history: {
+        heading: string;
+        refresh: string;
+        loading: string;
+        empty: string;
+        emptyHint: string;
+        error: string;
+        retry: string;
+        /** aria-label строки: действие плюс дата, иначе строки неразличимы. */
+        open: string;
+        value: string;
+      };
     };
     /** Бриф «Разведчика выручки»: отрасль/город перед запуском. */
     revenueScout: {
@@ -2361,7 +2416,7 @@ const ru: AdminMessages = {
     passport: {
       open: 'Паспорт агента',
       title: 'Паспорт агента',
-      subtitle: 'Роль, задача и регламент запуска. Запуск отсюда — тот же, что с карточки.',
+      subtitle: 'Роль, регламент и история. Запуск отсюда — тот же, что с карточки.',
       roleLabel: 'Роль',
       roleNames: {
         worker: 'Исполнитель',
@@ -2373,6 +2428,121 @@ const ru: AdminMessages = {
       categoryLabel: 'Категория',
       runButton: 'Запустить',
       runStarting: 'Запускаем…',
+      tabs: {
+        label: 'Разделы паспорта',
+        overview: 'Обзор',
+        stack: 'Стек',
+        history: 'История',
+      },
+      overview: {
+        reports: 'Отчёты',
+        reportsHint: 'создано моделью',
+        lastRun: 'Последний запуск',
+        success: 'Успех',
+        successHint: (ok, total) => `${ok} из ${total}`,
+        tasks: 'Задач',
+        schedule: 'Регламент',
+        runHint:
+          'Запуск отсюда — тот же обработчик, что на карточке: отчёт появится в истории.',
+      },
+      stack: {
+        modelLabel: 'Модель',
+        modelText: 'Текстовая',
+        modelVision: 'Vision',
+        chainHint:
+          'Отвечает первая доступная ступень, следующая — резерв на ошибки провайдера. Реально ответившая модель пишется в аудит запуска.',
+        toolsLabel: 'Данные и инструменты',
+        noTools: 'Внешних источников нет: роль работает по описанию и инструкции задачи.',
+        memoryLabel: 'Память',
+        memoryText:
+          'Последние пять уроков из отклонённых отчётов подмешиваются в промпт — роль не повторяет одну и ту же ошибку.',
+        approvalLabel: 'Требует одобрения',
+        approvalText: 'Модель ничего не отправляет. Черновик ждёт решения человека в очереди действий.',
+        stubTitle: 'Рантайма ещё нет',
+        stubText:
+          'У роли нет промпта и инструментов — стек появится вместе с запуском. Кнопка «Запустить» заблокирована.',
+        tools: {
+          'site-seo': {
+            label: 'Сайт студии',
+            detail: 'Sitemap и мета-теги getmono.site читаются перед запуском.',
+          },
+          'link-crawl': {
+            label: 'Обход ссылок',
+            detail: 'Живой обход внутренних ссылок; битые попадают в отчёт как факт.',
+          },
+          'leads-db': {
+            label: 'База заявок',
+            detail: 'Последние заявки из landing_leads с датами и источниками.',
+          },
+          'metrics-db': {
+            label: 'Бизнес-метрики',
+            detail: 'Лиды, задачи и оплаты из Supabase — без выдуманных цифр.',
+          },
+          'error-corpus': {
+            label: 'Журнал ошибок',
+            detail: 'Сбои из admin_actions, agent_runs, task_runs и action_queue.',
+          },
+          migrations: {
+            label: 'Журнал миграций',
+            detail: 'Сверка supabase/migrations с applied_migrations.',
+          },
+          screenshot: {
+            label: 'Скриншот страницы',
+            detail: 'Microlink снимает страницу, модель смотрит её как изображение.',
+          },
+          'blog-schedule': {
+            label: 'График блога',
+            detail: 'Даты и заголовки публикаций из content/blog/.',
+          },
+          'social-canon': {
+            label: 'Канон соцсетей',
+            detail: 'Стратегия и ритм публикаций из промптбука роли.',
+          },
+          'knowledge-files': {
+            label: 'Файлы канона',
+            detail: 'ARCHITECTURE.md, HANDOFF.md и привязанные документы репозитория.',
+          },
+          'pricing-canon': {
+            label: 'Канон цен',
+            detail: 'Тарифы из data/offers.ts — те же, что видит клиент на сайте.',
+          },
+          'cro-briefing': {
+            label: 'Срез выручки',
+            detail: 'MRR, очередь действий, лиды, счета и расход API.',
+          },
+          'outreach-pipeline': {
+            label: 'Аутрич-пайплайн',
+            detail: 'Проспекты и дедупликация в Supabase; на выходе — черновики в очереди.',
+          },
+          'tenant-site': {
+            label: 'Сайт клиента',
+            detail: 'Публичные страницы сайта клиента по его account_id.',
+          },
+          'tenant-leads': {
+            label: 'Заявки клиента',
+            detail: 'Заявки только этого клиента.',
+          },
+          'tenant-metrics': {
+            label: 'Метрики клиента',
+            detail: 'Лиды и оплаты только этого клиента.',
+          },
+          'tenant-context': {
+            label: 'Данные клиента',
+            detail: 'Название, домен и показатели получателя сообщения.',
+          },
+        },
+      },
+      history: {
+        heading: 'Последние запуски',
+        refresh: 'Обновить',
+        loading: 'Читаем историю…',
+        empty: 'Запусков ещё не было',
+        emptyHint: 'Запустите агента — отчёт появится здесь, и его можно будет открыть целиком.',
+        error: 'Не удалось прочитать историю',
+        retry: 'Повторить',
+        open: 'Открыть отчёт',
+        value: 'Ценность',
+      },
     },
     revenueScout: {
       title: 'Разведка рынка',
@@ -3929,7 +4099,7 @@ const en: AdminMessages = {
     passport: {
       open: 'Agent passport',
       title: 'Agent passport',
-      subtitle: 'Role, job and run policy. Starting here is the same run as the card button.',
+      subtitle: 'Role, schedule and history. Starting here is the same run as the card button.',
       roleLabel: 'Role',
       roleNames: {
         worker: 'Worker',
@@ -3941,6 +4111,120 @@ const en: AdminMessages = {
       categoryLabel: 'Category',
       runButton: 'Run agent',
       runStarting: 'Running…',
+      tabs: {
+        label: 'Passport sections',
+        overview: 'Overview',
+        stack: 'Stack',
+        history: 'History',
+      },
+      overview: {
+        reports: 'Reports',
+        reportsHint: 'written by the model',
+        lastRun: 'Last run',
+        success: 'Success',
+        successHint: (ok, total) => `${ok} of ${total}`,
+        tasks: 'Tasks',
+        schedule: 'Schedule',
+        runHint: 'Running here uses the same handler as the card: the report lands in history.',
+      },
+      stack: {
+        modelLabel: 'Model',
+        modelText: 'Text',
+        modelVision: 'Vision',
+        chainHint:
+          'The first available step answers; the next one is a fallback for provider errors. The model that actually answered is written to the run audit.',
+        toolsLabel: 'Data & tools',
+        noTools: 'No external sources: the role works from its description and task instruction.',
+        memoryLabel: 'Memory',
+        memoryText:
+          'The last five lessons from rejected reports are injected into the prompt, so the role stops repeating the same mistake.',
+        approvalLabel: 'Needs approval',
+        approvalText: 'The model sends nothing. The draft waits for a human decision in the action queue.',
+        stubTitle: 'No runtime yet',
+        stubText:
+          'This role has no prompt or tools yet — the stack ships with the runtime. The Run button is disabled.',
+        tools: {
+          'site-seo': {
+            label: 'Studio site',
+            detail: 'Reads the getmono.site sitemap and meta tags before the run.',
+          },
+          'link-crawl': {
+            label: 'Link crawl',
+            detail: 'Live crawl of internal links; broken ones reach the report as facts.',
+          },
+          'leads-db': {
+            label: 'Leads database',
+            detail: 'Latest landing_leads with dates and sources.',
+          },
+          'metrics-db': {
+            label: 'Business metrics',
+            detail: 'Leads, tasks and payments from Supabase — no invented numbers.',
+          },
+          'error-corpus': {
+            label: 'Error log',
+            detail: 'Failures from admin_actions, agent_runs, task_runs and action_queue.',
+          },
+          migrations: {
+            label: 'Migration journal',
+            detail: 'Compares supabase/migrations with applied_migrations.',
+          },
+          screenshot: {
+            label: 'Page screenshot',
+            detail: 'Microlink captures the page; the model reads it as an image.',
+          },
+          'blog-schedule': {
+            label: 'Blog schedule',
+            detail: 'Publish dates and titles from content/blog/.',
+          },
+          'social-canon': {
+            label: 'Social canon',
+            detail: 'Strategy and posting rhythm from the role promptbook.',
+          },
+          'knowledge-files': {
+            label: 'Canon files',
+            detail: 'ARCHITECTURE.md, HANDOFF.md and bound repository documents.',
+          },
+          'pricing-canon': {
+            label: 'Price canon',
+            detail: 'Plans from data/offers.ts — the same ones clients see on the site.',
+          },
+          'cro-briefing': {
+            label: 'Revenue briefing',
+            detail: 'MRR, action queue, leads, invoices and API spend.',
+          },
+          'outreach-pipeline': {
+            label: 'Outreach pipeline',
+            detail: 'Prospects and dedupe in Supabase; drafts leave through the queue.',
+          },
+          'tenant-site': {
+            label: 'Client website',
+            detail: 'Public pages of the client site for its account_id.',
+          },
+          'tenant-leads': {
+            label: 'Client leads',
+            detail: 'Leads of this client only.',
+          },
+          'tenant-metrics': {
+            label: 'Client metrics',
+            detail: 'Leads and payments of this client only.',
+          },
+          'tenant-context': {
+            label: 'Client context',
+            detail: 'Name, domain and figures of the message recipient.',
+          },
+        },
+      },
+      history: {
+        heading: 'Recent runs',
+        refresh: 'Refresh',
+        loading: 'Reading history…',
+        empty: 'No runs yet',
+        emptyHint: 'Run the agent once — the report will show up here and can be opened in full.',
+        error: 'Could not read history',
+        retry: 'Retry',
+        open: 'Open report',
+        value: 'Value',
+      },
     },
     revenueScout: {
       title: 'Market reconnaissance',

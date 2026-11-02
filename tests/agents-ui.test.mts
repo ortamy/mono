@@ -9,6 +9,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 import { adminMessages } from '../lib/admin-i18n.ts';
+import { STACK_SLUGS, STACK_TOOL_IDS, stackForAgent } from '../lib/agents/tech-stack.ts';
 
 let pass = 0;
 let fail = 0;
@@ -27,17 +28,134 @@ try {
   );
 
   const passport = read('components/admin/agents/agent-passport-modal.tsx');
+  const overviewTab = read('components/admin/agents/passport/overview-tab.tsx');
+  const stackTab = read('components/admin/agents/passport/stack-tab.tsx');
+  const historyTab = read('components/admin/agents/passport/history-tab.tsx');
+
   check('passport shows the agent name as dialog title', passport.includes('<Dialog.Title'));
   check('passport has an accessible description', passport.includes('<Dialog.Description'));
-  check('passport shows the full description', passport.includes('agent.description'));
+  check('passport shows the full description', overviewTab.includes('{agent.description}'));
   check(
     'passport shows role, frequency and priority',
-    passport.includes('t.agents.passport.roleNames[agent.agentType]') &&
-      passport.includes('agent.frequency') &&
-      passport.includes('t.agents.priorityNames[agent.priority]'),
+    overviewTab.includes('t.agents.passport.roleNames[agent.agentType]') &&
+      overviewTab.includes('agent.frequency') &&
+      overviewTab.includes('t.agents.priorityNames[agent.priority]'),
   );
   check('passport runs the shared onRun handler', passport.includes('onRun(agent)'));
   check('passport disables run while another agent runs', passport.includes('runningId !== null'));
+
+  // Дашборд из трёх вкладок: обзор, стек, история. Проверяем не «красивость»,
+  // а контракт: роли ARIA, клавиатуру и то, что панели действительно три.
+  const passportTabs = ['overview', 'stack', 'history'] as const;
+  check(
+    'passport declares three tabs',
+    passport.includes("type PassportTab = 'overview' | 'stack' | 'history'") &&
+      passportTabs.every((tab) => passport.includes(`admin-passport-tab-${tab}`)),
+  );
+  check(
+    'passport tablist is accessible',
+    passport.includes('role="tablist"') &&
+      passport.includes('aria-selected={active}') &&
+      passport.includes('aria-controls={`admin-passport-panel-${id}`}') &&
+      passportTabs.every((tab) => passport.includes(`id="admin-passport-panel-${tab}"`)),
+  );
+  check(
+    'passport tabs answer arrow keys and Home/End',
+    passport.includes("event.key === 'ArrowRight'") &&
+      passport.includes("event.key === 'ArrowLeft'") &&
+      passport.includes("event.key === 'Home'") &&
+      passport.includes("event.key === 'End'"),
+  );
+  check(
+    'passport tab panels stay in the DOM for aria-controls',
+    passport.includes('hidden={tab !==') && passport.includes('role="tabpanel"'),
+  );
+  check(
+    'passport keeps history lazy until the tab opens',
+    passport.includes("{tab === 'history' ?") && passport.includes('<HistoryTab'),
+  );
+  check('passport widens the dialog to 720', passport.includes('max-w-[720px]'));
+  check(
+    'passport header reuses the card icon',
+    passport.includes("from './agent-icon'") && passport.includes('<AgentGlyph slug={agent.slug}'),
+  );
+  check(
+    'overview tab shows the three metrics without extra fetches',
+    overviewTab.includes('agent.valueCount') &&
+      overviewTab.includes('agent.lastRunAt') &&
+      overviewTab.includes('agent.successCount'),
+  );
+  check(
+    'stack tab renders the provider ladder and the tools',
+    stackTab.includes('providersFor(stack.model)') && stackTab.includes('TOOL_ICONS[toolId]'),
+  );
+  check(
+    'stack tab does not invent a stack for stubs',
+    stackTab.includes('isStubAgent(agent.slug)') && stackTab.includes('copy.stubText'),
+  );
+  check(
+    'history tab reads only card runs',
+    historyTab.includes('fetchAdminAgentRuns') &&
+      historyTab.includes('RUN_LIMIT') &&
+      !historyTab.includes('agent.recentRuns'),
+  );
+  check(
+    'history tab opens the full report through the parent',
+    historyTab.includes('fetchAdminAgentRun') && historyTab.includes('onOpenRun(result.run)'),
+  );
+  check(
+    'history tab has loading, empty and error states',
+    historyTab.includes('role="status"') &&
+      historyTab.includes('copy.empty') &&
+      historyTab.includes('role="alert"') &&
+      historyTab.includes('copy.retry'),
+  );
+  check('history tab has no hex colors', !/#[0-9a-fA-F]{3,8}\b/.test(historyTab));
+
+  // Маршруты: история читается по агенту, отчёт — по агенту и прогону.
+  const agentRunsRoute = read('app/api/admin/agents/[id]/runs/route.ts');
+  const agentRunRoute = read('app/api/admin/agents/[id]/runs/[runId]/route.ts');
+  check(
+    'per-agent history route is guarded and reads the store',
+    agentRunsRoute.includes('isAdminRequest') && agentRunsRoute.includes('listAgentRunHistory'),
+  );
+  check(
+    'single report route is guarded and checks ownership',
+    agentRunRoute.includes('isAdminRequest') && agentRunRoute.includes('run.agentId !== id'),
+  );
+
+  /* --------------------------- карта стека агента ------------------------ */
+
+  // Карта лежит рядом с кодом, а не в базе: правда о модели и источниках —
+  // в `llm.ts` и `executive.ts`. Проверяем то, что легко разъедется молча:
+  // покрытие ростера, vision у аудиторов и запись через очередь одобрения.
+  check('stack map covers the roster', STACK_SLUGS.length >= 30, `slugs: ${STACK_SLUGS.length}`);
+  check(
+    'vision auditors read a screenshot',
+    STACK_SLUGS.includes('ui-auditor') &&
+      stackForAgent('ui-auditor').model === 'vision' &&
+      stackForAgent('ui-auditor').tools.includes('screenshot') &&
+      stackForAgent('ux-auditor').model === 'vision',
+  );
+  check(
+    'the planner keeps the text model (orchestrator is a separate route)',
+    stackForAgent('meta-agent').model === 'text',
+  );
+  check(
+    'lifecycle agents write through the action queue',
+    stackForAgent('client-onboarder').output === 'action' &&
+      stackForAgent('support-concierge').output === 'action' &&
+      stackForAgent('outreach-hunter').output === 'action',
+  );
+  check(
+    'a role without sources honestly reports none',
+    stackForAgent('legal-compliance').tools.length === 0,
+  );
+  check(
+    'unknown slugs fall back instead of throwing',
+    stackForAgent('brand-new-role').tools.length === 0 &&
+      stackForAgent('brand-new-role').model === 'text',
+  );
 
   const panel = read('components/admin/agents-panel.tsx');
   check('panel imports the passport modal', panel.includes("from './agents/agent-passport-modal'"));
@@ -51,6 +169,19 @@ try {
     panel.includes('setPassportAgent(null);') && panel.includes('void handleRun(agent)'),
   );
   check('panel renders the passport next to the result modal', panel.includes('<AgentPassportModal'));
+  check(
+    'panel remounts the passport per agent',
+    panel.includes("key={passportAgent?.id ?? 'closed'}"),
+  );
+  check(
+    'panel opens an archived report from the passport',
+    panel.includes('onOpenRun={(agent, run) =>') &&
+      panel.includes('setResult({ agentName: agent.name, run })'),
+  );
+  check(
+    'the agent icon lives in one module',
+    panel.includes("from './agents/agent-icon'") && !panel.includes('const AGENT_ICONS'),
+  );
 
   /* ---------------------- брифы перед запуском (две роли) ---------------- */
 
@@ -125,17 +256,18 @@ try {
     ['product-manager', 'Briefcase'],
   ] as const;
 
+  const iconModule = read('components/admin/agents/agent-icon.ts');
   const missingIcons = iconMap.filter(
-    ([slug, icon]) => !new RegExp(`'${slug}'\\s*:\\s*${icon}\\b`).test(panel),
+    ([slug, icon]) => !new RegExp(`'${slug}'\\s*:\\s*${icon}\\b`).test(iconModule),
   );
   check(
     'every role slug maps to its lucide icon',
     missingIcons.length === 0,
     missingIcons.map(([slug]) => slug).join(','),
   );
-  check('fallback icon is Bot', /AGENT_ICONS\[slug\]\s*\?\?\s*Bot/.test(panel));
+  check('fallback icon is Bot', /AGENT_ICONS\[slug\]\s*\?\?\s*Bot/.test(iconModule));
 
-  const iconAt = panel.indexOf('<AgentIcon');
+  const iconAt = panel.indexOf('<AgentGlyph');
   const nameAt = panel.indexOf('{agent.name}');
   check(
     'card renders the icon right before the agent name',
@@ -143,16 +275,17 @@ try {
   );
   const iconSnippet = panel.slice(iconAt, iconAt + 260);
   check(
-    'card icon is 16px, muted and decorative',
-    iconSnippet.includes('size={16}') &&
-      iconSnippet.includes('text-agentos-muted') &&
-      iconSnippet.includes('aria-hidden="true"'),
+    'card icon is 16px and muted',
+    iconSnippet.includes('size={16}') && iconSnippet.includes('text-agentos-muted'),
   );
+  // Декоративность задаётся один раз в модуле глифа: иначе карточка и паспорт
+  // могли бы разойтись в том, читает ли скринридер иконку как текст.
+  check('agent glyphs are decorative by default', /'aria-hidden': true/.test(iconModule));
   check(
     'agent name row aligns icon and text vertically',
-    /flex items-center gap-1\.5[\s\S]{0,600}<AgentIcon/.test(panel),
+    /flex items-center gap-1\.5[\s\S]{0,600}<AgentGlyph/.test(panel),
   );
-  check('card looks the icon up by slug', panel.includes('agentIcon(agent.slug)'));
+  check('card looks the icon up by slug', panel.includes('slug={agent.slug}'));
 
   const priority = read('components/admin/agents/priority-dot.ts');
   check(
@@ -314,12 +447,89 @@ try {
     twoWords(ru.agents.downloadPdf) &&
       twoWords(en.agents.downloadPdf) &&
       twoWords(ru.agents.passport.runButton) &&
-      twoWords(en.agents.passport.runButton),
+      twoWords(en.agents.passport.runButton) &&
+      twoWords(ru.agents.passport.history.refresh) &&
+      twoWords(en.agents.passport.history.refresh) &&
+      twoWords(ru.agents.passport.history.retry) &&
+      twoWords(en.agents.passport.history.retry),
+  );
+
+  /* --------------------- вкладки паспорта: RU + EN ----------------------- */
+
+  const passportTabsCopy = ['overview', 'stack', 'history'] as const;
+  check(
+    'passport tab labels exist in both languages',
+    passportTabsCopy.every(
+      (tab) =>
+        ru.agents.passport.tabs[tab].trim().length > 0 &&
+        en.agents.passport.tabs[tab].trim().length > 0,
+    ) && ru.agents.passport.tabs.label.trim().length > 0 && en.agents.passport.tabs.label.trim().length > 0,
+  );
+  check(
+    'overview and history copy exists in both languages',
+    [ru, en].every(
+      (dictionary) =>
+        dictionary.agents.passport.overview.reports.trim().length > 0 &&
+        dictionary.agents.passport.overview.lastRun.trim().length > 0 &&
+        dictionary.agents.passport.overview.success.trim().length > 0 &&
+        dictionary.agents.passport.overview.schedule.trim().length > 0 &&
+        dictionary.agents.passport.history.heading.trim().length > 0 &&
+        dictionary.agents.passport.history.empty.trim().length > 0 &&
+        dictionary.agents.passport.history.emptyHint.trim().length > 0 &&
+        dictionary.agents.passport.history.error.trim().length > 0 &&
+        dictionary.agents.passport.history.open.trim().length > 0,
+    ),
+  );
+  check(
+    'success hint keeps the denominator',
+    ru.agents.passport.overview.successHint(4, 5).includes('4') &&
+      ru.agents.passport.overview.successHint(4, 5).includes('5') &&
+      en.agents.passport.overview.successHint(4, 5).includes('4') &&
+      en.agents.passport.overview.successHint(4, 5).includes('5'),
   );
 
   /* --------------- словари брифа «Ведущего разработчика» ------------------ */
 
   const noEmoji = (text: string) => !/\p{Extended_Pictographic}/u.test(text);
+
+  // Инструменты стека приходят id-ами из `lib/agents/tech-stack.ts`, поэтому
+  // пропущенная подпись — пустая строка на экране, а не ошибка TypeScript:
+  // `Record<StackToolId, ...>` ловит это только при точном литеральном ключе.
+  const stackStrings = (dictionary: typeof ru) => [
+    ...STACK_TOOL_IDS.flatMap((id) => [
+      dictionary.agents.passport.stack.tools[id].label,
+      dictionary.agents.passport.stack.tools[id].detail,
+    ]),
+    dictionary.agents.passport.stack.chainHint,
+    dictionary.agents.passport.stack.noTools,
+    dictionary.agents.passport.stack.memoryText,
+    dictionary.agents.passport.stack.approvalText,
+    dictionary.agents.passport.stack.stubText,
+  ];
+
+  check(
+    'every stack tool is labelled in both languages',
+    STACK_TOOL_IDS.every(
+      (id) =>
+        ru.agents.passport.stack.tools[id].label.trim().length > 0 &&
+        ru.agents.passport.stack.tools[id].detail.trim().length > 0 &&
+        en.agents.passport.stack.tools[id].label.trim().length > 0 &&
+        en.agents.passport.stack.tools[id].detail.trim().length > 0,
+    ),
+  );
+  check(
+    'EN stack copy has no Cyrillic',
+    !stackStrings(en).some((text) => /[\u0400-\u04FF]/.test(text)),
+  );
+  check(
+    'stack copy is emoji-free in both languages',
+    [...stackStrings(ru), ...stackStrings(en)].every(noEmoji),
+  );
+  check(
+    'RU stack copy is translated, not copied',
+    ru.agents.passport.stack.noTools !== en.agents.passport.stack.noTools &&
+      ru.agents.passport.stack.memoryText !== en.agents.passport.stack.memoryText,
+  );
 
   // Строковые ключи блока: `presets` и `presetAria` проверяются отдельно —
   // у них другая форма, и «непустота» доказывается иначе.

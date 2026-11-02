@@ -12,6 +12,8 @@ import type { Agent, AgentBrief, AgentLesson, AgentRun, AgentSummary, CreateTask
 import type { ActionStatus, AgentDraft } from '@/lib/agents/action-types';
 // Только тип: lib/agents/audit.ts тянет node:fs/Supabase и в бандл попадать не должен.
 import type { AgentAuditEntry } from '@/lib/agents/audit';
+// Только тип: lib/agents/store.ts читает node:fs/Supabase — в бандл нельзя.
+import type { AgentRunHeader } from '@/lib/agents/store';
 // Только тип: lib/agents/pipeline.ts читает сторы (node:fs/Supabase) — в бандл нельзя.
 import type { PipelineSnapshot } from '@/lib/agents/pipeline';
 import type {
@@ -572,6 +574,57 @@ export async function fetchAdminAgentAudit(limit = 50): Promise<AdminAgentAuditR
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, entries: result.data.entries };
+}
+
+export type AdminAgentRunsResult =
+  | { ok: true; runs: AgentRunHeader[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * История одного агента: шапки прогонов без текста отчёта, новые сверху.
+ *
+ * `limit` ограничен сервером (1..50) — вкладка просит 5 и не пытается
+ * подставить своё значение вместо контракта. Отчёт по клику читается
+ * отдельным `fetchAdminAgentRun`, поэтому здесь нет `outputText`.
+ */
+export async function fetchAdminAgentRuns(
+  agentId: string,
+  limit = 5,
+): Promise<AdminAgentRunsResult> {
+  const result = await request<{ ok: true; runs: AgentRunHeader[] }>(
+    `/agents/${encodeURIComponent(agentId)}/runs?limit=${encodeURIComponent(String(limit))}`,
+    'GET',
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, runs: result.data.runs };
+}
+
+export type AdminAgentReportResult =
+  | { ok: true; run: AgentRun }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Полный отчёт по id прогона — для модалки результата из истории паспорта.
+ *
+ * Путь вложен в агента: сервер сверит `run.agentId`, поэтому открыть отчёт
+ * чужой роли по случайному id нельзя.
+ */
+export async function fetchAdminAgentRun(
+  agentId: string,
+  runId: string,
+): Promise<AdminAgentReportResult> {
+  const result = await request<{ ok: true; run: AgentRun }>(
+    `/agents/${encodeURIComponent(agentId)}/runs/${encodeURIComponent(runId)}`,
+    'GET',
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, run: result.data.run };
 }
 
 export type AdminPipelineResult =

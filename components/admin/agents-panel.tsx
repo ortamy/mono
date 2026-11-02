@@ -3,34 +3,15 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
   Bot,
-  Briefcase,
   CheckCircle2,
   Clock,
-  Code2,
-  Crosshair,
-  FileCode2,
-  FileText,
-  Film,
-  HeartHandshake,
-  Image,
   Info,
   LayoutGrid,
   Loader2,
-  Mail,
-  Megaphone,
   Network,
-  PenTool,
   Play,
-  Receipt,
   ScrollText,
-  ShieldCheck,
-  Stethoscope,
-  Telescope,
-  TrendingUp,
-  UserCheck,
-  Video,
   XCircle,
-  type LucideIcon,
 } from 'lucide-react';
 
 import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
@@ -57,6 +38,7 @@ import AuditLog from './agents/audit-log';
 import LeadDeveloperBriefModal from './agents/lead-developer-brief-modal';
 import RevenueScoutBriefModal from './agents/revenue-scout-brief-modal';
 import OrchestratorPanel from './agents/orchestrator-panel';
+import { AgentGlyph } from './agents/agent-icon';
 import { PRIORITY_DOT } from './agents/priority-dot';
 import { useAdminI18n } from './i18n';
 
@@ -99,41 +81,8 @@ const VIEW_MODES: Array<{ id: AgentViewMode; icon: typeof LayoutGrid }> = [
 ];
 
 /**
- * Иконка роли в карточке агента: одна на slug, чтобы совет читался с первого
- * взгляда. Слаг — стабильный ключ (миграции меняют имя, но не slug), а для
- * незнакомых строк остаётся `Bot`: список агентов пополняется без правок UI.
+ * Две подвкладки раздела «Агенты»: карточки и журнал аудита.
  */
-const AGENT_ICONS: Record<string, LucideIcon> = {
-  'outreach-hunter': Crosshair,
-  'linkedin-scribe': PenTool,
-  'system-doctor': Stethoscope,
-  'migration-guardian': ShieldCheck,
-  'revenue-guardian': TrendingUp,
-  'cto-architect': Code2,
-  'ceo-strategist': Briefcase,
-  'marketing-strategist': Megaphone,
-  'customer-success-officer': HeartHandshake,
-  'meta-orchestrator': Network,
-  'visual-prompt-smith': Image,
-  'revenue-scout': Telescope,
-  'lead-developer': FileCode2,
-  // Заглушка «Видео-Агент (Reels)»: иконка есть, запуска ещё нет.
-  'video-creator': Video,
-  // Анонсы Phase 2–5 (миграция 067) — те же заглушки, иконки по смыслу роли.
-  'email-hunter': Mail,
-  'case-study-writer': FileText,
-  'invoice-collector': Receipt,
-  'onboarding-specialist': UserCheck,
-  'video-scripter': Film,
-  'product-manager': Briefcase,
-};
-
-/** Иконка агента по slug; неизвестный slug (новая миграция) получает `Bot`. */
-function agentIcon(slug: string): LucideIcon {
-  return AGENT_ICONS[slug] ?? Bot;
-}
-
-/** Две подвкладки раздела «Агенты»: карточки и журнал аудита. */
 type AgentsView = 'agents' | 'audit';
 
 /**
@@ -582,7 +531,6 @@ export default function AgentsPanel({
                   {visibleAgents.map((agent) => {
                     const isRunning = runningId === agent.id;
                     const isStub = isStubAgent(agent.slug);
-                    const AgentIcon = agentIcon(agent.slug);
                     return (
                       <article key={agent.id} className="flex flex-col rounded-[8px] border border-agentos-line bg-agentos-card p-4">
                         <div className="flex items-start justify-between gap-3">
@@ -594,11 +542,10 @@ export default function AgentsPanel({
                                 title={t.agents.priorityNames[agent.priority]}
                                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${PRIORITY_DOT[agent.priority]}`}
                               />
-                              <AgentIcon
+                              <AgentGlyph
+                                slug={agent.slug}
                                 size={16}
-                                strokeWidth={1.8}
                                 className="shrink-0 text-agentos-muted"
-                                aria-hidden="true"
                               />
                               <h3 className="min-w-0 truncate text-[14px] font-semibold text-agentos-ink">{agent.name}</h3>
                             </div>
@@ -734,14 +681,26 @@ export default function AgentsPanel({
           />
 
           {/* Запуск из паспорта закрывает его первым: иначе модалка результата
-              открылась бы поверх уже открытой модалки. */}
+              открылась бы поверх уже открытой модалки.
+
+              `key` по агенту — сброс вкладки и истории при каждом открытии:
+              компонент смонтирован постоянно (`agent === null` рисует null), и
+              без ключа паспорт открывался бы на вкладке, где его закрыли, с
+              историей предыдущего агента. */}
           <AgentPassportModal
+            key={passportAgent?.id ?? 'closed'}
             agent={passportAgent}
             runningId={runningId}
             onClose={() => setPassportAgent(null)}
             onRun={(agent) => {
               setPassportAgent(null);
               startRun(agent);
+            }}
+            onOpenRun={(agent, run) => {
+              // Паспорт закрывается первым: две Radix-модалки одновременно
+              // борются за фокус и блокировку скролла.
+              setPassportAgent(null);
+              setResult({ agentName: agent.name, run });
             }}
           />
 

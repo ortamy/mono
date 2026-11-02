@@ -635,6 +635,49 @@ import LeadDeveloperBriefModal from '@/components/admin/agents/lead-developer-br
 Ответ — длинный Markdown (ТЗ), поэтому отдельного экрана у роли нет: модалка
 результата уже даёт «Копировать» raw-текст для вставки в DSH и печать в PDF.
 
+### 3.14 Паспорт агента — `components/admin/agents/agent-passport-modal.tsx`
+
+**stable · client.** Модалка-дашборд роли на `/admin/agents`: три вкладки вместо
+одного списка полей. Панель агентов по-прежнему вне дизайн-системы (§7), но
+модалка собрана из тех же токенов и того же паттерна Radix Dialog, поэтому
+контракт фиксируем здесь.
+
+| Что | Как |
+|---|---|
+| Триггер | кнопка ⓘ на карточке (`aria-label={t.agents.passport.open}`) |
+| Ширина | `max-w-[720px]`, `max-h-[calc(100dvh_-_2rem)]`; скроллится только тело, шапка, вкладки и футер закреплены |
+| Вкладки | `role="tablist"`: «Обзор», «Стек», «История»; `aria-selected`, `aria-controls`, roving `tabIndex`, стрелки ←/→ + Home/End |
+| Обзор | KPI-полоса на трёх показателях (`valueCount`, `lastRunAt`, успех по прогонам задач), полное описание, регламент (частота, роль, приоритет, задачи) |
+| Стек | `stackForAgent(slug)` из `lib/agents/tech-stack.ts`: вид модели, провайдерская лестница с моделями по умолчанию, список источников данных, память и гейт одобрения |
+| История | последние 5 отчётов из `agent_runs` (`GET /api/admin/agents/[id]/runs`); строка открывает полный текст через `onOpenRun` → общая модалка результата с оценкой и печатью |
+| Состояния | загрузка (скелеты, `role="status"`), пусто (композитный empty-state), ошибка (`role="alert"` + «Повторить»), обновление вручную |
+| Заглушки | вместо выдуманного стека — блок «Рантайма ещё нет», кнопка запуска заблокирована |
+| Доступность | `Dialog.Title` + `Dialog.Description`, фокус-трап Radix, Escape, возврат фокуса на ⓘ; статус в истории — точка **и** слово, не только цвет |
+
+```tsx
+import AgentPassportModal from '@/components/admin/agents/agent-passport-modal';
+
+<AgentPassportModal
+  key={passportAgent?.id ?? 'closed'}
+  agent={passportAgent}
+  runningId={runningId}
+  onClose={() => setPassportAgent(null)}
+  onRun={(agent) => {
+    setPassportAgent(null);
+    startRun(agent);
+  }}
+  onOpenRun={(agent, run) => {
+    setPassportAgent(null);
+    setResult({ agentName: agent.name, run });
+  }}
+/>
+```
+
+`key` по id обязателен: компонент смонтирован постоянно и при `agent === null`
+рисует `null`, поэтому без пересоздания паспорт открывался бы на вкладке, где
+его закрыли. Запуск и открытие отчёта закрывают паспорт первыми — две
+Radix-модалки одновременно конкурируют за фокус и блокировку скролла.
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

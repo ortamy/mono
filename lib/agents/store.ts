@@ -1637,6 +1637,62 @@ export async function listAgentRunHeaders(limit = 100): Promise<AgentRunHeader[]
 }
 
 /**
+ * Последние прогоны **одного** агента — шапки без `output_text`.
+ *
+ * Зачем отдельная функция, если есть `listAgentRuns({ agentId })`:
+ *   • паспорт агента показывает 5 строк (статус, время, ошибка), а не отчёты;
+ *   • `select *` тянул бы до 100 КБ текста на строку ради вкладки, которую
+ *     открывают, чтобы увидеть даты;
+ *   • отчёт по клику читается поштучно (`getAgentRun`), поэтому история не
+ *     должна быть ни «почти полной», ни дорогой.
+ *
+ * `limit` ограничен 50: это история карточки, а не журнал аудита. Границы
+ * нормализуются здесь, потому что до этой функции значение приходит из query.
+ */
+export async function listAgentRunHistory(options: {
+  agentId: string;
+  limit?: number;
+}): Promise<AgentRunHeader[]> {
+  const requested = Number.isFinite(options.limit) ? Math.trunc(options.limit as number) : 5;
+  const safeLimit = Math.min(Math.max(requested, 1), 50);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+    const { data, error } = await client
+      .from('agent_runs')
+      .select('id, agent_id, status, value_generated, error, created_at')
+      .eq('agent_id', options.agentId)
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+    if (error) throw new Error(`agent run history read failed: ${error.message}`);
+    return ((data || []) as AgentRunHeaderRow[]).map((row) => ({
+      id: row.id,
+      agentId: row.agent_id,
+      status: row.status,
+      valueGenerated: row.value_generated,
+      error: row.error,
+      createdAt: row.created_at,
+    }));
+  }
+
+  // Файловый fallback: та же форма ответа, чтобы роут не знал о режиме стора.
+  return readJsonArray<AgentRun>(AGENT_RUNS_FILE)
+    .map(normalizeFileAgentRun)
+    .filter((run) => run.agentId === options.agentId)
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+    .slice(0, safeLimit)
+    .map((run) => ({
+      id: run.id,
+      agentId: run.agentId,
+      status: run.status,
+      valueGenerated: run.valueGenerated,
+      error: run.error,
+      createdAt: run.createdAt,
+    }));
+}
+
+/**
  * Записать результат запуска агента. Статус финальный: роут ждёт модель
  * синхронно, поэтому отдельного «running» в базе не бывает — при обрыве
  * запроса записи просто не будет.
