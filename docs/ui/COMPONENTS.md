@@ -118,6 +118,31 @@ import { Input } from '@/components/ui/input';
 тень, в тёмной — неоновое гало, поэтому компонент не ветвится по теме
 (`shadow-agentos` в `tailwind.config.ts`).
 
+### 1.5 IntelligenceBadge — `components/ui/intelligence-badge.tsx`
+
+**stable · server.** Бейдж глубины анализа: Standard / Mindful / Super Smart.
+Используется на карточке агента в админке, на карточке роли в кабинете клиента,
+в паспорте агента, в карточке клиента и на `/pricing#intelligence`.
+
+| Проп | Тип | По умолчанию |
+|---|---|---|
+| `level` | `IntelligenceLevel` | — (обязателен) |
+| `size` | `'xs' \| 'sm'` | `sm` |
+| `withDot` | `boolean` | `true` |
+| `className` | `string` | — |
+
+Цвета — только семантические `agentos-level-*` (не `neon-*`): бейдж стоит в
+обычной карточке, а неон зарезервирован за визуалом Agent OS
+([TOKENS.md](./TOKENS.md#L78)). Текст уровня всегда виден — цвет не единственный
+носитель смысла. `data-intelligence-level` оставлен для тестов и точечной
+стилизации.
+
+```tsx
+import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
+
+<IntelligenceBadge level="mindful" size="xs" />
+```
+
 ## 2. Хром сайта
 
 ### 2.1 SiteHeader — `components/site-header.tsx`
@@ -512,20 +537,19 @@ import ProductTiers from '@/components/home/product-tiers';
 | `section` | `'smb' \| 'mid-market' \| 'enterprise'` | — (подпись «Малый/Средний/Крупный бизнес» в надзаголовке) |
 | `title` | `string` | — (название продукта, `h1`) |
 | `summary` | `string` | — (абзац под заголовком) |
-| `status` | `string` | «В РАЗРАБОТКЕ» / «IN DEVELOPMENT»; «Клиентский поток» передаёт «Страница готовится» — оффер живой, готовится только лендинг |
+| `status` | `string` | «В РАЗРАБОТКЕ» / «IN DEVELOPMENT»; переопределяется, если статус страницы не совпадает со статусом продукта |
 | `backHref` | `string` | `/solutions` (EN — `/en/solutions`) |
 | `backLabel` | `string` | «Все решения» / «All solutions» |
 
 Тексты страниц — только в реестре `lib/dev-pages.ts` (`DEV_PAGES`: id, секция,
-RU- и EN-копия с `title`, `summary`, `path`; четыре записи — три продукта
-среднего бизнеса и «Клиентский поток»). Страницы — тонкие обёртки
-`app/lead-gen/page.tsx`, `app/mid-market/*/page.tsx` и их EN-двойники;
-metadata собирается через `buildMetadata` с hreflang и
+RU- и EN-копия с `title`, `summary`, `path`; три записи — продукты среднего
+бизнеса). Страницы — тонкие обёртки `app/mid-market/*/page.tsx` и их
+EN-двойники; metadata собирается через `buildMetadata` с hreflang и
 `robots: { index: false, follow: true }`, в `app/sitemap.ts` заглушки не
 входят. `tests/site-header.test.mts` читает реестр и проверяет, что у каждого
-пункта меню есть файл страницы, а сама страница закрыта noindex.
-`/enterprise/argus` вышел из реестра: там лендинг A.R.G.U.S. (см. 3.15);
-`/lead-gen` остаётся заглушкой.
+пункта меню есть файл страницы, а сама страница закрыта noindex. `/lead-gen`
+вышел из реестра: там настоящий AEO-лендинг (см. 3.15). `/enterprise/argus`
+тоже вышел: там лендинг A.R.G.U.S. (см. 3.16).
 
 ```tsx
 import { devPage } from '@/lib/dev-pages';
@@ -679,7 +703,46 @@ import AgentPassportModal from '@/components/admin/agents/agent-passport-modal';
 его закрыли. Запуск и открытие отчёта закрывают паспорт первыми — две
 Radix-модалки одновременно конкурируют за фокус и блокировку скролла.
 
-### 3.15 A.R.G.U.S. security landing — `components/argus/*`
+### 3.15 AI Search (AEO) landing — `components/lead-gen/landing.tsx`
+
+**stable · server.** Настоящий продуктовый лендинг AI-поиска (Answer Engine
+Optimization) для стоматологий на историческом адресе `/lead-gen` и его
+EN-двойнике `/en/lead-gen`. Заменил заглушку «Клиентский поток»: страница
+индексируется (без `noindex`), объявлена парой RU ↔ EN в `app/sitemap.ts` и
+больше не входит в `DEV_PAGES`. В меню и подвале пункт называется «AI-поиск» /
+"AI Search" и идёт без бейджа «Скоро».
+
+Секции: hero с демо-картой AI-ответов, `#problem`, `#how` (ровно три шага
+Audit → Optimize → Promote, у каждого описание и список работ), `#pricing`
+($1,000 setup + $500/мес), `#faq` и финальный CTA. Компонент рендерит только
+секции: `<main id="main-content">`, `SiteHeader`, `FaqJsonLd` и `SiteFooter`
+добавляет страница (как у `/ai-audience`).
+
+| Проп | Тип | По умолчанию |
+|---|---|---|
+| `lang` | `'ru' \| 'en'` | — |
+
+Тексты, шаги, FAQ и оба тарифа — только в `data/lead-gen.ts`
+(`leadGenCopy(lang)`), поэтому RU и EN не разъезжаются. EN hero зафиксирован
+дословно: "Stop losing patients to ChatGPT's recommendations."; EN-словарь не
+содержит кириллицы — это проверяет `tests/lead-gen.test.mts`.
+
+**Цена только этого лендинга.** $1,000 setup + $500/мес — оффер AEO, а не
+SMB-оффер из `data/offers.ts` и `/pricing` ($100/мес). Не синхронизируйте эти
+цифры «на глаз»: у продуктов разные состав и аудитория, а тест держит оба
+тарифа раздельно.
+
+```tsx
+import LeadGenLanding from '@/components/lead-gen/landing';
+
+<LeadGenLanding lang="ru" />   // app/lead-gen
+<LeadGenLanding lang="en" />   // app/en/lead-gen
+```
+
+Кнопки страницы — не длиннее двух слов и с `whitespace-nowrap`; цвета — только
+`agentos.*`, обе темы наследуются от общего переключателя.
+
+### 3.16 A.R.G.U.S. security landing — `components/argus/*`
 
 **stable · mixed.** Лендинг безопасности ИИ для крупного бизнеса на
 `/enterprise/argus` и его EN-двойнике `/en/enterprise/argus`. Один

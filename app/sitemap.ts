@@ -93,6 +93,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // планами. Пара RU ↔ EN, поэтому обе версии должны объявлять друг друга
     // через hreflang, иначе английская копия конкурировала бы с русской.
     { ru: '/ai-audience', en: '/en/ai-audience', changeFrequency: 'monthly', priority: 0.8 },
+    // /lead-gen — AI-поиск (AEO) для стоматологий: настоящий индексируемый
+    // продуктовый лендинг, а не заглушка. Пара RU ↔ EN объявляет друг друга
+    // через hreflang, иначе английская копия конкурировала бы с русской.
+    { ru: '/lead-gen', en: '/en/lead-gen', changeFrequency: 'monthly', priority: 0.9 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
     // /partners — партнёрская программа: три high-ticket уровня (Client Flow,
     // Agent OS, Custom Architecture). Пара RU ↔ EN: английская копия

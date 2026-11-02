@@ -52,9 +52,9 @@ const EN_PAGES = [
   // существование и noindex сторожит tests/site-header.test.mts.
   // A.R.G.U.S. — индексируемый лендинг безопасности ИИ, пара к
   // app/enterprise/argus; его метаданные и sitemap проверяет tests/argus.test.mts.
-  // /en/lead-gen — «Client Flow», бывший Lead Gen System: живой SMB-оффер,
-  // у которого пока нет лендинга, поэтому страница построена на общем шаблоне
-  // (noindex). Русский двойник — app/lead-gen/page.tsx.
+  // /en/lead-gen — AI Search (AEO), бывший Lead Gen System: настоящий
+  // индексируемый продуктовый лендинг, страница индексируется и входит в
+  // app/sitemap.ts. Русский двойник — app/lead-gen/page.tsx.
   'app/en/lead-gen/page.tsx',
   'app/en/mid-market/agentic-system/page.tsx',
   'app/en/mid-market/customer-ai-team/page.tsx',

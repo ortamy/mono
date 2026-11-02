@@ -11,6 +11,8 @@ import {
   countDialogs,
   dashboardTierOf,
   generateApiKey,
+  intelligenceLevelOf,
+  isIntelligenceLevel,
   isSelfServeKey,
   normalizeDomain,
   normalizeEmail,
@@ -20,6 +22,7 @@ import {
   type AccountUsage,
   type ChatLogEntry,
   type DashboardTier,
+  type IntelligenceLevel,
   type OnboardingState,
 } from './types';
 import {
@@ -165,6 +168,17 @@ function publicAccount(account: StoredAccount): Account {
     role: rest.role === 'admin' ? 'admin' : 'user',
     // Миграция 054: пустой сегмент — не ошибка, а «выведи из тарифа».
     dashboardTier: dashboardTierOf(rest.dashboardTier, rest.plan),
+    // Миграция 069: явная настройка важнее сегмента. Срока действия нет:
+    // уровень выдают вручную и бессрочно (Phase A).
+    intelligenceLevel: intelligenceLevelOf(
+      rest.intelligenceLevelPurchased ?? rest.intelligenceLevel,
+      dashboardTierOf(rest.dashboardTier, rest.plan),
+    ),
+    // Сырое значение отдаём только валидным: битая строка из файлового стора
+    // не должна доезжать до админской ручки как «уровень».
+    intelligenceLevelPurchased: isIntelligenceLevel(rest.intelligenceLevelPurchased)
+      ? rest.intelligenceLevelPurchased
+      : null,
   };
 }
 
@@ -212,6 +226,13 @@ function adminRowOf(account: StoredAccount, dialogsUsed: number): AdminAccountRo
     clinicName: account.clinicName,
     domain: account.domain,
     plan: account.plan,
+    intelligenceLevel: intelligenceLevelOf(
+      account.intelligenceLevelPurchased ?? account.intelligenceLevel,
+      dashboardTierOf(account.dashboardTier, account.plan),
+    ),
+    intelligenceLevelPurchased: isIntelligenceLevel(account.intelligenceLevelPurchased)
+      ? account.intelligenceLevelPurchased
+      : null,
     dialogsUsed,
     dialogLimit: FREE_DIALOGS,
     status,
@@ -315,6 +336,11 @@ interface SupabaseAccountRow {
    * требовал выполненной миграции.
    */
   dashboard_tier?: string | null;
+  /**
+   * Миграция 069. Явно заданный уровень интеллекта. Колонка необязательная:
+   * деплой не должен требовать выполнения миграции.
+   */
+  intelligence_level?: string | null;
   created_at: string;
   onboarding: unknown;
   widget_enabled: boolean | null;
@@ -364,6 +390,11 @@ function accountFromSupabase(row: SupabaseAccountRow): StoredAccount {
     knowledge,
     plan: normalizePlan(row.plan),
     dashboardTier: dashboardTierOf(row.dashboard_tier, normalizePlan(row.plan)),
+    // Сырое значение храним отдельно: `publicAccount` разрешит его в действующий
+    // уровень с учётом сегмента, но админке нужно видеть и «что задано».
+    intelligenceLevelPurchased: isIntelligenceLevel(row.intelligence_level)
+      ? row.intelligence_level
+      : null,
     createdAt: row.created_at,
     onboarding: normalizeOnboarding(row.onboarding, { clinicName, knowledge }),
     widgetEnabled: row.widget_enabled !== false,
@@ -996,6 +1027,55 @@ export async function setDashboardTier(accountId: string, tier: DashboardTier): 
     const account = store.accounts.find((item) => item.id === accountId);
     if (!account) throw new AccountError('Аккаунт не найден', 404);
     account.dashboardTier = tier;
+    return publicAccount(account);
+  });
+}
+
+/**
+ * Смена уровня интеллекта (Standard / Mindful / Super Smart).
+ *
+ * Отдельно от `setDashboardTier` и `updateAccountPlan`: тариф — деньги, сегмент —
+ * опыт кабинета, уровень — глубина анализа. `level = null` снимает настройку и
+ * возвращает уровень, выведенный из сегмента. Колонка появилась миграцией 069;
+ * без неё функция честно отвечает 503, а не молча врёт.
+ *
+ * Срока действия нет: Phase A выдаёт уровень вручную и бессрочно.
+ */
+export async function setIntelligenceLevel(
+  accountId: string,
+  level: IntelligenceLevel | null,
+): Promise<Account> {
+  const patch = { intelligence_level: level };
+
+  if (await useSupabase()) {
+    const { data, error } = await supabaseClientOrThrow()
+      .from('accounts')
+      .update(patch)
+      .eq('id', accountId)
+      .select('*')
+      .maybeSingle();
+
+    if (error) {
+      if (/intelligence_level|column .* does not exist|schema cache/i.test(error.message)) {
+        throw new AccountError('Уровень интеллекта недоступен: примените миграцию 069', 503);
+      }
+      throw new AccountError('Не удалось обновить уровень интеллекта', 500);
+    }
+    if (!data) throw new AccountError('Аккаунт не найден', 404);
+
+    return publicAccount(accountFromSupabase(data as SupabaseAccountRow));
+  }
+
+  return mutate((store) => {
+    const account = store.accounts.find((item) => item.id === accountId);
+    if (!account) throw new AccountError('Аккаунт не найден', 404);
+    account.intelligenceLevelPurchased = level;
+    // Действующий уровень пересчитает `publicAccount`; здесь дублируем, чтобы
+    // запись в файловом сторе читалась одинаково старым и новым кодом.
+    account.intelligenceLevel = intelligenceLevelOf(
+      level,
+      dashboardTierOf(account.dashboardTier, account.plan),
+    );
     return publicAccount(account);
   });
 }

@@ -83,10 +83,12 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // пар, иначе при переходе на английский раздел терялся бы в логотипе.
   ['/en/mid-market', { label: 'mid-market', tone: 'light' }],
   ['/mid-market', { label: 'mid-market', tone: 'light' }],
-  // /lead-gen — «Клиентский поток» (бывший Lead Gen System): живой SMB-оффер,
-  // у которого пока нет лендинга, поэтому адрес открывает заглушку из того же
-  // реестра. Подпись в логотипе — «lead-gen»: по ней видно, что это отдельный
-  // продукт, а не страница студии.
+  // /lead-gen — «AI-поиск» (AEO): настоящий индексируемый лендинг видимости
+  // клиники в ответах ChatGPT, Perplexity, Gemini и Google AI Overviews.
+  // Исторический адрес бывшего Lead Gen System сохранён, поэтому подпись в
+  // логотипе остаётся «lead-gen» — по ней видно, что это отдельный продукт, а
+  // не страница студии. Тексты — data/lead-gen.ts, разметка —
+  // components/lead-gen/landing.tsx.
   ['/en/lead-gen', { label: 'lead-gen', tone: 'light' }],
   ['/lead-gen', { label: 'lead-gen', tone: 'light' }],
   // /ai-audience — лендинг продукта AI Audience: сегменты и портреты аудитории.

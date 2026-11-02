@@ -349,6 +349,17 @@ export function toNotification(
         detail: null,
         target: 'clients',
       };
+    case 'intelligence_level_set':
+      return {
+        ...base,
+        kind: 'admin',
+        severity: 'info',
+        // Уровень — продуктовое решение, не деньги: карточка не должна
+        // выглядеть как активация тарифа, но и терять её в общем потоке нельзя.
+        subject: clip(textField(details, 'to')),
+        detail: null,
+        target: 'clients',
+      };
     case 'account_blocked':
       return {
         ...base,

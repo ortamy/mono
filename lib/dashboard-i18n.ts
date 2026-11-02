@@ -444,6 +444,14 @@ export interface DashboardMessages {
     keyRotated: string;
     keyRotateFailed: string;
     accountTitle: string;
+    intelligenceEyebrow: string;
+    intelligenceTitle: string;
+    intelligenceNow: string;
+    intelligenceStandard: string;
+    intelligenceMindful: string;
+    intelligenceSuper: string;
+    intelligenceNote: string;
+    intelligenceCta: string;
     freePlanLine: (dialogs: number) => string;
     paidPlanLine: (plan: string) => string;
     signOut: string;
@@ -1183,6 +1191,15 @@ const ru: DashboardMessages = {
     keyRotated: 'Ключ перевыпущен — старый больше не работает.',
     keyRotateFailed: 'Не удалось перевыпустить ключ.',
     accountTitle: 'Аккаунт',
+    intelligenceEyebrow: 'Интеллект агентов',
+    intelligenceTitle: 'Глубина анализа',
+    intelligenceNow: 'Ваш уровень',
+    intelligenceStandard: 'Standard — короткий разбор: одна боль и AI-видимость.',
+    intelligenceMindful: 'Mindful — детальный разбор с визуальным аудитом сайта.',
+    intelligenceSuper: 'Super Smart — конкуренты и план следующего касания.',
+    intelligenceNote:
+      'Уровень не меняет тариф. Mindful и Super Smart подключаются как аддон: напишите в поддержку, и мы включим его после счёта.',
+    intelligenceCta: 'Уровни',
     freePlanLine: (dialogs) => `бесплатный тариф, ${dialogs} диалогов`,
     paidPlanLine: (plan) => `тариф ${plan}`,
     signOut: 'Выйти',
@@ -2024,6 +2041,15 @@ const en: DashboardMessages = {
     keyRotated: 'Key rotated — the old one no longer works.',
     keyRotateFailed: 'Could not rotate the key.',
     accountTitle: 'Account',
+    intelligenceEyebrow: 'Agent intelligence',
+    intelligenceTitle: 'Analysis depth',
+    intelligenceNow: 'Your level',
+    intelligenceStandard: 'Standard — brief analysis: one pain point and AI visibility.',
+    intelligenceMindful: 'Mindful — detailed analysis with a visual site audit.',
+    intelligenceSuper: 'Super Smart — competitors and the next-touch plan.',
+    intelligenceNote:
+      'A level does not change your plan. Mindful and Super Smart are add-ons: message support and we will enable one after an invoice.',
+    intelligenceCta: 'Levels',
     freePlanLine: (dialogs) => `free plan, ${dialogs} conversations`,
     paidPlanLine: (plan) => `${plan} plan`,
     signOut: 'Sign out',

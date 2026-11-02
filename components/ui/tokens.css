@@ -121,6 +121,15 @@
   --agentos-neon-cyan: var(--mono-neon-cyan);
   --agentos-neon-cyan-soft: var(--mono-neon-cyan-soft);
   --agentos-neon-cyan-line: var(--mono-neon-cyan-line);
+  /* Уровни интеллекта: семантический слой над теми же значениями палитры.
+     Это не «неон Agent OS»: бейдж уровня — обычный UI, поэтому роль названа
+     отдельно, чтобы правило «неон только в визуале ОС» оставалось правдой. */
+  --agentos-level-mindful: var(--mono-neon-cyan);
+  --agentos-level-mindful-soft: var(--mono-neon-cyan-soft);
+  --agentos-level-mindful-line: var(--mono-neon-cyan-line);
+  --agentos-level-smart: var(--mono-neon-violet);
+  --agentos-level-smart-soft: var(--mono-neon-violet-soft);
+  --agentos-level-smart-line: var(--mono-neon-violet-line);
   --agentos-glow: var(--mono-glow);
 
   /* Совместимость: хром шапки */
@@ -239,6 +248,15 @@
   --agentos-neon-cyan: var(--mono-neon-cyan);
   --agentos-neon-cyan-soft: var(--mono-neon-cyan-soft);
   --agentos-neon-cyan-line: var(--mono-neon-cyan-line);
+  /* Уровни интеллекта: семантический слой над теми же значениями палитры.
+     Это не «неон Agent OS»: бейдж уровня — обычный UI, поэтому роль названа
+     отдельно, чтобы правило «неон только в визуале ОС» оставалось правдой. */
+  --agentos-level-mindful: var(--mono-neon-cyan);
+  --agentos-level-mindful-soft: var(--mono-neon-cyan-soft);
+  --agentos-level-mindful-line: var(--mono-neon-cyan-line);
+  --agentos-level-smart: var(--mono-neon-violet);
+  --agentos-level-smart-soft: var(--mono-neon-violet-soft);
+  --agentos-level-smart-line: var(--mono-neon-violet-line);
   --agentos-glow: var(--mono-glow);
 }
 

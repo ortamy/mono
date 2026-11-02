@@ -199,7 +199,9 @@ insert into public.applied_migrations (version, name) values
   ('065', '065_video_creator_agent_stub'),
   ('066', '066_outreach_visual_shots'),
   ('067', '067_more_agent_stubs'),
-  ('068', '068_client_hr_hunter')
+  ('068', '068_client_hr_hunter'),
+  ('069', '069_agent_intelligence'),
+  ('070', '070_client_aeo_agents')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

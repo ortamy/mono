@@ -1,8 +1,8 @@
 // Скоуп клиентского кабинета: вертикаль аккаунта решает, какие агенты и
 // вкладки он видит.
 //
-// Проверяем то, что не видно в диффе глазами: демо Дианы показывает только
-// HR-агента, клинический аккаунт — только клинические роли, а вкладка
+// Проверяем то, что не видно в диффе глазами: демо Дианы показывает ровно три
+// HR-роли, клинический аккаунт — только клинические роли, а вкладка
 // «Результаты» не остаётся в меню без своей панели и плитки. Правило живёт в
 // `lib/dashboard-scope.ts` и читается с двух сторон — серверным роутом (JSON
 // агентов, счётчик в сводке) и клиентским шеллом (сайдбар). Ошибка здесь — это
@@ -26,8 +26,15 @@ process.env.MONO_AGENTS_STORE_DIR = dir;
 delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_KEY;
 
-const { CLIENT_AGENT_SLUGS, dashboardScopeOf, filterClientAgents, HR_HUNTER_SLUG, tabIdsForScope } =
-  await import('../lib/dashboard-scope.ts');
+const {
+  AEO_AUDITOR_SLUG,
+  CLIENT_AGENT_SLUGS,
+  CONCIERGE_SLUG,
+  dashboardScopeOf,
+  filterClientAgents,
+  HR_HUNTER_SLUG,
+  tabIdsForScope,
+} = await import('../lib/dashboard-scope.ts');
 const { HR_DEMO_COMPANY, HR_DEMO_EMAIL, isHrDemoAccount } = await import('../lib/accounts/demo.ts');
 const { tabIdsForTier } = await import('../lib/dashboard-tabs.ts');
 const store = await import('../lib/agents/store.ts');
@@ -58,7 +65,11 @@ try {
   /* ------------------------------ агенты --------------------------------- */
 
   const hr = dashboardScopeOf(DIANA);
-  check('HR scope shows exactly the HR hunter', hr.agentSlugs?.join(',') === 'client-hr-hunter', String(hr.agentSlugs));
+  check(
+    'HR scope shows exactly the three HR roles',
+    hr.agentSlugs?.join(',') === 'client-hr-hunter,client-aeo-auditor,client-concierge',
+    String(hr.agentSlugs),
+  );
   check('HR scope hides the outcomes tab', hr.hiddenTabs.join(',') === 'outcomes', hr.hiddenTabs.join(','));
   check('HR scope is the hr vertical', hr.vertical === 'hr');
 
@@ -78,19 +89,27 @@ try {
   );
 
   const clientAgents = await store.listAgents({ category: 'client' });
-  check('the client roster has four seeded agents', clientAgents.length === 4, String(clientAgents.length));
+  check('the client roster has six seeded agents', clientAgents.length === 6, String(clientAgents.length));
 
   const hrAgents = filterClientAgents(clientAgents, DIANA);
   check(
-    'Diana sees exactly one agent — the HR hunter',
-    hrAgents.length === 1 && hrAgents[0].slug === 'client-hr-hunter',
+    'Diana sees exactly the three HR roles',
+    hrAgents.length === 3 &&
+      hrAgents.map((agent) => agent.slug).join(',') ===
+        'client-hr-hunter,client-aeo-auditor,client-concierge',
     hrAgents.map((agent) => agent.slug).join(','),
   );
 
   const clinicAgents = filterClientAgents(clientAgents, CLINIC);
   check(
-    'a clinic account never sees the HR hunter',
-    clinicAgents.length === 3 && clinicAgents.every((agent) => agent.slug !== 'client-hr-hunter'),
+    'a clinic account never sees an HR role',
+    clinicAgents.length === 3 &&
+      clinicAgents.every(
+        (agent) =>
+          agent.slug !== HR_HUNTER_SLUG &&
+          agent.slug !== AEO_AUDITOR_SLUG &&
+          agent.slug !== CONCIERGE_SLUG,
+      ),
     clinicAgents.map((agent) => agent.slug).join(','),
   );
 
@@ -110,8 +129,14 @@ try {
       .join(','),
   );
   check(
-    'the HR hunter stays out of the clinic list',
-    !(CLIENT_AGENT_SLUGS.clinic as readonly string[]).includes('client-hr-hunter'),
+    'the HR roles stay out of the clinic list',
+    [HR_HUNTER_SLUG, AEO_AUDITOR_SLUG, CONCIERGE_SLUG].every(
+      (slug) => !(CLIENT_AGENT_SLUGS.clinic as readonly string[]).includes(slug),
+    ),
+  );
+  check(
+    'the new HR slugs have single constants',
+    AEO_AUDITOR_SLUG === 'client-aeo-auditor' && CONCIERGE_SLUG === 'client-concierge',
   );
 
   /* -------------------------------- вкладки ------------------------------- */

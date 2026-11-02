@@ -12,6 +12,7 @@ import {
 } from '@/lib/admin/types';
 import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
 import { AccountDrawer } from './account-drawer';
 import ActivatePlanDialog from './activate-plan-dialog';
 import { useAdminI18n } from './i18n';
@@ -357,6 +358,7 @@ function ClientRow({
 
       <td className="px-4 py-3.5 sm:px-5">
         <PlanPill plan={row.plan} />
+        <IntelligenceBadge level={row.intelligenceLevel} size="xs" className="mt-1.5" />
       </td>
 
       <td className="px-4 py-3.5 sm:px-5">
@@ -421,6 +423,7 @@ function ClientCard({
           <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">{t.clients.thPlan}</dt>
           <dd className="mt-0.5">
             <PlanPill plan={row.plan} />
+            <IntelligenceBadge level={row.intelligenceLevel} size="xs" className="mt-1.5" />
           </dd>
         </div>
         <div>

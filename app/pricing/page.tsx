@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Check, MessageSquare } from 'lucid
 
 import SiteHeader from '@/components/site-header-server';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
+import IntelligenceSection from '@/components/pricing/intelligence-section';
 import { OFFER_LADDER } from '@/data/offers';
 import { buildMetadata } from '@/lib/meta';
 
@@ -132,6 +133,8 @@ export default function PricingPage() {
         <p className="mt-5 max-w-[760px] text-[12.5px] leading-[1.6] text-agentos-subtle">
           {copy.footnote}
         </p>
+
+        <IntelligenceSection lang="ru" />
 
         {/*
           Оплата: у новых офферов нет самостоятельного checkout. SMB — небольшой

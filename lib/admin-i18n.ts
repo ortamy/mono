@@ -382,6 +382,7 @@ export interface AdminMessages {
       llmError: (provider: string) => string;
       planActivated: string;
       tierSet: string;
+      intelligenceSet: string;
       accountBlocked: (email: string) => string;
       accountUnblocked: (email: string) => string;
       leadUpdated: string;
@@ -1901,6 +1902,7 @@ const ru: AdminMessages = {
       llmError: (provider) => `Ошибка LLM: ${provider}`,
       planActivated: 'Тариф активирован',
       tierSet: 'Сегмент кабинета обновлён',
+      intelligenceSet: 'Уровень интеллекта обновлён',
       accountBlocked: (email) => `Аккаунт заблокирован: ${email}`,
       accountUnblocked: (email) => `Аккаунт разблокирован: ${email}`,
       leadUpdated: 'Заявка обновлена',
@@ -3619,6 +3621,7 @@ const en: AdminMessages = {
       llmError: (provider) => `LLM error: ${provider}`,
       planActivated: 'Plan activated',
       tierSet: 'Dashboard segment updated',
+      intelligenceSet: 'Intelligence level updated',
       accountBlocked: (email) => `Account blocked: ${email}`,
       accountUnblocked: (email) => `Account unblocked: ${email}`,
       leadUpdated: 'Lead updated',

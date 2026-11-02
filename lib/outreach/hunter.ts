@@ -1,5 +1,7 @@
 import { AgentDeadlineError, callAgentText, type AgentLlmProvider } from '@/lib/agents/llm';
 import type { OutreachVisualAudit, TelegramActionPayload } from '@/lib/agents/action-types';
+import { levelAtLeast } from '@/lib/agents/intelligence';
+import type { IntelligenceLevel } from '@/lib/accounts/types';
 import * as store from '@/lib/agents/store';
 import { draftAction } from '@/lib/agents/tools/action-tools';
 
@@ -51,6 +53,12 @@ export interface DraftBatchOptions {
   preview?: boolean;
   /** Шаг последовательности: 1 — первое касание. */
   step?: number;
+  /**
+   * Уровень интеллекта запуска. Standard — прежнее поведение; Mindful включает
+   * визуальный аудит в промпт; Super Smart дополнительно разрешает конкурентов
+   * и follow-up (данные передаются отдельно, см. `HunterPromptOptions`).
+   */
+  level?: IntelligenceLevel;
   /**
    * Уже проверенный агент из админского роута. Без него `draftBatch` ищет
    * `outreach-hunter` по slug — ветка для тестов и библиотечных вызовов.
@@ -159,8 +167,9 @@ async function generateDraft(
   correction: string,
   deadlineAt?: number,
   visual: VisualAuditFacts | null = null,
+  level: IntelligenceLevel = 'standard',
 ): Promise<Generation> {
-  const prompt = buildHunterPrompt(prospect, correction, visual);
+  const prompt = buildHunterPrompt(prospect, correction, visual, { level });
   const result = await callAgentText({
     system: prompt.system,
     user: prompt.user,
@@ -302,6 +311,7 @@ async function generateValidated(
   prospect: OutreachProspect,
   deadlineAt?: number,
   visual: VisualAuditFacts | null = null,
+  level: IntelligenceLevel = 'standard',
 ): Promise<
   | {
       ok: true;
@@ -314,11 +324,11 @@ async function generateValidated(
     }
   | { ok: false; errors: string[] }
 > {
-  const first = await generateDraft(prospect, '', deadlineAt, visual);
+  const first = await generateDraft(prospect, '', deadlineAt, visual, level);
   const firstCheck = acceptStrict(first.raw, prospect, visual);
   if (firstCheck.ok) return { ok: true, ...firstCheck.value, provider: first.provider };
 
-  const second = await generateDraft(prospect, firstCheck.errors.join('; '), deadlineAt, visual);
+  const second = await generateDraft(prospect, firstCheck.errors.join('; '), deadlineAt, visual, level);
   const secondCheck = acceptStrict(second.raw, prospect, visual);
   if (secondCheck.ok) return { ok: true, ...secondCheck.value, provider: second.provider };
 
@@ -357,6 +367,7 @@ async function withFacts(prospect: OutreachProspect, enrich: boolean): Promise<O
 export async function draftBatch(options: DraftBatchOptions = {}): Promise<DraftBatchResult> {
   const limit = Math.min(Math.max(options.limit ?? 5, 1), 25);
   const step = Math.max(1, Math.floor(options.step ?? 1));
+  const level = options.level ?? 'standard';
   const preview = options.preview === true;
   const deadlineAt = options.deadlineAt;
   const outOfTime = (): boolean =>
@@ -368,7 +379,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
    * дедлайн роута (300 с). Поэтому по умолчанию снимаем только первые два
    * проспекта с сайтом, остальные получают обычный черновик.
    */
-  const visualEnabled = options.visual === true;
+  const visualEnabled = options.visual === true && levelAtLeast(level, 'mindful');
   const visualStats: VisualBatchStats = { attempted: 0, captured: 0, findings: 0, failed: 0 };
   let visualRemaining = visualEnabled
     ? Math.min(Math.max(Math.floor(options.visualLimit ?? 2), 1), 5)
@@ -486,7 +497,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
           }
         : undefined;
 
-      const generated = await generateValidated(prospect, deadlineAt, visualFacts);
+      const generated = await generateValidated(prospect, deadlineAt, visualFacts, level);
       if (!generated.ok) {
         result.items.push({
           prospectId: prospect.id,

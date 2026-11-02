@@ -6,11 +6,12 @@
  * Что делает:
  *   1. заводит аккаунт `diana@demo.com` (пароль ниже) с `dashboard_tier = 'mid'`,
  *      чтобы кабинет открылся в Mid-Market-режиме с вкладкой «Одобрения»;
- *   2. находит клиентского агента `client-hr-hunter` (в файловом режиме его
- *      досыпает `SEED_AGENTS`, на проде — миграция `068`; если строки в Supabase
- *      ещё нет, скрипт создаёт её сам, чтобы демо не зависело от ручного
- *      применения миграции);
- *   3. кладёт три черновика в `action_queue` от лица агента: payload — это
+ *   2. находит три клиентские роли HR-вертикали: `client-hr-hunter`,
+ *      `client-aeo-auditor` и `client-concierge` (в файловом режиме их досыпает
+ *      `SEED_AGENTS`, на проде — миграции `068`/`070`; если строк в Supabase ещё
+ *      нет, скрипт создаёт их сам, чтобы демо не зависело от ручного применения
+ *      миграции). Кабинет покажет ровно эти три роли, клиника — ни одной;
+ *   3. кладёт три черновика в `action_queue` от лица HR-охотника: payload — это
  *      настоящая `OutreachBattleCard` (Pain, Angle, Draft) по вымышленным
  *      HR-агентствам, поэтому кабинет рисует карточки без отдельного формата;
  *   4. заполняет базу знаний и оформление виджета голосом HR-агентства: без
@@ -41,15 +42,57 @@ import { join } from 'node:path';
  * который реально подошёл.
  */
 const DEMO_PASSWORDS = ['diana-demo-123', 'hr-demo-pass-123'];
-const AGENT_SLUG = 'client-hr-hunter';
+
 /**
+ * Три клиентские роли HR-вертикали: ровно их кабинет Дианы показывает во
+ * вкладке «Агенты» (`CLIENT_AGENT_SLUGS.hr` в `lib/dashboard-scope.ts`), а
+ * клиника не видит ни одной.
+ *
  * Тексты роли обязаны совпадать с `SEED_AGENTS` (`lib/agents/store.ts`) и
- * миграцией `068`: карточка агента в кабинете и строка в базе не должны
+ * миграциями `068`/`070`: карточка агента в кабинете и строка в базе не должны
  * расходиться. Дрейф ловят тесты агентов.
  */
-const AGENT_NAME = 'HR Lead Hunter';
-const AGENT_DESCRIPTION =
-  'Ищет HR-агентства и нанимающих менеджеров, готовит первые сообщения по боли на карьерной странице и передаёт черновик на одобрение.';
+interface ClientRole {
+  slug: string;
+  name: string;
+  description: string;
+  priority: string;
+  frequency: string;
+}
+
+const CLIENT_ROLES: readonly ClientRole[] = [
+  {
+    slug: 'client-hr-hunter',
+    name: 'HR Lead Hunter',
+    description:
+      'Ищет HR-агентства и нанимающих менеджеров, готовит первые сообщения по боли на карьерной странице и передаёт черновик на одобрение.',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
+  {
+    slug: 'client-aeo-auditor',
+    name: 'AEO-аудитор',
+    description:
+      'Проверяет, находят ли клинику AI-поисковики (ChatGPT, Perplexity, Gemini): аудит видимости, пробелы в данных и отчёт о потерянных запросах.',
+    priority: 'routine',
+    frequency: 'Weekly',
+  },
+  {
+    slug: 'client-concierge',
+    name: 'Консьерж',
+    description:
+      'Отвечает посетителям, которых привёл AI-поиск: уточняет запрос, записывает на приём и передаёт заявку администратору.',
+    priority: 'critical',
+    frequency: 'Daily',
+  },
+];
+
+/**
+ * Автор демо-черновиков — HR-охотник. Боевые карточки и статус «в работе»
+ * привязаны к нему: AEO-аудитор и консьерж карточек не производят, это роли
+ * витрины (промпта и задачи у них нет, см. `STUB_AGENT_SLUGS`).
+ */
+const AUTHOR_SLUG = CLIENT_ROLES[0].slug;
 
 /**
  * Читаем `.env.local` до динамических импортов: `scripts/*.mts` запускается
@@ -365,12 +408,13 @@ async function seedExecutedDrafts(
 }
 
 /**
- * Статус «в работе» на карточке агента.
+ * Статус «в работе» на карточке HR-охотника — автора черновиков.
  *
  * В файловом режиме ростера нет записи, которую можно обновить: статусы берутся
  * из `SEED_AGENTS`, поэтому там шаг молча пропускается. В Supabase строка есть
  * (миграция 068 или upsert выше) — правим только её статус, не трогая остальные
- * поля роли.
+ * поля роли. Две другие клиентские роли остаются `idle`: они роли витрины и
+ * ничего не запускают.
  */
 async function markAgentRunning(mode: 'supabase' | 'file'): Promise<boolean> {
   if (mode !== 'supabase') return false;
@@ -378,7 +422,7 @@ async function markAgentRunning(mode: 'supabase' | 'file'): Promise<boolean> {
   const client = serviceClient();
   if (!client) return false;
 
-  const { error } = await client.from('agents').update({ status: 'running' }).eq('slug', AGENT_SLUG);
+  const { error } = await client.from('agents').update({ status: 'running' }).eq('slug', AUTHOR_SLUG);
   if (error) {
     console.warn('[seed] agent status update failed:', error.message);
     return false;
@@ -387,52 +431,58 @@ async function markAgentRunning(mode: 'supabase' | 'file'): Promise<boolean> {
 }
 
 /**
- * Агент-автор черновиков. В файловом режиме `listAgents()` досыпает
- * `SEED_AGENTS`, в Supabase строка приходит из миграции `068`. Если миграцию
- * ещё не применили (локальная база, свежий проект), создаём строку сами: демо
- * не должно падать из-за забытого SQL-файла, а поля совпадают с сидом.
+ * Клиентские роли HR-вертикали. В файловом режиме `listAgents()` досыпает
+ * `SEED_AGENTS`, в Supabase строки приходят из миграций `068` и `070`. Если
+ * миграции ещё не применили (локальная база, свежий проект), создаём
+ * недостающие строки сами: демо не должно падать из-за забытого SQL-файла, а
+ * поля совпадают с сидом.
+ *
+ * `upsert` именно по недостающим: существующие строки не трогаем, чтобы сид не
+ * перетирал ручные правки карточек, — так же ведёт себя `ensureFileAgents`.
  */
-async function ensureAgent() {
+async function ensureClientAgents(): Promise<import('../lib/agents/types.ts').Agent[]> {
   const find = async () => {
     const agents = await store.listAgents({ category: 'client' });
-    return agents.find((row) => row.slug === AGENT_SLUG) ?? null;
+    return new Map(agents.map((row) => [row.slug, row]));
   };
 
   const existing = await find();
-  if (existing) return existing;
+  const missing = CLIENT_ROLES.filter((role) => !existing.has(role.slug));
+  if (missing.length === 0) {
+    return CLIENT_ROLES.map((role) => existing.get(role.slug)!);
+  }
 
   if ((await storageMode()) !== 'supabase') {
     throw new Error(
-      `Агент ${AGENT_SLUG} не найден. В файловом режиме проверьте SEED_AGENTS в lib/agents/store.ts.`,
+      `Агенты не найдены: ${missing.map((role) => role.slug).join(', ')}. ` +
+        'В файловом режиме проверьте SEED_AGENTS в lib/agents/store.ts.',
     );
   }
 
   const client = serviceClient();
   if (!client) throw new Error('Supabase-клиент не сконфигурирован');
 
-  const { data, error } = await client
-    .from('agents')
-    .upsert(
-      {
-        slug: AGENT_SLUG,
-        name: AGENT_NAME,
-        description: AGENT_DESCRIPTION,
-        status: 'idle',
-        priority: 'on-demand',
-        frequency: 'As needed',
-        agent_type: 'worker',
-        category: 'client',
-      },
-      { onConflict: 'slug' },
-    )
-    .select('id')
-    .single();
+  const { error } = await client.from('agents').upsert(
+    missing.map((role) => ({
+      slug: role.slug,
+      name: role.name,
+      description: role.description,
+      status: 'idle',
+      priority: role.priority,
+      frequency: role.frequency,
+      agent_type: 'worker',
+      category: 'client',
+    })),
+    { onConflict: 'slug' },
+  );
   if (error) throw new Error(`agents upsert failed: ${error.message}`);
-  if (!data?.id) throw new Error('agents upsert вернул пустую строку');
 
   const created = await find();
-  if (!created) throw new Error(`Агент ${AGENT_SLUG} создан, но не читается списком`);
-  return created;
+  const absent = CLIENT_ROLES.filter((role) => !created.has(role.slug)).map((role) => role.slug);
+  if (absent.length > 0) {
+    throw new Error(`Агенты созданы, но не читаются списком: ${absent.join(', ')}`);
+  }
+  return CLIENT_ROLES.map((role) => created.get(role.slug)!);
 }
 
 async function main() {
@@ -449,7 +499,8 @@ async function main() {
   const knowledgeScore = await applyDemoProfile(account.id);
   const plan = await applyDemoPlan(account.id);
 
-  const agent = await ensureAgent();
+  const agents = await ensureClientAgents();
+  const agent = agents.find((row) => row.slug === AUTHOR_SLUG) ?? agents[0];
   const retired = await retireLegacyDrafts(account.id);
 
   let created = 0;
@@ -508,7 +559,10 @@ async function main() {
   console.log(`Storage: ${mode}`);
   console.log(`Account: ${DEMO_EMAIL} (tier ${tiered.dashboardTier}, plan ${plan})`);
   console.log(`Profile: база знаний ${knowledgeScore} %, виджет — HR-голос`);
-  console.log(`Agent:   ${agent.name} (${agent.slug}, ${agentRunning ? 'running' : 'idle'})`);
+  console.log(
+    `Agents:  ${agents.length} клиентские роли (${agents.map((row) => row.slug).join(', ')})`,
+  );
+  console.log(`Author:  ${agent.name} (${agent.slug}, ${agentRunning ? 'running' : 'idle'})`);
   console.log(`Drafts:  +${created} создано, ${skipped} уже было; pending для аккаунта: ${pending.length}`);
   console.log(
     `History: +${executed.created} исполнено, ${executed.skipped} уже было (счётчик «Действий выполнено»)`,

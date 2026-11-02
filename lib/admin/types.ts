@@ -1,4 +1,4 @@
-import type { AccountPlan, OnboardingState } from '@/lib/accounts/types';
+import type { AccountPlan, IntelligenceLevel, OnboardingState } from '@/lib/accounts/types';
 
 /**
  * Модель данных админки.
@@ -25,6 +25,13 @@ export interface AdminAccountRow {
   clinicName: string;
   domain: string;
   plan: AccountPlan;
+  /**
+   * Действующий уровень интеллекта (миграция 069): явная настройка, если она
+   * задана, иначе дефолт сегмента. Показывается в таблице клиентов.
+   */
+  intelligenceLevel: IntelligenceLevel;
+  /** Явно заданный уровень без резолва. null — не задан, уровень выведен из tier. */
+  intelligenceLevelPurchased: IntelligenceLevel | null;
   /** Уникальные диалоги в журнале (`chatLogs`), а не число сообщений. */
   dialogsUsed: number;
   /** Бесплатный лимит тарифа — тем же числом, что видит клиент в кабинете. */

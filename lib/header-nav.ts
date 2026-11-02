@@ -32,10 +32,12 @@
  *  5. Бейдж в строке — статус продукта, а не размер бизнеса и не тариф:
  *     «Бета»/«Beta», «Скоро»/«Coming soon» и «Waitlist». Готовые продукты идут
  *     без бейджа. AI Audience — бесплатный для SMB и платный для остальных, но
- *     это тариф, а не статус, поэтому бейджа у продукта нет. «Waitlist» появился
- *     вместе с Agent Marketplace (smoke test): каталога ещё нет, страница
- *     собирает email, поэтому «Бета» была бы неправдой. В русском меню бейдж
- *     оставлен английским намеренно: «Лист ожидания» не влезает в колонку
+ *     это тариф, а не статус, поэтому бейджа у продукта нет. «Скоро» снят с
+ *     /lead-gen: заглушки больше нет, там индексируемый лендинг AI Search
+ *     (AEO), поэтому строка «AI-поиск» / "AI Search" тоже без бейджа. «Waitlist»
+ *     появился вместе с Agent Marketplace (smoke test): каталога ещё нет,
+ *     страница собирает email, поэтому «Бета» была бы неправдой. В русском меню
+ *     бейдж оставлен английским намеренно: «Лист ожидания» не влезает в колонку
  *     222 px и обрезает подпись «Маркетплейс», а статус — термин, а не текст
  *     интерфейса (как «Agents» и «AI Audience» в том же меню).
  */
@@ -87,14 +89,14 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // в «Решениях» одной строкой-входом на /solutions, а продукты — отдельной
       // колонкой «Продукты». Теперь размер — это колонка, и внутри неё стоят
       // продукты, которые сегмент покупает. SMB покупает готовое (консьерж,
-      // голосовой администратор, клиентский поток, агенты) плюс бесплатный
-      // AI Audience, а не «платформу».
+      // голосовой администратор, AI-поиск, агенты) плюс бесплатный AI Audience,
+      // а не «платформу».
       // Бейджи здесь — только статус страницы: «Бета» у голосового AI (продукт
-      // продаётся, но ещё незрелый), «Скоро» у «Клиентского потока» (оффер
-      // живой, но лендинга ещё нет, /lead-gen — заглушка), «Waitlist» у Agent
-      // Marketplace (лендинг есть, каталога ещё нет — smoke test собирает
-      // email). Остальные продукты готовы и идут без бейджа. AI Audience
-      // открывает колонку, как и две другие.
+      // продаётся, но ещё незрелый), «Waitlist» у Agent Marketplace (лендинг
+      // есть, каталога ещё нет — smoke test собирает email). «Скоро» с SMB-строки
+      // снят: /lead-gen теперь настоящий лендинг AI Search (AEO), страница
+      // индексируется и продукт продаётся. Остальные продукты готовы и идут без
+      // бейджа. AI Audience открывает колонку, как и две другие.
       title: 'Малый бизнес',
       links: [
         // «AI Audience» — новый продукт: сегменты и портреты аудитории.
@@ -107,11 +109,11 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // «Голосовой AI» — отдельный продукт для B2B: продаётся, но помечен
         // «Бета», чтобы клиент не ждал зрелости консьержа.
         { label: 'Голосовой AI', href: '/voice', badge: 'Бета' },
-        // «Клиентский поток» — бывший Lead Gen System, тот же оффер за
-        // $1,000 setup + $100/mo. Переименован, чтобы убрать SaaS-жаргон;
-        // продукт продаётся, но лендинга ещё нет — /lead-gen открывает
-        // заглушку с описанием оффера (lib/dev-pages.ts), поэтому «Скоро».
-        { label: 'Клиентский поток', href: '/lead-gen', badge: 'Скоро' },
+        // «AI-поиск» — видимость клиники в ответах ChatGPT, Perplexity, Gemini и
+        // Google AI Overviews. Адрес /lead-gen сохранён (бывший Lead Gen
+        // System), но это полноценный индексируемый лендинг с тарифом
+        // $1,000 setup + $500/мес (data/lead-gen.ts), поэтому бейджа нет.
+        { label: 'AI-поиск', href: '/lead-gen' },
         // «Agents» — подпись совпадает с EN-колонкой: структура должна
         // читаться как одна сетка в обеих локалях, а не как перевод на месте.
         { label: 'Agents', href: '/agents' },
@@ -185,15 +187,17 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // column and the products this segment buys live inside it. AI Audience
       // leads every size column: it is free for SMB, the paid plans live in the
       // mid-market and enterprise columns. Badges are page status only: "Beta"
-      // on Voice AI (selling, but not mature yet) and "Coming soon" on Client
-      // Flow (the offer is live — the renamed Lead Gen System, see
-      // data/offers.ts — but its landing page is still a placeholder).
+      // on Voice AI (selling, but not mature yet) and "Waitlist" on Agent
+      // Marketplace. The "Coming soon" badge is gone from the SMB column:
+      // /en/lead-gen is now a real indexed AI Search (AEO) landing.
       title: 'Small business',
       links: [
         { label: 'AI Audience', href: '/en/ai-audience' },
         { label: 'AI Concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice', badge: 'Beta' },
-        { label: 'Client Flow', href: '/en/lead-gen', badge: 'Coming soon' },
+        // "AI Search" is the EN twin of «AI-поиск»: a real AEO landing at
+        // /en/lead-gen (legacy route, new product). No badge: it is live.
+        { label: 'AI Search', href: '/en/lead-gen' },
         { label: 'Agents', href: '/en/agents' },
         // Agent Marketplace: the catalog is not built yet, so the badge says
         // "Waitlist" — honest about the smoke-test status. See rule 5 above.

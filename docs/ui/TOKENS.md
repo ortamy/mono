@@ -54,6 +54,12 @@ Tailwind-классы — `agentos.*`. Ключи **не переименовы�
 | Agent OS, циан | `text-agentos-neon-cyan` | `--mono-neon-cyan` | `#0e7490` | `#22d3ee` |
 | Agent OS, заливка | `bg-agentos-neon-cyan-soft` | `--mono-neon-cyan-soft` | `#ecfeff` | `rgba(34,211,238,.10)` |
 | Agent OS, линия | `border-agentos-neon-cyan-line` | `--mono-neon-cyan-line` | `#a5f3fc` | `rgba(34,211,238,.30)` |
+| Уровень Mindful | `text-agentos-level-mindful` | `--agentos-level-mindful` | `#0e7490` | `#22d3ee` |
+| Уровень Mindful, заливка | `bg-agentos-level-mindful-soft` | `--agentos-level-mindful-soft` | `#ecfeff` | `rgba(34,211,238,.10)` |
+| Уровень Mindful, линия | `border-agentos-level-mindful-line` | `--agentos-level-mindful-line` | `#a5f3fc` | `rgba(34,211,238,.30)` |
+| Уровень Super Smart | `text-agentos-level-smart` | `--agentos-level-smart` | `#6d28d9` | `#a78bfa` |
+| Уровень Super Smart, заливка | `bg-agentos-level-smart-soft` | `--agentos-level-smart-soft` | `#f5f3ff` | `rgba(167,139,250,.12)` |
+| Уровень Super Smart, линия | `border-agentos-level-smart-line` | `--agentos-level-smart-line` | `#ddd6fe` | `rgba(167,139,250,.32)` |
 | Инверсия, фон | `bg-agentos-inverse` | `--mono-inverse-bg` | `#0a0a0a` | `#fafafa` |
 | Инверсия, текст | `text-agentos-inverseInk` | `--mono-inverse-ink` | `#fafafa` | `#0a0a0a` |
 | Инверсия, вторичный | `text-agentos-inverseMuted` | `--mono-inverse-muted` | `#a1a1aa` | `#52525b` |
@@ -79,6 +85,11 @@ Tailwind-классы — `agentos.*`. Ключи **не переименовы�
   консоли: связи графа, статусные точки, узел одобрения, терминал. В тексте,
   кнопках, обычных карточках и хроме их нет; страница остаётся нейтральной
   90/9/1, а неон — её единственная иллюстрация.
+- **Уровни интеллекта (`Standard / Mindful / Super Smart`):** бейдж уровня —
+  обычный UI, поэтому использует не `neon-*`, а семантические
+  `agentos-level-mindful-*` и `agentos-level-smart-*`. Значения совпадают с
+  палитрой, но роль названа отдельно: правило «неон только в визуале ОС»
+  остаётся в силе, а уровням не нужен собственный цвет.
 - Инверсия — единственный «акцент» в тексте и кнопках. Главная CTA —
   единственное место, где заливка равна `ink`.
 

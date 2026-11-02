@@ -16,6 +16,7 @@ import {
 
 import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
+import { agentIntelligenceLevel } from '@/lib/agents/intelligence';
 import {
   isStubAgent,
   LEAD_DEVELOPER_SLUG,
@@ -30,6 +31,7 @@ import {
 } from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
 import AgentsNetwork from './agents-network';
 import AgentPassportModal from './agents/agent-passport-modal';
 import AgentResultModal from './agents/agent-result-modal';
@@ -554,6 +556,10 @@ export default function AgentsPanel({
                               <span className="rounded-full border border-agentos-line bg-agentos-bg px-1.5 py-0.5 font-sans text-[10px] uppercase tracking-[0.06em]">
                                 {t.agents.categoryNames[agent.category]}
                               </span>
+                              {/* Потолок роли, а не уровень аккаунта: карточка
+                                  глобальная, поэтому честно показывает, что
+                                  эта роль умеет максимум. */}
+                              <IntelligenceBadge level={agentIntelligenceLevel(agent.slug)} size="xs" />
                               {/* Заглушка: запуска ещё нет, поэтому чип честно
                                   говорит об этом рядом со слагом. */}
                               {isStub && (

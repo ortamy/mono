@@ -202,6 +202,8 @@ function titleFor(item: AdminNotification, t: AdminMessages): string {
       return titles.planActivated;
     case 'dashboard_tier_set':
       return titles.tierSet;
+    case 'intelligence_level_set':
+      return titles.intelligenceSet;
     case 'account_blocked':
       return titles.accountBlocked(item.subject ?? fallbacks.client);
     case 'account_unblocked':

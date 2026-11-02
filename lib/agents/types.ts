@@ -144,6 +144,11 @@ export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
  * карточка нужна, чтобы у демо-черновиков был автор, а промпта и задачи у роли
  * нет, поэтому запуск запрещён так же, как у анонсов.
  *
+ * `client-aeo-auditor` и `client-concierge` — ещё две клиентские демо-роли
+ * HR-вертикали (миграция `070`). Карточки нужны, чтобы кабинет показывал три
+ * роли демо, но промпта и задачи у них тоже нет: аудит AI-видимости и ответы
+ * консьержа эти роли пока не готовят, поэтому запуск запрещён.
+ *
  * Список живёт в изоморфном модуле, а не в UI: его читают клиентская панель,
  * роут запуска и файловый сид, поэтому заблокировать кнопку в одном месте и
  * забыть в другом не получится.
@@ -157,6 +162,8 @@ export const STUB_AGENT_SLUGS = [
   'video-scripter',
   'product-manager',
   'client-hr-hunter',
+  'client-aeo-auditor',
+  'client-concierge',
 ] as const;
 
 export function isStubAgent(slug: string): boolean {

@@ -50,6 +50,17 @@ const config: Config = {
             'cyan-soft': 'var(--agentos-neon-cyan-soft)',
             'cyan-line': 'var(--agentos-neon-cyan-line)',
           },
+          // Уровни интеллекта (Standard / Mindful / Super Smart): семантический
+          // слой, а не «неон Agent OS». Значения те же, роль — другая, поэтому
+          // бейдж в обычной карточке не нарушает правило про неон.
+          level: {
+            mindful: 'var(--agentos-level-mindful)',
+            'mindful-soft': 'var(--agentos-level-mindful-soft)',
+            'mindful-line': 'var(--agentos-level-mindful-line)',
+            smart: 'var(--agentos-level-smart)',
+            'smart-soft': 'var(--agentos-level-smart-soft)',
+            'smart-line': 'var(--agentos-level-smart-line)',
+          },
           // Янтарный статус (приоритет «рутинный», роль админа): в обеих темах
           // это не «опасность», а спокойный тёплый акцент.
           warn: 'var(--mono-admin)',

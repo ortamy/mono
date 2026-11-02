@@ -1,49 +1,40 @@
 import type { Metadata } from 'next';
-import InDevelopment from '@/components/in-development';
+import LeadGenLanding from '@/components/lead-gen/landing';
+import { FaqJsonLd } from '@/components/seo/json-ld';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
-import { devPage } from '@/lib/dev-pages';
+import { leadGenCopy } from '@/data/lead-gen';
 import { buildMetadata } from '@/lib/meta';
 
 /**
- * Client Flow — the EN twin of app/lead-gen, the renamed Lead Gen System.
+ * EN twin of the AI Search (AEO) product landing.
  *
- * The offer is live ($1,000 setup + $100/mo: turnkey website, AI concierge,
- * Telegram leads); only a dedicated landing page is still in progress. That is
- * why the eyebrow says "Page in progress" and not "In development" — the page
- * status must not be read as the product status.
+ * Same component tree as /lead-gen; only the copy dictionary changes. The page
+ * is indexed: the AEO offer is a real product, not a placeholder, and both
+ * /lead-gen and /en/lead-gen are declared as a language pair in app/sitemap.ts.
  *
- * Copy and paths live in lib/dev-pages.ts, so the RU/EN pair cannot drift.
- * noindex: while this is a notice rather than a landing there is nothing to
- * index; the real page will replace it and join the sitemap.
+ * The language switcher resolves this pair through lib/locale.ts, so
+ * /lead-gen/ → /en/lead-gen/ and back stay on the same product page.
  */
-const page = devPage('lead-gen');
+const copy = leadGenCopy('en');
 
-export const metadata: Metadata = {
-  ...buildMetadata({
-    title: `${page.en.title} — page in progress`,
-    description: page.en.summary,
-    path: '/en/lead-gen',
-    languages: {
-      ru: '/lead-gen',
-      en: '/en/lead-gen',
-      'x-default': '/lead-gen',
-    },
-  }),
-  robots: { index: false, follow: true },
-};
+export const metadata: Metadata = buildMetadata({
+  title: copy.meta.title,
+  description: copy.meta.description,
+  path: '/en/lead-gen',
+  languages: { ru: '/lead-gen', en: '/en/lead-gen', 'x-default': '/lead-gen' },
+});
 
 export default function EnLeadGenPage() {
   return (
     <div lang="en" className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <SiteHeader />
-      <InDevelopment
-        lang="en"
-        section={page.section}
-        title={page.en.title}
-        summary={page.en.summary}
-        status="Page in progress"
-      />
+
+      <main id="main-content">
+        <FaqJsonLd items={copy.faq.items} id="mono-faq-jsonld-en" />
+        <LeadGenLanding lang="en" />
+      </main>
+
       <SiteFooter lang="en" />
     </div>
   );

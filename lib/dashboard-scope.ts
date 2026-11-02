@@ -18,8 +18,9 @@ import { tabIdsForTier } from './dashboard-tabs';
  * содержит email и название компании, по ним и считается вертикаль.
  *
  * Правило зеркальное — allowlist с обеих сторон:
- *   clinic → три клинических агента, HR-охотника не видит никто, кроме HR;
- *   hr     → только `client-hr-hunter`, клинические роли скрыты;
+ *   clinic → три клинических агента, HR-роли не видит никто, кроме HR;
+ *   hr     → три HR-роли (`client-hr-hunter`, `client-aeo-auditor`,
+ *            `client-concierge`), клинические роли скрыты;
  *   null   → сужения нет (админский запрос или кабинет ещё без снимка).
  * Флаг `null` именно «нет сужения», а не «вертикаль по умолчанию»: у админа в
  * этом роуте нет аккаунта, и урезать ему ростер нечем.
@@ -35,9 +36,21 @@ import { tabIdsForTier } from './dashboard-tabs';
  */
 export const HR_HUNTER_SLUG = 'client-hr-hunter';
 
+/**
+ * «AEO-аудитор» — вторая клиентская роль HR-вертикали (миграция `070`).
+ *
+ * Константа нужна тестам и миграции, чтобы слаги в SQL, сиде и скоупе не
+ * расходились: роль без записи в `CLIENT_AGENT_SLUGS` молча исчезла бы из
+ * кабинета, а с записью в скоупе и без сида — дала бы пустую карточку.
+ */
+export const AEO_AUDITOR_SLUG = 'client-aeo-auditor';
+
+/** «Консьерж» — третья клиентская роль HR-вертикали (миграция `070`). */
+export const CONCIERGE_SLUG = 'client-concierge';
+
 export const CLIENT_AGENT_SLUGS = {
   clinic: ['client-reception', 'client-sales', 'client-insights'],
-  hr: [HR_HUNTER_SLUG],
+  hr: [HR_HUNTER_SLUG, AEO_AUDITOR_SLUG, CONCIERGE_SLUG],
 } as const satisfies Record<string, readonly string[]>;
 
 export type ClientVertical = keyof typeof CLIENT_AGENT_SLUGS;

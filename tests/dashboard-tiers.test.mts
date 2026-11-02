@@ -15,6 +15,12 @@ const check = (name: string, ok: boolean, extra = '') => {
 };
 
 const { dashboardTierOf, isDashboardTier } = await import('../lib/accounts/types.ts');
+const {
+  DEFAULT_INTELLIGENCE_LEVEL,
+  defaultIntelligenceLevelFor,
+  intelligenceLevelOf,
+  isIntelligenceLevel,
+} = await import('../lib/accounts/types.ts');
 const { tabIdsForTier, startTabForTier, fallbackTabForTier, SMB_TAB_IDS, MIDMARKET_TAB_IDS, ENTERPRISE_TAB_IDS } =
   await import('../lib/dashboard-tabs.ts');
 const { dashboardMessages } = await import('../lib/dashboard-i18n.ts');
@@ -29,6 +35,18 @@ try {
   check('unknown tier + free → smb', dashboardTierOf('bogus', 'free') === 'smb');
   check('isDashboardTier accepts mid', isDashboardTier('mid'));
   check('isDashboardTier rejects mid-market spelling', !isDashboardTier('mid-market'));
+
+  // --- Уровень интеллекта (миграция 069) ------------------------------------
+  check('default intelligence is standard', DEFAULT_INTELLIGENCE_LEVEL === 'standard');
+  check('SMB defaults to standard', defaultIntelligenceLevelFor('smb') === 'standard');
+  check('Mid defaults to mindful', defaultIntelligenceLevelFor('mid') === 'mindful');
+  check('Enterprise defaults to super-smart', defaultIntelligenceLevelFor('enterprise') === 'super-smart');
+  check('explicit level wins over segment', intelligenceLevelOf('mindful', 'enterprise') === 'mindful');
+  check('explicit standard wins over Enterprise', intelligenceLevelOf('standard', 'enterprise') === 'standard');
+  check('empty level falls back to segment', intelligenceLevelOf(null, 'mid') === 'mindful');
+  check('unknown level falls back to segment', intelligenceLevelOf('genius', 'smb') === 'standard');
+  check('isIntelligenceLevel accepts the hyphen', isIntelligenceLevel('super-smart'));
+  check('isIntelligenceLevel rejects camelCase', !isIntelligenceLevel('superSmart'));
 
   // --- Наборы вкладок -------------------------------------------------------
   check(
@@ -113,6 +131,25 @@ try {
 
   const ledger = read('supabase/migrations/042_migration_guardian.sql');
   check('migration ledger knows 054', ledger.includes("('054', '054_dashboard_tier')"));
+
+  // --- Миграция 069: уровень интеллекта -------------------------------------
+  const intelligenceMigration = read('supabase/migrations/069_agent_intelligence.sql');
+  check('intelligence migration adds the column', intelligenceMigration.includes('intelligence_level text'));
+  check('intelligence migration is idempotent', intelligenceMigration.includes('add column if not exists'));
+  check(
+    'intelligence migration has no expiry in Phase A',
+    !intelligenceMigration.includes('intelligence_expires_at timestamptz'),
+  );
+  check(
+    'intelligence migration constrains values',
+    intelligenceMigration.includes("in ('standard', 'mindful', 'super-smart')"),
+  );
+  check(
+    'intelligence migration records itself',
+    intelligenceMigration.includes("values ('069', '069_agent_intelligence')"),
+  );
+  check('migration ledger knows 069', ledger.includes("('069', '069_agent_intelligence')"));
+  check('migration ledger knows 070', ledger.includes("('070', '070_client_aeo_agents')"));
 } catch (error) {
   console.error(error);
   fail += 1;

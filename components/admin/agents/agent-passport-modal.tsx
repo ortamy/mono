@@ -5,7 +5,9 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Gauge, History, Layers, Loader2, Play, X } from 'lucide-react';
 
 import { isStubAgent, type AgentRun, type AgentSummary } from '@/lib/agents/types';
+import { agentIntelligenceLevel } from '@/lib/agents/intelligence';
 import { cn } from '@/lib/utils';
+import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
 
 import { useAdminI18n } from '../i18n';
 import { AgentGlyph } from './agent-icon';
@@ -147,6 +149,8 @@ export default function AgentPassportModal({
                     />
                     {t.agents.priorityNames[agent.priority]}
                   </span>
+                  <span aria-hidden="true">·</span>
+                  <IntelligenceBadge level={agentIntelligenceLevel(agent.slug)} size="sm" />
                 </p>
               </div>
             </div>

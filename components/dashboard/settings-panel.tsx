@@ -8,7 +8,9 @@ import { CopyButton } from './copy-button';
 import { Card, Eyebrow } from './ui';
 import { useDashboardI18n } from './i18n';
 import { regenerateApiKey, saveAccount, signOut } from '@/lib/accounts/browser';
-import { FREE_DIALOGS, maskApiKey, type Account } from '@/lib/accounts/types';
+import { FREE_DIALOGS, maskApiKey, type Account, type IntelligenceLevel } from '@/lib/accounts/types';
+import { intelligenceRank } from '@/lib/agents/intelligence';
+import { IntelligenceBadge, intelligenceLabel } from '@/components/ui/intelligence-badge';
 import {
   MAX_QUICK_REPLIES,
   MAX_QUICK_REPLY_LENGTH,
@@ -67,6 +69,16 @@ interface SettingsPanelProps {
 export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
   const router = useRouter();
   const { t } = useDashboardI18n();
+
+  // Уровень интеллекта: показываем то, что действует сейчас. Апселл ведёт на
+  // /pricing#intelligence, а не в клиентскую мутацию: уровень — денежная
+  // сущность, её выдаёт команда после счёта.
+  const currentLevel: IntelligenceLevel = account?.intelligenceLevel ?? 'standard';
+  const levelRows: Array<{ id: IntelligenceLevel; text: string }> = [
+    { id: 'standard', text: t.settings.intelligenceStandard },
+    { id: 'mindful', text: t.settings.intelligenceMindful },
+    { id: 'super-smart', text: t.settings.intelligenceSuper },
+  ];
 
   const [clinicName, setClinicName] = useState(account?.clinicName ?? '');
   const [domain, setDomain] = useState(account?.domain ?? '');
@@ -569,6 +581,68 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
             )}
           </div>
           <p className="text-[11px] leading-[1.5] text-agentos-subtle">{t.settings.demoNote}</p>
+        </div>
+      </Card>
+
+      <Card>
+        <div className="border-b border-agentos-line px-5 py-3.5 sm:px-6">
+          <Eyebrow>{t.settings.intelligenceEyebrow}</Eyebrow>
+          <h2 className="mt-1 text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
+            {t.settings.intelligenceTitle}
+          </h2>
+        </div>
+
+        <div className="space-y-3 px-5 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[12px] text-agentos-muted">{t.settings.intelligenceNow}</span>
+            <IntelligenceBadge level={currentLevel} size="sm" />
+          </div>
+
+          <ul className="space-y-1.5">
+            {levelRows.map((row) => {
+              const included = intelligenceRank(currentLevel) >= intelligenceRank(row.id);
+              return (
+                <li
+                  key={row.id}
+                  className={`flex items-start gap-2 text-[12px] leading-[1.55] ${
+                    included ? 'text-agentos-graphite' : 'text-agentos-subtle'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full ${
+                      included ? 'bg-agentos-up' : 'bg-agentos-faint'
+                    }`}
+                  />
+                  <span>
+                    <span className="mr-1.5 font-medium text-agentos-ink">{intelligenceLabel(row.id)}</span>
+                    {row.text.replace(/^(Standard|Mindful|Super Smart)\s*—\s*/, '')}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+
+          <p className="text-[12px] leading-[1.55] text-agentos-muted">{t.settings.intelligenceNote}</p>
+
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/pricing#intelligence"
+              className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+            >
+              {t.settings.intelligenceCta}
+              <ArrowUpRight size={13} strokeWidth={1.8} aria-hidden="true" />
+            </Link>
+            <a
+              href={SUPPORT_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-3.5 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+            >
+              {t.settings.supportLink}
+              <ArrowUpRight size={13} strokeWidth={1.8} aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </Card>
 

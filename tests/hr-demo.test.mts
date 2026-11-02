@@ -1,4 +1,4 @@
-// HR-вертикаль: клиентский агент, миграция 068 и демо-сид для Дианы.
+// HR-вертикаль: клиентские агенты, миграции 068/070 и демо-сид для Дианы.
 //
 // Проверяем то, что легко разъезжается между пятью местами: файловый сид
 // (`SEED_AGENTS`), SQL-миграция, бэкфилл журнала 042, скрипт демо и проекция
@@ -27,6 +27,7 @@ const { isDemoCabinetAccount } = await import('../lib/accounts/demo.ts');
 const read = (file: string): string => readFileSync(join(process.cwd(), file), 'utf8');
 
 const MIGRATION = 'supabase/migrations/068_client_hr_hunter.sql';
+const MIGRATION_070 = 'supabase/migrations/070_client_aeo_agents.sql';
 const LEDGER = 'supabase/migrations/042_migration_guardian.sql';
 const SCRIPT = 'scripts/seed-diana-demo.mts';
 
@@ -44,6 +45,42 @@ try {
     agent?.agentType === 'worker' && agent?.priority === 'on-demand' && agent?.frequency === 'As needed',
   );
   check('agent is a launch-blocked stub', isStubAgent('client-hr-hunter'));
+
+  /* -------------------- две новые клиентские роли (070) ------------------- */
+
+  const aeo = agents.find((row) => row.slug === 'client-aeo-auditor');
+  const concierge = agents.find((row) => row.slug === 'client-concierge');
+
+  check('seed includes client-aeo-auditor', Boolean(aeo));
+  check('seed includes client-concierge', Boolean(concierge));
+  check('AEO auditor is named AEO-аудитор', aeo?.name === 'AEO-аудитор', aeo?.name);
+  check('concierge is named Консьерж', concierge?.name === 'Консьерж', concierge?.name);
+  check(
+    'both new agents belong to the client category',
+    aeo?.category === 'client' && concierge?.category === 'client',
+    `${aeo?.category}/${concierge?.category}`,
+  );
+  check(
+    'both new agents are launch-blocked stubs',
+    isStubAgent('client-aeo-auditor') && isStubAgent('client-concierge'),
+  );
+  check(
+    'both new agents stay idle workers without a task',
+    aeo?.status === 'idle' &&
+      concierge?.status === 'idle' &&
+      aeo?.agentType === 'worker' &&
+      concierge?.agentType === 'worker',
+  );
+  check(
+    'the AEO auditor is a weekly routine role',
+    aeo?.priority === 'routine' && aeo?.frequency === 'Weekly',
+    `${aeo?.priority}/${aeo?.frequency}`,
+  );
+  check(
+    'the concierge is a daily critical role',
+    concierge?.priority === 'critical' && concierge?.frequency === 'Daily',
+    `${concierge?.priority}/${concierge?.frequency}`,
+  );
 
   /* ------------------------------ миграция ------------------------------ */
 
@@ -64,10 +101,55 @@ try {
   );
   check('guardian ledger backfills 068', read(LEDGER).includes("'068', '068_client_hr_hunter'"));
 
+  /* --------------------------- миграция 070 ----------------------------- */
+
+  const sql070 = read(MIGRATION_070);
+  check('migration 070 exists', sql070.length > 0);
+  check(
+    'migration 070 inserts both slugs and names',
+    ['client-aeo-auditor', 'client-concierge', 'AEO-аудитор', 'Консьерж'].every((token) =>
+      sql070.includes(`'${token}'`),
+    ),
+  );
+  check("migration 070 sets category 'client'", sql070.includes("'client'"));
+  check(
+    'migration 070 repeats the seed descriptions',
+    Boolean(aeo?.description) &&
+      Boolean(concierge?.description) &&
+      sql070.includes(aeo!.description) &&
+      sql070.includes(concierge!.description),
+  );
+  check(
+    'migration 070 normalizes the rows on conflict',
+    sql070.includes('on conflict (slug) do update') && sql070.includes('category = excluded.category'),
+  );
+  check(
+    'migration 070 self-records in applied_migrations',
+    sql070.includes("'070', '070_client_aeo_agents'"),
+  );
+  check('guardian ledger backfills 070', read(LEDGER).includes("'070', '070_client_aeo_agents'"));
+
   /* -------------------------------- сид --------------------------------- */
 
   const seed = read(SCRIPT);
   const demoFixtures = read('lib/accounts/demo.ts');
+  check(
+    'seed ensures all three client roles',
+    ['client-hr-hunter', 'client-aeo-auditor', 'client-concierge'].every((slug) =>
+      seed.includes(`'${slug}'`),
+    ),
+  );
+  check(
+    'seed repeats the store text for the two new roles',
+    Boolean(aeo?.description) &&
+      Boolean(concierge?.description) &&
+      seed.includes(aeo!.description) &&
+      seed.includes(concierge!.description),
+  );
+  check(
+    'seed attaches the battle cards to the HR author role',
+    seed.includes('AUTHOR_SLUG') && seed.includes('agentId: agent.id'),
+  );
   check(
     'demo fixtures own the HR account email',
     demoFixtures.includes("HR_DEMO_EMAIL = 'diana@demo.com'"),

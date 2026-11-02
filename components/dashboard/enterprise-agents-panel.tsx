@@ -7,6 +7,7 @@ import type { Account } from '@/lib/accounts/types';
 import type { Agent } from '@/lib/agents/types';
 import { HR_HUNTER_SLUG } from '@/lib/dashboard-scope';
 import { cn } from '@/lib/utils';
+import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
 import { Card } from './ui';
 import { useDashboardI18n } from './i18n';
 
@@ -209,6 +210,10 @@ export function EnterpriseAgentsPanel({ account }: { account: Account | null }) 
                     <h2 className="truncate text-[14px] font-semibold leading-tight tracking-[-0.2px] text-agentos-ink">
                       {agent.name}
                     </h2>
+                    {/* Уровень аккаунта, а не потолок роли: в кабинете клиент
+                        видит, что он купил. Реальную доступность данных всё
+                        равно решает серверная проекция по этому же уровню. */}
+                    <IntelligenceBadge level={account?.intelligenceLevel ?? 'standard'} size="xs" />
                   </div>
                   <p className="mt-1 text-[12px] leading-[1.6] text-agentos-muted">{agent.description}</p>
                 </div>

@@ -15,6 +15,7 @@ import {
 } from '@/lib/admin/types';
 import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
 import { useAdminI18n } from './i18n';
 
 /**
@@ -73,6 +74,8 @@ export function AccountDrawer({
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [blockError, setBlockError] = useState('');
+  const [levelBusy, setLevelBusy] = useState(false);
+  const [levelError, setLevelError] = useState('');
   const [notice, setNotice] = useState('');
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -119,6 +122,46 @@ export function AccountDrawer({
     setPaymentsLoading(true);
     setPaymentsError('');
     setReloadToken((token) => token + 1);
+  }
+
+  /**
+   * Уровень интеллекта — отдельная админская операция, а не поле тарифа.
+   * Пустое значение снимает аддон: клиент возвращается к уровню сегмента.
+   */
+  async function changeIntelligence(next: string) {
+    if (levelBusy) return;
+    setLevelBusy(true);
+    setLevelError('');
+    setNotice('');
+
+    try {
+      const response = await fetch('/api/admin/accounts/intelligence', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ accountId: row.id, level: next || null }),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const message =
+          payload &&
+          typeof payload === 'object' &&
+          typeof (payload as { error?: unknown }).error === 'string'
+            ? (payload as { error: string }).error
+            : '';
+        setLevelError(message || t.ops.account.intelligenceFailed);
+        return;
+      }
+
+      setNotice(t.ops.account.intelligenceSaved);
+      onChanged();
+    } catch {
+      setLevelError(t.ops.account.intelligenceFailed);
+    } finally {
+      setLevelBusy(false);
+    }
   }
 
   async function changeBlock(next: boolean) {
@@ -191,6 +234,7 @@ export function AccountDrawer({
               <span className="inline-flex items-center rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[11px] font-medium text-agentos-graphite">
                 {t.plans[row.plan]}
               </span>
+              <IntelligenceBadge level={row.intelligenceLevel} size="sm" />
               {/* Отдельной подписи у «базы знаний» в словаре нет: значение
                   (загружена / нет) читается рядом с иконкой книги. */}
               <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[11px] text-agentos-muted">
@@ -198,6 +242,38 @@ export function AccountDrawer({
                 {row.knowledgeLoaded ? t.ops.account.knowledgeYes : t.ops.account.knowledgeNo}
               </span>
             </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <label
+                htmlFor="account-intelligence-level"
+                className="text-[11px] font-medium text-agentos-graphite"
+              >
+                {t.ops.account.intelligenceLabel}
+              </label>
+              <select
+                id="account-intelligence-level"
+                value={row.intelligenceLevelPurchased ?? ''}
+                onChange={(event) => void changeIntelligence(event.target.value)}
+                disabled={levelBusy}
+                className="h-8 rounded-control border border-agentos-line bg-agentos-bg px-2 text-[12px] text-agentos-ink outline-none transition-colors focus:border-agentos-ink disabled:opacity-60"
+              >
+                <option value="">{t.ops.account.intelligenceAuto}</option>
+                <option value="standard">Standard</option>
+                <option value="mindful">Mindful</option>
+                <option value="super-smart">Super Smart</option>
+              </select>
+              {levelBusy && (
+                <Loader2 size={13} className="animate-spin text-agentos-muted" aria-hidden="true" />
+              )}
+            </div>
+            <p className="mt-1 text-[11px] leading-[1.5] text-agentos-subtle">
+              {t.ops.account.intelligenceHint}
+            </p>
+            {levelError && (
+              <p role="alert" className="mt-1 text-[11px] leading-[1.5] text-agentos-down">
+                {levelError}
+              </p>
+            )}
 
             {blocked && (
               <p

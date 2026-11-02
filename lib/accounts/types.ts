@@ -28,6 +28,32 @@ const KEY_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 export type AccountPlan = 'free' | 'start' | 'growth' | 'enterprise';
 
 /**
+ * Глубина анализа агентов (миграция 069).
+ *
+ *   • standard    — короткий разбор: одна конкретная боль;
+ *   • mindful     — детальный разбор: визуальный аудит сайта;
+ *   • super-smart — глубокий разбор: конкуренты и цепочка follow-up.
+ *
+ * Идентификаторы короткие и стабильные: они живут в БД, API и ключах фич. Подписи
+ * для интерфейса — в словарях, а не здесь.
+ */
+export type IntelligenceLevel = 'standard' | 'mindful' | 'super-smart';
+
+export const INTELLIGENCE_LEVELS: readonly IntelligenceLevel[] = [
+  'standard',
+  'mindful',
+  'super-smart',
+];
+
+/** Уровень по умолчанию: SMB-кабинет и аккаунты без оплаченного аддона. */
+export const DEFAULT_INTELLIGENCE_LEVEL: IntelligenceLevel = 'standard';
+
+/** Валидатор для серверных входов, SQL-строк и JSONB: чужое значение — не уровень. */
+export function isIntelligenceLevel(value: unknown): value is IntelligenceLevel {
+  return value === 'standard' || value === 'mindful' || value === 'super-smart';
+}
+
+/**
  * Сегмент кабинета. Это ось **опыта**, а не оплаты: SMB-клиент видит
  * операционные вкладки, Mid-Market — агентов и одобрения, Enterprise — ещё и
  * контроль контура. Хранится в `accounts.dashboard_tier` (миграция 054),
@@ -70,6 +96,38 @@ export function dashboardTierOf(
 }
 
 /**
+ * Уровень по умолчанию для сегмента кабинета.
+ *
+ * `tier` уже учитывает тариф через `dashboardTierOf`, поэтому второй раз
+ * разбирать `plan` нельзя: два маппинга разъехались бы. Enterprise — самый
+ * глубокий, Mid — средний, SMB — базовый.
+ */
+export function defaultIntelligenceLevelFor(tier: DashboardTier): IntelligenceLevel {
+  if (tier === 'enterprise') return 'super-smart';
+  if (tier === 'mid') return 'mindful';
+  return DEFAULT_INTELLIGENCE_LEVEL;
+}
+
+/**
+ * Действующий уровень интеллекта: явная настройка важнее сегмента.
+ *
+ * Порядок:
+ *   1. явная колонка валидна → она;
+ *   2. иначе уровень по сегменту (`defaultIntelligenceLevelFor`).
+ *
+ * Срока действия нет намеренно: в Phase A админ выдаёт уровень вручную и
+ * бессрочно. Когда появится платный SKU с продлением, срок добавится отдельной
+ * миграцией вместе с биллингом, а не «на всякий случай» сейчас.
+ */
+export function intelligenceLevelOf(
+  stored: unknown,
+  tier: DashboardTier,
+): IntelligenceLevel {
+  if (!isIntelligenceLevel(stored)) return defaultIntelligenceLevelFor(tier);
+  return stored;
+}
+
+/**
  * Роль аккаунта клиента.
  *
  * `admin` даёт ссылку на /admin в меню профиля (шапка). Сама админка остаётся
@@ -108,6 +166,18 @@ export interface Account {
    * её не заполнял: сегмент выводится из тарифа через `dashboardTierOf`.
    */
   dashboardTier?: DashboardTier;
+  /**
+   * Действующий уровень интеллекта (миграция 069). Резолвится `publicAccount`:
+   * явная настройка важнее сегмента, срока действия нет — админ выдаёт уровень
+   * вручную и бессрочно. `undefined` у старых записей — читается как Standard.
+   */
+  intelligenceLevel?: IntelligenceLevel;
+  /**
+   * Явно выставленный уровень из колонки, без резолва. Нужен админке, чтобы
+   * показать «что задано» отдельно от «что сейчас действует». `null` — не задан,
+   * уровень выведен из сегмента.
+   */
+  intelligenceLevelPurchased?: IntelligenceLevel | null;
   /**
    * Роль аккаунта (миграция 022). `undefined` — колонка ещё не создана или
    * запись прочитана старым стором; для UI это `user`.

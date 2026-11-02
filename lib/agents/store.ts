@@ -633,6 +633,37 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'on-demand',
     frequency: 'As needed',
   },
+  /*
+   * Ещё две клиентские роли HR-демо (миграция `070`): их видит только кабинет
+   * Дианы, клинику они не показываются — разделение держит
+   * `CLIENT_AGENT_SLUGS` в `lib/dashboard-scope.ts`.
+   *
+   * Промпта и инструкции задачи у обеих ролей нет, поэтому обе в
+   * `STUB_AGENT_SLUGS` (`lib/agents/types.ts`): кнопка «Запустить» заблокирована,
+   * а `POST /api/admin/agents/run` отвечает 409. Иначе executive-промпт выдал бы
+   * правдоподобный аудит AI-видимости и «ответы консьержа», которых эти роли
+   * ещё не умеют готовить.
+   */
+  {
+    slug: 'client-aeo-auditor',
+    name: 'AEO-аудитор',
+    description:
+      'Проверяет, находят ли клинику AI-поисковики (ChatGPT, Perplexity, Gemini): аудит видимости, пробелы в данных и отчёт о потерянных запросах.',
+    status: 'idle',
+    category: 'client',
+    priority: 'routine',
+    frequency: 'Weekly',
+  },
+  {
+    slug: 'client-concierge',
+    name: 'Консьерж',
+    description:
+      'Отвечает посетителям, которых привёл AI-поиск: уточняет запрос, записывает на приём и передаёт заявку администратору.',
+    status: 'idle',
+    category: 'client',
+    priority: 'critical',
+    frequency: 'Daily',
+  },
 ];
 
 /**

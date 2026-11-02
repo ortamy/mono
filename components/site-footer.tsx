@@ -30,11 +30,13 @@ interface FooterColumn {
  * них жил второй уровень заголовков с разделителями. Теперь подвал — своя карта
  * из четырёх равных колонок:
  *
- *  1. «Продукты» — девять продуктов по лестнице офферов (`data/offers.ts`):
- *     SMB (консьерж, голосовой AI, клиентский поток, маркетплейс агентов),
- *     средний бизнес (агентная система), enterprise (Agent OS, Custom
- *     Architecture) и AI Audience, плюс кампанийный лендинг Agentic AI:
- *     `/agentic` ушёл из меню, поэтому подвал — его единственный общий вход.
+ *  1. «Продукты» — девять продуктов студии: SMB (консьерж, голосовой AI,
+ *     AI-поиск, маркетплейс агентов), средний бизнес (агентная система),
+ *     enterprise (Agent OS, Custom Architecture) и AI Audience, плюс
+ *     кампанийный лендинг Agentic AI: `/agentic` ушёл из меню, поэтому подвал —
+ *     его единственный общий вход. AI-поиск (`/lead-gen`) — новый AEO-лендинг с
+ *     отдельным тарифом $1,000 setup + $500/мес, а не SMB-оффер из
+ *     `data/offers.ts`: подвал просто ведёт на страницу, цену печатает она.
  *     AI Audience стоит здесь один раз: раньше он повторялся в трёх колонках и
  *     читался как три разных продукта. У маркетплейса в подвале нет бейджа:
  *     подвал статусы не печатает, статус живёт в шапке.
@@ -66,7 +68,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       links: [
         { label: 'AI Консьерж', href: '/concierge' },
         { label: 'Голосовой AI', href: '/voice' },
-        { label: 'Клиентский поток', href: '/lead-gen' },
+        { label: 'AI-поиск', href: '/lead-gen' },
         { label: 'Агентная система', href: '/mid-market/agentic-system' },
         { label: 'Agent OS', href: '/agent-os' },
         { label: 'Custom Architecture', href: '/enterprise' },
@@ -121,7 +123,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       links: [
         { label: 'AI concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice' },
-        { label: 'Client Flow', href: '/en/lead-gen' },
+        { label: 'AI Search', href: '/en/lead-gen' },
         { label: 'Agentic System', href: '/en/mid-market/agentic-system' },
         { label: 'Agent OS', href: '/en/agent-os' },
         { label: 'Custom Architecture', href: '/en/enterprise' },

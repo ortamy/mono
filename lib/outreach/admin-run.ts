@@ -1,4 +1,9 @@
 import { oneLine } from '@/lib/ai-guard';
+import {
+  DEFAULT_INTELLIGENCE_LEVEL,
+  isIntelligenceLevel,
+  type IntelligenceLevel,
+} from '@/lib/accounts/types';
 
 import { draftBatch, HUNTER_SLUG, type DraftBatchResult } from './hunter';
 
@@ -34,10 +39,22 @@ export const MAX_OUTREACH_LIMIT = 10;
 export const DEFAULT_OUTREACH_VISUAL = false;
 export const DEFAULT_OUTREACH_VISUAL_LIMIT = 2;
 
+/**
+ * Уровень запуска по умолчанию — Standard.
+ *
+ * Не выводим его здесь из аккаунта: аутрич-агент — внутренний, он работает на
+ * базу студии, а не на кабинет клиента. Уровень приходит из env
+ * `OUTREACH_LEVEL`, чтобы включение Mindful/Super было операционным решением,
+ * а не побочным эффектом чужого тарифа.
+ */
+export const DEFAULT_OUTREACH_LEVEL: IntelligenceLevel = DEFAULT_INTELLIGENCE_LEVEL;
+
 export interface OutreachRunOptions {
   limit: number;
   enrich: boolean;
   step: number;
+  /** Глубина разбора: Standard / Mindful / Super Smart. */
+  level: IntelligenceLevel;
   /** Снимать ли сайты скриншотами и смотреть их vision-моделью. */
   visual: boolean;
   /**
@@ -58,6 +75,7 @@ export interface OutreachRunStats {
   limit: number;
   enrich: boolean;
   step: number;
+  level: IntelligenceLevel;
   draftIds: string[];
   visual: {
     enabled: boolean;
@@ -114,7 +132,21 @@ export function readOutreachRunOptions(): OutreachRunOptions {
       : DEFAULT_OUTREACH_VISUAL_LIMIT,
   );
 
-  return { limit, enrich, step: 1, visual, visualLimit };
+  // Чужое значение — Standard, а не падение запуска: опечатка в env не должна
+  // оставлять очередь без черновиков. Явный `standard` также гасит visual в
+  // `draftBatch`, поэтому зрение не тратится на базовый уровень.
+  //
+  // Если включили `OUTREACH_VISUAL=1`, но уровень не задали, поднимаем его до
+  // Mindful: иначе флаг молча ничего бы не делал, а оператор искал бы причину в
+  // chromium. Явный `OUTREACH_LEVEL=standard` сильнее и выключает зрение.
+  const rawLevel = process.env.OUTREACH_LEVEL?.trim().toLowerCase();
+  const level: IntelligenceLevel = isIntelligenceLevel(rawLevel)
+    ? rawLevel
+    : visual
+      ? 'mindful'
+      : DEFAULT_OUTREACH_LEVEL;
+
+  return { limit, enrich, step: 1, level, visual: visual && level !== 'standard', visualLimit };
 }
 
 function safeName(value: string): string {
@@ -134,6 +166,13 @@ function statusLabel(item: DraftBatchResult['items'][number]): string {
     case 'failed':
       return `ошибка: ${oneLine(item.error ?? 'неизвестно', 200)}`;
   }
+}
+
+/** Подпись уровня для отчёта оператору. */
+function levelLabel(level: IntelligenceLevel): string {
+  if (level === 'mindful') return 'Mindful';
+  if (level === 'super-smart') return 'Super Smart';
+  return 'Standard';
 }
 
 /**
@@ -160,7 +199,7 @@ export function formatOutreachSummary(
     `- Уже было в очереди: ${result.existing}`,
     `- Пропущено без контакта: ${result.skipped}`,
     `- Ошибок: ${result.failed}`,
-    `- Лимит: ${options.limit} · Enrich: ${options.enrich ? 'да' : 'нет'} · Шаг: ${options.step}`,
+    `- Лимит: ${options.limit} · Enrich: ${options.enrich ? 'да' : 'нет'} · Шаг: ${options.step} · Уровень: ${levelLabel(options.level)}`,
   ];
 
   if (options.visual) {
@@ -226,6 +265,7 @@ export async function runOutreachAgent(input: {
     step: options.step,
     preview: false,
     deadlineAt: input.deadlineAt,
+    level: options.level,
     visual: options.visual,
     visualLimit: options.visualLimit,
   });
@@ -245,6 +285,7 @@ export async function runOutreachAgent(input: {
       limit: options.limit,
       enrich: options.enrich,
       step: options.step,
+      level: options.level,
       draftIds: result.items
         .map((item) => item.draftId)
         .filter((id): id is string => typeof id === 'string'),

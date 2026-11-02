@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Check, MessageSquare } from 'lucid
 import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
+import IntelligenceSection from '@/components/pricing/intelligence-section';
 import { OFFER_LADDER } from '@/data/offers';
 import { buildMetadata } from '@/lib/meta';
 
@@ -133,6 +134,8 @@ export default function EnPricingPage() {
         <p className="mt-5 max-w-[760px] text-[12.5px] leading-[1.6] text-agentos-subtle">
           {copy.footnote}
         </p>
+
+        <IntelligenceSection lang="en" />
 
         {/*
           Payment: the new offers have no self-serve checkout. SMB is a small setup

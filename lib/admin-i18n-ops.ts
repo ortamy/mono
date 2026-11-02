@@ -130,6 +130,11 @@ export interface AdminOpsMessages {
     close: string;
     knowledgeYes: string;
     knowledgeNo: string;
+    intelligenceLabel: string;
+    intelligenceAuto: string;
+    intelligenceSaved: string;
+    intelligenceFailed: string;
+    intelligenceHint: string;
     dialogsLabel: string;
     createdLabel: string;
     periodInfo: (until: string) => string;
@@ -280,6 +285,11 @@ export const ADMIN_OPS_RU: AdminOpsMessages = {
     close: 'Закрыть',
     knowledgeYes: 'загружена',
     knowledgeNo: 'нет',
+    intelligenceLabel: 'Уровень интеллекта',
+    intelligenceAuto: 'Из сегмента',
+    intelligenceSaved: 'Уровень обновлён',
+    intelligenceFailed: 'Не удалось изменить уровень',
+    intelligenceHint: 'Глубина анализа. Тариф и срок подписки не меняются.',
     dialogsLabel: 'Диалоги',
     createdLabel: 'Регистрация',
     periodInfo: (until) => `Оплачено до ${until}`,
@@ -428,6 +438,11 @@ export const ADMIN_OPS_EN: AdminOpsMessages = {
     close: 'Close',
     knowledgeYes: 'loaded',
     knowledgeNo: 'none',
+    intelligenceLabel: 'Intelligence level',
+    intelligenceAuto: 'From segment',
+    intelligenceSaved: 'Level updated',
+    intelligenceFailed: 'Could not change the level',
+    intelligenceHint: 'Analysis depth. The plan and its term do not change.',
     dialogsLabel: 'Dialogs',
     createdLabel: 'Registered',
     periodInfo: (until) => `Paid until ${until}`,

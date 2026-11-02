@@ -139,11 +139,11 @@ check(
   ru.map((g) => g.title).join('|') === 'Малый бизнес|Средний бизнес|Крупный бизнес|Компания',
   ru.map((g) => g.title).join('|'),
 );
-// SMB продаёт готовое: три живых продукта и «Клиентский поток» — бывший
-// Lead Gen System, переименованный, но по-прежнему продающийся ($1,000 setup +
-// $100/mo). Бейджи — статус страницы: «Бета» у голосового AI (продукт работает,
-// но ещё незрелый), «Скоро» у «Клиентского потока» (лендинга ещё нет, /lead-gen
-// открывает заглушку). AI Audience открывает каждую размерную колонку.
+// SMB продаёт готовое: AI Audience, консьерж, голосовой AI, AI-поиск (AEO) и
+// агенты. Бейджи — статус страницы: «Бета» у голосового AI (продукт работает,
+// но ещё незрелый), «Waitlist» у маркетплейса. AI Search бейджа не имеет:
+// /lead-gen — настоящий индексируемый лендинг, а не заглушка. AI Audience
+// открывает каждую размерную колонку.
 check(
   'small business column leads with AI Audience then the four SMB products and the marketplace',
   ru[0].links.map((l) => l.href).join() ===
@@ -168,8 +168,8 @@ check(
 // не статус (см. lib/header-nav.ts, правило 5).
 const rowStatus = (link: { badge?: string }) => link.badge ?? 'ready';
 check(
-  'SMB statuses: Beta on voice, coming soon on Client Flow, waitlist on Marketplace',
-  ru[0].links.map(rowStatus).join('|') === 'ready|ready|Бета|Скоро|ready|Waitlist',
+  'SMB statuses: Beta on voice, waitlist on Marketplace, AI Search ready',
+  ru[0].links.map(rowStatus).join('|') === 'ready|ready|Бета|ready|ready|Waitlist',
   ru[0].links.map(rowStatus).join('|'),
 );
 check(
@@ -188,8 +188,8 @@ check(
   !ru.flatMap((g) => g.links).some((l) => ['SMB', 'MID', 'ENT'].includes(l.badge ?? '')),
 );
 check(
-  'menu renames Lead Gen System to Client Flow',
-  ru[0].links.some((l) => l.label === 'Клиентский поток' && l.href === '/lead-gen'),
+  'menu labels the AEO landing AI Search',
+  ru[0].links.some((l) => l.label === 'AI-поиск' && l.href === '/lead-gen' && !l.badge),
 );
 // 2026-11-01: блок «Работы» снят с меню. Сами страницы остаются живыми и в
 // sitemap — это осознанное решение, а не удаление разделов.
@@ -254,7 +254,7 @@ check(
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has four groups', en.length === 4, String(en.length));
 // 20 = 6+4+4+6: EN-зеркало колонок. «Small business» держит английские
-// продуктовые страницы (включая Client Flow, AI Audience и Agent Marketplace),
+// продуктовые страницы (включая AI Search, AI Audience и Agent Marketplace),
 // «Company» — шесть строк, как и в RU: партнёрская программа стоит между
 // Contact и Privacy. Блок Work в «Company» отсутствует.
 check('en menu covers 20 sections', enLinks.length === 20, String(enLinks.length));
@@ -282,8 +282,8 @@ check(
   en[2].links.map((l) => l.href).join(),
 );
 check(
-  'EN SMB statuses: Beta on voice, coming soon on Client Flow, waitlist on Marketplace',
-  en[0].links.map(rowStatus).join('|') === 'ready|ready|Beta|Coming soon|ready|Waitlist',
+  'EN SMB statuses: Beta on voice, waitlist on Marketplace, AI Search ready',
+  en[0].links.map(rowStatus).join('|') === 'ready|ready|Beta|ready|ready|Waitlist',
   en[0].links.map(rowStatus).join('|'),
 );
 check(
@@ -310,8 +310,8 @@ check(
   en[3].links.map((l) => l.href).join(),
 );
 check(
-  'EN menu renames Lead Gen System to Client Flow',
-  en[0].links.some((l) => l.label === 'Client Flow' && l.href === '/en/lead-gen'),
+  'EN menu labels the AEO landing AI Search',
+  en[0].links.some((l) => l.label === 'AI Search' && l.href === '/en/lead-gen' && !l.badge),
 );
 // Главное правило английской шапки: ни одной ссылки на русскую страницу.
 // Раньше EN-меню вело на /concierge, /agents, /stack, /design, /product — и
@@ -417,23 +417,28 @@ check(
   'in-development template points its CTA at contact',
   inDevSrc.includes("'/contact'") && inDevSrc.includes("'/en/contact'"),
 );
-// «Клиентский поток» — единственная запись реестра с живым оффером: он
-// продаётся, но лендинга ещё нет, поэтому в меню стоит «Скоро» — бейдж говорит
-// о странице-заглушке, а не об отсутствии продукта. Текст обязан называть цену
-// и состав (сайт + консьерж + Telegram), иначе страница врёт о статусе продукта.
-const leadGen = DEV_PAGES.find((page) => page.id === 'lead-gen');
+// /lead-gen больше не заглушка: это индексируемый AEO-лендинг, поэтому записи в
+// DEV_PAGES нет (реестр — только noindex-плашки), а в меню нет бейджа. Текст
+// лендинга обязан держать оффер и цену $1,000 setup + $500/мес, иначе страница
+// врёт о продукте. Точные строки проверяет tests/lead-gen.test.mts, здесь —
+// контракт меню и реестра.
 check(
-  'Client Flow page keeps the live offer copy',
-  Boolean(
-    leadGen?.ru.summary.includes('$1,000') &&
-      leadGen.ru.summary.includes('Telegram') &&
-      leadGen.en.summary.includes('$1,000'),
-  ),
+  'AI Search is out of the in-development registry',
+  !DEV_PAGES.some((page) => (page.id as string) === 'lead-gen') &&
+    !devHrefs.includes('/lead-gen') &&
+    !devHrefs.includes('/en/lead-gen'),
 );
 check(
-  'Client Flow is marked coming soon in both menus',
-  ru[0].links.some((l) => l.href === '/lead-gen' && l.badge === 'Скоро') &&
-    en[0].links.some((l) => l.href === '/en/lead-gen' && l.badge === 'Coming soon'),
+  'AI Search carries no status badge in both menus',
+  ru[0].links.some((l) => l.href === '/lead-gen' && l.label === 'AI-поиск' && !l.badge) &&
+    en[0].links.some((l) => l.href === '/en/lead-gen' && l.label === 'AI Search' && !l.badge),
+);
+const leadGenCopySrc = read('data/lead-gen.ts');
+check(
+  'AI Search landing keeps the AEO offer and landing-only prices',
+  leadGenCopySrc.includes("ChatGPT's recommendations") &&
+    leadGenCopySrc.includes('$1,000') &&
+    leadGenCopySrc.includes('$500'),
 );
 
 /* ------------------- размер бизнеса = офферная лестница ------------------- */
@@ -925,8 +930,8 @@ const PUBLIC_PAGES = [
   'app/marketplace/page.tsx',
   // Заглушки «В разработке»: шапка и подвал у них те же, что у остальных
   // публичных страниц (components/in-development.tsx — только контент).
-  // /lead-gen — «Клиентский поток»: живой оффер, поэтому у него свой статус
-  // «Страница готовится», но страница всё равно из этого реестра.
+  // /lead-gen — AI-поиск (AEO): настоящий индексируемый лендинг, а не заглушка,
+  // но общий хром у него тот же, поэтому файл остаётся в контракте.
   'app/lead-gen/page.tsx',
   'app/mid-market/agentic-system/page.tsx',
   'app/mid-market/customer-ai-team/page.tsx',
