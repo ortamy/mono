@@ -46,6 +46,17 @@ const OPENROUTER_VISION_MODEL = process.env.AGENTS_VISION_MODEL || 'openai/gpt-4
 const VIBECODE_DEFAULT_BASE_URL = 'https://vibecode.moe/v1';
 const VIBECODE_DEFAULT_MODEL = 'gpt-6-sol';
 
+/**
+ * Vision-модель на шлюзе Vibecode.
+ *
+ * Почему не `gpt-6-sol`: проверено живым запросом — обе модели принимают
+ * `image_url` с base64, но `gemini-3-flash-preview` отвечает за ~2 секунды и
+ * тратит ~1 400 токенов на скриншот, а `gpt-6-sol` — за ~10 секунд и ~6 000.
+ * `claude-*` на этом шлюзе доступны только через `/v1/messages` и вернут 400,
+ * поэтому в лестницу зрения не входят.
+ */
+const VIBECODE_DEFAULT_VISION_MODEL = 'gemini-3-flash-preview';
+
 /** Модель должна ответить за минуту; дольше — считаем провайдера недоступным. */
 const REQUEST_TIMEOUT_MS = 60_000;
 /**
@@ -98,6 +109,8 @@ export interface AgentLlmRequest {
 export interface AgentLlmResult {
   text: string;
   provider: AgentLlmProvider;
+  /** Конкретная модель: нужна аудиту, чтобы оператор видел, кто смотрел сайт. */
+  model?: string;
 }
 
 /**
@@ -106,6 +119,9 @@ export interface AgentLlmResult {
  * Текстовый вызов отправляет строку, vision-вызов — массив частей: текст
  * промпта и `image_url` со ссылкой на скриншот. Один и тот же `body()`
  * собирает оба варианта, чтобы не держать две почти одинаковые лестницы.
+ *
+ * Картинок может быть две (desktop + mobile): текст идёт первым и подписывает
+ * их («IMAGE 1 = …»), потому что OpenAI-контракт не даёт картинкам имён.
  */
 type TextContentPart = { type: 'text'; text: string };
 type ImageContentPart = { type: 'image_url'; image_url: { url: string } };
@@ -118,11 +134,12 @@ interface ProviderBody {
   max_tokens: number;
 }
 
-function body(request: AgentLlmRequest, model: string, imageUrl?: string): ProviderBody {
-  const userContent: MessageContent = imageUrl
+function body(request: AgentLlmRequest, model: string, imageUrls?: string[]): ProviderBody {
+  const images = (imageUrls ?? []).filter((url) => url.trim().length > 0);
+  const userContent: MessageContent = images.length
     ? [
         { type: 'text', text: request.user },
-        { type: 'image_url', image_url: { url: imageUrl } },
+        ...images.map((url): ImageContentPart => ({ type: 'image_url', image_url: { url } })),
       ]
     : request.user;
 
@@ -145,8 +162,8 @@ function payloadText(payload: unknown): string {
 interface OpenRouterOptions {
   /** Другая модель для конкретного вызова (у vision своя). */
   model?: string;
-  /** Прямая ссылка на изображение: включает мультимодальный payload. */
-  imageUrl?: string;
+  /** Прямые ссылки на изображения: включают мультимодальный payload. */
+  imageUrls?: string[];
   timeoutMs?: number;
 }
 
@@ -164,7 +181,7 @@ async function callOpenRouter(
       'X-Title': 'mono. admin agents',
     },
     body: JSON.stringify(
-      body(request, options.model ?? OPENROUTER_MODEL, options.imageUrl),
+      body(request, options.model ?? OPENROUTER_MODEL, options.imageUrls),
     ),
     signal: AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS),
   });
@@ -210,6 +227,10 @@ function vibecodeModel(): string {
   return process.env.VIBECODE_MODEL?.trim() || VIBECODE_DEFAULT_MODEL;
 }
 
+function vibecodeVisionModel(): string {
+  return process.env.VIBECODE_VISION_MODEL?.trim() || VIBECODE_DEFAULT_VISION_MODEL;
+}
+
 /**
  * Последний рубеж лестницы. Протокол — стандартный OpenAI
  * (`POST {base}/chat/completions`, ответ `{ choices: [{ message: { content } }] }`),
@@ -223,6 +244,7 @@ async function callVibecode(
   request: AgentLlmRequest,
   key: string,
   timeoutMs = REQUEST_TIMEOUT_MS,
+  options: { model?: string; imageUrls?: string[] } = {},
 ): Promise<string> {
   const response = await fetch(`${vibecodeBaseUrl()}/chat/completions`, {
     method: 'POST',
@@ -231,7 +253,7 @@ async function callVibecode(
       authorization: `Bearer ${key}`,
       'X-Api-Key': key,
     },
-    body: JSON.stringify(body(request, vibecodeModel())),
+    body: JSON.stringify(body(request, options.model ?? vibecodeModel(), options.imageUrls)),
     signal: AbortSignal.timeout(timeoutMs),
   });
 
@@ -336,34 +358,118 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
 }
 
 /**
- * Вызов vision-модели: тот же OpenRouter, но с картинкой в `image_url`.
+ * Вызов vision-модели: картинки уходят частями `image_url`.
  *
- * Почему без лестницы: DeepSeek не принимает изображения, а Vibecode в этой
- * лестнице используется только как текстовая модель. Тихо отправить туда
- * текстовую часть значило бы получить «аудит» модели, которая сайт не видела.
- * Поэтому здесь только OpenRouter, а вызывающая сторона (executive.ts) при
- * ошибке честно переходит на общий текстовый разбор
- * (OpenRouter → DeepSeek → Vibecode).
+ * Лестница короче текстовой и это осознанно: DeepSeek изображений не принимает
+ * вовсе, поэтому его в ней нет. Порядок — OpenRouter (модель
+ * `AGENTS_VISION_MODEL`, по умолчанию `openai/gpt-4o`) → Vibecode
+ * (`VIBECODE_VISION_MODEL`, по умолчанию `gemini-3-flash-preview`).
  *
- * 402 (кончился баланс) — ожидаемая ошибка: админ увидит причину в отчёте.
+ * Зачем fallback. Проверено вживую: ключ OpenRouter на free-tier отвечает 402
+ * («can only afford 2 tokens»), и визуальные аудиторы молча деградировали в
+ * текст. Шлюз Vibecode уже настроен и принимает тот же OpenAI-формат с base64,
+ * поэтому он — второй рубеж, а не «модель на всякий случай». Тихо подменить
+ * картинку текстом нельзя: получился бы «аудит» модели, которая сайт не видела;
+ * при отказе обоих вызывающая сторона обязана честно сказать об этом.
+ *
+ * `deadlineAt` учитывается: пакет аутрича зовёт зрение несколько раз подряд, и
+ * один медленный провайдер не должен съесть дедлайн всего запуска.
  */
-export async function callAgentVision(
-  request: AgentLlmRequest & { imageUrl: string },
-): Promise<AgentLlmResult> {
+export interface AgentVisionRequest extends AgentLlmRequest {
+  /** Одна картинка — старый вызов (`executive.ts`, Microlink). */
+  imageUrl?: string;
+  /** Несколько картинок: desktop + mobile. Приоритетнее `imageUrl`. */
+  imageUrls?: string[];
+}
+
+export interface AgentVisionResult extends AgentLlmResult {
+  model: string;
+}
+
+/** Две картинки — это уже 3 000+ токенов промпта; больше не нужно. */
+const MAX_VISION_IMAGES = 2;
+
+export async function callAgentVision(request: AgentVisionRequest): Promise<AgentVisionResult> {
+  const images = (request.imageUrls ?? (request.imageUrl ? [request.imageUrl] : []))
+    .map((url) => url.trim())
+    .filter(Boolean)
+    .slice(0, MAX_VISION_IMAGES);
+
+  if (images.length === 0) {
+    throw new Error('Для визуального аудита нужен хотя бы один скриншот');
+  }
+
+  const budget = request.timeoutMs ?? VISION_REQUEST_TIMEOUT_MS;
+  const deadlineAt = request.deadlineAt;
+
+  if (typeof deadlineAt === 'number' && deadlineAt <= Date.now()) {
+    throw new AgentDeadlineError('Дедлайн запуска исчерпан до вызова vision-модели');
+  }
+
+  const attempts: Array<{
+    provider: AgentLlmProvider;
+    model: string;
+    call: (timeoutMs: number) => Promise<string>;
+  }> = [];
+
   const openRouterKey = process.env.OPENROUTER_API_KEY;
-  if (!openRouterKey) {
+  if (openRouterKey) {
+    const model = OPENROUTER_VISION_MODEL;
+    attempts.push({
+      provider: 'openrouter',
+      model,
+      call: (timeoutMs) =>
+        callOpenRouter(request, openRouterKey, { model, imageUrls: images, timeoutMs }),
+    });
+  }
+
+  const vibecodeKey = process.env.VIBECODE_API_KEY;
+  if (vibecodeKey) {
+    const model = vibecodeVisionModel();
+    attempts.push({
+      provider: 'vibecode',
+      model,
+      call: (timeoutMs) =>
+        callVibecode(request, vibecodeKey, timeoutMs, { model, imageUrls: images }),
+    });
+  }
+
+  if (attempts.length === 0) {
     throw new Error(
-      'Для визуального аудита нужен OPENROUTER_API_KEY: DeepSeek и Vibecode используются как текстовые модели',
+      'Для визуального аудита нужен OPENROUTER_API_KEY или VIBECODE_API_KEY',
     );
   }
 
-  const text = await callOpenRouter(request, openRouterKey, {
-    model: OPENROUTER_VISION_MODEL,
-    imageUrl: request.imageUrl,
-    timeoutMs: VISION_REQUEST_TIMEOUT_MS,
-  });
-  if (!text.trim()) throw new Error('Vision-модель вернула пустой ответ');
-  return { text: text.trim(), provider: 'openrouter' };
+  const failures: string[] = [];
+
+  for (const attempt of attempts) {
+    const remaining =
+      typeof deadlineAt === 'number' ? deadlineAt - Date.now() : budget;
+    if (remaining <= 0) {
+      throw new AgentDeadlineError(
+        `Дедлайн запуска исчерпан перед vision-провайдером ${attempt.provider}`,
+      );
+    }
+
+    const timeoutMs = Math.max(1, Math.min(budget, Math.floor(remaining)));
+
+    try {
+      const text = await attempt.call(timeoutMs);
+      if (!text.trim()) throw new Error('Vision-модель вернула пустой ответ');
+      return { text: text.trim(), provider: attempt.provider, model: attempt.model };
+    } catch (error) {
+      const detail = error instanceof Error ? error.message.slice(0, 200) : String(error);
+      failures.push(`${attempt.provider}: ${detail}`);
+      console.warn(`[agents/llm] vision ${attempt.provider} failed:`, detail);
+    }
+  }
+
+  if (typeof deadlineAt === 'number' && deadlineAt <= Date.now()) {
+    throw new AgentDeadlineError('Дедлайн запуска исчерпан во время vision-лестницы');
+  }
+
+  console.error('[agents/llm] vision providers failed:', failures.join(' | '));
+  throw new Error(`Vision недоступен. ${failures.join(' | ')}`);
 }
 
 /**

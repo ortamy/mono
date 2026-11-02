@@ -13,7 +13,10 @@ services:
     runtime: node
     plan: starter
     region: frankfurt
-    buildCommand: npm ci && npm run build
+    # Chromium ставится отдельным шагом: `npm ci` пересоздаёт node_modules, а
+    # PLAYWRIGHT_BROWSERS_PATH=0 держит браузер внутри него. Без этого шага
+    # визуальный аудит падал бы с «Executable doesn't exist».
+    buildCommand: npm ci && npx playwright install chromium && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
@@ -70,3 +73,19 @@ services:
       # Аналитика.
       - key: NEXT_PUBLIC_METRIKA_ID
         sync: false
+      # Визуальный аудит аутрича (Playwright + vision).
+      #
+      # PLAYWRIGHT_BROWSERS_PATH=0 кладёт chromium внутрь node_modules: на Render
+      # нет $HOME/.cache, который Playwright использует по умолчанию, и браузер
+      # иначе ищется по несуществующему пути. Установка — в buildCommand.
+      - key: PLAYWRIGHT_BROWSERS_PATH
+        value: '0'
+      # Выключено по умолчанию: включение требует проверенного chromium на
+      # 512 МБ рантайма и платного vision-ключа. Значение `1` включает аудит.
+      - key: OUTREACH_VISUAL
+        value: '0'
+      - key: OUTREACH_VISUAL_LIMIT
+        value: '2'
+      # Бакет приватный, создаётся миграцией 066. Менять не нужно.
+      - key: OUTREACH_SHOTS_BUCKET
+        value: outreach-shots

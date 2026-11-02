@@ -23,10 +23,28 @@ export const OUTREACH_RUN_DEADLINE_MS = 240_000;
 export const DEFAULT_OUTREACH_LIMIT = 5;
 export const MAX_OUTREACH_LIMIT = 10;
 
+/**
+ * Визуальный аудит по умолчанию выключен.
+ *
+ * Причина — стоимость и вес: chromium на Render (512 МБ) требует отдельного
+ * спайка, а vision-вызов платный. Пока `OUTREACH_VISUAL` не равен `1`, пайплайн
+ * ведёт себя ровно как до этой возможности; включение — одна переменная env,
+ * без релиза.
+ */
+export const DEFAULT_OUTREACH_VISUAL = false;
+export const DEFAULT_OUTREACH_VISUAL_LIMIT = 2;
+
 export interface OutreachRunOptions {
   limit: number;
   enrich: boolean;
   step: number;
+  /** Снимать ли сайты скриншотами и смотреть их vision-моделью. */
+  visual: boolean;
+  /**
+   * Сколько проспектов пакета получит аудит. Не больше `limit`, иначе значение
+   * теряет смысл: аудитов не может быть больше, чем проспектов.
+   */
+  visualLimit: number;
 }
 
 export interface OutreachRunStats {
@@ -41,6 +59,15 @@ export interface OutreachRunStats {
   enrich: boolean;
   step: number;
   draftIds: string[];
+  visual: {
+    enabled: boolean;
+    /** Бюджет аудитов на этот запуск. */
+    limit: number;
+    attempted: number;
+    captured: number;
+    findings: number;
+    failed: number;
+  };
 }
 
 export interface OutreachRunResult {
@@ -71,7 +98,23 @@ export function readOutreachRunOptions(): OutreachRunOptions {
     ? rawEnrich !== '0' && rawEnrich !== 'false' && rawEnrich !== 'off'
     : true;
 
-  return { limit, enrich, step: 1 };
+  // `OUTREACH_VISUAL=1` включает зрение. Всё остальное (пусто, `0`, `false`) —
+  // прежнее поведение: без chromium и без vision-вызовов.
+  const rawVisual = process.env.OUTREACH_VISUAL?.trim().toLowerCase();
+  const visual = rawVisual
+    ? rawVisual === '1' || rawVisual === 'true' || rawVisual === 'on'
+    : DEFAULT_OUTREACH_VISUAL;
+
+  const rawVisualLimit = process.env.OUTREACH_VISUAL_LIMIT?.trim();
+  const parsedVisualLimit = rawVisualLimit ? Number.parseInt(rawVisualLimit, 10) : Number.NaN;
+  const visualLimit = Math.min(
+    limit,
+    Number.isFinite(parsedVisualLimit)
+      ? Math.min(5, Math.max(1, parsedVisualLimit))
+      : DEFAULT_OUTREACH_VISUAL_LIMIT,
+  );
+
+  return { limit, enrich, step: 1, visual, visualLimit };
 }
 
 function safeName(value: string): string {
@@ -120,6 +163,13 @@ export function formatOutreachSummary(
     `- Лимит: ${options.limit} · Enrich: ${options.enrich ? 'да' : 'нет'} · Шаг: ${options.step}`,
   ];
 
+  if (options.visual) {
+    const visual = result.visual;
+    lines.push(
+      `- Визуальный аудит: ${visual?.attempted ?? 0} из ${options.visualLimit} · скриншоты: ${visual?.captured ?? 0} · наблюдений: ${visual?.findings ?? 0} · сбоев: ${visual?.failed ?? 0}`,
+    );
+  }
+
   if (result.partial) {
     lines.push(
       '',
@@ -131,7 +181,14 @@ export function formatOutreachSummary(
     lines.push('', '### Результаты');
     for (const item of result.items) {
       const draft = item.draftId ? ` (draft ${item.draftId})` : '';
-      lines.push(`- «${safeName(item.companyName)}» — ${statusLabel(item)}${draft}`);
+      // Наблюдения не цитируем: они уже в карточке. В отчёте важен факт, что
+      // аудит был и сколько он дал — иначе сбой зрения незаметен в логах.
+      const visual = item.visual
+        ? item.visual.findings > 0
+          ? ` · аудит: ${item.visual.findings} набл.`
+          : ' · аудит без наблюдений'
+        : '';
+      lines.push(`- «${safeName(item.companyName)}» — ${statusLabel(item)}${visual}${draft}`);
     }
   } else if (!result.partial) {
     if (result.skipped > 0) {
@@ -169,6 +226,8 @@ export async function runOutreachAgent(input: {
     step: options.step,
     preview: false,
     deadlineAt: input.deadlineAt,
+    visual: options.visual,
+    visualLimit: options.visualLimit,
   });
 
   return {
@@ -189,6 +248,14 @@ export async function runOutreachAgent(input: {
       draftIds: result.items
         .map((item) => item.draftId)
         .filter((id): id is string => typeof id === 'string'),
+      visual: {
+        enabled: options.visual,
+        limit: options.visualLimit,
+        attempted: result.visual?.attempted ?? 0,
+        captured: result.visual?.captured ?? 0,
+        findings: result.visual?.findings ?? 0,
+        failed: result.visual?.failed ?? 0,
+      },
     },
   };
 }

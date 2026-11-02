@@ -87,6 +87,97 @@ export const MAX_BATTLE_HREF = 500;
  */
 export const MAX_BATTLE_DRAFT = 1000;
 
+/* -------------------------------------------------------------------------- */
+/* Визуальный аудит аутрича                                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * «Visual Audit» — что оператор видит на сайте проспекта.
+ *
+ * Зачем это в payload, а не отдельной таблицей. Аудит имеет смысл только в
+ * связке с черновиком: на него опираются заметки карточки и открывающее
+ * предложение письма. Отдельная таблица потребовала бы join'а на каждом чтении
+ * очереди, миграции и синхронизации жизненного цикла, ничего не дав: аудит
+ * неизменяем, живёт ровно столько же, сколько черновик, и весит несколько
+ * сотен байт (картинки лежат в Storage, здесь только пути).
+ *
+ * Зрение — вспомогательный слой: при любом сбое (нет chromium, сайт не открылся,
+ * модель ответила 402) черновик всё равно создаётся, а поле просто не появляется
+ * или приходит с `error`. Поэтому ни одно поле аудита не обязательно для
+ * отправки сообщения.
+ */
+export const VISUAL_VIEWPORTS = ['desktop', 'mobile'] as const;
+export type VisualViewport = (typeof VISUAL_VIEWPORTS)[number];
+
+export function isVisualViewport(value: unknown): value is VisualViewport {
+  return typeof value === 'string' && (VISUAL_VIEWPORTS as readonly string[]).includes(value);
+}
+
+/** Наблюдений на карточку — не больше трёх: аудит читают перед отправкой. */
+export const MAX_VISUAL_FINDINGS = 3;
+/** Одно наблюдение: одна проверяемая фраза, без простыней. */
+export const MAX_VISUAL_FINDING = 120;
+/** Причина сбоя для оператора: одна строка. */
+export const MAX_VISUAL_ERROR = 200;
+export const MAX_VISUAL_CTA_LABELS = 8;
+export const MAX_VISUAL_CTA_LABEL = 40;
+/** Путь объекта в Storage: `prospects/<uuid>/step1-desktop.jpg`. */
+export const MAX_SHOT_PATH = 160;
+/**
+ * Строгий шаблон пути скриншота.
+ *
+ * Путь приходит из JSONB, то есть его можно отредактировать руками в базе, а
+ * дальше он попадает в `storage.download()`. Без этой проверки значение вида
+ * `../../other-bucket/file.jpg` превратило бы админский роут в произвольное
+ * чтение хранилища. Класс символов запрещает `..`, `/` в лишних местах и
+ * произвольные имена файлов.
+ */
+export const SHOT_PATH_PATTERN = /^prospects\/[A-Za-z0-9-]{1,64}\/step[0-9]{1,2}-(desktop|mobile)\.jpg$/;
+
+/**
+ * Сигналы страницы, снятые Playwright'ом БЕЗ модели.
+ *
+ * Это единственная часть аудита, которой можно верить как факту: наличие
+ * iframe чата, `tel:`-ссылки и положение кнопки записи считает браузер, а не
+ * LLM. Наблюдения модели опираются на сигналы как на второе мнение, иначе
+ * модель уверенно «видит» кнопку, которой нет (проверено на живом прогоне:
+ * booleans vision-модели противоречили её же тексту).
+ *
+ * `null` означает «не проверяли» (страница не открылась / мобильная версия не
+ * снята) и никогда не должен читаться как «нет».
+ */
+export interface VisualSignals {
+  chatWidget: boolean | null;
+  /** На сайте вообще есть кнопка/ссылка записи — независимо от положения. */
+  bookingCta: boolean | null;
+  bookingAboveFoldDesktop: boolean | null;
+  bookingAboveFoldMobile: boolean | null;
+  phoneVisible: boolean | null;
+  /** Тексты кнопок с сайта: легальная латиница для языкового валидатора. */
+  ctaLabels: string[];
+}
+
+/** Метаданные одного скриншота. Байты и размеры нужны UI до загрузки картинки. */
+export interface VisualShotMeta {
+  path: string;
+  bytes: number;
+  width: number;
+  height: number;
+}
+
+export interface OutreachVisualAudit {
+  findings: string[];
+  signals: VisualSignals;
+  desktop: VisualShotMeta | null;
+  mobile: VisualShotMeta | null;
+  /** ISO-время съёмки: оператор видит, насколько «свежий» скриншот. */
+  capturedAt: string;
+  /** Реальная модель, которая смотрела скриншоты (может быть fallback). */
+  model: string;
+  /** Причина деградации: не открылся сайт, нет vision-ключа, модель упала. */
+  error?: string | null;
+}
+
 /** Куда можно написать: ссылка либо ярлык без ссылки (href = null). */
 export interface OutreachSocialLink {
   kind: OutreachChannel;
@@ -118,6 +209,11 @@ export interface OutreachBattleCard {
   targetSocials: OutreachSocialLink[];
   /** Тело сообщения без служебного заголовка — то, что копирует оператор. */
   draftBody: string;
+  /**
+   * Что показали скриншоты сайта. Необязательное и «мягкое» поле: старые
+   * черновики и запуски без зрения (OUTREACH_VISUAL=0) выглядят как раньше.
+   */
+  visualAudit?: OutreachVisualAudit;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -169,6 +265,47 @@ const socialLinkSchema = z.object({
 });
 
 /**
+ * Скриншот в приватном бакете. Схема строгая: путь читает админский роут,
+ * поэтому шаблон из `SHOT_PATH_PATTERN` — не косметика, а граница доступа.
+ */
+const visualShotSchema = z.object({
+  path: z
+    .string()
+    .trim()
+    .max(MAX_SHOT_PATH)
+    .regex(SHOT_PATH_PATTERN, 'недопустимый путь скриншота'),
+  bytes: z.number().int().nonnegative().max(5_000_000),
+  width: z.number().int().positive().max(5000),
+  height: z.number().int().positive().max(12000),
+});
+
+/**
+ * Аудит «мягкий»: битое поле отбрасывается целиком (`.catch(undefined)`), а не
+ * блокирует карточку и, тем более, отправку сообщения. Отдельное `.catch` на
+ * `visualAudit` нужно, чтобы испорченный аудит не уносил с собой заметки.
+ */
+const visualAuditSchema = z.object({
+  findings: z
+    .array(z.string().trim().min(1).max(MAX_VISUAL_FINDING))
+    .max(MAX_VISUAL_FINDINGS),
+  signals: z.object({
+    chatWidget: z.boolean().nullable(),
+    bookingCta: z.boolean().nullable(),
+    bookingAboveFoldDesktop: z.boolean().nullable(),
+    bookingAboveFoldMobile: z.boolean().nullable(),
+    phoneVisible: z.boolean().nullable(),
+    ctaLabels: z
+      .array(z.string().trim().min(1).max(MAX_VISUAL_CTA_LABEL))
+      .max(MAX_VISUAL_CTA_LABELS),
+  }),
+  desktop: visualShotSchema.nullable(),
+  mobile: visualShotSchema.nullable(),
+  capturedAt: z.string().trim().min(1).max(40),
+  model: z.string().trim().max(80),
+  error: z.string().trim().max(MAX_VISUAL_ERROR).nullable().optional(),
+});
+
+/**
  * `battleCard` намеренно «мягкий»: `.catch(undefined)` отбрасывает битую
  * карточку, а не весь payload. Иначе опечатка в заметке модели заблокировала бы
  * одобрение сообщения, которое само по себе корректно.
@@ -183,6 +320,7 @@ const battleCardSchema = z.object({
   recommendedChannel: outreachChannelSchema,
   targetSocials: z.array(socialLinkSchema).max(MAX_BATTLE_SOCIALS),
   draftBody: z.string().trim().min(1).max(MAX_BATTLE_DRAFT),
+  visualAudit: visualAuditSchema.optional().catch(undefined),
 });
 
 const telegramPayloadSchema = z.object({

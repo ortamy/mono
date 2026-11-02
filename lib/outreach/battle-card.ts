@@ -8,9 +8,16 @@ import {
   MAX_BATTLE_PAIN,
   MAX_BATTLE_REVENUE,
   MAX_BATTLE_SOCIALS,
+  MAX_VISUAL_ERROR,
+  MAX_VISUAL_FINDING,
+  MAX_VISUAL_FINDINGS,
+  MAX_VISUAL_CTA_LABEL,
+  MAX_VISUAL_CTA_LABELS,
+  SHOT_PATH_PATTERN,
   type OutreachBattleCard,
   type OutreachChannel,
   type OutreachSocialLink,
+  type OutreachVisualAudit,
 } from '@/lib/agents/action-types';
 
 import type { OutreachProspect } from './types';
@@ -134,6 +141,58 @@ export interface BattleCardInput {
   draftBody: string;
 }
 
+function shotOrNull(
+  meta: OutreachVisualAudit['desktop'] | undefined,
+): OutreachVisualAudit['desktop'] {
+  if (!meta) return null;
+  if (!SHOT_PATH_PATTERN.test(meta.path)) return null;
+  if (!Number.isFinite(meta.bytes) || meta.bytes <= 0) return null;
+  if (!Number.isFinite(meta.width) || !Number.isFinite(meta.height)) return null;
+  return {
+    path: meta.path,
+    bytes: Math.min(Math.round(meta.bytes), 5_000_000),
+    width: Math.max(1, Math.round(meta.width)),
+    height: Math.max(1, Math.round(meta.height)),
+  };
+}
+
+/**
+ * Аудит → безопасная проекция для `action_queue.payload`.
+ *
+ * Схема карточки строгая (длины, шаблон пути), а аудит собирается в рантайме из
+ * ответа модели и Storage. Поэтому обрезаем здесь, а не надеемся, что всё
+ * пришло идеальным: иначе одно длинное наблюдение отбросило бы аудит целиком
+ * (`.catch(undefined)` в схеме) или, хуже, карточку с заметками.
+ *
+ * Нет аудита — нет поля: у проспекта без сайта и у запусков с `OUTREACH_VISUAL=0`
+ * карточка обязана выглядеть ровно как раньше.
+ */
+export function sanitizeVisualAudit(
+  audit: OutreachVisualAudit | null | undefined,
+): OutreachVisualAudit | undefined {
+  if (!audit) return undefined;
+
+  const findings = audit.findings
+    .map((finding) => finding.trim().slice(0, MAX_VISUAL_FINDING))
+    .filter(Boolean)
+    .slice(0, MAX_VISUAL_FINDINGS);
+
+  const ctaLabels = audit.signals.ctaLabels
+    .map((label) => label.trim().slice(0, MAX_VISUAL_CTA_LABEL))
+    .filter(Boolean)
+    .slice(0, MAX_VISUAL_CTA_LABELS);
+
+  return {
+    findings,
+    signals: { ...audit.signals, ctaLabels },
+    desktop: shotOrNull(audit.desktop),
+    mobile: shotOrNull(audit.mobile),
+    capturedAt: audit.capturedAt,
+    model: audit.model.slice(0, 80),
+    error: audit.error ? audit.error.slice(0, MAX_VISUAL_ERROR) : (audit.error ?? null),
+  };
+}
+
 /**
  * Карточка без «проблемы», «решения» и тела бессмысленна: заголовок и ссылки
  * уже видны из текста. А вот пустая оценка выручки карточку не роняет — старая
@@ -142,6 +201,7 @@ export interface BattleCardInput {
 export function buildBattleCard(
   prospect: OutreachProspect,
   input: BattleCardInput,
+  visual?: OutreachVisualAudit | null,
 ): OutreachBattleCard | null {
   const clinicName = clip(prospect.companyName, MAX_BATTLE_CLINIC);
   const painPoint = clip(input.painPoint, MAX_BATTLE_PAIN);
@@ -165,6 +225,9 @@ export function buildBattleCard(
   // Поля необязательные: пустая оценка не должна появляться в UI пустым блоком.
   if (revenueLoss) card.revenueLoss = revenueLoss;
   if (loyaltyImpact) card.loyaltyImpact = loyaltyImpact;
+
+  const visualAudit = sanitizeVisualAudit(visual);
+  if (visualAudit) card.visualAudit = visualAudit;
 
   return card;
 }

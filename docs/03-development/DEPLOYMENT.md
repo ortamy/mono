@@ -35,6 +35,12 @@
 | `VIBECODE_API_KEY` | нет | Последний резерв агентов после OpenRouter и DeepSeek |
 | `VIBECODE_BASE_URL` | нет | По умолчанию `https://vibecode.moe/v1` |
 | `VIBECODE_MODEL` | нет | По умолчанию `gpt-6-sol` |
+| `VIBECODE_VISION_MODEL` | нет | Модель зрения на том же шлюзе, по умолчанию `gemini-3-flash-preview`; второй рубеж после OpenRouter |
+| `AGENTS_VISION_MODEL` | нет | Модель зрения в OpenRouter, по умолчанию `openai/gpt-4o`; нужен платный баланс |
+| `OUTREACH_VISUAL` | нет | `1` включает визуальный аудит аутрича (Playwright + vision). По умолчанию выключен |
+| `OUTREACH_VISUAL_LIMIT` | нет | Сколько проспектов пакета снимать за запуск (1–5, по умолчанию 2) |
+| `OUTREACH_SHOTS_BUCKET` | нет | Бакет скриншотов, по умолчанию `outreach-shots` (создаёт миграция 066) |
+| `PLAYWRIGHT_BROWSERS_PATH` | нет | На Render — `0`: chromium ставится внутрь `node_modules` (`$HOME/.cache` там нет) |
 | `TYPESAFE_API_KEY` | нет | Фильтр офтопа; без него fail-open |
 | `TELEGRAM_BOT_TOKEN` | да для заявок | Уведомления |
 | `TELEGRAM_CHAT_ID` | да для заявок | Общий чат студии |

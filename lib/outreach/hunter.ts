@@ -1,10 +1,11 @@
 import { AgentDeadlineError, callAgentText, type AgentLlmProvider } from '@/lib/agents/llm';
-import type { TelegramActionPayload } from '@/lib/agents/action-types';
+import type { OutreachVisualAudit, TelegramActionPayload } from '@/lib/agents/action-types';
 import * as store from '@/lib/agents/store';
 import { draftAction } from '@/lib/agents/tools/action-tools';
 
 import { buildBattleCard } from './battle-card';
 import { fetchSiteFacts } from './enrich';
+import { allowedLatinForProspect } from './language';
 import {
   buildHunterPrompt,
   composeRelayText,
@@ -16,6 +17,8 @@ import {
 } from './prompt';
 import { listProspects, updateProspectFacts, updateProspectStatus } from './prospects';
 import type { OutreachProspect } from './types';
+import { runVisualAudit } from './visual/audit';
+import type { VisualAuditFacts } from './visual/prompt';
 
 /**
  * Пакет черновиков для аутрича.
@@ -59,6 +62,21 @@ export interface DraftBatchOptions {
    * частичный результат, а не ждём таймаут HTTP-функции.
    */
   deadlineAt?: number;
+  /**
+   * Включить визуальный аудит: Playwright снимает сайт, vision-модель называет
+   * наблюдения, и они попадают в карточку и в промпт письма.
+   *
+   * Выключено по умолчанию: запуск требует chromium и платного vision-ключа, а
+   * пачка аутрича должна работать и без них. Включается через `OUTREACH_VISUAL=1`
+   * (см. `readOutreachRunOptions`).
+   */
+  visual?: boolean;
+  /**
+   * Сколько проспектов пакета снимать за запуск. По умолчанию 2: один проспект —
+   * это 10–15 секунд браузера плюс vision-вызов, а дедлайн роута 300 секунд на
+   * весь пакет. Остальные проспекты получат обычный черновик без аудита.
+   */
+  visualLimit?: number;
 }
 
 export type DraftBatchItemStatus = 'created' | 'existing' | 'preview' | 'failed';
@@ -72,6 +90,28 @@ export interface DraftBatchItem {
   relayText?: string;
   provider?: AgentLlmProvider;
   error?: string;
+  /** Что дал визуальный аудит этого проспекта (только при `visual: true`). */
+  visual?: VisualAuditItemSummary;
+}
+
+export interface VisualAuditItemSummary {
+  /** Скриншоты сохранены (в Storage — обе версии, иначе хотя бы desktop). */
+  captured: boolean;
+  /** Модель вернула хотя бы одно проверяемое наблюдение. */
+  findings: number;
+  /** Причина деградации: сайт не открылся, модель упала, Storage недоступен. */
+  error: string | null;
+}
+
+export interface VisualBatchStats {
+  /** Проспектов, которые пытались снять. */
+  attempted: number;
+  /** Из них со скриншотами в Storage. */
+  captured: number;
+  /** Сумма наблюдений по всем аудитам. */
+  findings: number;
+  /** Аудитов, которые деградировали хотя бы частично. */
+  failed: number;
 }
 
 export interface DraftBatchResult {
@@ -86,6 +126,8 @@ export interface DraftBatchResult {
   partial: boolean;
   /** Причина остановки; null — пакет доработал до конца очереди/лимита. */
   stoppedReason: 'deadline' | null;
+  /** Сводка зрения. Поле отсутствует, если аудит не запрашивали. */
+  visual?: VisualBatchStats;
 }
 
 function assertLlmConfigured(): void {
@@ -116,8 +158,9 @@ async function generateDraft(
   prospect: OutreachProspect,
   correction: string,
   deadlineAt?: number,
+  visual: VisualAuditFacts | null = null,
 ): Promise<Generation> {
-  const prompt = buildHunterPrompt(prospect, correction);
+  const prompt = buildHunterPrompt(prospect, correction, visual);
   const result = await callAgentText({
     system: prompt.system,
     user: prompt.user,
@@ -145,14 +188,21 @@ type Acceptance =
   | { ok: false; errors: string[] };
 
 /**
- * Легальные латинские слова проспекта: имя клиники и домен сайта.
+ * Легальные латинские слова проспекта: имя клиники, домен сайта и — если был
+ * визуальный аудит — тексты кнопок с его собственного сайта.
  *
  * В Тбилиси половина клиник называется латиницей («Smile Studio»). Без этого
  * списка проверка «нет английских слов» ругалась бы на законное имя и после
- * двух попыток оставила бы проспекта без карточки.
+ * двух попыток оставила бы проспекта без карточки. Тексты кнопок нужны по той же
+ * причине: письмо вправе пересказать наблюдение «кнопка Book Now уезжает под
+ * сгиб», и это слова сайта, а не английская вставка модели.
  */
-function allowedLatinFor(prospect: OutreachProspect): string[] {
-  return [prospect.companyName, prospect.website].join(' ').match(/[A-Za-z][A-Za-z'’-]*/g) ?? [];
+function allowedLatinFor(prospect: OutreachProspect, visual?: VisualAuditFacts | null): string[] {
+  return allowedLatinForProspect(
+    prospect.companyName,
+    prospect.website,
+    visual?.signals.ctaLabels ?? [],
+  );
 }
 
 /**
@@ -162,11 +212,15 @@ function allowedLatinFor(prospect: OutreachProspect): string[] {
  * ошибка возвращается вызывающей стороне, а та делает одну повторную попытку с
  * перечнем причин. Отдельный путь деградации — `acceptDegraded`.
  */
-function acceptStrict(raw: string, prospect: OutreachProspect): Acceptance {
+function acceptStrict(
+  raw: string,
+  prospect: OutreachProspect,
+  visual?: VisualAuditFacts | null,
+): Acceptance {
   const parsed = parseHunterOutput(raw);
   if (!parsed.ok) return { ok: false, errors: parsed.errors };
 
-  const allowedLatin = allowedLatinFor(prospect);
+  const allowedLatin = allowedLatinFor(prospect, visual);
   const message = validateHunterDraft(parsed.value.message, prospect.locale, allowedLatin);
   const notes = validateBattleNotes({
     painPoint: parsed.value.painPoint,
@@ -202,9 +256,13 @@ function acceptStrict(raw: string, prospect: OutreachProspect): Acceptance {
  * (статус `failed`) требует ручной починки. После отклонения дедупликация
  * позволяет создать новый черновик с уже исправленным промптом.
  */
-function acceptDegraded(raw: string, prospect: OutreachProspect): AcceptedNotes | null {
+function acceptDegraded(
+  raw: string,
+  prospect: OutreachProspect,
+  visual?: VisualAuditFacts | null,
+): AcceptedNotes | null {
   const parsed = parseHunterOutput(raw);
-  const allowedLatin = allowedLatinFor(prospect);
+  const allowedLatin = allowedLatinFor(prospect, visual);
   const message = validateHunterDraft(
     parsed.ok ? parsed.value.message : raw,
     prospect.locale,
@@ -243,6 +301,7 @@ function acceptDegraded(raw: string, prospect: OutreachProspect): AcceptedNotes 
 async function generateValidated(
   prospect: OutreachProspect,
   deadlineAt?: number,
+  visual: VisualAuditFacts | null = null,
 ): Promise<
   | {
       ok: true;
@@ -255,15 +314,15 @@ async function generateValidated(
     }
   | { ok: false; errors: string[] }
 > {
-  const first = await generateDraft(prospect, '', deadlineAt);
-  const firstCheck = acceptStrict(first.raw, prospect);
+  const first = await generateDraft(prospect, '', deadlineAt, visual);
+  const firstCheck = acceptStrict(first.raw, prospect, visual);
   if (firstCheck.ok) return { ok: true, ...firstCheck.value, provider: first.provider };
 
-  const second = await generateDraft(prospect, firstCheck.errors.join('; '), deadlineAt);
-  const secondCheck = acceptStrict(second.raw, prospect);
+  const second = await generateDraft(prospect, firstCheck.errors.join('; '), deadlineAt, visual);
+  const secondCheck = acceptStrict(second.raw, prospect, visual);
   if (secondCheck.ok) return { ok: true, ...secondCheck.value, provider: second.provider };
 
-  const degraded = acceptDegraded(second.raw, prospect);
+  const degraded = acceptDegraded(second.raw, prospect, visual);
   if (degraded) return { ok: true, ...degraded, provider: second.provider };
 
   return { ok: false, errors: secondCheck.errors };
@@ -303,6 +362,18 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
   const outOfTime = (): boolean =>
     typeof deadlineAt === 'number' && deadlineAt > 0 && Date.now() >= deadlineAt;
 
+  /**
+   * Бюджет зрения на пакет, а не на проспект. Один аудит — это 10–15 секунд
+   * браузера и vision-вызов; при лимите 10 проспектов зрение съело бы весь
+   * дедлайн роута (300 с). Поэтому по умолчанию снимаем только первые два
+   * проспекта с сайтом, остальные получают обычный черновик.
+   */
+  const visualEnabled = options.visual === true;
+  const visualStats: VisualBatchStats = { attempted: 0, captured: 0, findings: 0, failed: 0 };
+  let visualRemaining = visualEnabled
+    ? Math.min(Math.max(Math.floor(options.visualLimit ?? 2), 1), 5)
+    : 0;
+
   assertLlmConfigured();
 
   /**
@@ -321,6 +392,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
     skipped: 0,
     partial: false,
     stoppedReason: null,
+    ...(visualEnabled ? { visual: visualStats } : {}),
   };
 
   if (prospects.length === 0) return result;
@@ -384,7 +456,37 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
     }
 
     try {
-      const generated = await generateValidated(prospect, deadlineAt);
+      /**
+       * Визуальный аудит идёт ПЕРЕД генерацией письма: наблюдения попадают в
+       * промпт первого же вызова, иначе первое предложение не сможет на них
+       * опереться. Ошибка аудита не прерывает черновик — он просто пишется по
+       * фактам сайта, как до этой возможности.
+       */
+      let visualFacts: VisualAuditFacts | null = null;
+      let visualAudit: OutreachVisualAudit | null = null;
+
+      if (visualRemaining > 0 && !outOfTime() && prospect.website.trim()) {
+        visualRemaining -= 1;
+        visualStats.attempted += 1;
+
+        const outcome = await runVisualAudit({ prospect, step, deadlineAt });
+        visualAudit = outcome.audit;
+        visualFacts = outcome.facts;
+
+        if (outcome.audit?.desktop || outcome.audit?.mobile) visualStats.captured += 1;
+        if (outcome.facts) visualStats.findings += outcome.facts.findings.length;
+        if (outcome.error) visualStats.failed += 1;
+      }
+
+      const visualSummary = visualAudit
+        ? {
+            captured: Boolean(visualAudit.desktop || visualAudit.mobile),
+            findings: visualAudit.findings.length,
+            error: visualAudit.error ?? null,
+          }
+        : undefined;
+
+      const generated = await generateValidated(prospect, deadlineAt, visualFacts);
       if (!generated.ok) {
         result.items.push({
           prospectId: prospect.id,
@@ -400,13 +502,17 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
       // Тело без заголовка уходит и в релей, и в карточку: заголовок собирает
       // `composeRelayText`, оператор копирует `draftBody`.
       const relayText = composeRelayText(prospect, generated.message);
-      const battleCard = buildBattleCard(prospect, {
-        painPoint: generated.painPoint,
-        revenueLoss: generated.revenueLoss,
-        angle: generated.angle,
-        loyaltyImpact: generated.loyaltyImpact,
-        draftBody: generated.message,
-      });
+      const battleCard = buildBattleCard(
+        prospect,
+        {
+          painPoint: generated.painPoint,
+          revenueLoss: generated.revenueLoss,
+          angle: generated.angle,
+          loyaltyImpact: generated.loyaltyImpact,
+          draftBody: generated.message,
+        },
+        visualAudit,
+      );
 
       if (preview) {
         result.items.push({
@@ -415,6 +521,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
           status: 'preview',
           relayText,
           provider: generated.provider,
+          ...(visualSummary ? { visual: visualSummary } : {}),
         });
         result.preview += 1;
         processed += 1;
@@ -450,6 +557,7 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
         draftId: draft.id,
         relayText,
         provider: generated.provider,
+        ...(visualSummary ? { visual: visualSummary } : {}),
       });
       result.created += 1;
       processed += 1;

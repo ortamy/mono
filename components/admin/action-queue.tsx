@@ -8,6 +8,7 @@ import type { AgentDraft, OutreachChannel } from '@/lib/agents/action-types';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 import { Card } from './ui';
+import { ActionVisualAudit } from './action-visual-audit';
 
 /**
  * «Очередь действий»: черновики агентов до одобрения человеком.
@@ -361,6 +362,13 @@ export function ActionQueue({ active }: { active: boolean }) {
                         );
                       })}
                     </div>
+                  )}
+
+                  {/* Скриншоты сайта — между контактами и заметками: оператор
+                      сначала видит, куда писать и как выглядит сайт, и только
+                      потом читает аргументацию. Без аудита блок не рисуется. */}
+                  {battleCard?.visualAudit && (
+                    <ActionVisualAudit draftId={action.id} audit={battleCard.visualAudit} />
                   )}
 
                   {battleCard && notes.length > 0 && (

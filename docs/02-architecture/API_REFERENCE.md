@@ -519,8 +519,9 @@ Email клиентов в ответ не входит.
 | POST | `/api/admin/tasks/[id]/run/` | Ручной запуск | 409, если задача уже `running`; таймаут 90 с |
 | GET | `/api/admin/tasks/[id]/runs/` | История запусков | `?limit` до 200 |
 | GET | `/api/admin/agents/` | Агенты со счётчиками и последними run | Только админ-cookie |
-| POST | `/api/admin/agents/run/` | Отчёт агента из карточки; у `outreach-hunter` — пакет черновиков в очередь | `agentId`; только админ-cookie; 300 с; до 5 черновиков с enrichment |
+| POST | `/api/admin/agents/run/` | Отчёт агента из карточки; у `outreach-hunter` — пакет черновиков в очередь | `agentId`; только админ-cookie; 300 с; до 5 черновиков с enrichment; визуальный аудит — только при `OUTREACH_VISUAL=1` |
 | GET | `/api/admin/agents/pipeline/` | Снимок пайплайна Hunter для вкладки «Пайплайн»: 4 стадии, медианы по меткам времени, последние проспекты и черновики | Только админ-cookie; read-only; в Supabase без миграции 044 — 503 с инструкцией |
+| GET | `/api/admin/outreach/shot/[draftId]/[viewport]/` | Скриншот сайта проспекта для Battle Card (`viewport` = `desktop` \| `mobile`) | Только админ-cookie; путь берётся из `payload.battleCard.visualAudit` (не из query); `image/jpeg`, `private, max-age=600`; 404 без миграции 066 |
 | POST | `/api/cron/tasks/` | Тик планировщика | `x-cron-secret` = `CRON_SECRET`; без секрета 503 |
 | POST | `/api/cron/analytics-retention/` | Чистка `site_analytics` старше 180 дней | `x-cron-secret` = `CRON_SECRET`; без секрета 503; без миграции 059 — `skipped: true` |
 | POST | `/api/analytics/track/` | Granular-события воронки виджета | Публичный; 12 событий, `metadata.event` без миграции CHECK |

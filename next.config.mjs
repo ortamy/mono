@@ -68,6 +68,20 @@ const nextConfig = {
     remotePatterns: [{ protocol: 'https', hostname: 'images.unsplash.com' }],
   },
 
+  /**
+   * Playwright бандлить нельзя.
+   *
+   * Пакеты тянут бинарники (chromium, ffmpeg) и читают их с диска по путям
+   * внутри `node_modules`: webpack заворачивает `require` в свою обёртку, и
+   * браузер не запускается с «Executable doesn't exist». `serverExternalPackages`
+   * оставляет их снаружи бандла, как `require('playwright')` из Node.
+   *
+   * Модуль подключается динамически (`await import('playwright')`) только в
+   * `lib/outreach/visual/capture.ts`, поэтому обычная сборка, тесты и роуты без
+   * визуального аудита этот пакет не грузят вовсе.
+   */
+  serverExternalPackages: ['playwright', 'playwright-core'],
+
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   assetPrefix: process.env.GITHUB_ACTIONS === 'true' && process.env.NEXT_PUBLIC_BASE_PATH
     ? `${process.env.NEXT_PUBLIC_BASE_PATH}/`
