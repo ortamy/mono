@@ -1,13 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, RefreshCw } from 'lucide-react';
 
 import type { ActionType, ClientBattleCard } from '@/lib/agents/action-types';
 import { cn } from '@/lib/utils';
 import { CopyButton } from './copy-button';
 import { useDashboardI18n } from './i18n';
-import { Card } from './ui';
+import { Card, Eyebrow } from './ui';
 
 /**
  * Очередь одобрений Mid-Market-кабинета.
@@ -203,15 +203,30 @@ export function MidMarketApprovalsPanel() {
     [copy.failed],
   );
 
+  // Живой счётчик: решение принимается на клиенте и сразу убирает карточку из
+  // «Ждут N», не дожидаясь повторной загрузки очереди с сервера.
+  const pendingCount =
+    state.status === 'ready'
+      ? state.actions.filter((action) => !decisions[action.id]).length
+      : 0;
+
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-end">
-        <h2 className="sr-only text-[15px]">{copy.title}</h2>
+      {/* Тулбар: слева — состояние очереди, справа — единственное действие
+          экрана. «Повторить» больше не висит одна в правом углу. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="sr-only">{copy.title}</h2>
+          {pendingCount > 0 ? (
+            <Eyebrow className="tabular-nums">{t.midmarket.overview.approvalsBadge(pendingCount)}</Eyebrow>
+          ) : null}
+        </div>
         <button
           type="button"
           onClick={reload}
-          className="inline-flex h-8 items-center rounded-control border border-agentos-line px-2.5 text-[11px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
         >
+          <RefreshCw size={16} strokeWidth={1.8} aria-hidden="true" />
           {copy.retry}
         </button>
       </div>
@@ -231,7 +246,7 @@ export function MidMarketApprovalsPanel() {
           {copy.error}
         </p>
       ) : state.actions.length === 0 ? (
-        <Card className="px-4 py-4">
+        <Card className="px-4 py-3">
           <p className="text-[13px] font-medium text-agentos-ink">{copy.emptyTitle}</p>
           <p className="mt-1 text-[12px] leading-[1.6] text-agentos-muted">{copy.emptyText}</p>
         </Card>
@@ -241,94 +256,99 @@ export function MidMarketApprovalsPanel() {
             const decided = decisions[action.id];
             const busy = busyId === action.id;
             return (
-              <Card key={action.id} className={cn('p-4', decided && 'opacity-70')}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] text-agentos-muted">
-                        {action.battleCard
-                          ? copy.battleCard.channels[action.battleCard.channel]
-                          : copy.actions[action.actionType]}
-                      </span>
-                      <span className="text-[11px] text-agentos-subtle">
-                        {action.agentName || action.agentSlug || copy.agentFallback}
-                      </span>
-                      <span className="text-[11px] text-agentos-subtle">
-                        · {formatDate(action.createdAt, locale)}
-                      </span>
-                    </div>
-                    {action.battleCard ? (
-                      <div className="mt-2 space-y-2.5">
-                        <div className="min-w-0">
-                          <p className="truncate text-[13px] font-semibold text-agentos-ink">
-                            {action.battleCard.companyName}
-                          </p>
-                          {action.battleCard.city ? (
-                            <p className="mt-0.5 truncate text-[11px] text-agentos-subtle">
-                              {action.battleCard.city}
-                            </p>
-                          ) : null}
-                        </div>
-                        <NoteBlock label={copy.battleCard.pain} value={action.battleCard.painPoint} />
-                        <NoteBlock label={copy.battleCard.angle} value={action.battleCard.angle} />
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-agentos-subtle">
-                              {copy.battleCard.draft}
-                            </p>
-                            <CopyButton
-                              value={action.battleCard.draftBody}
-                              label={copy.battleCard.copy}
-                              iconOnly
-                            />
-                          </div>
-                          <pre className="mt-1 max-h-[200px] overflow-y-auto whitespace-pre-wrap break-words rounded-control bg-agentos-soft px-3 py-2 font-mono text-[11.5px] leading-[1.65] text-agentos-graphite">
-                            {action.battleCard.draftBody}
-                          </pre>
-                          {action.battleCard.contact ? (
-                            <a
-                              href={action.battleCard.contact.href}
-                              className="mt-1.5 inline-flex max-w-full items-center gap-1 text-[11.5px] text-agentos-graphite underline-offset-2 hover:underline"
-                            >
-                              <ExternalLink size={12} strokeWidth={1.8} aria-hidden="true" />
-                              <span className="truncate">{action.battleCard.contact.label}</span>
-                            </a>
-                          ) : null}
-                        </div>
-                      </div>
-                    ) : (
-                      <pre className="mt-2 max-h-[160px] overflow-y-auto whitespace-pre-wrap break-words rounded-control bg-agentos-soft px-3 py-2 font-mono text-[11.5px] leading-[1.65] text-agentos-graphite">
-                        {action.text || copy.noText}
-                      </pre>
-                    )}
-                  </div>
+              <Card key={action.id} className={cn('flex flex-col px-4 py-3', decided && 'opacity-70')}>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] text-agentos-muted">
+                    {action.battleCard
+                      ? copy.battleCard.channels[action.battleCard.channel]
+                      : copy.actions[action.actionType]}
+                  </span>
+                  <span className="text-[11px] text-agentos-subtle">
+                    {action.agentName || action.agentSlug || copy.agentFallback}
+                  </span>
+                  <span className="text-[11px] text-agentos-subtle">
+                    · {formatDate(action.createdAt, locale)}
+                  </span>
+                </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
-                    {decided ? (
-                      <span className="text-[11px] uppercase tracking-[0.1em] text-agentos-muted">
-                        {decided === 'approved' ? copy.approved : copy.rejected}
-                      </span>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void decide(action, 'approve')}
-                          className="inline-flex h-8 items-center rounded-control bg-agentos-ink px-3 text-[11.5px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                {action.battleCard ? (
+                  <div className="mt-2 space-y-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-semibold text-agentos-ink">
+                        {action.battleCard.companyName}
+                      </p>
+                      {action.battleCard.city ? (
+                        <p className="mt-0.5 truncate text-[11px] text-agentos-subtle">
+                          {action.battleCard.city}
+                        </p>
+                      ) : null}
+                    </div>
+                    {/* Боль и решение — рядом на десктопе: карточка ниже, а
+                        связка «проблема → ответ» читается как одна мысль.
+                        На 375 px сетка складывается в колонку сама. */}
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <NoteBlock label={copy.battleCard.pain} value={action.battleCard.painPoint} />
+                      <NoteBlock label={copy.battleCard.angle} value={action.battleCard.angle} />
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-agentos-subtle">
+                          {copy.battleCard.draft}
+                        </p>
+                        <CopyButton
+                          value={action.battleCard.draftBody}
+                          label={copy.battleCard.copy}
+                          iconOnly
+                        />
+                      </div>
+                      <pre className="mt-1 max-h-[160px] overflow-y-auto whitespace-pre-wrap break-words rounded-control bg-agentos-soft px-3 py-2 font-mono text-[11.5px] leading-[1.65] text-agentos-graphite">
+                        {action.battleCard.draftBody}
+                      </pre>
+                      {action.battleCard.contact ? (
+                        <a
+                          href={action.battleCard.contact.href}
+                          className="mt-1 inline-flex max-w-full items-center gap-1 text-[11.5px] text-agentos-graphite underline-offset-2 hover:underline"
                         >
-                          {copy.approve}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void decide(action, 'reject')}
-                          className="inline-flex h-8 items-center rounded-control border border-agentos-line px-3 text-[11.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
-                        >
-                          {copy.reject}
-                        </button>
-                      </>
-                    )}
+                          <ExternalLink size={12} strokeWidth={1.8} aria-hidden="true" />
+                          <span className="truncate">{action.battleCard.contact.label}</span>
+                        </a>
+                      ) : null}
+                    </div>
                   </div>
+                ) : (
+                  <pre className="mt-2 max-h-[160px] overflow-y-auto whitespace-pre-wrap break-words rounded-control bg-agentos-soft px-3 py-2 font-mono text-[11.5px] leading-[1.65] text-agentos-graphite">
+                    {action.text || copy.noText}
+                  </pre>
+                )}
+
+                {/* Решение — в подвале карточки, после черновика и контакта
+                    (RULES §6.1). Раньше кнопки стояли в правой колонке шапки и
+                    были оторваны от текста, к которому относятся. */}
+                <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-agentos-line pt-3">
+                  {decided ? (
+                    <span className="text-[11px] uppercase tracking-[0.1em] text-agentos-muted">
+                      {decided === 'approved' ? copy.approved : copy.rejected}
+                    </span>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void decide(action, 'approve')}
+                        className="inline-flex h-8 items-center whitespace-nowrap rounded-control bg-agentos-ink px-3 text-[11.5px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                      >
+                        {copy.approve}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void decide(action, 'reject')}
+                        className="inline-flex h-8 items-center whitespace-nowrap rounded-control border border-agentos-line px-3 text-[11.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                      >
+                        {copy.reject}
+                      </button>
+                    </>
+                  )}
                 </div>
               </Card>
             );

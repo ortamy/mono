@@ -720,7 +720,7 @@ import { Card, Eyebrow, StatusPill } from '@/components/dashboard/ui';
 | `EnterpriseAgentsPanel` | ростер клиентских агентов (реальный API) |
 | `EnterpriseProjectsPanel` | проекты и ретейнеры (демо-данные с плашкой) |
 | `MidMarketOverviewPanel` | обзор Agent OS: одобрения, агенты, действия, исходы |
-| `MidMarketApprovalsPanel` | очередь одобрений: только свой аккаунт; черновики с Battle Card рисуют Pain / Angle / Draft и копирование текста, остальные — одним блоком |
+| `MidMarketApprovalsPanel` | очередь одобрений: только свой аккаунт; тулбар с живым счётчиком ожидающих и «Повторить»; черновики с Battle Card рисуют Pain / Angle рядом на `sm:`, Draft и копирование текста, остальные — одним блоком; решение — в подвале карточки (RULES §6.1) |
 | `MidMarketOutcomesPanel` | результаты за 30 дней: записи, заявки, спасённые диалоги |
 | `OutcomeMetricsCard` | SMB-сводка: записи, диалоги, заявки, handoff, качество ответов |
 | `DevPlanToggle` | имитация сегмента (SMB / Mid / Enterprise) для демо |
