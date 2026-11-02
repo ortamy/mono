@@ -26,9 +26,8 @@ process.env.MONO_AGENTS_STORE_DIR = dir;
 delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_KEY;
 
-const { CLIENT_AGENT_SLUGS, dashboardScopeOf, filterClientAgents, tabIdsForScope } = await import(
-  '../lib/dashboard-scope.ts'
-);
+const { CLIENT_AGENT_SLUGS, dashboardScopeOf, filterClientAgents, HR_HUNTER_SLUG, tabIdsForScope } =
+  await import('../lib/dashboard-scope.ts');
 const { HR_DEMO_COMPANY, HR_DEMO_EMAIL, isHrDemoAccount } = await import('../lib/accounts/demo.ts');
 const { tabIdsForTier } = await import('../lib/dashboard-tabs.ts');
 const store = await import('../lib/agents/store.ts');
@@ -145,6 +144,20 @@ try {
     'the agents route keeps the client-category filter',
     agentsRoute.includes("store.listAgents({ category: 'client' })"),
   );
+  // Регрессия: раньше админская кука обнуляла аккаунт (`admin ? null`), и любой
+  // браузер с `admin_token` получал весь клиентский ростер — именно так демо
+  // Дианы показывало три клинические роли. Аккаунт обязан разрешаться первым.
+  check(
+    'the agents route resolves the account before the admin cookie',
+    agentsRoute.includes('const account = await accountByToken') &&
+      agentsRoute.includes('const admin = !account && isAdminRequest(request)'),
+  );
+  check('an admin cookie never discards the account session', !agentsRoute.includes('admin ? null'));
+  check(
+    'the agents response is not cacheable',
+    agentsRoute.includes("response.headers.set('cache-control', 'no-store')"),
+  );
+  check('the HR hunter slug has a single constant', HR_HUNTER_SLUG === 'client-hr-hunter');
 
   const metrics = read('lib/dashboard-metrics.ts');
   check('the overview counter uses the same scope', metrics.includes('filterClientAgents(agents, account)'));

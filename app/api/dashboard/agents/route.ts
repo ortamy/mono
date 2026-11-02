@@ -26,9 +26,16 @@ import { filterClientAgents } from '@/lib/dashboard-scope';
  * Второй фильтр — вертикаль аккаунта (`filterClientAgents` из
  * `lib/dashboard-scope.ts`): клинический ростер и HR-демо Дианы не видят ролей
  * друг друга. Он тоже серверный и по той же причине: скрыть карточку в панели,
- * оставив агента в JSON, — это маскировка, а не изоляция. Админ (запрос по
- * `admin_token`, без аккаунта) получает весь клиентский ростер: урезать ему
- * выборку нечем и незачем.
+ * оставив агента в JSON, — это маскировка, а не изоляция.
+ *
+ * Порядок проверок важен: сначала сессия кабинета, и только если её нет —
+ * админская кука. Раньше админская проверка стояла перед сессией и обнуляла
+ * аккаунт, а любой запрос из браузера, где когда-то открывали `/admin`,
+ * приходил с `admin_token` (кука живёт 12 часов на пути `/`). Фильтр по
+ * вертикали получал `null` — то есть «сужать нечем», — и демо Дианы, открытое
+ * из админки, показывало весь клиентский ростер: три клинические роли рядом с
+ * HR-охотником. Админ без сессии кабинета по-прежнему получает весь клиентский
+ * ростер: урезать ему выборку нечем и незачем.
  */
 
 export const runtime = 'nodejs';
@@ -62,10 +69,12 @@ function toClientAgent(agent: Agent): ClientAgentDto {
 }
 
 export async function GET(request: NextRequest) {
-  const admin = isAdminRequest(request);
-  const account = admin ? null : await accountByToken(await accountTokenFromRequest(request));
+  // Сессия кабинета сильнее админской куки: иначе превью демо из админки видело
+  // бы чужую вертикаль, а `admin_token` из того же браузера молча отменял скоуп.
+  const account = await accountByToken(await accountTokenFromRequest(request));
+  const admin = !account && isAdminRequest(request);
 
-  if (!admin && !account) {
+  if (!account && !admin) {
     return NextResponse.json({ ok: false, error: 'Требуется вход в кабинет' }, { status: 401 });
   }
 
@@ -74,7 +83,7 @@ export async function GET(request: NextRequest) {
     // Два гейта: категория уже отфильтрована стором, вертикаль — здесь.
     const visible = filterClientAgents(agents, account);
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       ok: true,
       agents: visible.map(toClientAgent),
       account: account
@@ -85,6 +94,10 @@ export async function GET(request: NextRequest) {
           }
         : null,
     });
+    // Ответ зависит от аккаунта (скоуп и блок `account`): общей кэш-копии здесь
+    // быть не должно, иначе один кабинет получил бы ростер другого.
+    response.headers.set('cache-control', 'no-store');
+    return response;
   } catch (error) {
     console.warn(
       '[api/dashboard/agents] read failed:',

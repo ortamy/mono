@@ -25,9 +25,19 @@ import { tabIdsForTier } from './dashboard-tabs';
  * этом роуте нет аккаунта, и урезать ему ростер нечем.
  */
 
+/**
+ * Клиентский агент HR-вертикали.
+ *
+ * Отдельной константой, а не строкой в трёх местах: по слагу скоуп решает, что
+ * кабинет видит (`CLIENT_AGENT_SLUGS.hr`), панель рисует кнопку «Запустить», а
+ * роут запуска проверяет, что роль вообще поддерживает демо-запуск. Разъехавшись,
+ * эти три места дали бы кнопку без обработчика или запуск роли, которой нет.
+ */
+export const HR_HUNTER_SLUG = 'client-hr-hunter';
+
 export const CLIENT_AGENT_SLUGS = {
   clinic: ['client-reception', 'client-sales', 'client-insights'],
-  hr: ['client-hr-hunter'],
+  hr: [HR_HUNTER_SLUG],
 } as const satisfies Record<string, readonly string[]>;
 
 export type ClientVertical = keyof typeof CLIENT_AGENT_SLUGS;
