@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const overview = await buildDashboardOverview(account.id);
+    const overview = await buildDashboardOverview(account);
     const response = NextResponse.json({ ok: true, overview });
     response.headers.set('cache-control', 'no-store');
     return response;

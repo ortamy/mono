@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { DashboardTabId, DashboardViewId } from '@/lib/dashboard-mock';
-import { fallbackTabForTier, startTabForTier, tabIdsForTier } from '@/lib/dashboard-tabs';
+import { fallbackTabForTier, startTabForTier } from '@/lib/dashboard-tabs';
+import { dashboardScopeOf, tabIdsForScope } from '@/lib/dashboard-scope';
 import { cn } from '@/lib/utils';
 import { currentSnapshot, type AuthSnapshot } from '@/lib/accounts/browser';
 import { DEMO_EMAIL } from '@/lib/accounts/demo';
@@ -143,7 +144,17 @@ export default function DashboardShell({
   const enterprise = tier === 'enterprise';
   const midmarket = tier === 'mid';
 
-  const tabs: TabDefinition[] = tabIdsForTier(tier).map((id) => ({ id, icon: TAB_ICONS[id] }));
+  /**
+   * Скоуп аккаунта поверх сегмента: сегмент отвечает, какой продукт куплен, а
+   * скоуп — чей это бизнес. HR-демо Дианы покупает Mid-Market, но клинических
+   * вкладок и ролей у него нет. Скоуп считается после имитации сегмента, чтобы
+   * демо-переключатель вида продолжал работать на одном аккаунте.
+   */
+  const scope = dashboardScopeOf(account);
+  const tabs: TabDefinition[] = tabIdsForScope(tier, scope).map((id) => ({
+    id,
+    icon: TAB_ICONS[id],
+  }));
 
   /** Свежий снимок аккаунта: после сохранения онбординга кабинет обязан обновиться. */
   const refresh = useCallback(async () => {
@@ -429,16 +440,22 @@ export default function DashboardShell({
               >
                 <EnterpriseAgentsPanel account={account} />
               </div>
-              <div
-                id="panel-outcomes"
-                role="tabpanel"
-                aria-labelledby="tab-outcomes"
-                tabIndex={-1}
-                hidden={activeTab !== 'outcomes'}
-                className="outline-none"
-              >
-                <MidMarketOutcomesPanel />
-              </div>
+              {/* «Результаты» — клиническая вкладка: записи, заявки и спасённые
+                  диалоги консьержа. HR-демо этот экран не про его продукт, и
+                  вкладки в меню у него нет — панель не монтируем вовсе, чтобы
+                  не запрашивать сводку ради скрытого экрана. */}
+              {!scope.hiddenTabs.includes('outcomes') && (
+                <div
+                  id="panel-outcomes"
+                  role="tabpanel"
+                  aria-labelledby="tab-outcomes"
+                  tabIndex={-1}
+                  hidden={activeTab !== 'outcomes'}
+                  className="outline-none"
+                >
+                  <MidMarketOutcomesPanel />
+                </div>
+              )}
             </>
           )}
 

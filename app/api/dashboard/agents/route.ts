@@ -5,6 +5,7 @@ import { accountTokenFromRequest } from '@/lib/accounts/request-session';
 import { isAdminRequest } from '@/lib/admin/auth';
 import * as store from '@/lib/agents/store';
 import type { Agent } from '@/lib/agents/types';
+import { filterClientAgents } from '@/lib/dashboard-scope';
 
 /**
  * GET /api/dashboard/agents — агенты бизнеса клиента для его кабинета.
@@ -21,6 +22,13 @@ import type { Agent } from '@/lib/agents/types';
  * Агент, у которого `category` не проставлена (база без миграции 041), считается
  * внутренним и в ответ не попадает — трактовка «неизвестно = client» была бы
  * утечкой.
+ *
+ * Второй фильтр — вертикаль аккаунта (`filterClientAgents` из
+ * `lib/dashboard-scope.ts`): клинический ростер и HR-демо Дианы не видят ролей
+ * друг друга. Он тоже серверный и по той же причине: скрыть карточку в панели,
+ * оставив агента в JSON, — это маскировка, а не изоляция. Админ (запрос по
+ * `admin_token`, без аккаунта) получает весь клиентский ростер: урезать ему
+ * выборку нечем и незачем.
  */
 
 export const runtime = 'nodejs';
@@ -63,10 +71,12 @@ export async function GET(request: NextRequest) {
 
   try {
     const agents = await store.listAgents({ category: 'client' });
+    // Два гейта: категория уже отфильтрована стором, вертикаль — здесь.
+    const visible = filterClientAgents(agents, account);
 
     return NextResponse.json({
       ok: true,
-      agents: agents.map(toClientAgent),
+      agents: visible.map(toClientAgent),
       account: account
         ? {
             id: account.id,

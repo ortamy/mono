@@ -4,6 +4,7 @@ import { ArrowUpRight, Network, ShieldCheck, Target, Zap } from 'lucide-react';
 
 import type { Account } from '@/lib/accounts/types';
 import type { DashboardViewId } from '@/lib/dashboard-mock';
+import { dashboardScopeOf } from '@/lib/dashboard-scope';
 import { cn } from '@/lib/utils';
 import { useDashboardI18n } from './i18n';
 import { Card, Eyebrow } from './ui';
@@ -28,6 +29,15 @@ export function MidMarketOverviewPanel({
   const { state, reload } = useDashboardOverview();
   const number = new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'ru-RU');
   const company = account?.clinicName?.trim() || t.nav.accountFallback;
+
+  /**
+   * Скоуп аккаунта. HR-демо не покупает «Результаты» клиники: записи, заявки и
+   * спасённые диалоги консьержа у него всегда нулевые. Вкладка скрыта в
+   * `dashboard-shell`, поэтому её плитка и кнопка убираются здесь же — иначе
+   * навигация вела бы в скрытый экран и молча возвращала на «Обзор».
+   */
+  const scope = dashboardScopeOf(account);
+  const hideOutcomes = scope.hiddenTabs.includes('outcomes');
 
   const data = state.status === 'ready' ? state.data : null;
   const outcomes = data ? data.bookings + data.leads : null;
@@ -62,6 +72,18 @@ export function MidMarketOverviewPanel({
     },
   ];
 
+  /**
+   * Плитки под скоуп. Колонок ровно столько, сколько плиток: три в четырёх-
+   * колоночной сетке оставляли бы пустую ячейку справа и читались как сбой.
+   */
+  const visibleMetrics = hideOutcomes
+    ? metrics.filter((metric) => metric.id !== 'outcomes')
+    : metrics;
+  const metricsGrid = cn(
+    'grid gap-3 sm:grid-cols-2',
+    visibleMetrics.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+  );
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -84,9 +106,9 @@ export function MidMarketOverviewPanel({
       </div>
 
       {state.status === 'loading' ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((item) => (
-            <Card key={item} className="h-[118px] animate-pulse bg-agentos-soft/40">
+        <div className={metricsGrid}>
+          {visibleMetrics.map((metric) => (
+            <Card key={metric.id} className="h-[118px] animate-pulse bg-agentos-soft/40">
               {null}
             </Card>
           ))}
@@ -104,8 +126,8 @@ export function MidMarketOverviewPanel({
         </Card>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {metrics.map((metric) => {
+          <div className={metricsGrid}>
+            {visibleMetrics.map((metric) => {
               const Icon = metric.icon;
               return (
                 <button
@@ -145,13 +167,15 @@ export function MidMarketOverviewPanel({
               <p className="mt-0.5 text-[11px] leading-[1.5] text-agentos-muted">{copy.hint}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => onNavigate('outcomes')}
-                className="inline-flex h-8 items-center rounded-control border border-agentos-line px-2.5 text-[11px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
-              >
-                {copy.openOutcomes}
-              </button>
+              {!hideOutcomes && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('outcomes')}
+                  className="inline-flex h-8 items-center rounded-control border border-agentos-line px-2.5 text-[11px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                >
+                  {copy.openOutcomes}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onNavigate('agents')}

@@ -12,7 +12,14 @@
  *      применения миграции);
  *   3. кладёт три черновика в `action_queue` от лица агента: payload — это
  *      настоящая `OutreachBattleCard` (Pain, Angle, Draft) по вымышленным
- *      HR-агентствам, поэтому кабинет рисует карточки без отдельного формата.
+ *      HR-агентствам, поэтому кабинет рисует карточки без отдельного формата;
+ *   4. заполняет базу знаний и оформление виджета голосом HR-агентства: без
+ *      этого карточка готовности показывает 0 %, а консьерж молчит о ценах;
+ *   5. переводит аккаунт на тариф «Рост» и срок подписки — бесплатный тариф в
+ *      «Настройках» выдаёт только что зарегистрированный кабинет;
+ *   6. помечает четыре действия исполненными за последние 30 дней, чтобы на
+ *      «Обзоре» не стоял ноль в «Действий выполнено»;
+ *   7. поднимает HR-агента в статус «в работе» (только Supabase).
  *
  * Без Supabase данные лягут в файловый стор (`data/accounts.json`,
  * `data/action-queue.json`), поэтому демо работает на чистой локальной машине.
@@ -27,7 +34,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const DEMO_EMAIL = 'diana@demo.com';
 /**
  * Пароли-кандидаты. Первый — актуальный для этого сида; второй остался от
  * первой версии демо: аккаунт в Supabase уже создан с ним, и сид обязан
@@ -35,8 +41,6 @@ const DEMO_EMAIL = 'diana@demo.com';
  * который реально подошёл.
  */
 const DEMO_PASSWORDS = ['diana-demo-123', 'hr-demo-pass-123'];
-/** Название компании в шапке кабинета: вымышленное HR-агентство. */
-const DEMO_COMPANY = 'HR Studio';
 const AGENT_SLUG = 'client-hr-hunter';
 /**
  * Тексты роли обязаны совпадать с `SEED_AGENTS` (`lib/agents/store.ts`) и
@@ -73,11 +77,24 @@ function loadEnvFile(file: string): void {
 
 loadEnvFile(join(process.cwd(), '.env.local'));
 
-const { AccountError, loginAccount, registerAccount, setDashboardTier } = await import(
-  '../lib/accounts/server.ts'
-);
+/**
+ * Личность демо-аккаунта — из `lib/accounts/demo.ts`, а не строкой здесь:
+ * тот же email читает `lib/dashboard-scope.ts`, который решает, что кабинет
+ * покажет (только HR-агента и без «Результатов»). Продублированные строки
+ * разъехались бы молча: сид завёл бы один аккаунт, а витрина ждала бы другой.
+ */
+const {
+  HR_DEMO_COMPANY: DEMO_COMPANY,
+  HR_DEMO_EMAIL: DEMO_EMAIL,
+  HR_DEMO_KNOWLEDGE,
+  HR_DEMO_QUICK_REPLIES,
+  HR_DEMO_WELCOME,
+} = await import('../lib/accounts/demo.ts');
+const { AccountError, loginAccount, registerAccount, setDashboardTier, updateAccount, updateAccountPlan } =
+  await import('../lib/accounts/server.ts');
 const { parseActionPayload } = await import('../lib/agents/action-types.ts');
 const store = await import('../lib/agents/store.ts');
+const { analyzeKnowledge, parseKnowledge } = await import('../lib/knowledge-health.ts');
 const { serviceClient, storageMode } = await import('../lib/store/supabase.ts');
 
 type OutreachBattleCard = import('../lib/agents/action-types.ts').OutreachBattleCard;
@@ -160,6 +177,43 @@ const DRAFTS: SeedDraft[] = [
 ];
 
 /**
+ * Уже исполненные действия за последние 30 дней.
+ *
+ * Нужны только ради счётчика «Действий выполнено» на «Обзоре»: кабинет считает
+ * `approved` с `executedAt` в окне, а очередь одобрений показывает лишь
+ * `pending`, поэтому эти строки не мешают трём карточкам ждать решения. Метка
+ * `seed: 'demo'` та же, что у pending: повторное одобрение ничего не отправит.
+ */
+interface SeedExecutedDraft {
+  dedupeKey: string;
+  daysAgo: number;
+  text: string;
+}
+
+const EXECUTED_DRAFTS: SeedExecutedDraft[] = [
+  {
+    dedupeKey: 'diana-demo:done:nordwind',
+    daysAgo: 3,
+    text: 'Написал в Nordwind Logistics: три диспетчера в Берлине, шортлист за 10 рабочих дней.',
+  },
+  {
+    dedupeKey: 'diana-demo:done:lumen',
+    daysAgo: 7,
+    text: 'Lumen Health — отправил двуязычный шортлист на ресепшн, ждём слоты под интервью.',
+  },
+  {
+    dedupeKey: 'diana-demo:done:craftline',
+    daysAgo: 12,
+    text: 'Craftline Studio: предложил одного рекрутера на четыре дизайн-роли, ушло в работу.',
+  },
+  {
+    dedupeKey: 'diana-demo:done:meridian',
+    daysAgo: 21,
+    text: 'Meridian Bank — калибровочный скоркард по 12 специалистам поддержки согласован.',
+  },
+];
+
+/**
  * Аккаунт Дианы. Вход пробуем первым: если аккаунт уже создан прошлым запуском,
  * повторная регистрация вернула бы 409. Пароль сверяем по списку кандидатов
  * (см. `DEMO_PASSWORDS`); если не подошёл ни один — просим убрать запись, а не
@@ -214,6 +268,122 @@ async function retireLegacyDrafts(accountId: string): Promise<number> {
     retired += 1;
   }
   return retired;
+}
+
+/**
+ * Профиль кабинета: база знаний и оформление виджета одним `updateAccount`.
+ *
+ * Без этого запуск сида оставлял «Базу знаний» на 0 %: черновики и агент жили,
+ * а консьерж не знал ни услуг, ни цен. Текст — тот же, что читает кабинет
+ * (`lib/knowledge-health.ts`), поэтому оценку проверяем до записи: сид обязан
+ * падать громко, если разделы перестали распознаваться, а не отдавать демо с
+ * 69 %.
+ */
+async function applyDemoProfile(accountId: string): Promise<number> {
+  const planned = analyzeKnowledge(parseKnowledge(HR_DEMO_KNOWLEDGE));
+  if (planned.score !== 100) {
+    throw new Error(
+      `База знаний HR-демо даёт ${planned.score} % вместо 100 % — проверьте заголовки разделов.`,
+    );
+  }
+
+  const updated = await updateAccount(accountId, {
+    knowledge: HR_DEMO_KNOWLEDGE,
+    widget: {
+      welcomeMessage: HR_DEMO_WELCOME,
+      quickReplies: [...HR_DEMO_QUICK_REPLIES],
+      lang: 'ru',
+    },
+  });
+
+  return analyzeKnowledge(parseKnowledge(updated.knowledge)).score;
+}
+
+/**
+ * Тариф «Рост» и срок подписки.
+ *
+ * Бесплатный тариф в «Настройках» выдаёт кабинет, зарегистрированный минуту
+ * назад, а демо показывает агентство с историей. Срок ставим на 90 дней вперёд:
+ * без него `planPhaseOf` считает подписку бессрочной, а просроченная выглядит
+ * в админке как «expired». Демо-аккаунт не попадает в MRR благодаря
+ * `isDemoCabinetAccount` (lib/accounts/demo.ts).
+ */
+async function applyDemoPlan(accountId: string): Promise<string> {
+  const now = Date.now();
+  const plan = await updateAccountPlan(accountId, 'growth', {
+    startedAt: new Date(now - 45 * 24 * 60 * 60 * 1000).toISOString(),
+    expiresAt: new Date(now + 90 * 24 * 60 * 60 * 1000).toISOString(),
+  });
+  return plan.plan;
+}
+
+/**
+ * Счётчик «Действий выполнено за 30 дней».
+ *
+ * Кабинет считает `approved` с `executedAt` внутри окна, а очередь одобрений
+ * отдаёт только `pending`, поэтому исполненные строки не мешают живым карточкам.
+ * Идемпотентность — по `dedupeKey`, как у pending-черновиков.
+ */
+async function seedExecutedDrafts(
+  agentId: string,
+  accountId: string,
+): Promise<{ created: number; skipped: number }> {
+  let created = 0;
+  let skipped = 0;
+
+  for (const item of EXECUTED_DRAFTS) {
+    const existing = await store.findActionDraftByDedupe(item.dedupeKey);
+    if (existing) {
+      skipped += 1;
+      continue;
+    }
+
+    const payload = parseActionPayload('send_telegram', {
+      kind: 'send_telegram',
+      text: item.text,
+      seed: 'demo',
+    });
+    if (!payload.ok) throw new Error(`${item.dedupeKey}: ${payload.error}`);
+
+    const draft = await store.createActionDraft({
+      agentId,
+      accountId,
+      actionType: 'send_telegram',
+      payload: payload.payload,
+      dedupeKey: item.dedupeKey,
+    });
+
+    await store.updateActionDraft(draft.id, {
+      status: 'approved',
+      error: null,
+      executedAt: new Date(Date.now() - item.daysAgo * 24 * 60 * 60 * 1000).toISOString(),
+    });
+    created += 1;
+  }
+
+  return { created, skipped };
+}
+
+/**
+ * Статус «в работе» на карточке агента.
+ *
+ * В файловом режиме ростера нет записи, которую можно обновить: статусы берутся
+ * из `SEED_AGENTS`, поэтому там шаг молча пропускается. В Supabase строка есть
+ * (миграция 068 или upsert выше) — правим только её статус, не трогая остальные
+ * поля роли.
+ */
+async function markAgentRunning(mode: 'supabase' | 'file'): Promise<boolean> {
+  if (mode !== 'supabase') return false;
+
+  const client = serviceClient();
+  if (!client) return false;
+
+  const { error } = await client.from('agents').update({ status: 'running' }).eq('slug', AGENT_SLUG);
+  if (error) {
+    console.warn('[seed] agent status update failed:', error.message);
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -274,6 +444,11 @@ async function main() {
     throw new Error(`Не удалось выставить dashboard_tier = mid (получили ${tiered.dashboardTier})`);
   }
 
+  // База знаний и оформление — до черновиков: если карточка готовности не
+  // собирается до 100 %, лучше упасть сразу, а не оставлять полупустое демо.
+  const knowledgeScore = await applyDemoProfile(account.id);
+  const plan = await applyDemoPlan(account.id);
+
   const agent = await ensureAgent();
   const retired = await retireLegacyDrafts(account.id);
 
@@ -321,6 +496,9 @@ async function main() {
     created += 1;
   }
 
+  const executed = await seedExecutedDrafts(agent.id, account.id);
+  const agentRunning = await markAgentRunning(mode);
+
   const pending = await store.listActionDrafts({
     accountId: account.id,
     status: 'pending',
@@ -328,9 +506,13 @@ async function main() {
   });
 
   console.log(`Storage: ${mode}`);
-  console.log(`Account: ${DEMO_EMAIL} (tier ${tiered.dashboardTier}, plan ${tiered.plan})`);
-  console.log(`Agent:   ${agent.name} (${agent.slug})`);
+  console.log(`Account: ${DEMO_EMAIL} (tier ${tiered.dashboardTier}, plan ${plan})`);
+  console.log(`Profile: база знаний ${knowledgeScore} %, виджет — HR-голос`);
+  console.log(`Agent:   ${agent.name} (${agent.slug}, ${agentRunning ? 'running' : 'idle'})`);
   console.log(`Drafts:  +${created} создано, ${skipped} уже было; pending для аккаунта: ${pending.length}`);
+  console.log(
+    `History: +${executed.created} исполнено, ${executed.skipped} уже было (счётчик «Действий выполнено»)`,
+  );
   if (marked > 0) console.log(`Seed:    ${marked} старых черновиков помечены seed=demo`);
   if (retired > 0) console.log(`Legacy:  ${retired} черновиков первой версии помечены rejected`);
   console.log(`Login:   ${DEMO_EMAIL} / ${password}`);

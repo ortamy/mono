@@ -1,5 +1,5 @@
 import { listAccountLogsForAnalytics, listAccountsForAdmin } from '@/lib/accounts/server';
-import { isDemoAccountEmail } from '@/lib/accounts/demo';
+import { isDemoCabinetAccount } from '@/lib/accounts/demo';
 import type { AccountPlan } from '@/lib/accounts/types';
 import { isDemoLead } from '@/lib/leads/demo';
 import { listLeads } from '@/lib/leads/server';
@@ -482,14 +482,15 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
    *
    * Маркеры намеренно разные, потому что разные сущности:
    *   • демо-кабинет — единственный машинный признак это email (lib/accounts/demo.ts);
+   *     витрин два (клиника и HR), и оба вычитаются одним предикатом;
    *   • его диалоги и события виджета — по client_id аккаунта;
    *   • заявки — по source/payload (lib/leads/demo.ts), причём `source = 'demo'`
    *     там считается РЕАЛЬНЫМ источником брони с витрины.
    */
   const demoAccountIds = new Set(
-    accounts.filter((account) => isDemoAccountEmail(account.email)).map((account) => account.id),
+    accounts.filter((account) => isDemoCabinetAccount(account)).map((account) => account.id),
   );
-  const measuredAccounts = accounts.filter((account) => !isDemoAccountEmail(account.email));
+  const measuredAccounts = accounts.filter((account) => !isDemoCabinetAccount(account));
   const measuredLogs = logs.filter((row) => !demoAccountIds.has(row.clientId));
   const measuredLeads = leads.filter((lead) => !isDemoLead(lead));
   const excludedDemoLeads = leads.length - measuredLeads.length;

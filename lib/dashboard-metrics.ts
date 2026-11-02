@@ -1,6 +1,8 @@
 import { logsFor } from '@/lib/accounts/server';
+import type { Account } from '@/lib/accounts/types';
 import * as store from '@/lib/agents/store';
 import { bookingOwnerKey, listBookingsForOwner } from '@/lib/bookings';
+import { filterClientAgents } from '@/lib/dashboard-scope';
 import type { DashboardOverview, DashboardSeriesPoint } from '@/lib/dashboard-metrics-types';
 import { listLeadsFiltered } from '@/lib/leads/server';
 import { listWidgetEventsSince, type WidgetEventRecord } from '@/lib/widget-events';
@@ -20,6 +22,11 @@ export type { DashboardOverview, DashboardSeriesPoint, WidgetFeedbackSummary } f
  * моков: если таблицы нет, возвращается ноль и флаг `sources`, а панель
  * показывает пустое состояние. Демо-аккаунт получает свои данные отдельно, в
  * `lib/dashboard-mock.ts`.
+ *
+ * Аккаунт передаётся целиком, а не только id: числу агентов нужна вертикаль
+ * (`filterClientAgents`), иначе Mid-обзор показывал бы «0/4» там, где список
+ * агентов уже отдаёт одну роль. Один и тот же скоуп в обоих роутах — иначе
+ * панель и её счётчик начинают спорить.
  */
 
 const RANGE_DAYS = 30;
@@ -62,7 +69,10 @@ function isCompletedBooking(event: WidgetEventRecord): boolean {
   );
 }
 
-export async function buildDashboardOverview(accountId: string): Promise<DashboardOverview> {
+export async function buildDashboardOverview(
+  account: Pick<Account, 'id' | 'email' | 'clinicName'>,
+): Promise<DashboardOverview> {
+  const { id: accountId } = account;
   const now = new Date();
   const start = new Date(now.getTime() - RANGE_DAYS * 24 * 60 * 60 * 1000);
   const startIso = start.toISOString();
@@ -166,6 +176,10 @@ export async function buildDashboardOverview(accountId: string): Promise<Dashboa
     }
   }
 
+  // Счётчик агентов обязан совпадать со списком в кабинете: тот же скоуп по
+  // вертикали, иначе Mid-обзор покажет роли, которых клиент в «Агентах» не видит.
+  const visibleAgents = filterClientAgents(agents, account);
+
   return {
     generatedAt: now.toISOString(),
     rangeDays: RANGE_DAYS,
@@ -180,8 +194,8 @@ export async function buildDashboardOverview(accountId: string): Promise<Dashboa
     approvalsPending,
     actionsExecuted,
     agents: {
-      total: agents.length,
-      running: agents.filter((agent) => agent.status === 'running').length,
+      total: visibleAgents.length,
+      running: visibleAgents.filter((agent) => agent.status === 'running').length,
     },
     sources: { events: events !== null, feedback: feedback !== null },
   };

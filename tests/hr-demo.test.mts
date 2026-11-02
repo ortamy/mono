@@ -22,6 +22,7 @@ delete process.env.SUPABASE_SERVICE_KEY;
 
 const store = await import('../lib/agents/store.ts');
 const { isStubAgent } = await import('../lib/agents/types.ts');
+const { isDemoCabinetAccount } = await import('../lib/accounts/demo.ts');
 
 const read = (file: string): string => readFileSync(join(process.cwd(), file), 'utf8');
 
@@ -66,9 +67,20 @@ try {
   /* -------------------------------- сид --------------------------------- */
 
   const seed = read(SCRIPT);
-  check('seed targets the demo account', seed.includes('diana@demo.com'));
+  const demoFixtures = read('lib/accounts/demo.ts');
+  check(
+    'demo fixtures own the HR account email',
+    demoFixtures.includes("HR_DEMO_EMAIL = 'diana@demo.com'"),
+  );
+  check(
+    'seed reads the account identity from the shared fixture',
+    seed.includes("'../lib/accounts/demo.ts'"),
+  );
   check('seed opens the Mid-Market dashboard', seed.includes("setDashboardTier(account.id, 'mid')"));
-  check('seed uses HR Studio as the neutral company name', seed.includes("const DEMO_COMPANY = 'HR Studio'"));
+  check(
+    'demo fixtures own the neutral company name',
+    demoFixtures.includes("HR_DEMO_COMPANY = 'HR Studio'"),
+  );
   check(
     'seed creates three idempotent HR drafts',
     ['diana-demo:techtalent', 'diana-demo:hirebridge', 'diana-demo:peopleflow'].every((key) =>
@@ -122,6 +134,54 @@ try {
     'seed backfills the demo marker on existing drafts',
     seed.includes('updateActionDraft(existing.id, { payload: payload.payload })') &&
       seed.includes('existing.payload as { seed?: string }'),
+  );
+
+  /* ------------------------- живой профиль демо -------------------------- */
+
+  check(
+    'the demo predicate covers both showcases',
+    isDemoCabinetAccount({ email: 'diana@demo.com', clinicName: '' }) &&
+      isDemoCabinetAccount({ email: 'demo@clinic.ge', clinicName: '' }) &&
+      !isDemoCabinetAccount({ email: 'owner@clinic.ge', clinicName: 'Real Clinic' }),
+  );
+  check(
+    'demo fixtures own the HR knowledge base',
+    demoFixtures.includes('HR_DEMO_KNOWLEDGE') &&
+      ['## Услуги', '## Цены', '## Часы работы', '## Контакты'].every((heading) =>
+        demoFixtures.includes(heading),
+      ),
+  );
+  check(
+    'seed writes the knowledge base into the account',
+    seed.includes('knowledge: HR_DEMO_KNOWLEDGE') &&
+      seed.includes('quickReplies: [...HR_DEMO_QUICK_REPLIES]'),
+  );
+  check(
+    'seed fails loudly when readiness is not 100%',
+    seed.includes('analyzeKnowledge(parseKnowledge(HR_DEMO_KNOWLEDGE))') &&
+      seed.includes('planned.score !== 100'),
+  );
+  check(
+    'seed moves the demo account to the growth plan',
+    seed.includes("updateAccountPlan(accountId, 'growth'"),
+  );
+  check(
+    'seed lights the executed-actions counter',
+    seed.includes('EXECUTED_DRAFTS') &&
+      seed.includes("status: 'approved'") &&
+      seed.includes('executedAt: new Date(Date.now() - item.daysAgo'),
+  );
+  check(
+    'seed marks the HR agent as running in Supabase',
+    seed.includes("from('agents').update({ status: 'running' })"),
+  );
+
+  const metrics = read('lib/admin/metrics.ts');
+  const adminOverview = read('lib/admin/overview.ts');
+  check(
+    'admin metrics exclude both demo cabinets',
+    metrics.includes('isDemoCabinetAccount(account)') &&
+      adminOverview.includes('isDemoCabinetAccount(account)'),
   );
 
   /* --------------------- проекция Battle Card в кабинет ------------------ */

@@ -99,7 +99,10 @@ try {
 
   check('approvals route checks draft ownership', approvalsRoute.includes('draft.accountId !== account.id'));
   check('approvals route never trusts account_id from body', !approvalsRoute.includes('body.accountId'));
-  check('overview route builds tenant metrics from session id', overviewRoute.includes('buildDashboardOverview(account.id)'));
+  check(
+    'overview route builds tenant metrics from the session account',
+    overviewRoute.includes('buildDashboardOverview(account)'),
+  );
 
   // --- Миграция и схема -----------------------------------------------------
   const migration = read('supabase/migrations/054_dashboard_tier.sql');

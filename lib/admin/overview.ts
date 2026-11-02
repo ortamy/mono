@@ -1,5 +1,5 @@
 import { listAccountsForAdmin } from '@/lib/accounts/server';
-import { isDemoAccountEmail } from '@/lib/accounts/demo';
+import { isDemoCabinetAccount } from '@/lib/accounts/demo';
 import { deriveExpiryFromPayments, planPhaseOf } from '@/lib/accounts/lifecycle';
 import { listParserFindings } from '@/lib/parser-findings';
 import { countNewLeads } from '@/lib/leads/server';
@@ -110,8 +110,8 @@ function buildStats(
 ): AdminStats {
   // Демо-кабинет остаётся в таблице клиентов (это живая учётка для витрины),
   // но в счётчики обзора не входит: иначе «всего аккаунтов» и конверсия
-  // считают демо как клиента.
-  const measuredAccounts = accounts.filter((account) => !isDemoAccountEmail(account.email));
+  // считают демо как клиента. Витрин две — клиника и HR, предикат общий.
+  const measuredAccounts = accounts.filter((account) => !isDemoCabinetAccount(account));
   const countByPlan: Record<string, number> = {};
   let dialogsUsed = 0;
   const since = Date.now() - DAY_MS;
