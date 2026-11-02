@@ -617,6 +617,22 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'routine',
     frequency: 'Weekly',
   },
+  /*
+   * HR-вертикаль: демо-роль для показа аутрича по HR-агентствам. Готовит первые
+   * сообщения по боли на карьерной странице проспекта. Своего промпта и задачи
+   * пока нет, поэтому роль в `STUB_AGENT_SLUGS` — запускать её нечем, а
+   * черновики для демо кладёт `scripts/seed-hr-demo.mts`.
+   */
+  {
+    slug: 'client-hr-hunter',
+    name: 'HR Lead Hunter',
+    description:
+      'Ищет HR-агентства и нанимающих менеджеров, готовит первые сообщения по боли на карьерной странице и передаёт черновик на одобрение.',
+    status: 'idle',
+    category: 'client',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
 ];
 
 /**

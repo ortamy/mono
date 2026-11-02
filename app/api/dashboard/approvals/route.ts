@@ -3,7 +3,13 @@ import { z } from 'zod';
 
 import { accountByToken } from '@/lib/accounts/server';
 import { accountTokenFromRequest } from '@/lib/accounts/request-session';
-import type { AgentDraft } from '@/lib/agents/action-types';
+import {
+  parseActionPayload,
+  type AgentDraft,
+  type ClientBattleCard,
+  type OutreachBattleCard,
+} from '@/lib/agents/action-types';
+import type { Agent } from '@/lib/agents/types';
 import * as store from '@/lib/agents/store';
 import {
   executeAction,
@@ -17,8 +23,9 @@ import { checkRateLimit } from '@/lib/rate-limit';
  * /api/dashboard/approvals — очередь черновиков агента для кабинета клиента.
  *
  * GET  — только `pending` и только своего аккаунта. Имена агентов подставляются
- *        здесь, payload сужается до текста: внутренние поля очереди (dedupeKey,
- *        prospectId, chatId) клиенту не нужны.
+ *        здесь, payload сужается до текста и клиентской проекции Battle Card:
+ *        внутренние поля очереди (dedupeKey, prospectId, chatId) клиенту не
+ *        нужны.
  * POST — решение `approve`/`reject`. Перед исполнением черновик перечитывается
  *        и проверяется на принадлежность аккаунту: id из тела — не пропуск.
  *
@@ -60,10 +67,53 @@ function failureResponse(result: Extract<ActionExecution, { ok: false }>) {
   );
 }
 
-/** Текст черновика: единственное поле payload, которое видит клиент. */
+/** Текст черновика. Клиент видит его и проекцию Battle Card (см. ниже). */
 function draftText(agentAction: AgentDraft): string {
   const text = agentAction.payload?.text;
   return typeof text === 'string' ? text.slice(0, 4000) : '';
+}
+
+/**
+ * Контакт из карточки: один и только по безопасной схеме.
+ *
+ * `targetSocials` собирает сервер, но строку в JSONB могли поправить руками.
+ * В кабинет уходит первый почтовый адрес, затем телефон, затем сайт: списком
+ * клиент не распорядится, а `javascript:` в `href` был бы XSS в панели.
+ */
+function cardContact(card: OutreachBattleCard): ClientBattleCard['contact'] {
+  const rank = (href: string): number =>
+    /^mailto:/i.test(href) ? 0 : /^tel:/i.test(href) ? 1 : 2;
+  const safe = card.targetSocials
+    .filter((link) => typeof link.href === 'string' && /^(mailto:|tel:|https:\/\/)/i.test(link.href))
+    .sort((left, right) => rank(left.href as string) - rank(right.href as string))[0];
+  return safe && safe.href ? { label: safe.label, href: safe.href } : null;
+}
+
+/**
+ * Клиентская проекция карточки, а не сама карточка.
+ *
+ * Две границы: карточка показывается только у агентов `category: 'client'`
+ * (у внутренних ролей и жизненного цикла её нет) и только после повторного
+ * разбора payload схемой — доверять типу из JSONB нельзя. Битая карточка
+ * отбрасывается целиком, текст черновика при этом остаётся доступен.
+ */
+function clientBattleCard(draft: AgentDraft, agent: Agent | undefined): ClientBattleCard | null {
+  if (!agent || agent.category !== 'client') return null;
+
+  const parsed = parseActionPayload(draft.actionType, draft.payload);
+  if (!parsed.ok || parsed.payload.kind !== 'send_telegram') return null;
+  const card = parsed.payload.battleCard;
+  if (!card) return null;
+
+  return {
+    companyName: card.clinicName,
+    city: card.city,
+    painPoint: card.painPoint,
+    angle: card.angle,
+    draftBody: card.draftBody,
+    channel: card.recommendedChannel,
+    contact: cardContact(card),
+  };
 }
 
 export async function GET(request: NextRequest) {
@@ -89,6 +139,7 @@ export async function GET(request: NextRequest) {
         agentName: agentsById.get(draft.agentId)?.name ?? '',
         agentSlug: agentsById.get(draft.agentId)?.slug ?? '',
         text: draftText(draft),
+        battleCard: clientBattleCard(draft, agentsById.get(draft.agentId)),
       })),
     });
     response.headers.set('cache-control', 'no-store');

@@ -216,6 +216,29 @@ export interface OutreachBattleCard {
   visualAudit?: OutreachVisualAudit;
 }
 
+/**
+ * Клиентская проекция Battle Card для кабинета клиента.
+ *
+ * Карточка целиком (`OutreachBattleCard`) — контекст оператора студии: в ней
+ * есть `visualAudit`, оценка выручки и служебные поля очереди. Владельцу
+ * бизнеса для решения нужно меньше: кто адресат, в чём боль, как её закрываем и
+ * что именно отправится. Проекция плоская и без id: источник остаётся в
+ * `payload` на сервере, а клиент получает только разрешённые поля.
+ *
+ * `companyName` — переименованный `clinicName`: слово «клиника» в кабинете
+ * HR-агентства читалось бы как чужие данные.
+ */
+export interface ClientBattleCard {
+  companyName: string;
+  city: string;
+  painPoint: string;
+  angle: string;
+  draftBody: string;
+  channel: OutreachChannel;
+  /** Первый безопасный контакт из `targetSocials`; null — в карточке его нет. */
+  contact: { label: string; href: string } | null;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Payload                                                                    */
 /* -------------------------------------------------------------------------- */

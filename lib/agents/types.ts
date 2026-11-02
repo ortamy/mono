@@ -140,6 +140,10 @@ export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
  * инструкции задачи, поэтому запуск тоже запрещён: общий executive-промпт выдал
  * бы правдоподобный отчёт от роли, которой ещё не существует.
  *
+ * `client-hr-hunter` — клиентская демо-роль HR-вертикали (миграция `068`):
+ * карточка нужна, чтобы у демо-черновиков был автор, а промпта и задачи у роли
+ * нет, поэтому запуск запрещён так же, как у анонсов.
+ *
  * Список живёт в изоморфном модуле, а не в UI: его читают клиентская панель,
  * роут запуска и файловый сид, поэтому заблокировать кнопку в одном месте и
  * забыть в другом не получится.
@@ -152,6 +156,7 @@ export const STUB_AGENT_SLUGS = [
   'onboarding-specialist',
   'video-scripter',
   'product-manager',
+  'client-hr-hunter',
 ] as const;
 
 export function isStubAgent(slug: string): boolean {

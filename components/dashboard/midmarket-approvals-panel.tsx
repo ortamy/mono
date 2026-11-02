@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ExternalLink } from 'lucide-react';
 
-import type { ActionType } from '@/lib/agents/action-types';
+import type { ActionType, ClientBattleCard } from '@/lib/agents/action-types';
 import { cn } from '@/lib/utils';
+import { CopyButton } from './copy-button';
 import { useDashboardI18n } from './i18n';
 import { Card } from './ui';
 
@@ -29,12 +31,54 @@ interface ApprovalAction {
   agentName: string;
   agentSlug: string;
   text: string;
+  /**
+   * Клиентская проекция Battle Card. `null` — обычный черновик (сообщение
+   * жизненного цикла или действие без карточки): он рисуется как раньше, одним
+   * блоком текста.
+   */
+  battleCard: ClientBattleCard | null;
 }
 
 type LoadState =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'ready'; actions: ApprovalAction[] };
+
+/** Каналы карточки: те же, что в `OUTREACH_CHANNELS`, но без импорта серверной схемы. */
+const CARD_CHANNELS: ClientBattleCard['channel'][] = [
+  'telegram',
+  'instagram',
+  'email',
+  'phone',
+  'website',
+];
+
+/**
+ * Карточка приходит с сервера уже суженной, но проверяем форму ещё раз: payload
+ * в `action_queue` — JSONB, и строку могли поправить руками. Невалидная карточка
+ * отбрасывается целиком, а не ломает список: текст черновика остаётся.
+ */
+function isBattleCard(value: unknown): value is ClientBattleCard {
+  if (!value || typeof value !== 'object') return false;
+  const card = value as Partial<ClientBattleCard>;
+  const contact = card.contact;
+  const contactOk =
+    contact === null ||
+    (typeof contact === 'object' &&
+      contact !== null &&
+      typeof contact.label === 'string' &&
+      typeof contact.href === 'string');
+  return (
+    typeof card.companyName === 'string' &&
+    typeof card.city === 'string' &&
+    typeof card.painPoint === 'string' &&
+    typeof card.angle === 'string' &&
+    typeof card.draftBody === 'string' &&
+    typeof card.channel === 'string' &&
+    CARD_CHANNELS.includes(card.channel as ClientBattleCard['channel']) &&
+    contactOk
+  );
+}
 
 function isAction(value: unknown): value is ApprovalAction {
   if (!value || typeof value !== 'object') return false;
@@ -44,7 +88,8 @@ function isAction(value: unknown): value is ApprovalAction {
     typeof action.actionType === 'string' &&
     typeof action.createdAt === 'string' &&
     typeof action.text === 'string' &&
-    (action.status === 'pending' || action.status === 'approved' || action.status === 'rejected')
+    (action.status === 'pending' || action.status === 'approved' || action.status === 'rejected') &&
+    (action.battleCard === undefined || action.battleCard === null || isBattleCard(action.battleCard))
   );
 }
 
@@ -52,7 +97,9 @@ function readActions(payload: unknown): ApprovalAction[] | null {
   if (!payload || typeof payload !== 'object') return null;
   const { actions } = payload as { actions?: unknown };
   if (!Array.isArray(actions)) return null;
-  return actions.filter(isAction);
+  return actions
+    .filter(isAction)
+    .map((action) => ({ ...action, battleCard: action.battleCard ?? null }));
 }
 
 function formatDate(iso: string, locale: string): string {
@@ -64,6 +111,23 @@ function formatDate(iso: string, locale: string): string {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+/**
+ * Один блок Battle Card: подпись + текст.
+ *
+ * Заметки короткие (схема ограничивает боль 120 символами, угол — 160), поэтому
+ * блок — обычный абзац, а не `<pre>`: переносы здесь не несут смысла.
+ */
+function NoteBlock({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-agentos-subtle">
+        {label}
+      </p>
+      <p className="mt-0.5 text-[12px] leading-[1.55] text-agentos-ink">{value}</p>
+    </div>
+  );
 }
 
 export function MidMarketApprovalsPanel() {
@@ -182,7 +246,9 @@ export function MidMarketApprovalsPanel() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] text-agentos-muted">
-                        {copy.actions[action.actionType]}
+                        {action.battleCard
+                          ? copy.battleCard.channels[action.battleCard.channel]
+                          : copy.actions[action.actionType]}
                       </span>
                       <span className="text-[11px] text-agentos-subtle">
                         {action.agentName || action.agentSlug || copy.agentFallback}
@@ -191,9 +257,50 @@ export function MidMarketApprovalsPanel() {
                         · {formatDate(action.createdAt, locale)}
                       </span>
                     </div>
-                    <pre className="mt-2 max-h-[160px] overflow-y-auto whitespace-pre-wrap break-words rounded-control bg-agentos-soft px-3 py-2 font-mono text-[11.5px] leading-[1.65] text-agentos-graphite">
-                      {action.text || copy.noText}
-                    </pre>
+                    {action.battleCard ? (
+                      <div className="mt-2 space-y-2.5">
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-semibold text-agentos-ink">
+                            {action.battleCard.companyName}
+                          </p>
+                          {action.battleCard.city ? (
+                            <p className="mt-0.5 truncate text-[11px] text-agentos-subtle">
+                              {action.battleCard.city}
+                            </p>
+                          ) : null}
+                        </div>
+                        <NoteBlock label={copy.battleCard.pain} value={action.battleCard.painPoint} />
+                        <NoteBlock label={copy.battleCard.angle} value={action.battleCard.angle} />
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-agentos-subtle">
+                              {copy.battleCard.draft}
+                            </p>
+                            <CopyButton
+                              value={action.battleCard.draftBody}
+                              label={copy.battleCard.copy}
+                              iconOnly
+                            />
+                          </div>
+                          <pre className="mt-1 max-h-[200px] overflow-y-auto whitespace-pre-wrap break-words rounded-control bg-agentos-soft px-3 py-2 font-mono text-[11.5px] leading-[1.65] text-agentos-graphite">
+                            {action.battleCard.draftBody}
+                          </pre>
+                          {action.battleCard.contact ? (
+                            <a
+                              href={action.battleCard.contact.href}
+                              className="mt-1.5 inline-flex max-w-full items-center gap-1 text-[11.5px] text-agentos-graphite underline-offset-2 hover:underline"
+                            >
+                              <ExternalLink size={12} strokeWidth={1.8} aria-hidden="true" />
+                              <span className="truncate">{action.battleCard.contact.label}</span>
+                            </a>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : (
+                      <pre className="mt-2 max-h-[160px] overflow-y-auto whitespace-pre-wrap break-words rounded-control bg-agentos-soft px-3 py-2 font-mono text-[11.5px] leading-[1.65] text-agentos-graphite">
+                        {action.text || copy.noText}
+                      </pre>
+                    )}
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">

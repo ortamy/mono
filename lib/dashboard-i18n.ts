@@ -665,6 +665,24 @@ export interface DashboardMessages {
       agentFallback: string;
       actions: { send_telegram: string; send_email: string; save_knowledge: string };
       noText: string;
+      /**
+       * Battle Card клиентского аутрича: три блока, которые владелец бизнеса
+       * читает перед одобрением. Язык карточки — язык кабинета, а не язык
+       * сообщения: текст черновика остаётся таким, каким его написал агент.
+       */
+      battleCard: {
+        pain: string;
+        angle: string;
+        draft: string;
+        copy: string;
+        channels: {
+          telegram: string;
+          instagram: string;
+          email: string;
+          phone: string;
+          website: string;
+        };
+      };
     };
     outcomes: {
       title: string;
@@ -1480,6 +1498,19 @@ const ru: DashboardMessages = {
         save_knowledge: 'Обновление базы знаний',
       },
       noText: 'Без текста',
+      battleCard: {
+        pain: 'Боль',
+        angle: 'Решение',
+        draft: 'Черновик',
+        copy: 'Копировать',
+        channels: {
+          telegram: 'Telegram',
+          instagram: 'Instagram',
+          email: 'Почта',
+          phone: 'Телефон',
+          website: 'Сайт',
+        },
+      },
     },
     outcomes: {
       title: 'Результаты автоматизации',
@@ -2286,6 +2317,19 @@ const en: DashboardMessages = {
         save_knowledge: 'Knowledge-base update',
       },
       noText: 'No text',
+      battleCard: {
+        pain: 'Pain',
+        angle: 'Angle',
+        draft: 'Draft',
+        copy: 'Copy',
+        channels: {
+          telegram: 'Telegram',
+          instagram: 'Instagram',
+          email: 'Email',
+          phone: 'Phone',
+          website: 'Website',
+        },
+      },
     },
     outcomes: {
       title: 'Automation outcomes',
