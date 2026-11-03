@@ -189,7 +189,7 @@ const enLinks = enGroups.flatMap((group) => group.links);
 check(
   'RU menu lists AI Audience in SMB, Mid-Market and Enterprise',
   [0, 1, 2].every((index) =>
-    ruGroups[index].links.some((link) => link.label === 'AI Audience' && link.href === '/ai-audience'),
+    ruGroups[index].links.some((link) => link.label === 'ИИ-аудитория' && link.href === '/ai-audience'),
   ),
 );
 check(

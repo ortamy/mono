@@ -102,7 +102,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // «AI Audience» — новый продукт: сегменты и портреты аудитории.
         // Бесплатный тариф для SMB, платные — в колонках среднего и крупного
         // бизнеса, поэтому продукт стоит первым во всех трёх колонках.
-        { label: 'AI Audience', href: '/ai-audience' },
+        { label: 'ИИ-аудитория', href: '/ai-audience' },
         // «AI Консьерж» — отдельный сайт продукта (/concierge), а не главная
         // студии: бренд mono. и продукт AI Concierge разделены.
         { label: 'AI Консьерж', href: '/concierge' },
@@ -145,8 +145,8 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // говорит об этом ещё в меню, до клика.
       title: 'Средний бизнес',
       links: [
-        { label: 'AI Audience', href: '/ai-audience' },
-        { label: 'Agent OS', href: '/agent-os', badge: 'Бета' },
+        { label: 'ИИ-аудитория', href: '/ai-audience' },
+        { label: 'ОС Агентов', href: '/agent-os', badge: 'Бета' },
         // 2026-11-04: «Омниканальный консьерж» → «Омниканальный ИИ». Подпись
         // короче на шесть знаков и влезает в колонку меню (~211 px на lg)
         // одной строкой — длинное имя обрезалось многоточием рядом с бейджем
@@ -171,9 +171,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // безопасности ИИ /enterprise/argus: оффер новый, поэтому тоже «Бета».
       title: 'Крупный бизнес',
       links: [
-        { label: 'AI Audience', href: '/ai-audience' },
-        { label: 'Enterprise OS', href: '/enterprise-os', badge: 'Бета' },
-        { label: 'Custom Architecture', href: '/enterprise', badge: 'Бета' },
+        { label: 'ИИ-аудитория', href: '/ai-audience' },
+        { label: 'Корпоративная ОС', href: '/enterprise-os', badge: 'Бета' },
+        { label: 'Индивидуальная архитектура', href: '/enterprise', badge: 'Бета' },
         { label: 'A.R.G.U.S.', href: '/enterprise/argus', badge: 'Бета' },
       ],
     },
@@ -309,7 +309,7 @@ const TOP_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
     { label: 'Голосовой AI', href: '/voice' },
     { label: 'Цены', href: '/pricing' },
     { label: 'Кейсы', href: '/cases' },
-    { label: 'AI Audience', href: '/ai-audience' },
+    { label: 'ИИ-аудитория', href: '/ai-audience' },
   ],
   en: [
     { label: 'Concierge', href: '/en/concierge' },
@@ -586,7 +586,7 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     logoAria: 'mono. — на главную',
     promoTitle: 'Не знаете, с чего начать?',
     promoText: 'Разберём задачу и скажем, что даст результат быстрее всего.',
-    agentOs: 'Agent OS',
+    agentOs: 'ОС Агентов',
     agentOsBadge: 'Средний бизнес',
   },
   en: {

@@ -171,7 +171,7 @@ check(
 // на месте: его адрес ушёл в 301, поэтому проверяем и подпись, и href.
 check(
   'mid-market labels Agent OS, not the retired Agentic System',
-  ru[1].links.some((l) => l.label === 'Agent OS' && l.href === '/agent-os') &&
+  ru[1].links.some((l) => l.label === 'ОС Агентов' && l.href === '/agent-os') &&
     !ru[1].links.some((l) => l.label === 'Агентная система'),
 );
 check(
@@ -184,7 +184,7 @@ check(
 // Enterprise OS, средний — Agent OS.
 check(
   'enterprise labels Enterprise OS and does not duplicate Agent OS',
-  ru[2].links.some((l) => l.label === 'Enterprise OS' && l.href === '/enterprise-os') &&
+  ru[2].links.some((l) => l.label === 'Корпоративная ОС' && l.href === '/enterprise-os') &&
     !ru[2].links.some((l) => l.href === '/agent-os'),
 );
 // Статус — единственный смысл бейджа; отсутствие бейджа значит «готово».

@@ -818,7 +818,7 @@ const ru: DashboardMessages = {
     leads: 'Лиды',
     integrations: 'Интеграции',
     settings: 'Настройки',
-    'control-plane': 'Control Plane',
+    'control-plane': 'Панель управления',
     agents: 'Агенты',
     projects: 'Проекты',
     approvals: 'Одобрения',
@@ -837,9 +837,9 @@ const ru: DashboardMessages = {
         free: 'Free',
         start: 'Старт',
         growth: 'Рост',
-        enterprise: 'Enterprise',
-        smb: 'SMB',
-        mid: 'Mid-Market',
+        enterprise: 'Крупный бизнес',
+        smb: 'Малый бизнес',
+        mid: 'Средний бизнес',
       };
       return `Тариф: ${labels[plan] ?? plan}`;
     },
@@ -864,9 +864,9 @@ const ru: DashboardMessages = {
     badgeExhausted: 'Лимит диалогов исчерпан',
     badgeRemaining: (remaining) => `Осталось ${remaining} диалогов`,
     simPlanLabel: 'демо',
-    simPlanSmb: 'SMB',
-    simPlanMid: 'Mid',
-    simPlanEnterprise: 'Enterprise',
+    simPlanSmb: 'Малый бизнес',
+    simPlanMid: 'Средний бизнес',
+    simPlanEnterprise: 'Крупный бизнес',
     simPlanPartner: 'Партнёрство',
   },
   partner: {
@@ -930,7 +930,7 @@ const ru: DashboardMessages = {
       free: 'Free',
       start: 'Старт',
       growth: 'Рост',
-      enterprise: 'Enterprise',
+      enterprise: 'Крупный бизнес',
     },
     planLabel: 'Тариф',
     dialogsLimitLabel: 'Лимит диалогов',
@@ -1611,7 +1611,7 @@ const ru: DashboardMessages = {
     projects: {
       names: {
         'control-plane': {
-          name: 'Control Plane в кабинете',
+          name: 'Панель управления в кабинете',
           scope: 'Терминал, граф агентов и HITL-очередь внутри вашего аккаунта.',
         },
         'data-layer': {
@@ -1634,7 +1634,7 @@ const ru: DashboardMessages = {
   },
   midmarket: {
     overview: {
-      kicker: 'Agent OS',
+      kicker: 'ОС Агентов',
       description:
         'Очередь одобрений, работа агентов и то, что автоматизация поймала за 30 дней — только по вашему аккаунту.',
       pendingApprovals: 'Ждут одобрения',
