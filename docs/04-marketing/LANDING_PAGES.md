@@ -345,8 +345,8 @@
 - `components/ai-audience/landing.tsx` — разметка секций.
 - `data/ai-audience.ts` — RU/EN тексты, тарифы и лимиты; единственный источник
   цен и названий планов.
-- `lib/header-nav.ts` — AI Audience в колонках SMB, Mid-Market и Enterprise;
-  секционные якоря для шапки.
+- `lib/header-nav.ts` — продукт AI Audience в колонках SMB, Mid-Market и
+  Enterprise под подписью «ИИ-аудит» / «AI Audit»; секционные якоря для шапки.
 
 **Что важно:**
 

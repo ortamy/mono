@@ -343,12 +343,12 @@ export default function SiteMenu({
           )}
 
           <nav aria-label={copy.mainMenu} className="w-full">
-            {/* Четыре колонки на lg. Межколоночный зазор 12 px (было 24)
-                отдаёт каждой колонке ещё 9 px: при экране 1024 px ячейка
-                ссылки — ~211 px, и самая длинная подпись «Омниканальный ИИ»
-                с бейджем «Скоро» влезает в одну строку (по метрикам Inter
-                запас ~9 px, а там, где системный моноширинный шире, — ~7 px). */}
-            <div className="grid w-full gap-6 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4 lg:gap-x-3">
+            {/* Четыре колонки на lg. Зазор 8 px (было 12) и подпись 15 px на lg
+                (с xl — снова 16 px) расширяют ячейку ссылки до ~218 px при
+                экране 1024 px: самая длинная подпись «Кастомная архитектура»
+                с бейджем «Бета» влезает в одну строку (по метрикам Inter
+                запас ~4 px, а там, где системный моноширинный шире, — ~2 px). */}
+            <div className="grid w-full gap-6 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4 lg:gap-x-2">
               {groups.map((group) => (
                 <div key={group.title}>
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--hdr-muted)]">
@@ -381,10 +381,11 @@ export default function SiteMenu({
                                 className={cn(
                                   // Подпись → бейдж 8 px (было 12): справа стоит
                                   // статус, и каждый пиксель идёт подписи.
-                                  // Кегль на lg — 16 px: с 17 px подпись и бейдж
-                                  // в четырёх колонках не сходились, и
-                                  // «Омниканальный ИИ» обрезался.
-                                  'group flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] transition-colors sm:px-3 sm:py-2.5 sm:text-[17px] lg:px-2.5 lg:text-[16px]',
+                                  // Кегль на lg — 15 px (с xl — 16 px): при 16 px
+                                  // «Кастомная архитектура» рядом с бейджем «Бета»
+                                  // обрезалась в колонке на 1024 px, а 17 px не
+                                  // сходились и в «Омниканальном ИИ».
+                                  'group flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] transition-colors sm:px-3 sm:py-2.5 sm:text-[17px] lg:px-2 lg:text-[15px] xl:text-[16px]',
                                   link.featured &&
                                     'mb-1 border border-[var(--hdr-line)] bg-[var(--hdr-soft)] font-medium text-[var(--hdr-ink)]',
                                   active
@@ -408,7 +409,7 @@ export default function SiteMenu({
                                     из токенов `--hdr-*`, никаких цветов статуса
                                     (docs/ui/RULES.md §2). Стрелки в строке с
                                     бейджем нет: справа уже стоит статус, а на
-                                    четырёх колонках (~211–230 px) подпись +
+                                    четырёх колонках (~218–237 px) подпись +
                                     «COMING SOON» + стрелка не влезают. */}
                                 {link.badge ? (
                                   <span className="flex flex-none items-center">

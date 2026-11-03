@@ -18,11 +18,11 @@
  *     рядом с разделом, и их наличие проверяет tests/site-header.test.mts.
  *  4. Колонки меню — по размеру бизнеса (малый / средний / крупный) плюс
  *     «Компания»: клиент знает свой размер, а не названия продуктов. Внутри
- *     колонки стоят продукты этого сегмента, и первым идёт AI Audience: он
- *     один продаётся во всех трёх сегментах, поэтому открывает каждую
- *     размерную колонку. Всё, что не поместилось в четыре
- *     колонки (/pricing, /agentic, демо, юридические страницы), живёт в
- *     подвале — там же, где раньше, и меню от этого не становится
+ *     колонки стоят продукты этого сегмента, и первым идёт «ИИ-аудит»
+ *     (продукт AI Audience): он один продаётся во всех трёх сегментах,
+ *     поэтому открывает каждую размерную колонку. Всё, что не поместилось
+ *     в четыре колонки (/pricing, /agentic, демо, юридические страницы),
+ *     живёт в подвале — там же, где раньше, и меню от этого не становится
  *     шестиколоночным. /partners — исключение: публичный лендинг партнёрской
  *     программы переехал из подвала в «Компанию» (2026-11-01), потому что
  *     партнёр — такой же канал продаж, как и прямой клиент, и вход к программе
@@ -37,9 +37,10 @@
  *     (AEO), поэтому строка «AI-поиск» / "AI Search" тоже без бейджа. «Waitlist»
  *     появился вместе с Agent Marketplace (smoke test): каталога ещё нет,
  *     страница собирает email, поэтому «Бета» была бы неправдой. В русском меню
- *     бейдж оставлен английским намеренно: «Лист ожидания» не влезает в колонку
- *     222 px и обрезает подпись «Маркетплейс», а статус — термин, а не текст
- *     интерфейса (как «Agents» и «AI Audience» в том же меню).
+ *     бейдж оставлен английским намеренно: «Лист ожидания» заметно шире
+ *     латинского «Waitlist» и обрезает подпись «Маркетплейс», а статус —
+ *     термин, а не текст интерфейса: «Waitlist» и «Beta» стоят в русском меню
+ *     как есть.
  */
 import { agentsHomePath, type Lang } from '@/lib/locale';
 import { normalizePath } from '@/lib/sections';
@@ -96,13 +97,15 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // есть, каталога ещё нет — smoke test собирает email). «Скоро» с SMB-строки
       // снят: /lead-gen теперь настоящий лендинг AI Search (AEO), страница
       // индексируется и продукт продаётся. Остальные продукты готовы и идут без
-      // бейджа. AI Audience открывает колонку, как и две другие.
+      // бейджа. «ИИ-аудит» открывает колонку, как и две другие.
       title: 'Малый бизнес',
       links: [
-        // «AI Audience» — новый продукт: сегменты и портреты аудитории.
+        // «ИИ-аудит» — подпись продукта AI Audience: сегменты и портреты
+        // аудитории. Сам продукт и его страница по-прежнему называются
+        // AI Audience (/ai-audience), в меню укорочена только подпись.
         // Бесплатный тариф для SMB, платные — в колонках среднего и крупного
         // бизнеса, поэтому продукт стоит первым во всех трёх колонках.
-        { label: 'ИИ-аудитория', href: '/ai-audience' },
+        { label: 'ИИ-аудит', href: '/ai-audience' },
         // «AI Консьерж» — отдельный сайт продукта (/concierge), а не главная
         // студии: бренд mono. и продукт AI Concierge разделены.
         { label: 'AI Консьерж', href: '/concierge' },
@@ -114,9 +117,11 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // System), но это полноценный индексируемый лендинг с тарифом
         // $1,000 setup + $500/мес (data/lead-gen.ts), поэтому бейджа нет.
         { label: 'AI-поиск', href: '/lead-gen' },
-        // «Agents» — подпись совпадает с EN-колонкой: структура должна
-        // читаться как одна сетка в обеих локалях, а не как перевод на месте.
-        { label: 'Agents', href: '/agents' },
+        // «Разработка агентов» — русская подпись без английского термина:
+        // раньше строка называлась «Agents» и дублировала EN-колонку слово
+        // в слово. EN-колонка называет тот же продукт «Agent Development»,
+        // поэтому сетка по-прежнему читается как одна в обеих локалях.
+        { label: 'Разработка агентов', href: '/agents' },
         // Agent Marketplace — витрина готовых агентов. Каталога ещё нет, поэтому
         // бейдж «Waitlist»: страница /marketplace собирает email и закрыта
         // noindex до запуска. См. правило 5 выше.
@@ -124,7 +129,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       ],
     },
     {
-      // «Средний бизнес» — вторая колонка. AI Audience открывает её так же,
+      // «Средний бизнес» — вторая колонка. «ИИ-аудит» открывает её так же,
       // как SMB и Enterprise: страница живая, тариф по запросу.
       //
       // 2026-11-03: Agent OS переехал сюда из «Крупного бизнеса». Это не
@@ -145,10 +150,10 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // говорит об этом ещё в меню, до клика.
       title: 'Средний бизнес',
       links: [
-        { label: 'ИИ-аудитория', href: '/ai-audience' },
+        { label: 'ИИ-аудит', href: '/ai-audience' },
         { label: 'ОС Агентов', href: '/agent-os', badge: 'Бета' },
         // 2026-11-04: «Омниканальный консьерж» → «Омниканальный ИИ». Подпись
-        // короче на шесть знаков и влезает в колонку меню (~211 px на lg)
+        // короче на шесть знаков и влезает в колонку меню (~218 px на lg)
         // одной строкой — длинное имя обрезалось многоточием рядом с бейджем
         // «Скоро». Имя продукта сменилось целиком, поэтому та же подпись стоит
         // в lib/dev-pages.ts (h1 заглушки) и в её комментариях.
@@ -157,7 +162,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       ],
     },
     {
-      // «Крупный бизнес» — третья колонка. AI Audience открывает и её: здесь
+      // «Крупный бизнес» — третья колонка. «ИИ-аудит» открывает и её: здесь
       // он продаётся как Enterprise-план по запросу.
       //
       // 2026-11-03: «Agent OS» в этой колонке заменён на «Enterprise OS»
@@ -166,14 +171,15 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // Agent OS больше не дублируется: он стоит в «Среднем бизнесе» и
       // сохраняет отдельный таб в шапке (components/site-header.tsx).
       //
-      // Custom Architecture — high-ticket лендинг /enterprise, «Бета»: продукт
-      // продаётся, но позиционирование ещё уточняется. A.R.G.U.S. — лендинг
-      // безопасности ИИ /enterprise/argus: оффер новый, поэтому тоже «Бета».
+      // «Кастомная архитектура» (Custom Architecture) — high-ticket лендинг
+      // /enterprise, «Бета»: продукт продаётся, но позиционирование ещё
+      // уточняется. A.R.G.U.S. — лендинг безопасности ИИ /enterprise/argus:
+      // оффер новый, поэтому тоже «Бета».
       title: 'Крупный бизнес',
       links: [
-        { label: 'ИИ-аудитория', href: '/ai-audience' },
+        { label: 'ИИ-аудит', href: '/ai-audience' },
         { label: 'Корпоративная ОС', href: '/enterprise-os', badge: 'Бета' },
-        { label: 'Индивидуальная архитектура', href: '/enterprise', badge: 'Бета' },
+        { label: 'Кастомная архитектура', href: '/enterprise', badge: 'Бета' },
         { label: 'A.R.G.U.S.', href: '/enterprise/argus', badge: 'Бета' },
       ],
     },
@@ -205,28 +211,29 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
   en: [
     {
       // Small business: the first business-size column. The size owns the
-      // column and the products this segment buys live inside it. AI Audience
-      // leads every size column: it is free for SMB, the paid plans live in the
-      // mid-market and enterprise columns. Badges are page status only: "Beta"
-      // on Voice AI (selling, but not mature yet) and "Waitlist" on Agent
-      // Marketplace. The "Coming soon" badge is gone from the SMB column:
-      // /en/lead-gen is now a real indexed AI Search (AEO) landing.
+      // column and the products this segment buys live inside it. AI Audit
+      // (the AI Audience product) leads every size column: it is free for SMB,
+      // the paid plans live in the mid-market and enterprise columns. Badges
+      // are page status only: "Beta" on Voice AI (selling, but not mature yet)
+      // and "Waitlist" on Agent Marketplace. The "Coming soon" badge is gone
+      // from the SMB column: /en/lead-gen is now a real indexed AI Search (AEO)
+      // landing.
       title: 'Small business',
       links: [
-        { label: 'AI Audience', href: '/en/ai-audience' },
+        { label: 'AI Audit', href: '/en/ai-audience' },
         { label: 'AI Concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice', badge: 'Beta' },
         // "AI Search" is the EN twin of «AI-поиск»: a real AEO landing at
         // /en/lead-gen (legacy route, new product). No badge: it is live.
         { label: 'AI Search', href: '/en/lead-gen' },
-        { label: 'Agents', href: '/en/agents' },
+        { label: 'Agent Development', href: '/en/agents' },
         // Agent Marketplace: the catalog is not built yet, so the badge says
         // "Waitlist" — honest about the smoke-test status. See rule 5 above.
         { label: 'Marketplace', href: '/en/marketplace', badge: 'Waitlist' },
       ],
     },
     {
-      // Mid-market column. AI Audience leads it, like the other size columns:
+      // Mid-market column. AI Audit leads it, like the other size columns:
       // the page is live, the plan is scoped on request.
       //
       // 2026-11-03: Agent OS moved here from Enterprise. The menu was the last
@@ -241,16 +248,16 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // instead of a 404, and the "Coming soon" badge says so before the click.
       title: 'Mid-market',
       links: [
-        { label: 'AI Audience', href: '/en/ai-audience' },
+        { label: 'AI Audit', href: '/en/ai-audience' },
         { label: 'Agent OS', href: '/en/agent-os', badge: 'Beta' },
         // EN twin of «Омниканальный ИИ»: the shorter name keeps the label and
-        // the "Coming soon" chip on one line in the ~211 px column cell.
+        // the "Coming soon" chip on one line in the ~218 px column cell.
         { label: 'Omnichannel AI', href: '/en/mid-market/customer-ai-team', badge: 'Coming soon' },
         { label: 'Revenue Engine', href: '/en/mid-market/growth-ai-team', badge: 'Coming soon' },
       ],
     },
     {
-      // Enterprise: AI Audience leads the column and sells the enterprise plan
+      // Enterprise: AI Audit leads the column and sells the enterprise plan
       // on request. 2026-11-03: "Agent OS" was replaced by "Enterprise OS"
       // (/enterprise-os) — the large-segment landing built on three pillars:
       // multi-agent networks, HITL & security, dedicated SLA. Agent OS is no
@@ -261,7 +268,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // new, so "Beta".
       title: 'Enterprise',
       links: [
-        { label: 'AI Audience', href: '/en/ai-audience' },
+        { label: 'AI Audit', href: '/en/ai-audience' },
         { label: 'Enterprise OS', href: '/en/enterprise-os', badge: 'Beta' },
         { label: 'Custom Architecture', href: '/en/enterprise', badge: 'Beta' },
         { label: 'A.R.G.U.S.', href: '/en/enterprise/argus', badge: 'Beta' },
@@ -309,16 +316,16 @@ const TOP_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
     { label: 'Голосовой AI', href: '/voice' },
     { label: 'Цены', href: '/pricing' },
     { label: 'Кейсы', href: '/cases' },
-    { label: 'ИИ-аудитория', href: '/ai-audience' },
+    { label: 'ИИ-аудит', href: '/ai-audience' },
   ],
   en: [
     { label: 'Concierge', href: '/en/concierge' },
-    { label: 'Agents', href: '/en/agents' },
+    { label: 'Agent Development', href: '/en/agents' },
     { label: 'Agentic AI', href: '/en/agentic' },
     { label: 'Voice AI', href: '/en/voice' },
     { label: 'Pricing', href: '/en/pricing' },
     { label: 'Cases', href: '/en/cases' },
-    { label: 'AI Audience', href: '/en/ai-audience' },
+    { label: 'AI Audit', href: '/en/ai-audience' },
   ],
 };
 
