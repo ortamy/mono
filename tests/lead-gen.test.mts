@@ -1,7 +1,9 @@
 // AI Search (AEO) — лендинг /lead-gen и его EN-двойник.
 //
 // Контракт, который этот тест держит:
-//  - EN hero зафиксирован решением заказчика дословно, RU hero локализован;
+//  - hero и подзаголовок зафиксированы CRO-аудитом дословно в RU и EN;
+//  - позиционирование общее для клиник, отелей, B2B и сферы услуг, без
+//    отраслевых остатков вроде «пациентов» и стоматологий;
 //  - три шага всегда Audit → Optimize → Promote, и каждый объяснён;
 //  - тариф только этого лендинга: $1,000 setup + $500/мес (не $300/мес из
 //    data/offers.ts и /pricing);
@@ -30,26 +32,36 @@ const CYRILLIC = /[\u0400-\u04FF]/;
 const ru = LEAD_GEN.ru;
 const en = LEAD_GEN.en;
 
-/** EN hero из брифа: не переписывать, не «улучшать» пунктуацию. */
-const EN_HERO = "Stop losing patients to ChatGPT's recommendations.";
+/** Hero и подзаголовок из CRO-аудита: не переписывать, не «улучшать» пунктуацию. */
+const RU_HERO = 'Ваш бизнес невидим для ChatGPT. Мы это исправим.';
+const EN_HERO = 'Your business is invisible to ChatGPT. We fix that.';
+const RU_SUBHEAD =
+  'AEO-оптимизация для бизнеса. Сделаем так, чтобы нейросети (ChatGPT, Gemini, Perplexity) рекомендовали вас, а не конкурентов. Для клиник, отелей, B2B и сферы услуг.';
+const EN_SUBHEAD =
+  'AEO for business. We make AI models (ChatGPT, Gemini, Perplexity) recommend you instead of competitors. For clinics, hotels, B2B, and services.';
 
 /* ------------------------------- словарь --------------------------------- */
 
+check(
+  'RU hero matches the approved line word for word',
+  ru.hero.title === RU_HERO,
+  ru.hero.title,
+);
 check(
   'EN hero matches the approved line word for word',
   en.hero.title === EN_HERO,
   en.hero.title,
 );
 check(
-  'RU hero is localised, not the English line',
-  ru.hero.title !== en.hero.title && CYRILLIC.test(ru.hero.title),
-  ru.hero.title,
+  'RU and EN subheadlines are the approved positioning lines',
+  ru.hero.lead === RU_SUBHEAD && en.hero.lead === EN_SUBHEAD,
 );
 check(
-  'both heroes name ChatGPT and the competition',
+  'hero names ChatGPT and the competitor choice',
   ru.hero.title.includes('ChatGPT') &&
-    ru.hero.title.toLowerCase().includes('конкурент') &&
-    en.hero.title.includes('ChatGPT'),
+    /конкурент/i.test(ru.hero.lead) &&
+    en.hero.title.includes('ChatGPT') &&
+    /competitor/i.test(en.hero.lead),
 );
 check(
   'EN copy has no Cyrillic',
@@ -57,6 +69,18 @@ check(
   (JSON.stringify(en).match(CYRILLIC) ?? [''])[0],
 );
 check('RU copy is Russian', CYRILLIC.test(JSON.stringify(ru)));
+check(
+  'hero mockup is industry-agnostic, not dental-specific',
+  /отель/i.test(ru.hero.mockup.query) &&
+    /hotel/i.test(en.hero.mockup.query) &&
+    !/стоматолог|dentist/i.test(JSON.stringify(LEAD_GEN)) &&
+    ru.hero.mockup.rows[ru.hero.mockup.rows.length - 1].label === 'Ваш бизнес' &&
+    en.hero.mockup.rows[en.hero.mockup.rows.length - 1].label === 'Your business',
+);
+check(
+  'no patient wording is left in either locale',
+  !/пациент/i.test(JSON.stringify(ru)) && !/\bpatients?\b/i.test(JSON.stringify(en)),
+);
 
 /* ---------------------------- три шага AEO ------------------------------- */
 
@@ -84,8 +108,8 @@ const optimizeText = `${enOptimize.desc} ${enOptimize.bullets.join(' ')}`;
 const promoteText = `${enPromote.desc} ${enPromote.bullets.join(' ')}`;
 
 check(
-  'audit tests real patient prompts against ChatGPT, Perplexity, Gemini and AI Overviews',
-  auditText.includes('patient prompts') &&
+  'audit tests real customer prompts against ChatGPT, Perplexity, Gemini and AI Overviews',
+  auditText.includes('customer prompts') &&
     auditText.includes('ChatGPT') &&
     auditText.includes('Perplexity') &&
     auditText.includes('Gemini') &&
@@ -148,6 +172,32 @@ check(
   /только для этого лендинга/i.test(ru.pricing.footnote) && /this landing only/i.test(en.pricing.footnote),
 );
 
+/* --------------------------------- CTA ----------------------------------- */
+
+const ruAuditCtas = [
+  ru.hero.primaryCta,
+  ru.pricing.setup.cta,
+  ru.pricing.monthly.cta,
+  ru.finalCta.primary,
+];
+const enAuditCtas = [
+  en.hero.primaryCta,
+  en.pricing.setup.cta,
+  en.pricing.monthly.cta,
+  en.finalCta.primary,
+];
+check(
+  'every audit CTA uses the approved AEO wording',
+  ruAuditCtas.every((label) => label === 'Получить AEO-аудит') &&
+    enAuditCtas.every((label) => label === 'Get AEO Audit'),
+  `${ruAuditCtas[0]} / ${enAuditCtas[0]}`,
+);
+check(
+  'the old launch CTA is gone from both dictionaries',
+  !JSON.stringify(LEAD_GEN).includes('Обсудить запуск') &&
+    !JSON.stringify(LEAD_GEN).includes('Discuss launch'),
+);
+
 /* ------------------------------ RU/EN parity ----------------------------- */
 
 const shape = (copy: LeadGenCopy) => [
@@ -169,6 +219,15 @@ check(
   ru.problem.items.length === 3 && en.problem.items.length === 3,
 );
 check(
+  'problem cards cover lost leads, missed revenue and an invisible brand',
+  /заявк/i.test(ru.problem.items[0]) &&
+    /выручк/i.test(ru.problem.items[2]) &&
+    /бренд/i.test(ru.problem.items[2]) &&
+    /lead/i.test(en.problem.items[0]) &&
+    /revenue/i.test(en.problem.items[2]) &&
+    /brand/i.test(en.problem.items[2]),
+);
+check(
   'both languages answer at least six FAQ questions',
   ru.faq.items.length >= 6 && en.faq.items.length >= 6,
 );
@@ -177,8 +236,10 @@ check(
   leadGenCopy('ru') === ru && leadGenCopy('en') === en,
 );
 check(
-  'meta titles name AI search and the dental niche',
-  /AI-поиск/i.test(ru.meta.title) && /AI Search/i.test(en.meta.title) && /dental/i.test(en.meta.title),
+  'meta titles name AI search and the business audience',
+  /AI-поиск/i.test(ru.meta.title) &&
+    /AI Search/i.test(en.meta.title) &&
+    /business/i.test(en.meta.title),
 );
 
 /* ------------------------------ компонент -------------------------------- */

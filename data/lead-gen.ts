@@ -1,12 +1,17 @@
 /**
- * AI Search (AEO) — видимость стоматологии в ответах ChatGPT, Perplexity, Gemini
+ * AI Search (AEO) — видимость бизнеса в ответах ChatGPT, Perplexity, Gemini
  * и Google AI Overviews.
  *
  * Это единственный источник текстов для пары `/lead-gen` ↔ `/en/lead-gen`:
  * страницы отличаются только словарём, разметка — в
  * components/lead-gen/landing.tsx. Маршрут сохранён исторически (бывший Lead Gen
  * System / «Клиентский поток»), но продукт здесь другой: AEO-аудит,
- * оптимизация и продвижение клиники в AI-поиске.
+ * оптимизация и продвижение бизнеса в AI-поиске.
+ *
+ * Позиционирование после CRO-аудита — не «сайт для стоматологии», а AEO для
+ * клиник, отелей, B2B и сферы услуг. Поэтому в текстах нет отраслевых
+ * ограничений: примеры в hero-макете обезличены, боли описаны через потерянные
+ * заявки и выручку, а не через одну нишу.
  *
  * Тарифы этого лендинга — $1,000 setup + $500/мес — намеренно живут только
  * здесь. В data/offers.ts и на /pricing у SMB-оффера остаётся $300/мес:
@@ -16,10 +21,12 @@
  * Правила, которые держат файл честным:
  *  - EN-словарь не содержит кириллицы: tests/lead-gen.test.mts это проверяет;
  *  - EN hero зафиксирован решением заказчика дословно:
- *    "Stop losing patients to ChatGPT's recommendations." — не переписывать;
+ *    "Your business is invisible to ChatGPT. We fix that." — не переписывать;
  *  - три шага всегда Audit → Optimize → Promote, по три пункта в каждом;
  *  - обещания измеримые: никаких гарантий «первого места в ChatGPT»;
- *  - подписи кнопок — не длиннее двух слов (docs/ui/RULES.md §1).
+ *  - подписи кнопок — не длиннее двух слов (docs/ui/RULES.md §1). EN-CTA
+ *    «Get AEO Audit» утверждён заказчиком в CRO-аудите как исключение из
+ *    лимита по аналогии с кампанийными CTA.
  */
 
 export type LeadGenLang = 'ru' | 'en';
@@ -108,39 +115,39 @@ export interface LeadGenCopy {
 
 const RU: LeadGenCopy = {
   meta: {
-    title: 'AI-поиск для стоматологий — видимость в ChatGPT, Perplexity и AI Overviews',
+    title: 'AI-поиск для бизнеса — видимость в ChatGPT, Perplexity и AI Overviews',
     description:
-      'Аудит, оптимизация и продвижение клиники в AI-поиске: реальные запросы пациентов, разрыв с конкурентами, цитируемые страницы и ежемесячный реаудит. $1,000 настройка + $500/мес.',
+      'AEO-аудит, оптимизация и продвижение бизнеса в AI-поиске: реальные запросы клиентов, разрыв с конкурентами, цитируемые страницы и ежемесячный реаудит. $1,000 настройка + $500/мес.',
   },
   hero: {
     eyebrow: '/ AI-поиск',
-    title: 'Пациенты спрашивают ChatGPT — он советует конкурентов.',
-    lead: 'Пациент выбирает клинику по ответу AI ещё до звонка. Мы делаем так, чтобы модель называла вашу клинику — с цитатой на ваш сайт, а не на сайт конкурента.',
-    primaryCta: 'Получить аудит',
+    title: 'Ваш бизнес невидим для ChatGPT. Мы это исправим.',
+    lead: 'AEO-оптимизация для бизнеса. Сделаем так, чтобы нейросети (ChatGPT, Gemini, Perplexity) рекомендовали вас, а не конкурентов. Для клиник, отелей, B2B и сферы услуг.',
+    primaryCta: 'Получить AEO-аудит',
     primaryHref: '/contact',
     secondaryCta: 'Смотреть процесс',
     secondaryHref: '#how',
-    note: 'Первый аудит — за пять рабочих дней: 20 реальных запросов пациентов, базовая видимость, разрыв с конкурентами и источники, которые цитируют модели.',
-    chips: ['Стоматологии', 'ChatGPT · Perplexity · Gemini', 'Google AI Overviews'],
+    note: 'Первый аудит — за пять рабочих дней: 20 реальных запросов клиентов, базовая видимость, разрыв с конкурентами и источники, которые цитируют модели.',
+    chips: ['Клиники и отели', 'B2B и сфера услуг', 'ChatGPT · Gemini · Perplexity'],
     mockup: {
       label: 'Карта AI-ответов',
       badge: 'AI',
-      query: '«Кто лучший стоматолог рядом со мной?»',
-      note: 'Демо-данные: видимость клиники в ответах AI до начала работы.',
+      query: '«Кто лучший отель в Тбилиси?»',
+      note: 'Демо-данные: видимость бизнеса в ответах AI до начала работы.',
       rows: [
-        { label: 'Конкурент A', value: '82%', width: 82 },
-        { label: 'Конкурент B', value: '61%', width: 61 },
-        { label: 'Ваша клиника', value: '0%', width: 2 },
+        { label: 'Крупный конкурент', value: '82%', width: 82 },
+        { label: 'Локальный конкурент', value: '61%', width: 61 },
+        { label: 'Ваш бизнес', value: '0%', width: 2 },
       ],
     },
   },
   problem: {
     label: '/ Проблема',
-    title: 'AI-поиск уже выбирает клинику за пациента',
+    title: 'Клиент ещё не открыл сайт — AI уже выбрал конкурента',
     items: [
-      'Пациент спрашивает модель, а не поисковую строку: ответ без вашей клиники — это потерянная запись.',
-      'Модели цитируют источники, которые им удобно читать: структурированные страницы, каталоги, отзывы и внешние упоминания.',
-      'Обычное SEO не закрывает разрыв: без schema, llms.txt и цитируемых страниц AI просто не знает о вас.',
+      'Клиент спрашивает модель, а не поисковую строку: ответ без вашего бизнеса — это потерянная заявка.',
+      'Модели цитируют источники, которые им удобно читать. Если ваших страниц, отзывов и упоминаний нет в этом наборе, заявки уходят к конкурентам.',
+      'Обычное SEO не закрывает разрыв: без schema, llms.txt и цитируемых страниц AI просто не знает о вашем бренде — и вы теряете выручку каждый месяц.',
     ],
   },
   how: {
@@ -151,9 +158,9 @@ const RU: LeadGenCopy = {
       {
         num: '01',
         title: 'Аудит',
-        desc: 'Проверяем реальные запросы пациентов в ChatGPT, Perplexity, Gemini и Google AI Overviews.',
+        desc: 'Проверяем реальные запросы клиентов в ChatGPT, Gemini, Perplexity и Google AI Overviews.',
         bullets: [
-          '20–30 запросов пациентов',
+          '20–30 запросов клиентов',
           'Базовая видимость и доля упоминаний',
           'Разрыв с конкурентами и цитируемые источники',
         ],
@@ -165,7 +172,7 @@ const RU: LeadGenCopy = {
         bullets: [
           'Schema.org, llms.txt и семантическая разметка',
           'Страницы знаний и услуг, NAP и отзывы',
-          'Единые факты о клинике на внешних площадках',
+          'Единые факты о бизнесе на внешних площадках',
         ],
       },
       {
@@ -183,17 +190,17 @@ const RU: LeadGenCopy = {
   pricing: {
     label: '/ Тариф',
     title: 'Один тариф — полный цикл AEO',
-    lead: 'Настройка запускает аудит и оптимизацию, подписка держит видимость и продвигает клинику каждый месяц.',
+    lead: 'Настройка запускает аудит и оптимизацию, подписка держит видимость и продвигает бизнес каждый месяц.',
     setup: {
       label: 'Настройка',
       price: '$1,000',
       priceNote: 'разово',
       features: [
-        'Аудит по 20–30 запросам пациентов',
+        'AEO-аудит по 20–30 запросам клиентов',
         'Schema.org, llms.txt и страницы услуг',
         'Первые цитируемые страницы и источники',
       ],
-      cta: 'Обсудить запуск',
+      cta: 'Получить AEO-аудит',
       href: '/contact',
     },
     monthly: {
@@ -204,13 +211,13 @@ const RU: LeadGenCopy = {
         'Публикации, FAQ, листинги и PR',
         'Внешние цитирования и упоминания',
         'Ежемесячный реаудит и отчёт',
-        'AI-консьерж для записи из AI',
+        'AI-консьерж для заявок из AI',
       ],
-      cta: 'Обсудить запуск',
+      cta: 'Получить AEO-аудит',
       href: '/contact',
     },
     footnote:
-      'Цены действуют только для этого лендинга: AEO-аудит и продвижение для стоматологий. Для других ниш смету считаем отдельно.',
+      'Цены действуют только для этого лендинга: AEO-аудит и продвижение для бизнеса. Смету под конкретную нишу считаем отдельно.',
   },
   faq: {
     label: '/ FAQ',
@@ -226,26 +233,26 @@ const RU: LeadGenCopy = {
       },
       {
         q: 'Почему $500 в месяц, а не разовая настройка?',
-        a: 'Модели обновляют ответы и цитируют новые страницы. Подписка — это регулярные публикации, внешние упоминания, реаудит и AI-консьерж, который превращает пришедшего из AI в запись.',
+        a: 'Модели обновляют ответы и цитируют новые страницы. Подписка — это регулярные публикации, внешние упоминания, реаудит и AI-консьерж, который превращает пришедшего из AI в заявку.',
       },
       {
         q: 'Вы гарантируете первое место в ChatGPT?',
         a: 'Нет. Никто не управляет ответами модели напрямую. Мы гарантируем измеримую работу: базовую линию, рост упоминаний и цитирований, прозрачный отчёт по каждому запросу.',
       },
       {
-        q: 'Работаете только со стоматологиями?',
-        a: 'Этот лендинг — про стоматологии. Для других ниш AEO-аудит и продвижение считаем отдельно, по той же методике.',
+        q: 'С какими нишами вы работаете?',
+        a: 'С клиниками, отелями, B2B и сферой услуг. У каждой ниши свои запросы и источники, методика одна: аудит, оптимизация и продвижение в AI-поиске.',
       },
       {
-        q: 'Что нужно от клиники?',
-        a: 'Доступ к сайту, факты о клинике, услуги и отзывы. Технической команды не нужно: размеченные страницы, llms.txt и публикации берём на себя.',
+        q: 'Что нужно от бизнеса?',
+        a: 'Доступ к сайту, факты о компании, услуги и отзывы. Технической команды не нужно: размеченные страницы, llms.txt и публикации берём на себя.',
       },
     ],
   },
   finalCta: {
-    title: 'Узнайте, кого ChatGPT советует вместо вас',
+    title: 'Узнайте, кого AI советует вместо вас',
     lead: 'Покажем базовую видимость и разрыв с конкурентами — без обязательств.',
-    primary: 'Получить аудит',
+    primary: 'Получить AEO-аудит',
     primaryHref: '/contact',
     secondary: 'Смотреть тарифы',
     secondaryHref: '#pricing',
@@ -254,39 +261,39 @@ const RU: LeadGenCopy = {
 
 const EN: LeadGenCopy = {
   meta: {
-    title: 'AI Search visibility for dental clinics — show up in ChatGPT, Perplexity and AI Overviews',
+    title: 'AI Search for business — visibility in ChatGPT, Perplexity and AI Overviews',
     description:
-      'Audit, optimisation and promotion for your clinic in AI search: real patient prompts, the competitor gap, citable pages and a monthly re-audit. $1,000 setup + $500/mo.',
+      'AEO audit, optimisation and promotion for your business in AI search: real customer prompts, the competitor gap, citable pages and a monthly re-audit. $1,000 setup + $500/mo.',
   },
   hero: {
     eyebrow: '/ AI Search',
-    title: "Stop losing patients to ChatGPT's recommendations.",
-    lead: 'Patients pick a clinic from an AI answer before they ever call. We make the model name your clinic — with a citation to your site, not to a competitor.',
-    primaryCta: 'Get audit',
+    title: 'Your business is invisible to ChatGPT. We fix that.',
+    lead: 'AEO for business. We make AI models (ChatGPT, Gemini, Perplexity) recommend you instead of competitors. For clinics, hotels, B2B, and services.',
+    primaryCta: 'Get AEO Audit',
     primaryHref: '/en/contact',
     secondaryCta: 'See process',
     secondaryHref: '#how',
-    note: 'The first audit takes five business days: 20 real patient prompts, your baseline visibility, the competitor gap and the sources AI models cite.',
-    chips: ['Dental clinics', 'ChatGPT · Perplexity · Gemini', 'Google AI Overviews'],
+    note: 'The first audit takes five business days: 20 real customer prompts, your baseline visibility, the competitor gap and the sources AI models cite.',
+    chips: ['Clinics and hotels', 'B2B and services', 'ChatGPT · Gemini · Perplexity'],
     mockup: {
       label: 'AI answer map',
       badge: 'AI',
-      query: '“Who is the best dentist near me?”',
-      note: 'Demo data: clinic visibility in AI answers before the work starts.',
+      query: '“Who is the best hotel in Tbilisi?”',
+      note: 'Demo data: business visibility in AI answers before the work starts.',
       rows: [
-        { label: 'Competitor A', value: '82%', width: 82 },
-        { label: 'Competitor B', value: '61%', width: 61 },
-        { label: 'Your clinic', value: '0%', width: 2 },
+        { label: 'Large competitor', value: '82%', width: 82 },
+        { label: 'Local competitor', value: '61%', width: 61 },
+        { label: 'Your business', value: '0%', width: 2 },
       ],
     },
   },
   problem: {
     label: '/ The problem',
-    title: 'AI search is already choosing a clinic for your patient',
+    title: 'Your customer has not opened your site yet — AI has already picked a competitor',
     items: [
-      'Patients ask the model, not the search bar: an answer without your clinic is a lost booking.',
-      'Models cite sources that are easy to read: structured pages, directories, reviews and third-party mentions.',
-      'Plain SEO does not close the gap: without schema, llms.txt and citable pages, AI simply does not know you.',
+      'Customers ask the model, not the search bar: an answer without your business is a lost lead.',
+      'Models cite sources that are easy to read. If your pages, reviews and mentions are not in that set, the leads go to competitors.',
+      'Plain SEO does not close the gap: without schema, llms.txt and citable pages, AI does not know your brand — and you lose revenue every month.',
     ],
   },
   how: {
@@ -297,9 +304,9 @@ const EN: LeadGenCopy = {
       {
         num: '01',
         title: 'Audit',
-        desc: 'We test real patient prompts against ChatGPT, Perplexity, Gemini and Google AI Overviews.',
+        desc: 'We test real customer prompts against ChatGPT, Perplexity, Gemini and Google AI Overviews.',
         bullets: [
-          '20–30 real patient prompts',
+          '20–30 real customer prompts',
           'Baseline visibility and share of voice',
           'Competitor gap and cited sources',
         ],
@@ -311,7 +318,7 @@ const EN: LeadGenCopy = {
         bullets: [
           'Schema.org, llms.txt and semantic markup',
           'Knowledge and service pages, NAP and reviews',
-          'Consistent clinic facts across third-party sites',
+          'Consistent business facts across third-party sites',
         ],
       },
       {
@@ -335,11 +342,11 @@ const EN: LeadGenCopy = {
       price: '$1,000',
       priceNote: 'one-time',
       features: [
-        'Audit across 20–30 patient prompts',
+        'AEO audit across 20–30 customer prompts',
         'Schema.org, llms.txt and service pages',
         'First citable pages and sources',
       ],
-      cta: 'Discuss launch',
+      cta: 'Get AEO Audit',
       href: '/en/contact',
     },
     monthly: {
@@ -350,13 +357,13 @@ const EN: LeadGenCopy = {
         'Answer pages, FAQ, listings and PR',
         'Third-party citations and mentions',
         'Monthly re-audit and report',
-        'AI concierge for AI-referred bookings',
+        'AI concierge for AI-referred leads',
       ],
-      cta: 'Discuss launch',
+      cta: 'Get AEO Audit',
       href: '/en/contact',
     },
     footnote:
-      'These prices apply to this landing only: AEO audit and promotion for dental clinics. Other niches are scoped separately.',
+      'These prices apply to this landing only: the AEO audit and promotion for business. Other niches are scoped separately.',
   },
   faq: {
     label: '/ FAQ',
@@ -372,26 +379,26 @@ const EN: LeadGenCopy = {
       },
       {
         q: 'Why $500 per month instead of a one-time setup?',
-        a: 'Models refresh answers and cite new pages. The monthly plan covers regular publishing, third-party mentions, re-audits and an AI concierge that turns an AI-referred visitor into a booking.',
+        a: 'Models refresh answers and cite new pages. The monthly plan covers regular publishing, third-party mentions, re-audits and an AI concierge that turns an AI-referred visitor into a lead.',
       },
       {
         q: 'Do you guarantee the top spot in ChatGPT?',
         a: 'No. Nobody controls model answers directly. We guarantee measurable work: a baseline, growing mentions and citations, and a transparent report for every prompt.',
       },
       {
-        q: 'Do you work only with dental clinics?',
-        a: 'This landing is for dental clinics. Other niches are scoped separately with the same methodology.',
+        q: 'Which industries do you work with?',
+        a: 'Clinics, hotels, B2B and service businesses. Each niche has its own prompts and sources; the methodology is the same: audit, optimise and promote in AI search.',
       },
       {
-        q: 'What do you need from the clinic?',
-        a: 'Site access, clinic facts, services and reviews. No technical team is needed: we build the marked-up pages, llms.txt and publications ourselves.',
+        q: 'What do you need from the business?',
+        a: 'Site access, company facts, services and reviews. No technical team is needed: we build the marked-up pages, llms.txt and publications ourselves.',
       },
     ],
   },
   finalCta: {
-    title: 'See who ChatGPT recommends instead of you',
+    title: 'See who AI recommends instead of you',
     lead: 'We will show your baseline visibility and the competitor gap — no strings attached.',
-    primary: 'Get audit',
+    primary: 'Get AEO Audit',
     primaryHref: '/en/contact',
     secondary: 'View pricing',
     secondaryHref: '#pricing',

@@ -183,7 +183,7 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
         </div>
       </section>
 
-      {/* 2. ПРОБЛЕМА: AI выбирает клинику до звонка. */}
+      {/* 2. ПРОБЛЕМА: AI рекомендует конкурентов, а бизнес теряет заявки и выручку. */}
       <section id="problem" className="scroll-mt-20 border-b border-agentos-line">
         <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
           <SectionHead label={copy.problem.label} title={copy.problem.title} />

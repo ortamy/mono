@@ -436,7 +436,7 @@ check(
 const leadGenCopySrc = read('data/lead-gen.ts');
 check(
   'AI Search landing keeps the AEO offer and landing-only prices',
-  leadGenCopySrc.includes("ChatGPT's recommendations") &&
+  leadGenCopySrc.includes('Your business is invisible to ChatGPT') &&
     leadGenCopySrc.includes('$1,000') &&
     leadGenCopySrc.includes('$500'),
 );

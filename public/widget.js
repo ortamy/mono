@@ -3667,10 +3667,21 @@
   /* 6. Открытие / закрытие                                             */
   /* ------------------------------------------------------------------ */
 
-  var teaserTimer = null;
   var teaserStorageKey = 'mono-widget-teaser:' + apiKey;
+  /**
+   * Подсказка «Есть вопросы? Я онлайн!» — проявленная, а не навязчивая:
+   * показываем её не раньше, чем посетитель прочитал половину страницы, и
+   * ровно один раз за сессию. Раньше она всплывала по таймеру поверх первого
+   * экрана и могла появляться снова после каждого перемонтирования виджета —
+   * на длинном лендинге это выглядело как спам.
+   */
+  var TEASER_SCROLL_DEPTH = 0.5;
+  /** In-memory дубль sessionStorage: в приватном режиме он тоже не даст повтора. */
+  var teaserShown = false;
+  var teaserScrollBound = false;
 
   function teaserSeen() {
+    if (teaserShown) return true;
     try {
       return window.sessionStorage.getItem(teaserStorageKey) === '1';
     } catch (e) {
@@ -3679,34 +3690,67 @@
   }
 
   function markTeaserSeen() {
+    teaserShown = true;
     try {
       window.sessionStorage.setItem(teaserStorageKey, '1');
     } catch (e) {
-      /* приватный режим — подсказка просто может появиться снова */
+      /* приватный режим — memory-флажок не даст подсказке повториться на странице */
     }
   }
 
-  function hideTeaser() {
-    if (teaserTimer !== null) {
-      window.clearTimeout(teaserTimer);
-      teaserTimer = null;
+  /**
+   * Доля прочитанной страницы: 0 — начало, 1 — низ.
+   * Если прокручивать нечего, возвращаем 0: на короткой странице подсказка
+   * не должна закрывать первый экран и CTA.
+   */
+  function teaserScrollDepth() {
+    var doc = document.documentElement;
+    var body = document.body;
+    var height = Math.max(doc ? doc.scrollHeight : 0, body ? body.scrollHeight : 0);
+    var viewport = window.innerHeight || (doc ? doc.clientHeight : 0) || 0;
+    var scrollable = height - viewport;
+    if (scrollable <= 0 || viewport <= 0) return 0;
+    var top = window.pageYOffset || (doc ? doc.scrollTop : 0) || 0;
+    return Math.min(1, Math.max(0, top / scrollable));
+  }
+
+  function detachTeaserScroll() {
+    if (!teaserScrollBound) return;
+    window.removeEventListener('scroll', onTeaserScroll);
+    teaserScrollBound = false;
+  }
+
+  function onTeaserScroll() {
+    if (teaserShown || isOpen || teaserSeen()) {
+      detachTeaserScroll();
+      return;
     }
+    if (teaserScrollDepth() < TEASER_SCROLL_DEPTH) return;
+    detachTeaserScroll();
+    showTeaser();
+  }
+
+  function hideTeaser() {
+    detachTeaserScroll();
     teaser.hidden = true;
   }
 
   function showTeaser() {
-    teaserTimer = null;
-    if (isOpen || teaserSeen()) return;
+    // Один DOM-узел и один показ: повторный вызов (скролл, ремоунт, второй
+    // виджет) не создаёт дубль — ни в памяти, ни в sessionStorage.
+    if (teaserShown || isOpen || teaserSeen()) return;
     teaser.hidden = false;
     markTeaserSeen();
   }
 
   function scheduleTeaser() {
-    if (isOpen || teaserSeen()) return;
-    if (teaserTimer !== null) window.clearTimeout(teaserTimer);
-    // 15 секунд: посетитель успевает прочитать первый экран, но не теряет
-    // диалог, если ушёл раньше. Панель не открываем — только подсказка.
-    teaserTimer = window.setTimeout(showTeaser, 15000);
+    if (teaserShown || isOpen || teaserSeen()) return;
+    if (teaserScrollBound) return;
+    // Слушатель вешается один раз и снимается после показа или открытия чата:
+    // 50% глубины — подсказка появляется после первого экрана, а не при загрузке.
+    teaserScrollBound = true;
+    window.addEventListener('scroll', onTeaserScroll, { passive: true });
+    onTeaserScroll();
   }
 
   teaserBody.addEventListener('click', function () {
@@ -4397,11 +4441,18 @@
 
   function mount() {
     // Кнопку-заглушку отрисовал сервер (components/widget/widget-launcher.tsx),
-    // чтобы лаунчер был виден с первого кадра. Прячем её в том же синхронном
-    // кадре, где появляется настоящий лаунчер из Shadow DOM, — без мигания и
-    // без двух кнопок в углу.
-    var staticLauncher = document.querySelector('[data-mono-launcher]');
-    if (staticLauncher) staticLauncher.style.display = 'none';
+    // чтобы лаунчер был виден с первого кадра. Прячем все такие кнопки в том же
+    // синхронном кадре, где появляется настоящий лаунчер из Shadow DOM, — без
+    // мигания и без двух пузырей в углу, если заглушек оказалось больше одной.
+    var staticLaunchers = document.querySelectorAll('[data-mono-launcher]');
+    for (var i = 0; i < staticLaunchers.length; i += 1) {
+      staticLaunchers[i].style.display = 'none';
+    }
+
+    // Один экземпляр на страницу: повторная вставка script или ремоунт не
+    // должны оставить второй хост с вторым пузырём и второй подсказкой.
+    var previousHosts = document.querySelectorAll('[data-mono-widget]');
+    for (var j = 0; j < previousHosts.length; j += 1) previousHosts[j].remove();
 
     document.body.appendChild(host);
 
