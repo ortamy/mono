@@ -36,7 +36,7 @@ import { LanguageToggle } from '@/components/i18n/language-toggle';
 import ThemeToggle from '@/components/theme-toggle';
 import { ControlPlane } from './control-plane';
 import { useDashboardSession } from './dashboard-session';
-import DevPlanToggle, { useSimulatedPlan } from './dev-plan-toggle';
+import DevPlanToggle, { PARTNER_VIEW, useSimulatedPlan } from './dev-plan-toggle';
 import { DialogsPanel } from './dialogs-panel';
 import { EnterpriseAgentsPanel } from './enterprise-agents-panel';
 import { EnterpriseOverviewPanel } from './enterprise-overview-panel';
@@ -50,6 +50,7 @@ import { RealDialogsPanel } from './real-dialogs-panel';
 import { RealLeadsPanel } from './real-leads-panel';
 import { OverviewPanel } from './overview-panel';
 import { OnboardingFlow } from './onboarding-flow';
+import { PartnerPreviewPanel } from './partner-preview-panel';
 import { SettingsPanel } from './settings-panel';
 import { IntegrationsPanel } from './integrations-panel';
 import { useDashboardI18n } from './i18n';
@@ -108,6 +109,13 @@ const EMPTY_USAGE: AccountUsage = {
  * доступен и в продакшене — им пользуются на демо, чтобы показать все ветки
  * кабинета на одном аккаунте.
  *
+ * Кроме сегментов переключатель умеет «Партнёрство»: это демо-вид отдельного
+ * продукта `/partners/dashboard`. Сегмент аккаунта он не подменяет — вкладки
+ * остаются аккаунтными, — но сайдбар скрывается, а вместо «Обзора» рисуется
+ * `PartnerPreviewPanel` с мок-данными и ссылками на настоящий вход. Демо
+ * показывает партнёрский кабинет, не делая вид, что клиентская сессия даёт
+ * доступ к чужим начислениям.
+ *
  * Пока снимок аккаунта не получен, кабинет не рисует ни одну из веток: вместо
  * этого показывается скелетон. Иначе сегмент по умолчанию (`smb`) сначала
  * отрисовывал SMB, и enterprise-клиент видел вспышку чужого интерфейса.
@@ -133,13 +141,18 @@ export default function DashboardShell({
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [forcedOnboarding, setForcedOnboarding] = useState(false);
 
-  // Имитация сегмента для демо: `null` — сегмент задаёт аккаунт.
-  const simulatedTier = useSimulatedPlan();
+  // Имитация вида для демо: `null` — сегмент задаёт аккаунт, `partner` — демо
+  // партнёрского кабинета (не сегмент: у него своя сессия и свой API).
+  const simulatedView = useSimulatedPlan();
+  const partnerView = simulatedView === PARTNER_VIEW;
 
   const account = snapshot?.account ?? null;
   const usage = snapshot?.usage ?? EMPTY_USAGE;
   const accountPlan: AccountPlan = account?.plan ?? 'free';
   const accountTier: DashboardTier = dashboardTierOf(account?.dashboardTier, accountPlan);
+  // Партнёрский вид не подменяет сегмент: вкладки под ним остаются вкладками
+  // аккаунта, а превью показывается вместо «Обзора» (см. `activeTab`).
+  const simulatedTier: DashboardTier | null = simulatedView === PARTNER_VIEW ? null : simulatedView;
   const tier: DashboardTier = simulatedTier ?? accountTier;
   const enterprise = tier === 'enterprise';
   const midmarket = tier === 'mid';
@@ -196,7 +209,17 @@ export default function DashboardShell({
   const modeStart: DashboardViewId = startTabForTier(tier, initialTab);
   const requestedTab: DashboardViewId = selectedTab ?? modeStart;
   const fallbackTab: DashboardViewId = fallbackTabForTier(tier);
-  const activeTab: DashboardViewId = tabs.some((tab) => tab.id === requestedTab) ? requestedTab : fallbackTab;
+  /**
+   * Партнёрский демо-вид показывает «Обзор» и прячет сайдбар: это не вкладка
+   * сегмента, а отдельный экран, и переключать под ним нечего. Выбор вкладки
+   * остаётся в `selectedTab`, поэтому возврат к сегменту ведёт туда же, где
+   * пользователь был до демо.
+   */
+  const activeTab: DashboardViewId = partnerView
+    ? 'overview'
+    : tabs.some((tab) => tab.id === requestedTab)
+      ? requestedTab
+      : fallbackTab;
 
   /**
    * Описание вкладки в шапке. «Обзор» у каждого сегмента свой: SMB-текст
@@ -211,6 +234,11 @@ export default function DashboardShell({
           ? t.midmarket.overview.description
           : t.tabs.overview
       : t.tabs[activeTab];
+
+  // Шапка партнёрского вида: свой заголовок и подпись, иначе «Обзор» клиники
+  // объяснял бы не тот продукт, который сейчас на экране.
+  const pageTitle = partnerView ? t.partner.title : t.nav[activeTab];
+  const pageDescription = partnerView ? t.partner.description : tabDescription;
 
   // Моки живут только в демо-аккаунте и только с явной плашкой: показывать
   // Dental House и «Анну Ковалёву» клиенту как его кабинет нельзя (P0-03).
@@ -269,26 +297,33 @@ export default function DashboardShell({
 
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased lg:flex">
-      <MobileNav
-        activeTab={activeTab}
-        tabs={tabs}
-        onSelect={navigate}
-        monogram={account?.clinicName}
-      />
-      <DesktopSidebar
-        activeTab={activeTab}
-        tabs={tabs}
-        onSelect={navigate}
-        onKeyDown={handleTabKeyDown}
-        clinicName={account?.clinicName}
-        domain={account?.domain}
-        plan={accountPlan}
-        showSetupWizard={tier === 'smb'}
-        onReplayOnboarding={() => {
-          setForcedOnboarding(true);
-          setShowOnboarding(true);
-        }}
-      />
+      {/* Партнёрский демо-вид — отдельный экран: сайдбар с вкладками сегмента
+          под ним не имеет смысла, поэтому он не рисуется вовсе. Возврат к
+          сегменту — тем же переключателем в шапке. */}
+      {!partnerView && (
+        <>
+          <MobileNav
+            activeTab={activeTab}
+            tabs={tabs}
+            onSelect={navigate}
+            monogram={account?.clinicName}
+          />
+          <DesktopSidebar
+            activeTab={activeTab}
+            tabs={tabs}
+            onSelect={navigate}
+            onKeyDown={handleTabKeyDown}
+            clinicName={account?.clinicName}
+            domain={account?.domain}
+            plan={accountPlan}
+            showSetupWizard={tier === 'smb'}
+            onReplayOnboarding={() => {
+              setForcedOnboarding(true);
+              setShowOnboarding(true);
+            }}
+          />
+        </>
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="border-b border-agentos-line">
@@ -296,16 +331,17 @@ export default function DashboardShell({
             <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-subtle">{t.header.kicker}</p>
               <h1 className="mt-2 text-[26px] font-semibold leading-[1.1] tracking-[-1px] text-agentos-ink sm:text-[32px]">
-                {t.nav[activeTab]}
+                {pageTitle}
               </h1>
-              <p className="mt-2 max-w-[560px] text-[14px] leading-[1.6] text-agentos-muted">{tabDescription}</p>
+              <p className="mt-2 max-w-[560px] text-[14px] leading-[1.6] text-agentos-muted">{pageDescription}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {/* Переключатели стоят рядом с состоянием аккаунта, а не в меню:
                   это единственные контролы шапки, которыми пользуются повторно.
                   Язык и тема меняют вид на месте — адрес и сессия те же.
-                  Переключатель вида (Free / Enterprise) тоже меняет только
-                  разметку: он нужен для демо и работает в продакшене. */}
+                  Переключатель вида (SMB / Mid / Enterprise / Партнёрство) тоже
+                  меняет только разметку: он нужен для демо и работает в
+                  продакшене. */}
               <LanguageToggle label={t.nav.languageLabel} />
               <ThemeToggle
                 labelDark={t.nav.themeDark}
@@ -313,17 +349,21 @@ export default function DashboardShell({
                 className="h-8 w-8 rounded-control"
               />
               <DevPlanToggle accountTier={accountTier} />
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
-                <span
-                  className={cn('h-1.5 w-1.5 rounded-full', usage.exhausted ? 'bg-agentos-down' : 'bg-agentos-up')}
-                  aria-hidden="true"
-                />
-                {paid
-                  ? t.header.badgeUnlimited
-                  : usage.exhausted
-                    ? t.header.badgeExhausted
-                    : t.header.badgeRemaining(usage.remaining)}
-              </span>
+              {/* Счётчик диалогов относится к клиентскому аккаунту: в
+                  партнёрском демо он показывал бы лимит не того продукта. */}
+              {!partnerView && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
+                  <span
+                    className={cn('h-1.5 w-1.5 rounded-full', usage.exhausted ? 'bg-agentos-down' : 'bg-agentos-up')}
+                    aria-hidden="true"
+                  />
+                  {paid
+                    ? t.header.badgeUnlimited
+                    : usage.exhausted
+                      ? t.header.badgeExhausted
+                      : t.header.badgeRemaining(usage.remaining)}
+                </span>
+              )}
             </div>
           </div>
         </header>
@@ -367,7 +407,9 @@ export default function DashboardShell({
             hidden={activeTab !== 'overview'}
             className="outline-none"
           >
-            {enterprise ? (
+            {partnerView ? (
+              <PartnerPreviewPanel />
+            ) : enterprise ? (
               <EnterpriseOverviewPanel account={account} onNavigate={navigate} />
             ) : midmarket ? (
               <MidMarketOverviewPanel account={account} onNavigate={navigate} />
@@ -548,7 +590,7 @@ export default function DashboardShell({
       {/* Мастер настройки открывается только кнопкой в меню («Мастер
           настройки») и только в SMB-режиме: это повторный просмотр, а не
           блокирующий онбординг. */}
-      {showOnboarding && tier === 'smb' && (
+      {showOnboarding && tier === 'smb' && !partnerView && (
         <OnboardingFlow
           onComplete={() => {
             setShowOnboarding(false);

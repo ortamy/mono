@@ -86,13 +86,50 @@ export interface DashboardMessages {
     badgeUnlimited: string;
     badgeExhausted: string;
     badgeRemaining: (remaining: number) => string;
-    /** Dev-переключатель тарифа: видимая метка и пункт «вернуть тариф аккаунта». */
+    /** Dev-переключатель вида: видимая метка и названия сегментов. */
     simPlanLabel: string;
-    simPlanAccount: string;
-    /** Названия сегментов в dev-переключателе. */
+    /** Названия сегментов и демо-вида партнёрства в переключателе. */
     simPlanSmb: string;
     simPlanMid: string;
     simPlanEnterprise: string;
+    simPlanPartner: string;
+  };
+  /**
+   * Демо-вид партнёрского кабинета из переключателя вида.
+   *
+   * Настоящий кабинет (`/partners/dashboard`) живёт за отдельной сессией
+   * `mono_partner`, поэтому здесь только мок с честной плашкой и ссылками на
+   * настоящий вход и программу. Тексты — на обоих языках: кабинет клиента
+   * переключает язык целиком, и демо-вид не исключение.
+   */
+  partner: {
+    title: string;
+    description: string;
+    demoNote: string;
+    referralLabel: string;
+    code: (code: string) => string;
+    copy: string;
+    linkNote: string;
+    clicks: string;
+    clicksHint: string;
+    referrals: string;
+    referralsHint: (active: number) => string;
+    earned: string;
+    earnedHint: string;
+    unpaid: string;
+    unpaidHint: (paid: string) => string;
+    companiesTitle: string;
+    companiesText: string;
+    thCompany: string;
+    thStatus: string;
+    thRate: string;
+    thDate: string;
+    statusActive: string;
+    statusPending: string;
+    ratesLabel: string;
+    openCabinet: string;
+    openProgram: string;
+    realNote: string;
   };
   /** Описание активной вкладки (заголовок берётся из nav). */
   tabs: {
@@ -827,10 +864,43 @@ const ru: DashboardMessages = {
     badgeExhausted: 'Лимит диалогов исчерпан',
     badgeRemaining: (remaining) => `Осталось ${remaining} диалогов`,
     simPlanLabel: 'демо',
-    simPlanAccount: 'аккаунт',
     simPlanSmb: 'SMB',
     simPlanMid: 'Mid',
     simPlanEnterprise: 'Enterprise',
+    simPlanPartner: 'Партнёрство',
+  },
+  partner: {
+    title: 'Партнёрство',
+    description:
+      'Демо-вид партнёрского кабинета: ссылка, привлечённые компании и начисления. Настоящий кабинет открывается отдельным входом для партнёров.',
+    demoNote:
+      'Демо-данные: суммы, компании и код вымышлены. Настоящий кабинет открывается отдельным входом для партнёров и читает данные из своей сессии.',
+    referralLabel: 'Ваша реферальная ссылка',
+    code: (code) => `Код: ${code}`,
+    copy: 'Копировать',
+    linkNote:
+      'Клиент, который перейдёт по ссылке, закрепляется за вами на 30 дней. Вознаграждение начисляется с каждого подтверждённого платежа.',
+    clicks: 'Клики',
+    clicksHint: 'переходы по ссылке',
+    referrals: 'Привлечено компаний',
+    referralsHint: (active) => `активных: ${active}`,
+    earned: 'Заработано',
+    earnedHint: 'всего начислено',
+    unpaid: 'Ожидает выплаты',
+    unpaidHint: (paid) => `выплачено: ${paid}`,
+    companiesTitle: 'Привлечённые компании',
+    companiesText: 'Демо-примеры: в настоящем кабинете здесь компании, закреплённые за вами.',
+    thCompany: 'Компания',
+    thStatus: 'Статус',
+    thRate: 'Ставка',
+    thDate: 'Дата',
+    statusActive: 'Активен',
+    statusPending: 'Ожидает',
+    ratesLabel: 'Ставки',
+    openCabinet: 'Кабинет партнёра',
+    openProgram: 'Программа',
+    realNote:
+      'Партнёрский кабинет — отдельный продукт: у него собственный вход, а данные клиента и партнёра не смешиваются.',
   },
   tabs: {
     overview: 'Сводка по AI-консьержу: сколько диалогов он провёл и сколько заявок собрал за месяц.',
@@ -1713,10 +1783,43 @@ const en: DashboardMessages = {
     badgeExhausted: 'Conversation limit reached',
     badgeRemaining: (remaining) => `${remaining} conversations left`,
     simPlanLabel: 'dev',
-    simPlanAccount: 'account',
     simPlanSmb: 'SMB',
     simPlanMid: 'Mid',
     simPlanEnterprise: 'Enterprise',
+    simPlanPartner: 'Partnership',
+  },
+  partner: {
+    title: 'Partnership',
+    description:
+      'A demo view of the partner dashboard: your link, referred companies and commissions. The real dashboard opens through the separate partner sign-in.',
+    demoNote:
+      'Demo data: the amounts, companies and code are made up. The real dashboard opens through the separate partner sign-in and reads data from its own session.',
+    referralLabel: 'Your referral link',
+    code: (code) => `Code: ${code}`,
+    copy: 'Copy',
+    linkNote:
+      'A company that follows your link is attributed to you for 30 days. Commission accrues on every confirmed payment.',
+    clicks: 'Clicks',
+    clicksHint: 'link visits',
+    referrals: 'Referred companies',
+    referralsHint: (active) => `active: ${active}`,
+    earned: 'Earned',
+    earnedHint: 'accrued in total',
+    unpaid: 'Awaiting payout',
+    unpaidHint: (paid) => `paid: ${paid}`,
+    companiesTitle: 'Referred companies',
+    companiesText: 'Demo examples: in the real dashboard these are the companies attributed to you.',
+    thCompany: 'Company',
+    thStatus: 'Status',
+    thRate: 'Rate',
+    thDate: 'Date',
+    statusActive: 'Active',
+    statusPending: 'Pending',
+    ratesLabel: 'Rates',
+    openCabinet: 'Partner cabinet',
+    openProgram: 'Program',
+    realNote:
+      'The partner cabinet is a separate product: it has its own sign-in, and client and partner data never mix.',
   },
   tabs: {
     overview: 'How the AI concierge is doing: conversations handled and leads collected this month.',

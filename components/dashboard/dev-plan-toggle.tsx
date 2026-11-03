@@ -6,7 +6,7 @@ import type { DashboardTier } from '@/lib/accounts/types';
 import { useDashboardI18n } from './i18n';
 
 /**
- * Переключатель вида кабинета — для демонстрации всех трёх сегментов.
+ * Переключатель вида кабинета — для демонстрации всех веток продукта.
  *
  * Зачем: сегмент кабинета (SMB / Mid-Market / Enterprise) ставит администратор,
  * а `PATCH /api/account/me` его намеренно не принимает — это привилегированное
@@ -18,6 +18,16 @@ import { useDashboardI18n } from './i18n';
  * ветки кабинета без отдельного аккаунта. Выбор хранится в `localStorage`
  * этого браузера, поэтому демо переживает перезагрузку.
  *
+ * Пункта «аккаунт» больше нет: он не был отдельным видом, а снимал имитацию и
+ * показывал реальный сегмент аккаунта. На демо-аккаунте реальный сегмент —
+ * Enterprise, поэтому пункт выглядел дублем «Enterprise». Теперь, когда
+ * имитации нет, селект просто показывает сегмент аккаунта: выбранная подпись
+ * всегда совпадает с тем, что на экране.
+ *
+ * «Партнёрство» — не сегмент кабинета и не значение `DashboardTier`: это
+ * демо-вид отдельного продукта `/partners/dashboard` с собственной сессией.
+ * Значение живёт только в имитации и не попадает ни в аккаунт, ни в БД.
+ *
  * Старое значение `free` в localStorage читается как `smb`: хранилище не
  * сбрасывается, а прежний выбор продолжает работать.
  */
@@ -25,13 +35,13 @@ import { useDashboardI18n } from './i18n';
 const STORAGE_KEY = 'mono.dashboard.sim-plan.v1';
 const EVENT = 'mono:dashboard-sim-plan';
 
-/** Что можно имитировать. Значения совпадают с `DashboardTier`. */
-export type SimulatedTier = DashboardTier;
+/** Пункт «Партнёрство»: демо-вид партнёрского кабинета, а не сегмент. */
+export const PARTNER_VIEW = 'partner' as const;
 
-/** Значение селекта «вернуть сегмент аккаунта» — не сегмент, поэтому отдельно. */
-const ACCOUNT_OPTION = 'account';
+/** Что можно включить переключателем. Значения сегментов совпадают с `DashboardTier`. */
+export type SimulatedView = DashboardTier | typeof PARTNER_VIEW;
 
-function readTier(): SimulatedTier | null {
+function readTier(): SimulatedView | null {
   if (typeof window === 'undefined') return null;
 
   try {
@@ -41,6 +51,7 @@ function readTier(): SimulatedTier | null {
     if (value === 'free' || value === 'smb') return 'smb';
     if (value === 'mid' || value === 'mid-market') return 'mid';
     if (value === 'enterprise') return 'enterprise';
+    if (value === PARTNER_VIEW) return PARTNER_VIEW;
     return null;
   } catch {
     // Приватный режим: имитация просто не сохранится — кабинет продолжит
@@ -63,11 +74,11 @@ function subscribe(onChange: () => void): () => void {
  * тоже получают `null`: localStorage на сервере нет, и иначе разметка
  * селекта разошлась бы с клиентом.
  */
-export function useSimulatedPlan(): SimulatedTier | null {
+export function useSimulatedPlan(): SimulatedView | null {
   return useSyncExternalStore(subscribe, readTier, () => null);
 }
 
-function writeTier(tier: SimulatedTier | null): void {
+function writeTier(tier: SimulatedView | null): void {
   try {
     if (tier) window.localStorage.setItem(STORAGE_KEY, tier);
     else window.localStorage.removeItem(STORAGE_KEY);
@@ -84,10 +95,12 @@ export default function DevPlanToggle({ accountTier }: { accountTier: DashboardT
   const { t } = useDashboardI18n();
   const simulated = useSimulatedPlan();
 
-  // Если имитации нет, селект показывает реальный сегмент аккаунта — врать
-  // «SMB» аккаунту с купленной автоматизацией нельзя даже в демо-режиме.
-  const value = simulated ?? ACCOUNT_OPTION;
+  // Имитации нет — показываем реальный сегмент аккаунта: подпись селекта не
+  // должна расходиться с тем, что нарисовано. Врать «SMB» аккаунту с купленной
+  // автоматизацией нельзя даже в демо-режиме.
+  const value = simulated ?? accountTier;
   const onChange = (next: string) => {
+    if (next === PARTNER_VIEW) return writeTier(PARTNER_VIEW);
     writeTier(next === 'smb' || next === 'mid' || next === 'enterprise' ? next : null);
   };
 
@@ -111,10 +124,10 @@ export default function DevPlanToggle({ accountTier }: { accountTier: DashboardT
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
         )}
       >
-        <option value={ACCOUNT_OPTION}>{t.header.simPlanAccount}</option>
         <option value="smb">{t.header.simPlanSmb}</option>
         <option value="mid">{t.header.simPlanMid}</option>
         <option value="enterprise">{t.header.simPlanEnterprise}</option>
+        <option value={PARTNER_VIEW}>{t.header.simPlanPartner}</option>
       </select>
       {/* Реальный сегмент держим в доступном описании: иначе непонятно, что
           «Enterprise» — имитация, а аккаунт на самом деле SMB. */}
