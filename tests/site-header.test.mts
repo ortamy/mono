@@ -198,8 +198,8 @@ check(
   ru[0].links.map(rowStatus).join('|'),
 );
 check(
-  'mid-market statuses: Agent OS is Beta, placeholders are coming soon',
-  ru[1].links.map(rowStatus).join('|') === 'ready|Бета|Скоро|Скоро',
+  'mid-market statuses: Agent OS is Beta, Omnichannel AI is coming soon, Revenue Engine is Beta',
+  ru[1].links.map(rowStatus).join('|') === 'ready|Бета|Скоро|Бета',
   ru[1].links.map(rowStatus).join('|'),
 );
 check(
@@ -318,8 +318,8 @@ check(
   en[0].links.map(rowStatus).join('|'),
 );
 check(
-  'EN mid-market statuses: Agent OS is Beta, placeholders are coming soon',
-  en[1].links.map(rowStatus).join('|') === 'ready|Beta|Coming soon|Coming soon',
+  'EN mid-market statuses: Agent OS is Beta, Omnichannel AI is coming soon, Revenue Engine is Beta',
+  en[1].links.map(rowStatus).join('|') === 'ready|Beta|Coming soon|Beta',
   en[1].links.map(rowStatus).join('|'),
 );
 check(

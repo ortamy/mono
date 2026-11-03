@@ -103,6 +103,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // продуктовый лендинг, а не заглушка. Пара RU ↔ EN объявляет друг друга
     // через hreflang, иначе английская копия конкурировала бы с русской.
     { ru: '/lead-gen', en: '/en/lead-gen', changeFrequency: 'monthly', priority: 0.9 },
+    // /mid-market/growth-ai-team — «Движок выручки» (Revenue Engine): ИИ-команда
+    // квалификации, фоллоу-апа и записи встреч. 2026-11-04 страница вышла из
+    // реестра заглушек (lib/dev-pages.ts), поэтому она индексируется и входит в
+    // карту парой RU ↔ EN, как /agent-os и /enterprise-os: иначе английская
+    // копия конкурировала бы с русской как дубль.
+    { ru: '/mid-market/growth-ai-team', en: '/en/mid-market/growth-ai-team', changeFrequency: 'monthly', priority: 0.9 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
     // /partners — партнёрская программа: три high-ticket уровня (Client Flow,
     // Agent OS, Custom Architecture). Пара RU ↔ EN: английская копия

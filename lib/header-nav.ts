@@ -144,10 +144,12 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // (GitHub Pages не умеет redirects). «Бета» у Agent OS — прежний статус:
       // продаётся, но позиционирование ещё уточняется.
       //
-      // Два оставшихся продукта — по-прежнему заглушки «В разработке»
-      // (lib/dev-pages.ts → components/in-development.tsx): ссылки ведут на
-      // настоящие страницы с CTA в /contact, а не в 404, а бейдж «Скоро»
-      // говорит об этом ещё в меню, до клика.
+      // Ниже — последняя заглушка «В разработке» (Омниканальный ИИ,
+      // lib/dev-pages.ts → components/in-development.tsx): ссылка ведёт на
+      // настоящую страницу с CTA в /contact, а не в 404, а бейдж «Скоро»
+      // говорит об этом ещё в меню, до клика. «Движок выручки» вышел
+      // 2026-11-04: у него настоящий лендинг /mid-market/growth-ai-team,
+      // поэтому статус «Бета» — продукт продаётся, но оффер новый.
       title: 'Средний бизнес',
       links: [
         { label: 'ИИ-аудит', href: '/ai-audience' },
@@ -158,7 +160,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // «Скоро». Имя продукта сменилось целиком, поэтому та же подпись стоит
         // в lib/dev-pages.ts (h1 заглушки) и в её комментариях.
         { label: 'Омниканальный ИИ', href: '/mid-market/customer-ai-team', badge: 'Скоро' },
-        { label: 'Движок выручки', href: '/mid-market/growth-ai-team', badge: 'Скоро' },
+        { label: 'Движок выручки', href: '/mid-market/growth-ai-team', badge: 'Бета' },
       ],
     },
     {
@@ -243,9 +245,12 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // (lib/agents-redirects.mjs) and stays only as a meta-refresh stub for
       // the static export. "Beta" is the status it already carried.
       //
-      // The two remaining products are still placeholders (lib/dev-pages.ts):
-      // every href opens a real "in development" page with a contact CTA
-      // instead of a 404, and the "Coming soon" badge says so before the click.
+      // Omnichannel AI is the last placeholder (lib/dev-pages.ts): the href
+      // opens a real "in development" page with a contact CTA instead of a
+      // 404, and the "Coming soon" badge says so before the click. Revenue
+      // Engine graduated on 2026-11-04 to a real landing
+      // (/en/mid-market/growth-ai-team), so it carries "Beta" — selling, but a
+      // new offer.
       title: 'Mid-market',
       links: [
         { label: 'AI Audit', href: '/en/ai-audience' },
@@ -253,7 +258,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // EN twin of «Омниканальный ИИ»: the shorter name keeps the label and
         // the "Coming soon" chip on one line in the ~218 px column cell.
         { label: 'Omnichannel AI', href: '/en/mid-market/customer-ai-team', badge: 'Coming soon' },
-        { label: 'Revenue Engine', href: '/en/mid-market/growth-ai-team', badge: 'Coming soon' },
+        { label: 'Revenue Engine', href: '/en/mid-market/growth-ai-team', badge: 'Beta' },
       ],
     },
     {
