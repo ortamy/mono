@@ -2,8 +2,13 @@
  * Заглушки «В разработке»: продукты, у которых уже есть место в меню, но ещё
  * нет лендинга.
  *
- * Здесь лежат два продукта среднего бизнеса (Омниканальный консьерж и Движок
- * выручки). «Агентная система» из реестра вышла 2026-11-03: продукт получил
+ * Здесь лежат два продукта среднего бизнеса (Омниканальный ИИ и Движок
+ * выручки). 2026-11-04 первый переименован из «Омниканального консьержа» в
+ * «Омниканальный ИИ» (EN: Omnichannel AI): короткая подпись влезает в колонку
+ * меню одной строкой, а id (`customer-ai-team`) и адрес страницы не менялись,
+ * чтобы не плодить редирект ради названия.
+ *
+ * «Агентная система» из реестра вышла 2026-11-03: продукт получил
  * собственный лендинг /agent-os и имя Agent OS, а старый адрес
  * /mid-market/agentic-system стал 301-редиректом (lib/agents-redirects.mjs) и
  * meta-refresh заглушкой. «Клиентский поток» на /lead-gen вышел раньше: у него
@@ -72,13 +77,13 @@ export const DEV_PAGES: readonly DevPage[] = [
     id: 'customer-ai-team',
     section: 'mid-market',
     ru: {
-      title: 'Омниканальный консьерж',
+      title: 'Омниканальный ИИ',
       summary:
         'Команда агентов на весь клиентский путь: первый ответ, квалификация, бронирование и возврат клиента — без роста штата поддержки.',
       path: '/mid-market/customer-ai-team',
     },
     en: {
-      title: 'Omnichannel Concierge',
+      title: 'Omnichannel AI',
       summary:
         'A team of agents across the whole customer journey: first reply, qualification, booking and win-back — without growing the support headcount.',
       path: '/en/mid-market/customer-ai-team',

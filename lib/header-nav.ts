@@ -147,7 +147,12 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       links: [
         { label: 'AI Audience', href: '/ai-audience' },
         { label: 'Agent OS', href: '/agent-os', badge: 'Бета' },
-        { label: 'Омниканальный консьерж', href: '/mid-market/customer-ai-team', badge: 'Скоро' },
+        // 2026-11-04: «Омниканальный консьерж» → «Омниканальный ИИ». Подпись
+        // короче на шесть знаков и влезает в колонку ~222 px одной строкой —
+        // длинное имя обрезалось многоточием рядом с бейджем «Скоро». Имя
+        // продукта сменилось целиком, поэтому та же подпись стоит в
+        // lib/dev-pages.ts (h1 заглушки) и в её комментариях.
+        { label: 'Омниканальный ИИ', href: '/mid-market/customer-ai-team', badge: 'Скоро' },
         { label: 'Движок выручки', href: '/mid-market/growth-ai-team', badge: 'Скоро' },
       ],
     },
@@ -238,7 +243,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       links: [
         { label: 'AI Audience', href: '/en/ai-audience' },
         { label: 'Agent OS', href: '/en/agent-os', badge: 'Beta' },
-        { label: 'Omnichannel Concierge', href: '/en/mid-market/customer-ai-team', badge: 'Coming soon' },
+        // EN twin of «Омниканальный ИИ»: the shorter name keeps the label and
+        // the "Coming soon" chip on one line in the ~222 px column.
+        { label: 'Omnichannel AI', href: '/en/mid-market/customer-ai-team', badge: 'Coming soon' },
         { label: 'Revenue Engine', href: '/en/mid-market/growth-ai-team', badge: 'Coming soon' },
       ],
     },
