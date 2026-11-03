@@ -297,10 +297,11 @@ export default function DashboardShell({
 
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased lg:flex">
-      {/* Партнёрский демо-вид — отдельный экран: сайдбар с вкладками сегмента
-          под ним не имеет смысла, поэтому он не рисуется вовсе. Возврат к
-          сегменту — тем же переключателем в шапке. */}
-      {!partnerView && (
+      {/* Партнёрский демонстрационный вид: сайдбар остаётся (шапка уже сверху),
+          чтобы макет соответствовал стандартному sidebar + header.
+          Вкладки аккаунтные сохраняются, activeTab = 'overview' подсвечивается
+          как «Обзор». Возврат к сегменту — через переключатель в шапке. */}
+      {true && (
         <>
           <MobileNav
             activeTab={activeTab}
