@@ -73,8 +73,31 @@ const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-chat'
 /** Тот же лимит ответа, что у OpenRouter: консьержу хватает 400 токенов. */
 const DEEPSEEK_MAX_TOKENS = 400
 
+/**
+ * Третий и последний провайдер лестницы: OpenAI-совместимый шлюз Vibecode.
+ *
+ * Зачем: OpenRouter и DeepSeek — независимые аккаунты, но баланс может кончиться
+ * у обоих в один день, и тогда виджет молчит, хотя шлюз Vibecode жив и умеет
+ * tools. Адрес, ключ и модель — те же env, что у агентов (lib/agents/llm.ts):
+ * VIBECODE_API_KEY / VIBECODE_BASE_URL / VIBECODE_MODEL. Без ключа провайдер
+ * выключен, и поведение остаётся прежним (OpenRouter → DeepSeek).
+ */
+const VIBECODE_DEFAULT_BASE_URL = 'https://vibecode.moe/v1'
+const VIBECODE_DEFAULT_MODEL = 'gpt-6-sol'
+
+/** Ответ консьержа короткий: 400 токенов хватало и DeepSeek, и gpt-6-sol. */
+const VIBECODE_MAX_TOKENS = 400
+
+/**
+ * Таймаут одного вызова Vibecode. Клиент ждёт 30 секунд (public/widget.js,
+ * REQUEST_TIMEOUT), а до третьей ступени лестница уже могла потратить время на
+ * отказы первых двух провайдеров. 20 секунд оставляют запас на второй раунд
+ * tool loop и не дают зависшему шлюзу съесть весь бюджет запроса.
+ */
+const VIBECODE_TIMEOUT_MS = 20_000
+
 /** Кто ответил на запрос. Попадает в лог: по нему видно, сработал ли резерв. */
-export type LlmProvider = 'openrouter' | 'deepseek'
+export type LlmProvider = 'openrouter' | 'deepseek' | 'vibecode'
 
 /** Сколько раундов «модель → инструмент → модель» допускаем за один запрос. */
 const MAX_TOOL_ROUNDS = 3
@@ -1606,16 +1629,30 @@ async function callOpenRouter(
 }
 
 /**
- * Пора ли уходить на резервного провайдера.
+ * Стоит ли продолжать внутреннюю лестницу OpenRouter (снижать max_tokens) и
+ * пробовать бесплатную модель демо.
  *
- * 402 — у OpenRouter кончились деньги (главный сценарий), 502 — его апстрим
- * отдал невалидный ответ. Остальные ошибки (401 неверный ключ, 429 лимит
- * частоты, таймаут сети) резервом не лечатся: DeepSeek ответит тем же.
+ * 402 — у OpenRouter кончились деньги (главный сценарий), 5xx — его апстрим
+ * или бесплатная модель ответили сбоем («Provider returned error», 503).
+ * На 5xx спускаться по лимиту бессмысленно, но бесплатную модель попробовать
+ * стоит: без этого демо с исчерпанным балансом показывало «недоступно», хотя
+ * причина именно в деньгах.
+ *
+ * Решение о следующем провайдере принимает callLLM: DeepSeek и Vibecode —
+ * независимые аккаунты, поэтому туда уходим и на 401/429, которые эта функция
+ * не считает «недоступностью».
  */
 function isProviderUnavailable(error: unknown): boolean {
-  const text = error instanceof Error ? `${error.message} ${error.stack ?? ''}` : String(error)
+  // Статус из OpenAI SDK надёжнее текста: в нём нет номеров строк стека.
+  const status =
+    error && typeof error === 'object' ? (error as { status?: unknown }).status : undefined
+  if (typeof status === 'number' && (status === 402 || (status >= 500 && status <= 504))) {
+    return true
+  }
+
+  const text = error instanceof Error ? error.message : String(error)
   if (/\b402\b|payment required|credits|max_tokens|prompt tokens limit/i.test(text)) return true
-  if (/\b502\b|bad gateway|upstream/i.test(text)) return true
+  if (/\b50[0234]\b|bad gateway|service unavailable|upstream/i.test(text)) return true
   return false
 }
 
@@ -1661,12 +1698,71 @@ async function callDeepSeek(
   return { ...data, model: data.model || DEEPSEEK_MODEL }
 }
 
+/** База Vibecode без хвостового слэша: иначе вышло бы `.../v1//chat/completions`. */
+function vibecodeBaseUrl(): string {
+  const configured = process.env.VIBECODE_BASE_URL?.trim()
+  return (configured || VIBECODE_DEFAULT_BASE_URL).replace(/\/+$/, '')
+}
+
+/** Модель читаем при вызове, а не на импорте модуля: тесты подменяют env. */
+function vibecodeModel(): string {
+  return process.env.VIBECODE_MODEL?.trim() || VIBECODE_DEFAULT_MODEL
+}
+
+/**
+ * Последний рубеж лестницы: OpenAI-совместимый `/chat/completions` Vibecode.
+ *
+ * Проверено живым запросом: шлюз принимает тот же `tools`, что OpenRouter и
+ * DeepSeek, и возвращает `choices[0].message.tool_calls` с `id`, `type` и
+ * `function.arguments` строкой JSON — ровно та форма, которую разбирает
+ * runToolLoop. Второй раунд с `role: 'tool'` и `tool_call_id` тоже проходит.
+ *
+ * Ключ отправляем дважды (Bearer и X-Api-Key): шлюз принимает оба заголовка, и
+ * запрос не зависит от конкретной точки входа. Ошибку не глотаем: наверху
+ * classifyLlmFailure разберёт 402/429/5xx и запишет причину в admin_actions.
+ */
+async function callVibecode(
+  messages: ChatCompletionMessageParam[],
+  options: { withTools: boolean; mode: WidgetMode },
+): Promise<OpenAI.Chat.Completions.ChatCompletion> {
+  const apiKey = process.env.VIBECODE_API_KEY
+  if (!apiKey) throw new Error('VIBECODE_API_KEY is not set')
+
+  const response = await fetch(`${vibecodeBaseUrl()}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'X-Api-Key': apiKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: vibecodeModel(),
+      messages,
+      max_tokens: VIBECODE_MAX_TOKENS,
+      temperature: 0.7,
+      ...(options.withTools ? { tools: toolsFor(options.mode) } : {}),
+    }),
+    // Зависший шлюз не должен держать запрос дольше клиентского таймаута.
+    signal: AbortSignal.timeout(VIBECODE_TIMEOUT_MS),
+  })
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    throw new Error(`Vibecode ${response.status}: ${detail.slice(0, 300)}`)
+  }
+
+  const data = (await response.json()) as OpenAI.Chat.Completions.ChatCompletion
+  if (!data?.choices?.length) throw new Error('Vibecode: пустой ответ без choices')
+
+  return { ...data, model: data.model || vibecodeModel() }
+}
+
 /**
  * Запись вызова модели в системный журнал.
  *
- * Нужна для блока «LLM» в аналитике: запросы, токены и число переключений на
- * DeepSeek. Пишем через logSystemEvent, чтобы не раздувать файловый audit-лог и
- * не ломать тесты, где Supabase подменён.
+ * Нужна для блока «LLM» в аналитике: запросы, токены и число переключений
+ * между провайдерами. Пишем через logSystemEvent, чтобы не раздувать файловый
+ * audit-лог и не ломать тесты, где Supabase подменён.
  */
 function recordLlmRequest(
   completion: OpenAI.Chat.Completions.ChatCompletion,
@@ -1694,22 +1790,116 @@ function recordLlmRequest(
   })
 }
 
+/**
+ * Класс отказа провайдера. Нужен, чтобы отличить биллинг (402) и лимит частоты
+ * (429) от сетевого сбоя: в журнале это разные причины, а клиенту — разные
+ * подсказки. Без классификации все отказы выглядели одинаково («LLM request
+ * failed»), и кончившийся баланс OpenRouter искали только по тексту ошибки.
+ */
+export type LlmFailureKind = 'credits' | 'rate_limit' | 'auth' | 'unavailable' | 'unknown'
+
+export type LlmFailure = {
+  /** Кто ответил ошибкой: openrouter, deepseek, vibecode или неизвестно. */
+  provider: LlmProvider | 'unknown'
+  kind: LlmFailureKind
+  /** HTTP-статус, если провайдер его прислал. */
+  status?: number
+  /** Короткий текст ошибки без стека: уходит в лог и admin_actions. */
+  detail: string
+}
+
+/** Статус из ошибки OpenAI-совместимого SDK (`error.status`), если он есть. */
+function httpStatusOf(error: unknown): number | undefined {
+  if (!error || typeof error !== 'object') return undefined
+  const value = (error as { status?: unknown }).status
+  return typeof value === 'number' && value >= 100 && value <= 599 ? value : undefined
+}
+
+/**
+ * Разбор отказа LLM-провайдера без знания конкретного SDK.
+ *
+ * OpenAI SDK кладёт HTTP-статус в `error.status`, наш прямой вызов DeepSeek
+ * пишет его текстом («DeepSeek 402: …»), а сетевые ошибки статуса не имеют.
+ * Поэтому сначала смотрим поле, затем ищем код ответа в тексте.
+ */
+export function classifyLlmFailure(error: unknown, provider?: LlmProvider): LlmFailure {
+  const detail = (error instanceof Error ? error.message : String(error)).slice(0, 300)
+  const status =
+    httpStatusOf(error) ?? (Number(/\b(402|429|401|403|408|500|502|503|504)\b/.exec(detail)?.[1]) || undefined)
+
+  const failedProvider: LlmProvider | 'unknown' =
+    provider ??
+    (/^Vibecode\b/.test(detail)
+      ? 'vibecode'
+      : /^DeepSeek\b/.test(detail)
+        ? 'deepseek'
+        : 'openrouter')
+
+  let kind: LlmFailureKind = 'unknown'
+  if (
+    status === 402 ||
+    /insufficient (balance|credits|funds)|payment required|requires more credits|no credits|out of credits|max_tokens|prompt tokens limit|budget/i.test(detail)
+  ) {
+    kind = 'credits'
+  } else if (status === 429 || /rate.?limit|too many requests|quota/i.test(detail)) {
+    kind = 'rate_limit'
+  } else if (status === 401 || status === 403 || /unauthor|invalid.*api.?key|incorrect api key/i.test(detail)) {
+    kind = 'auth'
+  } else if (
+    (status !== undefined && status >= 500) ||
+    status === 408 ||
+    /bad gateway|upstream|timeout|timed out|econn|enotfound|fetch failed|socket hang up/i.test(detail)
+  ) {
+    kind = 'unavailable'
+  }
+
+  return { provider: failedProvider, kind, ...(status !== undefined ? { status } : {}), detail }
+}
+
+/**
+ * Ошибка вызова модели в admin_actions.
+ *
+ * 402 и 429 пишем отдельными полями `kind`/`status`/`reason`: по ним
+ * /admin/analytics и системный доктор отличают кончившийся баланс от пикового
+ * rate-limit, не разбирая свободный текст. Это системное событие, поэтому оно
+ * не попадает в файловый audit-лог и не раздувает его.
+ */
 function recordLlmError(provider: LlmProvider, error: unknown): void {
-  const message = error instanceof Error ? error.message : String(error)
+  const failure = classifyLlmFailure(error, provider)
+  const suffix = failure.status ? ` ${failure.status}` : ''
+
+  console.error(
+    `[widget/agent] LLM ${provider} failed (${failure.kind}${suffix}):`,
+    failure.detail,
+  )
+
   void logSystemEvent({
     actor: 'system',
     action: 'llm_error',
     entityType: 'llm',
     entityId: provider,
-    details: { provider, message: message.slice(0, 300) },
+    details: {
+      provider,
+      message: failure.detail,
+      kind: failure.kind,
+      ...(failure.status !== undefined ? { status: failure.status } : {}),
+      ...(failure.kind === 'credits' ? { reason: 'out_of_credits' } : {}),
+      ...(failure.kind === 'rate_limit' ? { reason: 'rate_limited' } : {}),
+    },
   })
 }
 
 /**
- * Основная точка вызова модели: сначала OpenRouter, при 402/502 — DeepSeek.
+ * Основная точка вызова модели: OpenRouter → DeepSeek → Vibecode.
+ *
+ * Каждый настроенный провайдер пробуется ровно один раз: ошибка одного — повод
+ * перейти к следующему, а не упасть сразу. Раньше на 401/429/сетевой ошибке
+ * OpenRouter лестница обрывалась, хотя DeepSeek и Vibecode — независимые
+ * аккаунты и могли ответить. Последняя ошибка пробрасывается наверх: роут
+ * классифицирует её и отдаёт клиенту понятный JSON, а не HTML 500.
  *
  * `isDemo` — клиент демо-режима: ему разрешена бесплатная модель OpenRouter
- * как промежуточная ступень, прежде чем идти на платный резерв. Боевому
+ * как промежуточная ступень, прежде чем идти на платные резервы. Боевому
  * клиенту бесплатная модель не предлагается: качество ответа важнее экономии.
  */
 export async function callLLM(
@@ -1721,7 +1911,10 @@ export async function callLLM(
   const mode = options.mode ?? 'booking'
   const openRouterKey = options.openRouterKey ?? process.env.OPENROUTER_API_KEY
 
-  let switchedToFallback = false
+  /** Был ли уже отказ провайдера: в журнале это признак сработавшего резерва. */
+  let usedFallback = false
+  /** Последняя ошибка: если ни один провайдер не ответил, отдаём её наверх. */
+  let lastError: unknown
 
   if (openRouterKey) {
     try {
@@ -1733,28 +1926,56 @@ export async function callLLM(
       recordLlmRequest(completion, 'openrouter', false)
       return { completion, provider: 'openrouter' }
     } catch (error) {
-      if (!isProviderUnavailable(error)) {
-        recordLlmError('openrouter', error)
-        throw error
-      }
-      switchedToFallback = true
+      // 402/429 тоже логируем, даже когда их лечит резерв: иначе кончившийся
+      // баланс OpenRouter виден в admin_actions только после падения DeepSeek,
+      // а при живом резерве — не виден вовсе.
+      recordLlmError('openrouter', error)
+      lastError = error
+      usedFallback = true
       console.warn(
         '[widget/agent] OpenRouter unavailable, switching to DeepSeek:',
         error instanceof Error ? error.message.slice(0, 200) : error,
       )
     }
   } else {
-    console.warn('[widget/agent] OPENROUTER_API_KEY is not set — going straight to DeepSeek')
+    console.warn('[widget/agent] OPENROUTER_API_KEY is not set — skipping OpenRouter')
   }
 
-  try {
-    const completion = await callDeepSeek(messages, { withTools, mode })
-    recordLlmRequest(completion, 'deepseek', switchedToFallback)
-    return { completion, provider: 'deepseek' }
-  } catch (error) {
-    recordLlmError('deepseek', error)
-    throw error
+  if (process.env.DEEPSEEK_API_KEY) {
+    try {
+      const completion = await callDeepSeek(messages, { withTools, mode })
+      recordLlmRequest(completion, 'deepseek', usedFallback)
+      return { completion, provider: 'deepseek' }
+    } catch (error) {
+      recordLlmError('deepseek', error)
+      lastError = error
+      usedFallback = true
+      console.warn(
+        '[widget/agent] DeepSeek unavailable, switching to Vibecode:',
+        error instanceof Error ? error.message.slice(0, 200) : error,
+      )
+    }
+  } else {
+    console.warn('[widget/agent] DEEPSEEK_API_KEY is not set — skipping DeepSeek')
   }
+
+  if (process.env.VIBECODE_API_KEY) {
+    try {
+      const completion = await callVibecode(messages, { withTools, mode })
+      recordLlmRequest(completion, 'vibecode', usedFallback)
+      return { completion, provider: 'vibecode' }
+    } catch (error) {
+      recordLlmError('vibecode', error)
+      lastError = error
+    }
+  } else {
+    console.warn('[widget/agent] VIBECODE_API_KEY is not set — Vibecode is disabled')
+  }
+
+  if (lastError) throw lastError
+  throw new Error(
+    'Не настроен ни один LLM-провайдер: нужен OPENROUTER_API_KEY, DEEPSEEK_API_KEY или VIBECODE_API_KEY',
+  )
 }
 
 function textOutcome(content: string, language: string): AgentOutcome {
