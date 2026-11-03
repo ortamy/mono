@@ -79,7 +79,7 @@ export default function ProductTiers({ lang = 'ru' }: ProductTiersProps) {
 
                 <Link
                   href={tier.href}
-                  className="mt-auto flex w-full items-center justify-between gap-3 whitespace-nowrap border-t border-agentos-line pt-5 text-[13px] font-medium text-agentos-ink transition-colors hover:text-agentos-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+                  className="mt-auto flex min-h-[44px] w-full items-center justify-between gap-3 whitespace-nowrap border-t border-agentos-line pt-5 text-[13px] font-medium text-agentos-ink transition-colors hover:text-agentos-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
                 >
                   <span>{tier.cta}</span>
                   <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
@@ -92,7 +92,7 @@ export default function ProductTiers({ lang = 'ru' }: ProductTiersProps) {
         {/* Сноска отделяет пилот Agent OS от полного внедрения Enterprise:
             без неё две «от $5,000» и «от $100,000» рядом читаются как один
             оффер, а на самом /agent-os это разные покупки. */}
-        <p className="mt-6 max-w-[720px] text-[12px] leading-[1.6] text-agentos-faint">{copy.footnote}</p>
+        <p className="mt-6 max-w-[720px] text-[12px] leading-[1.6] text-agentos-subtle">{copy.footnote}</p>
       </div>
     </section>
   );

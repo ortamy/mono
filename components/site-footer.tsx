@@ -237,7 +237,7 @@ interface SiteFooterProps {
 }
 
 const LINK_CLASS =
-  'inline-flex rounded-[2px] text-[13px] leading-[1.5] text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg';
+  'inline-flex rounded-[2px] py-1 text-[13px] leading-[1.5] text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg';
 
 const RING_CLASS =
   'rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
@@ -274,7 +274,7 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
       lang={locale}
       className="w-full border-t border-agentos-line bg-agentos-bg text-agentos-ink"
     >
-      <div className="mx-auto w-full max-w-[1100px] px-5 pb-8 pt-12 sm:px-8 sm:pb-10 sm:pt-16">
+      <div className="mx-auto w-full max-w-[1100px] px-5 pb-20 pt-12 sm:px-8 sm:pb-12 sm:pt-16">
         {/* Бренд и подписка — отдельной строкой во всю ширину, чтобы колонки
             ниже получили всю ширину контейнера и длинные юридические подписи
             не переносились. Форма остаётся главным каналом лидов, поэтому живёт
@@ -377,7 +377,7 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
             rel="noreferrer"
             aria-label={copy.statusAria}
             className={cn(
-              'inline-flex items-center gap-2 self-start text-[12px] text-agentos-upText transition-colors hover:underline hover:underline-offset-4 sm:self-auto',
+              'inline-flex items-center gap-2 self-start py-1 text-[12px] text-agentos-upText transition-colors hover:underline hover:underline-offset-4 sm:self-auto',
               RING_CLASS,
             )}
           >
@@ -396,7 +396,7 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
                   rel="noreferrer"
                   aria-label={copy.telegram}
                   className={cn(
-                    'inline-flex h-8 w-8 items-center justify-center text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink',
+                    'inline-flex h-9 w-9 items-center justify-center text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink',
                     RING_CLASS,
                   )}
                 >
@@ -410,7 +410,7 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
                   rel="noreferrer"
                   aria-label={copy.whatsapp}
                   className={cn(
-                    'inline-flex h-8 w-8 items-center justify-center text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink',
+                    'inline-flex h-9 w-9 items-center justify-center text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink',
                     RING_CLASS,
                   )}
                 >
@@ -422,7 +422,7 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
                   href={`mailto:${EMAIL}`}
                   aria-label={copy.email}
                   className={cn(
-                    'inline-flex h-8 w-8 items-center justify-center text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink',
+                    'inline-flex h-9 w-9 items-center justify-center text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink',
                     RING_CLASS,
                   )}
                 >

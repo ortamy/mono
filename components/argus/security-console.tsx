@@ -158,23 +158,28 @@ export default function SecurityConsole({ console: data }: { console: ArgusHeroC
             <p className="text-[7px] uppercase tracking-[0.1em] text-agentos-muted">
               {data.terminal.label}
             </p>
-            <div className="mt-1.5 space-y-1 font-['DM_Mono'] text-[8px] leading-[1.5]">
+            <div className="mt-2 space-y-1.5 font-['DM_Mono'] text-[8px] leading-[1.6]">
               {data.terminal.lines.map((line) => (
-                <div key={`${line.time}-${line.text}`} className="flex gap-1.5">
+                <div key={`${line.time}-${line.text}`} className="flex items-start gap-2">
                   <span className="shrink-0 tabular-nums text-agentos-faint">{line.time}</span>
-                  <span className={cn('min-w-0 break-words', TONE[line.tone])}>{line.text}</span>
+                  <span className={cn('min-w-0 flex-1 whitespace-pre-wrap break-words', TONE[line.tone])}>
+                    {line.text}
+                  </span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-control border border-agentos-line bg-agentos-line sm:grid-cols-4">
+          <div className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {data.metrics.map((metric) => (
-              <div key={metric.label} className="min-w-0 bg-agentos-card px-2 py-2">
-                <p className="text-[7px] uppercase tracking-[0.08em] text-agentos-muted">
+              <div
+                key={metric.label}
+                className="flex min-w-0 flex-col gap-1 rounded-control border border-agentos-line bg-agentos-card px-2.5 py-2"
+              >
+                <p className="min-w-0 break-words text-[7px] uppercase leading-[1.3] tracking-[0.08em] text-agentos-muted">
                   {metric.label}
                 </p>
-                <p className="mt-1 truncate font-['DM_Mono'] text-[9px] tabular-nums text-agentos-ink">
+                <p className="truncate font-['DM_Mono'] text-[9px] tabular-nums text-agentos-ink">
                   {metric.value}
                 </p>
               </div>

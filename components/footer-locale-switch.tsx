@@ -42,7 +42,7 @@ export default function FooterLocaleSwitch({ label }: { label: string }) {
             lang={code}
             aria-current={active ? 'true' : undefined}
             className={cn(
-              'inline-flex h-6 min-w-[30px] items-center justify-center rounded-[3px] px-1.5 text-[11px] font-medium transition-colors duration-200',
+              'inline-flex h-7 min-w-[32px] items-center justify-center rounded-[3px] px-1.5 text-[11px] font-medium transition-colors duration-200',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg',
               active
                 ? 'bg-agentos-soft text-agentos-ink'

@@ -79,7 +79,7 @@ export default function LocaleSwitch({
             aria-current={active ? 'true' : undefined}
             className={cn(
               'inline-flex items-center justify-center rounded-[4px] font-medium transition-colors duration-200',
-              size === 'sm' ? 'h-6 min-w-[26px] px-1 text-[10px]' : 'h-7 min-w-[30px] px-1.5 text-[11px]',
+              size === 'sm' ? 'h-6 min-w-[26px] px-1 text-[10px]' : 'h-8 min-w-[32px] px-2 text-[11px]',
               active ? styles.active : styles.idle,
             )}
           >

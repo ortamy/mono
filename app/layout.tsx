@@ -116,6 +116,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             выставлен, но клиентский переход между /en/* и RU не перерисовывает
             <html>, поэтому скрипт повторяет язык по pathname. */}
         <script id="mono-lang-init" dangerouslySetInnerHTML={{ __html: LANG_INIT_SCRIPT }} />
+        {/* Шрифты грузятся через @import в globals.css: прогреваем соединение
+            с fonts.googleapis.com/gstatic, иначе первый рендер ждёт лишний
+            round-trip. Полный self-host через next/font — отдельная задача. */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body>
         {/* Skip-link двуязычный: язык выбирает HtmlLangSync по pathname. В

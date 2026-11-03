@@ -79,6 +79,14 @@ import { Card } from '@/components/ui/card';
 > для маркетинговой карточки — `@/components/ui/card`, для карточки-секции
 > кабинета — `@/components/dashboard/ui`.
 
+> **Карточка-ссылка — stretched link, а не `<Link>` вокруг всего.** Если кликабельна
+> вся карточка, не оборачивайте её содержимое в `<Link>`: доступное имя станет
+> абзацем из 10–28 слов, а внутри нельзя будет разместить вторую ссылку.
+> Правильно: `<article className="relative">` + короткая ссылка-подпись
+> («Про агентов») с `after:absolute after:inset-0`; фокус рисуется на карточке
+> через `focus-within:ring-2`, а не на подписи. Живой пример — `SERVICES` и
+> `AUDIENCES` в [`app/page.tsx`](../../app/page.tsx).
+
 ### 1.3 Input — `components/ui/input.tsx`
 
 **stable · client.** Поле с label, ошибкой и подсказкой. Генерирует `id` через
@@ -828,7 +836,8 @@ import { Card, Eyebrow, StatusPill } from '@/components/dashboard/ui';
 | `MidMarketApprovalsPanel` | очередь одобрений: только свой аккаунт; тулбар с живым счётчиком ожидающих и «Повторить»; черновики с Battle Card рисуют Pain / Angle рядом на `sm:`, Draft и копирование текста, остальные — одним блоком; решение — в подвале карточки (RULES §6.1) |
 | `MidMarketOutcomesPanel` | результаты за 30 дней: записи, заявки, спасённые диалоги |
 | `OutcomeMetricsCard` | SMB-сводка: записи, диалоги, заявки, handoff, качество ответов |
-| `DevPlanToggle` | имитация сегмента (SMB / Mid / Enterprise) для демо |
+| `DevPlanToggle` | имитация вида (SMB / Mid / Enterprise / Партнёрство) для демо |
+| `PartnerPreviewPanel` | демо-вид партнёрского кабинета: мок-данные, ссылки на `/partners/dashboard` и `/partners` |
 
 **Ветка — не `hidden`.** Панели чужого сегмента монтируются
 взаимоисключающе: у SMB-клиента `#panel-control-plane` вообще нет в DOM.
@@ -836,8 +845,9 @@ import { Card, Eyebrow, StatusPill } from '@/components/dashboard/ui';
 скрытой.
 
 ```tsx
+const simulatedTier = simulatedView === PARTNER_VIEW ? null : simulatedView;
 const tier = simulatedTier ?? dashboardTierOf(account?.dashboardTier, account?.plan);
-const tabs = tabIdsForTier(tier).map((id) => ({ id, icon: TAB_ICONS[id] }));
+const tabs = tabIdsForScope(tier, scope).map((id) => ({ id, icon: TAB_ICONS[id] }));
 ```
 
 Набор вкладок живёт в `lib/dashboard-tabs.ts` (чистый модуль, покрыт
@@ -869,8 +879,20 @@ HITL-заявки; в тексте и кнопках они не использ�
 **Переключатель вида.** `DevPlanToggle` живёт в шапке рядом с языком и темой,
 пишет выбор в `localStorage` (`mono.dashboard.sim-plan.v1`) и меняет только
 вид — не аккаунт, лимиты, ключи и базу знаний. Старое значение `free` читается
-как `smb`. Компонент доступен и в продакшене: им пользуются на демо, чтобы
-показать все три сегмента на одном аккаунте.
+как `smb`. Пункта «аккаунт» больше нет: он не был отдельным видом, а снимал
+имитацию и показывал реальный сегмент аккаунта. На демо-аккаунте реальный
+сегмент — Enterprise, поэтому пункт выглядел дублем «Enterprise». Теперь, когда
+имитации нет, селект показывает сегмент аккаунта, и подпись всегда совпадает с
+тем, что на экране.
+
+Пункт «Партнёрство» — не четвёртый сегмент: `DashboardTier` остаётся
+`smb | mid | enterprise`, колонка `accounts.dashboard_tier` и миграция 054 не
+меняются, а значение `partner` живёт только в имитации. `dashboard-shell`
+рисует `PartnerPreviewPanel` вместо «Обзора» и скрывает сайдбар: настоящий
+кабинет `/partners/dashboard` — отдельный продукт с собственной сессией
+(`mono_partner`), поэтому демо показывает мок с плашкой и ссылками на вход, а
+не подделывает доступ к чужим начислениям. Компонент доступен и в продакшене:
+им пользуются на демо, чтобы показать все ветки продукта на одном аккаунте.
 
 **Подписи.** Пункт «Projects & Retainers» в сайдбаре сокращён до «Проекты» /
 «Projects»: правило §1 в [RULES.md](RULES.md) ограничивает подпись двумя
