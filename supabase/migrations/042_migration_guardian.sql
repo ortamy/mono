@@ -130,6 +130,11 @@ grant execute on function public.applied_migration_versions() to service_role;
 -- миграция не создаёт, поэтому без записи баннер объявил бы её неприменённой на
 -- проде.
 --
+-- 073_update_pricing_canon — обновление цен SMB в уже применённых промптах и
+-- задачах (данные, а не схема). Новый файл миграции, значит строка в бэкфилле
+-- обязательна по тому же правилу; без неё «Сторож миграций» объявит миграцию
+-- неприменённой на проде.
+--
 -- Пропуск 036 намеренный: файла с таким номером в репозитории нет.
 
 insert into public.applied_migrations (version, name) values
@@ -204,6 +209,7 @@ insert into public.applied_migrations (version, name) values
   ('070', '070_client_aeo_agents'),
   ('071', '071_intelligence_addon_lifecycle'),
   ('072', '072_intelligence_billing'),
+  ('073', '073_update_pricing_canon'),
   ('074', '074_crawler_agent')
 on conflict (version) do nothing;
 
