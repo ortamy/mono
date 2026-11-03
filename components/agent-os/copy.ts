@@ -68,6 +68,8 @@ export interface AgentOsCopy {
       live: string;
       time: string;
       tabs: readonly string[];
+      /** Commercial outcome pill in the terminal header; English in both locales. */
+      savingsBadge: string;
       version: string;
       kernel: {
         label: string;
@@ -195,10 +197,10 @@ const EN: AgentOsCopy = {
 
   hero: {
     badge: 'mono. Agent OS',
-    titleLead: 'The Operating System',
-    titleRest: 'for AI Agents.',
+    titleLead: 'Replace 10 SaaS tools',
+    titleRest: 'with one AI system.',
     subtext:
-      'Stop building disconnected AI apps. Install a centralized OS where specialized agents plan, execute, and wait for your approval.',
+      'Agent OS automates sales, support and routine work. Your people stop being operators and start managing outcomes.',
     primary: { label: 'Deploy your Agent OS →', href: TELEGRAM },
     secondary: 'View Architecture',
     note: 'For founders and CTOs running the company on agents.',
@@ -210,6 +212,7 @@ const EN: AgentOsCopy = {
       live: 'live',
       time: '03:18:42 UTC',
       tabs: ['Kernel', 'Agents', 'Approvals'],
+      savingsBadge: 'Savings: $1,500/mo',
       version: 'v4.2.1',
       kernel: {
         label: 'Kernel',
@@ -332,7 +335,7 @@ const EN: AgentOsCopy = {
   problem: {
     label: 'The SaaS graveyard',
     title: 'The SaaS era is over. The Agent OS era is here.',
-    text: 'Why pay for 10 disconnected SaaS tools where humans do the manual work, when you can run one OS where agents do the work and humans supervise?',
+    text: 'You pay $500+ a month for tools that don’t talk to each other. Agent OS replaces them.',
     before: {
       label: 'Before',
       title: '10 disconnected tools',
@@ -364,30 +367,31 @@ const EN: AgentOsCopy = {
   engagements: {
     label: 'Engagements',
     title: 'How we work.',
-    lead: 'A paid audit, a fixed-scope build, then an operating retainer.',
+    lead: 'A fixed-price pilot, a scoped full implementation, then ongoing support.',
     cards: [
       {
         icon: 'search',
-        phase: '01 / audit',
-        title: 'Discovery & Audit',
-        price: '$10k',
-        text: 'We analyze your workflows and find bottlenecks.',
+        phase: '01 / pilot',
+        title: 'Start',
+        pricePrefix: 'Pilot:',
+        price: '$5,000',
+        text: '1 month, 1 process. Includes audit and implementation.',
       },
       {
         icon: 'wrench',
-        phase: '02 / build',
-        title: 'Implementation',
-        pricePrefix: 'from',
-        price: '$100k',
-        text: 'We build and integrate your Agent OS.',
+        phase: '02 / implementation',
+        title: 'Full system',
+        pricePrefix: 'Implementation:',
+        price: 'from $15,000',
+        text: 'Scaling across all departments.',
       },
       {
         icon: 'activity',
-        phase: '03 / operate',
+        phase: '03 / support',
         title: 'Retainer',
-        price: '$10k+',
-        priceSuffix: '/mo',
-        text: 'Continuous monitoring, improvements and support.',
+        pricePrefix: 'Support:',
+        price: '$3,000/mo',
+        text: 'Monitoring, improvements and support.',
       },
     ],
   },
@@ -409,8 +413,7 @@ const EN: AgentOsCopy = {
 
   stack: {
     label: 'Infrastructure',
-    headline:
-      'Powered by Next.js, Supabase, OpenRouter, and DeepSeek. Fully deterministic. Fully auditable.',
+    headline: 'For your CTOs and developers.',
     items: [
       { name: 'Next.js', role: 'Control plane' },
       { name: 'Supabase', role: 'State and audit store' },
@@ -454,10 +457,10 @@ const RU: AgentOsCopy = {
 
   hero: {
     badge: 'mono. Agent OS',
-    titleLead: 'Операционная система',
-    titleRest: 'для ИИ-агентов.',
+    titleLead: 'Замените 10 SaaS-инструментов',
+    titleRest: 'одной ИИ-системой.',
     subtext:
-      'Хватит собирать разрозненные ИИ-приложения. Установите централизованную ОС, где специализированные агенты планируют, выполняют и ждут вашего подтверждения.',
+      'Agent OS автоматизирует продажи, поддержку и рутину. Ваши сотрудники перестают быть операторами и начинают управлять результатами.',
     primary: { label: 'Развернуть Agent OS →', href: TELEGRAM },
     secondary: 'Смотреть архитектуру',
     note: 'Для основателей и CTO, которые управляют компанией через агентов.',
@@ -469,6 +472,7 @@ const RU: AgentOsCopy = {
       live: 'live',
       time: '03:18:42 UTC',
       tabs: ['Kernel', 'Agents', 'Approvals'],
+      savingsBadge: 'Savings: $1,500/mo',
       version: 'v4.2.1',
       kernel: {
         label: 'Kernel',
@@ -591,7 +595,7 @@ const RU: AgentOsCopy = {
   problem: {
     label: 'Кладбище SaaS',
     title: 'Эпоха SaaS закончилась. Наступила эпоха Agent OS.',
-    text: 'Зачем платить за 10 разрозненных SaaS-инструментов, где люди делают ручную работу, если можно запустить одну ОС, где агенты выполняют работу, а люди контролируют?',
+    text: 'Вы платите $500+ в месяц за инструменты, которые не общаются друг с другом. Agent OS заменяет их.',
     before: {
       label: 'Было',
       title: '10 разрозненных инструментов',
@@ -623,30 +627,31 @@ const RU: AgentOsCopy = {
   engagements: {
     label: 'Форматы работы',
     title: 'Как мы работаем.',
-    lead: 'Платный аудит, сборка с фиксированным объёмом, затем операционный ретейнер.',
+    lead: 'Пилот за фиксированную цену, полное внедрение по объёму, затем поддержка.',
     cards: [
       {
         icon: 'search',
-        phase: '01 / аудит',
-        title: 'Аудит и разведка',
-        price: '$10k',
-        text: 'Анализируем ваши процессы и находим узкие места.',
+        phase: '01 / пилот',
+        title: 'Старт',
+        pricePrefix: 'Пилот:',
+        price: '$5,000',
+        text: '1 месяц, 1 процесс. Включает аудит и внедрение.',
       },
       {
         icon: 'wrench',
-        phase: '02 / сборка',
-        title: 'Внедрение',
-        pricePrefix: 'от',
-        price: '$100k',
-        text: 'Строим и интегрируем вашу Agent OS.',
+        phase: '02 / внедрение',
+        title: 'Полная система',
+        pricePrefix: 'Внедрение:',
+        price: 'от $15,000',
+        text: 'Масштабирование на все отделы.',
       },
       {
         icon: 'activity',
         phase: '03 / поддержка',
         title: 'Ретейнер',
-        price: '$10k+',
-        priceSuffix: '/мес',
-        text: 'Постоянный мониторинг, улучшения и поддержка.',
+        pricePrefix: 'Поддержка:',
+        price: '$3,000/мес',
+        text: 'Мониторинг, улучшения и поддержка.',
       },
     ],
   },
@@ -668,8 +673,7 @@ const RU: AgentOsCopy = {
 
   stack: {
     label: 'Инфраструктура',
-    headline:
-      'Работает на Next.js, Supabase, OpenRouter и DeepSeek. Полностью детерминированно. Полностью аудируемо.',
+    headline: 'Для ваших CTO и разработчиков.',
     items: [
       { name: 'Next.js', role: 'Панель управления' },
       { name: 'Supabase', role: 'Состояние и аудит' },

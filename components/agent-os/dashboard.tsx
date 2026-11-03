@@ -251,9 +251,15 @@ export default function Dashboard({
 
         {/* Terminal */}
         <div className="border-t border-agentos-line bg-agentos-bg px-3 py-2.5 font-mono text-[9px] leading-[1.75] sm:px-4">
-          <div className="flex items-center gap-1.5 text-[8px] uppercase tracking-[0.14em] text-agentos-faint">
-            <TerminalIcon size={10} strokeWidth={1.7} aria-hidden="true" />
-            terminal
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[8px] uppercase tracking-[0.14em] text-agentos-faint">
+              <TerminalIcon size={10} strokeWidth={1.7} aria-hidden="true" />
+              terminal
+            </div>
+            <span className="flex flex-none items-center gap-1 rounded-control border border-agentos-neon-cyan-line bg-agentos-neon-cyan-soft px-1.5 py-0.5 text-[8px] font-medium tracking-[0.04em] text-agentos-neon-cyan">
+              <span className="h-1 w-1 rounded-full bg-agentos-neon-cyan" aria-hidden="true" />
+              {dashboard.savingsBadge}
+            </span>
           </div>
           <div className="mt-1.5 space-y-0.5">
             {dashboard.terminal.lines.map((line) => (

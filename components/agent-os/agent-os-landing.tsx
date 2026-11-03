@@ -13,9 +13,10 @@ import Stack from './stack';
  * Full landing body for /agent-os and /en/agent-os. Kept as one component so
  * the two routes cannot drift in section order; only the dictionary changes.
  *
- * Order: promise → OS model → architecture → problem → engagement → stack →
- * founder/demo → final CTA. The engagement block sits right after the SaaS
- * problem and before the infrastructure proof, so price follows the "why".
+ * Order: promise → OS model → architecture → problem → engagement →
+ * founder/demo → final CTA → stack. The infrastructure proof sits last, right
+ * above the footer: it answers the CTO's question after the business case, not
+ * before it.
  */
 export default function AgentOsLanding({ lang }: { lang: AgentOsLang }) {
   const copy = agentOsCopy(lang);
@@ -27,9 +28,9 @@ export default function AgentOsLanding({ lang }: { lang: AgentOsLang }) {
       <Architecture copy={copy.architecture} />
       <Problem copy={copy.problem} />
       <Engagements copy={copy.engagements} />
-      <Stack copy={copy.stack} />
       <FounderDemo copy={copy.founderDemo} />
       <FinalCta copy={copy.final} />
+      <Stack copy={copy.stack} />
     </>
   );
 }
