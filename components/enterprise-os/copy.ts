@@ -36,6 +36,27 @@ export interface EnterpriseOsPillar {
   metric: string;
 }
 
+/**
+ * Данные корпоративного мокапа в hero. Лежат в словаре, а не в JSX, по тому же
+ * правилу, что и остальные строки страницы: RU ↔ EN не расходятся, а мокап
+ * остаётся «продуктовым скриншотом» с переведёнными подписями.
+ */
+export interface EnterpriseOsVisual {
+  /** Текст для скринридера: весь мокап — один role="img". */
+  sr: string;
+  product: string;
+  plane: string;
+  live: string;
+  time: string;
+  fleet: { label: string; value: string; note: string };
+  security: { label: string; value: string; note: string; checks: readonly string[] };
+  cost: { label: string; value: string; note: string };
+  sla: { label: string; value: string; note: string };
+  queue: { label: string; value: string; note: string };
+  stats: readonly { label: string; value: string }[];
+  caption: string;
+}
+
 export interface EnterpriseOsCopy {
   meta: {
     title: string;
@@ -50,6 +71,7 @@ export interface EnterpriseOsCopy {
     proof: readonly string[];
     note: string;
   };
+  visual: EnterpriseOsVisual;
   pillars: {
     index: string;
     label: string;
@@ -70,7 +92,7 @@ const RU: EnterpriseOsCopy = {
   meta: {
     title: 'Enterprise OS — мульти-агентная операционная система',
     description:
-      'Enterprise OS для компаний от 100 сотрудников: мульти-агентные сети, HITL и безопасность, выделенный SLA. Контур, который выполняет работу, а не изображает её.',
+      'Enterprise OS для компаний от 100 сотрудников: автономная сеть ИИ-агентов, нулевой риск и комплаенс, SLA 99,99%. Меньше операционных расходов — полный контроль.',
   },
 
   hero: {
@@ -78,13 +100,53 @@ const RU: EnterpriseOsCopy = {
     titleLead: 'Операционная система,',
     titleRest: 'а не набор инструментов.',
     subtext:
-      'Мульти-агентная сеть выполняет работу в ваших системах: оркестратор декомпозирует цель, специализированные агенты действуют в рамках выданных прав, а человек подтверждает каждое необратимое действие.',
+      'Разверните автономную сеть ИИ-агентов с гарантией безопасности и SLA уровня Enterprise. Сократите операционные расходы, сохранив полный контроль.',
     cta: {
       label: 'Обсудить проект',
       href: TELEGRAM,
     },
-    proof: ['Для компаний от 100 сотрудников', 'HITL на каждое действие', 'Выделенный SLA'],
+    proof: ['Для компаний от 100 сотрудников', 'Нулевой риск и комплаенс', 'SLA 99,99%'],
     note: 'Платный discovery, фиксированный скоуп. Без бесплатных пилотов.',
+  },
+
+  visual: {
+    sr: 'Мокап панели руководителя Enterprise OS: 142 активных агента, 100% комплаенс, экономия $124 500 в месяц, SLA 99,99% и ноль блокеров в очереди действий.',
+    product: 'Enterprise OS',
+    plane: 'C-SUITE',
+    live: 'live',
+    time: '09:41',
+    fleet: {
+      label: 'Парк агентов',
+      value: '142 активных',
+      note: '6 регионов · 24/7',
+    },
+    security: {
+      label: 'Безопасность и аудит',
+      value: '100% комплаенс',
+      note: 'SOC 2 · SSO · журнал аудита',
+      checks: ['SOC 2 Type II', 'SSO / SCIM', 'append-only audit'],
+    },
+    cost: {
+      label: 'Экономия операционных расходов',
+      value: '$124 500 / мес',
+      note: '+18,4% к прошлому кварталу',
+    },
+    sla: {
+      label: 'SLA',
+      value: '99,99% uptime',
+      note: 'окно реакции 15 мин',
+    },
+    queue: {
+      label: 'Очередь действий',
+      value: '0 блокеров',
+      note: 'все подтверждения в срок',
+    },
+    stats: [
+      { label: 'Регионы', value: '6' },
+      { label: 'Политики', value: '24' },
+      { label: 'Подтверждения', value: '312' },
+    ],
+    caption: 'Панель руководителя: парк агентов, комплаенс, экономия и SLA в одном экране.',
   },
 
   pillars: {
@@ -95,21 +157,21 @@ const RU: EnterpriseOsCopy = {
     cards: [
       {
         icon: 'network',
-        title: 'Мульти-агентные сети',
-        text: 'Оркестратор декомпозирует цель и распределяет работу между специализированными агентами: продажи, финансы, QA и поддержка действуют в одном контуре.',
-        metric: '4 агента · 1 оркестратор',
+        title: 'Масштабирование без найма',
+        text: 'Агентная сеть выполняет объём работы целого отдела: оркестратор декомпозирует цели, специализированные агенты работают в ваших системах 24/7.',
+        metric: 'Работа отдела · 0 найма',
       },
       {
         icon: 'shield',
-        title: 'HITL и безопасность',
-        text: 'Необратимые действия останавливаются на подтверждение человеком: изолированные права, RLS и журнал аудита на каждое решение.',
-        metric: 'Подтверждение на каждую запись',
+        title: 'Нулевой риск и комплаенс',
+        text: 'Все необратимые действия проходят проверку человека, права изолированы, RLS и журнал аудита фиксируют каждое решение.',
+        metric: '100% комплаенс',
       },
       {
         icon: 'sla',
-        title: 'Выделенный SLA',
-        text: 'Персональная команда внедрения, согласованные окна реакции и отчёт об эффекте — а не поддержка «по почте».',
-        metric: 'Команда · окна реакции · отчёт',
+        title: 'Гарантия отказоустойчивости',
+        text: 'SLA уровня Enterprise с фиксированным скоупом, согласованные окна реакции и измеряемый эффект. Никаких неожиданных сбоев.',
+        metric: '99.99% доступность',
       },
     ],
   },
@@ -131,7 +193,7 @@ const EN: EnterpriseOsCopy = {
   meta: {
     title: 'Enterprise OS — multi-agent operating system',
     description:
-      'Enterprise OS for 100+ employee companies: multi-agent networks, HITL & security, and a dedicated SLA. An operating loop that does the work instead of describing it.',
+      'Enterprise OS for 100+ employee companies: an autonomous AI-agent network, zero risk and compliance, 99.99% SLA. Lower operating costs — full control.',
   },
 
   hero: {
@@ -139,13 +201,53 @@ const EN: EnterpriseOsCopy = {
     titleLead: 'An operating system,',
     titleRest: 'not another tool stack.',
     subtext:
-      'A multi-agent network executes inside your systems: the orchestrator decomposes the goal, specialized agents act within scoped permissions, and a human approves every irreversible action.',
+      'Deploy an autonomous AI-agent network with enterprise-grade security and SLA guarantees. Cut operational costs while retaining full control.',
     cta: {
       label: 'Discuss project',
       href: TELEGRAM,
     },
-    proof: ['For 100+ employee companies', 'HITL on every action', 'Dedicated SLA'],
+    proof: ['For 100+ employee companies', 'Zero risk & compliance', '99.99% SLA'],
     note: 'Paid discovery, fixed scope. No free pilots.',
+  },
+
+  visual: {
+    sr: 'Enterprise OS executive dashboard mockup: 142 active agents, 100% compliance, $124,500 monthly savings, 99.99% SLA uptime and zero queue blockers.',
+    product: 'Enterprise OS',
+    plane: 'C-SUITE',
+    live: 'live',
+    time: '09:41',
+    fleet: {
+      label: 'Global Agent Fleet',
+      value: '142 Active',
+      note: '6 regions · 24/7',
+    },
+    security: {
+      label: 'Security & Audit',
+      value: '100% Compliant',
+      note: 'SOC 2 · SSO · audit trail',
+      checks: ['SOC 2 Type II', 'SSO / SCIM', 'append-only audit'],
+    },
+    cost: {
+      label: 'Operational Cost Saved',
+      value: '$124,500 / mo',
+      note: '+18.4% vs last quarter',
+    },
+    sla: {
+      label: 'SLA Status',
+      value: '99.99% Uptime',
+      note: '15 min response window',
+    },
+    queue: {
+      label: 'Action Queue',
+      value: '0 Blockers',
+      note: 'all approvals on time',
+    },
+    stats: [
+      { label: 'Regions', value: '6' },
+      { label: 'Policies', value: '24' },
+      { label: 'Approvals', value: '312' },
+    ],
+    caption: 'One screen for the C-suite: agent fleet, compliance, savings and SLA.',
   },
 
   pillars: {
@@ -156,21 +258,21 @@ const EN: EnterpriseOsCopy = {
     cards: [
       {
         icon: 'network',
-        title: 'Multi-agent networks',
-        text: 'The orchestrator decomposes the goal and routes work across specialized agents: sales, finance, QA and support execute in one loop.',
-        metric: '4 agents · 1 orchestrator',
+        title: 'Scale without hiring',
+        text: 'Agent network delivers an entire department’s volume: orchestrator breaks down goals, specialized agents operate 24/7 in your systems.',
+        metric: 'Department workload · 0 hires',
       },
       {
         icon: 'shield',
-        title: 'HITL & security',
-        text: 'Irreversible actions pause for human approval: scoped permissions, RLS and an audit trail for every decision.',
-        metric: 'Approval on every write',
+        title: 'Zero risk & compliance',
+        text: 'All irreversible actions pass human review: isolated permissions, RLS and audit trail record every decision.',
+        metric: '100% compliance',
       },
       {
         icon: 'sla',
-        title: 'Dedicated SLA',
-        text: 'A named implementation team, agreed response windows and an impact report — not support over email.',
-        metric: 'Team · response windows · report',
+        title: 'Guaranteed uptime',
+        text: 'Enterprise SLA with fixed scope, agreed response windows and measurable impact. No surprise outages.',
+        metric: '99.99% uptime',
       },
     ],
   },
