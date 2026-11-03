@@ -2,19 +2,23 @@
  * Заглушки «В разработке»: продукты, у которых уже есть место в меню, но ещё
  * нет лендинга.
  *
- * Здесь лежат три продукта среднего бизнеса. «Клиентский поток» на /lead-gen
- * из реестра вышел: у него появился настоящий индексируемый лендинг AI Search
- * (AEO) — см. data/lead-gen.ts и components/lead-gen/landing.tsx. A.R.G.U.S.
- * тоже вышел: у него теперь лендинг безопасности ИИ (components/argus/copy.ts).
- * Статус продукта («Бета» / «Скоро») живёт в lib/header-nav.ts, статус
- * страницы — в надзаголовке шаблона.
+ * Здесь лежат два продукта среднего бизнеса (Омниканальный консьерж и Движок
+ * выручки). «Агентная система» из реестра вышла 2026-11-03: продукт получил
+ * собственный лендинг /agent-os и имя Agent OS, а старый адрес
+ * /mid-market/agentic-system стал 301-редиректом (lib/agents-redirects.mjs) и
+ * meta-refresh заглушкой. «Клиентский поток» на /lead-gen вышел раньше: у него
+ * появился настоящий индексируемый лендинг AI Search (AEO) — см.
+ * data/lead-gen.ts и components/lead-gen/landing.tsx. A.R.G.U.S. тоже вышел: у
+ * него теперь лендинг безопасности ИИ (components/argus/copy.ts). Статус
+ * продукта («Бета» / «Скоро») живёт в lib/header-nav.ts, статус страницы — в
+ * надзаголовке шаблона.
  *
  * Зачем отдельный реестр, а не тексты прямо в страницах:
  *
- *  1. Меню ссылается на все три адреса (lib/header-nav.ts), а подвал —
- *     только на «Агентную систему». Страницы рендерит один шаблон
- *     (components/in-development.tsx), названия и описания лежат здесь,
- *     поэтому RU и EN копии не разъезжаются: пара живёт в одной записи.
+ *  1. Меню ссылается на оба оставшихся адреса (lib/header-nav.ts), а подвал —
+ *     ни на один из них: у среднего сегмента там свои строки. Страницы рендерит
+ *     один шаблон (components/in-development.tsx), названия и описания лежат
+ *     здесь, поэтому RU и EN копии не разъезжаются: пара живёт в одной записи.
  *  2. Когда продукт готов, заглушка заменяется настоящим лендингом, а запись
  *     остаётся источником заголовка и описания — менять адрес в трёх местах не
  *     придётся.
@@ -31,7 +35,7 @@
 export type DevPageLang = 'ru' | 'en';
 
 /** Идентификатор продукта: он же ключ поиска в реестре. */
-export type DevPageId = 'agentic-system' | 'customer-ai-team' | 'growth-ai-team';
+export type DevPageId = 'customer-ai-team' | 'growth-ai-team';
 
 /**
  * Колонка меню, которая продаёт продукт. Нужна шаблону для надзаголовка
@@ -57,7 +61,7 @@ export interface DevPage {
 }
 
 /**
- * Три продукта среднего бизнеса, которых ещё нет.
+ * Два продукта среднего бизнеса, которых ещё нет.
  *
  * Порядок записей не важен: меню задаёт порядок колонок, а страницы ищут
  * запись по id. Секция — часть продукта: «Средний бизнес» подписан в
@@ -65,32 +69,16 @@ export interface DevPage {
  */
 export const DEV_PAGES: readonly DevPage[] = [
   {
-    id: 'agentic-system',
-    section: 'mid-market',
-    ru: {
-      title: 'Агентная система',
-      summary:
-        'Собираем из агентов одну операционную систему: продажи, поддержка и внутренние процессы работают в общем контуре с контролем действий и отчётностью.',
-      path: '/mid-market/agentic-system',
-    },
-    en: {
-      title: 'Agentic System',
-      summary:
-        'We combine agents into one operating system: sales, support and internal workflows share a single loop with action control and reporting.',
-      path: '/en/mid-market/agentic-system',
-    },
-  },
-  {
     id: 'customer-ai-team',
     section: 'mid-market',
     ru: {
-      title: 'Customer AI Team',
+      title: 'Омниканальный консьерж',
       summary:
         'Команда агентов на весь клиентский путь: первый ответ, квалификация, бронирование и возврат клиента — без роста штата поддержки.',
       path: '/mid-market/customer-ai-team',
     },
     en: {
-      title: 'Customer AI Team',
+      title: 'Omnichannel Concierge',
       summary:
         'A team of agents across the whole customer journey: first reply, qualification, booking and win-back — without growing the support headcount.',
       path: '/en/mid-market/customer-ai-team',
@@ -100,13 +88,13 @@ export const DEV_PAGES: readonly DevPage[] = [
     id: 'growth-ai-team',
     section: 'mid-market',
     ru: {
-      title: 'Growth AI Team',
+      title: 'Движок выручки',
       summary:
         'Агенты для роста: гипотезы, контент, кампании и аналитика воронки — с ежедневным отчётом о том, что сработало.',
       path: '/mid-market/growth-ai-team',
     },
     en: {
-      title: 'Growth AI Team',
+      title: 'Revenue Engine',
       summary:
         'Growth agents for hypotheses, content, campaigns and funnel analytics — with a daily report on what actually worked.',
       path: '/en/mid-market/growth-ai-team',

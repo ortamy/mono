@@ -125,33 +125,49 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     },
     {
       // «Средний бизнес» — вторая колонка. AI Audience открывает её так же,
-      // как SMB и Enterprise: страница живая, тариф по запросу. Три остальных
-      // продукта пока заглушки «В разработке» (lib/dev-pages.ts →
-      // components/in-development.tsx): ссылки ведут на настоящие страницы
-      // с CTA в /contact, а не в 404, а бейдж «Скоро» говорит об этом ещё
-      // в меню, до клика.
+      // как SMB и Enterprise: страница живая, тариф по запросу.
+      //
+      // 2026-11-03: Agent OS переехал сюда из «Крупного бизнеса». Это не
+      // перестановка ради симметрии, а приведение меню к офферной лестнице:
+      // data/offers.ts давно продаёт Agent OS как средний уровень за $5,000, а
+      // таб в шапке подписан «Средний бизнес» (headerCopy.agentOsBadge). Меню
+      // было единственным местом, где продукт числился Enterprise-оффером.
+      //
+      // Бывшая заглушка «Агентная система» (/mid-market/agentic-system) снята:
+      // её 301-редирект на /agent-os объявлен в lib/agents-redirects.mjs, а
+      // сама страница осталась meta-refresh заглушкой для статического экспорта
+      // (GitHub Pages не умеет redirects). «Бета» у Agent OS — прежний статус:
+      // продаётся, но позиционирование ещё уточняется.
+      //
+      // Два оставшихся продукта — по-прежнему заглушки «В разработке»
+      // (lib/dev-pages.ts → components/in-development.tsx): ссылки ведут на
+      // настоящие страницы с CTA в /contact, а не в 404, а бейдж «Скоро»
+      // говорит об этом ещё в меню, до клика.
       title: 'Средний бизнес',
       links: [
         { label: 'AI Audience', href: '/ai-audience' },
-        { label: 'Агентная система', href: '/mid-market/agentic-system', badge: 'Скоро' },
-        { label: 'Customer AI Team', href: '/mid-market/customer-ai-team', badge: 'Скоро' },
-        { label: 'Growth AI Team', href: '/mid-market/growth-ai-team', badge: 'Скоро' },
+        { label: 'Agent OS', href: '/agent-os', badge: 'Бета' },
+        { label: 'Омниканальный консьерж', href: '/mid-market/customer-ai-team', badge: 'Скоро' },
+        { label: 'Движок выручки', href: '/mid-market/growth-ai-team', badge: 'Скоро' },
       ],
     },
     {
       // «Крупный бизнес» — третья колонка. AI Audience открывает и её: здесь
-      // он продаётся как Enterprise-план по запросу. Agent OS остаётся
-      // флагманом (у него ещё и отдельный таб в шапке) и помечен «Бета»;
-      // Custom Architecture — high-ticket лендинг /enterprise, тоже «Бета»:
-      // продукт продаётся, но позиционирование ещё уточняется. A.R.G.U.S. —
-      // лендинг безопасности ИИ /enterprise/argus: оффер новый, поэтому «Бета».
-      // data/offers.ts пока называет
-      // Agent OS средним уровнем за $5,000: это расхождение осознанное, прайс
-      // и лендинги не трогаем — офферную лестницу чиним отдельно.
+      // он продаётся как Enterprise-план по запросу.
+      //
+      // 2026-11-03: «Agent OS» в этой колонке заменён на «Enterprise OS»
+      // (/enterprise-os) — отдельный лендинг крупного сегмента с тремя
+      // опорами: мульти-агентные сети, HITL и безопасность, выделенный SLA.
+      // Agent OS больше не дублируется: он стоит в «Среднем бизнесе» и
+      // сохраняет отдельный таб в шапке (components/site-header.tsx).
+      //
+      // Custom Architecture — high-ticket лендинг /enterprise, «Бета»: продукт
+      // продаётся, но позиционирование ещё уточняется. A.R.G.U.S. — лендинг
+      // безопасности ИИ /enterprise/argus: оффер новый, поэтому тоже «Бета».
       title: 'Крупный бизнес',
       links: [
         { label: 'AI Audience', href: '/ai-audience' },
-        { label: 'Agent OS', href: '/agent-os', badge: 'Бета' },
+        { label: 'Enterprise OS', href: '/enterprise-os', badge: 'Бета' },
         { label: 'Custom Architecture', href: '/enterprise', badge: 'Бета' },
         { label: 'A.R.G.U.S.', href: '/enterprise/argus', badge: 'Бета' },
       ],
@@ -206,28 +222,40 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     },
     {
       // Mid-market column. AI Audience leads it, like the other size columns:
-      // the page is live, the plan is scoped on request. The three products
-      // below are placeholders for now (lib/dev-pages.ts): every href opens a
-      // real "in development" page with a contact CTA instead of a 404, and the
-      // "Coming soon" badge says so before the click.
+      // the page is live, the plan is scoped on request.
+      //
+      // 2026-11-03: Agent OS moved here from Enterprise. The menu was the last
+      // place that sold it as an enterprise offer, while data/offers.ts prices
+      // it as the mid-market tier and the header tab is badged "Mid-market".
+      // The retired "Agentic System" placeholder now 301s to /agent-os
+      // (lib/agents-redirects.mjs) and stays only as a meta-refresh stub for
+      // the static export. "Beta" is the status it already carried.
+      //
+      // The two remaining products are still placeholders (lib/dev-pages.ts):
+      // every href opens a real "in development" page with a contact CTA
+      // instead of a 404, and the "Coming soon" badge says so before the click.
       title: 'Mid-market',
       links: [
         { label: 'AI Audience', href: '/en/ai-audience' },
-        { label: 'Agentic System', href: '/en/mid-market/agentic-system', badge: 'Coming soon' },
-        { label: 'Customer AI Team', href: '/en/mid-market/customer-ai-team', badge: 'Coming soon' },
-        { label: 'Growth AI Team', href: '/en/mid-market/growth-ai-team', badge: 'Coming soon' },
+        { label: 'Agent OS', href: '/en/agent-os', badge: 'Beta' },
+        { label: 'Omnichannel Concierge', href: '/en/mid-market/customer-ai-team', badge: 'Coming soon' },
+        { label: 'Revenue Engine', href: '/en/mid-market/growth-ai-team', badge: 'Coming soon' },
       ],
     },
     {
       // Enterprise: AI Audience leads the column and sells the enterprise plan
-      // on request. Agent OS stays the flagship (and keeps its own header tab),
-      // Custom Architecture is the EN twin of /enterprise; both are "Beta" —
-      // they sell, but their positioning is still being settled. A.R.G.U.S. is
-      // the /en/enterprise/argus security landing; the offer is new, so "Beta".
+      // on request. 2026-11-03: "Agent OS" was replaced by "Enterprise OS"
+      // (/enterprise-os) — the large-segment landing built on three pillars:
+      // multi-agent networks, HITL & security, dedicated SLA. Agent OS is no
+      // longer duplicated here; it sits in Mid-market and keeps its own header
+      // tab. Custom Architecture is the /en/enterprise twin; it and Enterprise
+      // OS are "Beta" — they sell, but positioning is still being settled.
+      // A.R.G.U.S. is the /en/enterprise/argus security landing; the offer is
+      // new, so "Beta".
       title: 'Enterprise',
       links: [
         { label: 'AI Audience', href: '/en/ai-audience' },
-        { label: 'Agent OS', href: '/en/agent-os', badge: 'Beta' },
+        { label: 'Enterprise OS', href: '/en/enterprise-os', badge: 'Beta' },
         { label: 'Custom Architecture', href: '/en/enterprise', badge: 'Beta' },
         { label: 'A.R.G.U.S.', href: '/en/enterprise/argus', badge: 'Beta' },
       ],

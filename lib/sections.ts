@@ -77,6 +77,13 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // «самый длинный совпавший префикс» выбирает эти строки вместо /enterprise.
   ['/en/enterprise/argus', { label: 'argus', tone: 'light' }],
   ['/enterprise/argus', { label: 'argus', tone: 'light' }],
+  // /enterprise-os — лендинг крупного сегмента: мульти-агентные сети, HITL и
+  // безопасность, выделенный SLA. Отдельная строка, а не вложенность под
+  // /enterprise: это самостоятельный продукт, а не страница Custom
+  // Architecture. Пара RU ↔ EN подписана одинаково, иначе на /en/enterprise-os
+  // в логотипе пропадал бы раздел и страница выглядела бы «чужой».
+  ['/en/enterprise-os', { label: 'enterprise-os', tone: 'light' }],
+  ['/enterprise-os', { label: 'enterprise-os', tone: 'light' }],
   // Заглушки среднего бизнеса: три страницы «В разработке» из
   // lib/dev-pages.ts. Подпись — «mid-market», а не название продукта: продукта
   // ещё нет, а раздел уже есть. EN-двойники подписаны так же, как у остальных

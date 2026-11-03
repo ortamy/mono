@@ -6,7 +6,7 @@ import { devPage } from '@/lib/dev-pages';
 import { buildMetadata } from '@/lib/meta';
 
 /**
- * Customer AI Team — the mid-market placeholder, EN twin of
+ * Omnichannel Concierge — the mid-market placeholder, EN twin of
  * app/mid-market/customer-ai-team.
  *
  * One shared template keeps the RU and EN pages in sync: the title, summary

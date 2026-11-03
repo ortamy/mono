@@ -46,20 +46,28 @@ const EN_PAGES = [
   // Agent Marketplace — smoke-test лендинг со листом ожидания: пара к
   // /marketplace, noindex до запуска каталога (см. app/sitemap.ts).
   'app/en/marketplace/page.tsx',
-  // /en/mid-market/* — заглушки «В разработке» (lib/dev-pages.ts): полноценные
-  // EN-страницы с шапкой, подвалом и hreflang, но noindex, пока не станут
-  // настоящими лендингами. Русские двойники — app/mid-market/*, их
-  // существование и noindex сторожит tests/site-header.test.mts.
+  // /en/mid-market/customer-ai-team и /en/mid-market/growth-ai-team — заглушки
+  // «В разработке» (lib/dev-pages.ts): полноценные EN-страницы с шапкой,
+  // подвалом и hreflang, но noindex, пока не станут настоящими лендингами.
+  // Бывший /en/mid-market/agentic-system сюда больше не входит: продукт стал
+  // Agent OS (/en/agent-os), а старый адрес — meta-refresh заглушка на него
+  // (как /en/system на /en/solutions), поэтому общей шапки и buildMetadata у
+  // него нет намеренно. Русские двойники — app/mid-market/*, их существование и
+  // noindex сторожит tests/site-header.test.mts.
   // A.R.G.U.S. — индексируемый лендинг безопасности ИИ, пара к
   // app/enterprise/argus; его метаданные и sitemap проверяет tests/argus.test.mts.
   // /en/lead-gen — AI Search (AEO), бывший Lead Gen System: настоящий
   // индексируемый продуктовый лендинг, страница индексируется и входит в
   // app/sitemap.ts. Русский двойник — app/lead-gen/page.tsx.
   'app/en/lead-gen/page.tsx',
-  'app/en/mid-market/agentic-system/page.tsx',
   'app/en/mid-market/customer-ai-team/page.tsx',
   'app/en/mid-market/growth-ai-team/page.tsx',
   'app/en/enterprise/argus/page.tsx',
+  // /en/enterprise-os — EN-двойник нового лендинга крупного сегмента
+  // (мульти-агентные сети, HITL и безопасность, выделенный SLA). Пара
+  // app/enterprise-os ↔ app/en/enterprise-os, поэтому страница объявляет
+  // hreflang и входит в sitemap.
+  'app/en/enterprise-os/page.tsx',
   // /en/solutions — EN-хаб решений. Заменил /en/system: старая страница теперь
   // noindex-заглушка на /en/solutions/ и в контракт английских страниц не входит.
   'app/en/solutions/page.tsx',
@@ -282,6 +290,8 @@ for (const [ruPath, enPath] of [
   ['/agentic', '/en/agentic'],
   ['/agent-os', '/en/agent-os'],
   ['/enterprise', '/en/enterprise'],
+  // Enterprise OS: RU-канонический лендинг крупного сегмента и его EN-двойник.
+  ['/enterprise-os', '/en/enterprise-os'],
   // A.R.G.U.S.: RU-канонический лендинг безопасности ИИ и его EN-двойник.
   ['/enterprise/argus', '/en/enterprise/argus'],
   // Хаб решений: /solutions ↔ /en/solutions (бывшая пара /system ↔ /en/system).

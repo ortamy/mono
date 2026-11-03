@@ -1,9 +1,13 @@
 // Редиректы локали агентов: /ru/agents → /agents.
 // /en больше НЕ редиректится: это самостоятельная английская главная
 // (app/en/page.tsx), поэтому старые правила /en → /en/agents удалены.
+//
+// Плюс снятая заглушка среднего бизнеса: /mid-market/agentic-system → /agent-os
+// (2026-11-03). Проверяем и сами правила, и то, что next.config их подключает:
+// забытый import — единственный способ, которым 301 может «исчезнуть» незаметно.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { agentsRedirects } from '../lib/agents-redirects.mjs';
+import { agentsRedirects, midMarketAgenticRedirects } from '../lib/agents-redirects.mjs';
 
 let pass = 0;
 let fail = 0;
@@ -62,6 +66,37 @@ try {
   check(
     'next.config does not import TypeScript',
     !/from ['"][^'"]+\.ts['"]/.test(configSrc),
+  );
+
+  /* -------------- снятая заглушка среднего бизнеса → Agent OS ------------- */
+
+  // 2026-11-03: «Агентная система» перестала быть отдельным продуктом, меню
+  // ведёт на /agent-os, а старый адрес отдаёт 301. Обе формы пути (со слэшем и
+  // без) обязательны: при trailingSlash: true source без слэша не матчит
+  // канонический URL. EN-двойник ведёт на свой лендинг, а не на русский.
+  const retired = midMarketAgenticRedirects();
+  const retiredBySource = new Map(retired.map((r) => [r.source, r]));
+  const expectRetired = (source: string, destination: string) => {
+    const rule = retiredBySource.get(source);
+    check(`${source} exists`, Boolean(rule));
+    if (!rule) return;
+    check(`${source} → ${destination}`, rule.destination === destination, String(rule.destination));
+    const status = rule.statusCode ?? (rule.permanent ? 308 : 307);
+    check(`${source} is 301`, status === 301, String(status));
+  };
+  expectRetired('/mid-market/agentic-system', '/agent-os/');
+  expectRetired('/mid-market/agentic-system/', '/agent-os/');
+  expectRetired('/en/mid-market/agentic-system', '/en/agent-os/');
+  expectRetired('/en/mid-market/agentic-system/', '/en/agent-os/');
+  check(
+    'next.config wires midMarketAgenticRedirects',
+    configSrc.includes('midMarketAgenticRedirects'),
+  );
+  check(
+    'EN placeholder never redirects to the RU landing',
+    !retired.some(
+      (r) => String(r.source).startsWith('/en/') && !String(r.destination).startsWith('/en/'),
+    ),
   );
 
   const proxySrc = readFileSync(new URL('../proxy.ts', import.meta.url), 'utf8');

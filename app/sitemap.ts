@@ -81,6 +81,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // /enterprise, EN-копия на /en/enterprise. Обе объявляют друг друга через
     // hreflang, иначе английская версия конкурировала бы с русской как дубль.
     { ru: '/enterprise', en: '/en/enterprise', changeFrequency: 'monthly', priority: 0.9 },
+    // /enterprise-os — лендинг крупного сегмента (мульти-агентные сети, HITL и
+    // безопасность, выделенный SLA). Пара RU ↔ EN, поэтому наследует hreflang
+    // из этой таблицы: иначе английская копия выпала бы из пар и конкурировала
+    // с русской как дубль. /agent-os при этом остаётся отдельной парой — это
+    // средний сегмент, а не дубль Enterprise OS.
+    { ru: '/enterprise-os', en: '/en/enterprise-os', changeFrequency: 'monthly', priority: 0.9 },
     // A.R.G.U.S. — лендинг безопасности ИИ внутри /enterprise: платный оффер,
     // поэтому пара индексируется вместе с enterprise-страницами.
     { ru: '/enterprise/argus', en: '/en/enterprise/argus', changeFrequency: 'monthly', priority: 0.8 },

@@ -37,7 +37,18 @@ try {
   check('langFromPathname /enterprise/ → ru', langFromPathname('/enterprise/') === 'ru');
   check('langFromPathname /enterprise/security/ → ru', langFromPathname('/enterprise/security/') === 'ru');
   check('langFromPathname /en/enterprise → en', langFromPathname('/en/enterprise') === 'en');
+  check('langFromPathname /enterprise-os → ru', langFromPathname('/enterprise-os') === 'ru');
+  check('langFromPathname /enterprise-os/ → ru', langFromPathname('/enterprise-os/') === 'ru');
+  check('langFromPathname /en/enterprise-os → en', langFromPathname('/en/enterprise-os') === 'en');
   check('switch /enterprise/ EN → /en/enterprise/', switchLocalePath('/enterprise/', 'en') === '/en/enterprise/');
+  check(
+    'switch /enterprise-os/ EN → /en/enterprise-os/',
+    switchLocalePath('/enterprise-os/', 'en') === '/en/enterprise-os/',
+  );
+  check(
+    'switch /en/enterprise-os/ RU → /enterprise-os/',
+    switchLocalePath('/en/enterprise-os/', 'ru') === '/enterprise-os/',
+  );
   check(
     'switch /en/enterprise/ RU → /enterprise/',
     switchLocalePath('/en/enterprise/', 'ru') === '/enterprise/',
@@ -112,6 +123,10 @@ try {
     ['/agent-os', '/en/agent-os/'],
     ['/enterprise/', '/en/enterprise/'],
     ['/enterprise', '/en/enterprise/'],
+    // Enterprise OS — лендинг крупного сегмента: пара RU ↔ EN, как /agent-os.
+    // Без этой строки переключатель уводил бы с /enterprise-os/ на заглушку.
+    ['/enterprise-os/', '/en/enterprise-os/'],
+    ['/enterprise-os', '/en/enterprise-os/'],
     // Заглушки «В разработке» (lib/dev-pages.ts): у каждой пары есть EN-двойник,
     // поэтому переключатель остаётся на той же странице, а не уводит на
     // /en/under-construction/.

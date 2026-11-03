@@ -121,11 +121,19 @@ const nextConfig = {
         },
         async redirects() {
           // Один импорт на все постоянные редиректы: агенты, снятые направления
-          // и объединённые лендинги (/system, /product → /solutions). Файл .mjs,
-          // потому что Node в CI не грузит TypeScript из конфига.
-          const { agentsRedirects, solutionsRedirects } = await import('./lib/agents-redirects.mjs');
+          // и объединённые лендинги (/system, /product → /solutions), а также
+          // снятая заглушка /mid-market/agentic-system → /agent-os.
+          // Файл .mjs, потому что Node в CI не грузит TypeScript из конфига.
+          const { agentsRedirects, midMarketAgenticRedirects, solutionsRedirects } = await import(
+            './lib/agents-redirects.mjs'
+          );
           return [
             ...agentsRedirects(),
+            // /mid-market/agentic-system — бывший пункт «Агентная система»
+            // среднего бизнеса. Страница-плашка снята, продукт продаётся как
+            // Agent OS в колонке «Средний бизнес», поэтому старый адрес отдаёт
+            // 301 на живой лендинг (EN-двойник — на /en/agent-os/).
+            ...midMarketAgenticRedirects(),
             // Лендинги, слитые в хаб решений: /system, /en/system и /product
             // отдают 301 на /solutions (EN — на /en/solutions). Статический
             // экспорт этот блок не соберёт, поэтому там работают заглушки

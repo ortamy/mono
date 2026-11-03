@@ -87,6 +87,10 @@ const PAGES = [
   // мокап консоли в hero (проверяется ниже), а не обёртка страницы.
   'app/agent-os/page.tsx',
   'app/en/agent-os/page.tsx',
+  // Enterprise OS — лендинг крупного сегмента: следует общему переключателю
+  // темы, как /agent-os и /enterprise, и не включает свой скоуп.
+  'app/enterprise-os/page.tsx',
+  'app/en/enterprise-os/page.tsx',
   'components/auth/auth-screen.tsx',
   'components/docs/DocsBrowser.tsx',
   'components/design/design-shell.tsx',

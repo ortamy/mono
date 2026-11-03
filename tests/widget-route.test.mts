@@ -51,6 +51,12 @@ for (const path of [
   '/enterprise/security',
   '/en/enterprise',
   '/en/enterprise/',
+  // Enterprise OS — отдельный лендинг крупного сегмента с единственным CTA в
+  // Telegram: плавающий консьерж студии конкурирует за клик, как на /enterprise.
+  '/enterprise-os',
+  '/enterprise-os/',
+  '/en/enterprise-os',
+  '/en/enterprise-os/',
 ]) {
   check(`${path} is excluded`, isWidgetRouteExcluded(path), JSON.stringify(resolveWidgetRoute(path)));
   check(`${path} resolves to no widget`, keyOf(path) === null);

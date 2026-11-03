@@ -35,6 +35,12 @@ check(
   'agent os follows the site theme',
   sectionMeta('/agent-os').tone === 'light' && sectionMeta('/en/agent-os').tone === 'light',
 );
+check(
+  'enterprise os is its own light section',
+  sectionMeta('/enterprise-os').label === 'enterprise-os' &&
+    sectionMeta('/en/enterprise-os').label === 'enterprise-os' &&
+    sectionMeta('/enterprise-os').tone === 'light',
+);
 check('trailing slash is ignored', normalizePath('/agents/') === '/agents');
 check('nested route inherits section', sectionMeta('/agents/work/support-furniture/').label === 'agents');
 check('en agents is the same section', sectionMeta('/en/agents/').label === 'agents');
@@ -96,6 +102,9 @@ const EN_SECTIONS: Array<[string, string, string]> = [
   // EN-двойники заглушек «В разработке»: подпись та же, что у RU-страниц.
   ['/en/mid-market/agentic-system', 'mid-market', 'light'],
   ['/en/enterprise/argus', 'argus', 'light'],
+  // Enterprise OS — новая пара RU ↔ EN: подпись раздела одинаковая, иначе на
+  // английской копии в логотипе пропадал бы раздел.
+  ['/en/enterprise-os', 'enterprise-os', 'light'],
   ['/en/lead-gen', 'lead-gen', 'light'],
   // AI Audience: EN-двойник подписан так же, как RU-оригинал.
   ['/en/ai-audience', 'ai-audience', 'light'],
@@ -151,16 +160,32 @@ check(
   ru[0].links.map((l) => l.href).join(),
 );
 check(
-  'mid-market column leads with AI Audience then the three in-development products',
+  'mid-market column sells Agent OS then the two in-development products',
   ru[1].links.map((l) => l.href).join() ===
-    '/ai-audience,/mid-market/agentic-system,/mid-market/customer-ai-team,/mid-market/growth-ai-team',
+    '/ai-audience,/agent-os,/mid-market/customer-ai-team,/mid-market/growth-ai-team',
   ru[1].links.map((l) => l.href).join(),
 );
+// 2026-11-03: Agent OS переехал в «Средний бизнес» — так меню совпадает с
+// офферной лестницей (data/offers.ts) и с бейджем таба в шапке
+// («Средний бизнес»). Бывший пункт «Агентная система» снят, а не переименован
+// на месте: его адрес ушёл в 301, поэтому проверяем и подпись, и href.
 check(
-  'enterprise column leads with AI Audience then the three enterprise products',
+  'mid-market labels Agent OS, not the retired Agentic System',
+  ru[1].links.some((l) => l.label === 'Agent OS' && l.href === '/agent-os') &&
+    !ru[1].links.some((l) => l.label === 'Агентная система'),
+);
+check(
+  'enterprise column leads with AI Audience then Enterprise OS and custom architecture',
   ru[2].links.map((l) => l.href).join() ===
-    '/ai-audience,/agent-os,/enterprise,/enterprise/argus',
+    '/ai-audience,/enterprise-os,/enterprise,/enterprise/argus',
   ru[2].links.map((l) => l.href).join(),
+);
+// Agent OS больше не дублируется в двух колонках: крупный сегмент продаёт
+// Enterprise OS, средний — Agent OS.
+check(
+  'enterprise labels Enterprise OS and does not duplicate Agent OS',
+  ru[2].links.some((l) => l.label === 'Enterprise OS' && l.href === '/enterprise-os') &&
+    !ru[2].links.some((l) => l.href === '/agent-os'),
 );
 // Статус — единственный смысл бейджа; отсутствие бейджа значит «готово».
 // Матрица фиксирует его по строкам, чтобы «Скоро» случайно не переехало на
@@ -173,8 +198,8 @@ check(
   ru[0].links.map(rowStatus).join('|'),
 );
 check(
-  'mid-market statuses: AI Audience live, placeholders are coming soon',
-  ru[1].links.map(rowStatus).join('|') === 'ready|Скоро|Скоро|Скоро',
+  'mid-market statuses: Agent OS is Beta, placeholders are coming soon',
+  ru[1].links.map(rowStatus).join('|') === 'ready|Бета|Скоро|Скоро',
   ru[1].links.map(rowStatus).join('|'),
 );
 check(
@@ -270,16 +295,22 @@ check(
   en[0].links.map((l) => l.href).join(),
 );
 check(
-  'EN mid-market column leads with AI Audience then the three EN placeholders',
+  'EN mid-market column sells Agent OS then the two EN placeholders',
   en[1].links.map((l) => l.href).join() ===
-    '/en/ai-audience,/en/mid-market/agentic-system,/en/mid-market/customer-ai-team,/en/mid-market/growth-ai-team',
+    '/en/ai-audience,/en/agent-os,/en/mid-market/customer-ai-team,/en/mid-market/growth-ai-team',
   en[1].links.map((l) => l.href).join(),
 );
 check(
-  'EN enterprise column leads with AI Audience then the three enterprise products',
+  'EN enterprise column leads with AI Audience then Enterprise OS and custom architecture',
   en[2].links.map((l) => l.href).join() ===
-    '/en/ai-audience,/en/agent-os,/en/enterprise,/en/enterprise/argus',
+    '/en/ai-audience,/en/enterprise-os,/en/enterprise,/en/enterprise/argus',
   en[2].links.map((l) => l.href).join(),
+);
+check(
+  'EN columns sell Agent OS and Enterprise OS by name',
+  en[1].links.some((l) => l.label === 'Agent OS' && l.href === '/en/agent-os') &&
+    en[2].links.some((l) => l.label === 'Enterprise OS' && l.href === '/en/enterprise-os') &&
+    !en[2].links.some((l) => l.href === '/en/agent-os'),
 );
 check(
   'EN SMB statuses: Beta on voice, waitlist on Marketplace, AI Search ready',
@@ -287,8 +318,8 @@ check(
   en[0].links.map(rowStatus).join('|'),
 );
 check(
-  'EN mid-market statuses: AI Audience live, placeholders are coming soon',
-  en[1].links.map(rowStatus).join('|') === 'ready|Coming soon|Coming soon|Coming soon',
+  'EN mid-market statuses: Agent OS is Beta, placeholders are coming soon',
+  en[1].links.map(rowStatus).join('|') === 'ready|Beta|Coming soon|Coming soon',
   en[1].links.map(rowStatus).join('|'),
 );
 check(
@@ -335,7 +366,7 @@ check(
 );
 check(
   'EN menu links the EN product pages',
-  ['/en/concierge', '/en/agents', '/en/voice', '/en/enterprise', '/en/agent-os', '/en/ai-audience', '/en/marketplace'].every(
+  ['/en/concierge', '/en/agents', '/en/voice', '/en/enterprise', '/en/enterprise-os', '/en/agent-os', '/en/ai-audience', '/en/marketplace'].every(
     (href) => enLinks.some((l) => l.href === href),
   ),
 );
@@ -382,8 +413,9 @@ check('every menu href opens a page', unresolved.length === 0, unresolved.join('
 
 /* ------------------- заглушки «В разработке» (lib/dev-pages) -------------- */
 
-// Реестр — единственный источник текстов новых страниц; меню и подвал обязаны
+// Реестр — единственный источник текстов новых страниц; меню обязано
 // ссылаться ровно на его адреса, иначе пункт уводил бы на несуществующий файл.
+// Подвал на плашки не ссылается: у среднего сегмента там свои строки.
 const devHrefs = DEV_PAGES.flatMap((page) => [page.ru.path, page.en.path]);
 check(
   'menu links every in-development page',
@@ -409,6 +441,29 @@ for (const page of DEV_PAGES) {
     );
     check(`${copy.path} stays out of the sitemap`, !sitemapSrc.includes(`'${copy.path}'`));
   }
+}
+// 2026-11-03: «Агентная система» вышла из реестра — продукт стал Agent OS
+// (/agent-os), а старый адрес отдаёт 301 (lib/agents-redirects.mjs).
+// Файл при этом не удалён: на статическом экспорте redirects() не собирается,
+// и без meta-refresh заглушки GitHub Pages отдавал бы 404. Проверяем ровно это.
+const RETIRED_PLACEHOLDERS: Array<[string, string]> = [
+  ['app/mid-market/agentic-system/page.tsx', '/agent-os/'],
+  ['app/en/mid-market/agentic-system/page.tsx', '/en/agent-os/'],
+];
+check(
+  'the retired Agentic System is out of the in-development registry',
+  !DEV_PAGES.some((page) => page.ru.path === '/mid-market/agentic-system'),
+);
+for (const [file, target] of RETIRED_PLACEHOLDERS) {
+  const src = read(file);
+  check(
+    `${file} is a meta-refresh redirect stub`,
+    src.includes('httpEquiv="refresh"') && src.includes(`content="0;url=${target}"`),
+  );
+  check(
+    `${file} stays noindex`,
+    src.includes('index: false') && src.includes('follow: false'),
+  );
 }
 // CTA заглушки обязан вести в форму, а не в Telegram шапки: на странице без
 // лендинга нужна заявка с контекстом «какой продукт интересует».
@@ -738,11 +793,18 @@ check(
     '/concierge',
     '/voice',
     '/lead-gen',
-    '/mid-market/agentic-system',
     '/agent-os',
+    '/enterprise-os',
     '/enterprise',
     '/marketplace',
   ].every((href) => footerSrc.includes(`href: '${href}'`)),
+);
+// Снятая заглушка не должна вернуться в подвал: продукт теперь Agent OS, и
+// ссылка на /mid-market/agentic-system уводила бы через 301 на соседнюю строку.
+check(
+  'footer no longer links the retired Agentic System placeholder',
+  !footerSrc.includes("'/mid-market/agentic-system'") &&
+    !footerSrc.includes("'/en/mid-market/agentic-system'"),
 );
 check(
   'footer keeps EN twins of the product links',
@@ -750,8 +812,8 @@ check(
     '/en/concierge',
     '/en/voice',
     '/en/lead-gen',
-    '/en/mid-market/agentic-system',
     '/en/agent-os',
+    '/en/enterprise-os',
     '/en/enterprise',
     '/en/ai-audience',
     '/en/marketplace',
@@ -933,10 +995,15 @@ const PUBLIC_PAGES = [
   // /lead-gen — AI-поиск (AEO): настоящий индексируемый лендинг, а не заглушка,
   // но общий хром у него тот же, поэтому файл остаётся в контракте.
   'app/lead-gen/page.tsx',
-  'app/mid-market/agentic-system/page.tsx',
+  // /mid-market/agentic-system снят 2026-11-03: продукт стал Agent OS, а адрес —
+  // meta-refresh заглушкой на /agent-os (как /product и /system), поэтому общей
+  // шапки у него нет намеренно. Наличие заглушки сторожит блок выше.
   'app/mid-market/customer-ai-team/page.tsx',
   'app/mid-market/growth-ai-team/page.tsx',
   'app/enterprise/argus/page.tsx',
+  // /enterprise-os — лендинг крупного сегмента (мульти-агентные сети, HITL и
+  // безопасность, выделенный SLA). Рендерит общую шапку и подвал, как /agent-os.
+  'app/enterprise-os/page.tsx',
   'components/auth/auth-screen.tsx',
   'components/docs/DocsBrowser.tsx',
   'components/design/design-shell.tsx',
@@ -962,10 +1029,13 @@ const PUBLIC_PAGES = [
   // EN-двойники заглушек «В разработке»: у /en нет общего layout, поэтому
   // каждая страница рендерит шапку и подвал сама.
   'app/en/lead-gen/page.tsx',
-  'app/en/mid-market/agentic-system/page.tsx',
+  // EN-двойник снятой заглушки — тоже meta-refresh на /en/agent-os и без общей
+  // шапки; его контракт сторожит блок «заглушки „В разработке“» выше.
   'app/en/mid-market/customer-ai-team/page.tsx',
   'app/en/mid-market/growth-ai-team/page.tsx',
   'app/en/enterprise/argus/page.tsx',
+  // EN-двойник Enterprise OS: у /en нет общего layout, шапку рендерит страница.
+  'app/en/enterprise-os/page.tsx',
   // Грузинским страницам шапку даёт layout, а не каждая страница.
   'app/ka/layout.tsx',
 ];

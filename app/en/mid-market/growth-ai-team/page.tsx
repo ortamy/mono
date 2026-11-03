@@ -6,7 +6,7 @@ import { devPage } from '@/lib/dev-pages';
 import { buildMetadata } from '@/lib/meta';
 
 /**
- * Growth AI Team — the mid-market placeholder, EN twin of
+ * Revenue Engine — the mid-market placeholder, EN twin of
  * app/mid-market/growth-ai-team.
  *
  * The EN menu links only /en/* pages, so this file has to exist or the column

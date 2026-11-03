@@ -69,8 +69,13 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'AI Консьерж', href: '/concierge' },
         { label: 'Голосовой AI', href: '/voice' },
         { label: 'AI-поиск', href: '/lead-gen' },
-        { label: 'Агентная система', href: '/mid-market/agentic-system' },
         { label: 'Agent OS', href: '/agent-os' },
+        // Enterprise OS — крупный сегмент (мульти-агентные сети, HITL и
+        // безопасность, выделенный SLA). Стоит после Agent OS, потому что
+        // повторяет офферную лестницу: средний уровень → крупный. Прежняя
+        // строка «Агентная система» (/mid-market/agentic-system) снята вместе с
+        // пунктом меню: продукт стал Agent OS, а старый адрес отдаёт 301.
+        { label: 'Enterprise OS', href: '/enterprise-os' },
         { label: 'Custom Architecture', href: '/enterprise' },
         { label: 'AI Audience', href: '/ai-audience' },
         { label: 'Маркетплейс', href: '/marketplace' },
@@ -124,8 +129,12 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'AI concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice' },
         { label: 'AI Search', href: '/en/lead-gen' },
-        { label: 'Agentic System', href: '/en/mid-market/agentic-system' },
         { label: 'Agent OS', href: '/en/agent-os' },
+        // Enterprise OS — the large segment (multi-agent networks, HITL &
+        // security, dedicated SLA). Mirrors the RU order and the offer ladder.
+        // The retired "Agentic System" row is gone: that product is Agent OS
+        // now, and the old URL 301s to /agent-os.
+        { label: 'Enterprise OS', href: '/en/enterprise-os' },
         { label: 'Custom Architecture', href: '/en/enterprise' },
         { label: 'AI Audience', href: '/en/ai-audience' },
         { label: 'Marketplace', href: '/en/marketplace' },

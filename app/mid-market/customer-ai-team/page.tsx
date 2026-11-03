@@ -6,7 +6,7 @@ import { devPage } from '@/lib/dev-pages';
 import { buildMetadata } from '@/lib/meta';
 
 /**
- * «Customer AI Team» — заглушка среднего бизнеса.
+ * «Омниканальный консьерж» — заглушка среднего бизнеса.
  *
  * Пункт меню уже ведёт сюда: до лендинга страница честно говорит «в
  * разработке» и уводит в форму /contact. Тексты — lib/dev-pages.ts, шаблон —
