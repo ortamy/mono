@@ -582,8 +582,10 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   (`siteUrl` + basePath) и «канон для индекса» — OG/favicon больше не собираются с двойным
   подкаталогом.
 - **`render.yaml`:** план starter, регион frankfurt, `buildCommand = npm ci && npx playwright install
-  chromium && npm run build`, `startCommand = npm start`, `healthCheckPath: /api/health`,
-  `NODE_VERSION=22`, `PLAYWRIGHT_BROWSERS_PATH=0` (на Render нет `$HOME/.cache`), `OUTREACH_VISUAL=0`.
+  --with-deps --only-shell chromium && npm run build`, `startCommand = npm start`, `healthCheckPath:
+  /api/health`, `NODE_VERSION=22`, `PLAYWRIGHT_BROWSERS_PATH=/opt/render/.cache/ms-playwright`
+  (дефолт Playwright; `0`/node_modules не используем — при несинхронизированном env рантайм ищет
+  дефолтный путь и падает с «Executable doesn't exist»), `OUTREACH_VISUAL=0`.
   Секреты — `sync: false`, в репозитории их нет.
 - **`GET /api/health`** — дешёвый healthcheck без сети и БД: `ok`, `service`, `uptime`, `ts`, `checks`
   (булевы флаги Telegram / Supabase / BlockBee / Метрика), секреты не раскрывает.

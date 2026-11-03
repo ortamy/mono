@@ -13,7 +13,7 @@
 ### Настройки сервиса
 
 - Тип: **Web Service** из GitHub-репозитория `ortamy/mono`.
-- Build: `npm ci && npm run build` (или `npm install && npm run build`).
+- Build: `npm ci && npx playwright install --with-deps --only-shell chromium && npm run build`. Браузер ставится после `npm ci` (тот пересоздаёт `node_modules`) в дефолтный каталог Playwright — см. `PLAYWRIGHT_BROWSERS_PATH` ниже.
 - Start: `npm start` (`next start`).
 - Node: 20.
 - Health check: `/`.
@@ -40,7 +40,7 @@
 | `OUTREACH_VISUAL` | нет | `1` включает визуальный аудит аутрича (Playwright + vision). По умолчанию выключен |
 | `OUTREACH_VISUAL_LIMIT` | нет | Сколько проспектов пакета снимать за запуск (1–5, по умолчанию 2) |
 | `OUTREACH_SHOTS_BUCKET` | нет | Бакет скриншотов, по умолчанию `outreach-shots` (создаёт миграция 066) |
-| `PLAYWRIGHT_BROWSERS_PATH` | нет | На Render — `0`: chromium ставится внутрь `node_modules` (`$HOME/.cache` там нет) |
+| `PLAYWRIGHT_BROWSERS_PATH` | нет | Абсолютный каталог браузеров: `/opt/render/.cache/ms-playwright` — дефолт Playwright (`HOME=/opt/render`) и тот же путь, куда ставит `buildCommand`. `0` (браузеры внутри `node_modules`) не использовать: если переменная не доедет до рантайма, рантайм ищет дефолтный путь и падает с «Executable doesn't exist» |
 | `TYPESAFE_API_KEY` | нет | Фильтр офтопа; без него fail-open |
 | `TELEGRAM_BOT_TOKEN` | да для заявок | Уведомления |
 | `TELEGRAM_CHAT_ID` | да для заявок | Общий чат студии |

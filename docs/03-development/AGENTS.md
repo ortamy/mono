@@ -190,12 +190,17 @@ vision-ключ.
   `serverExternalPackages` (`next.config.mjs`), а модуль грузится динамически:
   тесты и роуты без аудита chromium не трогают.
 - **Render.** Браузер ставится в `buildCommand` (`npx playwright install
-  chromium`) с `PLAYWRIGHT_BROWSERS_PATH=0`, иначе `$HOME/.cache` на Render не
-  существует. Память рантайма — 512 МБ: один браузер на пакет, контекст на
-  вьюпорт, закрытие в `finally`, viewport-скриншоты. **Перед включением на проде
-  нужен спайк:** запустить на прокачке `captureProspectSite` и снять
-  `process.memoryUsage()`; при OOM запасной путь — Microlink-скриншот плюс
-  DOM-сигналы без локального браузера.
+  --with-deps --only-shell chromium`) в дефолтный для Playwright каталог
+  `$HOME/.cache/ms-playwright`, он же — `PLAYWRIGHT_BROWSERS_PATH` в `render.yaml`
+  (на Render `HOME=/opt/render`). `--only-shell` нужен потому, что headless-запуск
+  в 1.64 идёт через `chromium-headless-shell`; `--with-deps` — потому что без
+  системных библиотек бинарь есть, а запуск падает. Значение `0` (браузеры внутри
+  `node_modules`) не использовать: если переменная не доедет до рантайма, рантайм
+  ищет дефолтный путь и падает с «Executable doesn't exist». Память рантайма —
+  512 МБ: один браузер на пакет, контекст на вьюпорт, закрытие в `finally`,
+  viewport-скриншоты. **Перед включением на проде нужен спайк:** запустить на
+  прокачке `captureProspectSite` и снять `process.memoryUsage()`; при OOM
+  запасной путь — Microlink-скриншот плюс DOM-сигналы без локального браузера.
 - **Цена.** Два изображения + до трёх наблюдений на проспект: ≈$0.009 (GPT-4o)
   или ≈0.05 за пакет из пяти. Зрение тратит один вызов без повторов, поэтому
   `OUTREACH_VISUAL_LIMIT = 2` по умолчанию.

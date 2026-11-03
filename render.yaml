@@ -13,10 +13,21 @@ services:
     runtime: node
     plan: starter
     region: frankfurt
-    # Chromium ставится отдельным шагом: `npm ci` пересоздаёт node_modules, а
-    # PLAYWRIGHT_BROWSERS_PATH=0 держит браузер внутри него. Без этого шага
-    # визуальный аудит падал бы с «Executable doesn't exist».
-    buildCommand: npm ci && npx playwright install chromium && npm run build
+    # Chromium ставится отдельным шагом: `npm ci` пересоздаёт node_modules, и
+    # сборка сайта не должна зависеть от браузера.
+    #
+    # Каталог — дефолт Playwright, `$HOME/.cache/ms-playwright` (на Render
+    # HOME=/opt/render). Класть браузеры в node_modules (`PLAYWRIGHT_BROWSERS_PATH=0`)
+    # нельзя: если переменная не доедет до рантайма, Playwright ищет дефолтный
+    # путь, chrome там отсутствует, и краулер падает с «Executable doesn't exist
+    # at /opt/render/.cache/ms-playwright/...». Здесь установка и запуск смотрят
+    # в один и тот же абсолютный каталог, и он же — дефолт Playwright.
+    #
+    # `--only-shell` ставит chromium-headless-shell: в 1.64 headless-запуск идёт
+    # именно через него, а краулер и визуальный аудит всегда работают без окна.
+    # `--with-deps` доставляет системные библиотеки: на чистом образе Render
+    # headless shell падает на libnss3, и это не видно до первого запуска.
+    buildCommand: npm ci && PLAYWRIGHT_BROWSERS_PATH=/opt/render/.cache/ms-playwright npx playwright install --with-deps --only-shell chromium && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
@@ -73,13 +84,17 @@ services:
       # Аналитика.
       - key: NEXT_PUBLIC_METRIKA_ID
         sync: false
-      # Визуальный аудит аутрича (Playwright + vision).
+      # Визуальный аудит аутрича и краулер (Playwright + Chromium).
       #
-      # PLAYWRIGHT_BROWSERS_PATH=0 кладёт chromium внутрь node_modules: на Render
-      # нет $HOME/.cache, который Playwright использует по умолчанию, и браузер
-      # иначе ищется по несуществующему пути. Установка — в buildCommand.
+      # Явный абсолютный каталог, а не `0`: значение `0` (браузеры внутри
+      # node_modules) работает, только если переменная доехала до рантайма.
+      # Сервис создан вручную, Blueprint-env может не примениться, и тогда
+      # Playwright уходит на дефолтный `$HOME/.cache/ms-playwright`, где
+      # собранного chrome нет. Здесь значение совпадает с каталогом установки в
+      # buildCommand и с дефолтом Playwright (HOME=/opt/render), поэтому даже
+      # отсутствие переменной не ломает запуск.
       - key: PLAYWRIGHT_BROWSERS_PATH
-        value: '0'
+        value: /opt/render/.cache/ms-playwright
       # Выключено по умолчанию: включение требует проверенного chromium на
       # 512 МБ рантайма и платного vision-ключа. Значение `1` включает аудит.
       - key: OUTREACH_VISUAL
