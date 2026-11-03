@@ -20,14 +20,21 @@ import { normalizePath } from './sections'
  * уронит тест, а не выдаст посетителю чужой брендинг.
  */
 
-/** Язык подписи серверной кнопки-заглушки (у WidgetLauncher есть только ru/en). */
-export type WidgetRouteLang = 'ru' | 'en'
+/**
+ * Язык маршрута. Он уходит и в подпись серверной кнопки-заглушки, и в
+ * `data-lang` скрипта виджета: на своих страницах это единственный источник
+ * правды, иначе застрявший в localStorage выбор перебивал бы /en и /ka.
+ */
+export type WidgetRouteLang = 'ru' | 'ka' | 'en'
 
 /** Что виджету нужно знать о текущем маршруте. */
 export interface WidgetRouteContext {
   /** Публичный ключ клиента: по нему /api/widget/config отдаёт брендинг и базу знаний. */
   apiKey: string
-  /** Язык доступной подписи кнопки; сам чат берёт язык из конфига. */
+  /**
+   * Язык маршрута: подпись кнопки и data-lang для public/widget.js. Сам чат
+   * берёт язык приветствия из конфига по этому же ?lang=.
+   */
   lang: WidgetRouteLang
 }
 
@@ -119,10 +126,10 @@ export function isWidgetRouteExcluded(pathname: string | null | undefined): bool
 /**
  * Ключ и язык виджета для pathname. null — на внутренних страницах виджета нет.
  *
- * Порядок важен: сначала демо (там ключ клиента), потом английские копии
- * студии (у них отдельная база знаний в USD), и только затем русский ключ
- * студии — он же запасной для всех прочих публичных страниц, включая /demo
- * (витрина демо) и /ka.
+ * Порядок важен: сначала демо (там ключ клиента), потом языковые копии
+ * студии (/en — отдельная база знаний в USD, /ka — грузинская копия), и
+ * только затем русский ключ студии — он же запасной для всех прочих публичных
+ * страниц, включая /demo (витрину демо).
  */
 export function resolveWidgetRoute(
   pathname: string | null | undefined,
@@ -142,6 +149,13 @@ export function resolveWidgetRoute(
   // /en и /en/*: отдельный клиент MONO_MAIN_EN и английская подпись кнопки.
   if (path === '/en' || path.startsWith('/en/')) {
     return { apiKey: MONO_MAIN_EN_API_KEY, lang: 'en' }
+  }
+
+  // /ka и /ka/*: грузинская копия студии. Клиент тот же MONO_MAIN, а язык
+  // маршрута — ka: от него зависят подпись кнопки, data-lang и ?lang= конфига.
+  // Без этой ветки /ka проваливался в русский хвост и грузил RU-приветствие.
+  if (path === '/ka' || path.startsWith('/ka/')) {
+    return { apiKey: MONO_MAIN_API_KEY, lang: 'ka' }
   }
 
   return { apiKey: MONO_MAIN_API_KEY, lang: 'ru' }

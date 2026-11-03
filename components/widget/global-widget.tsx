@@ -10,9 +10,11 @@
  * остальных публичных страницах — основной виджет mono. На /admin/* и
  * /dashboard/* компонент возвращает null: виджета в служебных панелях нет.
  *
- * Почему key={context.apiKey}: при мягкой навигации между контекстами
- * (главная → демо, RU → EN) React пересоздаёт загрузчик, а он снимает прошлый
- * экземпляр widget.js и поднимает новый с правильным ключом. Подробности — в
+ * Почему key={context.apiKey + ':' + context.lang}: при мягкой навигации между
+ * контекстами (главная → демо, RU → EN, RU → KA) React пересоздаёт загрузчик,
+ * а он снимает прошлый экземпляр widget.js и поднимает новый с правильным
+ * ключом и языком. Одного ключа мало: у /ka и / он одинаковый, поэтому без
+ * языка виджет оставался бы на грузинском после ухода с /ka. Подробности — в
  * components/widget/widget-launcher.tsx.
  */
 
@@ -27,5 +29,11 @@ export default function GlobalWidget() {
 
   if (!context) return null;
 
-  return <WidgetLauncher key={context.apiKey} apiKey={context.apiKey} lang={context.lang} />;
+  return (
+    <WidgetLauncher
+      key={`${context.apiKey}:${context.lang}`}
+      apiKey={context.apiKey}
+      lang={context.lang}
+    />
+  );
 }

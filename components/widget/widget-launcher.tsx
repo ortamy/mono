@@ -40,10 +40,19 @@ type MonoWidgetWindow = Window & {
    * мягкой навигации на страницу другого клиента.
    */
   __monoWidgetApiKey?: string;
+  /** Язык маршрута у текущего экземпляра: у /ka и / ключ общий, а язык — нет. */
+  __monoWidgetLang?: string;
 };
 
 /** Версия клиентского скрипта: бампается, когда меняется UI-протокол. */
 const WIDGET_SCRIPT_VERSION = 2;
+
+/** Подпись серверной кнопки на языке маршрута: её читает скринридер. */
+const LAUNCHER_LABELS = {
+  ru: 'Открыть чат',
+  ka: 'ჩატის გახსნა',
+  en: 'Open chat',
+} as const;
 
 /**
  * Версионированный URL скрипта. Старые вставки без `?v=` продолжают жить на
@@ -61,13 +70,13 @@ type Props = {
   /** Путь до скрипта; по умолчанию /widget.js?v=2 с учётом basePath деплоя. */
   src?: string;
   /**
-   * Язык серверной кнопки-заглушки. Сам интерфейс виджета выбирает язык сам:
-   * сначала localStorage (`mono_widget_lang`), затем атрибут lang страницы,
-   * затем ru; выбранный язык уходит в /api/widget/config как ?lang=…, чтобы
-   * приветствие и быстрые кнопки пришли на нём же. Здесь — только доступная
-   * подпись кнопки, иначе на /en скринридер читал бы русское «Открыть чат».
+   * Язык маршрута. Уходит в data-lang скрипта: на своих страницах widget.js
+   * считает его авторитетным и игнорирует застрявший в localStorage выбор
+   * (ru с прошлого визита не должен перебивать /en и /ka). Он же — подпись
+   * серверной кнопки, иначе на /en и /ka скринридер читал бы русское
+   * «Открыть чат». Смена языка перезагружает скрипт: у /ka и / ключ один.
    */
-  lang?: 'ru' | 'en';
+  lang?: 'ru' | 'ka' | 'en';
 };
 
 /**
@@ -80,7 +89,9 @@ type Props = {
  * Старые таймеры смотрят в отвязанный DOM и ничего не показывают.
  *
  * Нужно это в двух случаях: мягкая навигация между контекстами (главная →
- * /demo/*, RU → EN) и уход на /admin или /dashboard, где виджета быть не должно.
+ * /demo/*, RU → EN, RU → KA — у /ka и / ключ один, поэтому смена языка сама
+ * по себе должна перезагружать скрипт) и уход на /admin или /dashboard, где
+ * виджета быть не должно.
  */
 function teardownWidget(win: MonoWidgetWindow): void {
   document.querySelectorAll('[data-mono-widget]').forEach((node) => node.remove());
@@ -88,6 +99,7 @@ function teardownWidget(win: MonoWidgetWindow): void {
   delete win.__monoWidgetLoaded;
   delete win.__monoWidgetVersion;
   delete win.__monoWidgetApiKey;
+  delete win.__monoWidgetLang;
   delete win.MonoWidget;
   // Намерение «открыть чат» относится к снятому виджету: чужой контекст не
   // должен открываться сам на новой странице.
@@ -104,39 +116,50 @@ export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
   // при клиентской навигации не выполняется, а useEffect — выполняется всегда.
   //
   // Эффект следит и за сменой контекста: если на странице уже загружен виджет
-  // другого ключа, прошлый экземпляр снимается и грузится новый. Так URL остаётся
-  // единственным источником правды и при мягкой навигации.
+  // другого ключа или языка, прошлый экземпляр снимается и грузится новый. Так
+  // URL остаётся единственным источником правды и при мягкой навигации.
   useEffect(() => {
     if (excluded) return;
     const win = window as MonoWidgetWindow;
     const loader = document.querySelector<HTMLScriptElement>('script[data-mono-widget-loader]');
 
     // Тот же контекст уже загружен или грузится: Strict Mode, повторный рендер,
-    // возврат на ту же страницу. Второй скрипт не нужен.
-    if (win.__monoWidgetApiKey === apiKey) return;
-    if (loader?.getAttribute('data-api-key') === apiKey) return;
+    // возврат на ту же страницу. Второй скрипт не нужен. Сравниваем и язык:
+    // /ka и / делят ключ, но требуют разных data-lang.
+    if (win.__monoWidgetApiKey === apiKey && win.__monoWidgetLang === lang) return;
+    if (
+      loader?.getAttribute('data-api-key') === apiKey &&
+      loader.getAttribute('data-lang') === lang
+    ) {
+      return;
+    }
 
-    // На странице живёт (или грузится) виджет другого клиента — снимаем его.
+    // На странице живёт (или грузится) виджет другого клиента или языка —
+    // снимаем его.
     if (win.__monoWidgetLoaded || loader) teardownWidget(win);
 
     const script = document.createElement('script');
     script.src = scriptSrc;
     script.async = true;
     script.setAttribute('data-api-key', apiKey);
+    script.setAttribute('data-lang', lang);
     script.setAttribute('data-mono-widget-loader', '');
     script.setAttribute('data-widget-version', String(WIDGET_SCRIPT_VERSION));
-    // Ключ запоминаем до загрузки: повторный проход эффекта не поставит второй тег.
+    // Ключ и язык запоминаем до загрузки: повторный проход эффекта не поставит
+    // второй тег.
     win.__monoWidgetApiKey = apiKey;
+    win.__monoWidgetLang = lang;
     document.body.appendChild(script);
 
     return () => {
-      // Ушли на /admin, /dashboard или на страницу другого клиента: этот экземпляр
-      // больше не актуален. Проверка ключа защищает от снятия чужого виджета,
-      // если React успел смонтировать следующий раньше очистки.
-      if (win.__monoWidgetApiKey !== apiKey) return;
+      // Ушли на /admin, /dashboard или на страницу другого клиента/языка: этот
+      // экземпляр больше не актуален. Проверка ключа и языка защищает от
+      // снятия чужого виджета, если React успел смонтировать следующий раньше
+      // очистки.
+      if (win.__monoWidgetApiKey !== apiKey || win.__monoWidgetLang !== lang) return;
       teardownWidget(win);
     };
-  }, [apiKey, scriptSrc, excluded]);
+  }, [apiKey, lang, scriptSrc, excluded]);
 
   // Как только виджет смонтировался — убираем серверную кнопку, чтобы в углу
   // остался один лаунчер. MutationObserver, а не событие: виджет может
@@ -187,7 +210,7 @@ export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
         ref={launcherRef}
         type="button"
         data-mono-launcher=""
-        aria-label={lang === 'en' ? 'Open chat' : 'Открыть чат'}
+        aria-label={LAUNCHER_LABELS[lang]}
         onClick={openChat}
         className="fixed bottom-6 right-6 z-[2147483000] flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-full border border-white/[0.12] bg-[#141417] p-0 text-white shadow-[0_18px_44px_-18px_rgba(0,0,0,0.7)] transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#19191e] hover:shadow-[0_24px_52px_-20px_rgba(0,0,0,0.78)] active:translate-y-0 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none max-[420px]:bottom-4 max-[420px]:right-4"
       >

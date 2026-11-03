@@ -47,6 +47,7 @@ import { createAppointmentPassBlock } from '@/lib/widget-pass'
 import {
   appointmentFromArgs,
   bookingReply,
+  classifyLlmFailure,
   customerContacts,
   detectLanguage,
   escalationReasonWithContacts,
@@ -59,6 +60,7 @@ import {
   transferReplyText,
   type AgentOutcome,
   type Appointment,
+  type LlmFailure,
 } from '@/lib/widget-agent'
 import {
   appendManagerMessage,
@@ -166,6 +168,69 @@ function jsonResponse(body: unknown, status: number, extraHeaders?: Record<strin
     status,
     headers: { ...corsJsonHeaders, ...extraHeaders },
   })
+}
+
+/**
+ * Лог отказа LLM-провайдера с классом причины.
+ *
+ * Раньше в логе была только свободная строка ошибки: 402 «на балансе
+ * закончились деньги» и 429 «слишком много запросов» выглядели одинаково, а
+ * виджет получал один и тот же 502. Классификация нужна и человеку в логах, и
+ * системному доктору: он группирует `admin_actions.llm_error` по kind/status.
+ * Ключ провайдера, запрос и текст клиента сюда не попадают.
+ */
+function logLlmFailure(
+  error: unknown,
+  scope: '' | '[pilot]' | '[account]',
+  clientName?: string | null,
+): LlmFailure {
+  const failure = classifyLlmFailure(error)
+
+  console.error(`[widget/chat]${scope} LLM provider failed`, {
+    provider: failure.provider,
+    kind: failure.kind,
+    status: failure.status ?? null,
+    client: clientName ?? null,
+    detail: failure.detail,
+  })
+
+  return failure
+}
+
+/**
+ * Ответ виджету на отказ модели.
+ *
+ * Тело всегда JSON с CORS-заголовками: без него fetch на чужом домене падает
+ * ещё до чтения ответа, и UI показывает «нет соединения». `code` различает
+ * биллинг и лимит частоты для нового widget.js; `retryable` подсказывает,
+ * имеет ли смысл кнопка «попробовать ещё раз».
+ */
+function llmFailureResponse(failure: LlmFailure): Response {
+  const status =
+    failure.kind === 'rate_limit'
+      ? 429
+      : failure.kind === 'credits' || failure.kind === 'auth'
+        ? 503
+        : 502
+
+  return jsonResponse(
+    {
+      error: 'Не удалось получить ответ',
+      code:
+        failure.kind === 'rate_limit'
+          ? 'llm_rate_limited'
+          : failure.kind === 'credits'
+            ? 'llm_credits_exhausted'
+            : failure.kind === 'auth'
+              ? 'llm_auth_error'
+              : 'llm_unavailable',
+      retryable: failure.kind !== 'auth',
+      ...(failure.kind === 'credits' ? { reason: 'out_of_credits' } : {}),
+      ...(failure.kind === 'rate_limit' ? { reason: 'rate_limited' } : {}),
+    },
+    status,
+    failure.kind === 'rate_limit' ? { 'Retry-After': '60' } : undefined,
+  )
 }
 
 /**
@@ -1270,7 +1335,35 @@ async function ensureKnowledgeGapHandoff(
   }
 }
 
-export async function POST(request: Request) {
+/**
+ * Внешний вход роута: гарантия JSON-ответа с CORS.
+ *
+ * Раньше исключение вне try/catch (битый провайдерский ответ, файловый сбой,
+ * неожиданная ошибка в цепочке побочных эффектов) отдавало стандартный 500
+ * Next без CORS-заголовков. Для виджета на чужом домене это выглядело как
+ * обрыв сети, а не как ошибка сервиса. Теперь любой такой сбой становится
+ * понятным JSON 503, а traceback уходит в лог и admin_actions.
+ */
+export async function POST(request: Request): Promise<Response> {
+  try {
+    return await handleChatRequest(request)
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    console.error('[widget/chat] unhandled request error:', detail)
+
+    void logSystemEvent({
+      actor: 'system',
+      action: 'api_error',
+      entityType: 'api',
+      entityId: 'widget_chat',
+      details: { message: detail.slice(0, 300) },
+    })
+
+    return jsonResponse({ error: 'Сервис ответов временно недоступен', code: 'internal_error' }, 503)
+  }
+}
+
+async function handleChatRequest(request: Request): Promise<Response> {
   let body: unknown
   try {
     body = await request.json()
@@ -1459,12 +1552,9 @@ export async function POST(request: Request) {
 
       return respond(outcome, context, message, { demo: pilot.demo === true })
     } catch (error) {
-      console.error(
-        '[widget/chat][pilot] LLM request failed:',
-        error instanceof Error ? error.message : error,
-      )
+      const failure = logLlmFailure(error, '[pilot]', pilot.name)
       if (wantsHuman) return escalateWithoutModel(message, context)
-      return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
+      return llmFailureResponse(failure)
     }
   }
 
@@ -1568,12 +1658,9 @@ export async function POST(request: Request) {
       outcome = await ensureKnowledgeGapHandoff(outcome, message, chatHistory, context)
       outcome = await ensureExplicitEscalation(outcome, message, context, wantsHuman)
     } catch (error) {
-      console.error(
-        '[widget/chat][account] LLM request failed:',
-        error instanceof Error ? error.message : error,
-      )
+      const failure = logLlmFailure(error, '[account]', account.clinicName)
       if (wantsHuman) return escalateWithoutModel(message, context)
-      return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
+      return llmFailureResponse(failure)
     }
 
     void appendChatLogs(account.id, sessionId, [
@@ -1706,14 +1793,11 @@ export async function POST(request: Request) {
     outcome = await ensureKnowledgeGapHandoff(outcome, message, chatHistory, context)
     outcome = await ensureExplicitEscalation(outcome, message, context, wantsHuman)
   } catch (error) {
-    // Сеть, лимиты или отозванный ключ OpenRouter: пользователю — понятный отказ,
-    // в лог — детали. Без catch виджет получал 500 без CORS-заголовков.
-    console.error(
-      '[widget/chat] LLM request failed:',
-      error instanceof Error ? error.message : error,
-    )
+    // Сеть, лимиты или отозванный ключ OpenRouter: пользователю — понятный
+    // отказ с кодом причины, в лог и admin_actions — класс и детали.
+    const failure = logLlmFailure(error, '', typeof client.name === 'string' ? client.name : null)
     if (wantsHuman) return escalateWithoutModel(message, context)
-    return jsonResponse({ error: 'Не удалось получить ответ' }, 502)
+    return llmFailureResponse(failure)
   }
 
   const logText = logTextForOutcome(outcome)

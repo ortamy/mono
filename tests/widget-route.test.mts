@@ -5,7 +5,8 @@
 //   2. у каждого живого демо свой ключ, и он совпадает с content/*.json
 //      и реестром lib/pilot-clients.ts (иначе разъедутся брендинг и база знаний);
 //   3. всё остальное, включая шаблоны /demo/guesthouse и /demo/autoservice,
-//      получает ключ студии; /en/* — отдельный английский ключ.
+//      получает ключ студии; /en/* — отдельный английский ключ, /ka/* — тот же
+//      ключ студии, но язык маршрута ka.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MONO_MAIN_API_KEY, MONO_MAIN_EN_API_KEY, getPilotClient } from '../lib/pilot-clients.ts';
@@ -136,6 +137,21 @@ for (const path of ['/en', '/en/', '/en/concierge', '/en/pricing', '/en/no-such-
 
 check('mono key is not the English key', MONO_MAIN_API_KEY !== MONO_MAIN_EN_API_KEY);
 
+// ── 4b. Грузинские копии: тот же ключ студии, но язык маршрута ka ───────────
+
+// Раньше /ka проваливался в русский хвост resolveWidgetRoute и грузил RU-виджет.
+for (const path of ['/ka', '/ka/', '/ka/about', '/ka/no-such-page']) {
+  const context = resolveWidgetRoute(path);
+  check(
+    `${path} uses the mono key with ka lang`,
+    context?.apiKey === MONO_MAIN_API_KEY && context?.lang === 'ka',
+    JSON.stringify(context),
+  );
+}
+
+check('/en does not get the Georgian language', resolveWidgetRoute('/en')?.lang !== 'ka');
+check('unknown paths fall back to ru', resolveWidgetRoute('/some-page')?.lang === 'ru');
+
 // ── 5. Маунт и изоляция контекста в исходниках ─────────────────────────────
 
 const layout = read('app/layout.tsx');
@@ -147,9 +163,30 @@ check(
   'global widget reads the pathname',
   globalWidget.includes('usePathname') && globalWidget.includes('resolveWidgetRoute(pathname)'),
 );
-check('global widget keys the launcher by client', globalWidget.includes('key={context.apiKey}'));
+check(
+  'global widget keys the launcher by client and language',
+  globalWidget.includes('key={`${context.apiKey}:${context.lang}`}'),
+);
 check('launcher can drop the previous widget instance', launcher.includes('teardownWidget(win)'));
 check('launcher reloads the script on context change', launcher.includes('data-mono-widget-loader'));
+check(
+  'launcher reloads the script when only the language changes',
+  launcher.includes('win.__monoWidgetLang === lang') &&
+    launcher.includes('[apiKey, lang, scriptSrc, excluded]'),
+);
+check(
+  'launcher accepts the ka language',
+  /lang\?:\s*'ru'\s*\|\s*'ka'\s*\|\s*'en'/.test(launcher),
+  'lang?: \'ru\' | \'ka\' | \'en\'',
+);
+check(
+  'launcher passes the route language to widget.js',
+  launcher.includes("script.setAttribute('data-lang', lang)"),
+);
+check(
+  'launcher has a Georgian accessible label',
+  launcher.includes('ჩატის გახსნა'),
+);
 
 // Ни одна страница не должна снова подключать виджет сама: иначе на неё
 // вернётся захардкоженный ключ и контекст снова начнёт протекать.
@@ -164,6 +201,59 @@ for (const page of [
 ]) {
   check(`${page} does not mount the widget itself`, !read(page).includes('WidgetLauncher'));
 }
+
+// ── 6. Язык в public/widget.js и мягкий текст сетевой ошибки ───────────────
+
+const widgetScript = read('public/widget.js');
+
+// data-lang со своих страниц должен перебивать застрявший в localStorage выбор:
+// иначе 'ru' с прошлого визита снова сделает /en и /ka русскими. На сторонних
+// вставках без атрибута приоритет прежний (localStorage → lang документа → ru).
+check(
+  'widget.js reads the route language attribute',
+  widgetScript.includes("getAttribute('data-lang')"),
+);
+check(
+  'widget.js lets the route language win over the stored preference',
+  widgetScript.includes('var explicitLang = Boolean(savedLanguage) && !routeLanguage;'),
+);
+check(
+  'widget.js keeps the old priority without data-lang',
+  widgetScript.includes("var lang = routeLanguage || savedLanguage || pageLanguage() || 'ru';"),
+);
+// У / и /ka общий api_key: после мягкой навигации RU → KA из localStorage
+// поднималось русское приветствие. Одинокую реплику бота на своих страницах
+// заменяем приветствием с сервера, реальный диалог не трогаем.
+check(
+  'widget.js replaces a stored greeting-only history on locale pages',
+  widgetScript.includes('var storedGreetingOnly =') &&
+    widgetScript.includes('applyConfig(config, Boolean(routeLanguage) && storedGreetingOnly)'),
+);
+
+// Task 3: вместо технического «проверьте соединение» — мягкий текст с
+// предложением оставить номер. Английская строка должна совпадать дословно.
+const EN_NET_ERROR =
+  "I'm having trouble connecting right now. Please try again in a minute or leave your phone number.";
+const RU_NET_ERROR =
+  'Не получается ответить прямо сейчас. Попробуйте ещё раз через минуту или оставьте номер телефона.';
+const KA_NET_ERROR =
+  'ახლა ვერ გიპასუხებთ. სცადეთ თავიდან ერთ წუთში ან დატოვეთ ტელეფონის ნომერი.';
+check('widget.js has the new English netError copy', widgetScript.includes(EN_NET_ERROR));
+check('widget.js has the new Russian netError copy', widgetScript.includes(RU_NET_ERROR));
+check('widget.js has the new Georgian netError copy', widgetScript.includes(KA_NET_ERROR));
+check(
+  'old English netError copy is gone',
+  !widgetScript.includes('Could not get a response. Check your connection'),
+);
+check(
+  'old Russian netError copy is gone',
+  !widgetScript.includes('Не удалось получить ответ. Проверьте соединение'),
+);
+// configError — отдельная ошибка домена, её трогать не должны.
+check(
+  'configError copy is untouched',
+  widgetScript.includes('The widget cannot connect: this site domain is not allowed for the key.'),
+);
 
 console.log(`\npass=${pass} fail=${fail}`);
 process.exit(fail === 0 ? 0 : 1);
