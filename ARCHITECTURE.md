@@ -353,8 +353,8 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   (**`bookings`** по `owner_key = account:<id>`), результаты агентов и очередь одобрений
   (`action_queue`), артефакты уровня интеллекта.
 - **Клиентские агенты** (`/api/dashboard/agents`, `/api/dashboard/agents/run`): только роли
-  `category = 'client'` (`client-reception`, `client-sales`, `client-insights` + заглушки
-  `client-hr-hunter`, `client-aeo-auditor`, `client-concierge`). Админский роут кабинета не
+  `category = 'client'` (`client-reception`, `client-sales`, `client-insights`, `client-hr-hunter`,
+  `client-aeo-auditor` + заглушка `client-concierge`). Админский роут кабинета не
   переиспользуется: он отдал бы весь ростер, включая внутренних агентов студии. Запуск заглушки —
   честная демо-симуляция: черновик кладётся в Action Queue с меткой `seed: 'demo'`.
 - **Одобрения** (`/api/dashboard/approvals`): очередь `action_queue` в терминах клиента — «что агент
@@ -435,20 +435,28 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   C-suite (025), CRO (027/056), LinkedIn (029/048), visual-агенты (033/047), legal (037), content
   scheduler (039/040), growth advisor (045), value translator (049), system doctor (051), marketing
   strategist (053), client onboarder / revenue guardian / support concierge (043), outreach hunter (044),
-  customer success (055), revenue scout (062), lead developer (063), video creator (065), ещё заглушки
-  (067), client HR hunter (068), клиентские AEO-агенты (070), краулер (074).
+  customer success (055), revenue scout (062), lead developer (063), video creator (065), шесть ролей
+  Phase 2 (067: email hunter, case study, invoice collector, onboarding, video scripter, product
+  manager), client HR hunter (068), клиентские AEO-агенты (070), краулер (074), рабочие промпты и
+  карточки девяти ролей Phase 2 (075).
 - **Типы и флаги** (`lib/agents/types.ts`): `agent_type = worker | orchestrator`; `category =
   internal | client` (клиентские роли — граница продукта кабинета); `priority = critical | routine |
   on-demand`; `status = idle | running`; `run.status = queued | running | success | failed | timeout`.
-  Заглушки — закрытый список `STUB_AGENT_SLUGS` (10): карточка есть, запуск запрещён (409), чтобы не
-  выдавать правдоподобный вымышленный отчёт. `NON_ORCHESTRATABLE_AGENT_SLUGS` — `outreach-hunter`,
-  `lead-developer`, `crawler`: их нельзя ставить шагом плана (у них свой бриф и свои побочные эффекты).
+  Заглушки — закрытый список `STUB_AGENT_SLUGS` (1: `client-concierge`): карточка есть, запуск
+  запрещён (409), чтобы не выдавать правдоподобный вымышленный отчёт. `NON_ORCHESTRATABLE_AGENT_SLUGS`
+  — `outreach-hunter`, `lead-developer`, `crawler`, `client-hr-hunter`, `client-aeo-auditor`: их нельзя
+  ставить шагом плана (у них свой бриф, свои побочные эффекты или нет `accountId`).
 - **Прогон** (`lib/agents/executive.ts` → `runAgentReport`, `lib/agents/handlers.ts`): обработчик типа
   задачи собирает данные (фетчеры в `lib/agents/tools/`: блог, лиды, SEO, ссылки, бизнес, ошибки,
-  lifecycle, скриншоты), вызывает LLM и пишет Markdown-отчёт в `agent_runs` (`result_md` усечён до
-  200 000 символов). Побочных записей нет — «агенты читают, человек решает».
+  lifecycle, скриншоты, проспекты, клиенты, сигналы платформы, AEO-снимок), вызывает LLM и пишет
+  Markdown-отчёт в `agent_runs` (`result_md` усечён до 200 000 символов). Побочных записей нет —
+  «агенты читают, человек решает». У ролей Phase 2 свой контракт ответа в `lib/agents/prompts/*`;
+  `buildExecutivePrompt` выбирает его по slug и получает готовый блок данных, а `handlers.ts`
+  остаётся cron-исполнителем типов задач.
 - **LLM агентов** (`lib/agents/llm.ts`): лестница **OpenRouter → DeepSeek → Vibecode** (каждый
-  ровно один раз), `temperature 0.6`, `max_tokens 1400`, таймаут 60 с (90 с для vision), плюс мягкий
+  ровно один раз), `temperature 0.6`, `max_tokens 1400` по умолчанию; у ролей Phase 2 — свой потолок
+  и температура из `ROLE_PROMPTS`, у CRO/разведки/маркетинга/ведущего разработчика — прежние
+  отдельные бюджеты. Таймаут 60 с (90 с для vision), плюс мягкий
   дедлайн `deadlineAt` (`AgentDeadlineError`). Модели: `AGENTS_EXEC_MODEL` (по умолчанию
   `deepseek/deepseek-chat`), `AGENTS_VISION_MODEL` (`openai/gpt-4o`), Vibecode — `gpt-6-sol` /
   `gemini-3-flash-preview`. В отличие от виджета, `usage` модели здесь не сохраняется — в пайплайне

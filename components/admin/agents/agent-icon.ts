@@ -15,11 +15,13 @@ import {
   PenTool,
   Radar,
   Receipt,
+  Search,
   ShieldCheck,
   Stethoscope,
   Telescope,
   TrendingUp,
   UserCheck,
+  Users,
   Video,
   type LucideIcon,
 } from 'lucide-react';
@@ -50,15 +52,17 @@ const AGENT_ICONS: Record<string, LucideIcon> = {
   'visual-prompt-smith': Image,
   'revenue-scout': Telescope,
   'lead-developer': FileCode2,
-  // Заглушка «Видео-Агент (Reels)»: иконка есть, запуска ещё нет.
+  // Роли Phase 2 (миграция 075): иконки по смыслу роли.
   'video-creator': Video,
-  // Анонсы Phase 2–5 (миграция 067) — те же заглушки, иконки по смыслу роли.
   'email-hunter': Mail,
   'case-study-writer': FileText,
   'invoice-collector': Receipt,
   'onboarding-specialist': UserCheck,
   'video-scripter': Film,
   'product-manager': Briefcase,
+  // Клиентские роли HR-вертикали: подбор людей и поисковая видимость.
+  'client-hr-hunter': Users,
+  'client-aeo-auditor': Search,
 };
 
 /** Иконка агента по slug; неизвестный slug (новая миграция) получает `Bot`. */

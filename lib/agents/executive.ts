@@ -1,3 +1,4 @@
+import { fetchSiteFacts } from '@/lib/outreach/enrich';
 import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 import { buildCroBriefing } from '@/lib/cro/fetcher';
 // Файлы контекста промптбуков (060): один общий блок на все роли, см. конец
@@ -29,6 +30,14 @@ import {
   REVENUE_SCOUT_SLUG,
   REVENUE_SCOUT_WARNING,
 } from './revenue-scout';
+import { rolePromptFor } from './prompts';
+import { CLIENT_AEO_AUDITOR_SLUG } from './prompts/client-aeo-auditor';
+import { EMAIL_HUNTER_SLUG } from './prompts/email-hunter';
+import { INVOICE_COLLECTOR_SLUG } from './prompts/invoice-collector';
+import { ONBOARDING_SPECIALIST_SLUG } from './prompts/onboarding-specialist';
+import { PRODUCT_MANAGER_SLUG } from './prompts/product-manager';
+import { VIDEO_CREATOR_SLUG } from './prompts/video-creator';
+import { VIDEO_SCRIPTER_SLUG } from './prompts/video-scripter';
 import {
   EMPTY_SKILL_EVIDENCE,
   evidenceFromErrorPatterns,
@@ -37,17 +46,26 @@ import {
   withSkills,
 } from './skill-guides';
 import { createAgentLesson, listAgentLessons } from './store';
+import { fetchInvoiceCollectorData, fetchOnboardingData } from './tools/account-fetcher';
+import { fetchAeoAudit } from './tools/aeo-fetcher';
 import { fetchBlogSchedule } from './tools/blog-fetcher';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
+import { fetchEmailHunterData } from './tools/email-fetcher';
 import { fetchErrorCorpus } from './tools/error-fetcher';
 import { fetchRecentLeads } from './tools/leads-fetcher';
 import { resolveLifecycleTarget, type LifecycleTarget } from './tools/lifecycle-fetcher';
 import { fetchBrokenLinks } from './tools/link-fetcher';
 import { formatMigrationReport, getMigrationStatus } from './tools/migration-checker';
+import { fetchProductManagerData } from './tools/product-fetcher';
 import { fetchScreenshot } from './tools/screenshot-fetcher';
 import { fetchSiteSeoData } from './tools/seo-fetcher';
 import { fetchSocialStrategy } from './tools/social-strategy-fetcher';
-import { formatTenantBlock, resolveAgentTenant, type AgentTenant } from './tenant';
+import {
+  DEFAULT_TENANT_WEBSITE,
+  formatTenantBlock,
+  resolveAgentTenant,
+  type AgentTenant,
+} from './tenant';
 import {
   isClientAgent,
   isLeadDeveloperBrief,
@@ -749,11 +767,33 @@ export function buildExecutivePrompt(
   task: Task | null,
   tenant?: AgentTenant | null,
   brief?: AgentBrief | null,
+  data?: string | null,
 ): { system: string; user: string } {
   const role = oneLine(agent.description, 400);
   const taskName = task ? oneLine(task.name, 200) : '';
   const instruction =
     task && typeof task.config.instruction === 'string' ? task.config.instruction.trim() : '';
+
+  /**
+   * Роли Phase 2 (`lib/agents/prompts/*`) со своим контрактом ответа. Общий
+   * отчёт совета директоров им не подходит: производственный пакет, кейс или
+   * аудит AEO — не «Сводка / Рекомендации». Ветка стоит первой, чтобы ни одна
+   * из особых ролей ниже не перехватила slug.
+   *
+   * `data` — уже собранный блок (сайт проспектов, книга клиентов, AEO-снимок).
+   * Если его нет, промпт содержит честное «данных нет», а не пустую таблицу.
+   */
+  const rolePrompt = rolePromptFor(agent.slug);
+  if (rolePrompt) {
+    return rolePrompt.build({
+      agent,
+      taskName,
+      role,
+      instruction,
+      tenant: isClientAgent(agent) ? tenant ?? null : null,
+      data: data ?? null,
+    });
+  }
 
   // «Разведчик выручки» — не отчёт для совета директоров, а разведка рынка с
   // брифом (отрасль/город). Формат и канон цен задаёт отдельный конструктор.
@@ -1021,6 +1061,48 @@ async function buildBasePromptWithLiveData(
     return withLessons(agent, buildCroPrompt(agent, task, briefing));
   }
 
+  /**
+   * Видео-роли: один запрос фактов сайта студии, чтобы хук и подпись держались
+   * реального оффера. Сайт недоступен — роль честно вернёт вопросы; выдумывать
+   * оффер она не должна.
+   */
+  if (agent.slug === VIDEO_CREATOR_SLUG || agent.slug === VIDEO_SCRIPTER_SLUG) {
+    const facts = await fetchSiteFacts(DEFAULT_TENANT_WEBSITE);
+    const data = [
+      facts.title ? `Title: ${facts.title}` : '',
+      facts.description ? `Description: ${facts.description}` : '',
+      facts.email ? `Email на сайте: ${facts.email}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    if (data) {
+      return withLessons(agent, buildExecutivePrompt(agent, task, tenant, brief, data));
+    }
+  }
+
+  /**
+   * Роли Phase 2 с детерминированными данными. Фетчеры не бросают: пустой пул,
+   * недоступная книга клиентов или сайт без ответа превращаются в текстовый
+   * блок «данных нет», и роль обязана сказать об этом, а не выдумать цифры.
+   */
+  const roleData =
+    agent.slug === EMAIL_HUNTER_SLUG
+      ? await fetchEmailHunterData()
+      : agent.slug === INVOICE_COLLECTOR_SLUG
+        ? await fetchInvoiceCollectorData()
+        : agent.slug === ONBOARDING_SPECIALIST_SLUG
+          ? await fetchOnboardingData()
+          : agent.slug === PRODUCT_MANAGER_SLUG
+            ? await fetchProductManagerData()
+            : null;
+
+  if (roleData !== null) {
+    return withLessons(
+      agent,
+      buildExecutivePrompt(agent, task, tenant, brief, roleData),
+    );
+  }
+
   const request = await withLessons(agent, buildExecutivePrompt(agent, task, tenant, brief));
 
   if (agent.slug === 'seo-auditor') {
@@ -1239,6 +1321,16 @@ async function buildClientAgentPrompt(
   task: Task | null,
   tenant: AgentTenant,
 ): Promise<LlmRequest> {
+  /**
+   * AEO-аудитор — единственная клиентская роль со своим сетевым фетчером.
+   * Проверка идёт по сайту тенанта; fallback-тенант уже отмечен предупреждением
+   * в промпте, поэтому аудит студии не выдаст себя за аудит клиники.
+   */
+  if (agent.slug === CLIENT_AEO_AUDITOR_SLUG) {
+    const audit = await fetchAeoAudit(tenant.websiteUrl);
+    return withLessons(agent, buildExecutivePrompt(agent, task, tenant, null, audit));
+  }
+
   const request = await withLessons(agent, buildExecutivePrompt(agent, task, tenant));
 
   if (agent.slug === CLIENT_SALES_SLUG) {
@@ -1425,27 +1517,33 @@ export async function runAgentReport(
   // ICP, выручка, три боли и питч. Ведущему разработчику — пятый: ТЗ с
   // таблицами файлов/роутов, SQL-миграцией и критериями приёмки.
   const isLeadDeveloper = agent.slug === LEAD_DEVELOPER_SLUG;
+  const rolePrompt = rolePromptFor(agent.slug);
   const maxTokens = isLeadDeveloper
     ? LEAD_DEVELOPER_MAX_TOKENS
-    : agent.slug === REVENUE_GUARDIAN_SLUG
-      ? CRO_MAX_TOKENS
-      : agent.slug === MARKETING_STRATEGIST_SLUG
-        ? MARKETING_STRATEGIST_MAX_TOKENS
-        : agent.slug === REVENUE_SCOUT_SLUG
-          ? REVENUE_SCOUT_MAX_TOKENS
-          : REPORT_MAX_TOKENS;
+    : rolePrompt
+      ? rolePrompt.maxTokens
+      : agent.slug === REVENUE_GUARDIAN_SLUG
+        ? CRO_MAX_TOKENS
+        : agent.slug === MARKETING_STRATEGIST_SLUG
+          ? MARKETING_STRATEGIST_MAX_TOKENS
+          : agent.slug === REVENUE_SCOUT_SLUG
+            ? REVENUE_SCOUT_MAX_TOKENS
+            : REPORT_MAX_TOKENS;
   const result = await callAgentText({
     system: request.system,
     user: request.user,
     // 0.3 у разведки: отчёт про цифры и допущения, а не креативный текст.
     // Разброс температур здесь давал бы разные «оценки» на одном и том же входе.
     // У ведущего разработчика 0.35: структура ТЗ фиксирована, но формулировки
-    // не должны быть одинаковыми от запуска к запуску.
+    // не должны быть одинаковыми от запуска к запуску. У ролей Phase 2
+    // температура своя: сценаристы креативнее, аудиторы точнее.
     temperature: isLeadDeveloper
       ? LEAD_DEVELOPER_TEMPERATURE
-      : agent.slug === REVENUE_SCOUT_SLUG
-        ? 0.3
-        : 0.6,
+      : rolePrompt
+        ? rolePrompt.temperature
+        : agent.slug === REVENUE_SCOUT_SLUG
+          ? 0.3
+          : 0.6,
     maxTokens,
     /**
      * ТЗ длиннее отчётного ответа: 4 800 токенов не всегда укладываются в

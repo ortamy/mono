@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  Activity,
+  AtSign,
   BookOpen,
   Bug,
   BadgeDollarSign,
@@ -15,8 +17,11 @@ import {
   Inbox,
   Link2,
   Megaphone,
+  Receipt,
+  ScanSearch,
   Send,
   TrendingUp,
+  UserCheck,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -52,6 +57,11 @@ const TOOL_ICONS: Record<StackToolId, LucideIcon> = {
   'tenant-leads': Users,
   'tenant-metrics': TrendingUp,
   'tenant-context': Contact,
+  'prospect-sites': AtSign,
+  'account-ledger': Receipt,
+  'onboarding-flags': UserCheck,
+  'platform-signals': Activity,
+  'aeo-site': ScanSearch,
 };
 
 /**

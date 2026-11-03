@@ -38,6 +38,11 @@ export const STACK_TOOL_IDS = [
   'tenant-leads',
   'tenant-metrics',
   'tenant-context',
+  'prospect-sites',
+  'account-ledger',
+  'onboarding-flags',
+  'platform-signals',
+  'aeo-site',
 ] as const;
 
 export type StackToolId = (typeof STACK_TOOL_IDS)[number];
@@ -167,6 +172,20 @@ const AGENT_STACK: Record<string, AgentStack> = {
   'lead-developer': { model: 'text', tools: ['knowledge-files'], output: 'report' },
   'revenue-scout': { model: 'text', tools: ['pricing-canon'], output: 'report' },
   operator: { model: 'text', tools: [], output: 'report' },
+
+  /* --------------------- Роли Phase 2 (миграция 075) --------------------- */
+  // Видео: только текст и факты сайта студии; рендера и публикации нет.
+  'video-creator': { model: 'text', tools: ['site-seo'], output: 'report' },
+  'video-scripter': { model: 'text', tools: ['site-seo'], output: 'report' },
+  // Кейс собирается из фактов владельца и документов, привязанных к роли.
+  'case-study-writer': { model: 'text', tools: ['knowledge-files'], output: 'report' },
+  'email-hunter': { model: 'text', tools: ['prospect-sites'], output: 'report' },
+  'invoice-collector': { model: 'text', tools: ['account-ledger'], output: 'report' },
+  'onboarding-specialist': { model: 'text', tools: ['onboarding-flags'], output: 'report' },
+  'product-manager': { model: 'text', tools: ['platform-signals'], output: 'report' },
+  // Клиентские роли: только данные выбранного клиента, без записи в очередь.
+  'client-hr-hunter': { model: 'text', tools: ['tenant-context'], output: 'report' },
+  'client-aeo-auditor': { model: 'text', tools: ['aeo-site'], output: 'report' },
 
   /* ------------------------- Деньги и аутрич ---------------------------- */
   'revenue-guardian': { model: 'text', tools: ['cro-briefing'], output: 'report' },

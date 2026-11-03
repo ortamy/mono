@@ -193,65 +193,71 @@ try {
     JSON.stringify(translator),
   );
 
-  // Заглушка «Видео-Агент (Reels)»: карточка в совете есть, генерировать пока
-  // нечего. Слаг лежит в STUB_AGENT_SLUGS — этим списком блокируются кнопка
-  // «Запустить», узел графа и серверный запуск. Тест ловит расхождение сида и
-  // списка: роль с рабочей кнопкой упала бы в 409 прямо из интерфейса.
-  const videoAgent = agents.find((agent) => agent.slug === 'video-creator');
-  check(
-    'video-creator is seeded as an internal routine stub',
-    videoAgent?.name === 'Видео-Агент (Reels)' &&
-      videoAgent?.category === 'internal' &&
-      videoAgent?.agentType === 'worker' &&
-      videoAgent?.priority === 'routine' &&
-      videoAgent?.frequency === 'As needed' &&
-      Boolean(videoAgent?.description.includes('В разработке (Phase 4)')),
-    JSON.stringify(videoAgent),
-  );
-  check('the video stub stays in STUB_AGENT_SLUGS', STUB_AGENT_SLUGS.includes('video-creator'));
-
-  // Шесть анонсов Phase 2–5 (миграция 067). Проверяем сразу три стыка, которые
-  // ломаются молча: поля карточки, список заглушек (иначе кнопка «Запустить»
-  // работает) и оркестратор (иначе роль попадает шагом плана, и `runAgentReport`
-  // выдаёт отчёт от роли, у которой нет промпта).
-  const futureStubSlugs = [
+  // Phase 2 (миграция 075): девять ролей из заглушек стали рабочими агентами.
+  // Проверяем стык, который ломается молча: карточка в сиде, отсутствие в
+  // STUB_AGENT_SLUGS (иначе кнопка «Запустить» останется заблокированной) и
+  // клиентские роли — вне планов оркестратора (у плана нет accountId).
+  const coreRoleSlugs = [
+    'video-creator',
+    'video-scripter',
     'email-hunter',
     'case-study-writer',
     'invoice-collector',
     'onboarding-specialist',
-    'video-scripter',
     'product-manager',
+    'client-hr-hunter',
+    'client-aeo-auditor',
   ];
-  const brokenFutureStubs = futureStubSlugs.filter((slug) => {
+  const brokenCoreRoles = coreRoleSlugs.filter((slug) => {
     const agent = agents.find((row) => row.slug === slug);
     if (!agent) return true;
+    const client = slug.startsWith('client-');
     return !(
-      agent.category === 'internal' &&
       agent.agentType === 'worker' &&
-      agent.priority === 'on-demand' &&
-      agent.frequency === 'As needed' &&
       agent.status === 'idle' &&
-      /В разработке \(Phase [0-9]\)/.test(agent.description)
+      agent.category === (client ? 'client' : 'internal') &&
+      (agent.priority === 'on-demand' ||
+        (slug === 'client-aeo-auditor' && agent.priority === 'routine'))
     );
   });
+  check('core roles are seeded as working agents', brokenCoreRoles.length === 0, brokenCoreRoles.join(','));
   check(
-    'future stubs are seeded as internal on-demand announcements',
-    brokenFutureStubs.length === 0,
-    brokenFutureStubs.join(','),
+    'core roles are no longer stubs',
+    coreRoleSlugs.every((slug) => !STUB_AGENT_SLUGS.includes(slug)),
   );
   check(
-    'every future stub is declared in STUB_AGENT_SLUGS',
-    futureStubSlugs.every((slug) => STUB_AGENT_SLUGS.includes(slug)),
-  );
-  check(
-    'stub agents are never offered to the orchestrator',
-    futureStubSlugs.every((slug) => {
+    'client core roles stay out of orchestrator plans',
+    ['client-hr-hunter', 'client-aeo-auditor'].every((slug) => {
       const agent = agents.find((row) => row.slug === slug);
       return agent ? !isOrchestratableAgent(agent) : false;
     }),
   );
+  check(
+    'the video role is no longer announced as work in progress',
+    !/В разработке \(Phase [0-9]\)/.test(
+      agents.find((row) => row.slug === 'video-creator')?.description ?? '',
+    ),
+  );
 
   const seededTasks = await store.listTasks();
+  check(
+    'every core role has a default manual task',
+    coreRoleSlugs.every((slug) => {
+      const agent = agents.find((row) => row.slug === slug);
+      if (!agent) return false;
+      const task = seededTasks.find((row) => row.agentId === agent.id);
+      return Boolean(task) && task?.type === 'manual' && task?.schedule === 'manual';
+    }),
+  );
+  check(
+    'core role instructions fit the 1000-char task limit',
+    coreRoleSlugs.every((slug) => {
+      const agent = agents.find((row) => row.slug === slug);
+      const task = seededTasks.find((row) => row.agentId === agent?.id);
+      const instruction = typeof task?.config.instruction === 'string' ? task.config.instruction : '';
+      return instruction.length > 0 && instruction.length <= 1000;
+    }),
+  );
   check(
     'every C-suite agent has a default task',
     csuiteSlugs.every((slug) => {

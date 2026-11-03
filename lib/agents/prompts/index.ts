@@ -1,0 +1,130 @@
+/**
+ * Реестр ролей, которые раньше были заглушками.
+ *
+ * Один источник правды для трёх потребителей:
+ *   • `lib/agents/store.ts` — имена, описания и задачи для файлового сида;
+ *   • `lib/agents/executive.ts` — выбор промпта и бюджета ответа;
+ *   • `supabase/migrations/075_*` — те же строки в SQL (дрейф ловит тест).
+ *
+ * Промпты — чистые функции: загрузка данных лежит в `lib/agents/tools/*`, и
+ * `executive.ts` передаёт готовый блок в `build(...)`. Благодаря этому контракт
+ * роли проверяется тестом без сети и без базы.
+ */
+
+import { CASE_STUDY_WRITER_NAME, CASE_STUDY_WRITER_SLUG, CASE_STUDY_WRITER_TASK_NAME, CASE_STUDY_WRITER_INSTRUCTION, CASE_STUDY_WRITER_DESCRIPTION, buildCaseStudyWriterPrompt, CASE_STUDY_WRITER_MAX_TOKENS } from './case-study-writer';
+import { CLIENT_AEO_AUDITOR_NAME, CLIENT_AEO_AUDITOR_SLUG, CLIENT_AEO_AUDITOR_TASK_NAME, CLIENT_AEO_AUDITOR_INSTRUCTION, CLIENT_AEO_AUDITOR_DESCRIPTION, buildClientAeoAuditorPrompt, CLIENT_AEO_AUDITOR_MAX_TOKENS } from './client-aeo-auditor';
+import { CLIENT_HR_HUNTER_NAME, CLIENT_HR_HUNTER_SLUG, CLIENT_HR_HUNTER_TASK_NAME, CLIENT_HR_HUNTER_INSTRUCTION, CLIENT_HR_HUNTER_DESCRIPTION, buildClientHrHunterPrompt, CLIENT_HR_HUNTER_MAX_TOKENS } from './client-hr-hunter';
+import { EMAIL_HUNTER_NAME, EMAIL_HUNTER_SLUG, EMAIL_HUNTER_TASK_NAME, EMAIL_HUNTER_INSTRUCTION, EMAIL_HUNTER_DESCRIPTION, buildEmailHunterPrompt, EMAIL_HUNTER_MAX_TOKENS } from './email-hunter';
+import { INVOICE_COLLECTOR_NAME, INVOICE_COLLECTOR_SLUG, INVOICE_COLLECTOR_TASK_NAME, INVOICE_COLLECTOR_INSTRUCTION, INVOICE_COLLECTOR_DESCRIPTION, buildInvoiceCollectorPrompt, INVOICE_COLLECTOR_MAX_TOKENS } from './invoice-collector';
+import { ONBOARDING_SPECIALIST_NAME, ONBOARDING_SPECIALIST_SLUG, ONBOARDING_SPECIALIST_TASK_NAME, ONBOARDING_SPECIALIST_INSTRUCTION, ONBOARDING_SPECIALIST_DESCRIPTION, buildOnboardingSpecialistPrompt, ONBOARDING_SPECIALIST_MAX_TOKENS } from './onboarding-specialist';
+import { PRODUCT_MANAGER_NAME, PRODUCT_MANAGER_SLUG, PRODUCT_MANAGER_TASK_NAME, PRODUCT_MANAGER_INSTRUCTION, PRODUCT_MANAGER_DESCRIPTION, buildProductManagerPrompt, PRODUCT_MANAGER_MAX_TOKENS } from './product-manager';
+import type { RolePrompt, RolePromptInput } from './types';
+import { VIDEO_CREATOR_NAME, VIDEO_CREATOR_SLUG, VIDEO_CREATOR_TASK_NAME, VIDEO_CREATOR_INSTRUCTION, VIDEO_CREATOR_DESCRIPTION, buildVideoCreatorPrompt, VIDEO_CREATOR_MAX_TOKENS } from './video-creator';
+import { VIDEO_SCRIPTER_NAME, VIDEO_SCRIPTER_SLUG, VIDEO_SCRIPTER_TASK_NAME, VIDEO_SCRIPTER_INSTRUCTION, VIDEO_SCRIPTER_DESCRIPTION, buildVideoScripterPrompt, VIDEO_SCRIPTER_MAX_TOKENS } from './video-scripter';
+
+export interface RoleSeed {
+  slug: string;
+  name: string;
+  description: string;
+  taskName: string;
+  instruction: string;
+}
+
+export interface RoleSpec {
+  build: (input: RolePromptInput) => RolePrompt;
+  maxTokens: number;
+  temperature: number;
+}
+
+export const ROLE_SEEDS: readonly RoleSeed[] = [
+  {
+    slug: VIDEO_CREATOR_SLUG,
+    name: VIDEO_CREATOR_NAME,
+    description: VIDEO_CREATOR_DESCRIPTION,
+    taskName: VIDEO_CREATOR_TASK_NAME,
+    instruction: VIDEO_CREATOR_INSTRUCTION,
+  },
+  {
+    slug: VIDEO_SCRIPTER_SLUG,
+    name: VIDEO_SCRIPTER_NAME,
+    description: VIDEO_SCRIPTER_DESCRIPTION,
+    taskName: VIDEO_SCRIPTER_TASK_NAME,
+    instruction: VIDEO_SCRIPTER_INSTRUCTION,
+  },
+  {
+    slug: EMAIL_HUNTER_SLUG,
+    name: EMAIL_HUNTER_NAME,
+    description: EMAIL_HUNTER_DESCRIPTION,
+    taskName: EMAIL_HUNTER_TASK_NAME,
+    instruction: EMAIL_HUNTER_INSTRUCTION,
+  },
+  {
+    slug: CASE_STUDY_WRITER_SLUG,
+    name: CASE_STUDY_WRITER_NAME,
+    description: CASE_STUDY_WRITER_DESCRIPTION,
+    taskName: CASE_STUDY_WRITER_TASK_NAME,
+    instruction: CASE_STUDY_WRITER_INSTRUCTION,
+  },
+  {
+    slug: INVOICE_COLLECTOR_SLUG,
+    name: INVOICE_COLLECTOR_NAME,
+    description: INVOICE_COLLECTOR_DESCRIPTION,
+    taskName: INVOICE_COLLECTOR_TASK_NAME,
+    instruction: INVOICE_COLLECTOR_INSTRUCTION,
+  },
+  {
+    slug: ONBOARDING_SPECIALIST_SLUG,
+    name: ONBOARDING_SPECIALIST_NAME,
+    description: ONBOARDING_SPECIALIST_DESCRIPTION,
+    taskName: ONBOARDING_SPECIALIST_TASK_NAME,
+    instruction: ONBOARDING_SPECIALIST_INSTRUCTION,
+  },
+  {
+    slug: PRODUCT_MANAGER_SLUG,
+    name: PRODUCT_MANAGER_NAME,
+    description: PRODUCT_MANAGER_DESCRIPTION,
+    taskName: PRODUCT_MANAGER_TASK_NAME,
+    instruction: PRODUCT_MANAGER_INSTRUCTION,
+  },
+  {
+    slug: CLIENT_HR_HUNTER_SLUG,
+    name: CLIENT_HR_HUNTER_NAME,
+    description: CLIENT_HR_HUNTER_DESCRIPTION,
+    taskName: CLIENT_HR_HUNTER_TASK_NAME,
+    instruction: CLIENT_HR_HUNTER_INSTRUCTION,
+  },
+  {
+    slug: CLIENT_AEO_AUDITOR_SLUG,
+    name: CLIENT_AEO_AUDITOR_NAME,
+    description: CLIENT_AEO_AUDITOR_DESCRIPTION,
+    taskName: CLIENT_AEO_AUDITOR_TASK_NAME,
+    instruction: CLIENT_AEO_AUDITOR_INSTRUCTION,
+  },
+];
+
+/**
+ * Бюджеты ответа. 1400 общих токенов не вмещают производственный пакет,
+ * кейс или аудит, поэтому у каждой роли свой потолок. Температура ниже у ролей,
+ * где важна точность цитат и цифр (email, счета, AEO), и выше у сценаристов.
+ */
+export const ROLE_PROMPTS: Readonly<Record<string, RoleSpec>> = {
+  [VIDEO_CREATOR_SLUG]: { build: buildVideoCreatorPrompt, maxTokens: VIDEO_CREATOR_MAX_TOKENS, temperature: 0.7 },
+  [VIDEO_SCRIPTER_SLUG]: { build: buildVideoScripterPrompt, maxTokens: VIDEO_SCRIPTER_MAX_TOKENS, temperature: 0.7 },
+  [EMAIL_HUNTER_SLUG]: { build: buildEmailHunterPrompt, maxTokens: EMAIL_HUNTER_MAX_TOKENS, temperature: 0.3 },
+  [CASE_STUDY_WRITER_SLUG]: { build: buildCaseStudyWriterPrompt, maxTokens: CASE_STUDY_WRITER_MAX_TOKENS, temperature: 0.5 },
+  [INVOICE_COLLECTOR_SLUG]: { build: buildInvoiceCollectorPrompt, maxTokens: INVOICE_COLLECTOR_MAX_TOKENS, temperature: 0.4 },
+  [ONBOARDING_SPECIALIST_SLUG]: { build: buildOnboardingSpecialistPrompt, maxTokens: ONBOARDING_SPECIALIST_MAX_TOKENS, temperature: 0.5 },
+  [PRODUCT_MANAGER_SLUG]: { build: buildProductManagerPrompt, maxTokens: PRODUCT_MANAGER_MAX_TOKENS, temperature: 0.4 },
+  [CLIENT_HR_HUNTER_SLUG]: { build: buildClientHrHunterPrompt, maxTokens: CLIENT_HR_HUNTER_MAX_TOKENS, temperature: 0.6 },
+  [CLIENT_AEO_AUDITOR_SLUG]: { build: buildClientAeoAuditorPrompt, maxTokens: CLIENT_AEO_AUDITOR_MAX_TOKENS, temperature: 0.3 },
+};
+
+export function rolePromptFor(slug: string): RoleSpec | null {
+  return Object.prototype.hasOwnProperty.call(ROLE_PROMPTS, slug) ? ROLE_PROMPTS[slug] : null;
+}
+
+export function roleSeedFor(slug: string): RoleSeed | null {
+  return ROLE_SEEDS.find((seed) => seed.slug === slug) ?? null;
+}
+
+export type { RolePrompt, RolePromptInput } from './types';

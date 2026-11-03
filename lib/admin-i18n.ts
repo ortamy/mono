@@ -2591,6 +2591,26 @@ const ru: AdminMessages = {
             label: 'Данные клиента',
             detail: 'Название, домен и показатели получателя сообщения.',
           },
+          'prospect-sites': {
+            label: 'Сайты проспектов',
+            detail: 'Публичные страницы проспектов без email; адреса извлекаются без SMTP.',
+          },
+          'account-ledger': {
+            label: 'Книга клиентов',
+            detail: 'Тариф, срок оплаты и последний платёж; сумма долга не хранится.',
+          },
+          'onboarding-flags': {
+            label: 'Флаги онбординга',
+            detail: 'Название, база знаний и сниппет плюс число диалогов.',
+          },
+          'platform-signals': {
+            label: 'Сигналы платформы',
+            detail: 'Оценки отчётов, упавшие прогоны и уроки агентов.',
+          },
+          'aeo-site': {
+            label: 'AEO-снимок сайта',
+            detail: 'JSON-LD, llms.txt, robots.txt, sitemap и FAQ-вопросы.',
+          },
         },
       },
       history: {
@@ -4311,6 +4331,26 @@ const en: AdminMessages = {
           'tenant-context': {
             label: 'Client context',
             detail: 'Name, domain and figures of the message recipient.',
+          },
+          'prospect-sites': {
+            label: 'Prospect websites',
+            detail: 'Public prospect pages without email; addresses extracted without SMTP.',
+          },
+          'account-ledger': {
+            label: 'Client ledger',
+            detail: 'Plan, billing date and last payment; the amount due is not stored.',
+          },
+          'onboarding-flags': {
+            label: 'Onboarding flags',
+            detail: 'Name, knowledge base and snippet, plus dialog count.',
+          },
+          'platform-signals': {
+            label: 'Platform signals',
+            detail: 'Report ratings, failed runs and agent lessons.',
+          },
+          'aeo-site': {
+            label: 'AEO site snapshot',
+            detail: 'JSON-LD, llms.txt, robots.txt, sitemap and FAQ headings.',
           },
         },
       },

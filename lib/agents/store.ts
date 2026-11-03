@@ -25,6 +25,7 @@ import {
   MARKETING_STRATEGIST_SLUG,
   MARKETING_STRATEGIST_TASK_NAME,
 } from './marketing-strategist';
+import { ROLE_SEEDS, roleSeedFor } from './prompts';
 import {
   REVENUE_SCOUT_DESCRIPTION,
   REVENUE_SCOUT_INSTRUCTION,
@@ -114,6 +115,28 @@ function writeJsonArray(file: string, value: unknown[]): void {
  * повторять его у каждого исполнителя было бы шумом.
  */
 type SeedAgent = Omit<Agent, 'id' | 'createdAt' | 'agentType'> & { agentType?: AgentType };
+
+/**
+ * Карточка роли из `lib/agents/prompts` с сидовыми умолчаниями.
+ *
+ * Имя, описание и slug живут в модуле роли (там же, где промпт), чтобы сид и
+ * миграция `075` не разъехались с текстом, который видит модель. Категория,
+ * приоритет и частота остаются здесь: это решение продукта, а не промпта.
+ */
+function seedRoleAgent(slug: string, overrides: Partial<SeedAgent> = {}): SeedAgent {
+  const seed = roleSeedFor(slug);
+  if (!seed) throw new Error(`Unknown role seed: ${slug}`);
+  return {
+    slug: seed.slug,
+    name: seed.name,
+    description: seed.description,
+    status: 'idle',
+    category: 'internal',
+    priority: 'on-demand',
+    frequency: 'As needed',
+    ...overrides,
+  };
+}
 
 const SEED_AGENTS: SeedAgent[] = [
   {
@@ -378,107 +401,23 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'on-demand',
     frequency: 'As needed',
   },
-  /* ------------------- Видео-Агент / Reels — заглушка ---------------------- */
-  {
-    /*
-     * Phase 1 из плана «Video Agent»: карточка нужна, чтобы роль была видна в
-     * совете и не потерялась, но генерировать пока нечего — ни промпта, ни
-     * скрипта, ни Remotion-рендера. Поэтому priority `routine`, а не
-     * `on-demand`: роль ещё не запускают по требованию, её просто показывают.
-     *
-     * Slug продублирован в `STUB_AGENT_SLUGS` (`./types`): панель блокирует этим
-     * списком кнопку «Запустить», а роут запуска отвечает 409. Без второго
-     * источника правды карточка с рабочей кнопкой упала бы в 500 или выдала
-     * обычный отчёт вместо ролика.
-     *
-     * На проде строку в `public.agents` создаёт миграция `065` — этот сид
-     * работает только в файловом fallback.
-     */
-    slug: 'video-creator',
-    name: 'Видео-Агент (Reels)',
-    description:
-      'Генерирует 15-секундные ролики для Reels на основе скриншотов сайта. В разработке (Phase 4).',
-    status: 'idle',
-    category: 'internal',
-    priority: 'routine',
-    frequency: 'As needed',
-  },
-  /* --------------- Будущие агенты — анонсы Phase 2–5 (067) ----------------- */
+  /* --------------------- Роли Phase 2: промпты и задачи (075) --------------- */
   /*
-   * Шесть ролей, которые попадут в совет позже: карточка нужна, чтобы владелец
-   * видел роадмап в самом продукте, а не только в `docs/01-product/ROADMAP.md`.
-   * Запускать их нечем — ни промпта, ни инструкции задачи, поэтому все шесть
-   * лежат в `STUB_AGENT_SLUGS` (`./types`): панель блокирует кнопку, паспорт и
-   * узел графа, а `POST /api/admin/agents/run` отвечает 409.
+   * Девять ролей, которые раньше были заглушками. Имя, описание и инструкция
+   * задачи живут в `lib/agents/prompts/*`: те же строки нужны миграции 075 и
+   * тесту на дрейф. Задача всегда `manual`, потому что cron зовёт
+   * `HANDLERS[type]`, а отчёт роли исполняется только кнопкой из карточки.
    *
-   * `priority: on-demand` — роль запускают по требованию (письмо, кейс, счёт),
-   * а не по расписанию; `frequency: 'As needed'` это подчёркивает. Задач у
-   * заглушек нет намеренно: пустая `manual`-задача дала бы кнопке «Запустить»
-   * видимость работы и подставила бы в промпт инструкцию, которой у роли нет.
-   *
-   * На проде строки создаёт миграция `067_more_agent_stubs.sql` — этот сид
-   * работает только в файловом fallback (`MONO_AGENTS_STORE_DIR`).
+   * `video-creator` переведён с `routine` на `on-demand`: роль запускают
+   * кнопкой, а не по расписанию.
    */
-  {
-    slug: 'email-hunter',
-    name: 'Email-разведчик',
-    description:
-      'Находит публичные рабочие адреса клиник и отелей по сайту и каталогам, проверяет формат и передаёт контакты в аутрич. В разработке (Phase 2).',
-    status: 'idle',
-    category: 'internal',
-    priority: 'on-demand',
-    frequency: 'As needed',
-  },
-  {
-    slug: 'case-study-writer',
-    name: 'Автор кейсов',
-    description:
-      'Собирает кейс из реальных метрик клиента: было и стало, срок, цитата — в формате страницы портфолио. В разработке (Phase 3).',
-    status: 'idle',
-    category: 'internal',
-    priority: 'on-demand',
-    frequency: 'As needed',
-  },
-  {
-    slug: 'invoice-collector',
-    name: 'Сборщик счетов',
-    description:
-      'Готовит счёт и напоминание об оплате клиенту, следит за сроком и статусом платежа. В разработке (Phase 2).',
-    status: 'idle',
-    category: 'internal',
-    priority: 'on-demand',
-    frequency: 'As needed',
-  },
-  {
-    slug: 'onboarding-specialist',
-    name: 'Специалист по онбордингу',
-    description:
-      'Ведёт нового клиента по шагам запуска от оплаты до первого результата и напоминает о зависших шагах. В разработке (Phase 3).',
-    status: 'idle',
-    category: 'internal',
-    priority: 'on-demand',
-    frequency: 'As needed',
-  },
-  {
-    slug: 'video-scripter',
-    name: 'Сценарист видео',
-    description:
-      'Пишет сценарии коротких роликов для студии: хук, раскадровка и титры. В разработке (Phase 4).',
-    status: 'idle',
-    category: 'internal',
-    priority: 'on-demand',
-    frequency: 'As needed',
-  },
-  {
-    slug: 'product-manager',
-    name: 'Продакт-менеджер',
-    description:
-      'Сводит фидбэк клиентов и метрики в приоритизированный бэклог продукта. В разработке (Phase 5).',
-    status: 'idle',
-    category: 'internal',
-    priority: 'on-demand',
-    frequency: 'As needed',
-  },
+  seedRoleAgent('video-creator'),
+  seedRoleAgent('email-hunter'),
+  seedRoleAgent('case-study-writer'),
+  seedRoleAgent('invoice-collector'),
+  seedRoleAgent('onboarding-specialist'),
+  seedRoleAgent('video-scripter'),
+  seedRoleAgent('product-manager'),
   /* --------------------- Агенты жизненного цикла (Phase 0) ------------------ */
   /*
    * Пишут не отчёт, а черновик сообщения клиенту. Черновик попадает в очередь
@@ -635,43 +574,20 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'routine',
     frequency: 'Weekly',
   },
+  /* --------------------- Клиентские роли HR-вертикали (068, 070) ----------- */
   /*
-   * HR-вертикаль: демо-роль для показа аутрича по HR-агентствам. Готовит первые
-   * сообщения по боли на карьерной странице проспекта. Своего промпта и задачи
-   * пока нет, поэтому роль в `STUB_AGENT_SLUGS` — запускать её нечем, а
-   * черновики для демо кладёт `scripts/seed-diana-demo.mts`.
+   * HR Lead Hunter и AEO-аудитор получили промпты в Phase 2. Запускаются они
+   * только из карточки: в `NON_ORCHESTRATABLE_AGENT_SLUGS`, потому что план
+   * оркестратора не содержит `accountId` и клиентская роль молча ушла бы в
+   * fallback-тенант студии. Консьерж ниже остаётся заглушкой: его обещание —
+   * реальный приём заявок, а не отчёт.
    */
-  {
-    slug: 'client-hr-hunter',
-    name: 'HR Lead Hunter',
-    description:
-      'Ищет HR-агентства и нанимающих менеджеров, готовит первые сообщения по боли на карьерной странице и передаёт черновик на одобрение.',
-    status: 'idle',
-    category: 'client',
-    priority: 'on-demand',
-    frequency: 'As needed',
-  },
-  /*
-   * Ещё две клиентские роли HR-демо (миграция `070`): их видит только кабинет
-   * Дианы, клинику они не показываются — разделение держит
-   * `CLIENT_AGENT_SLUGS` в `lib/dashboard-scope.ts`.
-   *
-   * Промпта и инструкции задачи у обеих ролей нет, поэтому обе в
-   * `STUB_AGENT_SLUGS` (`lib/agents/types.ts`): кнопка «Запустить» заблокирована,
-   * а `POST /api/admin/agents/run` отвечает 409. Иначе executive-промпт выдал бы
-   * правдоподобный аудит AI-видимости и «ответы консьержа», которых эти роли
-   * ещё не умеют готовить.
-   */
-  {
-    slug: 'client-aeo-auditor',
-    name: 'AEO-аудитор',
-    description:
-      'Проверяет, находят ли клинику AI-поисковики (ChatGPT, Perplexity, Gemini): аудит видимости, пробелы в данных и отчёт о потерянных запросах.',
-    status: 'idle',
+  seedRoleAgent('client-hr-hunter', { category: 'client' }),
+  seedRoleAgent('client-aeo-auditor', {
     category: 'client',
     priority: 'routine',
     frequency: 'Weekly',
-  },
+  }),
   {
     slug: 'client-concierge',
     name: 'Консьерж',
@@ -984,6 +900,17 @@ OUTPUT: [3 business-focused bullet points]`,
 - ничего не отправляй и не меняй: ты только анализируешь.`,
     schedule: 'manual',
   },
+  /*
+   * Роли Phase 2 (миграция 075). Инструкция задачи — часть контракта роли, но
+   * остаётся `manual`: cron вызывает `HANDLERS[type]`, а `manual` отдаёт
+   * чек-лист без модели. Отчёт роли строит `runAgentReport` из карточки.
+   */
+  ...ROLE_SEEDS.map((seed) => ({
+    agentSlug: seed.slug,
+    name: seed.taskName,
+    instruction: seed.instruction,
+    schedule: 'manual' as const,
+  })),
 ];
 
 /** Задачи по умолчанию для только что добавленных агентов. */
@@ -1059,6 +986,38 @@ function upgradeFileRevenueTask(): void {
 }
 
 /**
+ * File-mode migration для девяти ролей Phase 2 (SQL-двойник — миграция 075).
+ *
+ * Сид обновляет только отсутствующие поля, поэтому локальный `agents.json`,
+ * созданный до 075, хранил бы «В разработке (Phase N)» и старый приоритет
+ * вечно. Матч идёт по тексту «В разработке (Phase N)»: карточку, которую
+ * владелец отредактировал руками, миграция не трогает.
+ *
+ * Возвращает обновлённые карточки — их задачи досеиваются отдельно, потому что
+ * у заглушек задач не было и `seedFileTasks` вызывается только для новых
+ * агентов.
+ */
+function upgradeFileRoleAgents(): Agent[] {
+  const agents = readJsonArray<Agent>(AGENTS_FILE);
+  const seedBySlug = new Map(SEED_AGENTS.map((seed) => [seed.slug, seed]));
+  const upgraded: Agent[] = [];
+
+  for (const agent of agents) {
+    const seed = seedBySlug.get(agent.slug);
+    if (!seed) continue;
+    if (!/В разработке \(Phase \d\)/.test(agent.description)) continue;
+    agent.name = seed.name;
+    agent.description = seed.description;
+    agent.priority = seed.priority;
+    agent.frequency = seed.frequency;
+    upgraded.push(agent);
+  }
+
+  if (upgraded.length > 0) writeJsonArray(AGENTS_FILE, agents);
+  return upgraded;
+}
+
+/**
  * Приоритет и частота для агента из старого `agents.json`.
  *
  * Файл мог быть создан до миграции 028: поля отсутствуют только у таких строк.
@@ -1118,8 +1077,11 @@ function withAgentDefaults(agent: Agent, seed?: SeedAgent): Agent {
 
 function ensureFileAgents(): Agent[] {
   const now = new Date().toISOString();
-  const existing = readJsonArray<Agent>(AGENTS_FILE);
   upgradeFileRevenueTask();
+  // До чтения: функция переписывает карточки заглушек и возвращает их, чтобы
+  // ниже досеять задачи, которых у заглушек раньше не было.
+  const upgraded = upgradeFileRoleAgents();
+  const existing = readJsonArray<Agent>(AGENTS_FILE);
   const seedBySlug = new Map(SEED_AGENTS.map((seed) => [seed.slug, seed]));
 
   if (existing.length > 0) {
@@ -1134,6 +1096,7 @@ function ensureFileAgents(): Agent[] {
     const missing = SEED_AGENTS.filter((seed) => !known.has(seed.slug));
     if (missing.length === 0) {
       if (patched) writeJsonArray(AGENTS_FILE, normalized);
+      if (upgraded.length > 0) seedFileTasks(upgraded);
       return normalized;
     }
 
@@ -1145,7 +1108,7 @@ function ensureFileAgents(): Agent[] {
     }));
     const merged = [...normalized, ...added];
     writeJsonArray(AGENTS_FILE, merged);
-    seedFileTasks(added);
+    seedFileTasks([...added, ...upgraded]);
     return merged;
   }
 

@@ -210,7 +210,8 @@ insert into public.applied_migrations (version, name) values
   ('071', '071_intelligence_addon_lifecycle'),
   ('072', '072_intelligence_billing'),
   ('073', '073_update_pricing_canon'),
-  ('074', '074_crawler_agent')
+  ('074', '074_crawler_agent'),
+  ('075', '075_core_agent_roles')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

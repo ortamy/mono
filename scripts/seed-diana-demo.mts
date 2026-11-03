@@ -48,9 +48,9 @@ const DEMO_PASSWORDS = ['diana-demo-123', 'hr-demo-pass-123'];
  * вкладке «Агенты» (`CLIENT_AGENT_SLUGS.hr` в `lib/dashboard-scope.ts`), а
  * клиника не видит ни одной.
  *
- * Тексты роли обязаны совпадать с `SEED_AGENTS` (`lib/agents/store.ts`) и
- * миграциями `068`/`070`: карточка агента в кабинете и строка в базе не должны
- * расходиться. Дрейф ловят тесты агентов.
+ * Тексты роли обязаны совпадать с `SEED_AGENTS` (`lib/agents/store.ts`), ролью
+ * `lib/agents/prompts/*` и миграциями `068`/`070`/`075`: карточка агента в
+ * кабинете и строка в базе не должны расходиться. Дрейф ловят тесты агентов.
  */
 interface ClientRole {
   slug: string;
@@ -65,7 +65,7 @@ const CLIENT_ROLES: readonly ClientRole[] = [
     slug: 'client-hr-hunter',
     name: 'HR Lead Hunter',
     description:
-      'Ищет HR-агентства и нанимающих менеджеров, готовит первые сообщения по боли на карьерной странице и передаёт черновик на одобрение.',
+      'HR Lead Hunter для клиента: по профилю бизнеса и базе знаний находит компании-цели и готовит первые сообщения. Работает только с данными выбранного клиента; ничего не отправляет и не пишет в очередь действий.',
     priority: 'on-demand',
     frequency: 'As needed',
   },
@@ -73,7 +73,7 @@ const CLIENT_ROLES: readonly ClientRole[] = [
     slug: 'client-aeo-auditor',
     name: 'AEO-аудитор',
     description:
-      'Проверяет, находят ли клинику AI-поисковики (ChatGPT, Perplexity, Gemini): аудит видимости, пробелы в данных и отчёт о потерянных запросах.',
+      'AEO-аудитор сайта клиента: проверяет structured data, llms.txt, robots.txt для AI-краулеров, sitemap, FAQ и сущности. Ничего не меняет, не вызывает ChatGPT/Perplexity и не обещает цитирования.',
     priority: 'routine',
     frequency: 'Weekly',
   },

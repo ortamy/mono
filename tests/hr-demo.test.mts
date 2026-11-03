@@ -44,7 +44,7 @@ try {
     'agent is an on-demand worker',
     agent?.agentType === 'worker' && agent?.priority === 'on-demand' && agent?.frequency === 'As needed',
   );
-  check('agent is a launch-blocked stub', isStubAgent('client-hr-hunter'));
+  check('agent is no longer a stub', !isStubAgent('client-hr-hunter'));
 
   /* -------------------- две новые клиентские роли (070) ------------------- */
 
@@ -61,15 +61,12 @@ try {
     `${aeo?.category}/${concierge?.category}`,
   );
   check(
-    'both new agents are launch-blocked stubs',
-    isStubAgent('client-aeo-auditor') && isStubAgent('client-concierge'),
+    'AEO auditor is live, concierge is still a launch-blocked stub',
+    !isStubAgent('client-aeo-auditor') && isStubAgent('client-concierge'),
   );
   check(
-    'both new agents stay idle workers without a task',
-    aeo?.status === 'idle' &&
-      concierge?.status === 'idle' &&
-      aeo?.agentType === 'worker' &&
-      concierge?.agentType === 'worker',
+    'concierge stays an idle worker without a task',
+    concierge?.status === 'idle' && concierge?.agentType === 'worker',
   );
   check(
     'the AEO auditor is a weekly routine role',
@@ -113,11 +110,8 @@ try {
   );
   check("migration 070 sets category 'client'", sql070.includes("'client'"));
   check(
-    'migration 070 repeats the seed descriptions',
-    Boolean(aeo?.description) &&
-      Boolean(concierge?.description) &&
-      sql070.includes(aeo!.description) &&
-      sql070.includes(concierge!.description),
+    'migration 070 keeps the concierge description (AEO text lives in 075)',
+    Boolean(concierge?.description) && sql070.includes(concierge!.description),
   );
   check(
     'migration 070 normalizes the rows on conflict',
