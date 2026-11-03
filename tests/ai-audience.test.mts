@@ -2,7 +2,7 @@
 //
 // Контракт, который этот тест держит:
 //  - SMB-тариф бесплатный и не является trial: фиксированные лимиты из брифа;
-//  - Mid-Market и Enterprise — «По запросу», без выдуманных цен;
+//  - Pro — разовый аудит за $500; у Enterprise выдуманных цен нет — «По запросу»;
 //  - страница индексируется, у неё есть EN-двойник и hreflang;
 //  - продукт стоит во всех трёх размерных колонках меню, но не в «Компании»;
 //  - шапка на /ai-audience ведёт в бесплатный старт /register.
@@ -32,8 +32,8 @@ const planIds = (copy: typeof ru) => copy.pricing.plans.map((plan) => plan.id).j
 check('RU has exactly three AI Audience plans', ru.pricing.plans.length === 3);
 check('EN has exactly three AI Audience plans', en.pricing.plans.length === 3);
 check(
-  'plan ids are free / mid-market / enterprise',
-  planIds(ru) === 'free,mid-market,enterprise' && planIds(en) === 'free,mid-market,enterprise',
+  'plan ids are free / pro / enterprise',
+  planIds(ru) === 'free,pro,enterprise' && planIds(en) === 'free,pro,enterprise',
   planIds(ru),
 );
 check(
@@ -48,6 +48,10 @@ const ruFree = ru.pricing.plans.find((plan) => plan.id === 'free');
 const enFree = en.pricing.plans.find((plan) => plan.id === 'free');
 const ruPaid = ru.pricing.plans.filter((plan) => plan.id !== 'free');
 const enPaid = en.pricing.plans.filter((plan) => plan.id !== 'free');
+const ruPro = ru.pricing.plans.find((plan) => plan.id === 'pro');
+const enPro = en.pricing.plans.find((plan) => plan.id === 'pro');
+const ruEnterprise = ru.pricing.plans.find((plan) => plan.id === 'enterprise');
+const enEnterprise = en.pricing.plans.find((plan) => plan.id === 'enterprise');
 
 check(
   'SMB tier is free, not a trial',
@@ -76,10 +80,17 @@ check(
   `${ruFree?.href} / ${enFree?.href}`,
 );
 check(
-  'paid tiers are priced on request',
-  ruPaid.every((plan) => plan.price === 'По запросу') &&
-    enPaid.every((plan) => plan.price === 'On request'),
-  ruPaid.map((plan) => plan.price).join(' | '),
+  'Pro is a fixed $500 one-time audit',
+  ruPro?.price === '$500' &&
+    enPro?.price === '$500' &&
+    ruPro?.priceNote === 'Разово' &&
+    enPro?.priceNote === 'One-time',
+  `${ruPro?.price} ${ruPro?.priceNote} / ${enPro?.price} ${enPro?.priceNote}`,
+);
+check(
+  'Pro sells four checkable deliverables',
+  (ruPro?.features.length ?? 0) >= 4 && (enPro?.features.length ?? 0) >= 4,
+  `${ruPro?.features.length} / ${enPro?.features.length}`,
 );
 check(
   'paid tiers sell through the contact form',
@@ -88,9 +99,11 @@ check(
   ruPaid.map((plan) => plan.href).join(' | '),
 );
 check(
-  'paid tiers carry no invented currency amount',
-  [...ruPaid, ...enPaid].every((plan) => !/\$|\d{2,}/.test(plan.price)),
-  [...ruPaid, ...enPaid].map((plan) => plan.price).join(' | '),
+  'Enterprise is quoted on request without a published figure',
+  ruEnterprise?.price === 'По запросу' &&
+    enEnterprise?.price === 'On request' &&
+    [ruEnterprise, enEnterprise].every((plan) => plan !== undefined && !/\d/.test(plan.price)),
+  `${ruEnterprise?.price} / ${enEnterprise?.price}`,
 );
 
 /* ------------------------------- языки и копия ---------------------------- */

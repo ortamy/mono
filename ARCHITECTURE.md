@@ -33,7 +33,7 @@ add Maps crawler that fills missing contacts»). Проверено по код�
 2. **Офферная лестница из трёх уровней** (`data/offers.ts` — «ровно три и только три»):
    SMB «Клиентский поток» ($1,000 setup + $300/мес) → Agent OS (пилот от $5,000) → Enterprise (от
    $100,000). Рядом — отдельные продукты, намеренно не сводимые к лестнице: AEO `/lead-gen`
-   ($1,000 + $500/мес), AI Audience `/ai-audience` (free / по запросу), A.R.G.U.S. `/enterprise/argus`
+   ($1,000 + $500/мес), AI Audience `/ai-audience` (free / $500 разово / по запросу), A.R.G.U.S. `/enterprise/argus`
    (AI-security) и подписка на виджет $49/$99/$199.
 3. **Браузер в Supabase не ходит.** Доступ только с `service_role`; RLS включён **без единой политики**
    (deny-all by design) на **всех 43 таблицах**, плюс `revoke all` у `anon`/`authenticated` и
@@ -226,7 +226,7 @@ tmp-*/ reports/ *.log      локальные артефакты сборок, �
 | Enterprise | `/enterprise` | от $100,000 | Agentic OS: discovery, архитектура, SLA |
 | Enterprise security | `/enterprise/argus` | по запросу | A.R.G.U.S. — безопасность ИИ (утечки до ответа модели) |
 | AEO / AI Search | `/lead-gen` (RU+EN) | $1,000 setup + $500/мес | видимость бизнеса в ответах ChatGPT/Perplexity/Gemini |
-| AI Audience | `/ai-audience` | free (1 проект, 3 сегмента, 500 профилей/мес) / по запросу | сегменты и портреты аудитории |
+| AI Audience | `/ai-audience` | free (1 проект, 3 сегмента, 500 профилей/мес) / $500 разово / по запросу | сегменты и портреты аудитории |
 | Подписка на консьержа | `/concierge` | $49 / $99 / $199 в мес | mini-SaaS: 200 бесплатных сообщений без карты |
 | Пакеты внедрения | `/agents` | пилот от $600 · стандарт от $1,800 · enterprise от $4,000 | сборка агентов под задачу + ретейнер |
 

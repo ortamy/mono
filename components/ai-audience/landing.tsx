@@ -252,7 +252,7 @@ export default function AiAudienceLanding({ lang }: { lang: AiAudienceLang }) {
         </div>
       </section>
 
-      {/* 5. ТАРИФЫ: бесплатный SMB, платные Mid-Market и Enterprise. */}
+      {/* 5. ТАРИФЫ: Free, Pro за $500 разово и Enterprise по запросу. */}
       <section id="pricing" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
         <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
           <SectionHead label={copy.pricing.label} title={copy.pricing.title} lead={copy.pricing.lead} />

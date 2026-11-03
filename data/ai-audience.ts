@@ -10,28 +10,29 @@
  * Правила, которые держат этот файл честным:
  *  - бесплатный тариф — это не trial: 1 проект, 1 пользователь, 3 сегмента,
  *    500 профилей в месяц. Срок не ограничен, карта не нужна;
- *  - у платных тарифов нет выдуманных цен: «По запросу» / «On request». Точная
- *    смета называется после созвона, как на /concierge и /enterprise;
+ *  - Pro продаётся разовым платежом $500: цена опубликована и живёт только здесь;
+ *  - у Enterprise выдуманных цен нет: «По запросу» / «On request». Точная смета
+ *    называется после созвона, как на /concierge;
  *  - EN-словарь не содержит кириллицы: tests/ai-audience.test.mts это проверяет;
  *  - подписи кнопок — не длиннее двух слов (docs/ui/RULES.md §1).
  */
 
 export type AiAudienceLang = 'ru' | 'en';
 
-/** Ключ тарифа он же ключ для проверок: free / mid-market / enterprise. */
-export type AiAudiencePlanId = 'free' | 'mid-market' | 'enterprise';
+/** Ключ тарифа он же ключ для проверок: free / pro / enterprise. */
+export type AiAudiencePlanId = 'free' | 'pro' | 'enterprise';
 
 export interface AiAudiencePlan {
   id: AiAudiencePlanId;
   /** Кому продаём: «Малый бизнес» и т. д. — подпись над названием тарифа. */
   audience: string;
-  /** Название тарифа; «Free» — единственный тариф без счёта. */
+  /** Название тарифа; «AI Audience Free» — единственный тариф без счёта. */
   name: string;
-  /** Цена одной строкой: «Бесплатно» или «По запросу». */
+  /** Цена одной строкой: «Бесплатно», «$500» или «По запросу». */
   price: string;
-  /** Уточнение под ценой: «Навсегда», «Лимиты под ваш поток». */
+  /** Уточнение под ценой: «Навсегда», «Разово», «Под ваш поток». */
   priceNote: string;
-  /** Что входит: 5 пунктов, чтобы карточка не превращалась в прайс-лист. */
+  /** Что входит: 4–6 пунктов, чтобы карточка не превращалась в прайс-лист. */
   features: readonly string[];
   cta: string;
   href: string;
@@ -117,8 +118,8 @@ const RU: AiAudienceCopy = {
   },
   hero: {
     eyebrow: '/ AI Audience',
-    title: 'AI Audience: сегменты и портреты из ваших данных',
-    lead: 'Собираем данные из сайта, CRM и диалогов, строим сегменты и портреты клиентов, помогаем запускать кампании и измерять результат. Бесплатно для малого бизнеса.',
+    title: 'Перестаньте сливать бюджет на рекламу вслепую.',
+    lead: 'Мы соберём точные портреты ваших клиентов из сырых данных и покажем, кому, что и когда продавать.',
     primaryCta: 'Начать бесплатно',
     primaryHref: '/register',
     secondaryCta: 'Смотреть тарифы',
@@ -195,7 +196,7 @@ const RU: AiAudienceCopy = {
     title: 'Бесплатно для SMB. Платно для роста.',
     lead: 'Один продукт, три уровня доступа: от самостоятельного старта до выделенного контура.',
     footnote:
-      'Платные тарифы считаем под ваш поток данных: точную смету называем после короткого созвона.',
+      'Pro — разовый платёж $500, счёт выставляем вручную. Enterprise считаем под ваш поток данных: точную смету называем после короткого созвона.',
     plans: [
       {
         id: 'free',
@@ -209,22 +210,22 @@ const RU: AiAudienceCopy = {
           '3 сегмента',
           '500 профилей в месяц',
           'Базовые портреты и экспорт',
+          'Базовая аналитика',
         ],
         cta: 'Начать бесплатно',
         href: '/register',
       },
       {
-        id: 'mid-market',
+        id: 'pro',
         audience: 'Средний бизнес',
-        name: 'AI Audience Mid-Market',
-        price: 'По запросу',
-        priceNote: 'Лимиты под ваш поток',
+        name: 'AI Audience Pro',
+        price: '$500',
+        priceNote: 'Разово',
         features: [
-          'Интеграции с CRM и 1С',
-          'Командный доступ',
-          'AI-портреты и кампании',
-          'Настраиваемые лимиты',
-          'Приоритетная поддержка',
+          'Интеграция с CRM и сайтом',
+          '20 сегментов',
+          'Отчёт «кому и что продавать»',
+          'Сравнение с базовой линией',
         ],
         cta: 'Обсудить',
         href: '/contact',
@@ -234,13 +235,12 @@ const RU: AiAudienceCopy = {
         audience: 'Крупный бизнес',
         name: 'AI Audience Enterprise',
         price: 'По запросу',
-        priceNote: 'Выделенный контур',
+        priceNote: 'Под ваш поток',
         features: [
-          'Изоляция данных',
-          'Контроль доступа и роли',
-          'SLA и выделенная поддержка',
-          'Кастомные источники и модели',
-          'Аудит и выгрузка',
+          'Выделенный контур',
+          'Неограниченные сегменты',
+          'SLA и поддержка',
+          'Ежемесячные стратегии',
         ],
         cta: 'Обсудить',
         href: '/contact',
@@ -267,8 +267,8 @@ const RU: AiAudienceCopy = {
         a: '1 проект, 1 пользователь, 3 сегмента и 500 профилей в месяц. Этого хватает, чтобы собрать первые сегменты и проверить подход.',
       },
       {
-        q: 'Бесплатный тариф — это пробный период?',
-        a: 'Нет. Бесплатный тариф бессрочный и не требует карты. Платные планы нужны, когда растёт объём данных или команда.',
+        q: 'Чем Free отличается от Pro и Enterprise?',
+        a: 'Free — бессрочный старт без карты: 1 проект, 1 пользователь, 3 сегмента и 500 профилей в месяц. Pro — разовый аудит за $500: 20 сегментов, интеграция с CRM и сайтом и отчёт «кому и что продавать». Enterprise — выделенный контур с неограниченными сегментами и ежемесячными стратегиями; цена по запросу.',
       },
       {
         q: 'Откуда берутся данные?',
@@ -276,7 +276,7 @@ const RU: AiAudienceCopy = {
       },
       {
         q: 'Как перейти на платный тариф?',
-        a: 'Напишите нам: обсудим объём, интеграции и лимиты, затем выставим счёт. Автоматической оплаты на странице пока нет.',
+        a: 'Pro подключаем разовым платежом $500: напишите нам, мы выставим счёт и поможем с интеграциями. Enterprise обсуждаем отдельно — объём, контур и лимиты. Автоматической оплаты на странице пока нет.',
       },
       {
         q: 'Обучаете ли вы модели на наших данных?',
@@ -306,8 +306,8 @@ const EN: AiAudienceCopy = {
   },
   hero: {
     eyebrow: '/ AI Audience',
-    title: 'AI Audience: segments and personas from your own data',
-    lead: 'We collect data from your website, CRM and conversations, build customer segments and personas, and help you launch campaigns and measure the result. Free for small business.',
+    title: 'Stop burning your ad budget on blind guesses.',
+    lead: 'We turn raw data into exact customer portraits and tell you who to sell to, what to sell, and when.',
     primaryCta: 'Start free',
     primaryHref: '/register',
     secondaryCta: 'View pricing',
@@ -384,7 +384,7 @@ const EN: AiAudienceCopy = {
     title: 'Free for SMB. Paid for growth.',
     lead: 'One product, three levels of access: from a self-serve start to a dedicated environment.',
     footnote:
-      'Paid plans are scoped to your data volume: we confirm the exact quote after a short call.',
+      'Pro is a one-time $500 payment; we invoice manually. Enterprise is scoped to your data volume: we confirm the exact quote after a short call.',
     plans: [
       {
         id: 'free',
@@ -398,22 +398,22 @@ const EN: AiAudienceCopy = {
           '3 segments',
           '500 profiles per month',
           'Basic personas and export',
+          'Basic analytics',
         ],
         cta: 'Start free',
         href: '/register',
       },
       {
-        id: 'mid-market',
+        id: 'pro',
         audience: 'Mid-market',
-        name: 'AI Audience Mid-Market',
-        price: 'On request',
-        priceNote: 'Limits that fit your volume',
+        name: 'AI Audience Pro',
+        price: '$500',
+        priceNote: 'One-time',
         features: [
-          'CRM and 1C integrations',
-          'Team access',
-          'AI personas and campaigns',
-          'Configurable limits',
-          'Priority support',
+          'CRM and website integration',
+          '20 segments',
+          'A "who to sell to, what and when" report',
+          'Comparison against your baseline',
         ],
         cta: 'Discuss',
         href: '/contact',
@@ -423,13 +423,12 @@ const EN: AiAudienceCopy = {
         audience: 'Enterprise',
         name: 'AI Audience Enterprise',
         price: 'On request',
-        priceNote: 'Dedicated environment',
+        priceNote: 'Scoped to your volume',
         features: [
-          'Data isolation',
-          'Access control and roles',
-          'SLA and dedicated support',
-          'Custom sources and models',
-          'Audit and export',
+          'Dedicated environment',
+          'Unlimited segments',
+          'SLA and support',
+          'Monthly strategy sessions',
         ],
         cta: 'Discuss',
         href: '/contact',
@@ -456,8 +455,8 @@ const EN: AiAudienceCopy = {
         a: '1 project, 1 user, 3 segments and 500 profiles per month. That is enough to build your first segments and test the approach.',
       },
       {
-        q: 'Is the free tier a trial?',
-        a: 'No. The free tier has no end date and does not require a card. Paid plans are for larger data volumes or teams.',
+        q: 'How do Free, Pro and Enterprise differ?',
+        a: 'Free is a forever-free start with no card: 1 project, 1 user, 3 segments and 500 profiles per month. Pro is a one-time $500 audit: 20 segments, CRM and website integration, and a "who to sell to, what and when" report. Enterprise is a dedicated environment with unlimited segments and monthly strategy sessions; priced on request.',
       },
       {
         q: 'Where does the data come from?',
@@ -465,7 +464,7 @@ const EN: AiAudienceCopy = {
       },
       {
         q: 'How do I move to a paid plan?',
-        a: 'Write to us: we will discuss volume, integrations and limits, then send an invoice. There is no automatic checkout on this page yet.',
+        a: 'Pro is activated with a one-time $500 payment: write to us, we will invoice you and help with integrations. Enterprise is scoped separately — data volume, environment and limits. There is no automatic checkout on this page yet.',
       },
       {
         q: 'Do you train models on our data?',
