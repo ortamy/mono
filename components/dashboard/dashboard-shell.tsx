@@ -17,10 +17,11 @@ import {
   Terminal,
   TrendingUp,
   Users,
+  Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { DashboardTabId, DashboardViewId } from '@/lib/dashboard-mock';
-import { fallbackTabForTier, startTabForTier } from '@/lib/dashboard-tabs';
+import { PARTNER_TAB_IDS, fallbackTabForTier, startTabForTier } from '@/lib/dashboard-tabs';
 import { dashboardScopeOf, tabIdsForScope } from '@/lib/dashboard-scope';
 import { cn } from '@/lib/utils';
 import { currentSnapshot, type AuthSnapshot } from '@/lib/accounts/browser';
@@ -76,6 +77,10 @@ const TAB_ICONS: Record<DashboardViewId, LucideIcon> = {
   approvals: ShieldCheck,
   outcomes: TrendingUp,
   settings: Settings,
+  // Партнёрский демо-вид: клиенты и выплаты. Набор вкладок для него — в
+  // `lib/dashboard-tabs.ts` (`PARTNER_TAB_IDS`), здесь только иконки.
+  'my-clients': Users,
+  payouts: Wallet,
 };
 
 const SUPPORT_URL = 'https://t.me/mono_supporty';
@@ -110,11 +115,12 @@ const EMPTY_USAGE: AccountUsage = {
  * кабинета на одном аккаунте.
  *
  * Кроме сегментов переключатель умеет «Партнёрство»: это демо-вид отдельного
- * продукта `/partners/dashboard`. Сегмент аккаунта он не подменяет — вкладки
- * остаются аккаунтными, — но сайдбар скрывается, а вместо «Обзора» рисуется
- * `PartnerPreviewPanel` с мок-данными и ссылками на настоящий вход. Демо
- * показывает партнёрский кабинет, не делая вид, что клиентская сессия даёт
- * доступ к чужим начислениям.
+ * продукта `/partners/dashboard`. Сегмент аккаунта он не подменяет, но заменяет
+ * набор вкладок: вместо клиентских разделов сайдбар показывает «Обзор», «Мои
+ * клиенты», «Выплаты» и «Настройки». «Обзор» рисует `PartnerPreviewPanel` с
+ * мок-данными и ссылками на настоящий вход, а «Мои клиенты» и «Выплаты» пока
+ * пустые состояния. Демо показывает партнёрский кабинет, не делая вид, что
+ * клиентская сессия даёт доступ к чужим начислениям.
  *
  * Пока снимок аккаунта не получен, кабинет не рисует ни одну из веток: вместо
  * этого показывается скелетон. Иначе сегмент по умолчанию (`smb`) сначала
@@ -150,8 +156,9 @@ export default function DashboardShell({
   const usage = snapshot?.usage ?? EMPTY_USAGE;
   const accountPlan: AccountPlan = account?.plan ?? 'free';
   const accountTier: DashboardTier = dashboardTierOf(account?.dashboardTier, accountPlan);
-  // Партнёрский вид не подменяет сегмент: вкладки под ним остаются вкладками
-  // аккаунта, а превью показывается вместо «Обзора» (см. `activeTab`).
+  // Партнёрский вид не подменяет сегмент: панели и API аккаунта под ним не
+  // рендерятся, но сегмент нужен для возврата к клиентскому кабинету. Вкладки
+  // у партнёра свои — партнёрский кабинет это другой продукт.
   const simulatedTier: DashboardTier | null = simulatedView === PARTNER_VIEW ? null : simulatedView;
   const tier: DashboardTier = simulatedTier ?? accountTier;
   const enterprise = tier === 'enterprise';
@@ -164,10 +171,15 @@ export default function DashboardShell({
    * демо-переключатель вида продолжал работать на одном аккаунте.
    */
   const scope = dashboardScopeOf(account);
-  const tabs: TabDefinition[] = tabIdsForScope(tier, scope).map((id) => ({
-    id,
-    icon: TAB_ICONS[id],
-  }));
+
+  /**
+   * Вкладки: партнёрский демо-вид получает свой короткий набор (`PARTNER_TAB_IDS`),
+   * клиентские сегменты — обычный набор аккаунта. Наборы живут в
+   * `lib/dashboard-tabs.ts`, здесь только иконки.
+   */
+  const tabs: TabDefinition[] = (partnerView ? PARTNER_TAB_IDS : tabIdsForScope(tier, scope)).map(
+    (id) => ({ id, icon: TAB_ICONS[id] }),
+  );
 
   /** Свежий снимок аккаунта: после сохранения онбординга кабинет обязан обновиться. */
   const refresh = useCallback(async () => {
@@ -205,21 +217,21 @@ export default function DashboardShell({
    * не существует в текущем сегменте (переключили имитацию или enterprise-
    * клиент открыл /dashboard/integrations), берём безопасную стартовую
    * вкладку сегмента, а не пустой экран.
+   *
+   * У партнёрского демо-вида старт и fallback свои — «Обзор»: Control Plane и
+   * операционные разделы клиента ему не принадлежат.
    */
-  const modeStart: DashboardViewId = startTabForTier(tier, initialTab);
+  const modeStart: DashboardViewId = partnerView ? 'overview' : startTabForTier(tier, initialTab);
   const requestedTab: DashboardViewId = selectedTab ?? modeStart;
-  const fallbackTab: DashboardViewId = fallbackTabForTier(tier);
+  const fallbackTab: DashboardViewId = partnerView ? 'overview' : fallbackTabForTier(tier);
   /**
-   * Партнёрский демо-вид показывает «Обзор» и прячет сайдбар: это не вкладка
-   * сегмента, а отдельный экран, и переключать под ним нечего. Выбор вкладки
-   * остаётся в `selectedTab`, поэтому возврат к сегменту ведёт туда же, где
-   * пользователь был до демо.
+   * Партнёрские вкладки переключаются как обычные. Выбор пользователя живёт в
+   * `selectedTab`, поэтому если он указывает на вкладку другого режима
+   * (переключили вид), берём безопасный fallback, а не пустой экран.
    */
-  const activeTab: DashboardViewId = partnerView
-    ? 'overview'
-    : tabs.some((tab) => tab.id === requestedTab)
-      ? requestedTab
-      : fallbackTab;
+  const activeTab: DashboardViewId = tabs.some((tab) => tab.id === requestedTab)
+    ? requestedTab
+    : fallbackTab;
 
   /**
    * Описание вкладки в шапке. «Обзор» у каждого сегмента свой: SMB-текст
@@ -235,10 +247,12 @@ export default function DashboardShell({
           : t.tabs.overview
       : t.tabs[activeTab];
 
-  // Шапка партнёрского вида: свой заголовок и подпись, иначе «Обзор» клиники
-  // объяснял бы не тот продукт, который сейчас на экране.
-  const pageTitle = partnerView ? t.partner.title : t.nav[activeTab];
-  const pageDescription = partnerView ? t.partner.description : tabDescription;
+  // Шапка партнёрского вида: «Обзор» — это превью продукта со своим
+  // заголовком, остальные вкладки подписаны как разделы партнёрского кабинета,
+  // иначе «Обзор» клиники объяснял бы не тот продукт, который сейчас на экране.
+  const partnerOverview = partnerView && activeTab === 'overview';
+  const pageTitle = partnerOverview ? t.partner.title : t.nav[activeTab];
+  const pageDescription = partnerOverview ? t.partner.description : tabDescription;
 
   // Моки живут только в демо-аккаунте и только с явной плашкой: показывать
   // Dental House и «Анну Ковалёву» клиенту как его кабинет нельзя (P0-03).
@@ -297,34 +311,29 @@ export default function DashboardShell({
 
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased lg:flex">
-      {/* Партнёрский демонстрационный вид: сайдбар остаётся (шапка уже сверху),
-          чтобы макет соответствовал стандартному sidebar + header.
-          Вкладки аккаунтные сохраняются, activeTab = 'overview' подсвечивается
-          как «Обзор». Возврат к сегменту — через переключатель в шапке. */}
-      {true && (
-        <>
-          <MobileNav
-            activeTab={activeTab}
-            tabs={tabs}
-            onSelect={navigate}
-            monogram={account?.clinicName}
-          />
-          <DesktopSidebar
-            activeTab={activeTab}
-            tabs={tabs}
-            onSelect={navigate}
-            onKeyDown={handleTabKeyDown}
-            clinicName={account?.clinicName}
-            domain={account?.domain}
-            plan={accountPlan}
-            showSetupWizard={tier === 'smb'}
-            onReplayOnboarding={() => {
-              setForcedOnboarding(true);
-              setShowOnboarding(true);
-            }}
-          />
-        </>
-      )}
+      {/* Сайдбар есть всегда, но набор вкладок разный: у партнёрского
+          демо-вида он свой (обзор, клиенты, выплаты, настройки), у клиента —
+          набор сегмента. Возврат к сегменту — через переключатель в шапке. */}
+      <MobileNav
+        activeTab={activeTab}
+        tabs={tabs}
+        onSelect={navigate}
+        monogram={account?.clinicName}
+      />
+      <DesktopSidebar
+        activeTab={activeTab}
+        tabs={tabs}
+        onSelect={navigate}
+        onKeyDown={handleTabKeyDown}
+        clinicName={account?.clinicName}
+        domain={account?.domain}
+        plan={accountPlan}
+        showSetupWizard={tier === 'smb' && !partnerView}
+        onReplayOnboarding={() => {
+          setForcedOnboarding(true);
+          setShowOnboarding(true);
+        }}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="border-b border-agentos-line">
@@ -426,7 +435,10 @@ export default function DashboardShell({
             )}
           </div>
 
-          {enterprise && (
+          {/* Панели клиентского кабинета в партнёрском демо-виде не монтируются:
+              они запрашивают данные клиентского аккаунта, а партнёрский
+              кабинет — отдельный продукт со своей сессией. */}
+          {!partnerView && enterprise && (
             <>
               <div
                 id="panel-control-plane"
@@ -461,7 +473,7 @@ export default function DashboardShell({
             </>
           )}
 
-          {midmarket && (
+          {!partnerView && midmarket && (
             <>
               <div
                 id="panel-approvals"
@@ -506,7 +518,7 @@ export default function DashboardShell({
               Mid-клиента поверх него работает автоматизация. Диалоги, лиды и
               интеграции пока остаются в SMB-наборе — Mid видит их результаты
               на «Результатах», а не сырым списком. */}
-          {(tier === 'smb' || midmarket) && (
+          {!partnerView && (tier === 'smb' || midmarket) && (
             <div
               id="panel-knowledge"
               role="tabpanel"
@@ -521,7 +533,7 @@ export default function DashboardShell({
 
           {/* SMB-панели. Набор не зависит от Mid/Enterprise-кода: лимиты и
               ключи работают как раньше. */}
-          {tier === 'smb' && (
+          {!partnerView && tier === 'smb' && (
             <>
               <div
                 id="panel-dialogs"
@@ -571,6 +583,34 @@ export default function DashboardShell({
                 инициализируется один раз из ещё null-пропса. */}
             <SettingsPanel key={account?.id ?? 'pending'} account={account} onSaved={refresh} />
           </div>
+
+          {/* Партнёрский демо-вид: «Мои клиенты» и «Выплаты» — пустые состояния.
+              Настоящие данные живут в партнёрском кабинете за отдельной сессией,
+              поэтому демо честно говорит «Скоро», а не рисует вымышленные суммы. */}
+          {partnerView && (
+            <>
+              <div
+                id="panel-my-clients"
+                role="tabpanel"
+                aria-labelledby="tab-my-clients"
+                tabIndex={-1}
+                hidden={activeTab !== 'my-clients'}
+                className="outline-none"
+              >
+                <PartnerPlaceholderPanel title={t.partner.clientsTitle} text={t.partner.clientsText} />
+              </div>
+              <div
+                id="panel-payouts"
+                role="tabpanel"
+                aria-labelledby="tab-payouts"
+                tabIndex={-1}
+                hidden={activeTab !== 'payouts'}
+                className="outline-none"
+              >
+                <PartnerPlaceholderPanel title={t.partner.payoutsTitle} text={t.partner.payoutsText} />
+              </div>
+            </>
+          )}
         </main>
 
         <footer className="border-t border-agentos-line">
@@ -649,6 +689,27 @@ function DashboardSkeleton() {
         </main>
       </div>
     </div>
+  );
+}
+
+/**
+ * Пустое состояние раздела партнёрского демо-вида.
+ *
+ * Настоящие клиенты и выплаты живут в партнёрском кабинете за отдельной
+ * сессией, поэтому демо честно говорит «Скоро», а не рисует вымышленные суммы
+ * в клиентском аккаунте.
+ */
+function PartnerPlaceholderPanel({ title, text }: { title: string; text: string }) {
+  const { t } = useDashboardI18n();
+
+  return (
+    <section className="rounded-agentos border border-agentos-line bg-agentos-card px-5 py-6 sm:px-8 sm:py-8">
+      <span className="inline-flex items-center rounded-full border border-agentos-line bg-agentos-bg px-2.5 py-1 text-[11px] font-medium text-agentos-muted">
+        {t.partner.comingSoon}
+      </span>
+      <h2 className="mt-4 text-[20px] font-semibold tracking-[-0.4px] text-agentos-ink">{title}</h2>
+      <p className="mt-2 max-w-[560px] text-[14px] leading-[1.6] text-agentos-muted">{text}</p>
+    </section>
   );
 }
 

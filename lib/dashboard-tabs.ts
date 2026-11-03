@@ -41,6 +41,20 @@ export const ENTERPRISE_TAB_IDS = [
   'settings',
 ] as const;
 
+/**
+ * Вкладки партнёрского демо-вида (переключатель вида в шапке кабинета).
+ *
+ * Партнёрский кабинет — отдельный продукт со своей сессией, поэтому его набор
+ * короче клиентского: «Обзор», «Мои клиенты», «Выплаты» и «Настройки». Клиенты
+ * и выплаты пока пустые состояния — настоящие данные читает `/partners/dashboard`.
+ */
+export const PARTNER_TAB_IDS = [
+  'overview',
+  'my-clients',
+  'payouts',
+  'settings',
+] as const satisfies readonly DashboardViewId[];
+
 export function tabIdsForTier(tier: DashboardTier): readonly DashboardViewId[] {
   if (tier === 'enterprise') return ENTERPRISE_TAB_IDS;
   if (tier === 'mid') return MIDMARKET_TAB_IDS;

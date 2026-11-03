@@ -33,8 +33,17 @@ export type EnterpriseTabId = 'overview' | 'control-plane' | 'agents' | 'project
  */
 export type MidMarketTabId = 'overview' | 'approvals' | 'agents' | 'outcomes' | 'settings';
 
+/**
+ * Вкладки партнёрского демо-вида.
+ *
+ * Это не сегмент клиентского кабинета: партнёрский кабинет — отдельный продукт
+ * с собственной сессией и своим API. В демо-виде показываем только его
+ * разделы, поэтому вместо клиентских вкладок сайдбар получает короткий набор.
+ */
+export type PartnerTabId = 'my-clients' | 'payouts';
+
 /** Любая вкладка кабинета: конкретный набор выбирает сегмент по тарифу/колонке. */
-export type DashboardViewId = DashboardTabId | MidMarketTabId | EnterpriseTabId;
+export type DashboardViewId = DashboardTabId | MidMarketTabId | EnterpriseTabId | PartnerTabId;
 
 export type DialogRole = 'client' | 'agent';
 

@@ -56,6 +56,9 @@ export interface DashboardMessages {
     /** Mid-Market-навигация: одобрения и результаты автоматизации. */
     approvals: string;
     outcomes: string;
+    /** Партнёрский демо-вид: клиенты и выплаты. */
+    'my-clients': string;
+    payouts: string;
     setupWizard: string;
     support: string;
     backToSite: string;
@@ -130,6 +133,13 @@ export interface DashboardMessages {
     openCabinet: string;
     openProgram: string;
     realNote: string;
+    /** Разделы «Мои клиенты» и «Выплаты»: пока пустые состояния. */
+    clientsTitle: string;
+    clientsText: string;
+    payoutsTitle: string;
+    payoutsText: string;
+    /** Метка-заглушка на пустом разделе партнёрского демо-вида. */
+    comingSoon: string;
   };
   /** Описание активной вкладки (заголовок берётся из nav). */
   tabs: {
@@ -145,6 +155,9 @@ export interface DashboardMessages {
     /** Mid-Market: очередь одобрений и результаты автоматизации. */
     approvals: string;
     outcomes: string;
+    /** Партнёрский демо-вид: клиенты и выплаты. */
+    'my-clients': string;
+    payouts: string;
   };
   /** Пустые состояния вкладок. */
   empty: {
@@ -823,6 +836,8 @@ const ru: DashboardMessages = {
     projects: 'Проекты',
     approvals: 'Одобрения',
     outcomes: 'Результаты',
+    'my-clients': 'Мои клиенты',
+    payouts: 'Выплаты',
     setupWizard: 'Мастер настройки',
     support: 'Поддержка',
     backToSite: 'На сайт',
@@ -901,6 +916,13 @@ const ru: DashboardMessages = {
     openProgram: 'Программа',
     realNote:
       'Партнёрский кабинет — отдельный продукт: у него собственный вход, а данные клиента и партнёра не смешиваются.',
+    clientsTitle: 'Мои клиенты',
+    clientsText:
+      'Здесь появятся компании, которые пришли по вашей ссылке. В демо-виде список пуст: настоящий кабинет читает его из партнёрской сессии.',
+    payoutsTitle: 'Выплаты',
+    payoutsText:
+      'Здесь будут начисления и история выплат. В демо-виде данных нет: суммы появятся, когда откроется настоящий партнёрский кабинет.',
+    comingSoon: 'Скоро',
   },
   tabs: {
     overview: 'Сводка по AI-консьержу: сколько диалогов он провёл и сколько заявок собрал за месяц.',
@@ -916,6 +938,9 @@ const ru: DashboardMessages = {
     projects: 'Разработка под вас: этапы, готовность и ежемесячные ретейнеры.',
     approvals: 'Что агенты предлагают сделать: одобрите или отклоните — до решения ничего не отправляется.',
     outcomes: 'Что автоматизация поймала за 30 дней: записи, заявки и спасённые диалоги.',
+    'my-clients':
+      'Компании, привлечённые по вашей ссылке: статус, ставка и дата подключения. В демо-виде раздел пока пуст.',
+    payouts: 'Начисления и выплаты: сколько заработано, что ожидает выплаты и когда придёт перевод.',
   },
   empty: {
     dialogsTitle: 'Список диалогов пока недоступен',
@@ -1742,6 +1767,8 @@ const en: DashboardMessages = {
     projects: 'Projects',
     approvals: 'Approvals',
     outcomes: 'Outcomes',
+    'my-clients': 'My clients',
+    payouts: 'Payouts',
     setupWizard: 'Setup wizard',
     support: 'Support',
     backToSite: 'Back to site',
@@ -1820,6 +1847,13 @@ const en: DashboardMessages = {
     openProgram: 'Program',
     realNote:
       'The partner cabinet is a separate product: it has its own sign-in, and client and partner data never mix.',
+    clientsTitle: 'My clients',
+    clientsText:
+      'Companies that followed your link will appear here. The demo list is empty: the real dashboard reads it from the partner session.',
+    payoutsTitle: 'Payouts',
+    payoutsText:
+      'Accruals and payout history will appear here. The demo has no data yet: amounts arrive once the real partner cabinet opens.',
+    comingSoon: 'Coming soon',
   },
   tabs: {
     overview: 'How the AI concierge is doing: conversations handled and leads collected this month.',
@@ -1835,6 +1869,9 @@ const en: DashboardMessages = {
     projects: 'Custom development for you: phases, progress and monthly retainers.',
     approvals: 'What agents propose to do: approve or reject — nothing is sent before your decision.',
     outcomes: 'What automation caught in the last 30 days: bookings, leads and saved conversations.',
+    'my-clients':
+      'Companies referred through your link: status, rate and sign-up date. The demo section is empty for now.',
+    payouts: 'Accruals and payouts: how much is earned, what awaits payout and when the transfer arrives.',
   },
   empty: {
     dialogsTitle: 'The conversation list is not available yet',
