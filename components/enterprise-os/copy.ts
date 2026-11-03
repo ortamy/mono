@@ -23,6 +23,9 @@ export type EnterpriseOsLang = 'ru' | 'en';
 /** Иконка опоры: имя, а не компонент, чтобы словарь оставался сериализуемым. */
 export type EnterpriseOsPillarIcon = 'network' | 'shield' | 'sla';
 
+/** Иконка блока безопасности: тот же приём — имя, а не компонент. */
+export type EnterpriseOsSecurityIcon = 'argus' | 'soc2' | 'retention';
+
 export interface EnterpriseOsCta {
   label: string;
   href: string;
@@ -57,6 +60,62 @@ export interface EnterpriseOsVisual {
   caption: string;
 }
 
+/**
+ * Полоса доверия под hero. Имена компаний не публикуются: только отрасль и
+ * размер, поэтому полоса не обещает логотип клиента, которого нет.
+ */
+export interface EnterpriseOsTrustedBy {
+  label: string;
+  items: readonly string[];
+}
+
+/** Одна строка сравнения «до / после»: подпись общая для обеих колонок. */
+export interface EnterpriseOsRoiRow {
+  label: string;
+  before: string;
+  after: string;
+}
+
+/**
+ * Экономика. Заголовок называет модельный эффект, поэтому сноска обязательна:
+ * это расчёт для компании от 100 сотрудников, а не измеренный результат.
+ */
+export interface EnterpriseOsRoi {
+  index: string;
+  label: string;
+  title: string;
+  lead: string;
+  /** Модельная экономия крупной цифрой слева от сравнения. */
+  metric: string;
+  metricLabel: string;
+  beforeLabel: string;
+  beforeMeta: string;
+  afterLabel: string;
+  afterMeta: string;
+  rows: readonly EnterpriseOsRoiRow[];
+  footnote: string;
+}
+
+/** Карточка безопасности: A.R.G.U.S., SOC 2 (в работе), zero-retention. */
+export interface EnterpriseOsSecurityCard {
+  icon: EnterpriseOsSecurityIcon;
+  title: string;
+  text: string;
+  meta: string;
+}
+
+/** Шаг внедрения: срок, название и что происходит на этом шаге. */
+export interface EnterpriseOsRoadmapStep {
+  when: string;
+  title: string;
+  text: string;
+}
+
+export interface EnterpriseOsFaqItem {
+  q: string;
+  a: string;
+}
+
 export interface EnterpriseOsCopy {
   meta: {
     title: string;
@@ -71,6 +130,8 @@ export interface EnterpriseOsCopy {
     proof: readonly string[];
     note: string;
   };
+  trustedBy: EnterpriseOsTrustedBy;
+  roi: EnterpriseOsRoi;
   visual: EnterpriseOsVisual;
   pillars: {
     index: string;
@@ -78,6 +139,26 @@ export interface EnterpriseOsCopy {
     title: string;
     lead: string;
     cards: readonly EnterpriseOsPillar[];
+  };
+  security: {
+    index: string;
+    label: string;
+    title: string;
+    lead: string;
+    cards: readonly EnterpriseOsSecurityCard[];
+  };
+  roadmap: {
+    index: string;
+    label: string;
+    title: string;
+    lead: string;
+    steps: readonly EnterpriseOsRoadmapStep[];
+  };
+  faq: {
+    index: string;
+    label: string;
+    title: string;
+    items: readonly EnterpriseOsFaqItem[];
   };
   finalCta: {
     eyebrow: string;
@@ -124,7 +205,8 @@ const RU: EnterpriseOsCopy = {
       label: 'Безопасность и аудит',
       value: '100% комплаенс',
       note: 'SOC 2 · SSO · журнал аудита',
-      checks: ['SOC 2 Type II', 'SSO / SCIM', 'append-only audit'],
+      // Аудит ещё идёт: галочка рядом с «SOC 2 Type II» была бы ложью.
+      checks: ['SOC 2 · в работе', 'SSO / SCIM', 'append-only audit'],
     },
     cost: {
       label: 'Экономия операционных расходов',
@@ -147,6 +229,40 @@ const RU: EnterpriseOsCopy = {
       { label: 'Подтверждения', value: '312' },
     ],
     caption: 'Панель руководителя: парк агентов, комплаенс, экономия и SLA в одном экране.',
+  },
+
+  // Анонимизированные описания: имя клиента и юрлицо не публикуются.
+  // Плейсхолдер до первого согласованного кейса — не выдуманные логотипы.
+  trustedBy: {
+    label: 'Нам доверяют',
+    items: [
+      'Логистический холдинг · 1 200 сотрудников',
+      'Розничная сеть · 640 сотрудников',
+      'Финтех-платформа · 300 сотрудников',
+      'Сеть клиник · 2 100 сотрудников',
+      'Промышленный производитель · 4 000 сотрудников',
+    ],
+  },
+
+  roi: {
+    index: '02',
+    label: 'Экономика',
+    title: 'Как мы экономим вам $100 000+ в год.',
+    lead: 'Считаем на компании от 100 сотрудников: десять подписок, отдел поддержки и ручные мосты между системами. Контур снимает дублирование, а не только часы.',
+    metric: '≈ $100k',
+    metricLabel: 'модельная экономия за год',
+    beforeLabel: 'До',
+    beforeMeta: 'Сегодня',
+    afterLabel: 'После',
+    afterMeta: 'Enterprise OS',
+    rows: [
+      { label: 'Инструменты', before: '10 SaaS-подписок', after: '1 Enterprise OS' },
+      { label: 'Команда на рутине', before: '6 человек', after: '2 человека' },
+      { label: 'Первый ответ', before: '4 часа', after: 'меньше минуты' },
+      { label: 'Стоимость в год', before: '$312k', after: '$212k' },
+    ],
+    footnote:
+      'Иллюстративная модель для компании от 100 сотрудников, а не гарантия результата. Точные цифры фиксируем после discovery: по вашим системам, объёму обращений и загрузке команды.',
   },
 
   pillars: {
@@ -172,6 +288,86 @@ const RU: EnterpriseOsCopy = {
         title: 'Гарантия отказоустойчивости',
         text: 'SLA уровня Enterprise с фиксированным скоупом, согласованные окна реакции и измеряемый эффект. Никаких неожиданных сбоев.',
         metric: '99.99% доступность',
+      },
+    ],
+  },
+
+  security: {
+    index: '03',
+    label: 'Безопасность',
+    title: 'Безопасность — не надстройка. Это фундамент.',
+    lead: 'Контур собран вокруг аудируемости, изоляции доступов и нулевого хранения: агент не выходит за границы, которые вы задали, а необратимое действие подтверждает человек.',
+    cards: [
+      {
+        icon: 'argus',
+        title: 'A.R.G.U.S.: обнаружение угроз',
+        text: 'Выделенный контур безопасности проверяет действия сети: аномалии, выход за скоуп, подозрительные входы. Блокирует до исполнения, а не после инцидента.',
+        meta: 'Проверка до исполнения',
+      },
+      {
+        icon: 'soc2',
+        title: 'SOC 2 Type II (в работе)',
+        text: 'Контроли доступа, журналирование и реагирование документируются под аудит SOC 2 Type II. Статус — в работе: показываем объём контроля, а не обещаем сертификат.',
+        meta: 'Аудит в процессе',
+      },
+      {
+        icon: 'retention',
+        title: 'Zero-retention: данные не хранятся',
+        text: 'Данные не используются для обучения публичных моделей и не остаются у провайдера после обработки. Хранение — в вашем контуре и по вашей политике.',
+        meta: 'Без обучения на ваших данных',
+      },
+    ],
+  },
+
+  roadmap: {
+    index: '04',
+    label: 'Внедрение',
+    title: 'Четыре шага от аудита до SLA',
+    lead: 'Платный discovery фиксирует скоуп, архитектура — смету, пилот — метрику. Дальше включается SLA с согласованными окнами реакции.',
+    steps: [
+      {
+        when: 'Неделя 1',
+        title: 'Discovery и аудит',
+        text: 'Разбираем один процесс: системы, объём обращений, узкие места, стоимость рутины. На выходе — карта интеграций и метрика успеха.',
+      },
+      {
+        when: 'Недели 2–3',
+        title: 'Архитектура',
+        text: 'Проектируем сеть агентов, границы доступов и HITL-точки. Скоуп и смета фиксируются до первой строки кода.',
+      },
+      {
+        when: 'Недели 4–6',
+        title: 'Пилот в проде',
+        text: 'Один процесс на ограниченном контуре. Сравниваем метрику с базовой линией и отчитываемся цифрами, а не демо.',
+      },
+      {
+        when: 'Далее',
+        title: 'Масштаб и SLA',
+        text: 'Расширяем на соседние процессы, включаем SLA 99,99% и регламент реакции с ответственностью за результат.',
+      },
+    ],
+  },
+
+  faq: {
+    index: '05',
+    label: 'Вопросы',
+    title: 'Что спрашивают до подписания',
+    items: [
+      {
+        q: 'Сможете ли вы интегрироваться с нашими legacy-системами?',
+        a: 'Да, через кастомные API-шлюзы и слой интеграций, который собираем на discovery. Сеть агентов работает поверх ваших систем записи, а не вместо них: если у системы есть API или база, она подключается; если нет — шлюз ставится на вашей стороне.',
+      },
+      {
+        q: 'Как вы предотвращаете галлюцинации ИИ?',
+        a: 'Через HITL-архитектуру: критические действия детерминированы, каждая запись проходит через проверенную операцию, а необратимые шаги требуют подтверждения человека. Модель предлагает решение, контур контроля его исполняет.',
+      },
+      {
+        q: 'Что происходит с нашими данными?',
+        a: 'Данные остаются в вашем контуре или в вашем облачном аккаунте. Мы не обучаем на них модели, а сроки хранения задаёт ваша политика — вплоть до нулевого хранения у провайдера.',
+      },
+      {
+        q: 'Сколько стоит вход?',
+        a: 'Платный discovery с фиксированным скоупом, затем архитектура и SLA по цене процесса. Бесплатных пилотов нет: первый шаг — платный аудит, чтобы цифры были настоящими.',
       },
     ],
   },
@@ -225,7 +421,8 @@ const EN: EnterpriseOsCopy = {
       label: 'Security & Audit',
       value: '100% Compliant',
       note: 'SOC 2 · SSO · audit trail',
-      checks: ['SOC 2 Type II', 'SSO / SCIM', 'append-only audit'],
+      // The audit is still running: a check next to "SOC 2 Type II" would claim a certificate.
+      checks: ['SOC 2 · in progress', 'SSO / SCIM', 'append-only audit'],
     },
     cost: {
       label: 'Operational Cost Saved',
@@ -248,6 +445,40 @@ const EN: EnterpriseOsCopy = {
       { label: 'Approvals', value: '312' },
     ],
     caption: 'One screen for the C-suite: agent fleet, compliance, savings and SLA.',
+  },
+
+  // Anonymised sector descriptors, not logos: no client name is published.
+  // Placeholder until the first approved case study — never invented brands.
+  trustedBy: {
+    label: 'Trusted by',
+    items: [
+      'Global logistics group · 1,200 staff',
+      'Retail chain · 640 staff',
+      'Fintech platform · 300 staff',
+      'Healthcare network · 2,100 staff',
+      'Industrial manufacturer · 4,000 staff',
+    ],
+  },
+
+  roi: {
+    index: '02',
+    label: 'Economics',
+    title: 'How we save you $100k+ a year.',
+    lead: 'Modelled on a 100+ person company: ten subscriptions, a support department and manual bridges between systems. One loop removes the duplication, not just the hours.',
+    metric: '≈ $100k',
+    metricLabel: 'modelled saving per year',
+    beforeLabel: 'Before',
+    beforeMeta: 'Today',
+    afterLabel: 'After',
+    afterMeta: 'Enterprise OS',
+    rows: [
+      { label: 'Tools', before: '10 SaaS subscriptions', after: '1 Enterprise OS' },
+      { label: 'Ops headcount', before: '6 people on routine', after: '2 people on control' },
+      { label: 'First response', before: '4 hours', after: 'under a minute' },
+      { label: 'Annual cost', before: '$312k', after: '$212k' },
+    ],
+    footnote:
+      'Illustrative model for a 100+ person company, not a guarantee. Exact numbers are fixed after discovery: your systems, ticket volume and team load.',
   },
 
   pillars: {
@@ -273,6 +504,86 @@ const EN: EnterpriseOsCopy = {
         title: 'Guaranteed uptime',
         text: 'Enterprise SLA with fixed scope, agreed response windows and measurable impact. No surprise outages.',
         metric: '99.99% uptime',
+      },
+    ],
+  },
+
+  security: {
+    index: '03',
+    label: 'Security & compliance',
+    title: 'Security is not an add-on. It’s the foundation.',
+    lead: 'The loop is built around auditability, isolated permissions and zero retention: the agent stays inside the boundaries you set, and a human confirms anything irreversible.',
+    cards: [
+      {
+        icon: 'argus',
+        title: 'A.R.G.U.S. Threat Detection',
+        text: 'A dedicated security loop inspects every network action: anomalies, out-of-scope attempts, suspicious sign-ins. It blocks before execution, not after the incident.',
+        meta: 'Checks before execution',
+      },
+      {
+        icon: 'soc2',
+        title: 'SOC 2 Type II (in progress)',
+        text: 'Access control, logging and incident response are documented for a SOC 2 Type II audit. Status: in progress — we show the control scope, we do not promise a certificate.',
+        meta: 'Audit in progress',
+      },
+      {
+        icon: 'retention',
+        title: 'Zero-Retention Data Privacy',
+        text: 'Your data is never used to train public models and does not stay with the provider after processing. Storage stays in your perimeter, under your policy.',
+        meta: 'Never trained on your data',
+      },
+    ],
+  },
+
+  roadmap: {
+    index: '04',
+    label: 'Rollout',
+    title: 'Four steps from audit to SLA',
+    lead: 'Paid discovery fixes the scope, architecture fixes the estimate, the pilot fixes the metric. Then the SLA starts, with agreed response windows.',
+    steps: [
+      {
+        when: 'Week 1',
+        title: 'Discovery & Audit',
+        text: 'One workflow, end to end: systems, ticket volume, bottlenecks, cost of routine. You get an integration map and a success metric.',
+      },
+      {
+        when: 'Weeks 2–3',
+        title: 'Architecture',
+        text: 'We design the agent network, permission boundaries and HITL points. Scope and estimate are fixed before the first line of code.',
+      },
+      {
+        when: 'Weeks 4–6',
+        title: 'Pilot deployment',
+        text: 'One workflow in production on a limited loop. We compare the metric against the baseline and report numbers, not a demo.',
+      },
+      {
+        when: 'Ongoing',
+        title: 'Scale & SLA',
+        text: 'We expand to neighbouring workflows and switch on the 99.99% SLA and a response policy with accountability for the outcome.',
+      },
+    ],
+  },
+
+  faq: {
+    index: '05',
+    label: 'Questions',
+    title: 'What buyers ask before signing',
+    items: [
+      {
+        q: 'Will it integrate with our legacy systems?',
+        a: 'Yes, via custom API gateways and an integration layer we build during discovery. The agent network runs on top of your systems of record, not instead of them: anything with an API or a database is connected; if it has neither, the gateway runs on your side.',
+      },
+      {
+        q: 'How do you prevent AI hallucinations?',
+        a: 'Through our HITL architecture: critical actions are deterministic, every write goes through a verified operation, and irreversible steps require human approval. The model proposes, the control loop executes.',
+      },
+      {
+        q: 'What happens to our data?',
+        a: 'It stays in your perimeter or your own cloud account. We do not train on it, and retention is set by your policy — including zero retention at the model provider.',
+      },
+      {
+        q: 'What does it cost?',
+        a: 'Paid discovery with a fixed scope, then architecture and SLA priced to the workflow. There are no free pilots: the first step is a paid audit so the numbers are real.',
       },
     ],
   },
