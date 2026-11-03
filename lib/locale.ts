@@ -153,11 +153,12 @@ const EN_BASE_ROUTES = [
   // app/en/enterprise-os есть английская копия, поэтому переключатель остаётся
   // на той же странице, а не уводит на /en/under-construction/.
   '/enterprise-os/',
-  // Заглушки среднего бизнеса (lib/dev-pages.ts) и A.R.G.U.S. — лендинг
-  // безопасности ИИ. У каждой пары есть EN-двойник, поэтому переключатель
-  // остаётся на той же странице, а не уводит на /en/under-construction/.
-  // Список явный, как и остальной EN_BASE_ROUTES: здесь только реально
-  // собранные страницы.
+  // Лендинги среднего бизнеса (Revenue Engine и Omnichannel AI), бывший
+  // /mid-market/agentic-system (теперь meta-refresh на /agent-os) и A.R.G.U.S.
+  // — лендинг безопасности ИИ. У каждой пары есть EN-двойник, поэтому
+  // переключатель остаётся на той же странице, а не уводит на
+  // /en/under-construction/. Список явный, как и остальной EN_BASE_ROUTES:
+  // здесь только реально собранные страницы.
   '/mid-market/agentic-system/',
   '/mid-market/customer-ai-team/',
   '/mid-market/growth-ai-team/',

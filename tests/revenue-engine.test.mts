@@ -161,9 +161,14 @@ check(
       (page) => page.ru.path === '/mid-market/growth-ai-team' || page.en.path === '/en/mid-market/growth-ai-team',
     ),
 );
+// Последняя заглушка тоже вышла (2026-11-04): реестр пуст, а «Скоро» больше не
+// висит ни на одном пункте меню. Иначе этот файл продолжал бы требовать
+// noindex от страницы, которая уже продаёт.
+check('the in-development registry is empty', DEV_PAGES.length === 0, String(DEV_PAGES.length));
 check(
-  'the remaining placeholder keeps its own record',
-  DEV_PAGES.some((page) => page.id === 'customer-ai-team' && page.ru.path === '/mid-market/customer-ai-team'),
+  'no mid-market menu item still promises a placeholder',
+  !navGroups('ru')[1].links.some((link) => link.badge === 'Скоро') &&
+    !navGroups('en')[1].links.some((link) => link.badge === 'Coming soon'),
 );
 
 const PAGES: Array<{ file: string; lang: 'ru' | 'en'; path: string }> = [

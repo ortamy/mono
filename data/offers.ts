@@ -79,8 +79,8 @@ export const OFFER_LADDER: Record<'ru' | 'en', OfferLadderCopy> = {
         id: 'smb',
         target: 'Малый бизнес (SMB)',
         // Бывший Lead Gen System: тот же оффер и та же цена, переименован в
-        // «Клиентский поток», чтобы убрать SaaS-жаргон. Меню и заглушка
-        // /lead-gen (lib/dev-pages.ts) используют это же имя.
+        // «Клиентский поток», чтобы убрать SaaS-жаргон. Меню использует это же
+        // имя, а лендинг /lead-gen продаёт AI Search (data/lead-gen.ts).
         title: 'Клиентский поток',
         price: '$1,000 setup + $300/mo',
         features: ['Сайт под ключ', 'AI-консьерж 24/7', 'Заявки в Telegram'],

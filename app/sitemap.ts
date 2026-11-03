@@ -109,6 +109,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // карту парой RU ↔ EN, как /agent-os и /enterprise-os: иначе английская
     // копия конкурировала бы с русской как дубль.
     { ru: '/mid-market/growth-ai-team', en: '/en/mid-market/growth-ai-team', changeFrequency: 'monthly', priority: 0.9 },
+    // /mid-market/customer-ai-team — «Омниканальный ИИ» (Omnichannel AI): один
+    // inbox для WhatsApp, Telegram и сайта, ответ за 3 секунды и передача
+    // горячих лидов в CRM. 2026-11-04 страница вышла из реестра заглушек
+    // (lib/dev-pages.ts) последней — реестр теперь пуст. Как и Revenue Engine,
+    // она индексируется и входит в карту парой RU ↔ EN: иначе английская копия
+    // конкурировала бы с русской как дубль.
+    { ru: '/mid-market/customer-ai-team', en: '/en/mid-market/customer-ai-team', changeFrequency: 'monthly', priority: 0.9 },
     { ru: '/web', en: '/en/web', changeFrequency: 'monthly', priority: 0.7 },
     // /partners — партнёрская программа: три high-ticket уровня (Client Flow,
     // Agent OS, Custom Architecture). Пара RU ↔ EN: английская копия

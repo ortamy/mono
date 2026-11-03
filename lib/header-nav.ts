@@ -144,22 +144,20 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // (GitHub Pages не умеет redirects). «Бета» у Agent OS — прежний статус:
       // продаётся, но позиционирование ещё уточняется.
       //
-      // Ниже — последняя заглушка «В разработке» (Омниканальный ИИ,
-      // lib/dev-pages.ts → components/in-development.tsx): ссылка ведёт на
-      // настоящую страницу с CTA в /contact, а не в 404, а бейдж «Скоро»
-      // говорит об этом ещё в меню, до клика. «Движок выручки» вышел
-      // 2026-11-04: у него настоящий лендинг /mid-market/growth-ai-team,
-      // поэтому статус «Бета» — продукт продаётся, но оффер новый.
+      // Обе нижние строки продаются: у каждой настоящий лендинг. «Движок
+      // выручки» вышел 2026-11-04, «Омниканальный ИИ» — в тот же день
+      // последним из реестра заглушек (lib/dev-pages.ts теперь пуст). Бейдж
+      // «Бета» у обоих: продукт продаётся, но оффер новый; бейджу «Скоро»
+      // больше не на чем стоять — все пункты меню ведут на настоящие страницы.
       title: 'Средний бизнес',
       links: [
         { label: 'ИИ-аудит', href: '/ai-audience' },
         { label: 'ОС Агентов', href: '/agent-os', badge: 'Бета' },
         // 2026-11-04: «Омниканальный консьерж» → «Омниканальный ИИ». Подпись
         // короче на шесть знаков и влезает в колонку меню (~218 px на lg)
-        // одной строкой — длинное имя обрезалось многоточием рядом с бейджем
-        // «Скоро». Имя продукта сменилось целиком, поэтому та же подпись стоит
-        // в lib/dev-pages.ts (h1 заглушки) и в её комментариях.
-        { label: 'Омниканальный ИИ', href: '/mid-market/customer-ai-team', badge: 'Скоро' },
+        // одной строкой. Имя продукта сменилось целиком, адрес — нет: тексты
+        // лендинга живут в components/mid-market/omnichannel-copy.ts.
+        { label: 'Омниканальный ИИ', href: '/mid-market/customer-ai-team', badge: 'Бета' },
         { label: 'Движок выручки', href: '/mid-market/growth-ai-team', badge: 'Бета' },
       ],
     },
@@ -245,19 +243,19 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // (lib/agents-redirects.mjs) and stays only as a meta-refresh stub for
       // the static export. "Beta" is the status it already carried.
       //
-      // Omnichannel AI is the last placeholder (lib/dev-pages.ts): the href
-      // opens a real "in development" page with a contact CTA instead of a
-      // 404, and the "Coming soon" badge says so before the click. Revenue
-      // Engine graduated on 2026-11-04 to a real landing
-      // (/en/mid-market/growth-ai-team), so it carries "Beta" — selling, but a
-      // new offer.
+      // Both lower rows are live products with real landings. Revenue Engine
+      // graduated on 2026-11-04, and Omnichannel AI did the same later that
+      // day (lib/dev-pages.ts is now empty). Both carry "Beta": selling, but a
+      // new offer. There is no "Coming soon" left — every menu item opens a
+      // real page.
       title: 'Mid-market',
       links: [
         { label: 'AI Audit', href: '/en/ai-audience' },
         { label: 'Agent OS', href: '/en/agent-os', badge: 'Beta' },
-        // EN twin of «Омниканальный ИИ»: the shorter name keeps the label and
-        // the "Coming soon" chip on one line in the ~218 px column cell.
-        { label: 'Omnichannel AI', href: '/en/mid-market/customer-ai-team', badge: 'Coming soon' },
+        // EN twin of «Омниканальный ИИ»: the shorter name keeps the label on
+        // one line in the ~218 px column cell. Copy lives in
+        // components/mid-market/omnichannel-copy.ts.
+        { label: 'Omnichannel AI', href: '/en/mid-market/customer-ai-team', badge: 'Beta' },
         { label: 'Revenue Engine', href: '/en/mid-market/growth-ai-team', badge: 'Beta' },
       ],
     },

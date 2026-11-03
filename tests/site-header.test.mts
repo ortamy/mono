@@ -198,8 +198,8 @@ check(
   ru[0].links.map(rowStatus).join('|'),
 );
 check(
-  'mid-market statuses: Agent OS is Beta, Omnichannel AI is coming soon, Revenue Engine is Beta',
-  ru[1].links.map(rowStatus).join('|') === 'ready|Бета|Скоро|Бета',
+  'mid-market statuses: Agent OS, Omnichannel AI and Revenue Engine are Beta',
+  ru[1].links.map(rowStatus).join('|') === 'ready|Бета|Бета|Бета',
   ru[1].links.map(rowStatus).join('|'),
 );
 check(
@@ -318,8 +318,8 @@ check(
   en[0].links.map(rowStatus).join('|'),
 );
 check(
-  'EN mid-market statuses: Agent OS is Beta, Omnichannel AI is coming soon, Revenue Engine is Beta',
-  en[1].links.map(rowStatus).join('|') === 'ready|Beta|Coming soon|Beta',
+  'EN mid-market statuses: Agent OS, Omnichannel AI and Revenue Engine are Beta',
+  en[1].links.map(rowStatus).join('|') === 'ready|Beta|Beta|Beta',
   en[1].links.map(rowStatus).join('|'),
 );
 check(
@@ -411,36 +411,26 @@ const unresolved = menuHrefs.filter((href) => {
 });
 check('every menu href opens a page', unresolved.length === 0, unresolved.join(' '));
 
-/* ------------------- заглушки «В разработке» (lib/dev-pages) -------------- */
+/* --------------------- реестр заглушек (lib/dev-pages) -------------------- */
 
-// Реестр — единственный источник текстов новых страниц; меню обязано
-// ссылаться ровно на его адреса, иначе пункт уводил бы на несуществующий файл.
-// Подвал на плашки не ссылается: у среднего сегмента там свои строки.
+// 2026-11-04: последняя заглушка, «Омниканальный ИИ», получила настоящий
+// лендинг /mid-market/customer-ai-team, поэтому реестр опустел. Пока в нём нет
+// записей, проверяем само «пусто» и то, что меню больше не обещает «Скоро»:
+// бейдж — единственная подсказка, что пункт ведёт на плашку, и он не должен
+// пережить страницу. Шаблон и реестр остаются на случай следующего продукта
+// без лендинга; CTA шаблона проверяется ниже отдельным блоком.
 const devHrefs = DEV_PAGES.flatMap((page) => [page.ru.path, page.en.path]);
-check(
-  'menu links every in-development page',
-  devHrefs.every((href) => menuHrefs.includes(href)),
-  devHrefs.filter((href) => !menuHrefs.includes(href)).join(' '),
-);
-check(
-  'in-development pages keep a ru/en twin',
-  DEV_PAGES.every((page) => page.en.path === `/en${page.ru.path}`),
-);
-// noindex + отсутствие в sitemap: это плашки, а не лендинги. Как только продукт
-// получит страницу, он перестаёт быть заглушкой и появляется в карте сайта.
 const sitemapSrc = read('app/sitemap.ts');
-for (const page of DEV_PAGES) {
-  for (const copy of [page.ru, page.en]) {
-    const file = pageFileFor(copy.path);
-    const src = exists(file) ? read(file) : '';
-    check(`${file} exists`, src.length > 0);
-    check(
-      `${file} is a noindex placeholder`,
-      src.includes('index: false') && src.includes('follow: true'),
-      src.includes('index: false') ? '' : 'no index:false',
-    );
-    check(`${copy.path} stays out of the sitemap`, !sitemapSrc.includes(`'${copy.path}'`));
-  }
+check('the in-development registry is empty', DEV_PAGES.length === 0, String(DEV_PAGES.length));
+check(
+  'no menu badge promises a page that does not exist',
+  !ru.flatMap((group) => group.links).some((link) => link.badge === 'Скоро') &&
+    !en.flatMap((group) => group.links).some((link) => link.badge === 'Coming soon'),
+);
+// Обратная сторона пустого реестра: живой лендинг обязан быть в карте сайта,
+// иначе он существует только для тех, кто уже знает адрес.
+for (const path of ['/mid-market/customer-ai-team', '/en/mid-market/customer-ai-team']) {
+  check(`${path} is in the sitemap`, sitemapSrc.includes(`'${path}'`));
 }
 // 2026-11-03: «Агентная система» вышла из реестра — продукт стал Agent OS
 // (/agent-os), а старый адрес отдаёт 301 (lib/agents-redirects.mjs).

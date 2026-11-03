@@ -46,9 +46,11 @@ const EN_PAGES = [
   // Agent Marketplace — smoke-test лендинг со листом ожидания: пара к
   // /marketplace, noindex до запуска каталога (см. app/sitemap.ts).
   'app/en/marketplace/page.tsx',
-  // /en/mid-market/customer-ai-team и /en/mid-market/growth-ai-team — заглушки
-  // «В разработке» (lib/dev-pages.ts): полноценные EN-страницы с шапкой,
-  // подвалом и hreflang, но noindex, пока не станут настоящими лендингами.
+  // /en/mid-market/customer-ai-team и /en/mid-market/growth-ai-team —
+  // индексируемые лендинги среднего сегмента (Omnichannel AI и Revenue Engine):
+  // полноценные EN-страницы с шапкой, подвалом, hreflang и парой в sitemap.
+  // Реестр заглушек lib/dev-pages.ts теперь пуст: последняя плашка вышла
+  // 2026-11-04 вместе с лендингом «Омниканального ИИ».
   // Бывший /en/mid-market/agentic-system сюда больше не входит: продукт стал
   // Agent OS (/en/agent-os), а старый адрес — meta-refresh заглушка на него
   // (как /en/system на /en/solutions), поэтому общей шапки и buildMetadata у
