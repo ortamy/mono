@@ -343,7 +343,12 @@ export default function SiteMenu({
           )}
 
           <nav aria-label={copy.mainMenu} className="w-full">
-            <div className="grid w-full gap-6 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4 lg:gap-x-6">
+            {/* Четыре колонки на lg. Межколоночный зазор 12 px (было 24)
+                отдаёт каждой колонке ещё 9 px: при экране 1024 px ячейка
+                ссылки — ~211 px, и самая длинная подпись «Омниканальный ИИ»
+                с бейджем «Скоро» влезает в одну строку (по метрикам Inter
+                запас ~9 px, а там, где системный моноширинный шире, — ~7 px). */}
+            <div className="grid w-full gap-6 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4 lg:gap-x-3">
               {groups.map((group) => (
                 <div key={group.title}>
                   <p className="text-[11px] uppercase tracking-[0.08em] text-[var(--hdr-muted)]">
@@ -374,7 +379,12 @@ export default function SiteMenu({
                                 onClick={onClose}
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(
-                                  'group flex items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] transition-colors sm:px-3 sm:py-2.5 sm:text-[17px] lg:px-2.5',
+                                  // Подпись → бейдж 8 px (было 12): справа стоит
+                                  // статус, и каждый пиксель идёт подписи.
+                                  // Кегль на lg — 16 px: с 17 px подпись и бейдж
+                                  // в четырёх колонках не сходились, и
+                                  // «Омниканальный ИИ» обрезался.
+                                  'group flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] transition-colors sm:px-3 sm:py-2.5 sm:text-[17px] lg:px-2.5 lg:text-[16px]',
                                   link.featured &&
                                     'mb-1 border border-[var(--hdr-line)] bg-[var(--hdr-soft)] font-medium text-[var(--hdr-ink)]',
                                   active
@@ -398,8 +408,8 @@ export default function SiteMenu({
                                     из токенов `--hdr-*`, никаких цветов статуса
                                     (docs/ui/RULES.md §2). Стрелки в строке с
                                     бейджем нет: справа уже стоит статус, а на
-                                    четырёх колонках ~222 px подпись + «COMING
-                                    SOON» + стрелка не влезают. */}
+                                    четырёх колонках (~211–230 px) подпись +
+                                    «COMING SOON» + стрелка не влезают. */}
                                 {link.badge ? (
                                   <span className="flex flex-none items-center">
                                     <span className="whitespace-nowrap rounded-[4px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] px-1.5 py-0.5 font-mono text-[9px] uppercase leading-3 tracking-[0.06em] text-[var(--hdr-muted)]">
