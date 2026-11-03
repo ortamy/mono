@@ -198,7 +198,7 @@
   "system_offer": {
     "name": "Система лидов",
     "setup_price_usd": 1000,
-    "monthly_price_usd": 100
+    "monthly_price_usd": 300
   },
   "faq": [
     {

@@ -2,7 +2,7 @@
 // паритет RU/EN.
 //
 // Тест держит то, что легко сломать правкой текста или тарифа:
-//  - сетка ставок (20% / 15% / 10%) и выплаты ($200 / $20 / $750 / $10,000)
+//  - сетка ставок (20% / 15% / 10%) и выплаты ($200 / $60 / $750 / $10,000)
 //    считаются из цены, а не вписаны руками;
 //  - сравнение «3 Client Flow vs 1 Agent OS vs 1 Custom Architecture» сходится
 //    с конфигом;
@@ -97,7 +97,7 @@ const enterprise = PARTNER_TRACKS[2];
 
 check('Client Flow keeps setup and subscription', clientFlow.tiers.length === 2);
 check('Client Flow setup: $1,000 × 20% = $200', clientFlow.tiers[0].price === 1000 && clientFlow.tiers[0].rate === 20 && clientFlow.tiers[0].payout === 200);
-check('Client Flow subscription: $100/mo × 20% = $20/mo', clientFlow.tiers[1].price === 100 && clientFlow.tiers[1].rate === 20 && clientFlow.tiers[1].payout === 20);
+check('Client Flow subscription: $300/mo × 20% = $60/mo', clientFlow.tiers[1].price === 300 && clientFlow.tiers[1].rate === 20 && clientFlow.tiers[1].payout === 60);
 check('Client Flow subscription is monthly on both sides', clientFlow.tiers[1].pricePeriod === 'monthly' && clientFlow.tiers[1].payoutPeriod === 'monthly');
 check('Client Flow setup is one-time', clientFlow.tiers[0].payoutPeriod === 'one-time');
 check('Agent OS is one pilot at $5,000 × 15% = $750', agentOs.tiers.length === 1 && agentOs.tiers[0].price === 5000 && agentOs.tiers[0].rate === 15 && agentOs.tiers[0].payout === 750);
@@ -127,22 +127,22 @@ check('retainer is not advertised', !/10%\s*с\s*ретейнера/i.test(combi
 
 /* --------------------------- 3. «Лестница» -------------------------------- */
 
-check('Client Flow pays $440 per client in year one', CLIENT_FLOW_PER_CLIENT_YEAR_ONE === 440, String(CLIENT_FLOW_PER_CLIENT_YEAR_ONE));
-check('comparison: 3 Client Flows = $1,320', PARTNER_COMPARISON.clientFlows.total === 1320, String(PARTNER_COMPARISON.clientFlows.total));
+check('Client Flow pays $920 per client in year one', CLIENT_FLOW_PER_CLIENT_YEAR_ONE === 920, String(CLIENT_FLOW_PER_CLIENT_YEAR_ONE));
+check('comparison: 3 Client Flows = $2,760', PARTNER_COMPARISON.clientFlows.total === 2760, String(PARTNER_COMPARISON.clientFlows.total));
 check('comparison: setup total = $600', PARTNER_COMPARISON.clientFlows.setupTotal === 600, String(PARTNER_COMPARISON.clientFlows.setupTotal));
-check('comparison: monthly total = $60/mo', PARTNER_COMPARISON.clientFlows.monthlyTotal === 60, String(PARTNER_COMPARISON.clientFlows.monthlyTotal));
+check('comparison: monthly total = $180/mo', PARTNER_COMPARISON.clientFlows.monthlyTotal === 180, String(PARTNER_COMPARISON.clientFlows.monthlyTotal));
 check('comparison: 1 Agent OS pilot = $750', PARTNER_COMPARISON.agentOs.payout === 750, String(PARTNER_COMPARISON.agentOs.payout));
 check('comparison: 1 Custom Architecture = $10,000', PARTNER_COMPARISON.enterprise.payout === 10000, String(PARTNER_COMPARISON.enterprise.payout));
-check('3 Client Flows beat the pilot by $570 in year one', PARTNER_COMPARISON.clientFlowsBeatAgentOs === 570, String(PARTNER_COMPARISON.clientFlowsBeatAgentOs));
+check('3 Client Flows beat the pilot by $2,010 in year one', PARTNER_COMPARISON.clientFlowsBeatAgentOs === 2010, String(PARTNER_COMPARISON.clientFlowsBeatAgentOs));
 check('Enterprise = 13.3 pilots', Math.abs(PARTNER_COMPARISON.enterpriseVsAgentOs - 10000 / 750) < 1e-9);
-check('Enterprise = 22.7 Client Flow clients (year one)', Math.abs(PARTNER_COMPARISON.enterpriseVsClientFlowClients - 10000 / 440) < 1e-9);
-check('one Client Flow reaches the pilot payout in 28 months', PARTNER_COMPARISON.agentOsBreakEvenMonths === 28, String(PARTNER_COMPARISON.agentOsBreakEvenMonths));
+check('Enterprise = 10.9 Client Flow clients (year one)', Math.abs(PARTNER_COMPARISON.enterpriseVsClientFlowClients - 10000 / 920) < 1e-9);
+check('one Client Flow reaches the pilot payout in 10 months', PARTNER_COMPARISON.agentOsBreakEvenMonths === 10, String(PARTNER_COMPARISON.agentOsBreakEvenMonths));
 
 for (const lang of ['ru', 'en'] as const) {
   const rows = PARTNER_COPY[lang].ladder.rows;
   check(`${lang}: ladder renders three rows`, rows.length === 3, String(rows.length));
   check(`${lang}: ladder order is Client Flows → Agent OS → Enterprise`, rows.map((row) => row.id).join(',') === 'clientflows,agentos,enterprise');
-  check(`${lang}: ladder amounts are $1,320, $750, $10,000`, rows[0].amount === '$1,320' && rows[1].amount === '$750' && rows[2].amount === '$10,000', rows.map((row) => row.amount).join(' '));
+  check(`${lang}: ladder amounts are $2,760, $750, $10,000`, rows[0].amount === '$2,760' && rows[1].amount === '$750' && rows[2].amount === '$10,000', rows.map((row) => row.amount).join(' '));
   check(`${lang}: the Enterprise row is the highlighted one`, rows.filter((row) => row.highlight).length === 1 && rows[2].highlight === true);
   check(`${lang}: bars stay within 100%`, rows.every((row) => row.ratio > 0 && row.ratio <= 1));
   check(`${lang}: Enterprise bar is full width`, rows[2].ratio === 1);
@@ -151,20 +151,20 @@ for (const lang of ['ru', 'en'] as const) {
 
 check(
   'RU math note shows the exact arithmetic',
-  ru.ladder.mathNote.includes('3 × ($200 + 12 × $20) = $1,320') &&
+  ru.ladder.mathNote.includes('3 × ($200 + 12 × $60) = $2,760') &&
     ru.ladder.mathNote.includes('$5,000 × 15% = $750') &&
     ru.ladder.mathNote.includes('$100,000 × 10% = $10,000'),
   ru.ladder.mathNote,
 );
 check(
   'EN math note shows the exact arithmetic',
-  en.ladder.mathNote.includes('3 × ($200 + 12 × $20) = $1,320') &&
+  en.ladder.mathNote.includes('3 × ($200 + 12 × $60) = $2,760') &&
     en.ladder.mathNote.includes('$5,000 × 15% = $750') &&
     en.ladder.mathNote.includes('$100,000 × 10% = $10,000'),
   en.ladder.mathNote,
 );
-check('RU footer names 22,7 Client Flows and 13,3 pilots', ru.ladder.footer.includes('22,7') && ru.ladder.footer.includes('13,3'), ru.ladder.footer);
-check('EN footer names 22.7 Client Flows and 13.3 pilots', en.ladder.footer.includes('22.7') && en.ladder.footer.includes('13.3'), en.ladder.footer);
+check('RU footer names 10,9 Client Flows and 13,3 pilots', ru.ladder.footer.includes('10,9') && ru.ladder.footer.includes('13,3'), ru.ladder.footer);
+check('EN footer names 10.9 Client Flows and 13.3 pilots', en.ladder.footer.includes('10.9') && en.ladder.footer.includes('13.3'), en.ladder.footer);
 check(
   'ladder copy keeps the entry-point idea for Agent OS',
   ru.ladder.entryNote.includes('не вершина лестницы') && en.ladder.entryNote.includes('not the top of the ladder'),
@@ -176,7 +176,7 @@ check('formatUsd groups thousands', formatUsd(10000) === '$10,000' && formatUsd(
 check('formatTierPrice compacts contracts', formatTierPrice({ price: 100 }) === '$100' && formatTierPrice({ price: 5000 }) === '$5k' && formatTierPrice({ price: 100000 }) === '$100k');
 check('RU period label is /мес and разово', periodLabel('monthly', 'ru') === '/мес' && periodLabel('one-time', 'ru') === 'разово');
 check('EN period label is /mo and one-time', periodLabel('monthly', 'en') === '/mo' && periodLabel('one-time', 'en') === 'one-time');
-check('price with period is localised', formatTierPriceWithPeriod(agentOs.tiers[0], 'en') === '$5k' && formatTierPriceWithPeriod(clientFlow.tiers[1], 'en') === '$100/mo' && formatTierPriceWithPeriod(clientFlow.tiers[1], 'ru') === '$100/мес');
+check('price with period is localised', formatTierPriceWithPeriod(agentOs.tiers[0], 'en') === '$5k' && formatTierPriceWithPeriod(clientFlow.tiers[1], 'en') === '$300/mo' && formatTierPriceWithPeriod(clientFlow.tiers[1], 'ru') === '$300/мес');
 
 /* ------------------------ 5. Копирайт и паритет --------------------------- */
 
@@ -218,7 +218,7 @@ check(
   'both languages carry the new numbers in copy',
   [ru, en].every((copy) => {
     const json = JSON.stringify(copy);
-    return json.includes('$200') && json.includes('$20') && json.includes('$750') && json.includes('$10,000') && json.includes('$1,320');
+    return json.includes('$200') && json.includes('$60') && json.includes('$750') && json.includes('$10,000') && json.includes('$2,760');
   }),
 );
 check(

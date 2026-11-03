@@ -396,7 +396,7 @@ const RU: SolutionsCopy = {
         a: 'Он работает только по вашей базе знаний и не выдумывает цены. Перед важным сообщением спрашивает ваше одобрение.',
       },
       {
-        q: 'Что входит в $100 в месяц?',
+        q: 'Что входит в $300 в месяц?',
         a: 'Хостинг, обслуживание ИИ, мониторинг и правки. Это подписка за работу системы, а не скрытый платёж за запуск.',
       },
       {
@@ -658,7 +658,7 @@ const EN: SolutionsCopy = {
         a: 'It works only from your knowledge base and never invents prices. Before anything important it asks for your approval.',
       },
       {
-        q: 'What does the $100 per month cover?',
+        q: 'What does the $300 per month cover?',
         a: 'Hosting, AI operations, monitoring and fixes. It is a subscription for running the system, not a hidden setup fee.',
       },
       {

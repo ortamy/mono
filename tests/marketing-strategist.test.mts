@@ -75,7 +75,7 @@ try {
   );
   check(
     'instruction carries the price canon',
-    instruction.includes('$1,000 setup + $100/mo'),
+    instruction.includes('$1,000 setup + $300/mo'),
   );
   check(
     'instruction forbids publishing',
@@ -95,7 +95,7 @@ try {
   );
   check(
     'prompt keeps the price canon',
-    prompt.system.includes('$1,000 setup + $100/mo') && prompt.system.includes('$200 hook'),
+    prompt.system.includes('$1,000 setup + $300/mo') && prompt.system.includes('$200 hook'),
   );
   check(
     'prompt is not the board report',

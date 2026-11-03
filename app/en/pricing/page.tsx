@@ -29,7 +29,7 @@ import { buildMetadata } from '@/lib/meta';
 export const metadata: Metadata = buildMetadata({
   title: 'Pricing and Solutions for Business',
   description:
-    'mono. pricing in USD: SMB Client Flow — $1,000 setup + $100/mo, Agent OS — from $5,000, Enterprise AI — from $100,000. Turnkey website with an AI concierge, custom agents with CRM and multi-agent networks with an SLA.',
+    'mono. pricing in USD: SMB Client Flow — $1,000 setup + $300/mo, Agent OS — from $5,000, Enterprise AI — from $100,000. Turnkey website with an AI concierge, custom agents with CRM and multi-agent networks with an SLA.',
   path: '/en/pricing',
   languages: { ru: '/pricing', en: '/en/pricing', 'x-default': '/pricing' },
 });
@@ -150,7 +150,7 @@ export default function EnPricingPage() {
                 Invoice to your company, paid in stages
               </h2>
               <p className="mt-2 text-[13px] leading-[1.65] text-agentos-muted">
-                SMB — $1,000 setup and $100/mo. Agent OS — from $5,000 for a pilot, Enterprise
+                SMB — $1,000 setup and $300/mo. Agent OS — from $5,000 for a pilot, Enterprise
                 AI — from $100,000 for implementation. We invoice your company: bank transfer in
                 USD, card through the bank link, or crypto (USDT/USDC). The SMB subscription is
                 billed monthly; implementation is paid in stages once the plan is agreed.

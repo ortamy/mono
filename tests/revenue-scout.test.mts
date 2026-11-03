@@ -71,7 +71,7 @@ try {
     'instruction carries the source labels',
     instruction.includes('[ВВОД]') && instruction.includes('[ОЦЕНКА]') && instruction.includes('[ДОПУЩЕНИЕ]'),
   );
-  check('instruction carries the price canon', instruction.includes('$1,000 setup + $100/mo'));
+  check('instruction carries the price canon', instruction.includes('$1,000 setup + $300/mo'));
   check('instruction asks for exactly three pains', instruction.includes('Ровно три боли'));
   check(
     'instruction forbids sending',
@@ -93,7 +93,7 @@ try {
     'pricing canon keeps the enterprise footnote',
     pricing.includes(OFFER_LADDER.ru.footnote),
   );
-  check('SMB year-1 is derived', pricing.includes('$2,200') && pricing.includes('$1,200'));
+  check('SMB year-1 is derived', pricing.includes('$4,600') && pricing.includes('$3,600'));
   check(
     'project tiers are not called ARR',
     pricing.includes('ARR = $0') && pricing.includes('проектные сделки'),

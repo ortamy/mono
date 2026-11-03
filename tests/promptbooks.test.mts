@@ -239,7 +239,7 @@ try {
     );
     check(
       'strategy keeps the price canon',
-      strategyText.includes('$1,000 setup + $100/mo') &&
+      strategyText.includes('$1,000 setup + $300/mo') &&
         strategyText.includes('от $5,000') &&
         strategyText.includes('от $100,000'),
     );

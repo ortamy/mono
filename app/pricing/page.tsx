@@ -28,7 +28,7 @@ import { buildMetadata } from '@/lib/meta';
 export const metadata: Metadata = buildMetadata({
   title: 'Тарифы и решения для бизнеса',
   description:
-    'Тарифы mono. в USD: SMB «Клиентский поток» — $1,000 setup + $100/мес, Agent OS — от $5,000, Enterprise AI — от $100,000. Сайт и AI-консьерж, кастомные агенты с CRM и мульти-агентные сети с SLA.',
+    'Тарифы mono. в USD: SMB «Клиентский поток» — $1,000 setup + $300/мес, Agent OS — от $5,000, Enterprise AI — от $100,000. Сайт и AI-консьерж, кастомные агенты с CRM и мульти-агентные сети с SLA.',
   path: '/pricing',
   languages: { ru: '/pricing', en: '/en/pricing', 'x-default': '/pricing' },
 });
@@ -150,7 +150,7 @@ export default function PricingPage() {
                 Счёт на компанию и оплата по этапам
               </h2>
               <p className="mt-2 text-[13px] leading-[1.65] text-agentos-muted">
-                SMB — $1,000 за запуск и $100/мес. Agent OS — от $5,000 за пилот,
+                SMB — $1,000 за запуск и $300/мес. Agent OS — от $5,000 за пилот,
                 Enterprise AI — от $100,000 за внедрение. Выставляем счёт на компанию или ИП:
                 переводом в USD, картой по ссылке банка или криптовалютой USDT/USDC. Подписка
                 SMB списывается ежемесячно, внедрение — по этапам после согласованного плана.

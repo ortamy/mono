@@ -112,7 +112,7 @@ check('zero and negative payments produce no payout', toPayoutUsd(0, 'USD').amou
 /* --------------------------- 3. Суммы начислений -------------------------- */
 
 /**
- * Обещания лендинга: $200 за setup Client Flow, $20/мес за подписку, $750 за
+ * Обещания лендинга: $200 за setup Client Flow, $60/мес за подписку, $750 за
  * пилот Agent OS, $10,000 за Custom Architecture. Считаем тем же кодом, что и
  * биллинг, — от суммы в USD и ставки продукта.
  */
@@ -120,7 +120,7 @@ const payoutFor = (amountUsd: number, product: keyof typeof PARTNER_PRODUCT_RATE
   commissionAmount(amountUsd, PARTNER_PRODUCT_RATE[product]);
 
 check('Client Flow setup: $1,000 × 20% = $200', payoutFor(1000, 'client_flow') === 200);
-check('Client Flow subscription: $100 × 20% = $20', payoutFor(100, 'client_flow') === 20);
+check('Client Flow subscription: $300 × 20% = $60', payoutFor(300, 'client_flow') === 60);
 check('Agent OS pilot: $5,000 × 15% = $750', payoutFor(5000, 'agent_os') === 750);
 check('Custom Architecture: $100,000 × 10% = $10,000', payoutFor(100_000, 'custom_architecture') === 10_000);
 

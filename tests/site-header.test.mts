@@ -847,11 +847,11 @@ check(
 check(
   'pricing copy names the new entry prices',
   /\$1,000/.test(ruPricing) &&
-    /\$100/.test(ruPricing) &&
+    /\$300/.test(ruPricing) &&
     /\$5,000/.test(ruPricing) &&
     /\$100,000/.test(ruPricing) &&
     /\$1,000/.test(enPricing) &&
-    /\$100/.test(enPricing) &&
+    /\$300/.test(enPricing) &&
     /\$5,000/.test(enPricing) &&
     /\$100,000/.test(enPricing),
 );

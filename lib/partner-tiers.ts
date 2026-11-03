@@ -79,7 +79,7 @@ export const PARTNER_TRACKS: readonly PartnerProductTrack[] = [
       tier({
         id: 'subscription',
         name: 'Subscription',
-        price: 100,
+        price: 300,
         pricePeriod: 'monthly',
         rate: 20,
         payoutPeriod: 'monthly',
@@ -114,7 +114,7 @@ export const PARTNER_TRACKS: readonly PartnerProductTrack[] = [
   },
 ];
 
-/** Формат денег как в макете: $20, $750, $1,320, $10,000. */
+/** Формат денег как в макете: $60, $750, $2,760, $10,000. */
 export function formatUsd(amount: number, options: { cents?: boolean } = {}): string {
   const fixed = options.cents ? amount.toFixed(2) : String(Math.round(amount));
   const [whole, fraction] = fixed.split('.');
@@ -122,7 +122,7 @@ export function formatUsd(amount: number, options: { cents?: boolean } = {}): st
   return fraction ? `$${grouped}.${fraction}` : `$${grouped}`;
 }
 
-/** Компактная цена контракта: $100, $5k, $100k. */
+/** Компактная цена контракта: $300, $5k, $100k. */
 export function formatTierPrice(value: Pick<PartnerTier, 'price'>): string {
   if (value.price >= 1000) {
     const thousands = value.price / 1000;
@@ -137,7 +137,7 @@ export function periodLabel(period: PartnerPeriod, lang: PartnerLang): string {
   return lang === 'en' ? 'one-time' : 'разово';
 }
 
-/** Цена строкой с периодом: «$100/мес» или «$5k разово». */
+/** Цена строкой с периодом: «$300/мес» или «$5k разово». */
 export function formatTierPriceWithPeriod(tier: PartnerTier, lang: PartnerLang): string {
   const price = formatTierPrice(tier);
   return tier.pricePeriod === 'monthly' ? `${price}${periodLabel('monthly', lang)}` : price;

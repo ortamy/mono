@@ -3,7 +3,7 @@
 // Контракт, который этот тест держит:
 //  - EN hero зафиксирован решением заказчика дословно, RU hero локализован;
 //  - три шага всегда Audit → Optimize → Promote, и каждый объяснён;
-//  - тариф только этого лендинга: $1,000 setup + $500/мес (не $100/мес из
+//  - тариф только этого лендинга: $1,000 setup + $500/мес (не $300/мес из
 //    data/offers.ts и /pricing);
 //  - RU и EN — один продукт: одинаковая структура и никакой кириллицы в EN;
 //  - страницы индексируются (без noindex) и обе стоят в app/sitemap.ts;
@@ -124,9 +124,9 @@ check(
   allPrices,
 );
 check(
-  'the landing keeps its own price and does not inherit the $100/mo SMB offer',
-  !JSON.stringify(LEAD_GEN).includes('$100/mo') &&
-    !JSON.stringify(LEAD_GEN).includes('$100/мес'),
+  'the landing keeps its own price and does not inherit the $300/mo SMB offer',
+  !JSON.stringify(LEAD_GEN).includes('$300/mo') &&
+    !JSON.stringify(LEAD_GEN).includes('$300/мес'),
 );
 check(
   'both price cards explain what is included',

@@ -128,13 +128,13 @@ for (const lang of LANGS) {
 }
 
 check(
-  'RU smb price starts at $1,000/month',
-  tierOf('ru', 'smb')?.price.includes('$1,000') && tierOf('ru', 'smb')?.price.includes('$100'),
+  'RU smb price is $1,000 setup + $300/mo',
+  tierOf('ru', 'smb')?.price.includes('$1,000') && tierOf('ru', 'smb')?.price.includes('$300'),
   tierOf('ru', 'smb')?.price ?? 'missing',
 );
 check(
-  'EN smb price starts at $1,000/month',
-  tierOf('en', 'smb')?.price.includes('$1,000') && tierOf('en', 'smb')?.price.includes('$100'),
+  'EN smb price is $1,000 setup + $300/mo',
+  tierOf('en', 'smb')?.price.includes('$1,000') && tierOf('en', 'smb')?.price.includes('$300'),
   tierOf('en', 'smb')?.price ?? 'missing',
 );
 check('RU smb CTA goes to the hub', tierOf('ru', 'smb')?.href === '/solutions', tierOf('ru', 'smb')?.href ?? '');

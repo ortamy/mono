@@ -82,7 +82,7 @@ export const OFFER_LADDER: Record<'ru' | 'en', OfferLadderCopy> = {
         // «Клиентский поток», чтобы убрать SaaS-жаргон. Меню и заглушка
         // /lead-gen (lib/dev-pages.ts) используют это же имя.
         title: 'Клиентский поток',
-        price: '$1,000 setup + $100/mo',
+        price: '$1,000 setup + $300/mo',
         features: ['Сайт под ключ', 'AI-консьерж 24/7', 'Заявки в Telegram'],
         cta: 'Запустить',
         href: '/solutions',
@@ -126,7 +126,7 @@ export const OFFER_LADDER: Record<'ru' | 'en', OfferLadderCopy> = {
         // Formerly Lead Gen System: same offer and price, renamed to Client Flow
         // to drop the SaaS jargon. The menu and /en/lead-gen use the same name.
         title: 'Client Flow',
-        price: '$1,000 setup + $100/mo',
+        price: '$1,000 setup + $300/mo',
         features: ['Turnkey website', 'AI concierge 24/7', 'Leads to Telegram'],
         cta: 'Start',
         href: '/en/solutions',
