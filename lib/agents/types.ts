@@ -118,7 +118,7 @@ export interface Agent {
  * приходилось бы вписывать дважды, и забытая строка вернула бы планировщику
  * роль, которую нельзя запускать.
  */
-export const NON_ORCHESTRATABLE_AGENT_SLUGS = ['outreach-hunter', 'lead-developer'] as const;
+export const NON_ORCHESTRATABLE_AGENT_SLUGS = ['outreach-hunter', 'lead-developer', 'crawler'] as const;
 
 export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
   if (isStubAgent(agent.slug)) return false;
@@ -223,11 +223,35 @@ export interface LeadDeveloperBrief {
 }
 
 /**
+ * «Краулер базы» — внутренний агент, который собирает клиники из выдачи карт и
+ * дозаполняет им контакты.
+ *
+ * Отличие от остальных ролей: он не пишет текст моделью, а запускает браузер.
+ * Поэтому у него свой роут (`/api/admin/agents/crawler`), а слаг добавлен в
+ * `NON_ORCHESTRATABLE_AGENT_SLUGS`: оркестратор, дойдя до него, вызвал бы общий
+ * Markdown-путь и получил бы отчёт «я бы собрал базу» вместо самой базы.
+ */
+export const CRAWLER_SLUG = 'crawler';
+
+/**
+ * Вход запуска краулера.
+ *
+ * `query` уходит в URL выдачи Maps, поэтому это не просто текст: сервер режет
+ * его по длине и запрещает управляющие символы. `limit` ограничен 20: одна
+ * карточка занимает 7–12 секунд, и 20 — уже потолок для 240-секундного дедлайна
+ * внутри `maxDuration` роута.
+ */
+export interface CrawlerBrief {
+  query: string;
+  limit: number;
+}
+
+/**
  * Любой бриф карточки агента. Поле `brief` в `POST /api/admin/agents/run`
  * одно на все роли: маршрут валидирует его схемой конкретного slug
  * (`lib/agents/briefs.ts`), а не «общей формой, которую кто-нибудь разберёт».
  */
-export type AgentBrief = RevenueScoutBrief | LeadDeveloperBrief;
+export type AgentBrief = RevenueScoutBrief | LeadDeveloperBrief | CrawlerBrief;
 
 /**
  * Структурные охранники брифа.
@@ -252,6 +276,12 @@ export function isLeadDeveloperBrief(value: unknown): value is LeadDeveloperBrie
   if (!value || typeof value !== 'object') return false;
   const brief = value as Record<string, unknown>;
   return typeof brief.featureRequest === 'string' && brief.featureRequest.trim().length >= 10;
+}
+
+export function isCrawlerBrief(value: unknown): value is CrawlerBrief {
+  if (!value || typeof value !== 'object') return false;
+  const brief = value as Record<string, unknown>;
+  return typeof brief.query === 'string' && brief.query.trim().length >= 3;
 }
 
 export function isAgentPriority(value: unknown): value is AgentPriority {

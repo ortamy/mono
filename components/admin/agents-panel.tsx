@@ -14,10 +14,11 @@ import {
   XCircle,
 } from 'lucide-react';
 
-import { fetchAdminAgents, runAdminAgent } from '@/lib/admin/client';
+import { fetchAdminAgents, runAdminAgent, runAdminCrawler } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
 import { agentIntelligenceLevel } from '@/lib/agents/intelligence';
 import {
+  CRAWLER_SLUG,
   isStubAgent,
   LEAD_DEVELOPER_SLUG,
   REVENUE_SCOUT_SLUG,
@@ -27,6 +28,7 @@ import {
   type AgentPriority,
   type AgentRun,
   type AgentSummary,
+  type CrawlerBrief,
   type TaskRun,
 } from '@/lib/agents/types';
 import { localeTag, type Language } from '@/lib/i18n';
@@ -37,6 +39,7 @@ import AgentPassportModal from './agents/agent-passport-modal';
 import AgentResultModal from './agents/agent-result-modal';
 import AgentRunProgressModal, { type RunProgressPhase } from './agents/agent-run-progress-modal';
 import AuditLog from './agents/audit-log';
+import CrawlerBriefModal from './agents/crawler-brief-modal';
 import LeadDeveloperBriefModal from './agents/lead-developer-brief-modal';
 import RevenueScoutBriefModal from './agents/revenue-scout-brief-modal';
 import OrchestratorPanel from './agents/orchestrator-panel';
@@ -101,7 +104,8 @@ type AgentsView = 'agents' | 'audit';
  */
 type BriefRequest =
   | { kind: typeof REVENUE_SCOUT_SLUG; agent: AgentSummary }
-  | { kind: typeof LEAD_DEVELOPER_SLUG; agent: AgentSummary };
+  | { kind: typeof LEAD_DEVELOPER_SLUG; agent: AgentSummary }
+  | { kind: typeof CRAWLER_SLUG; agent: AgentSummary };
 
 export default function AgentsPanel({
   active,
@@ -235,17 +239,7 @@ export default function AgentsPanel({
     }
 
     const run = response.run;
-    setAgents((rows) =>
-      rows.map((row) =>
-        row.id === agent.id
-          ? {
-              ...row,
-              valueCount: row.valueCount + (run.valueGenerated ? 1 : 0),
-              lastRunAt: run.createdAt,
-            }
-          : row,
-      ),
-    );
+    markAgentRun(agent.id, run);
     if (response.outreach) {
       setOutreachNotice({
         text: response.outreach.followUp
@@ -267,25 +261,77 @@ export default function AgentsPanel({
       });
     }
 
-    // Окно прогресса уже скрыли руками — не открываем его снова, сразу отчёт.
+    presentRunResult(agent.name, run);
+  }
+
+  /** Локально обновить счётчик ценности и время запуска, не перезагружая панель. */
+  function markAgentRun(agentId: string, run: AgentRun) {
+    setAgents((rows) =>
+      rows.map((row) =>
+        row.id === agentId
+          ? {
+              ...row,
+              valueCount: row.valueCount + (run.valueGenerated ? 1 : 0),
+              lastRunAt: run.createdAt,
+            }
+          : row,
+      ),
+    );
+  }
+
+  /**
+   * «Done» и модалка отчёта — общий финал для LLM-ролей и краулера.
+   *
+   * «Done» ставит только реальный ответ: окно прогресса двигает таймер, и без
+   * этой границы полоса дошла бы до 100% на ошибке. Окно, скрытое руками, не
+   * открываем снова — сразу отчёт. Финальному этапу даём 700 мс и передаём
+   * эстафету модалке: две Radix-модалки разом дрались бы за фокус и скролл.
+   */
+  function presentRunResult(agentName: string, run: AgentRun) {
     if (progressDismissed.current) {
       setRunningId(null);
       setRunProgress(null);
-      setResult({ agentName: agent.name, run });
+      setResult({ agentName, run });
       return;
     }
 
-    // «Done» — только по реальному ответу. Даём финальному этапу 700 мс и
-    // передаём эстафету модалке отчёта: две модалки разом дрались бы за фокус
-    // и блокировку скролла.
-    setRunProgress({ agentName: agent.name, phase: 'done' });
+    setRunProgress({ agentName, phase: 'done' });
     if (reportTimer.current !== null) window.clearTimeout(reportTimer.current);
     reportTimer.current = window.setTimeout(() => {
       reportTimer.current = null;
       setRunningId(null);
       setRunProgress(null);
-      setResult({ agentName: agent.name, run });
+      setResult({ agentName, run });
     }, 700);
+  }
+
+  /**
+   * Запуск краулера: тот же таймлайн и та же модалка отчёта, но другой роут.
+   *
+   * Почему не `handleRun`: краулер не зовёт модель и не возвращает `outreach`,
+   * зато возвращает счётчики прогона. Отчёт приходит в `run.outputText` — его
+   * рисует штатная модалка, поэтому отдельных «логов» в реальном времени не
+   * нужно (SSE в проекте нет, см. `run-progress-timeline.ts`).
+   */
+  async function handleCrawlerRun(agent: AgentSummary, brief: CrawlerBrief) {
+    if (runningId) return;
+    setRunningId(agent.id);
+    setError('');
+    setOutreachNotice(null);
+    progressDismissed.current = false;
+    setRunProgress({ agentName: agent.name, phase: 'running' });
+
+    const response = await runAdminCrawler(brief);
+
+    if (!response.ok) {
+      setRunningId(null);
+      setRunProgress(null);
+      setError(response.error);
+      return;
+    }
+
+    markAgentRun(agent.id, response.run);
+    presentRunResult(agent.name, response.run);
   }
 
   /**
@@ -293,7 +339,7 @@ export default function AgentsPanel({
    * `handleRun` напрямую. Иначе у ролей с брифом запуск из графа или паспорта
    * ушёл бы без входа и модель получила бы пустую формулировку.
    *
-   * Ролей с брифом две, и формы разные — поэтому в состояние кладётся слаг роли
+   * Ролей с брифом три, и формы разные — поэтому в состояние кладётся слаг роли
    * (`kind`), а не один `agent`: иначе модалка разведчика открылась бы для
    * «Ведущего разработчика» и попросила отрасль с городом.
    *
@@ -312,6 +358,10 @@ export default function AgentsPanel({
     }
     if (agent.slug === LEAD_DEVELOPER_SLUG) {
       setBrief({ kind: LEAD_DEVELOPER_SLUG, agent });
+      return;
+    }
+    if (agent.slug === CRAWLER_SLUG) {
+      setBrief({ kind: CRAWLER_SLUG, agent });
       return;
     }
     void handleRun(agent);
@@ -761,6 +811,20 @@ export default function AgentsPanel({
               onSubmit={(agent, developerBrief) => {
                 setBrief(null);
                 void handleRun(agent, developerBrief);
+              }}
+            />
+          ) : null}
+
+          {/* Краулер идёт своим путём: не `handleRun`, а собственный роут —
+              роль не зовёт модель, а наполняет базу контактами. */}
+          {brief?.kind === CRAWLER_SLUG ? (
+            <CrawlerBriefModal
+              agent={brief.agent}
+              runningId={runningId}
+              onClose={() => setBrief(null)}
+              onSubmit={(agent, crawlerBrief) => {
+                setBrief(null);
+                void handleCrawlerRun(agent, crawlerBrief);
               }}
             />
           ) : null}

@@ -7,7 +7,7 @@ import type { CroAlert } from '@/lib/cro/types';
 import type { AdminPartnersSnapshot } from '@/lib/partners/types';
 // Только тип: ставка продукта нужна админке для подписи, а не для расчёта.
 import type { PartnerProduct } from '@/lib/partners/products';
-import type { Agent, AgentBrief, AgentLesson, AgentRun, AgentSummary, CreateTaskInput, OrchestratorRunResult, OrchestratorSessionStatus, OrchestratorStatusSnapshot, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
+import type { Agent, AgentBrief, AgentLesson, AgentRun, AgentSummary, CrawlerBrief, CreateTaskInput, OrchestratorRunResult, OrchestratorSessionStatus, OrchestratorStatusSnapshot, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
 // Только тип: lib/agents/action-types.ts — чистый модуль, но в бандл нужен лишь контракт.
 import type { ActionStatus, AgentDraft } from '@/lib/agents/action-types';
 // Только тип: lib/agents/audit.ts тянет node:fs/Supabase и в бандл попадать не должен.
@@ -44,6 +44,8 @@ import type {
 } from '@/lib/intelligence/types';
 // Только тип: lib/outreach/admin-run.ts тянет LLM/стор и в бандл попадать не должен.
 import type { OutreachRunStats } from '@/lib/outreach/admin-run';
+// Только тип: lib/outreach/crawl.ts тянет playwright и стор — в бандл нельзя.
+import type { CrawlStats } from '@/lib/outreach/crawl';
 import type { Project, ProjectStatus, ProjectType, Retainer, RetainerStatus } from '@/lib/types';
 // Только тип: контракт промптбуков, без импорта zod в клиентский бандл.
 import type {
@@ -778,6 +780,44 @@ export async function runAdminAgent(
     ok: true,
     run: result.data.run,
     ...(result.data.outreach ? { outreach: result.data.outreach } : {}),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Краулер базы                                                               */
+/* -------------------------------------------------------------------------- */
+
+export type AdminCrawlerRunResult =
+  | { ok: true; run: AgentRun; crawl: CrawlStats; blocked: string | null }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Запуск краулера из карточки агента.
+ *
+ * Отдельный роут, а не `/agents/run`: краулер не зовёт модель, а поднимает
+ * браузер и пишет строки в `outreach_prospects`. Роут синхронный и может идти
+ * до четырёх минут — карточка показывает тот же таймлайн прогресса, что и у
+ * остальных ролей, а результат приходит одним JSON в `run.outputText`.
+ *
+ * `limit` режется на сервере (≤20): это следствие времени, а не вкуса — одна
+ * карточка Maps занимает 7–12 секунд.
+ */
+export async function runAdminCrawler(brief: CrawlerBrief): Promise<AdminCrawlerRunResult> {
+  const result = await request<{
+    ok: true;
+    run: AgentRun;
+    crawl: CrawlStats;
+    blocked: string | null;
+  }>('/agents/crawler', 'POST', { query: brief.query, limit: brief.limit });
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return {
+    ok: true,
+    run: result.data.run,
+    crawl: result.data.crawl,
+    blocked: result.data.blocked,
   };
 }
 

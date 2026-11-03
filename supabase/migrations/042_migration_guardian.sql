@@ -203,7 +203,8 @@ insert into public.applied_migrations (version, name) values
   ('069', '069_agent_intelligence'),
   ('070', '070_client_aeo_agents'),
   ('071', '071_intelligence_addon_lifecycle'),
-  ('072', '072_intelligence_billing')
+  ('072', '072_intelligence_billing'),
+  ('074', '074_crawler_agent')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

@@ -935,6 +935,26 @@ export interface AdminMessages {
       invalid: string;
     };
     /**
+     * Бриф «Краулера базы»: поисковый запрос и лимит карточек.
+     *
+     * `limitHint` объясняет потолок 20 не как каприз, а как следствие времени:
+     * одна карточка Maps — 7–12 с, и 20 штук уже упираются в дедлайн запуска.
+     */
+    crawler: {
+      title: string;
+      subtitle: string;
+      queryLabel: string;
+      queryPlaceholder: string;
+      limitLabel: string;
+      limitHint: string;
+      warning: string;
+      submit: string;
+      cancel: string;
+      invalidQuery: string;
+      invalidLimit: string;
+      defaultQuery: string;
+    };
+    /**
      * Прогресс запуска агента: модалка со стадиями, пока модель отвечает.
      *
      * Стадии идут по часам на клиенте: сервер отвечает одним JSON в конце и
@@ -2629,6 +2649,23 @@ const ru: AdminMessages = {
       submit: 'Составить ТЗ',
       cancel: 'Отмена',
       invalid: 'Опишите фичу: минимум 10 символов',
+    },
+    crawler: {
+      title: 'Сбор базы клиник',
+      subtitle:
+        'Краулер пройдёт по выдаче карт и вытащит телефон, сайт и почту. Новые клиники попадут в базу, знакомые — дозаполнятся без дублей.',
+      queryLabel: 'Поисковый запрос',
+      queryPlaceholder: 'Например: стоматология Тбилиси',
+      limitLabel: 'Сколько карточек разобрать',
+      limitHint:
+        'Максимум 20: одна карточка занимает 7–12 секунд, и 20 — это потолок одного запуска.',
+      warning:
+        'Прогон занимает минуты и поднимает браузер в контейнере на 512 МБ. Нужен CRAWLER_ENABLED=1 на сервере.',
+      submit: 'Запустить сбор',
+      cancel: 'Отмена',
+      invalidQuery: 'Опишите запрос: минимум 3 символа',
+      invalidLimit: 'Лимит — целое число от 1 до 20',
+      defaultQuery: 'стоматология Тбилиси',
     },
     runProgress: {
       title: 'Прогресс запуска',
@@ -4333,6 +4370,23 @@ const en: AdminMessages = {
       submit: 'Build spec',
       cancel: 'Cancel',
       invalid: 'Describe the feature: at least 10 characters',
+    },
+    crawler: {
+      title: 'Prospect collection',
+      subtitle:
+        'The crawler walks the map results and pulls phone, website and email. New clinics are inserted, known ones are filled in without duplicates.',
+      queryLabel: 'Search query',
+      queryPlaceholder: 'For example: dental clinic Tbilisi',
+      limitLabel: 'How many cards to process',
+      limitHint:
+        'At most 20: a single card takes 7–12 seconds, so 20 is the ceiling for one run.',
+      warning:
+        'A run takes minutes and starts a browser inside a 512 MB container. Requires CRAWLER_ENABLED=1 on the server.',
+      submit: 'Start collection',
+      cancel: 'Cancel',
+      invalidQuery: 'Describe the query: at least 3 characters',
+      invalidLimit: 'Limit must be a whole number from 1 to 20',
+      defaultQuery: 'стоматология Тбилиси',
     },
     runProgress: {
       title: 'Run progress',

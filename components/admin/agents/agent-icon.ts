@@ -13,6 +13,7 @@ import {
   Megaphone,
   Network,
   PenTool,
+  Radar,
   Receipt,
   ShieldCheck,
   Stethoscope,
@@ -35,6 +36,8 @@ import {
  */
 const AGENT_ICONS: Record<string, LucideIcon> = {
   'outreach-hunter': Crosshair,
+  // Краулер базы (074): радар — «сканирую выдачу и вытаскиваю контакты».
+  crawler: Radar,
   'linkedin-scribe': PenTool,
   'system-doctor': Stethoscope,
   'migration-guardian': ShieldCheck,

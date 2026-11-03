@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
 import {
+  CRAWLER_SLUG,
   LEAD_DEVELOPER_SLUG,
   type AgentBrief,
+  type CrawlerBrief,
   type LeadDeveloperBrief,
   type RevenueScoutBrief,
 } from './types';
@@ -40,6 +42,31 @@ export const leadDeveloperBriefSchema = z.object({
   constraints: z.string().trim().max(500).optional(),
 });
 
+/**
+ * Бриф «Краулера базы»: поисковый запрос и сколько карточек разобрать.
+ *
+ * Почему лимит 20, а не 200 как в CLI: одна карточка Maps занимает 7–12 секунд
+ * (навигация + пауза + иногда запрос на сайт за почтой). 20 карточек — это
+ * 140–240 секунд, то есть ровно бюджет дедлайна роута. Больше — гарантированный
+ * обрыв на середине в вебе, где нет фонового воркера.
+ *
+ * `query` уходит в URL, поэтому запрещены управляющие символы и переводы строк:
+ * они не нужны для поиска, но ломают лог и заголовки.
+ */
+export const crawlerBriefSchema = z.object({
+  query: z
+    .string()
+    .trim()
+    .min(3, 'Опишите запрос: минимум 3 символа')
+    .max(120, 'Запрос слишком длинный')
+    .refine((value) => !/[\u0000-\u001F\u007F]/.test(value), 'Уберите управляющие символы'),
+  limit: z.coerce
+    .number()
+    .int('Лимит — целое число')
+    .min(1, 'Минимум одна карточка')
+    .max(20, 'Максимум 20 карточек за запуск'),
+});
+
 export type BriefParseResult =
   | { ok: true; brief: AgentBrief | null }
   | { ok: false; error: string };
@@ -55,10 +82,18 @@ export type BriefParseResult =
 export function parseBriefForAgent(slug: string, value: unknown): BriefParseResult {
   if (value === undefined || value === null) return { ok: true, brief: null };
 
-  const schema = slug === LEAD_DEVELOPER_SLUG ? leadDeveloperBriefSchema : revenueScoutBriefSchema;
+  const schema =
+    slug === LEAD_DEVELOPER_SLUG
+      ? leadDeveloperBriefSchema
+      : slug === CRAWLER_SLUG
+        ? crawlerBriefSchema
+        : revenueScoutBriefSchema;
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Проверьте бриф' };
   }
-  return { ok: true, brief: parsed.data as RevenueScoutBrief | LeadDeveloperBrief };
+  return {
+    ok: true,
+    brief: parsed.data as RevenueScoutBrief | LeadDeveloperBrief | CrawlerBrief,
+  };
 }
