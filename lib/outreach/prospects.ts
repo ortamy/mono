@@ -471,3 +471,83 @@ export async function updateProspectFacts(
   };
   writeFileProspects(prospects);
 }
+
+/* -------------------------------------------------------------------------- */
+/* Обогащение контактами (краулер)                                            */
+/* -------------------------------------------------------------------------- */
+
+/** Что краулер узнал о проспекте. Пустые поля означают «не нашёл», а не «стереть». */
+export interface ProspectContactPatch {
+  phone?: string;
+  website?: string;
+  email?: string;
+  instagram?: string;
+}
+
+export interface ProspectEnrichResult {
+  /** Строка реально изменилась. */
+  updated: boolean;
+  /** Проспект вернулся из `skipped` в `new` — Hunter снова его возьмёт. */
+  revived: boolean;
+}
+
+/**
+ * Дозаполнить контакты уже существующего проспекта.
+ *
+ * Зачем отдельно от `updateProspectFacts`. Тот пишет только факты с сайта
+ * (title/description/email) и не трогает телефон с сайтом. Краулер карт приносит
+ * ровно недостающее: телефон и адрес сайта, — и это единственный способ
+ * реанимировать 42 из 50 строк, которые Hunter уже пометил `skipped`.
+ *
+ * Три правила, каждое следствие инцидента, а не вкуса:
+ *   • пустое поле не перетирает заполненное — значение оператора важнее;
+ *   • `dedupe_key` не пересчитываем: он идентичность строки при импорте, а его
+ *     смена может столкнуться с уникальным индексом другой строки;
+ *   • `skipped` → `new` только если канал связи реально появился. Hunter
+ *     пропускает проспекты без телефона/Instagram/email, и без этого отката
+ *     дозаполненная строка осталась бы мёртвой навсегда.
+ */
+export async function enrichProspectContacts(
+  id: string,
+  patch: ProspectContactPatch,
+): Promise<ProspectEnrichResult> {
+  const current = await getProspect(id);
+  if (!current) return { updated: false, revived: false };
+
+  const phone = current.phone.trim() || normalizePhone(patch.phone ?? '');
+  const website = current.website.trim() || normalizeWebsite(patch.website ?? '');
+  const email = current.email.trim() || oneLine(patch.email ?? '', 254).toLowerCase();
+  const instagram = current.instagram.trim() || normalizeInstagram(oneLine(patch.instagram ?? '', 120));
+
+  const changed =
+    phone !== current.phone ||
+    website !== current.website ||
+    email !== current.email ||
+    instagram !== current.instagram;
+
+  if (!changed) return { updated: false, revived: false };
+
+  const hasContact = Boolean(phone || instagram || email);
+  const revived = current.status === 'skipped' && hasContact;
+  const status: ProspectStatus = revived ? 'new' : current.status;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+
+    const { error } = await client
+      .from('outreach_prospects')
+      .update({ phone, website, email, instagram, status })
+      .eq('id', id);
+    if (error) throw new Error(`outreach prospect enrich failed: ${error.message}`);
+    return { updated: true, revived };
+  }
+
+  const prospects = readFileProspects();
+  const index = prospects.findIndex((prospect) => prospect.id === id);
+  if (index === -1) return { updated: false, revived: false };
+
+  prospects[index] = { ...prospects[index], phone, website, email, instagram, status };
+  writeFileProspects(prospects);
+  return { updated: true, revived };
+}
