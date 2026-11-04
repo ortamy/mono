@@ -12,6 +12,7 @@ import type { Agent, AgentBrief, AgentLesson, AgentRun, AgentSummary, CrawlerBri
 import type { ActionStatus, AgentDraft } from '@/lib/agents/action-types';
 // Только тип: контракт Developer Mode — чистые типы, без node:* и без стора.
 import type { DevProposal } from './dev-mode';
+import type { DevSessionControlSnapshot } from './dev-mode';
 // Только тип: lib/agents/audit.ts тянет node:fs/Supabase и в бандл попадать не должен.
 import type { AgentAuditEntry } from '@/lib/agents/audit';
 // Только тип: lib/agents/store.ts читает node:fs/Supabase — в бандл нельзя.
@@ -1806,4 +1807,71 @@ export async function decideAdminDevModeProposal(
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, proposal: result.data.proposal };
+}
+
+/* ------------------------- Control plane: пауза/стоп ---------------------- */
+
+export type AdminDevSessionResult =
+  | {
+      ok: true;
+      control: DevSessionControlSnapshot;
+      sessionStatus?: string | null;
+    }
+  | {
+      ok: false;
+      error: string;
+      status?: number;
+      unavailable?: boolean;
+      control?: DevSessionControlSnapshot;
+    };
+
+function sessionFailure(
+  result:
+    | { kind: 'offline' }
+    | { kind: 'error'; status: number; error: string },
+): AdminDevSessionResult {
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  return { ok: false, status: result.status, error: result.error };
+}
+
+/**
+ * Снимок контроля исполнения для капсулы.
+ *
+ * Один запрос на монтирование даже при `paused = true`: пайплайн мог быть
+ * запущен из вкладки «Агенты», и капсула не должна врать про паузу.
+ */
+export async function fetchAdminDevSessionState(): Promise<AdminDevSessionResult> {
+  const result = await request<{ ok: true; control: DevSessionControlSnapshot; sessionStatus: string | null }>(
+    '/dev-mode/session/state',
+    'GET',
+  );
+  if (result.kind !== 'ok') return sessionFailure(result);
+  return { ok: true, control: result.data.control, sessionStatus: result.data.sessionStatus };
+}
+
+async function postDevSession(action: 'pause' | 'resume' | 'stop'): Promise<AdminDevSessionResult> {
+  const result = await request<{ ok: true; control: DevSessionControlSnapshot }>(
+    `/dev-mode/session/${action}`,
+    'POST',
+    {},
+  );
+  if (result.kind !== 'ok') return sessionFailure(result);
+  return { ok: true, control: result.data.control };
+}
+
+/** Пауза: сервер ставит PAUSING и отвечает фактическим состоянием. */
+export function pauseAdminDevSession(): Promise<AdminDevSessionResult> {
+  return postDevSession('pause');
+}
+
+/** Продолжение: сервер ставит RUNNING и, если нужно, поднимает цикл. */
+export function resumeAdminDevSession(): Promise<AdminDevSessionResult> {
+  return postDevSession('resume');
+}
+
+/** Стоп: терминальное состояние для текущего запуска. */
+export function stopAdminDevSession(): Promise<AdminDevSessionResult> {
+  return postDevSession('stop');
 }

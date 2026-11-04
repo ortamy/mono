@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { adminRequestLogin } from '@/lib/admin/auth';
 import type { DevLogEntry, DevSessionStatus, DevStatusSnapshot, DevStreamSource } from '@/lib/admin/dev-mode';
+import { getDevSessionControl, reconcileDevSession } from '@/lib/admin/dev-mode-session';
 import {
   DEV_DEMO_TIMELINE,
   demoSnapshot,
@@ -81,6 +82,9 @@ function realSnapshot(session: OrchestratorSession, agentNames: string[]): DevSt
     sessionId: session.id,
     updatedAt: new Date().toISOString(),
     steps,
+    // Контроль исполнения живёт отдельно от статуса сессии; снимок всегда
+    // приносит его, чтобы капсула и модалка говорили одно и то же.
+    control: reconcileDevSession(session.id, session.currentStep, session.plan.steps.length),
   };
 }
 
@@ -107,6 +111,7 @@ function demoScreenshot(tick: number, agentNames: string[]): DevStatusSnapshot {
     sessionId: null,
     updatedAt: new Date().toISOString(),
     steps,
+    control: getDevSessionControl(),
   };
 }
 
@@ -220,7 +225,21 @@ export async function GET(request: NextRequest) {
         const source: DevStreamSource = session ? 'real' : 'demo';
         const { names, byId } = await resolveAgentNames();
 
-        send('status', session ? realSnapshot(session, names) : demoScreenshot(0, names));
+        // `state_change` шлём только при смене состояния: пауза приходит
+        // отдельным событием, чтобы UI не выводил её из статуса сессии.
+        let lastControlKey = '';
+        const sendSnapshot = (snapshot: DevStatusSnapshot) => {
+          send('status', snapshot);
+          const control = snapshot.control;
+          if (!control) return;
+          const key = `${control.state}:${control.sessionId ?? ''}`;
+          if (key !== lastControlKey) {
+            lastControlKey = key;
+            send('state_change', control);
+          }
+        };
+
+        sendSnapshot(session ? realSnapshot(session, names) : demoScreenshot(0, names));
 
         let lastProposalVersion = devProposalVersion();
         send('proposals', listDevProposals());
@@ -240,7 +259,7 @@ export async function GET(request: NextRequest) {
               const key = `${fresh.status}:${fresh.currentStep}:${fresh.results.length}`;
               if (key !== lastKey) {
                 lastKey = key;
-                send('status', realSnapshot(fresh, names));
+                sendSnapshot(realSnapshot(fresh, names));
 
                 const nextResults = fresh.results.slice(lastResults);
                 lastResults = fresh.results.length;
@@ -276,7 +295,7 @@ export async function GET(request: NextRequest) {
               source: 'demo',
             } satisfies DevLogEntry);
 
-            if (tick % DEMO_STATUS_EVERY === 0) send('status', demoScreenshot(tick, names));
+            if (tick % DEMO_STATUS_EVERY === 0) sendSnapshot(demoScreenshot(tick, names));
           }
 
           if (devProposalVersion() !== lastProposalVersion) {

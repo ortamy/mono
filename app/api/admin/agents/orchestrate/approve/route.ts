@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { logAdminAction } from '@/lib/admin/audit';
 import { adminRequestLogin } from '@/lib/admin/auth';
+import { beginDevSession } from '@/lib/admin/dev-mode-session';
 import {
   ORCHESTRATOR_ERROR_STATUS,
   OrchestratorError,
@@ -72,6 +73,10 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await approveOrchestrator(sessionId);
+
+    // Контроль Developer Mode: запуск становится видимым капсуле (RUNNING),
+    // иначе после «Play» она не знала бы, что пайплайн уже идёт.
+    beginDevSession(result.session.id, result.session.plan.steps.length);
 
     // Фон: без `await` — ответ уходит сразу, а исполнение живёт своей жизнью.
     // Catch обязателен: иначе необработанный rejection уронит процесс.

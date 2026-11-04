@@ -11,6 +11,8 @@ import {
   type DevPreviewFocus,
   type DevProposal,
   type DevRunPlan,
+  type DevSessionControlSnapshot,
+  type DevSessionState,
   type DevStatusSnapshot,
   type DevStreamSource,
   type DevSurface,
@@ -20,18 +22,22 @@ import {
   approveAdminOrchestration,
   decideAdminDevModeProposal,
   fetchAdminDevModeProposals,
+  fetchAdminDevSessionState,
   fetchAdminMigrationStatus,
   fetchAdminMetrics,
   orchestrateAdminAgents,
+  pauseAdminDevSession,
   rejectAdminOrchestration,
+  resumeAdminDevSession,
+  stopAdminDevSession,
 } from '@/lib/admin/client';
+import { updateAdminSettings, useAdminSettings } from '@/lib/admin/settings';
 import { useAdminI18n } from './i18n';
 import DevModeHitlModal from './dev-mode-hitl-modal';
 import DevModePreviewModal from './dev-mode-preview-modal';
 import DevModeRunModal from './dev-mode-run-modal';
 import DevModeStreamModal from './dev-mode-stream-modal';
 import DevModePill from './dev-mode-pill';
-import { useAdminSettings } from '@/lib/admin/settings';
 
 /**
  * Провайдер Developer Mode.
@@ -72,9 +78,15 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   // Единственная поверхность: null — капсула, иначе одна из четырёх модалок.
   // Одна за раз — поэтому фокус-ловушки не накладываются, а Esc закрывает.
   const [surface, setSurface] = useState<DevSurface | null>(null);
-  // Пауза потока — отдельный флаг: она не меняет поверхность, только приём
-  // событий. Иначе «пауза» и «свёрнуто» слились бы в одно и путались.
-  const [paused, setPaused] = useState(false);
+  // По умолчанию на паузе: SSE не открывается, пока не нажмут Play. Метрики и
+  // миграции при этом грузятся — это отдельные дешёвые запросы.
+  const [paused, setPaused] = useState(true);
+  // Контроль исполнения на сервере: IDLE/RUNNING/PAUSING/PAUSED/STOPPED/ERROR.
+  const [control, setControl] = useState<DevSessionControlSnapshot | null>(null);
+  const [sessionStatus, setSessionStatus] = useState<string | null>(null);
+  // Пока идёт запрос pause/resume/stop — кнопки не врут «успех» заранее.
+  const [transportPending, setTransportPending] = useState(false);
+  const [transportError, setTransportError] = useState('');
   const [connection, setConnection] = useState<DevConnection>('idle');
   const [source, setSource] = useState<DevStreamSource>('demo');
   const [status, setStatus] = useState<DevStatusSnapshot | null>(null);
@@ -162,7 +174,15 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
       if (!snapshot) return;
       setStatus(snapshot);
       setSource(snapshot.source);
+      if (snapshot.control) setControl(snapshot.control);
       setConnection('live');
+    });
+
+    // Отдельное событие контроля: пауза приходит от сервера, а не из статуса
+    // сессии (PAUSING/PAUSED в enum сессии нет).
+    stream.addEventListener('state_change', (event: MessageEvent) => {
+      const next = parseJson<DevSessionControlSnapshot>(event);
+      if (next) setControl(next);
     });
 
     stream.addEventListener('proposals', (event: MessageEvent) => {
@@ -243,8 +263,86 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     setEntries([]);
   }, []);
 
-  const togglePause = useCallback(() => {
-    setPaused((value) => !value);
+  /** Открыть одну из четырёх модалок; повторный вызов той же — просто открывает. */
+  const openSurface = useCallback((next: DevSurface) => {
+    setSurface(next);
+  }, []);
+
+  const closeSurface = useCallback(() => {
+    setSurface(null);
+  }, []);
+
+  /**
+   * Транспорт: пауза/продолжение/стоп реального исполнения.
+   *
+   * Никаких оптимистичных «успехов»: состояние берём из ответа сервера, а при
+   * ошибке показываем её и остаёмся на фактическом контроле (если сервер его
+   * прислал — используем его, он точнее нашего).
+   */
+  const applyTransport = useCallback(
+    async (action: 'pause' | 'resume' | 'stop'): Promise<DevSessionControlSnapshot | null> => {
+      setTransportPending(true);
+      setTransportError('');
+
+      const result =
+        action === 'pause'
+          ? await pauseAdminDevSession()
+          : action === 'resume'
+            ? await resumeAdminDevSession()
+            : await stopAdminDevSession();
+
+      setTransportPending(false);
+
+      if (!result.ok) {
+        if (result.control) setControl(result.control);
+        setTransportError(result.error || tRef.current.devMode.errors.transport);
+        return null;
+      }
+
+      setControl(result.control);
+      return result.control;
+    },
+    [],
+  );
+
+  /**
+   * Умный Play/Pause:
+   *   RUNNING/PAUSING → пауза (PAUSING покажет спиннер, пока шаг дорабатывает);
+   *   PAUSED → resume и подъём потока;
+   *   ждёт одобрения → модалка «Нужно решение»;
+   *   иначе (IDLE/STOPPED/ERROR) → «Запуск».
+   * SSE остаётся закрытым до resume/одобрения: пауза по умолчанию — это тишина.
+   */
+  const handlePlayPause = useCallback(() => {
+    if (transportPending) return;
+    const state = control?.state ?? 'IDLE';
+
+    if (state === 'RUNNING' || state === 'PAUSING') {
+      void applyTransport('pause');
+      return;
+    }
+
+    if (state === 'PAUSED') {
+      void (async () => {
+        const next = await applyTransport('resume');
+        if (next) setPaused(false);
+      })();
+      return;
+    }
+
+    if (sessionStatus === 'awaiting_approval') openSurface('hitl');
+    else openSurface('run');
+  }, [applyTransport, control, openSurface, sessionStatus, transportPending]);
+
+  const handleStopRun = useCallback(() => {
+    if (transportPending) return;
+    void applyTransport('stop');
+  }, [applyTransport, transportPending]);
+
+  /** ⏻ — выключить Developer Mode целиком (настройка переживает перезагрузку). */
+  const disableDevMode = useCallback(() => {
+    setSurface(null);
+    updateAdminSettings({ devModeEnabled: false });
   }, []);
 
   /**
@@ -310,20 +408,16 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         }
 
         setPlan(null);
-        if (decision === 'approve') restartStream();
+        if (decision === 'approve') {
+          // Одобрение плана — это и есть «Play» пайплайна: поднимаем поток,
+          // иначе капсула узнала бы о старте только по опросу.
+          setPaused(false);
+          restartStream();
+        }
       })();
     },
     [plan, restartStream],
   );
-
-  /** Открыть одну из четырёх модалок; повторный вызов той же — просто открывает. */
-  const openSurface = useCallback((next: DevSurface) => {
-    setSurface(next);
-  }, []);
-
-  const closeSurface = useCallback(() => {
-    setSurface(null);
-  }, []);
 
   /**
    * Проверка миграций — один раз на монтирование: схема БД меняется только
@@ -341,6 +435,27 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         return;
       }
       setMigrationsPending(result.status.ok ? result.status.missing.length : null);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.devModeEnabled]);
+
+  /**
+   * Один GET контроля на монтирование даже при `paused = true`: пайплайн мог
+   * быть запущен из вкладки «Агенты», пока капсула молчала. SSE при этом не
+   * открывается — поток живёт только по Play.
+   */
+  useEffect(() => {
+    if (!settings.devModeEnabled) return;
+
+    let cancelled = false;
+    void (async () => {
+      const result = await fetchAdminDevSessionState();
+      if (cancelled || !result.ok) return;
+      setControl(result.control);
+      setSessionStatus(result.sessionStatus ?? null);
     })();
 
     return () => {
@@ -474,6 +589,12 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         hasCritical={hasCriticalPending}
         paused={paused}
         modalOpen={surface !== null}
+        control={control}
+        transportPending={transportPending}
+        transportError={transportError}
+        steps={status?.steps ?? []}
+        onPlayPause={handlePlayPause}
+        onPower={disableDevMode}
         onOpenStream={() => openSurface('stream')}
         onOpenDecisions={() => openSurface('hitl')}
         onOpenPreview={() => openSurface('preview')}
@@ -494,7 +615,11 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         paused={paused}
         system={system}
         migrationsPending={migrationsPending}
-        onTogglePause={togglePause}
+        control={control}
+        transportPending={transportPending}
+        transportError={transportError}
+        onPlayPause={handlePlayPause}
+        onStop={handleStopRun}
         onClearLog={clearLog}
         onOpenRun={() => openSurface('run')}
       />

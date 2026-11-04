@@ -2,31 +2,51 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Activity, Bot, Database, DollarSign, Monitor, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+  Activity,
+  Bot,
+  Database,
+  DollarSign,
+  Loader2,
+  Monitor,
+  Pause,
+  Play,
+  Power,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 
-import type { DevConnection, DevSystemStatus } from '@/lib/admin/dev-mode';
+import type {
+  DevConnection,
+  DevSessionControlSnapshot,
+  DevStepSnapshot,
+  DevSystemStatus,
+} from '@/lib/admin/dev-mode';
 import { cn } from '@/lib/utils';
-import { pillTransition } from './dev-mode-motion';
+import DevModeAgentsStatus from './dev-mode-agents-status';
 import DevModeAppearance from './dev-mode-appearance';
+import DevModeOffPanel from './dev-mode-off-panel';
+import { pillTransition } from './dev-mode-motion';
 import { useAdminI18n } from './i18n';
 
 /**
- * Свёрнутый Developer Mode — компактный пульт из шести целей.
+ * Свёрнутый Developer Mode — компактный пульт исполнения.
  *
  * Раскладка (слева направо):
- *   1. `Activity` + точка связи — поток шагов (флайаут, этап P1);
- *   2. группа метрик `Bot` · `$` · `Database` — это и есть «тело» капсулы:
- *      тап раскрывает лист, поэтому отдельная иконка разворота не нужна;
- *   3. `ShieldCheck` + бейдж — решения HITL (красный бейдж при critical);
- *   4. `Sparkles` — запуск Meta-Orchestrator (раскрывает лист и фокусирует цель);
- *   5. `Aa` — микро-панель оформления: тема и язык.
+ *   1. `Activity` + точка связи — открыть «Поток»;
+ *   2. метрики `Bot` + статус агентов · `$` · `Database` + точка — только
+ *      отображение, не кнопки;
+ *   3. `ShieldCheck` + бейдж — решения HITL (красный при critical);
+ *   4. `Sparkles` — «Запуск» (цель, план);
+ *   5. `Monitor` — «Живое превью»;
+ *   6. `⏸/▶` — умный Play: пауза идущего исполнения, resume паузы, а если
+ *      запуска нет — открывает «Запуск»/«Решения» (см. провайдер);
+ *   7. `⏻` — отключить режим, с подтверждением;
+ *   8. `Aa` — тема и язык.
  *
- * Пауза потока переехала в шапку листа (и останется в шапке флайаута на P1):
- * это действие относится к потоку, а не к капсуле. Тема и язык больше не
- * занимают по кнопке — они в `Aa`.
- *
- * Ширина: ≈200–220 px на 6 целей, поэтому на 320–375 px нет переполнения.
- * Живость — только микроанимации чисел; ширина статична, капсула не дёргается.
+ * Пока сервер не подтвердил паузу/продолжение, кнопка показывает спиннер и не
+ * притворяется, что действие применилось. В `PAUSING` — спиннер: текущий шаг
+ * дорабатывает (вызов модели не прерывается).
  */
 
 const DOT_TONE: Record<DevConnection, string> = {
@@ -37,13 +57,12 @@ const DOT_TONE: Record<DevConnection, string> = {
   offline: 'bg-agentos-down',
 };
 
-/** Компактная сумма: без копеек, с разделителями. */
 function formatMoney(value: number): string {
   return `$${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value)}`;
 }
 
 const ICON_BUTTON =
-  'flex h-full items-center px-1.5 text-agentos-islandMuted transition-colors hover:text-agentos-islandInk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
+  'flex h-full items-center px-1 text-agentos-islandMuted transition-colors hover:text-agentos-islandInk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60';
 
 export interface DevModePillProps {
   visible: boolean;
@@ -52,12 +71,17 @@ export interface DevModePillProps {
   system: DevSystemStatus | null;
   migrationsPending: number | null;
   pendingCount: number;
-  /** Среди ожидающих решений есть критичное — бейдж красный. */
   hasCritical: boolean;
-  /** Поток на паузе: точка гаснет (сам тумблер — в модалке «Поток»). */
+  /** SSE на паузе (не открыт до Play). */
   paused: boolean;
-  /** Открыта одна из модалок: капсула уходит под оверлей и не мигает. */
   modalOpen: boolean;
+  /** Контроль исполнения с сервера. */
+  control: DevSessionControlSnapshot | null;
+  transportPending: boolean;
+  transportError: string;
+  steps: DevStepSnapshot[];
+  onPlayPause: () => void;
+  onPower: () => void;
   onOpenStream: () => void;
   onOpenDecisions: () => void;
   onOpenPreview: () => void;
@@ -74,6 +98,12 @@ export default function DevModePill({
   hasCritical,
   paused,
   modalOpen,
+  control,
+  transportPending,
+  transportError,
+  steps,
+  onPlayPause,
+  onPower,
   onOpenStream,
   onOpenDecisions,
   onOpenPreview,
@@ -84,11 +114,12 @@ export default function DevModePill({
   const reduceMotion = useReducedMotion();
 
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [powerOpen, setPowerOpen] = useState(false);
   const appearanceRef = useRef<HTMLButtonElement | null>(null);
+  const powerRef = useRef<HTMLButtonElement | null>(null);
 
   const streamTone = paused ? 'bg-agentos-islandMuted' : DOT_TONE[connection];
 
-  /** Состояние схемы: зелёная — синхронизировано, красная — миграции, янтарная — файл/неизвестно. */
   const dbState: 'synced' | 'outdated' | 'file' | 'unknown' =
     system === null || migrationsPending === null
       ? 'unknown'
@@ -112,7 +143,18 @@ export default function DevModePill({
         ? 'bg-agentos-down'
         : 'bg-agentos-warn';
 
-  // Метрики — только отображение: лист удалён, кликать по ним некуда.
+  const controlState = control?.state ?? 'IDLE';
+  const transportBusy = transportPending || controlState === 'PAUSING';
+  const transportIcon = transportBusy ? Loader2 : controlState === 'RUNNING' ? Pause : Play;
+  const transportLabel = transportBusy
+    ? copy.transport.pausing
+    : controlState === 'RUNNING'
+      ? copy.transport.pause
+      : controlState === 'PAUSED'
+        ? copy.transport.play
+        : copy.transport.play;
+  const TransportIcon = transportIcon;
+
   const metricsSummary = [
     copy.title,
     copy.header.agents(agentsRunning),
@@ -123,14 +165,22 @@ export default function DevModePill({
     .filter(Boolean)
     .join('. ');
 
-  // Открыли модалку — микро-панель оформления больше не нужна.
+  // Открыли модалку — микро-панели больше не нужны.
   useEffect(() => {
-    if (modalOpen) setAppearanceOpen(false);
+    if (modalOpen) {
+      setAppearanceOpen(false);
+      setPowerOpen(false);
+    }
   }, [modalOpen]);
 
   function closeAppearance() {
     setAppearanceOpen(false);
     appearanceRef.current?.focus();
+  }
+
+  function closePower() {
+    setPowerOpen(false);
+    powerRef.current?.focus();
   }
 
   return (
@@ -144,7 +194,6 @@ export default function DevModePill({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.12 } }}
             transition={pillTransition(reduceMotion)}
-            // Безопасная зона iPhone: home-indicator иначе перекрывает капсулу.
             style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
             className="fixed inset-x-0 z-40 mx-auto flex h-9 w-fit items-center rounded-full border border-agentos-islandLine bg-agentos-island text-agentos-islandInk shadow-[0_10px_30px_rgba(10,10,10,0.28)]"
           >
@@ -153,7 +202,6 @@ export default function DevModePill({
               type="button"
               onClick={onOpenStream}
               aria-label={copy.streamLabel}
-              aria-expanded={false}
               aria-haspopup="dialog"
               className={cn(ICON_BUTTON, 'rounded-l-full pl-3')}
             >
@@ -170,28 +218,11 @@ export default function DevModePill({
               </span>
             </button>
 
-            {/*
-              «Тело» капсулы — только метрики, без обработчика: кликать по ним
-              некуда (лист удалён), они отвечают на вопрос «что происходит».
-            */}
-            <span
-              role="group"
-              aria-label={metricsSummary}
-              className="flex h-full items-center gap-2 whitespace-nowrap px-1.5"
-            >
+            {/* Тело: метрики и статус агентов. Только отображение. */}
+            <span role="group" aria-label={metricsSummary} className="flex h-full items-center gap-1.5 whitespace-nowrap px-1">
               <span className="inline-flex items-center gap-1 text-[11px] tabular-nums">
                 <Bot size={13} strokeWidth={1.8} className="text-agentos-islandMuted" aria-hidden="true" />
-                <AnimatePresence initial={false} mode="popLayout">
-                  <motion.span
-                    key={agentsRunning}
-                    initial={{ opacity: 0, y: reduceMotion ? 0 : -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
-                    transition={pillTransition(reduceMotion)}
-                  >
-                    {agentsRunning}
-                  </motion.span>
-                </AnimatePresence>
+                <DevModeAgentsStatus steps={steps} agentsRunning={agentsRunning} />
               </span>
 
               {system !== null && (
@@ -204,6 +235,7 @@ export default function DevModePill({
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
                       transition={pillTransition(reduceMotion)}
+                      className="max-[380px]:hidden"
                     >
                       {formatMoney(system.mrr).slice(1)}
                     </motion.span>
@@ -241,7 +273,12 @@ export default function DevModePill({
               </span>
             </button>
 
-            {/* Живое превью — отдельная модалка. */}
+            {/* Запуск Meta-Orchestrator. */}
+            <button type="button" onClick={onCompose} aria-label={copy.run.heading} title={copy.run.heading} className={ICON_BUTTON}>
+              <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+
+            {/* Живое превью. */}
             <button
               type="button"
               onClick={onOpenPreview}
@@ -252,15 +289,35 @@ export default function DevModePill({
               <Monitor size={14} strokeWidth={1.8} aria-hidden="true" />
             </button>
 
-            {/* Запуск Meta-Orchestrator. */}
+            {/* Транспорт: пауза/продолжение реального исполнения. */}
             <button
               type="button"
-              onClick={onCompose}
-              aria-label={copy.run.heading}
-              title={copy.run.heading}
+              onClick={onPlayPause}
+              disabled={transportBusy}
+              aria-label={transportLabel}
+              title={transportError || transportLabel}
+              aria-busy={transportBusy}
+              className={cn(ICON_BUTTON, 'border-l border-agentos-islandLine')}
+            >
+              <TransportIcon
+                size={14}
+                strokeWidth={1.8}
+                aria-hidden="true"
+                className={transportBusy ? 'animate-spin' : undefined}
+              />
+            </button>
+
+            {/* Отключение режима — с подтверждением. */}
+            <button
+              ref={powerRef}
+              type="button"
+              onClick={() => setPowerOpen((value) => !value)}
+              aria-label={copy.transport.power}
+              aria-expanded={powerOpen}
+              title={copy.transport.power}
               className={ICON_BUTTON}
             >
-              <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
+              <Power size={14} strokeWidth={1.8} aria-hidden="true" />
             </button>
 
             {/* Оформление: тема и язык в одной микро-панели. */}
@@ -275,11 +332,27 @@ export default function DevModePill({
             >
               Aa
             </button>
+
+            {/* Ошибка транспорта — не «тихий» успех, а сообщение для скринридера. */}
+            {transportError && (
+              <span role="status" aria-live="polite" className="sr-only">
+                {transportError}
+              </span>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
 
       {visible && appearanceOpen && <DevModeAppearance onClose={closeAppearance} />}
+      {visible && powerOpen && (
+        <DevModeOffPanel
+          onConfirm={() => {
+            setPowerOpen(false);
+            onPower();
+          }}
+          onCancel={closePower}
+        />
+      )}
     </>
   );
 }

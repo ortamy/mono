@@ -71,6 +71,8 @@ const COMPONENTS = [
   'components/admin/dev-mode-run-modal.tsx',
   'components/admin/dev-mode-preview-modal.tsx',
   'components/admin/dev-mode-appearance.tsx',
+  'components/admin/dev-mode-agents-status.tsx',
+  'components/admin/dev-mode-off-panel.tsx',
   'components/admin/dev-mode-motion.ts',
   'components/admin/settings-panel.tsx',
 ];
@@ -96,6 +98,8 @@ const hitlModal = read('components/admin/dev-mode-hitl-modal.tsx');
 const runModal = read('components/admin/dev-mode-run-modal.tsx');
 const previewModal = read('components/admin/dev-mode-preview-modal.tsx');
 const appearance = read('components/admin/dev-mode-appearance.tsx');
+const agentsStatus = read('components/admin/dev-mode-agents-status.tsx');
+const offPanel = read('components/admin/dev-mode-off-panel.tsx');
 
 check('drawer удалён', !exists('components/admin/dev-mode-drawer.tsx'));
 check(
@@ -151,7 +155,9 @@ check('оболочка не использует layout-проекцию', !/^\
 check('поток использует оболочку', streamModal.includes('DevModeSurface'));
 check(
   'шаги ограничены восемью и без скролла списка',
-  streamModal.includes('slice(0, 8)') && streamModal.includes('overflow-y-auto'),
+  streamModal.includes('slice(0, 8)') &&
+    (streamModal.match(/overflow-y-auto/g) ?? []).length === 1 &&
+    streamModal.includes('min-h-0 flex-1 px-4 pb-4'),
 );
 check(
   'переключатель Шаги/События',
@@ -160,8 +166,11 @@ check(
     streamModal.includes('copy.tabs.events'),
 );
 check(
-  'пауза и очистка лога в модалке',
-  streamModal.includes('onTogglePause') && streamModal.includes('onClearLog'),
+  'пауза, стоп и очистка лога в модалке',
+  streamModal.includes('onPlayPause') &&
+    streamModal.includes('onStop') &&
+    streamModal.includes('onClearLog') &&
+    streamModal.includes('copy.transport.stopNote'),
 );
 check(
   'статусы БД, платных и пульса в шапке потока',
@@ -174,6 +183,89 @@ check(
   streamModal.includes('copy.stepsEmpty') && streamModal.includes('onOpenRun') && streamModal.includes('Sparkles'),
 );
 check('демо-режим помечен', streamModal.includes('copy.demoBadge') && streamModal.includes('copy.stream.demoNote'));
+
+/* ------------------- Control plane: пауза/стоп реального запуска ---------- */
+
+const sessionModule = read('lib/admin/dev-mode-session.ts');
+const sessionStatus = read('lib/admin/dev-mode-session-status.ts');
+const orchestratorSrc = read('lib/agents/orchestrator.ts');
+const approveRoute = read('app/api/admin/agents/orchestrate/approve/route.ts');
+const pauseRoute = read('app/api/admin/dev-mode/session/pause/route.ts');
+const resumeRoute = read('app/api/admin/dev-mode/session/resume/route.ts');
+const stopRoute = read('app/api/admin/dev-mode/session/stop/route.ts');
+const stateRoute = read('app/api/admin/dev-mode/session/state/route.ts');
+
+check(
+  'контроль агентов: точка, число и пять мини-точек',
+  agentsStatus.includes('DevModeAgentsStatus') &&
+    agentsStatus.includes('MINI_DOTS = 5') &&
+    agentsStatus.includes('aria-label={label}') &&
+    agentsStatus.includes('bg-agentos-down'),
+);
+check(
+  '⏻ прячется за подтверждением',
+  offPanel.includes('powerTitle') && offPanel.includes('confirmDisable') && pill.includes('DevModeOffPanel'),
+);
+check('дефолт: пауза, SSE не открыт до Play', provider.includes('const [paused, setPaused] = useState(true)'));
+check(
+  'один GET контроля на монтирование',
+  provider.includes('fetchAdminDevSessionState') && provider.includes('setSessionStatus'),
+);
+check(
+  'умный Play: resume, запуск или решения',
+  provider.includes("applyTransport('resume')") &&
+    provider.includes("openSurface('run')") &&
+    provider.includes("openSurface('hitl')") &&
+    provider.includes('sessionStatus === \'awaiting_approval\''),
+);
+check(
+  'транспорт идёт через API и берёт фактическое состояние',
+  provider.includes('pauseAdminDevSession') &&
+    provider.includes('resumeAdminDevSession') &&
+    provider.includes('stopAdminDevSession') &&
+    provider.includes('setControl(result.control)'),
+);
+check(
+  'ошибка транспорта не притворяется успехом',
+  provider.includes('transportError') && pill.includes('role="status"') && streamModal.includes('transportError'),
+);
+check('⏻ отключает режим через настройки', provider.includes('updateAdminDevSettings') || provider.includes('updateAdminSettings({ devModeEnabled: false })'));
+check(
+  'state_change приходит отдельным событием',
+  streamRoute.includes("send('state_change'") && streamRoute.includes('reconcileDevSession'),
+);
+check(
+  'снимок несёт контроль',
+  streamRoute.includes('control: reconcileDevSession') && streamRoute.includes('control: getDevSessionControl'),
+);
+check('gate стоит перед запуском агента', orchestratorSrc.includes('await devSessionGate(session.id)'));
+check('стоп закрывает сессию, а не вешает executing', orchestratorSrc.includes("decision === 'stop'"));
+check('прогресс уходит в контроль', orchestratorSrc.includes('noteDevSessionProgress'));
+check('одобрение плана стартует контроль', approveRoute.includes('beginDevSession'));
+check(
+  'стейт-машина: шесть состояний',
+  read('lib/admin/dev-mode.ts').includes("'IDLE' | 'RUNNING' | 'PAUSING' | 'PAUSED' | 'STOPPED' | 'ERROR'"),
+);
+check(
+  'стейт-машина: JSON-персист и gate',
+  sessionModule.includes('writeFileSync') && sessionModule.includes('MONO_DEV_SESSION_STORE') && sessionModule.includes('devSessionGate'),
+);
+check(
+  'примирение: пусто + executing → RUNNING',
+  sessionStatus.includes('reconcileDevSession') && sessionStatus.includes("latest.status === 'executing'"),
+);
+for (const [name, source, action] of [
+  ['pause', pauseRoute, 'dev_mode.pause'],
+  ['resume', resumeRoute, 'dev_mode.resume'],
+  ['stop', stopRoute, 'dev_mode.stop'],
+] as const) {
+  check(
+    `${name}: guard, аудит и no-store`,
+    source.includes('withAdmin') && source.includes('logAdminAction') && source.includes(action) && source.includes('no-store'),
+  );
+}
+check('state: только чтение под guard', stateRoute.includes('withAdmin') && stateRoute.includes('readDevSessionStatus'));
+check('тест стейт-машины подключён в npm test', read('package.json').includes('tests/dev-mode-session.test.mts'));
 
 /* -------------------------------- Заглушки -------------------------------- */
 
@@ -209,8 +301,13 @@ check(
   pill.includes('hasCritical') && pill.includes('bg-agentos-down'),
 );
 check(
-  'капсула: нет Maximize2 и паузы',
-  !pill.includes('Maximize2') && !pill.includes('Pause') && !pill.includes('copy.pause'),
+  'капсула: транспорт и отключение',
+  pill.includes('onPlayPause') &&
+    pill.includes('onPower') &&
+    pill.includes('Power') &&
+    pill.includes('PAUSING') &&
+    pill.includes('Loader2') &&
+    !pill.includes('Maximize2'),
 );
 check('капсула: панель Aa закрывается при открытии модалки', pill.includes('modalOpen') && pill.includes('setAppearanceOpen(false)'));
 check(
@@ -274,6 +371,12 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['preview.hide', ru.preview.hide],
   ['tabs.steps', ru.tabs.steps],
   ['tabs.events', ru.tabs.events],
+  ['transport.play', ru.transport.play],
+  ['transport.pause', ru.transport.pause],
+  ['transport.stop', ru.transport.stop],
+  ['transport.power', ru.transport.power],
+  ['transport.cancel', ru.transport.cancel],
+  ['transport.confirmDisable', ru.transport.confirmDisable],
   ['surface.stream', ru.surface.stream.title],
   ['surface.hitl', ru.surface.hitl.title],
   ['surface.run', ru.surface.run.title],

@@ -1,11 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, Circle, Loader2, Pause, Play, Sparkles, X } from 'lucide-react';
+import { Check, Circle, Loader2, Pause, Play, Square, Sparkles, X } from 'lucide-react';
 
 import type {
   DevConnection,
   DevLogEntry,
+  DevSessionControlSnapshot,
   DevStatusSnapshot,
   DevStepSnapshot,
   DevSystemStatus,
@@ -38,7 +39,14 @@ export interface DevModeStreamModalProps {
   paused: boolean;
   system: DevSystemStatus | null;
   migrationsPending: number | null;
-  onTogglePause: () => void;
+  /** Контроль исполнения с сервера (пауза/стоп). */
+  control: DevSessionControlSnapshot | null;
+  transportPending: boolean;
+  transportError: string;
+  /** Умный Play/Pause — тот же обработчик, что на капсуле. */
+  onPlayPause: () => void;
+  /** Стоп — только здесь: на капсуле его нет (утверждено). */
+  onStop: () => void;
   onClearLog: () => void;
   /** Пустое состояние: открыть модалку «Запуск». */
   onOpenRun: () => void;
@@ -66,13 +74,27 @@ export default function DevModeStreamModal({
   paused,
   system,
   migrationsPending,
-  onTogglePause,
+  control,
+  transportPending,
+  transportError,
+  onPlayPause,
+  onStop,
   onClearLog,
   onOpenRun,
 }: DevModeStreamModalProps) {
   const { t } = useAdminI18n();
   const copy = t.devMode;
   const [tab, setTab] = useState<'steps' | 'events'>('steps');
+
+  const controlState = control?.state ?? 'IDLE';
+  const transportBusy = transportPending || controlState === 'PAUSING';
+  const canStop = controlState === 'RUNNING' || controlState === 'PAUSING' || controlState === 'PAUSED';
+  const TransportIcon = transportBusy ? Loader2 : controlState === 'RUNNING' ? Pause : Play;
+  const transportLabel = transportBusy
+    ? copy.transport.pausing
+    : controlState === 'RUNNING'
+      ? copy.transport.pause
+      : copy.transport.play;
 
   const steps = useMemo(() => (status?.steps ?? []).slice(0, 8), [status]);
   const totalSteps = status?.totalSteps ?? steps.length;
@@ -104,7 +126,7 @@ export default function DevModeStreamModal({
       onClose={onClose}
       title={copy.surface.stream.title}
       description={copy.surface.stream.description}
-      size="md"
+      size="wide"
       actions={
         <>
           {isDemo && (
@@ -112,14 +134,36 @@ export default function DevModeStreamModal({
               {copy.demoBadge}
             </span>
           )}
+          {canStop && (
+            <span className="hidden whitespace-nowrap text-[10px] text-agentos-subtle sm:inline">
+              {copy.transport.stopNote}
+            </span>
+          )}
           <button
             type="button"
-            onClick={onTogglePause}
-            aria-label={paused ? copy.resume : copy.pause}
-            title={paused ? copy.resume : copy.pause}
-            className="flex h-7 w-7 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+            onClick={onPlayPause}
+            disabled={transportBusy}
+            aria-label={transportLabel}
+            aria-busy={transportBusy}
+            title={transportError || transportLabel}
+            className="flex h-7 w-7 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
           >
-            {paused ? <Play size={13} strokeWidth={1.8} aria-hidden="true" /> : <Pause size={13} strokeWidth={1.8} aria-hidden="true" />}
+            <TransportIcon
+              size={13}
+              strokeWidth={1.8}
+              aria-hidden="true"
+              className={transportBusy ? 'animate-spin' : undefined}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={onStop}
+            disabled={transportPending || !canStop}
+            aria-label={copy.transport.stop}
+            title={copy.transport.stop}
+            className="flex h-7 w-7 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:border-agentos-down/40 hover:text-agentos-down focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-40"
+          >
+            <Square size={11} strokeWidth={2} aria-hidden="true" />
           </button>
         </>
       }
@@ -130,11 +174,21 @@ export default function DevModeStreamModal({
           <span
             className={cn(
               'h-1.5 w-1.5 rounded-full',
-              paused ? 'bg-agentos-faint' : connection === 'live' ? 'bg-agentos-up' : 'bg-agentos-warn',
+              transportBusy
+                ? 'bg-agentos-warn'
+                : paused
+                  ? 'bg-agentos-faint'
+                  : connection === 'live'
+                    ? 'bg-agentos-up'
+                    : 'bg-agentos-warn',
             )}
             aria-hidden="true"
           />
-          {paused ? copy.paused : copy.header.connection[connection]}
+          {transportBusy
+            ? copy.transport.pausing
+            : paused
+              ? copy.paused
+              : copy.header.connection[connection]}
         </span>
         {totalSteps > 0 && (
           <span className="tabular-nums text-agentos-muted">
@@ -171,6 +225,12 @@ export default function DevModeStreamModal({
         )}
       </div>
 
+      {transportError && (
+        <p role="status" aria-live="polite" className="border-b border-agentos-line px-4 py-1.5 text-[11px] text-agentos-down">
+          {transportError}
+        </p>
+      )}
+
       {/* Переключатель «Шаги / События». */}
       <div className="flex shrink-0 items-center gap-1 px-4 py-2">
         {(['steps', 'events'] as const).map((id) => (
@@ -201,7 +261,7 @@ export default function DevModeStreamModal({
       </div>
 
       {tab === 'steps' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+        <div className="min-h-0 flex-1 px-4 pb-4">
           {steps.length === 0 ? (
             <div className="flex flex-col items-start gap-2 py-6">
               <p className="text-[12.5px] text-agentos-muted">{copy.stepsEmpty}</p>

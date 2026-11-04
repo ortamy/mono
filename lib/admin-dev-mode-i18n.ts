@@ -59,6 +59,27 @@ export interface DevModeMessages {
   stepsEmpty: string;
   /** Пустое состояние событий. */
   eventsEmpty: string;
+  /** Транспорт исполнения: Play/Pause/Stop и отключение режима. */
+  transport: {
+    play: string;
+    pause: string;
+    pausing: string;
+    stop: string;
+    /** Честная оговорка: вызов модели не прерывается. */
+    stopNote: string;
+    power: string;
+    powerTitle: string;
+    confirmDisable: string;
+    cancel: string;
+    disableHint: string;
+  };
+  /** Подписи статуса агентов (капсула и модалка). */
+  agentsStatus: {
+    running: (count: number) => string;
+    waiting: string;
+    idle: string;
+    failed: (count: number) => string;
+  };
   /** Тап по телу капсулы (метрики) раскрывает лист. */
   openSheet: string;
   /** Короткие системные статусы: БД, платные клиенты, пульс продукта. */
@@ -151,6 +172,8 @@ export interface DevModeMessages {
     decision: string;
     load: string;
     auth: string;
+    /** Транспорт: пауза/продолжение/стоп не применились на сервере. */
+    transport: string;
   };
   /** Пакет M: запуск мета-оркестратора прямо из шторки. */
   run: {
@@ -202,6 +225,24 @@ const RU: DevModeMessages = {
   tabs: { steps: 'Шаги', events: 'События' },
   stepsEmpty: 'Оркестратор не запущен',
   eventsEmpty: 'Событий пока нет',
+  transport: {
+    play: 'Продолжить',
+    pause: 'Пауза',
+    pausing: 'Пауза…',
+    stop: 'Стоп',
+    stopNote: 'Остановится после шага',
+    power: 'Отключить',
+    powerTitle: 'Отключить режим?',
+    confirmDisable: 'Отключить',
+    cancel: 'Отмена',
+    disableHint: 'Вернуть: Настройки → Режим разработчика',
+  },
+  agentsStatus: {
+    running: (count) => `В работе: ${count}`,
+    waiting: 'Ждут решения',
+    idle: 'Простаивают',
+    failed: (count) => `Ошибка: ${count}`,
+  },
   openSheet: 'Открыть лист',
   status: {
     db: 'База данных',
@@ -282,6 +323,7 @@ const RU: DevModeMessages = {
     decision: 'Не удалось сохранить решение.',
     load: 'Не удалось загрузить предложения.',
     auth: 'Сессия админки истекла. Войдите снова.',
+    transport: 'Сервер не подтвердил действие.',
   },
   run: {
     heading: 'Запуск',
@@ -342,6 +384,24 @@ const EN: DevModeMessages = {
   tabs: { steps: 'Steps', events: 'Events' },
   stepsEmpty: 'The orchestrator is not running',
   eventsEmpty: 'No events yet',
+  transport: {
+    play: 'Resume',
+    pause: 'Pause',
+    pausing: 'Pausing',
+    stop: 'Stop',
+    stopNote: 'Stops after the step',
+    power: 'Turn off',
+    powerTitle: 'Turn off Dev Mode?',
+    confirmDisable: 'Turn off',
+    cancel: 'Cancel',
+    disableHint: 'Restore: Settings → Developer Mode',
+  },
+  agentsStatus: {
+    running: (count) => `Running: ${count}`,
+    waiting: 'Waiting for decision',
+    idle: 'Idle',
+    failed: (count) => `Failed: ${count}`,
+  },
   openSheet: 'Open sheet',
   status: {
     db: 'Database',
@@ -422,6 +482,7 @@ const EN: DevModeMessages = {
     decision: 'Could not save the decision.',
     load: 'Could not load proposals.',
     auth: 'The admin session expired. Sign in again.',
+    transport: 'The server did not confirm the action.',
   },
   run: {
     heading: 'Launch',

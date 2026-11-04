@@ -1,4 +1,5 @@
 import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
+import { devSessionGate, finishDevSession, noteDevSessionProgress } from '@/lib/admin/dev-mode-session';
 
 import { runAgentReport } from './executive';
 import { callAgentJson } from './llm';
@@ -551,6 +552,27 @@ async function executeOrchestratorSession(
 
   try {
     for (let index = startIndex; index < session.plan.steps.length; index += 1) {
+      /**
+       * Контроль Developer Mode — ровно перед запуском агента.
+       *
+       * Пауза и стоп срабатывают между шагами: текущий вызов модели не рвётся
+       * (до 240 с), а постановка честно говорит «остановится после шага».
+       * Если пришёл стоп — сохраняем уже полученные отчёты и закрываем сессию:
+       * оставлять её `executing` нельзя, иначе UI будет опрашивать вечно.
+       */
+      const decision = await devSessionGate(session.id);
+      if (decision === 'stop') {
+        const stopped = await store.updateOrchestratorSession(session.id, {
+          status: 'failed',
+          results: [...results],
+          currentStep,
+        });
+        return {
+          session: stopped ?? { ...session, status: 'failed', results: [...results], currentStep },
+          results,
+        };
+      }
+
       const step = session.plan.steps[index];
       const agent = byId.get(step.agentId);
 
@@ -637,11 +659,15 @@ async function executeOrchestratorSession(
           errorMessage(writeError).slice(0, 200),
         );
       }
+
+      // Капсула и модалка «Поток» показывают этот счётчик без опроса базы.
+      noteDevSessionProgress(session.id, currentStep, session.plan.steps.length);
     }
   } catch (error) {
     // Сюда попадают ошибки, не связанные с отдельным агентом (например,
     // чтение каталога). План помечается failed, чтобы UI не опрашивал вечно.
     console.error('[agents/orchestrator] execution failed:', errorMessage(error).slice(0, 300));
+    finishDevSession('ERROR');
     const failed = await store.updateOrchestratorSession(session.id, {
       status: 'failed',
       results: [...results],
@@ -661,6 +687,8 @@ async function executeOrchestratorSession(
     results: [...results],
     currentStep,
   });
+  // План завершён (успешно или с ошибками шагов) — контроля больше нет.
+  finishDevSession('IDLE');
   return {
     session: updated ?? { ...session, status, results: [...results], currentStep },
     results,

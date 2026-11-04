@@ -19,6 +19,24 @@ export type DevStreamSource = 'real' | 'demo';
 /** Четыре поверхности Developer Mode. */
 export type DevSurface = 'stream' | 'hitl' | 'run' | 'preview';
 
+/**
+ * Состояния контроля исполнения (control plane).
+ *
+ * `IDLE` — нет активного запуска; `RUNNING` — шаги идут; `PAUSING` — пауза
+ * запрошена, но текущий шаг ещё дорабатывает; `PAUSED` — ждём resume;
+ * `STOPPED` — администратор остановил запуск; `ERROR` — цикл упал.
+ */
+export type DevSessionState = 'IDLE' | 'RUNNING' | 'PAUSING' | 'PAUSED' | 'STOPPED' | 'ERROR';
+
+/** Снимок контроля для капсулы и модалки «Поток». */
+export interface DevSessionControlSnapshot {
+  state: DevSessionState;
+  sessionId: string | null;
+  currentStep: number;
+  totalSteps: number;
+  updatedAt: string;
+}
+
 export type DevProposalKind = 'text' | 'style';
 
 /** `critical` — стиль, токены или несколько узлов: без человека не применяется. */
@@ -85,6 +103,8 @@ export interface DevStatusSnapshot {
   updatedAt: string;
   /** Шаги плана (≤8). Пусто, когда плана нет. */
   steps: DevStepSnapshot[];
+  /** Контроль исполнения: пауза/стоп живут отдельно от статуса сессии. */
+  control: DevSessionControlSnapshot | null;
 }
 
 export type DevLogKind = 'step' | 'info' | 'proposal' | 'decision';
