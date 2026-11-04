@@ -49,7 +49,7 @@ jobs:
           echo '=== ci.yml env block ==='
           grep -E "^      [A-Z_]+:" .github/workflows/ci.yml | head -20
           echo '=== .env.local extract ==='
-          cat .env.local
+          cat .env.local || echo "No .env.local file found"
       - run: npm ci
       - name: Typecheck
         run: npm run typecheck
