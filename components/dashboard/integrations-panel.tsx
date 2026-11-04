@@ -69,7 +69,8 @@ export function IntegrationsPanel({ account, onSaved }: IntegrationsPanelProps) 
 
   const [webhookUrl, setWebhookUrl] = useState(account?.webhookUrl ?? '');
   const [icsUrl, setIcsUrl] = useState(account?.icsUrl ?? '');
-  const [savingField, setSavingField] = useState<'webhook' | 'ics' | null>(null);
+  const [telegramChatId, setTelegramChatId] = useState(account?.telegramChatId ?? '');
+  const [savingField, setSavingField] = useState<'webhook' | 'ics' | 'telegram' | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [testing, setTesting] = useState<'webhook' | 'ics' | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<StubProduct | null>(null);
@@ -78,11 +79,20 @@ export function IntegrationsPanel({ account, onSaved }: IntegrationsPanelProps) 
   // localStorage, а проверки — только на рабочем домене.
   const mock = sessionMode() === 'mock';
 
-  async function persist(field: 'webhookUrl' | 'icsUrl', success: string) {
-    setSavingField(field === 'webhookUrl' ? 'webhook' : 'ics');
+  async function persist(
+    field: 'webhookUrl' | 'icsUrl' | 'telegramChatId',
+    success: string,
+  ) {
+    setSavingField(field === 'webhookUrl' ? 'webhook' : field === 'icsUrl' ? 'ics' : 'telegram');
     setNotice(null);
     try {
-      await saveAccount(field === 'webhookUrl' ? { webhookUrl } : { icsUrl });
+      await saveAccount(
+        field === 'webhookUrl'
+          ? { webhookUrl }
+          : field === 'icsUrl'
+            ? { icsUrl }
+            : { telegramChatId },
+      );
       await onSaved();
       setNotice({ tone: 'ok', text: success });
     } catch (error) {
@@ -173,7 +183,7 @@ export function IntegrationsPanel({ account, onSaved }: IntegrationsPanelProps) 
                 maxLength={500}
                 onChange={(event) => setWebhookUrl(event.target.value)}
                 placeholder={copy.webhookPlaceholder}
-                className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 font-mono text-[12.5px] text-agentos-ink outline-none transition-colors placeholder:font-sans placeholder:text-agentos-faint focus:border-agentos-ink"
+                className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 font-mono text-[12.5px] text-agentos-ink outline-none transition-colors placeholder:font-sans placeholder:text-agentos-subtle focus:border-agentos-ink"
               />
               <button
                 type="button"
@@ -208,6 +218,53 @@ export function IntegrationsPanel({ account, onSaved }: IntegrationsPanelProps) 
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-agentos-line px-5 py-3.5 sm:px-6">
           <div className="min-w-0">
+            <Eyebrow>{copy.telegramEyebrow}</Eyebrow>
+            <h2 className="mt-1 text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
+              {copy.telegramTitle}
+            </h2>
+            <p className="mt-1 max-w-[560px] text-[12px] leading-[1.5] text-agentos-muted">
+              {copy.telegramText}
+            </p>
+          </div>
+          <StatusLabel
+            label={account?.telegramChatId ? copy.telegramStatus : copy.telegramNotSet}
+            tone={account?.telegramChatId ? 'up' : 'idle'}
+          />
+        </div>
+
+        <div className="space-y-3 px-5 py-4 sm:px-6">
+          <div>
+            <label htmlFor="integration-telegram" className="block text-[12px] font-medium text-agentos-graphite">
+              {copy.telegramLabel}
+            </label>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              <input
+                id="integration-telegram"
+                type="text"
+                inputMode="text"
+                value={telegramChatId}
+                maxLength={64}
+                onChange={(event) => setTelegramChatId(event.target.value)}
+                placeholder={copy.telegramPlaceholder}
+                className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 font-mono text-[12.5px] text-agentos-ink outline-none transition-colors placeholder:font-sans placeholder:text-agentos-subtle focus:border-agentos-ink"
+              />
+              <button
+                type="button"
+                disabled={savingField !== null}
+                onClick={() => void persist('telegramChatId', copy.telegramSaved)}
+                className="inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-4 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:cursor-not-allowed disabled:bg-agentos-soft disabled:text-agentos-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+              >
+                {savingField === 'telegram' ? copy.saving : copy.save}
+              </button>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-subtle">{copy.telegramHint}</p>
+          </div>
+        </div>
+      </Card>
+
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-agentos-line px-5 py-3.5 sm:px-6">
+          <div className="min-w-0">
             <Eyebrow>{copy.icsEyebrow}</Eyebrow>
             <h2 className="mt-1 text-[15px] font-semibold tracking-[-0.2px] text-agentos-ink">
               {copy.icsTitle}
@@ -233,7 +290,7 @@ export function IntegrationsPanel({ account, onSaved }: IntegrationsPanelProps) 
                 maxLength={500}
                 onChange={(event) => setIcsUrl(event.target.value)}
                 placeholder={copy.icsPlaceholder}
-                className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 font-mono text-[12.5px] text-agentos-ink outline-none transition-colors placeholder:font-sans placeholder:text-agentos-faint focus:border-agentos-ink"
+                className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 font-mono text-[12.5px] text-agentos-ink outline-none transition-colors placeholder:font-sans placeholder:text-agentos-subtle focus:border-agentos-ink"
               />
               <button
                 type="button"

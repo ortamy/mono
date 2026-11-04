@@ -38,6 +38,16 @@ const patchSchema = z.object({
   /** Интеграции: проверку формата делает AccountPatch (url-policy). */
   webhookUrl: z.string().trim().max(500).optional(),
   icsUrl: z.string().trim().max(500).optional(),
+  /**
+   * Telegram-чат клиента: числовой id (включая отрицательные группы) или
+   * @username. Пустая строка — сброс на общий чат студии.
+   */
+  telegramChatId: z
+    .string()
+    .trim()
+    .max(64)
+    .regex(/^(-?\d{5,20}|@[A-Za-z0-9_]{5,32})?$/, 'Telegram chat ID: число или @username')
+    .optional(),
   widget: z
     .object({
       theme: z

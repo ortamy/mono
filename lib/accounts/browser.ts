@@ -66,6 +66,8 @@ export interface AccountPatch {
   webhookUrl?: string;
   /** Ссылка на ICS-календарь; пустая строка выключает чтение занятости. */
   icsUrl?: string;
+  /** Telegram-чат клиента для заявок и HITL; пустая строка — общий чат студии. */
+  telegramChatId?: string;
   onboarding?: Partial<Account['onboarding']>;
 }
 
@@ -590,6 +592,9 @@ export async function saveAccount(patch: AccountPatch): Promise<AuthSnapshot> {
   }
   if (typeof patch.icsUrl === 'string') {
     next.icsUrl = normalizeIntegrationUrl(patch.icsUrl, 'ics');
+  }
+  if (typeof patch.telegramChatId === 'string') {
+    next.telegramChatId = patch.telegramChatId.trim().slice(0, 64);
   }
   if (patch.widget) {
     const current = widgetAppearanceOf(next.widget, next.clinicName);

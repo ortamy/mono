@@ -1609,6 +1609,7 @@ async function handleChatRequest(request: Request): Promise<Response> {
     const context = contextFor(api_key, sessionId, account.clinicName || 'компании', {
       demo: false,
       accountId: account.id,
+      chatId: account.telegramChatId,
       webhookUrl: account.webhookUrl,
       icsUrl: account.icsUrl,
       manager: account.widget?.manager,

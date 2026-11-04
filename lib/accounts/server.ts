@@ -156,6 +156,9 @@ function publicAccount(account: StoredAccount): Account {
     // «интеграция выключена», а не как undefined.
     webhookUrl: typeof rest.webhookUrl === 'string' ? rest.webhookUrl : '',
     icsUrl: typeof rest.icsUrl === 'string' ? rest.icsUrl : '',
+    // Миграция 077: пусто — заявка уйдёт в общий чат студии. Это осознанный
+    // fallback для локальной разработки, а не «клиент настроен».
+    telegramChatId: typeof rest.telegramChatId === 'string' ? rest.telegramChatId : '',
     // Поля миграции 018 появились позже аккаунтов. Отсутствие blocked в старом
     // JSON не должно читаться как «заблокирован» — только как false.
     blocked: rest.blocked === true,
@@ -305,6 +308,11 @@ function applyAccountPatch(account: StoredAccount, patch: AccountPatch): void {
       throw new AccountError(error instanceof Error ? error.message : 'Некорректная ссылка на календарь', 400);
     }
   }
+  if (typeof patch.telegramChatId === 'string') {
+    // Валидацию формата делает роут (zod); здесь только нормализация. Пустая
+    // строка — явный сброс на общий чат студии, а не «не трогать».
+    account.telegramChatId = patch.telegramChatId.trim().slice(0, 64);
+  }
   if (typeof patch.widgetEnabled === 'boolean') {
     account.widgetEnabled = patch.widgetEnabled;
   }
@@ -358,6 +366,8 @@ interface SupabaseAccountRow {
   widget: unknown;
   webhook_url: string | null;
   ics_url: string | null;
+  /** Миграция 077. Необязательное поле: деплой не требует выполненной миграции. */
+  telegram_chat_id?: string | null;
   password_hash: string;
   password_salt: string;
   /** Миграция 018. У записей, прочитанных до неё, полей нет — undefined. */
@@ -413,6 +423,7 @@ function accountFromSupabase(row: SupabaseAccountRow): StoredAccount {
     widget: widgetAppearanceOf(row.widget as WidgetPatch | null, clinicName),
     webhookUrl: row.webhook_url || '',
     icsUrl: row.ics_url || '',
+    telegramChatId: row.telegram_chat_id || '',
     blocked: row.blocked === true,
     blockedReason: row.blocked_reason || '',
     blockedAt: row.blocked_at || null,
@@ -920,6 +931,8 @@ export interface AccountPatch {
   webhookUrl?: string;
   /** Ссылка на ICS-календарь; пустая строка выключает чтение занятости. */
   icsUrl?: string;
+  /** Telegram-чат клиента для заявок и HITL; пустая строка — общий чат студии. */
+  telegramChatId?: string;
   onboarding?: Partial<Account['onboarding']>;
 }
 
@@ -941,6 +954,8 @@ export async function updateAccount(accountId: string, patch: AccountPatch): Pro
         widget: account.widget,
         webhook_url: account.webhookUrl,
         ics_url: account.icsUrl,
+        // Миграция 077: колонка появляется отдельным SQL. Деплой после неё.
+        telegram_chat_id: account.telegramChatId || null,
         onboarding: account.onboarding,
       })
       .eq('id', accountId)
@@ -1281,6 +1296,44 @@ export async function listRecentChatLogs(limit = 400): Promise<RecentChatLogRow[
   }
 
   return readStore().chatLogs.slice(-safeLimit).reverse();
+}
+
+/**
+ * Все Telegram-чаты клиентов — для allowlist вебхука менеджера.
+ *
+ * Вебхук принимает ответ менеджера только из «своих» чатов. Пока клиентские
+ * аккаунты жили без своего chat ID, достаточно было env и пилотов; теперь
+ * список пополняется аккаунтами. Никогда не бросает: без миграции 077 или без
+ * Supabase возвращает пустой список, и вебхук продолжает работать на env/пилотах.
+ */
+export async function listAccountTelegramChats(): Promise<string[]> {
+  if (await useSupabase()) {
+    try {
+      const { data, error } = await supabaseClientOrThrow()
+        .from('accounts')
+        .select('telegram_chat_id')
+        .not('telegram_chat_id', 'is', null);
+      if (error) {
+        console.warn('[accounts] telegram chat list failed:', error.message);
+        return [];
+      }
+      const chats = ((data || []) as { telegram_chat_id: string | null }[])
+        .map((row) => (row.telegram_chat_id || '').trim())
+        .filter((chat) => chat.length > 0);
+      return Array.from(new Set(chats));
+    } catch (error) {
+      console.warn(
+        '[accounts] telegram chat list failed:',
+        error instanceof Error ? error.message : error,
+      );
+      return [];
+    }
+  }
+
+  const chats = readStore().accounts
+    .map((account) => (account.telegramChatId || '').trim())
+    .filter((chat) => chat.length > 0);
+  return Array.from(new Set(chats));
 }
 
 /** Срез стора для админки: все аккаунты без паролей/солей/ключей. */

@@ -212,7 +212,8 @@ insert into public.applied_migrations (version, name) values
   ('073', '073_update_pricing_canon'),
   ('074', '074_crawler_agent'),
   ('075', '075_core_agent_roles'),
-  ('076', '076_prompt_architect')
+  ('076', '076_prompt_architect'),
+  ('077', '077_account_telegram_chat_id')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

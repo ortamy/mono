@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { handleTelegramUpdate } from '@/app/api/widget/chat/route'
+import { listAccountTelegramChats } from '@/lib/accounts/server'
 import { getSession } from '@/lib/widget-sessions'
 import { PILOT_CLIENTS } from '@/lib/pilot-clients'
 
@@ -100,20 +101,28 @@ export async function GET(request: Request) {
 }
 
 /**
- * Чаты, от имени которых принимается ответ менеджера: общий TELEGRAM_CHAT_ID и
- * персональные чаты пилотов из lib/pilot-clients.ts.
+ * Чаты, от имени которых принимается ответ менеджера: общий TELEGRAM_CHAT_ID,
+ * персональные чаты пилотов и Telegram-чаты клиентских аккаунтов (миграция 077).
  *
  * Без этого списка любой, кто добавил нашего бота в свой чат (или подделал
  * update), отвечал бы клиенту в виджете — сообщение уходило бы посетителю как
  * «ответ менеджера».
+ *
+ * Список аккаунтов читается из БД, поэтому функция асинхронная. Ошибка чтения
+ * не должна отключать вебхук: env и пилоты остаются, а менеджер клиента
+ * получит отказ только если его чата нет нигде.
  */
-function allowedManagerChats(): string[] {
+async function allowedManagerChats(): Promise<string[]> {
   const chats: string[] = []
   const main = (process.env.TELEGRAM_CHAT_ID || '').trim()
   if (main) chats.push(main)
 
   for (const pilot of PILOT_CLIENTS) {
     const chatId = (pilot.telegram_chat_id || '').trim()
+    if (chatId && chats.indexOf(chatId) === -1) chats.push(chatId)
+  }
+
+  for (const chatId of await listAccountTelegramChats()) {
     if (chatId && chats.indexOf(chatId) === -1) chats.push(chatId)
   }
 
@@ -188,7 +197,7 @@ export async function POST(request: Request) {
   // Второй барьер после секрета: update должен прийти из чата, который мы
   // считаем «своим». Ошибка в списке чатов не должна ронять вебхук — тогда
   // менеджер просто не сможет ответить, поэтому пишем предупреждение.
-  const chats = allowedManagerChats()
+  const chats = await allowedManagerChats()
   if (chats.length > 0) {
     const chatId = chatIdOf(update)
     if (chatId && chats.indexOf(chatId) === -1) {

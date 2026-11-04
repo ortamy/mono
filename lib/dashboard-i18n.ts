@@ -398,6 +398,15 @@ export interface DashboardMessages {
     webhookHint: string;
     webhookSaved: string;
     webhookTest: string;
+    telegramEyebrow: string;
+    telegramTitle: string;
+    telegramStatus: string;
+    telegramNotSet: string;
+    telegramText: string;
+    telegramLabel: string;
+    telegramPlaceholder: string;
+    telegramHint: string;
+    telegramSaved: string;
     icsEyebrow: string;
     icsTitle: string;
     icsStatus: string;
@@ -1203,6 +1212,17 @@ const ru: DashboardMessages = {
       'Нужен https://. Пустое поле — вебхук выключен. Заявка всё равно сохраняется в кабинете и уходит в Telegram — вебхук лишь дублирует её в вашу систему.',
     webhookSaved: 'Webhook сохранён.',
     webhookTest: 'Отправить тестовую заявку',
+    telegramEyebrow: 'Telegram',
+    telegramTitle: 'Заявки в ваш чат',
+    telegramStatus: 'Подключён',
+    telegramNotSet: 'Не задан',
+    telegramText:
+      'Куда присылать заявки из виджета. Без своего чата заявка уходит в общий чат студии — так нельзя для платного клиента.',
+    telegramLabel: 'Telegram chat ID клиники',
+    telegramPlaceholder: '-1001234567890 или @clinic_chat',
+    telegramHint:
+      'Числовой id (можно отрицательный для группы) или @username. Добавьте нашего бота в чат клиники и возьмите chat.id; пустое поле — общий чат студии.',
+    telegramSaved: 'Telegram-чат сохранён.',
     icsEyebrow: 'Календарь',
     icsTitle: 'Google Calendar / iCal',
     icsStatus: 'Работает',
@@ -2126,6 +2146,17 @@ const en: DashboardMessages = {
       'HTTPS only. Leave empty to disable. The lead is still stored in the dashboard and sent to Telegram — the webhook just mirrors it into your system.',
     webhookSaved: 'Webhook saved.',
     webhookTest: 'Send a test lead',
+    telegramEyebrow: 'Telegram',
+    telegramTitle: 'Leads into your chat',
+    telegramStatus: 'Connected',
+    telegramNotSet: 'Not set',
+    telegramText:
+      'Where widget leads are delivered. Without your own chat, a lead goes to the studio chat — not acceptable for a paying client.',
+    telegramLabel: 'Clinic Telegram chat ID',
+    telegramPlaceholder: '-1001234567890 or @clinic_chat',
+    telegramHint:
+      'Numeric id (negative for a group) or @username. Add our bot to the clinic chat and copy its chat.id; leave empty for the studio chat.',
+    telegramSaved: 'Telegram chat saved.',
     icsEyebrow: 'Calendar',
     icsTitle: 'Google Calendar / iCal',
     icsStatus: 'Live',
