@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
-import { Check, ChevronDown, ChevronUp, Loader2, ShieldCheck, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Loader2, Pause, Play, ShieldCheck, X } from 'lucide-react';
 import type {
   DevConnection,
   DevLogEntry,
@@ -42,6 +42,9 @@ export interface DevModeDrawerProps {
   onClose: () => void;
   /** Кнопка «свернуть» в шапке: визуально то же, что закрытие, но намерение явное. */
   onMinimize: () => void;
+  /** SSE на паузе: новые события не приходят, поток можно возобновить из шапки. */
+  paused: boolean;
+  onTogglePause: () => void;
   connection: DevConnection;
   source: DevStreamSource;
   status: DevStatusSnapshot | null;
@@ -77,6 +80,8 @@ export default function DevModeDrawer({
   open,
   onClose,
   onMinimize,
+  paused,
+  onTogglePause,
   connection,
   source,
   status,
@@ -153,7 +158,7 @@ export default function DevModeDrawer({
                 onDragEnd={(_, info) => {
                   if (info.offset.y > 120 || info.velocity.y > 700) onClose();
                 }}
-                className="fixed inset-x-0 bottom-0 z-[61] flex h-[86vh] max-h-[760px] flex-col overflow-hidden rounded-t-[20px] border-t border-agentos-line bg-agentos-card text-agentos-ink shadow-[0_24px_80px_rgba(10,10,10,0.20)] outline-none lg:h-[78vh]"
+                className="fixed inset-x-0 bottom-0 z-[61] flex h-[86vh] max-h-[760px] flex-col overflow-hidden rounded-t-[20px] border-t border-agentos-line bg-agentos-card text-agentos-ink shadow-[0_24px_80px_rgba(10,10,10,0.20)] outline-none lg:mx-auto lg:h-[78vh] lg:max-w-[960px] lg:rounded-t-[20px]"
               >
                 <div
                   aria-hidden="true"
@@ -199,6 +204,19 @@ export default function DevModeDrawer({
                     </span>
                     <button
                       type="button"
+                      onClick={onTogglePause}
+                      aria-label={paused ? copy.resume : copy.pause}
+                      title={paused ? copy.resume : copy.pause}
+                      className="flex h-7 w-7 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                    >
+                      {paused ? (
+                        <Play size={13} strokeWidth={1.8} aria-hidden="true" />
+                      ) : (
+                        <Pause size={13} strokeWidth={1.8} aria-hidden="true" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
                       onClick={onMinimize}
                       aria-label={copy.minimize}
                       title={copy.minimize}
@@ -231,6 +249,9 @@ export default function DevModeDrawer({
                   )}
                   {status && status.agentNames.length > 0 && (
                     <p className="text-[11px] text-agentos-muted">{copy.header.agents(status.agentNames.length)}</p>
+                  )}
+                  {paused && (
+                    <p className="text-[11px] font-medium text-agentos-warn">{copy.paused}</p>
                   )}
                   <p className="text-[11px] text-agentos-subtle">{copy.header.connection[connection]}</p>
                   {busy && (

@@ -103,7 +103,7 @@ const drawer = read('components/admin/dev-mode-drawer.tsx');
 check('пилюля по умолчанию: isMinimized = true', provider.includes('useState(true)') && provider.includes('isMinimized'));
 check(
   'поток не зависит от видимости листа',
-  !provider.includes('if (!open) return') && /useEffect\(\(\) => \{\s*void refreshProposals\(\);\s*openStream\(\);/.test(provider),
+  !provider.includes('if (!open) return') && /if \(!paused\) \{\s*openStream\(\);/.test(provider),
 );
 check('провайдер рендерит пилюлю и лист', provider.includes('DevModePill') && provider.includes('DevModeDrawer'));
 check(
@@ -162,6 +162,36 @@ check(
 check('tailwind знает токены острова', read('tailwind.config.ts').includes('islandInk'));
 check('TOKENS.md описывает остров', read('docs/ui/TOKENS.md').includes('agentos-island'));
 
+/* ------------------------ Пакет S: быстрые действия ----------------------- */
+
+check(
+  'капсула по центру и с безопасной зоной iPhone',
+  pill.includes('inset-x-0') &&
+    pill.includes('mx-auto') &&
+    pill.includes('w-fit') &&
+    pill.includes('safe-area-inset-bottom'),
+);
+check(
+  'бейдж ожидающих решений',
+  pill.includes('pendingCount') && pill.includes('bg-agentos-islandInk') && read('components/admin/dev-mode-provider.tsx').includes('pendingProposals'),
+);
+check(
+  'критичное предложение подсвечивается приоритетно',
+  pill.includes('criticalProposalId') &&
+    pill.includes('criticalAlert') &&
+    pill.includes('criticalUntilRef'),
+);
+check('пауза потока: состояние и тумблер', provider.includes('const [paused, setPaused]') && provider.includes('togglePause'));
+check(
+  'пауза реально закрывает поток',
+  provider.includes("esRef.current?.close()") && provider.includes("setConnection('idle')"),
+);
+check(
+  'кнопка паузы в шапке листа',
+  drawer.includes('onTogglePause') && drawer.includes('copy.pause') && drawer.includes('copy.resume'),
+);
+check('на десктопе лист центрируется', drawer.includes('lg:mx-auto') && drawer.includes('lg:max-w-[960px]'));
+
 /* -------------------------------- Контракт -------------------------------- */
 
 const contract = read('lib/admin/dev-mode.ts');
@@ -217,6 +247,8 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['close', ru.close],
   ['minimize', ru.minimize],
   ['expand', ru.expand],
+  ['pause', ru.pause],
+  ['resume', ru.resume],
   ['clear', ru.stream.clear],
   ['approve', ru.hitl.approve],
   ['reject', ru.hitl.reject],
@@ -228,6 +260,8 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['en.close', en.close],
   ['en.minimize', en.minimize],
   ['en.expand', en.expand],
+  ['en.pause', en.pause],
+  ['en.resume', en.resume],
   ['en.clear', en.stream.clear],
   ['en.approve', en.hitl.approve],
   ['en.reject', en.hitl.reject],

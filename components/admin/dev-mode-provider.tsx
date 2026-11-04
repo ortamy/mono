@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DEV_MODE_MAX_LOG,
   DEV_MODE_STREAM_PATH,
+  pendingProposals,
   type DevConnection,
   type DevLogEntry,
   type DevPreviewFocus,
@@ -54,6 +55,9 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   // флага допускали бы «свёрнут, но открыт» и гонку двух setState.
   // По умолчанию свёрнуто: админка загружается с пилюлей, а не с листом.
   const [isMinimized, setIsMinimized] = useState(true);
+  // Пауза потока — отдельный флаг: она не меняет поверхность, только приём
+  // событий. Иначе «пауза» и «свёрнуто» слились бы в одно и путались.
+  const [paused, setPaused] = useState(false);
   const [connection, setConnection] = useState<DevConnection>('idle');
   const [source, setSource] = useState<DevStreamSource>('demo');
   const [status, setStatus] = useState<DevStatusSnapshot | null>(null);
@@ -210,14 +214,33 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     setEntries([]);
   }, []);
 
+  const togglePause = useCallback(() => {
+    setPaused((value) => !value);
+  }, []);
+
   // Поток не зависит от видимости листа: свёрнутая пилюля показывает живой шаг,
   // поэтому EventSource поднимается на монтировании провайдера. Провайдер стоит
   // в (panel)/layout и переживает переключение вкладок, значит collapse не рвёт
   // соединение — иначе после каждого сворачивания поток начинался бы заново.
   useEffect(() => {
     void refreshProposals();
-    openStream();
-  }, [openStream, refreshProposals]);
+  }, [refreshProposals]);
+
+  // Пауза потока: закрываем сокет и опрос, ставим связь в «idle». Это не
+  // косметика — на мобильном постоянный SSE греет батарею, а шумный лог мешает
+  // читать. Пока пауза включена, новые события не приходят; resume поднимает
+  // поток заново (проект состояния не теряет — буфер лежит в провайдере).
+  useEffect(() => {
+    if (!paused) {
+      openStream();
+      return;
+    }
+
+    esRef.current?.close();
+    esRef.current = null;
+    stopPolling();
+    setConnection('idle');
+  }, [openStream, paused, stopPolling]);
 
   // Закрытие вкладки/переход на серверную страницу — гасим сокет и таймер.
   useEffect(() => {
@@ -248,6 +271,13 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // Что показать на свёрнутой капсуле: сколько решений ждёт человек и есть ли
+  // среди них критичное. Считаем здесь, а не в пилюле: провайдер и так владеет
+  // предложениями, пилюля остаётся представлением.
+  const pending = pendingProposals(proposals);
+  const pendingCount = pending.length;
+  const criticalProposalId = pending.find((proposal) => proposal.severity === 'critical')?.id ?? null;
+
   return (
     <>
       {children}
@@ -257,6 +287,9 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         connection={connection}
         status={status}
         latest={entries.length > 0 ? entries[entries.length - 1] : null}
+        paused={paused}
+        pendingCount={pendingCount}
+        criticalProposalId={criticalProposalId}
         onExpand={() => setIsMinimized(false)}
       />
 
@@ -264,6 +297,8 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         open={!isMinimized}
         onClose={() => setIsMinimized(true)}
         onMinimize={() => setIsMinimized(true)}
+        paused={paused}
+        onTogglePause={togglePause}
         connection={connection}
         source={source}
         status={status}

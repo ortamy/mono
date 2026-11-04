@@ -21,6 +21,16 @@ export interface DevModeMessages {
   minimize: string;
   /** Действие свёрнутой пилюли: раскрыть лист. */
   expand: string;
+  /** Пауза потока: перестать принимать события (кнопка в шапке). */
+  pause: string;
+  /** Продолжить поток после паузы. */
+  resume: string;
+  /** Состояние «поток на паузе»: подпись в листе и в aria-label капсулы. */
+  paused: string;
+  /** Вспышка капсулы, когда пришло критичное предложение. */
+  criticalAlert: string;
+  /** Сколько предложений ждёт решения — для бейджа и aria-label. */
+  pendingCount: (count: number) => string;
   /** Подсказка про горячую клавишу, не эмодзи. */
   shortcut: string;
   demoBadge: string;
@@ -91,6 +101,11 @@ const RU: DevModeMessages = {
   close: 'Закрыть',
   minimize: 'Свернуть',
   expand: 'Развернуть',
+  pause: 'Пауза',
+  resume: 'Продолжить',
+  paused: 'Пауза',
+  criticalAlert: 'Критичное предложение',
+  pendingCount: (count) => `${count} ждут решения`,
   shortcut: 'Cmd+K',
   demoBadge: 'Демо',
   liveBadge: 'Live',
@@ -160,6 +175,11 @@ const EN: DevModeMessages = {
   close: 'Close',
   minimize: 'Minimize',
   expand: 'Expand',
+  pause: 'Pause',
+  resume: 'Resume',
+  paused: 'Paused',
+  criticalAlert: 'Critical proposal',
+  pendingCount: (count) => `${count} awaiting decision`,
   shortcut: 'Cmd+K',
   demoBadge: 'Demo',
   liveBadge: 'Live',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Maximize2 } from 'lucide-react';
 
@@ -10,21 +10,25 @@ import { DEV_MODE_FLASH_MS, pillTransition } from './dev-mode-motion';
 import { useAdminI18n } from './i18n';
 
 /**
- * Свёрнутый Developer Mode — «Dynamic Island»: тёмная капсула поверх контента.
+ * Свёрнутый Developer Mode — «Dynamic Island»: тёмная капсула по центру низа.
  *
  * Почему отдельная поверхность, а не ветка листа: лист — модальный Radix Dialog
  * (портал, фокус-трап, блокировка скролла), капсула — обычная кнопка. Обе несут
  * общий `layoutId="dev-mode-island"`, поэтому раскрытие читается как рост одной
- * капсулы в лист: framer проецирует новую поверхность из последнего прямоугольника
- * старой (см. `dev-mode-drawer.tsx`).
+ * капсулы в лист (см. `dev-mode-drawer.tsx`).
  *
- * Вспышка. Новый шаг агента приходит из потока; пока лист свёрнут, капсула на
- * две секунды расширяется и показывает одну строку. Ширину анимирует `layout`
- * (капсула меняет размер сама), поэтому нет ни ручного измерения, ни второго
- * анимационного механизма. Вспышка не берёт фокус, не ловит клавиши и не
- * меняет разметку страницы: капсула `fixed`, а текст — `aria-hidden`; для
- * скринридера рядом живёт `role="status"` (polite), который не перебивает ввод.
- * `prefers-reduced-motion` выключает вспышку целиком — остаётся счётчик шага.
+ * Центр, а не правый угол: на телефоне это зона большого пальца, а на десктопе —
+ * симметрия с листом, который тоже центрируется. Центровка сделана `inset-x-0`
+ * + `mx-auto w-fit`, а не `translate-x`, чтобы не спорить с transform'ами
+ * framer-motion (layout-проекция пишет свои).
+ *
+ * Что видно без раскрытия: точка связи, шаг `N/M`, бейдж ожидающих решений и
+ * иконка разворота. Плюс две вспышки: строка последнего шага и «критичное
+ * предложение» — критичное приоритетнее и на 2 секунды блокирует текстовые.
+ *
+ * Вспышка не берёт фокус, не ловит клавиши и не двигает разметку: HUD `fixed`,
+ * текст `aria-hidden`, для скринридера рядом живёт `role="status"` (polite).
+ * `prefers-reduced-motion` выключает вспышки целиком — остаётся счётчик.
  */
 
 const DOT_TONE: Record<DevConnection, string> = {
@@ -47,6 +51,12 @@ export interface DevModePillProps {
   status: DevStatusSnapshot | null;
   /** Последняя строка потока: по смене id капсула понимает, что шаг завершился. */
   latest: DevLogEntry | null;
+  /** Поток на паузе: точка гаснет, пульса нет. */
+  paused: boolean;
+  /** Сколько предложений ждёт решения — бейдж на капсуле. */
+  pendingCount: number;
+  /** Самое свежее критичное предложение: на него капсула реагирует сильнее. */
+  criticalProposalId: string | null;
   onExpand: () => void;
 }
 
@@ -55,6 +65,9 @@ export default function DevModePill({
   connection,
   status,
   latest,
+  paused,
+  pendingCount,
+  criticalProposalId,
   onExpand,
 }: DevModePillProps) {
   const { t } = useAdminI18n();
@@ -63,9 +76,12 @@ export default function DevModePill({
 
   const [flash, setFlash] = useState<{ id: string; text: string } | null>(null);
   const timerRef = useRef<number | null>(null);
-  // Первую строку, уже лежащую в буфере к моменту монтирования, не показываем:
-  // вспышка означает «шаг только что завершился», а не «вот что было раньше».
-  const seenRef = useRef<string | null>(null);
+  // Первое значение, уже лежащее в буфере к моменту монтирования, не вспыхивает:
+  // вспышка означает «только что случилось», а не «вот что было раньше».
+  const logSeenRef = useRef<string | null>(null);
+  const criticalSeenRef = useRef<string | null>(null);
+  // Пока идёт критичная вспышка, строки лога её не перебивают.
+  const criticalUntilRef = useRef(0);
 
   const latestId = latest?.id ?? null;
   const latestText = latest?.text ?? '';
@@ -74,37 +90,61 @@ export default function DevModePill({
   const currentStep = status ? Math.min(status.currentStep, totalSteps) : 0;
   // Пока снимка нет, шаг не рисуем: «0/0» врал бы о прогрессе.
   const stepLabel = status && totalSteps > 0 ? `${currentStep}/${totalSteps}` : null;
-  const connectionLabel = copy.header.connection[connection];
+  const connectionLabel = paused ? copy.paused : copy.header.connection[connection];
+  const dotTone = paused ? 'bg-agentos-islandMuted' : DOT_TONE[connection];
 
   const accessibleName = [
     copy.title,
     status && totalSteps > 0 ? copy.header.step(currentStep, totalSteps) : null,
+    paused ? copy.paused : null,
     connectionLabel,
+    pendingCount > 0 ? copy.pendingCount(pendingCount) : null,
     copy.expand,
   ]
     .filter(Boolean)
     .join('. ');
 
-  useEffect(() => {
-    if (!latestId) return;
-    if (seenRef.current === null) {
-      seenRef.current = latestId;
-      return;
-    }
-    if (!visible || reduceMotion) return;
-
-    const text = snippetLine(latestText);
-    if (!text) return;
-
-    setFlash({ id: latestId, text });
+  const showFlash = useCallback((id: string, text: string) => {
+    setFlash({ id, text });
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       setFlash(null);
     }, DEV_MODE_FLASH_MS);
-  }, [latestId, latestText, reduceMotion, visible]);
+  }, []);
 
-  // Раскрыли лист — вспышка больше не нужна; закрыли вкладку — гасим таймер.
+  // Критичное предложение — самый важный сигнал, поэтому отдельный эффект и
+  // приоритет над строками лога.
+  useEffect(() => {
+    if (!criticalProposalId) return;
+    if (criticalSeenRef.current === null) {
+      criticalSeenRef.current = criticalProposalId;
+      return;
+    }
+    if (criticalSeenRef.current === criticalProposalId) return;
+    criticalSeenRef.current = criticalProposalId;
+    if (!visible || reduceMotion) return;
+
+    criticalUntilRef.current = Date.now() + DEV_MODE_FLASH_MS;
+    showFlash(`critical-${criticalProposalId}`, copy.criticalAlert);
+  }, [copy.criticalAlert, criticalProposalId, reduceMotion, showFlash, visible]);
+
+  useEffect(() => {
+    if (!latestId) return;
+    if (logSeenRef.current === null) {
+      logSeenRef.current = latestId;
+      return;
+    }
+    if (logSeenRef.current === latestId) return;
+    logSeenRef.current = latestId;
+    if (!visible || reduceMotion) return;
+    if (Date.now() < criticalUntilRef.current) return;
+
+    const text = snippetLine(latestText);
+    if (text) showFlash(latestId, text);
+  }, [latestId, latestText, reduceMotion, showFlash, visible]);
+
+  // Раскрыли лист — вспышки больше не нужны; закрыли вкладку — гасим таймер.
   useEffect(() => {
     if (visible) return;
     if (timerRef.current !== null) {
@@ -147,19 +187,30 @@ export default function DevModePill({
             aria-expanded={false}
             aria-haspopup="dialog"
             aria-label={accessibleName}
-            className="fixed bottom-4 right-4 z-40 inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-agentos-islandLine bg-agentos-island px-3 text-agentos-islandInk shadow-[0_10px_30px_rgba(10,10,10,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            // Безопасная зона iPhone: home-indicator иначе перекрывает капсулу.
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
+            className="fixed inset-x-0 z-40 mx-auto inline-flex h-9 w-fit items-center gap-2 rounded-full border border-agentos-islandLine bg-agentos-island px-3 whitespace-nowrap text-agentos-islandInk shadow-[0_10px_30px_rgba(10,10,10,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
           >
             <span
               className={cn(
                 'h-1.5 w-1.5 shrink-0 rounded-full',
-                DOT_TONE[connection],
-                connection === 'live' && 'motion-safe:animate-pulse',
+                dotTone,
+                !paused && connection === 'live' && 'motion-safe:animate-pulse',
               )}
               aria-hidden="true"
             />
 
             {stepLabel && (
               <span className="font-mono text-[10.5px] tabular-nums text-agentos-islandMuted">{stepLabel}</span>
+            )}
+
+            {pendingCount > 0 && (
+              <span
+                className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-agentos-islandInk px-1 text-[10px] font-semibold leading-none tabular-nums text-agentos-island"
+                aria-hidden="true"
+              >
+                {pendingCount}
+              </span>
             )}
 
             <AnimatePresence initial={false}>
