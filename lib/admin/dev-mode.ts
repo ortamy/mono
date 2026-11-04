@@ -94,6 +94,22 @@ export interface DevPreviewFocus {
 }
 
 /**
+ * Короткие системные статусы для HUD: они приходят из той же админской метрики,
+ * что и MRR, поэтому второго запроса не требуется.
+ *
+ * `storageMode` важен основателю: `file` означает файловый fallback — данные не в
+ * Supabase, и это надо видеть, а не выяснять по падению отчётов.
+ */
+export interface DevSystemStatus {
+  storageMode: 'supabase' | 'file';
+  mrr: number;
+  paidClients: number;
+  paidTarget: number;
+  /** Пульс продукта, 0–100 (детерминированная оценка health score). */
+  health: number;
+}
+
+/**
  * План, который шторка получила от мета-оркестратора.
  *
  * Хранится на клиенте только до решения человека: сервер уже сохранил сессию в

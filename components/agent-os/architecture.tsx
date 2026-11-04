@@ -30,7 +30,7 @@ export default function Architecture({ copy }: { copy: AgentOsCopy['architecture
         <div className="mt-10 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Reveal delay={0.06}>
             <div className="h-full rounded-agentos border border-agentos-line bg-agentos-card p-5 sm:p-6">
-              <div className="flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.1em] text-agentos-faint">
+              <div className="flex items-center justify-between gap-3 font-mono text-meta uppercase tracking-[0.1em] text-agentos-subtle">
                 <span>{copy.flowLabel}</span>
                 <span className="tabular-nums">01 → 06</span>
               </div>
@@ -40,7 +40,7 @@ export default function Architecture({ copy }: { copy: AgentOsCopy['architecture
                   <Fragment key={step}>
                     <span
                       className={cn(
-                        'rounded-control border px-2 py-1 font-mono text-[10px] leading-none',
+                        'rounded-control border px-2 py-1 font-mono text-meta leading-none',
                         index === 1 || index === 3 || index === 4
                           ? 'border-agentos-neon-violet-line bg-agentos-neon-violet-soft text-agentos-neon-violet'
                           : 'border-agentos-line bg-agentos-bg text-agentos-muted',
@@ -76,7 +76,7 @@ export default function Architecture({ copy }: { copy: AgentOsCopy['architecture
                     <div className="relative flex justify-center">
                       <span
                         className={cn(
-                          'relative z-10 flex h-8 w-8 items-center justify-center rounded-full border bg-agentos-bg font-mono text-[10px] tabular-nums',
+                          'relative z-10 flex h-8 w-8 items-center justify-center rounded-full border bg-agentos-bg font-mono text-meta tabular-nums',
                           index === 0
                             ? 'border-agentos-neon-violet-line text-agentos-neon-violet'
                             : index === 2
@@ -96,10 +96,10 @@ export default function Architecture({ copy }: { copy: AgentOsCopy['architecture
 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-agentos-faint">
+                        <span className="font-mono text-meta uppercase tracking-[0.1em] text-agentos-subtle">
                           {layer.label}
                         </span>
-                        <h3 className="text-[18px] font-semibold tracking-[-0.4px] text-agentos-ink sm:text-[20px]">
+                        <h3 className="text-lead-lg font-semibold tracking-[-0.4px] text-agentos-ink sm:text-h3">
                           {layer.title}
                         </h3>
                       </div>
@@ -116,7 +116,7 @@ export default function Architecture({ copy }: { copy: AgentOsCopy['architecture
           <Reveal delay={0.12}>
             <aside className="flex h-full min-w-0 flex-col gap-4">
               <div className="rounded-agentos border border-agentos-line bg-agentos-card p-5">
-                <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-agentos-faint">
+                <p className="font-mono text-meta uppercase tracking-[0.1em] text-agentos-subtle">
                   {copy.specsLabel}
                 </p>
                 <dl className="mt-4 space-y-3">
@@ -125,7 +125,7 @@ export default function Architecture({ copy }: { copy: AgentOsCopy['architecture
                       key={spec.label}
                       className="flex items-baseline justify-between gap-3 border-b border-agentos-line pb-3 last:border-0 last:pb-0"
                     >
-                      <dt className="font-mono text-[10px] uppercase tracking-[0.1em] text-agentos-muted">
+                      <dt className="font-mono text-meta uppercase tracking-[0.1em] text-agentos-muted">
                         {spec.label}
                       </dt>
                       <dd className="text-right text-[12px] font-medium text-agentos-ink">{spec.value}</dd>

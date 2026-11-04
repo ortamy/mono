@@ -154,7 +154,7 @@ export default function PromptArchitectBriefModal({
                   maxLength={2000}
                   rows={6}
                   autoFocus
-                  className="mt-1.5 block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.55] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+                  className="mt-1.5 block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.55] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
                 />
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   {PRESET_KEYS.map((key) => {
@@ -189,7 +189,7 @@ export default function PromptArchitectBriefModal({
                   placeholder={copy.constraintsPlaceholder}
                   maxLength={500}
                   rows={2}
-                  className="mt-1.5 block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.55] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+                  className="mt-1.5 block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.55] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
                 />
                 <p className="mt-1 text-[11px] leading-[1.5] text-agentos-subtle">
                   {copy.constraintsHint}

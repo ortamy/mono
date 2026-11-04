@@ -5,6 +5,7 @@
 > на ревью, даже если «так красивее».
 >
 > Связанные документы: [TOKENS.md](TOKENS.md), [COMPONENTS.md](COMPONENTS.md),
+> [QUALITY_FLOOR.md](QUALITY_FLOOR.md) — числовые пороги «достаточно хорошо»,
 > [ENGINEERING_RULES.md](../ENGINEERING_RULES.md) §5, [BRAND_GUIDELINES.md](../BRAND_GUIDELINES.md).
 
 ## 1. Кнопки: максимум 2 слова и никаких переносов
@@ -82,8 +83,8 @@ Discovery Call →») и `components/agent-os/copy.ts` («Deploy your Agent OS �
 
 **Стекло и дисперсия** — отдельный материал, а не набор цветов. Разрешены только
 токены `--mono-glass-*` / `--mono-prism-*` и готовые классы `.glass-panel`,
-`.glass-chrome`, `.prism-aura` ([GLASS.md](GLASS.md)); в компонентах не
-собираются свои `backdrop-filter`, `linear-gradient` и «стеклянные» тени.
+`.glass-chrome` ([GLASS.md](GLASS.md)); в компонентах не собираются свои
+`backdrop-filter`, `linear-gradient`, маски для кромки и «стеклянные» тени.
 
 **Запрещено:**
 
@@ -98,10 +99,10 @@ Discovery Call →») и `components/agent-os/copy.ts` («Deploy your Agent OS �
 - `text-white` на заливке `bg-agentos-ink` в **новом** коде: в тёмной теме ink
   светлый. Нужен `text-agentos-inverseInk` или accent-токены;
 - токен заливки в `color:` (`color: var(--agentos-soft)`);
-- градиенты, цветные тени и glow вне стеклянного слоя: в стекле — только кромка
-  и гало по [GLASS.md](GLASS.md), у обычных карточек и кнопок их нет;
-- стекло вручную: `backdrop-blur-*`, `bg-white/60`, свои `backdrop-filter` и
-  цветные `box-shadow` вместо `.glass-panel` / `.glass-chrome`.
+- градиенты, цветные тени и glow вне 1 px кромки стекла: в стекле — только
+  анимированная обводка по [GLASS.md](GLASS.md), гало и цветных заливок нет;
+- стекло вручную: `backdrop-blur-*`, `bg-white/60`, свои `backdrop-filter`,
+  маски кромки и цветные `box-shadow` вместо `.glass-panel` / `.glass-chrome`.
 
 **Семантика.** `up`/`down` — только статус. Текст статуса — `upText`/`downText`,
 точка и иконка — `up`/`down`. `faint` — только декор, никогда не текст.
@@ -318,14 +319,18 @@ import { ArrowRight, Menu } from 'lucide-react';
 ## 8. Чек-лист перед PR
 
 - [ ] Подписи кнопок ≤ 2 слов, у каждой `whitespace-nowrap`; `npm run check:buttons` зелёный.
+- [ ] `npm run check:design` не вырос относительно `scripts/design-baseline.json`.
 - [ ] Стекло — только `.glass-panel`/`.glass-chrome`, одно поле на экран; проверено
-      без `backdrop-filter` и при `prefers-reduced-transparency` ([GLASS.md](GLASS.md)).
+      без `backdrop-filter`, при `prefers-reduced-transparency` и `prefers-reduced-motion`
+      ([GLASS.md](GLASS.md)).
 - [ ] Нет новых HEX вне закрытого списка исключений.
 - [ ] Проверены светлая и тёмная темы, 375 px и 1280 px.
 - [ ] В сетках карточек действие прижато к нижнему краю (`mt-auto`), кнопки ряда на одной линии.
 - [ ] Hover / focus-visible / disabled / error / loading / empty — на месте.
 - [ ] Классы собраны через `cn()`, без шаблонных строк и `+`.
 - [ ] Иконки — `lucide-react`, эмодзи в UI нет.
+- [ ] Кегли, интерлиньяж и трекинг — из роль-рампа (`text-body`, `text-h3`…), без `text-[15px]` в интерфейсе.
+- [ ] Ничего мельче 11 px в функциональном тексте; плейсхолдер — `subtle`, не `faint`.
 - [ ] `npm run typecheck` и `npm run build:static` проходят.
 - [ ] Компонент добавлен в [COMPONENTS.md](COMPONENTS.md), токены — в
       [TOKENS.md](TOKENS.md).

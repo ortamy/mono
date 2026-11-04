@@ -69,7 +69,7 @@ const SECONDARY_CTA =
   'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-bg px-5 text-[13px] font-medium text-agentos-ink transition-colors hover:border-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
 
 const PROOF_CLASS =
-  'inline-flex items-center rounded-[4px] border border-agentos-line px-2.5 py-1 text-[11px] font-medium text-agentos-muted';
+  'inline-flex items-center rounded-[4px] border border-agentos-line px-2.5 py-1 text-caption font-medium text-agentos-muted';
 
 /** Section header: mono index + label, hairline, tight H2 and an optional lead. */
 function SectionHeading({
@@ -88,7 +88,7 @@ function SectionHeading({
   return (
     <>
       <div className="flex items-center gap-3">
-        <span className="font-mono text-[10px] tracking-[0.1em] text-agentos-subtle">{index}</span>
+        <span className="font-mono text-meta tracking-[0.1em] text-agentos-subtle">{index}</span>
         <span className="h-px w-6 bg-agentos-line" aria-hidden="true" />
         <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-agentos-subtle">
           {label}
@@ -112,14 +112,14 @@ function LeadCard({ lead, booked = false }: { lead: RevenueVisualLead; booked?: 
   return (
     <div
       className={cn(
-        'rounded-[6px] border bg-agentos-bg p-1.5',
+        'rounded-control border bg-agentos-bg p-1.5',
         booked ? 'border-agentos-upLine' : 'border-agentos-line',
       )}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-[10px] font-medium leading-tight text-agentos-ink">{lead.name}</p>
-          <p className="truncate text-[8px] leading-tight text-agentos-subtle">{lead.company}</p>
+          <p className="truncate text-meta font-medium leading-tight text-agentos-ink">{lead.name}</p>
+          <p className="truncate text-meta leading-tight text-agentos-subtle">{lead.company}</p>
         </div>
         {booked ? (
           <span
@@ -129,12 +129,12 @@ function LeadCard({ lead, booked = false }: { lead: RevenueVisualLead; booked?: 
             <Check size={9} strokeWidth={2.6} />
           </span>
         ) : (
-          <span className="flex-none rounded-[3px] border border-agentos-line px-1 font-mono text-[8px] tabular-nums text-agentos-muted">
+          <span className="flex-none rounded-[3px] border border-agentos-line px-1 font-mono text-meta tabular-nums text-agentos-muted">
             {lead.score}
           </span>
         )}
       </div>
-      <p className="mt-1 truncate text-[8px] leading-tight text-agentos-muted">{lead.tag}</p>
+      <p className="mt-1 truncate text-meta leading-tight text-agentos-muted">{lead.tag}</p>
     </div>
   );
 }
@@ -175,11 +175,11 @@ function RevenueVisual({ visual }: { visual: RevenueVisualData }) {
             <span className="truncate text-[11px] font-semibold tracking-[-0.3px] text-agentos-ink">
               {visual.product}
             </span>
-            <span className="hidden rounded-control border border-agentos-line px-1.5 py-0.5 text-[8px] uppercase tracking-[0.14em] text-agentos-muted sm:inline">
+            <span className="hidden rounded-control border border-agentos-line px-1.5 py-0.5 text-meta uppercase tracking-[0.14em] text-agentos-muted sm:inline">
               {visual.plane}
             </span>
           </div>
-          <div className="flex flex-none items-center gap-1.5 text-[8px] uppercase tracking-[0.14em] text-agentos-muted">
+          <div className="flex flex-none items-center gap-1.5 text-meta uppercase tracking-[0.14em] text-agentos-muted">
             <span
               className="h-1 w-1 rounded-full bg-agentos-neon-cyan motion-safe:animate-pulse"
               aria-hidden="true"
@@ -193,7 +193,7 @@ function RevenueVisual({ visual }: { visual: RevenueVisualData }) {
           <div className="grid grid-cols-2 gap-2">
             {/* AI Qualified: leads the agent already filtered */}
             <div className="min-w-0 rounded-agentos border border-agentos-line bg-agentos-card p-2">
-              <div className="flex items-center justify-between gap-2 text-[8px] uppercase tracking-[0.12em]">
+              <div className="flex items-center justify-between gap-2 text-meta uppercase tracking-[0.12em]">
                 <span className="flex min-w-0 items-center gap-1.5 text-agentos-muted">
                   <span
                     className="h-1 w-1 flex-none rounded-full bg-agentos-neon-violet"
@@ -212,7 +212,7 @@ function RevenueVisual({ visual }: { visual: RevenueVisualData }) {
 
             {/* Meeting Booked: only the sales-ready handoff */}
             <div className="min-w-0 rounded-agentos border border-agentos-upLine bg-agentos-upSoft p-2">
-              <div className="flex items-center justify-between gap-2 text-[8px] uppercase tracking-[0.12em]">
+              <div className="flex items-center justify-between gap-2 text-meta uppercase tracking-[0.12em]">
                 <span className="flex min-w-0 items-center gap-1.5 text-agentos-up">
                   <span className="h-1 w-1 flex-none rounded-full bg-agentos-up" aria-hidden="true" />
                   <span className="truncate">{booked.title}</span>
@@ -235,16 +235,16 @@ function RevenueVisual({ visual }: { visual: RevenueVisualData }) {
               <CalendarCheck size={9} strokeWidth={2.4} />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[10px] font-medium leading-tight text-agentos-ink">
+              <p className="truncate text-meta font-medium leading-tight text-agentos-ink">
                 {visual.toast.title}
               </p>
-              <p className="mt-0.5 truncate text-[8px] uppercase tracking-[0.1em] text-agentos-upText">
+              <p className="mt-0.5 truncate text-meta uppercase tracking-[0.1em] text-agentos-upText">
                 {visual.toast.meta}
               </p>
             </div>
           </div>
 
-          <p className="px-0.5 text-[9px] leading-[1.4] text-agentos-subtle">{visual.caption}</p>
+          <p className="px-0.5 text-meta leading-[1.4] text-agentos-subtle">{visual.caption}</p>
         </div>
       </div>
     </div>
@@ -261,7 +261,7 @@ export default function RevenueLanding({ lang }: { lang: RevenueLang }) {
         <div className="mx-auto grid max-w-[1100px] items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:gap-12 lg:py-24">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <span className="inline-flex items-center rounded-[4px] border border-agentos-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-agentos-muted">
+              <span className="inline-flex items-center rounded-[4px] border border-agentos-line px-2 py-0.5 font-mono text-meta uppercase tracking-[0.1em] text-agentos-muted">
                 {copy.hero.badge}
               </span>
               <span className="h-px w-8 bg-agentos-line" aria-hidden="true" />
@@ -321,14 +321,14 @@ export default function RevenueLanding({ lang }: { lang: RevenueLang }) {
             lead={copy.problem.lead}
           />
 
-          <div className="mt-12 grid gap-px overflow-hidden rounded-[10px] border border-agentos-line bg-agentos-line md:grid-cols-3">
+          <div className="mt-12 grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line md:grid-cols-3">
             {copy.problem.cards.map((card) => {
               const Icon = ICONS[card.icon];
 
               return (
                 <article key={card.title} className="bg-agentos-bg p-6 sm:p-8">
                   <span
-                    className="flex h-9 w-9 items-center justify-center rounded-[6px] border border-agentos-line text-agentos-ink"
+                    className="flex h-9 w-9 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
                     aria-hidden="true"
                   >
                     <Icon size={17} strokeWidth={1.5} />
@@ -336,8 +336,8 @@ export default function RevenueLanding({ lang }: { lang: RevenueLang }) {
                   <h3 className="mt-6 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">
                     {card.title}
                   </h3>
-                  <p className="mt-3 text-[13.5px] leading-[1.6] text-agentos-muted">{card.text}</p>
-                  <p className="mt-6 border-t border-agentos-line pt-4 font-mono text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
+                  <p className="mt-3 text-small leading-[1.6] text-agentos-muted">{card.text}</p>
+                  <p className="mt-6 border-t border-agentos-line pt-4 font-mono text-meta uppercase tracking-[0.08em] text-agentos-subtle">
                     {card.metric}
                   </p>
                 </article>
@@ -369,16 +369,16 @@ export default function RevenueLanding({ lang }: { lang: RevenueLang }) {
               return (
                 <li
                   key={step.title}
-                  className="flex h-full min-w-0 flex-col rounded-[10px] border border-agentos-line bg-agentos-card p-6"
+                  className="flex h-full min-w-0 flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <span
-                      className="flex h-9 w-9 flex-none items-center justify-center rounded-[6px] border border-agentos-line bg-agentos-bg text-agentos-ink"
+                      className="flex h-9 w-9 flex-none items-center justify-center rounded-control border border-agentos-line bg-agentos-bg text-agentos-ink"
                       aria-hidden="true"
                     >
                       <Icon size={17} strokeWidth={1.7} />
                     </span>
-                    <span className="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">
+                    <span className="truncate font-mono text-meta uppercase tracking-[0.1em] text-agentos-subtle">
                       {step.step}
                     </span>
                   </div>
@@ -386,7 +386,7 @@ export default function RevenueLanding({ lang }: { lang: RevenueLang }) {
                   <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">
                     {step.title}
                   </h3>
-                  <p className="mt-2.5 text-[13.5px] leading-[1.6] text-agentos-muted">{step.text}</p>
+                  <p className="mt-2.5 text-small leading-[1.6] text-agentos-muted">{step.text}</p>
                 </li>
               );
             })}
@@ -414,7 +414,7 @@ export default function RevenueLanding({ lang }: { lang: RevenueLang }) {
               <article
                 key={plan.title}
                 className={cn(
-                  'flex h-full flex-col rounded-[10px] border bg-agentos-bg p-6 sm:p-8',
+                  'flex h-full flex-col rounded-agentos border bg-agentos-bg p-6 sm:p-8',
                   plan.featured ? 'border-agentos-graphite' : 'border-agentos-line',
                 )}
               >
@@ -424,7 +424,7 @@ export default function RevenueLanding({ lang }: { lang: RevenueLang }) {
                   </h3>
                   <span
                     className={cn(
-                      'font-mono text-[9px] uppercase tracking-[0.1em]',
+                      'font-mono text-meta uppercase tracking-[0.1em]',
                       plan.featured ? 'text-agentos-ink' : 'text-agentos-subtle',
                     )}
                   >
@@ -438,7 +438,7 @@ export default function RevenueLanding({ lang }: { lang: RevenueLang }) {
                   </span>
                 </p>
 
-                <p className="mt-4 max-w-[320px] text-pretty text-[13.5px] leading-[1.6] text-agentos-muted">
+                <p className="mt-4 max-w-[320px] text-pretty text-small leading-[1.6] text-agentos-muted">
                   {plan.text}
                 </p>
 
@@ -497,7 +497,7 @@ export default function RevenueLanding({ lang }: { lang: RevenueLang }) {
               {copy.finalCta.cta.label}
               <ArrowUpRight size={15} strokeWidth={1.8} aria-hidden="true" />
             </a>
-            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
+            <p className="font-mono text-meta uppercase tracking-[0.08em] text-agentos-subtle">
               {copy.finalCta.meta.join(' · ')}
             </p>
           </div>

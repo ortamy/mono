@@ -303,7 +303,7 @@ export default function OrchestratorModal({
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
               {awaiting && (
-                <div className="mb-4 flex items-start gap-2 rounded-[6px] border border-agentos-line bg-agentos-soft px-3 py-2.5">
+                <div className="mb-4 flex items-start gap-2 rounded-control border border-agentos-line bg-agentos-soft px-3 py-2.5">
                   <ShieldCheck
                     size={15}
                     strokeWidth={1.8}
@@ -317,7 +317,7 @@ export default function OrchestratorModal({
               {error && (
                 <p
                   role="alert"
-                  className="mb-4 rounded-[6px] border border-agentos-down-line bg-agentos-down-soft px-3 py-2 text-[12px] text-agentos-down"
+                  className="mb-4 rounded-control border border-agentos-down-line bg-agentos-down-soft px-3 py-2 text-[12px] text-agentos-down"
                 >
                   {t.errors.map(error)}
                 </p>
@@ -326,7 +326,7 @@ export default function OrchestratorModal({
               {pollError && (
                 <p
                   role="alert"
-                  className="mb-4 rounded-[6px] border border-agentos-line bg-agentos-soft px-3 py-2 text-[12px] text-agentos-muted"
+                  className="mb-4 rounded-control border border-agentos-line bg-agentos-soft px-3 py-2 text-[12px] text-agentos-muted"
                 >
                   {pollError}
                 </p>
@@ -437,7 +437,7 @@ export default function OrchestratorModal({
                               onClick={() => setOpenResult(result)}
                               aria-label={copy.openReport(name)}
                               className={cn(
-                                'flex w-full items-start gap-2.5 rounded-[6px] border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card',
+                                'flex w-full items-start gap-2.5 rounded-control border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card',
                                 CARD_STYLES.completed,
                               )}
                             >
@@ -447,7 +447,7 @@ export default function OrchestratorModal({
                             <div
                               aria-disabled={cardState === 'pending'}
                               className={cn(
-                                'flex items-start gap-2.5 rounded-[6px] border px-3 py-2.5',
+                                'flex items-start gap-2.5 rounded-control border px-3 py-2.5',
                                 CARD_STYLES[cardState],
                                 cardState === 'pending' && 'opacity-70',
                               )}
@@ -491,7 +491,7 @@ export default function OrchestratorModal({
                       {session.plan.steps.map((step, index) => (
                         <li
                           key={`${step.agentId}-${index}`}
-                          className="rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2.5"
+                          className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5"
                         >
                           <div className="flex items-start gap-2.5">
                             <span
@@ -543,7 +543,7 @@ export default function OrchestratorModal({
                     </p>
 
                     <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                      <div className="rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2">
+                      <div className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2">
                         <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">
                           {copy.liftLabel}
                         </dt>
@@ -551,7 +551,7 @@ export default function OrchestratorModal({
                           {session.forecast.expectedConversionLift}
                         </dd>
                       </div>
-                      <div className="rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2">
+                      <div className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2">
                         <dt className="text-[10px] uppercase tracking-[0.06em] text-agentos-subtle">
                           {copy.costLabel}
                         </dt>
@@ -609,7 +609,7 @@ export default function OrchestratorModal({
                         {results.map((result, index) => (
                           <li
                             key={`${result.agentId}-${index}`}
-                            className="overflow-hidden rounded-[6px] border border-agentos-line bg-agentos-bg"
+                            className="overflow-hidden rounded-control border border-agentos-line bg-agentos-bg"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-agentos-line bg-agentos-soft/60 px-3 py-2">
                               <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-agentos-ink">

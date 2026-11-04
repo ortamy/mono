@@ -663,7 +663,7 @@ function DashboardSkeleton() {
         <div className="h-[68px] border-b border-agentos-line" />
         <div className="space-y-1.5 px-3 py-5">
           {[0, 1, 2, 3, 4].map((item) => (
-            <div key={item} className="h-9 animate-pulse rounded-[6px] bg-agentos-soft" />
+            <div key={item} className="h-9 animate-pulse rounded-control bg-agentos-soft" />
           ))}
         </div>
       </div>
@@ -756,7 +756,7 @@ function DesktopSidebar({
       <div className="shrink-0 border-b border-agentos-line px-4 py-4">
         <div className="flex items-center gap-3 rounded-[8px] border border-agentos-line bg-agentos-bg px-3 py-2.5">
           <span
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-agentos-ink text-[11px] font-semibold text-white"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-agentos-ink text-[11px] font-semibold text-white"
             aria-hidden="true"
           >
             {initial}
@@ -799,7 +799,7 @@ function DesktopSidebar({
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => onSelect(tab.id)}
                 className={cn(
-                  'group relative flex w-full items-center justify-start gap-3 rounded-[6px] px-3 py-2.5 text-left text-[13px] transition-colors duration-200',
+                  'group relative flex w-full items-center justify-start gap-3 rounded-control px-3 py-2.5 text-left text-[13px] transition-colors duration-200',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
                   isActive
                     ? 'bg-agentos-soft font-medium text-agentos-ink'
@@ -826,7 +826,7 @@ function DesktopSidebar({
           <button
             type="button"
             onClick={onReplayOnboarding}
-            className="mt-2 flex w-full items-center gap-2.5 rounded-[6px] px-3 py-2 text-left text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+            className="mt-2 flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
           >
             <BookOpen size={15} strokeWidth={1.7} aria-hidden="true" />
             {t.nav.setupWizard}
@@ -839,7 +839,7 @@ function DesktopSidebar({
           href={SUPPORT_URL}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+          className="flex items-center gap-2.5 rounded-control px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
         >
           <LifeBuoy size={15} strokeWidth={1.7} aria-hidden="true" />
           {t.nav.support}
@@ -847,7 +847,7 @@ function DesktopSidebar({
         </a>
         <Link
           href="/"
-          className="flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+          className="flex items-center gap-2.5 rounded-control px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
         >
           <ArrowLeft size={15} strokeWidth={1.7} aria-hidden="true" />
           {t.nav.backToSite}
@@ -898,7 +898,7 @@ function MobileNav({
         <div className="flex items-center gap-2">
           <LanguageToggle label={t.nav.languageLabel} />
           <span
-            className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-agentos-ink text-[11px] font-semibold text-white"
+            className="flex h-8 w-8 items-center justify-center rounded-control bg-agentos-ink text-[11px] font-semibold text-white"
             aria-hidden="true"
           >
             {(monogram?.trim() || 'M').slice(0, 1).toUpperCase()}
@@ -922,7 +922,7 @@ function MobileNav({
               aria-pressed={isActive}
               onClick={() => onSelect(tab.id)}
               className={cn(
-                'inline-flex h-10 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[12px] font-medium transition-colors duration-200',
+                'inline-flex h-10 shrink-0 items-center gap-2 rounded-control px-3 text-[12px] font-medium transition-colors duration-200',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
                 isActive
                   ? 'bg-agentos-ink text-white'

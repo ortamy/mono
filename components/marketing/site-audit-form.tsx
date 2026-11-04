@@ -179,7 +179,7 @@ export default function SiteAuditForm() {
             placeholder="company.ge"
             /* w-full на мобильном обязателен: в колоночном flex `flex-1` задаёт
                не ширину, а высоту, и поле сжималось до 19px. */
-            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink focus:outline-none sm:min-w-0 sm:flex-1 ${
+            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none sm:min-w-0 sm:flex-1 ${
               error ? 'border-agentos-down' : 'border-agentos-line'
             }`}
           />

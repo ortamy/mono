@@ -18,11 +18,11 @@ function OfferCard({ offer }: { offer: ArgusOffer }) {
       )}
     >
       <div className="flex min-h-[18px] items-center justify-between gap-3">
-        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-agentos-subtle">
+        <span className="text-caption font-medium uppercase tracking-[0.12em] text-agentos-subtle">
           {offer.phase}
         </span>
         {offer.badge ? (
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.1em] text-agentos-ink">
+          <span className="inline-flex items-center gap-1.5 text-caption font-medium uppercase tracking-[0.1em] text-agentos-ink">
             <span className="h-1 w-1 rounded-full bg-agentos-ink" aria-hidden="true" />
             {offer.badge}
           </span>
@@ -44,7 +44,7 @@ function OfferCard({ offer }: { offer: ArgusOffer }) {
           <span className="text-[12px] text-agentos-muted">{offer.priceSuffix}</span>
         ) : null}
       </p>
-      <p className="mt-2 font-['DM_Mono'] text-[11px] text-agentos-muted">{offer.priceNote}</p>
+      <p className="mt-2 font-['DM_Mono'] text-caption text-agentos-muted">{offer.priceNote}</p>
 
       <p className="mt-4 min-h-[44px] max-w-[360px] text-pretty text-[14px] leading-[1.6] text-agentos-muted">
         {offer.description}
@@ -65,7 +65,7 @@ function OfferCard({ offer }: { offer: ArgusOffer }) {
       </ul>
 
       <div className="mt-auto pt-6">
-        <p className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">{offer.note}</p>
+        <p className="text-meta uppercase tracking-[0.1em] text-agentos-subtle">{offer.note}</p>
         <Link
           href={offer.cta.href}
           className={cn(

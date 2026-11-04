@@ -13,13 +13,13 @@ function Connector() {
         size={16}
         strokeWidth={1.5}
         aria-hidden="true"
-        className="absolute -top-6 left-1/2 -translate-x-1/2 text-agentos-faint lg:hidden"
+        className="absolute -top-6 left-1/2 -translate-x-1/2 text-agentos-subtle lg:hidden"
       />
       <ArrowRight
         size={16}
         strokeWidth={1.5}
         aria-hidden="true"
-        className="absolute -left-5 top-1/2 hidden -translate-y-1/2 text-agentos-faint lg:block"
+        className="absolute -left-5 top-1/2 hidden -translate-y-1/2 text-agentos-subtle lg:block"
       />
     </>
   );
@@ -28,7 +28,7 @@ function Connector() {
 function markerClass(tone: ArgusFlowStep['markerTone']): string {
   if (tone === 'up') return 'text-agentos-upText';
   if (tone === 'soft') return 'text-agentos-muted';
-  return 'text-agentos-faint';
+  return 'text-agentos-subtle';
 }
 
 function FlowStep({ step }: { step: ArgusFlowStep }) {
@@ -37,10 +37,10 @@ function FlowStep({ step }: { step: ArgusFlowStep }) {
   return (
     <div className="flex h-full flex-col border-t border-agentos-line pt-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate font-['DM_Mono'] text-[9px] text-agentos-subtle">{step.code}</span>
+        <span className="truncate font-['DM_Mono'] text-meta text-agentos-subtle">{step.code}</span>
         <span
           className={cn(
-            'shrink-0 font-[\'DM_Mono\'] text-[8px] uppercase tracking-[0.08em]',
+            'shrink-0 font-[\'DM_Mono\'] text-meta uppercase tracking-[0.08em]',
             markerClass(step.markerTone),
           )}
         >
@@ -109,19 +109,19 @@ export default function DataPath({ copy }: { copy: ArgusCopy['flow'] }) {
                   aria-hidden="true"
                   className="shrink-0 text-agentos-muted"
                 />
-                <span className="font-['DM_Mono'] text-[10px] uppercase tracking-[0.1em] text-agentos-ink">
+                <span className="font-['DM_Mono'] text-meta uppercase tracking-[0.1em] text-agentos-ink">
                   {copy.audit.title}
                 </span>
-                <span className="truncate font-['DM_Mono'] text-[9px] text-agentos-subtle">
+                <span className="truncate font-['DM_Mono'] text-meta text-agentos-subtle">
                   {copy.audit.requestId}
                 </span>
               </div>
-              <span className="font-['DM_Mono'] text-[8px] uppercase tracking-[0.1em] text-agentos-subtle">
+              <span className="font-['DM_Mono'] text-meta uppercase tracking-[0.1em] text-agentos-subtle">
                 {copy.audit.state}
               </span>
             </div>
 
-            <div className="hidden grid-cols-[90px_minmax(0,1fr)_110px] gap-4 border-b border-agentos-line px-5 py-2 text-[8px] uppercase tracking-[0.1em] text-agentos-faint sm:grid">
+            <div className="hidden grid-cols-[90px_minmax(0,1fr)_110px] gap-4 border-b border-agentos-line px-5 py-2 text-meta uppercase tracking-[0.1em] text-agentos-subtle sm:grid">
               <span>{copy.audit.columns.time}</span>
               <span>{copy.audit.columns.event}</span>
               <span>{copy.audit.columns.hash}</span>
@@ -131,18 +131,18 @@ export default function DataPath({ copy }: { copy: ArgusCopy['flow'] }) {
               {copy.audit.rows.map((row) => (
                 <li
                   key={`${row.time}-${row.event}`}
-                  className="grid gap-1 border-b border-agentos-line px-4 py-3 font-['DM_Mono'] text-[10px] leading-[1.55] last:border-b-0 sm:grid-cols-[90px_minmax(0,1fr)_110px] sm:gap-4 sm:px-5"
+                  className="grid gap-1 border-b border-agentos-line px-4 py-3 font-['DM_Mono'] text-meta leading-[1.55] last:border-b-0 sm:grid-cols-[90px_minmax(0,1fr)_110px] sm:gap-4 sm:px-5"
                 >
-                  <span className="tabular-nums text-agentos-faint">{row.time}</span>
+                  <span className="tabular-nums text-agentos-subtle">{row.time}</span>
                   <span className="min-w-0 text-agentos-muted">
                     <span className="text-agentos-ink">{row.event}</span> {row.detail}
                   </span>
-                  <span className="tabular-nums text-agentos-faint">{row.hash}</span>
+                  <span className="tabular-nums text-agentos-subtle">{row.hash}</span>
                 </li>
               ))}
             </ol>
 
-            <p className="px-4 py-3 text-[11px] leading-[1.6] text-agentos-subtle sm:px-5">
+            <p className="px-4 py-3 text-caption leading-[1.6] text-agentos-subtle sm:px-5">
               {copy.audit.footnote}
             </p>
           </div>

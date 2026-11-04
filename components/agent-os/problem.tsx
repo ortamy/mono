@@ -21,15 +21,15 @@ export default function Problem({ copy }: { copy: AgentOsCopy['problem'] }) {
           <Reveal delay={0.06}>
             <article className="flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-agentos-faint">
+                <span className="font-mono text-meta uppercase tracking-[0.12em] text-agentos-subtle">
                   {copy.before.label}
                 </span>
                 <span className="h-px flex-1 bg-agentos-line" aria-hidden="true" />
               </div>
-              <h3 className="mt-3 text-[20px] font-semibold tracking-[-0.5px] text-agentos-ink">
+              <h3 className="mt-3 text-h3 font-semibold tracking-[-0.5px] text-agentos-ink">
                 {copy.before.title}
               </h3>
-              <p className="mt-1.5 text-[13px] leading-[1.55] text-agentos-subtle">{copy.before.note}</p>
+              <p className="mt-1.5 text-small text-agentos-subtle">{copy.before.note}</p>
 
               <ul className="mt-5 flex-1">
                 {copy.before.rows.map((row) => (
@@ -40,8 +40,8 @@ export default function Problem({ copy }: { copy: AgentOsCopy['problem'] }) {
                     <span className="flex h-5 w-5 flex-none items-center justify-center rounded-control border border-agentos-line bg-agentos-bg text-agentos-faint">
                       <X size={10} strokeWidth={1.8} aria-hidden="true" />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[13px] text-agentos-muted">{row.title}</span>
-                    <span className="hidden flex-none font-mono text-[9px] uppercase tracking-[0.08em] text-agentos-faint sm:inline">
+                    <span className="min-w-0 flex-1 truncate text-small text-agentos-muted">{row.title}</span>
+                    <span className="hidden flex-none font-mono text-meta uppercase tracking-[0.08em] text-agentos-subtle sm:inline">
                       {row.meta}
                     </span>
                   </li>
@@ -53,16 +53,16 @@ export default function Problem({ copy }: { copy: AgentOsCopy['problem'] }) {
           <Reveal delay={0.12}>
             <article className="flex h-full flex-col rounded-agentos border border-agentos-graphite bg-agentos-card p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-agentos-neon-violet">
+                <span className="font-mono text-meta uppercase tracking-[0.12em] text-agentos-neon-violet">
                   {copy.after.label}
                 </span>
                 <span className="h-px flex-1 bg-agentos-line" aria-hidden="true" />
                 <span className="h-1 w-1 rounded-full bg-agentos-neon-cyan" aria-hidden="true" />
               </div>
-              <h3 className="mt-3 text-[20px] font-semibold tracking-[-0.5px] text-agentos-ink">
+              <h3 className="mt-3 text-h3 font-semibold tracking-[-0.5px] text-agentos-ink">
                 {copy.after.title}
               </h3>
-              <p className="mt-1.5 text-[13px] leading-[1.55] text-agentos-subtle">{copy.after.note}</p>
+              <p className="mt-1.5 text-small text-agentos-subtle">{copy.after.note}</p>
 
               <ul className="mt-5 flex-1">
                 {copy.after.rows.map((row) => (
@@ -73,8 +73,8 @@ export default function Problem({ copy }: { copy: AgentOsCopy['problem'] }) {
                     <span className="flex h-5 w-5 flex-none items-center justify-center rounded-control border border-agentos-neon-cyan-line bg-agentos-neon-cyan-soft text-agentos-neon-cyan">
                       <Check size={10} strokeWidth={2} aria-hidden="true" />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[13px] text-agentos-ink">{row.title}</span>
-                    <span className="hidden flex-none font-mono text-[9px] uppercase tracking-[0.08em] text-agentos-faint sm:inline">
+                    <span className="min-w-0 flex-1 truncate text-small text-agentos-ink">{row.title}</span>
+                    <span className="hidden flex-none font-mono text-meta uppercase tracking-[0.08em] text-agentos-subtle sm:inline">
                       {row.meta}
                     </span>
                   </li>
@@ -82,7 +82,7 @@ export default function Problem({ copy }: { copy: AgentOsCopy['problem'] }) {
               </ul>
 
               <div className="mt-6 rounded-control border border-agentos-line bg-agentos-bg p-3">
-                <div className="flex items-center justify-between gap-3 font-mono text-[9px] uppercase tracking-[0.1em] text-agentos-faint">
+                <div className="flex items-center justify-between gap-3 font-mono text-meta uppercase tracking-[0.1em] text-agentos-subtle">
                   <span>{copy.after.footerLabel}</span>
                   <span className="flex items-center gap-1.5 text-agentos-neon-cyan">
                     <span className="h-1 w-1 rounded-full bg-agentos-neon-cyan" aria-hidden="true" />

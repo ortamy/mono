@@ -137,3 +137,7 @@ coverage/
 # Одноразовые скрипты прогонов в корне (агенты пишут tmp-* и забывают удалить).
 /tmp-*.mts
 /tmp-*.mjs
+
+# Impeccable (опциональный рендер-аудит): per-dev override не коммитим,
+# общий конфиг с бренд-исключениями — .impeccable/config.json.
+**/.impeccable/config.local.json

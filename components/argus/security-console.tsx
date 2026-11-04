@@ -46,24 +46,24 @@ export default function SecurityConsole({ console: data }: { console: ArgusHeroC
               aria-hidden="true"
               className="shrink-0 text-agentos-muted"
             />
-            <span className="truncate text-[11px] font-semibold tracking-[-0.3px] text-agentos-ink">
+            <span className="truncate text-caption font-semibold tracking-[-0.3px] text-agentos-ink">
               {data.product}
             </span>
-            <span className="hidden shrink-0 rounded-control border border-agentos-line px-1.5 py-0.5 text-[8px] uppercase tracking-[0.12em] text-agentos-muted sm:inline">
+            <span className="hidden shrink-0 rounded-control border border-agentos-line px-1.5 py-0.5 text-meta uppercase tracking-[0.12em] text-agentos-muted sm:inline">
               {data.plane}
             </span>
           </div>
-          <div className="flex flex-none items-center gap-1.5 text-[8px] uppercase tracking-[0.12em] text-agentos-muted">
+          <div className="flex flex-none items-center gap-1.5 text-meta uppercase tracking-[0.12em] text-agentos-muted">
             <span
               className="h-1 w-1 rounded-full bg-agentos-up motion-safe:animate-pulse"
               aria-hidden="true"
             />
             {data.live}
-            <span className="hidden tabular-nums text-agentos-faint sm:inline">{data.time}</span>
+            <span className="hidden tabular-nums text-agentos-subtle sm:inline">{data.time}</span>
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-b border-agentos-line px-3 py-1.5 text-[8px] uppercase tracking-[0.1em] text-agentos-muted sm:px-4">
+        <div className="flex items-center justify-between gap-2 border-b border-agentos-line px-3 py-1.5 text-meta uppercase tracking-[0.1em] text-agentos-muted sm:px-4">
           <span className="truncate">{data.policy}</span>
           <span className="flex flex-none items-center gap-1 text-agentos-ink">
             <LockKeyhole size={9} strokeWidth={1.8} aria-hidden="true" />
@@ -79,7 +79,7 @@ export default function SecurityConsole({ console: data }: { console: ArgusHeroC
               ) : null}
               <span
                 className={cn(
-                  'truncate text-[7px] uppercase tracking-[0.06em]',
+                  'truncate text-meta uppercase tracking-[0.06em]',
                   index === 2 ? 'text-agentos-ink' : 'text-agentos-muted',
                 )}
               >
@@ -94,14 +94,14 @@ export default function SecurityConsole({ console: data }: { console: ArgusHeroC
             <div className="min-w-0 space-y-2">
               <div className="rounded-control border border-agentos-line bg-agentos-card p-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[8px] uppercase tracking-[0.1em] text-agentos-muted">
+                  <span className="text-meta uppercase tracking-[0.1em] text-agentos-muted">
                     {data.request.label}
                   </span>
-                  <span className="truncate font-['DM_Mono'] text-[7px] text-agentos-faint">
+                  <span className="truncate font-['DM_Mono'] text-meta text-agentos-subtle">
                     {data.request.meta}
                   </span>
                 </div>
-                <div className="mt-2 space-y-1 font-['DM_Mono'] text-[9px] leading-[1.5]">
+                <div className="mt-2 space-y-1 font-['DM_Mono'] text-meta leading-[1.5]">
                   {data.request.lines.map((line, index) => (
                     <p
                       key={line}
@@ -122,14 +122,14 @@ export default function SecurityConsole({ console: data }: { console: ArgusHeroC
                     key={row.label}
                     className="flex items-center justify-between gap-2 border-b border-agentos-line px-2.5 py-1.5 last:border-b-0"
                   >
-                    <span className="shrink-0 text-[8px] text-agentos-muted">
+                    <span className="shrink-0 text-meta text-agentos-muted">
                       {row.label}
                     </span>
                     <span className="flex min-w-0 items-center justify-end gap-1.5">
-                      <span className={cn('truncate text-[8px]', TONE[row.tone])}>
+                      <span className={cn('truncate text-meta', TONE[row.tone])}>
                         {row.value}
                       </span>
-                      <span className="hidden text-[7px] uppercase tracking-[0.06em] text-agentos-faint sm:inline">
+                      <span className="hidden text-meta uppercase tracking-[0.06em] text-agentos-subtle sm:inline">
                         {row.status}
                       </span>
                     </span>
@@ -139,13 +139,13 @@ export default function SecurityConsole({ console: data }: { console: ArgusHeroC
             </div>
 
             <div className="rounded-control border border-agentos-upLine bg-agentos-upSoft p-2.5">
-              <p className="text-[7px] uppercase tracking-[0.1em] text-agentos-muted">
+              <p className="text-meta uppercase tracking-[0.1em] text-agentos-muted">
                 {data.decision.label}
               </p>
               <p className="mt-1 text-[14px] font-semibold leading-none tracking-[-0.3px] text-agentos-upText">
                 {data.decision.status}
               </p>
-              <div className="mt-2 space-y-1 font-['DM_Mono'] text-[7px] leading-[1.5] text-agentos-muted">
+              <div className="mt-2 space-y-1 font-['DM_Mono'] text-meta leading-[1.5] text-agentos-muted">
                 <p>{data.decision.risk}</p>
                 <p>{data.decision.policy}</p>
                 <p className="text-agentos-ink">{data.decision.model}</p>
@@ -155,13 +155,13 @@ export default function SecurityConsole({ console: data }: { console: ArgusHeroC
           </div>
 
           <div className="mt-2 rounded-control border border-agentos-line bg-agentos-card px-2.5 py-2">
-            <p className="text-[7px] uppercase tracking-[0.1em] text-agentos-muted">
+            <p className="text-meta uppercase tracking-[0.1em] text-agentos-muted">
               {data.terminal.label}
             </p>
-            <div className="mt-2 space-y-1.5 font-['DM_Mono'] text-[8px] leading-[1.6]">
+            <div className="mt-2 space-y-1.5 font-['DM_Mono'] text-meta leading-[1.6]">
               {data.terminal.lines.map((line) => (
                 <div key={`${line.time}-${line.text}`} className="flex items-start gap-2">
-                  <span className="shrink-0 tabular-nums text-agentos-faint">{line.time}</span>
+                  <span className="shrink-0 tabular-nums text-agentos-subtle">{line.time}</span>
                   <span className={cn('min-w-0 flex-1 whitespace-pre-wrap break-words', TONE[line.tone])}>
                     {line.text}
                   </span>
@@ -176,10 +176,10 @@ export default function SecurityConsole({ console: data }: { console: ArgusHeroC
                 key={metric.label}
                 className="flex min-w-0 flex-col gap-1 rounded-control border border-agentos-line bg-agentos-card px-2.5 py-2"
               >
-                <p className="min-w-0 break-words text-[7px] uppercase leading-[1.3] tracking-[0.08em] text-agentos-muted">
+                <p className="min-w-0 break-words text-meta uppercase leading-[1.3] tracking-[0.08em] text-agentos-muted">
                   {metric.label}
                 </p>
-                <p className="truncate font-['DM_Mono'] text-[9px] tabular-nums text-agentos-ink">
+                <p className="truncate font-['DM_Mono'] text-meta tabular-nums text-agentos-ink">
                   {metric.value}
                 </p>
               </div>
@@ -188,7 +188,7 @@ export default function SecurityConsole({ console: data }: { console: ArgusHeroC
         </div>
       </motion.div>
 
-      <p className="mt-3 text-[11px] leading-[1.6] text-agentos-subtle">{data.caption}</p>
+      <p className="mt-3 text-caption leading-[1.6] text-agentos-subtle">{data.caption}</p>
     </div>
   );
 }

@@ -26,7 +26,7 @@ function AssuranceStrip({ items }: { items: readonly ArgusAssuranceItem[] }) {
                 aria-hidden="true"
               />
               <div>
-                <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-agentos-subtle">
+                <p className="text-meta font-medium uppercase tracking-[0.1em] text-agentos-subtle">
                   {item.label}
                 </p>
                 <p className="mt-0.5 text-[12px] text-agentos-muted">{item.detail}</p>

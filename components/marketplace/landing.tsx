@@ -80,7 +80,7 @@ export default function MarketplaceLanding({ lang }: { lang: MarketplaceLang }) 
             </div>
 
             <div className="border-b border-agentos-line px-4 py-3">
-              <div className="flex h-9 items-center gap-2 rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[12px] text-agentos-faint">
+              <div className="flex h-9 items-center gap-2 rounded-control border border-agentos-line bg-agentos-bg px-3 text-[12px] text-agentos-faint">
                 <Search size={13} strokeWidth={1.8} aria-hidden="true" />
                 {copy.hero.mock.search}
               </div>

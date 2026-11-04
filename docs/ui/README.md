@@ -18,8 +18,8 @@
 - один слой токенов с двумя темами (`components/ui/tokens.css`);
 - Tailwind-ключи `agentos.*` и радиусы `rounded-agentos` / `rounded-control`;
 - три примитива: `Button`, `Card`, `Input` (`components/ui/`);
-- стеклянное поле `GlassPanel` + `PrismAura` (`components/ui/glass.tsx`) —
-  материал витрины, не палитра ([GLASS.md](GLASS.md));
+- стеклянное поле `GlassPanel` (`components/ui/glass.tsx`) — материал витрины,
+  не палитра; цвет живёт только в анимированной кромке ([GLASS.md](GLASS.md));
 - общие компоненты хрома и лендинга: `SiteHeader`, `SiteMenu`, `SiteFooter`,
   `Logo`, `ThemeToggle`, `LocaleSwitch`, `PageHero`, `Reveal`;
 - строгие правила, часть из них проверяется скриптами.
@@ -113,6 +113,7 @@ app/**                            страницы, секции, компози
 | [TOKENS.md](TOKENS.md) | палитра `agentos.*` с HEX, типографика, радиусы, отступы | нужен цвет, кегль, отступ или радиус |
 | [COMPONENTS.md](COMPONENTS.md) | каталог компонентов с путями, пропами и примерами | подключаете готовый компонент или создаёте новый |
 | [RULES.md](RULES.md) | **строгие правила UI/UX и проверки** | **всегда перед версткой или правкой UI** |
+| [QUALITY_FLOOR.md](QUALITY_FLOOR.md) | числовые пороги качества: кегли, мера строки, воздух, контраст, движение, чек-лист ревью | «сделано или ещё нет», ревью готового экрана |
 | [../BRAND_GUIDELINES.md](../BRAND_GUIDELINES.md) | смысл бренда, логотип, голос, контраст | вопрос «почему так» и контент |
 | [../ENGINEERING_RULES.md](../ENGINEERING_RULES.md) | инженерные правила, §5 — подписи кнопок | перед коммитом |
 
@@ -155,6 +156,7 @@ app/**                            страницы, секции, компози
 | `SectionHead` | три локальные копии в `app/page.tsx`, `app/product/page.tsx`, `app/concierge/page.tsx` | извлечь в `components/ui/section-head.tsx` при 4-й копии |
 | `PageHero` | 2 страницы (`/brand`, `/web`), legacy-CSS `.page-hero` | перевести на токены при следующей правке |
 | `font-mono` | системный моноширинный стек Tailwind, **не DM Mono** | добавить `fontFamily.mono` (см. [TOKENS.md](TOKENS.md#44-dm-mono-и-известный-разрыв)) |
+| Роль-рамп кеглей | ✅ есть: `text-meta`…`text-display` (`tailwind.config.ts` + `lib/utils.ts`) | миграция компонентов с `text-[Npx]` на роли — по мере правки файлов |
 | Tailwind-ключи | нет `accent*`, `grid`, `lineStrong`, `downText`, `surface`, `borderRadius.card`, `fontFamily.mono` | добавлять аддитивно, не переименовывать |
 | HEX | встречается в коде и контенте (`app/`, `components/`, `data/`, `content/`) | в компонентах — только по §2.1 RULES; палитры кейсов и клиентов — не UI |
 
@@ -163,9 +165,11 @@ app/**                            страницы, секции, компози
 ```bash
 npm run typecheck      # типы
 npm run check:buttons  # подписи кнопок ≤ 2 слов
+npm run check:design   # шкалы дизайна: кегли, радиусы, leading/tracking, HEX, dark: (ратчет)
 npm run build:static   # статическая сборка (next build + STATIC_EXPORT)
 npm test               # включает tests/theme.test.mts — токены и тема
 ```
 
-Перед PR: чек-лист из [RULES.md](RULES.md#8-чек-лист-перед-pr). Для любой
+Перед PR: чек-лист из [RULES.md](RULES.md#8-чек-лист-перед-pr) и
+[QUALITY_FLOOR.md §8](QUALITY_FLOOR.md#8-чек-лист-ревью-за-5-минут). Для любой
 правки цвета — скриншоты светлой и тёмной темы.

@@ -231,7 +231,7 @@ export default function VoiceForm({ lang = 'ru' }: { lang?: Lang }) {
   }
 
   const fieldClass = (field: keyof VoiceFormValues) =>
-    `h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink ${
+    `h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-subtle focus:border-agentos-ink ${
       fieldErrors[field] ? 'border-agentos-down' : 'border-agentos-line'
     }`;
 

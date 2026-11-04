@@ -38,7 +38,7 @@ export default function Engagements({ copy }: { copy: AgentOsCopy['engagements']
                     <span className="flex h-9 w-9 flex-none items-center justify-center rounded-control border border-agentos-line bg-agentos-bg text-agentos-ink">
                       <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
                     </span>
-                    <span className="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">
+                    <span className="truncate font-mono text-meta uppercase tracking-[0.1em] text-agentos-subtle">
                       {card.phase}
                     </span>
                   </div>

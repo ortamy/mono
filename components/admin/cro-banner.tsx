@@ -107,7 +107,7 @@ export function CroBanner({
         <div className="flex min-w-0 items-start gap-3">
           <span
             className={cn(
-              'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px]',
+              'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-control',
               tone.icon,
             )}
             aria-hidden="true"

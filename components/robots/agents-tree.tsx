@@ -224,7 +224,7 @@ function AgentCard({
   const iconBox = (
     <span
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-[6px] border',
+        'flex shrink-0 items-center justify-center rounded-control border',
         stack ? 'h-7 w-7' : 'h-8 w-8',
         root
           ? 'border-agentos-ink bg-agentos-ink text-white'

@@ -122,7 +122,7 @@ export default function OrchestratorPanel({ onCompleted }: { onCompleted?: () =>
     >
       <div className="flex items-start gap-3">
         <span
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-agentos-ink text-white"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-agentos-ink text-white"
           aria-hidden="true"
         >
           <Sparkles size={15} strokeWidth={1.8} />
@@ -152,7 +152,7 @@ export default function OrchestratorPanel({ onCompleted }: { onCompleted?: () =>
           maxLength={1000}
           placeholder={copy.placeholder}
           disabled={submitting || approving}
-          className="h-10 w-full flex-1 rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+          className="h-10 w-full flex-1 rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
         />
         <button
           type="submit"

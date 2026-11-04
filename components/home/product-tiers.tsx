@@ -55,7 +55,7 @@ export default function ProductTiers({ lang = 'ru' }: ProductTiersProps) {
               )}
             >
               {tier.popular && (
-                <p className="border-b border-agentos-line bg-agentos-soft px-6 py-2 text-center text-[10px] font-medium uppercase tracking-[0.12em] text-agentos-ink">
+                <p className="border-b border-agentos-line bg-agentos-soft px-6 py-2 text-center text-meta font-medium uppercase tracking-[0.12em] text-agentos-ink">
                   {copy.popular}
                 </p>
               )}

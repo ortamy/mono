@@ -130,7 +130,7 @@ export default function RevenueScoutBriefModal({
                     placeholder={copy.industryPlaceholder}
                     maxLength={80}
                     autoFocus
-                    className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+                    className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
                   />
                 </div>
 
@@ -147,7 +147,7 @@ export default function RevenueScoutBriefModal({
                     onChange={(event) => setCity(event.target.value)}
                     placeholder={copy.cityPlaceholder}
                     maxLength={80}
-                    className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+                    className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
                   />
                 </div>
               </div>
@@ -165,7 +165,7 @@ export default function RevenueScoutBriefModal({
                   onChange={(event) => setIcpCount(event.target.value)}
                   inputMode="numeric"
                   placeholder="0"
-                  className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] tabular-nums text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 sm:max-w-[200px]"
+                  className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] tabular-nums text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 sm:max-w-[200px]"
                 />
                 <p className="mt-1 text-[11px] leading-[1.5] text-agentos-subtle">{copy.icpHint}</p>
               </div>
@@ -184,7 +184,7 @@ export default function RevenueScoutBriefModal({
                   placeholder={copy.notePlaceholder}
                   maxLength={300}
                   rows={2}
-                  className="mt-1.5 block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.55] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+                  className="mt-1.5 block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.55] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
                 />
               </div>
 

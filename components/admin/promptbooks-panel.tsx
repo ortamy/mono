@@ -37,13 +37,13 @@ import KnowledgeChecklist from './knowledge-checklist';
  */
 
 const FIELD_CLASS =
-  'mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink';
+  'mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink';
 const PRIMARY_CLASS =
-  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-agentos-ink px-3.5 text-[12px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-80 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30';
+  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-[12px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-80 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30';
 const SECONDARY_CLASS =
-  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30';
+  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-bg px-3 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30';
 const DANGER_CLASS =
-  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-agentos-downLine bg-agentos-downSoft px-3 text-[12px] font-medium text-agentos-down transition-colors hover:opacity-80 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30';
+  'inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-downLine bg-agentos-downSoft px-3 text-[12px] font-medium text-agentos-down transition-colors hover:opacity-80 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30';
 
 /**
  * Потолки файлов контекста (миграция 060).
@@ -503,7 +503,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
       {storage === 'file' && (
         <p
           role="status"
-          className="mb-4 rounded-[6px] border border-agentos-downLine bg-agentos-downSoft px-3 py-2 text-[12px] leading-[1.55] text-agentos-down"
+          className="mb-4 rounded-control border border-agentos-downLine bg-agentos-downSoft px-3 py-2 text-[12px] leading-[1.55] text-agentos-down"
         >
           {t.promptbooks.storageFile}
         </p>
@@ -512,7 +512,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
       {filesStorage === 'file' && storage !== 'file' && (
         <p
           role="status"
-          className="mb-4 rounded-[6px] border border-agentos-downLine bg-agentos-downSoft px-3 py-2 text-[12px] leading-[1.55] text-agentos-down"
+          className="mb-4 rounded-control border border-agentos-downLine bg-agentos-downSoft px-3 py-2 text-[12px] leading-[1.55] text-agentos-down"
         >
           {t.promptbooks.filesStorageFile}
         </p>
@@ -521,7 +521,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
       {error && (
         <p
           role="alert"
-          className="mb-4 rounded-[6px] border border-agentos-downLine bg-agentos-downSoft px-3 py-2 text-[12.5px] text-agentos-down"
+          className="mb-4 rounded-control border border-agentos-downLine bg-agentos-downSoft px-3 py-2 text-[12.5px] text-agentos-down"
         >
           {error}
         </p>
@@ -530,7 +530,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
       {notice && !error && (
         <p
           role="status"
-          className="mb-4 rounded-[6px] border border-agentos-upLine bg-agentos-upSoft px-3 py-2 text-[12.5px] text-agentos-upText"
+          className="mb-4 rounded-control border border-agentos-upLine bg-agentos-upSoft px-3 py-2 text-[12.5px] text-agentos-upText"
         >
           {notice}
         </p>
@@ -575,7 +575,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
                 placeholder={t.promptbooks.searchPlaceholder}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className="h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg pl-8 pr-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
+                className="h-9 w-full rounded-control border border-agentos-line bg-agentos-bg pl-8 pr-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
               />
             </div>
 
@@ -751,7 +751,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
                         onDragLeave={() => setDragActive(false)}
                         onDrop={(event) => handleDrop(event)}
                         className={cn(
-                          'mt-2 rounded-[6px] border border-dashed px-3 py-2 transition-colors',
+                          'mt-2 rounded-control border border-dashed px-3 py-2 transition-colors',
                           dragActive
                             ? 'border-agentos-ink bg-agentos-soft'
                             : 'border-agentos-line bg-agentos-card',
@@ -852,7 +852,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
                   {filesError && (
                     <p
                       role="alert"
-                      className="mt-2 rounded-[6px] border border-agentos-downLine bg-agentos-downSoft px-2 py-1.5 text-[11px] text-agentos-down"
+                      className="mt-2 rounded-control border border-agentos-downLine bg-agentos-downSoft px-2 py-1.5 text-[11px] text-agentos-down"
                     >
                       {filesError}
                     </p>
@@ -935,7 +935,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
                   <button
                     type="button"
                     aria-label={t.common.close}
-                    className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                    className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                   >
                     <X size={16} strokeWidth={1.8} aria-hidden="true" />
                   </button>
@@ -961,7 +961,7 @@ export default function PromptbooksPanel({ active }: { active: boolean }) {
                 {runError && (
                   <p
                     role="alert"
-                    className="mt-3 rounded-[6px] border border-agentos-downLine bg-agentos-downSoft px-3 py-2 text-[12px] text-agentos-down"
+                    className="mt-3 rounded-control border border-agentos-downLine bg-agentos-downSoft px-3 py-2 text-[12px] text-agentos-down"
                   >
                     {runError}
                   </p>

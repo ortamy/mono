@@ -114,7 +114,7 @@ export function FeatureLogPanel() {
                 >
                   <div className="flex items-start gap-3">
                     <span
-                      className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-agentos-line bg-agentos-soft text-agentos-ink"
+                      className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-agentos-line bg-agentos-soft text-agentos-ink"
                       aria-hidden="true"
                     >
                       <Icon size={16} strokeWidth={1.8} />

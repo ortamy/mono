@@ -101,7 +101,7 @@ function RunTaskForm({ agent, onLaunch }: { agent: RobotAgent; onLaunch: (agent:
           maxLength={280}
           placeholder="Например: собрать отчёт по сбоям за сегодня"
           aria-describedby="run-task-hint"
-          className="mt-2 w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] leading-[1.5] text-agentos-ink placeholder:text-agentos-faint focus-visible:border-agentos-ink/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/20"
+          className="mt-2 w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] leading-[1.5] text-agentos-ink placeholder:text-agentos-subtle focus-visible:border-agentos-ink/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/20"
         />
         <p id="run-task-hint" className="mt-1.5 text-[11px] text-agentos-faint">
           {trimmed.length > 0 ? `${trimmed.length} / 280` : 'Короткое описание, что нужно сделать'}

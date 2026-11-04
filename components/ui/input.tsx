@@ -27,7 +27,7 @@ export function Input({ className, label, error, helper, id, ...props }: InputPr
       <input
         id={inputId}
         className={cn(
-          'h-11 w-full rounded-control border bg-agentos-card px-3 py-2.5 text-[14px] text-agentos-ink placeholder:text-agentos-faint outline-none transition-colors',
+          'h-11 w-full rounded-control border bg-agentos-card px-3 py-2.5 text-[14px] text-agentos-ink placeholder:text-agentos-subtle outline-none transition-colors',
           'focus:border-agentos-ink',
           error ? 'border-agentos-down' : 'border-agentos-line',
           className,

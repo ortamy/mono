@@ -29,7 +29,7 @@ export default function RobotsPage() {
         </p>
         <Link
           href="/admin/agents"
-          className="mt-6 inline-flex h-10 items-center justify-center rounded-[6px] bg-agentos-ink px-5 text-[13px] font-medium text-white transition-opacity hover:opacity-85"
+          className="mt-6 inline-flex h-10 items-center justify-center rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-white transition-opacity hover:opacity-85"
         >
           Открыть /admin/agents
         </Link>

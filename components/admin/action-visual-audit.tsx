@@ -44,7 +44,7 @@ export function ActionVisualAudit({
   if (!hasContent) return null;
 
   return (
-    <div className="mt-3 rounded-[6px] border border-agentos-line bg-agentos-soft px-3 py-2.5">
+    <div className="mt-3 rounded-control border border-agentos-line bg-agentos-soft px-3 py-2.5">
       <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-agentos-muted">
         {labels.heading}
       </p>

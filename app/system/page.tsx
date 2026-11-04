@@ -36,7 +36,7 @@ export default function SystemPage() {
         </p>
         <Link
           href="/solutions"
-          className="mt-6 inline-flex h-10 items-center justify-center whitespace-nowrap rounded-[6px] bg-agentos-ink px-5 text-[13px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85"
+          className="mt-6 inline-flex h-10 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85"
         >
           Открыть решения
         </Link>

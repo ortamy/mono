@@ -33,7 +33,7 @@ export default function ThreatLedger({ copy }: { copy: ArgusCopy['threat'] }) {
               <Reveal delay={0.06 + position * 0.07}>
                 <div className="grid gap-2 py-6 sm:grid-cols-[48px_minmax(0,1fr)_auto] sm:items-start sm:gap-6 sm:py-7">
                   <span
-                    className="font-['DM_Mono'] text-[11px] tabular-nums text-agentos-subtle"
+                    className="font-['DM_Mono'] text-caption tabular-nums text-agentos-subtle"
                     aria-hidden="true"
                   >
                     {String(position + 1).padStart(2, '0')}
@@ -46,7 +46,7 @@ export default function ThreatLedger({ copy }: { copy: ArgusCopy['threat'] }) {
                       {row.text}
                     </p>
                   </div>
-                  <span className="justify-self-start font-['DM_Mono'] text-[9px] uppercase tracking-[0.12em] text-agentos-faint sm:justify-self-end sm:pt-1">
+                  <span className="justify-self-start font-['DM_Mono'] text-meta uppercase tracking-[0.12em] text-agentos-subtle sm:justify-self-end sm:pt-1">
                     {row.tag}
                   </span>
                 </div>

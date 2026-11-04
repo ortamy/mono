@@ -277,7 +277,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
             setShowForm((value) => !value);
             setFormError('');
           }}
-          className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-agentos-ink px-3.5 text-[12px] font-medium text-white transition-opacity hover:opacity-85"
+          className="inline-flex h-9 items-center gap-1.5 rounded-control bg-agentos-ink px-3.5 text-[12px] font-medium text-white transition-opacity hover:opacity-85"
         >
           {showForm ? <X size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
           {showForm ? t.common.close : t.tasks.newTask}
@@ -285,7 +285,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
       </div>
 
       {error && (
-        <p role="alert" className="mb-4 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] text-agentos-down">
+        <p role="alert" className="mb-4 rounded-control border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] text-agentos-down">
           {t.errors.map(error)}
         </p>
       )}
@@ -299,7 +299,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder={t.tasks.namePlaceholder}
-                className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
+                className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
               />
             </label>
             <label className="block text-[12px] text-agentos-muted">
@@ -307,7 +307,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
               <select
                 value={agentId}
                 onChange={(event) => setAgentId(event.target.value)}
-                className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
+                className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
               >
                 {agents.map((agent) => (
                   <option key={agent.id} value={agent.id}>
@@ -321,7 +321,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
               <select
                 value={type}
                 onChange={(event) => setType(event.target.value as TaskType)}
-                className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
+                className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
               >
                 {TYPES.map((item) => (
                   <option key={item} value={item}>
@@ -335,7 +335,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
               <select
                 value={schedule}
                 onChange={(event) => setSchedule(event.target.value as TaskSchedule)}
-                className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
+                className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
               >
                 {SCHEDULES.map((item) => (
                   <option key={item} value={item}>
@@ -355,7 +355,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
                     value={topic}
                     onChange={(event) => setTopic(event.target.value)}
                     placeholder={t.tasks.topicPlaceholder}
-                    className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
+                    className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
                   />
                 </label>
                 <label className="block text-[12px] text-agentos-muted">
@@ -366,7 +366,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
                     max={5}
                     value={count}
                     onChange={(event) => setCount(Number(event.target.value) || 1)}
-                    className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
+                    className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
                   />
                 </label>
               </div>
@@ -379,7 +379,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
                   onChange={(event) => setPaths(event.target.value)}
                   rows={2}
                   placeholder={t.tasks.pathsPlaceholder}
-                  className="mt-1 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
+                  className="mt-1 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
                 />
               </label>
             )}
@@ -392,7 +392,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
                     onChange={(event) => setUrls(event.target.value)}
                     rows={2}
                     placeholder="https://selarti.com"
-                    className="mt-1 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
+                    className="mt-1 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
                   />
                 </label>
                 <label className="block text-[12px] text-agentos-muted">
@@ -402,7 +402,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
                     onChange={(event) => setNotes(event.target.value)}
                     rows={3}
                     placeholder={t.tasks.notesPlaceholder}
-                    className="mt-1 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
+                    className="mt-1 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
                   />
                 </label>
               </div>
@@ -415,7 +415,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
                   onChange={(event) => setInstruction(event.target.value)}
                   rows={3}
                   placeholder={t.tasks.instructionPlaceholder}
-                  className="mt-1 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
+                  className="mt-1 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink"
                 />
               </label>
             )}
@@ -437,7 +437,7 @@ export default function TasksPanel({ active }: { active: boolean }) {
                 type="button"
                 onClick={handleCreate}
                 disabled={saving}
-                className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-agentos-ink px-3.5 text-[12px] font-medium text-white transition-opacity hover:opacity-85 disabled:opacity-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-control bg-agentos-ink px-3.5 text-[12px] font-medium text-white transition-opacity hover:opacity-85 disabled:opacity-50"
               >
                 {saving && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}
                 {t.tasks.create}
@@ -635,7 +635,7 @@ function TaskRow({
             ) : (
               <ul className="space-y-3">
                 {runs.map((run) => (
-                  <li key={run.id} className="rounded-[6px] border border-agentos-line bg-agentos-card p-3">
+                  <li key={run.id} className="rounded-control border border-agentos-line bg-agentos-card p-3">
                     <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-agentos-muted">
                       <span className={`inline-flex items-center rounded-full border px-2 py-0.5 ${statusClass(run.status)}`}>
                         {t.tasks.runStatuses[run.status]}
@@ -653,7 +653,7 @@ function TaskRow({
                           {t.tasks.showResult}
                         </summary>
                         <div
-                          className="mt-2 max-h-[420px] overflow-y-auto rounded-[6px] border border-agentos-line bg-agentos-bg p-3"
+                          className="mt-2 max-h-[420px] overflow-y-auto rounded-control border border-agentos-line bg-agentos-bg p-3"
                           dangerouslySetInnerHTML={{ __html: markdownToHtml(run.resultMd) }}
                         />
                       </details>

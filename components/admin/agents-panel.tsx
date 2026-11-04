@@ -487,7 +487,7 @@ export default function AgentsPanel({
               type="button"
               onClick={() => void load()}
               disabled={runningId !== null}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink disabled:opacity-50"
             >
               <Bot size={14} aria-hidden="true" />
               {t.common.refresh}
@@ -495,7 +495,7 @@ export default function AgentsPanel({
           </div>
 
           {error && (
-            <p role="alert" className="mb-4 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] text-agentos-down">
+            <p role="alert" className="mb-4 rounded-control border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] text-agentos-down">
               {t.errors.map(error)}
             </p>
           )}
@@ -505,7 +505,7 @@ export default function AgentsPanel({
               role="status"
               aria-live="polite"
               className={cn(
-                'mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border px-3 py-2 text-[12.5px] leading-[1.55]',
+                'mb-4 flex flex-wrap items-center justify-between gap-2 rounded-control border px-3 py-2 text-[12.5px] leading-[1.55]',
                 outreachNotice.tone === 'warn'
                   ? 'border-agentos-warn/40 bg-agentos-warn/5 text-agentos-warn'
                   : 'border-agentos-up/30 bg-agentos-up/5 text-agentos-upText',
@@ -516,7 +516,7 @@ export default function AgentsPanel({
                 <button
                   type="button"
                   onClick={onOpenActions}
-                  className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                 >
                   {t.agents.outreach.openQueue}
                 </button>
@@ -722,7 +722,7 @@ export default function AgentsPanel({
                             disabled={runningId !== null || isStub}
                             aria-busy={isRunning}
                             title={isStub ? t.agents.stubRunHint : undefined}
-                            className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] bg-agentos-ink px-3 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
+                            className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {isRunning ? (
                               <Loader2 size={13} className="animate-spin" aria-hidden="true" />
@@ -737,7 +737,7 @@ export default function AgentsPanel({
                               onClick={() => void handleRun(agent, undefined, { followUp: true })}
                               disabled={runningId !== null}
                               title={t.agents.outreach.followUpHint}
-                              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
+                              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
                             >
                               {t.agents.outreach.followUpButton}
                             </button>
@@ -749,7 +749,7 @@ export default function AgentsPanel({
                             aria-label={t.agents.passport.open}
                             aria-haspopup="dialog"
                             title={t.agents.passport.open}
-                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-agentos-line bg-agentos-card text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
                           >
                             <Info size={15} strokeWidth={1.8} aria-hidden="true" />
                           </button>

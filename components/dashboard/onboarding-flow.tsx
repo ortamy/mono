@@ -288,7 +288,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                       if (event.key === 'Enter') submitClinicName();
                     }}
                     placeholder={t.onboarding.namePlaceholder}
-                    className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-card px-3 text-[14px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink focus-visible:ring-2 focus-visible:ring-agentos-ink/20"
+                    className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-card px-3 text-[14px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-subtle focus:border-agentos-ink focus-visible:ring-2 focus-visible:ring-agentos-ink/20"
                   />
                   <p className="mt-2 text-[11px] text-agentos-subtle">
                     {t.onboarding.example(clinicName.trim() || t.nav.accountFallback)}
@@ -350,7 +350,7 @@ export function OnboardingFlow({ onComplete, onClose }: OnboardingFlowProps) {
                     onChange={(event) => setKnowledge(event.target.value)}
                     rows={10}
                     placeholder={t.onboarding.knowledgePlaceholder}
-                    className="mt-3 w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-3 text-[13px] leading-[1.6] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink focus-visible:ring-2 focus-visible:ring-agentos-ink/20"
+                    className="mt-3 w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-3 text-[13px] leading-[1.6] text-agentos-ink outline-none transition-colors placeholder:text-agentos-subtle focus:border-agentos-ink focus-visible:ring-2 focus-visible:ring-agentos-ink/20"
                   />
                   <p className="mt-1.5 text-right text-[11px] tabular-nums text-agentos-subtle">
                     {t.onboarding.charsOf(

@@ -473,7 +473,7 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
                   placeholder={copy.searchPlaceholder}
                   autoComplete="off"
                   spellCheck={false}
-                  className="h-10 w-full rounded-control border border-agentos-line bg-agentos-bg pl-9 pr-10 text-[13px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 [&::-webkit-search-cancel-button]:appearance-none"
+                  className="h-10 w-full rounded-control border border-agentos-line bg-agentos-bg pl-9 pr-10 text-[13px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 [&::-webkit-search-cancel-button]:appearance-none"
                 />
                 {searching && (
                   <button
@@ -650,7 +650,7 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
                               rows={2}
                               maxLength={1000}
                               placeholder={copy.feedbackCommentPlaceholder}
-                              className="w-full rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-[12px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+                              className="w-full rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-[12px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
                             />
                             <div className="mt-2 flex justify-end">
                               <button

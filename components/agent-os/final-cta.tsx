@@ -26,7 +26,7 @@ export default function FinalCta({ copy }: { copy: AgentOsCopy['final'] }) {
             />
 
             <div className="relative mx-auto max-w-[720px] text-center">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-agentos-faint">
+              <p className="font-mono text-meta uppercase tracking-[0.14em] text-agentos-subtle">
                 {copy.label}
               </p>
               <h2
@@ -50,7 +50,7 @@ export default function FinalCta({ copy }: { copy: AgentOsCopy['final'] }) {
                 </a>
               </div>
 
-              <p className="mt-4 text-[11px] leading-[1.5] text-agentos-subtle">{copy.note}</p>
+              <p className="mt-4 text-caption text-agentos-subtle">{copy.note}</p>
             </div>
           </div>
         </Reveal>

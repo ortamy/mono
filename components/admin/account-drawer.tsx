@@ -786,7 +786,7 @@ export function AccountDrawer({
                     disabled={busy}
                     maxLength={200}
                     placeholder={t.ops.account.blockReasonPlaceholder}
-                    className="mt-1.5 h-9 w-full rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[12px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                    className="mt-1.5 h-9 w-full rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[12px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
                   />
                   <button
                     type="submit"

@@ -357,7 +357,7 @@ export default function AgentResultModal({
                   maxLength={2000}
                   disabled={feedbackStatus === 'sending'}
                   placeholder={t.agents.feedback.placeholder}
-                  className="mt-1.5 w-full resize-y rounded-[6px] border border-agentos-line bg-agentos-card px-2.5 py-2 text-[12.5px] text-agentos-ink outline-none placeholder:text-agentos-faint focus:border-agentos-ink/40 disabled:opacity-60"
+                  className="mt-1.5 w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-2.5 py-2 text-[12.5px] text-agentos-ink outline-none placeholder:text-agentos-subtle focus:border-agentos-ink/40 disabled:opacity-60"
                 />
                 {feedbackStatus === 'error' ? (
                   <p role="alert" className="mt-1.5 text-[11.5px] text-agentos-down">

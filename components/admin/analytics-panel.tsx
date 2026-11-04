@@ -343,7 +343,7 @@ function AnalyticsContent({ metrics }: { metrics: AdminMetrics }) {
           </div>
 
           {metrics.widget.source === 'file' && (
-            <p className="mt-2 rounded-[6px] border border-agentos-line bg-agentos-soft/60 px-2.5 py-1.5 text-[10.5px] leading-[1.5] text-agentos-muted">
+            <p className="mt-2 rounded-control border border-agentos-line bg-agentos-soft/60 px-2.5 py-1.5 text-[10.5px] leading-[1.5] text-agentos-muted">
               {t.analytics.widgetTableNoteBefore}
               <code className="font-mono text-[10px]">{t.analytics.widgetTableNoteCode}</code>
               {t.analytics.widgetTableNoteAfter}

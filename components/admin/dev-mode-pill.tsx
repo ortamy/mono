@@ -1,32 +1,34 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Bot, DollarSign, Maximize2, Pause, Play } from 'lucide-react';
+import { Bot, DollarSign, Maximize2, Moon, Pause, Play, Sparkles, Sun } from 'lucide-react';
 
-import type { DevConnection } from '@/lib/admin/dev-mode';
+import type { DevConnection, DevSystemStatus } from '@/lib/admin/dev-mode';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/components/i18n/language-provider';
+import { useTheme } from '@/components/theme-toggle';
 import { pillTransition } from './dev-mode-motion';
 import { useAdminI18n } from './i18n';
 
 /**
- * Свёрнутый Developer Mode — компактный HUD-островок с главными метриками.
+ * Свёрнутый Developer Mode — компактный HUD-островок.
  *
- * Принцип: **никакого меняющегося текста**. Основателю важно за один взгляд
- * понять три вещи — сколько агентов работает, сколько денег в MRR и ждёт ли
- * чего-то человек. Поэтому в островке только иконки и числа, а «живость» дают
- * короткие анимации: точка пульсирует в эфире, изменившееся число мягко
- * поднимается на 4 px, счётчик ожидающих «подпрыгивает» при новом предложении.
+ * Без меняющегося текста: слева состояние (точка связи, агенты в работе, MRR,
+ * счётчик решений), справа — быстрые действия: запуск промпта (Sparkles),
+ * тема, язык, пауза потока и раскрытие. Всё иконками и числами, «живость» —
+ * только микроанимации (пульс точки, подъём изменившегося числа, подскок
+ * счётчика). Ширина статична, поэтому островок не дёргается на событиях потока.
  *
- * Всё статично по ширине (кроме появления счётчика), поэтому островок не
- * «дышит» и не прыгает при каждом событии потока: строки лога и вспышки
- * остались в листе, где для них есть место.
+ * Тема и язык берутся из тех же хуков, что шапка сайта и админки
+ * (`useTheme` → `data-theme`, `useLanguage` → LanguageProvider), поэтому
+ * переключение здесь меняет и шторку, и весь интерфейс, и запоминается.
  *
- * Почему две кнопки в одной оболочке: вложенные `<button>` невалидны. Левая
- * часть — раскрыть лист, правая — пауза/продолжить поток.
+ * Почему несколько кнопок в одной оболочке: вложенные `<button>` невалидны.
+ * Левая часть — раскрыть, дальше — отдельные иконочные кнопки с `aria-label`.
  *
- * `layout` остаётся только здесь: он анимирует появление счётчика. Общей
- * layout-проекции с листом нет — модалка перерисовывается каждые ~1.2 с, и
- * проекция заставляла её дёргаться (см. комментарий в `dev-mode-drawer.tsx`).
+ * `layout` остаётся только здесь (анимация появления счётчика). Общей
+ * layout-проекции с листом нет: лист перерисовывается каждые ~1.2 с, и проекция
+ * заставляла его дёргаться.
  */
 
 const DOT_TONE: Record<DevConnection, string> = {
@@ -42,42 +44,51 @@ function formatMoney(value: number): string {
   return `$${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value)}`;
 }
 
+const ICON_BUTTON =
+  'flex h-full items-center px-1.5 text-agentos-islandMuted transition-colors hover:text-agentos-islandInk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
+
 export interface DevModePillProps {
   visible: boolean;
   connection: DevConnection;
   /** Сколько агентов сейчас в работе (из снимка статуса). */
   agentsRunning: number;
-  /** MRR в USD; `null` — метрики ещё не пришли или недоступны. */
-  mrr: number | null;
+  /** MRR, платные клиенты, пульс и режим хранилища; `null` — метрик ещё нет. */
+  system: DevSystemStatus | null;
   /** Сколько предложений ждёт решения — счётчик на островке. */
   pendingCount: number;
   /** Поток на паузе: точка гаснет, пульса нет, кнопка показывает Play. */
   paused: boolean;
   onExpand: () => void;
   onTogglePause: () => void;
+  /** Открыть лист и поставить курсор в поле цели (Meta-Orchestrator). */
+  onCompose: () => void;
 }
 
 export default function DevModePill({
   visible,
   connection,
   agentsRunning,
-  mrr,
+  system,
   pendingCount,
   paused,
   onExpand,
   onTogglePause,
+  onCompose,
 }: DevModePillProps) {
   const { t } = useAdminI18n();
   const copy = t.devMode;
   const reduceMotion = useReducedMotion();
+  const [theme, setTheme] = useTheme();
+  const { lang, setLang } = useLanguage();
 
   const dotTone = paused ? 'bg-agentos-islandMuted' : DOT_TONE[connection];
   const connectionLabel = paused ? copy.paused : copy.header.connection[connection];
+  const nextThemeLabel = theme === 'dark' ? copy.themeLight : copy.themeDark;
 
   const accessibleName = [
     copy.title,
     copy.header.agents(agentsRunning),
-    mrr === null ? null : copy.island.mrr(formatMoney(mrr)),
+    system === null ? null : copy.island.mrr(formatMoney(system.mrr)),
     pendingCount > 0 ? copy.pendingCount(pendingCount) : null,
     connectionLabel,
     copy.expand,
@@ -133,18 +144,18 @@ export default function DevModePill({
             </span>
 
             {/* MRR: главная цифра для основателя. */}
-            {mrr !== null && (
+            {system !== null && (
               <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-agentos-islandInk">
                 <DollarSign size={13} strokeWidth={1.8} className="text-agentos-islandMuted" aria-hidden="true" />
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.span
-                    key={mrr}
+                    key={system.mrr}
                     initial={{ opacity: 0, y: reduceMotion ? 0 : -4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
                     transition={pillTransition(reduceMotion)}
                   >
-                    {formatMoney(mrr).slice(1)}
+                    {formatMoney(system.mrr).slice(1)}
                   </motion.span>
                 </AnimatePresence>
               </span>
@@ -168,10 +179,44 @@ export default function DevModePill({
 
           <button
             type="button"
+            onClick={onCompose}
+            aria-label={copy.run.compose}
+            title={copy.run.compose}
+            className={cn(ICON_BUTTON, 'border-l border-agentos-islandLine')}
+          >
+            <Sparkles size={13} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTheme()}
+            aria-label={nextThemeLabel}
+            title={nextThemeLabel}
+            className={ICON_BUTTON}
+          >
+            {theme === 'dark' ? (
+              <Sun size={13} strokeWidth={1.8} aria-hidden="true" />
+            ) : (
+              <Moon size={13} strokeWidth={1.8} aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')}
+            aria-label={copy.languageToggle}
+            title={copy.languageToggle}
+            className={cn(ICON_BUTTON, 'text-[10px] font-semibold uppercase')}
+          >
+            {lang}
+          </button>
+
+          <button
+            type="button"
             onClick={onTogglePause}
             aria-label={paused ? copy.resume : copy.pause}
             title={paused ? copy.resume : copy.pause}
-            className="flex h-full items-center rounded-r-full border-l border-agentos-islandLine pl-2 pr-3 text-agentos-islandMuted transition-colors hover:text-agentos-islandInk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            className={ICON_BUTTON}
           >
             {paused ? (
               <Play size={13} strokeWidth={1.8} aria-hidden="true" />

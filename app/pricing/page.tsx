@@ -85,7 +85,7 @@ export default function PricingPage() {
                   </h2>
                 </div>
                 {tier.popular ? (
-                  <span className="shrink-0 whitespace-nowrap rounded-full border border-agentos-ink px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-agentos-ink">
+                  <span className="shrink-0 whitespace-nowrap rounded-full border border-agentos-ink px-2 py-0.5 text-meta font-medium uppercase tracking-[0.08em] text-agentos-ink">
                     {copy.popular}
                   </span>
                 ) : null}
@@ -130,7 +130,7 @@ export default function PricingPage() {
         </div>
 
         {/* Сноска из каталога: без неё $5,000 (пилот) читается как вся Agent OS. */}
-        <p className="mt-5 max-w-[760px] text-[12.5px] leading-[1.6] text-agentos-subtle">
+        <p className="mt-5 max-w-[620px] text-small text-agentos-subtle">
           {copy.footnote}
         </p>
 
@@ -187,7 +187,7 @@ export default function PricingPage() {
             <h2 className="mt-2 text-[17px] font-semibold tracking-[-0.3px] text-agentos-ink">
               Заявка, счёт и запуск
             </h2>
-            <p className="mt-3 text-[13px] leading-[1.65] text-agentos-muted">
+            <p className="mt-3 max-w-[68ch] text-small text-agentos-muted">
               Напишите в Telegram: обсудим уровень, зафиксируем состав и цену и выставим счёт.
               После оплаты запускаем внедрение. SMB — сайт и AI-консьерж с заявками в Telegram.
               Agent OS — кастомные агенты, интеграция с CRM и панель управления. Enterprise AI —

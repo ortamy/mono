@@ -69,19 +69,19 @@ export default function Dashboard({
             <span className="truncate text-[11px] font-semibold tracking-[-0.3px] text-agentos-ink">
               {dashboard.product}
             </span>
-            <span className="hidden rounded-control border border-agentos-line px-1.5 py-0.5 text-[8px] uppercase tracking-[0.14em] text-agentos-muted sm:inline">
+            <span className="hidden rounded-control border border-agentos-line px-1.5 py-0.5 text-meta uppercase tracking-[0.14em] text-agentos-muted sm:inline">
               {dashboard.plane}
             </span>
           </div>
-          <div className="flex flex-none items-center gap-1.5 text-[8px] uppercase tracking-[0.14em] text-agentos-muted">
+          <div className="flex flex-none items-center gap-1.5 text-meta uppercase tracking-[0.14em] text-agentos-muted">
             <span className="h-1 w-1 rounded-full bg-agentos-neon-cyan motion-safe:animate-pulse" aria-hidden="true" />
             {dashboard.live}
-            <span className="hidden tabular-nums text-agentos-faint sm:inline">{dashboard.time}</span>
+            <span className="hidden tabular-nums text-agentos-subtle sm:inline">{dashboard.time}</span>
           </div>
         </div>
 
         {/* Toolbar */}
-        <div className="flex items-center gap-1 border-b border-agentos-line px-2.5 py-1.5 text-[8px] uppercase tracking-[0.12em] sm:px-3">
+        <div className="flex items-center gap-1 border-b border-agentos-line px-2.5 py-1.5 text-meta uppercase tracking-[0.12em] sm:px-3">
           {dashboard.tabs.map((tab, index) => (
             <span
               key={tab}
@@ -95,7 +95,7 @@ export default function Dashboard({
               {tab}
             </span>
           ))}
-          <span className="ml-auto tabular-nums text-agentos-faint">{dashboard.version}</span>
+          <span className="ml-auto tabular-nums text-agentos-subtle">{dashboard.version}</span>
         </div>
 
         <div className="grid gap-2 p-2 sm:grid-cols-[minmax(0,1fr)_146px] sm:p-3">
@@ -107,7 +107,7 @@ export default function Dashboard({
             />
 
             <div className="relative">
-              <div className="flex items-center justify-between text-[8px] uppercase tracking-[0.12em] text-agentos-muted">
+              <div className="flex items-center justify-between text-meta uppercase tracking-[0.12em] text-agentos-muted">
                 <span className="flex items-center gap-1.5">
                   <span className="h-1 w-1 rounded-full bg-agentos-neon-violet" aria-hidden="true" />
                   kernel.plan
@@ -118,22 +118,22 @@ export default function Dashboard({
               <motion.div {...enter(0.25)} className="mt-2 rounded-agentos border border-agentos-line bg-agentos-card p-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[8px] uppercase tracking-[0.12em] text-agentos-muted">
+                    <p className="text-meta uppercase tracking-[0.12em] text-agentos-muted">
                       {dashboard.kernel.label}
                     </p>
                     <p className="mt-0.5 truncate text-[12px] font-medium leading-[1.2] text-agentos-ink">
                       {dashboard.kernel.name}
                     </p>
                   </div>
-                  <span className="flex flex-none items-center gap-1 text-[8px] uppercase tracking-[0.1em] text-agentos-neon-cyan">
+                  <span className="flex flex-none items-center gap-1 text-meta uppercase tracking-[0.1em] text-agentos-neon-cyan">
                     <span className="h-1 w-1 rounded-full bg-agentos-neon-cyan" aria-hidden="true" />
                     {dashboard.kernel.status}
                   </span>
                 </div>
 
-                <div className="mt-2 flex items-center gap-2 text-[9px] tabular-nums text-agentos-muted">
+                <div className="mt-2 flex items-center gap-2 text-meta tabular-nums text-agentos-muted">
                   <span>{dashboard.kernel.tasks}</span>
-                  <span className="ml-auto text-agentos-faint">{dashboard.kernel.load} load</span>
+                  <span className="ml-auto text-agentos-subtle">{dashboard.kernel.load} load</span>
                 </div>
                 <div className="mt-1.5 h-px w-full bg-agentos-line" aria-hidden="true">
                   <div className="h-full w-[72%] bg-agentos-neon-violet" />
@@ -151,7 +151,7 @@ export default function Dashboard({
                     className="min-w-0 rounded-control border border-agentos-line bg-agentos-card p-1.5"
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="truncate text-[10px] font-medium text-agentos-ink">{agent.name}</span>
+                      <span className="truncate text-meta font-medium text-agentos-ink">{agent.name}</span>
                       <span
                         className={cn(
                           'h-1 w-1 flex-none rounded-full',
@@ -163,7 +163,7 @@ export default function Dashboard({
                     <p className="mt-0.5 truncate text-[7px] uppercase tracking-[0.1em] text-agentos-muted">
                       {agent.role}
                     </p>
-                    <p className="mt-1 truncate text-[8px] tabular-nums text-agentos-faint">{agent.metric}</p>
+                    <p className="mt-1 truncate text-meta tabular-nums text-agentos-subtle">{agent.metric}</p>
                   </motion.div>
                 ))}
               </div>
@@ -177,23 +177,23 @@ export default function Dashboard({
               >
                 <div className="flex items-center gap-1.5">
                   <ShieldCheck size={12} strokeWidth={1.7} aria-hidden="true" className="text-agentos-neon-cyan" />
-                  <span className="text-[8px] uppercase tracking-[0.12em] text-agentos-neon-cyan">
+                  <span className="text-meta uppercase tracking-[0.12em] text-agentos-neon-cyan">
                     {dashboard.approval.label}
                   </span>
-                  <span className="ml-auto hidden text-[8px] text-agentos-muted sm:inline">
+                  <span className="ml-auto hidden text-meta text-agentos-muted sm:inline">
                     {dashboard.approval.note}
                   </span>
                 </div>
                 <div className="mt-1.5 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-[11px] font-medium text-agentos-ink">{dashboard.approval.title}</p>
-                    <p className="truncate text-[8px] text-agentos-muted">{dashboard.approval.detail}</p>
+                    <p className="truncate text-meta text-agentos-muted">{dashboard.approval.detail}</p>
                   </div>
                   <div className="flex flex-none gap-1">
-                    <span className="rounded-control border border-agentos-neon-cyan-line bg-agentos-bg px-1.5 py-0.5 text-[8px] font-medium text-agentos-neon-cyan">
+                    <span className="rounded-control border border-agentos-neon-cyan-line bg-agentos-bg px-1.5 py-0.5 text-meta font-medium text-agentos-neon-cyan">
                       {dashboard.approval.approve}
                     </span>
-                    <span className="rounded-control border border-agentos-line bg-agentos-bg px-1.5 py-0.5 text-[8px] text-agentos-muted">
+                    <span className="rounded-control border border-agentos-line bg-agentos-bg px-1.5 py-0.5 text-meta text-agentos-muted">
                       {dashboard.approval.hold}
                     </span>
                   </div>
@@ -205,13 +205,13 @@ export default function Dashboard({
           {/* Resource allocator */}
           <div className="flex flex-col gap-2">
             <div className="rounded-agentos border border-agentos-line bg-agentos-card p-2.5">
-              <p className="text-[8px] uppercase tracking-[0.12em] text-agentos-muted">resource allocation</p>
+              <p className="text-meta uppercase tracking-[0.12em] text-agentos-muted">resource allocation</p>
               <div className="mt-2 space-y-2">
                 {dashboard.kernel.bars.map((bar) => (
                   <div key={bar.label}>
-                    <div className="flex items-center justify-between text-[8px] text-agentos-muted">
+                    <div className="flex items-center justify-between text-meta text-agentos-muted">
                       <span>{bar.label}</span>
-                      <span className="tabular-nums text-agentos-faint">{bar.value}%</span>
+                      <span className="tabular-nums text-agentos-subtle">{bar.value}%</span>
                     </div>
                     <div className="mt-1 h-px w-full bg-agentos-line">
                       <div
@@ -226,8 +226,8 @@ export default function Dashboard({
             </div>
 
             <div className="hidden flex-1 rounded-agentos border border-agentos-line bg-agentos-card p-2.5 sm:block">
-              <p className="text-[8px] uppercase tracking-[0.12em] text-agentos-muted">policy</p>
-              <div className="mt-2 space-y-1.5 text-[8px] leading-[1.4]">
+              <p className="text-meta uppercase tracking-[0.12em] text-agentos-muted">policy</p>
+              <div className="mt-2 space-y-1.5 text-meta leading-[1.4]">
                 <p className="flex items-center justify-between gap-2 text-agentos-muted">
                   <span>write</span>
                   <span className="text-agentos-neon-cyan">gated</span>
@@ -238,10 +238,10 @@ export default function Dashboard({
                 </p>
                 <p className="flex items-center justify-between gap-2 text-agentos-muted">
                   <span>read</span>
-                  <span className="text-agentos-faint">auto</span>
+                  <span className="text-agentos-subtle">auto</span>
                 </p>
               </div>
-              <div className="mt-2 border-t border-agentos-line pt-2 text-[8px] leading-[1.4] text-agentos-faint">
+              <div className="mt-2 border-t border-agentos-line pt-2 text-meta leading-[1.4] text-agentos-subtle">
                 <p>scope: per-agent</p>
                 <p>audit: append-only</p>
               </div>
@@ -250,13 +250,13 @@ export default function Dashboard({
         </div>
 
         {/* Terminal */}
-        <div className="border-t border-agentos-line bg-agentos-bg px-3 py-2.5 font-mono text-[9px] leading-[1.75] sm:px-4">
+        <div className="border-t border-agentos-line bg-agentos-bg px-3 py-2.5 font-mono text-meta leading-[1.75] sm:px-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[8px] uppercase tracking-[0.14em] text-agentos-faint">
+            <div className="flex items-center gap-1.5 text-meta uppercase tracking-[0.14em] text-agentos-subtle">
               <TerminalIcon size={10} strokeWidth={1.7} aria-hidden="true" />
               terminal
             </div>
-            <span className="flex flex-none items-center gap-1 rounded-control border border-agentos-neon-cyan-line bg-agentos-neon-cyan-soft px-1.5 py-0.5 text-[8px] font-medium tracking-[0.04em] text-agentos-neon-cyan">
+            <span className="flex flex-none items-center gap-1 rounded-control border border-agentos-neon-cyan-line bg-agentos-neon-cyan-soft px-1.5 py-0.5 text-meta font-medium tracking-[0.04em] text-agentos-neon-cyan">
               <span className="h-1 w-1 rounded-full bg-agentos-neon-cyan" aria-hidden="true" />
               {dashboard.savingsBadge}
             </span>
@@ -279,7 +279,7 @@ export default function Dashboard({
         <div className="grid grid-cols-3 divide-x divide-agentos-line border-t border-agentos-line">
           {dashboard.metrics.map((metric) => (
             <div key={metric.label} className="min-w-0 px-3 py-2 sm:px-4">
-              <p className="truncate text-[8px] uppercase tracking-[0.12em] text-agentos-muted">{metric.label}</p>
+              <p className="truncate text-meta uppercase tracking-[0.12em] text-agentos-muted">{metric.label}</p>
               <p className="mt-0.5 truncate text-[12px] font-medium tabular-nums tracking-[-0.3px] text-agentos-ink">
                 {metric.value}
               </p>
@@ -288,7 +288,7 @@ export default function Dashboard({
         </div>
       </motion.div>
 
-      <p className="mt-3 text-center text-pretty text-[11px] leading-[1.5] text-agentos-subtle">
+      <p className="mt-3 text-center text-pretty text-caption text-agentos-subtle">
         {dashboard.caption}
       </p>
     </div>

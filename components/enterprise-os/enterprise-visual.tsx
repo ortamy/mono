@@ -39,11 +39,11 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
             <span className="truncate text-[11px] font-semibold tracking-[-0.3px] text-agentos-ink">
               {visual.product}
             </span>
-            <span className="hidden rounded-control border border-agentos-line px-1.5 py-0.5 text-[8px] uppercase tracking-[0.14em] text-agentos-muted sm:inline">
+            <span className="hidden rounded-control border border-agentos-line px-1.5 py-0.5 text-meta uppercase tracking-[0.14em] text-agentos-muted sm:inline">
               {visual.plane}
             </span>
           </div>
-          <div className="flex flex-none items-center gap-1.5 text-[8px] uppercase tracking-[0.14em] text-agentos-muted">
+          <div className="flex flex-none items-center gap-1.5 text-meta uppercase tracking-[0.14em] text-agentos-muted">
             <span
               className="h-1 w-1 rounded-full bg-agentos-neon-cyan motion-safe:animate-pulse"
               aria-hidden="true"
@@ -63,7 +63,7 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
               />
 
               <div className="relative">
-                <div className="flex items-center justify-between gap-2 text-[8px] uppercase tracking-[0.12em]">
+                <div className="flex items-center justify-between gap-2 text-meta uppercase tracking-[0.12em]">
                   <span className="flex items-center gap-1.5 text-agentos-muted">
                     <span className="h-1 w-1 rounded-full bg-agentos-neon-violet" aria-hidden="true" />
                     {visual.fleet.label}
@@ -80,7 +80,7 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
                 <p className="mt-1.5 text-[19px] font-semibold leading-[1.1] tracking-[-0.6px] text-agentos-ink">
                   {visual.fleet.value}
                 </p>
-                <p className="mt-0.5 text-[8px] text-agentos-subtle">{visual.fleet.note}</p>
+                <p className="mt-0.5 text-meta text-agentos-subtle">{visual.fleet.note}</p>
 
                 <div aria-hidden="true" className="mt-2.5 grid grid-cols-8 gap-1">
                   {FLEET_NODES.map((tone, index) => (
@@ -102,7 +102,7 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
             <article className="rounded-agentos border border-agentos-upLine bg-agentos-upSoft p-2.5 sm:p-3">
               <div className="flex items-center gap-1.5">
                 <ShieldCheck size={12} strokeWidth={1.7} aria-hidden="true" className="text-agentos-up" />
-                <p className="text-[8px] uppercase tracking-[0.12em] text-agentos-muted">
+                <p className="text-meta uppercase tracking-[0.12em] text-agentos-muted">
                   {visual.security.label}
                 </p>
               </div>
@@ -110,11 +110,11 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
               <p className="mt-1.5 text-[15px] font-semibold leading-[1.15] tracking-[-0.4px] text-agentos-upText">
                 {visual.security.value}
               </p>
-              <p className="mt-0.5 text-[8px] text-agentos-subtle">{visual.security.note}</p>
+              <p className="mt-0.5 text-meta text-agentos-subtle">{visual.security.note}</p>
 
               <ul className="mt-2 space-y-1">
                 {visual.security.checks.map((check) => (
-                  <li key={check} className="flex items-center gap-1.5 text-[8px] text-agentos-subtle">
+                  <li key={check} className="flex items-center gap-1.5 text-meta text-agentos-subtle">
                     <Check size={9} strokeWidth={2.2} aria-hidden="true" className="flex-none text-agentos-up" />
                     <span className="truncate">{check}</span>
                   </li>
@@ -127,7 +127,7 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
             {/* Operational cost saved: growth chart */}
             <article className="rounded-agentos border border-agentos-line bg-agentos-card p-2.5 sm:p-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[8px] uppercase leading-[1.3] tracking-[0.12em] text-agentos-muted">
+                <p className="text-meta uppercase leading-[1.3] tracking-[0.12em] text-agentos-muted">
                   {visual.cost.label}
                 </p>
                 <TrendingUp
@@ -141,7 +141,7 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
               <p className="mt-1.5 text-[18px] font-semibold leading-[1.1] tracking-[-0.5px] text-agentos-ink tabular-nums">
                 {visual.cost.value}
               </p>
-              <p className="mt-0.5 text-[8px] text-agentos-subtle">{visual.cost.note}</p>
+              <p className="mt-0.5 text-meta text-agentos-subtle">{visual.cost.note}</p>
 
               <div aria-hidden="true" className="mt-2.5 flex h-12 items-end gap-1">
                 {COST_BARS.map((height, index) => (
@@ -160,8 +160,8 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
             {/* SLA status: pulse + uptime ticks */}
             <article className="rounded-agentos border border-agentos-line bg-agentos-card p-2.5 sm:p-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[8px] uppercase tracking-[0.12em] text-agentos-muted">{visual.sla.label}</p>
-                <span className="flex items-center gap-1 text-[8px] uppercase tracking-[0.1em] text-agentos-neon-cyan">
+                <p className="text-meta uppercase tracking-[0.12em] text-agentos-muted">{visual.sla.label}</p>
+                <span className="flex items-center gap-1 text-meta uppercase tracking-[0.1em] text-agentos-neon-cyan">
                   <span
                     className="h-1 w-1 rounded-full bg-agentos-neon-cyan motion-safe:animate-pulse"
                     aria-hidden="true"
@@ -173,7 +173,7 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
               <p className="mt-1.5 text-[18px] font-semibold leading-[1.1] tracking-[-0.5px] text-agentos-ink tabular-nums">
                 {visual.sla.value}
               </p>
-              <p className="mt-0.5 text-[8px] text-agentos-subtle">{visual.sla.note}</p>
+              <p className="mt-0.5 text-meta text-agentos-subtle">{visual.sla.note}</p>
 
               <div aria-hidden="true" className="mt-3 flex gap-0.5">
                 {Array.from({ length: 14 }, (_, index) => (
@@ -189,8 +189,8 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
           {/* Action queue: zero blockers */}
           <article className="rounded-agentos border border-agentos-line bg-agentos-card px-2.5 py-2 sm:px-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[8px] uppercase tracking-[0.12em] text-agentos-muted">{visual.queue.label}</p>
-              <span className="flex items-center gap-1 text-[9px] font-medium tabular-nums text-agentos-upText">
+              <p className="text-meta uppercase tracking-[0.12em] text-agentos-muted">{visual.queue.label}</p>
+              <span className="flex items-center gap-1 text-meta font-medium tabular-nums text-agentos-upText">
                 <span className="h-1 w-1 rounded-full bg-agentos-up" aria-hidden="true" />
                 {visual.queue.value}
               </span>
@@ -200,7 +200,7 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
               <span className="block h-full w-full bg-agentos-up" />
             </div>
 
-            <p className="mt-1 text-[8px] text-agentos-subtle">{visual.queue.note}</p>
+            <p className="mt-1 text-meta text-agentos-subtle">{visual.queue.note}</p>
           </article>
         </div>
 
@@ -208,8 +208,8 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
         <div className="grid grid-cols-3 divide-x divide-agentos-line border-t border-agentos-line">
           {visual.stats.map((stat) => (
             <div key={stat.label} className="min-w-0 px-3 py-2 sm:px-4">
-              <p className="truncate text-[8px] uppercase tracking-[0.12em] text-agentos-muted">{stat.label}</p>
-              <p className="mt-0.5 truncate text-[12px] font-medium tabular-nums tracking-[-0.3px] text-agentos-ink">
+              <p className="truncate text-meta uppercase tracking-[0.12em] text-agentos-muted">{stat.label}</p>
+              <p className="mt-0.5 truncate text-caption font-medium tabular-nums tracking-[-0.3px] text-agentos-ink">
                 {stat.value}
               </p>
             </div>
@@ -217,7 +217,7 @@ export default function EnterpriseVisual({ visual }: { visual: EnterpriseOsVisua
         </div>
       </div>
 
-      <p className="mt-3 text-center text-pretty text-[11px] leading-[1.5] text-agentos-subtle">
+      <p className="mt-3 text-center text-pretty text-caption text-agentos-subtle">
         {visual.caption}
       </p>
     </div>

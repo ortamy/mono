@@ -12,6 +12,7 @@ import type {
   DevRunPlan,
   DevStatusSnapshot,
   DevStreamSource,
+  DevSystemStatus,
 } from '@/lib/admin/dev-mode';
 import { pendingProposals } from '@/lib/admin/dev-mode';
 import { localeTag, type Language } from '@/lib/i18n';
@@ -68,6 +69,8 @@ export interface DevModeDrawerProps {
   connection: DevConnection;
   source: DevStreamSource;
   status: DevStatusSnapshot | null;
+  /** Системные статусы: хранилище, платные клиенты, пульс продукта. */
+  system: DevSystemStatus | null;
   entries: DevLogEntry[];
   proposals: DevProposal[];
   pendingId: string | null;
@@ -114,6 +117,7 @@ export default function DevModeDrawer({
   connection,
   source,
   status,
+  system,
   entries,
   proposals,
   pendingId,
@@ -321,6 +325,37 @@ export default function DevModeDrawer({
                   )}
                   {paused && (
                     <p className="text-[11px] font-medium text-agentos-warn">{copy.paused}</p>
+                  )}
+                  {/*
+                    Системные статусы: хранилище (файловый fallback — это риск,
+                    поэтому он янтарный), платные клиенты к цели и пульс продукта.
+                    Все три приходят из той же метрики, что MRR в островке.
+                  */}
+                  {system && (
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 text-[11px]',
+                        system.storageMode === 'supabase' ? 'text-agentos-upText' : 'text-agentos-warn',
+                      )}
+                      title={system.storageMode === 'supabase' ? copy.status.dbSupabase : copy.status.dbFile}
+                    >
+                      <span
+                        className={cn(
+                          'h-1.5 w-1.5 rounded-full',
+                          system.storageMode === 'supabase' ? 'bg-agentos-up' : 'bg-agentos-warn',
+                        )}
+                        aria-hidden="true"
+                      />
+                      {system.storageMode === 'supabase' ? copy.status.dbSupabase : copy.status.dbFile}
+                    </span>
+                  )}
+                  {system && (
+                    <p className="text-[11px] tabular-nums text-agentos-muted">
+                      {copy.status.paid(system.paidClients, system.paidTarget)}
+                    </p>
+                  )}
+                  {system && (
+                    <p className="text-[11px] tabular-nums text-agentos-muted">{copy.status.health(system.health)}</p>
                   )}
                   <p className="text-[11px] text-agentos-subtle">{copy.header.connection[connection]}</p>
                   {busy && (

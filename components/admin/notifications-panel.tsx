@@ -253,7 +253,7 @@ function StatusRow({
   return (
     <div className="flex items-start gap-2.5 rounded-agentos border border-agentos-line bg-agentos-card px-3 py-2.5">
       <span
-        className={cn('mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border', tile)}
+        className={cn('mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-control border', tile)}
         aria-hidden="true"
       >
         <Icon size={14} strokeWidth={1.8} />
@@ -269,7 +269,7 @@ function StatusRow({
       <button
         type="button"
         onClick={onOpen}
-        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] px-1.5 py-1 text-[10.5px] font-medium text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+        className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-control px-1.5 py-1 text-[10.5px] font-medium text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
       >
         {openLabel}
         <ArrowRight size={11} strokeWidth={1.9} aria-hidden="true" />
@@ -405,7 +405,7 @@ export function NotificationsPanel({
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-50"
+          className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-50"
         >
           {loading ? (
             <Loader2 size={14} className="animate-spin" aria-hidden="true" />
@@ -429,7 +429,7 @@ export function NotificationsPanel({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-1 whitespace-nowrap rounded-[6px] border border-agentos-downLine px-2 py-1 text-[11px] font-medium transition-colors hover:bg-agentos-down/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-control border border-agentos-downLine px-2 py-1 text-[11px] font-medium transition-colors hover:bg-agentos-down/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
           >
             {copy.retry}
           </button>
@@ -505,7 +505,7 @@ export function NotificationsPanel({
             <select
               value={agentFilter}
               onChange={(event) => setAgentFilter(event.target.value)}
-              className="h-8 max-w-[170px] rounded-[6px] border border-agentos-line bg-agentos-bg px-1.5 text-[11.5px] text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+              className="h-8 max-w-[170px] rounded-control border border-agentos-line bg-agentos-bg px-1.5 text-[11.5px] text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
             >
               <option value="all">{copy.allAgents}</option>
               {agentOptions.map(([slug, name]) => (
@@ -524,7 +524,7 @@ export function NotificationsPanel({
             <select
               value={typeFilter}
               onChange={(event) => setTypeFilter(event.target.value as TypeFilter)}
-              className="h-8 max-w-[170px] rounded-[6px] border border-agentos-line bg-agentos-bg px-1.5 text-[11.5px] text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+              className="h-8 max-w-[170px] rounded-control border border-agentos-line bg-agentos-bg px-1.5 text-[11.5px] text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
             >
               <option value="all">{copy.allTypes}</option>
               <option value="errors">{copy.types.errors}</option>
@@ -547,7 +547,7 @@ export function NotificationsPanel({
           <div className="divide-y divide-agentos-line/70" aria-hidden="true">
             {Array.from({ length: 4 }).map((_, index) => (
               <div key={index} className="flex items-center gap-3 px-4 py-3.5">
-                <div className="h-[30px] w-[30px] shrink-0 animate-pulse rounded-[6px] bg-agentos-soft" />
+                <div className="h-[30px] w-[30px] shrink-0 animate-pulse rounded-control bg-agentos-soft" />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="h-3 w-2/3 animate-pulse rounded bg-agentos-soft" />
                   <div className="h-2.5 w-1/2 animate-pulse rounded bg-agentos-soft" />
@@ -601,7 +601,7 @@ export function NotificationsPanel({
                         >
                           <span
                             className={cn(
-                              'mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[6px] border',
+                              'mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-control border',
                               tone.tile,
                             )}
                             aria-hidden="true"

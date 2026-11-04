@@ -31,13 +31,13 @@ export default function Stack({ copy }: { copy: AgentOsCopy['stack'] }) {
                   className="rounded-agentos border border-agentos-line bg-agentos-card p-4 transition-colors duration-200 hover:border-agentos-graphite"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[9px] tabular-nums text-agentos-faint">
+                    <span className="font-mono text-meta tabular-nums text-agentos-subtle">
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     <span className="h-1 w-1 rounded-full bg-agentos-neon-cyan" aria-hidden="true" />
                   </div>
-                  <p className="mt-3 text-[15px] font-medium tracking-[-0.3px] text-agentos-ink">{item.name}</p>
-                  <p className="mt-1 text-[11px] leading-[1.45] text-agentos-muted">{item.role}</p>
+                  <p className="mt-3 text-body font-medium tracking-[-0.3px] text-agentos-ink">{item.name}</p>
+                  <p className="mt-1 text-small text-agentos-muted">{item.role}</p>
                 </div>
               ))}
             </div>

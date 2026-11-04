@@ -1,0 +1,12 @@
+{
+  "generatedAt": "2026-11-04T21:32:30.786Z",
+  "rules": {
+    "half-pixel-font": 585,
+    "font-size-off-ramp": 21,
+    "radius-literal-token": 2,
+    "dark-variant": 2,
+    "hex-outside-allowlist": 30,
+    "leading-literal": 1289,
+    "tracking-literal": 1208
+  }
+}

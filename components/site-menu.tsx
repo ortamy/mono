@@ -413,7 +413,7 @@ export default function SiteMenu({
                                     «COMING SOON» + стрелка не влезают. */}
                                 {link.badge ? (
                                   <span className="flex flex-none items-center">
-                                    <span className="whitespace-nowrap rounded-[4px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] px-1.5 py-0.5 font-mono text-[9px] uppercase leading-3 tracking-[0.06em] text-[var(--hdr-muted)]">
+                                    <span className="whitespace-nowrap rounded-[4px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] px-1.5 py-0.5 font-mono text-meta uppercase leading-3 tracking-[0.06em] text-[var(--hdr-muted)]">
                                       {link.badge}
                                     </span>
                                   </span>

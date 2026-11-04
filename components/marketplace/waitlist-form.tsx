@@ -122,13 +122,13 @@ export default function WaitlistForm({ lang }: { lang: MarketplaceLang }) {
         aria-invalid={status === 'error' || undefined}
         aria-describedby={`${hintId}${message ? ` ${statusId}` : ''}`}
         disabled={status === 'loading'}
-        className="mt-2 h-11 w-full rounded-[6px] border border-agentos-line bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-faint transition-colors focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-ink disabled:opacity-60"
+        className="mt-2 h-11 w-full rounded-control border border-agentos-line bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-subtle transition-colors focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-ink disabled:opacity-60"
       />
 
       <button
         type="submit"
         disabled={status === 'loading'}
-        className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] bg-agentos-ink px-4 text-[14px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg active:translate-y-px disabled:cursor-wait disabled:opacity-60"
+        className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-[14px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg active:translate-y-px disabled:cursor-wait disabled:opacity-60"
       >
         {status === 'loading' ? (
           <Loader2 size={14} strokeWidth={2} className="animate-spin" aria-hidden="true" />

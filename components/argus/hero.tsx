@@ -14,7 +14,7 @@ export default function Hero({ copy }: { copy: ArgusCopy }) {
       <div className="mx-auto grid max-w-[1100px] items-center gap-14 px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,470px)] lg:gap-16 lg:pb-20 lg:pt-24">
         <div className="min-w-0">
           <Reveal>
-            <span className="inline-flex items-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-agentos-subtle">
+            <span className="inline-flex items-center gap-2 rounded-control border border-agentos-line bg-agentos-card px-3 py-1.5 text-meta font-medium uppercase tracking-[0.12em] text-agentos-subtle">
               <span className="h-1 w-1 rounded-full bg-agentos-ink" aria-hidden="true" />
               {hero.badge}
             </span>

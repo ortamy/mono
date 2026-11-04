@@ -68,7 +68,7 @@ const CTA_CLASS =
   'inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-control bg-agentos-inverse px-5 text-[13px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
 
 const PROOF_CLASS =
-  'inline-flex items-center rounded-[4px] border border-agentos-line px-2.5 py-1 text-[11px] font-medium text-agentos-muted';
+  'inline-flex items-center rounded-[4px] border border-agentos-line px-2.5 py-1 text-caption font-medium text-agentos-muted';
 
 /** Row icon in the before/after ledger: a dash for the old state, a check for the new one. */
 const LEDGER_ICON = 'mt-[3px] flex-none';
@@ -82,7 +82,7 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
         <div className="mx-auto grid max-w-[1100px] items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-12 lg:py-24">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <span className="inline-flex items-center rounded-[4px] border border-agentos-line px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-agentos-muted">
+              <span className="inline-flex items-center rounded-[4px] border border-agentos-line px-2 py-0.5 font-mono text-meta uppercase tracking-[0.1em] text-agentos-muted">
                 {copy.hero.badge}
               </span>
               <span className="h-px w-8 bg-agentos-line" aria-hidden="true" />
@@ -109,7 +109,7 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
                 {copy.hero.cta.label}
                 <ArrowUpRight size={15} strokeWidth={1.8} aria-hidden="true" />
               </a>
-              <p className="text-[12px] text-agentos-subtle">{copy.hero.note}</p>
+              <p className="text-caption text-agentos-subtle">{copy.hero.note}</p>
             </div>
 
             <ul className="mt-8 flex flex-wrap gap-2">
@@ -137,12 +137,12 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
       <section aria-label={copy.trustedBy.label} className="border-b border-agentos-line">
         <div className="mx-auto max-w-[1100px] px-5 py-5 sm:px-8">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
-            <p className="flex-none text-[10px] font-medium uppercase tracking-[0.12em] text-agentos-subtle">
+            <p className="flex-none text-meta font-medium uppercase tracking-[0.12em] text-agentos-subtle">
               {copy.trustedBy.label}
             </p>
             <ul className="flex flex-wrap items-center gap-x-7 gap-y-2">
               {copy.trustedBy.items.map((item) => (
-                <li key={item} className="text-[12px] text-agentos-muted">
+                <li key={item} className="text-caption text-agentos-muted">
                   {item}
                 </li>
               ))}
@@ -161,14 +161,14 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
             lead={copy.pillars.lead}
           />
 
-          <div className="mt-12 grid gap-px overflow-hidden rounded-[10px] border border-agentos-line bg-agentos-line md:grid-cols-3">
+          <div className="mt-12 grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line md:grid-cols-3">
             {copy.pillars.cards.map((card) => {
               const Icon = PILLAR_ICONS[card.icon];
 
               return (
                 <article key={card.title} className="bg-agentos-bg p-6 sm:p-8">
                   <span
-                    className="flex h-9 w-9 items-center justify-center rounded-[6px] border border-agentos-line text-agentos-ink"
+                    className="flex h-9 w-9 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
                     aria-hidden="true"
                   >
                     <Icon size={17} strokeWidth={1.5} />
@@ -177,7 +177,7 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
                     {card.title}
                   </h3>
                   <p className="mt-3 text-[13.5px] leading-[1.6] text-agentos-muted">{card.text}</p>
-                  <p className="mt-6 border-t border-agentos-line pt-4 font-mono text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
+                  <p className="mt-6 border-t border-agentos-line pt-4 font-mono text-meta uppercase tracking-[0.08em] text-agentos-subtle">
                     {card.metric}
                   </p>
                 </article>
@@ -208,26 +208,26 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
                 <span className="text-[36px] font-semibold leading-none tracking-[-1.4px] tabular-nums text-agentos-ink sm:text-[40px]">
                   {copy.roi.metric}
                 </span>
-                <span className="text-[12px] text-agentos-subtle">{copy.roi.metricLabel}</span>
+                <span className="text-caption text-agentos-subtle">{copy.roi.metricLabel}</span>
               </div>
 
-              <p className="mt-6 max-w-[440px] text-[12px] leading-[1.6] text-agentos-subtle">
+              <p className="mt-6 max-w-[440px] text-caption leading-[1.6] text-agentos-subtle">
                 {copy.roi.footnote}
               </p>
             </div>
 
             <div className="min-w-0">
-              <div className="grid gap-px overflow-hidden rounded-[10px] border border-agentos-line bg-agentos-line sm:grid-cols-2">
+              <div className="grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line sm:grid-cols-2">
                 {[
                   { label: copy.roi.beforeLabel, meta: copy.roi.beforeMeta, side: 'before' as const },
                   { label: copy.roi.afterLabel, meta: copy.roi.afterMeta, side: 'after' as const },
                 ].map((panel) => (
                   <div key={panel.side} className="bg-agentos-bg p-5 sm:p-6">
                     <div className="flex items-baseline justify-between gap-3">
-                      <h3 className="text-[11px] font-medium uppercase tracking-[0.12em] text-agentos-ink">
+                      <h3 className="text-meta font-medium uppercase tracking-[0.12em] text-agentos-ink">
                         {panel.label}
                       </h3>
-                      <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-agentos-subtle">
+                      <span className="font-mono text-meta uppercase tracking-[0.1em] text-agentos-subtle">
                         {panel.meta}
                       </span>
                     </div>
@@ -235,7 +235,7 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
                     <dl className="mt-5 grid gap-4">
                       {copy.roi.rows.map((row) => (
                         <div key={row.label}>
-                          <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">
+                          <dt className="text-meta uppercase tracking-[0.1em] text-agentos-subtle">
                             {row.label}
                           </dt>
                           <dd
@@ -286,14 +286,14 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
             lead={copy.security.lead}
           />
 
-          <div className="mt-12 grid gap-px overflow-hidden rounded-[10px] border border-agentos-line bg-agentos-line md:grid-cols-3">
+          <div className="mt-12 grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line md:grid-cols-3">
             {copy.security.cards.map((card) => {
               const Icon = SECURITY_ICONS[card.icon];
 
               return (
                 <article key={card.title} className="flex flex-col bg-agentos-bg p-6 sm:p-8">
                   <span
-                    className="flex h-9 w-9 items-center justify-center rounded-[6px] border border-agentos-line text-agentos-ink"
+                    className="flex h-9 w-9 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
                     aria-hidden="true"
                   >
                     <Icon size={17} strokeWidth={1.5} />
@@ -303,7 +303,7 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
                   </h3>
                   <p className="mt-3 text-[13.5px] leading-[1.6] text-agentos-muted">{card.text}</p>
                   <div className="mt-auto pt-6">
-                    <p className="border-t border-agentos-line pt-4 font-mono text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
+                    <p className="border-t border-agentos-line pt-4 font-mono text-meta uppercase tracking-[0.08em] text-agentos-subtle">
                       {card.meta}
                     </p>
                   </div>
@@ -329,12 +329,12 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
             lead={copy.roadmap.lead}
           />
 
-          <ol className="mt-12 grid gap-px overflow-hidden rounded-[10px] border border-agentos-line bg-agentos-line sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-12 grid gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line sm:grid-cols-2 lg:grid-cols-4">
             {copy.roadmap.steps.map((step, position) => (
               <li key={step.title} className="flex flex-col bg-agentos-bg p-6">
                 <div className="flex items-center gap-3">
                   <span
-                    className="flex h-6 w-6 flex-none items-center justify-center rounded-full border border-agentos-line font-mono text-[9px] tabular-nums text-agentos-muted"
+                    className="flex h-6 w-6 flex-none items-center justify-center rounded-full border border-agentos-line font-mono text-meta tabular-nums text-agentos-muted"
                     aria-hidden="true"
                   >
                     {String(position + 1).padStart(2, '0')}
@@ -342,7 +342,7 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
                   <span className="h-px flex-1 bg-agentos-line" aria-hidden="true" />
                 </div>
 
-                <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
+                <p className="mt-5 font-mono text-meta uppercase tracking-[0.08em] text-agentos-subtle">
                   {step.when}
                 </p>
                 <h3 className="mt-2 text-[15px] font-semibold leading-[1.3] tracking-[-0.3px] text-agentos-ink">
@@ -384,7 +384,7 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
                     +
                   </span>
                 </summary>
-                <p className="mt-3 max-w-[680px] text-[14px] leading-[1.65] text-agentos-muted">
+                <p className="mt-3 max-w-[620px] text-ui text-agentos-muted">
                   {item.a}
                 </p>
               </details>
@@ -395,7 +395,7 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
 
       <section aria-labelledby="enterprise-os-final-title">
         <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
-          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-agentos-subtle">
+          <p className="text-meta font-medium uppercase tracking-[0.12em] text-agentos-subtle">
             {copy.finalCta.eyebrow}
           </p>
           <h2
@@ -417,7 +417,7 @@ export default function EnterpriseOsLanding({ lang }: { lang: EnterpriseOsLang }
               {copy.finalCta.cta.label}
               <ArrowUpRight size={15} strokeWidth={1.8} aria-hidden="true" />
             </a>
-            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-agentos-subtle">
+            <p className="font-mono text-meta uppercase tracking-[0.08em] text-agentos-subtle">
               {copy.finalCta.meta.join(' · ')}
             </p>
           </div>

@@ -16,7 +16,7 @@ function PillarVisual({ visual }: { visual: ArgusPillarVisual }) {
   if (visual.kind === 'mask') {
     return (
       <div className="rounded-control border border-agentos-line bg-agentos-bg p-3">
-        <div className="space-y-1.5 font-['DM_Mono'] text-[9px] leading-[1.5]">
+        <div className="space-y-1.5 font-['DM_Mono'] text-meta leading-[1.5]">
           {visual.rows.map((row) => (
             <div key={row.from} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-agentos-muted">{row.from}</span>
@@ -24,13 +24,13 @@ function PillarVisual({ visual }: { visual: ArgusPillarVisual }) {
                 size={10}
                 strokeWidth={1.8}
                 aria-hidden="true"
-                className="shrink-0 text-agentos-faint"
+                className="shrink-0 text-agentos-subtle"
               />
               <span className="shrink-0 text-agentos-ink">{row.to}</span>
             </div>
           ))}
         </div>
-        <p className="mt-2 flex items-center gap-1.5 border-t border-agentos-line pt-2 text-[8px] uppercase tracking-[0.08em] text-agentos-upText">
+        <p className="mt-2 flex items-center gap-1.5 border-t border-agentos-line pt-2 text-meta uppercase tracking-[0.08em] text-agentos-upText">
           <Check size={10} strokeWidth={2} aria-hidden="true" />
           {visual.status}
         </p>
@@ -41,7 +41,7 @@ function PillarVisual({ visual }: { visual: ArgusPillarVisual }) {
   if (visual.kind === 'schema') {
     return (
       <div className="rounded-control border border-agentos-line bg-agentos-bg p-3">
-        <div className="space-y-1.5 font-['DM_Mono'] text-[9px] leading-[1.5]">
+        <div className="space-y-1.5 font-['DM_Mono'] text-meta leading-[1.5]">
           {visual.rows.map((row) => (
             <div key={row.field} className="flex items-baseline justify-between gap-3">
               <span className="text-agentos-ink">{row.field}</span>
@@ -49,7 +49,7 @@ function PillarVisual({ visual }: { visual: ArgusPillarVisual }) {
             </div>
           ))}
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-agentos-line pt-2 font-['DM_Mono'] text-[8px]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-agentos-line pt-2 font-['DM_Mono'] text-meta">
           <span className="text-agentos-upText">{visual.result}</span>
           <span className="text-agentos-subtle">{visual.gate}</span>
         </div>
@@ -60,16 +60,16 @@ function PillarVisual({ visual }: { visual: ArgusPillarVisual }) {
   if (visual.kind === 'audit') {
     return (
       <div className="rounded-control border border-agentos-line bg-agentos-bg p-3">
-        <div className="space-y-1.5 font-['DM_Mono'] text-[9px] leading-[1.5]">
+        <div className="space-y-1.5 font-['DM_Mono'] text-meta leading-[1.5]">
           {visual.rows.map((row) => (
             <div key={`${row.time}-${row.event}`} className="flex items-center gap-2">
-              <span className="shrink-0 tabular-nums text-agentos-faint">{row.time}</span>
+              <span className="shrink-0 tabular-nums text-agentos-subtle">{row.time}</span>
               <span className="min-w-0 flex-1 truncate text-agentos-muted">{row.event}</span>
               <span className="shrink-0 tabular-nums text-agentos-subtle">{row.hash}</span>
             </div>
           ))}
         </div>
-        <p className="mt-2 border-t border-agentos-line pt-2 text-[8px] uppercase tracking-[0.08em] text-agentos-subtle">
+        <p className="mt-2 border-t border-agentos-line pt-2 text-meta uppercase tracking-[0.08em] text-agentos-subtle">
           {visual.status}
         </p>
       </div>
@@ -78,7 +78,7 @@ function PillarVisual({ visual }: { visual: ArgusPillarVisual }) {
 
   return (
     <div className="rounded-control border border-agentos-line bg-agentos-bg p-3">
-      <div className="space-y-1.5 font-['DM_Mono'] text-[9px] leading-[1.5]">
+      <div className="space-y-1.5 font-['DM_Mono'] text-meta leading-[1.5]">
         {visual.rows.map((row) => (
           <div key={row.attack} className="flex items-center justify-between gap-2">
             <span className="min-w-0 truncate text-agentos-muted">{row.attack}</span>
@@ -92,7 +92,7 @@ function PillarVisual({ visual }: { visual: ArgusPillarVisual }) {
               />
               <span
                 className={cn(
-                  'text-[8px]',
+                  'text-meta',
                   row.tone === 'up' ? 'text-agentos-upText' : 'text-agentos-subtle',
                 )}
               >
@@ -102,7 +102,7 @@ function PillarVisual({ visual }: { visual: ArgusPillarVisual }) {
           </div>
         ))}
       </div>
-      <p className="mt-2 border-t border-agentos-line pt-2 text-[8px] uppercase tracking-[0.08em] text-agentos-subtle">
+      <p className="mt-2 border-t border-agentos-line pt-2 text-meta uppercase tracking-[0.08em] text-agentos-subtle">
         {visual.status}
       </p>
     </div>
@@ -115,7 +115,7 @@ function PillarCard({ card }: { card: ArgusPillar }) {
   return (
     <article className="flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-7">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-agentos-subtle">
+        <span className="text-meta font-medium uppercase tracking-[0.12em] text-agentos-subtle">
           {card.eyebrow}
         </span>
         <Icon size={18} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-agentos-muted" />

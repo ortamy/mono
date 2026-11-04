@@ -245,7 +245,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                 maxLength={120}
                 onChange={(event) => setClinicName(event.target.value)}
                 placeholder={t.settings.clinicPlaceholder}
-                className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[13px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
+                className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[13px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-subtle focus:border-agentos-ink"
               />
               <button
                 type="button"
@@ -270,7 +270,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                 maxLength={190}
                 onChange={(event) => setDomain(event.target.value)}
                 placeholder={t.settings.domainPlaceholder}
-                className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[13px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
+                className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[13px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-subtle focus:border-agentos-ink"
               />
               <button
                 type="button"
@@ -329,7 +329,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
 
         <div className="space-y-5 px-5 py-4 sm:px-6">
           {/* Живой предпросмотр: клиент видит, что получат посетители, не уходя на демо. */}
-          <div className="overflow-hidden rounded-[10px] border border-agentos-line">
+          <div className="overflow-hidden rounded-agentos border border-agentos-line">
             <div
               className="flex items-center gap-2.5 px-3.5 py-2.5"
               style={{
@@ -451,7 +451,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                 maxLength={500}
                 onChange={(event) => setWidget((current) => ({ ...current, avatarUrl: event.target.value }))}
                 placeholder={t.settings.logoPlaceholder}
-                className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[13px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
+                className="h-10 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[13px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-subtle focus:border-agentos-ink"
               />
               {avatarPreview && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -481,7 +481,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
               maxLength={MAX_WELCOME_MESSAGE}
               onChange={(event) => setWidget((current) => ({ ...current, welcomeMessage: event.target.value }))}
               placeholder={t.settings.welcomePlaceholder}
-              className="mt-1.5 w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-2.5 text-[13px] leading-[1.5] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
+              className="mt-1.5 w-full resize-y rounded-control border border-agentos-line bg-agentos-card px-3 py-2.5 text-[13px] leading-[1.5] text-agentos-ink outline-none transition-colors placeholder:text-agentos-subtle focus:border-agentos-ink"
             />
             <p className="mt-1.5 text-[11px] leading-[1.5] text-agentos-subtle">{t.settings.welcomeHint}</p>
           </div>
@@ -528,7 +528,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                       maxLength={MAX_QUICK_REPLY_LENGTH}
                       aria-label={t.settings.quickReplyAria(index + 1)}
                       onChange={(event) => updateQuickReply(index, event.target.value)}
-                      className="h-9 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
+                      className="h-9 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-subtle focus:border-agentos-ink"
                     />
                     <button
                       type="button"
@@ -557,7 +557,7 @@ export function SettingsPanel({ account, onSaved }: SettingsPanelProps) {
                     }
                   }}
                   placeholder={t.settings.newReplyPlaceholder}
-                  className="h-9 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink"
+                  className="h-9 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-card px-3 text-[12px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-subtle focus:border-agentos-ink"
                 />
                 <button
                   type="button"
@@ -818,7 +818,7 @@ function ColorField({
           value={expandHex(value)}
           onChange={(event) => onChange(event.target.value)}
           aria-label={paletteLabel(label)}
-          className="h-9 w-10 shrink-0 cursor-pointer rounded-[6px] border border-agentos-line bg-agentos-card p-0.5"
+          className="h-9 w-10 shrink-0 cursor-pointer rounded-control border border-agentos-line bg-agentos-card p-0.5"
         />
         <input
           type="text"

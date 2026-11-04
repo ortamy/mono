@@ -136,7 +136,7 @@ export default function BacklogPanel({ active }: { active: boolean }) {
       ) : error ? null : (
         <div className="flex items-start gap-3 rounded-agentos border border-agentos-line bg-agentos-card px-4 py-8 sm:px-6">
           <span
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-agentos-soft text-agentos-muted"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-agentos-soft text-agentos-muted"
             aria-hidden="true"
           >
             <ListTodo size={16} strokeWidth={1.7} />

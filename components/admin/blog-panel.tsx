@@ -315,7 +315,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
           <button
             type="button"
             onClick={startNew}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink"
+            className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink"
           >
             <Plus size={14} aria-hidden="true" />
             {t.blog.newArticle}
@@ -323,7 +323,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
           <button
             type="button"
             onClick={() => void load()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink"
+            className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink"
           >
             <FileText size={14} aria-hidden="true" />
             {t.common.refresh}
@@ -332,12 +332,12 @@ export default function BlogPanel({ active }: { active: boolean }) {
       </div>
 
       {error && (
-        <p role="alert" className="mb-4 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] text-agentos-down">
+        <p role="alert" className="mb-4 rounded-control border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] text-agentos-down">
           {t.errors.map(error)}
         </p>
       )}
       {notice && (
-        <p className="mb-4 rounded-[6px] border border-agentos-up/30 bg-agentos-up/5 px-3 py-2 text-[12.5px] text-agentos-upText">
+        <p className="mb-4 rounded-control border border-agentos-up/30 bg-agentos-up/5 px-3 py-2 text-[12.5px] text-agentos-upText">
           {notice}
         </p>
       )}
@@ -464,7 +464,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                     setTopics([]);
                     setTopicsError('');
                   }}
-                  className="mt-1 h-9 w-[136px] rounded-[6px] border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                  className="mt-1 h-9 w-[136px] rounded-control border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 >
                   <option value="dental">{t.blog.niches.dental}</option>
                   <option value="hotel">{t.blog.niches.hotel}</option>
@@ -481,7 +481,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                     setTopics([]);
                     setTopicsError('');
                   }}
-                  className="mt-1 h-9 w-[84px] rounded-[6px] border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                  className="mt-1 h-9 w-[84px] rounded-control border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 >
                   <option value="ru">RU</option>
                   <option value="en">EN</option>
@@ -492,7 +492,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 type="button"
                 onClick={() => void onSuggestTopics()}
                 disabled={topicsLoading}
-                className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line bg-agentos-bg px-3 text-[12.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-60"
+                className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-bg px-3 text-[12.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-60"
               >
                 {topicsLoading ? (
                   <Loader2 size={14} className="animate-spin" aria-hidden="true" />
@@ -506,7 +506,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
             {topicsError && (
               <p
                 role="alert"
-                className="mt-3 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-2.5 py-1.5 text-[11.5px] text-agentos-down"
+                className="mt-3 rounded-control border border-agentos-down/30 bg-agentos-down/5 px-2.5 py-1.5 text-[11.5px] text-agentos-down"
               >
                 {t.errors.map(topicsError)}
               </p>
@@ -532,7 +532,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                         onClick={() => void writeDraftFromTopic(idea)}
                         disabled={generating}
                         aria-label={t.blog.writeDraftAria(idea.title)}
-                        className="mt-3 inline-flex h-8 w-fit items-center gap-1.5 rounded-[6px] border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-60"
+                        className="mt-3 inline-flex h-8 w-fit items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft disabled:opacity-60"
                       >
                         {drafting ? (
                           <Loader2 size={12} className="animate-spin" aria-hidden="true" />
@@ -561,20 +561,20 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 value={topic}
                 onChange={(event) => setTopic(event.target.value)}
                 placeholder={t.blog.topicPlaceholder}
-                className="h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                className="h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
               />
               <input
                 value={audience}
                 onChange={(event) => setAudience(event.target.value)}
                 placeholder={t.blog.audiencePlaceholder}
-                className="h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                className="h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
               />
             </div>
             <button
               type="button"
               onClick={() => void onGenerate()}
               disabled={generating}
-              className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-agentos-ink px-3 text-[12.5px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:opacity-60"
+              className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-control bg-agentos-ink px-3 text-[12.5px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:opacity-60"
             >
               {generating ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
               {generating ? t.blog.generating : t.blog.generate}
@@ -613,7 +613,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 <input
                   value={selected.title}
                   onChange={(event) => patch('title', event.target.value)}
-                  className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                  className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 />
               </label>
 
@@ -623,7 +623,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                   value={selected.slug}
                   onChange={(event) => patch('slug', event.target.value)}
                   placeholder={slugifyClient(selected.title) || t.blog.slugPlaceholder}
-                  className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 font-mono text-[12px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                  className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 font-mono text-[12px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 />
               </label>
 
@@ -632,7 +632,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 <select
                   value={selected.status}
                   onChange={(event) => patch('status', event.target.value as BlogStatus)}
-                  className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                  className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 >
                   <option value="draft">{t.blog.statuses.draft}</option>
                   <option value="active">{t.blog.statuses.active}</option>
@@ -645,7 +645,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 <select
                   value={selected.lang}
                   onChange={(event) => patch('lang', event.target.value as BlogLang)}
-                  className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                  className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 >
                   <option value="ru">{t.blog.langRuOption}</option>
                   <option value="en">{t.blog.langEnOption}</option>
@@ -657,7 +657,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                 <input
                   value={selected.seo_title}
                   onChange={(event) => patch('seo_title', event.target.value)}
-                  className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                  className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 />
               </label>
 
@@ -667,7 +667,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                   value={selected.seo_description}
                   onChange={(event) => patch('seo_description', event.target.value)}
                   rows={2}
-                  className="mt-1 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 py-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                  className="mt-1 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 py-2 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 />
               </label>
 
@@ -686,7 +686,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                         .filter(Boolean),
                     )
                   }
-                  className="mt-1 h-9 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                  className="mt-1 h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[12.5px] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 />
               </label>
 
@@ -700,7 +700,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                   onChange={(event) => patch('content', event.target.value)}
                   rows={18}
                   spellCheck={false}
-                  className="mt-1 w-full rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 py-2 font-mono text-[12px] leading-[1.6] text-agentos-ink outline-none focus:border-agentos-ink/40"
+                  className="mt-1 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 py-2 font-mono text-[12px] leading-[1.6] text-agentos-ink outline-none focus:border-agentos-ink/40"
                 />
               </label>
             </div>
@@ -722,7 +722,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                       const existing = posts.find((post) => post.slug === originalSlug);
                       if (existing) pick(existing);
                     }}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink"
                   >
                     <Trash2 size={14} aria-hidden="true" />
                     {t.blog.undo}
@@ -732,7 +732,7 @@ export default function BlogPanel({ active }: { active: boolean }) {
                   type="button"
                   onClick={() => void onSave()}
                   disabled={saving}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-agentos-ink px-3 text-[12.5px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:opacity-60"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-control bg-agentos-ink px-3 text-[12.5px] font-medium text-white transition-colors hover:bg-agentos-graphite disabled:opacity-60"
                 >
                   {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Save size={14} aria-hidden="true" />}
                   {saving ? t.blog.saving : t.blog.save}

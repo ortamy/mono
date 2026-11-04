@@ -196,7 +196,7 @@ export function ClientsPanel({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t.clients.searchPlaceholder}
-              className="h-9 w-full rounded-control border border-agentos-line bg-agentos-bg pl-9 pr-3 text-[12.5px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+              className="h-9 w-full rounded-control border border-agentos-line bg-agentos-bg pl-9 pr-3 text-[12.5px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
             />
           </div>
 

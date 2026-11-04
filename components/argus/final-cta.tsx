@@ -10,7 +10,7 @@ export default function FinalCta({ copy }: { copy: ArgusCopy['finalCta'] }) {
       <div className="mx-auto max-w-[1100px] px-5 py-16 sm:px-8 sm:py-24">
         <Reveal>
           <div className="rounded-[12px] border border-[var(--mono-inverse-line)] bg-agentos-inverse px-6 py-14 text-center sm:px-12 sm:py-20">
-            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-agentos-inverseMuted">
+            <p className="text-caption font-medium uppercase tracking-[0.14em] text-agentos-inverseMuted">
               {copy.eyebrow}
             </p>
 
@@ -42,7 +42,7 @@ export default function FinalCta({ copy }: { copy: ArgusCopy['finalCta'] }) {
 
             <p className="mt-4 text-[12px] leading-[1.5] text-agentos-inverseMuted">{copy.note}</p>
 
-            <ul className="mx-auto mt-10 flex max-w-[460px] flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-[var(--mono-inverse-line)] pt-6 text-[11px] uppercase tracking-[0.12em] text-agentos-inverseMuted">
+            <ul className="mx-auto mt-10 flex max-w-[460px] flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-[var(--mono-inverse-line)] pt-6 text-caption uppercase tracking-[0.12em] text-agentos-inverseMuted">
               {copy.meta.map((item, position) => (
                 <li key={item} className="flex items-center gap-3">
                   {position > 0 ? (

@@ -228,7 +228,7 @@ export function ActionQueue({ active }: { active: boolean }) {
       {error && (
         <p
           role="alert"
-          className="mb-4 rounded-[6px] border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] leading-[1.55] text-agentos-down"
+          className="mb-4 rounded-control border border-agentos-down/30 bg-agentos-down/5 px-3 py-2 text-[12.5px] leading-[1.55] text-agentos-down"
         >
           {error}
         </p>
@@ -237,7 +237,7 @@ export function ActionQueue({ active }: { active: boolean }) {
       {notice && (
         <p
           role="status"
-          className="mb-4 rounded-[6px] border border-agentos-up/30 bg-agentos-up/5 px-3 py-2 text-[12.5px] leading-[1.55] text-agentos-upText"
+          className="mb-4 rounded-control border border-agentos-up/30 bg-agentos-up/5 px-3 py-2 text-[12.5px] leading-[1.55] text-agentos-upText"
         >
           {notice}
         </p>
@@ -381,7 +381,7 @@ export function ActionQueue({ active }: { active: boolean }) {
                   )}
 
                   {battleCard && notes.length > 0 && (
-                    <div className="mt-3 rounded-[6px] border border-agentos-llmLine bg-agentos-llmSoft px-3 py-2.5">
+                    <div className="mt-3 rounded-control border border-agentos-llmLine bg-agentos-llmSoft px-3 py-2.5">
                       <dl className="grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
                         {notes.map((note) => (
                           <div key={note.key} className="min-w-0">
@@ -438,7 +438,7 @@ export function ActionQueue({ active }: { active: boolean }) {
                     )}
                   </div>
 
-                  <p className="mt-2 max-h-[320px] overflow-y-auto whitespace-pre-wrap break-words rounded-[6px] border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.6] text-agentos-ink">
+                  <p className="mt-2 max-h-[320px] overflow-y-auto whitespace-pre-wrap break-words rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.6] text-agentos-ink">
                     {draftText}
                   </p>
 

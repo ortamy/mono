@@ -122,7 +122,7 @@ export function KpiCard({
         <p className="text-[10px] uppercase tracking-[0.12em] text-agentos-subtle">{label}</p>
         {Icon && (
           <span
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-agentos-line bg-agentos-bg text-agentos-subtle"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control border border-agentos-line bg-agentos-bg text-agentos-subtle"
             aria-hidden="true"
           >
             <Icon size={13} strokeWidth={1.8} />

@@ -32,12 +32,12 @@ export default function Metaphor({ copy }: { copy: AgentOsCopy['metaphor'] }) {
                     <span className="flex h-9 w-9 flex-none items-center justify-center rounded-control border border-agentos-line bg-agentos-bg text-agentos-ink">
                       <Icon size={18} strokeWidth={1.7} aria-hidden="true" />
                     </span>
-                    <span className="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-agentos-faint">
+                    <span className="truncate font-mono text-meta uppercase tracking-[0.1em] text-agentos-subtle">
                       {card.tag}
                     </span>
                   </div>
 
-                  <h3 className="mt-5 text-[20px] font-semibold tracking-[-0.6px] text-agentos-ink">
+                  <h3 className="mt-5 text-h3 font-semibold tracking-[-0.6px] text-agentos-ink">
                     {card.title}
                   </h3>
                   <p className="mt-2 max-w-[480px] text-[14px] leading-[1.65] text-agentos-muted">
@@ -48,7 +48,7 @@ export default function Metaphor({ copy }: { copy: AgentOsCopy['metaphor'] }) {
                     <CardVisual index={index} />
                   </div>
 
-                  <p className="mt-3 border-t border-agentos-line pt-3 font-mono text-[10px] leading-[1.5] text-agentos-faint">
+                  <p className="mt-3 border-t border-agentos-line pt-3 font-mono text-small text-agentos-subtle">
                     {card.detail}
                   </p>
                 </article>
@@ -71,7 +71,7 @@ function CardVisual({ index }: { index: number }) {
       <div className="space-y-2">
         {[82, 58, 34].map((value, bar) => (
           <div key={value}>
-            <div className="flex items-center justify-between font-mono text-[9px] text-agentos-faint">
+            <div className="flex items-center justify-between font-mono text-meta text-agentos-subtle">
               <span>{String(bar + 1).padStart(2, '0')}</span>
               <span className="tabular-nums">{value}%</span>
             </div>

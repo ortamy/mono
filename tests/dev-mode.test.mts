@@ -153,10 +153,32 @@ check(
 check(
   'островок показывает агентов и MRR',
   pill.includes('agentsRunning') &&
-    pill.includes('mrr') &&
+    pill.includes('system.mrr') &&
     pill.includes('formatMoney') &&
     pill.includes('DollarSign') &&
     pill.includes('Bot'),
+);
+
+/* --------------------- Тема, язык и системные статусы --------------------- */
+
+check(
+  'тема переключается из островка',
+  pill.includes('useTheme') && pill.includes('setTheme()') && pill.includes('themeDark') && pill.includes('themeLight'),
+);
+check(
+  'язык переключается из островка',
+  pill.includes('useLanguage') && pill.includes("setLang(lang === 'ru' ? 'en' : 'ru')"),
+);
+check(
+  'звёздочки Meta-Orchestrator вернулись в островок',
+  pill.includes('Sparkles') && pill.includes('onCompose') && pill.includes('copy.run.compose'),
+);
+check(
+  'лист показывает хранилище, платных клиентов и пульс',
+  drawer.includes('copy.status.dbSupabase') &&
+    drawer.includes('copy.status.paid') &&
+    drawer.includes('copy.status.health') &&
+    drawer.includes('storageMode'),
 );
 check(
   'в островке нет меняющегося текста',
@@ -164,12 +186,12 @@ check(
 );
 check(
   'числа анимируются, а не появляются скачком',
-  pill.includes('AnimatePresence') && pill.includes('key={agentsRunning}') && pill.includes('key={mrr}'),
+  pill.includes('AnimatePresence') && pill.includes('key={agentsRunning}') && pill.includes('key={system.mrr}'),
 );
 check('уменьшенное движение учитывается', pill.includes('reduceMotion'));
 check(
-  'MRR грузится одним запросом на монтировании',
-  provider.includes('fetchAdminMetrics') && provider.includes('setMrr'),
+  'MRR и системные статусы грузятся одним запросом',
+  provider.includes('fetchAdminMetrics') && provider.includes('setSystem') && provider.includes('storageMode'),
 );
 
 const tokensCss = read('components/ui/tokens.css');
@@ -409,6 +431,9 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['expand', ru.expand],
   ['pause', ru.pause],
   ['resume', ru.resume],
+  ['themeDark', ru.themeDark],
+  ['themeLight', ru.themeLight],
+  ['languageToggle', ru.languageToggle],
   ['height', ru.height],
   ['run.send', ru.run.send],
   ['run.compose', ru.run.compose],
@@ -427,6 +452,9 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['en.expand', en.expand],
   ['en.pause', en.pause],
   ['en.resume', en.resume],
+  ['en.themeDark', en.themeDark],
+  ['en.themeLight', en.themeLight],
+  ['en.languageToggle', en.languageToggle],
   ['en.height', en.height],
   ['en.run.send', en.run.send],
   ['en.run.compose', en.run.compose],

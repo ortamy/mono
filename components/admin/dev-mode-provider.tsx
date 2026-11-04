@@ -13,6 +13,7 @@ import {
   type DevRunPlan,
   type DevStatusSnapshot,
   type DevStreamSource,
+  type DevSystemStatus,
 } from '@/lib/admin/dev-mode';
 import {
   approveAdminOrchestration,
@@ -88,10 +89,9 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   // Узкий экран = lite-лист: без потока и превью, только запуск и HITL.
   // Определяется после монтирования, чтобы серверный рендер совпал с клиентским.
   const [isNarrow, setIsNarrow] = useState(false);
-  // MRR для свёрнутого островка. Один запрос на монтирование провайдера: это
-  // та же админская метрика, что видит обзор, но здесь она нужна без текста и
-  // без ожидания вкладки.
-  const [mrr, setMrr] = useState<number | null>(null);
+  // Системные статусы для HUD: MRR, платные клиенты, пульс и режим хранилища.
+  // Один запрос метрик на монтирование (и раз в минуту при «живом MRR»).
+  const [system, setSystem] = useState<DevSystemStatus | null>(null);
 
   const tRef = useRef(t);
   useEffect(() => {
@@ -346,7 +346,15 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     let cancelled = false;
     const load = async () => {
       const result = await fetchAdminMetrics();
-      if (!cancelled && result.ok) setMrr(result.metrics.kpi.mrr.current);
+      if (cancelled || !result.ok) return;
+      const metrics = result.metrics;
+      setSystem({
+        storageMode: metrics.storageMode,
+        mrr: metrics.kpi.mrr.current,
+        paidClients: metrics.kpi.paidClients.current,
+        paidTarget: metrics.kpi.paidClients.target,
+        health: metrics.health.score,
+      });
     };
 
     void load();
@@ -438,11 +446,12 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         visible={isMinimized}
         connection={connection}
         agentsRunning={status?.agentNames.length ?? 0}
-        mrr={mrr}
+        system={system}
         pendingCount={pendingCount}
         paused={paused}
         onExpand={() => setIsMinimized(false)}
         onTogglePause={togglePause}
+        onCompose={openComposer}
       />
 
       <DevModeDrawer
@@ -452,6 +461,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         paused={paused}
         onTogglePause={togglePause}
         lite={isNarrow}
+        system={system}
         planning={planning}
         plan={plan}
         deciding={deciding}

@@ -119,7 +119,7 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage, demo = false
         <Card className="flex flex-col">
           <div className="flex items-start gap-4 p-5 sm:p-6">
             <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-agentos-line bg-agentos-bg text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-agentos border border-agentos-line bg-agentos-bg text-[15px] font-semibold tracking-[-0.3px] text-agentos-ink"
               aria-hidden="true"
             >
               {monogramOf(clinicName)}

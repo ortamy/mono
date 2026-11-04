@@ -100,7 +100,7 @@ function AttentionCard({
         <div className="flex items-center gap-2.5">
           <span
             className={cn(
-              'flex h-8 w-8 items-center justify-center rounded-[6px] border',
+              'flex h-8 w-8 items-center justify-center rounded-control border',
               tone === 'danger'
                 ? 'border-agentos-down/30 bg-agentos-down/5 text-agentos-down'
                 : tone === 'warning'

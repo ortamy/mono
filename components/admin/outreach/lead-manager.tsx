@@ -62,7 +62,7 @@ const CHIP_CLASS =
   'inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full border px-2 text-[10.5px] font-medium';
 
 const FIELD_CLASS =
-  'h-9 w-full rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[12px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-faint focus:border-agentos-ink';
+  'h-9 w-full rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[12px] text-agentos-ink outline-none transition-colors placeholder:text-agentos-subtle focus:border-agentos-ink';
 
 const LABEL_CLASS =
   'mb-1 block text-[10px] font-medium uppercase tracking-[0.08em] text-agentos-subtle';

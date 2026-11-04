@@ -115,7 +115,7 @@ export default function CrawlerBriefModal({
                   placeholder={copy.queryPlaceholder}
                   maxLength={120}
                   autoFocus
-                  className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+                  className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
                 />
               </div>
 
@@ -130,7 +130,7 @@ export default function CrawlerBriefModal({
                   inputMode="numeric"
                   min={1}
                   max={20}
-                  className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] tabular-nums text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 sm:max-w-[200px]"
+                  className="mt-1.5 h-10 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] tabular-nums text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 sm:max-w-[200px]"
                 />
                 <p className="mt-1 text-[11px] leading-[1.5] text-agentos-subtle">{copy.limitHint}</p>
               </div>

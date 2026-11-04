@@ -27,6 +27,18 @@ export interface DevModeMessages {
   pause: string;
   /** Продолжить поток после паузы. */
   resume: string;
+  /** Тема: подпись действия (что включится по клику). */
+  themeDark: string;
+  themeLight: string;
+  /** Язык интерфейса: подпись действия. */
+  languageToggle: string;
+  /** Короткие системные статусы: БД, платные клиенты, пульс продукта. */
+  status: {
+    dbSupabase: string;
+    dbFile: string;
+    paid: (current: number, target: number) => string;
+    health: (score: number) => string;
+  };
   /** Состояние «поток на паузе»: подпись в листе и в aria-label капсулы. */
   paused: string;
   /** Вспышка капсулы, когда пришло критичное предложение. */
@@ -134,6 +146,15 @@ const RU: DevModeMessages = {
   expand: 'Развернуть',
   pause: 'Пауза',
   resume: 'Продолжить',
+  themeDark: 'Тёмная тема',
+  themeLight: 'Светлая тема',
+  languageToggle: 'Сменить язык',
+  status: {
+    dbSupabase: 'Supabase',
+    dbFile: 'Файл',
+    paid: (current, target) => `Платные: ${current}/${target}`,
+    health: (score) => `Пульс: ${score}`,
+  },
   paused: 'Пауза',
   criticalAlert: 'Критичное предложение',
   pendingCount: (count) => `${count} ждут решения`,
@@ -241,6 +262,15 @@ const EN: DevModeMessages = {
   expand: 'Expand',
   pause: 'Pause',
   resume: 'Resume',
+  themeDark: 'Dark theme',
+  themeLight: 'Light theme',
+  languageToggle: 'Switch language',
+  status: {
+    dbSupabase: 'Supabase',
+    dbFile: 'File',
+    paid: (current, target) => `Paid: ${current}/${target}`,
+    health: (score) => `Health: ${score}`,
+  },
   paused: 'Paused',
   criticalAlert: 'Critical proposal',
   pendingCount: (count) => `${count} awaiting decision`,

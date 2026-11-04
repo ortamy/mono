@@ -147,7 +147,7 @@ export default function AuditLog() {
           type="button"
           onClick={() => void load()}
           disabled={loading || seeding}
-          className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink disabled:opacity-50"
+          className="inline-flex h-9 items-center gap-1.5 rounded-control border border-agentos-line px-3 text-[12px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink disabled:opacity-50"
         >
           <RefreshCw size={14} aria-hidden="true" />
           {copy.refresh}
@@ -164,7 +164,7 @@ export default function AuditLog() {
             onClick={() => void handleSeed()}
             disabled={seeding}
             aria-busy={seeding}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[6px] border border-agentos-line bg-agentos-bg px-2.5 text-[11.5px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[11.5px] text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
             {seeding ? (
               <Loader2 size={13} className="animate-spin" aria-hidden="true" />
@@ -190,7 +190,7 @@ export default function AuditLog() {
       {error && !loading && (
         <p
           role="alert"
-          className="mb-4 rounded-[6px] border border-agentos-downLine bg-agentos-downSoft px-3 py-2 text-[12.5px] text-agentos-down"
+          className="mb-4 rounded-control border border-agentos-downLine bg-agentos-downSoft px-3 py-2 text-[12.5px] text-agentos-down"
         >
           {t.errors.map(error)}
         </p>

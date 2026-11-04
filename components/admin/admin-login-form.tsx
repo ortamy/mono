@@ -155,7 +155,7 @@ export default function AdminLoginForm() {
                     }}
                     disabled={submitting}
                     aria-invalid={error ? true : undefined}
-                    className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3.5 text-[14px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                    className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3.5 text-[14px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
                     placeholder="admin"
                   />
                 </div>
@@ -177,7 +177,7 @@ export default function AdminLoginForm() {
                       }}
                       disabled={submitting}
                       aria-invalid={error ? true : undefined}
-                      className="h-11 w-full rounded-control border border-agentos-line bg-agentos-bg pl-3.5 pr-11 text-[14px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                      className="h-11 w-full rounded-control border border-agentos-line bg-agentos-bg pl-3.5 pr-11 text-[14px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
                       placeholder="••••••••"
                     />
                     <button

@@ -57,7 +57,7 @@ export default function MigrationsBanner() {
         role="status"
         aria-label={t.migrations.ariaLabel}
         title={reason || t.migrations.unknown}
-        className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[6px] border border-agentos-line bg-agentos-soft px-3 py-2 text-[12px] text-agentos-muted"
+        className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-control border border-agentos-line bg-agentos-soft px-3 py-2 text-[12px] text-agentos-muted"
       >
         <AlertTriangle size={13} strokeWidth={2} className="shrink-0 text-agentos-warn" aria-hidden="true" />
         <span>{t.migrations.unknown}</span>
@@ -74,7 +74,7 @@ export default function MigrationsBanner() {
         role="status"
         aria-label={t.migrations.ariaLabel}
         title={t.migrations.okTitle}
-        className="mb-4 flex items-center gap-2 rounded-[6px] border border-agentos-upLine bg-agentos-upSoft px-3 py-2 text-[12px] text-agentos-upText"
+        className="mb-4 flex items-center gap-2 rounded-control border border-agentos-upLine bg-agentos-upSoft px-3 py-2 text-[12px] text-agentos-upText"
       >
         <CheckCircle2 size={13} strokeWidth={2} className="shrink-0" aria-hidden="true" />
         <span>{t.migrations.ok}</span>
@@ -86,7 +86,7 @@ export default function MigrationsBanner() {
     <div
       role="alert"
       aria-label={t.migrations.ariaLabel}
-      className="mb-4 rounded-[6px] border border-agentos-downLine bg-agentos-downSoft px-3 py-2.5"
+      className="mb-4 rounded-control border border-agentos-downLine bg-agentos-downSoft px-3 py-2.5"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <AlertTriangle size={14} strokeWidth={2} className="shrink-0 text-agentos-down" aria-hidden="true" />
