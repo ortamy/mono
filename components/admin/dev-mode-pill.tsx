@@ -1,8 +1,8 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Activity, Bot, Database, DollarSign, ShieldCheck, Sparkles } from 'lucide-react';
+import { Activity, Bot, Database, DollarSign, Monitor, ShieldCheck, Sparkles } from 'lucide-react';
 
 import type { DevConnection, DevSystemStatus } from '@/lib/admin/dev-mode';
 import { cn } from '@/lib/utils';
@@ -54,11 +54,13 @@ export interface DevModePillProps {
   pendingCount: number;
   /** Среди ожидающих решений есть критичное — бейдж красный. */
   hasCritical: boolean;
-  /** Поток на паузе: точка гаснет (сам тумблер — в шапке листа и флайаута). */
+  /** Поток на паузе: точка гаснет (сам тумблер — в модалке «Поток»). */
   paused: boolean;
-  onExpand: () => void;
+  /** Открыта одна из модалок: капсула уходит под оверлей и не мигает. */
+  modalOpen: boolean;
   onOpenStream: () => void;
   onOpenDecisions: () => void;
+  onOpenPreview: () => void;
   onCompose: () => void;
 }
 
@@ -71,9 +73,10 @@ export default function DevModePill({
   pendingCount,
   hasCritical,
   paused,
-  onExpand,
+  modalOpen,
   onOpenStream,
   onOpenDecisions,
+  onOpenPreview,
   onCompose,
 }: DevModePillProps) {
   const { t } = useAdminI18n();
@@ -109,16 +112,21 @@ export default function DevModePill({
         ? 'bg-agentos-down'
         : 'bg-agentos-warn';
 
-  const accessibleName = [
+  // Метрики — только отображение: лист удалён, кликать по ним некуда.
+  const metricsSummary = [
     copy.title,
     copy.header.agents(agentsRunning),
     system === null ? null : copy.island.mrr(formatMoney(system.mrr)),
     `${copy.status.db}: ${dbLabel}`,
     pendingCount > 0 ? copy.pendingCount(pendingCount) : null,
-    copy.openSheet,
   ]
     .filter(Boolean)
     .join('. ');
+
+  // Открыли модалку — микро-панель оформления больше не нужна.
+  useEffect(() => {
+    if (modalOpen) setAppearanceOpen(false);
+  }, [modalOpen]);
 
   function closeAppearance() {
     setAppearanceOpen(false);
@@ -163,15 +171,13 @@ export default function DevModePill({
             </button>
 
             {/*
-              «Тело» капсулы: метрики без отдельных обработчиков. Тап раскрывает
-              лист — поэтому отдельная иконка разворота больше не нужна.
+              «Тело» капсулы — только метрики, без обработчика: кликать по ним
+              некуда (лист удалён), они отвечают на вопрос «что происходит».
             */}
-            <button
-              type="button"
-              onClick={onExpand}
-              aria-label={accessibleName}
-              aria-haspopup="dialog"
-              className="flex h-full items-center gap-2 whitespace-nowrap px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            <span
+              role="group"
+              aria-label={metricsSummary}
+              className="flex h-full items-center gap-2 whitespace-nowrap px-1.5"
             >
               <span className="inline-flex items-center gap-1 text-[11px] tabular-nums">
                 <Bot size={13} strokeWidth={1.8} className="text-agentos-islandMuted" aria-hidden="true" />
@@ -209,7 +215,7 @@ export default function DevModePill({
                 <Database size={13} strokeWidth={1.8} className="text-agentos-islandMuted" />
                 <span className={cn('h-1.5 w-1.5 rounded-full', dbDotTone)} />
               </span>
-            </button>
+            </span>
 
             {/* Решения HITL: счётчик — бейджем на иконке. */}
             <button
@@ -235,12 +241,23 @@ export default function DevModePill({
               </span>
             </button>
 
+            {/* Живое превью — отдельная модалка. */}
+            <button
+              type="button"
+              onClick={onOpenPreview}
+              aria-label={copy.surface.preview.title}
+              title={copy.surface.preview.title}
+              className={ICON_BUTTON}
+            >
+              <Monitor size={14} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+
             {/* Запуск Meta-Orchestrator. */}
             <button
               type="button"
               onClick={onCompose}
-              aria-label={copy.run.compose}
-              title={copy.run.compose}
+              aria-label={copy.run.heading}
+              title={copy.run.heading}
               className={ICON_BUTTON}
             >
               <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />

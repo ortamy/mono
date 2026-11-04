@@ -16,6 +16,9 @@
 /** Источник события: живая сессия оркестратора или демонстрационный сценарий. */
 export type DevStreamSource = 'real' | 'demo';
 
+/** Четыре поверхности Developer Mode. */
+export type DevSurface = 'stream' | 'hitl' | 'run' | 'preview';
+
 export type DevProposalKind = 'text' | 'style';
 
 /** `critical` — стиль, токены или несколько узлов: без человека не применяется. */
@@ -53,6 +56,24 @@ export type DevSessionStatus =
   | 'rejected'
   | 'failed';
 
+/** Статус одного шага плана в снимке. */
+export type DevStepState = 'pending' | 'running' | 'done' | 'failed';
+
+/**
+ * Шаг плана для модалки «Поток».
+ *
+ * Плана в снимке раньше не было — только счётчики, поэтому UI не мог показать,
+ * кто что делает. Теперь сервер отдаёт до 8 шагов с агентом, действием и
+ * статусом; это же число ограничивает список, чтобы в модалке не было скролла.
+ */
+export interface DevStepSnapshot {
+  /** Имя роли (например, «CTO-архитектор»). */
+  agent: string;
+  /** Действие шага, обрезанное сервером. */
+  task: string;
+  state: DevStepState;
+}
+
 /** Снимок состояния мета-оркестратора для шапки листа. */
 export interface DevStatusSnapshot {
   source: DevStreamSource;
@@ -62,6 +83,8 @@ export interface DevStatusSnapshot {
   agentNames: string[];
   sessionId: string | null;
   updatedAt: string;
+  /** Шаги плана (≤8). Пусто, когда плана нет. */
+  steps: DevStepSnapshot[];
 }
 
 export type DevLogKind = 'step' | 'info' | 'proposal' | 'decision';

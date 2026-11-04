@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { adminRequestLogin } from '@/lib/admin/auth';
 import type { DevLogEntry, DevSessionStatus, DevStatusSnapshot, DevStreamSource } from '@/lib/admin/dev-mode';
 import {
+  DEV_DEMO_TIMELINE,
   demoSnapshot,
   demoStepAt,
   devProposalVersion,
@@ -58,6 +59,19 @@ function sleep(ms: number): Promise<void> {
 }
 
 function realSnapshot(session: OrchestratorSession, agentNames: string[]): DevStatusSnapshot {
+  const steps = session.plan.steps.map((step, index) => {
+    const result = session.results[index];
+    const state = result
+      ? result.status === 'success'
+        ? ('done' as const)
+        : ('failed' as const)
+      : index === session.currentStep && session.status === 'executing'
+        ? ('running' as const)
+        : ('pending' as const);
+
+    return { agent: step.agentName, task: step.task.slice(0, 140), state };
+  });
+
   return {
     source: 'real',
     status: session.status as DevSessionStatus,
@@ -66,11 +80,24 @@ function realSnapshot(session: OrchestratorSession, agentNames: string[]): DevSt
     agentNames,
     sessionId: session.id,
     updatedAt: new Date().toISOString(),
+    steps,
   };
 }
 
 function demoScreenshot(tick: number, agentNames: string[]): DevStatusSnapshot {
   const demo = demoSnapshot(tick);
+  // Демо-шаги строим из того же сценария, что и лог: выдуманных ролей нет.
+  const steps = DEV_DEMO_TIMELINE.map((step, index) => ({
+    agent: step.agent,
+    task: step.text,
+    state:
+      index < demo.currentStep
+        ? ('done' as const)
+        : index === demo.currentStep
+          ? ('running' as const)
+          : ('pending' as const),
+  }));
+
   return {
     source: demo.source,
     status: demo.status,
@@ -79,6 +106,7 @@ function demoScreenshot(tick: number, agentNames: string[]): DevStatusSnapshot {
     agentNames,
     sessionId: null,
     updatedAt: new Date().toISOString(),
+    steps,
   };
 }
 

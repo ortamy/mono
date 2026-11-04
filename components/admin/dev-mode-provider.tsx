@@ -13,6 +13,7 @@ import {
   type DevRunPlan,
   type DevStatusSnapshot,
   type DevStreamSource,
+  type DevSurface,
   type DevSystemStatus,
 } from '@/lib/admin/dev-mode';
 import {
@@ -25,7 +26,10 @@ import {
   rejectAdminOrchestration,
 } from '@/lib/admin/client';
 import { useAdminI18n } from './i18n';
-import DevModeDrawer from './dev-mode-drawer';
+import DevModeHitlModal from './dev-mode-hitl-modal';
+import DevModePreviewModal from './dev-mode-preview-modal';
+import DevModeRunModal from './dev-mode-run-modal';
+import DevModeStreamModal from './dev-mode-stream-modal';
 import DevModePill from './dev-mode-pill';
 import { useAdminSettings } from '@/lib/admin/settings';
 
@@ -65,10 +69,9 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   // панелью «Настройки», поэтому переключатель там гасит островок сразу.
   const settings = useAdminSettings();
 
-  // Одно состояние поверхности вместо `open` + `isMinimized`: два булевых
-  // флага допускали бы «свёрнут, но открыт» и гонку двух setState.
-  // По умолчанию свёрнуто: админка загружается с пилюлей, а не с листом.
-  const [isMinimized, setIsMinimized] = useState(true);
+  // Единственная поверхность: null — капсула, иначе одна из четырёх модалок.
+  // Одна за раз — поэтому фокус-ловушки не накладываются, а Esc закрывает.
+  const [surface, setSurface] = useState<DevSurface | null>(null);
   // Пауза потока — отдельный флаг: она не меняет поверхность, только приём
   // событий. Иначе «пауза» и «свёрнуто» слились бы в одно и путались.
   const [paused, setPaused] = useState(false);
@@ -86,13 +89,6 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   const [plan, setPlan] = useState<DevRunPlan | null>(null);
   const [deciding, setDeciding] = useState(false);
   const [runError, setRunError] = useState('');
-  const [composerToken, setComposerToken] = useState(0);
-  // Куда прокрутить лист после клика по иконке капсулы: { section, at } вместо
-  // простого флага, чтобы повторный клик по той же иконке снова срабатывал.
-  const [sectionFocus, setSectionFocus] = useState<{ section: 'stream' | 'hitl'; at: number } | null>(null);
-  // Узкий экран = lite-лист: без потока и превью, только запуск и HITL.
-  // Определяется после монтирования, чтобы серверный рендер совпал с клиентским.
-  const [isNarrow, setIsNarrow] = useState(false);
   // Системные статусы для HUD: MRR, платные клиенты, пульс и режим хранилища.
   // Один запрос метрик на монтирование (и раз в минуту при «живом MRR»).
   const [system, setSystem] = useState<DevSystemStatus | null>(null);
@@ -320,25 +316,13 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     [plan, restartStream],
   );
 
-  /** Кнопка «Промпт» на капсуле: раскрыть лист и сфокусировать поле цели. */
-  const openComposer = useCallback(() => {
-    setIsMinimized(false);
-    setComposerToken((value) => value + 1);
+  /** Открыть одну из четырёх модалок; повторный вызов той же — просто открывает. */
+  const openSurface = useCallback((next: DevSurface) => {
+    setSurface(next);
   }, []);
 
-  /** Открыть лист и прокрутить к нужному блоку (поток или решения). */
-  const openSection = useCallback((section: 'stream' | 'hitl') => {
-    setSectionFocus({ section, at: Date.now() });
-    setIsMinimized(false);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia('(max-width: 1023px)');
-    const update = () => setIsNarrow(media.matches);
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
+  const closeSurface = useCallback(() => {
+    setSurface(null);
   }, []);
 
   /**
@@ -455,7 +439,8 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
       }
 
       event.preventDefault();
-      setIsMinimized((value) => !value);
+      // Cmd/Ctrl+K — быстрый доступ к «Потоку»; повторное нажатие закрывает.
+      setSurface((current) => (current === 'stream' ? null : 'stream'));
     }
 
     window.addEventListener('keydown', handleKeyDown);
@@ -469,8 +454,8 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   const pendingCount = pending.length;
   const hasCriticalPending = pending.some((proposal) => proposal.severity === 'critical');
 
-  // Мастер-выключатель: островок и лист не рендерятся, поток уже закрыт эффектом
-  // выше. Все хуки отработаны — ранний return стоит после useEffect.
+  // Мастер-выключатель: островок и модалки не рендерятся, поток уже закрыт
+  // эффектом выше. Все хуки отработаны — ранний return после useEffect.
   if (!settings.devModeEnabled) {
     return <>{children}</>;
   }
@@ -480,7 +465,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
       {children}
 
       <DevModePill
-        visible={isMinimized}
+        visible={surface === null}
         connection={connection}
         agentsRunning={status?.agentNames.length ?? 0}
         system={system}
@@ -488,42 +473,34 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         pendingCount={pendingCount}
         hasCritical={hasCriticalPending}
         paused={paused}
-        onExpand={() => setIsMinimized(false)}
-        onOpenStream={() => openSection('stream')}
-        onOpenDecisions={() => openSection('hitl')}
-        onCompose={openComposer}
+        modalOpen={surface !== null}
+        onOpenStream={() => openSurface('stream')}
+        onOpenDecisions={() => openSurface('hitl')}
+        onOpenPreview={() => openSurface('preview')}
+        onCompose={() => openSurface('run')}
       />
 
-      <DevModeDrawer
-        open={!isMinimized}
-        onClose={() => setIsMinimized(true)}
-        onMinimize={() => setIsMinimized(true)}
-        paused={paused}
-        onTogglePause={togglePause}
-        lite={isNarrow}
-        system={system}
-        migrationsPending={migrationsPending}
-        focusSection={sectionFocus}
-        planning={planning}
-        plan={plan}
-        deciding={deciding}
-        runError={runError}
-        composerToken={composerToken}
-        onCompose={openComposer}
-        onRunGoal={runGoal}
-        onDecideRun={decideRun}
+      {/*
+        Четыре поверхности вместо одного листа. HITL/Запуск/Превью пока
+        заглушки: оболочка и стейт-машина рабочие, содержимое переедет
+        следующими шагами.
+      */}
+      <DevModeStreamModal
+        open={surface === 'stream'}
+        onClose={closeSurface}
         connection={connection}
-        source={source}
         status={status}
         entries={entries}
-        proposals={proposals}
-        pendingId={pendingId}
-        error={error}
-        focus={focus}
+        paused={paused}
+        system={system}
+        migrationsPending={migrationsPending}
+        onTogglePause={togglePause}
         onClearLog={clearLog}
-        onSelectProposal={selectProposal}
-        onDecide={decide}
+        onOpenRun={() => openSurface('run')}
       />
+      <DevModeHitlModal open={surface === 'hitl'} onClose={closeSurface} />
+      <DevModeRunModal open={surface === 'run'} onClose={closeSurface} />
+      <DevModePreviewModal open={surface === 'preview'} onClose={closeSurface} />
     </>
   );
 }

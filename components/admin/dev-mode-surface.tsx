@@ -1,0 +1,125 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { X } from 'lucide-react';
+
+import { cn } from '@/lib/utils';
+import { overlayTransition, sheetTransition } from './dev-mode-motion';
+import { useAdminI18n } from './i18n';
+
+/**
+ * Оболочка модалок Developer Mode.
+ *
+ * Одна на все четыре поверхности (`stream`, `hitl`, `run`, `preview`): Radix
+ * Dialog даёт фокус-трап, закрытие по Esc и возврат фокуса, а мы добавляем
+ * только вид — на мобиле нижний лист до 92vh, от `sm` — центрированная карточка.
+ * Анимация — только прозрачность: трансформы заняты CSS-центровкой, и любая
+ * layout-проекция здесь снова дала бы «прыжки» на живых данных.
+ *
+ * Закрытие: Esc, оверлей и кнопка `X` — все три ведут в один `onClose`, поэтому
+ * стейт-машина в провайдере остаётся единственным источником истины.
+ */
+
+export type DevModeSurfaceSize = 'sm' | 'md' | 'wide';
+
+export interface DevModeSurfaceProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description: string;
+  size?: DevModeSurfaceSize;
+  /** Дополнительные действия в шапке (пауза, «к решениям» и т. п.). */
+  actions?: ReactNode;
+  children: ReactNode;
+}
+
+const SIZE: Record<DevModeSurfaceSize, string> = {
+  sm: 'sm:w-[520px]',
+  md: 'sm:w-[640px]',
+  wide: 'sm:w-[960px]',
+};
+
+export default function DevModeSurface({
+  open,
+  onClose,
+  title,
+  description,
+  size = 'sm',
+  actions,
+  children,
+}: DevModeSurfaceProps) {
+  const { t } = useAdminI18n();
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <AnimatePresence>
+        {open && (
+          <Dialog.Portal forceMount>
+            <Dialog.Overlay asChild forceMount>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={overlayTransition(reduceMotion)}
+                className="fixed inset-0 z-[70] bg-agentos-scrim"
+              />
+            </Dialog.Overlay>
+
+            <Dialog.Content asChild forceMount>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.12 } }}
+                transition={sheetTransition(reduceMotion)}
+                style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.5rem)' }}
+                className={cn(
+                  'fixed inset-x-0 bottom-0 z-[71] flex max-h-[92vh] flex-col overflow-hidden rounded-t-[20px] border-t border-agentos-line bg-agentos-card text-agentos-ink shadow-[0_24px_80px_rgba(10,10,10,0.28)] outline-none',
+                  'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:max-h-[80vh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-agentos sm:border',
+                  SIZE[size],
+                )}
+              >
+                <div aria-hidden="true" className="flex h-4 shrink-0 items-center justify-center sm:hidden">
+                  <span className="h-1 w-10 rounded-full bg-agentos-faint" />
+                </div>
+
+                <header className="flex shrink-0 items-start justify-between gap-3 border-b border-agentos-line px-4 py-2.5">
+                  <div className="min-w-0">
+                    <Dialog.Title className="text-[14px] font-semibold tracking-[-0.3px] text-agentos-ink">
+                      {title}
+                    </Dialog.Title>
+                    <Dialog.Description className="mt-0.5 text-[11.5px] leading-[1.45] text-agentos-muted">
+                      {description}
+                    </Dialog.Description>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {actions}
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      aria-label={t.devMode.close}
+                      title={t.devMode.close}
+                      className="flex h-7 w-7 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                    >
+                      <X size={14} strokeWidth={1.8} aria-hidden="true" />
+                    </button>
+                  </div>
+                </header>
+
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+              </motion.div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        )}
+      </AnimatePresence>
+    </Dialog.Root>
+  );
+}

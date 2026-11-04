@@ -41,6 +41,24 @@ export interface DevModeMessages {
   /** Иконки капсулы: поток шагов и решения HITL. */
   streamLabel: string;
   decisions: string;
+  /** Четыре поверхности: заголовки и описания модалок. */
+  surface: {
+    stream: { title: string; description: string };
+    hitl: { title: string; description: string };
+    run: { title: string; description: string };
+    preview: { title: string; description: string };
+    /** Заглушка для ещё не перенесённых модалок. */
+    soon: string;
+  };
+  /** Вкладки модалки «Поток». */
+  tabs: {
+    steps: string;
+    events: string;
+  };
+  /** Пустое состояние шагов. */
+  stepsEmpty: string;
+  /** Пустое состояние событий. */
+  eventsEmpty: string;
   /** Тап по телу капсулы (метрики) раскрывает лист. */
   openSheet: string;
   /** Короткие системные статусы: БД, платные клиенты, пульс продукта. */
@@ -174,6 +192,16 @@ const RU: DevModeMessages = {
   languageLabel: 'Язык',
   streamLabel: 'Поток',
   decisions: 'Решения',
+  surface: {
+    stream: { title: 'Поток', description: 'Шаги мета-оркестратора: кто что делает' },
+    hitl: { title: 'Нужно решение', description: 'Критичные правки ждут человека' },
+    run: { title: 'Запуск', description: 'Цель для мета-оркестратора' },
+    preview: { title: 'Живое превью', description: 'Сайт с подсветкой изменений' },
+    soon: 'Скоро здесь',
+  },
+  tabs: { steps: 'Шаги', events: 'События' },
+  stepsEmpty: 'Оркестратор не запущен',
+  eventsEmpty: 'Событий пока нет',
   openSheet: 'Открыть лист',
   status: {
     db: 'База данных',
@@ -304,6 +332,16 @@ const EN: DevModeMessages = {
   languageLabel: 'Language',
   streamLabel: 'Stream',
   decisions: 'Decisions',
+  surface: {
+    stream: { title: 'Stream', description: 'Meta-orchestrator steps: who does what' },
+    hitl: { title: 'Needs a decision', description: 'Critical edits wait for a human' },
+    run: { title: 'Launch', description: 'Goal for the meta-orchestrator' },
+    preview: { title: 'Live preview', description: 'The site with change highlights' },
+    soon: 'Coming here soon',
+  },
+  tabs: { steps: 'Steps', events: 'Events' },
+  stepsEmpty: 'The orchestrator is not running',
+  eventsEmpty: 'No events yet',
   openSheet: 'Open sheet',
   status: {
     db: 'Database',

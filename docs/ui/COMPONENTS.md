@@ -910,23 +910,25 @@ $15,000 (как на `/agent-os` и в Revenue Engine), чтобы лестни�
 
 ### 3.19 Developer Mode — `components/admin/dev-mode-*.tsx`
 
-**draft · client.** Две поверхности одного инструмента: свёрнутая капсула
-«Dynamic Island» в правом нижнем углу и полный нижний лист живого
-мета-оркестратора — поток событий, HITL-блок предложений и превью сайта в
-iframe.
+**draft · client.** Пять поверхностей одного инструмента: свёрнутая капсула
+«Dynamic Island» и **четыре отдельные модалки** — Поток, Решения, Запуск,
+Превью. Большой нижний лист удалён: он держал все блоки в одном скроллящемся
+столбце, из-за чего лог диктовал скролл всему окну. Состояние поверхности —
+одно: `surface: 'stream' | 'hitl' | 'run' | 'preview' | null`; одновременно
+открыта максимум одна.
 
-| Проп | Тип | По умолчанию |
+| Модалка | Файл | Что внутри |
 |---|---|---|
-| `open`, `onClose`, `onMinimize` | `boolean`, `() => void`, `() => void` | — |
-| `connection` | `'idle' \| 'connecting' \| 'live' \| 'polling' \| 'offline'` | — |
-| `status` | `DevStatusSnapshot \| null` | `null` |
-| `latest` | `DevLogEntry \| null` — последняя строка потока для вспышки | `null` |
-| `entries` | `DevLogEntry[]` | `[]` |
-| `proposals` | `DevProposal[]` | `[]` |
-| `pendingId` | `string \| null` | `null` |
-| `error` | `string` | `''` |
-| `focus` | `DevPreviewFocus \| null` | `null` |
-| `onClearLog`, `onSelectProposal`, `onDecide` | обработчики | — |
+| Поток | `dev-mode-stream-modal.tsx` | шаги плана (≤8, без скролла), вкладка «События», пауза, статусы БД/платных/пульса |
+| Решения | `dev-mode-hitl-modal.tsx` | заглушка этапа: карточки и дифф переедут сюда |
+| Запуск | `dev-mode-run-modal.tsx` | заглушка этапа: поле цели и план |
+| Превью | `dev-mode-preview-modal.tsx` | заглушка этапа: iframe |
+
+Оболочка всех четырёх — `dev-mode-surface.tsx` (Radix Dialog: заголовок,
+описание, `X`, фокус-трап, Esc, оверлей; на мобиле нижний лист до 92vh, от `sm` —
+центрированная карточка `520/640/960`). Капсула при открытой модалке остаётся
+под оверлеем и гаснет (`visible={surface === null}`), поэтому фокус и скринридер
+работают только с модалкой.
 
 Устройство: `dev-mode-provider.tsx` владеет состоянием и единственным
 `EventSource`; единственный флаг поверхности — `isMinimized` (по умолчанию
