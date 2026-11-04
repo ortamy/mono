@@ -635,7 +635,7 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
 | **Vibecode** | `lib/agents/llm.ts`, `lib/jev.ts` | `VIBECODE_API_KEY`, `VIBECODE_BASE_URL` (`https://vibecode.moe/v1`), `VIBECODE_MODEL` (`gpt-6-sol`), `VIBECODE_VISION_MODEL` (`gemini-3-flash-preview`) | без ключа провайдер выключен; лестница заканчивается ошибкой |
 | **TypeSafe Jev** | `lib/jev.ts` | `TYPESAFE_API_KEY`, `TYPESAFE_API_URL` (по умолчанию `https://vibecode.moe/v1/systemone`), модель `jev-latest`, timeout 4 с, порог 0.5 | **fail-open**: пропускаем в LLM |
 | **Supabase** | `lib/store/supabase.ts`, `lib/supabase-types.ts` | `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` (**service_role**, обходит RLS) | файловый стор (`data/*.json`), `storageMode` в админке |
-| **Telegram** | `lib/telegram.ts` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `sendMessage` + `parse_mode: HTML` + `escapeHtml` | заявка в `tmp-demo-leads/leads.jsonl`, 502 если и файл не записался |
+| **Telegram** | `lib/telegram.ts` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (+ `TELEGRAM_FOUNDER_CHAT_ID` — личный чат основателя для демо-заявок), `sendMessage` + `parse_mode: HTML` + `escapeHtml` | заявка в `tmp-demo-leads/leads.jsonl`, 502 если и файл не записался |
 | **Telegram webhook** | `POST /api/widget/messages` | `TELEGRAM_WEBHOOK_SECRET` + `X-Telegram-Bot-Api-Secret-Token` | **fail-closed** 503 |
 | **BlockBee** | `lib/payments/blockbee.ts`, `/api/payments/blockbee/*` | `BLOCKBEE_API_KEY`, `BLOCKBEE_ADDRESS_OUT`, `BLOCKBEE_TICKER` (`trc20_usdt`/`trc20_usdc`), `BLOCKBEE_CONFIRMATIONS`, `BLOCKBEE_IPN_SECRET`, `BLOCKBEE_PUBLIC_KEY` | 503 «приём криптоплатежей не настроен» |
 | **ICS-календарь клиники** | `lib/integrations/calendar.ts` | URL в `accounts.ics_url` («секретный адрес iCal» = пароль, OAuth нет) | `ok:false` → работаем по своей сетке + `console.warn` |
@@ -842,7 +842,7 @@ runWidgetAgent
 | 0 | `createBooking(...)` → `bookings` — **резерв слота до записи лида** (`booking_status='confirmed'`) + `exportBookingIcs` | только canvas-режимы (`booking/beauty/auto/winery`); у `hotel`/`restaurant`/`lead` время не резервируется | таблицы нет → `data/bookings.json`; слот занят → `{ok:false, code:'slot_taken'}`, лид не создаётся |
 | 1 | `saveLeadIdempotent(...)` → `landing_leads` (`account_id`, `source='widget'`, `status='new'`, `service`/`goal`, `visit_date`, `payload` с `reference`, `idempotency_key`, `dialog_id`, `booking_id`, `booking_status`) | все ветки; `lib/leads/server.ts` | файловый стор `data/leads.json`, если Supabase нет |
 | 1a | `landing_leads.insert(...)` напрямую (услуга+дата текстом в `product`) | только legacy-ветка (есть `context.supabase`) | `savedToDb=false`, идём в п.3 |
-| 2 | `sendTelegram(text, chatId)` — **основной канал уведомления** | всегда (чат клиента или `TELEGRAM_CHAT_ID`) | `console.warn`, идём в п.3 |
+| 2 | `sendTelegram(text, chatId)` — **основной канал уведомления** | всегда (чат клиента, у демо — личный чат основателя, иначе `TELEGRAM_CHAT_ID`) | `console.warn`, идём в п.3 |
 | 3 | `appendFileSync tmp-demo-leads/leads.jsonl` | если в БД не сохранилось | 502 «Не удалось отправить заявку» |
 | 4 | `deliverLeadWebhook` → `POST {name, phone, date, time, service}` | если у аккаунта задан `webhook_url` | таймаут 3 с, только лог |
 

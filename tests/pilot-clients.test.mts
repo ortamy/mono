@@ -71,6 +71,23 @@ check('main site allows localhost referer', isPilotOriginAllowed(mainSite!, null
 check('main site blocks foreign domain', isPilotOriginAllowed(mainSite!, 'https://evil.com', null) === false);
 check('main site blocks lookalike domain', isPilotOriginAllowed(mainSite!, 'https://mono-79im.onrender.com.evil.com', null) === false);
 
+// 6.2 Демо-заявки Dental House идут в личный чат основателя, а не в общий
+//     TELEGRAM_CHAT_ID: администратора у демо нет, на живом показе по заявке
+//     перезванивает сам основатель.
+check('demo leads have a founder chat', Boolean(demo?.telegram_chat_id), String(demo?.telegram_chat_id));
+check(
+  'demo founder chat is a numeric id',
+  /^-?\d{5,}$/.test(String(demo?.telegram_chat_id ?? '')),
+  String(demo?.telegram_chat_id),
+);
+check(
+  'other demos keep the shared chat',
+  PILOT_CLIENTS.filter((client) => client.demo && client.api_key !== 'sk_demo_dental').every(
+    (client) => !client.telegram_chat_id,
+  ),
+);
+check('main site keeps the shared chat', !mainSite?.telegram_chat_id, String(mainSite?.telegram_chat_id));
+
 // 7. Язык и быстрые кнопки: их отсутствие ломало «виджет под клиента» —
 //    грузинский пациент получал русский B2B-интерфейс.
 check('demo declares widget language', demo?.lang === 'ka', `lang=${demo?.lang}`);

@@ -5,6 +5,9 @@
 // что и запись на приём, и что формат уведомления не разъехался.
 process.env.TELEGRAM_BOT_TOKEN = 'test123:FAKE';
 process.env.TELEGRAM_CHAT_ID = '8490795583';
+// Личный чат основателя для демо-заявок. Подменяем, чтобы тест проверял
+// маршрутизацию, а не литерал из lib/pilot-clients.ts.
+process.env.TELEGRAM_FOUNDER_CHAT_ID = '8490000000';
 
 type TelegramBody = { chat_id: string; text: string; parse_mode: string };
 const captured: TelegramBody[] = [];
@@ -104,6 +107,31 @@ check('foreign origin -> 403', res.status === 403, `status=${res.status}`);
 // 5. Валидация не ослабла.
 res = await POST(req({ api_key: KEY, name: 'A', phone: '+995 555 66 77 88', goal: 'сайт' }, {}, '10.10.0.5'));
 check('short name -> 400', res.status === 400, `status=${res.status}`);
+
+// 6. Демо-ключ Dental House: заявка уходит в личный чат основателя, а не в
+//    общий TELEGRAM_CHAT_ID. Иначе на Render она могла бы попасть в групповой
+//    чат студии, где на живой показ никто не отреагирует.
+res = await POST(
+  req(
+    { api_key: 'sk_demo_dental', name: 'Гиорги', phone: '+995 555 99 88 77', service: 'чистка', date: '2026-11-05' },
+    {},
+    '10.10.0.6',
+  ),
+);
+json = await res.json();
+check('demo lead -> 200 ok', res.status === 200 && json.ok === true, `status=${res.status}`);
+check('demo lead is flagged demo', json.demo === true, String(json.demo));
+
+const demoMessage = captured[captured.length - 1];
+check('demo lead goes to founder chat', demoMessage.chat_id === '8490000000', demoMessage.chat_id);
+check('demo lead is marked demo', demoMessage.text.includes('(демо)'), demoMessage.text);
+check(
+  'demo lead keeps name, phone and booking date',
+  demoMessage.text.includes('Гиорги') &&
+    demoMessage.text.includes('+995 555 99 88 77') &&
+    demoMessage.text.includes('Дата: 2026-11-05'),
+  demoMessage.text,
+);
 
 console.log(`\npass=${pass} fail=${fail}`);
 if (fail > 0) process.exitCode = 1;

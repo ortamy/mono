@@ -70,6 +70,22 @@ export type PilotClient = {
 }
 
 /**
+ * Чат основателя для заявок демо-клиентов.
+ *
+ * У демо нет администратора, которому можно передать заявку: Dental House
+ * существует только как витрина /demo/dental-house. Поэтому уведомление (и
+ * просьба позвать человека) уходит в личный чат основателя — на живом показе
+ * по нему можно перезвонить, пока посетитель ещё на странице.
+ *
+ * Отдельный адрес, а не общий `TELEGRAM_CHAT_ID`: на Render он задан в дашборде
+ * и может быть групповым чатом студии, а заявка демо должна попадать именно
+ * основателю. `TELEGRAM_FOUNDER_CHAT_ID` переопределяет адрес для проверок и
+ * смены чата без правки кода; литерал — запасной, чтобы демо работало сразу
+ * после деплоя.
+ */
+const DEMO_FOUNDER_CHAT_ID = (process.env.TELEGRAM_FOUNDER_CHAT_ID || '').trim() || '8490795583'
+
+/**
  * Демо Dental House. База знаний — общий файл с демо-страницей
  * (/demo/dental-house), чтобы тексты на сайте и ответы бота не расходились.
  */
@@ -77,6 +93,7 @@ const DENTAL_HOUSE: PilotClient = {
   api_key: 'sk_demo_dental',
   name: demoClient.name,
   lang: 'ka',
+  telegram_chat_id: DEMO_FOUNDER_CHAT_ID,
   quickReplies: demoClient.quickReplies,
   welcomeMessage: demoClient.welcomeMessage,
   avatarUrl: demoClient.avatarUrl,

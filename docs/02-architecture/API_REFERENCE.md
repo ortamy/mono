@@ -317,6 +317,11 @@ Supabase → ключ, подписка, домен.
 `delivered: "file"` — Telegram не настроен, заявка в `tmp-demo-leads/leads.jsonl`.
 Клинике в таком виде отдавать нельзя.
 
+У демо-ключа `sk_demo_dental` уведомление уходит в личный чат основателя
+(`telegram_chat_id` в `lib/pilot-clients.ts`, переопределяется
+`TELEGRAM_FOUNDER_CHAT_ID`), а не в общий `TELEGRAM_CHAT_ID`: администратора у
+демо нет, а на живом показе по заявке перезванивает основатель.
+
 ## GET `/api/widget/messages/`
 
 Ответы живого менеджера для виджета (polling раз в 3 секунды).

@@ -190,6 +190,30 @@ try {
   check('canvas confirm: no LLM', callsTo('openrouter.ai').length === 0);
   check('canvas confirm: telegram sent', callsTo('api.telegram.org').length === 1, String(callsTo('api.telegram.org').length));
 
+  // Демо-заявка уходит в личный чат основателя (см. lib/pilot-clients.ts):
+  // администратора у демо нет, а на живом показе по заявке перезванивает он.
+  const demoTelegram = JSON.parse(callsTo('api.telegram.org')[0]?.body ?? '{}') as {
+    chat_id?: string;
+    text?: string;
+  };
+  check(
+    'canvas confirm: demo lead goes to founder chat',
+    demoTelegram.chat_id === getPilotClient('sk_demo_dental')?.telegram_chat_id,
+    String(demoTelegram.chat_id),
+  );
+  check(
+    'canvas confirm: telegram is marked demo',
+    /\(демо\)/.test(demoTelegram.text ?? ''),
+    String(demoTelegram.text),
+  );
+  check(
+    'canvas confirm: telegram keeps name, phone and time',
+    (demoTelegram.text ?? '').includes('Анна') &&
+      (demoTelegram.text ?? '').includes('+995 555 44 55 66') &&
+      (demoTelegram.text ?? '').includes(time),
+    String(demoTelegram.text),
+  );
+
   const duplicate = await chatAction(action, 'slots-canvas-1');
   check('canvas duplicate: 200', duplicate.status === 200, String(duplicate.status));
   check('canvas duplicate: same reference', duplicate.body?.reference === confirmed.body?.reference);
