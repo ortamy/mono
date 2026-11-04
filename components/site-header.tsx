@@ -170,7 +170,7 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
 
   return (
     <header
-      className="sticky top-0 z-40 border-b border-[var(--hdr-line)] bg-[var(--hdr-bg)] text-[var(--hdr-ink)]"
+      className="glass-chrome sticky top-0 z-40 border-b border-[var(--hdr-line)] text-[var(--hdr-ink)]"
       // Стабильный якорь для тестов и проверки деплоя: по нему видно, что
       // сервер отдал профиль/админа, а не только после гидратации.
       data-header-auth={user ? (user.isAdmin ? 'admin' : 'user') : 'guest'}

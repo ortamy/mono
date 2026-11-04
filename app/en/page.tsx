@@ -18,6 +18,7 @@ import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import FounderBlock from '@/components/marketing/founder-block';
 import ProductTiers from '@/components/home/product-tiers';
+import { GlassPanel, PrismAura } from '@/components/ui/glass';
 import Beam from '@/components/ui/motion/beam';
 import Reveal from '@/components/ui/motion/reveal';
 import SpotlightCard from '@/components/ui/motion/spotlight-card';
@@ -91,13 +92,9 @@ export default function EnHomePage() {
       <SiteHeader />
 
       <main id="main-content">
-        {/* HERO — позиционирование студии и две точки входа: заявка и кейсы */}
+        {/* HERO — студийное позиционирование. Стекло и дисперсия — тот же
+            материал, что на /: один стеклянный слой, без цветного текста. */}
         <section className="relative overflow-hidden border-b border-agentos-line">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-32 -top-40 h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle_at_center,rgba(10,10,10,0.07),transparent_65%)]"
-          />
-
           <div className="mx-auto grid max-w-[1100px] items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_380px] lg:py-24">
             <div>
               <Reveal>
@@ -149,29 +146,32 @@ export default function EnHomePage() {
               </Reveal>
             </div>
 
-            <Reveal delay={0.12} className="rounded-agentos border border-agentos-line bg-agentos-card">
-              <div className="flex items-center justify-between border-b border-agentos-line px-5 py-4">
-                <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-faint">
-                  {site.process.label}
-                </span>
-                <span className="rounded-control bg-agentos-ink px-2 py-1 text-[10px] font-medium text-white">
-                  {site.process.badge}
-                </span>
-              </div>
-              <ul className="divide-y divide-agentos-line">
-                {site.process.steps.map((step) => (
-                  <li key={step.num} className="flex items-baseline gap-4 px-5 py-4">
-                    <span className="text-[12px] font-medium tabular-nums text-agentos-faint">{step.num}</span>
-                    <span className="flex-1">
-                      <span className="block text-[14px] font-semibold text-agentos-ink">{step.title}</span>
-                      <span className="mt-0.5 block text-[13px] leading-snug text-agentos-muted">{step.desc}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="border-t border-agentos-line px-5 py-4 text-[11px] leading-snug text-agentos-faint">
-                {site.process.note}
-              </p>
+            <Reveal delay={0.12} className="relative isolate">
+              <PrismAura />
+              <GlassPanel className="overflow-hidden rounded-agentos">
+                <div className="flex items-center justify-between border-b border-agentos-line px-5 py-4">
+                  <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-faint">
+                    {site.process.label}
+                  </span>
+                  <span className="rounded-control bg-agentos-ink px-2 py-1 text-[10px] font-medium text-white">
+                    {site.process.badge}
+                  </span>
+                </div>
+                <ul className="divide-y divide-agentos-line">
+                  {site.process.steps.map((step) => (
+                    <li key={step.num} className="flex items-baseline gap-4 px-5 py-4">
+                      <span className="text-[12px] font-medium tabular-nums text-agentos-faint">{step.num}</span>
+                      <span className="flex-1">
+                        <span className="block text-[14px] font-semibold text-agentos-ink">{step.title}</span>
+                        <span className="mt-0.5 block text-[13px] leading-snug text-agentos-muted">{step.desc}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="border-t border-agentos-line px-5 py-4 text-[11px] leading-snug text-agentos-faint">
+                  {site.process.note}
+                </p>
+              </GlassPanel>
             </Reveal>
           </div>
         </section>

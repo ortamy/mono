@@ -488,3 +488,139 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
     display: none;
   }
 }
+
+/* ===== Стекло и дисперсия (docs/ui/GLASS.md) =====
+   Единственный «материал» бренда поверх монохромной бумаги. Не палитра и не
+   второй акцент: цвет существует только как свет — спектральная кромка,
+   отражение и гало за стеклом. Токены — --mono-glass-* / --mono-prism-*
+   (components/ui/tokens.css), HEX и rgba здесь не пишутся.
+
+   Бюджет: одно стеклянное поле на экран (в hero — панель «Как мы работаем»,
+   в хроме — шапка). Стекло не красит текст, кнопки и обычные карточки, не
+   растягивается на секции и не заменяет волосяную линию. */
+
+/* Морозное поле: полупрозрачная поверхность + blur того, что под ней.
+   Боковые кромки — свет, пойманный стеклом: 1 px циан слева и фиолет справа,
+   как на знаке. Это фон, а не рамка: концы растворяются, ширина ровно 1 px. */
+.glass-panel {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--mono-glass-bg);
+  background-image: var(--mono-prism-rim-left), var(--mono-prism-rim-right);
+  background-repeat: no-repeat;
+  background-position: left top, right top;
+  background-size: 1px 100%;
+  border: 1px solid var(--mono-glass-edge);
+  box-shadow: inset 0 1px 0 var(--mono-glass-line), var(--mono-glass-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+
+/* Диагональный блик: свет падает сверху-слева — единственное направление
+   света на странице. z-index:-1 при isolation держит блик под контентом, но
+   над фоном поля (та же схема, что у .spotlight-card). */
+.glass-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: linear-gradient(127deg, var(--mono-glass-sheen) 0%, transparent 38%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Спектральный шов по верхней кромке: тонкая дисперсия, а не заливка. */
+.glass-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  border-radius: inherit;
+  background-image: var(--mono-prism-line);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+/* Стеклянный хром шапки: контент проходит под ней и размывается. */
+.glass-chrome {
+  background-color: var(--hdr-glass-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+
+/* Гало за стеклом: холодный свет слева, фиолетовое отражение справа.
+   Держим его вплотную к панели: широкое облако читается как «градиентный фон»,
+   а не как свет, который преломляет стекло. Тонкая спектральная линия снизу —
+   отражение на бумаге, как у знака на референсе. */
+.prism-aura {
+  position: absolute;
+  inset: -9% -8% -11%;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(36% 38% at 24% 22%, var(--mono-prism-aura-cyan), transparent 72%),
+    radial-gradient(40% 44% at 76% 78%, var(--mono-prism-aura-violet), transparent 74%);
+  filter: blur(30px);
+}
+
+.prism-aura::after {
+  content: '';
+  position: absolute;
+  right: 16%;
+  bottom: 3%;
+  left: 16%;
+  height: 1px;
+  background-image: var(--mono-prism-line);
+  filter: blur(5px);
+  opacity: 0.62;
+}
+
+/* Нет backdrop-filter — нет и стекла: остаётся матовая поверхность, но не
+   «прозрачная дыра» с нечитаемым текстом. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-panel {
+    background-color: var(--mono-glass-solid);
+  }
+
+  .glass-chrome {
+    background-color: var(--hdr-bg);
+  }
+
+  .glass-panel::before {
+    display: none;
+  }
+}
+
+/* Пользователь просит меньше прозрачности — стекло становится матовым.
+   Гало под ним убираем: без blur оно превращается в цветное пятно. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-panel {
+    background-color: var(--mono-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass-chrome {
+    background-color: var(--hdr-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass-panel::before,
+  .prism-aura {
+    display: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass-panel {
+    background-color: var(--mono-glass-solid);
+    border-color: var(--mono-line-strong);
+  }
+
+  .prism-aura {
+    display: none;
+  }
+}
+

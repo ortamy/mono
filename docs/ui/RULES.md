@@ -80,6 +80,11 @@ Discovery Call →») и `components/agent-os/copy.ts` («Deploy your Agent OS �
 - legacy-переменные `--bg/--card/--line/--muted/--white` — только в уже
   существующем CSS.
 
+**Стекло и дисперсия** — отдельный материал, а не набор цветов. Разрешены только
+токены `--mono-glass-*` / `--mono-prism-*` и готовые классы `.glass-panel`,
+`.glass-chrome`, `.prism-aura` ([GLASS.md](GLASS.md)); в компонентах не
+собираются свои `backdrop-filter`, `linear-gradient` и «стеклянные» тени.
+
 **Запрещено:**
 
 - HEX, `rgb()`, `hsl()` в `className`, `style`, инлайн-стилях и шаблонных
@@ -93,8 +98,10 @@ Discovery Call →») и `components/agent-os/copy.ts` («Deploy your Agent OS �
 - `text-white` на заливке `bg-agentos-ink` в **новом** коде: в тёмной теме ink
   светлый. Нужен `text-agentos-inverseInk` или accent-токены;
 - токен заливки в `color:` (`color: var(--agentos-soft)`);
-- градиенты, цветные тени, glow и стекло в интерфейсе (градиент допустим только
-  внутри иллюстрации или мокапа).
+- градиенты, цветные тени и glow вне стеклянного слоя: в стекле — только кромка
+  и гало по [GLASS.md](GLASS.md), у обычных карточек и кнопок их нет;
+- стекло вручную: `backdrop-blur-*`, `bg-white/60`, свои `backdrop-filter` и
+  цветные `box-shadow` вместо `.glass-panel` / `.glass-chrome`.
 
 **Семантика.** `up`/`down` — только статус. Текст статуса — `upText`/`downText`,
 точка и иконка — `up`/`down`. `faint` — только декор, никогда не текст.
@@ -311,6 +318,8 @@ import { ArrowRight, Menu } from 'lucide-react';
 ## 8. Чек-лист перед PR
 
 - [ ] Подписи кнопок ≤ 2 слов, у каждой `whitespace-nowrap`; `npm run check:buttons` зелёный.
+- [ ] Стекло — только `.glass-panel`/`.glass-chrome`, одно поле на экран; проверено
+      без `backdrop-filter` и при `prefers-reduced-transparency` ([GLASS.md](GLASS.md)).
 - [ ] Нет новых HEX вне закрытого списка исключений.
 - [ ] Проверены светлая и тёмная темы, 375 px и 1280 px.
 - [ ] В сетках карточек действие прижато к нижнему краю (`mt-auto`), кнопки ряда на одной линии.
