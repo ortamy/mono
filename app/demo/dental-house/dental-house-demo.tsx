@@ -14,12 +14,18 @@
  * (lib/demo-language.ts): загрузчик виджета читает его и пересоздаёт widget.js
  * с новым data-lang, и чат говорит на языке страницы. Тексты для модели при
  * этом выбирает сервер по ?lang=.
+ *
+ * Переводимые заголовок hero и названия услуг обёрнуты в MorphText/MorphWords:
+ * при переключении языка текст перетекает, а не переключается скачком. Абзацы,
+ * вопросы/ответы и баннер намеренно не обёрнуты — torph держит свой корень в
+ * nowrap, и такой текст перестал бы переноситься по строкам.
  */
 
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Check, Clock, MapPin, Phone, ShieldCheck, Sparkles } from 'lucide-react'
 import demo from '@/content/demos/dental-house.json'
 import OpenConciergeButton from '@/components/demo/open-concierge-button'
+import MorphText from '@/components/ui/motion/morph-text'
 import { clearDemoLanguage, setDemoLanguage } from '@/lib/demo-language'
 import { COPY, DEFAULT_DEMO_LANG, DEMO_LANGS, LANGUAGE_NAMES, type DemoLang } from './copy'
 
@@ -31,6 +37,32 @@ const SLUG = 'dental-house'
  * переводимые, а иконки — нет, поэтому они лежат рядом с рендером, не в словаре.
  */
 const FEATURE_ICONS = [ShieldCheck, Clock, Sparkles] as const
+
+/**
+ * Морф по словам для переводимых фраз.
+ *
+ * torph держит свой корень в `white-space: nowrap` и подменяет пробелы на
+ * неразрывные, поэтому целую фразу («შიშისა და რიგების გარეშე») отдать одним
+ * `MorphText` нельзя: на 375 px она перестанет переноситься и даст горизонтальный
+ * скролл. Здесь каждое слово морфится отдельно, а пробелы остаются обычными
+ * текстовыми узлами — перенос строк сохраняется, а при смене языка слова
+ * перетекают на месте. Порядок слов в KA/EN/RU совпадает; если в словаре
+ * появится фраза с другим числом слов, лишнее слово просто появится без морфа.
+ */
+function MorphWords({ text }: { text: string }) {
+  const words = text.split(' ')
+
+  return (
+    <>
+      {words.map((word, index) => (
+        <Fragment key={index}>
+          <MorphText>{word}</MorphText>
+          {index < words.length - 1 ? ' ' : null}
+        </Fragment>
+      ))}
+    </>
+  )
+}
 
 type LanguageSwitcherProps = {
   lang: DemoLang
@@ -147,8 +179,10 @@ export default function DentalHouseDemo() {
             </span>
 
             <h1 className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-[-2px] text-slate-900 sm:text-[54px]">
-              {copy.hero.title}
-              <span className="block text-slate-500">{copy.hero.titleAccent}</span>
+              <MorphText>{copy.hero.title}</MorphText>
+              <span className="block text-slate-500">
+                <MorphWords text={copy.hero.titleAccent} />
+              </span>
             </h1>
 
             <p className="mt-5 max-w-[520px] text-[16px] leading-[1.6] text-slate-600">{copy.hero.lead}</p>
@@ -213,12 +247,18 @@ export default function DentalHouseDemo() {
             </div>
 
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {copy.services.items.map((service) => (
+              {/* Ключ — индекс, а не название: при смене языка название меняется,
+                  и по key={service.name} React пересоздал бы карточку вместе с
+                  MorphText — морф бы не запустился. Порядок услуг во всех трёх
+                  словарях одинаковый, поэтому индекс стабилен. */}
+              {copy.services.items.map((service, index) => (
                 <article
-                  key={service.name}
+                  key={index}
                   className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-shadow hover:shadow-[0_18px_40px_-28px_rgba(15,23,42,0.45)]"
                 >
-                  <h3 className="text-[17px] font-semibold tracking-[-0.3px] text-slate-900">{service.name}</h3>
+                  <h3 className="text-[17px] font-semibold tracking-[-0.3px] text-slate-900">
+                    <MorphWords text={service.name} />
+                  </h3>
                   <p className="mt-2 flex-1 text-[13px] leading-[1.6] text-slate-600">{service.description}</p>
                   <div className="mt-5 flex items-baseline justify-between border-t border-slate-100 pt-4">
                     <span className="text-[15px] font-semibold text-teal-700">{service.price}</span>
