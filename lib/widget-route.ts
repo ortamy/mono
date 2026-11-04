@@ -106,6 +106,16 @@ const DEMO_API_KEYS: Readonly<Record<string, string>> = {
   winery: 'sk_demo_winery',
 }
 
+/**
+ * Язык виджета у живых демо по умолчанию. У Dental House макет грузинский
+ * (так же как `lang: "ka"` у пилотного клиента и в content/demos/dental-house.json):
+ * посетитель должен попадать на чат на языке страницы, а не на русском.
+ * У остальных демо канонический язык — русский, поэтому их здесь нет.
+ */
+const DEMO_DEFAULT_LANGS: Readonly<Record<string, WidgetRouteLang>> = {
+  'dental-house': 'ka',
+}
+
 /** Совпадает ли путь с префиксом по границе сегмента: /admin, но не /administrator. */
 function underPrefix(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(`${prefix}/`)
@@ -147,7 +157,7 @@ export function resolveWidgetRoute(
   if (path.startsWith('/demo/')) {
     const slug = path.slice('/demo/'.length).split('/')[0] ?? ''
     const demoKey = DEMO_API_KEYS[slug]
-    if (demoKey) return { apiKey: demoKey, lang: 'ru' }
+    if (demoKey) return { apiKey: demoKey, lang: DEMO_DEFAULT_LANGS[slug] ?? 'ru' }
   }
 
   // /en и /en/*: отдельный клиент MONO_MAIN_EN и английская подпись кнопки.
