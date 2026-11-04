@@ -205,18 +205,28 @@ try {
       .includes('LEAD_DEVELOPER_SLUG'),
   );
   check(
-    'panel imports both brief modals',
-    panel.includes("from './agents/revenue-scout-brief-modal'") &&
-      panel.includes("from './agents/lead-developer-brief-modal'"),
+    'the prompt architect branch lives inside startRun',
+    panel
+      .slice(panel.indexOf('function startRun('), panel.indexOf('const visibleAgents'))
+      .includes('PROMPT_ARCHITECT_SLUG'),
   );
   check(
-    'panel renders both brief modals',
-    panel.includes('<RevenueScoutBriefModal') && panel.includes('<LeadDeveloperBriefModal'),
+    'panel imports every brief modal',
+    panel.includes("from './agents/revenue-scout-brief-modal'") &&
+      panel.includes("from './agents/lead-developer-brief-modal'") &&
+      panel.includes("from './agents/prompt-architect-brief-modal'"),
+  );
+  check(
+    'panel renders every brief modal',
+    panel.includes('<RevenueScoutBriefModal') &&
+      panel.includes('<LeadDeveloperBriefModal') &&
+      panel.includes('<PromptArchitectBriefModal'),
   );
   check(
     'each brief modal receives the agent of its own kind',
     panel.includes('brief?.kind === REVENUE_SCOUT_SLUG') &&
       panel.includes('brief?.kind === LEAD_DEVELOPER_SLUG') &&
+      panel.includes('brief?.kind === PROMPT_ARCHITECT_SLUG') &&
       panel.includes('agent={brief.agent}'),
   );
   check(
@@ -226,7 +236,8 @@ try {
   check(
     'the brief reaches the run handler unchanged',
     panel.includes('void handleRun(agent, scoutBrief)') &&
-      panel.includes('void handleRun(agent, developerBrief)'),
+      panel.includes('void handleRun(agent, developerBrief)') &&
+      panel.includes('void handleRun(agent, architectBrief)'),
   );
 
   /* ------------------------ иконки в карточках агентов ------------------- */
@@ -247,6 +258,7 @@ try {
     ['visual-prompt-smith', 'Image'],
     ['revenue-scout', 'Telescope'],
     ['lead-developer', 'FileCode2'],
+    ['prompt-architect', 'Wand2'],
     ['video-creator', 'Video'],
     ['email-hunter', 'Mail'],
     ['case-study-writer', 'FileText'],

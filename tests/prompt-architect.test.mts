@@ -235,6 +235,52 @@ try {
     noBriefParse.ok === true && noBriefParse.brief === null,
   );
 
+  /* ----------------------------- модалка брифа --------------------------- */
+
+  const MODAL = 'components/admin/agents/prompt-architect-brief-modal.tsx';
+  check('brief modal exists', existsSync(new URL(`../${MODAL}`, import.meta.url)));
+  const modal = existsSync(new URL(`../${MODAL}`, import.meta.url)) ? read(MODAL) : '';
+  check(
+    'modal imports only types from the shared agent types',
+    modal.includes("import type { AgentSummary, PromptArchitectBrief } from '@/lib/agents/types';"),
+  );
+  check(
+    'modal never pulls the server role module into the bundle',
+    !/from\s+'@\/lib\/agents\/prompts/.test(modal) && !/from\s+'node:/.test(modal),
+  );
+  check(
+    'modal caps both fields at the server limits',
+    modal.includes('maxLength={2000}') && modal.includes('maxLength={500}'),
+  );
+  check(
+    'modal refuses an idea shorter than the schema minimum',
+    modal.includes('trimmedIdea.length < 10') && modal.includes('copy.invalid'),
+  );
+  check(
+    'modal sends optional constraints only when filled',
+    modal.includes('...(constraints.trim() ? { constraints: constraints.trim() } : {})'),
+  );
+  check(
+    'modal takes its copy from the admin dictionary',
+    modal.includes('t.agents.promptArchitect'),
+  );
+  check(
+    'modal has no emoji',
+    !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(modal),
+  );
+
+  const adminI18n = read('lib/admin-i18n.ts');
+  check(
+    'admin dictionary declares the role copy in the interface and both locales',
+    (adminI18n.match(/promptArchitect: \{/g) ?? []).length === 3,
+    String((adminI18n.match(/promptArchitect: \{/g) ?? []).length),
+  );
+  check(
+    'both locales ship the same idea and constraints labels',
+    (adminI18n.match(/ideaLabel: /g) ?? []).length >= 3 &&
+      (adminI18n.match(/constraintsLabel: /g) ?? []).length >= 3,
+  );
+
   /* ------------------------------ оркестратор ----------------------------- */
 
   check(

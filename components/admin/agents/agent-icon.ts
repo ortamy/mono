@@ -23,6 +23,7 @@ import {
   UserCheck,
   Users,
   Video,
+  Wand2,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -52,6 +53,9 @@ const AGENT_ICONS: Record<string, LucideIcon> = {
   'visual-prompt-smith': Image,
   'revenue-scout': Telescope,
   'lead-developer': FileCode2,
+  // Двухфазный промпт для DSH (миграция 076): та же иконка, что на кнопке
+  // отправки в модалке брифа, — «собираю промпт», а не «пишу код».
+  'prompt-architect': Wand2,
   // Роли Phase 2 (миграция 075): иконки по смыслу роли.
   'video-creator': Video,
   'email-hunter': Mail,
