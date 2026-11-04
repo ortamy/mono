@@ -7,7 +7,7 @@ import { hasActiveSubscription, isAllowedOrigin } from '@/lib/widget-guard'
 import { getPilotClient, isPilotOriginAllowed } from '@/lib/pilot-clients'
 import { accountByApiKey } from '@/lib/accounts/server'
 import { isSelfServeKey } from '@/lib/accounts/types'
-import { escapeHtml, sendTelegram } from '@/lib/telegram'
+import { escapeHtml, sendClientTelegram, sendTelegram } from '@/lib/telegram'
 import { recordWidgetEvent } from '@/lib/widget-metrics'
 import { saveLead } from '@/lib/leads/server'
 
@@ -102,6 +102,41 @@ function leadDetails(data: { service?: string; goal?: string; date?: string }): 
 }
 
 /**
+ * Копия заявки владельцу студии.
+ *
+ * Клиент получает заявку от клиентского бота, но студия должна видеть поток:
+ * без копии в админском боте новый лид можно заметить только в базе. Копию
+ * отправляем первым сообщением, чтобы её падение не отменяло доставку клиенту;
+ * если чат клиента совпадает с TELEGRAM_CHAT_ID, копия не нужна.
+ */
+async function notifyAdminCopy(
+  clientName: string,
+  data: { name: string; phone: string; service?: string; goal?: string; date?: string },
+  clientChatId: string,
+): Promise<void> {
+  const adminChatId = (process.env.TELEGRAM_CHAT_ID || '').trim()
+  if (!adminChatId || adminChatId === clientChatId) return
+
+  const copy = await sendTelegram(
+    `<b>Копия заявки клиента</b>\n\n${leadMessage(clientName, data)}`,
+    adminChatId,
+  )
+  if (!copy.ok) {
+    console.warn('[widget/lead] admin copy failed:', copy.error)
+  }
+}
+
+/** Заявка клиенту: сначала копия студии, затем сообщение клиентским ботом. */
+async function deliverToClient(
+  clientName: string,
+  data: { name: string; phone: string; service?: string; goal?: string; date?: string },
+  chatId: string,
+) {
+  await notifyAdminCopy(clientName, data, chatId)
+  return sendClientTelegram(leadMessage(clientName, data), chatId)
+}
+
+/**
  * Сохранить заявку в админский стор. Telegram — уведомление, но не база:
  * без этой записи админка не видит лидов, а клиент не может доказать, что
  * заявка была. Ошибка сохранения не должна отменять уже доставленное
@@ -186,10 +221,19 @@ export async function POST(request: Request) {
       })
     }
 
-    const telegram = await sendTelegram(
-      leadMessage(pilot.name, data, { demo: pilot.demo === true }),
-      pilot.telegram_chat_id,
-    )
+    // Демо — админский бот в личный чат основателя: у витрины нет клиента.
+    // Боевой пилот с chat_id — клиентский бот клиенту + копия в админский.
+    // Пилот без chat_id (сайт самой студии) — админский бот, как раньше.
+    const pilotChatId = (pilot.telegram_chat_id || '').trim()
+    const telegram =
+      pilot.demo === true
+        ? await sendTelegram(
+            leadMessage(pilot.name, data, { demo: true }),
+            pilotChatId,
+          )
+        : pilotChatId
+          ? await deliverToClient(pilot.name, data, pilotChatId)
+          : await sendTelegram(leadMessage(pilot.name, data))
 
     let delivered: 'telegram' | 'file' = 'telegram'
 
@@ -286,7 +330,20 @@ export async function POST(request: Request) {
 
     const clinicName = account.clinicName || 'компании'
 
-    const telegram = await sendTelegram(leadMessage(clinicName, data))
+    // Заявка уходит в чат клиента клиентским ботом (миграция 077). Пусто —
+    // общий чат студии: это fallback для локальной разработки, а не боевой
+    // режим. Клиент, который заплатил за «заявки в Telegram», должен получать
+    // их сам, от бота кабинета, а не от админского бота студии.
+    const clientChatId = (account.telegramChatId || '').trim()
+    if (!clientChatId) {
+      console.warn(
+        '[widget/lead][account] telegram_chat_id пуст — заявка уйдёт в чат студии; заполните «Интеграции» в кабинете',
+        { clientId: account.id },
+      )
+    }
+    const telegram = clientChatId
+      ? await deliverToClient(clinicName, data, clientChatId)
+      : await sendTelegram(leadMessage(clinicName, data))
 
     if (!telegram.ok) {
       try {
@@ -368,6 +425,16 @@ export async function POST(request: Request) {
   // Услуга/цель и дата — в product: отдельных колонок в landing_leads нет.
   const details = leadDetails(data)
 
+  // Legacy-клиент из Supabase: если у него есть свой чат — клиентский бот,
+  // иначе админский, как раньше. Без chat_id не угадываем получателя.
+  const legacyChatId =
+    typeof (client as { telegram_chat_id?: unknown }).telegram_chat_id === 'string'
+      ? (client as { telegram_chat_id: string }).telegram_chat_id.trim()
+      : ''
+  const telegramPromise = legacyChatId
+    ? deliverToClient(client.name, data, legacyChatId)
+    : sendTelegram(leadMessage(client.name, data))
+
   const [insertResult, telegram] = await Promise.all([
     supabase
       .from('landing_leads')
@@ -383,7 +450,7 @@ export async function POST(request: Request) {
         status: 'new',
       })
       .then(({ error }) => ({ ok: !error, error: error?.message })),
-    sendTelegram(leadMessage(client.name, data)),
+    telegramPromise,
   ])
 
   if (!insertResult.ok) console.error('[widget/lead] landing_leads insert failed:', insertResult.error)
