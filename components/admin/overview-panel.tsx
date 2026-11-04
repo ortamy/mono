@@ -202,7 +202,7 @@ export function OverviewPanel({
       {error && (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2 rounded-agentos border border-agentos-down/30 bg-agentos-down/5 px-4 py-3 text-[12px] leading-[1.55] text-agentos-down"
+          className="mt-3 flex items-start gap-2 rounded-agentos border border-agentos-down/30 bg-agentos-down/5 px-3 py-2.5 text-[12px] leading-normal text-agentos-down"
         >
           <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
           {t.errors.map(error)}
@@ -212,7 +212,7 @@ export function OverviewPanel({
       {overview?.storageMode === 'file' && (
         <div
           role="status"
-          className="mt-4 flex items-start gap-2 rounded-agentos border border-agentos-line bg-agentos-soft/70 px-4 py-3 text-[11.5px] leading-[1.55] text-agentos-muted"
+          className="mt-3 flex items-start gap-2 rounded-agentos border border-agentos-line bg-agentos-soft/70 px-3 py-2.5 text-[11px] leading-normal text-agentos-muted"
         >
           <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>
@@ -223,32 +223,27 @@ export function OverviewPanel({
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2
-              id="admin-heading-overview"
-              className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink"
-            >
-              {t.overview.heading}
-            </h2>
-            <span className="inline-flex items-center rounded-full border border-agentos-line bg-agentos-card px-2 py-0.5 text-[10.5px] tabular-nums text-agentos-muted">
-              {attentionCount}
-            </span>
-          </div>
-          <p className="mt-1 text-[12.5px] leading-[1.6] text-agentos-muted">
-            {t.overview.subtitle}
-          </p>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h2
+            id="admin-heading-overview"
+            className="text-[15px] font-semibold tracking-tight text-agentos-ink"
+          >
+            {t.overview.heading}
+          </h2>
+          <span className="inline-flex items-center rounded-full border border-agentos-line bg-agentos-card px-1.5 py-0.5 text-[10px] tabular-nums text-agentos-muted">
+            {attentionCount}
+          </span>
           {overview && (
-            <p className="mt-1 text-[10.5px] text-agentos-faint">
+            <span className="truncate text-[10px] text-agentos-faint">
               {t.overview.updated(timeAgo(overview.generatedAt, t.time))}
-            </p>
+            </span>
           )}
         </div>
       </div>
 
       {loading && !overview ? (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2" aria-hidden="true">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2" aria-hidden="true">
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
@@ -259,13 +254,13 @@ export function OverviewPanel({
       ) : (
         <>
           {attentionCount === 0 && overview && (
-            <div className="mt-4 flex items-center gap-2 rounded-agentos border border-agentos-up/30 bg-agentos-up/5 px-4 py-3 text-[12px] text-agentos-upText">
-              <CheckCircle2 size={15} strokeWidth={1.8} aria-hidden="true" />
+            <div className="mt-3 flex items-center gap-2 rounded-agentos border border-agentos-up/30 bg-agentos-up/5 px-3 py-2 text-[11px] text-agentos-upText">
+              <CheckCircle2 size={14} strokeWidth={1.8} aria-hidden="true" />
               {t.overview.allCalm}
             </div>
           )}
 
-          <div id="admin-attention" className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div id="admin-attention" className="mt-3 grid gap-3 sm:grid-cols-2">
             <AttentionCard
               icon={UserPlus}
               title={t.overview.newRegistrations.title}
@@ -361,7 +356,7 @@ export function OverviewPanel({
             </AttentionCard>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-agentos border border-agentos-line bg-agentos-card px-4 py-3 text-[11.5px] text-agentos-muted">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-agentos border border-agentos-line bg-agentos-card px-3 py-2.5 text-[11px] text-agentos-muted">
             <span>{t.overview.plansLine(planNames)}</span>
             <button
               type="button"
@@ -376,7 +371,7 @@ export function OverviewPanel({
       )}
 
       {loading && overview && (
-        <p className="mt-4 inline-flex items-center gap-2 text-[11.5px] text-agentos-subtle">
+        <p className="mt-3 inline-flex items-center gap-2 text-[11px] text-agentos-subtle">
           <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
           {t.overview.updating}
         </p>

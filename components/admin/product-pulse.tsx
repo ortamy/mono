@@ -104,19 +104,19 @@ export function ProductPulse({
     return (
       <section aria-label={t.pulse.heading} aria-busy="true">
         <div className="h-6 w-44 animate-pulse rounded bg-agentos-soft" aria-hidden="true" />
-        <div className="mt-4 grid gap-3 lg:grid-cols-12" aria-hidden="true">
-          <div className="h-[300px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card lg:col-span-4" />
-          <div className="grid grid-cols-2 gap-3 lg:col-span-8">
+        <div className="mt-2.5 grid gap-3 lg:grid-cols-12" aria-hidden="true">
+          <div className="h-[286px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card lg:col-span-4" />
+          <div className="grid grid-cols-2 gap-3 lg:col-span-8 lg:grid-rows-2">
             {Array.from({ length: 4 }).map((_, index) => (
               <div
                 key={index}
-                className="h-[142px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card"
+                className="h-[132px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card"
               />
             ))}
           </div>
         </div>
         <div
-          className="mt-3 h-[240px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card"
+          className="mt-3 h-[168px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card"
           aria-hidden="true"
         />
       </section>
@@ -173,62 +173,51 @@ export function ProductPulse({
 
   return (
     <section aria-labelledby="admin-pulse-heading" aria-busy={refreshing || loading}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <HeartPulse
-              size={16}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className="text-agentos-muted"
-            />
-            <h2
-              id="admin-pulse-heading"
-              className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink"
-            >
-              {t.pulse.heading}
-            </h2>
-          </div>
-          <p className="mt-1 max-w-[680px] text-[12.5px] leading-[1.6] text-agentos-muted">
-            {t.pulse.subtitle}
-          </p>
-          <p className="mt-1 text-[10.5px] text-agentos-faint">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <HeartPulse
+            size={15}
+            strokeWidth={1.8}
+            aria-hidden="true"
+            className="shrink-0 text-agentos-muted"
+          />
+          <h2
+            id="admin-pulse-heading"
+            className="truncate text-[15px] font-semibold tracking-tight text-agentos-ink"
+          >
+            {t.pulse.heading}
+          </h2>
+          <span className="hidden truncate text-[10px] text-agentos-faint sm:inline">
             {t.pulse.updated(timeAgo(metrics.generatedAt, t.time))}
-          </p>
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={refreshing || loading}
-            className="inline-flex h-8 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
-          >
-            <RefreshCw
-              size={12}
-              strokeWidth={1.8}
-              aria-hidden="true"
-              className={refreshing ? 'animate-spin' : undefined}
-            />
-            {t.pulse.refresh}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={refreshing || loading}
+          aria-label={t.pulse.refresh}
+          title={t.pulse.refresh}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
+        >
+          <RefreshCw
+            size={13}
+            strokeWidth={1.8}
+            aria-hidden="true"
+            className={refreshing ? 'animate-spin' : undefined}
+          />
+        </button>
       </div>
 
-      <div className="mt-4 grid gap-3 lg:grid-cols-12">
-        <Card className="p-5 lg:col-span-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.12em] text-agentos-subtle">
-                {t.pulse.healthTitle}
-              </p>
-              <p className="mt-1 text-[13px] font-semibold text-agentos-ink">
-                {t.pulse.bands[health.band]}
-              </p>
-            </div>
+      <div className="mt-2.5 grid gap-3 lg:grid-cols-12">
+        <Card className="p-3.5 lg:col-span-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] uppercase tracking-[0.12em] text-agentos-subtle">
+              {t.pulse.healthTitle}
+            </p>
             <span
               className={cn(
-                'inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10.5px] font-medium',
+                'inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-medium',
                 bandClasses(health.band),
               )}
             >
@@ -236,9 +225,9 @@ export function ProductPulse({
             </span>
           </div>
 
-          <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+          <div className="mt-2.5 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
             <div
-              className="relative flex h-[112px] w-[112px] shrink-0 items-center justify-center"
+              className="relative flex h-[88px] w-[88px] shrink-0 items-center justify-center"
               role="meter"
               aria-valuemin={0}
               aria-valuemax={100}
@@ -266,20 +255,20 @@ export function ProductPulse({
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-[28px] font-semibold leading-none tabular-nums text-agentos-ink">
+                <span className="text-[24px] font-semibold leading-none tabular-nums text-agentos-ink">
                   {health.score}
                 </span>
-                <span className="mt-1 text-[9.5px] leading-none text-agentos-subtle">
+                <span className="mt-0.5 text-[9px] leading-none text-agentos-subtle">
                   {t.pulse.scoreSuffix}
                 </span>
               </div>
             </div>
 
-            <div className="min-w-0 flex-1 space-y-2.5">
+            <div className="min-w-0 flex-1 space-y-1.5">
               {health.components.map((component) => (
                 <div key={component.id}>
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[11.5px] font-medium text-agentos-ink">
+                    <span className="text-[11px] font-medium text-agentos-ink">
                       {t.pulse.components[component.id]}
                     </span>
                     <span className="text-[10px] tabular-nums text-agentos-subtle">
@@ -288,7 +277,7 @@ export function ProductPulse({
                     </span>
                   </div>
                   <ProgressBar value={component.score} max={100} tone={toneOf(component.score)} />
-                  <p className="mt-1 text-[10px] leading-[1.4] text-agentos-subtle">
+                  <p className="mt-0.5 text-[10px] leading-tight text-agentos-subtle">
                     {componentEvidence(component.id)}
                   </p>
                 </div>
@@ -296,7 +285,7 @@ export function ProductPulse({
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-1.5 text-[10px]">
+          <div className="mt-2.5 flex flex-wrap gap-1.5 text-[10px]">
             <span className="rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-agentos-muted">
               {t.pulse.metrics.expired(health.expiredAccounts)}
             </span>
@@ -305,11 +294,11 @@ export function ProductPulse({
             </span>
           </div>
 
-          <details className="mt-3 rounded-agentos border border-agentos-line bg-agentos-bg px-3 py-2.5">
+          <details className="mt-2.5 rounded-agentos border border-agentos-line bg-agentos-bg px-2.5 py-1.5">
             <summary className="cursor-pointer text-[11px] font-medium text-agentos-muted marker:text-agentos-faint">
               {t.pulse.howCalculated}
             </summary>
-            <div className="mt-2 space-y-1.5 text-[10.5px] leading-[1.5] text-agentos-subtle">
+            <div className="mt-2 space-y-1.5 text-[10px] leading-normal text-agentos-subtle">
               <p>{t.pulse.formula}</p>
               <ul className="space-y-0.5">
                 {health.components.map((component) => (
@@ -332,7 +321,7 @@ export function ProductPulse({
           {health.lowConfidence && (
             <p
               role="status"
-              className="mt-2 flex items-start gap-1.5 text-[10.5px] leading-[1.5] text-agentos-muted"
+              className="mt-2 flex items-start gap-1.5 text-[10px] leading-normal text-agentos-muted"
             >
               <CircleAlert
                 size={12}
@@ -347,7 +336,7 @@ export function ProductPulse({
           )}
         </Card>
 
-        <div className="grid grid-cols-2 gap-3 lg:col-span-8">
+        <div className="grid grid-cols-2 gap-3 lg:col-span-8 lg:grid-rows-2">
           <KpiCard
             label={t.kpi.mrr}
             value={formatMoney(metrics.kpi.mrr.current, metrics.kpi.mrr.currency, lang)}
@@ -398,26 +387,21 @@ export function ProductPulse({
         </div>
       </div>
 
-      <Card className="mt-3 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h3 className="text-[14px] font-semibold tracking-[-0.2px] text-agentos-ink">
-              {t.pulse.actions.heading}
-            </h3>
-            <p className="mt-1 text-[11.5px] leading-[1.5] text-agentos-muted">
-              {t.pulse.actions.subtitle}
-            </p>
-          </div>
+      <Card className="mt-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-[13px] font-semibold tracking-tight text-agentos-ink">
+            {t.pulse.actions.heading}
+          </h3>
           <span className="inline-flex shrink-0 items-center rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[10px] text-agentos-subtle">
             {t.pulse.actions.rulesNote}
           </span>
         </div>
 
-        <ol className="mt-4 grid gap-3 lg:grid-cols-3">
+        <ol className="mt-3 grid gap-2.5 lg:grid-cols-3">
           {actions.map((action, index) => (
             <li
               key={action.id}
-              className="flex flex-col rounded-agentos border border-agentos-line bg-agentos-bg p-4"
+              className="flex flex-col rounded-agentos border border-agentos-line bg-agentos-bg p-3"
             >
               <div className="flex items-start gap-2">
                 <span

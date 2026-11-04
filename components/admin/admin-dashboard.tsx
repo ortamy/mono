@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -35,7 +35,6 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { adminLogout, fetchAdminCro, fetchAdminMetrics, fetchAdminNotifications, fetchAdminOverview, fetchAdminWatchdog } from '@/lib/admin/client';
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import type { AdminNotificationsFeed } from '@/lib/admin/notifications';
@@ -46,7 +45,8 @@ import type { CroAlert } from '@/lib/cro/types';
 import type { EducationGroup } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
 // Настройки админки: личные переключатели, живут в localStorage.
-import { useAdminSettings } from '@/lib/admin/settings';
+import { updateAdminSettings, useAdminSettings } from '@/lib/admin/settings';
+import { AdminTopBar } from './admin-top-bar';
 import SettingsPanel from './settings-panel';
 import { AnalyticsPanel } from './analytics-panel';
 import { ActionQueue } from './action-queue';import BacklogPanel from './backlog-panel';
@@ -158,20 +158,45 @@ const TABS: TabDefinition[] = [
   { id: 'feature-log', icon: Rocket },
 ];
 
-/** Куда вернуть администратора после повторного входа. */
+const TAB_IDS = new Set<AdminTabId>(TABS.map((tab) => tab.id));
+
+/**
+ * Канонический адрес вкладки.
+ *
+ * Рабочие разделы открываются на /admin?tab=<id> и не пересоздают панель:
+ * это то же дерево, поэтому результаты парсера и фильтры не теряются. У
+ * «Настроек» свой экран: им не нужна общая панель, зато нужна ссылка.
+ */
+function tabPath(tab: AdminTabId): string {
+  if (tab === 'overview') return '/admin';
+  if (tab === 'settings') return '/admin/settings';
+  return `/admin?tab=${tab}`;
+}
+
+/** Вкладка из `?tab=`: неизвестное значение игнорируем, а не падаем на обзор. */
+function tabFromSearch(search: string): AdminTabId | null {
+  const value = new URLSearchParams(search).get('tab');
+  return value && TAB_IDS.has(value as AdminTabId) ? (value as AdminTabId) : null;
+}
+
+/** Куда вернуть администратора после повторного входа: путь и открытую вкладку. */
 function adminNextPath(path: string): string {
-  if (path.startsWith('/admin/analytics')) return '/admin/analytics';
-  if (path.startsWith('/admin/leads')) return '/admin/leads';
-  if (path.startsWith('/admin/payments')) return '/admin/payments';
-  if (path.startsWith('/admin/dialogs')) return '/admin/dialogs';
-  if (path.startsWith('/admin/tasks')) return '/admin/tasks';
-  if (path.startsWith('/admin/agents')) return '/admin/agents';
-  if (path.startsWith('/admin/promptbooks')) return '/admin/promptbooks';
-  if (path.startsWith('/admin/roadmap')) return '/admin/roadmap';
-  if (path.startsWith('/admin/blog')) return '/admin/blog';
-  if (path.startsWith('/admin/content')) return '/admin/content';
-  if (path.startsWith('/admin/education')) return '/admin/education';
-  return '/admin';
+  const search = typeof window !== 'undefined' ? window.location.search : '';
+  const withSearch = (base: string) => (base === '/admin' ? `${base}${search}` : base);
+
+  if (path.startsWith('/admin/settings')) return withSearch('/admin/settings');
+  if (path.startsWith('/admin/analytics')) return withSearch('/admin/analytics');
+  if (path.startsWith('/admin/leads')) return withSearch('/admin/leads');
+  if (path.startsWith('/admin/payments')) return withSearch('/admin/payments');
+  if (path.startsWith('/admin/dialogs')) return withSearch('/admin/dialogs');
+  if (path.startsWith('/admin/tasks')) return withSearch('/admin/tasks');
+  if (path.startsWith('/admin/agents')) return withSearch('/admin/agents');
+  if (path.startsWith('/admin/promptbooks')) return withSearch('/admin/promptbooks');
+  if (path.startsWith('/admin/roadmap')) return withSearch('/admin/roadmap');
+  if (path.startsWith('/admin/blog')) return withSearch('/admin/blog');
+  if (path.startsWith('/admin/content')) return withSearch('/admin/content');
+  if (path.startsWith('/admin/education')) return withSearch('/admin/education');
+  return withSearch('/admin');
 }
 
 export default function AdminDashboard({
@@ -187,9 +212,16 @@ export default function AdminDashboard({
   education?: EducationGroup[];
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { t } = useAdminI18n();
   const settings = useAdminSettings();
   const [activeTab, setActiveTab] = useState<AdminTabId>(initialTab ?? 'overview');
+  // Скрытые разделы не рендерятся в меню, но остаются в TABS: иначе сломались
+  // бы прямые ссылки, стрелки клавиатуры и порядок, закреплённый тестами.
+  const visibleTabs = useMemo(
+    () => TABS.filter((tab) => tab.id === 'overview' || !settings.hiddenTabs.includes(tab.id)),
+    [settings.hiddenTabs],
+  );
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -366,19 +398,55 @@ export default function AdminDashboard({
     return () => clearTimeout(timer);
   }, [loadCro, loadMetrics, loadNotifications, loadOverview, loadWatchdog]);
 
-  // Стартовая вкладка из настроек: применяется один раз и только если маршрут
-  // сам не задал вкладку (у /admin/<tab> приоритет у адреса).
+  // Вкладка на старте: адрес важнее настройки. /admin?tab=... и /admin/<tab>
+  // выигрывают у «Стартовой вкладки», иначе ссылку нельзя было бы отправить.
+  // setState уходит в следующий тик: синхронный вызов в теле эффекта запрещён
+  // правилом react-hooks/set-state-in-effect и вызывал бы лишний рендер.
   const startTabAppliedRef = useRef(false);
   useEffect(() => {
     if (startTabAppliedRef.current) return;
-    startTabAppliedRef.current = true;
+
+    const fromQuery = tabFromSearch(window.location.search);
+    if (fromQuery) {
+      startTabAppliedRef.current = true;
+      const timer = setTimeout(() => setActiveTab(fromQuery), 0);
+      return () => clearTimeout(timer);
+    }
+
     if (initialTab) return;
 
-    const candidate = settings.startTab as AdminTabId;
+    const candidate = (
+      settings.startTab === 'last' ? settings.lastTab : settings.startTab
+    ) as AdminTabId;
     if (candidate === 'settings') return;
-    if (!TABS.some((tab) => tab.id === candidate)) return;
-    setActiveTab(candidate);
-  }, [initialTab, settings.startTab]);
+    if (!TAB_IDS.has(candidate)) return;
+    if (settings.hiddenTabs.includes(candidate)) return;
+
+    startTabAppliedRef.current = true;
+    const timer = setTimeout(() => setActiveTab(candidate), 0);
+    return () => clearTimeout(timer);
+  }, [initialTab, settings.startTab, settings.lastTab, settings.hiddenTabs]);
+
+  // Назад/вперёд в браузере: App Router меняет путь, а вкладка — состояние.
+  // Синхронизируем её с адресом, иначе «назад» оставляет открытой ту панель,
+  // с которой ушли.
+  useEffect(() => {
+    function syncTabFromLocation() {
+      const fromQuery = tabFromSearch(window.location.search);
+      if (fromQuery) {
+        setActiveTab(fromQuery);
+        return;
+      }
+      if (window.location.pathname === '/admin/settings') {
+        setActiveTab('settings');
+        return;
+      }
+      if (window.location.pathname === '/admin') setActiveTab('overview');
+    }
+
+    window.addEventListener('popstate', syncTabFromLocation);
+    return () => window.removeEventListener('popstate', syncTabFromLocation);
+  }, []);
 
   function refreshAll() {
     void loadOverview('refresh');
@@ -389,50 +457,49 @@ export default function AdminDashboard({
   }
 
   function handleSelectTab(tab: AdminTabId) {
-    // «Стратегия» — отдельная страница: держим адрес /admin/roadmap, чтобы на
-    // неё можно было сослаться. Состояние выставляем до перехода: на самой
-    // странице повторный push не меняет URL, и без setActiveTab клик по
-    // вкладке после ухода на «Агентов» не вернул бы панель.
-    if (tab === 'roadmap') {
-      setActiveTab('roadmap');
-      if (activeTab !== 'roadmap') router.push('/admin/roadmap');
-      return;
-    }
-    // «Контент» — отдельная страница календаря: держим адрес /admin/content,
-    // чтобы на вкладку можно было сослаться.
-    if (tab === 'content') {
-      setActiveTab('content');
-      if (activeTab !== 'content') router.push('/admin/content');
-      return;
-    }
+    // Повторный клик по активной вкладке не должен пересоздавать панель.
+    if (tab === activeTab) return;
+
     // «Обучение» — единственная вкладка со своим контентом: на остальных
     // страницах уводим на /admin/education, чтобы не тащить 400 КБ markdown
     // в payload каждой страницы админки.
     if (tab === 'education' && !education?.length) {
-      router.push('/admin/education');
+      if (pathname !== '/admin/education') router.push('/admin/education');
       return;
     }
+
     setActiveTab(tab);
+
+    // lastTab — источник для startTab = 'last'. «Настройки» не рабочий раздел,
+    // поэтому запоминаем последнюю именно рабочую вкладку.
+    if (tab !== 'settings') updateAdminSettings({ lastTab: tab });
+
+    const target = tabPath(tab);
+    const current = `${pathname}${typeof window !== 'undefined' ? window.location.search : ''}`;
+    if (current !== target) router.push(target);
   }
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const currentIndex = TABS.findIndex((tab) => tab.id === activeTab);
-    let nextIndex = currentIndex;
+    if (visibleTabs.length === 0) return;
+
+    const currentIndex = visibleTabs.findIndex((tab) => tab.id === activeTab);
+    const startIndex = currentIndex === -1 ? 0 : currentIndex;
+    let nextIndex = startIndex;
 
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-      nextIndex = (currentIndex + 1) % TABS.length;
+      nextIndex = (startIndex + 1) % visibleTabs.length;
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-      nextIndex = (currentIndex - 1 + TABS.length) % TABS.length;
+      nextIndex = (startIndex - 1 + visibleTabs.length) % visibleTabs.length;
     } else if (event.key === 'Home') {
       nextIndex = 0;
     } else if (event.key === 'End') {
-      nextIndex = TABS.length - 1;
+      nextIndex = visibleTabs.length - 1;
     } else {
       return;
     }
 
     event.preventDefault();
-    const nextTab = TABS[nextIndex];
+    const nextTab = visibleTabs[nextIndex];
     handleSelectTab(nextTab.id);
     document.getElementById(`admin-tab-${nextTab.id}`)?.focus();
   }
@@ -451,6 +518,7 @@ export default function AdminDashboard({
       className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased lg:flex"
     >
       <DesktopSidebar
+        tabs={visibleTabs}
         activeTab={activeTab}
         onSelect={handleSelectTab}
         onKeyDown={handleTabKeyDown}
@@ -460,39 +528,28 @@ export default function AdminDashboard({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <MobileHeader
-          activeTab={activeTab}
-          onSelect={handleSelectTab}
-          onLogout={handleLogout}
-          loggingOut={loggingOut}
-          unreadCount={unreadCount}
-        />
+        {/*
+          Верхний хром — один липкий блок: компактная панель и (только на
+          мобильном) лента разделов. Так контент начинается сразу под ней, а не
+          после «страницы внутри страницы» из надзаголовка, H1 и описания.
+        */}
+        <div className="sticky top-0 z-30 bg-agentos-bg">
+          <AdminTopBar
+            title={activeTabCopy.title}
+            storageMode={overview?.storageMode ?? null}
+            loggingOut={loggingOut}
+            onOpenSettings={() => handleSelectTab('settings')}
+            onLogout={handleLogout}
+          />
+          <MobileHeader
+            tabs={visibleTabs}
+            activeTab={activeTab}
+            onSelect={handleSelectTab}
+            unreadCount={unreadCount}
+          />
+        </div>
 
-        <header className="border-b border-agentos-line">
-          <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-end justify-between gap-4 px-5 pb-6 pt-6 sm:px-8 sm:pt-7">
-            <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-subtle">
-                {t.shell.kicker}
-              </p>
-              <h1 className="mt-2 text-[26px] font-semibold leading-[1.1] tracking-[-1px] text-agentos-ink sm:text-[32px]">
-                {t.shell.title}
-              </h1>
-              <p className="mt-2 max-w-[600px] text-[14px] leading-[1.6] text-agentos-muted">
-                {activeTabCopy.description}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
-                <ShieldCheck size={12} strokeWidth={1.8} className="text-agentos-upText" aria-hidden="true" />
-                {t.shell.access}
-              </span>
-              <LanguageToggle label={t.common.languageLabel} />
-            </div>
-          </div>
-        </header>
-
-        <main id="main-content" className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-6 sm:px-8">
+        <main id="main-content" className="mx-auto w-full max-w-[1120px] flex-1 px-5 pb-6 pt-4 sm:px-6">
 
           <div
             id="admin-panel-overview"
@@ -511,7 +568,7 @@ export default function AdminDashboard({
               refreshing={refreshing || metricsLoading}
               error={loadError}
               onRefresh={refreshAll}
-              onNavigate={setActiveTab}
+              onNavigate={handleSelectTab}
             />
           </div>
 
@@ -811,6 +868,7 @@ export default function AdminDashboard({
           >
             <SettingsPanel
               tabs={TABS.map((tab) => ({ id: tab.id, label: t.shell.tabs[tab.id].label }))}
+              storageMode={overview?.storageMode ?? null}
             />
           </div>
         </main>
@@ -833,6 +891,7 @@ export default function AdminDashboard({
 }
 
 function DesktopSidebar({
+  tabs,
   activeTab,
   onSelect,
   onKeyDown,
@@ -840,6 +899,7 @@ function DesktopSidebar({
   loggingOut,
   unreadCount,
 }: {
+  tabs: TabDefinition[];
   activeTab: AdminTabId;
   onSelect: (tab: AdminTabId) => void;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
@@ -893,7 +953,7 @@ function DesktopSidebar({
           className="flex w-full flex-col gap-0.5"
           onKeyDown={onKeyDown}
         >
-          {TABS.map((tab) => {
+          {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = tab.id === activeTab;
 
@@ -995,93 +1055,62 @@ function DesktopSidebar({
   );
 }
 
+/**
+ * Мобильная лента разделов — только переключатель, без бренда и кнопок:
+ * они живут в общей верхней панели, чтобы не дублировать 56 px хрома.
+ */
 function MobileHeader({
+  tabs,
   activeTab,
   onSelect,
-  onLogout,
-  loggingOut,
   unreadCount,
 }: {
+  tabs: TabDefinition[];
   activeTab: AdminTabId;
   onSelect: (tab: AdminTabId) => void;
-  onLogout: () => void;
-  loggingOut: boolean;
   unreadCount: number;
 }) {
   const { t } = useAdminI18n();
 
   return (
-    <div className="sticky top-0 z-30 border-b border-agentos-line bg-agentos-bg/90 backdrop-blur lg:hidden">
-      <div className="flex h-14 items-center justify-between gap-2 px-4">
-        <Link
-          href="/admin"
-          className="text-[16px] font-semibold tracking-[-0.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
-        >
-          mono.<span className="text-agentos-muted"> / admin</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <LanguageToggle label={t.common.languageLabel} />
+    <nav
+      aria-label={t.shell.sectionsMobileAria}
+      className="flex gap-1 overflow-x-auto border-b border-agentos-line bg-agentos-bg px-3 py-1.5 lg:hidden"
+    >
+      {tabs.map((tab) => {
+        const Icon = tab.icon;
+        const isActive = tab.id === activeTab;
+
+        return (
           <button
+            key={tab.id}
             type="button"
-            onClick={() => onSelect('settings')}
-            aria-label={t.shell.tabs.settings.label}
-            title={t.shell.tabs.settings.title}
-            className="flex h-8 w-8 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+            aria-pressed={isActive}
+            onClick={() => onSelect(tab.id)}
+            className={cn(
+              'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[11px] font-medium transition-colors duration-200',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+              isActive
+                ? 'bg-agentos-ink text-white'
+                : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
+            )}
           >
-            <SettingsIcon size={15} strokeWidth={1.7} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={onLogout}
-            disabled={loggingOut}
-            aria-label={t.shell.logoutAria}
-            title={t.shell.logoutTitle}
-            className="flex h-8 w-8 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
-          >
-            {loggingOut ? (
-              <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-            ) : (
-              <LogOut size={15} strokeWidth={1.7} aria-hidden="true" />
+            <Icon size={13} strokeWidth={1.7} aria-hidden="true" />
+            {t.shell.tabs[tab.id].label}
+            {tab.id === 'notifications' && unreadCount > 0 && (
+              <span
+                title={t.notifications.unread(unreadCount)}
+                className={cn(
+                  'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-medium tabular-nums',
+                  isActive ? 'bg-white text-agentos-ink' : 'bg-agentos-ink text-white',
+                )}
+              >
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
             )}
           </button>
-        </div>
-      </div>
-      <nav aria-label={t.shell.sectionsMobileAria} className="flex gap-1 overflow-x-auto px-3 pb-2">
-        {TABS.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = tab.id === activeTab;
-
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              aria-pressed={isActive}
-              onClick={() => onSelect(tab.id)}
-              className={cn(
-                'inline-flex h-10 shrink-0 items-center gap-2 rounded-control px-3 text-[12px] font-medium transition-colors duration-200',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
-                isActive
-                  ? 'bg-agentos-ink text-white'
-                  : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
-              )}
-            >
-              <Icon size={14} strokeWidth={1.7} aria-hidden="true" />
-              {t.shell.tabs[tab.id].label}
-              {tab.id === 'notifications' && unreadCount > 0 && (
-                <span
-                  title={t.notifications.unread(unreadCount)}
-                  className={cn(
-                    'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-medium tabular-nums',
-                    isActive ? 'bg-white text-agentos-ink' : 'bg-agentos-ink text-white',
-                  )}
-                >
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
-    </div>
+        );
+      })}
+    </nav>
   );
 }

@@ -380,12 +380,19 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   релизов UI/AI/Sales). Инварианты порядка закреплены тестами (actions → promptbooks → roadmap,
   roadmap → backlog → blog).
   Отдельные `page.tsx` есть у `agents`, `analytics`, `blog`, `content`, `dialogs`, `education`,
-  `leads`, `payments`, `promptbooks`, `roadmap`, `tasks` — остальные вкладки живут внутри SPA.
+  `leads`, `payments`, `promptbooks`, `roadmap`, `settings`, `tasks` — остальные вкладки живут внутри SPA.
+- **Хром — одна строка, 44 px** (`components/admin/admin-top-bar.tsx`): статус хранилища точкой
+  (зелёная — Supabase, нейтральная — файловый fallback), тихий бейдж доступа, RU/EN и вход в
+  настройки; на мобильном под ним лента разделов. Надзаголовок, крупный H1 и описание вкладки
+  убраны из визуального слоя (название раздела остаётся в скрытом `<h1>`), поэтому «Пульс
+  продукта» и KPI-карточки попадают на первый экран 1440×900 без скролла.
 - **Настройки** (`lib/admin/settings.ts`, `components/admin/settings-panel.tsx`) — не вкладка `TABS`,
   а пункт подвала меню **над «Выйти»**: Developer Mode (мастер-выключатель островка и листа), живой
   MRR (обновление раз в минуту и при возврате на вкладку) и стартовая вкладка. Хранятся в
   `localStorage` (`mono.admin.settings.v1`) через модульный стор с `useSyncExternalStore`, поэтому
-  переключатель сразу гасит островок в layout; сервер и таблицы не задействованы.
+  переключатель сразу гасит островок в layout; сервер и таблицы не задействованы. Плотный список
+  Linear/VS Code; тот же экран доступен отдельным адресом `/admin/settings`
+  (`app/admin/(panel)/settings/page.tsx`, `initialTab="settings"`) для закладок и прямых ссылок.
 - **Сессия:** cookie `admin_token`, HMAC-SHA256 по `base64url(JSON{sub,iat,exp})`, TTL 12 ч, ключ =
   `${ADMIN_LOGIN}::${ADMIN_PASSWORD}::mono-admin-cookie-v1` → **смена пароля инвалидирует все сессии**,
   отозвать отдельный токен нельзя. Креды — plaintext в env, сравнение через `timingSafeEqual`.

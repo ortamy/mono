@@ -34,25 +34,33 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
 
     function redirectToLogin() {
       setState('redirecting');
-      // Возврат после входа: из /admin/analytics, /admin/leads, /admin/tasks,
-      // /admin/agents, /admin/roadmap, /admin/content и /admin/education — на тот
-      // же раздел, иначе на обзор.
-      const next = pathname?.startsWith('/admin/analytics')
-        ? '/admin/analytics'
-        : pathname?.startsWith('/admin/leads')
-          ? '/admin/leads'
-          : pathname?.startsWith('/admin/tasks')
-            ? '/admin/tasks'
-            : pathname?.startsWith('/admin/agents')
-              ? '/admin/agents'
-              : pathname?.startsWith('/admin/roadmap')
-                ? '/admin/roadmap'
-                : pathname?.startsWith('/admin/content')
-                  ? '/admin/content'
-                  : pathname?.startsWith('/admin/education')
-                    ? '/admin/education'
-                    : '/admin';
-      router.replace(`/admin/login?next=${encodeURIComponent(next)}`);
+      // Возврат после входа: из /admin/settings, /admin/analytics, /admin/leads,
+      // /admin/tasks, /admin/agents, /admin/roadmap, /admin/content и
+      // /admin/education — на тот же раздел, иначе на обзор.
+      const next = pathname?.startsWith('/admin/settings')
+        ? '/admin/settings'
+        : pathname?.startsWith('/admin/analytics')
+          ? '/admin/analytics'
+          : pathname?.startsWith('/admin/leads')
+            ? '/admin/leads'
+            : pathname?.startsWith('/admin/tasks')
+              ? '/admin/tasks'
+              : pathname?.startsWith('/admin/agents')
+                ? '/admin/agents'
+                : pathname?.startsWith('/admin/roadmap')
+                  ? '/admin/roadmap'
+                  : pathname?.startsWith('/admin/content')
+                    ? '/admin/content'
+                    : pathname?.startsWith('/admin/education')
+                      ? '/admin/education'
+                      : '/admin';
+      // Вкладка на /admin живёт в query: без неё повторный вход вернул бы на
+      // обзор, хотя ссылка вела на конкретный раздел.
+      const nextWithTab =
+        next === '/admin' && typeof window !== 'undefined'
+          ? `/admin${window.location.search}`
+          : next;
+      router.replace(`/admin/login?next=${encodeURIComponent(nextWithTab)}`);
     }
 
     adminSession()

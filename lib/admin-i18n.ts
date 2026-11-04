@@ -122,9 +122,8 @@ export interface AdminMessages {
     hoursAgo: (hours: number) => string;
     daysAgo: (days: number) => string;
   };
-  /** Каркас админки: вкладки, шапка, сайдбар, мобильная навигация, подвал. */
+  /** Каркас админки: вкладки, top bar, сайдбар, мобильная навигация, подвал. */
   shell: {
-    kicker: string;
     title: string;
     tabs: Record<AdminTabKey, AdminTabCopy>;
     storageSupabase: string;
@@ -568,7 +567,6 @@ export interface AdminMessages {
   /** Вкладка «Обзор»: сигналы и KPI. */
   overview: {
     heading: string;
-    subtitle: string;
     updated: (time: string) => string;
     fileNoticeBefore: string;
     fileNoticeCode: string;
@@ -634,7 +632,6 @@ export interface AdminMessages {
    */
   pulse: {
     heading: string;
-    subtitle: string;
     updated: (time: string) => string;
     refresh: string;
     healthTitle: string;
@@ -659,7 +656,6 @@ export interface AdminMessages {
     };
     actions: {
       heading: string;
-      subtitle: string;
       why: string;
       impact: string;
       success: string;
@@ -1674,7 +1670,6 @@ const ru: AdminMessages = {
     daysAgo: (days) => `${days} дн назад`,
   },
   shell: {
-    kicker: 'Внутренние инструменты · админка',
     title: 'Панель управления mono',
     tabs: {
       overview: {
@@ -1813,7 +1808,7 @@ const ru: AdminMessages = {
         label: 'Настройки',
         title: 'Настройки',
         description:
-          'Личные переключатели админки: Developer Mode, живой MRR и стартовая вкладка. Хранятся в браузере.',
+          'Личные настройки браузера: интерфейс, разделы, диагностика и сброс. Применяются сразу.',
       },
     },
     storageSupabase: 'Хранилище: Supabase',
@@ -2294,7 +2289,6 @@ const ru: AdminMessages = {
   },
   overview: {
     heading: 'Требует внимания',
-    subtitle: 'Сигналы за последние 24 часа и очередь, где нужен человек. Начните с верхних карточек.',
     updated: (time) => `Обновлено ${time}`,
     fileNoticeBefore:
       'Supabase-схема ещё не инициализирована: аккаунты, лиды, платежи и находки пишутся в локальный файл. Выполните ',
@@ -2381,8 +2375,6 @@ const ru: AdminMessages = {
   },
   pulse: {
     heading: 'Пульс продукта',
-    subtitle:
-      'Здоровье продукта и три действия на неделю. Считается детерминированно, без вызова модели.',
     updated: (time) => `Обновлено ${time}`,
     refresh: 'Обновить пульс',
     healthTitle: 'Здоровье продукта',
@@ -2411,7 +2403,7 @@ const ru: AdminMessages = {
     lowConfidence: 'Неполные данные: оценка приблизительная.',
     lowConfidenceWithWarnings: (count) => `Неполные данные: предупреждений в метриках — ${count}.`,
     metrics: {
-      billableClients: 'Платные с действующим сроком',
+      billableClients: 'Платные',
       activeConversion: 'Free → Paid (активные)',
       activeConversionHint: (percent) => `${percent} от всех аккаунтов`,
       activeConversionCount: (paid, total) => `${paid} из ${total} аккаунтов`,
@@ -2420,7 +2412,6 @@ const ru: AdminMessages = {
     },
     actions: {
       heading: 'Что делать на этой неделе',
-      subtitle: 'Три действия по правилам: сначала остановить потери, затем расти.',
       why: 'Почему',
       impact: 'Эффект',
       success: 'Метрика успеха',
@@ -3589,7 +3580,6 @@ const en: AdminMessages = {
     daysAgo: (days) => `${days} d ago`,
   },
   shell: {
-    kicker: 'Internal tools · admin',
     title: 'mono control panel',
     tabs: {
       overview: {
@@ -3728,7 +3718,7 @@ const en: AdminMessages = {
         label: 'Settings',
         title: 'Settings',
         description:
-          'Personal admin switches: Developer Mode, live MRR and the start tab. Stored in this browser.',
+          'Personal browser settings: interface, sections, diagnostics and reset. Applied immediately.',
       },
     },
     storageSupabase: 'Storage: Supabase',
@@ -4204,8 +4194,6 @@ const en: AdminMessages = {
   },
   overview: {
     heading: 'Needs attention',
-    subtitle:
-      'Signals from the last 24 hours and the queue where a human is needed. Start with the top cards.',
     updated: (time) => `Updated ${time}`,
     fileNoticeBefore:
       'The Supabase schema is not initialized yet: accounts, leads, payments and findings are written to a local file. Run ',
@@ -4283,8 +4271,6 @@ const en: AdminMessages = {
   },
   pulse: {
     heading: 'Product pulse',
-    subtitle:
-      'Product health and three actions for the week. Computed deterministically, with no model call.',
     updated: (time) => `Updated ${time}`,
     refresh: 'Refresh pulse',
     healthTitle: 'Product health',
@@ -4313,7 +4299,7 @@ const en: AdminMessages = {
     lowConfidence: 'Incomplete data: the score is approximate.',
     lowConfidenceWithWarnings: (count) => `Incomplete data: ${count} metric warnings.`,
     metrics: {
-      billableClients: 'Active paying clients',
+      billableClients: 'Paying',
       activeConversion: 'Free → Paid (active)',
       activeConversionHint: (percent) => `${percent} of all accounts`,
       activeConversionCount: (paid, total) => `${paid} of ${total} accounts`,
@@ -4322,7 +4308,6 @@ const en: AdminMessages = {
     },
     actions: {
       heading: 'What to do this week',
-      subtitle: 'Three rule-based actions: stop losses first, then grow.',
       why: 'Why',
       impact: 'Impact',
       success: 'Success metric',
