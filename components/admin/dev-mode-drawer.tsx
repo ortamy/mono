@@ -78,6 +78,8 @@ export interface DevModeDrawerProps {
   pendingId: string | null;
   error: string;
   focus: DevPreviewFocus | null;
+  /** Прокрутить лист к блоку после клика по иконке капсулы (поток/решения). */
+  focusSection: { section: 'stream' | 'hitl'; at: number } | null;
   onClearLog: () => void;
   onSelectProposal: (proposal: DevProposal) => void;
   onDecide: (proposal: DevProposal, decision: 'approve' | 'reject') => void;
@@ -126,6 +128,7 @@ export default function DevModeDrawer({
   pendingId,
   error,
   focus,
+  focusSection,
   onClearLog,
   onSelectProposal,
   onDecide,
@@ -171,6 +174,15 @@ export default function DevModeDrawer({
     if (!node) return;
     if (atBottomRef.current) node.scrollTop = node.scrollHeight;
   }, [entries.length]);
+
+  // Клик по иконке капсулы открывает лист и подводит к нужному блоку.
+  useEffect(() => {
+    if (!open || !focusSection) return;
+    const id = focusSection.section === 'stream' ? 'dev-mode-stream' : 'dev-mode-hitl';
+    const node = document.getElementById(id);
+    if (!node) return;
+    node.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }, [focusSection, open, reduceMotion]);
 
   function handleStreamScroll() {
     const node = listRef.current;
@@ -433,7 +445,7 @@ export default function DevModeDrawer({
                     />
 
                     {!lite && (
-                    <section className="flex min-h-[180px] flex-1 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-bg">
+                    <section id="dev-mode-stream" className="flex min-h-[180px] flex-1 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-bg">
                       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-agentos-line px-3 py-1.5">
                         <div className="min-w-0">
                           <h3 className="text-[12px] font-semibold tracking-[-0.2px] text-agentos-ink">
@@ -483,7 +495,7 @@ export default function DevModeDrawer({
                     </section>
                     )}
 
-                    <section className="shrink-0 overflow-hidden rounded-agentos border border-agentos-line bg-agentos-bg">
+                    <section id="dev-mode-hitl" className="shrink-0 overflow-hidden rounded-agentos border border-agentos-line bg-agentos-bg">
                       <header className="flex items-center justify-between gap-2 border-b border-agentos-line px-3 py-1.5">
                         <div className="min-w-0">
                           <h3 className="text-[12px] font-semibold tracking-[-0.2px] text-agentos-ink">

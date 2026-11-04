@@ -87,6 +87,9 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   const [deciding, setDeciding] = useState(false);
   const [runError, setRunError] = useState('');
   const [composerToken, setComposerToken] = useState(0);
+  // Куда прокрутить лист после клика по иконке капсулы: { section, at } вместо
+  // простого флага, чтобы повторный клик по той же иконке снова срабатывал.
+  const [sectionFocus, setSectionFocus] = useState<{ section: 'stream' | 'hitl'; at: number } | null>(null);
   // Узкий экран = lite-лист: без потока и превью, только запуск и HITL.
   // Определяется после монтирования, чтобы серверный рендер совпал с клиентским.
   const [isNarrow, setIsNarrow] = useState(false);
@@ -323,6 +326,12 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     setComposerToken((value) => value + 1);
   }, []);
 
+  /** Открыть лист и прокрутить к нужному блоку (поток или решения). */
+  const openSection = useCallback((section: 'stream' | 'hitl') => {
+    setSectionFocus({ section, at: Date.now() });
+    setIsMinimized(false);
+  }, []);
+
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const media = window.matchMedia('(max-width: 1023px)');
@@ -458,6 +467,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   // предложениями, пилюля остаётся представлением.
   const pending = pendingProposals(proposals);
   const pendingCount = pending.length;
+  const hasCriticalPending = pending.some((proposal) => proposal.severity === 'critical');
 
   // Мастер-выключатель: островок и лист не рендерятся, поток уже закрыт эффектом
   // выше. Все хуки отработаны — ранний return стоит после useEffect.
@@ -476,9 +486,11 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         system={system}
         migrationsPending={migrationsPending}
         pendingCount={pendingCount}
+        hasCritical={hasCriticalPending}
         paused={paused}
         onExpand={() => setIsMinimized(false)}
-        onTogglePause={togglePause}
+        onOpenStream={() => openSection('stream')}
+        onOpenDecisions={() => openSection('hitl')}
         onCompose={openComposer}
       />
 
@@ -491,6 +503,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         lite={isNarrow}
         system={system}
         migrationsPending={migrationsPending}
+        focusSection={sectionFocus}
         planning={planning}
         plan={plan}
         deciding={deciding}

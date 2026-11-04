@@ -72,6 +72,7 @@ check('провайдер внутри AdminGate', /<AdminGate>[\s\S]*DevModePro
 const COMPONENTS = [
   'components/admin/dev-mode-provider.tsx',
   'components/admin/dev-mode-pill.tsx',
+  'components/admin/dev-mode-appearance.tsx',
   'components/admin/dev-mode-drawer.tsx',
   'components/admin/dev-mode-preview.tsx',
   'components/admin/dev-mode-run.tsx',
@@ -100,6 +101,7 @@ check(
 
 const provider = read('components/admin/dev-mode-provider.tsx');
 const pill = read('components/admin/dev-mode-pill.tsx');
+const appearance = read('components/admin/dev-mode-appearance.tsx');
 const drawer = read('components/admin/dev-mode-drawer.tsx');
 
 check('пилюля по умолчанию: isMinimized = true', provider.includes('useState(true)') && provider.includes('isMinimized'));
@@ -120,8 +122,11 @@ check('кнопка «свернуть» в шапке листа', drawer.inclu
 check('переходы вынесены в общий модуль', drawer.includes('sheetTransition') && pill.includes('pillTransition'));
 
 check(
-  'пилюля: точка связи и пульс',
-  pill.includes('motion-safe:animate-pulse') && pill.includes('tabular-nums'),
+  'пилюля: точка связи внутри иконки потока и пульс',
+  pill.includes('Activity') &&
+    pill.includes('streamTone') &&
+    pill.includes('motion-safe:animate-pulse') &&
+    pill.includes('tabular-nums'),
 );
 check(
   'пилюля доступна как кнопка диалога',
@@ -144,7 +149,39 @@ check(
   !pill.includes('layoutId=') && !drawer.includes('layoutId=') && /^\s*layout$/m.test(pill),
 );
 check('капсула: layout без входной анимации', pill.includes('initial={false}'));
-check('капсула: иконка разворота Maximize2', pill.includes('Maximize2'));
+
+/* ---------------------- P0: капсула из шести целей ------------------------ */
+
+check(
+  'P0: Maximize2 и пауза убраны из капсулы',
+  !pill.includes('Maximize2') && !pill.includes('Pause') && !pill.includes('onTogglePause'),
+);
+check(
+  'P0: тап по телу капсулы раскрывает лист',
+  pill.includes('onExpand') && pill.includes('copy.openSheet'),
+);
+check(
+  'P0: поток и решения — отдельные иконки',
+  pill.includes('onOpenStream') &&
+    pill.includes('onOpenDecisions') &&
+    pill.includes('Activity') &&
+    pill.includes('ShieldCheck'),
+);
+check(
+  'P0: оформление вынесено в микро-панель Aa',
+  pill.includes('DevModeAppearance') &&
+    pill.includes('appearanceOpen') &&
+    appearance.includes('useTheme') &&
+    appearance.includes('useLanguage'),
+);
+check(
+  'P0: панель Aa закрывается по Esc и клику вне',
+  appearance.includes('Escape') && appearance.includes('pointerdown') && appearance.includes('aria-modal="false"'),
+);
+check(
+  'P0: решения открываются на своём блоке в листе',
+  provider.includes("openSection('hitl')") && drawer.includes('dev-mode-hitl'),
+);
 check(
   'лист: стабильный вход вместо проекции',
   drawer.includes('initial={{ opacity: 0 }}') && !/^\s*layout$/m.test(drawer),
@@ -162,12 +199,12 @@ check(
 /* --------------------- Тема, язык и системные статусы --------------------- */
 
 check(
-  'тема переключается из островка',
-  pill.includes('useTheme') && pill.includes('setTheme()') && pill.includes('themeDark') && pill.includes('themeLight'),
+  'тема переключается из панели Aa',
+  appearance.includes('useTheme') && appearance.includes("setTheme('light')") && appearance.includes("setTheme('dark')"),
 );
 check(
-  'язык переключается из островка',
-  pill.includes('useLanguage') && pill.includes("setLang(lang === 'ru' ? 'en' : 'ru')"),
+  'язык переключается из панели Aa',
+  appearance.includes('useLanguage') && appearance.includes('setLang(code)'),
 );
 check(
   'звёздочки Meta-Orchestrator вернулись в островок',
@@ -212,12 +249,16 @@ check(
     pill.includes('safe-area-inset-bottom'),
 );
 check(
-  'бейдж ожидающих решений',
-  pill.includes('pendingCount') && pill.includes('bg-agentos-islandInk') && read('components/admin/dev-mode-provider.tsx').includes('pendingProposals'),
+  'бейдж ожидающих решений на иконке решений',
+  pill.includes('pendingCount') && pill.includes('ShieldCheck') && pillowHasBadge(),
 );
+
+function pillowHasBadge(): boolean {
+  return pill.includes('hasCritical') && pill.includes('bg-agentos-down');
+}
 check(
-  'пауза прямо на островке',
-  pill.includes('onTogglePause') && pill.includes('copy.pause') && pill.includes('copy.resume'),
+  'пауза переехала в шапку листа (в капсуле её нет)',
+  drawer.includes('onTogglePause') && drawer.includes('copy.pause') && !pill.includes('copy.pause'),
 );
 check('пауза потока: состояние и тумблер', provider.includes('const [paused, setPaused]') && provider.includes('togglePause'));
 check(
@@ -360,6 +401,27 @@ check(
     !read('components/admin/partners-panel.tsx').includes('storageMode'),
 );
 
+/* ------------------- Компактный хром админки и /admin/settings ------------- */
+
+const topBar = read('components/admin/admin-top-bar.tsx');
+
+check(
+  'верхняя панель — один компактный ряд со скрытым h1',
+  topBar.includes('h-11') && topBar.includes('sr-only') && topBar.includes('LanguageToggle'),
+);
+check(
+  'статус хранилища в панели — точка, а не чип',
+  topBar.includes('storageSupabase') && topBar.includes('h-1.5') && topBar.includes('title='),
+);
+check(
+  'надзаголовок и описание вкладки убраны из шапки',
+  !dashboardSrc.includes('t.shell.kicker') && !dashboardSrc.includes('activeTabCopy.description'),
+);
+check(
+  'страница настроек доступна по отдельному адресу',
+  read('app/admin/(panel)/settings/page.tsx').includes('initialTab="settings"'),
+);
+
 /* ------------------- Фикс обрезанного контента и lite-мобилка -------------- */
 
 const preview = read('components/admin/dev-mode-preview.tsx');
@@ -465,6 +527,13 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['themeDark', ru.themeDark],
   ['themeLight', ru.themeLight],
   ['languageToggle', ru.languageToggle],
+  ['appearance', ru.appearance],
+  ['streamLabel', ru.streamLabel],
+  ['decisions', ru.decisions],
+  ['openSheet', ru.openSheet],
+  ['themeLightShort', ru.themeLightShort],
+  ['themeDarkShort', ru.themeDarkShort],
+  ['languageLabel', ru.languageLabel],
   ['height', ru.height],
   ['run.send', ru.run.send],
   ['run.compose', ru.run.compose],
@@ -486,6 +555,13 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['en.themeDark', en.themeDark],
   ['en.themeLight', en.themeLight],
   ['en.languageToggle', en.languageToggle],
+  ['en.appearance', en.appearance],
+  ['en.streamLabel', en.streamLabel],
+  ['en.decisions', en.decisions],
+  ['en.openSheet', en.openSheet],
+  ['en.themeLightShort', en.themeLightShort],
+  ['en.themeDarkShort', en.themeDarkShort],
+  ['en.languageLabel', en.languageLabel],
   ['en.height', en.height],
   ['en.run.send', en.run.send],
   ['en.run.compose', en.run.compose],

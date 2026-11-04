@@ -1,34 +1,32 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Bot, Database, DollarSign, Maximize2, Moon, Pause, Play, Sparkles, Sun } from 'lucide-react';
+import { Activity, Bot, Database, DollarSign, ShieldCheck, Sparkles } from 'lucide-react';
 
 import type { DevConnection, DevSystemStatus } from '@/lib/admin/dev-mode';
 import { cn } from '@/lib/utils';
-import { useLanguage } from '@/components/i18n/language-provider';
-import { useTheme } from '@/components/theme-toggle';
 import { pillTransition } from './dev-mode-motion';
+import DevModeAppearance from './dev-mode-appearance';
 import { useAdminI18n } from './i18n';
 
 /**
- * Свёрнутый Developer Mode — компактный HUD-островок.
+ * Свёрнутый Developer Mode — компактный пульт из шести целей.
  *
- * Без меняющегося текста: слева состояние (точка связи, агенты в работе, MRR,
- * счётчик решений), справа — быстрые действия: запуск промпта (Sparkles),
- * тема, язык, пауза потока и раскрытие. Всё иконками и числами, «живость» —
- * только микроанимации (пульс точки, подъём изменившегося числа, подскок
- * счётчика). Ширина статична, поэтому островок не дёргается на событиях потока.
+ * Раскладка (слева направо):
+ *   1. `Activity` + точка связи — поток шагов (флайаут, этап P1);
+ *   2. группа метрик `Bot` · `$` · `Database` — это и есть «тело» капсулы:
+ *      тап раскрывает лист, поэтому отдельная иконка разворота не нужна;
+ *   3. `ShieldCheck` + бейдж — решения HITL (красный бейдж при critical);
+ *   4. `Sparkles` — запуск Meta-Orchestrator (раскрывает лист и фокусирует цель);
+ *   5. `Aa` — микро-панель оформления: тема и язык.
  *
- * Тема и язык берутся из тех же хуков, что шапка сайта и админки
- * (`useTheme` → `data-theme`, `useLanguage` → LanguageProvider), поэтому
- * переключение здесь меняет и шторку, и весь интерфейс, и запоминается.
+ * Пауза потока переехала в шапку листа (и останется в шапке флайаута на P1):
+ * это действие относится к потоку, а не к капсуле. Тема и язык больше не
+ * занимают по кнопке — они в `Aa`.
  *
- * Почему несколько кнопок в одной оболочке: вложенные `<button>` невалидны.
- * Левая часть — раскрыть, дальше — отдельные иконочные кнопки с `aria-label`.
- *
- * `layout` остаётся только здесь (анимация появления счётчика). Общей
- * layout-проекции с листом нет: лист перерисовывается каждые ~1.2 с, и проекция
- * заставляла его дёргаться.
+ * Ширина: ≈200–220 px на 6 целей, поэтому на 320–375 px нет переполнения.
+ * Живость — только микроанимации чисел; ширина статична, капсула не дёргается.
  */
 
 const DOT_TONE: Record<DevConnection, string> = {
@@ -50,19 +48,17 @@ const ICON_BUTTON =
 export interface DevModePillProps {
   visible: boolean;
   connection: DevConnection;
-  /** Сколько агентов сейчас в работе (из снимка статуса). */
   agentsRunning: number;
-  /** MRR, платные клиенты, пульс и режим хранилища; `null` — метрик ещё нет. */
   system: DevSystemStatus | null;
-  /** Сколько миграций не применено; `null` — проверка недоступна. */
   migrationsPending: number | null;
-  /** Сколько предложений ждёт решения — счётчик на островке. */
   pendingCount: number;
-  /** Поток на паузе: точка гаснет, пульса нет, кнопка показывает Play. */
+  /** Среди ожидающих решений есть критичное — бейдж красный. */
+  hasCritical: boolean;
+  /** Поток на паузе: точка гаснет (сам тумблер — в шапке листа и флайаута). */
   paused: boolean;
   onExpand: () => void;
-  onTogglePause: () => void;
-  /** Открыть лист и поставить курсор в поле цели (Meta-Orchestrator). */
+  onOpenStream: () => void;
+  onOpenDecisions: () => void;
   onCompose: () => void;
 }
 
@@ -73,28 +69,23 @@ export default function DevModePill({
   system,
   migrationsPending,
   pendingCount,
+  hasCritical,
   paused,
   onExpand,
-  onTogglePause,
+  onOpenStream,
+  onOpenDecisions,
   onCompose,
 }: DevModePillProps) {
   const { t } = useAdminI18n();
   const copy = t.devMode;
   const reduceMotion = useReducedMotion();
-  const [theme, setTheme] = useTheme();
-  const { lang, setLang } = useLanguage();
 
-  const dotTone = paused ? 'bg-agentos-islandMuted' : DOT_TONE[connection];
-  const connectionLabel = paused ? copy.paused : copy.header.connection[connection];
-  const nextThemeLabel = theme === 'dark' ? copy.themeLight : copy.themeDark;
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const appearanceRef = useRef<HTMLButtonElement | null>(null);
 
-  /**
-   * Состояние базы данных одним взглядом:
-   *   synced   — Supabase, миграции применены (зелёная точка);
-   *   outdated — схема отстаёт от кода (красная: это ломает админские данные);
-   *   file     — файловый fallback (янтарная: данные не в базе);
-   *   unknown  — метрики или проверка недоступны.
-   */
+  const streamTone = paused ? 'bg-agentos-islandMuted' : DOT_TONE[connection];
+
+  /** Состояние схемы: зелёная — синхронизировано, красная — миграции, янтарная — файл/неизвестно. */
   const dbState: 'synced' | 'outdated' | 'file' | 'unknown' =
     system === null || migrationsPending === null
       ? 'unknown'
@@ -107,7 +98,7 @@ export default function DevModePill({
     dbState === 'synced'
       ? copy.status.synced
       : dbState === 'outdated'
-        ? copy.status.outdated
+        ? copy.status.migrationsPending(migrationsPending ?? 0)
         : dbState === 'file'
           ? copy.status.unsynced
           : copy.status.unknown;
@@ -124,148 +115,154 @@ export default function DevModePill({
     system === null ? null : copy.island.mrr(formatMoney(system.mrr)),
     `${copy.status.db}: ${dbLabel}`,
     pendingCount > 0 ? copy.pendingCount(pendingCount) : null,
-    connectionLabel,
-    copy.expand,
+    copy.openSheet,
   ]
     .filter(Boolean)
     .join('. ');
 
+  function closeAppearance() {
+    setAppearanceOpen(false);
+    appearanceRef.current?.focus();
+  }
+
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          key="dev-mode-island"
-          layout
-          initial={false}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.12 } }}
-          transition={pillTransition(reduceMotion)}
-          // Безопасная зона iPhone: home-indicator иначе перекрывает капсулу.
-          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
-          className="fixed inset-x-0 z-40 mx-auto flex h-9 w-fit items-center rounded-full border border-agentos-islandLine bg-agentos-island text-agentos-islandInk shadow-[0_10px_30px_rgba(10,10,10,0.28)]"
-        >
-          <button
-            type="button"
-            onClick={onExpand}
-            aria-expanded={false}
-            aria-haspopup="dialog"
-            aria-label={accessibleName}
-            className="flex h-full items-center gap-2 whitespace-nowrap rounded-l-full pl-3 pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+    <>
+      <AnimatePresence>
+        {visible && (
+          <motion.div
+            key="dev-mode-island"
+            layout
+            initial={false}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.12 } }}
+            transition={pillTransition(reduceMotion)}
+            // Безопасная зона iPhone: home-indicator иначе перекрывает капсулу.
+            style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
+            className="fixed inset-x-0 z-40 mx-auto flex h-9 w-fit items-center rounded-full border border-agentos-islandLine bg-agentos-island text-agentos-islandInk shadow-[0_10px_30px_rgba(10,10,10,0.28)]"
           >
-            <span
-              className={cn(
-                'h-1.5 w-1.5 shrink-0 rounded-full',
-                dotTone,
-                !paused && connection === 'live' && 'motion-safe:animate-pulse',
-              )}
-              aria-hidden="true"
-            />
+            {/* Поток шагов: точка связи живёт внутри иконки. */}
+            <button
+              type="button"
+              onClick={onOpenStream}
+              aria-label={copy.streamLabel}
+              aria-expanded={false}
+              aria-haspopup="dialog"
+              className={cn(ICON_BUTTON, 'rounded-l-full pl-3')}
+            >
+              <span className="relative inline-flex">
+                <Activity size={14} strokeWidth={1.8} aria-hidden="true" />
+                <span
+                  className={cn(
+                    'absolute -right-0.5 -bottom-0.5 h-1.5 w-1.5 rounded-full ring-2 ring-agentos-island',
+                    streamTone,
+                    !paused && connection === 'live' && 'motion-safe:animate-pulse',
+                  )}
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
 
-            {/* Агенты в работе: иконка + число, без подписи. */}
-            <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-agentos-islandInk">
-              <Bot size={13} strokeWidth={1.8} className="text-agentos-islandMuted" aria-hidden="true" />
-              <AnimatePresence initial={false} mode="popLayout">
-                <motion.span
-                  key={agentsRunning}
-                  initial={{ opacity: 0, y: reduceMotion ? 0 : -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
-                  transition={pillTransition(reduceMotion)}
-                >
-                  {agentsRunning}
-                </motion.span>
-              </AnimatePresence>
-            </span>
-
-            {/* MRR: главная цифра для основателя. */}
-            {system !== null && (
-              <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-agentos-islandInk">
-                <DollarSign size={13} strokeWidth={1.8} className="text-agentos-islandMuted" aria-hidden="true" />
+            {/*
+              «Тело» капсулы: метрики без отдельных обработчиков. Тап раскрывает
+              лист — поэтому отдельная иконка разворота больше не нужна.
+            */}
+            <button
+              type="button"
+              onClick={onExpand}
+              aria-label={accessibleName}
+              aria-haspopup="dialog"
+              className="flex h-full items-center gap-2 whitespace-nowrap px-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            >
+              <span className="inline-flex items-center gap-1 text-[11px] tabular-nums">
+                <Bot size={13} strokeWidth={1.8} className="text-agentos-islandMuted" aria-hidden="true" />
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.span
-                    key={system.mrr}
+                    key={agentsRunning}
                     initial={{ opacity: 0, y: reduceMotion ? 0 : -4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
                     transition={pillTransition(reduceMotion)}
                   >
-                    {formatMoney(system.mrr).slice(1)}
+                    {agentsRunning}
                   </motion.span>
                 </AnimatePresence>
               </span>
-            )}
 
-            {/* База данных: иконка + точка синхронизации (зелёная/красная). */}
-            <span className="inline-flex items-center gap-1" aria-hidden="true">
-              <Database size={13} strokeWidth={1.8} className="text-agentos-islandMuted" />
-              <span className={cn('h-1.5 w-1.5 rounded-full', dbDotTone)} />
-            </span>
+              {system !== null && (
+                <span className="inline-flex items-center gap-1 text-[11px] tabular-nums">
+                  <DollarSign size={13} strokeWidth={1.8} className="text-agentos-islandMuted" aria-hidden="true" />
+                  <AnimatePresence initial={false} mode="popLayout">
+                    <motion.span
+                      key={system.mrr}
+                      initial={{ opacity: 0, y: reduceMotion ? 0 : -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: reduceMotion ? 0 : 4 }}
+                      transition={pillTransition(reduceMotion)}
+                    >
+                      {formatMoney(system.mrr).slice(1)}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+              )}
 
-            {pendingCount > 0 && (
-              <motion.span
-                key={pendingCount}
-                initial={{ scale: reduceMotion ? 1 : 1.15 }}
-                animate={{ scale: 1 }}
-                transition={pillTransition(reduceMotion)}
-                className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-agentos-islandInk px-1 text-[10px] font-semibold leading-none tabular-nums text-agentos-island"
-                aria-hidden="true"
-              >
-                {pendingCount}
-              </motion.span>
-            )}
+              <span className="inline-flex items-center gap-1" aria-hidden="true">
+                <Database size={13} strokeWidth={1.8} className="text-agentos-islandMuted" />
+                <span className={cn('h-1.5 w-1.5 rounded-full', dbDotTone)} />
+              </span>
+            </button>
 
-            <Maximize2 size={13} strokeWidth={1.8} className="text-agentos-islandMuted" aria-hidden="true" />
-          </button>
+            {/* Решения HITL: счётчик — бейджем на иконке. */}
+            <button
+              type="button"
+              onClick={onOpenDecisions}
+              aria-label={copy.decisions}
+              aria-haspopup="dialog"
+              className={cn(ICON_BUTTON, 'border-l border-agentos-islandLine')}
+            >
+              <span className="relative inline-flex">
+                <ShieldCheck size={14} strokeWidth={1.8} aria-hidden="true" />
+                {pendingCount > 0 && (
+                  <span
+                    className={cn(
+                      'absolute -top-1.5 -right-2 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[9px] font-semibold leading-none tabular-nums',
+                      hasCritical ? 'bg-agentos-down text-agentos-island' : 'bg-agentos-islandInk text-agentos-island',
+                    )}
+                    aria-hidden="true"
+                  >
+                    {pendingCount > 9 ? '9+' : pendingCount}
+                  </span>
+                )}
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={onCompose}
-            aria-label={copy.run.compose}
-            title={copy.run.compose}
-            className={cn(ICON_BUTTON, 'border-l border-agentos-islandLine')}
-          >
-            <Sparkles size={13} strokeWidth={1.8} aria-hidden="true" />
-          </button>
+            {/* Запуск Meta-Orchestrator. */}
+            <button
+              type="button"
+              onClick={onCompose}
+              aria-label={copy.run.compose}
+              title={copy.run.compose}
+              className={ICON_BUTTON}
+            >
+              <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setTheme()}
-            aria-label={nextThemeLabel}
-            title={nextThemeLabel}
-            className={ICON_BUTTON}
-          >
-            {theme === 'dark' ? (
-              <Sun size={13} strokeWidth={1.8} aria-hidden="true" />
-            ) : (
-              <Moon size={13} strokeWidth={1.8} aria-hidden="true" />
-            )}
-          </button>
+            {/* Оформление: тема и язык в одной микро-панели. */}
+            <button
+              ref={appearanceRef}
+              type="button"
+              onClick={() => setAppearanceOpen((value) => !value)}
+              aria-label={copy.appearance}
+              aria-expanded={appearanceOpen}
+              title={copy.appearance}
+              className={cn(ICON_BUTTON, 'rounded-r-full pr-2.5 text-[11px] font-semibold')}
+            >
+              Aa
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-          <button
-            type="button"
-            onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')}
-            aria-label={copy.languageToggle}
-            title={copy.languageToggle}
-            className={cn(ICON_BUTTON, 'text-[10px] font-semibold uppercase')}
-          >
-            {lang}
-          </button>
-
-          <button
-            type="button"
-            onClick={onTogglePause}
-            aria-label={paused ? copy.resume : copy.pause}
-            title={paused ? copy.resume : copy.pause}
-            className={ICON_BUTTON}
-          >
-            {paused ? (
-              <Play size={13} strokeWidth={1.8} aria-hidden="true" />
-            ) : (
-              <Pause size={13} strokeWidth={1.8} aria-hidden="true" />
-            )}
-          </button>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      {visible && appearanceOpen && <DevModeAppearance onClose={closeAppearance} />}
+    </>
   );
 }

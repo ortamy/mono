@@ -32,6 +32,17 @@ export interface DevModeMessages {
   themeLight: string;
   /** Язык интерфейса: подпись действия. */
   languageToggle: string;
+  /** Иконка-кнопка «Aa»: тема и язык в одной микро-панели. */
+  appearance: string;
+  themeLabel: string;
+  themeLightShort: string;
+  themeDarkShort: string;
+  languageLabel: string;
+  /** Иконки капсулы: поток шагов и решения HITL. */
+  streamLabel: string;
+  decisions: string;
+  /** Тап по телу капсулы (метрики) раскрывает лист. */
+  openSheet: string;
   /** Короткие системные статусы: БД, платные клиенты, пульс продукта. */
   status: {
     db: string;
@@ -156,6 +167,14 @@ const RU: DevModeMessages = {
   themeDark: 'Тёмная тема',
   themeLight: 'Светлая тема',
   languageToggle: 'Сменить язык',
+  appearance: 'Оформление',
+  themeLabel: 'Тема',
+  themeLightShort: 'Светлая',
+  themeDarkShort: 'Тёмная',
+  languageLabel: 'Язык',
+  streamLabel: 'Поток',
+  decisions: 'Решения',
+  openSheet: 'Открыть лист',
   status: {
     db: 'База данных',
     dbSupabase: 'Supabase',
@@ -278,6 +297,14 @@ const EN: DevModeMessages = {
   themeDark: 'Dark theme',
   themeLight: 'Light theme',
   languageToggle: 'Switch language',
+  appearance: 'Appearance',
+  themeLabel: 'Theme',
+  themeLightShort: 'Light',
+  themeDarkShort: 'Dark',
+  languageLabel: 'Language',
+  streamLabel: 'Stream',
+  decisions: 'Decisions',
+  openSheet: 'Open sheet',
   status: {
     db: 'Database',
     dbSupabase: 'Supabase',
