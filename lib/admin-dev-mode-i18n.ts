@@ -31,6 +31,13 @@ export interface DevModeMessages {
   criticalAlert: string;
   /** Сколько предложений ждёт решения — для бейджа и aria-label. */
   pendingCount: (count: number) => string;
+  /**
+   * Подписи метрик свёрнутого островка. В самом UI текста нет — только иконки
+   * и числа; эти строки живут в aria-label и в подсказках.
+   */
+  island: {
+    mrr: (value: string) => string;
+  };
   /** Подсказка про горячую клавишу, не эмодзи. */
   shortcut: string;
   demoBadge: string;
@@ -127,6 +134,9 @@ const RU: DevModeMessages = {
   paused: 'Пауза',
   criticalAlert: 'Критичное предложение',
   pendingCount: (count) => `${count} ждут решения`,
+  island: {
+    mrr: (value) => `MRR: ${value}`,
+  },
   shortcut: 'Cmd+K',
   demoBadge: 'Демо',
   liveBadge: 'Live',
@@ -230,6 +240,9 @@ const EN: DevModeMessages = {
   paused: 'Paused',
   criticalAlert: 'Critical proposal',
   pendingCount: (count) => `${count} awaiting decision`,
+  island: {
+    mrr: (value) => `MRR: ${value}`,
+  },
   shortcut: 'Cmd+K',
   demoBadge: 'Demo',
   liveBadge: 'Live',

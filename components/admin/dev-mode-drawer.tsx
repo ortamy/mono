@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
-import { Check, ChevronDown, ChevronUp, Loader2, Pause, Play, ShieldCheck, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Loader2, Pause, Play, ShieldCheck, Sparkles, X } from 'lucide-react';
 import type {
   DevConnection,
   DevLogEntry,
@@ -55,6 +55,8 @@ export interface DevModeDrawerProps {
   deciding: boolean;
   runError: string;
   composerToken: number;
+  /** Поставить курсор в поле цели (кнопка «Промпт» в шапке). */
+  onCompose: () => void;
   onRunGoal: (goal: string) => void;
   onDecideRun: (decision: 'approve' | 'reject') => void;
   connection: DevConnection;
@@ -99,6 +101,7 @@ export default function DevModeDrawer({
   deciding,
   runError,
   composerToken,
+  onCompose,
   onRunGoal,
   onDecideRun,
   connection,
@@ -221,6 +224,15 @@ export default function DevModeDrawer({
                     <span className="rounded-control border border-agentos-line bg-agentos-soft px-1.5 py-px text-[10px] text-agentos-subtle">
                       {copy.shortcut}
                     </span>
+                    <button
+                      type="button"
+                      onClick={onCompose}
+                      aria-label={copy.run.compose}
+                      title={copy.run.compose}
+                      className="flex h-7 w-7 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                    >
+                      <Sparkles size={13} strokeWidth={1.8} aria-hidden="true" />
+                    </button>
                     <button
                       type="button"
                       onClick={onTogglePause}

@@ -18,6 +18,7 @@ import {
   approveAdminOrchestration,
   decideAdminDevModeProposal,
   fetchAdminDevModeProposals,
+  fetchAdminMetrics,
   orchestrateAdminAgents,
   rejectAdminOrchestration,
 } from '@/lib/admin/client';
@@ -80,6 +81,10 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   const [deciding, setDeciding] = useState(false);
   const [runError, setRunError] = useState('');
   const [composerToken, setComposerToken] = useState(0);
+  // MRR для свёрнутого островка. Один запрос на монтирование провайдера: это
+  // та же админская метрика, что видит обзор, но здесь она нужна без текста и
+  // без ожидания вкладки.
+  const [mrr, setMrr] = useState<number | null>(null);
 
   const tRef = useRef(t);
   useEffect(() => {
@@ -313,6 +318,12 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   // соединение — иначе после каждого сворачивания поток начинался бы заново.
   useEffect(() => {
     void refreshProposals();
+    // Метрика денег нужна островку сразу, поэтому грузим её тут же. Ошибку не
+    // показываем: островок просто не рисует сегмент MRR, если данных нет.
+    void (async () => {
+      const result = await fetchAdminMetrics();
+      if (result.ok) setMrr(result.metrics.kpi.mrr.current);
+    })();
   }, [refreshProposals]);
 
   // Пауза потока: закрываем сокет и опрос, ставим связь в «idle». Это не
@@ -365,7 +376,6 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   // предложениями, пилюля остаётся представлением.
   const pending = pendingProposals(proposals);
   const pendingCount = pending.length;
-  const criticalProposalId = pending.find((proposal) => proposal.severity === 'critical')?.id ?? null;
 
   return (
     <>
@@ -374,13 +384,12 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
       <DevModePill
         visible={isMinimized}
         connection={connection}
-        status={status}
-        latest={entries.length > 0 ? entries[entries.length - 1] : null}
-        paused={paused}
+        agentsRunning={status?.agentNames.length ?? 0}
+        mrr={mrr}
         pendingCount={pendingCount}
-        criticalProposalId={criticalProposalId}
+        paused={paused}
         onExpand={() => setIsMinimized(false)}
-        onCompose={openComposer}
+        onTogglePause={togglePause}
       />
 
       <DevModeDrawer
@@ -394,6 +403,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         deciding={deciding}
         runError={runError}
         composerToken={composerToken}
+        onCompose={openComposer}
         onRunGoal={runGoal}
         onDecideRun={decideRun}
         connection={connection}

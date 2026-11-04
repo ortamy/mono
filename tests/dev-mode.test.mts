@@ -118,8 +118,8 @@ check('кнопка «свернуть» в шапке листа', drawer.inclu
 check('переходы вынесены в общий модуль', drawer.includes('sheetTransition') && pill.includes('pillTransition'));
 
 check(
-  'пилюля: точка связи, шаг и пульс',
-  pill.includes('motion-safe:animate-pulse') && pill.includes('tabular-nums') && pill.includes('status.currentStep'),
+  'пилюля: точка связи и пульс',
+  pill.includes('motion-safe:animate-pulse') && pill.includes('tabular-nums'),
 );
 check(
   'пилюля доступна как кнопка диалога',
@@ -149,14 +149,26 @@ check(
 );
 
 check(
-  'вспышка: 2 секунды и очистка таймера',
-  pill.includes('DEV_MODE_FLASH_MS') && pill.includes('clearTimeout'),
+  'островок показывает агентов и MRR',
+  pill.includes('agentsRunning') &&
+    pill.includes('mrr') &&
+    pill.includes('formatMoney') &&
+    pill.includes('DollarSign') &&
+    pill.includes('Bot'),
 );
 check(
-  'вспышка: сниппет скрыт, объявление polite',
-  pill.includes('aria-hidden="true"') && pill.includes('role="status"') && pill.includes('aria-live="polite"'),
+  'в островке нет меняющегося текста',
+  !pill.includes('flash') && !pill.includes('latest') && !pill.includes('criticalProposalId'),
 );
-check('вспышка: выключена при reduced motion', pill.includes('reduceMotion') && pill.includes('max-w-[240px]'));
+check(
+  'числа анимируются, а не появляются скачком',
+  pill.includes('AnimatePresence') && pill.includes('key={agentsRunning}') && pill.includes('key={mrr}'),
+);
+check('уменьшенное движение учитывается', pill.includes('reduceMotion'));
+check(
+  'MRR грузится одним запросом на монтировании',
+  provider.includes('fetchAdminMetrics') && provider.includes('setMrr'),
+);
 
 const tokensCss = read('components/ui/tokens.css');
 check(
@@ -180,10 +192,8 @@ check(
   pill.includes('pendingCount') && pill.includes('bg-agentos-islandInk') && read('components/admin/dev-mode-provider.tsx').includes('pendingProposals'),
 );
 check(
-  'критичное предложение подсвечивается приоритетно',
-  pill.includes('criticalProposalId') &&
-    pill.includes('criticalAlert') &&
-    pill.includes('criticalUntilRef'),
+  'пауза прямо на островке',
+  pill.includes('onTogglePause') && pill.includes('copy.pause') && pill.includes('copy.resume'),
 );
 check('пауза потока: состояние и тумблер', provider.includes('const [paused, setPaused]') && provider.includes('togglePause'));
 check(
@@ -215,8 +225,8 @@ check(
 );
 check('платный вызов обозначен честно', runBlock.includes('copy.cost'));
 check(
-  'кнопка «Промпт» на капсуле',
-  pill.includes('onCompose') && pill.includes('copy.run.compose') && pill.includes('Sparkles'),
+  'кнопка «Промпт» осталась в шапке листа',
+  drawer.includes('onCompose') && drawer.includes('copy.run.compose') && drawer.includes('Sparkles'),
 );
 check(
   'фокус поля после «Промпт»',
