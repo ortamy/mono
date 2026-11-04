@@ -1,0 +1,218 @@
+/**
+ * Подписи Developer Mode (нижний лист админки).
+ *
+ * Почему отдельным модулем: `lib/admin-i18n.ts` уже больше 5000 строк, и
+ * добавлять туда ещё один связный экран — значит окончательно потерять причины
+ * решений среди строк словаря. Так же сделан `admin-i18n-ops.ts`: интерфейс и
+ * два полных словаря, а `adminMessages()` подключает их одним полем.
+ *
+ * Правила подписей кнопок те же, что во всём проекте (docs/ENGINEERING_RULES.md
+ * §5): максимум два слова. Поэтому `trigger`, `approve`, `reject`, `showDiff` и
+ * остальные кнопки — короткие в обоих языках.
+ */
+
+export interface DevModeMessages {
+  /** Кнопка-триггер на плавающей таблетке. */
+  trigger: string;
+  title: string;
+  subtitle: string;
+  close: string;
+  /** Подсказка про горячую клавишу, не эмодзи. */
+  shortcut: string;
+  demoBadge: string;
+  liveBadge: string;
+  header: {
+    statusLabel: string;
+    statusIdle: string;
+    step: (current: number, total: number) => string;
+    agents: (count: number) => string;
+    connection: {
+      idle: string;
+      connecting: string;
+      live: string;
+      polling: string;
+      offline: string;
+    };
+  };
+  stream: {
+    heading: string;
+    subtitle: string;
+    empty: string;
+    demoNote: string;
+    clear: string;
+  };
+  hitl: {
+    heading: string;
+    subtitle: string;
+    empty: string;
+    severity: {
+      low: string;
+      critical: string;
+    };
+    target: string;
+    rationale: string;
+    before: string;
+    after: string;
+    locate: string;
+    showDiff: string;
+    hideDiff: string;
+    approve: string;
+    reject: string;
+    pending: string;
+    approved: string;
+    rejected: string;
+    stale: string;
+  };
+  preview: {
+    heading: string;
+    subtitle: string;
+    pathLabel: string;
+    reload: string;
+    loading: string;
+    missing: string;
+    demoNote: string;
+  };
+  errors: {
+    stream: string;
+    decision: string;
+    load: string;
+    auth: string;
+  };
+}
+
+const RU: DevModeMessages = {
+  trigger: 'Dev Mode',
+  title: 'Режим разработчика',
+  subtitle: 'Живой мета-оркестратор: поток, HITL и превью сайта.',
+  close: 'Закрыть',
+  shortcut: 'Cmd+K',
+  demoBadge: 'Демо',
+  liveBadge: 'Live',
+  header: {
+    statusLabel: 'Статус',
+    statusIdle: 'Ожидание',
+    step: (current, total) => `Шаг ${current} из ${total}`,
+    agents: (count) => `Агентов в работе: ${count}`,
+    connection: {
+      idle: 'Не подключено',
+      connecting: 'Подключаемся',
+      live: 'В эфире',
+      polling: 'Опрос',
+      offline: 'Недоступно',
+    },
+  },
+  stream: {
+    heading: 'Поток',
+    subtitle: 'Что агенты делают прямо сейчас.',
+    empty: 'Пока тихо. Откройте лист, чтобы подключиться к потоку.',
+    demoNote: 'Демонстрационные события: реальная сессия оркестратора не запущена.',
+    clear: 'Очистить',
+  },
+  hitl: {
+    heading: 'Нужно решение',
+    subtitle: 'Критичные правки не применяются без человека.',
+    empty: 'Предложений на рассмотрении нет.',
+    severity: {
+      low: 'Обычная',
+      critical: 'Критичная',
+    },
+    target: 'Где',
+    rationale: 'Почему',
+    before: 'Было',
+    after: 'Станет',
+    locate: 'Показать',
+    showDiff: 'Показать дифф',
+    hideDiff: 'Скрыть дифф',
+    approve: 'Одобрить',
+    reject: 'Отклонить',
+    pending: 'Сохраняем…',
+    approved: 'Одобрено',
+    rejected: 'Отклонено',
+    stale: 'Предложение изменилось — обновите список.',
+  },
+  preview: {
+    heading: 'Живое превью',
+    subtitle: 'Правка видна только здесь: сам сайт не меняется.',
+    pathLabel: 'Страница',
+    reload: 'Обновить',
+    loading: 'Загружаем…',
+    missing: 'Элемент не найден на этой странице.',
+    demoNote: 'Превью, не продакшен.',
+  },
+  errors: {
+    stream: 'Поток прервался. Пробуем переподключиться.',
+    decision: 'Не удалось сохранить решение.',
+    load: 'Не удалось загрузить предложения.',
+    auth: 'Сессия админки истекла. Войдите снова.',
+  },
+};
+
+const EN: DevModeMessages = {
+  trigger: 'Dev Mode',
+  title: 'Developer Mode',
+  subtitle: 'Live meta-orchestrator: stream, HITL and a site preview.',
+  close: 'Close',
+  shortcut: 'Cmd+K',
+  demoBadge: 'Demo',
+  liveBadge: 'Live',
+  header: {
+    statusLabel: 'Status',
+    statusIdle: 'Idle',
+    step: (current, total) => `Step ${current} of ${total}`,
+    agents: (count) => `Agents running: ${count}`,
+    connection: {
+      idle: 'Not connected',
+      connecting: 'Connecting',
+      live: 'Live',
+      polling: 'Polling',
+      offline: 'Offline',
+    },
+  },
+  stream: {
+    heading: 'Stream',
+    subtitle: 'What the agents are doing right now.',
+    empty: 'Quiet so far. Open the sheet to attach to the stream.',
+    demoNote: 'Demo events: no live orchestrator session is running.',
+    clear: 'Clear',
+  },
+  hitl: {
+    heading: 'Needs a decision',
+    subtitle: 'Critical edits never apply without a human.',
+    empty: 'No proposals waiting for review.',
+    severity: {
+      low: 'Routine',
+      critical: 'Critical',
+    },
+    target: 'Where',
+    rationale: 'Why',
+    before: 'Before',
+    after: 'After',
+    locate: 'Locate',
+    showDiff: 'Show diff',
+    hideDiff: 'Hide diff',
+    approve: 'Approve',
+    reject: 'Reject',
+    pending: 'Saving…',
+    approved: 'Approved',
+    rejected: 'Rejected',
+    stale: 'The proposal changed — reload the list.',
+  },
+  preview: {
+    heading: 'Live preview',
+    subtitle: 'The edit is visible only here: the site itself does not change.',
+    pathLabel: 'Page',
+    reload: 'Reload',
+    loading: 'Loading…',
+    missing: 'Element not found on this page.',
+    demoNote: 'Preview, not production.',
+  },
+  errors: {
+    stream: 'The stream dropped. Reconnecting.',
+    decision: 'Could not save the decision.',
+    load: 'Could not load proposals.',
+    auth: 'The admin session expired. Sign in again.',
+  },
+};
+
+export const DEV_MODE_RU: DevModeMessages = RU;
+export const DEV_MODE_EN: DevModeMessages = EN;

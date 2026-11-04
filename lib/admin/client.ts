@@ -10,6 +10,8 @@ import type { PartnerProduct } from '@/lib/partners/products';
 import type { Agent, AgentBrief, AgentLesson, AgentRun, AgentSummary, CrawlerBrief, CreateTaskInput, OrchestratorRunResult, OrchestratorSessionStatus, OrchestratorStatusSnapshot, Task, TaskRun, UpdateTaskInput } from '@/lib/agents/types';
 // Только тип: lib/agents/action-types.ts — чистый модуль, но в бандл нужен лишь контракт.
 import type { ActionStatus, AgentDraft } from '@/lib/agents/action-types';
+// Только тип: контракт Developer Mode — чистые типы, без node:* и без стора.
+import type { DevProposal } from './dev-mode';
 // Только тип: lib/agents/audit.ts тянет node:fs/Supabase и в бандл попадать не должен.
 import type { AgentAuditEntry } from '@/lib/agents/audit';
 // Только тип: lib/agents/store.ts читает node:fs/Supabase — в бандл нельзя.
@@ -1758,4 +1760,50 @@ export async function updateAdminPromptbookAgents(
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, promptbook: result.data.promptbook };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Developer Mode                                                             */
+/* -------------------------------------------------------------------------- */
+
+export type AdminDevModeProposalsResult =
+  | { ok: true; proposals: DevProposal[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** Снимок предложений: нужен и при открытии листа, и в режиме опроса. */
+export async function fetchAdminDevModeProposals(): Promise<AdminDevModeProposalsResult> {
+  const result = await request<{ ok: true; proposals: DevProposal[] }>('/dev-mode/proposals', 'GET');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, proposals: result.data.proposals };
+}
+
+export type AdminDevModeDecisionResult =
+  | { ok: true; proposal: DevProposal }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Решение человека по предложению.
+ *
+ * `expectedVersion` уходит на сервер: он сравнивает версию с текущей и отвечает
+ * 409, если дифф успел измениться. Клиент по 409 перечитывает список, а не
+ * пытается применить устаревшую правку.
+ */
+export async function decideAdminDevModeProposal(
+  id: string,
+  decision: 'approve' | 'reject',
+  expectedVersion: number,
+): Promise<AdminDevModeDecisionResult> {
+  const result = await request<{ ok: true; proposal: DevProposal }>(
+    `/dev-mode/proposals/${encodeURIComponent(id)}/decision`,
+    'POST',
+    { decision, expectedVersion },
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, proposal: result.data.proposal };
 }

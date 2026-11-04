@@ -879,6 +879,38 @@ $15,000 (как на `/agent-os` и в Revenue Engine), чтобы лестни�
 - **Токены и иконки.** Только `agentos.*`, `cn()`, lucide (`FileUp`, `Pencil`,
   `Trash2`, `Play`…); светлая/тёмная тема наследуется.
 
+### 3.19 Developer Mode — `components/admin/dev-mode-*.tsx`
+
+**draft · client.** Нижний лист живого мета-оркестратора: холодный поток
+событий, HITL-блок предложений и превью сайта в iframe.
+
+| Проп | Тип | По умолчанию |
+|---|---|---|
+| `open`, `onClose` | `boolean`, `() => void` | — |
+| `connection` | `'idle' \| 'connecting' \| 'live' \| 'polling' \| 'offline'` | — |
+| `status` | `DevStatusSnapshot \| null` | `null` |
+| `entries` | `DevLogEntry[]` | `[]` |
+| `proposals` | `DevProposal[]` | `[]` |
+| `pendingId` | `string \| null` | `null` |
+| `error` | `string` | `''` |
+| `focus` | `DevPreviewFocus \| null` | `null` |
+| `onClearLog`, `onSelectProposal`, `onDecide` | обработчики | — |
+
+Устройство: `dev-mode-provider.tsx` владеет состоянием и единственным
+`EventSource`, `dev-mode-drawer.tsx` — представление (Radix Dialog для
+фокус-трапа + framer-motion, tween 220 мс), `dev-mode-preview.tsx` — iframe и
+оверлей. Провайдер монтируется в `app/admin/(panel)/layout.tsx` (внутри
+`AdminGate`), поэтому поток и журнал переживают переключение вкладок; ленивое
+подключение — при первом открытии листа.
+
+Правила: пружины и glassmorphism запрещены (`RULES.md` §2 и §6), только токены,
+`prefers-reduced-motion` обнуляет анимацию, подписи кнопок ≤ 2 слов, оверлей в
+iframe использует `var(--agentos-*)` и `textContent` (не `innerHTML`).
+
+```tsx
+<DevModeProvider>{children}</DevModeProvider>
+```
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

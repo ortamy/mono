@@ -21,6 +21,8 @@
  */
 
 import { ADMIN_OPS_EN, ADMIN_OPS_RU, type AdminOpsMessages } from './admin-i18n-ops';
+// Developer Mode живёт отдельным словарём: экран связный, а файл уже большой.
+import { DEV_MODE_EN, DEV_MODE_RU, type DevModeMessages } from './admin-dev-mode-i18n';
 import type { ActionStatus, ActionType, OutreachChannel } from './agents/action-types';
 // Только тип: lib/admin/notifications.ts читает стор и журнал — в бандл нельзя.
 import type { NotificationKind, NotificationSeverity } from './admin/notifications';
@@ -1557,6 +1559,8 @@ export interface AdminMessages {
    * Серверный payload не меняем — переводим по известным русским строкам,
    * неизвестную строку оставляем как есть.
    */
+  /** Developer Mode: нижний лист живого оркестратора (поток, HITL, превью). */
+  devMode: DevModeMessages;
   metricLabels: {
     funnel: (label: string) => string;
     warning: (text: string) => string;
@@ -1595,6 +1599,7 @@ const WARNINGS_EN: Record<string, string> = {
 
 const ru: AdminMessages = {
   ops: ADMIN_OPS_RU,
+  devMode: DEV_MODE_RU,
   common: {
     refresh: 'Обновить',
     retry: 'Повторить',
@@ -3464,6 +3469,7 @@ const ru: AdminMessages = {
 
 const en: AdminMessages = {
   ops: ADMIN_OPS_EN,
+  devMode: DEV_MODE_EN,
   common: {
     refresh: 'Refresh',
     retry: 'Retry',

@@ -1,0 +1,136 @@
+/**
+ * Developer Mode: общий контракт клиента и сервера.
+ *
+ * Здесь только типы, константы и чистые функции — модуль попадает и в браузер,
+ * и в роуты, поэтому `node:*`, `next/server` и стор агентов импортировать
+ * нельзя. Zod-схемы живут рядом с обработчиками (`dev-mode-store.ts`), чтобы
+ * валидация оставалась на сервере, а клиент не тянул лишний слой.
+ *
+ * Почему «предложение», а не «действие»: агенты mono. не меняют сайт — они
+ * пишут отчёт (`runAgentReport`), а `action_queue` знает только три вида
+ * действий (Telegram, письмо, база знаний). Developer Mode показывает то, что
+ * агент *предлагает* изменить, и применяет правку только внутри превью. Это
+ * сохраняет инвариант «модель предлагает — человек решает — код исполняет».
+ */
+
+/** Источник события: живая сессия оркестратора или демонстрационный сценарий. */
+export type DevStreamSource = 'real' | 'demo';
+
+export type DevProposalKind = 'text' | 'style';
+
+/** `critical` — стиль, токены или несколько узлов: без человека не применяется. */
+export type DevProposalSeverity = 'low' | 'critical';
+
+export type DevProposalStatus = 'proposed' | 'approved' | 'rejected';
+
+/** Предложение правки. `before`/`after` всегда приходят с сервера. */
+export interface DevProposal {
+  id: string;
+  /** Растёт при каждом решении: защита от применения устаревшего диффа. */
+  version: number;
+  source: DevStreamSource;
+  agentName: string;
+  targetPath: string;
+  selector: string;
+  kind: DevProposalKind;
+  severity: DevProposalSeverity;
+  before: string;
+  after: string;
+  rationale: string;
+  status: DevProposalStatus;
+  createdAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+}
+
+export type DevSessionStatus =
+  | 'idle'
+  | 'planning'
+  | 'awaiting_approval'
+  | 'approved'
+  | 'executing'
+  | 'completed'
+  | 'rejected'
+  | 'failed';
+
+/** Снимок состояния мета-оркестратора для шапки листа. */
+export interface DevStatusSnapshot {
+  source: DevStreamSource;
+  status: DevSessionStatus;
+  currentStep: number;
+  totalSteps: number;
+  agentNames: string[];
+  sessionId: string | null;
+  updatedAt: string;
+}
+
+export type DevLogKind = 'step' | 'info' | 'proposal' | 'decision';
+
+/** Одна строка потока: кто, что и когда. */
+export interface DevLogEntry {
+  id: string;
+  at: string;
+  agent: string;
+  text: string;
+  kind: DevLogKind;
+  source: DevStreamSource;
+}
+
+/** Сколько строк держим в памяти: поток бесконечный, DOM — нет. */
+export const DEV_MODE_MAX_LOG = 200;
+
+/**
+ * Состояние соединения. `polling` — EventSource не поднялся, лист живёт на
+ * опросе; `offline` — недоступно и то и другое (например, статический экспорт).
+ */
+export type DevConnection = 'idle' | 'connecting' | 'live' | 'polling' | 'offline';
+
+/** Что показать в превью: предложение, которое человек выбрал или одобрил. */
+export interface DevPreviewFocus {
+  id: string;
+  selector: string;
+  after: string;
+  path: string;
+}
+
+export const DEV_MODE_STREAM_PATH = '/api/admin/dev-mode/stream';
+
+/** Страницы, которые можно открыть в превью. Список закрытый: произвольный URL нельзя. */
+export const DEV_MODE_PREVIEW_PATHS = ['/', '/agents', '/pricing', '/concierge'] as const;
+
+export type DevModePreviewPath = (typeof DEV_MODE_PREVIEW_PATHS)[number];
+
+/**
+ * Безопасный путь для iframe.
+ *
+ * Правило то же, что у `next` в `proxy.ts`: только внутренний путь от корня.
+ * Протокол, `//` (protocol-relative) и `\` (некоторые браузеры считают его `/`)
+ * отбиваются — иначе превью превращается в открытый редирект.
+ */
+export function safeDevPath(raw: string | null | undefined): string {
+  if (!raw) return '/';
+  const value = raw.trim();
+  if (!value.startsWith('/')) return '/';
+  if (value.startsWith('//') || value.includes('\\') || value.includes(':') || value.includes('#')) {
+    return '/';
+  }
+  return value;
+}
+
+/** Путь из закрытого списка превью; всё остальное — главная. */
+export function devPreviewPath(raw: string | null | undefined): DevModePreviewPath {
+  const path = safeDevPath(raw);
+  return (DEV_MODE_PREVIEW_PATHS as readonly string[]).includes(path)
+    ? (path as DevModePreviewPath)
+    : '/';
+}
+
+/** Критичное предложение требует явного решения человека. */
+export function isCriticalProposal(proposal: Pick<DevProposal, 'severity'>): boolean {
+  return proposal.severity === 'critical';
+}
+
+/** Открытые предложения — только они попадают в HITL-блок. */
+export function pendingProposals(proposals: DevProposal[]): DevProposal[] {
+  return proposals.filter((proposal) => proposal.status === 'proposed');
+}

@@ -1,0 +1,180 @@
+// Developer Mode: контракт листа и его серверной части.
+//
+// Проверяем по исходникам, а не по памяти: лист легко «потерять» при рефакторинге
+// админки (он живёт в layout, а не в панели), а HITL-роут — единственное место,
+// где правка становится решением. Те же инварианты, что у остальных экранов:
+// сессия проверяется в каждом /api/admin/*, палитра — только токены, RU и EN
+// выходят вместе, подписи кнопок не длиннее двух слов.
+import { readFileSync } from 'node:fs';
+
+const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+
+let pass = 0;
+let fail = 0;
+const check = (name: string, ok: boolean, extra = '') => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+  ok ? pass++ : fail++;
+};
+
+const { adminMessages } = await import('../lib/admin-i18n.ts');
+const { safeDevPath, devPreviewPath, pendingProposals, DEV_MODE_PREVIEW_PATHS } = await import(
+  '../lib/admin/dev-mode.ts'
+);
+
+/* ---------------------------- Роуты и защита ------------------------------ */
+
+const GUARD_MARKERS = ['withAdmin', 'withAdminPost', 'isAdminRequest', 'adminRequestLogin'];
+
+const streamRoute = read('app/api/admin/dev-mode/stream/route.ts');
+const proposalsRoute = read('app/api/admin/dev-mode/proposals/route.ts');
+const decisionRoute = read('app/api/admin/dev-mode/proposals/[id]/decision/route.ts');
+
+for (const [name, source] of [
+  ['stream', streamRoute],
+  ['proposals', proposalsRoute],
+  ['decision', decisionRoute],
+] as const) {
+  check(
+    `${name}: роут защищён сессией админки`,
+    GUARD_MARKERS.some((marker) => source.includes(marker)),
+  );
+}
+
+check('stream: SSE-контент и отключённый кэш', streamRoute.includes('text/event-stream') && streamRoute.includes('no-store'));
+check('stream: прокси не буферизует поток', streamRoute.includes('x-accel-buffering'));
+check(
+  'stream: есть предохранитель от утечки соединений',
+  streamRoute.includes('MAX_STREAMS') && streamRoute.includes('clearInterval'),
+);
+check(
+  'stream: живой режим и демо различаются полем source',
+  streamRoute.includes("source === 'real'") && streamRoute.includes("'demo'"),
+);
+
+check(
+  'decision: версия предложения обязательна',
+  decisionRoute.includes('expectedVersion') && decisionRoute.includes('409'),
+);
+check(
+  'decision: правка не уходит в прод',
+  decisionRoute.includes('appliedToProduction: false'),
+);
+check('decision: решение попадает в журнал', decisionRoute.includes('logAdminAction'));
+
+/* ------------------------------- Монтирование ----------------------------- */
+
+const panelLayout = read('app/admin/(panel)/layout.tsx');
+check('провайдер стоит в (panel)/layout', panelLayout.includes('DevModeProvider'));
+check('провайдер внутри AdminGate', /<AdminGate>[\s\S]*DevModeProvider[\s\S]*<\/AdminGate>/.test(panelLayout));
+
+/* --------------------------------- Токены -------------------------------- */
+
+const COMPONENTS = [
+  'components/admin/dev-mode-provider.tsx',
+  'components/admin/dev-mode-drawer.tsx',
+  'components/admin/dev-mode-preview.tsx',
+];
+
+const HEX = /#[0-9a-fA-F]{3,8}/;
+const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+
+for (const file of COMPONENTS) {
+  const source = read(file);
+  check(`${file}: только токены, без HEX`, !HEX.test(source));
+  check(`${file}: без dark:-переопределений`, !source.includes('dark:'));
+  check(`${file}: без эмодзи`, !EMOJI.test(source));
+  check(`${file}: не тянет серверный стор`, !source.includes('dev-mode-store'));
+}
+
+check(
+  'лист не рвёт поток при закрытии: соединение у провайдера',
+  read('components/admin/dev-mode-provider.tsx').includes('EventSource') &&
+    !read('components/admin/dev-mode-drawer.tsx').includes('EventSource'),
+);
+
+/* -------------------------------- Контракт -------------------------------- */
+
+const contract = read('lib/admin/dev-mode.ts');
+check('контракт не тянет node:* и next/server', !/from '(node:|next\/server)/.test(contract));
+check('безопасный путь отбивает protocol-relative', safeDevPath('//evil.example') === '/');
+check('безопасный путь отбивает чужую схему', safeDevPath('https://evil.example') === '/');
+check('безопасный путь отбивает обратный слэш', safeDevPath('/admin\\evil') === '/');
+check('обычный путь сохраняется', safeDevPath('/pricing') === '/pricing');
+check(
+  'превью открывает только известные страницы',
+  devPreviewPath('/admin') === '/' &&
+    DEV_MODE_PREVIEW_PATHS.every((path) => devPreviewPath(path) === path),
+);
+const fakeProposals = [
+  { id: 'a', status: 'proposed' },
+  { id: 'b', status: 'approved' },
+] as unknown as Parameters<typeof pendingProposals>[0];
+check('в HITL попадают только открытые предложения', pendingProposals(fakeProposals).length === 1);
+
+/* --------------------------------- Словарь -------------------------------- */
+
+function shapeOf(value: unknown, prefix = ''): string[] {
+  if (typeof value === 'function') return [`${prefix}:fn/${value.length}`];
+  if (value === null || typeof value !== 'object') return [`${prefix}:${typeof value}`];
+  return Object.entries(value as Record<string, unknown>)
+    .flatMap(([key, item]) => shapeOf(item, `${prefix}.${key}`))
+    .sort();
+}
+
+const ru = adminMessages('ru').devMode;
+const en = adminMessages('en').devMode;
+
+check('RU и EN совпадают по структуре', JSON.stringify(shapeOf(ru)) === JSON.stringify(shapeOf(en)));
+
+check(
+  'все подписи заполнены в обоих языках',
+  Object.values(shapeOfStrings(ru)).every((value) => value.trim().length > 0) &&
+    Object.values(shapeOfStrings(en)).every((value) => value.trim().length > 0),
+);
+
+function shapeOfStrings(value: unknown, prefix = ''): Record<string, string> {
+  if (typeof value === 'string') return { [prefix]: value };
+  if (value === null || typeof value !== 'object') return {};
+  return Object.entries(value as Record<string, unknown>).reduce<Record<string, string>>(
+    (acc, [key, item]) => ({ ...acc, ...shapeOfStrings(item, `${prefix}.${key}`) }),
+    {},
+  );
+}
+
+/** Подписи кнопок: docs/ENGINEERING_RULES.md §5 — не больше двух слов. */
+const BUTTON_LABELS: Array<[string, string]> = [
+  ['trigger', ru.trigger],
+  ['close', ru.close],
+  ['clear', ru.stream.clear],
+  ['approve', ru.hitl.approve],
+  ['reject', ru.hitl.reject],
+  ['showDiff', ru.hitl.showDiff],
+  ['hideDiff', ru.hitl.hideDiff],
+  ['locate', ru.hitl.locate],
+  ['reload', ru.preview.reload],
+  ['en.trigger', en.trigger],
+  ['en.close', en.close],
+  ['en.clear', en.stream.clear],
+  ['en.approve', en.hitl.approve],
+  ['en.reject', en.hitl.reject],
+  ['en.showDiff', en.hitl.showDiff],
+  ['en.hideDiff', en.hitl.hideDiff],
+  ['en.locate', en.hitl.locate],
+  ['en.reload', en.preview.reload],
+];
+
+for (const [key, label] of BUTTON_LABELS) {
+  const words = label.split(/\s+/).filter((word) => /[A-Za-zА-Яа-яЁё0-9]/.test(word));
+  check(`подпись ${key}: не длиннее двух слов`, words.length <= 2, `[${words.length}] ${label}`);
+}
+
+check('EN-словарь без кириллицы', !/[А-Яа-яЁё]/.test(JSON.stringify(en)));
+
+/* --------------------------------- Доставка ------------------------------- */
+
+const pkg = JSON.parse(read('package.json')) as { scripts?: Record<string, string> };
+check('тест подключён в npm test', (pkg.scripts?.test ?? '').includes('tests/dev-mode.test.mts'));
+check('архитектура описывает новый срез', read('ARCHITECTURE.md').includes('/api/admin/dev-mode/stream'));
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail > 0) process.exit(1);

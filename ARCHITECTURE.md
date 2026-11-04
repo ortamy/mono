@@ -418,6 +418,16 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
 - **Уведомления** (`lib/admin/notifications.ts`, `/api/admin/notifications`): единая лента из лидов,
   платежей, HITL, задач, ошибок агентов, миграций; типы и важности — закрытые списки, «прочитано»
   хранится на клиенте (`use-notification-seen.ts`).
+- **Developer Mode** (`components/admin/dev-mode-*.tsx`, `/api/admin/dev-mode/*`): нижний лист
+  админки для наблюдения за мета-оркестратором. `GET /api/admin/dev-mode/stream` — SSE
+  (`text/event-stream`, 40 тактов по 1.2 с, heartbeat, лимит 3 потока на процесс): события
+  `status` (снимок сессии оркестратора), `log` (производная от завершённого шага) и `proposals`.
+  Живой сессии нет — включается демо-сценарий, каждое событие помечено `source: 'demo'`. Правки
+  приходят предложениями (`DevProposal`), решение — `POST /proposals/[id]/decision` с
+  `expectedVersion` (409 при устаревшем диффе) и записью в `admin_actions`; применяются они
+  **только в превью** (iframe + оверлей), сайт, `content/`, `data/` и git не меняются. Стор
+  предложений — в памяти (`lib/admin/dev-mode-store.ts`), без миграции. Провайдер смонтирован в
+  `app/admin/(panel)/layout.tsx` внутри `AdminGate`, поэтому поток переживает переходы по вкладкам.
 - **Backlog и roadmap** — продуктовые вкладки: read-only backlog (идеи и техдолг) и стратегия из пяти
   фаз (Solo Founder OS → SMB Deployment → Enterprise Agentic OS → Self-Evolving Enterprise → Agent
   Marketplace).
