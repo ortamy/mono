@@ -21,6 +21,7 @@ import {
   CRAWLER_SLUG,
   isStubAgent,
   LEAD_DEVELOPER_SLUG,
+  PROMPT_ARCHITECT_SLUG,
   REVENUE_SCOUT_SLUG,
   STUB_AGENT_SLUGS,
   type AgentBrief,
@@ -41,6 +42,7 @@ import AgentRunProgressModal, { type RunProgressPhase } from './agents/agent-run
 import AuditLog from './agents/audit-log';
 import CrawlerBriefModal from './agents/crawler-brief-modal';
 import LeadDeveloperBriefModal from './agents/lead-developer-brief-modal';
+import PromptArchitectBriefModal from './agents/prompt-architect-brief-modal';
 import RevenueScoutBriefModal from './agents/revenue-scout-brief-modal';
 import OrchestratorPanel from './agents/orchestrator-panel';
 import { AgentGlyph } from './agents/agent-icon';
@@ -97,14 +99,15 @@ type AgentsView = 'agents' | 'audit';
  * Роль, которой для запуска нужен бриф, и сам агент.
  *
  * `kind` — слаг, а не флаг «есть бриф»: формы у ролей несовместимы (отрасль и
- * город против запроса фичи и ограничений), и рендер выбирает модалку по нему.
- * Без признака роли один `AgentSummary` открывал бы форму чужой роли. Значения
- * берутся из констант `lib/agents/types`, чтобы сравнение в `startRun` и рендер
- * не разошлись со списком слагов.
+ * город, запрос фичи и ограничения, сырая идея и рамки), и рендер выбирает
+ * модалку по нему. Без признака роли один `AgentSummary` открывал бы форму чужой
+ * роли. Значения берутся из констант `lib/agents/types`, чтобы сравнение в
+ * `startRun` и рендер не разошлись со списком слагов.
  */
 type BriefRequest =
   | { kind: typeof REVENUE_SCOUT_SLUG; agent: AgentSummary }
   | { kind: typeof LEAD_DEVELOPER_SLUG; agent: AgentSummary }
+  | { kind: typeof PROMPT_ARCHITECT_SLUG; agent: AgentSummary }
   | { kind: typeof CRAWLER_SLUG; agent: AgentSummary };
 
 export default function AgentsPanel({
@@ -339,8 +342,8 @@ export default function AgentsPanel({
    * `handleRun` напрямую. Иначе у ролей с брифом запуск из графа или паспорта
    * ушёл бы без входа и модель получила бы пустую формулировку.
    *
-   * Ролей с брифом три, и формы разные — поэтому в состояние кладётся слаг роли
-   * (`kind`), а не один `agent`: иначе модалка разведчика открылась бы для
+   * Ролей с брифом четыре, и формы разные — поэтому в состояние кладётся слаг
+   * роли (`kind`), а не один `agent`: иначе модалка разведчика открылась бы для
    * «Ведущего разработчика» и попросила отрасль с городом.
    *
    * Остальные роли запускаются одним кликом, как раньше: лишняя модалка ради
@@ -358,6 +361,10 @@ export default function AgentsPanel({
     }
     if (agent.slug === LEAD_DEVELOPER_SLUG) {
       setBrief({ kind: LEAD_DEVELOPER_SLUG, agent });
+      return;
+    }
+    if (agent.slug === PROMPT_ARCHITECT_SLUG) {
+      setBrief({ kind: PROMPT_ARCHITECT_SLUG, agent });
       return;
     }
     if (agent.slug === CRAWLER_SLUG) {
@@ -811,6 +818,18 @@ export default function AgentsPanel({
               onSubmit={(agent, developerBrief) => {
                 setBrief(null);
                 void handleRun(agent, developerBrief);
+              }}
+            />
+          ) : null}
+
+          {brief?.kind === PROMPT_ARCHITECT_SLUG ? (
+            <PromptArchitectBriefModal
+              agent={brief.agent}
+              runningId={runningId}
+              onClose={() => setBrief(null)}
+              onSubmit={(agent, architectBrief) => {
+                setBrief(null);
+                void handleRun(agent, architectBrief);
               }}
             />
           ) : null}

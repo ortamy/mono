@@ -18,6 +18,16 @@ import { EMAIL_HUNTER_NAME, EMAIL_HUNTER_SLUG, EMAIL_HUNTER_TASK_NAME, EMAIL_HUN
 import { INVOICE_COLLECTOR_NAME, INVOICE_COLLECTOR_SLUG, INVOICE_COLLECTOR_TASK_NAME, INVOICE_COLLECTOR_INSTRUCTION, INVOICE_COLLECTOR_DESCRIPTION, buildInvoiceCollectorPrompt, INVOICE_COLLECTOR_MAX_TOKENS } from './invoice-collector';
 import { ONBOARDING_SPECIALIST_NAME, ONBOARDING_SPECIALIST_SLUG, ONBOARDING_SPECIALIST_TASK_NAME, ONBOARDING_SPECIALIST_INSTRUCTION, ONBOARDING_SPECIALIST_DESCRIPTION, buildOnboardingSpecialistPrompt, ONBOARDING_SPECIALIST_MAX_TOKENS } from './onboarding-specialist';
 import { PRODUCT_MANAGER_NAME, PRODUCT_MANAGER_SLUG, PRODUCT_MANAGER_TASK_NAME, PRODUCT_MANAGER_INSTRUCTION, PRODUCT_MANAGER_DESCRIPTION, buildProductManagerPrompt, PRODUCT_MANAGER_MAX_TOKENS } from './product-manager';
+import {
+  PROMPT_ARCHITECT_NAME,
+  PROMPT_ARCHITECT_SLUG,
+  PROMPT_ARCHITECT_TASK_NAME,
+  PROMPT_ARCHITECT_INSTRUCTION,
+  PROMPT_ARCHITECT_DESCRIPTION,
+  buildPromptArchitectPrompt,
+  PROMPT_ARCHITECT_MAX_TOKENS,
+  PROMPT_ARCHITECT_TEMPERATURE,
+} from './prompt-architect';
 import type { RolePrompt, RolePromptInput } from './types';
 import { VIDEO_CREATOR_NAME, VIDEO_CREATOR_SLUG, VIDEO_CREATOR_TASK_NAME, VIDEO_CREATOR_INSTRUCTION, VIDEO_CREATOR_DESCRIPTION, buildVideoCreatorPrompt, VIDEO_CREATOR_MAX_TOKENS } from './video-creator';
 import { VIDEO_SCRIPTER_NAME, VIDEO_SCRIPTER_SLUG, VIDEO_SCRIPTER_TASK_NAME, VIDEO_SCRIPTER_INSTRUCTION, VIDEO_SCRIPTER_DESCRIPTION, buildVideoScripterPrompt, VIDEO_SCRIPTER_MAX_TOKENS } from './video-scripter';
@@ -100,6 +110,18 @@ export const ROLE_SEEDS: readonly RoleSeed[] = [
     taskName: CLIENT_AEO_AUDITOR_TASK_NAME,
     instruction: CLIENT_AEO_AUDITOR_INSTRUCTION,
   },
+  /*
+   * `prompt-architect` — не бывшая заглушка, а новая роль (миграция 076). Живёт в
+   * этом реестре по той же причине, что и остальные: имя, описание и инструкция
+   * задачи должны быть одним источником для сида, SQL-миграции и теста дрейфа.
+   */
+  {
+    slug: PROMPT_ARCHITECT_SLUG,
+    name: PROMPT_ARCHITECT_NAME,
+    description: PROMPT_ARCHITECT_DESCRIPTION,
+    taskName: PROMPT_ARCHITECT_TASK_NAME,
+    instruction: PROMPT_ARCHITECT_INSTRUCTION,
+  },
 ];
 
 /**
@@ -117,6 +139,11 @@ export const ROLE_PROMPTS: Readonly<Record<string, RoleSpec>> = {
   [PRODUCT_MANAGER_SLUG]: { build: buildProductManagerPrompt, maxTokens: PRODUCT_MANAGER_MAX_TOKENS, temperature: 0.4 },
   [CLIENT_HR_HUNTER_SLUG]: { build: buildClientHrHunterPrompt, maxTokens: CLIENT_HR_HUNTER_MAX_TOKENS, temperature: 0.6 },
   [CLIENT_AEO_AUDITOR_SLUG]: { build: buildClientAeoAuditorPrompt, maxTokens: CLIENT_AEO_AUDITOR_MAX_TOKENS, temperature: 0.3 },
+  [PROMPT_ARCHITECT_SLUG]: {
+    build: buildPromptArchitectPrompt,
+    maxTokens: PROMPT_ARCHITECT_MAX_TOKENS,
+    temperature: PROMPT_ARCHITECT_TEMPERATURE,
+  },
 };
 
 export function rolePromptFor(slug: string): RoleSpec | null {

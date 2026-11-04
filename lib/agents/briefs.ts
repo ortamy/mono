@@ -3,9 +3,11 @@ import { z } from 'zod';
 import {
   CRAWLER_SLUG,
   LEAD_DEVELOPER_SLUG,
+  PROMPT_ARCHITECT_SLUG,
   type AgentBrief,
   type CrawlerBrief,
   type LeadDeveloperBrief,
+  type PromptArchitectBrief,
   type RevenueScoutBrief,
 } from './types';
 
@@ -13,9 +15,10 @@ import {
  * Брифы карточки агента: одна форма на роль, один общий `brief` в запросе.
  *
  * Почему не общая схема с необязательными полями: два брифа несовместимы
- * (отрасль/город против запроса на фичу), и «широкая» схема молча пропускала
- * бы бриф одной роли в промпт другой. Поэтому маршрут запуска валидирует поле
- * схемой конкретного slug — после того как агент прочитан из стора.
+ * (отрасль/город против запроса на фичу или идеи), и «широкая» схема молча
+ * пропускала бы бриф одной роли в промпт другой. Поэтому маршрут запуска
+ * валидирует поле схемой конкретного slug — после того как агент прочитан из
+ * стора.
  *
  * Модуль зависит только от zod: его читают и серверный роут, и (в будущем)
  * тесты без Next. Серверных импортов здесь нет.
@@ -39,6 +42,20 @@ export const revenueScoutBriefSchema = z.object({
  */
 export const leadDeveloperBriefSchema = z.object({
   featureRequest: z.string().trim().min(10, 'Опишите фичу: минимум 10 символов').max(2000),
+  constraints: z.string().trim().max(500).optional(),
+});
+
+/**
+ * Бриф «Prompt Architect».
+ *
+ * `idea` — свободная формулировка владельца, а не техническая постановка:
+ * «хочу X для Y, чтобы Z». Минимум 10 символов отсекает «кнопку» без объекта
+ * приложения, 2 000 — предел, при котором текст остаётся идеей, а не ТЗ.
+ * `constraints` повторяет лимит брифа ведущего разработчика (500): те же поля
+ * модалки и то же правило «клиент и сервер не расходятся».
+ */
+export const promptArchitectBriefSchema = z.object({
+  idea: z.string().trim().min(10, 'Опишите идею: минимум 10 символов').max(2000),
   constraints: z.string().trim().max(500).optional(),
 });
 
@@ -85,15 +102,21 @@ export function parseBriefForAgent(slug: string, value: unknown): BriefParseResu
   const schema =
     slug === LEAD_DEVELOPER_SLUG
       ? leadDeveloperBriefSchema
-      : slug === CRAWLER_SLUG
-        ? crawlerBriefSchema
-        : revenueScoutBriefSchema;
+      : slug === PROMPT_ARCHITECT_SLUG
+        ? promptArchitectBriefSchema
+        : slug === CRAWLER_SLUG
+          ? crawlerBriefSchema
+          : revenueScoutBriefSchema;
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Проверьте бриф' };
   }
   return {
     ok: true,
-    brief: parsed.data as RevenueScoutBrief | LeadDeveloperBrief | CrawlerBrief,
+    brief: parsed.data as
+      | RevenueScoutBrief
+      | LeadDeveloperBrief
+      | PromptArchitectBrief
+      | CrawlerBrief,
   };
 }

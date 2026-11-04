@@ -1,4 +1,5 @@
-// Девять ролей Phase 2 (миграция 075): промпты, сид, задачи и запуск с моком LLM.
+// Роли Phase 2 (миграция 075) и «Prompt Architect» (076): промпты, сид, задачи и
+// запуск с моком LLM.
 //
 // Тест не ходит в сеть: OpenRouter и сайты подменены `globalThis.fetch`. Он
 // проверяет три вещи, которые ломаются молча:
@@ -79,6 +80,7 @@ const FORM_HEADINGS: Record<string, string> = {
   'product-manager': '## Сигналы',
   'client-hr-hunter': '## Цели',
   'client-aeo-auditor': '## Что проверено',
+  'prompt-architect': '## PHASE 1 — INVESTIGATION',
 };
 
 const HOMEPAGE = `<!doctype html><html><head>
@@ -119,7 +121,7 @@ globalThis.fetch = (async (input: string | URL | Request) => {
 /* ----------------------------- контракты ------------------------------- */
 
 try {
-  check('nine roles are registered', ROLE_SEEDS.length === 9, String(ROLE_SEEDS.length));
+  check('ten roles are registered', ROLE_SEEDS.length === 10, String(ROLE_SEEDS.length));
   check(
     'every role has a prompt spec',
     ROLE_SEEDS.every((seed) => Boolean(rolePromptFor(seed.slug))),
@@ -195,7 +197,14 @@ try {
 
   /* ------------------------------ миграция ------------------------------- */
 
-  const missingSql = ROLE_SEEDS.filter(
+  /**
+   * «Prompt Architect» живёт в том же реестре ролей, но засевается миграцией
+   * 076, а не 075. Сверку его констант с SQL держит отдельный
+   * `tests/prompt-architect.test.mts`; здесь роль исключена, иначе проверка
+   * дрейфа 075 отвечала бы за чужую миграцию.
+   */
+  const PHASE2_ROLE_SEEDS = ROLE_SEEDS.filter((seed) => seed.slug !== 'prompt-architect');
+  const missingSql = PHASE2_ROLE_SEEDS.filter(
     (seed) => !MIGRATION.includes(seed.slug) || !MIGRATION.includes(seed.instruction),
   );
   check('migration 075 repeats every card and task instruction', missingSql.length === 0, missingSql.map((r) => r.slug).join(','));

@@ -3,6 +3,11 @@ import {
   LEAD_DEVELOPER_CHUNKS_PER_FILE,
   LEAD_DEVELOPER_CONTEXT_MAX_CHARS,
 } from '@/lib/agents/lead-developer';
+import {
+  PROMPT_ARCHITECT_CHUNKS_PER_FILE,
+  PROMPT_ARCHITECT_CONTEXT_MAX_CHARS,
+  PROMPT_ARCHITECT_SLUG,
+} from '@/lib/agents/prompts/prompt-architect';
 import { LEAD_DEVELOPER_SLUG, type Agent, type Task } from '@/lib/agents/types';
 
 import { getPromptbookFilesWithContent, listPromptbooksForAgent } from './store';
@@ -52,15 +57,19 @@ export const FILE_CHUNKS_PER_FILE = 3;
  * Бюджет контекста по роли.
  *
  * Общий бюджет 6 000 символов рассчитан на «документ-дополнение» к обычному
- * отчёту. Роли-архитектору (`lead-developer`) нужен канон репозитория целиком:
- * ARCHITECTURE.md и HANDOFF.md вместе — 89 202 символа, и ТЗ без карты
- * модулей, схемы БД и протокола миграций бесполезно. Поэтому у роли свой
- * бюджет и свой потолок кусков с файла.
+ * отчёту. Ролям-архитекторам нужен канон репозитория целиком: ARCHITECTURE.md и
+ * HANDOFF.md вместе — 174 334 символа, и ответ без карты модулей, схемы БД и
+ * протокола миграций бесполезен. Поэтому у ролей свой бюджет и свой потолок
+ * кусков с файла.
  *
  * Почему не поднимаем общий: каждая лишняя тысяча символов контекста — это
  * токены на каждом запуске всех ролей, а остальным шести тысяч хватает.
  * Значение по умолчанию остаётся прежним, поэтому поведение ролей без записи
  * в таблице не меняется ни на символ.
+ *
+ * Почему у промпт-архитектора больше, чем у ведущего разработчика: ТЗ живёт
+ * цитатами из канона, а промпт проектирует *порядок работы* и обязан видеть,
+ * какие модули уже есть, чтобы не плодить «второй стор».
  */
 export interface AgentFileContextBudget {
   maxChars: number;
@@ -71,6 +80,10 @@ export const AGENT_FILE_CONTEXT_BUDGET: Record<string, AgentFileContextBudget> =
   [LEAD_DEVELOPER_SLUG]: {
     maxChars: LEAD_DEVELOPER_CONTEXT_MAX_CHARS,
     chunksPerFile: LEAD_DEVELOPER_CHUNKS_PER_FILE,
+  },
+  [PROMPT_ARCHITECT_SLUG]: {
+    maxChars: PROMPT_ARCHITECT_CONTEXT_MAX_CHARS,
+    chunksPerFile: PROMPT_ARCHITECT_CHUNKS_PER_FILE,
   },
 };
 

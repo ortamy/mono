@@ -13,7 +13,12 @@ import {
 import { runAgentReport } from '@/lib/agents/executive';
 import * as store from '@/lib/agents/store';
 import { draftAction } from '@/lib/agents/tools/action-tools';
-import { isLeadDeveloperBrief, isRevenueScoutBrief, isStubAgent } from '@/lib/agents/types';
+import {
+  isLeadDeveloperBrief,
+  isPromptArchitectBrief,
+  isRevenueScoutBrief,
+  isStubAgent,
+} from '@/lib/agents/types';
 import {
   HUNTER_SLUG,
   OUTREACH_RUN_DEADLINE_MS,
@@ -69,9 +74,10 @@ const schema = z.object({
   accountId: z.string().uuid('Некорректный accountId').optional(),
   /**
    * Бриф карточки агента. Форму задаёт роль: отрасль/город у разведчика,
-   * запрос на фичу у ведущего разработчика. Поле намеренно `unknown` —
-   * конкретную zod-схему выбирает `parseBriefForAgent` после чтения агента.
-   * Без брифа роль честно скажет, чего не хватает.
+   * запрос на фичу у ведущего разработчика, сырая идея у промпт-архитектора.
+   * Поле намеренно `unknown` — конкретную zod-схему выбирает
+   * `parseBriefForAgent` после чтения агента. Без брифа роль честно скажет,
+   * чего не хватает.
    */
   brief: z.unknown().optional(),
   /**
@@ -299,15 +305,23 @@ export async function POST(request: NextRequest) {
               requestChars: brief.featureRequest.length,
               constraintsChars: brief.constraints?.length ?? 0,
             }
-          : isRevenueScoutBrief(brief)
+          : isPromptArchitectBrief(brief)
             ? {
-                kind: 'revenue-scout',
-                industry: brief.industry.slice(0, 80),
-                city: brief.city.slice(0, 80),
-                icpCount: brief.icpCount ?? null,
-                noteChars: brief.note?.length ?? 0,
+                // Идея может содержать данные клиента, поэтому в журнал уходят
+                // только длины полей — как у брифа ведущего разработчика.
+                kind: 'prompt-architect',
+                ideaChars: brief.idea.length,
+                constraintsChars: brief.constraints?.length ?? 0,
               }
-            : null,
+            : isRevenueScoutBrief(brief)
+              ? {
+                  kind: 'revenue-scout',
+                  industry: brief.industry.slice(0, 80),
+                  city: brief.city.slice(0, 80),
+                  icpCount: brief.icpCount ?? null,
+                  noteChars: brief.note?.length ?? 0,
+                }
+              : null,
       },
     });
 

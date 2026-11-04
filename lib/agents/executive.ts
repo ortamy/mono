@@ -36,8 +36,15 @@ import { EMAIL_HUNTER_SLUG } from './prompts/email-hunter';
 import { INVOICE_COLLECTOR_SLUG } from './prompts/invoice-collector';
 import { ONBOARDING_SPECIALIST_SLUG } from './prompts/onboarding-specialist';
 import { PRODUCT_MANAGER_SLUG } from './prompts/product-manager';
+import {
+  ensurePromptArchitectSections,
+  PROMPT_ARCHITECT_DEADLINE_MS,
+  PROMPT_ARCHITECT_SLUG,
+  PROMPT_ARCHITECT_TIMEOUT_MS,
+} from './prompts/prompt-architect';
 import { VIDEO_CREATOR_SLUG } from './prompts/video-creator';
 import { VIDEO_SCRIPTER_SLUG } from './prompts/video-scripter';
+import { buildSystemMap, renderSystemMapBlock } from './system-map';
 import {
   EMPTY_SKILL_EVIDENCE,
   evidenceFromErrorPatterns,
@@ -69,6 +76,7 @@ import {
 import {
   isClientAgent,
   isLeadDeveloperBrief,
+  isPromptArchitectBrief,
   isRevenueScoutBrief,
   isVisualAuditAgent,
   type Agent,
@@ -790,6 +798,13 @@ export function buildExecutivePrompt(
       taskName,
       role,
       instruction,
+      /**
+       * Бриф передаётся всем ролям, но читают его только те, у кого он есть
+       * (`prompt-architect`): остальные получают `null` и не могут случайно
+       * принять идею одной роли за вход другой — форму проверяет собственная
+       * type-guard роли.
+       */
+      brief: brief ?? null,
       tenant: isClientAgent(agent) ? tenant ?? null : null,
       data: data ?? null,
     });
@@ -1245,6 +1260,14 @@ async function buildBasePromptWithLiveData(
 }
 
 /**
+ * Роли, которым канон репозитория нужен как данные: ТЗ ведущего разработчика и
+ * двухфазный промпт. Живут одним списком, а не двумя `if`: синхронизация
+ * проекции и привязка карточки промптбука должны включаться для обеих ролей
+ * одинаково, иначе новая роль молча получит пустой `KNOWLEDGE_FILE`.
+ */
+const CANON_AGENT_SLUGS = new Set<string>([LEAD_DEVELOPER_SLUG, PROMPT_ARCHITECT_SLUG]);
+
+/**
  * Промпт агента: живые данные из `buildBasePromptWithLiveData`, ролевые
  * skill-гайды и файлы контекста промптбуков (миграция 060).
  *
@@ -1252,7 +1275,10 @@ async function buildBasePromptWithLiveData(
  *   1. роль, живые данные и уроки — как раньше;
  *   2. skill-гайд — в `system`, последним: это методика из кода, а не данные;
  *   3. файлы контекста — в `user`, в `wrapUntrusted`: это документы, а не
- *      инструкции, и бюджет у них свой (до 6 000 символов).
+ *      инструкции, и бюджет у них свой (до 6 000 символов);
+ *   4. карта репозитория — тоже в `user`, ещё одним `wrapUntrusted`-блоком:
+ *      детерминированное оглавление канона, без которого промпт-архитектор
+ *      ссылался бы на несуществующие пути.
  *
  * У системного доктора гайд уже выбран в его ветке (там есть корпус ошибок);
  * `withSkills` идемпотентен, поэтому общий вызов ниже для него — no-op.
@@ -1273,27 +1299,42 @@ export async function buildPromptWithLiveData(
   );
 
   /**
-   * «Ведущий разработчик» читает канон репозитория из файлов промптбука (060).
-   * Перед чтением синхронизируем проекцию: документы меняются в репозитории,
-   * а строка `promptbook_files` — снимок. Функция best-effort и не бросает:
-   * недоступная база оставит ТЗ без канона, а не уронит запуск.
+   * «Ведущий разработчик» и «Prompt Architect» читают канон репозитория из
+   * файлов промптбука (060). Перед чтением синхронизируем проекцию: документы
+   * меняются в репозитории, а строка `promptbook_files` — снимок. Функция
+   * best-effort и не бросает: недоступная база оставит промпт без канона, а не
+   * уронит запуск.
    */
-  if (agent.slug === LEAD_DEVELOPER_SLUG) {
+  if (CANON_AGENT_SLUGS.has(agent.slug)) {
     await syncRepoDocsToPromptbook();
   }
 
   /**
-   * Запрос на фичу — главный сигнал релевантности для отбора кусков канона:
+   * Запрос владельца — главный сигнал релевантности для отбора кусков канона:
    * без него ARCHITECTURE.md и HANDOFF.md выбирались бы по статической
-   * инструкции задачи, а не по тому, что владелец просит построить.
+   * инструкции задачи, а не по тому, что владелец просит построить. У двух
+   * ролей запрос лежит в разных полях: `featureRequest` у ТЗ, `idea` у промпта.
    */
   const knowledgeQuery = isLeadDeveloperBrief(brief)
     ? [brief.featureRequest, brief.constraints ?? ''].filter(Boolean).join('\n')
-    : undefined;
+    : isPromptArchitectBrief(brief)
+      ? [brief.idea, brief.constraints ?? ''].filter(Boolean).join('\n')
+      : undefined;
 
-  return withKnowledgeFileContext(agent, task, guided, {
+  const withContext = await withKnowledgeFileContext(agent, task, guided, {
     ...(knowledgeQuery ? { query: knowledgeQuery } : {}),
   });
+
+  /**
+   * Карта репозитория — только для промпт-архитектора: остальным роль-контрактам
+   * она не адресована, а лишние 7 КБ контекста стоят токенов на каждом запуске.
+   * Пустая карта (нет файла) не меняет промпт ни на символ.
+   */
+  if (agent.slug !== PROMPT_ARCHITECT_SLUG) return withContext;
+  const mapBlock = renderSystemMapBlock(buildSystemMap());
+  if (!mapBlock) return withContext;
+
+  return { ...withContext, user: [mapBlock, withContext.user].join('\n\n') };
 }
 
 /** Сайт клиента как источник фактов для администратора 24/7. */
@@ -1515,8 +1556,12 @@ export async function runAgentReport(
   // роль получает собственный потолок, остальные — прежний. CRO нужен третий:
   // три блокера + план на день + JSON-контракт. Разведке рынка — четвёртый:
   // ICP, выручка, три боли и питч. Ведущему разработчику — пятый: ТЗ с
-  // таблицами файлов/роутов, SQL-миграцией и критериями приёмки.
+  // таблицами файлов/роутов, SQL-миграцией и критериями приёмки. Промпт-архитектор
+  // приходит из общего реестра `ROLE_PROMPTS`: его 4 800 токенов и температура
+  // 0.35 уже там, отдельная ветка нужна только времени ожидания и страховке
+  // полноты.
   const isLeadDeveloper = agent.slug === LEAD_DEVELOPER_SLUG;
+  const isPromptArchitect = agent.slug === PROMPT_ARCHITECT_SLUG;
   const rolePrompt = rolePromptFor(agent.slug);
   const maxTokens = isLeadDeveloper
     ? LEAD_DEVELOPER_MAX_TOKENS
@@ -1546,27 +1591,34 @@ export async function runAgentReport(
           : 0.6,
     maxTokens,
     /**
-     * ТЗ длиннее отчётного ответа: 4 800 токенов не всегда укладываются в
-     * общие 60 секунд на провайдера. Роль просит 100 секунд на попытку и
-     * мягкий дедлайн 240 секунд — внутри `maxDuration = 300` у роута.
+     * ТЗ и двухфазный промпт длиннее отчётного ответа: 4 800 токенов не всегда
+     * укладываются в общие 60 секунд на провайдера. Обе роли просят 100 секунд на
+     * попытку и мягкий дедлайн 240 секунд — внутри `maxDuration = 300` у роута.
      */
     ...(isLeadDeveloper
       ? {
           timeoutMs: LEAD_DEVELOPER_TIMEOUT_MS,
           deadlineAt: Date.now() + LEAD_DEVELOPER_DEADLINE_MS,
         }
-      : {}),
+      : isPromptArchitect
+        ? {
+            timeoutMs: PROMPT_ARCHITECT_TIMEOUT_MS,
+            deadlineAt: Date.now() + PROMPT_ARCHITECT_DEADLINE_MS,
+          }
+        : {}),
   });
 
   // Детерминированная страховка: отчёт без предупреждения не должен уехать
   // человеку. Промпт требует его первым блоком, но длинный ответ модель может
   // начать сразу с заголовка — тогда предупреждение добавляет код.
-  // У ТЗ страховка другая: проверяем полноту разделов, а не дисклеймер.
+  // У ТЗ и промпта страховка другая: проверяем полноту разделов, а не дисклеймер.
   const text = isLeadDeveloper
     ? ensureLeadDeveloperSections(result.text)
-    : agent.slug === REVENUE_SCOUT_SLUG
-      ? ensureRevenueScoutWarning(result.text)
-      : result.text;
+    : isPromptArchitect
+      ? ensurePromptArchitectSections(result.text)
+      : agent.slug === REVENUE_SCOUT_SLUG
+        ? ensureRevenueScoutWarning(result.text)
+        : result.text;
   const knowledge = knowledgeTelemetry(request.knowledge);
   return {
     text,

@@ -170,6 +170,9 @@ const AGENT_STACK: Record<string, AgentStack> = {
   /* ----------------------------- Разработка ------------------------------ */
   // ТЗ для DSH: читает канон репозитория из файлов промптбука (миграция 060).
   'lead-developer': { model: 'text', tools: ['knowledge-files'], output: 'report' },
+  // Промпт для DSH: тот же канон из файлов промптбука + детерминированная карта
+  // путей (SYSTEM_MAP), чтобы промпт не ссылался на несуществующие файлы.
+  'prompt-architect': { model: 'text', tools: ['knowledge-files'], output: 'report' },
   'revenue-scout': { model: 'text', tools: ['pricing-canon'], output: 'report' },
   operator: { model: 'text', tools: [], output: 'report' },
 

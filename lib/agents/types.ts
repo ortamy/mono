@@ -123,10 +123,17 @@ export interface Agent {
  * клиентской роли молча ушёл бы в fallback-тенант студии и выдал отчёт не про
  * клиента. Запуск этих ролей — только из карточки, где тенант выбирается явно
  * (либо осознанно остаётся fallback с предупреждением в отчёте).
+ *
+ * `prompt-architect` — тот же случай, что у `lead-developer`, и по той же
+ * причине: его вход — сырая идея владельца из брифа, а план оркестратора брифа
+ * не содержит. Шаг плана сгенерировал бы 2-фазный промпт на выдуманную фичу и
+ * потратил ~4 800 выходных токенов. Роль запускается только из карточки с
+ * бриф-модалкой.
  */
 export const NON_ORCHESTRATABLE_AGENT_SLUGS = [
   'outreach-hunter',
   'lead-developer',
+  'prompt-architect',
   'crawler',
   'client-hr-hunter',
   'client-aeo-auditor',
@@ -214,6 +221,37 @@ export interface LeadDeveloperBrief {
 }
 
 /**
+ * «Prompt Architect» — внутренний агент, который превращает сырую идею в
+ * двухфазный промпт для DSH.
+ *
+ * Отличие от `lead-developer`: тот пишет ТЗ на одну фичу (файлы, миграции, API,
+ * критерии приёмки), а этот — промпт внедрения, по которому кодовый агент сам
+ * проведёт разведку и исполнение. Поэтому вход — идея в свободной форме, а не
+ * структурированный запрос на фичу.
+ *
+ * Слаг и форма брифа живут здесь, а не только в модуле роли: их читают сервер
+ * (ветка промпта, сид, миграция) и клиентская панель, которая по слагу открывает
+ * бриф-модалку. Импорт серверного модуля в клиент притащил бы в бандл системный
+ * промпт и `node:fs` из карты репозитория.
+ */
+export const PROMPT_ARCHITECT_SLUG = 'prompt-architect';
+
+/**
+ * Вход запуска «Prompt Architect».
+ *
+ * `idea` — что владелец хочет получить, своими словами: цель и границы, а не
+ * техническая постановка. Поле обязательное (минимум 10 символов): без него
+ * роль сгенерировала бы промпт на выдуманную задачу.
+ * `constraints` — ограничения владельца (что не трогать, без новых
+ * зависимостей). Оба поля уходят в промпт как недоверенные данные и в аудит
+ * только длинами, потому что идея может содержать данные клиента.
+ */
+export interface PromptArchitectBrief {
+  idea: string;
+  constraints?: string | null;
+}
+
+/**
  * «Краулер базы» — внутренний агент, который собирает клиники из выдачи карт и
  * дозаполняет им контакты.
  *
@@ -242,7 +280,11 @@ export interface CrawlerBrief {
  * одно на все роли: маршрут валидирует его схемой конкретного slug
  * (`lib/agents/briefs.ts`), а не «общей формой, которую кто-нибудь разберёт».
  */
-export type AgentBrief = RevenueScoutBrief | LeadDeveloperBrief | CrawlerBrief;
+export type AgentBrief =
+  | RevenueScoutBrief
+  | LeadDeveloperBrief
+  | PromptArchitectBrief
+  | CrawlerBrief;
 
 /**
  * Структурные охранники брифа.
@@ -267,6 +309,12 @@ export function isLeadDeveloperBrief(value: unknown): value is LeadDeveloperBrie
   if (!value || typeof value !== 'object') return false;
   const brief = value as Record<string, unknown>;
   return typeof brief.featureRequest === 'string' && brief.featureRequest.trim().length >= 10;
+}
+
+export function isPromptArchitectBrief(value: unknown): value is PromptArchitectBrief {
+  if (!value || typeof value !== 'object') return false;
+  const brief = value as Record<string, unknown>;
+  return typeof brief.idea === 'string' && brief.idea.trim().length >= 10;
 }
 
 export function isCrawlerBrief(value: unknown): value is CrawlerBrief {

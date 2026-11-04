@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { PROMPT_ARCHITECT_SLUG } from '@/lib/agents/prompts/prompt-architect';
 import { LEAD_DEVELOPER_SLUG } from '@/lib/agents/types';
 
 import {
@@ -24,15 +25,15 @@ import type { Promptbook } from './types';
 /**
  * Синхронизация документов репозитория в карточку промптбука.
  *
- * Зачем: `lead-developer` пишет ТЗ по ARCHITECTURE.md и HANDOFF.md. Эти
- * документы меняются каждую неделю, а миграции применяются вручную один раз —
- * если зашить 89 202 символа в SQL (063), прод навсегда останется с устаревшим
- * каноном без единого сигнала об ошибке. Поэтому источник правды — репозиторий,
- * а база хранит его проекцию в `promptbook_files`.
+ * Зачем: роли-архитекторы (`lead-developer`, `prompt-architect`) пишут ответ по
+ * ARCHITECTURE.md и HANDOFF.md. Эти документы меняются каждую неделю, а миграции
+ * применяются вручную один раз — если зашить канон в SQL, прод навсегда
+ * останется с устаревшим каноном без единого сигнала об ошибке. Поэтому источник
+ * правды — репозиторий, а база хранит его проекцию в `promptbook_files`.
  *
  * Как вызывается:
- *   • из `buildPromptWithLiveData` для slug `lead-developer` — перед сборкой
- *     контекста, чтобы первый же запуск после деплоя читал свежие файлы;
+ *   • из `buildPromptWithLiveData` для слагов из `CANON_AGENT_SLUGS` — перед
+ *     сборкой контекста, чтобы первый же запуск после деплоя читал свежие файлы;
  *   • из `scripts/promptbooks-sync.mts` (`npm run promptbooks:sync`) — вручную
  *     или в CI, с `force: true`.
  *
@@ -179,6 +180,22 @@ async function ensureRepoCard(): Promise<Promptbook | null> {
 
   if (!card.agentSlugs.includes(LEAD_DEVELOPER_SLUG)) {
     const updated = await setPromptbookAgents(card.id, [...card.agentSlugs, LEAD_DEVELOPER_SLUG]);
+    if (updated) card = updated;
+  }
+
+  /**
+   * «Prompt Architect» (076) читает тот же канон, что и ведущий разработчик:
+   * отдельная карточка с теми же файлами дублировала бы 174 КБ в базе и
+   * разъехалась бы с ней при следующей синхронизации. Поэтому роль
+   * привязывается к существующей карточке, и привязка чинится здесь же: если
+   * миграция 076 не применена (файловый режим, откат), первый запуск всё равно
+   * получит контекст.
+   */
+  if (!card.agentSlugs.includes(PROMPT_ARCHITECT_SLUG)) {
+    const updated = await setPromptbookAgents(card.id, [
+      ...card.agentSlugs,
+      PROMPT_ARCHITECT_SLUG,
+    ]);
     if (updated) card = updated;
   }
 

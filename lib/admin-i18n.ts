@@ -935,6 +935,34 @@ export interface AdminMessages {
       invalid: string;
     };
     /**
+     * Бриф «Prompt Architect»: сырая идея владельца и ограничения перед запуском.
+     *
+     * Роль превращает идею в двухфазный промпт для DSH (Phase 1 — разведка,
+     * Phase 2 — исполнение с финальным `git push origin main`), поэтому вход —
+     * свободная формулировка цели, а не структурированный запрос на фичу.
+     *
+     * `presets` — подсказки-чипы: они заполняют идею, только пока админ не
+     * написал свой текст. `presetAria` озвучивает действие, а не пример:
+     * скринридер должен слышать «подставить пример», а не голое название.
+     */
+    promptArchitect: {
+      title: string;
+      subtitle: string;
+      ideaLabel: string;
+      ideaPlaceholder: string;
+      ideaHint: string;
+      constraintsLabel: string;
+      constraintsPlaceholder: string;
+      constraintsHint: string;
+      contextHint: string;
+      warning: string;
+      presets: Record<'marketplace' | 'billing' | 'onboarding', string>;
+      presetAria: (name: string) => string;
+      submit: string;
+      cancel: string;
+      invalid: string;
+    };
+    /**
      * Бриф «Краулера базы»: поисковый запрос и лимит карточек.
      *
      * `limitHint` объясняет потолок 20 не как каприз, а как следствие времени:
@@ -2669,6 +2697,32 @@ const ru: AdminMessages = {
       submit: 'Составить ТЗ',
       cancel: 'Отмена',
       invalid: 'Опишите фичу: минимум 10 символов',
+    },
+    promptArchitect: {
+      title: 'Двухфазный промпт',
+      subtitle:
+        'Опишите идею — агент вернёт промпт для DSH. Скопируйте его до закрытия окна: открыть прошлый запуск нельзя.',
+      ideaLabel: 'Идея',
+      ideaPlaceholder:
+        'Например: витрина внутренних агентов с подпиской — карточки, тарифы и запуск в один клик',
+      ideaHint:
+        'Минимум 10 символов. Что получить и зачем — двумя-тремя предложениями, технические детали агент выведет сам.',
+      constraintsLabel: 'Ограничения',
+      constraintsPlaceholder: 'Что не трогать, какие зависимости запрещены, какой тариф',
+      constraintsHint: 'Необязательно. Уходит в промпт как рамки, а не как задача.',
+      contextHint:
+        'Ответ — двухфазный промпт для DSH: Phase 1 — разведка по канону репозитория, Phase 2 — исполнение с проверками и финальной строкой git push origin main. Код агент не пишет.',
+      warning:
+        'Промпт может опираться на устаревший снимок репозитория. Проверьте пути и миграции до запуска в DSH.',
+      presets: {
+        marketplace: 'Витрина агентов с подпиской',
+        billing: 'Самоподключение и оплата картой',
+        onboarding: 'Онбординг клиента без менеджера',
+      },
+      presetAria: (name) => `Подставить пример: ${name}`,
+      submit: 'Составить промпт',
+      cancel: 'Отмена',
+      invalid: 'Опишите идею: минимум 10 символов',
     },
     crawler: {
       title: 'Сбор базы клиник',
@@ -4410,6 +4464,32 @@ const en: AdminMessages = {
       submit: 'Build spec',
       cancel: 'Cancel',
       invalid: 'Describe the feature: at least 10 characters',
+    },
+    promptArchitect: {
+      title: 'Two-phase prompt',
+      subtitle:
+        'Describe the idea — the agent returns a prompt for DSH. Copy it before closing this window: a past run cannot be reopened.',
+      ideaLabel: 'Idea',
+      ideaPlaceholder:
+        'For example: an internal agent marketplace with subscriptions — cards, plans and one-click runs',
+      ideaHint:
+        'At least 10 characters. What to get and why in two or three sentences — the agent derives the technical detail itself.',
+      constraintsLabel: 'Constraints',
+      constraintsPlaceholder: 'What not to touch, banned dependencies, which plan',
+      constraintsHint: 'Optional. Goes into the prompt as a boundary, not as a task.',
+      contextHint:
+        'The answer is a two-phase prompt for DSH: Phase 1 — investigation against the repository canon, Phase 2 — execution with checks and a final git push origin main. The agent writes no code.',
+      warning:
+        'The prompt may rely on an outdated snapshot of the repository. Verify paths and migrations before running it in DSH.',
+      presets: {
+        marketplace: 'Agent marketplace with subscriptions',
+        billing: 'Self-serve signup and card payment',
+        onboarding: 'Client onboarding without a manager',
+      },
+      presetAria: (name) => `Insert example: ${name}`,
+      submit: 'Build prompt',
+      cancel: 'Cancel',
+      invalid: 'Describe the idea: at least 10 characters',
     },
     crawler: {
       title: 'Prospect collection',

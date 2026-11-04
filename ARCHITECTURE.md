@@ -2,16 +2,15 @@
 
 Один Next.js-проект, который сейчас продаёт и обслуживает **AI-агентов и Agent OS**: маркетинговые
 лендинги → AI-консьерж (виджет) → кабинет клиента (три сегмента) → админка → внутренняя агентная
-платформа (31+ роль, мета-оркестратор, Action Queue, промптбуки) → контур холодного аутрича.
+платформа (45 ролей, мета-оркестратор, Action Queue, промптбуки) → контур холодного аутрича.
 
 Документ описывает **как оно устроено сейчас**, со ссылками на код. Где документ расходится с кодом —
 верить коду. Где расходятся `docs/02-architecture/*`, `README.md`, `HANDOFF.md`, `PROJECT_PROMPT.md` —
 верить этому файлу и коду: те документы отстали ещё сильнее.
 
-`Редакция 2026-11-03`: сверено с рабочим деревом на коммите `253a292` (последний — «feat(outreach):
-add Maps crawler that fills missing contacts»). Проверено по коду: **74 миграции** (`000`…`074`, файла
-`036` нет), **43 таблицы**, **97 HTTP-роутов** (`96 route.ts` + `1 route.tsx`), **105 страниц**
-(`page.tsx`), **205 модулей** в `lib/**/*.ts`, **279** компонентов `.tsx`, **92** теста `.mts` (+2 e2e).
+`Редакция 2026-11-04`: сверено с рабочим деревом. Проверено по коду: **76 миграций** (`000`…`076`, файла
+`036` нет), **43 таблицы**, **97 HTTP-роутов** (`96 route.ts` + `1 route.tsx`), **107 страниц**
+(`page.tsx`), **223 модуля** в `lib/**/*.ts`, **285** компонентов `.tsx`, **97** тестов `.mts` (+2 e2e).
 
 - **Стек:** Next.js 16.3 (App Router) · React 19 · TypeScript 5.5.4 · Tailwind 3.4.7 · zod 4.6 ·
   `@supabase/supabase-js` 2.117 · `openai` 7 (как OpenAI-совместимый клиент к OpenRouter / DeepSeek /
@@ -28,7 +27,7 @@ add Maps crawler that fills missing contacts»). Проверено по код�
 **Коротко (TL;DR):**
 
 1. **Одно приложение, один рантайм.** Весь бэкенд — Route Handlers в `app/api/**` (97 хендлеров),
-   бизнес-логика — `lib/**` (205 `.ts`), страницы — RSC (105 `page.tsx`), клиентские панели —
+   бизнес-логика — `lib/**` (223 `.ts`), страницы — RSC (107 `page.tsx`), клиентские панели —
    `/admin` и `/dashboard`.
 2. **Офферная лестница из трёх уровней** (`data/offers.ts` — «ровно три и только три»):
    SMB «Клиентский поток» ($1,000 setup + $300/мес) → Agent OS (пилот от $5,000) → Enterprise (от
@@ -54,7 +53,7 @@ add Maps crawler that fills missing contacts»). Проверено по код�
    `admin_token`, TTL 12 ч; ею же закрыт `/docs`), кабинет (Bearer + HttpOnly-кука `mono_account`,
    TTL 30 дней), партнёр (opaque-cookie), cron (`x-cron-secret`, fail-closed). Реферальная
    cookie `mono_ref` — трекинг, не сессия.
-9. **Агентная платформа — второй продукт внутри админки:** 31 роль в файловом сиде + роли из миграций,
+9. **Агентная платформа — второй продукт внутри админки:** 45 ролей в файловом сиде + роли из миграций,
    воркеры и оркестратор, задачи 6 типов, уроки (`agent_lessons`), промптбуки (`promptbooks`),
    пайплайн Hunter, ревью-очередь, watchdog, CRO-агент, клиентские агенты в кабинете.
 10. **Правило работы:** **миграция сначала, код потом.** Применённую миграцию не редактируют; каждая
@@ -136,7 +135,7 @@ app/                       страницы (App Router) + API — 105 page.tsx,
   terms/ privacy/ about/ contact/        юридические и информационные страницы (EN-копии у ключевых)
   register/ login/ robots/               auth-экраны и meta-refresh пульт агентов
   layout.tsx/ globals.css/ robots.ts/ sitemap.ts/ icon.svg
-components/                UI по доменам — 279 .tsx + 23 .ts (39 папок)
+components/                UI по доменам — 285 .tsx + 26 .ts (41 папка)
   admin/                   admin-dashboard, 21 панель, agents/, orchestrator, backlog, action-queue,
                            promptbooks, content-calendar, migrations-banner, watchdog-banner, crm
   dashboard/               shell, control-plane, enterprise/**, midmarket/**, intelligence, approvals
@@ -157,12 +156,12 @@ data/                      статичные данные и файловые �
   agent-packages.ts        каталог подписки ($49/$99/$199), FREE_TRIAL_MESSAGES
   offers.ts                единая лестница офферов (SMB / Agent OS / Enterprise) + сноски цен
   ai-audience.ts lead-gen.ts   словари продуктов /ai-audience и /lead-gen (RU+EN)
-  agents.json              файловый сид ростера — 31 роль
+  agents.json              файловый сид ростера — 45 ролей
   site*.json / *.ts        конфиг сайта, кейсы, тарифы, формы, policy
   accounts.json / leads.json / bookings.json / admin-actions.json / outreach-prospects.json
   cs/ (9 файлов)           данные Customer Success Officer
   sales/ seo-agent/        входы соответствующих скриптов
-lib/                       вся серверная логика — 205 .ts
+lib/                       вся серверная логика — 223 .ts
   widget-agent.ts          промпт, tools, цикл LLM, лестница провайдеров (2163 строки)
   widget-ui.ts             Booking Canvas и UI-блоки (протокол v1, zod-схемы)
   widget-config/guard/schema/pass/route/content/content-server/ui/sessions/events/metrics/feedback
@@ -175,8 +174,9 @@ lib/                       вся серверная логика — 205 .ts
   partners/                auth, server, client, products, money, types
   agents/                  store, runner, handlers, schedule, executive, orchestrator, pipeline,
                            lessons, audit, demo-seed, tenant, llm, briefs, types, cro, intelligence,
-                           revenue-scout, lead-developer, marketing-strategist, tech-stack,
-                           tools/ (10 фетчеров + action-tools), skill-guides/
+                           revenue-scout, lead-developer, prompt-architect, system-map,
+                           marketing-strategist, tech-stack, tools/ (10 фетчеров + action-tools),
+                           skill-guides/
   outreach/                prospects, enrich, hunter, crawl, overpass, sequence, battle-card,
                            prompt, language, admin-run, readiness, types
   promptbooks/             store, context, repo-context, repo-sync, social-strategy, marketing-matrix, types
@@ -195,7 +195,7 @@ lib/                       вся серверная логика — 205 .ts
   agents-redirects.mjs     постоянные редиректы для next.config.mjs
 public/widget.js           встраиваемый виджет: vanilla JS, без сборки, 4536 строк, Shadow DOM
 supabase/
-  migrations/*.sql         000…074 — схема, RLS, сиды ролей (74 файла, файла 036 нет)
+  migrations/*.sql         000…076 — схема, RLS, сиды ролей (76 файлов, файла 036 нет)
   landing_leads.sql        разовый bootstrap таблицы заявок (вне нумерации)
 scripts/                   40 файлов: build-static, crawler, outreach-*, promptbooks-sync, cs-*,
                            seed-demo, generate-blog-plan, seo-agent, blockbee-mock, проверки UI/кнопок
@@ -430,22 +430,23 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
 
 ### 3.5 Агентная платформа
 
-- **Каталог ролей.** Боевой ростер — таблица `public.agents`; файловый сид — `data/agents.json`
-  (**31 роль**) + `lib/agents/store.ts` (`SEED_AGENTS`). Миграции добавляют роли и заглушки:
+- **Каталог ролей.** Боевой ростер — таблица `public.agents`; файловый сид — `data/agents.json` (снимок)
+  + `lib/agents/store.ts` (`SEED_AGENTS`, **45 ролей**). Миграции добавляют роли и заглушки:
   C-suite (025), CRO (027/056), LinkedIn (029/048), visual-агенты (033/047), legal (037), content
   scheduler (039/040), growth advisor (045), value translator (049), system doctor (051), marketing
   strategist (053), client onboarder / revenue guardian / support concierge (043), outreach hunter (044),
   customer success (055), revenue scout (062), lead developer (063), video creator (065), шесть ролей
   Phase 2 (067: email hunter, case study, invoice collector, onboarding, video scripter, product
   manager), client HR hunter (068), клиентские AEO-агенты (070), краулер (074), рабочие промпты и
-  карточки девяти ролей Phase 2 (075).
+  карточки девяти ролей Phase 2 (075), двухфазный промпт для DSH — Prompt Architect (076).
 - **Типы и флаги** (`lib/agents/types.ts`): `agent_type = worker | orchestrator`; `category =
   internal | client` (клиентские роли — граница продукта кабинета); `priority = critical | routine |
   on-demand`; `status = idle | running`; `run.status = queued | running | success | failed | timeout`.
   Заглушки — закрытый список `STUB_AGENT_SLUGS` (1: `client-concierge`): карточка есть, запуск
   запрещён (409), чтобы не выдавать правдоподобный вымышленный отчёт. `NON_ORCHESTRATABLE_AGENT_SLUGS`
-  — `outreach-hunter`, `lead-developer`, `crawler`, `client-hr-hunter`, `client-aeo-auditor`: их нельзя
-  ставить шагом плана (у них свой бриф, свои побочные эффекты или нет `accountId`).
+  — `outreach-hunter`, `lead-developer`, `prompt-architect`, `crawler`, `client-hr-hunter`,
+  `client-aeo-auditor`: их нельзя ставить шагом плана (у них свой бриф, свои побочные эффекты или
+  нет `accountId`).
 - **Прогон** (`lib/agents/executive.ts` → `runAgentReport`, `lib/agents/handlers.ts`): обработчик типа
   задачи собирает данные (фетчеры в `lib/agents/tools/`: блог, лиды, SEO, ссылки, бизнес, ошибки,
   lifecycle, скриншоты, проспекты, клиенты, сигналы платформы, AEO-снимок), вызывает LLM и пишет
@@ -479,9 +480,10 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   разъезжался между репозиторием и базой.
 - **Пайплайн** (`lib/agents/pipeline.ts`, вкладка «pipeline»): стадии Hunter — проспект → обогащение →
   черновик → очередь; телеметрия честно частично `null` (в БД нет длительностей и токенов).
-- **Брифы** (`lib/agents/briefs.ts`): у трёх ролей свой вход вместо общего «системного промпта» —
-  `revenue-scout` (ICP, город, отрасль), `lead-developer` (проект/задача), `crawler` (город, категория,
-  лимит). Карточки с модалками — `components/admin/agents/*-brief-modal.tsx`.
+- **Брифы** (`lib/agents/briefs.ts`): у четырёх ролей свой вход вместо общего «системного промпта» —
+  `revenue-scout` (ICP, город, отрасль), `lead-developer` (проект/задача), `prompt-architect` (сырая
+  идея), `crawler` (город, категория, лимит). Карточки с модалками —
+  `components/admin/agents/*-brief-modal.tsx`.
 - **Демо-данные:** `/api/admin/agents/seed-demo` и `scripts/seed-demo.mts`, `scripts/seed-diana-demo.mts`
   наполняют ростер и очередь примерами; в интерфейсе такие строки помечены `seed: 'demo'`.
 
@@ -668,7 +670,7 @@ TXT-запись добавить нельзя.
 
 ## 5. Схема базы данных
 
-**43 таблицы, 74 файла миграций (`000`…`074`; файла `036` нет) + разовый `supabase/landing_leads.sql`.**
+**43 таблицы, 76 файлов миграций (`000`…`076`; файла `036` нет) + разовый `supabase/landing_leads.sql`.**
 Правило: **миграция сначала, код потом** (`create table if not exists` не добавляет колонки, а код,
 читающий новую колонку на невыполненной миграции, даёт 500 на проде).
 
@@ -934,8 +936,8 @@ prospects (import/seed/Overpass/crawler) → enrich (заголовок+descript
   жёсткий kill оставляет дерево без рабочих роутов. `build:static` — только локальная проверка.
 - Две базы знаний: `accounts.knowledge` (кабинет) и `knowledge_base.content` (legacy-клиенты); виджет
   читает ту, что соответствует ветке резолва.
-- Две точки правды по агенту: файловый сид `data/agents.json` (31 роль) и `public.agents` (боевой
-  ростер с ролями из миграций). Новые роли обязаны появляться и в миграции, иначе карточки не будет на
+- Две точки правды по агенту: файловый сид (`data/agents.json` + `SEED_AGENTS`, 45 ролей) и `public.agents`
+  (боевой ростер с ролями из миграций). Новые роли обязаны появляться и в миграции, иначе карточки не будет на
   проде, а на файловом стейте — наоборот.
 - hreflang задаётся вручную через `buildMetadata({languages})`: часть RU-страниц поле не передаёт и не
   объявляет EN-копию, а `ka` объявлен не на всех KA-страницах — альтернативы неполные и несимметричные.
@@ -986,8 +988,8 @@ SQL Editor и фиксирует версию в журнале только п�
 ### 2. Источник правды — каталог `supabase/migrations/`
 
 - Имя файла — `NNN_описание.sql`, где `NNN` — числовой префикс; применяются строго по возрастанию
-  номера. Сейчас файлов **74** (`000`…`074`). Пропуск ровно один и он намеренный: файла `036` нет
-  (75 номеров − 1 = 74 файла). Поэтому «следующий номер» — это максимум по каталогу + 1, а не
+  номера. Сейчас файлов **76** (`000`…`076`). Пропуск ровно один и он намеренный: файла `036` нет
+  (77 номеров − 1 = 76 файлов). Поэтому «следующий номер» — это максимум по каталогу + 1, а не
   «количество файлов»: арифметика на глаз даёт ошибку ровно на этот пропуск.
 - `supabase/landing_leads.sql` — разовый bootstrap таблицы заявок, выполняется один раз до миграций; в
   нумерацию и в журнал он не входит.

@@ -18,7 +18,7 @@
 import { wrapUntrusted } from '@/lib/ai-guard';
 
 import { formatTenantBlock, type AgentTenant } from '../tenant';
-import type { Agent } from '../types';
+import type { Agent, AgentBrief } from '../types';
 
 export interface RolePromptInput {
   agent: Agent;
@@ -28,6 +28,14 @@ export interface RolePromptInput {
   role: string;
   /** `config.instruction` задачи по умолчанию (≤1000 символов). */
   instruction: string;
+  /**
+   * Вход карточки агента (бриф), если у роли он есть.
+   *
+   * Необязателен: у большинства ролей входа нет, и они обязаны честно сказать
+   * об этом, а не выдумать запрос. Роли с брифом (`prompt-architect`) сами
+   * проверяют форму своим type-guard и кладут поля в `wrapUntrusted`.
+   */
+  brief?: AgentBrief | null;
   /** Только для клиентских ролей: данные аккаунта или fallback студии. */
   tenant?: AgentTenant | null;
   /** Готовый блок данных роли (Markdown/CSV-подобный текст) или null. */
