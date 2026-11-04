@@ -22,6 +22,10 @@ import ShopFooter from '@/components/shop/shop-footer';
 import RefCapture from '@/components/partners/ref-capture';
 import FounderBlock from '@/components/marketing/founder-block';
 import ProductTiers from '@/components/home/product-tiers';
+import Beam from '@/components/ui/motion/beam';
+import Reveal from '@/components/ui/motion/reveal';
+import SpotlightCard from '@/components/ui/motion/spotlight-card';
+import TextShimmer from '@/components/ui/motion/text-shimmer';
 import { buildMetadata } from '@/lib/meta';
 import { TELEGRAM } from '@/lib/header-nav';
 import { cn } from '@/lib/utils';
@@ -155,6 +159,16 @@ const CTA_FOCUS_INVERSE =
 const CARD_FOCUS =
   'focus-within:ring-2 focus-within:ring-agentos-ink focus-within:ring-offset-2 focus-within:ring-offset-agentos-bg';
 
+/**
+ * Премиальный hover: подъём на 2–4 px и мягкая тень из токена ink (в светлой
+ * теме — тень, в тёмной — гало). `motion-safe:` здесь принципиален: при
+ * `prefers-reduced-motion` кнопка и карточка не прыгают, остаётся только смена
+ * цвета. `transition` вместо `transition-colors` нужен, потому что анимируются
+ * ещё transform и box-shadow.
+ */
+const CTA_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-lift';
+const CARD_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lift';
+
 /** Шапка секции: без своего контейнера — используется внутри уже отбитого
  *  контейнера секции, поэтому заголовок выровнен с сеткой карточек ниже. */
 function SectionHead({
@@ -200,28 +214,34 @@ export default function HomePage() {
 
           <div className="mx-auto grid max-w-[1100px] items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_380px] lg:py-24">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] text-agentos-muted">
-                <Sparkles size={16} strokeWidth={1.6} aria-hidden="true" />
-                Студия AI-решений
-              </span>
+              <Reveal>
+                <span className="inline-flex items-center gap-2 rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] text-agentos-muted">
+                  <Sparkles size={16} strokeWidth={1.6} aria-hidden="true" />
+                  Студия AI-решений
+                </span>
+              </Reveal>
 
-              <h1 className="mt-7 text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[52px] lg:text-[56px]">
-                Разработка AI-решений{' '}
-                <span className="text-agentos-muted">под ключ</span>
-              </h1>
+              <Reveal delay={0.07} className="mt-7">
+                <h1 className="text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[52px] lg:text-[56px]">
+                  Разработка AI-решений <TextShimmer>под ключ</TextShimmer>
+                </h1>
+              </Reveal>
 
-              <p className="mt-6 max-w-[560px] text-[16px] leading-[1.6] text-agentos-ink sm:text-[18px]">
-                Проектируем и внедряем AI-агентов, автоматизируем бизнес-процессы и делаем сайты, где результат
-                считается в метриках.
-              </p>
+              <Reveal delay={0.14} className="mt-6">
+                <p className="max-w-[560px] text-[16px] leading-[1.6] text-agentos-ink sm:text-[18px]">
+                  Проектируем и внедряем AI-агентов, автоматизируем бизнес-процессы и делаем сайты, где результат
+                  считается в метриках.
+                </p>
+              </Reveal>
 
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <Reveal delay={0.21} className="mt-9 flex flex-col gap-3 sm:flex-row">
                 <a
                   href={TELEGRAM}
                   target="_blank"
                   rel="noreferrer"
                   className={cn(
-                    'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite',
+                    'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-agentos-inverseInk hover:bg-agentos-graphite',
+                    CTA_LIFT,
                     CTA_FOCUS,
                   )}
                 >
@@ -231,25 +251,30 @@ export default function HomePage() {
                 </a>
                 <Link
                   href="/agents#work"
-                  className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+                  className={cn(
+                    'inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg',
+                    CTA_LIFT,
+                  )}
                 >
                   Смотреть сценарии
                 </Link>
-              </div>
+              </Reveal>
 
-              <ul className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-agentos-muted">
-                {['Фиксируем сценарий и метрики', 'Интеграции с вашими системами', 'Поддержка после запуска'].map(
-                  (item) => (
-                    <li key={item} className="inline-flex items-center gap-1.5">
-                      <Check size={16} strokeWidth={2} className="text-agentos-ink" aria-hidden="true" />
-                      {item}
-                    </li>
-                  ),
-                )}
-              </ul>
+              <Reveal delay={0.28} className="mt-9">
+                <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-agentos-muted">
+                  {['Фиксируем сценарий и метрики', 'Интеграции с вашими системами', 'Поддержка после запуска'].map(
+                    (item) => (
+                      <li key={item} className="inline-flex items-center gap-1.5">
+                        <Check size={16} strokeWidth={2} className="text-agentos-ink" aria-hidden="true" />
+                        {item}
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </Reveal>
             </div>
 
-            <div className="rounded-agentos border border-agentos-line bg-agentos-card">
+            <Reveal delay={0.12} className="rounded-agentos border border-agentos-line bg-agentos-card">
               <div className="flex items-center justify-between border-b border-agentos-line px-5 py-4">
                 <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-subtle">Как мы работаем</span>
                 <span className="rounded-control bg-agentos-ink px-2 py-1 text-[10px] font-medium text-agentos-inverseInk">
@@ -270,38 +295,43 @@ export default function HomePage() {
               <p className="border-t border-agentos-line px-5 py-4 text-[11px] leading-snug text-agentos-subtle">
                 От первого прототипа до метрик в проде — одна команда и один ответственный.
               </p>
-            </div>
+            </Reveal>
           </div>
         </section>
 
         {/* ОРИЕНТИРЫ — целевые цифры и демо-замеры, а не результаты клиентов */}
         <section aria-label="Ориентиры внедрения" className="border-b border-agentos-line bg-agentos-card">
           <div className="mx-auto max-w-[1100px] px-5 py-10 sm:px-8 sm:py-12">
-            <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line sm:grid-cols-3">
-              {STATS.map((stat) => (
-                <div key={stat.label} className="flex flex-col-reverse gap-2 bg-agentos-bg px-5 py-6">
-                  <dt className="text-[13px] leading-snug text-agentos-muted">{stat.label}</dt>
-                  <dd className="text-[28px] font-semibold leading-none tracking-[-1px] text-agentos-ink tabular-nums">
-                    {stat.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-4 text-[12px] leading-[1.5] text-agentos-subtle">
-              Целевые ориентиры и результаты демо-сценариев. Это не результаты клиентов. Набираем первых клиентов
-              на пилот — сценарии можно посмотреть в{' '}
-              <Link href="/agents#work" className="underline underline-offset-4 hover:text-agentos-ink">
-                примерах на /agents
-              </Link>
-              .
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-4">
+            <Reveal>
+              <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-agentos border border-agentos-line bg-agentos-line sm:grid-cols-3">
+                {STATS.map((stat) => (
+                  <div key={stat.label} className="flex flex-col-reverse gap-2 bg-agentos-bg px-5 py-6">
+                    <dt className="text-[13px] leading-snug text-agentos-muted">{stat.label}</dt>
+                    <dd className="text-[28px] font-semibold leading-none tracking-[-1px] text-agentos-ink tabular-nums">
+                      {stat.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Reveal>
+            <Reveal delay={0.06} className="mt-4">
+              <p className="text-[12px] leading-[1.5] text-agentos-subtle">
+                Целевые ориентиры и результаты демо-сценариев. Это не результаты клиентов. Набираем первых клиентов
+                на пилот — сценарии можно посмотреть в{' '}
+                <Link href="/agents#work" className="underline underline-offset-4 hover:text-agentos-ink">
+                  примерах на /agents
+                </Link>
+                .
+              </p>
+            </Reveal>
+            <Reveal delay={0.12} className="mt-4 flex flex-wrap items-center gap-4">
               <a
                 href={TELEGRAM}
                 target="_blank"
                 rel="noreferrer"
                 className={cn(
-                  'inline-flex h-11 items-center justify-center gap-2 rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite',
+                  'inline-flex h-11 items-center justify-center gap-2 rounded-control bg-agentos-ink px-5 text-[13px] font-medium text-agentos-inverseInk hover:bg-agentos-graphite',
+                  CTA_LIFT,
                   CTA_FOCUS,
                 )}
               >
@@ -309,69 +339,73 @@ export default function HomePage() {
                 Обсудить пилот
                 <span className="sr-only">— откроется Telegram в новой вкладке</span>
               </a>
-            </div>
+            </Reveal>
           </div>
         </section>
 
         {/* УСЛУГИ — три направления, каждое ведёт в свой раздел */}
         <section id="services" aria-labelledby="services-title" className="scroll-mt-20 border-b border-agentos-line">
           <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
-            <SectionHead
-              id="services-title"
-              label="/ Услуги"
-              title="Что берём на себя"
-              lead="Три направления, которые работают вместе: агент отвечает клиентам, интеграции доводят заявку до CRM, сайт приводит трафик."
-            />
+            <Reveal>
+              <SectionHead
+                id="services-title"
+                label="/ Услуги"
+                title="Что берём на себя"
+                lead="Три направления, которые работают вместе: агент отвечает клиентам, интеграции доводят заявку до CRM, сайт приводит трафик."
+              />
+            </Reveal>
 
             <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {SERVICES.map((service) => (
-                <article
-                  key={service.title}
-                  className={cn(
-                    'group relative flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-ink sm:p-7',
-                    CARD_FOCUS,
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
-                      aria-hidden="true"
-                    >
-                      <service.icon size={18} strokeWidth={1.5} />
+              {SERVICES.map((service, index) => (
+                <Reveal key={service.title} delay={index * 0.07} className="h-full">
+                  <SpotlightCard
+                    className={cn(
+                      'flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 hover:border-agentos-ink sm:p-7',
+                      CARD_LIFT,
+                      CARD_FOCUS,
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
+                        aria-hidden="true"
+                      >
+                        <service.icon size={18} strokeWidth={1.5} />
+                      </span>
+                      <ArrowUpRight
+                        size={16}
+                        strokeWidth={1.5}
+                        className="text-agentos-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-agentos-ink"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">{service.title}</h3>
+                    <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{service.desc}</p>
+
+                    <ul className="mt-5 space-y-2.5">
+                      {service.points.map((point) => (
+                        <li key={point} className="flex gap-2.5 text-[13px] leading-[1.5] text-agentos-muted">
+                          <Check size={16} strokeWidth={2} className="mt-1 shrink-0 text-agentos-ink" aria-hidden="true" />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {/* Подпись — единственная ссылка карточки; after растягивает
+                        её на всю карточку, поэтому имя ссылки остаётся коротким
+                        («Про агентов»), а кликабельна вся площадь. */}
+                    <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-[13px] font-medium text-agentos-ink">
+                      <Link
+                        href={service.href}
+                        className="rounded-[2px] after:absolute after:inset-0 focus-visible:outline-none"
+                      >
+                        {service.cta}
+                      </Link>
+                      <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                     </span>
-                    <ArrowUpRight
-                      size={16}
-                      strokeWidth={1.5}
-                      className="text-agentos-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-agentos-ink"
-                      aria-hidden="true"
-                    />
-                  </div>
-
-                  <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">{service.title}</h3>
-                  <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{service.desc}</p>
-
-                  <ul className="mt-5 space-y-2.5">
-                    {service.points.map((point) => (
-                      <li key={point} className="flex gap-2.5 text-[13px] leading-[1.5] text-agentos-muted">
-                        <Check size={16} strokeWidth={2} className="mt-1 shrink-0 text-agentos-ink" aria-hidden="true" />
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* Подпись — единственная ссылка карточки; after растягивает
-                      её на всю карточку, поэтому имя ссылки остаётся коротким
-                      («Про агентов»), а кликабельна вся площадь. */}
-                  <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-[13px] font-medium text-agentos-ink">
-                    <Link
-                      href={service.href}
-                      className="rounded-[2px] after:absolute after:inset-0 focus-visible:outline-none"
-                    >
-                      {service.cta}
-                    </Link>
-                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
-                  </span>
-                </article>
+                  </SpotlightCard>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -381,47 +415,51 @@ export default function HomePage() {
             Ведём на живые демо: это ближе к покупке, чем описание возможностей. */}
         <section id="audiences" aria-labelledby="audiences-title" className="scroll-mt-20 border-b border-agentos-line">
           <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
-            <SectionHead
-              id="audiences-title"
-              label="/ Для кого"
-              title="Один сценарий — под вашу нишу"
-              lead="Посмотрите, как консьерж работает в клинике, отеле и салоне. Каждое демо — живой сайт с базой знаний и заявками в Telegram."
-            />
+            <Reveal>
+              <SectionHead
+                id="audiences-title"
+                label="/ Для кого"
+                title="Один сценарий — под вашу нишу"
+                lead="Посмотрите, как консьерж работает в клинике, отеле и салоне. Каждое демо — живой сайт с базой знаний и заявками в Telegram."
+              />
+            </Reveal>
 
             <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {AUDIENCES.map(({ icon: Icon, title, desc, href, cta }) => (
-                <article
-                  key={href}
-                  className={cn(
-                    'group relative flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 transition-colors hover:border-agentos-ink sm:p-7',
-                    CARD_FOCUS,
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
-                      aria-hidden="true"
-                    >
-                      <Icon size={18} strokeWidth={1.5} />
+              {AUDIENCES.map(({ icon: Icon, title, desc, href, cta }, index) => (
+                <Reveal key={href} delay={index * 0.07} className="h-full">
+                  <SpotlightCard
+                    className={cn(
+                      'flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 hover:border-agentos-ink sm:p-7',
+                      CARD_LIFT,
+                      CARD_FOCUS,
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
+                        aria-hidden="true"
+                      >
+                        <Icon size={18} strokeWidth={1.5} />
+                      </span>
+                      <ArrowUpRight
+                        size={16}
+                        strokeWidth={1.5}
+                        className="text-agentos-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-agentos-ink"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">{title}</h3>
+                    <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{desc}</p>
+
+                    <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-[13px] font-medium text-agentos-ink">
+                      <Link href={href} className="rounded-[2px] after:absolute after:inset-0 focus-visible:outline-none">
+                        {cta}
+                      </Link>
+                      <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
                     </span>
-                    <ArrowUpRight
-                      size={16}
-                      strokeWidth={1.5}
-                      className="text-agentos-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-agentos-ink"
-                      aria-hidden="true"
-                    />
-                  </div>
-
-                  <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">{title}</h3>
-                  <p className="mt-3 text-[14px] leading-[1.6] text-agentos-muted">{desc}</p>
-
-                  <span className="mt-auto inline-flex items-center gap-1.5 pt-6 text-[13px] font-medium text-agentos-ink">
-                    <Link href={href} className="rounded-[2px] after:absolute after:inset-0 focus-visible:outline-none">
-                      {cta}
-                    </Link>
-                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
-                  </span>
-                </article>
+                  </SpotlightCard>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -430,96 +468,104 @@ export default function HomePage() {
         {/* НАШ ПРОДУКТ — AI-консьерж: продуктовый сайт живёт на /concierge */}
         <section aria-labelledby="product-title" className="border-b border-agentos-line bg-agentos-card">
           <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
-            <SectionHead
-              id="product-title"
-              label="/ Наш продукт"
-              title="AI-консьерж для бизнеса"
-              lead="Собственный продукт студии: отвечает на вопросы клиентов и гостей, пока вы работаете, собирает заявки и не теряет контакт в нерабочее время."
-            />
+            <Reveal>
+              <SectionHead
+                id="product-title"
+                label="/ Наш продукт"
+                title="AI-консьерж для бизнеса"
+                lead="Собственный продукт студии: отвечает на вопросы клиентов и гостей, пока вы работаете, собирает заявки и не теряет контакт в нерабочее время."
+              />
+            </Reveal>
 
-            <article className="mt-12 grid gap-8 rounded-agentos border border-agentos-ink bg-agentos-bg p-6 sm:p-7 lg:grid-cols-[1.35fr_1fr] lg:items-center">
-              <div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full bg-agentos-ink px-2.5 py-1 text-[11px] font-medium text-agentos-inverseInk">
-                    Продукт студии
-                  </span>
-                  <span className="rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
-                    для бизнеса
-                  </span>
+            <Reveal className="mt-12">
+              <SpotlightCard className="grid gap-8 rounded-agentos border border-agentos-ink bg-agentos-bg p-6 sm:p-7 lg:grid-cols-[1.35fr_1fr] lg:items-center">
+                <div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full bg-agentos-ink px-2.5 py-1 text-[11px] font-medium text-agentos-inverseInk">
+                      Продукт студии
+                    </span>
+                    <span className="rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
+                      для бизнеса
+                    </span>
+                  </div>
+
+                  <h3 className="mt-5 text-[22px] font-semibold leading-[1.2] tracking-[-0.7px] text-agentos-ink sm:text-[26px]">
+                    Консьерж, который знает ваши услуги и цены
+                  </h3>
+                  <p className="mt-3 max-w-[520px] text-[14px] leading-[1.65] text-agentos-muted">
+                    Отвечает по вашей базе знаний: услуги, цены, часы работы, правила записи. Заявку с контактом сразу
+                    отправляет в Telegram администратора — без почты и потерянных сообщений.
+                  </p>
+
+                  <ul className="mt-6 space-y-2.5">
+                    {[
+                      'Отвечает 24/7 по базе знаний — без выдумок',
+                      'Собирает заявки и отправляет их в Telegram',
+                      'Голосовой ввод: клиенту не нужно печатать',
+                      'Работает на сайте и в Telegram, WhatsApp — в разработке',
+                    ].map((item) => (
+                      <li key={item} className="flex gap-2.5 text-[14px] leading-[1.5] text-agentos-muted">
+                        <Check size={16} strokeWidth={2} className="mt-1 shrink-0 text-agentos-ink" aria-hidden="true" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                    <Link
+                      href="/concierge"
+                      className={cn(
+                        'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-agentos-inverseInk hover:bg-agentos-graphite',
+                        CTA_LIFT,
+                        CTA_FOCUS,
+                      )}
+                    >
+                      Открыть продукт
+                      <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href="/concierge#start"
+                      className={cn(
+                        'inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg',
+                        CTA_LIFT,
+                      )}
+                    >
+                      Демо
+                    </Link>
+                  </div>
                 </div>
 
-                <h3 className="mt-5 text-[22px] font-semibold leading-[1.2] tracking-[-0.7px] text-agentos-ink sm:text-[26px]">
-                  Консьерж, который знает ваши услуги и цены
-                </h3>
-                <p className="mt-3 max-w-[520px] text-[14px] leading-[1.65] text-agentos-muted">
-                  Отвечает по вашей базе знаний: услуги, цены, часы работы, правила записи. Заявку с контактом сразу
-                  отправляет в Telegram администратора — без почты и потерянных сообщений.
-                </p>
-
-                <ul className="mt-6 space-y-2.5">
-                  {[
-                    'Отвечает 24/7 по базе знаний — без выдумок',
-                    'Собирает заявки и отправляет их в Telegram',
-                    'Голосовой ввод: клиенту не нужно печатать',
-                    'Работает на сайте и в Telegram, WhatsApp — в разработке',
-                  ].map((item) => (
-                    <li key={item} className="flex gap-2.5 text-[14px] leading-[1.5] text-agentos-muted">
-                      <Check size={16} strokeWidth={2} className="mt-1 shrink-0 text-agentos-ink" aria-hidden="true" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <Link
-                    href="/concierge"
-                    className={cn(
-                      'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite',
-                      CTA_FOCUS,
-                    )}
-                  >
-                    Открыть продукт
-                    <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
-                  </Link>
-                  <Link
-                    href="/concierge#start"
-                    className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
-                  >
-                    Демо
-                  </Link>
-                </div>
-              </div>
-
-              <div className="overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
-                <div className="flex items-center justify-between border-b border-agentos-line px-5 py-4">
-                  <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-subtle">Внутри консьержа</span>
-                  <span className="rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-agentos-muted">
-                    24/7
-                  </span>
-                </div>
-                <ul className="divide-y divide-agentos-line">
-                  {CONCIERGE_FEATURES.map((feature) => (
-                    <li key={feature.title} className="flex gap-4 px-5 py-4">
-                      <span
-                        className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
-                        aria-hidden="true"
-                      >
-                        <feature.icon size={16} strokeWidth={1.5} />
-                      </span>
-                      <span>
-                        <span className="block text-[14px] font-semibold text-agentos-ink">{feature.title}</span>
-                        <span className="mt-0.5 block text-[13px] leading-snug text-agentos-muted">
-                          {feature.desc}
+                <div className="overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">
+                  <div className="flex items-center justify-between border-b border-agentos-line px-5 py-4">
+                    <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-subtle">Внутри консьержа</span>
+                    <span className="rounded-full border border-agentos-line bg-agentos-bg px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-agentos-muted">
+                      24/7
+                    </span>
+                  </div>
+                  <ul className="divide-y divide-agentos-line">
+                    {CONCIERGE_FEATURES.map((feature) => (
+                      <li key={feature.title} className="flex gap-4 px-5 py-4">
+                        <span
+                          className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
+                          aria-hidden="true"
+                        >
+                          <feature.icon size={16} strokeWidth={1.5} />
                         </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="border-t border-agentos-line px-5 py-4 text-[11px] leading-snug text-agentos-subtle">
-                  Подключение — одна строка на сайте. База знаний загружается в кабинете.
-                </p>
-              </div>
-            </article>
+                        <span>
+                          <span className="block text-[14px] font-semibold text-agentos-ink">{feature.title}</span>
+                          <span className="mt-0.5 block text-[13px] leading-snug text-agentos-muted">
+                            {feature.desc}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="border-t border-agentos-line px-5 py-4 text-[11px] leading-snug text-agentos-subtle">
+                    Подключение — одна строка на сайте. База знаний загружается в кабинете.
+                  </p>
+                </div>
+              </SpotlightCard>
+            </Reveal>
           </div>
         </section>
 
@@ -539,10 +585,13 @@ export default function HomePage() {
         <section
           id="cta"
           aria-labelledby="cta-title"
-          className="scroll-mt-20 border-b border-agentos-line bg-agentos-inverse text-agentos-inverseInk"
+          className="relative scroll-mt-20 overflow-hidden border-b border-agentos-line bg-agentos-inverse text-agentos-inverseInk"
         >
-          <div className="mx-auto flex max-w-[1100px] flex-col gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:flex-row lg:items-end lg:justify-between">
-            <div>
+          {/* Блик по инверсной поверхности: медленная полоса света под контентом.
+              Декор — вне дерева доступности и вне табуляции. */}
+          <Beam />
+          <div className="relative mx-auto flex max-w-[1100px] flex-col gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:flex-row lg:items-end lg:justify-between">
+            <Reveal>
               <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-inverseMuted">/ Обсуждение</p>
               <h2
                 id="cta-title"
@@ -554,15 +603,15 @@ export default function HomePage() {
               <p className="mt-5 max-w-[520px] text-[15px] leading-[1.65] text-agentos-inverseMuted">
                 Разберём задачу, предложим сценарий и оценим сроки. Если задача не наша — скажем прямо.
               </p>
-            </div>
+            </Reveal>
 
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <Reveal delay={0.1} className="flex flex-col gap-3 sm:flex-row">
               <a
                 href={TELEGRAM}
                 target="_blank"
                 rel="noreferrer"
                 className={cn(
-                  'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-inverseInk px-6 text-[15px] font-medium text-agentos-inverse transition-colors hover:opacity-85',
+                  'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-inverseInk px-6 text-[15px] font-medium text-agentos-inverse transition duration-200 hover:opacity-85 motion-safe:hover:-translate-y-0.5',
                   CTA_FOCUS_INVERSE,
                 )}
               >
@@ -570,7 +619,7 @@ export default function HomePage() {
                 Обсудить проект
                 <span className="sr-only">— откроется Telegram в новой вкладке</span>
               </a>
-            </div>
+            </Reveal>
           </div>
         </section>
       </main>

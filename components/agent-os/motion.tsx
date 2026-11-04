@@ -1,40 +1,11 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
-import type { ReactNode } from 'react';
-
 /**
- * Scroll reveal for the Agent OS page.
+ * Scroll reveal для страниц /agent-os.
  *
- * Initial styles are identical on the server and the client, so hydration does
- * not mismatch. `prefers-reduced-motion` drops the duration to zero: content
- * still appears, it just does not travel.
+ * Реализация одна на весь проект — `components/ui/motion/reveal.tsx`. Файл
+ * оставлен тонким реэкспортом: импорты в секциях Agent OS не переписываем, а
+ * вторую копию не заводим (docs/ui/COMPONENTS.md, § 3.3 — «Reveal: новых
+ * копий нет»). Поведение и пропсы прежние: delay/y/className.
  */
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-interface RevealProps {
-  children: ReactNode;
-  className?: string;
-  delay?: number;
-  y?: number;
-}
-
-export default function Reveal({ children, className, delay = 0, y = 18 }: RevealProps) {
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-80px' }}
-      transition={{
-        duration: reduceMotion ? 0 : 0.6,
-        delay: reduceMotion ? 0 : delay,
-        ease: EASE,
-      }}
-    >
-      {children}
-    </motion.div>
-  );
-}
+export { default } from '@/components/ui/motion/reveal';

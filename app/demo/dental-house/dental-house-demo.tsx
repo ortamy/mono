@@ -26,6 +26,7 @@ import { Check, Clock, MapPin, Phone, ShieldCheck, Sparkles } from 'lucide-react
 import demo from '@/content/demos/dental-house.json'
 import OpenConciergeButton from '@/components/demo/open-concierge-button'
 import MorphText from '@/components/ui/motion/morph-text'
+import Reveal from '@/components/ui/motion/reveal'
 import { clearDemoLanguage, setDemoLanguage } from '@/lib/demo-language'
 import { COPY, DEFAULT_DEMO_LANG, DEMO_LANGS, LANGUAGE_NAMES, type DemoLang } from './copy'
 
@@ -63,6 +64,16 @@ function MorphWords({ text }: { text: string }) {
     </>
   )
 }
+
+/**
+ * Премиальный hover для кнопок записи: подъём на 2 px и мягкое teal-свечение.
+ *
+ * `motion-safe:` — не украшение: при `prefers-reduced-motion` кнопка не прыгает,
+ * остаётся только смена фона. `transition` вместо `transition-colors`, потому
+ * что анимируются ещё transform и box-shadow.
+ */
+const CTA_HOVER =
+  'transition duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-[0_16px_30px_-18px_rgba(13,148,136,0.55)]'
 
 type LanguageSwitcherProps = {
   lang: DemoLang
@@ -163,7 +174,7 @@ export default function DentalHouseDemo() {
 
             {/* На телефоне кнопка записи уходит в hero: шапка из трёх групп
                 (логотип + три языка + CTA) не помещалась в 360px. */}
-            <OpenConciergeButton className="hidden h-10 items-center justify-center whitespace-nowrap rounded-full bg-teal-600 px-5 text-[13px] font-medium text-white transition-colors hover:bg-teal-700 sm:inline-flex">
+            <OpenConciergeButton className={`hidden h-10 items-center justify-center whitespace-nowrap rounded-full bg-teal-600 px-5 text-[13px] font-medium text-white hover:bg-teal-700 sm:inline-flex ${CTA_HOVER}`}>
               {copy.header.bookCta}
             </OpenConciergeButton>
           </div>
@@ -173,44 +184,52 @@ export default function DentalHouseDemo() {
       <main>
         <section className="mx-auto grid max-w-[1100px] items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-teal-800">
-              <MapPin size={12} strokeWidth={2} aria-hidden="true" />
-              {copy.hero.city} · {copy.header.hours}
-            </span>
-
-            <h1 className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-[-2px] text-slate-900 sm:text-[54px]">
-              <MorphText>{copy.hero.title}</MorphText>
-              <span className="block text-slate-500">
-                <MorphWords text={copy.hero.titleAccent} />
+            <Reveal>
+              <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-teal-800">
+                <MapPin size={12} strokeWidth={2} aria-hidden="true" />
+                {copy.hero.city} · {copy.header.hours}
               </span>
-            </h1>
+            </Reveal>
 
-            <p className="mt-5 max-w-[520px] text-[16px] leading-[1.6] text-slate-600">{copy.hero.lead}</p>
+            <Reveal delay={0.07} className="mt-6">
+              <h1 className="text-[40px] font-semibold leading-[1.05] tracking-[-2px] text-slate-900 sm:text-[54px]">
+                <MorphText>{copy.hero.title}</MorphText>
+                <span className="block text-slate-500">
+                  <MorphWords text={copy.hero.titleAccent} />
+                </span>
+              </h1>
+            </Reveal>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <OpenConciergeButton className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full bg-teal-600 px-7 text-[15px] font-medium text-white transition-colors hover:bg-teal-700">
+            <Reveal delay={0.14} className="mt-5">
+              <p className="max-w-[520px] text-[16px] leading-[1.6] text-slate-600">{copy.hero.lead}</p>
+            </Reveal>
+
+            <Reveal delay={0.21} className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <OpenConciergeButton className={`inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full bg-teal-600 px-7 text-[15px] font-medium text-white hover:bg-teal-700 ${CTA_HOVER}`}>
                 {copy.header.bookCta}
               </OpenConciergeButton>
               <a
                 href={phoneHref}
-                className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-slate-300 px-6 text-[15px] font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-slate-300 px-6 text-[15px] font-medium text-slate-700 transition duration-200 hover:bg-slate-50 motion-safe:hover:-translate-y-0.5"
               >
                 <Phone size={15} strokeWidth={1.8} aria-hidden="true" />
                 {demo.phone}
               </a>
-            </div>
+            </Reveal>
 
-            <ul className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-slate-600">
-              {copy.hero.checklist.map((item) => (
-                <li key={item} className="inline-flex items-center gap-1.5">
-                  <Check size={13} strokeWidth={2.4} className="text-teal-600" aria-hidden="true" />
-                  {item}
-                </li>
-              ))}
-            </ul>
+            <Reveal delay={0.28} className="mt-7">
+              <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-slate-600">
+                {copy.hero.checklist.map((item) => (
+                  <li key={item} className="inline-flex items-center gap-1.5">
+                    <Check size={13} strokeWidth={2.4} className="text-teal-600" aria-hidden="true" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
+          <Reveal delay={0.1} className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
             <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-slate-500">
               {copy.faq.title}
             </p>
@@ -224,27 +243,29 @@ export default function DentalHouseDemo() {
                 </div>
               ))}
             </div>
-            <OpenConciergeButton className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-slate-900 text-[13px] font-medium text-white transition-colors hover:bg-slate-800">
+            <OpenConciergeButton className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-slate-900 text-[13px] font-medium text-white transition duration-200 hover:bg-slate-800 motion-safe:hover:-translate-y-0.5">
               <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
               {copy.faq.askCta}
             </OpenConciergeButton>
             <p className="mt-3 text-center text-[11px] leading-[1.4] text-slate-500">{copy.faq.note}</p>
-          </div>
+          </Reveal>
         </section>
 
         <section id="services" className="border-y border-slate-200 bg-slate-50">
           <div className="mx-auto max-w-[1100px] px-5 py-16 sm:px-8 sm:py-20">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-slate-500">
-                  {copy.services.eyebrow}
-                </p>
-                <h2 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-1.2px] text-slate-900 sm:text-[38px]">
-                  {copy.services.title}
-                </h2>
+            <Reveal>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-slate-500">
+                    {copy.services.eyebrow}
+                  </p>
+                  <h2 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-1.2px] text-slate-900 sm:text-[38px]">
+                    {copy.services.title}
+                  </h2>
+                </div>
+                <p className="max-w-[420px] text-[14px] leading-[1.6] text-slate-600">{copy.services.note}</p>
               </div>
-              <p className="max-w-[420px] text-[14px] leading-[1.6] text-slate-600">{copy.services.note}</p>
-            </div>
+            </Reveal>
 
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {/* Ключ — индекс, а не название: при смене языка название меняется,
@@ -252,19 +273,18 @@ export default function DentalHouseDemo() {
                   MorphText — морф бы не запустился. Порядок услуг во всех трёх
                   словарях одинаковый, поэтому индекс стабилен. */}
               {copy.services.items.map((service, index) => (
-                <article
-                  key={index}
-                  className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 transition-shadow hover:shadow-[0_18px_40px_-28px_rgba(15,23,42,0.45)]"
-                >
-                  <h3 className="text-[17px] font-semibold tracking-[-0.3px] text-slate-900">
-                    <MorphWords text={service.name} />
-                  </h3>
-                  <p className="mt-2 flex-1 text-[13px] leading-[1.6] text-slate-600">{service.description}</p>
-                  <div className="mt-5 flex items-baseline justify-between border-t border-slate-100 pt-4">
-                    <span className="text-[15px] font-semibold text-teal-700">{service.price}</span>
-                    <span className="text-[12px] text-slate-500">{service.duration}</span>
-                  </div>
-                </article>
+                <Reveal key={index} delay={index * 0.06} className="h-full">
+                  <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 transition duration-200 hover:shadow-[0_18px_40px_-28px_rgba(15,23,42,0.45)] motion-safe:hover:-translate-y-1">
+                    <h3 className="text-[17px] font-semibold tracking-[-0.3px] text-slate-900">
+                      <MorphWords text={service.name} />
+                    </h3>
+                    <p className="mt-2 flex-1 text-[13px] leading-[1.6] text-slate-600">{service.description}</p>
+                    <div className="mt-5 flex items-baseline justify-between border-t border-slate-100 pt-4">
+                      <span className="text-[15px] font-semibold text-teal-700">{service.price}</span>
+                      <span className="text-[12px] text-slate-500">{service.duration}</span>
+                    </div>
+                  </article>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -275,11 +295,15 @@ export default function DentalHouseDemo() {
             {copy.features.map((item, index) => {
               const Icon = FEATURE_ICONS[index] ?? Sparkles
               return (
-                <div key={item.title} className="rounded-2xl border border-slate-200 p-6">
+                <Reveal
+                  key={item.title}
+                  delay={index * 0.06}
+                  className="rounded-2xl border border-slate-200 p-6 transition duration-200 motion-safe:hover:-translate-y-1"
+                >
                   <Icon size={20} strokeWidth={1.7} className="text-teal-700" aria-hidden="true" />
                   <h3 className="mt-4 text-[16px] font-semibold text-slate-900">{item.title}</h3>
                   <p className="mt-2 text-[13px] leading-[1.6] text-slate-600">{item.text}</p>
-                </div>
+                </Reveal>
               )
             })}
           </div>

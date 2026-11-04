@@ -401,3 +401,90 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
     margin: 16mm;
   }
 }
+
+/* ===== Премиальные эффекты лендинга: components/ui/motion/* =====
+   Появление секций делает framer-motion (см. Reveal), а шиммер, «прожектор» и
+   блик — обычный CSS. Цвета только токенами: обе темы работают без ветвления
+   по `data-theme`, HEX в классах не появляется. */
+
+/* Текст-шиммер для акцентной части заголовка (паттерн Magic UI Text Shimmer).
+   Половину цикла текст остаётся в muted, поэтому пролёт не мешает читать. */
+.text-shimmer {
+  background-image: linear-gradient(100deg, var(--agentos-muted) 20%, var(--agentos-ink) 46%, var(--agentos-muted) 72%);
+  background-size: 220% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: text-shimmer-sweep 7s ease-in-out infinite;
+}
+
+@keyframes text-shimmer-sweep {
+  0% { background-position: 100% 0; }
+  60%, 100% { background-position: 0 0; }
+}
+
+/* «Прожектор» карточки: пятно под курсором (Aceternity Spotlight Card).
+   Подсветка живёт в ::before с z-index:-1, а карточка создаёт свой контекст
+   наложения (isolation), поэтому порядок отрисовки такой: фон карточки → пятно →
+   текст. Отдельным элементом пятно ложится поверх обычного текста и вымывает
+   его: позиционированные элементы рисуются выше контента в потоке.
+   Координаты пишет SpotlightCard в --spot-x/--spot-y; без них пятно стоит по
+   центру верхней кромки. Тинт — line: в светлой теме мягкая серая тень,
+   в тёмной — светлое пятно. */
+.spotlight-card {
+  isolation: isolate;
+}
+
+.spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: radial-gradient(
+    240px circle at var(--spot-x, 50%) var(--spot-y, 0%),
+    var(--agentos-line),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+/* Блик по инверсному блоку: полоса света, медленно проходящая слева направо.
+   Только для контрастных поверхностей — на обычной карточке читается как
+   царапина. Работает в обеих темах: --mono-inverse-soft и есть цвет инверсии. */
+.beam-sweep {
+  background-image: linear-gradient(100deg, transparent 20%, var(--mono-inverse-soft) 48%, transparent 76%);
+  background-size: 200% 100%;
+  animation: beam-sweep 9s linear infinite;
+}
+
+@keyframes beam-sweep {
+  0% { background-position: 160% 0; }
+  100% { background-position: -60% 0; }
+}
+
+/* Reduced motion: шиммер и блик выключаются, а не застывают посередине
+   анимации. Шиммер возвращается к обычному цвету — тому же muted, что был в
+   макете до эффекта. Прожектор под курсором — интерактивный декор: показать
+   его без движения нечем, поэтому он скрыт. */
+@media (prefers-reduced-motion: reduce) {
+  .text-shimmer {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--agentos-muted);
+    animation: none;
+  }
+
+  .beam-sweep,
+  .spotlight-card::before {
+    display: none;
+  }
+}
