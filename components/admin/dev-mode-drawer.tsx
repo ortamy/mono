@@ -284,8 +284,20 @@ export default function DevModeDrawer({
                   </p>
                 )}
 
-                <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 pt-3 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden">
-                  <div className="flex min-h-0 flex-col gap-3">
+                <div
+                  className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden"
+                  // Нижний отступ с безопасной зоной: иначе на iPhone последняя
+                  // карточка уезжает под home-indicator и обрезается.
+                  style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
+                >
+                  {/*
+                    Левая колонка — собственный скролл на десктопе. Раньше она
+                    была обычным flex-столбцом, и когда «Запуск» + «Поток» +
+                    «Нужно решение» превышали высоту листа, HITL-блок обрезался
+                    снизу и до него было не добраться. `overscroll-contain` не
+                    даёт прокрутке «протекать» на страницу под листом.
+                  */}
+                  <div className="flex min-h-0 flex-col gap-3 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
                     <DevModeRun
                       planning={planning}
                       plan={plan}
@@ -358,7 +370,7 @@ export default function DevModeDrawer({
                         </span>
                       </header>
 
-                      <div className="max-h-[172px] overflow-y-auto px-3 py-2">
+                      <div className="px-3 py-2">
                         {queue.length === 0 ? (
                           <p className="text-[11.5px] leading-[1.5] text-agentos-muted">{copy.hitl.empty}</p>
                         ) : (

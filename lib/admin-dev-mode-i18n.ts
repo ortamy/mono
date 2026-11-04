@@ -82,6 +82,9 @@ export interface DevModeMessages {
     subtitle: string;
     pathLabel: string;
     reload: string;
+    /** Мобильный режим: превью по умолчанию свёрнуто (iframe дорогой). */
+    show: string;
+    hide: string;
     loading: string;
     missing: string;
     demoNote: string;
@@ -174,6 +177,8 @@ const RU: DevModeMessages = {
     subtitle: 'Правка видна только здесь: сам сайт не меняется.',
     pathLabel: 'Страница',
     reload: 'Обновить',
+    show: 'Превью',
+    hide: 'Скрыть',
     loading: 'Загружаем…',
     missing: 'Элемент не найден на этой странице.',
     demoNote: 'Превью, не продакшен.',
@@ -275,6 +280,8 @@ const EN: DevModeMessages = {
     subtitle: 'The edit is visible only here: the site itself does not change.',
     pathLabel: 'Page',
     reload: 'Reload',
+    show: 'Preview',
+    hide: 'Hide',
     loading: 'Loading…',
     missing: 'Element not found on this page.',
     demoNote: 'Preview, not production.',

@@ -224,6 +224,28 @@ check(
 );
 check('после одобрения поток перезапускается', provider.includes('restartStream'));
 
+/* ------------------- Фикс обрезанного контента и lite-мобилка -------------- */
+
+const preview = read('components/admin/dev-mode-preview.tsx');
+
+check(
+  'левая колонка листа скроллится, а не обрезается',
+  drawer.includes('lg:overflow-y-auto') && drawer.includes('overscroll-contain'),
+);
+check('нижний отступ учитывает safe-area', drawer.includes('safe-area-inset-bottom'));
+check(
+  'HITL-блок больше не заперт в фиксированной высоте',
+  !drawer.includes('max-h-[172px]'),
+);
+check(
+  'мобильное превью грузится по тапу',
+  preview.includes('matchMedia') &&
+    preview.includes('showFrame') &&
+    preview.includes('mobileOpen') &&
+    preview.includes('copy.show') &&
+    preview.includes('copy.hide'),
+);
+
 /* -------------------------------- Контракт -------------------------------- */
 
 const contract = read('lib/admin/dev-mode.ts');
@@ -290,6 +312,8 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['hideDiff', ru.hitl.hideDiff],
   ['locate', ru.hitl.locate],
   ['reload', ru.preview.reload],
+  ['preview.show', ru.preview.show],
+  ['preview.hide', ru.preview.hide],
   ['en.trigger', en.trigger],
   ['en.close', en.close],
   ['en.minimize', en.minimize],
@@ -305,6 +329,8 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['en.hideDiff', en.hitl.hideDiff],
   ['en.locate', en.hitl.locate],
   ['en.reload', en.preview.reload],
+  ['en.preview.show', en.preview.show],
+  ['en.preview.hide', en.preview.hide],
 ];
 
 for (const [key, label] of BUTTON_LABELS) {

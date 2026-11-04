@@ -49,6 +49,23 @@ export default function DevModePreview({ focus, className }: DevModePreviewProps
   const [reloadKey, setReloadKey] = useState(0);
   const [missing, setMissing] = useState(false);
 
+  // Мобильный lite-режим: iframe грузится только по тапу. `isDesktop` считается
+  // после монтирования, чтобы первый клиентский рендер совпал с серверным —
+  // иначе hydration mismatch, а телефон тянул бы второй рендер сайта сразу.
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(min-width: 1024px)');
+    const update = () => setIsDesktop(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  const showFrame = isDesktop || mobileOpen;
+
   // Выбранное предложение переключает превью на свою страницу. Ключ — id, а не
   // объект: повторный выбор того же предложения не должен сбрасывать iframe.
   const focusId = focus?.id;
@@ -171,11 +188,29 @@ export default function DevModePreview({ focus, className }: DevModePreviewProps
             <RotateCw size={12} strokeWidth={1.8} aria-hidden="true" />
             {copy.reload}
           </button>
+          {/*
+            На телефоне iframe не грузится, пока его не попросили: второй рендер
+            сайта — самый дорогой элемент листа. На десктопе тумблер скрыт и
+            превью открыто сразу.
+          */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((value) => !value)}
+            aria-expanded={mobileOpen}
+            className="inline-flex h-7 items-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2 text-[11px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 lg:hidden"
+          >
+            {mobileOpen ? copy.hide : copy.show}
+          </button>
         </div>
       </header>
 
-      <div className="relative min-h-[200px] flex-1 overflow-hidden rounded-agentos border border-agentos-line bg-agentos-bg">
-        {!loaded && (
+      <div
+        className={cn(
+          'relative min-h-[200px] flex-1 overflow-hidden rounded-agentos border border-agentos-line bg-agentos-bg',
+          !showFrame && 'hidden',
+        )}
+      >
+        {!loaded && showFrame && (
           <p
             role="status"
             aria-live="polite"
@@ -185,14 +220,16 @@ export default function DevModePreview({ focus, className }: DevModePreviewProps
             {copy.loading}
           </p>
         )}
-        <iframe
-          key={reloadKey}
-          ref={iframeRef}
-          src={path}
-          title={copy.heading}
-          onLoad={() => setLoaded(true)}
-          className="h-full w-full bg-agentos-bg"
-        />
+        {showFrame && (
+          <iframe
+            key={reloadKey}
+            ref={iframeRef}
+            src={path}
+            title={copy.heading}
+            onLoad={() => setLoaded(true)}
+            className="h-full w-full bg-agentos-bg"
+          />
+        )}
       </div>
 
       {missing && (
