@@ -117,3 +117,23 @@ refs/
 # Прод читает Supabase (миграции 006 и 064), локально — data/partners.json.
 /data/partners.json
 /data/partners.json.tmp
+
+# ─── Артефакты прогонов агентов: кэши, e2e-отчёты, локальные БД ─────
+# Кэш npm и скретч-каталог, которые агенты оставляют в корне репозитория.
+.npm-cache/
+.scratch/
+# Мусор ОС и отчёты e2e/Playwright — генерируются при каждом прогоне.
+.DS_Store
+Thumbs.db
+playwright-report/
+test-results/
+blob-report/
+coverage/
+# Локальные SQLite-снапшоты и WAL-файлы прогонов.
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+# Одноразовые скрипты прогонов в корне (агенты пишут tmp-* и забывают удалить).
+/tmp-*.mts
+/tmp-*.mjs
