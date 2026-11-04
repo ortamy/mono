@@ -71,7 +71,7 @@
  │    └─ виджет один на весь сайт          components/widget/global-widget.tsx → lib/widget-route.ts
  ├─ /dashboard (3 сегмента)               клиентская оболочка + fetch к /api/dashboard/*
  ├─ /partners, /partners/dashboard        клиентские оболочки + fetch к /api/partners/*
- ├─ /admin                                клиентский SPA (21 вкладка) + fetch к /api/admin/*
+ ├─ /admin                                клиентский SPA (22 вкладки) + fetch к /api/admin/*
  └─ public/widget.js (Shadow DOM)         → /api/widget/*, /api/analytics/track
 
 Next.js Route Handlers  app/api/**  (97)
@@ -123,7 +123,7 @@ app/                       страницы (App Router) + API — 105 page.tsx,
     analytics/track        приёмник событий виджета и страниц
     lead/ design-lead/ newsletter/ parser/ marketplace/waitlist/ og/   публичные формы, OG-картинка
     health/                дешёвый healthcheck Render (без сети и БД)
-  admin/(panel)/           клиентский SPA админки (21 вкладка) + отдельные страницы-вкладки
+  admin/(panel)/           клиентский SPA админки (22 вкладки) + отдельные страницы-вкладки
   dashboard/ settings/ integrations/   кабинет клиента (3 сегмента)
   partners/(dashboard|login)           партнёрский кабинет
   blog/ en/blog/ ka/ en/   блог и локализованные версии
@@ -136,7 +136,7 @@ app/                       страницы (App Router) + API — 105 page.tsx,
   register/ login/ robots/               auth-экраны и meta-refresh пульт агентов
   layout.tsx/ globals.css/ robots.ts/ sitemap.ts/ icon.svg
 components/                UI по доменам — 285 .tsx + 26 .ts (41 папка)
-  admin/                   admin-dashboard, 21 панель, agents/, orchestrator, backlog, action-queue,
+  admin/                   admin-dashboard, 22 панели, agents/, orchestrator, backlog, feature-log, action-queue,
                            promptbooks, content-calendar, migrations-banner, watchdog-banner, crm
   dashboard/               shell, control-plane, enterprise/**, midmarket/**, intelligence, approvals
   argus/ solutions/ agent-os/ agentic/ ai-audience/ lead-gen/ marketplace/ enterprise/ pricing/
@@ -371,11 +371,12 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   RSC-запросы с `_rsc` proxy пропускает целиком — страницы не должны рендерить секреты на сервере
   (сейчас серверных данных в админке нет; «Обучение» читает markdown на этапе сборки). Той же
   admin-сессией закрыт **`/docs`** (см. 3.8).
-- **Разделы — один SPA, 21 вкладка** (`components/admin/admin-dashboard.tsx`, `TABS`):
+- **Разделы — один SPA, 22 вкладки** (`components/admin/admin-dashboard.tsx`, `TABS`):
   overview, notifications, leads, parser (поиск чужих виджетов), payments (книга выручки + счета
   BlockBee), dialogs (журнал `account_chat_logs`), clients, projects, retainers, partners, analytics,
   tasks, agents, **pipeline** (граф стадий Hunter), **actions** (Action Queue), promptbooks, roadmap,
-  backlog, blog, content (календарь публикаций), education.
+  backlog, **feature-log** (журнал релизов UI/AI/Sales), blog, content (календарь публикаций),
+  education.
   Отдельные `page.tsx` есть у `agents`, `analytics`, `blog`, `content`, `dialogs`, `education`,
   `leads`, `payments`, `promptbooks`, `roadmap`, `tasks` — остальные вкладки живут внутри SPA.
 - **Сессия:** cookie `admin_token`, HMAC-SHA256 по `base64url(JSON{sub,iat,exp})`, TTL 12 ч, ключ =
@@ -428,9 +429,10 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   **только в превью** (iframe + оверлей), сайт, `content/`, `data/` и git не меняются. Стор
   предложений — в памяти (`lib/admin/dev-mode-store.ts`), без миграции. Провайдер смонтирован в
   `app/admin/(panel)/layout.tsx` внутри `AdminGate`, поэтому поток переживает переходы по вкладкам.
-- **Backlog и roadmap** — продуктовые вкладки: read-only backlog (идеи и техдолг) и стратегия из пяти
-  фаз (Solo Founder OS → SMB Deployment → Enterprise Agentic OS → Self-Evolving Enterprise → Agent
-  Marketplace).
+- **Backlog, roadmap и журнал фич** — продуктовые вкладки: read-only backlog (идеи и техдолг),
+  стратегия из пяти фаз (Solo Founder OS → SMB Deployment → Enterprise Agentic OS → Self-Evolving
+  Enterprise → Agent Marketplace) и статический журнал релизов `data/changelog.ts` (UI/AI/Sales,
+  тексты в `lib/admin-i18n.ts`, без БД и API).
 - **Аудит:** `admin_actions` (Supabase) / `data/admin-actions.json` (fallback, лимит 5000, запись без
   очереди). `logSystemEvent` (LLM, HITL, dunning, watchdog) файлового fallback не имеет.
 - **Фоновые задачи:** `tasks`/`task_runs` + GitHub Actions `night-shift.yml` (`*/15`) →

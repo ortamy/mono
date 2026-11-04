@@ -921,6 +921,32 @@ iframe использует `var(--agentos-*)` и `textContent` (не `innerHTML
 <DevModeProvider>{children}</DevModeProvider>
 ```
 
+### 3.20 «Журнал фич» — `components/admin/feature-log-panel.tsx`
+
+**stable · client.** Вкладка `/admin` «Журнал фич»: таймлайн релизов UI / AI /
+Sales. Данные — статический массив `data/changelog.ts` (id, дата, версия,
+категория, вид), тексты — `featureLog` в `lib/admin-i18n.ts`; новый релиз — это
+строка в массиве и две строки в словаре, без БД и API.
+
+| Проп | Тип | По умолчанию |
+|---|---|---|
+| — | — | панель без пропсов: читает `FEATURE_LOG` и словарь напрямую |
+
+Устройство: `grid 18px + minmax(0,1fr)`, рельса с точкой (ink у свежей записи,
+faint у остальных), карточка `rounded-agentos border-agentos-line
+bg-agentos-card`. Иконка — смысл: `Rocket` для `feature`, `Bug` для `fix`,
+подпись вида уходит в `sr-only`. Дата — `<time dateTime>` в ISO и парсится по
+частям, без UTC-сдвига.
+
+Правила: только токены, без glass/градиентов/`text-white`; категория —
+нейтральный чип (up/down зарезервированы за статусом, `RULES.md` §2); движения
+нет, поэтому `prefers-reduced-motion` не требуется; подписи кнопок ≤ 2 слов
+(кнопок в панели нет).
+
+```tsx
+<FeatureLogPanel />
+```
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

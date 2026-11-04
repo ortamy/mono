@@ -37,6 +37,8 @@ import type { PipelineDurationUnit } from './agents/pipeline-format';
 // Только тип: карта стека изоморфная, словарю нужен лишь союз id инструментов.
 import type { StackToolId } from './agents/tech-stack';
 import type { ProspectLocale, ProspectStatus } from './outreach/types';
+// Только типы: журнал фич — контент, словарю нужны лишь ключи записей.
+import type { ChangelogCategory, ChangelogEntryId, ChangelogKind } from '@/data/changelog';
 
 /** Вкладки админки: ключи совпадают с id в components/admin/admin-dashboard.tsx. */
 export type AdminTabKey =
@@ -60,7 +62,8 @@ export type AdminTabKey =
   | 'backlog'
   | 'blog'
   | 'content'
-  | 'education';
+  | 'education'
+  | 'feature-log';
 
 /** Ключи тарифов, статусов и способов оплаты — те же union'ы, что в lib/admin/types.ts. */
 export type AdminPlanKey = 'free' | 'start' | 'growth' | 'enterprise' | 'mindful' | 'super-smart';
@@ -1314,6 +1317,25 @@ export interface AdminMessages {
     empty: string;
     unavailable: string;
   };
+  /**
+   * «Журнал фич»: статическая лента релизов UI/AI/Sales.
+   *
+   * Тексты записей живут здесь, а не в data/changelog.ts: так пропущенный
+   * перевод — ошибка TypeScript, а не английская строка в русской админке.
+   * Ключи entries совпадают с ChangelogEntryId из data/changelog.ts.
+   */
+  featureLog: {
+    heading: string;
+    subtitle: string;
+    /** Подписи категорий: UI / AI / Sales. */
+    categories: Record<ChangelogCategory, string>;
+    /** Вид записи: новая возможность или исправление. */
+    kinds: Record<ChangelogKind, string>;
+    /** Заголовок и описание каждой записи — по ключу id. */
+    entries: Record<ChangelogEntryId, { title: string; description: string }>;
+    /** Пустое состояние: на случай, если ленту очистят. */
+    empty: string;
+  };
   /** Вкладка «Блог». */
   blog: {
     statuses: Record<'draft' | 'active' | 'needs_revision', string>;
@@ -1770,6 +1792,12 @@ const ru: AdminMessages = {
         title: 'Промптбуки',
         description:
           'Библиотека статических системных промптов: текст, категория, копирование и запуск на реальном материале — без правок кода.',
+      },
+      'feature-log': {
+        label: 'Журнал фич',
+        title: 'Журнал фич',
+        description:
+          'Что вышло в продукте: новые возможности и исправления по UI, AI и продажам. Сначала новые.',
       },
     },
     storageSupabase: 'Хранилище: Supabase',
@@ -3083,6 +3111,38 @@ const ru: AdminMessages = {
     empty: 'В бэклоге пока нет задач.',
     unavailable: 'API админки недоступен. Откройте серверную версию сайта.',
   },
+  featureLog: {
+    heading: 'Журнал фич',
+    subtitle:
+      'Что вышло в продукте: новые возможности и исправления по UI, AI и продажам. Сначала новые.',
+    categories: {
+      UI: 'UI',
+      AI: 'AI',
+      Sales: 'Продажи',
+    },
+    kinds: {
+      feature: 'Новое',
+      fix: 'Исправление',
+    },
+    entries: {
+      'dev-mode-drawer': {
+        title: 'Developer Mode Drawer',
+        description:
+          'Нижний лист живого оркестратора: поток событий, HITL-одобрения и превью сайта в iframe — без выхода из админки.',
+      },
+      'trilingual-demo': {
+        title: 'Трёхъязычное демо Dental House',
+        description:
+          'Переключение KA/EN/RU прямо в демо клиники: язык меняет страницу и сценарий виджета.',
+      },
+      'torph-animations': {
+        title: 'Анимации Torph',
+        description:
+          'Премиальный motion-пакет: появление секций, шиммер заголовка, прожектор карточки и блик инверсного блока; всё выключается при prefers-reduced-motion.',
+      },
+    },
+    empty: 'Пока пусто. Первый релиз появится здесь сразу после выхода.',
+  },
   tasks: {
     typeNames: {
       'content-draft': 'Черновик статьи',
@@ -3640,6 +3700,12 @@ const en: AdminMessages = {
         title: 'Promptbooks',
         description:
           'A library of static system prompts: text, category, copy and a run against real material — without touching code.',
+      },
+      'feature-log': {
+        label: 'Feature Log',
+        title: 'Feature Log',
+        description:
+          'What shipped across the product: new capabilities and fixes in UI, AI and sales. Newest first.',
       },
     },
     storageSupabase: 'Storage: Supabase',
@@ -4926,6 +4992,38 @@ const en: AdminMessages = {
     loading: 'Loading backlog…',
     empty: 'The backlog has no tasks yet.',
     unavailable: 'Admin API is unavailable. Open the server build of the site.',
+  },
+  featureLog: {
+    heading: 'Feature Log',
+    subtitle:
+      'What shipped across the product: new capabilities and fixes in UI, AI and sales. Newest first.',
+    categories: {
+      UI: 'UI',
+      AI: 'AI',
+      Sales: 'Sales',
+    },
+    kinds: {
+      feature: 'New',
+      fix: 'Fix',
+    },
+    entries: {
+      'dev-mode-drawer': {
+        title: 'Developer Mode drawer',
+        description:
+          'A live orchestrator sheet with an event stream, HITL approvals and an iframe site preview — without leaving the admin.',
+      },
+      'trilingual-demo': {
+        title: 'Trilingual Dental House demo',
+        description:
+          'KA/EN/RU switching inside the clinic demo: the language changes both the page and the widget scenario.',
+      },
+      'torph-animations': {
+        title: 'Torph animations',
+        description:
+          'A premium motion pack: section reveals, a title shimmer, a spotlight card and an inverse beam sweep; everything turns off under prefers-reduced-motion.',
+      },
+    },
+    empty: 'Nothing here yet. The first release will show up right after it ships.',
   },
   tasks: {
     typeNames: {

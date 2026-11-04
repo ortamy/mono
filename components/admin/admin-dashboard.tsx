@@ -25,6 +25,7 @@ import {
   Map as MapIcon,
   NotebookPen,
   RefreshCcw,
+  Rocket,
   Search,
   Send,
   ShieldCheck,
@@ -65,6 +66,7 @@ import AgentsPanel from './agents-panel';
 import PipelinePanel from './pipeline-panel';
 import RoadmapPanel from './roadmap';
 import PromptbooksPanel from './promptbooks-panel';
+import { FeatureLogPanel } from './feature-log-panel';
 
 /**
  * Админка: вкладки — обзор, лиды, клиенты, партнёры, аналитика, задачи, агенты,
@@ -107,7 +109,8 @@ export type AdminTabId =
   | 'backlog'
   | 'blog'
   | 'content'
-  | 'education';
+  | 'education'
+  | 'feature-log';
 
 interface TabDefinition {
   id: AdminTabId;
@@ -136,6 +139,7 @@ const TABS: TabDefinition[] = [
   { id: 'blog', icon: FileText },
   { id: 'content', icon: Calendar },
   { id: 'education', icon: GraduationCap },
+  { id: 'feature-log', icon: Rocket },
 ];
 
 /** Куда вернуть администратора после повторного входа. */
@@ -779,6 +783,17 @@ export default function AdminDashboard({
             className="outline-none"
           >
             <EducationPanel groups={education ?? []} />
+          </div>
+
+          <div
+            id="admin-panel-feature-log"
+            role="tabpanel"
+            aria-labelledby="admin-tab-feature-log"
+            tabIndex={-1}
+            hidden={activeTab !== 'feature-log'}
+            className="outline-none"
+          >
+            <FeatureLogPanel />
           </div>
         </main>
 
