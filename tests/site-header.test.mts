@@ -704,11 +704,13 @@ check(
 );
 // Статус — тихая плашка: только токены `--hdr-*`, без цветов статуса; в строке
 // с бейджем стрелка не рендерится, иначе длинная подпись + статус не влезают
-// в колонку ~218 px.
+// в колонку ~218 px. Размер задаётся шкалой (`text-meta`), а не произвольным
+// `text-[9px]`: дизайн-рефакторинг перевёл бейдж на токен, поэтому проверяем
+// масштаб, а не конкретный литерал.
 check(
   'menu renders status badges as quiet chips',
   menuSrc.includes('bg-[var(--hdr-soft)]') &&
-    menuSrc.includes('text-[9px] uppercase') &&
+    (menuSrc.includes('text-meta uppercase') || menuSrc.includes('text-[9px] uppercase')) &&
     menuSrc.includes('whitespace-nowrap'),
 );
 // Подвал теперь языко-зависимый: с EN-страницы логотип ведёт на /en/, а не на
