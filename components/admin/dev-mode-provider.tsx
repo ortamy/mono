@@ -10,10 +10,17 @@ import {
   type DevLogEntry,
   type DevPreviewFocus,
   type DevProposal,
+  type DevRunPlan,
   type DevStatusSnapshot,
   type DevStreamSource,
 } from '@/lib/admin/dev-mode';
-import { decideAdminDevModeProposal, fetchAdminDevModeProposals } from '@/lib/admin/client';
+import {
+  approveAdminOrchestration,
+  decideAdminDevModeProposal,
+  fetchAdminDevModeProposals,
+  orchestrateAdminAgents,
+  rejectAdminOrchestration,
+} from '@/lib/admin/client';
 import { useAdminI18n } from './i18n';
 import DevModeDrawer from './dev-mode-drawer';
 import DevModePill from './dev-mode-pill';
@@ -66,6 +73,13 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [focus, setFocus] = useState<DevPreviewFocus | null>(null);
+  // Пакет M: запуск плана из шторки. План живёт на клиенте только до решения —
+  // сервер уже сохранил сессию как `awaiting_approval`.
+  const [planning, setPlanning] = useState(false);
+  const [plan, setPlan] = useState<DevRunPlan | null>(null);
+  const [deciding, setDeciding] = useState(false);
+  const [runError, setRunError] = useState('');
+  const [composerToken, setComposerToken] = useState(0);
 
   const tRef = useRef(t);
   useEffect(() => {
@@ -218,6 +232,81 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     setPaused((value) => !value);
   }, []);
 
+  /**
+   * Перезапуск потока. Нужен после одобрения плана: SSE резолвит сессию один раз
+   * при открытии, поэтому уже исполняемую сессию он увидит только после
+   * переподключения.
+   */
+  const restartStream = useCallback(() => {
+    esRef.current?.close();
+    esRef.current = null;
+    stopPolling();
+    openStream();
+  }, [openStream, stopPolling]);
+
+  /** Пакет M: цель → план (сервер сохраняет сессию в `awaiting_approval`). */
+  const runGoal = useCallback((raw: string) => {
+    const goal = raw.trim();
+    if (goal.length < 3) {
+      setRunError(tRef.current.devMode.run.goalTooShort);
+      return;
+    }
+
+    setPlanning(true);
+    setRunError('');
+
+    void (async () => {
+      const result = await orchestrateAdminAgents(goal);
+      setPlanning(false);
+
+      if (!result.ok) {
+        setRunError(result.error || tRef.current.devMode.run.failed);
+        return;
+      }
+
+      setPlan({
+        sessionId: result.session.id,
+        goal: result.session.goal,
+        steps: result.session.plan.steps.length,
+        impact: result.session.forecast.impact,
+        status: result.session.status,
+      });
+    })();
+  }, []);
+
+  /** Решение по плану: тот же серверный гейт, что в модалке вкладки «Агенты». */
+  const decideRun = useCallback(
+    (decision: 'approve' | 'reject') => {
+      if (!plan) return;
+
+      setDeciding(true);
+      setRunError('');
+
+      void (async () => {
+        const result =
+          decision === 'approve'
+            ? await approveAdminOrchestration(plan.sessionId)
+            : await rejectAdminOrchestration(plan.sessionId);
+        setDeciding(false);
+
+        if (!result.ok) {
+          setRunError(result.error || tRef.current.devMode.run.decisionFailed);
+          return;
+        }
+
+        setPlan(null);
+        if (decision === 'approve') restartStream();
+      })();
+    },
+    [plan, restartStream],
+  );
+
+  /** Кнопка «Промпт» на капсуле: раскрыть лист и сфокусировать поле цели. */
+  const openComposer = useCallback(() => {
+    setIsMinimized(false);
+    setComposerToken((value) => value + 1);
+  }, []);
+
   // Поток не зависит от видимости листа: свёрнутая пилюля показывает живой шаг,
   // поэтому EventSource поднимается на монтировании провайдера. Провайдер стоит
   // в (panel)/layout и переживает переключение вкладок, значит collapse не рвёт
@@ -291,6 +380,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         pendingCount={pendingCount}
         criticalProposalId={criticalProposalId}
         onExpand={() => setIsMinimized(false)}
+        onCompose={openComposer}
       />
 
       <DevModeDrawer
@@ -299,6 +389,13 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         onMinimize={() => setIsMinimized(true)}
         paused={paused}
         onTogglePause={togglePause}
+        planning={planning}
+        plan={plan}
+        deciding={deciding}
+        runError={runError}
+        composerToken={composerToken}
+        onRunGoal={runGoal}
+        onDecideRun={decideRun}
         connection={connection}
         source={source}
         status={status}

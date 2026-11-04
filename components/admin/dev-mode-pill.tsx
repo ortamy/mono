@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Maximize2 } from 'lucide-react';
+import { Maximize2, Sparkles } from 'lucide-react';
 
 import type { DevConnection, DevLogEntry, DevStatusSnapshot } from '@/lib/admin/dev-mode';
 import { cn } from '@/lib/utils';
@@ -13,9 +13,12 @@ import { useAdminI18n } from './i18n';
  * Свёрнутый Developer Mode — «Dynamic Island»: тёмная капсула по центру низа.
  *
  * Почему отдельная поверхность, а не ветка листа: лист — модальный Radix Dialog
- * (портал, фокус-трап, блокировка скролла), капсула — обычная кнопка. Обе несут
- * общий `layoutId="dev-mode-island"`, поэтому раскрытие читается как рост одной
- * капсулы в лист (см. `dev-mode-drawer.tsx`).
+ * (портал, фокус-трап, блокировка скролла), капсула — обычная кнопка.
+ *
+ * `layout` здесь локальный: он анимирует только ширину капсулы при вспышке.
+ * Общей layout-проекции с листом нет намеренно — лист перерисовывается каждые
+ * ~1.2 с от потока, и проекция заставляла его «дёргаться» и резко расширяться
+ * по бокам. Подробности — в комментарии к листу.
  *
  * Центр, а не правый угол: на телефоне это зона большого пальца, а на десктопе —
  * симметрия с листом, который тоже центрируется. Центровка сделана `inset-x-0`
@@ -58,6 +61,8 @@ export interface DevModePillProps {
   /** Самое свежее критичное предложение: на него капсула реагирует сильнее. */
   criticalProposalId: string | null;
   onExpand: () => void;
+  /** Раскрыть лист и поставить курсор в поле цели (пакет M). */
+  onCompose: () => void;
 }
 
 export default function DevModePill({
@@ -69,6 +74,7 @@ export default function DevModePill({
   pendingCount,
   criticalProposalId,
   onExpand,
+  onCompose,
 }: DevModePillProps) {
   const { t } = useAdminI18n();
   const copy = t.devMode;
@@ -170,27 +176,35 @@ export default function DevModePill({
         {flash?.text ?? ''}
       </span>
 
+      {/*
+        Две кнопки в одной визуальной капсуле: вложенные <button> невалидны, а
+        один общий тап заставлял бы выбирать между «раскрыть» и «промпт».
+        Слева — состояние и раскрытие, справа — быстрый запуск с вводом цели.
+      */}
       <AnimatePresence>
         {visible && (
-          <motion.button
+          <motion.div
             key="dev-mode-island"
-            type="button"
-            layoutId="dev-mode-island"
+            // `layout` остаётся только здесь: он анимирует ширину вспышки.
+            // Общего layoutId с листом больше нет — проекция на модалке, которая
+            // перерисовывается каждые ~1.2 с, давала «прыжки» (см. drawer).
             layout
-            // `initial={false}`: капсула не должна проигрывать вход при каждом
-            // возврате из листа — её геометрию проецирует layoutId.
             initial={false}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.12 } }}
             transition={pillTransition(reduceMotion)}
-            onClick={onExpand}
-            aria-expanded={false}
-            aria-haspopup="dialog"
-            aria-label={accessibleName}
             // Безопасная зона iPhone: home-indicator иначе перекрывает капсулу.
             style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
-            className="fixed inset-x-0 z-40 mx-auto inline-flex h-9 w-fit items-center gap-2 rounded-full border border-agentos-islandLine bg-agentos-island px-3 whitespace-nowrap text-agentos-islandInk shadow-[0_10px_30px_rgba(10,10,10,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            className="fixed inset-x-0 z-40 mx-auto flex h-9 w-fit items-center rounded-full border border-agentos-islandLine bg-agentos-island text-agentos-islandInk shadow-[0_10px_30px_rgba(10,10,10,0.28)]"
           >
+            <button
+              type="button"
+              onClick={onExpand}
+              aria-expanded={false}
+              aria-haspopup="dialog"
+              aria-label={accessibleName}
+              className="flex h-full items-center gap-2 whitespace-nowrap rounded-l-full pl-3 pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            >
             <span
               className={cn(
                 'h-1.5 w-1.5 shrink-0 rounded-full',
@@ -235,7 +249,18 @@ export default function DevModePill({
               className="text-agentos-islandMuted"
               aria-hidden="true"
             />
-          </motion.button>
+            </button>
+
+            <button
+              type="button"
+              onClick={onCompose}
+              aria-label={copy.run.compose}
+              title={copy.run.compose}
+              className="flex h-full items-center rounded-r-full border-l border-agentos-islandLine pl-2 pr-3 text-agentos-islandMuted transition-colors hover:text-agentos-islandInk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-islandInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            >
+              <Sparkles size={13} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </motion.div>
         )}
       </AnimatePresence>
     </>

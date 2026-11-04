@@ -9,6 +9,7 @@ import type {
   DevLogEntry,
   DevPreviewFocus,
   DevProposal,
+  DevRunPlan,
   DevStatusSnapshot,
   DevStreamSource,
 } from '@/lib/admin/dev-mode';
@@ -18,16 +19,19 @@ import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
 import { overlayTransition, sheetTransition } from './dev-mode-motion';
 import DevModePreview from './dev-mode-preview';
+import DevModeRun from './dev-mode-run';
 
 /**
  * Developer Mode — полный нижний лист админки.
  *
  * Radix Dialog даёт фокус-трап, закрытие по Escape и портал; framer-motion —
- * геометрию. Лист и капсула несут общий `layoutId="dev-mode-island"`, поэтому
- * раскрытие — это рост той же поверхности из правого нижнего угла, а не слайд
- * снизу. Тайминг остался tween 220 мс с кривой `[0.22, 1, 0.36, 1]` (модуль
- * `dev-mode-motion.ts`): пружины и bounce запрещены docs/ui/RULES.md §6, а
- * `prefers-reduced-motion` обнуляет длительность — лист появляется сразу.
+ * только прозрачность и лёгкий подъём контента. Общей layout-проекции с
+ * капсулой нет намеренно: лист перерисовывается на каждом событии потока
+ * (~1.2 с), и `layout` заставлял framer заново измерять геометрию — отсюда были
+ * «прыжки» и резкое расширение по бокам. Тайминг остался tween 220 мс с кривой
+ * `[0.22, 1, 0.36, 1]` (модуль `dev-mode-motion.ts`): пружины и bounce
+ * запрещены docs/ui/RULES.md §6, а `prefers-reduced-motion` обнуляет
+ * длительность — лист появляется сразу.
  *
  * Тянуть лист можно только за ручку (`dragListener={false}` + `dragControls`):
  * иначе вертикальный скролл потока и диффа боролся бы с жестом закрытия.
@@ -45,6 +49,14 @@ export interface DevModeDrawerProps {
   /** SSE на паузе: новые события не приходят, поток можно возобновить из шапки. */
   paused: boolean;
   onTogglePause: () => void;
+  /** Пакет M: запуск оркестратора из шторки. */
+  planning: boolean;
+  plan: DevRunPlan | null;
+  deciding: boolean;
+  runError: string;
+  composerToken: number;
+  onRunGoal: (goal: string) => void;
+  onDecideRun: (decision: 'approve' | 'reject') => void;
   connection: DevConnection;
   source: DevStreamSource;
   status: DevStatusSnapshot | null;
@@ -82,6 +94,13 @@ export default function DevModeDrawer({
   onMinimize,
   paused,
   onTogglePause,
+  planning,
+  plan,
+  deciding,
+  runError,
+  composerToken,
+  onRunGoal,
+  onDecideRun,
   connection,
   source,
   status,
@@ -140,13 +159,13 @@ export default function DevModeDrawer({
 
             <Dialog.Content asChild forceMount>
               <motion.div
-                // Общий layoutId с капсулой: раскрытие — не слайд снизу, а рост
-                // той же поверхности (iOS Dynamic Island). Поэтому здесь нет
-                // `y: '100%'`: слайд и проекция layoutId спорили бы за transform,
-                // и лист «дёргался» бы на первом кадре.
-                layoutId="dev-mode-island"
-                layout
-                initial={false}
+                // ВАЖНО: у листа нет `layout`/`layoutId`. Пока он их нёс, любое
+                // обновление потока (новый шаг, изменение очереди HITL) заставляло
+                // framer заново измерять и проецировать геометрию — лист «дёргался»
+                // и резко расширялся по бокам. Модалка обновляется каждые ~1.2 с,
+                // поэтому layout-проекция здесь противопоказана: вход — только
+                // прозрачность, движение живёт на дочернем контенте (ниже).
+                initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.12 } }}
                 transition={sheetTransition(reduceMotion)}
@@ -173,9 +192,9 @@ export default function DevModeDrawer({
                   проекции текст и iframe иначе кадр живут растянутыми.
                 */}
                 <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.12, delay: reduceMotion ? 0 : 0.08 }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.16, delay: reduceMotion ? 0 : 0.06 }}
                   className="flex min-h-0 flex-1 flex-col"
                 >
                 <header className="flex shrink-0 items-start justify-between gap-3 px-4 pb-2">
@@ -267,6 +286,16 @@ export default function DevModeDrawer({
 
                 <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 pt-3 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden">
                   <div className="flex min-h-0 flex-col gap-3">
+                    <DevModeRun
+                      planning={planning}
+                      plan={plan}
+                      deciding={deciding}
+                      error={runError}
+                      focusToken={composerToken}
+                      onRun={onRunGoal}
+                      onDecide={onDecideRun}
+                    />
+
                     <section className="flex min-h-[180px] flex-1 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-bg">
                       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-agentos-line px-3 py-1.5">
                         <div className="min-w-0">

@@ -92,6 +92,24 @@ export interface DevModeMessages {
     load: string;
     auth: string;
   };
+  /** Пакет M: запуск мета-оркестратора прямо из шторки. */
+  run: {
+    heading: string;
+    subtitle: string;
+    placeholder: string;
+    send: string;
+    /** Кнопка в свёрнутой капсуле: раскрыть лист и поставить курсор в поле. */
+    compose: string;
+    /** Честное предупреждение о цене вызова модели. */
+    cost: string;
+    /** Готовые цели: подпись ≤ 2 слов (правило кнопок), сама цель — длиннее. */
+    presets: ReadonlyArray<{ label: string; goal: string }>;
+    planning: string;
+    planReady: (steps: number) => string;
+    goalTooShort: string;
+    failed: string;
+    decisionFailed: string;
+  };
 }
 
 const RU: DevModeMessages = {
@@ -166,6 +184,33 @@ const RU: DevModeMessages = {
     load: 'Не удалось загрузить предложения.',
     auth: 'Сессия админки истекла. Войдите снова.',
   },
+  run: {
+    heading: 'Запуск',
+    subtitle: 'Цель для мета-оркестратора',
+    placeholder: 'Что улучшить?',
+    send: 'Запустить',
+    compose: 'Промпт',
+    cost: '≈2 вызова модели',
+    presets: [
+      {
+        label: 'Первый экран',
+        goal: 'Проверь первый экран главной: заголовок, подзаголовок и CTA',
+      },
+      {
+        label: 'Текст оффера',
+        goal: 'Проверь текст оффера на странице цен на противоречия и воду',
+      },
+      {
+        label: 'Короче заголовки',
+        goal: 'Предложи более короткие и конкретные заголовки',
+      },
+    ],
+    planning: 'Планирую…',
+    planReady: (steps) => `План готов: ${steps} шагов`,
+    goalTooShort: 'Опишите цель хотя бы тремя символами',
+    failed: 'Оркестратор не ответил. Повторите запуск.',
+    decisionFailed: 'Решение по плану не сохранилось.',
+  },
 };
 
 const EN: DevModeMessages = {
@@ -239,6 +284,33 @@ const EN: DevModeMessages = {
     decision: 'Could not save the decision.',
     load: 'Could not load proposals.',
     auth: 'The admin session expired. Sign in again.',
+  },
+  run: {
+    heading: 'Launch',
+    subtitle: 'Goal for the meta-orchestrator',
+    placeholder: 'What to improve?',
+    send: 'Launch',
+    compose: 'Prompt',
+    cost: '≈2 model calls',
+    presets: [
+      {
+        label: 'Hero screen',
+        goal: 'Review the landing hero: headline, subhead and CTA',
+      },
+      {
+        label: 'Offer copy',
+        goal: 'Review the pricing page copy for contradictions and filler',
+      },
+      {
+        label: 'Shorter headings',
+        goal: 'Suggest shorter, more specific headings',
+      },
+    ],
+    planning: 'Planning…',
+    planReady: (steps) => `Plan ready: ${steps} steps`,
+    goalTooShort: 'Describe the goal in at least three characters',
+    failed: 'The orchestrator did not answer. Try again.',
+    decisionFailed: 'The plan decision was not saved.',
   },
 };
 

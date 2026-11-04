@@ -74,6 +74,7 @@ const COMPONENTS = [
   'components/admin/dev-mode-pill.tsx',
   'components/admin/dev-mode-drawer.tsx',
   'components/admin/dev-mode-preview.tsx',
+  'components/admin/dev-mode-run.tsx',
   'components/admin/dev-mode-motion.ts',
 ];
 
@@ -137,12 +138,15 @@ check(
     !pill.includes('text-white'),
 );
 check(
-  'капсула и лист — одна поверхность (общий layoutId)',
-  pill.includes('layoutId="dev-mode-island"') && drawer.includes('layoutId="dev-mode-island"'),
+  'капсула и лист не связаны layout-проекцией (фикс дёрганья)',
+  !pill.includes('layoutId=') && !drawer.includes('layoutId=') && /^\s*layout$/m.test(pill),
 );
-check('капсула: layout без входной анимации', /^\s*layout$/m.test(pill) && pill.includes('initial={false}'));
+check('капсула: layout без входной анимации', pill.includes('initial={false}'));
 check('капсула: иконка разворота Maximize2', pill.includes('Maximize2'));
-check('лист: слайд заменён проекцией layoutId', !drawer.includes('initial={{ y:') && drawer.includes('layout'));
+check(
+  'лист: стабильный вход вместо проекции',
+  drawer.includes('initial={{ opacity: 0 }}') && !/^\s*layout$/m.test(drawer),
+);
 
 check(
   'вспышка: 2 секунды и очистка таймера',
@@ -191,6 +195,34 @@ check(
   drawer.includes('onTogglePause') && drawer.includes('copy.pause') && drawer.includes('copy.resume'),
 );
 check('на десктопе лист центрируется', drawer.includes('lg:mx-auto') && drawer.includes('lg:max-w-[960px]'));
+
+/* --------------------------- Пакет M: запуск ----------------------------- */
+
+const runBlock = read('components/admin/dev-mode-run.tsx');
+
+check('блок запуска подключён в лист', drawer.includes('DevModeRun') && runBlock.includes('onRun'));
+check(
+  'запуск идёт через существующие роуты оркестратора',
+  provider.includes('orchestrateAdminAgents') &&
+    provider.includes('approveAdminOrchestration') &&
+    provider.includes('rejectAdminOrchestration'),
+);
+check(
+  'состояние запуска в провайдере',
+  provider.includes('const [planning, setPlanning]') &&
+    provider.includes('const [plan, setPlan]') &&
+    provider.includes('decideRun'),
+);
+check('платный вызов обозначен честно', runBlock.includes('copy.cost'));
+check(
+  'кнопка «Промпт» на капсуле',
+  pill.includes('onCompose') && pill.includes('copy.run.compose') && pill.includes('Sparkles'),
+);
+check(
+  'фокус поля после «Промпт»',
+  provider.includes('setComposerToken') && drawer.includes('composerToken') && runBlock.includes('focusToken'),
+);
+check('после одобрения поток перезапускается', provider.includes('restartStream'));
 
 /* -------------------------------- Контракт -------------------------------- */
 
@@ -249,6 +281,8 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['expand', ru.expand],
   ['pause', ru.pause],
   ['resume', ru.resume],
+  ['run.send', ru.run.send],
+  ['run.compose', ru.run.compose],
   ['clear', ru.stream.clear],
   ['approve', ru.hitl.approve],
   ['reject', ru.hitl.reject],
@@ -262,6 +296,8 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['en.expand', en.expand],
   ['en.pause', en.pause],
   ['en.resume', en.resume],
+  ['en.run.send', en.run.send],
+  ['en.run.compose', en.run.compose],
   ['en.clear', en.stream.clear],
   ['en.approve', en.hitl.approve],
   ['en.reject', en.hitl.reject],
@@ -274,6 +310,21 @@ const BUTTON_LABELS: Array<[string, string]> = [
 for (const [key, label] of BUTTON_LABELS) {
   const words = label.split(/\s+/).filter((word) => /[A-Za-zА-Яа-яЁё0-9]/.test(word));
   check(`подпись ${key}: не длиннее двух слов`, words.length <= 2, `[${words.length}] ${label}`);
+}
+
+check(
+  'пресеты целей в двух словарях',
+  Array.isArray(ru.run.presets) && ru.run.presets.length >= 3 && en.run.presets.length === ru.run.presets.length,
+);
+
+for (const [index, preset] of ru.run.presets.entries()) {
+  const words = preset.label.split(/\s+/).filter((word) => /[A-Za-zА-Яа-яЁё0-9]/.test(word));
+  check(`RU-пресет ${index + 1}: подпись ≤ 2 слов`, words.length <= 2, `[${words.length}] ${preset.label}`);
+}
+
+for (const [index, preset] of en.run.presets.entries()) {
+  const words = preset.label.split(/\s+/).filter((word) => /[A-Za-zА-Яа-яЁё0-9]/.test(word));
+  check(`EN-пресет ${index + 1}: подпись ≤ 2 слов`, words.length <= 2, `[${words.length}] ${preset.label}`);
 }
 
 check('EN-словарь без кириллицы', !/[А-Яа-яЁё]/.test(JSON.stringify(en)));

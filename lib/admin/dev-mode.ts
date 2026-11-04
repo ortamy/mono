@@ -93,6 +93,21 @@ export interface DevPreviewFocus {
   path: string;
 }
 
+/**
+ * План, который шторка получила от мета-оркестратора.
+ *
+ * Хранится на клиенте только до решения человека: сервер уже сохранил сессию в
+ * `awaiting_approval`, а сам план и прогноз пришли в ответе `POST /orchestrate`.
+ * После `approve` карточка исчезает, а поток подхватывает исполняемую сессию.
+ */
+export interface DevRunPlan {
+  sessionId: string;
+  goal: string;
+  steps: number;
+  impact: 'low' | 'medium' | 'high';
+  status: string;
+}
+
 export const DEV_MODE_STREAM_PATH = '/api/admin/dev-mode/stream';
 
 /** Страницы, которые можно открыть в превью. Список закрытый: произвольный URL нельзя. */
