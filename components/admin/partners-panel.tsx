@@ -125,28 +125,6 @@ export default function PartnersPanel({ active }: { active: boolean }) {
             <>
               <span
                 className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px]',
-                  snapshot.storageMode === 'supabase'
-                    ? 'border-agentos-up/30 bg-agentos-up/5 text-agentos-upText'
-                    : 'border-agentos-down/30 bg-agentos-down/5 text-agentos-down',
-                )}
-                title={
-                  snapshot.storageMode === 'supabase'
-                    ? t.partners.storageSupabaseTitle
-                    : t.partners.storageFileTitle
-                }
-              >
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 rounded-full',
-                    snapshot.storageMode === 'supabase' ? 'bg-agentos-up' : 'bg-agentos-down',
-                  )}
-                  aria-hidden="true"
-                />
-                {snapshot.storageMode === 'supabase' ? t.partners.storageSupabase : t.partners.storageFile}
-              </span>
-              <span
-                className={cn(
                   'inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px] tabular-nums',
                   snapshot.totalOwed > 0
                     ? 'border-agentos-ink/25 bg-agentos-soft text-agentos-ink'
@@ -208,16 +186,11 @@ export default function PartnersPanel({ active }: { active: boolean }) {
         </div>
       )}
 
-      {snapshot?.storageMode === 'file' && (
-        <div
-          role="status"
-          className="mt-4 rounded-agentos border border-agentos-down/30 bg-agentos-down/5 px-4 py-3 text-[12px] leading-[1.55] text-agentos-down"
-        >
-          {t.partners.fileNoticeBefore}
-          <code className="font-mono text-[11px]">{t.partners.fileNoticeCode}</code>
-          {t.partners.fileNoticeAfter}
-        </div>
-      )}
+      {/*
+        Предупреждение о файловом хранилище убрано из панели: режим БД теперь
+        виден точкой в островке Developer Mode на любой странице админки.
+        Здесь остаётся только рабочая информация о начислениях.
+      */}
 
       <Card className="mt-4 overflow-hidden">
         {loading ? (

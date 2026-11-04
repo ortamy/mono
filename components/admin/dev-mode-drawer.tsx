@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
-import { Check, ChevronDown, ChevronUp, ChevronsUpDown, Loader2, Pause, Play, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, ChevronsUpDown, Database, Loader2, Pause, Play, ShieldCheck, Sparkles, X } from 'lucide-react';
 import type {
   DevConnection,
   DevLogEntry,
@@ -71,6 +71,8 @@ export interface DevModeDrawerProps {
   status: DevStatusSnapshot | null;
   /** Системные статусы: хранилище, платные клиенты, пульс продукта. */
   system: DevSystemStatus | null;
+  /** Сколько миграций не применено; `null` — проверка недоступна. */
+  migrationsPending: number | null;
   entries: DevLogEntry[];
   proposals: DevProposal[];
   pendingId: string | null;
@@ -118,6 +120,7 @@ export default function DevModeDrawer({
   source,
   status,
   system,
+  migrationsPending,
   entries,
   proposals,
   pendingId,
@@ -144,6 +147,24 @@ export default function DevModeDrawer({
   const queue = pendingProposals(proposals);
   const isDemo = source === 'demo' || status?.source === 'demo';
   const busy = Boolean(status && (status.status === 'planning' || status.status === 'executing'));
+
+  // Состояние схемы: одна точка в островке и одна подпись в шапке листа.
+  const dbState: 'synced' | 'outdated' | 'file' | 'unknown' =
+    system === null || migrationsPending === null
+      ? 'unknown'
+      : migrationsPending > 0
+        ? 'outdated'
+        : system.storageMode === 'file'
+          ? 'file'
+          : 'synced';
+  const dbLabel =
+    dbState === 'synced'
+      ? copy.status.synced
+      : dbState === 'outdated'
+        ? copy.status.outdated
+        : dbState === 'file'
+          ? copy.status.unsynced
+          : copy.status.unknown;
 
   useEffect(() => {
     const node = listRef.current;
@@ -335,19 +356,34 @@ export default function DevModeDrawer({
                     <span
                       className={cn(
                         'inline-flex items-center gap-1 text-[11px]',
-                        system.storageMode === 'supabase' ? 'text-agentos-upText' : 'text-agentos-warn',
+                        dbState === 'synced'
+                          ? 'text-agentos-upText'
+                          : dbState === 'outdated'
+                            ? 'text-agentos-down'
+                            : 'text-agentos-warn',
                       )}
-                      title={system.storageMode === 'supabase' ? copy.status.dbSupabase : copy.status.dbFile}
+                      title={`${copy.status.db}: ${dbLabel}`}
                     >
+                      <Database size={11} strokeWidth={1.8} aria-hidden="true" />
                       <span
                         className={cn(
                           'h-1.5 w-1.5 rounded-full',
-                          system.storageMode === 'supabase' ? 'bg-agentos-up' : 'bg-agentos-warn',
+                          dbState === 'synced'
+                            ? 'bg-agentos-up'
+                            : dbState === 'outdated'
+                              ? 'bg-agentos-down'
+                              : 'bg-agentos-warn',
                         )}
                         aria-hidden="true"
                       />
                       {system.storageMode === 'supabase' ? copy.status.dbSupabase : copy.status.dbFile}
+                      <span className="text-agentos-subtle">· {dbLabel}</span>
                     </span>
+                  )}
+                  {system && migrationsPending !== null && migrationsPending > 0 && (
+                    <p className="text-[11px] font-medium text-agentos-down">
+                      {copy.status.migrationsPending(migrationsPending)}
+                    </p>
                   )}
                   {system && (
                     <p className="text-[11px] tabular-nums text-agentos-muted">

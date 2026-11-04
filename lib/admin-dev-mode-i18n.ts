@@ -34,8 +34,15 @@ export interface DevModeMessages {
   languageToggle: string;
   /** Короткие системные статусы: БД, платные клиенты, пульс продукта. */
   status: {
+    db: string;
     dbSupabase: string;
     dbFile: string;
+    /** Состояние синхронизации схемы с репозиторием. */
+    synced: string;
+    unsynced: string;
+    outdated: string;
+    unknown: string;
+    migrationsPending: (count: number) => string;
     paid: (current: number, target: number) => string;
     health: (score: number) => string;
   };
@@ -150,8 +157,14 @@ const RU: DevModeMessages = {
   themeLight: 'Светлая тема',
   languageToggle: 'Сменить язык',
   status: {
+    db: 'База данных',
     dbSupabase: 'Supabase',
     dbFile: 'Файл',
+    synced: 'синхронизирована',
+    unsynced: 'не синхронизирована',
+    outdated: 'отстаёт от кода',
+    unknown: 'проверка недоступна',
+    migrationsPending: (count) => `Миграции: ${count}`,
     paid: (current, target) => `Платные: ${current}/${target}`,
     health: (score) => `Пульс: ${score}`,
   },
@@ -266,8 +279,14 @@ const EN: DevModeMessages = {
   themeLight: 'Light theme',
   languageToggle: 'Switch language',
   status: {
+    db: 'Database',
     dbSupabase: 'Supabase',
     dbFile: 'File',
+    synced: 'synced',
+    unsynced: 'not synced',
+    outdated: 'behind code',
+    unknown: 'check unavailable',
+    migrationsPending: (count) => `Migrations: ${count}`,
     paid: (current, target) => `Paid: ${current}/${target}`,
     health: (score) => `Health: ${score}`,
   },

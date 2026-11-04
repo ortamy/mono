@@ -19,6 +19,7 @@ import {
   approveAdminOrchestration,
   decideAdminDevModeProposal,
   fetchAdminDevModeProposals,
+  fetchAdminMigrationStatus,
   fetchAdminMetrics,
   orchestrateAdminAgents,
   rejectAdminOrchestration,
@@ -92,6 +93,9 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   // Системные статусы для HUD: MRR, платные клиенты, пульс и режим хранилища.
   // Один запрос метрик на монтирование (и раз в минуту при «живом MRR»).
   const [system, setSystem] = useState<DevSystemStatus | null>(null);
+  // Сколько миграций из репозитория не применено: `null` — проверить не удалось.
+  // Раньше это был баннер на каждой странице, теперь — точка в островке.
+  const [migrationsPending, setMigrationsPending] = useState<number | null>(null);
 
   const tRef = useRef(t);
   useEffect(() => {
@@ -328,6 +332,29 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     return () => media.removeEventListener('change', update);
   }, []);
 
+  /**
+   * Проверка миграций — один раз на монтирование: схема БД меняется только
+   * вместе с деплоем. Статус нужен островку (красная точка), а не баннеру.
+   */
+  useEffect(() => {
+    if (!settings.devModeEnabled) return;
+
+    let cancelled = false;
+    void (async () => {
+      const result = await fetchAdminMigrationStatus();
+      if (cancelled) return;
+      if (!result.ok) {
+        setMigrationsPending(null);
+        return;
+      }
+      setMigrationsPending(result.status.ok ? result.status.missing.length : null);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.devModeEnabled]);
+
   // Поток не зависит от видимости листа: свёрнутая пилюля показывает живой шаг,
   // поэтому EventSource поднимается на монтировании провайдера. Провайдер стоит
   // в (panel)/layout и переживает переключение вкладок, значит collapse не рвёт
@@ -447,6 +474,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         connection={connection}
         agentsRunning={status?.agentNames.length ?? 0}
         system={system}
+        migrationsPending={migrationsPending}
         pendingCount={pendingCount}
         paused={paused}
         onExpand={() => setIsMinimized(false)}
@@ -462,6 +490,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         onTogglePause={togglePause}
         lite={isNarrow}
         system={system}
+        migrationsPending={migrationsPending}
         planning={planning}
         plan={plan}
         deciding={deciding}

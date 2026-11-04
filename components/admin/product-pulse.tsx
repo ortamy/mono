@@ -198,28 +198,6 @@ export function ProductPulse({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={cn(
-              'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]',
-              metrics.storageMode === 'supabase'
-                ? 'border-agentos-up-line bg-agentos-up-soft text-agentos-upText'
-                : 'border-agentos-line bg-agentos-soft text-agentos-muted',
-            )}
-            title={
-              metrics.storageMode === 'supabase'
-                ? t.shell.storageSupabaseTitle
-                : t.shell.storageFileTitle
-            }
-          >
-            <span
-              className={cn(
-                'h-1.5 w-1.5 rounded-full',
-                metrics.storageMode === 'supabase' ? 'bg-agentos-up' : 'bg-agentos-faint',
-              )}
-              aria-hidden="true"
-            />
-            {metrics.storageMode === 'supabase' ? t.shell.storageSupabase : t.shell.storageFile}
-          </span>
           <button
             type="button"
             onClick={onRefresh}

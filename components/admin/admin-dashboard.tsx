@@ -59,7 +59,6 @@ import { LeadsPanel } from './leads-panel';
 import { PaymentsPanel } from './payments-panel';import EducationPanel from './education-panel';
 import { useAdminI18n } from './i18n';
 import LeadParser from './lead-parser';
-import MigrationsBanner from './migrations-banner';
 import { OverviewPanel } from './overview-panel';
 import PartnersPanel from './partners-panel';
 import { NotificationsPanel } from './notifications-panel';
@@ -484,30 +483,6 @@ export default function AdminDashboard({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {overview && (
-                <span
-                  className={cn(
-                    'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]',
-                    overview.storageMode === 'supabase'
-                      ? 'border-agentos-up/30 bg-agentos-up/5 text-agentos-upText'
-                      : 'border-agentos-line bg-agentos-soft text-agentos-muted',
-                  )}
-                  title={
-                    overview.storageMode === 'supabase'
-                      ? t.shell.storageSupabaseTitle
-                      : t.shell.storageFileTitle
-                  }
-                >
-                  <span
-                    className={cn(
-                      'h-1.5 w-1.5 rounded-full',
-                      overview.storageMode === 'supabase' ? 'bg-agentos-up' : 'bg-agentos-faint',
-                    )}
-                    aria-hidden="true"
-                  />
-                  {overview.storageMode === 'supabase' ? t.shell.storageSupabase : t.shell.storageFile}
-                </span>
-              )}
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
                 <ShieldCheck size={12} strokeWidth={1.8} className="text-agentos-upText" aria-hidden="true" />
                 {t.shell.access}
@@ -518,12 +493,6 @@ export default function AdminDashboard({
         </header>
 
         <main id="main-content" className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-6 sm:px-8">
-          {/*
-            Баннер миграций — над вкладками, на каждой странице админки: пропущенная
-            SQL-миграция ломает 500-ми именно админские данные, и узнать о ней
-            нужно раньше, чем откроется упавшая вкладка.
-          */}
-          <MigrationsBanner />
 
           <div
             id="admin-panel-overview"

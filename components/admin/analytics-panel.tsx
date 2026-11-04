@@ -6,7 +6,6 @@ import {
   Bot,
   CircleAlert,
   Cpu,
-  Database,
   Eye,
   FileText,
   Gauge,
@@ -95,14 +94,6 @@ export function AnalyticsPanel({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {metrics && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-card px-2.5 py-1 text-[11px] text-agentos-muted">
-              <Database size={11} strokeWidth={1.8} aria-hidden="true" />
-              {metrics.storageMode === 'supabase'
-                ? t.analytics.storageSupabase
-                : t.analytics.storageFile}
-            </span>
-          )}
           <button
             type="button"
             onClick={onRefresh}
@@ -596,10 +587,6 @@ function AnalyticsContent({ metrics }: { metrics: AdminMetrics }) {
         <span className="inline-flex items-center gap-1.5">
           <Bot size={11} strokeWidth={1.8} aria-hidden="true" />
           {t.analytics.snapshot(formatDateTime(metrics.generatedAt, lang), metrics.rangeDays)}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Database size={11} strokeWidth={1.8} aria-hidden="true" />
-          {metrics.storageMode === 'supabase' ? t.analytics.dataSupabase : t.analytics.dataFiles}
         </span>
       </div>
     </>

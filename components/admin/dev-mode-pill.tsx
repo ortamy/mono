@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Bot, DollarSign, Maximize2, Moon, Pause, Play, Sparkles, Sun } from 'lucide-react';
+import { Bot, Database, DollarSign, Maximize2, Moon, Pause, Play, Sparkles, Sun } from 'lucide-react';
 
 import type { DevConnection, DevSystemStatus } from '@/lib/admin/dev-mode';
 import { cn } from '@/lib/utils';
@@ -54,6 +54,8 @@ export interface DevModePillProps {
   agentsRunning: number;
   /** MRR, платные клиенты, пульс и режим хранилища; `null` — метрик ещё нет. */
   system: DevSystemStatus | null;
+  /** Сколько миграций не применено; `null` — проверка недоступна. */
+  migrationsPending: number | null;
   /** Сколько предложений ждёт решения — счётчик на островке. */
   pendingCount: number;
   /** Поток на паузе: точка гаснет, пульса нет, кнопка показывает Play. */
@@ -69,6 +71,7 @@ export default function DevModePill({
   connection,
   agentsRunning,
   system,
+  migrationsPending,
   pendingCount,
   paused,
   onExpand,
@@ -85,10 +88,41 @@ export default function DevModePill({
   const connectionLabel = paused ? copy.paused : copy.header.connection[connection];
   const nextThemeLabel = theme === 'dark' ? copy.themeLight : copy.themeDark;
 
+  /**
+   * Состояние базы данных одним взглядом:
+   *   synced   — Supabase, миграции применены (зелёная точка);
+   *   outdated — схема отстаёт от кода (красная: это ломает админские данные);
+   *   file     — файловый fallback (янтарная: данные не в базе);
+   *   unknown  — метрики или проверка недоступны.
+   */
+  const dbState: 'synced' | 'outdated' | 'file' | 'unknown' =
+    system === null || migrationsPending === null
+      ? 'unknown'
+      : migrationsPending > 0
+        ? 'outdated'
+        : system.storageMode === 'file'
+          ? 'file'
+          : 'synced';
+  const dbLabel =
+    dbState === 'synced'
+      ? copy.status.synced
+      : dbState === 'outdated'
+        ? copy.status.outdated
+        : dbState === 'file'
+          ? copy.status.unsynced
+          : copy.status.unknown;
+  const dbDotTone =
+    dbState === 'synced'
+      ? 'bg-agentos-up'
+      : dbState === 'outdated'
+        ? 'bg-agentos-down'
+        : 'bg-agentos-warn';
+
   const accessibleName = [
     copy.title,
     copy.header.agents(agentsRunning),
     system === null ? null : copy.island.mrr(formatMoney(system.mrr)),
+    `${copy.status.db}: ${dbLabel}`,
     pendingCount > 0 ? copy.pendingCount(pendingCount) : null,
     connectionLabel,
     copy.expand,
@@ -160,6 +194,12 @@ export default function DevModePill({
                 </AnimatePresence>
               </span>
             )}
+
+            {/* База данных: иконка + точка синхронизации (зелёная/красная). */}
+            <span className="inline-flex items-center gap-1" aria-hidden="true">
+              <Database size={13} strokeWidth={1.8} className="text-agentos-islandMuted" />
+              <span className={cn('h-1.5 w-1.5 rounded-full', dbDotTone)} />
+            </span>
 
             {pendingCount > 0 && (
               <motion.span

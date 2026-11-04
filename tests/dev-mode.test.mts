@@ -329,6 +329,37 @@ check(
   dashboardSrc.includes("| 'settings'") && dashboardSrc.includes('admin-panel-settings'),
 );
 
+/* --------------------- Статусы системы — только в островке ----------------- */
+
+check(
+  'островок: иконка базы данных и точка синхронизации',
+  pill.includes('Database') && pill.includes('dbState') && pill.includes('dbDotTone'),
+);
+check(
+  'миграции не применены — красная точка',
+  pill.includes('migrationsPending > 0') && pill.includes('bg-agentos-down'),
+);
+check(
+  'провайдер проверяет миграции',
+  provider.includes('fetchAdminMigrationStatus') && provider.includes('setMigrationsPending'),
+);
+check(
+  'лист показывает состояние БД и число миграций',
+  drawer.includes('copy.status.migrationsPending') &&
+    drawer.includes('copy.status.synced') &&
+    drawer.includes('Database'),
+);
+check(
+  'баннер миграций и чип хранилища убраны из админки',
+  !dashboardSrc.includes('MigrationsBanner') && !dashboardSrc.includes('storageSupabase'),
+);
+check(
+  'чипы хранилища убраны из пульса, аналитики и партнёров',
+  !read('components/admin/product-pulse.tsx').includes('storageMode') &&
+    !read('components/admin/analytics-panel.tsx').includes('storageSupabase') &&
+    !read('components/admin/partners-panel.tsx').includes('storageMode'),
+);
+
 /* ------------------- Фикс обрезанного контента и lite-мобилка -------------- */
 
 const preview = read('components/admin/dev-mode-preview.tsx');
