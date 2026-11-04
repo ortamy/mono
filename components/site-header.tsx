@@ -170,11 +170,25 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
 
   return (
     <header
-      className="glass-chrome sticky top-0 z-40 border-b border-[var(--hdr-line)] text-[var(--hdr-ink)]"
+      className="sticky top-0 z-40 border-b border-[var(--hdr-line)] text-[var(--hdr-ink)]"
       // Стабильный якорь для тестов и проверки деплоя: по нему видно, что
       // сервер отдал профиль/админа, а не только после гидратации.
       data-header-auth={user ? (user.isAdmin ? 'admin' : 'user') : 'guest'}
     >
+      {/* Стекло шапки — отдельным слоем ПОД содержимым, а не классом на самом
+          <header>. Причина не косметическая: `backdrop-filter` (это и есть
+          `.glass-chrome`) делает элемент containing block'ом для
+          `position: fixed` потомков. Меню (components/site-menu.tsx) живёт
+          внутри шапки и стоит `fixed inset-0` — с фильтром на <header> оно
+          считало своей областью бара высотой 64 px: бургер «нажимался», но
+          вместо полноэкранного меню открывалась полоска, а сам бар исчезал
+          под ней. Слой в `absolute inset-0` даёт ровно то же стекло и не
+          создаёт содержащий блок для fixed. `-z-10` держит слой под логотипом
+          и кнопками (шапка — stacking context из-за `z-40`). */}
+      <div
+        aria-hidden="true"
+        className="glass-chrome pointer-events-none absolute inset-0 -z-10"
+      />
       <div className="mx-auto flex h-16 max-w-[1100px] items-center justify-between gap-4 px-5 sm:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <Link
@@ -211,7 +225,7 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
               <span className="h-1.5 w-1.5 rounded-[1px] bg-[var(--hdr-ink)]" />
             </span>
             <span className="whitespace-nowrap">{copy.agentOs}</span>
-            <span className="hidden whitespace-nowrap rounded-[4px] border border-[var(--hdr-line)] px-1 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--hdr-muted)] xl:inline">
+            <span className="hidden whitespace-nowrap rounded-[4px] border border-[var(--hdr-line)] px-1 py-0.5 font-mono text-meta uppercase tracking-[0.1em] text-[var(--hdr-muted)] xl:inline">
               {copy.agentOsBadge}
             </span>
           </Link>

@@ -687,6 +687,21 @@ check(
   menuSrc.includes("open ? 'visible opacity-100'") &&
     menuSrc.includes('invisible pointer-events-none opacity-0'),
 );
+// Регрессия 05.11.2026. Стекло шапки (`.glass-chrome`) — это `backdrop-filter`,
+// а он делает элемент containing block'ом для `position: fixed` потомков. Меню
+// живёт внутри <header> и стоит `fixed inset-0`, поэтому с фильтром на самой
+// шапке оно считало своей областью бар высотой 64 px: бургер нажимался, но
+// открывалась полоска, а бар под ней пропадал. Стекло обязано быть отдельным
+// слоем (`absolute inset-0 -z-10`) — тогда фильтра на <header> нет и меню
+// снова растягивается на весь экран.
+const glassClassUses = headerSrc.split('className="glass-chrome').length - 1;
+check(
+  'header glass is a layer, not backdrop-filter on <header> (fixed menu needs the viewport)',
+  glassClassUses === 1 &&
+    headerSrc.includes('glass-chrome pointer-events-none absolute inset-0 -z-10') &&
+    !/className="[^"]*glass-chrome[^"]*sticky/.test(headerSrc) &&
+    menuSrc.includes('fixed inset-0'),
+);
 // Статус — тихая плашка: только токены `--hdr-*`, без цветов статуса; в строке
 // с бейджем стрелка не рендерится, иначе длинная подпись + статус не влезают
 // в колонку ~218 px.

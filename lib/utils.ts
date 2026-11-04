@@ -1,5 +1,42 @@
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+/**
+ * Роли кеглей из `tailwind.config.ts` (fontSize). Список повторён здесь, потому
+ * что `tailwind-merge` не знает о кастомных ключах: без регистрации `text-body`
+ * попадает в группу «цвет текста», и `cn('text-body text-agentos-muted')`
+ * молча выкидывает размер. Обратная сторона так же важна: после регистрации
+ * `cn('text-body', 'text-[17px]')` схлопывается в последний класс, а не в два.
+ *
+ * Синхронизировано с `fontSize` в `tailwind.config.ts` и с таблицей ролей в
+ * docs/ui/TOKENS.md §4.3. Новый ключ добавляется в оба места в одном PR.
+ */
+const FONT_SIZE_ROLES = [
+  'meta',
+  'eyebrow',
+  'caption',
+  'small',
+  'ui',
+  'body',
+  'body-lg',
+  'lead',
+  'lead-lg',
+  'h3',
+  'h3-lg',
+  'metric',
+  'h2',
+  'h2-lg',
+  'h1',
+  'display',
+] as const;
+
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      'font-size': [{ text: [...FONT_SIZE_ROLES] }],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

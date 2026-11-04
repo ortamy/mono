@@ -84,6 +84,40 @@ const config: Config = {
       fontFamily: {
         agentos: ['Inter', 'Arial', 'sans-serif'],
       },
+      /**
+       * Роль-рамп кеглей — docs/ui/TOKENS.md §4.3, docs/ui/QUALITY_FLOOR.md §1.
+       *
+       * Зачем: без ролей компонент пишет `text-[11.5px]` и `leading-[1.55]`, и
+       * шкала расползается (на 05.11.2026 — 4232 литерала, 48 разных размеров).
+       * Здесь у каждой роли уже есть кегль, интерлиньяж и трекинг, поэтому
+       * `text-body` — это и размер, и ритм, и нечего выбирать «на глаз».
+       *
+       * Правило: роль вместо числа. `text-[15px]` — только для мокапов и
+       * иллюстраций (`app/demo/**`, `components/agents/previews/**`).
+       *
+       * Имена сознательно не совпадают с дефолтными (`sm`, `lg`, `xl`): роль
+       * `text-body` не перепутаешь со `text-sm`, а миграция идёт постепенно.
+       * Все роли зарегистрированы в `lib/utils.ts` (extendTailwindMerge), иначе
+       * `cn()` принимает `text-body` за цвет и выкидывает при склейке.
+       */
+      fontSize: {
+        meta: ['11px', { lineHeight: '1.4' }],
+        eyebrow: ['11px', { lineHeight: '1.2', letterSpacing: '0.08em' }],
+        caption: ['12px', { lineHeight: '1.5' }],
+        small: ['13px', { lineHeight: '1.5' }],
+        ui: ['14px', { lineHeight: '1.5' }],
+        body: ['15px', { lineHeight: '1.6' }],
+        'body-lg': ['16px', { lineHeight: '1.6' }],
+        lead: ['17px', { lineHeight: '1.55' }],
+        'lead-lg': ['18px', { lineHeight: '1.55' }],
+        h3: ['20px', { lineHeight: '1.2', letterSpacing: '-0.02em' }],
+        'h3-lg': ['24px', { lineHeight: '1.2', letterSpacing: '-0.02em' }],
+        metric: ['28px', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
+        h2: ['30px', { lineHeight: '1.1', letterSpacing: '-0.03em' }],
+        'h2-lg': ['38px', { lineHeight: '1.08', letterSpacing: '-0.03em' }],
+        h1: ['48px', { lineHeight: '1.05', letterSpacing: '-0.03em' }],
+        display: ['72px', { lineHeight: '1.03', letterSpacing: '-0.035em' }],
+      },
       boxShadow: {
         // Свечение узла графа: в светлой теме сдержанная тень, в тёмной — неон.
         agentos: 'var(--agentos-glow)',
