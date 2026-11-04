@@ -46,6 +46,8 @@ import type {
 import type { OutreachRunStats } from '@/lib/outreach/admin-run';
 // Только тип: lib/outreach/crawl.ts тянет playwright и стор — в бандл нельзя.
 import type { CrawlStats } from '@/lib/outreach/crawl';
+// Только типы домена: lib/outreach/types.ts изоморфный (один zod) и безопасен.
+import type { OutreachProspect, ProspectInput } from '@/lib/outreach/types';
 import type { Project, ProjectStatus, ProjectType, Retainer, RetainerStatus } from '@/lib/types';
 // Только тип: контракт промптбуков, без импорта zod в клиентский бандл.
 import type {
@@ -445,7 +447,7 @@ type RequestResult<T> =
 
 async function request<T>(
   path: string,
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   body?: unknown,
 ): Promise<RequestResult<T>> {
   let response: Response;
@@ -760,7 +762,7 @@ export type AdminAgentRunResult =
 export async function runAdminAgent(
   agentId: string,
   brief?: AgentBrief,
-  options: { followUp?: boolean } = {},
+  options: { followUp?: boolean; prospectIds?: string[] } = {},
 ): Promise<AdminAgentRunResult> {
   const result = await request<{
     ok: true;
@@ -771,6 +773,7 @@ export async function runAdminAgent(
     agentId,
     ...(brief ? { brief } : {}),
     ...(options.followUp ? { outreachFollowUp: true } : {}),
+    ...(options.prospectIds?.length ? { outreachProspectIds: options.prospectIds } : {}),
   });
   if (result.kind === 'offline') {
     return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
@@ -781,6 +784,107 @@ export async function runAdminAgent(
     run: result.data.run,
     ...(result.data.outreach ? { outreach: result.data.outreach } : {}),
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Лид-менеджер аутрича                                                       */
+/* -------------------------------------------------------------------------- */
+
+export type AdminOutreachImportFormat = 'csv' | 'tsv' | 'json';
+
+export interface AdminOutreachImportSummary {
+  inserted: number;
+  updated: number;
+  skipped: number;
+  total: number;
+  format: AdminOutreachImportFormat;
+  /** Файл длиннее 1000 строк: импортирована только первая часть. */
+  truncated: boolean;
+  errors: Array<{ line: number; message: string }>;
+}
+
+export type AdminOutreachImportResult =
+  | { ok: true; mode: string; result: AdminOutreachImportSummary }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Загрузка CSV/TSV/JSON в `outreach_prospects`.
+ *
+ * Multipart: `FormData` нельзя сериализовать в JSON, поэтому путь идёт через
+ * `uploadForm` (без ручного `content-type` — boundary добавит браузер).
+ */
+export async function importAdminProspects(file: File): Promise<AdminOutreachImportResult> {
+  const form = new FormData();
+  form.append('file', file, file.name || 'prospects.csv');
+  const result = await uploadForm<{
+    ok: true;
+    mode: string;
+    result: AdminOutreachImportSummary;
+  }>('/outreach/import', form);
+
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, mode: result.data.mode, result: result.data.result };
+}
+
+export type AdminProspectsResult =
+  | { ok: true; prospects: OutreachProspect[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/** База проспектов для таблицы. Поиск делает панель по загруженным строкам. */
+export async function fetchAdminProspects(): Promise<AdminProspectsResult> {
+  const result = await request<{ ok: true; prospects: OutreachProspect[] }>(
+    '/outreach/prospects?limit=500',
+    'GET',
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, prospects: result.data.prospects };
+}
+
+/** Поля, которые правит оператор. Статус — часть жизненного цикла, не импорта. */
+export type AdminProspectPatch = Partial<ProspectInput> & {
+  status?: OutreachProspect['status'];
+};
+
+export type AdminProspectMutationResult =
+  | { ok: true; prospect: OutreachProspect }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function updateAdminProspect(
+  id: string,
+  patch: AdminProspectPatch,
+): Promise<AdminProspectMutationResult> {
+  const result = await request<{ ok: true; prospect: OutreachProspect }>(
+    `/outreach/prospects/${encodeURIComponent(id)}`,
+    'PUT',
+    patch,
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, prospect: result.data.prospect };
+}
+
+export type AdminProspectDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function deleteAdminProspect(id: string): Promise<AdminProspectDeleteResult> {
+  const result = await request<{ ok: true }>(
+    `/outreach/prospects/${encodeURIComponent(id)}`,
+    'DELETE',
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true };
 }
 
 /* -------------------------------------------------------------------------- */

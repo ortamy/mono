@@ -53,6 +53,8 @@ description: Аудит безопасности Next.js App Router + React + Ty
 | `app/api/admin/action-queue` | HttpOnly `admin_token` (HMAC) | `action_queue` | отправка клиенту в обход HITL |
 | `app/api/admin/agents/run` | HttpOnly `admin_token` (HMAC) | `agent_runs`, `action_queue`, `outreach_prospects` | платный LLM-пакет и запись черновиков без HITL при регрессе |
 | `app/api/admin/outreach/shot/[draftId]/[viewport]` | HttpOnly `admin_token` (HMAC) | чтение Storage `outreach-shots` | чтение произвольного объекта Storage, если путь из payload не проверен шаблоном `SHOT_PATH_PATTERN`; утечка скриншотов чужих сайтов через публичный бакет |
+| `app/api/admin/outreach/import` | HttpOnly `admin_token` (HMAC) | `outreach_prospects`, `admin_actions` | заливка произвольных контактов в базу аутрича; обход жизненного цикла при регрессе upsert (статус/`created_at` не в payload) |
+| `app/api/admin/outreach/prospects` (+ `[id]`) | HttpOnly `admin_token` (HMAC) | `outreach_prospects`, каскад `action_queue` | чтение всей базы и удаление проспекта вместе с черновиками; правка контактов без пересчёта `dedupe_key` |
 | `app/api/admin/promptbooks` (+ `[id]`, `[id]/run`) | HttpOnly `admin_token` (HMAC) | `promptbooks`, `admin_actions` | правка/удаление системных промптов любым, кто знает URL; платный вызов модели в `[id]/run` при регрессе guard |
 | `app/api/admin/backlog` | HttpOnly `admin_token` (HMAC) | чтение `docs/01-product/ROADMAP.md` | утечка внутреннего roadmap мимо админки, если проверка сессии пропадёт; путь к файлу фиксирован, query/тело не участвуют |
 | `app/api/parser` | `isAdminRequest` | чтение | — |

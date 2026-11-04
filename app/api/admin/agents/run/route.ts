@@ -21,6 +21,7 @@ import {
 } from '@/lib/agents/types';
 import {
   HUNTER_SLUG,
+  MAX_OUTREACH_LIMIT,
   OUTREACH_RUN_DEADLINE_MS,
   runOutreachAgent,
 } from '@/lib/outreach/admin-run';
@@ -85,6 +86,16 @@ const schema = z.object({
    * 2→3, по истории одобренных черновиков. Игнорируется остальными ролями.
    */
   outreachFollowUp: z.boolean().optional(),
+  /**
+   * Точечный запуск Hunter для отмеченных в «Лид-менеджере» строк. Поля нет в
+   * обычном запуске карточки: старый путь по-прежнему берёт первые `new`.
+   * Потолок совпадает с серверным `MAX_OUTREACH_LIMIT`.
+   */
+  outreachProspectIds: z
+    .array(z.string().uuid('Некорректный id проспекта'))
+    .min(1)
+    .max(MAX_OUTREACH_LIMIT)
+    .optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -126,6 +137,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { ok: false, error: 'Агент в разработке — запуск ещё недоступен.' },
       { status: 409 },
+    );
+  }
+
+  // Выбор проспектов имеет смысл только у Hunter. Молча игнорировать поле у
+  // другой роли нельзя: оператор решил бы, что строки обработаны.
+  if (parsed.data.outreachProspectIds && agent.slug !== HUNTER_SLUG) {
+    return NextResponse.json(
+      { ok: false, error: 'Выбор проспектов доступен только для агента outreach-hunter' },
+      { status: 400 },
     );
   }
 
@@ -198,6 +218,7 @@ export async function POST(request: NextRequest) {
           agentId: agent.id,
           deadlineAt: Date.now() + OUTREACH_RUN_DEADLINE_MS,
           followUp: parsed.data.outreachFollowUp === true,
+          prospectIds: parsed.data.outreachProspectIds,
         });
 
         /**
@@ -225,6 +246,7 @@ export async function POST(request: NextRequest) {
             runId: run.id,
             taskId: task?.id ?? null,
             valueGenerated: run.valueGenerated,
+            targeted: parsed.data.outreachProspectIds?.length ?? 0,
             outreach: batch.stats,
           },
         });

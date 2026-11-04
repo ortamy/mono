@@ -11,6 +11,7 @@ import {
   Network,
   Play,
   ScrollText,
+  Users,
   XCircle,
 } from 'lucide-react';
 
@@ -41,6 +42,7 @@ import AgentResultModal from './agents/agent-result-modal';
 import AgentRunProgressModal, { type RunProgressPhase } from './agents/agent-run-progress-modal';
 import AuditLog from './agents/audit-log';
 import CrawlerBriefModal from './agents/crawler-brief-modal';
+import LeadManager from './outreach/lead-manager';
 import LeadDeveloperBriefModal from './agents/lead-developer-brief-modal';
 import PromptArchitectBriefModal from './agents/prompt-architect-brief-modal';
 import RevenueScoutBriefModal from './agents/revenue-scout-brief-modal';
@@ -91,9 +93,12 @@ const VIEW_MODES: Array<{ id: AgentViewMode; icon: typeof LayoutGrid }> = [
 ];
 
 /**
- * Две подвкладки раздела «Агенты»: карточки и журнал аудита.
+ * Три подвкладки раздела «Агенты»: карточки, журнал аудита и лид-менеджер.
+ * Лид-менеджер живёт здесь, а не отдельной вкладкой верхнего уровня: он
+ * относится к тому же Hunter-пайплайну, а порядок верхних вкладок закреплён
+ * тестом (`tests/pipeline.test.mts`).
  */
-type AgentsView = 'agents' | 'audit';
+type AgentsView = 'agents' | 'audit' | 'leads';
 
 /**
  * Роль, которой для запуска нужен бриф, и сам агент.
@@ -396,23 +401,38 @@ export default function AgentsPanel({
   const subTabs = [
     { id: 'agents' as const, icon: Bot, label: t.agents.subTabs.agents },
     { id: 'audit' as const, icon: ScrollText, label: t.agents.subTabs.audit },
+    { id: 'leads' as const, icon: Users, label: t.agents.subTabs.leads },
   ];
+
+  /** Hunter нужен лид-менеджеру для точечного запуска по отмеченным строкам. */
+  const hunterAgent = agents.find((agent) => agent.slug === FOLLOW_UP_SLUG) ?? null;
 
   /**
    * Стрелки переключают подвкладки — требование ARIA для role="tablist".
    * Фокус ведём по id: roving tabIndex делает неактивную кнопку недоступной
-   * для Tab, но стрелки должны работать из любой позиции.
+   * для Tab, но стрелки должны работать из любой позиции. Обход по массиву, а
+   * не по паре `agents/audit`: третья вкладка иначе выпала бы из клавиатуры.
    */
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const next: AgentsView = view === 'agents' ? 'audit' : 'agents';
+    const current = subTabs.findIndex((tab) => tab.id === view);
+    const delta = event.key === 'ArrowRight' ? 1 : -1;
+    const next = subTabs[(current + delta + subTabs.length) % subTabs.length].id;
     setView(next);
     document.getElementById(`admin-agents-tab-${next}`)?.focus();
   }
 
   return (
-    <section aria-labelledby={view === 'agents' ? 'admin-heading-agents' : 'admin-heading-audit'}>
+    <section
+      aria-labelledby={
+        view === 'agents'
+          ? 'admin-heading-agents'
+          : view === 'audit'
+            ? 'admin-heading-audit'
+            : 'admin-heading-leads'
+      }
+    >
       <div
         role="tablist"
         aria-label={t.agents.heading}
@@ -848,13 +868,21 @@ export default function AgentsPanel({
             />
           ) : null}
         </div>
-      ) : (
+      ) : view === 'audit' ? (
         <div
           id="admin-agents-panel-audit"
           role="tabpanel"
           aria-labelledby="admin-agents-tab-audit"
         >
           <AuditLog />
+        </div>
+      ) : (
+        <div
+          id="admin-agents-panel-leads"
+          role="tabpanel"
+          aria-labelledby="admin-agents-tab-leads"
+        >
+          <LeadManager hunterAgentId={hunterAgent?.id ?? null} />
         </div>
       )}
     </section>

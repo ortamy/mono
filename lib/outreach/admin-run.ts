@@ -55,6 +55,11 @@ export interface OutreachRunOptions {
   step: number;
   /** Следующий шаг для уже одобренных проспектов (1 → 2 → 3). */
   followUp: boolean;
+  /**
+   * Точечный запуск из «Лид-менеджера»: обработать только отмеченные строки.
+   * `undefined` — прежний пакет «первые N в статусе new».
+   */
+  prospectIds?: string[];
   /** Глубина разбора: Standard / Mindful / Super Smart. */
   level: IntelligenceLevel;
   /** Снимать ли сайты скриншотами и смотреть их vision-моделью. */
@@ -84,6 +89,8 @@ export interface OutreachRunStats {
   notDue: number;
   /** Follow-up: финальный шаг уже одобрен. */
   completed: number;
+  /** Сколько проспектов выбрано в «Лид-менеджере»; 0 — обычный пакет. */
+  targeted: number;
   level: IntelligenceLevel;
   draftIds: string[];
   visual: {
@@ -219,6 +226,10 @@ export function formatOutreachSummary(
     `- Лимит: ${options.limit} · Enrich: ${options.enrich ? 'да' : 'нет'} · Шаг: ${options.followUp ? 'следующий' : options.step} · Уровень: ${levelLabel(options.level)}`,
   ];
 
+  if (options.prospectIds?.length) {
+    lines.push(`- Выбрано в «Лид-менеджере»: ${options.prospectIds.length}`);
+  }
+
   if (options.followUp) {
     lines.push(
       `- Follow-up: ждут первого одобрения ${result.awaiting} · ещё не по сроку ${result.notDue} · финал уже одобрен ${result.completed}`,
@@ -265,6 +276,11 @@ export function formatOutreachSummary(
         '',
         'Найденные проспекты пропущены: у них нет телефона, Instagram или email. Проверьте базу через `npm run outreach:import` или добавьте контакты вручную.',
       );
+    } else if (options.prospectIds?.length) {
+      lines.push(
+        '',
+        'Среди отмеченных проспектов нет новых: Hunter берёт только статус new. Переключите статус в «Лид-менеджере» или снимите выбор.',
+      );
     } else {
       lines.push(
         '',
@@ -288,11 +304,29 @@ export async function runOutreachAgent(input: {
   deadlineAt: number;
   /** Следующий шаг для уже одобренных проспектов вместо первого касания. */
   followUp?: boolean;
+  /** Точечный запуск: только эти проспекты (выбор в «Лид-менеджере»). */
+  prospectIds?: string[];
 }): Promise<OutreachRunResult> {
+  const prospectIds = input.prospectIds?.length
+    ? Array.from(new Set(input.prospectIds)).slice(0, MAX_OUTREACH_LIMIT)
+    : undefined;
+
   const options: OutreachRunOptions = {
     ...readOutreachRunOptions(),
     followUp: input.followUp === true,
+    ...(prospectIds ? { prospectIds } : {}),
   };
+
+  /**
+   * Выбор в UI сильнее env-лимита: оператор явно отметил строки. Потолок —
+   * `MAX_OUTREACH_LIMIT` (10), чтобы один клик не превратился в полсотни
+   * LLM-вызовов; бюджет зрения не может превышать размер пакета.
+   */
+  if (prospectIds) {
+    options.limit = Math.min(prospectIds.length, MAX_OUTREACH_LIMIT);
+    options.visualLimit = Math.min(options.visualLimit, options.limit);
+  }
+
   if (options.followUp && options.level !== 'super-smart') {
     throw new Error('Follow-up доступен только на уровне Super Smart: задайте OUTREACH_LEVEL=super-smart');
   }
@@ -307,6 +341,7 @@ export async function runOutreachAgent(input: {
     level: options.level,
     visual: options.visual,
     visualLimit: options.visualLimit,
+    prospectIds: options.prospectIds,
   });
 
   return {
@@ -328,6 +363,7 @@ export async function runOutreachAgent(input: {
       awaiting: result.awaiting,
       notDue: result.notDue,
       completed: result.completed,
+      targeted: options.prospectIds?.length ?? 0,
       level: options.level,
       draftIds: result.items
         .map((item) => item.draftId)

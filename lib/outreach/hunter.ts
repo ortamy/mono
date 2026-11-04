@@ -62,6 +62,11 @@ export interface DraftBatchOptions {
   /** Шаг последовательности: 1 — первое касание. */
   step?: number;
   /**
+   * Точечный запуск: обработать только эти проспекты (выбор в «Лид-менеджере»).
+   * Без поля пакет, как раньше, берёт первые `limit` строк в нужном статусе.
+   */
+  prospectIds?: string[];
+  /**
    * Следующий шаг для уже одобренных проспектов: шаг вычисляется по истории
    * очереди (1 → 2 → 3), а не задаётся снаружи. Так кнопка «Follow-up» не должна
    * знать, у кого какое касание было последним.
@@ -453,8 +458,8 @@ export async function draftBatch(options: DraftBatchOptions = {}): Promise<Draft
    */
   const poolLimit = Math.min(limit * 10, 200);
   const prospects = followUp
-    ? await listProspects({ statuses: ['drafted'], limit: poolLimit })
-    : await listProspects({ status: 'new', limit: poolLimit });
+    ? await listProspects({ statuses: ['drafted'], limit: poolLimit, ids: options.prospectIds })
+    : await listProspects({ status: 'new', limit: poolLimit, ids: options.prospectIds });
   const approvedHistory = followUp
     ? await store.listActionDraftsForProspects(prospects.map((prospect) => prospect.id), 'approved')
     : [];

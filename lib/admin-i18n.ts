@@ -34,7 +34,7 @@ import type { PipelineRunStatus, PipelineStageId } from './agents/pipeline';
 import type { PipelineDurationUnit } from './agents/pipeline-format';
 // Только тип: карта стека изоморфная, словарю нужен лишь союз id инструментов.
 import type { StackToolId } from './agents/tech-stack';
-import type { ProspectStatus } from './outreach/types';
+import type { ProspectLocale, ProspectStatus } from './outreach/types';
 
 /** Вкладки админки: ключи совпадают с id в components/admin/admin-dashboard.tsx. */
 export type AdminTabKey =
@@ -462,6 +462,74 @@ export interface AdminMessages {
     warningAgentMissing: string;
     units: Record<PipelineDurationUnit, string>;
     emptyRow: string;
+  };
+  /**
+   * Вкладка «Лид-менеджер»: импорт CSV/TSV/JSON, правка и запуск Hunter по
+   * отмеченным строкам. Статусы берутся из `pipeline.prospectStatuses`, чтобы
+   * один и тот же статус не назывался по-разному на двух соседних экранах.
+   */
+  leadManager: {
+    heading: string;
+    subtitle: string;
+    refresh: string;
+    loading: string;
+    empty: string;
+    emptyHint: string;
+    unavailable: string;
+    errorFallback: string;
+    uploadTitle: string;
+    uploadHint: string;
+    chooseFile: string;
+    importButton: string;
+    importing: string;
+    noFile: string;
+    fileSelected: (name: string) => string;
+    limits: string;
+    importSummary: (inserted: number, updated: number, skipped: number, total: number) => string;
+    importErrors: (count: number) => string;
+    importTruncated: string;
+    importErrorLine: (line: number, message: string) => string;
+    searchPlaceholder: string;
+    searchEmpty: string;
+    /** Прочерк для пустого поля в таблице. */
+    noData: string;
+    columns: { company: string; website: string; phone: string; status: string; actions: string };
+    selectAll: string;
+    deselectAll: string;
+    selectRow: (company: string) => string;
+    selectedCount: (count: number) => string;
+    editTitle: string;
+    editHint: string;
+    save: string;
+    saving: string;
+    cancel: string;
+    saved: string;
+    deleted: string;
+    edit: string;
+    delete: string;
+    deleteConfirm: (company: string) => string;
+    fields: {
+      companyName: string;
+      campaign: string;
+      city: string;
+      category: string;
+      website: string;
+      phone: string;
+      email: string;
+      instagram: string;
+      locale: string;
+      status: string;
+      notes: string;
+    };
+    locales: Record<ProspectLocale, string>;
+    runHunter: string;
+    running: string;
+    runHint: string;
+    runIneligible: (count: number) => string;
+    runResult: (created: number, existing: number, skipped: number, failed: number) => string;
+    runFailed: string;
+    hunterMissing: string;
+    runNotice: (targeted: number) => string;
   };
   /** Заглушка AdminGate. */
   gate: {
@@ -1103,10 +1171,11 @@ export interface AdminMessages {
       /** Ошибка polling-запроса: исполнение на сервере при этом не остановлено. */
       pollError: string;
     };
-    /** Подвкладки внутри «Агентов»: карточки и журнал аудита. */
+    /** Подвкладки внутри «Агентов»: карточки, журнал аудита и лид-менеджер. */
     subTabs: {
       agents: string;
       audit: string;
+      leads: string;
     };
     /** Журнал аудита: каждая строка = запись `agent_runs`. */
     audit: {
@@ -2074,6 +2143,83 @@ const ru: AdminMessages = {
     },
     emptyRow: 'Записей нет',
   },
+  leadManager: {
+    heading: 'Лид-менеджер',
+    subtitle: 'Загружайте базу, правьте контакты и запускайте Hunter по выбранным строкам.',
+    refresh: 'Обновить',
+    loading: 'Читаем проспекты…',
+    empty: 'Проспектов пока нет.',
+    emptyHint: 'Загрузите CSV/TSV/JSON — строки появятся в таблице.',
+    unavailable: 'API админки недоступен. Откройте серверную версию.',
+    errorFallback: 'Не удалось прочитать проспекты',
+    uploadTitle: 'Импорт проспектов',
+    uploadHint:
+      'Перетащите файл или выберите вручную. Колонки: компания, сайт, телефон, email, Instagram, город, язык.',
+    chooseFile: 'Выбрать файл',
+    importButton: 'Импортировать',
+    importing: 'Импортируем…',
+    noFile: 'Файл не выбран.',
+    fileSelected: (name) => `Выбран файл: ${name}`,
+    limits: 'CSV, TSV или JSON · до 2 МБ и 1000 строк',
+    importSummary: (inserted, updated, skipped, total) =>
+      `Вставлено ${inserted}, обновлено ${updated}, пропущено ${skipped} из ${total}.`,
+    importErrors: (count) => `Строк с ошибками: ${count}.`,
+    importTruncated: 'Файл длиннее 1000 строк: импортирована первая часть.',
+    importErrorLine: (line, message) => `Строка ${line}: ${message}`,
+    searchPlaceholder: 'Поиск по имени или сайту',
+    searchEmpty: 'Ничего не найдено.',
+    noData: '—',
+    columns: {
+      company: 'Компания',
+      website: 'Сайт',
+      phone: 'Телефон',
+      status: 'Статус',
+      actions: 'Действия',
+    },
+    selectAll: 'Выбрать все',
+    deselectAll: 'Снять выбор',
+    selectRow: (company) => `Выбрать ${company}`,
+    selectedCount: (count) => `Выбрано: ${count}`,
+    editTitle: 'Правка проспекта',
+    editHint: 'Ключ дедупликации не меняется: история черновиков остаётся.',
+    save: 'Сохранить',
+    saving: 'Сохраняем…',
+    cancel: 'Отмена',
+    saved: 'Проспект сохранён.',
+    deleted: 'Проспект удалён.',
+    edit: 'Изменить',
+    delete: 'Удалить',
+    deleteConfirm: (company) =>
+      `Удалить «${company}»? Черновики в очереди тоже удалятся.`,
+    fields: {
+      companyName: 'Название',
+      campaign: 'Кампания',
+      city: 'Город',
+      category: 'Категория',
+      website: 'Сайт',
+      phone: 'Телефон',
+      email: 'Email',
+      instagram: 'Instagram',
+      locale: 'Язык',
+      status: 'Статус',
+      notes: 'Заметки',
+    },
+    locales: {
+      ru: 'Русский',
+      ka: 'Грузинский',
+      en: 'Английский',
+    },
+    runHunter: 'Запустить Hunter',
+    running: 'Запускаем…',
+    runHint: 'Hunter берёт только статус «Новый». Остальные отмеченные будут пропущены.',
+    runIneligible: (count) => `Не в статусе «Новый»: ${count}. Hunter их пропустит.`,
+    runResult: (created, existing, skipped, failed) =>
+      `Готово: создано ${created}, уже было ${existing}, пропущено ${skipped}, ошибок ${failed}.`,
+    runFailed: 'Запуск Hunter не удался.',
+    hunterMissing: 'Агент outreach-hunter не найден в базе — запуск недоступен.',
+    runNotice: (targeted) =>
+      `Отправлено в Hunter: ${targeted}. Это может занять до четырёх минут.`,
+  },
   gate: {
     checking: 'Проверяем доступ к админке…',
   },
@@ -2853,6 +2999,7 @@ const ru: AdminMessages = {
     subTabs: {
       agents: 'Агенты',
       audit: 'Журнал аудита',
+      leads: 'Лид-менеджер',
     },
     audit: {
       heading: 'Журнал аудита',
@@ -3863,6 +4010,81 @@ const en: AdminMessages = {
     },
     emptyRow: 'No records',
   },
+  leadManager: {
+    heading: 'Lead manager',
+    subtitle: 'Upload the base, edit contacts and run Hunter on the selected rows.',
+    refresh: 'Refresh',
+    loading: 'Reading prospects…',
+    empty: 'No prospects yet.',
+    emptyHint: 'Upload a CSV/TSV/JSON file to see rows here.',
+    unavailable: 'Admin API is offline. Open the server build.',
+    errorFallback: 'Could not read prospects',
+    uploadTitle: 'Prospect import',
+    uploadHint:
+      'Drop a file or choose one. Columns: company, website, phone, email, Instagram, city, language.',
+    chooseFile: 'Choose file',
+    importButton: 'Import',
+    importing: 'Importing…',
+    noFile: 'No file selected.',
+    fileSelected: (name) => `Selected file: ${name}`,
+    limits: 'CSV, TSV or JSON · up to 2 MB and 1000 rows',
+    importSummary: (inserted, updated, skipped, total) =>
+      `Inserted ${inserted}, updated ${updated}, skipped ${skipped} of ${total}.`,
+    importErrors: (count) => `Rows with errors: ${count}.`,
+    importTruncated: 'The file has more than 1000 rows: only the first part was imported.',
+    importErrorLine: (line, message) => `Row ${line}: ${message}`,
+    searchPlaceholder: 'Search by name or website',
+    searchEmpty: 'Nothing found.',
+    noData: '—',
+    columns: {
+      company: 'Company',
+      website: 'Website',
+      phone: 'Phone',
+      status: 'Status',
+      actions: 'Actions',
+    },
+    selectAll: 'Select all',
+    deselectAll: 'Clear selection',
+    selectRow: (company) => `Select ${company}`,
+    selectedCount: (count) => `Selected: ${count}`,
+    editTitle: 'Edit prospect',
+    editHint: 'The dedupe key stays the same: draft history is preserved.',
+    save: 'Save',
+    saving: 'Saving…',
+    cancel: 'Cancel',
+    saved: 'Prospect saved.',
+    deleted: 'Prospect deleted.',
+    edit: 'Edit',
+    delete: 'Delete',
+    deleteConfirm: (company) => `Delete “${company}”? Its queued drafts will be removed too.`,
+    fields: {
+      companyName: 'Name',
+      campaign: 'Campaign',
+      city: 'City',
+      category: 'Category',
+      website: 'Website',
+      phone: 'Phone',
+      email: 'Email',
+      instagram: 'Instagram',
+      locale: 'Language',
+      status: 'Status',
+      notes: 'Notes',
+    },
+    locales: {
+      ru: 'Russian',
+      ka: 'Georgian',
+      en: 'English',
+    },
+    runHunter: 'Run Hunter',
+    running: 'Starting…',
+    runHint: 'Hunter only picks the New status. Other selected rows will be skipped.',
+    runIneligible: (count) => `Not in New status: ${count}. Hunter will skip them.`,
+    runResult: (created, existing, skipped, failed) =>
+      `Done: created ${created}, existing ${existing}, skipped ${skipped}, failed ${failed}.`,
+    runFailed: 'Hunter run failed.',
+    hunterMissing: 'outreach-hunter is missing from the database — running is unavailable.',
+    runNotice: (targeted) => `Sent to Hunter: ${targeted}. This can take up to four minutes.`,
+  },
   gate: {
     checking: 'Checking admin access…',
   },
@@ -4620,6 +4842,7 @@ const en: AdminMessages = {
     subTabs: {
       agents: 'Agents',
       audit: 'Audit Log',
+      leads: 'Lead manager',
     },
     audit: {
       heading: 'Audit Log',

@@ -1,20 +1,21 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import type { ProspectInput } from '../lib/outreach/types.ts';
+import { parseProspectImport } from '../lib/outreach/import.ts';
 import { argValue, hasFlag, loadEnvFile, numberArg } from './lib/cli.mts';
 
 /**
- * Импорт проспектов из TSV.
+ * Импорт проспектов из CSV/TSV/JSON.
  *
  *   npm run outreach:import -- --file outreach/prospects.tsv
- *   npm run outreach:import -- --file outreach/prospects.tsv --campaign csv-1
- *   npm run outreach:import -- --file outreach/prospects.tsv --local
+ *   npm run outreach:import -- --file outreach/prospects.csv --campaign csv-1
+ *   npm run outreach:import -- --file outreach/prospects.json --local
  *
- * Формат — табы, а не запятые: проще копировать прямо из Google Sheets и не
- * писать парсер кавычек. Заголовок обязателен; понимаем русские и английские
- * варианты колонок. Строки с ошибкой не теряются молча: скрипт печатает номер
- * строки и причину.
+ * Разбор файла живёт в `lib/outreach/import.ts` — том же модуле, что у
+ * админского роута `/api/admin/outreach/import`. Поэтому колонки, кавычки,
+ * разделители и русские псевдонимы заголовков не расходятся между CLI и UI.
+ * Заголовок обязателен. Строки с ошибкой не теряются молча: скрипт печатает
+ * номер строки и причину.
  *
  * `--local` разрешает файловый стор: он нужен для preview и тестов, но на проде
  * черновики из `data/` админка не увидит, поэтому без флага файловый режим —
@@ -39,81 +40,7 @@ if (local) {
 
 const { storageMode } = await import('../lib/store/supabase.ts');
 const { createProspects } = await import('../lib/outreach/prospects.ts');
-const { prospectInputSchema } = await import('../lib/outreach/types.ts');
 const { checkOutreachSchema } = await import('../lib/outreach/readiness.ts');
-
-const HEADER_ALIASES: Record<string, string> = {
-  company_name: 'companyName',
-  company: 'companyName',
-  name: 'companyName',
-  clinic: 'companyName',
-  website: 'website',
-  site: 'website',
-  url: 'website',
-  phone: 'phone',
-  tel: 'phone',
-  phone_number: 'phone',
-  instagram: 'instagram',
-  ig: 'instagram',
-  email: 'email',
-  mail: 'email',
-  city: 'city',
-  locale: 'locale',
-  lang: 'locale',
-  language: 'locale',
-  notes: 'notes',
-  comment: 'notes',
-  campaign: 'campaign',
-  category: 'category',
-};
-
-function normalizeHeader(value: string): string {
-  return value
-    .replace(/^\uFEFF/, '')
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, '_');
-}
-
-function normalizeLocale(raw: string): 'ka' | 'ru' | 'en' {
-  const value = raw.trim().toLowerCase();
-  if (!value) return 'ru';
-  if (value.startsWith('ka') || value.includes('geo') || value.includes('груз')) return 'ka';
-  if (value.startsWith('en') || value.includes('eng')) return 'en';
-  if (value.startsWith('ru') || value.includes('рус')) return 'ru';
-  return 'ru';
-}
-
-function unquote(value: string): string {
-  const trimmed = value.trim();
-  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
-    return trimmed.slice(1, -1).replace(/""/g, '"');
-  }
-  return trimmed;
-}
-
-function parseTsv(content: string): { rows: Record<string, string>[]; header: string[] } {
-  const lines = content
-    .replace(/^\uFEFF/, '')
-    .split(/\r?\n/)
-    .filter((line) => line.trim().length > 0);
-
-  const headerLine = lines.shift();
-  if (!headerLine) return { rows: [], header: [] };
-
-  const header = headerLine.split('\t').map((cell) => normalizeHeader(unquote(cell)));
-  const rows = lines.map((line) => {
-    const cells = line.split('\t');
-    const row: Record<string, string> = {};
-    for (let index = 0; index < header.length; index += 1) {
-      const key = HEADER_ALIASES[header[index]];
-      if (key) row[key] = unquote(cells[index] ?? '');
-    }
-    return row;
-  });
-
-  return { rows, header };
-}
 
 async function main(): Promise<void> {
   if (!existsSync(file)) {
@@ -124,42 +51,36 @@ async function main(): Promise<void> {
     return;
   }
 
-  const { rows } = parseTsv(readFileSync(file, 'utf8'));
-  if (rows.length === 0) {
+  let parsedFile;
+  try {
+    parsedFile = parseProspectImport(fileArg, readFileSync(file, 'utf8'), {
+      campaign: campaignArg,
+      maxRows: limit,
+    });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : 'Не удалось разобрать файл');
+    process.exitCode = 1;
+    return;
+  }
+
+  if (parsedFile.totalRows === 0) {
     console.error('В файле нет строк данных.');
     process.exitCode = 1;
     return;
   }
 
-  const inputs: ProspectInput[] = [];
-  const errors: string[] = [];
-
-  rows.slice(0, limit).forEach((row, index) => {
-    const candidate = {
-      campaign: campaignArg ?? row.campaign ?? 'mvp',
-      companyName: row.companyName ?? '',
-      city: row.city || 'Tbilisi',
-      category: row.category || 'dental',
-      website: row.website || '',
-      email: row.email || '',
-      phone: row.phone || '',
-      instagram: row.instagram || '',
-      locale: normalizeLocale(row.locale || ''),
-      notes: row.notes || '',
-    };
-
-    const parsed = prospectInputSchema.safeParse(candidate);
-    if (!parsed.success) {
-      errors.push(`строка ${index + 2}: ${parsed.error.issues[0]?.message ?? 'некорректные данные'}`);
-      return;
-    }
-    inputs.push(parsed.data);
-  });
-
-  if (errors.length > 0) {
-    console.warn(`Пропущено строк с ошибками: ${errors.length}`);
-    for (const error of errors.slice(0, 20)) console.warn(`  ${error}`);
+  if (parsedFile.truncated) {
+    console.warn(`В файле больше ${limit} строк: импортируем первые ${limit}.`);
   }
+
+  if (parsedFile.errors.length > 0) {
+    console.warn(`Пропущено строк с ошибками: ${parsedFile.errors.length}`);
+    for (const error of parsedFile.errors.slice(0, 20)) {
+      console.warn(`  строка ${error.line}: ${error.message}`);
+    }
+  }
+
+  const inputs = parsedFile.inputs;
 
   if (inputs.length === 0) {
     console.error('Нечего импортировать.');

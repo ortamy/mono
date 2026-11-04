@@ -202,6 +202,40 @@ function inputToRow(input: ProspectInput, createdAt: string): ProspectRow {
   };
 }
 
+/**
+ * Payload upsert-а: только контактные поля плюс ключ. Жизненный цикл и факты
+ * сайта остаются за бортом — см. комментарий у `upsertProspects`.
+ */
+interface UpsertProspectRow {
+  campaign: string;
+  company_name: string;
+  city: string;
+  category: string;
+  website: string;
+  email: string;
+  phone: string;
+  instagram: string;
+  locale: string;
+  notes: string;
+  dedupe_key: string;
+}
+
+function inputToUpsertRow(input: ProspectInput): UpsertProspectRow {
+  return {
+    campaign: input.campaign ?? 'mvp',
+    company_name: input.companyName,
+    city: input.city ?? DEFAULT_CITY,
+    category: input.category ?? 'dental',
+    website: input.website ?? '',
+    email: input.email ?? '',
+    phone: input.phone ?? '',
+    instagram: input.instagram ?? '',
+    locale: input.locale ?? 'ru',
+    notes: input.notes ?? '',
+    dedupe_key: prospectDedupeKey(input),
+  };
+}
+
 function rowToFileProspect(row: ProspectRow): OutreachProspect {
   return rowToProspect(row);
 }
@@ -242,6 +276,12 @@ export interface ListProspectsOptions {
   statuses?: ProspectStatus[];
   campaign?: string;
   limit?: number;
+  /**
+   * Точечная выборка по id — запуск Hunter только для отмеченных в
+   * «Лид-менеджере» строк. Пустой массив означает «ничего не читать»: иначе
+   * опечатка в вызывающей стороне вернула бы всю базу.
+   */
+  ids?: string[];
 }
 
 /** Проспекты в порядке импорта (старые сверху): пакет черновиков идёт с начала. */
@@ -249,6 +289,8 @@ export async function listProspects(options: ListProspectsOptions = {}): Promise
   const limit = Math.min(Math.max(options.limit ?? DEFAULT_READ_LIMIT, 1), 500);
   const statuses = options.statuses ?? (options.status ? [options.status] : undefined);
   if (statuses && statuses.length === 0) return [];
+  if (options.ids && options.ids.length === 0) return [];
+  const ids = options.ids ? Array.from(new Set(options.ids)) : undefined;
 
   if (await isSupabaseReady()) {
     const client = serviceClient();
@@ -260,14 +302,17 @@ export async function listProspects(options: ListProspectsOptions = {}): Promise
       .limit(limit);
     if (statuses) query = query.in('status', statuses);
     if (options.campaign) query = query.eq('campaign', options.campaign);
+    if (ids) query = query.in('id', ids);
     const { data, error } = await query;
     if (error) throw new Error(`outreach prospects read failed: ${error.message}`);
     return ((data || []) as ProspectRow[]).map(rowToProspect);
   }
 
+  const selected = ids ? new Set(ids) : null;
   return readFileProspects()
     .filter((prospect) => !statuses || statuses.includes(prospect.status))
     .filter((prospect) => !options.campaign || prospect.campaign === options.campaign)
+    .filter((prospect) => !selected || selected.has(prospect.id))
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
     .slice(0, limit);
 }
@@ -378,6 +423,231 @@ export async function createProspects(inputs: ProspectInput[]): Promise<ImportPr
     skipped: inputs.length - fresh.length,
     total: inputs.length,
   };
+}
+
+export interface UpsertProspectsResult {
+  /** Сколько строк реально вставлено. */
+  inserted: number;
+  /** Сколько существующих строк обновлено контактными полями. */
+  updated: number;
+  /** Дубли внутри файла/пустые названия — не ошибка, но и не запись. */
+  skipped: number;
+  /** Сколько строк пришло на вход. */
+  total: number;
+}
+
+/**
+ * Импорт «как в Лид-менеджере»: true upsert по `dedupe_key`.
+ *
+ * Отличие от `createProspects` (CLI-семантика): совпадение по ключу не
+ * отбрасывается, а обновляет контактные поля. Жизненный цикл при этом
+ * неприкосновенен — `status`, `created_at`, `enriched_at`, `id` не входят в
+ * payload, поэтому повторный импорт не воскрешает `suppressed` и не сдвигает
+ * дату добавления. `site_title`/`site_description` тоже не трогаем: это факты
+ * обогащения, а не данные файла.
+ *
+ * PostgREST `upsert` без этих колонок на INSERT получает их DEFAULT, а на
+ * ON CONFLICT обновляет только присланные поля — ровно нужная семантика.
+ */
+export async function upsertProspects(inputs: ProspectInput[]): Promise<UpsertProspectsResult> {
+  const prepared: { row: ProspectRow; upsert: UpsertProspectRow }[] = [];
+  const seen = new Set<string>();
+  const createdAt = new Date().toISOString();
+
+  for (const raw of inputs) {
+    const input = normalizeProspectInput(raw);
+    if (!input.companyName) continue;
+    const key = prospectDedupeKey(input);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    prepared.push({ row: inputToRow(input, createdAt), upsert: inputToUpsertRow(input) });
+  }
+
+  const total = inputs.length;
+  if (prepared.length === 0) return { inserted: 0, updated: 0, skipped: total, total };
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+
+    const keys = prepared.map((item) => item.row.dedupe_key);
+    const { data: existing, error: lookupError } = await client
+      .from('outreach_prospects')
+      .select('dedupe_key')
+      .in('dedupe_key', keys);
+    if (lookupError) {
+      throw new Error(
+        `outreach prospects lookup failed: ${lookupError.message}. Примените supabase/migrations/044_outreach_mvp.sql`,
+      );
+    }
+
+    const existingKeys = new Set(
+      ((existing || []) as { dedupe_key: string }[]).map((row) => row.dedupe_key),
+    );
+    const updated = prepared.filter((item) => existingKeys.has(item.row.dedupe_key)).length;
+
+    const { error } = await client
+      .from('outreach_prospects')
+      .upsert(
+        prepared.map((item) => item.upsert),
+        { onConflict: 'dedupe_key' },
+      );
+    if (error) throw new Error(`outreach prospects upsert failed: ${error.message}`);
+
+    return {
+      inserted: prepared.length - updated,
+      updated,
+      skipped: total - prepared.length,
+      total,
+    };
+  }
+
+  const current = readFileProspects();
+  const byKey = new Map(current.map((prospect) => [prospect.dedupeKey, prospect]));
+  let inserted = 0;
+  let updated = 0;
+
+  for (const item of prepared) {
+    const key = item.row.dedupe_key;
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, rowToFileProspect(item.row));
+      inserted += 1;
+      continue;
+    }
+
+    byKey.set(key, {
+      ...existing,
+      campaign: item.upsert.campaign,
+      companyName: item.upsert.company_name,
+      city: item.upsert.city,
+      category: item.upsert.category,
+      website: item.upsert.website,
+      email: item.upsert.email,
+      phone: item.upsert.phone,
+      instagram: item.upsert.instagram,
+      locale: item.upsert.locale as ProspectLocale,
+      notes: item.upsert.notes,
+    });
+    updated += 1;
+  }
+
+  writeFileProspects(Array.from(byKey.values()));
+  return { inserted, updated, skipped: total - prepared.length, total };
+}
+
+/**
+ * Поля, которые оператор правит в «Лид-менеджере». `dedupe_key` не входит:
+ * ключ — идентичность строки, и пересчёт при правке телефона/сайта мог бы
+ * столкнуться с уникальным индексом и молча потерять историю проспекта.
+ */
+export interface ProspectPatch {
+  campaign?: string;
+  companyName?: string;
+  city?: string;
+  category?: string;
+  website?: string;
+  email?: string;
+  phone?: string;
+  instagram?: string;
+  locale?: ProspectLocale;
+  notes?: string;
+  status?: ProspectStatus;
+}
+
+/** Ручная правка строки. `null` — строки нет. */
+export async function updateProspect(
+  id: string,
+  patch: ProspectPatch,
+): Promise<OutreachProspect | null> {
+  const current = await getProspect(id);
+  if (!current) return null;
+
+  const merged = normalizeProspectInput({
+    campaign: patch.campaign ?? current.campaign,
+    companyName: patch.companyName ?? current.companyName,
+    city: patch.city ?? current.city,
+    category: patch.category ?? current.category,
+    website: patch.website ?? current.website,
+    email: patch.email ?? current.email,
+    phone: patch.phone ?? current.phone,
+    instagram: patch.instagram ?? current.instagram,
+    locale: patch.locale ?? current.locale,
+    notes: patch.notes ?? current.notes,
+  });
+  const status = patch.status ?? current.status;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const { data, error } = await client
+      .from('outreach_prospects')
+      .update({
+        campaign: merged.campaign,
+        company_name: merged.companyName,
+        city: merged.city,
+        category: merged.category,
+        website: merged.website,
+        email: merged.email,
+        phone: merged.phone,
+        instagram: merged.instagram,
+        locale: merged.locale,
+        notes: merged.notes,
+        status,
+      })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (error) throw new Error(`outreach prospect update failed: ${error.message}`);
+    return data ? rowToProspect(data as ProspectRow) : null;
+  }
+
+  const prospects = readFileProspects();
+  const index = prospects.findIndex((prospect) => prospect.id === id);
+  if (index === -1) return null;
+
+  const next: OutreachProspect = {
+    ...current,
+    campaign: merged.campaign ?? current.campaign,
+    companyName: merged.companyName || current.companyName,
+    city: merged.city ?? current.city,
+    category: merged.category ?? current.category,
+    website: merged.website ?? current.website,
+    email: merged.email ?? current.email,
+    phone: merged.phone ?? current.phone,
+    instagram: merged.instagram ?? current.instagram,
+    locale: merged.locale ?? current.locale,
+    notes: merged.notes ?? current.notes,
+    status,
+  };
+  prospects[index] = next;
+  writeFileProspects(prospects);
+  return next;
+}
+
+/**
+ * Удалить проспекта. Черновики в `action_queue` уходят каскадом
+ * (`prospect_id references … on delete cascade`, миграция 044) — это часть
+ * контракта подтверждения в UI.
+ */
+export async function deleteProspect(id: string): Promise<boolean> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+    const { data, error } = await client
+      .from('outreach_prospects')
+      .delete()
+      .eq('id', id)
+      .select('id');
+    if (error) throw new Error(`outreach prospect delete failed: ${error.message}`);
+    return ((data || []) as { id: string }[]).length > 0;
+  }
+
+  const prospects = readFileProspects();
+  const next = prospects.filter((prospect) => prospect.id !== id);
+  if (next.length === prospects.length) return false;
+  writeFileProspects(next);
+  return true;
 }
 
 export async function updateProspectStatus(id: string, status: ProspectStatus): Promise<OutreachProspect | null> {

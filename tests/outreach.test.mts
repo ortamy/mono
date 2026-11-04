@@ -3,7 +3,7 @@
 // Тест оффлайновый: Supabase и LLM не нужны. Файловые сторы — настоящий код
 // (lib/agents/store.ts, lib/outreach/prospects.ts), поэтому проверяется и
 // запись, и чтение, а не только чистые функции.
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -33,6 +33,8 @@ const prompt = await import('../lib/outreach/prompt.ts');
 const { formatOutreachSummary, readOutreachRunOptions } = await import('../lib/outreach/admin-run.ts');
 const { AgentDeadlineError, callAgentText } = await import('../lib/agents/llm.ts');
 const { prospectInputSchema } = await import('../lib/outreach/types.ts');
+const { parseProspectImport } = await import('../lib/outreach/import.ts');
+const { adminMessages } = await import('../lib/admin-i18n.ts');
 
 try {
   // --- Агент и дедупликация очереди -----------------------------------------
@@ -1003,6 +1005,156 @@ try {
     check('company name is collapsed to one line', normalized.companyName === 'Clinic With Break');
     check('website gets a scheme', normalized.website === 'https://clinic.ge');
   }
+
+  // --- Лид-менеджер: импорт CSV/TSV/JSON ------------------------------------
+  const csv = '\uFEFFКомпания;Сайт;Телефон;Город\nКлиника А;clinic-a.ge;+995 555 000 111;Тбилиси\nКлиника Б;;+995 555 000 222;\n';
+  const parsedCsv = parseProspectImport('leads.csv', csv);
+  check('csv detects the semicolon delimiter', parsedCsv.delimiter === ';', String(parsedCsv.delimiter));
+  check('csv reads both rows', parsedCsv.inputs.length === 2, String(parsedCsv.inputs.length));
+  check('csv maps RU headers', parsedCsv.inputs[0]?.companyName === 'Клиника А');
+  check('csv keeps the city from the file', parsedCsv.inputs[0]?.city === 'Тбилиси');
+  check('csv falls back to the default city', parsedCsv.inputs[1]?.city === 'Tbilisi');
+  check('a clean csv has no row errors', parsedCsv.errors.length === 0);
+
+  const parsedTsv = parseProspectImport('leads.tsv', 'companyName\twebsite\nTsv Clinic\ttsv.ge\n');
+  check('tsv format is honoured', parsedTsv.format === 'tsv' && parsedTsv.delimiter === '\t');
+  check('tsv reads one row', parsedTsv.inputs.length === 1 && parsedTsv.inputs[0]?.website === 'tsv.ge');
+
+  const parsedJson = parseProspectImport(
+    'leads.json',
+    JSON.stringify({ prospects: [{ companyName: 'JSON Clinic', website: 'json.ge' }] }),
+  );
+  check('json format is detected', parsedJson.format === 'json' && parsedJson.delimiter === null);
+  check('json reads the nested prospects array', parsedJson.inputs.length === 1);
+  check('json maps camelCase keys', parsedJson.inputs[0]?.companyName === 'JSON Clinic');
+
+  const badRow = parseProspectImport('leads.csv', 'companyName,website\n,orphan.ge\n');
+  check('a row without a company name becomes an error', badRow.inputs.length === 0 && badRow.errors.length === 1);
+  check('the row error keeps the physical line', badRow.errors[0]?.line === 2);
+
+  const truncated = parseProspectImport('leads.csv', csv, { maxRows: 1 });
+  check('maxRows truncates the import', truncated.inputs.length === 1 && truncated.truncated === true);
+  check('totalRows counts the file, not the slice', truncated.totalRows === 2);
+
+  let missingHeader = '';
+  try {
+    parseProspectImport('leads.csv', 'foo,bar\n1,2\n');
+  } catch (error) {
+    missingHeader = error instanceof Error ? error.message : String(error);
+  }
+  check('a file without a company column is rejected', missingHeader.includes('названием компании'));
+
+  let emptyFile = '';
+  try {
+    parseProspectImport('leads.csv', '   ');
+  } catch (error) {
+    emptyFile = error instanceof Error ? error.message : String(error);
+  }
+  check('an empty file is rejected', emptyFile.length > 0);
+
+  // --- Лид-менеджер: upsert, правка, удаление --------------------------------
+  const firstUpsert = await prospects.upsertProspects([
+    { companyName: 'Upsert Clinic', website: 'upsert.ge', phone: '+995 555 777 888', city: 'Tbilisi' },
+  ]);
+  check(
+    'upsert inserts a new prospect',
+    firstUpsert.inserted === 1 && firstUpsert.updated === 0,
+    JSON.stringify(firstUpsert),
+  );
+
+  const upsertRow = (await prospects.listProspects({ limit: 100 })).find(
+    (row) => row.companyName === 'Upsert Clinic',
+  );
+  check('the upserted prospect is readable', Boolean(upsertRow));
+  if (!upsertRow) throw new Error('Upsert Clinic is missing after import');
+
+  await prospects.updateProspect(upsertRow.id, { status: 'suppressed' });
+  const secondUpsert = await prospects.upsertProspects([
+    { companyName: 'Upsert Clinic Renamed', website: 'https://www.upsert.ge/', phone: '+995 555 777 888', city: 'Tbilisi' },
+  ]);
+  check(
+    'a repeated import updates instead of inserting',
+    secondUpsert.updated === 1 && secondUpsert.inserted === 0,
+    JSON.stringify(secondUpsert),
+  );
+
+  const afterUpsert = await prospects.getProspect(upsertRow.id);
+  check('upsert preserves the lifecycle status', afterUpsert?.status === 'suppressed');
+  check('upsert keeps the row id', afterUpsert?.id === upsertRow.id);
+  check('upsert keeps created_at', afterUpsert?.createdAt === upsertRow.createdAt);
+  check('upsert refreshes contact fields', afterUpsert?.companyName === 'Upsert Clinic Renamed');
+  check('upsert normalizes the website', afterUpsert?.website === 'https://upsert.ge');
+  check('upsert keeps the dedupe key', afterUpsert?.dedupeKey === upsertRow.dedupeKey);
+
+  const edited = await prospects.updateProspect(upsertRow.id, {
+    phone: '+995 555 999 000',
+    status: 'new',
+    notes: 'edited by the lead manager',
+  });
+  check('updateProspect merges the patch', edited?.phone === '+995 555 999 000');
+  check('updateProspect can return a row to new', edited?.status === 'new');
+  check('updateProspect keeps the dedupe key', edited?.dedupeKey === upsertRow.dedupeKey);
+  check('updateProspect stores notes', edited?.notes === 'edited by the lead manager');
+
+  const missingRow = await prospects.updateProspect('missing-row', { city: 'Batumi' });
+  check('updateProspect returns null for a missing row', missingRow === null);
+
+  const beforeDelete = await prospects.listProspects({ limit: 100 });
+  const idsToRead = beforeDelete.slice(0, 2).map((row) => row.id);
+  const byIds = await prospects.listProspects({ ids: idsToRead, limit: 100 });
+  check(
+    'the ids filter returns only the selected rows',
+    byIds.length === idsToRead.length && byIds.every((row) => idsToRead.includes(row.id)),
+  );
+  check(
+    'an empty ids filter returns nothing',
+    (await prospects.listProspects({ ids: [] })).length === 0,
+  );
+
+  const deleted = await prospects.deleteProspect(upsertRow.id);
+  check('deleteProspect removes the row', deleted === true);
+  check('the deleted row is gone', (await prospects.getProspect(upsertRow.id)) === null);
+  check('deleting a missing row reports false', (await prospects.deleteProspect('missing-row')) === false);
+
+  // --- Лид-менеджер: подвкладка и словари -----------------------------------
+  const ru = adminMessages('ru');
+  const en = adminMessages('en');
+  check('the leads sub-tab exists in RU', ru.agents.subTabs.leads === 'Лид-менеджер');
+  check('the leads sub-tab exists in EN', en.agents.subTabs.leads === 'Lead manager');
+  check(
+    'the lead manager dictionary is complete in both languages',
+    typeof ru.leadManager.importSummary === 'function' &&
+      typeof en.leadManager.importSummary === 'function' &&
+      ru.leadManager.fields.companyName === 'Название' &&
+      en.leadManager.fields.companyName === 'Name',
+  );
+  check(
+    'every prospect status has a lead manager label',
+    Object.values(ru.pipeline.prospectStatuses).length === 5 &&
+      Object.values(en.pipeline.prospectStatuses).length === 5,
+  );
+
+  const panelSource = readFileSync(
+    new URL('../components/admin/agents-panel.tsx', import.meta.url),
+    'utf8',
+  );
+  check('the agents panel imports the lead manager', panelSource.includes("'./outreach/lead-manager'"));
+  check('the agents panel registers a leads sub-tab', panelSource.includes("id: 'leads'"));
+  check('the agents panel renders the leads tabpanel', panelSource.includes('admin-agents-panel-leads'));
+
+  const importRoute = readFileSync(
+    new URL('../app/api/admin/outreach/import/route.ts', import.meta.url),
+    'utf8',
+  );
+  check('the import route requires an admin session', importRoute.includes('adminRequestLogin'));
+  check('the import route answers with no-store', importRoute.includes('no-store'));
+
+  const editRoute = readFileSync(
+    new URL('../app/api/admin/outreach/prospects/[id]/route.ts', import.meta.url),
+    'utf8',
+  );
+  check('the edit route exposes PUT and DELETE', editRoute.includes('export async function PUT') && editRoute.includes('export async function DELETE'));
+  check('the edit route requires an admin session', editRoute.includes('adminRequestLogin'));
 } catch (error) {
   console.error(error);
   fail++;
