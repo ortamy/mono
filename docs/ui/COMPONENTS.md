@@ -881,12 +881,13 @@ $15,000 (как на `/agent-os` и в Revenue Engine), чтобы лестни�
 
 ### 3.19 Developer Mode — `components/admin/dev-mode-*.tsx`
 
-**draft · client.** Нижний лист живого мета-оркестратора: холодный поток
+**draft · client.** Две поверхности одного инструмента: свёрнутая пилюля в
+правом нижнем углу и полный нижний лист живого мета-оркестратора — поток
 событий, HITL-блок предложений и превью сайта в iframe.
 
 | Проп | Тип | По умолчанию |
 |---|---|---|
-| `open`, `onClose` | `boolean`, `() => void` | — |
+| `open`, `onClose`, `onMinimize` | `boolean`, `() => void`, `() => void` | — |
 | `connection` | `'idle' \| 'connecting' \| 'live' \| 'polling' \| 'offline'` | — |
 | `status` | `DevStatusSnapshot \| null` | `null` |
 | `entries` | `DevLogEntry[]` | `[]` |
@@ -897,11 +898,20 @@ $15,000 (как на `/agent-os` и в Revenue Engine), чтобы лестни�
 | `onClearLog`, `onSelectProposal`, `onDecide` | обработчики | — |
 
 Устройство: `dev-mode-provider.tsx` владеет состоянием и единственным
-`EventSource`, `dev-mode-drawer.tsx` — представление (Radix Dialog для
-фокус-трапа + framer-motion, tween 220 мс), `dev-mode-preview.tsx` — iframe и
-оверлей. Провайдер монтируется в `app/admin/(panel)/layout.tsx` (внутри
-`AdminGate`), поэтому поток и журнал переживают переключение вкладок; ленивое
-подключение — при первом открытии листа.
+`EventSource`; единственный флаг поверхности — `isMinimized` (по умолчанию
+`true`), поэтому `open` выводится как `!isMinimized` и нелегального состояния
+«свёрнут, но открыт» не существует. `dev-mode-pill.tsx` — свёрнутая кнопка
+(точка связи, шаг `N/M`, `motion-safe:animate-pulse`), `dev-mode-drawer.tsx` —
+полный лист (Radix Dialog для фокус-трапа + framer-motion, tween 220 мс),
+`dev-mode-preview.tsx` — iframe и оверлей, `dev-mode-motion.ts` — одна кривая
+на обе поверхности. Провайдер монтируется в `app/admin/(panel)/layout.tsx`
+(внутри `AdminGate`), поэтому поток и журнал переживают переключение вкладок и
+сворачивание листа.
+
+Переход пилюля ↔ лист — не общий `layoutId`: лист модальный (портал,
+фокус-трап, блокировка скролла), пилюля — обычная кнопка. Поэтому кросс-фейд:
+пилюля гаснет и сжимается (180 мс), лист приезжает снизу (220 мс), обе
+поверхности наследуют одни токены.
 
 Правила: пружины и glassmorphism запрещены (`RULES.md` §2 и §6), только токены,
 `prefers-reduced-motion` обнуляет анимацию, подписи кнопок ≤ 2 слов, оверлей в

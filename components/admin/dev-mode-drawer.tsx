@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
 import { Check, ChevronDown, ChevronUp, Loader2, ShieldCheck, X } from 'lucide-react';
-
 import type {
   DevConnection,
   DevLogEntry,
@@ -17,27 +16,31 @@ import { pendingProposals } from '@/lib/admin/dev-mode';
 import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
+import { overlayTransition, sheetTransition } from './dev-mode-motion';
 import DevModePreview from './dev-mode-preview';
 
 /**
- * Developer Mode — нижний лист админки.
+ * Developer Mode — полный нижний лист админки.
  *
  * Radix Dialog даёт фокус-трап, закрытие по Escape и портал; framer-motion —
  * только «приезд» листа. Анимация намеренно tween 220 мс с кривой
- * `[0.22, 1, 0.36, 1]` (та же, что в components/agent-os/motion.tsx): пружины и
- * bounce запрещены docs/ui/RULES.md §6, а `prefers-reduced-motion` обнуляет
+ * `[0.22, 1, 0.36, 1]` (модуль `dev-mode-motion.ts`): пружины и bounce
+ * запрещены docs/ui/RULES.md §6, а `prefers-reduced-motion` обнуляет
  * длительность — лист появляется сразу.
  *
  * Тянуть лист можно только за ручку (`dragListener={false}` + `dragControls`):
  * иначе вертикальный скролл потока и диффа боролся бы с жестом закрытия.
+ *
+ * Свёрнутое состояние живёт в провайдере: этот компонент просто не рендерится,
+ * когда лист свёрнут, и его `onMinimize` — тот же переход, что Escape и клик по
+ * подложке. Поток при этом не рвётся: EventSource принадлежит провайдеру.
  */
-
-/** Та же кривая, что у `Reveal`: один язык движения на проект. */
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export interface DevModeDrawerProps {
   open: boolean;
   onClose: () => void;
+  /** Кнопка «свернуть» в шапке: визуально то же, что закрытие, но намерение явное. */
+  onMinimize: () => void;
   connection: DevConnection;
   source: DevStreamSource;
   status: DevStatusSnapshot | null;
@@ -72,6 +75,7 @@ const CONNECTION_TONE: Record<DevConnection, string> = {
 export default function DevModeDrawer({
   open,
   onClose,
+  onMinimize,
   connection,
   source,
   status,
@@ -123,7 +127,7 @@ export default function DevModeDrawer({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: reduceMotion ? 0 : 0.18 }}
+                transition={overlayTransition(reduceMotion)}
                 className="fixed inset-0 z-[60] bg-agentos-ink/40"
               />
             </Dialog.Overlay>
@@ -133,7 +137,7 @@ export default function DevModeDrawer({
                 initial={{ y: '100%' }}
                 animate={{ y: 0 }}
                 exit={{ y: '100%' }}
-                transition={reduceMotion ? { duration: 0 } : { type: 'tween', duration: 0.22, ease: EASE }}
+                transition={sheetTransition(reduceMotion)}
                 drag="y"
                 dragListener={false}
                 dragControls={dragControls}
@@ -176,6 +180,15 @@ export default function DevModeDrawer({
                     <span className="rounded-control border border-agentos-line bg-agentos-soft px-1.5 py-px text-[10px] text-agentos-subtle">
                       {copy.shortcut}
                     </span>
+                    <button
+                      type="button"
+                      onClick={onMinimize}
+                      aria-label={copy.minimize}
+                      title={copy.minimize}
+                      className="flex h-7 w-7 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                    >
+                      <ChevronDown size={14} strokeWidth={1.8} aria-hidden="true" />
+                    </button>
                     <button
                       type="button"
                       onClick={onClose}

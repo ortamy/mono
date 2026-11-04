@@ -17,6 +17,10 @@ export interface DevModeMessages {
   title: string;
   subtitle: string;
   close: string;
+  /** Кнопка «свернуть» в шапке листа (та же поверхность, что и закрытие). */
+  minimize: string;
+  /** Действие свёрнутой пилюли: раскрыть лист. */
+  expand: string;
   /** Подсказка про горячую клавишу, не эмодзи. */
   shortcut: string;
   demoBadge: string;
@@ -85,6 +89,8 @@ const RU: DevModeMessages = {
   title: 'Режим разработчика',
   subtitle: 'Живой мета-оркестратор: поток, HITL и превью сайта.',
   close: 'Закрыть',
+  minimize: 'Свернуть',
+  expand: 'Развернуть',
   shortcut: 'Cmd+K',
   demoBadge: 'Демо',
   liveBadge: 'Live',
@@ -152,6 +158,8 @@ const EN: DevModeMessages = {
   title: 'Developer Mode',
   subtitle: 'Live meta-orchestrator: stream, HITL and a site preview.',
   close: 'Close',
+  minimize: 'Minimize',
+  expand: 'Expand',
   shortcut: 'Cmd+K',
   demoBadge: 'Demo',
   liveBadge: 'Live',

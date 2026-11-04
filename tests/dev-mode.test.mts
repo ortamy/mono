@@ -71,8 +71,10 @@ check('провайдер внутри AdminGate', /<AdminGate>[\s\S]*DevModePro
 
 const COMPONENTS = [
   'components/admin/dev-mode-provider.tsx',
+  'components/admin/dev-mode-pill.tsx',
   'components/admin/dev-mode-drawer.tsx',
   'components/admin/dev-mode-preview.tsx',
+  'components/admin/dev-mode-motion.ts',
 ];
 
 const HEX = /#[0-9a-fA-F]{3,8}/;
@@ -88,9 +90,42 @@ for (const file of COMPONENTS) {
 
 check(
   'лист не рвёт поток при закрытии: соединение у провайдера',
-  read('components/admin/dev-mode-provider.tsx').includes('EventSource') &&
-    !read('components/admin/dev-mode-drawer.tsx').includes('EventSource'),
+  read('components/admin/dev-mode-provider.tsx').includes('new EventSource(') &&
+    !read('components/admin/dev-mode-drawer.tsx').includes('new EventSource('),
 );
+
+/* ----------------------------- Свёрнутое состояние ------------------------ */
+
+const provider = read('components/admin/dev-mode-provider.tsx');
+const pill = read('components/admin/dev-mode-pill.tsx');
+const drawer = read('components/admin/dev-mode-drawer.tsx');
+
+check('пилюля по умолчанию: isMinimized = true', provider.includes('useState(true)') && provider.includes('isMinimized'));
+check(
+  'поток не зависит от видимости листа',
+  !provider.includes('if (!open) return') && /useEffect\(\(\) => \{\s*void refreshProposals\(\);\s*openStream\(\);/.test(provider),
+);
+check('провайдер рендерит пилюлю и лист', provider.includes('DevModePill') && provider.includes('DevModeDrawer'));
+check(
+  'лист получает onMinimize, пилюля — onExpand',
+  provider.includes('onMinimize={() => setIsMinimized(true)}') &&
+    provider.includes('onExpand={() => setIsMinimized(false)}'),
+);
+check('лист свёрнут, когда пилюля видима', /visible=\{isMinimized\}/.test(provider) && /open=\{!isMinimized\}/.test(provider));
+
+check('кнопка «свернуть» в шапке листа', drawer.includes('onMinimize') && drawer.includes('copy.minimize'));
+check('переходы вынесены в общий модуль', drawer.includes('sheetTransition') && pill.includes('pillTransition'));
+
+check(
+  'пилюля: точка связи, шаг и пульс',
+  pill.includes('motion-safe:animate-pulse') && pill.includes('tabular-nums') && pill.includes('status.currentStep'),
+);
+check(
+  'пилюля доступна как кнопка диалога',
+  pill.includes('aria-haspopup="dialog"') && pill.includes('aria-expanded={false}') && pill.includes('aria-label'),
+);
+check('пилюля не рвёт поток сама', !pill.includes('EventSource'));
+check('лимит потоков поднят под постоянную пилюлю', read('app/api/admin/dev-mode/stream/route.ts').includes('MAX_STREAMS = 6'));
 
 /* -------------------------------- Контракт -------------------------------- */
 
@@ -145,6 +180,8 @@ function shapeOfStrings(value: unknown, prefix = ''): Record<string, string> {
 const BUTTON_LABELS: Array<[string, string]> = [
   ['trigger', ru.trigger],
   ['close', ru.close],
+  ['minimize', ru.minimize],
+  ['expand', ru.expand],
   ['clear', ru.stream.clear],
   ['approve', ru.hitl.approve],
   ['reject', ru.hitl.reject],
@@ -154,6 +191,8 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['reload', ru.preview.reload],
   ['en.trigger', en.trigger],
   ['en.close', en.close],
+  ['en.minimize', en.minimize],
+  ['en.expand', en.expand],
   ['en.clear', en.stream.clear],
   ['en.approve', en.hitl.approve],
   ['en.reject', en.hitl.reject],

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Terminal } from 'lucide-react';
 
 import {
   DEV_MODE_MAX_LOG,
@@ -16,18 +15,22 @@ import {
 import { decideAdminDevModeProposal, fetchAdminDevModeProposals } from '@/lib/admin/client';
 import { useAdminI18n } from './i18n';
 import DevModeDrawer from './dev-mode-drawer';
+import DevModePill from './dev-mode-pill';
 
 /**
  * Провайдер Developer Mode.
  *
  * Стоит в `app/admin/(panel)/layout.tsx` — выше страниц, но ниже `AdminGate`:
  * соединение и журнал переживают переход между вкладками и не открываются
- * анонимно. Подключение ленивое: EventSource создаётся при первом открытии
- * листа, а не на каждом заходе в админку.
+ * анонимно. Поток поднимается на монтировании, а не при первом раскрытии:
+ * свёрнутая пилюля показывает живой шаг и состояние связи, поэтому сворачивание
+ * листа не должно останавливать EventSource.
  *
  * Кто чем владеет:
- *   • провайдер — состояние, поток, буфер строк, решения, горячая клавиша;
- *   • `dev-mode-drawer.tsx` — только представление;
+ *   • провайдер — состояние, поток, буфер строк, решения, горячая клавиша,
+ *     а также единственное состояние поверхности: `isMinimized`;
+ *   • `dev-mode-pill.tsx` — свёрнутая пилюля (не модальная);
+ *   • `dev-mode-drawer.tsx` — полный лист (Radix Dialog);
  *   • `dev-mode-preview.tsx` — iframe и оверлей.
  * Поэтому закрытие листа не рвёт поток, а повторное открытие показывает историю.
  *
@@ -47,7 +50,10 @@ function parseJson<T>(event: MessageEvent): T | null {
 export default function DevModeProvider({ children }: { children: React.ReactNode }) {
   const { t } = useAdminI18n();
 
-  const [open, setOpen] = useState(false);
+  // Одно состояние поверхности вместо `open` + `isMinimized`: два булевых
+  // флага допускали бы «свёрнут, но открыт» и гонку двух setState.
+  // По умолчанию свёрнуто: админка загружается с пилюлей, а не с листом.
+  const [isMinimized, setIsMinimized] = useState(true);
   const [connection, setConnection] = useState<DevConnection>('idle');
   const [source, setSource] = useState<DevStreamSource>('demo');
   const [status, setStatus] = useState<DevStatusSnapshot | null>(null);
@@ -65,7 +71,6 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   const esRef = useRef<EventSource | null>(null);
   const pollRef = useRef<number | null>(null);
   const failuresRef = useRef(0);
-  const initializedRef = useRef(false);
 
   const pushEntry = useCallback((entry: DevLogEntry) => {
     setEntries((prev) => {
@@ -205,15 +210,14 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     setEntries([]);
   }, []);
 
-  // Первое открытие: снимок предложений + поток. Дальше поток живёт сам.
+  // Поток не зависит от видимости листа: свёрнутая пилюля показывает живой шаг,
+  // поэтому EventSource поднимается на монтировании провайдера. Провайдер стоит
+  // в (panel)/layout и переживает переключение вкладок, значит collapse не рвёт
+  // соединение — иначе после каждого сворачивания поток начинался бы заново.
   useEffect(() => {
-    if (!open) return;
-    if (!initializedRef.current) {
-      initializedRef.current = true;
-      void refreshProposals();
-    }
+    void refreshProposals();
     openStream();
-  }, [open, openStream, refreshProposals]);
+  }, [openStream, refreshProposals]);
 
   // Закрытие вкладки/переход на серверную страницу — гасим сокет и таймер.
   useEffect(() => {
@@ -237,7 +241,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
       }
 
       event.preventDefault();
-      setOpen((value) => !value);
+      setIsMinimized((value) => !value);
     }
 
     window.addEventListener('keydown', handleKeyDown);
@@ -248,22 +252,17 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     <>
       {children}
 
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-expanded={open}
-        className="fixed bottom-4 right-4 z-40 inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-agentos-line bg-agentos-card px-3 text-[12px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
-      >
-        <Terminal size={15} strokeWidth={1.8} aria-hidden="true" />
-        {t.devMode.trigger}
-        <span className="rounded-control border border-agentos-line bg-agentos-soft px-1 py-px text-[10px] text-agentos-subtle">
-          {t.devMode.shortcut}
-        </span>
-      </button>
+      <DevModePill
+        visible={isMinimized}
+        connection={connection}
+        status={status}
+        onExpand={() => setIsMinimized(false)}
+      />
 
       <DevModeDrawer
-        open={open}
-        onClose={() => setOpen(false)}
+        open={!isMinimized}
+        onClose={() => setIsMinimized(true)}
+        onMinimize={() => setIsMinimized(true)}
         connection={connection}
         source={source}
         status={status}
