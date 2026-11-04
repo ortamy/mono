@@ -1021,6 +1021,27 @@ bg-agentos-card`. Иконка — смысл: `Rocket` для `feature`, `Bug` 
 <FeatureLogPanel />
 ```
 
+### 3.21 «Настройки» — `components/admin/settings-panel.tsx`
+
+**stable · client.** Личные переключатели админки: Developer Mode, живой MRR,
+стартовая вкладка и сброс. Пункт меню — в подвале сайдбара **над «Выйти»**, а не
+в `TABS`: это не раздел работы.
+
+| Проп | Тип | По умолчанию |
+|---|---|---|
+| `tabs` | `Array<{ id: string; label: string }>` | — (варианты стартовой вкладки) |
+
+Хранилище — `lib/admin/settings.ts`: модульный стор на `useSyncExternalStore` +
+`localStorage` (`mono.admin.settings.v1`). Ни сервера, ни таблицы: настройки
+персональные и должны работать на статическом экспорте. Всё из хранилища
+проходит `sanitize`, переключатели — `role="switch"` с `aria-checked`, подписи
+из словаря `lib/admin-settings-i18n.ts` (RU/EN, кнопки ≤ 2 слов). Провайдер
+Developer Mode читает тот же стор, поэтому тумблер гасит островок сразу.
+
+```tsx
+<SettingsPanel tabs={TABS.map((tab) => ({ id: tab.id, label: tabLabel }))} />
+```
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

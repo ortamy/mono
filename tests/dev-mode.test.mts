@@ -76,6 +76,7 @@ const COMPONENTS = [
   'components/admin/dev-mode-preview.tsx',
   'components/admin/dev-mode-run.tsx',
   'components/admin/dev-mode-motion.ts',
+  'components/admin/settings-panel.tsx',
 ];
 
 const HEX = /#[0-9a-fA-F]{3,8}/;
@@ -104,7 +105,8 @@ const drawer = read('components/admin/dev-mode-drawer.tsx');
 check('пилюля по умолчанию: isMinimized = true', provider.includes('useState(true)') && provider.includes('isMinimized'));
 check(
   'поток не зависит от видимости листа',
-  !provider.includes('if (!open) return') && /if \(!paused\) \{\s*openStream\(\);/.test(provider),
+  !provider.includes('if (!open) return') &&
+    /if \(!paused && settings\.devModeEnabled\) \{\s*openStream\(\);/.test(provider),
 );
 check('провайдер рендерит пилюлю и лист', provider.includes('DevModePill') && provider.includes('DevModeDrawer'));
 check(
@@ -233,6 +235,77 @@ check(
   provider.includes('setComposerToken') && drawer.includes('composerToken') && runBlock.includes('focusToken'),
 );
 check('после одобрения поток перезапускается', provider.includes('restartStream'));
+
+/* --------------------------- Настройки админки --------------------------- */
+
+const {
+  ADMIN_SETTINGS_DEFAULTS,
+  sanitizeAdminSettings,
+} = await import('../lib/admin/settings.ts');
+
+const panel = read('components/admin/settings-panel.tsx');
+const dashboardSrc = read('components/admin/admin-dashboard.tsx');
+const sidebarStart = dashboardSrc.indexOf('function DesktopSidebar');
+const sidebar = dashboardSrc.slice(sidebarStart, dashboardSrc.indexOf('function MobileHeader'));
+
+check(
+  'настройки: дефолты безопасные',
+  ADMIN_SETTINGS_DEFAULTS.devModeEnabled === true &&
+    ADMIN_SETTINGS_DEFAULTS.liveMrr === true &&
+    ADMIN_SETTINGS_DEFAULTS.startTab === 'overview',
+);
+check('настройки: мусор из localStorage игнорируется', Object.keys(sanitizeAdminSettings({ devModeEnabled: 'yes', evil: 1 })).length === 0);
+check(
+  'настройки: валидные поля проходят',
+  sanitizeAdminSettings({ devModeEnabled: false, liveMrr: false, startTab: 'payments' }).startTab === 'payments',
+);
+check(
+  'панель: режим разработчика, живой MRR, стартовая вкладка, сброс',
+  ['devModeEnabled', 'liveMrr', 'startTab', 'resetAdminSettings'].every((key) => panel.includes(key)),
+);
+check('панель: переключатели доступны как switch', panel.includes('role="switch"') && panel.includes('aria-checked'));
+check('панель не тянет серверные модули', !panel.includes('dev-mode-store') && !panel.includes('next/server'));
+check(
+  'настройки в подвале меню над «Выйти»',
+  sidebar.includes("onSelect('settings')") &&
+    sidebar.indexOf("onSelect('settings')") < sidebar.indexOf('onClick={onLogout}'),
+);
+check(
+  'порядок разделов: сигнал и деньги сверху',
+  ['overview', 'notifications', 'leads', 'payments', 'agents', 'pipeline', 'actions'].every(
+    (id, index, list) =>
+      index === 0 || dashboardSrc.indexOf(`id: '${id}'`) > dashboardSrc.indexOf(`id: '${list[index - 1]}'`),
+  ),
+);
+check(
+  'инварианты порядка вкладок сохранены',
+  dashboardSrc.indexOf("id: 'promptbooks'") < dashboardSrc.indexOf("id: 'roadmap'") &&
+    dashboardSrc.indexOf("id: 'roadmap'") < dashboardSrc.indexOf("id: 'backlog'") &&
+    dashboardSrc.indexOf("id: 'backlog'") < dashboardSrc.indexOf("id: 'blog'"),
+);
+check(
+  'мастер-выключатель гасит островок',
+  provider.includes('useAdminSettings') && provider.includes('settings.devModeEnabled'),
+);
+check(
+  'живой MRR: минута и возврат на вкладку',
+  provider.includes('60_000') && provider.includes('visibilitychange'),
+);
+
+const ruAll = adminMessages('ru');
+const enAll = adminMessages('en');
+check(
+  'раздел «Настройки» объявлен на двух языках',
+  Boolean(ruAll.shell.tabs.settings?.label) && Boolean(enAll.shell.tabs.settings?.label),
+);
+check(
+  'словарь настроек совпадает по структуре',
+  JSON.stringify(shapeOf(ruAll.settingsPanel)) === JSON.stringify(shapeOf(enAll.settingsPanel)),
+);
+check(
+  'вкладка настроек есть в типах и панели',
+  dashboardSrc.includes("| 'settings'") && dashboardSrc.includes('admin-panel-settings'),
+);
 
 /* ------------------- Фикс обрезанного контента и lite-мобилка -------------- */
 

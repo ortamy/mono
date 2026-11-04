@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -28,6 +28,7 @@ import {
   Rocket,
   Search,
   Send,
+  Settings as SettingsIcon,
   ShieldCheck,
   Users,
   Workflow,
@@ -44,9 +45,11 @@ import type { WatchdogStatus } from '@/lib/admin/watchdog';
 import type { CroAlert } from '@/lib/cro/types';
 import type { EducationGroup } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
+// Настройки админки: личные переключатели, живут в localStorage.
+import { useAdminSettings } from '@/lib/admin/settings';
+import SettingsPanel from './settings-panel';
 import { AnalyticsPanel } from './analytics-panel';
-import { ActionQueue } from './action-queue';
-import BacklogPanel from './backlog-panel';
+import { ActionQueue } from './action-queue';import BacklogPanel from './backlog-panel';
 import BlogPanel from './blog-panel';
 import { ClientsPanel } from './clients-panel';
 import ContentCalendarPanel from './content-calendar-panel';
@@ -110,26 +113,32 @@ export type AdminTabId =
   | 'blog'
   | 'content'
   | 'education'
-  | 'feature-log';
+  | 'feature-log'
+  /** Живёт не в TABS, а в подвале меню над «Выйти»: настройки — не раздел работы. */
+  | 'settings';
 
 interface TabDefinition {
   id: AdminTabId;
   icon: LucideIcon;
 }
 
+/**
+ * Порядок разделов — по приоритету основателя, а не по алфавиту.
+ *
+ * Сверху то, что приносит деньги и требует решения сегодня: обзор, уведомления,
+ * заявки, платежи, затем агентская платформа (агенты → очередь решений),
+ * клиенты и диалоги, аналитика, операционка. Контент, стратегия и обучение —
+ * ниже: это плановая работа, а не ежедневный сигнал.
+ *
+ * Инварианты порядка проверяются тестами (`tests/promptbooks.test.mts`:
+ * actions → promptbooks → roadmap; `tests/admin-backlog.test.mts`:
+ * roadmap → backlog → blog). «Настройки» живут не здесь, а в подвале меню.
+ */
 const TABS: TabDefinition[] = [
   { id: 'overview', icon: LayoutDashboard },
   { id: 'notifications', icon: Bell },
   { id: 'leads', icon: Inbox },
-  { id: 'parser', icon: Search },
   { id: 'payments', icon: CreditCard },
-  { id: 'dialogs', icon: MessagesSquare },
-  { id: 'clients', icon: Users },
-  { id: 'projects', icon: Briefcase },
-  { id: 'retainers', icon: RefreshCcw },
-  { id: 'partners', icon: Handshake },
-  { id: 'analytics', icon: BarChart3 },
-  { id: 'tasks', icon: ListChecks },
   { id: 'agents', icon: Bot },
   { id: 'pipeline', icon: Workflow },
   { id: 'actions', icon: Send },
@@ -137,7 +146,15 @@ const TABS: TabDefinition[] = [
   { id: 'roadmap', icon: MapIcon },
   { id: 'backlog', icon: ListTodo },
   { id: 'blog', icon: FileText },
+  { id: 'clients', icon: Users },
+  { id: 'dialogs', icon: MessagesSquare },
+  { id: 'analytics', icon: BarChart3 },
+  { id: 'tasks', icon: ListChecks },
   { id: 'content', icon: Calendar },
+  { id: 'projects', icon: Briefcase },
+  { id: 'retainers', icon: RefreshCcw },
+  { id: 'partners', icon: Handshake },
+  { id: 'parser', icon: Search },
   { id: 'education', icon: GraduationCap },
   { id: 'feature-log', icon: Rocket },
 ];
@@ -159,7 +176,7 @@ function adminNextPath(path: string): string {
 }
 
 export default function AdminDashboard({
-  initialTab = 'overview',
+  initialTab,
   education,
 }: {
   initialTab?: AdminTabId;
@@ -172,7 +189,8 @@ export default function AdminDashboard({
 }) {
   const router = useRouter();
   const { t } = useAdminI18n();
-  const [activeTab, setActiveTab] = useState<AdminTabId>(initialTab);
+  const settings = useAdminSettings();
+  const [activeTab, setActiveTab] = useState<AdminTabId>(initialTab ?? 'overview');
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -348,6 +366,20 @@ export default function AdminDashboard({
     }, 0);
     return () => clearTimeout(timer);
   }, [loadCro, loadMetrics, loadNotifications, loadOverview, loadWatchdog]);
+
+  // Стартовая вкладка из настроек: применяется один раз и только если маршрут
+  // сам не задал вкладку (у /admin/<tab> приоритет у адреса).
+  const startTabAppliedRef = useRef(false);
+  useEffect(() => {
+    if (startTabAppliedRef.current) return;
+    startTabAppliedRef.current = true;
+    if (initialTab) return;
+
+    const candidate = settings.startTab as AdminTabId;
+    if (candidate === 'settings') return;
+    if (!TABS.some((tab) => tab.id === candidate)) return;
+    setActiveTab(candidate);
+  }, [initialTab, settings.startTab]);
 
   function refreshAll() {
     void loadOverview('refresh');
@@ -795,6 +827,23 @@ export default function AdminDashboard({
           >
             <FeatureLogPanel />
           </div>
+
+          {/*
+            «Настройки» — не раздел работы, поэтому их нет в TABS: пункт меню
+            живёт в подвале сайдбара над «Выйти», а панель — здесь.
+          */}
+          <div
+            id="admin-panel-settings"
+            role="tabpanel"
+            aria-labelledby="admin-tab-settings"
+            tabIndex={-1}
+            hidden={activeTab !== 'settings'}
+            className="outline-none"
+          >
+            <SettingsPanel
+              tabs={TABS.map((tab) => ({ id: tab.id, label: t.shell.tabs[tab.id].label }))}
+            />
+          </div>
         </main>
 
         <footer className="border-t border-agentos-line">
@@ -848,7 +897,7 @@ function DesktopSidebar({
       <div className="shrink-0 border-b border-agentos-line px-4 py-4">
         <div className="flex items-center gap-3 rounded-[8px] border border-agentos-line bg-agentos-bg px-3 py-2.5">
           <span
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-agentos-ink text-white"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-agentos-ink text-white"
             aria-hidden="true"
           >
             <ShieldCheck size={15} strokeWidth={1.8} />
@@ -890,7 +939,7 @@ function DesktopSidebar({
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => onSelect(tab.id)}
                 className={cn(
-                  'group relative flex w-full items-center justify-start gap-3 rounded-[6px] px-3 py-2.5 text-left text-[13px] transition-colors duration-200',
+                  'group relative flex w-full items-center justify-start gap-3 rounded-control px-3 py-2.5 text-left text-[13px] transition-colors duration-200',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
                   isActive
                     ? 'bg-agentos-soft font-medium text-agentos-ink'
@@ -925,7 +974,7 @@ function DesktopSidebar({
       <div className="shrink-0 border-t border-agentos-line p-3">
         <Link
           href="/dashboard"
-          className="flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+          className="flex items-center gap-2.5 rounded-control px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
         >
           <LayoutDashboard size={15} strokeWidth={1.7} aria-hidden="true" />
           {t.common.clientDashboard}
@@ -933,16 +982,36 @@ function DesktopSidebar({
         </Link>
         <Link
           href="/"
-          className="flex items-center gap-2.5 rounded-[6px] px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+          className="flex items-center gap-2.5 rounded-control px-3 py-2 text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
         >
           <ArrowLeft size={15} strokeWidth={1.7} aria-hidden="true" />
           {t.common.backToSite}
         </Link>
+        {/*
+          «Настройки» стоят ровно над «Выйти»: это последний пункт перед уходом,
+          как в обычных панелях, и не отвлекает от ежедневных разделов.
+        */}
+        <button
+          type="button"
+          id="admin-tab-settings"
+          aria-controls="admin-panel-settings"
+          aria-current={activeTab === 'settings' ? 'page' : undefined}
+          onClick={() => onSelect('settings')}
+          className={cn(
+            'flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-[12px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+            activeTab === 'settings'
+              ? 'bg-agentos-soft font-medium text-agentos-ink'
+              : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
+          )}
+        >
+          <SettingsIcon size={15} strokeWidth={1.7} aria-hidden="true" />
+          {t.shell.tabs.settings.label}
+        </button>
         <button
           type="button"
           onClick={onLogout}
           disabled={loggingOut}
-          className="mt-1 flex w-full items-center gap-2.5 rounded-[6px] px-3 py-2 text-left text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
+          className="mt-1 flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-[12px] text-agentos-muted transition-colors duration-200 hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
         >
           {loggingOut ? (
             <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
@@ -985,11 +1054,20 @@ function MobileHeader({
           <LanguageToggle label={t.common.languageLabel} />
           <button
             type="button"
+            onClick={() => onSelect('settings')}
+            aria-label={t.shell.tabs.settings.label}
+            title={t.shell.tabs.settings.title}
+            className="flex h-8 w-8 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+          >
+            <SettingsIcon size={15} strokeWidth={1.7} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
             onClick={onLogout}
             disabled={loggingOut}
             aria-label={t.shell.logoutAria}
             title={t.shell.logoutTitle}
-            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-agentos-line text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
+            className="flex h-8 w-8 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
           >
             {loggingOut ? (
               <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
@@ -1011,7 +1089,7 @@ function MobileHeader({
               aria-pressed={isActive}
               onClick={() => onSelect(tab.id)}
               className={cn(
-                'inline-flex h-10 shrink-0 items-center gap-2 rounded-[6px] px-3 text-[12px] font-medium transition-colors duration-200',
+                'inline-flex h-10 shrink-0 items-center gap-2 rounded-control px-3 text-[12px] font-medium transition-colors duration-200',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
                 isActive
                   ? 'bg-agentos-ink text-white'

@@ -371,14 +371,21 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   RSC-запросы с `_rsc` proxy пропускает целиком — страницы не должны рендерить секреты на сервере
   (сейчас серверных данных в админке нет; «Обучение» читает markdown на этапе сборки). Той же
   admin-сессией закрыт **`/docs`** (см. 3.8).
-- **Разделы — один SPA, 22 вкладки** (`components/admin/admin-dashboard.tsx`, `TABS`):
-  overview, notifications, leads, parser (поиск чужих виджетов), payments (книга выручки + счета
-  BlockBee), dialogs (журнал `account_chat_logs`), clients, projects, retainers, partners, analytics,
-  tasks, agents, **pipeline** (граф стадий Hunter), **actions** (Action Queue), promptbooks, roadmap,
-  backlog, **feature-log** (журнал релизов UI/AI/Sales), blog, content (календарь публикаций),
-  education.
+- **Разделы — один SPA, 22 вкладки** (`components/admin/admin-dashboard.tsx`, `TABS`), порядок —
+  по приоритету: сигнал и деньги сверху (overview, notifications, leads, payments), затем агентская
+  платформа (agents, actions), клиенты и диалоги, аналитика и операционка, ниже контент/стратегия:
+  overview, notifications, leads, payments, agents, actions (Action Queue), clients, dialogs,
+  analytics, tasks, **pipeline** (граф стадий Hunter), promptbooks, roadmap, backlog, blog, content,
+  projects, retainers, partners, parser (поиск чужих виджетов), education, **feature-log** (журнал
+  релизов UI/AI/Sales). Инварианты порядка закреплены тестами (actions → promptbooks → roadmap,
+  roadmap → backlog → blog).
   Отдельные `page.tsx` есть у `agents`, `analytics`, `blog`, `content`, `dialogs`, `education`,
   `leads`, `payments`, `promptbooks`, `roadmap`, `tasks` — остальные вкладки живут внутри SPA.
+- **Настройки** (`lib/admin/settings.ts`, `components/admin/settings-panel.tsx`) — не вкладка `TABS`,
+  а пункт подвала меню **над «Выйти»**: Developer Mode (мастер-выключатель островка и листа), живой
+  MRR (обновление раз в минуту и при возврате на вкладку) и стартовая вкладка. Хранятся в
+  `localStorage` (`mono.admin.settings.v1`) через модульный стор с `useSyncExternalStore`, поэтому
+  переключатель сразу гасит островок в layout; сервер и таблицы не задействованы.
 - **Сессия:** cookie `admin_token`, HMAC-SHA256 по `base64url(JSON{sub,iat,exp})`, TTL 12 ч, ключ =
   `${ADMIN_LOGIN}::${ADMIN_PASSWORD}::mono-admin-cookie-v1` → **смена пароля инвалидирует все сессии**,
   отозвать отдельный токен нельзя. Креды — plaintext в env, сравнение через `timingSafeEqual`.

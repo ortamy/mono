@@ -25,6 +25,7 @@ import {
 import { useAdminI18n } from './i18n';
 import DevModeDrawer from './dev-mode-drawer';
 import DevModePill from './dev-mode-pill';
+import { useAdminSettings } from '@/lib/admin/settings';
 
 /**
  * Провайдер Developer Mode.
@@ -58,6 +59,9 @@ function parseJson<T>(event: MessageEvent): T | null {
 
 export default function DevModeProvider({ children }: { children: React.ReactNode }) {
   const { t } = useAdminI18n();
+  // Личные настройки: мастер-выключатель режима и «живой MRR». Стор общий с
+  // панелью «Настройки», поэтому переключатель там гасит островок сразу.
+  const settings = useAdminSettings();
 
   // Одно состояние поверхности вместо `open` + `isMinimized`: два булевых
   // флага допускали бы «свёрнут, но открыт» и гонку двух setState.
@@ -318,20 +322,51 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   // соединение — иначе после каждого сворачивания поток начинался бы заново.
   useEffect(() => {
     void refreshProposals();
-    // Метрика денег нужна островку сразу, поэтому грузим её тут же. Ошибку не
-    // показываем: островок просто не рисует сегмент MRR, если данных нет.
-    void (async () => {
-      const result = await fetchAdminMetrics();
-      if (result.ok) setMrr(result.metrics.kpi.mrr.current);
-    })();
   }, [refreshProposals]);
+
+  /**
+   * MRR для островка. «Живой» режим — минута и возврат на вкладку: сумма меняется
+   * при оплатах, а держать вечный интервал на скрытой вкладке незачем.
+   */
+  useEffect(() => {
+    if (!settings.devModeEnabled) return;
+
+    let cancelled = false;
+    const load = async () => {
+      const result = await fetchAdminMetrics();
+      if (!cancelled && result.ok) setMrr(result.metrics.kpi.mrr.current);
+    };
+
+    void load();
+
+    if (!settings.liveMrr) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const timer = window.setInterval(() => {
+      void load();
+    }, 60_000);
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [settings.devModeEnabled, settings.liveMrr]);
 
   // Пауза потока: закрываем сокет и опрос, ставим связь в «idle». Это не
   // косметика — на мобильном постоянный SSE греет батарею, а шумный лог мешает
   // читать. Пока пауза включена, новые события не приходят; resume поднимает
   // поток заново (проект состояния не теряет — буфер лежит в провайдере).
   useEffect(() => {
-    if (!paused) {
+    if (!paused && settings.devModeEnabled) {
       openStream();
       return;
     }
@@ -340,7 +375,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     esRef.current = null;
     stopPolling();
     setConnection('idle');
-  }, [openStream, paused, stopPolling]);
+  }, [openStream, paused, settings.devModeEnabled, stopPolling]);
 
   // Закрытие вкладки/переход на серверную страницу — гасим сокет и таймер.
   useEffect(() => {
@@ -376,6 +411,12 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   // предложениями, пилюля остаётся представлением.
   const pending = pendingProposals(proposals);
   const pendingCount = pending.length;
+
+  // Мастер-выключатель: островок и лист не рендерятся, поток уже закрыт эффектом
+  // выше. Все хуки отработаны — ранний return стоит после useEffect.
+  if (!settings.devModeEnabled) {
+    return <>{children}</>;
+  }
 
   return (
     <>

@@ -23,6 +23,12 @@
 import { ADMIN_OPS_EN, ADMIN_OPS_RU, type AdminOpsMessages } from './admin-i18n-ops';
 // Developer Mode живёт отдельным словарём: экран связный, а файл уже большой.
 import { DEV_MODE_EN, DEV_MODE_RU, type DevModeMessages } from './admin-dev-mode-i18n';
+// «Настройки» — по той же причине: один связный экран, свой словарь.
+import {
+  ADMIN_SETTINGS_EN,
+  ADMIN_SETTINGS_RU,
+  type AdminSettingsMessages,
+} from './admin-settings-i18n';
 import type { ActionStatus, ActionType, OutreachChannel } from './agents/action-types';
 // Только тип: lib/admin/notifications.ts читает стор и журнал — в бандл нельзя.
 import type { NotificationKind, NotificationSeverity } from './admin/notifications';
@@ -63,7 +69,8 @@ export type AdminTabKey =
   | 'blog'
   | 'content'
   | 'education'
-  | 'feature-log';
+  | 'feature-log'
+  | 'settings';
 
 /** Ключи тарифов, статусов и способов оплаты — те же union'ы, что в lib/admin/types.ts. */
 export type AdminPlanKey = 'free' | 'start' | 'growth' | 'enterprise' | 'mindful' | 'super-smart';
@@ -1583,6 +1590,8 @@ export interface AdminMessages {
    */
   /** Developer Mode: нижний лист живого оркестратора (поток, HITL, превью). */
   devMode: DevModeMessages;
+  /** Раздел «Настройки»: личные переключатели админки. */
+  settingsPanel: AdminSettingsMessages;
   metricLabels: {
     funnel: (label: string) => string;
     warning: (text: string) => string;
@@ -1622,6 +1631,7 @@ const WARNINGS_EN: Record<string, string> = {
 const ru: AdminMessages = {
   ops: ADMIN_OPS_RU,
   devMode: DEV_MODE_RU,
+  settingsPanel: ADMIN_SETTINGS_RU,
   common: {
     refresh: 'Обновить',
     retry: 'Повторить',
@@ -1798,6 +1808,12 @@ const ru: AdminMessages = {
         title: 'Журнал фич',
         description:
           'Что вышло в продукте: новые возможности и исправления по UI, AI и продажам. Сначала новые.',
+      },
+      settings: {
+        label: 'Настройки',
+        title: 'Настройки',
+        description:
+          'Личные переключатели админки: Developer Mode, живой MRR и стартовая вкладка. Хранятся в браузере.',
       },
     },
     storageSupabase: 'Хранилище: Supabase',
@@ -3530,6 +3546,7 @@ const ru: AdminMessages = {
 const en: AdminMessages = {
   ops: ADMIN_OPS_EN,
   devMode: DEV_MODE_EN,
+  settingsPanel: ADMIN_SETTINGS_EN,
   common: {
     refresh: 'Refresh',
     retry: 'Retry',
@@ -3706,6 +3723,12 @@ const en: AdminMessages = {
         title: 'Feature Log',
         description:
           'What shipped across the product: new capabilities and fixes in UI, AI and sales. Newest first.',
+      },
+      settings: {
+        label: 'Settings',
+        title: 'Settings',
+        description:
+          'Personal admin switches: Developer Mode, live MRR and the start tab. Stored in this browser.',
       },
     },
     storageSupabase: 'Storage: Supabase',
