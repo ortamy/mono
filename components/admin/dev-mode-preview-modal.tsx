@@ -1,15 +1,25 @@
 'use client';
 
+import type { DevPreviewFocus } from '@/lib/admin/dev-mode';
 import DevModeSurface from './dev-mode-surface';
+import DevModePreview from './dev-mode-preview';
 import { useAdminI18n } from './i18n';
 
-/** «Живое превью» — заглушка этапа; iframe переедет сюда из `dev-mode-preview.tsx`. */
+/**
+ * «Живое превью» — iframe поверх админки.
+ *
+ * iframe монтируется только вместе с модалкой: закрытие размонтирует компонент
+ * и освобождает память телефона. `focus` приходит из HITL («Показать»):
+ * превью скроллит к элементу и рисует призрачный текст правки, не меняя сайт.
+ */
+
 export interface DevModePreviewModalProps {
   open: boolean;
   onClose: () => void;
+  focus: DevPreviewFocus | null;
 }
 
-export default function DevModePreviewModal({ open, onClose }: DevModePreviewModalProps) {
+export default function DevModePreviewModal({ open, onClose, focus }: DevModePreviewModalProps) {
   const { t } = useAdminI18n();
 
   return (
@@ -20,7 +30,9 @@ export default function DevModePreviewModal({ open, onClose }: DevModePreviewMod
       description={t.devMode.surface.preview.description}
       size="wide"
     >
-      <p className="px-4 py-6 text-[12.5px] text-agentos-muted">{t.devMode.surface.soon}</p>
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <DevModePreview focus={focus} className="h-full" />
+      </div>
     </DevModeSurface>
   );
 }

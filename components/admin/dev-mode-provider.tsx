@@ -101,6 +101,9 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   const [plan, setPlan] = useState<DevRunPlan | null>(null);
   const [deciding, setDeciding] = useState(false);
   const [runError, setRunError] = useState('');
+  // Каждое открытие «Запуска» фокусирует поле цели: после Play/⏻ пользователь
+  // не должен искать, куда печатать.
+  const [runFocusToken, setRunFocusToken] = useState(0);
   // Системные статусы для HUD: MRR, платные клиенты, пульс и режим хранилища.
   // Один запрос метрик на монтирование (и раз в минуту при «живом MRR»).
   const [system, setSystem] = useState<DevSystemStatus | null>(null);
@@ -250,6 +253,16 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     [refreshProposals],
   );
 
+  /** Открыть одну из четырёх модалок; повторный вызов той же — просто открывает. */
+  const openSurface = useCallback((next: DevSurface) => {
+    if (next === 'run') setRunFocusToken((value) => value + 1);
+    setSurface(next);
+  }, []);
+
+  const closeSurface = useCallback(() => {
+    setSurface(null);
+  }, []);
+
   const selectProposal = useCallback((proposal: DevProposal) => {
     setFocus({
       id: proposal.id,
@@ -259,17 +272,17 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     });
   }, []);
 
+  /** «Показать» из HITL: фокус на элементе и сразу модалка превью. */
+  const locateProposal = useCallback(
+    (proposal: DevProposal) => {
+      selectProposal(proposal);
+      openSurface('preview');
+    },
+    [openSurface, selectProposal],
+  );
+
   const clearLog = useCallback(() => {
     setEntries([]);
-  }, []);
-
-  /** Открыть одну из четырёх модалок; повторный вызов той же — просто открывает. */
-  const openSurface = useCallback((next: DevSurface) => {
-    setSurface(next);
-  }, []);
-
-  const closeSurface = useCallback(() => {
-    setSurface(null);
   }, []);
 
   /**
@@ -410,9 +423,11 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         setPlan(null);
         if (decision === 'approve') {
           // Одобрение плана — это и есть «Play» пайплайна: поднимаем поток,
-          // иначе капсула узнала бы о старте только по опросу.
+          // иначе капсула узнала бы о старте только по опросу. И сразу ведём
+          // человека к шагам, а не оставляем его в форме запуска.
           setPaused(false);
           restartStream();
+          setSurface('stream');
         }
       })();
     },
@@ -623,9 +638,27 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         onClearLog={clearLog}
         onOpenRun={() => openSurface('run')}
       />
-      <DevModeHitlModal open={surface === 'hitl'} onClose={closeSurface} />
-      <DevModeRunModal open={surface === 'run'} onClose={closeSurface} />
-      <DevModePreviewModal open={surface === 'preview'} onClose={closeSurface} />
+      <DevModeHitlModal
+        open={surface === 'hitl'}
+        onClose={closeSurface}
+        proposals={pending}
+        pendingId={pendingId}
+        error={error}
+        onDecide={decide}
+        onLocate={locateProposal}
+      />
+      <DevModeRunModal
+        open={surface === 'run'}
+        onClose={closeSurface}
+        planning={planning}
+        plan={plan}
+        deciding={deciding}
+        error={runError}
+        focusToken={runFocusToken}
+        onRun={runGoal}
+        onDecide={decideRun}
+      />
+      <DevModePreviewModal open={surface === 'preview'} onClose={closeSurface} focus={focus} />
     </>
   );
 }

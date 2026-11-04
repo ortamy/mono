@@ -267,15 +267,44 @@ for (const [name, source, action] of [
 check('state: только чтение под guard', stateRoute.includes('withAdmin') && stateRoute.includes('readDevSessionStatus'));
 check('тест стейт-машины подключён в npm test', read('package.json').includes('tests/dev-mode-session.test.mts'));
 
-/* -------------------------------- Заглушки -------------------------------- */
+/* ------------------------------ Модалки ---------------------------------- */
 
-for (const [name, source] of [
-  ['HITL', hitlModal],
-  ['Запуск', runModal],
-  ['Превью', previewModal],
-] as const) {
-  check(`${name}: заглушка на общей оболочке`, source.includes('DevModeSurface') && source.includes('surface.soon'));
-}
+check(
+  'HITL: карточки, дифф и решения',
+  hitlModal.includes('DevModeSurface') &&
+    hitlModal.includes('copy.showDiff') &&
+    hitlModal.includes('copy.approve') &&
+    hitlModal.includes('copy.reject') &&
+    hitlModal.includes('onLocate'),
+);
+check(
+  'Запуск: форма и план',
+  runModal.includes('DevModeSurface') &&
+    runModal.includes('DevModeRun') &&
+    runModal.includes('focusToken') &&
+    runModal.includes('onDecide'),
+);
+check(
+  'Превью: iframe только в модалке',
+  previewModal.includes('DevModeSurface') && previewModal.includes('DevModePreview') && previewModal.includes('focus'),
+);
+check(
+  'провайдер передаёт план, решения и фокус',
+  provider.includes('plan={plan}') &&
+    provider.includes('deciding={deciding}') &&
+    provider.includes('proposals={pending}') &&
+    provider.includes('onDecide={decide}') &&
+    provider.includes('onLocate={locateProposal}') &&
+    provider.includes('focusToken={runFocusToken}'),
+);
+check(
+  'одобрение плана открывает поток',
+  provider.includes("setSurface('stream')") && provider.includes('restartStream()'),
+);
+check(
+  '«Показать» ведёт в превью',
+  provider.includes('const locateProposal') && provider.includes("openSurface('preview')"),
+);
 
 /* --------------------------------- Капсула -------------------------------- */
 

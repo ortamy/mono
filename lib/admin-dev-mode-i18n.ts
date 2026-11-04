@@ -47,8 +47,6 @@ export interface DevModeMessages {
     hitl: { title: string; description: string };
     run: { title: string; description: string };
     preview: { title: string; description: string };
-    /** Заглушка для ещё не перенесённых модалок. */
-    soon: string;
   };
   /** Вкладки модалки «Поток». */
   tabs: {
@@ -220,7 +218,6 @@ const RU: DevModeMessages = {
     hitl: { title: 'Нужно решение', description: 'Критичные правки ждут человека' },
     run: { title: 'Запуск', description: 'Цель для мета-оркестратора' },
     preview: { title: 'Живое превью', description: 'Сайт с подсветкой изменений' },
-    soon: 'Скоро здесь',
   },
   tabs: { steps: 'Шаги', events: 'События' },
   stepsEmpty: 'Оркестратор не запущен',
@@ -379,7 +376,6 @@ const EN: DevModeMessages = {
     hitl: { title: 'Needs a decision', description: 'Critical edits wait for a human' },
     run: { title: 'Launch', description: 'Goal for the meta-orchestrator' },
     preview: { title: 'Live preview', description: 'The site with change highlights' },
-    soon: 'Coming here soon',
   },
   tabs: { steps: 'Steps', events: 'Events' },
   stepsEmpty: 'The orchestrator is not running',
