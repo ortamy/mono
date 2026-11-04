@@ -177,8 +177,14 @@ import { GlassPanel } from '@/components/ui/glass';
 панель деградирует до матовой поверхности с нейтральной кромкой. При
 `prefers-reduced-motion` анимация выключается, цвет остаётся. Одно поле на
 экран; в сетках карточек, админке, демо и виджете не используется.
-`glass-chrome` — тот же материал для шапки (`--hdr-glass-bg`), в разметке это
-просто класс на `<header>`; в тёмной теме фон шапки непрозрачный.
+`glass-chrome` — тот же материал для шапки (`--hdr-glass-bg`). В разметке это
+**отдельный слой** внутри `<header>` (`glass-chrome pointer-events-none
+absolute inset-0 -z-10`), а не класс на самом `<header>`: `backdrop-filter`
+делает элемент containing block'ом для `position: fixed`, и полноэкранное меню
+(`components/site-menu.tsx`, `fixed inset-0`), живущее внутри шапки, сжималось
+до её высоты — бургер «переставал открываться». Инвариант закреплён в
+`tests/site-header.test.mts` и описан в [GLASS.md](GLASS.md) §6. В тёмной теме
+фон шапки непрозрачный.
 
 ## 2. Хром сайта
 
