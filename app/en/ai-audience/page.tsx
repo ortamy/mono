@@ -13,8 +13,9 @@ import { buildMetadata } from '@/lib/meta';
  * language switcher resolves this pair through EN_BASE_ROUTES in lib/locale.ts,
  * so /ai-audience/ → /en/ai-audience/ and back stay on the same product page.
  *
- * The page is indexed: the free SMB tier is live, so noindex would hide a real
- * product page from search.
+ * The page is noindex while the paid tiers have no backend: an indexed product
+ * page is a promise a buyer checks in ten minutes. The free SMB concierge is a
+ * different product and stays indexed on /concierge.
  */
 const copy = aiAudienceCopy('en');
 
@@ -23,6 +24,7 @@ export const metadata: Metadata = buildMetadata({
   description: copy.meta.description,
   path: '/en/ai-audience',
   languages: { ru: '/ai-audience', en: '/en/ai-audience', 'x-default': '/ai-audience' },
+  robots: { index: false, follow: true },
 });
 
 export default function EnAiAudiencePage() {

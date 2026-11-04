@@ -20,6 +20,11 @@ export interface PageMeta {
   path?: string;
   /** hreflang: ключ языка → путь (например { ru: '/agents', en: '/en/agents' }). */
   languages?: Record<string, string>;
+  /**
+   * robots-директива для страниц, которые нельзя индексировать: несуществующий
+   * продукт, waitlist, внутренняя витрина. Не задана — обычная индексация.
+   */
+  robots?: Metadata['robots'];
 }
 
 /**
@@ -40,7 +45,7 @@ function ogLocaleFor(path: string): string {
  * Canonical всегда указывает на CANONICAL_HOST (Render или свой домен), даже
  * если сборка идёт на другом хосте: зеркало не должно конкурировать в индексе.
  */
-export function buildMetadata({ title, description, path = '/', languages }: PageMeta): Metadata {
+export function buildMetadata({ title, description, path = '/', languages, robots }: PageMeta): Metadata {
   const url = canonicalPageUrl(path);
   const image = assetUrl(OG_IMAGE);
   const languageMap = languages
@@ -49,6 +54,7 @@ export function buildMetadata({ title, description, path = '/', languages }: Pag
   return {
     title,
     description,
+    ...(robots ? { robots } : {}),
     alternates: { canonical: url, ...(languageMap ? { languages: languageMap } : {}) },
     openGraph: {
       title,

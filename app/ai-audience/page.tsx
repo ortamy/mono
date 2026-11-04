@@ -12,9 +12,11 @@ import { buildMetadata } from '@/lib/meta';
  * Английская копия живёт в app/en/ai-audience: hreflang объявляет обе локали,
  * переключатель языка ведёт между ними через EN_BASE_ROUTES в lib/locale.ts.
  *
- * Страница индексируется как настоящий продуктовый лендинг (не заглушка):
- * бесплатный тариф SMB уже работает, поэтому noindex здесь не ставим. Тексты и
- * тарифы — в data/ai-audience.ts, разметка — в components/ai-audience/landing.
+ * Страница закрыта `robots: { index: false, follow: true }`: платные тарифы
+ * (Pro / по запросу) продаются, но движка сегментов, персон и квот в коде ещё
+ * нет. Индексировать продукт, которого нет, — обещание, которое проверяется за
+ * десять минут и стоит дороже трафика. Тексты и тарифы — в
+ * data/ai-audience.ts, разметка — в components/ai-audience/landing.
  */
 const copy = aiAudienceCopy('ru');
 
@@ -23,6 +25,7 @@ export const metadata: Metadata = buildMetadata({
   description: copy.meta.description,
   path: '/ai-audience',
   languages: { ru: '/ai-audience', en: '/en/ai-audience', 'x-default': '/ai-audience' },
+  robots: { index: false, follow: true },
 });
 
 export default function AiAudiencePage() {

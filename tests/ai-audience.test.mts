@@ -163,8 +163,8 @@ check(
   enPage.includes('<SiteFooter lang="en"') && enPage.includes('lang="en"'),
 );
 check(
-  'both pages are indexed product landings',
-  [ruPage, enPage].every((src) => !src.includes('index: false')),
+  'both pages are noindex until the paid tiers have a backend',
+  [ruPage, enPage].every((src) => src.includes('index: false')),
 );
 check(
   'the page has the expected section anchors',

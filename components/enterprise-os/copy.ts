@@ -173,7 +173,7 @@ const RU: EnterpriseOsCopy = {
   meta: {
     title: 'Enterprise OS — мульти-агентная операционная система',
     description:
-      'Enterprise OS для компаний от 100 сотрудников: автономная сеть ИИ-агентов, нулевой риск и комплаенс, SLA 99,99%. Меньше операционных расходов — полный контроль.',
+      'Enterprise OS для компаний от 100 сотрудников: автономная сеть ИИ-агентов, контроль доступа и HITL. SLA и окна реакции фиксируем после discovery.',
   },
 
   hero: {
@@ -181,20 +181,20 @@ const RU: EnterpriseOsCopy = {
     titleLead: 'Операционная система,',
     titleRest: 'а не набор инструментов.',
     subtext:
-      'Разверните автономную сеть ИИ-агентов с гарантией безопасности и SLA уровня Enterprise. Сократите операционные расходы, сохранив полный контроль.',
+      'Разверните автономную сеть ИИ-агентов с контролем доступа и HITL. Сократите операционные расходы, сохранив полный контроль; SLA фиксируем после discovery.',
     cta: {
       label: 'Обсудить проект',
       href: TELEGRAM,
     },
-    proof: ['Для компаний от 100 сотрудников', 'Нулевой риск и комплаенс', 'SLA 99,99%'],
+    proof: ['Для компаний от 100 сотрудников', 'Контроль доступа и HITL', 'SLA после discovery'],
     note: 'Платный discovery, фиксированный скоуп. Без бесплатных пилотов.',
   },
 
   visual: {
-    sr: 'Мокап панели руководителя Enterprise OS: 142 активных агента, 100% комплаенс, экономия $124 500 в месяц, SLA 99,99% и ноль блокеров в очереди действий.',
+    sr: 'Иллюстративный макет панели Enterprise OS: пример парка агентов, комплаенса и экономии. Это не телеметрия клиента.',
     product: 'Enterprise OS',
     plane: 'C-SUITE',
-    live: 'live',
+    live: 'макет',
     time: '09:41',
     fleet: {
       label: 'Парк агентов',
@@ -215,8 +215,8 @@ const RU: EnterpriseOsCopy = {
     },
     sla: {
       label: 'SLA',
-      value: '99,99% uptime',
-      note: 'окно реакции 15 мин',
+      value: 'по договору',
+      note: 'окна реакции после discovery',
     },
     queue: {
       label: 'Очередь действий',
@@ -228,20 +228,14 @@ const RU: EnterpriseOsCopy = {
       { label: 'Политики', value: '24' },
       { label: 'Подтверждения', value: '312' },
     ],
-    caption: 'Панель руководителя: парк агентов, комплаенс, экономия и SLA в одном экране.',
+    caption: 'Иллюстрация интерфейса, не телеметрия клиента: цифры — пример.',
   },
 
   // Анонимизированные описания: имя клиента и юрлицо не публикуются.
   // Плейсхолдер до первого согласованного кейса — не выдуманные логотипы.
   trustedBy: {
-    label: 'Нам доверяют',
-    items: [
-      'Логистический холдинг · 1 200 сотрудников',
-      'Розничная сеть · 640 сотрудников',
-      'Финтех-платформа · 300 сотрудников',
-      'Сеть клиник · 2 100 сотрудников',
-      'Промышленный производитель · 4 000 сотрудников',
-    ],
+    label: 'Пилоты',
+    items: ['Пилотные клиенты в работе — первый кейс в Q1 2027'],
   },
 
   roi: {
@@ -279,15 +273,15 @@ const RU: EnterpriseOsCopy = {
       },
       {
         icon: 'shield',
-        title: 'Нулевой риск и комплаенс',
-        text: 'Все необратимые действия проходят проверку человека, права изолированы, RLS и журнал аудита фиксируют каждое решение.',
-        metric: '100% комплаенс',
+        title: 'Контроль и аудит',
+        text: 'Все необратимые действия проходят проверку человека, права изолированы, журнал аудита фиксирует каждое решение.',
+        metric: 'HITL на необратимых действиях',
       },
       {
         icon: 'sla',
-        title: 'Гарантия отказоустойчивости',
-        text: 'SLA уровня Enterprise с фиксированным скоупом, согласованные окна реакции и измеряемый эффект. Никаких неожиданных сбоев.',
-        metric: '99.99% доступность',
+        title: 'Отказоустойчивость по договору',
+        text: 'Окна реакции и ответственность фиксируем после discovery: SLA — это договор, а не лозунг на лендинге.',
+        metric: 'SLA после discovery',
       },
     ],
   },
@@ -343,7 +337,7 @@ const RU: EnterpriseOsCopy = {
       {
         when: 'Далее',
         title: 'Масштаб и SLA',
-        text: 'Расширяем на соседние процессы, включаем SLA 99,99% и регламент реакции с ответственностью за результат.',
+        text: 'Расширяем на соседние процессы и фиксируем SLA с согласованными окнами реакции — после того как пилот доказал метрику.',
       },
     ],
   },
@@ -389,7 +383,7 @@ const EN: EnterpriseOsCopy = {
   meta: {
     title: 'Enterprise OS — multi-agent operating system',
     description:
-      'Enterprise OS for 100+ employee companies: an autonomous AI-agent network, zero risk and compliance, 99.99% SLA. Lower operating costs — full control.',
+      'Enterprise OS for 100+ employee companies: an autonomous AI-agent network with access control and HITL. SLA and response windows are scoped after discovery.',
   },
 
   hero: {
@@ -397,20 +391,20 @@ const EN: EnterpriseOsCopy = {
     titleLead: 'An operating system,',
     titleRest: 'not another tool stack.',
     subtext:
-      'Deploy an autonomous AI-agent network with enterprise-grade security and SLA guarantees. Cut operational costs while retaining full control.',
+      'Deploy an autonomous AI-agent network with access control and HITL. Cut operational costs while retaining full control; SLA is scoped after discovery.',
     cta: {
       label: 'Discuss project',
       href: TELEGRAM,
     },
-    proof: ['For 100+ employee companies', 'Zero risk & compliance', '99.99% SLA'],
+    proof: ['For 100+ employee companies', 'Access control & HITL', 'SLA after discovery'],
     note: 'Paid discovery, fixed scope. No free pilots.',
   },
 
   visual: {
-    sr: 'Enterprise OS executive dashboard mockup: 142 active agents, 100% compliance, $124,500 monthly savings, 99.99% SLA uptime and zero queue blockers.',
+    sr: 'Illustrative Enterprise OS dashboard mockup: example agent fleet, compliance and savings. Not client telemetry.',
     product: 'Enterprise OS',
     plane: 'C-SUITE',
-    live: 'live',
+    live: 'mockup',
     time: '09:41',
     fleet: {
       label: 'Global Agent Fleet',
@@ -431,8 +425,8 @@ const EN: EnterpriseOsCopy = {
     },
     sla: {
       label: 'SLA Status',
-      value: '99.99% Uptime',
-      note: '15 min response window',
+      value: 'By contract',
+      note: 'response windows after discovery',
     },
     queue: {
       label: 'Action Queue',
@@ -444,20 +438,14 @@ const EN: EnterpriseOsCopy = {
       { label: 'Policies', value: '24' },
       { label: 'Approvals', value: '312' },
     ],
-    caption: 'One screen for the C-suite: agent fleet, compliance, savings and SLA.',
+    caption: 'Illustrative UI mockup, not client telemetry: numbers are examples.',
   },
 
   // Anonymised sector descriptors, not logos: no client name is published.
   // Placeholder until the first approved case study — never invented brands.
   trustedBy: {
-    label: 'Trusted by',
-    items: [
-      'Global logistics group · 1,200 staff',
-      'Retail chain · 640 staff',
-      'Fintech platform · 300 staff',
-      'Healthcare network · 2,100 staff',
-      'Industrial manufacturer · 4,000 staff',
-    ],
+    label: 'Pilots',
+    items: ['Pilot clients in progress — first case study Q1 2027'],
   },
 
   roi: {
@@ -495,15 +483,15 @@ const EN: EnterpriseOsCopy = {
       },
       {
         icon: 'shield',
-        title: 'Zero risk & compliance',
+        title: 'Control and audit',
         text: 'All irreversible actions pass human review: isolated permissions, RLS and audit trail record every decision.',
-        metric: '100% compliance',
+        metric: 'HITL on irreversible actions',
       },
       {
         icon: 'sla',
-        title: 'Guaranteed uptime',
-        text: 'Enterprise SLA with fixed scope, agreed response windows and measurable impact. No surprise outages.',
-        metric: '99.99% uptime',
+        title: 'Resilience by contract',
+        text: 'Response windows and accountability are scoped after discovery: an SLA is a contract, not a landing-page slogan.',
+        metric: 'SLA after discovery',
       },
     ],
   },
@@ -559,7 +547,7 @@ const EN: EnterpriseOsCopy = {
       {
         when: 'Ongoing',
         title: 'Scale & SLA',
-        text: 'We expand to neighbouring workflows and switch on the 99.99% SLA and a response policy with accountability for the outcome.',
+        text: 'We expand to neighbouring workflows and set the SLA with agreed response windows — after the pilot has proven the metric.',
       },
     ],
   },
