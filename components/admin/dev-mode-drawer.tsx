@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
-import { Check, ChevronDown, ChevronUp, Loader2, Pause, Play, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, ChevronsUpDown, Loader2, Pause, Play, ShieldCheck, Sparkles, X } from 'lucide-react';
 import type {
   DevConnection,
   DevLogEntry,
@@ -49,6 +49,12 @@ export interface DevModeDrawerProps {
   /** SSE на паузе: новые события не приходят, поток можно возобновить из шапки. */
   paused: boolean;
   onTogglePause: () => void;
+  /**
+   * Lite-режим для узких экранов: без потока и превью, только запуск и HITL.
+   * Включается автоматически ниже `lg`, чтобы телефон не рендерил второй сайт
+   * и простыню лога.
+   */
+  lite: boolean;
   /** Пакет M: запуск оркестратора из шторки. */
   planning: boolean;
   plan: DevRunPlan | null;
@@ -96,6 +102,7 @@ export default function DevModeDrawer({
   onMinimize,
   paused,
   onTogglePause,
+  lite,
   planning,
   plan,
   deciding,
@@ -120,6 +127,12 @@ export default function DevModeDrawer({
   const copy = t.devMode;
   const reduceMotion = useReducedMotion();
   const dragControls = useDragControls();
+  // Высота листа: компактная (по умолчанию ниже lg) или полная. Ручка листа и
+  // кнопка в шапке переключают её; вниз на компактной — закрытие.
+  const [tall, setTall] = useState(true);
+  useEffect(() => {
+    setTall(!lite);
+  }, [lite]);
 
   const listRef = useRef<HTMLDivElement | null>(null);
   const atBottomRef = useRef(true);
@@ -178,9 +191,22 @@ export default function DevModeDrawer({
                 dragConstraints={{ top: 0, bottom: 0 }}
                 dragElastic={{ top: 0, bottom: 0.25 }}
                 onDragEnd={(_, info) => {
-                  if (info.offset.y > 120 || info.velocity.y > 700) onClose();
+                  // Жест по ручке переключает высоту, а закрывает только
+                  // осознанный рывок вниз с компактной высоты.
+                  if (info.offset.y > 96) {
+                    if (tall) {
+                      setTall(false);
+                      return;
+                    }
+                    onClose();
+                    return;
+                  }
+                  if (info.offset.y < -48 && !tall) setTall(true);
                 }}
-                className="fixed inset-x-0 bottom-0 z-[61] flex h-[86vh] max-h-[760px] flex-col overflow-hidden rounded-t-[20px] border-t border-agentos-line bg-agentos-card text-agentos-ink shadow-[0_24px_80px_rgba(10,10,10,0.20)] outline-none lg:mx-auto lg:h-[78vh] lg:max-w-[960px] lg:rounded-t-[20px]"
+                className={cn(
+                  'fixed inset-x-0 bottom-0 z-[61] flex max-h-[760px] flex-col overflow-hidden rounded-t-[20px] border-t border-agentos-line bg-agentos-card text-agentos-ink shadow-[0_24px_80px_rgba(10,10,10,0.20)] outline-none lg:mx-auto lg:max-w-[960px] lg:rounded-t-[20px]',
+                  tall ? 'h-[86vh] lg:h-[78vh]' : 'h-[58vh] lg:h-[60vh]',
+                )}
               >
                 <div
                   aria-hidden="true"
@@ -224,6 +250,16 @@ export default function DevModeDrawer({
                     <span className="rounded-control border border-agentos-line bg-agentos-soft px-1.5 py-px text-[10px] text-agentos-subtle">
                       {copy.shortcut}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => setTall((value) => !value)}
+                      aria-label={copy.height}
+                      aria-expanded={tall}
+                      title={copy.height}
+                      className="flex h-7 w-7 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                    >
+                      <ChevronsUpDown size={13} strokeWidth={1.8} aria-hidden="true" />
+                    </button>
                     <button
                       type="button"
                       onClick={onCompose}
@@ -274,9 +310,11 @@ export default function DevModeDrawer({
                     </span>
                   </p>
                   {status && status.totalSteps > 0 && (
-                    <p className="text-[11px] tabular-nums text-agentos-muted">
-                      {copy.header.step(Math.min(status.currentStep, status.totalSteps), status.totalSteps)}
-                    </p>
+                    <StepDots
+                      total={status.totalSteps}
+                      current={Math.min(status.currentStep, status.totalSteps)}
+                      label={copy.header.step(Math.min(status.currentStep, status.totalSteps), status.totalSteps)}
+                    />
                   )}
                   {status && status.agentNames.length > 0 && (
                     <p className="text-[11px] text-agentos-muted">{copy.header.agents(status.agentNames.length)}</p>
@@ -297,7 +335,10 @@ export default function DevModeDrawer({
                 )}
 
                 <div
-                  className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden"
+                  className={cn(
+                    'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-3',
+                    !lite && 'lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:overflow-hidden',
+                  )}
                   // Нижний отступ с безопасной зоной: иначе на iPhone последняя
                   // карточка уезжает под home-indicator и обрезается.
                   style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
@@ -320,6 +361,7 @@ export default function DevModeDrawer({
                       onDecide={onDecideRun}
                     />
 
+                    {!lite && (
                     <section className="flex min-h-[180px] flex-1 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-bg">
                       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-agentos-line px-3 py-1.5">
                         <div className="min-w-0">
@@ -368,6 +410,7 @@ export default function DevModeDrawer({
                         </p>
                       )}
                     </section>
+                    )}
 
                     <section className="shrink-0 overflow-hidden rounded-agentos border border-agentos-line bg-agentos-bg">
                       <header className="flex items-center justify-between gap-2 border-b border-agentos-line px-3 py-1.5">
@@ -403,7 +446,7 @@ export default function DevModeDrawer({
                     </section>
                   </div>
 
-                  <DevModePreview focus={focus} className="min-h-[240px] lg:min-h-0" />
+                  {!lite && <DevModePreview focus={focus} className="min-h-[240px] lg:min-h-0" />}
                 </div>
                 </motion.div>
               </motion.div>
@@ -412,6 +455,37 @@ export default function DevModeDrawer({
         )}
       </AnimatePresence>
     </Dialog.Root>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Таймлайн шагов                                                             */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Мини-таймлайн вместо текста «Шаг N из M»: точки читаются быстрее и не
+ * перерисовывают строку целиком. Текст остаётся в `aria-label`.
+ */
+function StepDots({ total, current, label }: { total: number; current: number; label: string }) {
+  const dots = Math.min(total, 10);
+
+  return (
+    <span role="img" aria-label={label} className="inline-flex items-center gap-1">
+      {Array.from({ length: dots }).map((_, index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          className={cn(
+            'h-1.5 w-1.5 rounded-full transition-colors',
+            index < current
+              ? 'bg-agentos-up'
+              : index === current
+                ? 'bg-agentos-ink'
+                : 'bg-agentos-faint',
+          )}
+        />
+      ))}
+    </span>
   );
 }
 

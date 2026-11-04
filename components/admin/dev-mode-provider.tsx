@@ -85,6 +85,9 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
   const [deciding, setDeciding] = useState(false);
   const [runError, setRunError] = useState('');
   const [composerToken, setComposerToken] = useState(0);
+  // Узкий экран = lite-лист: без потока и превью, только запуск и HITL.
+  // Определяется после монтирования, чтобы серверный рендер совпал с клиентским.
+  const [isNarrow, setIsNarrow] = useState(false);
   // MRR для свёрнутого островка. Один запрос на монтирование провайдера: это
   // та же админская метрика, что видит обзор, но здесь она нужна без текста и
   // без ожидания вкладки.
@@ -316,6 +319,15 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
     setComposerToken((value) => value + 1);
   }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(max-width: 1023px)');
+    const update = () => setIsNarrow(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
   // Поток не зависит от видимости листа: свёрнутая пилюля показывает живой шаг,
   // поэтому EventSource поднимается на монтировании провайдера. Провайдер стоит
   // в (panel)/layout и переживает переключение вкладок, значит collapse не рвёт
@@ -439,6 +451,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         onMinimize={() => setIsMinimized(true)}
         paused={paused}
         onTogglePause={togglePause}
+        lite={isNarrow}
         planning={planning}
         plan={plan}
         deciding={deciding}

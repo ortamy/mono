@@ -19,6 +19,8 @@ export interface DevModeMessages {
   close: string;
   /** Кнопка «свернуть» в шапке листа (та же поверхность, что и закрытие). */
   minimize: string;
+  /** Переключатель высоты листа: компактный / полный. */
+  height: string;
   /** Действие свёрнутой пилюли: раскрыть лист. */
   expand: string;
   /** Пауза потока: перестать принимать события (кнопка в шапке). */
@@ -128,6 +130,7 @@ const RU: DevModeMessages = {
   subtitle: 'Живой мета-оркестратор: поток, HITL и превью сайта.',
   close: 'Закрыть',
   minimize: 'Свернуть',
+  height: 'Высота',
   expand: 'Развернуть',
   pause: 'Пауза',
   resume: 'Продолжить',
@@ -234,6 +237,7 @@ const EN: DevModeMessages = {
   subtitle: 'Live meta-orchestrator: stream, HITL and a site preview.',
   close: 'Close',
   minimize: 'Minimize',
+  height: 'Height',
   expand: 'Expand',
   pause: 'Pause',
   resume: 'Resume',

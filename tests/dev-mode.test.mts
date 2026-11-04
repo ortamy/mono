@@ -329,6 +329,29 @@ check(
     preview.includes('copy.hide'),
 );
 
+/* ------------------------- Пакет L: высота и lite ------------------------- */
+
+check(
+  'высота листа переключается кнопкой',
+  drawer.includes('ChevronsUpDown') && drawer.includes('aria-expanded={tall}') && drawer.includes('setTall'),
+);
+check(
+  'жест по ручке меняет высоту, а не только закрывает',
+  drawer.includes('info.offset.y > 96') && drawer.includes('setTall(false)'),
+);
+check(
+  'компактная высота — отдельный класс',
+  drawer.includes('58vh') && drawer.includes('86vh'),
+);
+check(
+  'lite-режим прячет поток и превью',
+  drawer.includes('lite:') && drawer.includes('!lite &&') && provider.includes('isNarrow') && provider.includes('max-width: 1023px'),
+);
+check(
+  'шаги показаны точками, текст в aria-label',
+  drawer.includes('StepDots') && drawer.includes('role="img"') && drawer.includes('aria-label={label}'),
+);
+
 /* -------------------------------- Контракт -------------------------------- */
 
 const contract = read('lib/admin/dev-mode.ts');
@@ -386,6 +409,7 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['expand', ru.expand],
   ['pause', ru.pause],
   ['resume', ru.resume],
+  ['height', ru.height],
   ['run.send', ru.run.send],
   ['run.compose', ru.run.compose],
   ['clear', ru.stream.clear],
@@ -403,6 +427,7 @@ const BUTTON_LABELS: Array<[string, string]> = [
   ['en.expand', en.expand],
   ['en.pause', en.pause],
   ['en.resume', en.resume],
+  ['en.height', en.height],
   ['en.run.send', en.run.send],
   ['en.run.compose', en.run.compose],
   ['en.clear', en.stream.clear],

@@ -151,38 +151,34 @@ import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
 <IntelligenceBadge level="mindful" size="xs" />
 ```
 
-### 1.6 GlassPanel и PrismAura — `components/ui/glass.tsx`
+### 1.6 GlassPanel — `components/ui/glass.tsx`
 
-**stable · server.** Стеклянное поле и гало под ним — единственный «материал»
-бренда поверх монохромных токенов. Полные правила, палитра и бюджет —
-[GLASS.md](GLASS.md).
+**stable · server.** Стеклянное поле — единственный «материал» бренда поверх
+монохромных токенов. Полные правила, палитра и бюджет — [GLASS.md](GLASS.md).
 
 | Проп | Тип | По умолчанию |
 |---|---|---|
 | `children` | `ReactNode` | — (обязателен) |
 | `className` | `string` | — |
 
-`PrismAura` (именованный экспорт) — декоративное гало; рендерит
-`aria-hidden`-`div`. Ставится только перед `GlassPanel` в контейнере
-`relative isolate`.
-
 ```tsx
-import { GlassPanel, PrismAura } from '@/components/ui/glass';
+import { GlassPanel } from '@/components/ui/glass';
 
-<Reveal delay={0.12} className="relative isolate">
-  <PrismAura />
-  <GlassPanel className="overflow-hidden rounded-agentos">
-    {/* контент */}
-  </GlassPanel>
-</Reveal>
+<GlassPanel className="overflow-hidden rounded-agentos">
+  {/* контент */}
+</GlassPanel>
 ```
 
 Что даёт класс `.glass-panel`: полупрозрачный фон, `backdrop-filter`, блик
-сверху, спектральный шов и 1 px рёбра, холодную тень. Без `backdrop-filter`, при
-`prefers-reduced-transparency` и `prefers-contrast: more` панель становится
-матовой (`--mono-glass-solid`). Одно поле на экран; в сетках карточек, админке,
-демо и виджете не используется. `glass-chrome` — тот же материал для шапки
-(`--hdr-glass-bg`), в разметке это просто класс на `<header>`.
+сверху и 1 px спектральную обводку `::after`, которая медленно вращается
+(`--mono-prism-angle`, 16 s). Заполнение блока нейтральное — цвет живёт только в
+кромке; текста, кнопок и заливок это не касается. Без `backdrop-filter`, без
+`mask-composite`, при `prefers-reduced-transparency`, `prefers-contrast: more`
+панель деградирует до матовой поверхности с нейтральной кромкой. При
+`prefers-reduced-motion` анимация выключается, цвет остаётся. Одно поле на
+экран; в сетках карточек, админке, демо и виджете не используется.
+`glass-chrome` — тот же материал для шапки (`--hdr-glass-bg`), в разметке это
+просто класс на `<header>`; в тёмной теме фон шапки непрозрачный.
 
 ## 2. Хром сайта
 
@@ -982,6 +978,14 @@ iframe.
 учитывает `env(safe-area-inset-bottom)`. На экранах уже `lg` iframe превью не
 грузится до тапа (`matchMedia` + `showFrame`) — второй рендер сайта остаётся
 самым дорогим элементом листа.
+
+Высота и шаги: лист живёт в двух высотах — полная (`86vh` / `78vh` на десктопе) и
+компактная (`58vh`). Переключают кнопка `ChevronsUpDown` в шапке и жест по
+ручке: рывок вниз на полной высоте сжимает лист, на компактной — закрывает.
+Прогресс шагов рисуется точками (`StepDots`, `role="img"` + `aria-label` с
+текстом «Шаг N из M»), а не строкой, которая перерисовывается каждые 1.2 с.
+Lite-режим включается сам ниже `lg`: остаются «Запуск» и HITL, поток и превью не
+рендерятся вовсе — телефон не тянет второй сайт и простыню лога.
 
 Правила: пружины и стекло в админке запрещены (стекло — только витрина,
 `GLASS.md`), только токены, `prefers-reduced-motion` обнуляет анимацию, подписи
