@@ -491,25 +491,20 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
 
 /* ===== Стекло и дисперсия (docs/ui/GLASS.md) =====
    Единственный «материал» бренда поверх монохромной бумаги. Не палитра и не
-   второй акцент: цвет существует только как свет — спектральная кромка,
-   отражение и гало за стеклом. Токены — --mono-glass-* / --mono-prism-*
-   (components/ui/tokens.css), HEX и rgba здесь не пишутся.
+   второй акцент: цвет существует только в 1 px анимированной обводке. Никаких
+   цветных заливок и гало — на светлой теме они читались как градиентный фон.
+   Токены — --mono-glass-* / --mono-prism-* (components/ui/tokens.css).
 
-   Бюджет: одно стеклянное поле на экран (в hero — панель «Как мы работаем»,
-   в хроме — шапка). Стекло не красит текст, кнопки и обычные карточки, не
-   растягивается на секции и не заменяет волосяную линию. */
+   Бюджет: одно стеклянное поле на экран (в hero — панель «Как мы работаем»).
+   Стекло не красит текст, кнопки и обычные карточки, не растягивается на
+   секции и не заменяет волосяную линию. */
 
 /* Морозное поле: полупрозрачная поверхность + blur того, что под ней.
-   Боковые кромки — свет, пойманный стеклом: 1 px циан слева и фиолет справа,
-   как на знаке. Это фон, а не рамка: концы растворяются, ширина ровно 1 px. */
+   Нейтральная кромка — fallback; цветную обводку рисует ::after ниже. */
 .glass-panel {
   position: relative;
   isolation: isolate;
   background-color: var(--mono-glass-bg);
-  background-image: var(--mono-prism-rim-left), var(--mono-prism-rim-right);
-  background-repeat: no-repeat;
-  background-position: left top, right top;
-  background-size: 1px 100%;
   border: 1px solid var(--mono-glass-edge);
   box-shadow: inset 0 1px 0 var(--mono-glass-line), var(--mono-glass-shadow);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
@@ -530,50 +525,53 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
   pointer-events: none;
 }
 
-/* Спектральный шов по верхней кромке: тонкая дисперсия, а не заливка. */
-.glass-panel::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  border-radius: inherit;
-  background-image: var(--mono-prism-line);
-  opacity: 0.9;
-  pointer-events: none;
+/* Спектральная обводка: 1 px conic-gradient, который медленно вращается вокруг
+   блока. Это единственное место, где живёт цвет. Маска оставляет только рамку,
+   поэтому заливка стекла остаётся нейтральной и ничего не подкрашивает.
+   Без поддержки mask остаётся нейтральная кромка из правила выше. */
+@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  .glass-panel {
+    border-color: transparent;
+  }
+
+  .glass-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background-image: conic-gradient(
+      from var(--mono-prism-angle),
+      var(--mono-prism-cyan),
+      var(--mono-prism-ice),
+      var(--mono-prism-blue),
+      var(--mono-prism-violet),
+      var(--mono-prism-cyan)
+    );
+    -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+    mask-composite: exclude;
+    opacity: 0.9;
+    pointer-events: none;
+    animation: mono-prism-orbit 16s linear infinite;
+  }
 }
 
-/* Стеклянный хром шапки: контент проходит под ней и размывается. */
+/* Медленный оборот кромки: 16 секунд на круг, без рывков и без «мигания».
+   Под prefers-reduced-motion кромка остаётся цветной, но замирает. */
+@keyframes mono-prism-orbit {
+  to {
+    --mono-prism-angle: 360deg;
+  }
+}
+
+/* Стеклянный хром шапки: в светлой теме контент проходит под ней и
+   размывается; в тёмной фон непрозрачный (см. --hdr-glass-bg). */
 .glass-chrome {
   background-color: var(--hdr-glass-bg);
   -webkit-backdrop-filter: blur(22px) saturate(150%);
   backdrop-filter: blur(22px) saturate(150%);
-}
-
-/* Гало за стеклом: холодный свет слева, фиолетовое отражение справа.
-   Держим его вплотную к панели: широкое облако читается как «градиентный фон»,
-   а не как свет, который преломляет стекло. Тонкая спектральная линия снизу —
-   отражение на бумаге, как у знака на референсе. */
-.prism-aura {
-  position: absolute;
-  inset: -9% -8% -11%;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    radial-gradient(36% 38% at 24% 22%, var(--mono-prism-aura-cyan), transparent 72%),
-    radial-gradient(40% 44% at 76% 78%, var(--mono-prism-aura-violet), transparent 74%);
-  filter: blur(30px);
-}
-
-.prism-aura::after {
-  content: '';
-  position: absolute;
-  right: 16%;
-  bottom: 3%;
-  left: 16%;
-  height: 1px;
-  background-image: var(--mono-prism-line);
-  filter: blur(5px);
-  opacity: 0.62;
 }
 
 /* Нет backdrop-filter — нет и стекла: остаётся матовая поверхность, но не
@@ -592,8 +590,7 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
   }
 }
 
-/* Пользователь просит меньше прозрачности — стекло становится матовым.
-   Гало под ним убираем: без blur оно превращается в цветное пятно. */
+/* Пользователь просит меньше прозрачности — стекло становится матовым. */
 @media (prefers-reduced-transparency: reduce) {
   .glass-panel {
     background-color: var(--mono-glass-solid);
@@ -607,20 +604,27 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
     backdrop-filter: none;
   }
 
-  .glass-panel::before,
-  .prism-aura {
+  .glass-panel::before {
     display: none;
   }
 }
 
+/* Высокий контраст: обводка становится нейтральной, чтобы не конкурировать
+   с текстом; сама матовая поверхность уже включена выше. */
 @media (prefers-contrast: more) {
   .glass-panel {
     background-color: var(--mono-glass-solid);
     border-color: var(--mono-line-strong);
   }
 
-  .prism-aura {
+  .glass-panel::after {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-panel::after {
+    animation: none;
   }
 }
 

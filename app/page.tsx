@@ -22,7 +22,7 @@ import ShopFooter from '@/components/shop/shop-footer';
 import RefCapture from '@/components/partners/ref-capture';
 import FounderBlock from '@/components/marketing/founder-block';
 import ProductTiers from '@/components/home/product-tiers';
-import { GlassPanel, PrismAura } from '@/components/ui/glass';
+import { GlassPanel } from '@/components/ui/glass';
 import Beam from '@/components/ui/motion/beam';
 import Reveal from '@/components/ui/motion/reveal';
 import SpotlightCard from '@/components/ui/motion/spotlight-card';
@@ -207,8 +207,8 @@ export default function HomePage() {
 
       <main id="main-content">
         {/* HERO — позиционирование студии и две точки входа: заявка и кейсы.
-            Свет hero живёт только здесь: стеклянная панель процесса и гало под
-            ней — единственный цветной слой страницы (docs/ui/GLASS.md). */}
+            Свет hero живёт только здесь: нейтральная стеклянная панель и её
+            спектральная кромка (docs/ui/GLASS.md). */}
         <section className="relative overflow-hidden border-b border-agentos-line">
           <div className="mx-auto grid max-w-[1100px] items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_380px] lg:py-24">
             <div>
@@ -272,8 +272,7 @@ export default function HomePage() {
               </Reveal>
             </div>
 
-            <Reveal delay={0.12} className="relative isolate">
-              <PrismAura />
+            <Reveal delay={0.12}>
               <GlassPanel className="overflow-hidden rounded-agentos">
                 <div className="flex items-center justify-between border-b border-agentos-line px-5 py-4">
                   <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-subtle">Как мы работаем</span>

@@ -41,7 +41,15 @@ check('тёмная тема — отдельный блок', /\[data-theme='da
 check('текст в тёмной теме светлый', /\[data-theme='dark'\]\s*\{[^}]*--mono-ink:\s*#fafafa/i.test(tokens));
 check('--agentos-* ссылаются на --mono-*', tokens.includes('--agentos-bg: var(--mono-bg)'));
 check('--hdr-* ссылаются на --mono-*', tokens.includes('--hdr-bg: var(--mono-card)') && tokens.includes('--hdr-ink: var(--mono-ink)'));
-check('инверсный блок объявлен в обеих темах', (tokens.match(/--mono-inverse-bg/g) || []).length === 2);
+// Инверсия остаётся тёмной CTA-поверхностью и в тёмной теме: два базовых
+// объявления плюс скоуп `.bg-agentos-inverse`, который перекрашивает сам блок,
+// не ломая текст ink-кнопок (он живёт на сырых inverse-токенах).
+check(
+  'инверсный блок объявлен в обеих темах и остаётся тёмным в dark',
+  (tokens.match(/--mono-inverse-bg:/g) || []).length === 3 &&
+    tokens.includes("[data-theme='dark'] .bg-agentos-inverse") &&
+    /\[data-theme='dark'\]\s*\{[^}]*--mono-inverse-bg:\s*#fafafa/i.test(tokens),
+);
 check('атрибут data-chrome больше не используется', !tokens.includes('data-chrome') && !header.includes('data-chrome'));
 
 /* --------------------------- Tailwind и legacy ---------------------------- */

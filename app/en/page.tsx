@@ -18,7 +18,7 @@ import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import FounderBlock from '@/components/marketing/founder-block';
 import ProductTiers from '@/components/home/product-tiers';
-import { GlassPanel, PrismAura } from '@/components/ui/glass';
+import { GlassPanel } from '@/components/ui/glass';
 import Beam from '@/components/ui/motion/beam';
 import Reveal from '@/components/ui/motion/reveal';
 import SpotlightCard from '@/components/ui/motion/spotlight-card';
@@ -146,8 +146,7 @@ export default function EnHomePage() {
               </Reveal>
             </div>
 
-            <Reveal delay={0.12} className="relative isolate">
-              <PrismAura />
+            <Reveal delay={0.12}>
               <GlassPanel className="overflow-hidden rounded-agentos">
                 <div className="flex items-center justify-between border-b border-agentos-line px-5 py-4">
                   <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-faint">

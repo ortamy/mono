@@ -89,6 +89,9 @@ const SHOTS = [
   { name: 'home-light-mobile-panel', path: '/', theme: 'light', width: 390, height: 844, scrollY: 600 },
   { name: 'home-dark-mobile-panel', path: '/', theme: 'dark', width: 390, height: 844, scrollY: 600 },
   { name: 'concierge-light', path: '/concierge', theme: 'light', width: 1440, height: 900 },
+  { name: 'home-light-cta', path: '/?cta=light#cta', theme: 'light', width: 1440, height: 900 },
+  { name: 'home-dark-cta', path: '/?cta=dark#cta', theme: 'dark', width: 1440, height: 900 },
+  { name: 'concierge-dark-cta', path: '/concierge?cta=dark#start', theme: 'dark', width: 1440, height: 900 },
   { name: 'docs-light', path: '/docs', theme: 'light', width: 1440, height: 900 },
 ];
 
@@ -113,23 +116,20 @@ for (const shot of SHOTS) {
     const style = document.createElement('style');
     style.textContent = 'nextjs-portal{display:none!important}';
     document.head.appendChild(style);
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduce) {
-      document.querySelectorAll('*').forEach((el) => {
-        el.style.animation = 'none';
-        el.style.transition = 'none';
-      });
-      window.scrollTo(0, ${shot.scrollY ?? 0});
-    }
+    if (${JSON.stringify(shot.selector ?? '')}) {
+      const el = document.querySelector(${JSON.stringify(shot.selector ?? '')});
+      if (el) {
+        el.scrollIntoView({ block: 'start' });
+        window.scrollBy(0, -80);
+      }
+    } else if (${shot.scrollBottom ? 'true' : 'false'}) window.scrollTo(0, document.body.scrollHeight);
+    else if (${shot.scrollY ?? 0}) window.scrollTo(0, ${shot.scrollY ?? 0});
     return true;
   })()`);
-  await sleep(1200);
+  await sleep(2600);
   const shotResult = await S('Page.captureScreenshot', {
     format: 'png',
     captureBeyondViewport: false,
-    ...(shot.scrollY
-      ? {}
-      : { clip: { x: 0, y: 0, width: shot.width, height: shot.height, scale: 1 } }),
   });
   const file = join(OUT, shot.name + '.png');
   writeFileSync(file, Buffer.from(shotResult.data, 'base64'));
