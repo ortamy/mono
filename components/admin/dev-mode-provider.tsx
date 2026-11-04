@@ -256,6 +256,7 @@ export default function DevModeProvider({ children }: { children: React.ReactNod
         visible={isMinimized}
         connection={connection}
         status={status}
+        latest={entries.length > 0 ? entries[entries.length - 1] : null}
         onExpand={() => setIsMinimized(false)}
       />
 

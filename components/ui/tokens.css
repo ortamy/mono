@@ -91,6 +91,16 @@
   --mono-inverse-line: rgba(255, 255, 255, 0.22);
   --mono-inverse-soft: rgba(255, 255, 255, 0.1);
 
+  /* Dynamic Island свёрнутого Developer Mode: HUD-капсула, которая в обеих
+     темах остаётся тёмной — это слой поверх контента, а не блок темы.
+     Значения намеренно совпадают с тёмной темой: менять их по теме нельзя,
+     иначе островок перестанет читаться как «другая поверхность». */
+  --agentos-island-bg: #0a0a0a;
+  --agentos-island-ink: #fafafa;
+  --agentos-island-muted: #a1a1aa;
+  --agentos-island-line: rgba(255, 255, 255, 0.18);
+  --agentos-island-soft: rgba(255, 255, 255, 0.1);
+
   /* Затемнение под модалкой: в обеих темах это тёмный слой, поэтому отдельная
      роль, а не ink (в тёмной теме ink светлый и «затемнял» бы наоборот). */
   --mono-scrim: rgba(10, 10, 10, 0.45);
@@ -207,6 +217,14 @@
   --mono-inverse-muted: #52525b;
   --mono-inverse-line: rgba(10, 10, 10, 0.18);
   --mono-inverse-soft: rgba(10, 10, 10, 0.06);
+
+  /* Dynamic Island: те же значения, что в светлой теме. Это не невнимательность:
+     HUD-слой не переключается вместе с темой (см. комментарий выше). */
+  --agentos-island-bg: #0a0a0a;
+  --agentos-island-ink: #fafafa;
+  --agentos-island-muted: #a1a1aa;
+  --agentos-island-line: rgba(255, 255, 255, 0.18);
+  --agentos-island-soft: rgba(255, 255, 255, 0.1);
 
   --mono-scrim: rgba(0, 0, 0, 0.62);
 

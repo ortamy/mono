@@ -881,15 +881,17 @@ $15,000 (как на `/agent-os` и в Revenue Engine), чтобы лестни�
 
 ### 3.19 Developer Mode — `components/admin/dev-mode-*.tsx`
 
-**draft · client.** Две поверхности одного инструмента: свёрнутая пилюля в
-правом нижнем углу и полный нижний лист живого мета-оркестратора — поток
-событий, HITL-блок предложений и превью сайта в iframe.
+**draft · client.** Две поверхности одного инструмента: свёрнутая капсула
+«Dynamic Island» в правом нижнем углу и полный нижний лист живого
+мета-оркестратора — поток событий, HITL-блок предложений и превью сайта в
+iframe.
 
 | Проп | Тип | По умолчанию |
 |---|---|---|
 | `open`, `onClose`, `onMinimize` | `boolean`, `() => void`, `() => void` | — |
 | `connection` | `'idle' \| 'connecting' \| 'live' \| 'polling' \| 'offline'` | — |
 | `status` | `DevStatusSnapshot \| null` | `null` |
+| `latest` | `DevLogEntry \| null` — последняя строка потока для вспышки | `null` |
 | `entries` | `DevLogEntry[]` | `[]` |
 | `proposals` | `DevProposal[]` | `[]` |
 | `pendingId` | `string \| null` | `null` |
@@ -900,22 +902,31 @@ $15,000 (как на `/agent-os` и в Revenue Engine), чтобы лестни�
 Устройство: `dev-mode-provider.tsx` владеет состоянием и единственным
 `EventSource`; единственный флаг поверхности — `isMinimized` (по умолчанию
 `true`), поэтому `open` выводится как `!isMinimized` и нелегального состояния
-«свёрнут, но открыт» не существует. `dev-mode-pill.tsx` — свёрнутая кнопка
-(точка связи, шаг `N/M`, `motion-safe:animate-pulse`), `dev-mode-drawer.tsx` —
-полный лист (Radix Dialog для фокус-трапа + framer-motion, tween 220 мс),
+«свёрнут, но открыт» не существует. `dev-mode-pill.tsx` — тёмная капсула
+(точка связи, шаг `N/M`, `Maximize2`, `motion-safe:animate-pulse`),
+`dev-mode-drawer.tsx` — полный лист (Radix Dialog для фокус-трапа),
 `dev-mode-preview.tsx` — iframe и оверлей, `dev-mode-motion.ts` — одна кривая
 на обе поверхности. Провайдер монтируется в `app/admin/(panel)/layout.tsx`
 (внутри `AdminGate`), поэтому поток и журнал переживают переключение вкладок и
 сворачивание листа.
 
-Переход пилюля ↔ лист — не общий `layoutId`: лист модальный (портал,
-фокус-трап, блокировка скролла), пилюля — обычная кнопка. Поэтому кросс-фейд:
-пилюля гаснет и сжимается (180 мс), лист приезжает снизу (220 мс), обе
-поверхности наследуют одни токены.
+Переход капсула ↔ лист — общий `layoutId="dev-mode-island"` (`layout` на обеих
+поверхностях, `initial={false}`): лист вырастает из прямоугольника капсулы, а
+не приезжает снизу. Слайд `y: '100%'` убран намеренно — он спорил бы с
+проекцией за transform. Контент листа проявляется с задержкой 80 мс, чтобы
+текст и iframe не жили кадр растянутыми.
+
+Вспышка: при новом шаге и свёрнутом листе капсула на 2 с расширяется и
+показывает одну строку (`layout` анимирует ширину). Текст `aria-hidden`, рядом
+`role="status"` с `aria-live="polite"` — объявление не перебивает ввод; при
+`prefers-reduced-motion` вспышка выключена целиком.
 
 Правила: пружины и glassmorphism запрещены (`RULES.md` §2 и §6), только токены,
 `prefers-reduced-motion` обнуляет анимацию, подписи кнопок ≤ 2 слов, оверлей в
 iframe использует `var(--agentos-*)` и `textContent` (не `innerHTML`).
+Капсула не использует `bg-black`/`text-white`: тёмный HUD — токены
+`bg-agentos-island` / `text-agentos-islandInk` (`TOKENS.md`), они не
+переключаются вместе с темой.
 
 ```tsx
 <DevModeProvider>{children}</DevModeProvider>

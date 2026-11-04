@@ -127,6 +127,41 @@ check(
 check('пилюля не рвёт поток сама', !pill.includes('EventSource'));
 check('лимит потоков поднят под постоянную пилюлю', read('app/api/admin/dev-mode/stream/route.ts').includes('MAX_STREAMS = 6'));
 
+/* ----------------------------- Dynamic Island ---------------------------- */
+
+check(
+  'капсула: тёмные токены, без bg-black/text-white',
+  pill.includes('bg-agentos-island') &&
+    pill.includes('text-agentos-islandInk') &&
+    !pill.includes('bg-black') &&
+    !pill.includes('text-white'),
+);
+check(
+  'капсула и лист — одна поверхность (общий layoutId)',
+  pill.includes('layoutId="dev-mode-island"') && drawer.includes('layoutId="dev-mode-island"'),
+);
+check('капсула: layout без входной анимации', /^\s*layout$/m.test(pill) && pill.includes('initial={false}'));
+check('капсула: иконка разворота Maximize2', pill.includes('Maximize2'));
+check('лист: слайд заменён проекцией layoutId', !drawer.includes('initial={{ y:') && drawer.includes('layout'));
+
+check(
+  'вспышка: 2 секунды и очистка таймера',
+  pill.includes('DEV_MODE_FLASH_MS') && pill.includes('clearTimeout'),
+);
+check(
+  'вспышка: сниппет скрыт, объявление polite',
+  pill.includes('aria-hidden="true"') && pill.includes('role="status"') && pill.includes('aria-live="polite"'),
+);
+check('вспышка: выключена при reduced motion', pill.includes('reduceMotion') && pill.includes('max-w-[240px]'));
+
+const tokensCss = read('components/ui/tokens.css');
+check(
+  'токены острова объявлены в обеих темах',
+  (tokensCss.match(/--agentos-island-bg/g) ?? []).length === 2,
+);
+check('tailwind знает токены острова', read('tailwind.config.ts').includes('islandInk'));
+check('TOKENS.md описывает остров', read('docs/ui/TOKENS.md').includes('agentos-island'));
+
 /* -------------------------------- Контракт -------------------------------- */
 
 const contract = read('lib/admin/dev-mode.ts');

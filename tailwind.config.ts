@@ -68,6 +68,13 @@ const config: Config = {
           inverse: 'var(--mono-inverse-bg)',
           inverseInk: 'var(--mono-inverse-ink)',
           inverseMuted: 'var(--mono-inverse-muted)',
+          // Dynamic Island свёрнутого Developer Mode: тёмный HUD в обеих темах,
+          // поэтому отдельные токены, а не inverse (тот переключается).
+          island: 'var(--agentos-island-bg)',
+          islandInk: 'var(--agentos-island-ink)',
+          islandMuted: 'var(--agentos-island-muted)',
+          islandLine: 'var(--agentos-island-line)',
+          islandSoft: 'var(--agentos-island-soft)',
         },
       },
       borderRadius: {

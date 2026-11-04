@@ -63,6 +63,14 @@ Tailwind-классы — `agentos.*`. Ключи **не переименовы�
 | Инверсия, фон | `bg-agentos-inverse` | `--mono-inverse-bg` | `#0a0a0a` | `#fafafa` |
 | Инверсия, текст | `text-agentos-inverseInk` | `--mono-inverse-ink` | `#fafafa` | `#0a0a0a` |
 | Инверсия, вторичный | `text-agentos-inverseMuted` | `--mono-inverse-muted` | `#a1a1aa` | `#52525b` |
+| Dynamic Island, фон | `bg-agentos-island` | `--agentos-island-bg` | `#0a0a0a` | `#0a0a0a` |
+| Dynamic Island, текст | `text-agentos-islandInk` | `--agentos-island-ink` | `#fafafa` | `#fafafa` |
+| Dynamic Island, вторичный | `text-agentos-islandMuted` | `--agentos-island-muted` | `#a1a1aa` | `#a1a1aa` |
+
+`island` — единственная роль, которая **не переключается** вместе с темой: это
+HUD-капсула Developer Mode поверх контента (как Dynamic Island в iOS). Тёмная
+капсула в светлой теме и в тёмной — осознанное решение, а не забытый `dark:`.
+Для блоков, которые наоборот должны инвертироваться, есть `inverse` выше.
 
 **Что чем красить.**
 

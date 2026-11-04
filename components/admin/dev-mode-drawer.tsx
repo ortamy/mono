@@ -23,10 +23,11 @@ import DevModePreview from './dev-mode-preview';
  * Developer Mode — полный нижний лист админки.
  *
  * Radix Dialog даёт фокус-трап, закрытие по Escape и портал; framer-motion —
- * только «приезд» листа. Анимация намеренно tween 220 мс с кривой
- * `[0.22, 1, 0.36, 1]` (модуль `dev-mode-motion.ts`): пружины и bounce
- * запрещены docs/ui/RULES.md §6, а `prefers-reduced-motion` обнуляет
- * длительность — лист появляется сразу.
+ * геометрию. Лист и капсула несут общий `layoutId="dev-mode-island"`, поэтому
+ * раскрытие — это рост той же поверхности из правого нижнего угла, а не слайд
+ * снизу. Тайминг остался tween 220 мс с кривой `[0.22, 1, 0.36, 1]` (модуль
+ * `dev-mode-motion.ts`): пружины и bounce запрещены docs/ui/RULES.md §6, а
+ * `prefers-reduced-motion` обнуляет длительность — лист появляется сразу.
  *
  * Тянуть лист можно только за ручку (`dragListener={false}` + `dragControls`):
  * иначе вертикальный скролл потока и диффа боролся бы с жестом закрытия.
@@ -134,9 +135,15 @@ export default function DevModeDrawer({
 
             <Dialog.Content asChild forceMount>
               <motion.div
-                initial={{ y: '100%' }}
-                animate={{ y: 0 }}
-                exit={{ y: '100%' }}
+                // Общий layoutId с капсулой: раскрытие — не слайд снизу, а рост
+                // той же поверхности (iOS Dynamic Island). Поэтому здесь нет
+                // `y: '100%'`: слайд и проекция layoutId спорили бы за transform,
+                // и лист «дёргался» бы на первом кадре.
+                layoutId="dev-mode-island"
+                layout
+                initial={false}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.12 } }}
                 transition={sheetTransition(reduceMotion)}
                 drag="y"
                 dragListener={false}
@@ -156,6 +163,16 @@ export default function DevModeDrawer({
                   <span className="h-1 w-10 rounded-full bg-agentos-faint" />
                 </div>
 
+                {/*
+                  Контент проявляется после того, как поверхность доедет: во время
+                  проекции текст и iframe иначе кадр живут растянутыми.
+                */}
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.12, delay: reduceMotion ? 0 : 0.08 }}
+                  className="flex min-h-0 flex-1 flex-col"
+                >
                 <header className="flex shrink-0 items-start justify-between gap-3 px-4 pb-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -314,6 +331,7 @@ export default function DevModeDrawer({
 
                   <DevModePreview focus={focus} className="min-h-[240px] lg:min-h-0" />
                 </div>
+                </motion.div>
               </motion.div>
             </Dialog.Content>
           </Dialog.Portal>

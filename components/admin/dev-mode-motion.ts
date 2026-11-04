@@ -42,3 +42,12 @@ export function pillTransition(reduceMotion: boolean | null): Transition {
 export function overlayTransition(reduceMotion: boolean | null): Transition {
   return { duration: reduceMotion ? 0 : OVERLAY_MS / 1000 };
 }
+
+/**
+ * Сколько держится вспышка капсулы с текстом последнего шага.
+ *
+ * Две секунды — компромисс: строка успевает прочитаться, но не превращает HUD
+ * в тикер. Новое событие внутри окна не ставит вторую вспышку, а заменяет текст
+ * и перезапускает таймер (см. `dev-mode-pill.tsx`).
+ */
+export const DEV_MODE_FLASH_MS = 2000;
