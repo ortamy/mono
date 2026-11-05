@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import {
   Bot,
+  Braces,
   Briefcase,
   Code2,
   Crosshair,
@@ -56,6 +57,9 @@ const AGENT_ICONS: Record<string, LucideIcon> = {
   // Двухфазный промпт для DSH (миграция 076): та же иконка, что на кнопке
   // отправки в модалке брифа, — «собираю промпт», а не «пишу код».
   'prompt-architect': Wand2,
+  // Машиночитаемый контракт (078): фигурные скобки — «проектирую схему», а не
+  // «пишу текст» и не «смотрю скриншот».
+  'ax-designer': Braces,
   // Роли Phase 2 (миграция 075): иконки по смыслу роли.
   'video-creator': Video,
   'email-hunter': Mail,

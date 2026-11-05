@@ -113,7 +113,7 @@ const AGENT_MAX_LEVEL: Record<string, IntelligenceLevel> = {
   'outreach-hunter': 'super-smart',
   // Визуальные аудиторы уже ходят в vision-модель (миграция 033).
   'ui-auditor': 'mindful',
-  'ux-auditor': 'mindful',
+  'ux-architect': 'mindful',
 };
 
 /** Максимальный уровень, который роль умеет отработать. */

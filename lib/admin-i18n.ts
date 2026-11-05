@@ -73,7 +73,14 @@ export type AdminTabKey =
   | 'settings';
 
 /** Ключи тарифов, статусов и способов оплаты — те же union'ы, что в lib/admin/types.ts. */
-export type AdminPlanKey = 'free' | 'start' | 'growth' | 'enterprise' | 'mindful' | 'super-smart';
+export type AdminPlanKey =
+  | 'free'
+  | 'start'
+  | 'growth'
+  | 'enterprise'
+  | 'mindful'
+  | 'super-smart'
+  | 'agent';
 export type AdminStatusKey = 'active' | 'trial' | 'limit' | 'disabled' | 'expired' | 'blocked';
 export type AdminPaymentMethodKey = 'bank_transfer' | 'cash' | 'card' | 'crypto' | 'other';
 
@@ -1647,6 +1654,7 @@ const ru: AdminMessages = {
     enterprise: 'Премиум',
     mindful: 'Mindful',
     'super-smart': 'Super Smart',
+    agent: 'Агент',
   },
   statuses: {
     active: 'Активен',
@@ -2825,6 +2833,14 @@ const ru: AdminMessages = {
             label: 'AEO-снимок сайта',
             detail: 'JSON-LD, llms.txt, robots.txt, sitemap и FAQ-вопросы.',
           },
+          'ax-site': {
+            label: 'AX-снимок сайта',
+            detail: 'DOM-семантика, формы, ARIA, JSON-LD, llms.txt и sitemap — факты для контракта.',
+          },
+          'ax-repo': {
+            label: 'Карта системы',
+            detail: 'Роуты API, типы действий и allowlist инструментов — контракт внутренних ролей.',
+          },
         },
       },
       history: {
@@ -3557,6 +3573,7 @@ const en: AdminMessages = {
     enterprise: 'Premium',
     mindful: 'Mindful',
     'super-smart': 'Super Smart',
+    agent: 'Agent',
   },
   statuses: {
     active: 'Active',
@@ -4707,6 +4724,14 @@ const en: AdminMessages = {
           'aeo-site': {
             label: 'AEO site snapshot',
             detail: 'JSON-LD, llms.txt, robots.txt, sitemap and FAQ headings.',
+          },
+          'ax-site': {
+            label: 'AX site snapshot',
+            detail: 'DOM semantics, forms, ARIA, JSON-LD, llms.txt and sitemap as contract facts.',
+          },
+          'ax-repo': {
+            label: 'System map',
+            detail: 'API routes, action types and tool allowlist of internal roles.',
           },
         },
       },

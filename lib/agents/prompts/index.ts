@@ -12,6 +12,16 @@
  */
 
 import { CASE_STUDY_WRITER_NAME, CASE_STUDY_WRITER_SLUG, CASE_STUDY_WRITER_TASK_NAME, CASE_STUDY_WRITER_INSTRUCTION, CASE_STUDY_WRITER_DESCRIPTION, buildCaseStudyWriterPrompt, CASE_STUDY_WRITER_MAX_TOKENS } from './case-study-writer';
+import {
+  AX_DESIGNER_NAME,
+  AX_DESIGNER_SLUG,
+  AX_DESIGNER_TASK_NAME,
+  AX_DESIGNER_INSTRUCTION,
+  AX_DESIGNER_DESCRIPTION,
+  buildAxDesignerPrompt,
+  AX_DESIGNER_MAX_TOKENS,
+  AX_DESIGNER_TEMPERATURE,
+} from './ax-designer';
 import { CLIENT_AEO_AUDITOR_NAME, CLIENT_AEO_AUDITOR_SLUG, CLIENT_AEO_AUDITOR_TASK_NAME, CLIENT_AEO_AUDITOR_INSTRUCTION, CLIENT_AEO_AUDITOR_DESCRIPTION, buildClientAeoAuditorPrompt, CLIENT_AEO_AUDITOR_MAX_TOKENS } from './client-aeo-auditor';
 import { CLIENT_HR_HUNTER_NAME, CLIENT_HR_HUNTER_SLUG, CLIENT_HR_HUNTER_TASK_NAME, CLIENT_HR_HUNTER_INSTRUCTION, CLIENT_HR_HUNTER_DESCRIPTION, buildClientHrHunterPrompt, CLIENT_HR_HUNTER_MAX_TOKENS } from './client-hr-hunter';
 import { EMAIL_HUNTER_NAME, EMAIL_HUNTER_SLUG, EMAIL_HUNTER_TASK_NAME, EMAIL_HUNTER_INSTRUCTION, EMAIL_HUNTER_DESCRIPTION, buildEmailHunterPrompt, EMAIL_HUNTER_MAX_TOKENS } from './email-hunter';
@@ -122,6 +132,18 @@ export const ROLE_SEEDS: readonly RoleSeed[] = [
     taskName: PROMPT_ARCHITECT_TASK_NAME,
     instruction: PROMPT_ARCHITECT_INSTRUCTION,
   },
+  /*
+   * `ax-designer` — новая роль (миграция 078). Живёт в этом реестре по той же
+   * причине, что и остальные: имя, описание и инструкция задачи должны быть
+   * одним источником для сида, SQL-миграции и теста дрейфа.
+   */
+  {
+    slug: AX_DESIGNER_SLUG,
+    name: AX_DESIGNER_NAME,
+    description: AX_DESIGNER_DESCRIPTION,
+    taskName: AX_DESIGNER_TASK_NAME,
+    instruction: AX_DESIGNER_INSTRUCTION,
+  },
 ];
 
 /**
@@ -143,6 +165,11 @@ export const ROLE_PROMPTS: Readonly<Record<string, RoleSpec>> = {
     build: buildPromptArchitectPrompt,
     maxTokens: PROMPT_ARCHITECT_MAX_TOKENS,
     temperature: PROMPT_ARCHITECT_TEMPERATURE,
+  },
+  [AX_DESIGNER_SLUG]: {
+    build: buildAxDesignerPrompt,
+    maxTokens: AX_DESIGNER_MAX_TOKENS,
+    temperature: AX_DESIGNER_TEMPERATURE,
   },
 };
 

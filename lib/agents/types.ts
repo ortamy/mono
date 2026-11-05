@@ -129,11 +129,17 @@ export interface Agent {
  * не содержит. Шаг плана сгенерировал бы 2-фазный промпт на выдуманную фичу и
  * потратил ~4 800 выходных токенов. Роль запускается только из карточки с
  * бриф-модалкой.
+ *
+ * `ax-designer` — тот же контракт с брифом: `target` (URL или имя системы) и
+ * `mode` задаются только из карточки. Без `target` роль спроектировала бы
+ * контракт для несуществующего сайта, а без `task` — выдала бы зелёную приёмку
+ * без критерия. План оркестратора ни того, ни другого не передаёт.
  */
 export const NON_ORCHESTRATABLE_AGENT_SLUGS = [
   'outreach-hunter',
   'lead-developer',
   'prompt-architect',
+  'ax-designer',
   'crawler',
   'client-hr-hunter',
   'client-aeo-auditor',
@@ -252,6 +258,55 @@ export interface PromptArchitectBrief {
 }
 
 /**
+ * «AX-дизайнер» — внутренний агент, который проектирует машиночитаемый контракт
+ * системы для AI-агентов.
+ *
+ * Отличие от соседей по ростеру:
+ *   • `ux-auditor` судит о понятности человеку, `ui-auditor` — о визуале;
+ *   • `client-aeo-auditor` проверяет, найдут ли сайт answer engine (JSON-LD,
+ *     llms.txt, robots, sitemap);
+ *   • `ax-designer` отвечает на вопрос «сможет ли агент ВЫПОЛНИТЬ действие»:
+ *     какие намерения система обещает, какими действиями они выражаются, какие
+ *     состояния и ошибки агент получает, что передаёт дальше.
+ *
+ * Слаг и форма брифа живут здесь, а не только в модуле роли: их читают сервер
+ * (ветка промпта, сид, миграция) и клиентская панель, которая по слагу решает,
+ * какую модалку брифа открыть. Импорт серверного промпта в клиент притащил бы
+ * в бандл `node:fs` из фетчеров.
+ *
+ * `target` — URL сайта или имя внутренней системы; `task` нужна только в режиме
+ * `acceptance` (проверка «агент выполняет сценарий end-to-end»). Режим
+ * `orchestration` проектирует tool-контракт внутренних ролей и сеть не читает.
+ */
+export const AX_DESIGNER_SLUG = 'ax-designer';
+
+/** Режим запуска. `contract` — до дизайна, `acceptance` — после сборки. */
+export const AX_DESIGNER_MODES = ['contract', 'acceptance', 'orchestration'] as const;
+export type AxDesignerMode = (typeof AX_DESIGNER_MODES)[number];
+
+export interface AxDesignerBrief {
+  target: string;
+  mode: AxDesignerMode;
+  task?: string | null;
+  constraints?: string | null;
+}
+
+export function isAxDesignerBrief(value: unknown): value is AxDesignerBrief {
+  if (!value || typeof value !== 'object') return false;
+  const brief = value as Record<string, unknown>;
+  const target = typeof brief.target === 'string' ? brief.target.trim() : '';
+  const mode = typeof brief.mode === 'string' ? brief.mode.trim() : '';
+  if (target.length < 5 || !(AX_DESIGNER_MODES as readonly string[]).includes(mode)) return false;
+  // Задача обязательна только в acceptance: без неё роль проверила бы «что-то
+  // вообще», а не конкретный сценарий, и выдала бы зелёную приёмку без критерия.
+  if (mode === 'acceptance') {
+    const task = typeof brief.task === 'string' ? brief.task.trim() : '';
+    if (task.length < 10) return false;
+  }
+  return true;
+}
+
+/**
  * «Краулер базы» — внутренний агент, который собирает клиники из выдачи карт и
  * дозаполняет им контакты.
  *
@@ -284,6 +339,7 @@ export type AgentBrief =
   | RevenueScoutBrief
   | LeadDeveloperBrief
   | PromptArchitectBrief
+  | AxDesignerBrief
   | CrawlerBrief;
 
 /**
@@ -339,7 +395,7 @@ export function isAgentType(value: unknown): value is AgentType {
  * визуальный аудит). Сравниваем со slug: в задаче поле называется `agentId`, но
  * в коде и в базе человекочитаемый идентификатор роли — `agents.slug`.
  */
-export const VISUAL_AUDIT_AGENT_SLUGS = ['ui-auditor', 'ux-auditor'] as const;
+export const VISUAL_AUDIT_AGENT_SLUGS = ['ui-auditor', 'ux-architect'] as const;
 export type VisualAuditAgentSlug = (typeof VISUAL_AUDIT_AGENT_SLUGS)[number];
 
 export function isVisualAuditAgent(slug: string): slug is VisualAuditAgentSlug {

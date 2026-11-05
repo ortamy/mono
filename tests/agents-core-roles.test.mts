@@ -81,6 +81,7 @@ const FORM_HEADINGS: Record<string, string> = {
   'client-hr-hunter': '## Цели',
   'client-aeo-auditor': '## Что проверено',
   'prompt-architect': '## PHASE 1 — INVESTIGATION',
+  'ax-designer': '## Паспорт задачи',
 };
 
 const HOMEPAGE = `<!doctype html><html><head>
@@ -121,7 +122,7 @@ globalThis.fetch = (async (input: string | URL | Request) => {
 /* ----------------------------- контракты ------------------------------- */
 
 try {
-  check('ten roles are registered', ROLE_SEEDS.length === 10, String(ROLE_SEEDS.length));
+  check('eleven roles are registered', ROLE_SEEDS.length === 11, String(ROLE_SEEDS.length));
   check(
     'every role has a prompt spec',
     ROLE_SEEDS.every((seed) => Boolean(rolePromptFor(seed.slug))),
@@ -198,12 +199,14 @@ try {
   /* ------------------------------ миграция ------------------------------- */
 
   /**
-   * «Prompt Architect» живёт в том же реестре ролей, но засевается миграцией
-   * 076, а не 075. Сверку его констант с SQL держит отдельный
-   * `tests/prompt-architect.test.mts`; здесь роль исключена, иначе проверка
-   * дрейфа 075 отвечала бы за чужую миграцию.
+   * «Prompt Architect» и «AX-дизайнер» живут в том же реестре ролей, но
+   * засеваются миграциями 076 и 078, а не 075. Сверку их констант с SQL держат
+   * отдельные тесты; здесь обе роли исключены, иначе проверка дрейфа 075
+   * отвечала бы за чужие миграции.
    */
-  const PHASE2_ROLE_SEEDS = ROLE_SEEDS.filter((seed) => seed.slug !== 'prompt-architect');
+  const PHASE2_ROLE_SEEDS = ROLE_SEEDS.filter(
+    (seed) => seed.slug !== 'prompt-architect' && seed.slug !== 'ax-designer',
+  );
   const missingSql = PHASE2_ROLE_SEEDS.filter(
     (seed) => !MIGRATION.includes(seed.slug) || !MIGRATION.includes(seed.instruction),
   );

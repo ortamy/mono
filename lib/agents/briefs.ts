@@ -1,10 +1,13 @@
 import { z } from 'zod';
 
 import {
+  AX_DESIGNER_MODES,
+  AX_DESIGNER_SLUG,
   CRAWLER_SLUG,
   LEAD_DEVELOPER_SLUG,
   PROMPT_ARCHITECT_SLUG,
   type AgentBrief,
+  type AxDesignerBrief,
   type CrawlerBrief,
   type LeadDeveloperBrief,
   type PromptArchitectBrief,
@@ -60,6 +63,42 @@ export const promptArchitectBriefSchema = z.object({
 });
 
 /**
+ * Бриф «AX-дизайнера».
+ *
+ * `target` — URL сайта для `contract`/`acceptance` или имя внутренней системы
+ * для `orchestration`; `task` обязательна только в acceptance. Проверка URL
+ * здесь, а не в промпте: админская форма не должна отправлять роль к «сайту»
+ * без схемы, а сервер — тратить вызов модели на невалидный вход.
+ *
+ * `superRefine`, а не два union-объекта: форма одна, а различаются требования
+ * к полям по режиму. Две схемы пришлось бы синхронизировать при каждом новом
+ * режиме.
+ */
+export const axDesignerBriefSchema = z
+  .object({
+    target: z.string().trim().min(5, 'Укажите сайт или систему: минимум 5 символов').max(300),
+    mode: z.enum(AX_DESIGNER_MODES),
+    task: z.string().trim().max(300).optional(),
+    constraints: z.string().trim().max(500).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.mode === 'acceptance' && (value.task ?? '').length < 10) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['task'],
+        message: 'Опишите задачу агента: минимум 10 символов',
+      });
+    }
+    if (value.mode !== 'orchestration' && !/^https?:\/\//i.test(value.target)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['target'],
+        message: 'Укажите http(s)-адрес сайта',
+      });
+    }
+  });
+
+/**
  * Бриф «Краулера базы»: поисковый запрос и сколько карточек разобрать.
  *
  * Почему лимит 20, а не 200 как в CLI: одна карточка Maps занимает 7–12 секунд
@@ -104,9 +143,11 @@ export function parseBriefForAgent(slug: string, value: unknown): BriefParseResu
       ? leadDeveloperBriefSchema
       : slug === PROMPT_ARCHITECT_SLUG
         ? promptArchitectBriefSchema
-        : slug === CRAWLER_SLUG
-          ? crawlerBriefSchema
-          : revenueScoutBriefSchema;
+        : slug === AX_DESIGNER_SLUG
+          ? axDesignerBriefSchema
+          : slug === CRAWLER_SLUG
+            ? crawlerBriefSchema
+            : revenueScoutBriefSchema;
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Проверьте бриф' };
@@ -117,6 +158,7 @@ export function parseBriefForAgent(slug: string, value: unknown): BriefParseResu
       | RevenueScoutBrief
       | LeadDeveloperBrief
       | PromptArchitectBrief
+      | AxDesignerBrief
       | CrawlerBrief,
   };
 }

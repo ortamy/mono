@@ -43,6 +43,8 @@ export const STACK_TOOL_IDS = [
   'onboarding-flags',
   'platform-signals',
   'aeo-site',
+  'ax-site',
+  'ax-repo',
 ] as const;
 
 export type StackToolId = (typeof STACK_TOOL_IDS)[number];
@@ -149,7 +151,7 @@ const AGENT_STACK: Record<string, AgentStack> = {
   'link-keeper': { model: 'text', tools: ['link-crawl'], output: 'report' },
   // «Зрение»: скриншот Microlink уходит в vision-модель отдельной частью запроса.
   'ui-auditor': { model: 'vision', tools: ['screenshot'], output: 'report' },
-  'ux-auditor': { model: 'vision', tools: ['screenshot'], output: 'report' },
+  'ux-architect': { model: 'vision', tools: ['screenshot'], output: 'report' },
   'security-auditor': { model: 'text', tools: [], output: 'report' },
   'migration-guardian': { model: 'text', tools: ['migrations'], output: 'report' },
   'system-doctor': { model: 'text', tools: ['error-corpus'], output: 'report' },
@@ -173,6 +175,9 @@ const AGENT_STACK: Record<string, AgentStack> = {
   // Промпт для DSH: тот же канон из файлов промптбука + детерминированная карта
   // путей (SYSTEM_MAP), чтобы промпт не ссылался на несуществующие файлы.
   'prompt-architect': { model: 'text', tools: ['knowledge-files'], output: 'report' },
+  // Машиночитаемый контракт (078): снимок внешнего сайта и карта внутренней
+  // системы. Текстовый вызов, без vision: роль судит о семантике, а не о виде.
+  'ax-designer': { model: 'text', tools: ['ax-site', 'ax-repo'], output: 'report' },
   'revenue-scout': { model: 'text', tools: ['pricing-canon'], output: 'report' },
   operator: { model: 'text', tools: [], output: 'report' },
 

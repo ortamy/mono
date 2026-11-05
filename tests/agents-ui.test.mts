@@ -135,7 +135,7 @@ try {
     STACK_SLUGS.includes('ui-auditor') &&
       stackForAgent('ui-auditor').model === 'vision' &&
       stackForAgent('ui-auditor').tools.includes('screenshot') &&
-      stackForAgent('ux-auditor').model === 'vision',
+      stackForAgent('ux-architect').model === 'vision',
   );
   check(
     'the planner keeps the text model (orchestrator is a separate route)',
@@ -259,6 +259,7 @@ try {
     ['revenue-scout', 'Telescope'],
     ['lead-developer', 'FileCode2'],
     ['prompt-architect', 'Wand2'],
+    ['ax-designer', 'Braces'],
     ['video-creator', 'Video'],
     ['email-hunter', 'Mail'],
     ['case-study-writer', 'FileText'],

@@ -4,9 +4,11 @@ import {
   Activity,
   AtSign,
   BookOpen,
+  Boxes,
   Bug,
   BadgeDollarSign,
   Building2,
+  Cable,
   CalendarDays,
   Camera,
   ChartColumn,
@@ -62,6 +64,9 @@ const TOOL_ICONS: Record<StackToolId, LucideIcon> = {
   'onboarding-flags': UserCheck,
   'platform-signals': Activity,
   'aeo-site': ScanSearch,
+  // Машиночитаемый контракт (078): внешний интерфейс и карта внутренней системы.
+  'ax-site': Cable,
+  'ax-repo': Boxes,
 };
 
 /**

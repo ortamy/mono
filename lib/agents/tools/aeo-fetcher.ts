@@ -15,13 +15,12 @@
  * `websiteUrl` приходит из домена клиента.
  */
 
-import { isPrivateHostname } from '@/lib/integrations/url-policy';
+import { fetchExternalText } from './external-fetch';
 
-const FETCH_TIMEOUT_MS = 8_000;
-const MAX_BODY_CHARS = 400_000;
-const MAX_REDIRECTS = 4;
 const MAX_JSONLD_TYPES = 12;
 const MAX_FAQ_QUESTIONS = 8;
+/** По какому User-Agent сайт отличает AEO-аудитора от обычного посетителя. */
+const AEO_USER_AGENT = 'mono-aeo-auditor/1.0 (+https://getmono.site)';
 
 interface FetchResult {
   ok: boolean;
@@ -30,58 +29,21 @@ interface FetchResult {
   error?: string;
 }
 
-function safeUrl(raw: string): URL {
-  const url = new URL(raw);
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error('разрешены только http/https');
-  }
-  if (url.username || url.password) throw new Error('URL с логином и паролем запрещён');
-  if (url.port && url.port !== '80' && url.port !== '443') throw new Error(`порт ${url.port} запрещён`);
-  if (isPrivateHostname(url.hostname)) throw new Error('приватный или локальный хост запрещён');
-  return url;
-}
-
+/**
+ * AEO-обёртка над общим безопасным GET.
+ *
+ * Сам guard (http/https, порты, приватные хосты, редиректы, таймаут) живёт в
+ * `external-fetch.ts`: у AX-снимка тот же периметр, и вторая копия политики
+ * разошлась бы с первой. Здесь остаётся только роль-специфичный User-Agent.
+ */
 async function fetchText(startUrl: string): Promise<FetchResult> {
-  let current = startUrl;
-
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    try {
-      const url = safeUrl(current);
-      const response = await fetch(url.toString(), {
-        method: 'GET',
-        redirect: 'manual',
-        cache: 'no-store',
-        headers: {
-          'user-agent': 'mono-aeo-auditor/1.0 (+https://getmono.site)',
-          accept: 'text/html,application/xhtml+xml,text/plain,application/xml',
-        },
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      });
-
-      if (response.status >= 300 && response.status < 400) {
-        const location = response.headers.get('location');
-        if (!location) {
-          return { ok: false, status: response.status, text: '', error: 'редирект без Location' };
-        }
-        const next = new URL(location, url).toString();
-        if (next === current) return { ok: false, status: response.status, text: '', error: 'редирект на себя' };
-        current = next;
-        continue;
-      }
-
-      if (!response.ok) {
-        return { ok: false, status: response.status, text: '', error: `HTTP ${response.status}` };
-      }
-
-      const body = await response.text();
-      return { ok: true, status: response.status, text: body.slice(0, MAX_BODY_CHARS) };
-    } catch (error) {
-      const message = error instanceof Error ? error.message.slice(0, 160) : 'неизвестная ошибка';
-      return { ok: false, status: 0, text: '', error: message };
-    }
-  }
-
-  return { ok: false, status: 0, text: '', error: 'слишком много редиректов' };
+  const result = await fetchExternalText(startUrl, { userAgent: AEO_USER_AGENT });
+  return {
+    ok: result.ok,
+    status: result.status,
+    text: result.text,
+    ...(result.error ? { error: result.error } : {}),
+  };
 }
 
 function stripTags(value: string): string {

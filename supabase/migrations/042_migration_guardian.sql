@@ -213,7 +213,13 @@ insert into public.applied_migrations (version, name) values
   ('074', '074_crawler_agent'),
   ('075', '075_core_agent_roles'),
   ('076', '076_prompt_architect'),
-  ('077', '077_account_telegram_chat_id')
+  ('077', '077_account_telegram_chat_id'),
+  ('078', '078_ax_designer'),
+  ('079', '079_marketplace_catalog'),
+  ('080', '080_marketplace_entitlements'),
+  ('081', '081_agent_run_attribution'),
+  ('082', '082_marketplace_billing'),
+  ('083', '083_marketplace_seed_ax')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

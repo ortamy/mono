@@ -9,6 +9,12 @@ import { syncRepoDocsToPromptbook } from '@/lib/promptbooks/repo-sync';
 import { isLifecycleAgentSlug } from './action-types';
 import { buildCroPrompt, CRO_MAX_TOKENS, REVENUE_GUARDIAN_SLUG } from './cro';
 import {
+  AX_DESIGNER_DEADLINE_MS,
+  AX_DESIGNER_SLUG,
+  AX_DESIGNER_TIMEOUT_MS,
+  ensureAxDesignerSections,
+} from './prompts/ax-designer';
+import {
   buildPhase2Backlog,
   ensureLeadDeveloperSections,
   LEAD_DEVELOPER_DEADLINE_MS,
@@ -55,6 +61,8 @@ import {
 import { createAgentLesson, listAgentLessons } from './store';
 import { fetchInvoiceCollectorData, fetchOnboardingData } from './tools/account-fetcher';
 import { fetchAeoAudit } from './tools/aeo-fetcher';
+import { formatAxRepoFacts, readAxRepoFacts } from './tools/ax-repo-fetcher';
+import { fetchAxSiteFacts, formatAxSiteFacts } from './tools/ax-site-fetcher';
 import { fetchBlogSchedule } from './tools/blog-fetcher';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
 import { fetchEmailHunterData } from './tools/email-fetcher';
@@ -75,6 +83,7 @@ import {
 } from './tenant';
 import {
   isClientAgent,
+  isAxDesignerBrief,
   isLeadDeveloperBrief,
   isPromptArchitectBrief,
   isRevenueScoutBrief,
@@ -82,6 +91,7 @@ import {
   type Agent,
   type AgentBrief,
   type AgentLesson,
+  type AxDesignerBrief,
   type LeadDeveloperBrief,
   type RevenueScoutBrief,
   type Task,
@@ -1096,6 +1106,25 @@ async function buildBasePromptWithLiveData(
   }
 
   /**
+   * AX-дизайнер: снимок внешнего сайта или карта внутренней системы. Источник
+   * выбирает `mode` из брифа, а не slug: «до дизайна» и «приёмка» смотрят сайт,
+   * «оркестрация» — репозиторий. Оба снимка детерминированные и не бросают:
+   * недоступный сайт даёт блок «данных нет», а не 502.
+   *
+   * Без валидного брифа данных нет намеренно: роль обязана сказать «нужен
+   * target и mode», а не изобрести систему.
+   */
+  if (agent.slug === AX_DESIGNER_SLUG) {
+    const axBrief = isAxDesignerBrief(brief ?? null) ? (brief as AxDesignerBrief) : null;
+    const data = axBrief
+      ? axBrief.mode === 'orchestration'
+        ? formatAxRepoFacts(readAxRepoFacts())
+        : formatAxSiteFacts(await fetchAxSiteFacts(axBrief.target))
+      : null;
+    return withLessons(agent, buildExecutivePrompt(agent, task, tenant, brief, data));
+  }
+
+  /**
    * Роли Phase 2 с детерминированными данными. Фетчеры не бросают: пустой пул,
    * недоступная книга клиентов или сайт без ответа превращаются в текстовый
    * блок «данных нет», и роль обязана сказать об этом, а не выдумать цифры.
@@ -1562,6 +1591,7 @@ export async function runAgentReport(
   // полноты.
   const isLeadDeveloper = agent.slug === LEAD_DEVELOPER_SLUG;
   const isPromptArchitect = agent.slug === PROMPT_ARCHITECT_SLUG;
+  const isAxDesigner = agent.slug === AX_DESIGNER_SLUG;
   const rolePrompt = rolePromptFor(agent.slug);
   const maxTokens = isLeadDeveloper
     ? LEAD_DEVELOPER_MAX_TOKENS
@@ -1605,7 +1635,12 @@ export async function runAgentReport(
             timeoutMs: PROMPT_ARCHITECT_TIMEOUT_MS,
             deadlineAt: Date.now() + PROMPT_ARCHITECT_DEADLINE_MS,
           }
-        : {}),
+        : isAxDesigner
+          ? {
+              timeoutMs: AX_DESIGNER_TIMEOUT_MS,
+              deadlineAt: Date.now() + AX_DESIGNER_DEADLINE_MS,
+            }
+          : {}),
   });
 
   // Детерминированная страховка: отчёт без предупреждения не должен уехать
@@ -1616,9 +1651,11 @@ export async function runAgentReport(
     ? ensureLeadDeveloperSections(result.text)
     : isPromptArchitect
       ? ensurePromptArchitectSections(result.text)
-      : agent.slug === REVENUE_SCOUT_SLUG
-        ? ensureRevenueScoutWarning(result.text)
-        : result.text;
+      : isAxDesigner
+        ? ensureAxDesignerSections(result.text)
+        : agent.slug === REVENUE_SCOUT_SLUG
+          ? ensureRevenueScoutWarning(result.text)
+          : result.text;
   const knowledge = knowledgeTelemetry(request.knowledge);
   return {
     text,
