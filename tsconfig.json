@@ -39,6 +39,9 @@
   "exclude": [
     "node_modules",
     "wbgen",
-    "app/api/_skip_static_export"
+    "app/api/_skip_static_export",
+    "ci-check",
+    ".verify-head",
+    "mono-*"
   ]
 }
