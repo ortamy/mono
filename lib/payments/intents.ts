@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
-import type { PaymentSku } from './sku';
+import { isMarketplaceTier, type MarketplaceTier } from '@/lib/marketplace/types';
+import { AGENT_SKU, type PaymentSku } from './sku';
 
 /**
  * Открытые счета на оплату криптой — «намерения», а не платежи.
@@ -43,6 +44,10 @@ export interface PaymentIntent {
   token: string;
   accountId: string;
   planId: PaymentSku;
+  /** Товар маркетплейса; null у тарифов/аддонов. */
+  productId: string | null;
+  /** Тариф маркетплейса; null у тарифов/аддонов. */
+  tier: MarketplaceTier | null;
   /** Тикер BlockBee (`trc20_usdt`). */
   coin: string;
   /** Адрес, выданный провайдером на этот счёт. */
@@ -59,6 +64,8 @@ export interface CreateIntentInput {
   token: string;
   accountId: string;
   planId: PaymentSku;
+  productId?: string | null;
+  tier?: MarketplaceTier | null;
   coin: string;
   addressIn: string;
   amountUsd: number;
@@ -104,6 +111,8 @@ interface IntentRow {
   token: string;
   account_id: string;
   plan: string;
+  product_id?: string | null;
+  tier?: string | null;
   coin: string;
   address_in: string;
   amount_usd: number | string;
@@ -119,6 +128,8 @@ function intentFromRow(row: IntentRow): PaymentIntent {
     token: row.token,
     accountId: row.account_id,
     planId: (row.plan as PaymentSku) ?? 'start',
+    productId: typeof row.product_id === 'string' && row.product_id ? row.product_id : null,
+    tier: isMarketplaceTier(row.tier) ? row.tier : null,
     coin: row.coin,
     addressIn: row.address_in,
     amountUsd: Number(row.amount_usd) || 0,
@@ -129,8 +140,8 @@ function intentFromRow(row: IntentRow): PaymentIntent {
   };
 }
 
-function intentToRow(intent: PaymentIntent) {
-  return {
+function intentToRow(intent: PaymentIntent): Record<string, unknown> {
+  const row: Record<string, unknown> = {
     id: intent.id,
     token: intent.token,
     account_id: intent.accountId,
@@ -143,6 +154,13 @@ function intentToRow(intent: PaymentIntent) {
     expires_at: intent.expiresAt,
     settled_at: intent.settledAt ?? null,
   };
+
+  // Поля 082 добавляем только когда они реально нужны: база без миграции не
+  // должна отвергать обычный счёт тарифа/аддона.
+  if (intent.productId) row.product_id = intent.productId;
+  if (intent.tier) row.tier = intent.tier;
+
+  return row;
 }
 
 /** Регистрирует выданный адрес. Ошибка записи не должна отменять показ адреса клиенту. */
@@ -153,6 +171,8 @@ export async function createPaymentIntent(input: CreateIntentInput): Promise<Pay
     token: input.token,
     accountId: input.accountId,
     planId: input.planId,
+    productId: input.productId ?? null,
+    tier: input.tier ?? null,
     coin: input.coin,
     addressIn: input.addressIn,
     amountUsd: input.amountUsd,
@@ -243,7 +263,16 @@ export async function findReusableIntent(
   accountId: string,
   planId: PaymentSku,
   maxAgeMs: number,
+  options: { productId?: string | null; tier?: MarketplaceTier | null } = {},
 ): Promise<PaymentIntent | null> {
+  /*
+   * Агентские счета не переиспользуем. Иначе `plan = 'agent'` превратил бы
+   * выбор «продукт A → продукт B» в один и тот же адрес: клиент оплатил бы A,
+   * а система выдала B. До появления product_id/tier в интенте это самая
+   * дешёвая и безопасная политика: новый клик — новый адрес.
+   */
+  if (planId === AGENT_SKU) return null;
+
   const threshold = new Date(Date.now() - maxAgeMs).toISOString();
   // Отдавать счёт, которому осталось две минуты, — значит показать клиенту
   // таймер «1 минута» и подтолкнуть его платить в спешке. Требуем запас.
@@ -253,14 +282,20 @@ export async function findReusableIntent(
     const client = serviceClient();
     if (!client) return null;
 
-    const { data, error } = await client
+    let query = client
       .from('payment_intents')
       .select('*')
       .eq('account_id', accountId)
       .eq('plan', planId)
       .eq('status', 'open')
       .gt('created_at', threshold)
-      .gt('expires_at', minValidUntil)
+      .gt('expires_at', minValidUntil);
+
+    // Явный продукт/тариф — на будущее для не-агентских SKU с товарной привязкой.
+    if (options.productId) query = query.eq('product_id', options.productId);
+    if (options.tier) query = query.eq('tier', options.tier);
+
+    const { data, error } = await query
       .order('created_at', { ascending: false })
       .limit(1);
 
@@ -277,6 +312,8 @@ export async function findReusableIntent(
         item.accountId === accountId &&
         item.planId === planId &&
         item.status === 'open' &&
+        (!options.productId || item.productId === options.productId) &&
+        (!options.tier || item.tier === options.tier) &&
         Date.parse(item.createdAt) > since &&
         Date.parse(item.expiresAt) > validUntil,
     )

@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { isAdminRequest } from '@/lib/admin/auth';
 import { listPayments } from '@/lib/admin/payments';
 import { listAccountsForAdmin } from '@/lib/accounts/server';
+import { listCatalog } from '@/lib/marketplace/catalog';
 import type { AdminPaymentRow, AdminPaymentSummary, PaymentMethod } from '@/lib/admin/types';
+import { paymentKindOf } from '@/lib/admin/types';
 
 /**
  * POST /api/admin/payments — книга выручки для админки.
@@ -48,12 +50,14 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const [result, accounts] = await Promise.all([
+    const [result, accounts, catalog] = await Promise.all([
       listPayments(parsed.data),
       listAccountsForAdmin(),
+      listCatalog({ includeDraft: true, includeInactive: true }).catch(() => []),
     ]);
 
     const byId = new Map(accounts.map((account) => [account.id, account]));
+    const productTitles = new Map(catalog.map((product) => [product.id, product.copy.ru.name]));
 
     const payments: AdminPaymentRow[] = result.payments.map((payment) => {
       const account = byId.get(payment.accountId);
@@ -63,6 +67,9 @@ export async function POST(request: NextRequest) {
         accountEmail: account?.email ?? '',
         accountName: account?.clinicName ?? '',
         plan: payment.plan,
+        kind: paymentKindOf(payment.plan),
+        productTitle: payment.productId ? (productTitles.get(payment.productId) ?? null) : null,
+        tier: payment.tier ?? null,
         amount: payment.amount,
         currency: payment.currency,
         paidAt: payment.paidAt,

@@ -1,4 +1,5 @@
 import type { AccountPlan, IntelligenceLevel, OnboardingState } from '@/lib/accounts/types';
+import type { MarketplaceTier } from '@/lib/marketplace/types';
 import type { AddonLevel } from '@/lib/payments/addons';
 
 /**
@@ -132,7 +133,16 @@ export type AdminStorageMode = 'supabase' | 'file';
  * аддон интеллекта. Уровни (`mindful` / `super-smart`) — такие же SKU, как
  * `start` / `growth`, но живут в `intelligence_*`, а не в `accounts.plan`.
  */
-export type PaidPlan = Exclude<AccountPlan, 'free'> | AddonLevel;
+export type PaidPlan = Exclude<AccountPlan, 'free'> | AddonLevel | 'agent';
+
+/** Вид платежа для админских DTO: подписка, аддон или покупка агента. */
+export type PaymentKind = 'plan' | 'addon' | 'agent';
+
+export function paymentKindOf(plan: string): PaymentKind {
+  if (plan === 'agent') return 'agent';
+  if (plan === 'mindful' || plan === 'super-smart') return 'addon';
+  return 'plan';
+}
 
 /**
  * Способ оплаты. `crypto` — платежи через BlockBee: они приходят сами, но в
@@ -188,6 +198,12 @@ export interface AdminPaymentRow {
   accountEmail: string;
   accountName: string;
   plan: PaidPlan;
+  /** plan | addon | agent — клиенту не нужно парсить строку плана. */
+  kind: PaymentKind;
+  /** Название товара маркетплейса; null для тарифов и аддонов. */
+  productTitle: string | null;
+  /** Тариф маркетплейса; null для тарифов и аддонов. */
+  tier: MarketplaceTier | null;
   amount: number;
   currency: string;
   /** Дата оплаты, YYYY-MM-DD (так хранится в БД). */
@@ -217,6 +233,9 @@ export interface AdminIntentRow {
   accountEmail: string;
   accountName: string;
   plan: PaidPlan;
+  kind: PaymentKind;
+  productTitle: string | null;
+  tier: MarketplaceTier | null;
   coin: string;
   addressIn: string;
   amountUsd: number;

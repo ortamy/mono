@@ -9,11 +9,14 @@ import {
   type BlockbeeNotification,
   type BlockbeeTicker,
 } from '@/lib/payments/blockbee';
-import { paymentNote, activatePlan, notifyPaymentProblem } from '@/lib/payments/activate';
-import { activateIntelligenceAddon } from '@/lib/payments/intelligence-activate';
+import { paymentNote, notifyPaymentProblem } from '@/lib/payments/activate';
+import {
+  expectedUsdForSku,
+  fulfillPaidSku,
+  resolveSkuForClaims,
+} from '@/lib/payments/fulfill';
 import { closeIntent, findIntentByToken } from '@/lib/payments/intents';
 import { isAmountSufficient } from '@/lib/payments/plans';
-import { resolvePaymentSku } from '@/lib/payments/sku';
 import { pageUrl } from '@/lib/site';
 
 /**
@@ -145,15 +148,6 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     return ack();
   }
 
-  const sku = resolvePaymentSku(claims.planId);
-  if (!sku) {
-    await notifyPaymentProblem('Тариф или аддон в токене счёта не настроен', {
-      plan: claims.planId,
-      uuid: notification.uuid,
-    });
-    return ack();
-  }
-
   /*
    * Адрес оплаты из вебхука сверяем с выданным на этот счёт. Совпадение не
    * доказывает подлинность (его доказывает подпись), но ловит класс ошибок
@@ -165,6 +159,17 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     await notifyPaymentProblem('Адрес в вебхуке не совпал с выданным', {
       expected: intent.addressIn,
       actual: notification.addressIn,
+      uuid: notification.uuid,
+    });
+    return ack();
+  }
+
+  const sku = await resolveSkuForClaims(claims, intent);
+  if (!sku) {
+    await notifyPaymentProblem('Тариф, аддон или агент в токене счёта не настроен', {
+      plan: claims.planId,
+      productId: claims.productId ?? '—',
+      tier: claims.tier ?? '—',
       uuid: notification.uuid,
     });
     return ack();
@@ -203,8 +208,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
    * сумму из сохранённого интента: клиент платил по той цифре, которую видел.
    * У тарифа цена каталога стабильна, там fallback на каталог безопасен.
    */
-  const expectedUsd =
-    sku.kind === 'addon' && intent && intent.amountUsd > 0 ? intent.amountUsd : sku.amount;
+  const expectedUsd = expectedUsdForSku(sku, intent, claims.amountUsd);
 
   if (!isAmountSufficient(received, expectedUsd)) {
     // Недоплата: денег пришло меньше прайса. Уровень не включаем — решает админ.
@@ -222,35 +226,23 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const result =
-      sku.kind === 'addon'
-        ? await activateIntelligenceAddon({
-            accountId: claims.accountId,
-            product: sku.product,
-            provider: 'blockbee',
-            providerPaymentId: notification.uuid,
-            amountUsd: expectedUsd,
-            paidAt: new Date().toISOString(),
-            note,
-            source: 'webhook',
-          })
-        : await activatePlan({
-            accountId: claims.accountId,
-            planId: sku.id,
-            provider: 'blockbee',
-            providerPaymentId: notification.uuid,
-            // В выручку идёт цена тарифа: переплата — не повод записать в MRR
-            // другую сумму. Фактически полученное уходит в details audit log.
-            amountUsd: sku.amount,
-            paidAt: new Date().toISOString(),
-            note,
-            source: 'webhook',
-            // Фактически пересланная сумма (после 1% BlockBee) — в книгу она не
-            // идёт, но по ней потом сверяют платёж с транзакцией в блокчейне.
-            forwardedUsd: Number.isFinite(notification.valueForwardedCoin)
-              ? notification.valueForwardedCoin
-              : undefined,
-          });
+    const result = await fulfillPaidSku({
+      sku,
+      accountId: claims.accountId,
+      orderId: claims.orderId,
+      note,
+      provider: 'blockbee',
+      providerPaymentId: notification.uuid,
+      amountUsd: expectedUsd,
+      paidAt: new Date().toISOString(),
+      source: 'webhook',
+      paymentIntentId: intent?.id ?? null,
+      // Фактически пересланная сумма (после 1% BlockBee) — в книгу она не идёт,
+      // но по ней потом сверяют платёж с транзакцией в блокчейне.
+      forwardedUsd: Number.isFinite(notification.valueForwardedCoin)
+        ? notification.valueForwardedCoin
+        : undefined,
+    });
 
     if (result.status === 'duplicate') {
       console.info('[api/payments/blockbee/callback] duplicate webhook:', note);

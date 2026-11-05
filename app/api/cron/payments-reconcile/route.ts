@@ -1,8 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { activatePlan, notifyPaymentProblem, paymentNote } from '@/lib/payments/activate';
-import { activateIntelligenceAddon } from '@/lib/payments/intelligence-activate';
+import { notifyPaymentProblem, paymentNote } from '@/lib/payments/activate';
 import {
   blockbeeInfoSettled,
   fetchBlockbeePaymentInfo,
@@ -10,9 +9,13 @@ import {
   parsePaymentToken,
   type BlockbeeTicker,
 } from '@/lib/payments/blockbee';
+import {
+  expectedUsdForSku,
+  fulfillPaidSku,
+  resolveSkuForClaims,
+} from '@/lib/payments/fulfill';
 import { closeIntent, listOpenIntents } from '@/lib/payments/intents';
 import { isAmountSufficient } from '@/lib/payments/plans';
-import { resolvePaymentSku } from '@/lib/payments/sku';
 
 /**
  * POST/GET /api/cron/payments-reconcile — сверка «висящих» счетов.
@@ -123,15 +126,14 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       continue;
     }
 
-    const sku = resolvePaymentSku(claims.planId);
+    const sku = await resolveSkuForClaims(claims, intent);
     if (!sku) {
       summary.skipped += 1;
       continue;
     }
 
-    // Аддон мог подорожать после выставления счёта: сверяемся с суммой интента.
-    const expectedUsd =
-      sku.kind === 'addon' && intent.amountUsd > 0 ? intent.amountUsd : sku.amount;
+    // Аддон/агент мог подорожать после выставления счёта: сверяемся с суммой интента.
+    const expectedUsd = expectedUsdForSku(sku, intent, claims.amountUsd);
     const received = Number.isFinite(settled.valueCoin) ? settled.valueCoin : Number.NaN;
     if (!isAmountSufficient(received, expectedUsd)) {
       await closeIntent(intent.id, 'underpaid').catch(() => undefined);
@@ -146,28 +148,18 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     }
 
     try {
-      const result =
-        sku.kind === 'addon'
-          ? await activateIntelligenceAddon({
-              accountId: claims.accountId,
-              product: sku.product,
-              provider: 'blockbee',
-              providerPaymentId: intent.addressIn,
-              amountUsd: expectedUsd,
-              paidAt: new Date().toISOString(),
-              note: paymentNote('blockbee', intent.addressIn),
-              source: 'reconcile',
-            })
-          : await activatePlan({
-              accountId: claims.accountId,
-              planId: sku.id,
-              provider: 'blockbee',
-              providerPaymentId: intent.addressIn,
-              amountUsd: sku.amount,
-              paidAt: new Date().toISOString(),
-              note: paymentNote('blockbee', intent.addressIn),
-              source: 'reconcile',
-            });
+      const result = await fulfillPaidSku({
+        sku,
+        accountId: claims.accountId,
+        orderId: claims.orderId,
+        note: paymentNote('blockbee', intent.addressIn),
+        provider: 'blockbee',
+        providerPaymentId: intent.addressIn,
+        amountUsd: expectedUsd,
+        paidAt: new Date().toISOString(),
+        source: 'reconcile',
+        paymentIntentId: intent.id,
+      });
 
       await closeIntent(intent.id, 'paid').catch(() => undefined);
       if (result.status === 'duplicate') summary.duplicates += 1;

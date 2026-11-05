@@ -2,8 +2,10 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { isAdminRequest } from '@/lib/admin/auth';
 import { listAccountsForAdmin } from '@/lib/accounts/server';
+import { listCatalog } from '@/lib/marketplace/catalog';
 import { intentNeedsAttention, listIntentsForAdmin } from '@/lib/payments/intents';
 import type { AdminIntentRow, AdminIntentSummary, PaidPlan } from '@/lib/admin/types';
+import { paymentKindOf } from '@/lib/admin/types';
 
 /**
  * POST /api/admin/payment-intents — счета на криптооплату (BlockBee).
@@ -26,8 +28,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const [intents, accounts] = await Promise.all([listIntentsForAdmin(), listAccountsForAdmin()]);
+    const [intents, accounts, catalog] = await Promise.all([
+      listIntentsForAdmin(),
+      listAccountsForAdmin(),
+      listCatalog({ includeDraft: true, includeInactive: true }).catch(() => []),
+    ]);
     const byId = new Map(accounts.map((account) => [account.id, account]));
+    const productTitles = new Map(catalog.map((product) => [product.id, product.copy.ru.name]));
     const now = Date.now();
 
     const rows: AdminIntentRow[] = intents.map((intent) => {
@@ -39,6 +46,9 @@ export async function POST(request: NextRequest) {
         accountEmail: account?.email ?? '',
         accountName: account?.clinicName ?? '',
         plan: intent.planId as PaidPlan,
+        kind: paymentKindOf(intent.planId),
+        productTitle: intent.productId ? (productTitles.get(intent.productId) ?? null) : null,
+        tier: intent.tier ?? null,
         coin: intent.coin,
         addressIn: intent.addressIn,
         amountUsd: intent.amountUsd,

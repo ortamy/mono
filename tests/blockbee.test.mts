@@ -456,13 +456,19 @@ check('callback поддерживает GET и POST', callbackRoute.includes('e
 check('callback сверяет сумму', callbackRoute.includes('isAmountSufficient'));
 check('callback не активирует при недоплате', callbackRoute.includes('underpaid'));
 check('callback перепроверяет статус у провайдера', callbackRoute.includes('fetchBlockbeePaymentInfo'));
-check('callback пишет через activatePlan', callbackRoute.includes('activatePlan'));
+check(
+  'callback пишет через единый fulfillPaidSku',
+  callbackRoute.includes('fulfillPaidSku') && callbackRoute.includes('resolveSkuForClaims'),
+);
 
 const cronRoute = readMaybe('../app/api/cron/payments-reconcile/route.ts');
 check('cron-сверка существует', cronRoute.length > 0);
 check('cron-сверка защищена секретом', cronRoute.includes('CRON_SECRET') && cronRoute.includes('timingSafeEqual'));
 check('cron-сверка читает открытые счета', cronRoute.includes('listOpenIntents'));
-check('cron-сверка активирует тариф', cronRoute.includes('activatePlan'));
+check(
+  'cron-сверка активирует через тот же fulfillPaidSku',
+  cronRoute.includes('fulfillPaidSku') && cronRoute.includes('resolveSkuForClaims'),
+);
 
 const migration = readMaybe('../supabase/migrations/017_payment_intents.sql');
 check('миграция создаёт payment_intents', migration.includes('create table if not exists public.payment_intents'));

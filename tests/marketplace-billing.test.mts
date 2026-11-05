@@ -1,0 +1,297 @@
+// Agent Marketplace: оплата, переиспользование счетов, выдача доступа и каталог.
+//
+// Тест работает без Supabase: файловые сторы в temp-каталоге. Это проверяет
+// именно логику, а не PostgREST:
+//   • агентский SKU нельзя переиспользовать как «тот же plan»;
+//   • токен агентского счёта обязан нести productId + tier;
+//   • повторный grant не продлевает срок второй раз;
+//   • продление/апгрейд/отзыв установки ведут себя предсказуемо;
+//   • каталог не отдаёт draft/inactive публично.
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dir = mkdtempSync(join(tmpdir(), 'mono-marketplace-'));
+process.env.MONO_MARKETPLACE_ORDERS_STORE = join(dir, 'orders.json');
+process.env.MONO_MARKETPLACE_INSTALLS_STORE = join(dir, 'installs.json');
+process.env.MONO_PAYMENT_INTENTS_STORE = join(dir, 'intents.json');
+process.env.MONO_PAYMENTS_STORE = join(dir, 'payments.json');
+delete process.env.SUPABASE_URL;
+delete process.env.SUPABASE_SERVICE_KEY;
+
+const { createPaymentToken, parsePaymentToken } = await import('../lib/payments/blockbee.ts');
+const { createPaymentIntent, findReusableIntent } = await import('../lib/payments/intents.ts');
+const { parsePaymentSku, paymentSkuLabel } = await import('../lib/payments/sku.ts');
+const { listCatalog } = await import('../lib/marketplace/catalog.ts');
+const { createMarketplaceOrder, findOrderById } = await import('../lib/marketplace/orders.ts');
+const { grantMarketplaceOrder, activateAgentPayment, revokeMarketplaceInstall } = await import(
+  '../lib/marketplace/activate.ts'
+);
+const { getInstall } = await import('../lib/marketplace/entitlements.ts');
+const { resolveAgentPaymentSku } = await import('../lib/marketplace/payments.ts');
+const { normalizeLimits } = await import('../lib/marketplace/capabilities.ts');
+const { paymentKindOf } = await import('../lib/admin/types.ts');
+
+let pass = 0;
+let fail = 0;
+const check = (name: string, ok: boolean, extra = '') => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+  ok ? pass++ : fail++;
+};
+
+const SECRET = 'test-marketplace-secret';
+const NOW = 1_700_000_000_000;
+
+try {
+  /* ------------------------------- SKU/токен -------------------------------- */
+
+  check('parsePaymentSku accepts agent sentinel', parsePaymentSku('agent') === 'agent');
+  check('paymentSkuLabel names agent', paymentSkuLabel('agent') === 'Agent');
+  check('paymentKindOf classifies agent', paymentKindOf('agent') === 'agent');
+  check('paymentKindOf classifies addon', paymentKindOf('mindful') === 'addon');
+  check('paymentKindOf classifies plan', paymentKindOf('growth') === 'plan');
+
+  const catalogAll = await listCatalog({ includeDraft: true, includeInactive: true });
+  const product = catalogAll.find((item) => item.slug === 'ax-designer') ?? null;
+  check('seed catalog has AX product', product !== null);
+  check('seed catalog has three tiers', product?.tiers.length === 3, String(product?.tiers.length));
+  check(
+    'standard tier has 5 runs/month',
+    product?.tiers.find((tier) => tier.tier === 'standard')?.limits.runsPerMonth === 5,
+  );
+  check(
+    'mindful tier is explicitly unlimited',
+    product?.tiers.find((tier) => tier.tier === 'mindful')?.limits.runsPerMonth === null,
+  );
+  check('public catalog hides draft/inactive', (await listCatalog()).length === 0);
+  check('normalizeLimits keeps explicit null', normalizeLimits({ runsPerMonth: null }).runsPerMonth === null);
+  check('normalizeLimits fails closed on missing', normalizeLimits({}).runsPerMonth === 0);
+
+  const productId = product?.id ?? '';
+  const agentToken = createPaymentToken(
+    {
+      accountId: 'acc-1',
+      planId: 'agent',
+      productId,
+      tier: 'super-smart',
+      orderId: 'order-1',
+      amountUsd: 99,
+      issuedAt: NOW,
+    },
+    SECRET,
+  );
+  const agentClaims = parsePaymentToken(agentToken, SECRET, NOW + 1_000);
+  check(
+    'agent token roundtrip keeps product/tier/order/amount',
+    agentClaims?.productId === productId &&
+      agentClaims?.tier === 'super-smart' &&
+      agentClaims?.orderId === 'order-1' &&
+      agentClaims?.amountUsd === 99,
+  );
+
+  const legacyToken = createPaymentToken({ accountId: 'acc-1', planId: 'start', issuedAt: NOW }, SECRET);
+  const legacyClaims = parsePaymentToken(legacyToken, SECRET, NOW + 1_000);
+  check(
+    'legacy token still parses without product fields',
+    legacyClaims?.planId === 'start' &&
+      legacyClaims?.productId === null &&
+      legacyClaims?.tier === null,
+  );
+
+  const brokenAgentToken = createPaymentToken(
+    { accountId: 'acc-1', planId: 'agent', issuedAt: NOW },
+    SECRET,
+  );
+  check(
+    'agent token without product/tier is rejected',
+    parsePaymentToken(brokenAgentToken, SECRET, NOW + 1_000) === null,
+  );
+
+  /* --------------------------- переиспользование ---------------------------- */
+
+  await createPaymentIntent({
+    token: 'agent-open',
+    accountId: 'acc-1',
+    planId: 'agent',
+    productId,
+    tier: 'standard',
+    coin: 'trc20_usdt',
+    addressIn: 'T_AGENT_A',
+    amountUsd: 10,
+  });
+  check(
+    'agent intents are never reused',
+    (await findReusableIntent('acc-1', 'agent', 25 * 60 * 1000)) === null,
+  );
+
+  await createPaymentIntent({
+    token: 'plan-open',
+    accountId: 'acc-1',
+    planId: 'start',
+    coin: 'trc20_usdt',
+    addressIn: 'T_PLAN',
+    amountUsd: 49,
+  });
+  const reusablePlan = await findReusableIntent('acc-1', 'start', 25 * 60 * 1000);
+  check('plan intent is still reused', reusablePlan?.addressIn === 'T_PLAN');
+
+  /* ------------------------------- выдача ---------------------------------- */
+
+  const first = await createMarketplaceOrder({
+    accountId: 'acc-1',
+    productId,
+    tier: 'standard',
+    status: 'requested',
+    provider: 'manual',
+    amountUsd: 0,
+    termDays: 30,
+    note: 'req-1',
+  });
+  const firstGrant = await grantMarketplaceOrder({
+    orderId: first.order.id,
+    actor: 'admin:test',
+    recordPayment: false,
+  });
+  const firstExpiry = firstGrant.install.expiresAt;
+  check('first grant creates active install', firstGrant.install.status === 'active');
+  check('first grant sets expiry', typeof firstExpiry === 'string' && firstExpiry.length > 0);
+
+  const duplicateGrant = await grantMarketplaceOrder({
+    orderId: first.order.id,
+    actor: 'admin:test',
+    recordPayment: false,
+  });
+  check('repeat grant is duplicate', duplicateGrant.status === 'duplicate');
+  check(
+    'repeat grant does not extend expiry',
+    duplicateGrant.install.expiresAt === firstExpiry,
+    `${duplicateGrant.install.expiresAt} vs ${firstExpiry}`,
+  );
+
+  const renewalOrder = await createMarketplaceOrder({
+    accountId: 'acc-1',
+    productId,
+    tier: 'standard',
+    status: 'requested',
+    provider: 'manual',
+    amountUsd: 0,
+    termDays: 30,
+    note: 'req-2',
+  });
+  const renewal = await grantMarketplaceOrder({
+    orderId: renewalOrder.order.id,
+    actor: 'admin:test',
+    recordPayment: false,
+  });
+  check(
+    'renewal extends from current expiry',
+    renewal.install.expiresAt !== null &&
+      firstExpiry !== null &&
+      Date.parse(renewal.install.expiresAt) > Date.parse(firstExpiry),
+  );
+
+  const upgradeOrder = await createMarketplaceOrder({
+    accountId: 'acc-1',
+    productId,
+    tier: 'super-smart',
+    status: 'requested',
+    provider: 'manual',
+    amountUsd: 0,
+    termDays: 30,
+    note: 'req-3',
+  });
+  const upgraded = await grantMarketplaceOrder({
+    orderId: upgradeOrder.order.id,
+    actor: 'admin:test',
+    recordPayment: false,
+  });
+  check('upgrade changes tier', upgraded.install.tier === 'super-smart');
+  check('upgrade keeps one install row', (await getInstall('acc-1', productId))?.tier === 'super-smart');
+
+  const lowerOrder = await createMarketplaceOrder({
+    accountId: 'acc-1',
+    productId,
+    tier: 'mindful',
+    status: 'requested',
+    provider: 'manual',
+    amountUsd: 0,
+    termDays: 30,
+    note: 'req-4',
+  });
+  const lowerGrant = await grantMarketplaceOrder({
+    orderId: lowerOrder.order.id,
+    actor: 'admin:test',
+    recordPayment: false,
+  });
+  check('lower payment does not downgrade access', lowerGrant.install.tier === 'super-smart');
+
+  /* --------------------------- оплата вебхуком ------------------------------ */
+
+  const paid = await activateAgentPayment({
+    accountId: 'acc-2',
+    productId,
+    tier: 'mindful',
+    amountUsd: 25,
+    note: 'blockbee:T_TEST',
+    provider: 'blockbee',
+    providerPaymentId: 'uuid-1',
+    paidAt: new Date().toISOString(),
+    source: 'webhook',
+    termDays: 30,
+  });
+  check('webhook activation grants mindful', paid.install.tier === 'mindful');
+  const paidExpiry = paid.install.expiresAt;
+
+  const paidAgain = await activateAgentPayment({
+    accountId: 'acc-2',
+    productId,
+    tier: 'mindful',
+    amountUsd: 25,
+    note: 'blockbee:T_TEST',
+    provider: 'blockbee',
+    providerPaymentId: 'uuid-1',
+    paidAt: new Date().toISOString(),
+    source: 'webhook',
+    termDays: 30,
+  });
+  check('repeat webhook is duplicate', paidAgain.status === 'duplicate');
+  check(
+    'repeat webhook does not extend expiry',
+    paidAgain.install.expiresAt === paidExpiry,
+    `${paidAgain.install.expiresAt} vs ${paidExpiry}`,
+  );
+
+  const storedOrder = await findOrderById(paid.order.id);
+  check('webhook order is granted', storedOrder?.status === 'granted');
+  check('webhook order records payment id', typeof storedOrder?.paymentId === 'string' && storedOrder.paymentId.length > 0);
+
+  /* ---------------------------- отзыв доступа ------------------------------- */
+
+  const revoked = await revokeMarketplaceInstall({
+    accountId: 'acc-1',
+    productId,
+    actor: 'admin:test',
+    reason: 'test',
+  });
+  check('revoke sets status revoked', revoked?.status === 'revoked');
+  check('revoked install is no longer active', (await getInstall('acc-1', productId))?.status === 'revoked');
+
+  /* ------------------------------ каталог ---------------------------------- */
+
+  check(
+    'unavailable agent cannot be bought via checkout',
+    (await resolveAgentPaymentSku(productId, 'standard')) === null,
+  );
+  check(
+    'paid invoice resolves even when product unavailable',
+    (await resolveAgentPaymentSku(productId, 'standard', { allowUnavailable: true }))?.termDays === 30,
+  );
+} catch (error) {
+  console.error(error);
+  fail += 1;
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail > 0) process.exit(1);

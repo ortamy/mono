@@ -1,6 +1,8 @@
 import { createHmac, createVerify, timingSafeEqual } from 'node:crypto';
 
-import { parsePaymentSku, type PaymentSku } from './sku';
+import { isMarketplaceTier, type MarketplaceTier } from '@/lib/marketplace/types';
+
+import { AGENT_SKU, parsePaymentSku, type PaymentSku } from './sku';
 
 /**
  * Клиент BlockBee: некастодиальный приём USDT/USDC.
@@ -163,10 +165,18 @@ export const PAYMENT_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 interface PaymentTokenPayload {
   /** accountId */
   a: string;
-  /** planId: тариф или уровень аддона */
+  /** planId: тариф, уровень аддона или сентинел `agent` */
   p: PaymentSku;
   /** issuedAt, epoch ms */
   t: number;
+  /** productId для агентского счёта (p === 'agent'). */
+  s?: string;
+  /** tier для агентского счёта. */
+  g?: MarketplaceTier;
+  /** orderId маркетплейса: по нему вебхук находит заказ без строки SKU. */
+  o?: string;
+  /** Сумма счёта в USD: страховка, если строка интента не записалась. */
+  m?: number;
 }
 
 function tokenSignature(payload: string, secret: string): string {
@@ -174,7 +184,15 @@ function tokenSignature(payload: string, secret: string): string {
 }
 
 export function createPaymentToken(
-  input: { accountId: string; planId: PaymentSku; issuedAt?: number },
+  input: {
+    accountId: string;
+    planId: PaymentSku;
+    issuedAt?: number;
+    productId?: string | null;
+    tier?: MarketplaceTier | null;
+    orderId?: string | null;
+    amountUsd?: number | null;
+  },
   secret: string = paymentTokenSecret(),
 ): string {
   if (!secret) throw new BlockBeeError('Секрет для токена не задан', 0);
@@ -184,6 +202,12 @@ export function createPaymentToken(
     p: input.planId,
     t: input.issuedAt ?? Date.now(),
   };
+  if (input.productId) payload.s = input.productId;
+  if (input.tier) payload.g = input.tier;
+  if (input.orderId) payload.o = input.orderId;
+  if (typeof input.amountUsd === 'number' && Number.isFinite(input.amountUsd) && input.amountUsd > 0) {
+    payload.m = Math.round(input.amountUsd * 100) / 100;
+  }
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   return `${encoded}.${tokenSignature(encoded, secret)}`;
 }
@@ -192,6 +216,11 @@ export interface ParsedPaymentToken {
   accountId: string;
   planId: PaymentSku;
   issuedAt: number;
+  /** Только для planId === 'agent'. */
+  productId: string | null;
+  tier: MarketplaceTier | null;
+  orderId: string | null;
+  amountUsd: number | null;
 }
 
 /**
@@ -230,7 +259,7 @@ export function parsePaymentToken(
   }
 
   if (!payload || typeof payload !== 'object') return null;
-  const { a, p, t } = payload as Partial<PaymentTokenPayload>;
+  const { a, p, t, s, g, o, m } = payload as Partial<PaymentTokenPayload>;
 
   if (typeof a !== 'string' || !a || typeof p !== 'string' || typeof t !== 'number') return null;
   const planId = parsePaymentSku(p);
@@ -239,7 +268,36 @@ export function parsePaymentToken(
   if (t > now + 60_000) return null; // токен из будущего — подпись не та
   if (now - t > ttlMs) return null;
 
-  return { accountId: a, planId, issuedAt: t };
+  /*
+   * Агентский счёт обязан нести productId и tier: без них вебхук не знает, что
+   * активировать, и деньги пришли бы «в никуда». Старые токены (тариф/аддон)
+   * полей не имеют — это нормально, обратная совместимость сохраняется.
+   */
+  if (planId === AGENT_SKU) {
+    if (typeof s !== 'string' || !s) return null;
+    if (!isMarketplaceTier(g)) return null;
+    return {
+      accountId: a,
+      planId,
+      issuedAt: t,
+      productId: s,
+      tier: g,
+      orderId: typeof o === 'string' && o ? o : null,
+      amountUsd:
+        typeof m === 'number' && Number.isFinite(m) && m > 0 ? Math.round(m * 100) / 100 : null,
+    };
+  }
+
+  return {
+    accountId: a,
+    planId,
+    issuedAt: t,
+    productId: null,
+    tier: null,
+    orderId: null,
+    amountUsd:
+      typeof m === 'number' && Number.isFinite(m) && m > 0 ? Math.round(m * 100) / 100 : null,
+  };
 }
 
 /* -------------------------------------------------------------------------- */

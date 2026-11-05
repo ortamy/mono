@@ -135,6 +135,40 @@ try {
     notBackfilled.map((migration) => migration.file).join(','),
   );
 
+  // Маркетплейс: пять новых файлов должны существовать и быть в бэкфилле. Это
+  // отдельная проверка, чтобы регресс «миграцию забыли» падал с понятным именем,
+  // а не только общим списком notBackfilled.
+  const marketplaceMigrations = [
+    '079_marketplace_catalog',
+    '080_marketplace_entitlements',
+    '081_agent_run_attribution',
+    '082_marketplace_billing',
+    '083_marketplace_seed_ax',
+  ];
+  for (const name of marketplaceMigrations) {
+    check(
+      `marketplace migration exists: ${name}`,
+      repoMigrations.some((migration) => migration.file === `${name}.sql`),
+    );
+    check(`marketplace migration is backfilled: ${name}`, ledger.includes(`'${name}'`));
+  }
+
+  // Без подстроки: 082 обязан удалять CHECK по точному имени. Если в файле
+  // появится цикл `like '%plan%'`, это регресс — он сносит лишние ограничения.
+  const billing = readFileSync(
+    join(process.cwd(), 'supabase', 'migrations', '082_marketplace_billing.sql'),
+    'utf8',
+  );
+  check(
+    'billing migration does not drop constraints by substring',
+    !/pg_get_constraintdef\s*\([^)]*\)\s+like\s+'%plan%'/i.test(billing),
+  );
+  check(
+    'billing migration targets exact plan constraint names',
+    billing.includes('alter table public.payments drop constraint if exists payments_plan_check') &&
+      billing.includes('alter table public.payment_intents drop constraint if exists payment_intents_plan_check'),
+  );
+
   // --- Без Supabase ---------------------------------------------------------
   const status = await getMigrationStatus();
   check('status without supabase is not ok', status.ok === false);

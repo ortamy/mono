@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import { isMarketplaceTier, type MarketplaceTier } from '@/lib/marketplace/types';
 import type { PaidPlan, PaymentMethod } from './types';
 
 /**
@@ -19,6 +20,9 @@ const FILE_PATH = process.env.MONO_PAYMENTS_STORE || join(process.cwd(), 'data',
 export interface PaymentInput {
   accountId: string;
   plan: PaidPlan;
+  /** Товар/тариф маркетплейса; null у тарифов и аддонов. */
+  productId?: string | null;
+  tier?: MarketplaceTier | null;
   amount: number;
   currency?: string;
   paidAt: string;
@@ -68,23 +72,30 @@ export async function createPayment(input: PaymentInput): Promise<AdminPayment> 
     const client = serviceClient();
     if (!client) throw new Error('Supabase не настроен');
 
+    const row: Record<string, unknown> = {
+      account_id: input.accountId,
+      plan: input.plan,
+      amount: input.amount,
+      currency,
+      paid_at: input.paidAt,
+      method: input.method,
+      note: input.note?.slice(0, 1000) || null,
+      created_by: input.createdBy?.slice(0, 120) || null,
+      // Провенанс: без этих полей в книге выручки криптоплатёж не отличить от
+      // ручного перевода, а сверку с блокчейном приходится делать по памяти.
+      provider: input.provider?.slice(0, 40) || null,
+      provider_payment_id: input.providerPaymentId?.slice(0, 200) || null,
+      value_forwarded: Number.isFinite(input.valueForwarded) ? input.valueForwarded : null,
+    };
+
+    // Поля 082 отправляем только для агентского платежа: база без миграции не
+    // должна отвергать обычный платёж за тариф/аддон.
+    if (input.productId) row.product_id = input.productId;
+    if (input.tier) row.tier = input.tier;
+
     const { data, error } = await client
       .from('payments')
-      .insert({
-        account_id: input.accountId,
-        plan: input.plan,
-        amount: input.amount,
-        currency,
-        paid_at: input.paidAt,
-        method: input.method,
-        note: input.note?.slice(0, 1000) || null,
-        created_by: input.createdBy?.slice(0, 120) || null,
-        // Провенанс: без этих полей в книге выручки криптоплатёж не отличить от
-        // ручного перевода, а сверку с блокчейном приходится делать по памяти.
-        provider: input.provider?.slice(0, 40) || null,
-        provider_payment_id: input.providerPaymentId?.slice(0, 200) || null,
-        value_forwarded: Number.isFinite(input.valueForwarded) ? input.valueForwarded : null,
-      })
+      .insert(row)
       .select('*')
       .single();
 
@@ -94,6 +105,8 @@ export async function createPayment(input: PaymentInput): Promise<AdminPayment> 
       id: (data as { id: string }).id,
       accountId: input.accountId,
       plan: input.plan,
+      productId: input.productId ?? null,
+      tier: input.tier ?? null,
       amount: input.amount,
       currency,
       paidAt: input.paidAt,
@@ -312,6 +325,8 @@ interface PaymentRow {
   id: string;
   account_id: string | null;
   plan: string;
+  product_id?: string | null;
+  tier?: string | null;
   amount: number | string;
   currency: string | null;
   paid_at: string;
@@ -329,6 +344,8 @@ function paymentFromRow(row: PaymentRow): AdminPayment {
     id: row.id,
     accountId: row.account_id ?? '',
     plan: row.plan as PaidPlan,
+    productId: row.product_id ?? null,
+    tier: isMarketplaceTier(row.tier) ? row.tier : null,
     amount: Number(row.amount) || 0,
     currency: row.currency || 'USD',
     paidAt: row.paid_at,

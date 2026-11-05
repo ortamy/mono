@@ -553,11 +553,17 @@ export async function buildAdminMetrics(): Promise<AdminMetrics> {
     revenueByCurrency.set(currency, (revenueByCurrency.get(currency) ?? 0) + payment.amount);
   }
   // Сверка: MRR — что должны платить в месяц по тарифам, выручка — что реально
-  // пришло. Аддоны интеллекта (`mindful` / `super-smart`) — разовые покупки:
-  // они попадают в книгу выручки, но не в MRR, поэтому для сверки берём только
-  // подписки, иначе каждая покупка аддона выглядела бы как «забытая активация».
+  // пришло. Аддоны интеллекта (`mindful` / `super-smart`) и покупки агентов
+  // (`agent`) — разовые: они попадают в книгу выручки, но не в MRR, поэтому для
+  // сверки берём только подписки, иначе каждая покупка выглядела бы как
+  // «забытая активация».
   const usdSubscriptionRevenueInRange = revenueRows
-    .filter((payment) => payment.plan !== 'mindful' && payment.plan !== 'super-smart')
+    .filter(
+      (payment) =>
+        payment.plan !== 'mindful' &&
+        payment.plan !== 'super-smart' &&
+        payment.plan !== 'agent',
+    )
     .filter((payment) => (payment.currency || 'USD') === 'USD')
     .reduce((total, payment) => total + payment.amount, 0);
   if (currentMrr > 0 && usdSubscriptionRevenueInRange > 0) {

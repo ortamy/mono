@@ -67,6 +67,22 @@ check(
   publicRoutes.join(', '),
 );
 
+// Маркетплейс: выдача доступа — денежный роут. Общий цикл выше уже требует
+// guard, но проверяем и наличие самого роута, иначе «маркетплейс без выдачи»
+// пройдёт зелёным и останется без ручного подтверждения заявок.
+const marketplaceGrant = 'app/api/admin/marketplace/orders/[id]/grant/route.ts';
+const marketplaceInstall = 'app/api/admin/marketplace/installations/route.ts';
+check('marketplace grant route exists', files.includes(marketplaceGrant));
+check('marketplace direct-install route exists', files.includes(marketplaceInstall));
+for (const file of [marketplaceGrant, marketplaceInstall]) {
+  if (!files.includes(file)) continue;
+  const source = readFileSync(join(ROOT, file), 'utf8');
+  check(
+    `marketplace money route checks admin: ${file}`,
+    source.includes('adminRequestLogin') && source.includes('isAdminRequest'),
+  );
+}
+
 // Публичные роуты, наоборот, не должны случайно требовать сессию: иначе вход
 // и выход ломаются, и админка показывает «Требуется вход» на самой форме.
 for (const file of publicRoutes) {

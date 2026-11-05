@@ -13,7 +13,20 @@ import {
  * различаются полем `kind`, а не префиксом в строке: так старые счета и токены
  * остаются валидными, а админка печатает один и тот же каталог подписей.
  */
-export type PaymentSku = CryptoPlanId | AddonLevel;
+export type PaymentSku = CryptoPlanId | AddonLevel | 'agent';
+
+/**
+ * Сентинел агентского платежа.
+ *
+ * Цена и срок агента живут в БД каталога, а `resolvePaymentSku` синхронный,
+ * поэтому для `agent` он возвращает null: конкретный SKU резолвится асинхронно
+ * в `lib/marketplace/payments.ts` (resolveAgentPaymentSku).
+ */
+export const AGENT_SKU = 'agent' as const;
+
+export function isAgentSku(value: unknown): value is typeof AGENT_SKU {
+  return value === AGENT_SKU;
+}
 
 export type ResolvedPaymentSku =
   | { kind: 'plan'; id: CryptoPlanId; title: string; amount: number; currency: 'USD' }
@@ -34,6 +47,8 @@ export function parsePaymentSku(value: unknown): PaymentSku | null {
   const normalized = value.trim().toLowerCase();
   if (!normalized) return null;
 
+  if (normalized === AGENT_SKU) return AGENT_SKU;
+
   const plan = parseCryptoPlanId(normalized);
   if (plan) return plan;
 
@@ -50,6 +65,9 @@ export function resolvePaymentSku(
 ): ResolvedPaymentSku | null {
   const sku = parsePaymentSku(value);
   if (!sku) return null;
+
+  // Агент резолвится асинхронно из каталога: синхронный резолвер его не знает.
+  if (isAgentSku(sku)) return null;
 
   if (isAddonLevel(sku)) {
     const product = addonProduct(sku, env);
@@ -81,6 +99,7 @@ export function resolvePaymentSku(
 export function paymentSkuLabel(value: unknown): string {
   const sku = parsePaymentSku(value);
   if (!sku) return typeof value === 'string' ? value : '—';
+  if (isAgentSku(sku)) return 'Agent';
   if (isAddonLevel(sku)) {
     return sku === 'mindful' ? 'Mindful' : 'Super Smart';
   }
