@@ -4,22 +4,18 @@ import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
  * Файловый сид витрины — fallback для локальной разработки и падений БД.
  *
  * Правда на проде — `public.marketplace_products` / `marketplace_tiers`
- * (миграции 079/083/085). Этот файл не «вторая витрина», а тот же каталог в
+ * (миграции 079/083/085/086). Этот файл не «вторая витрина», а тот же каталог в
  * форме, которую можно прочитать без Supabase. Если строки в БД есть, они
  * приоритетнее.
  *
- * Восемь товаров — полка «готовые агенты», а не весь ростер ролей: у каждого
- * есть runtime-роль (`agentSlug`) и карточка в 085. Исполняемого рантайма пока
- * нет у семи из восьми, поэтому они продаются заявкой; `kind` отвечает на
- * вопрос «что продаём», а не «что уже запускается кнопкой».
+ * Девять товаров — полка «готовые агенты», а не весь ростер ролей: у каждого есть
+ * runtime-роль (`agentSlug`) и карточка в 085/086. Исполняемого рантайма пока нет
+ * у восьми из девяти, поэтому они продаются заявкой; `kind` отвечает на вопрос
+ * «что продаём», а не «что уже запускается кнопкой».
  *
- * Цена утверждена одна — стандартный тариф AX-дизайнера, $99. Остальные 23
- * тарифа намеренно 0: витрина печатает «По запросу», а checkout не начнётся,
- * потому что `resolveAgentPaymentSku` отклоняет `priceUsd <= 0`. Выдуманная
- * цифра в счёте хуже честного «по запросу».
- *
- * Почему после утверждения цен достаточно UPDATE в БД (см. хвост 085) и не
- * нужна правка кода: витрина читает каталог из БД, файл — только fallback.
+ * Цены утверждены владельцем: Standard — реальная цена (от $49), Mindful и
+ * Super Smart — 0, то есть «По запросу» / апгрейд. Ноль никогда не доходит до
+ * checkout: `resolveAgentPaymentSku` отклоняет `priceUsd <= 0`.
  */
 
 const CREATED_AT = '2026-11-05T00:00:00.000Z';
@@ -189,7 +185,7 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
         productId: '9f1a0000-0000-4000-8000-000000000002',
         tier: 'standard',
         title: 'Standard',
-        priceUsd: 0,
+        priceUsd: 49,
         currency: 'USD',
         termDays: 30,
         limits: {
@@ -304,7 +300,7 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
         productId: '9f1a0000-0000-4000-8000-000000000003',
         tier: 'standard',
         title: 'Standard',
-        priceUsd: 0,
+        priceUsd: 149,
         currency: 'USD',
         termDays: 30,
         limits: {
@@ -419,7 +415,7 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
         productId: '9f1a0000-0000-4000-8000-000000000004',
         tier: 'standard',
         title: 'Standard',
-        priceUsd: 0,
+        priceUsd: 199,
         currency: 'USD',
         termDays: 30,
         limits: {
@@ -534,7 +530,7 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
         productId: '9f1a0000-0000-4000-8000-000000000005',
         tier: 'standard',
         title: 'Standard',
-        priceUsd: 0,
+        priceUsd: 99,
         currency: 'USD',
         termDays: 30,
         limits: {
@@ -649,7 +645,7 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
         productId: '9f1a0000-0000-4000-8000-000000000006',
         tier: 'standard',
         title: 'Standard',
-        priceUsd: 0,
+        priceUsd: 99,
         currency: 'USD',
         termDays: 30,
         limits: {
@@ -764,7 +760,7 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
         productId: '9f1a0000-0000-4000-8000-000000000007',
         tier: 'standard',
         title: 'Standard',
-        priceUsd: 0,
+        priceUsd: 79,
         currency: 'USD',
         termDays: 30,
         limits: {
@@ -879,7 +875,7 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
         productId: '9f1a0000-0000-4000-8000-000000000008',
         tier: 'standard',
         title: 'Standard',
-        priceUsd: 0,
+        priceUsd: 149,
         currency: 'USD',
         termDays: 30,
         limits: {
@@ -923,6 +919,121 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
       {
         id: '9f1a0000-0000-4000-8000-000000000803',
         productId: '9f1a0000-0000-4000-8000-000000000008',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      }
+    ],
+  },
+  {
+    id: '9f1a0000-0000-4000-8000-000000000009',
+    slug: 'sales-outreach',
+    agentId: null,
+    agentSlug: 'sales-closer',
+    kind: 'agent',
+    category: 'sales',
+    status: 'live',
+    featured: false,
+    sortOrder: 90,
+    icon: 'trending-up',
+    coverUrl: null,
+    version: '1.0.0',
+    createdAt: '2026-11-05T00:00:00.000Z',
+    updatedAt: '2026-11-05T00:00:00.000Z',
+    copy: {
+      ru: {
+          name: 'Sales Outreach',
+          summary:
+            'Разбирает входящие заявки по вашему ICP и готовит черновики первых сообщений и ответов.',
+          description:
+            'Квалифицирует заявки по профилю клиента, отмечает анти-персоны и готовит черновик ответа на каждую: что уточнить, что предложить и какое следующее действие. Отправляет и решает человек — агент не ведёт переписку сам и не обещает сделок.',
+          features: [
+            'Разбор заявок по ICP',
+            'Черновики первых сообщений',
+            'Отметка анти-персон',
+            'Следующее действие по каждой заявке',
+          ],
+        },
+      en: {
+          name: 'Sales Outreach',
+          summary:
+            'Sorts inbound requests against your ICP and drafts the first messages and replies.',
+          description:
+            'Qualifies requests against the client profile, flags anti-personas and drafts a reply for each one: what to clarify, what to offer and the next action. A human sends and decides — the agent never runs the conversation and does not promise deals.',
+          features: [
+            'ICP-based qualification',
+            'Draft first messages',
+            'Anti-persona flags',
+            'Next action per request',
+          ],
+        },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000000901',
+        productId: '9f1a0000-0000-4000-8000-000000000009',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 149,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 2000,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000902',
+        productId: '9f1a0000-0000-4000-8000-000000000009',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000903',
+        productId: '9f1a0000-0000-4000-8000-000000000009',
         tier: 'super-smart',
         title: 'Super Smart',
         priceUsd: 0,

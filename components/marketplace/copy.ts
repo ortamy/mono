@@ -227,7 +227,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
     meta: {
       title: 'Магазин AI-агентов',
       description:
-        'Готовые AI-агенты для аудита, маркетинга, поддержки и HR: подключаются как приложения, без сборки с нуля. AX-дизайнер по подписке, остальные агенты — по заявке.',
+        'Готовые AI-агенты для аудита, маркетинга, поддержки, продаж и HR: подключаются как приложения, без сборки с нуля. Подписка от $49 в месяц.',
     },
     hero: {
       badge: 'Бета · каталог',
@@ -236,12 +236,12 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       subtext:
         'Готовые агенты для вашего бизнеса: подключаются как приложения и запускаются в тот же день.',
       primary: 'Смотреть агентов',
-      note: 'AX-дизайнер подключается по подписке, остальные агенты — по заявке: выберите тариф в карточке.',
+      note: 'Подключение — по заявке: выберите тариф в карточке, Standard от $49 в месяц.',
       mock: {
         label: 'Каталог',
         search: 'Найти агента',
         status: 'Бета',
-        footer: '8 агентов · 3 тарифа',
+        footer: '9 агентов · 3 тарифа',
       },
     },
     agents: {
@@ -288,7 +288,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         {
           num: '02',
           title: 'Оставьте заявку',
-          text: 'Если цена не назначена — пришлём счёт и подключим после оплаты.',
+          text: 'Выберите тариф: пришлём счёт и подключим агента после оплаты.',
         },
         {
           num: '03',
@@ -305,9 +305,9 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
     landing: {
       eyebrow: '/ Готовые агенты',
       title: 'Магазин AI-агентов',
-      lead: 'Готовые агенты вместо разработки с нуля: аудит сайта под AI-агентов, AEO-видимость, соответствие требованиям, поддержка и HR-аутрич.',
+      lead: 'Готовые агенты вместо разработки с нуля: аудит сайта под AI-агентов, AEO-видимость, соответствие требованиям, поддержка, продажи и HR-аутрич.',
       cta: 'В магазин',
-      note: 'AX-дизайнер — по подписке от $99 в месяц. Остальные агенты — по заявке.',
+      note: 'Standard — от $49 в месяц. Mindful и Super Smart — апгрейд по запросу.',
     },
     request: {
       formTitle: 'Оставьте заявку',
@@ -455,7 +455,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
     meta: {
       title: 'AI Agent Marketplace',
       description:
-        'Ready-made AI agents for audit, marketing, support and HR — installed like apps, without building from scratch. AX Designer by subscription, other agents by request.',
+        'Ready-made AI agents for audit, marketing, support, sales and HR — installed like apps, without building from scratch. Plans from $49 a month.',
     },
     hero: {
       badge: 'Beta · catalog',
@@ -464,12 +464,12 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       subtext:
         'Plug and play agents for your business — installed like apps and live the same day.',
       primary: 'Browse agents',
-      note: 'AX Designer is sold by subscription, other agents by request: pick a plan in the product card.',
+      note: 'Access by request: pick a plan in the product card, Standard from $49 a month.',
       mock: {
         label: 'Catalog',
         search: 'Find an agent',
         status: 'Beta',
-        footer: '8 agents · 3 plans',
+        footer: '9 agents · 3 plans',
       },
     },
     agents: {
@@ -516,7 +516,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         {
           num: '02',
           title: 'Send a request',
-          text: 'If no price is set, we send an invoice and connect the agent after payment.',
+          text: 'Pick a plan: we send the invoice and connect the agent after payment.',
         },
         {
           num: '03',
@@ -533,9 +533,9 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
     landing: {
       eyebrow: '/ Ready-made agents',
       title: 'AI agent store',
-      lead: 'Ready-made agents instead of building from scratch: an AI-agent site audit, AEO visibility, compliance, support quality and HR outreach.',
+      lead: 'Ready-made agents instead of building from scratch: an AI-agent site audit, AEO visibility, compliance, support quality, sales outreach and HR outreach.',
       cta: 'Open store',
-      note: 'AX Designer by subscription from $99 a month. Other agents by request.',
+      note: 'Standard from $49 a month. Mindful and Super Smart by request.',
     },
     request: {
       formTitle: 'Send a request',
