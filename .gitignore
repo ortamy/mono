@@ -47,6 +47,12 @@ tmp-*
 tmp-widget-visual/
 tmp-shots/
 tmp-chrome-profile/
+# Локальные копии всего проекта для сверки «до/после» (ci-check/, mono-*/
+# и т.п.): в них свои node_modules, поэтому весят гигабайты. Это артефакт
+# проверки на машине, а не часть репозитория — в git не попадают.
+ci-check/
+/mono-*/
+.verify-head/
 /*.png
 agents-contact-*.png
 
