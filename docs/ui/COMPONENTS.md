@@ -307,6 +307,36 @@ import ThemeToggle from '@/components/theme-toggle';
 Пропсы: `label?`, `className?`, `size?` (`'sm' | 'md'`), `onNavigate?`;
 устаревший `tone?` игнорируется.
 
+### 2.7 AnnouncementBanner — `components/layout/announcement-banner.tsx`
+
+**stable · client.** Верхняя полоса анонса Agent Marketplace (`banner_id:
+marketplace_launch`) со ссылкой на `/marketplace` и закрытием. Монтируется
+**один раз в `app/layout.tsx`**, до `children`: шапка рендерится страницами,
+поэтому баннер обязан жить в корне.
+
+- Бар `fixed` на всю ширину, тёмный island в обеих темах, стекло через
+  `GlassPanel`: blur, верхний блик и одна нижняя граница. Спектральная кромка
+  выключена — это хром, а не карточка ([GLASS.md](GLASS.md) §6).
+- `html[data-announcement="open"]` резервирует `--announcement-banner-height`
+  в `body` и сдвигает `header.sticky` на ту же высоту: sticky-навигация
+  продолжает работать, layout не «прыгает».
+- Показ: главная и `/ai-agents*` для RU/EN; на `/marketplace` и после визита
+  туда в этой вкладке — нет (`sessionStorage`). Закрытие навсегда —
+  `localStorage` (`lib/announcement.ts`). Решение принимает инлайн-скрипт в
+  `<head>` до отрисовки, поэтому закрытый баннер не мигает и не даёт CLS.
+- Аналитика: `banner_impression` (один раз на маршрут) и `banner_click` уходят
+  в Яндекс.Метрику (`GOALS.bannerImpression` / `GOALS.bannerClick`) и dataLayer
+  (`lib/announcement-events.ts`). Параметр — `banner_id: marketplace_launch`.
+
+```tsx
+import AnnouncementBanner from '@/components/layout/announcement-banner';
+
+<body>
+  <AnnouncementBanner />
+  {children}
+</body>
+```
+
 ## 3. Базовые компоненты лендинга
 
 ### 3.1 PageHero — `components/page-hero.tsx`

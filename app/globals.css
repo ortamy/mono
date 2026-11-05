@@ -628,3 +628,102 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
   }
 }
 
+/* ===== Верхний анонс (components/layout/announcement-banner.tsx) =====
+   Полоса на всю ширину над шапкой. Это хром, а не стеклянная карточка:
+   фон — тёмный island в обеих темах, поэтому бар не мигает при переключении
+   темы и не спорит с шапкой. Из стекла остаются blur, верхний блик и одна
+   волосяная нижняя граница; спектральная кромка выключена. Высота задаётся
+   один раз: по ней сдвигаются body и sticky-шапка. */
+
+:root {
+  --announcement-banner-height: 44px;
+}
+
+.announcement-banner.glass-panel {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  display: none;
+  height: var(--announcement-banner-height);
+  border: 0;
+  border-bottom: 1px solid var(--agentos-island-line);
+  border-radius: 0;
+  /* Fallback для браузеров без color-mix — плотный island-фон. */
+  background-color: var(--agentos-island-bg);
+  background-color: color-mix(in srgb, var(--agentos-island-bg) 88%, transparent);
+  box-shadow: none;
+  color: var(--agentos-island-ink);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+/* Цветная кромка на всю ширину экрана читалась бы как второй акцент:
+   у анонса только нижняя линия. Верхний блик оставляем — он и делает
+   поверхность стеклянной. */
+.announcement-banner.glass-panel::after {
+  display: none;
+}
+
+.announcement-banner.glass-panel::before {
+  opacity: 0.35;
+}
+
+html[data-announcement='open'] .announcement-banner.glass-panel {
+  display: block;
+}
+
+/* Бар fixed и не занимает место в потоке: резервируем его высоту в body.
+   Sticky-шапка живёт внутри страницы и иначе при скролле уходила бы под бар,
+   поэтому её top сдвигается на ту же высоту. */
+html[data-announcement='open'] body {
+  padding-top: var(--announcement-banner-height);
+}
+
+html[data-announcement='open'] header.sticky {
+  top: var(--announcement-banner-height);
+}
+
+/* Skip-link — единственный элемент, который обязан оставаться доступным
+   поверх анонса: в фокусе уводим его под полосу. */
+html[data-announcement='open'] .skip-link:focus {
+  top: calc(var(--announcement-banner-height) + 12px);
+  z-index: 40;
+}
+
+/* Акцентный градиент синий → фиолетовый из кромки знака. Внутри только
+   токены: затемнение через color-mix держит белый текст читаемым (AA на
+   обоих концах), а fallback оставляет чистые prism-цвета. */
+.announcement-banner__cta {
+  background-image: linear-gradient(90deg, var(--mono-prism-blue), var(--mono-prism-violet));
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--mono-prism-blue) 74%, var(--agentos-island-bg)),
+    color-mix(in srgb, var(--mono-prism-violet) 74%, var(--agentos-island-bg))
+  );
+  color: var(--agentos-island-ink);
+  transition: filter 0.15s ease;
+}
+
+.announcement-banner a:hover .announcement-banner__cta {
+  filter: brightness(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-banner__cta {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .announcement-banner.glass-panel {
+    background-color: var(--agentos-island-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .announcement-banner.glass-panel {
+    border-bottom-color: var(--agentos-island-ink);
+  }
+}

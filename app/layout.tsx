@@ -11,6 +11,8 @@ import { METRIKA_ID, metrikaEnabled } from '@/lib/metrika';
 import { AGENT_PRICE_RANGE } from '@/data/agent-packages';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import { LANG_INIT_SCRIPT } from '@/lib/locale';
+import { ANNOUNCEMENT_INIT_SCRIPT } from '@/lib/announcement';
+import AnnouncementBanner from '@/components/layout/announcement-banner';
 import DevAgentation from '@/components/dev/dev-agentation';
 import HtmlLangSync from '@/components/html-lang-sync';
 import { OrganizationJsonLd } from '@/components/seo/json-ld';
@@ -116,6 +118,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             выставлен, но клиентский переход между /en/* и RU не перерисовывает
             <html>, поэтому скрипт повторяет язык по pathname. */}
         <script id="mono-lang-init" dangerouslySetInnerHTML={{ __html: LANG_INIT_SCRIPT }} />
+        {/* Анонс магазина решает, показываться ли, до первой отрисовки. Иначе
+            sticky-шапка сдвигалась бы уже после гидратации, а закрытый баннер
+            успевал бы мигнуть. Правила показа — lib/announcement.ts. */}
+        <script
+          id="mono-announcement-init"
+          dangerouslySetInnerHTML={{ __html: ANNOUNCEMENT_INIT_SCRIPT }}
+        />
         {/* Шрифты грузятся через @import в globals.css: прогреваем соединение
             с fonts.googleapis.com/gstatic, иначе первый рендер ждёт лишний
             round-trip. Полный self-host через next/font — отдельная задача. */}
@@ -134,6 +143,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <span data-skip-lang="en" hidden={lang !== 'en'}>Skip to content</span>
         </a>
         <HtmlLangSync />
+        {/* Верхний анонс — над страницей (а значит, и над шапкой, которую
+            рендерит страница): fixed-бар не входит в её layout-поток. */}
+        <AnnouncementBanner />
         {children}
         {/* Виджет один на весь сайт: ключ клиента и брендинг выбираются по URL
             (lib/widget-route.ts), а на /admin и /dashboard его нет вовсе.

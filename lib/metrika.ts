@@ -23,6 +23,10 @@ export const GOALS = {
   leadSubmit: 'lead_submit',
   ctaClick: 'cta_click',
   calculatorUsed: 'calculator_used',
+  // Верхний анонс Agent Marketplace: показ и клик. Идентификаторы совпадают
+  // с именами событий в dataLayer, чтобы отчёты не расходились.
+  bannerImpression: 'banner_impression',
+  bannerClick: 'banner_click',
 } as const;
 
 export type Goal = (typeof GOALS)[keyof typeof GOALS] | (string & {});
