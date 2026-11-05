@@ -6,12 +6,11 @@ import {
   FileCode,
   Plus,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import { leadGenCopy, type LeadGenCopy, type LeadGenLang, type LeadGenPriceCard } from '@/data/lead-gen';
-import { AEO_AUDIT_PROOF, auditProofLine } from '@/data/ai-audit';
+import { AEO_AUDIT_PROOF } from '@/data/ai-audit';
 import AuditWidget from '@/components/lead-gen/audit-widget';
 import { cn } from '@/lib/utils';
 
@@ -19,8 +18,14 @@ import { cn } from '@/lib/utils';
  * Тело страницы /ai-search и её EN-двойника /en/ai-search.
  *
  * Один компонент на два языка: страницы отличаются только словарём и <html lang>.
- * Секции и якоря (#problem, #how, #pricing, #faq) стабильны, чтобы ссылки из
- * других страниц не расходились с разметкой.
+ * Секции и якоря (#problem, #how, #method, #proof, #pricing, #faq) стабильны,
+ * чтобы ссылки из других страниц не расходились с разметкой.
+ *
+ * Сценарий страницы — одна задача на первом экране:
+ *   hero (заголовок → бейджи → поле URL) → боль → процесс → методика → proof →
+ *   тарифы (с переходом «Узнали оценку? Теперь давайте её исправим») → FAQ.
+ * Методика и proof стоят ниже: они снимают возражения уже после того, как
+ * человек увидел оценку, и не отвлекают от главного действия.
  *
  * Это не заглушка: AI Search (AEO) продаётся как настоящий продукт, поэтому
  * страница индексируется и получает общий хром сайта. Корневой `<main>` с
@@ -39,6 +44,10 @@ const PRIMARY_CTA =
 
 const SECONDARY_CTA =
   'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-bg px-5 text-[13.5px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
+
+/** Серая пилюля-факт под заголовком hero: иконка + короткая подпись. */
+const BADGE =
+  'inline-flex items-center gap-1.5 rounded-full border border-agentos-line bg-agentos-soft px-3 py-1.5 text-small text-agentos-muted';
 
 function SectionHead({
   label,
@@ -66,12 +75,12 @@ function PriceCard({ card, primary }: { card: LeadGenPriceCard; primary?: boolea
   return (
     <article
       className={cn(
-        'flex flex-col rounded-agentos border bg-agentos-bg p-6',
+        'relative flex flex-col rounded-agentos border bg-agentos-bg p-6',
         primary ? 'border-agentos-ink' : 'border-agentos-line',
       )}
     >
       {card.badge ? (
-        <span className="mb-2 inline-flex w-fit rounded-full border border-agentos-ink px-2.5 py-1 text-xs uppercase tracking-wide text-agentos-ink">
+        <span className="absolute right-5 top-5 inline-flex w-fit rounded-full border border-agentos-ink px-2.5 py-1 text-xs uppercase tracking-wide text-agentos-ink">
           {card.badge}
         </span>
       ) : null}
@@ -144,88 +153,54 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
   const copy = leadGenCopy(lang);
   const proof = AEO_AUDIT_PROOF;
   const measuredAt = proof.calibration.measuredAt ? proof.calibration.measuredAt.slice(0, 10) : '';
+  const marketAverage = proof.calibration.averageScore;
 
   return (
     <>
-      {/* 1. ГЕРОЙ: проблема видимости в AI + живой мини-аудит на первом экране. */}
-      <section className="border-b border-agentos-line">
-        <div className="mx-auto grid max-w-[1100px] gap-10 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">{copy.hero.eyebrow}</p>
-            <h1 className="mt-4 max-w-[560px] text-[38px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[54px]">
-              {copy.hero.title}
-            </h1>
-            <p className="mt-5 max-w-[560px] text-[16px] leading-[1.65] text-agentos-muted sm:text-[17px]">
-              {copy.hero.lead}
-            </p>
+      {/* 1. HERO: одна задача — ввести URL. Заголовок, бейджи и поле аудита
+          стоят по центру; здесь нет CTA на тарифы и длинных описаний. */}
+      <section className="relative isolate overflow-hidden border-b border-agentos-line">
+        {/* Свет композиции — волосяная сетка по токену --mono-grid, гаснущая к
+            краям радиальной маской. Ни картинок, ни цветных градиентов: глубина
+            держится линией и поверхностью (docs/ui/TOKENS.md §6). */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 [background-image:linear-gradient(to_right,var(--mono-grid)_1px,transparent_1px),linear-gradient(to_bottom,var(--mono-grid)_1px,transparent_1px)] [background-size:80px_80px] [mask-image:radial-gradient(ellipse_60%_55%_at_50%_38%,black,transparent_100%)]"
+        />
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <Link href={copy.hero.primaryHref} className={PRIMARY_CTA}>
-                {copy.hero.primaryCta}
-                <ArrowRight size={15} strokeWidth={1.7} aria-hidden="true" />
-              </Link>
-              <Link href={copy.hero.secondaryHref} className={SECONDARY_CTA}>
-                {copy.hero.secondaryCta}
-              </Link>
-            </div>
+        <div className="mx-auto flex max-w-[1100px] flex-col items-center px-5 pb-20 pt-24 text-center sm:px-8 sm:pb-24 sm:pt-28 lg:pb-28 lg:pt-32">
+          <h1 className="max-w-[880px] text-balance text-h2-lg font-semibold text-agentos-ink sm:text-h1 lg:text-display">
+            {copy.hero.title}
+          </h1>
+          <p className="mt-5 max-w-[560px] text-balance text-body-lg text-agentos-muted sm:text-lead">
+            {copy.hero.lead}
+          </p>
 
-            <p className="mt-4 max-w-[560px] text-[12px] leading-[1.6] text-agentos-subtle">
-              {copy.hero.note}
-            </p>
-
-            <p className="mt-2 max-w-[560px] text-[12px] leading-[1.6] text-agentos-muted">
-              {auditProofLine(lang)}
-            </p>
-
-            <ul className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              {copy.hero.chips.map((chip) => (
-                <li
-                  key={chip}
-                  className="inline-flex items-center gap-2 rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] text-agentos-muted"
-                >
-                  <Sparkles size={12} strokeWidth={1.7} aria-hidden="true" />
-                  {chip}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <AuditWidget lang={lang} />
-        </div>
-      </section>
-
-      {/* 2. МЕТОДИКА: 24 проверки в 7 категориях — почему оценке можно верить. */}
-      <section id="method" className="scroll-mt-20 border-b border-agentos-line">
-        <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
-          <SectionHead label={copy.method.label} title={copy.method.title} lead={copy.method.lead} />
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {copy.method.items.map((item) => (
-              <li key={item.title} className="rounded-agentos border border-agentos-line bg-agentos-card p-5 sm:p-6">
-                <div className="flex items-start justify-between gap-4">
-                  <span className="font-mono text-xs uppercase tracking-wide text-agentos-faint">
-                    {item.count}
-                  </span>
-                  <span
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
-                    aria-hidden="true"
-                  >
-                    <Check size={14} strokeWidth={2} />
-                  </span>
-                </div>
-                <h3 className="mt-4 text-base font-semibold tracking-tight text-agentos-ink">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-agentos-muted">{item.desc}</p>
+          {/* Три факта за один взгляд: без регистрации, 24 проверки и реальный
+              средний балл калибровки — не выдуманная цифра. */}
+          <ul className="mt-7 flex flex-wrap items-center justify-center gap-2">
+            {copy.hero.badges.map((badge) => (
+              <li key={badge} className={BADGE}>
+                <Check size={14} strokeWidth={2} className="shrink-0 text-agentos-ink" aria-hidden="true" />
+                {badge}
               </li>
             ))}
+            {marketAverage !== null ? (
+              <li className={BADGE}>
+                <Check size={14} strokeWidth={2} className="shrink-0 text-agentos-ink" aria-hidden="true" />
+                {copy.hero.marketBadge.replace('{score}', String(marketAverage))}
+              </li>
+            ) : null}
           </ul>
-          <p className="mt-5 max-w-[760px] text-xs leading-relaxed text-agentos-faint">
-            {copy.method.note}
-          </p>
+
+          {/* Широкое поле аудита — единственное действие первого экрана. */}
+          <div className="mt-10 w-full max-w-2xl">
+            <AuditWidget lang={lang} />
+          </div>
         </div>
       </section>
 
-      {/* 3. ПРОБЛЕМА: AI рекомендует конкурентов, а бизнес теряет заявки и выручку. */}
+      {/* 2. ПРОБЛЕМА: AI рекомендует конкурентов, а бизнес теряет заявки и выручку. */}
       <section id="problem" className="scroll-mt-20 border-b border-agentos-line">
         <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
           <SectionHead label={copy.problem.label} title={copy.problem.title} />
@@ -248,7 +223,7 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
         </div>
       </section>
 
-      {/* 3. ТРИ ШАГА: аудит → оптимизация → продвижение. */}
+      {/* 3. ТРИ ШАГА: аудит → оплата → внедрение файлов. */}
       <section id="how" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
         <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
           <SectionHead label={copy.how.label} title={copy.how.title} lead={copy.how.lead} />
@@ -299,7 +274,39 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
         </div>
       </section>
 
-      {/* 4. PROOF: калибровка на публичных сайтах + client zero. */}
+      {/* 4. МЕТОДИКА: 24 проверки в 7 категориях — почему оценке можно верить.
+          Стоит ниже hero, чтобы не конкурировать с полем аудита. */}
+      <section id="method" className="scroll-mt-20 border-b border-agentos-line">
+        <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
+          <SectionHead label={copy.method.label} title={copy.method.title} lead={copy.method.lead} />
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {copy.method.items.map((item) => (
+              <li key={item.title} className="rounded-agentos border border-agentos-line bg-agentos-card p-5 sm:p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <span className="font-mono text-xs uppercase tracking-wide text-agentos-faint">
+                    {item.count}
+                  </span>
+                  <span
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
+                    aria-hidden="true"
+                  >
+                    <Check size={14} strokeWidth={2} />
+                  </span>
+                </div>
+                <h3 className="mt-4 text-base font-semibold tracking-tight text-agentos-ink">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-agentos-muted">{item.desc}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 max-w-[760px] text-xs leading-relaxed text-agentos-faint">
+            {copy.method.note}
+          </p>
+        </div>
+      </section>
+
+      {/* 5. PROOF: калибровка на публичных сайтах + client zero. */}
       {proof.enabled && proof.calibration.sites > 0 ? (
         <section id="proof" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
           <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
@@ -368,22 +375,33 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
         </section>
       ) : null}
 
-      {/* 5. ТАРИФЫ: Starter / Pro / Agency — только на этом лендинге. */}
-      <section id="pricing" className="scroll-mt-20 border-b border-agentos-line pb-10 sm:pb-14">
-        <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
-          <SectionHead label={copy.pricing.label} title={copy.pricing.title} lead={copy.pricing.lead} />
+      {/* 6. ТАРИФЫ: осознанный переход из результата аудита к пакетам. */}
+      <section id="pricing" className="scroll-mt-20 border-b border-agentos-line">
+        <div className="mx-auto max-w-[1100px] px-5 py-16 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-[720px] text-center">
+            <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">
+              {copy.pricing.label}
+            </p>
+            <h2 className="mt-4 text-balance text-[28px] font-semibold leading-[1.15] tracking-[-1.2px] text-agentos-ink sm:text-[38px]">
+              {copy.pricing.transition}
+            </h2>
+            <p className="mt-4 text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">
+              {copy.pricing.lead}
+            </p>
+          </div>
+
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {copy.pricing.tiers.map((tier) => (
               <PriceCard key={tier.label} card={tier} primary={Boolean(tier.badge)} />
             ))}
           </div>
-          <p className="mt-5 max-w-[720px] text-[12.5px] leading-[1.6] text-agentos-faint">
+          <p className="mx-auto mt-5 max-w-[720px] text-center text-[12.5px] leading-[1.6] text-agentos-faint">
             {copy.pricing.footnote}
           </p>
         </div>
       </section>
 
-      {/* 6. FAQ */}
+      {/* 7. FAQ */}
       <section id="faq" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
         <div className="mx-auto max-w-[900px] px-5 py-14 sm:px-8 sm:py-20">
           <SectionHead label={copy.faq.label} title={copy.faq.title} />
@@ -408,7 +426,7 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
         </div>
       </section>
 
-      {/* 6. ФИНАЛЬНЫЙ CTA */}
+      {/* 8. ФИНАЛЬНЫЙ CTA */}
       <section className="border-b border-agentos-line pb-24 sm:pb-28">
         <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
           <div className="flex flex-col gap-6 rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-10 lg:flex-row lg:items-center lg:justify-between">

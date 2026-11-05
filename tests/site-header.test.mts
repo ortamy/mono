@@ -515,9 +515,9 @@ check(
 );
 // /ai-search больше не заглушка: это индексируемый AEO-лендинг, поэтому записи в
 // DEV_PAGES нет (реестр — только noindex-плашки), а в меню нет бейджа. Текст
-// лендинга обязан держать оффер и цену $1,000 setup + $500/мес, иначе страница
-// врёт о продукте. Точные строки проверяет tests/lead-gen.test.mts, здесь —
-// контракт меню и реестра.
+// лендинга обязан держать новый оффер и цену пакетов, иначе страница врёт о
+// продукте. Точные строки проверяет tests/lead-gen.test.mts, здесь — контракт
+// меню и реестра.
 check(
   'AI Search is out of the in-development registry',
   !DEV_PAGES.some((page) => (page.id as string) === 'lead-gen') &&
@@ -532,7 +532,7 @@ check(
 const leadGenCopySrc = read('data/lead-gen.ts');
 check(
   'AI Search landing keeps the approved hero and landing-only prices',
-  leadGenCopySrc.includes('Is your business invisible to ChatGPT?') &&
+  leadGenCopySrc.includes('How many customers are you losing in ChatGPT?') &&
     leadGenCopySrc.includes('$199') &&
     leadGenCopySrc.includes('$499') &&
     leadGenCopySrc.includes('$999'),

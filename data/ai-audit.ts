@@ -256,6 +256,8 @@ export interface AuditUiCopy {
   badge: string;
   urlLabel: string;
   placeholder: string;
+  /** Подсказка под полем: домен достаточно, схему и путь можно не писать. */
+  urlHint: string;
   submit: string;
   scanningTitle: string;
   scanningSteps: readonly string[];
@@ -284,6 +286,7 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
     badge: '0–100',
     urlLabel: 'Адрес сайта',
     placeholder: 'example.com',
+    urlHint: 'Не знаете свой URL? Введите домен вашего сайта',
     submit: 'Проверить сайт',
     scanningTitle: 'Проверяю сайт',
     scanningSteps: [
@@ -316,6 +319,7 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
     badge: '0–100',
     urlLabel: 'Site address',
     placeholder: 'example.com',
+    urlHint: "Don't know your URL? Enter your site domain",
     submit: 'Check site',
     scanningTitle: 'Checking the site',
     scanningSteps: [

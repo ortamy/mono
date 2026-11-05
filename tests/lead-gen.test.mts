@@ -1,17 +1,18 @@
 // AI Search (AEO) — лендинг /ai-search и его EN-двойник.
 //
-// Контракт Phase 3:
-//  - hero и подзаголовок зафиксированы заказчиком дословно в RU и EN;
-//  - методика объясняет 24 проверки и 7 категорий;
+// Контракт Phase 4 (фокус на одном действии):
+//  - hero бьёт в боль потери клиентов в ChatGPT и зафиксирован дословно;
+//  - первый экран — заголовок, подзаголовок, три бейджа и поле аудита;
+//  - методика объясняет 24 проверки и 7 категорий, но стоит ниже hero;
 //  - три шага всегда Аудит → Оплата → Внедрение файлов;
 //  - тарифы этого лендинга: Starter $199, Pro $499 + $99/мес,
-//    Agency $999 + $299/мес (не $300/мес из data/offers.ts и /pricing);
+//    Agency $999 + $299/мес, с переходом «Узнали оценку? Теперь исправим»;
 //  - proof использует реальные цифры калибровки, без выдуманных логотипов;
 //  - RU и EN — один продукт: одинаковая структура и никакой кириллицы в EN;
 //  - страницы индексируются (без noindex) и обе стоят в app/sitemap.ts.
 import { existsSync, readFileSync } from 'node:fs';
 import { LEAD_GEN, leadGenCopy, type LeadGenCopy } from '../data/lead-gen.ts';
-import { AEO_AUDIT_PROOF } from '../data/ai-audit.ts';
+import { AEO_AUDIT_PROOF, AUDIT_UI } from '../data/ai-audit.ts';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
 import { navGroups } from '../lib/header-nav.ts';
 import { switchLocalePath } from '../lib/locale.ts';
@@ -31,11 +32,11 @@ const CYRILLIC = /[\u0400-\u04FF]/;
 const ru = LEAD_GEN.ru;
 const en = LEAD_GEN.en;
 
-/** Hero и подзаголовок зафиксированы заказчиком: не переписывать. */
-const RU_HERO = 'Ваш бизнес невидим для ChatGPT?';
-const EN_HERO = 'Is your business invisible to ChatGPT?';
-const RU_SUBHEAD = 'Узнайте AEO-оценку вашего сайта за 10 секунд. Бесплатно.';
-const EN_SUBHEAD = "Get your site's AEO score in 10 seconds. Free.";
+/** Hero, подзаголовок и бейджи согласованы с заказчиком: не переписывать. */
+const RU_HERO = 'Сколько клиентов вы теряете в ChatGPT?';
+const EN_HERO = 'How many customers are you losing in ChatGPT?';
+const RU_SUBHEAD = 'Бесплатный AEO-аудит за 10 секунд. Проверим 24 параметра вашего сайта.';
+const EN_SUBHEAD = 'Free AEO audit in 10 seconds. We check 24 parameters of your site.';
 
 /* ------------------------------- словарь --------------------------------- */
 
@@ -46,11 +47,31 @@ check(
   ru.hero.lead === RU_SUBHEAD && en.hero.lead === EN_SUBHEAD,
 );
 check(
-  'hero names ChatGPT and the free score',
+  'hero names ChatGPT and the free audit',
   ru.hero.title.includes('ChatGPT') &&
-    ru.hero.lead.includes('Бесплатно') &&
+    /Бесплатн/i.test(ru.hero.lead) &&
     en.hero.title.includes('ChatGPT') &&
-    en.hero.lead.includes('Free'),
+    /free/i.test(en.hero.lead),
+);
+check(
+  'hero badges carry no sign-up, 24 checks and the real market average',
+  ru.hero.badges.length === 2 &&
+    en.hero.badges.length === 2 &&
+    ru.hero.badges[0] === 'Без регистрации' &&
+    en.hero.badges[0] === 'No sign-up' &&
+    /24/.test(ru.hero.badges[1]) &&
+    /24/.test(en.hero.badges[1]) &&
+    ru.hero.marketBadge.includes('{score}') &&
+    en.hero.marketBadge.includes('{score}') &&
+    ru.hero.marketBadge.replace('{score}', String(AEO_AUDIT_PROOF.calibration.averageScore)) ===
+      'Средний балл рынка: 66/100',
+);
+check(
+  'the first screen has one action: no pricing CTA in the hero',
+  !('primaryCta' in ru.hero) &&
+    !('secondaryCta' in ru.hero) &&
+    !('note' in ru.hero) &&
+    !('chips' in ru.hero),
 );
 check('EN copy has no Cyrillic', !CYRILLIC.test(JSON.stringify(en)), (JSON.stringify(en).match(CYRILLIC) ?? [''])[0]);
 check('RU copy is Russian', CYRILLIC.test(JSON.stringify(ru)));
@@ -182,13 +203,18 @@ check(
 /* --------------------------------- CTA ----------------------------------- */
 
 check(
-  'hero and final CTAs lead to the pricing and contact paths',
-  ru.hero.primaryCta === 'Выбрать тариф' &&
-    ru.hero.primaryHref === '#pricing' &&
-    ru.finalCta.primary === 'Выбрать тариф' &&
+  'the final CTA still leads to pricing and contact',
+  ru.finalCta.primary === 'Выбрать тариф' &&
     ru.finalCta.primaryHref === '#pricing' &&
-    en.hero.primaryCta === 'Choose plan' &&
-    en.finalCta.primary === 'Choose plan',
+    en.finalCta.primary === 'Choose plan' &&
+    ru.finalCta.secondaryHref === '/contact' &&
+    en.finalCta.secondaryHref === '/en/contact',
+);
+check(
+  'pricing opens with a transition from the audit score',
+  ru.pricing.transition === 'Узнали оценку? Теперь давайте её исправим.' &&
+    en.pricing.transition === 'Got your score? Now let us fix it.' &&
+    !('title' in ru.pricing),
 );
 check(
   'every pricing CTA says Buy / Купить',
@@ -224,7 +250,7 @@ check(
 /* ------------------------------ RU/EN parity ----------------------------- */
 
 const shape = (copy: LeadGenCopy) => [
-  copy.hero.chips.length,
+  copy.hero.badges.length,
   copy.problem.items.length,
   copy.method.items.length,
   copy.how.steps.length,
@@ -284,6 +310,45 @@ check(
     (landingSrc.match(/PRIMARY_CTA|SECONDARY_CTA/g) ?? []).length >= 4,
 );
 check('landing renders the pricing tiers from the dictionary', landingSrc.includes('copy.pricing.tiers.map'));
+
+const idx = (needle: string) => landingSrc.indexOf(needle);
+check(
+  'the hero is one centered column with a wide command bar',
+  landingSrc.includes('flex max-w-[1100px] flex-col items-center') &&
+    landingSrc.includes('max-w-2xl') &&
+    landingSrc.includes('text-balance') &&
+    !landingSrc.includes('lg:grid-cols-[1.05fr_0.95fr]'),
+);
+check(
+  'the hero background is a token hairline grid fading at the edges, no imagery',
+  landingSrc.includes('var(--mono-grid)') &&
+    landingSrc.includes('[mask-image:radial-gradient(') &&
+    !landingSrc.includes('<img') &&
+    !landingSrc.includes('picsum'),
+);
+check(
+  'sections flow: problem → how → method → proof → pricing → faq',
+  idx('id="problem"') < idx('id="how"') &&
+    idx('id="how"') < idx('id="method"') &&
+    idx('id="method"') < idx('id="proof"') &&
+    idx('id="proof"') < idx('id="pricing"') &&
+    idx('id="pricing"') < idx('id="faq"'),
+  `${idx('id="method"')} / ${idx('id="proof"')} / ${idx('id="pricing"')}`,
+);
+
+const WIDGET = 'components/lead-gen/audit-widget.tsx';
+const widgetSrc = read(WIDGET);
+check(
+  'the audit widget keeps its API call and gains the URL hint',
+  widgetSrc.includes("fetch('/api/ai-search/audit/'") &&
+    widgetSrc.includes('copy.urlHint') &&
+    AUDIT_UI.ru.urlHint === 'Не знаете свой URL? Введите домен вашего сайта' &&
+    AUDIT_UI.en.urlHint === "Don't know your URL? Enter your site domain",
+);
+check(
+  'the audit widget stacks field and button on mobile, not on desktop',
+  widgetSrc.includes('flex-col') && widgetSrc.includes('sm:flex-row'),
+);
 
 /* -------------------------------- страницы ------------------------------- */
 

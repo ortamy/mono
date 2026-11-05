@@ -7,9 +7,10 @@
  * components/lead-gen/landing.tsx.
  *
  * Позиционирование после Phase 3: бесплатная AEO-оценка за 10 секунд —
- * вход, пакеты Starter/Pro/Agency — исполнение. Поэтому hero продаёт не
- * «купите аудит», а «проверьте сайт», а тарифы отвечают на вопрос «что
- * будете делать с результатом».
+ * вход, пакеты Starter/Pro/Agency — исполнение. Hero продаёт не «купите
+ * аудит», а «проверьте сайт»: заголовок бьёт в боль потери клиентов, бейджи
+ * дают три факта за один взгляд, а единственное действие первого экрана —
+ * поле URL (components/lead-gen/audit-widget.tsx).
  *
  * Правила, которые держат файл честным:
  *  - EN-словарь не содержит кириллицы: tests/lead-gen.test.mts это проверяет;
@@ -54,16 +55,13 @@ export interface LeadGenCopy {
     description: string;
   };
   hero: {
-    eyebrow: string;
     /** Заголовок зафиксирован заказчиком дословно. */
     title: string;
     lead: string;
-    primaryCta: string;
-    primaryHref: string;
-    secondaryCta: string;
-    secondaryHref: string;
-    note: string;
-    chips: readonly string[];
+    /** Две статичные пилюли под заголовком. */
+    badges: readonly string[];
+    /** Третья пилюля: средний балл калибровки, `{score}` подставляет компонент. */
+    marketBadge: string;
     /**
      * Декоративный пример ответа AI. Это не данные клиента: подпись под
      * карточкой прямо говорит «демо-данные».
@@ -119,7 +117,8 @@ export interface LeadGenCopy {
   };
   pricing: {
     label: string;
-    title: string;
+    /** Переход из результата аудита к пакетам — заголовок секции тарифов. */
+    transition: string;
     lead: string;
     tiers: readonly LeadGenPriceCard[];
     footnote: string;
@@ -143,18 +142,13 @@ const RU: LeadGenCopy = {
   meta: {
     title: 'AEO-аудит сайта за 10 секунд — видимость в ChatGPT и AI Overviews',
     description:
-      'Бесплатная AEO-оценка 0–100 за 10 секунд: 24 проверки, три главные проблемы. Пакеты от $199: llms.txt, JSON-LD, инструкция по внедрению и мониторинг упоминаний.',
+      'Сколько клиентов вы теряете в ChatGPT? Бесплатный AEO-аудит за 10 секунд: 24 проверки и три главные проблемы. Пакеты от $199: llms.txt, JSON-LD и внедрение.',
   },
   hero: {
-    eyebrow: '/ AI-поиск',
-    title: 'Ваш бизнес невидим для ChatGPT?',
-    lead: 'Узнайте AEO-оценку вашего сайта за 10 секунд. Бесплатно.',
-    primaryCta: 'Выбрать тариф',
-    primaryHref: '#pricing',
-    secondaryCta: 'Смотреть процесс',
-    secondaryHref: '#how',
-    note: 'Бесплатная оценка — сразу на странице. Полный отчёт и файлы для внедрения — в выбранном пакете.',
-    chips: ['Клиники и отели', 'B2B и сфера услуг', 'ChatGPT · Gemini · Perplexity'],
+    title: 'Сколько клиентов вы теряете в ChatGPT?',
+    lead: 'Бесплатный AEO-аудит за 10 секунд. Проверим 24 параметра вашего сайта.',
+    badges: ['Без регистрации', '24 проверки'],
+    marketBadge: 'Средний балл рынка: {score}/100',
     mockup: {
       label: 'Карта AI-ответов',
       badge: 'AI',
@@ -179,7 +173,7 @@ const RU: LeadGenCopy = {
   method: {
     label: '/ Методика',
     title: 'Что проверяет AEO-оценка',
-    lead: '24 параметра в 7 категориях. Оценку считает код по открытой рубрике `aeo-readiness-v1` — без LLM и без «магии».',
+    lead: '24 параметра в 7 категориях. Оценку считает код по открытой рубрике aeo-readiness-v1 — без LLM и без «магии».',
     items: [
       {
         title: 'Доступ AI-ботов',
@@ -251,8 +245,8 @@ const RU: LeadGenCopy = {
   },
   pricing: {
     label: '/ Тарифы',
-    title: 'Три пакета — от разового фикса до портфеля',
-    lead: 'Бесплатная диагностика уже на странице. Пакеты — для тех, кто хочет, чтобы файлы и мониторинг сделали за них.',
+    transition: 'Узнали оценку? Теперь давайте её исправим.',
+    lead: 'Три пакета: разовый фикс, ведение и портфель из нескольких сайтов. Выберите тот, что закроет найденные проблемы.',
     tiers: [
       {
         label: 'Starter',
@@ -337,20 +331,15 @@ const RU: LeadGenCopy = {
 
 const EN: LeadGenCopy = {
   meta: {
-    title: "AEO audit in 10 seconds — visibility in ChatGPT and AI Overviews",
+    title: 'AEO audit in 10 seconds — visibility in ChatGPT and AI Overviews',
     description:
-      "A free 0–100 AEO score in 10 seconds: 24 checks and the three biggest issues. Plans from $199: llms.txt, JSON-LD, implementation guide and mention monitoring.",
+      'How many customers are you losing in ChatGPT? A free AEO audit in 10 seconds: 24 checks and the biggest issues. Plans from $199: llms.txt, JSON-LD and implementation.',
   },
   hero: {
-    eyebrow: '/ AI Search',
-    title: 'Is your business invisible to ChatGPT?',
-    lead: "Get your site's AEO score in 10 seconds. Free.",
-    primaryCta: 'Choose plan',
-    primaryHref: '#pricing',
-    secondaryCta: 'See process',
-    secondaryHref: '#how',
-    note: 'The free score runs right here. The full report and implementation files are part of the selected plan.',
-    chips: ['Clinics and hotels', 'B2B and services', 'ChatGPT · Gemini · Perplexity'],
+    title: 'How many customers are you losing in ChatGPT?',
+    lead: 'Free AEO audit in 10 seconds. We check 24 parameters of your site.',
+    badges: ['No sign-up', '24 checks'],
+    marketBadge: 'Market average: {score}/100',
     mockup: {
       label: 'AI answer map',
       badge: 'AI',
@@ -375,7 +364,7 @@ const EN: LeadGenCopy = {
   method: {
     label: '/ Methodology',
     title: 'What the AEO score checks',
-    lead: '24 checks in 7 categories. The score is calculated by code against the public `aeo-readiness-v1` rubric — no LLM, no magic.',
+    lead: '24 checks in 7 categories. The score is calculated by code against the public aeo-readiness-v1 rubric — no LLM, no magic.',
     items: [
       {
         title: 'AI crawler access',
@@ -447,8 +436,8 @@ const EN: LeadGenCopy = {
   },
   pricing: {
     label: '/ Pricing',
-    title: 'Three plans — from a one-time fix to a portfolio',
-    lead: 'The free diagnosis is on this page. Plans are for teams that want the files and monitoring handled for them.',
+    transition: 'Got your score? Now let us fix it.',
+    lead: 'Three plans: a one-time fix, ongoing work and a multi-site portfolio. Choose the one that closes the issues we found.',
     tiers: [
       {
         label: 'Starter',

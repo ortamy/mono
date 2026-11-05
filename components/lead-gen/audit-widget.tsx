@@ -13,7 +13,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ArrowRight, Check, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, ArrowRight, Loader2, RefreshCw } from 'lucide-react';
 
 import {
   AUDIT_BAND_META,
@@ -335,17 +335,20 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
     );
   }
 
+  /**
+   * Idle-состояние — командная строка, а не карточка: в hero единственное
+   * действие первого экрана. Ширину задаёт родитель (`max-w-2xl`), внутри —
+   * поле и кнопка в одну строку на десктопе и в столбик на мобильном.
+   * Логика запроса не меняется: submit → runAudit → POST /api/ai-search/audit.
+   */
   return (
-    <form onSubmit={handleSubmit} noValidate className={CARD}>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[11px] uppercase tracking-wide text-agentos-faint">{copy.badge}</p>
-        <span className="text-[11px] text-agentos-subtle">{copy.idleNote}</span>
-      </div>
-      <h2 className="mt-2 text-lg font-semibold text-agentos-ink">{copy.title}</h2>
-      <label htmlFor="aeo-audit-url" className="mt-4 block text-xs font-medium text-agentos-muted">
+    <form onSubmit={handleSubmit} noValidate className="w-full">
+      <h2 className="sr-only">{copy.title}</h2>
+      <label htmlFor="aeo-audit-url" className="sr-only">
         {copy.urlLabel}
       </label>
-      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+
+      <div className="flex flex-col gap-2 rounded-agentos border border-agentos-line bg-agentos-card p-2 transition-colors focus-within:border-[var(--mono-line-strong)] sm:flex-row sm:items-center">
         <input
           id="aeo-audit-url"
           name="url"
@@ -355,14 +358,16 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
           value={url}
           onChange={(event) => setUrl(event.target.value)}
           placeholder={copy.placeholder}
-          className="h-11 min-w-0 flex-1 rounded-control border border-agentos-line bg-agentos-bg px-3 text-sm text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+          className="h-12 w-full min-w-0 rounded-control bg-transparent px-4 text-body-lg text-agentos-ink placeholder:text-agentos-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card sm:flex-1"
         />
-        <button type="submit" className={PRIMARY_CTA}>
+        <button type="submit" className={cn(PRIMARY_CTA, 'h-12 w-full shrink-0 px-6 text-ui sm:w-auto')}>
           {copy.submit}
-          <Check size={14} strokeWidth={1.9} aria-hidden="true" />
+          <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
         </button>
       </div>
-      <p className="mt-3 text-[11px] leading-relaxed text-agentos-faint">{copy.disclaimer}</p>
+
+      <p className="mt-3 text-center text-caption text-agentos-subtle">{copy.urlHint}</p>
+      <p className="mt-1 text-center text-meta text-agentos-subtle">{copy.disclaimer}</p>
     </form>
   );
 }
