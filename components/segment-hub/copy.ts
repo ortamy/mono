@@ -258,7 +258,7 @@ export const SEGMENT_COPY: Record<SegmentId, Record<HubLang, HubCopy>> = {
       products: {
         label: '/ Что входит',
         title: 'Стратегия, внедрение и платформа',
-        lead: 'Четыре входа в один контур: стратегия, внедрение, готовая платформа и защита ИИ. Пакет собирается под задачу, цена фиксируется до старта.',
+        lead: 'Один контур: стратегия, внедрение, готовая платформа и защита ИИ. Пакет собирается под задачу, цена фиксируется до старта.',
         items: [
           {
             title: 'ИИ-стратегия',
@@ -351,7 +351,7 @@ export const SEGMENT_COPY: Record<SegmentId, Record<HubLang, HubCopy>> = {
       products: {
         label: '/ What is included',
         title: 'Strategy, implementation and platform',
-        lead: 'Four doors into one system: strategy, implementation, the ready platform and AI security. The package is scoped to the task and the price is fixed before we start.',
+        lead: 'One system: strategy, implementation, the ready platform and AI security. The package is scoped to the task and the price is fixed before we start.',
         items: [
           {
             title: 'AI strategy',

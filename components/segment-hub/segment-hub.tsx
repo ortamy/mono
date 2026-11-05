@@ -45,7 +45,10 @@ export default function SegmentHub({ segment, lang }: { segment: SegmentId; lang
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           {copy.products.items.map((item) => (
             <article
-              key={item.href}
+              // Ключ — название, а не href: с 2026-11-05 две услуги консалтинга
+              // ведут на одну форму заявки (/contact), и key=href давал бы
+              // дубли ключей в одной сетке. Названия внутри хаба уникальны.
+              key={item.title}
               className="flex flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6"
             >
               <div className="flex items-start justify-between gap-3">

@@ -980,6 +980,19 @@ check(
     .map((item) => item.cta)
     .join(' '),
 );
+// Две услуги консалтинга ведут на одну форму заявки (/contact), поэтому
+// key=href давал бы дубли ключей в React-сетке. Ключ — название, и названия
+// внутри хаба обязаны быть уникальными.
+check(
+  'hub card titles are unique',
+  [midRu, midEn, entRu, entEn].every(
+    (hub) => new Set(hub.products.items.map((item) => item.title)).size === hub.products.items.length,
+  ),
+);
+check(
+  'hub grid keys cards by title, not by href',
+  read('components/segment-hub/segment-hub.tsx').includes('key={item.title}'),
+);
 
 /* ---------------------- тарифы: три уровня бизнеса ------------------------ */
 
