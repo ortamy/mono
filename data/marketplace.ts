@@ -1,3 +1,4 @@
+import { applyStage3Pricing } from '@/lib/marketplace/pricing';
 import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
 
 /**
@@ -13,14 +14,15 @@ import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
  * у восьми из девяти, поэтому они продаются заявкой; `kind` отвечает на вопрос
  * «что продаём», а не «что уже запускается кнопкой».
  *
- * Цены утверждены владельцем: Standard — реальная цена (от $49), Mindful и
- * Super Smart — 0, то есть «По запросу» / апгрейд. Ноль никогда не доходит до
- * checkout: `resolveAgentPaymentSku` отклоняет `priceUsd <= 0`.
+ * Цены (этап 3): Standard — утверждённая цена (от $49); Mindful — Standard ×
+ * 3.5 (`$49 → $171.50`, `$99 → $346.50`); Super Smart — 0, то есть Custom /
+ * Contact Sales. Ноль никогда не доходит до checkout: `resolveAgentPaymentSku`
+ * отклоняет `priceUsd <= 0`, а запуск открывается только ручной выдачей админа.
  */
 
 const CREATED_AT = '2026-11-05T00:00:00.000Z';
 
-export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
+const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
   {
     id: '9f1a0000-0000-4000-8000-000000000001',
     slug: 'ax-designer',
@@ -1057,3 +1059,19 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
     ],
   }
 ];
+
+/**
+ * Витрина с ценами этапа 3.
+ *
+ * Сырые карточки выше хранят утверждённые Standard-цены и «По запросу» у
+ * верхних уровней. Правило (`lib/marketplace/pricing.ts`) применяется один раз
+ * здесь: Mindful = Standard × 3.5, Super Smart = Custom (0), плюс конечные
+ * лимиты кредитов вместо старого `null`. Тот же расчёт делает миграция 091 в
+ * БД, поэтому локальная витрина и прод показывают одинаковые цифры.
+ */
+export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = MARKETPLACE_SEED_RAW.map(
+  (product) => ({
+    ...product,
+    tiers: applyStage3Pricing(product.tiers),
+  }),
+);

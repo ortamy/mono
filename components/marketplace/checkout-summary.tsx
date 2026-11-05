@@ -79,7 +79,11 @@ export function CheckoutSummary({
               >
                 <span className="text-meta font-medium text-agentos-ink">{option.title}</span>
                 <span className="mt-0.5 text-meta tabular-nums text-agentos-subtle">
-                  {tierHasPrice(option) ? formatUsd(option.priceUsd) : copy.limits.priceOnRequest}
+                  {tierHasPrice(option)
+                    ? formatUsd(option.priceUsd)
+                    : option.tier === 'super-smart'
+                      ? copy.limits.priceContactSales
+                      : copy.limits.priceOnRequest}
                 </span>
               </button>
             );

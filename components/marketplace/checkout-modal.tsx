@@ -685,7 +685,11 @@ function OverviewTierCard({
       <div className="flex items-baseline justify-between gap-2">
         <h4 className="text-ui font-semibold text-agentos-ink">{tier.title}</h4>
         <p className="text-ui tabular-nums text-agentos-ink">
-          {priced ? formatUsd(tier.priceUsd) : copy.limits.priceOnRequest}
+          {priced
+            ? formatUsd(tier.priceUsd)
+            : tier.tier === 'super-smart'
+              ? copy.limits.priceContactSales
+              : copy.limits.priceOnRequest}
         </p>
       </div>
       <p className="mt-0.5 text-meta text-agentos-subtle">{copy.limits.term(tier.termDays)}</p>

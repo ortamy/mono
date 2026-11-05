@@ -197,6 +197,8 @@ export interface MarketplaceLimitCopy {
   modes: (items: string[]) => string;
   artifacts: (items: string[]) => string;
   priceOnRequest: string;
+  /** Подпись Super Smart: продаётся только через отдел продаж (этап 3). */
+  priceContactSales: string;
   term: (days: number | null) => string;
 }
 
@@ -524,6 +526,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       modes: (items) => `Режимы: ${items.join(', ')}`,
       artifacts: (items) => `Артефакты: ${items.join(', ')}`,
       priceOnRequest: 'По запросу',
+      priceContactSales: 'Custom / Contact Sales',
       term: (days) => (days === null ? 'Бессрочный доступ' : `Доступ ${days} дней`),
     },
     myAgents: {
@@ -803,6 +806,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       modes: (items) => `Modes: ${items.join(', ')}`,
       artifacts: (items) => `Artifacts: ${items.join(', ')}`,
       priceOnRequest: 'On request',
+      priceContactSales: 'Custom / Contact Sales',
       term: (days) => (days === null ? 'Perpetual access' : `${days} days of access`),
     },
     myAgents: {

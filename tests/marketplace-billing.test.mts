@@ -60,8 +60,12 @@ try {
     product?.tiers.find((tier) => tier.tier === 'standard')?.limits.runsPerMonth === 5,
   );
   check(
-    'mindful tier is explicitly unlimited',
-    product?.tiers.find((tier) => tier.tier === 'mindful')?.limits.runsPerMonth === null,
+    'mindful tier has a finite run cap after stage 3',
+    product?.tiers.find((tier) => tier.tier === 'mindful')?.limits.runsPerMonth === 10,
+  );
+  check(
+    'mindful tier is priced at standard x 3.5',
+    product?.tiers.find((tier) => tier.tier === 'mindful')?.priceUsd === 346.5,
   );
   const publicCatalog = await listCatalog();
   check(
@@ -382,7 +386,7 @@ try {
   );
   check(
     'unpriced plan cannot be bought via checkout',
-    (await resolveAgentPaymentSku(productId, 'mindful')) === null,
+    (await resolveAgentPaymentSku(productId, 'super-smart')) === null,
   );
   check(
     'paid invoice resolves even when product unavailable',

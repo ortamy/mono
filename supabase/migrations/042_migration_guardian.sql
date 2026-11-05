@@ -225,7 +225,11 @@ insert into public.applied_migrations (version, name) values
   ('086', '086_marketplace_prices'),
   ('087', '087_marketplace_promo'),
   ('088', '088_usage_credits'),
-  ('089', '089_action_queue_v2')
+  ('089', '089_action_queue_v2'),
+  ('090', '090_lead_segmentation'),
+  ('091', '091_marketplace_prices_mindful'),
+  ('092', '092_agent_trace_events'),
+  ('093', '093_eval_runs')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────
