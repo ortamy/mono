@@ -36,6 +36,12 @@ export interface WidgetRouteContext {
    * берёт язык приветствия из конфига по этому же ?lang=.
    */
   lang: WidgetRouteLang
+  /**
+   * Показывать ли проактивный тизер рядом с лаунчером. На /ai-search он
+   * перекрывает CTA аудита на мобильном, поэтому там остаётся только кнопка.
+   * `false` — тизер выключен; отсутствие поля — включён (поведение по умолчанию).
+   */
+  teaser?: boolean
 }
 
 /**
@@ -67,6 +73,14 @@ const AGENT_OS_PREFIXES = ['/agent-os', '/en/agent-os'] as const
  * под префикс '/enterprise' сам по себе — адрес вписан явно.
  */
 const ENTERPRISE_PREFIXES = ['/enterprise', '/en/enterprise', '/enterprise-os', '/en/enterprise-os'] as const
+
+/**
+ * /ai-search — лендинг с главным действием «проверить сайт». Виджет здесь
+ * остаётся продуктом студии, но тизер «Есть вопросы? Я онлайн!» на 390 px
+ * перекрывает CTA аудита. Поэтому маршрут получает `teaser: false`, а не
+ * исключается целиком, как кампанийные страницы.
+ */
+const AEO_PREFIXES = ['/ai-search', '/en/ai-search'] as const
 
 /**
  * Кампанийный лендинг /ai-agents/clinics-hotels. Проверка по границе сегмента, чтобы
@@ -151,6 +165,18 @@ export function resolveWidgetRoute(
   if (!pathname) return null
   const path = normalizePath(pathname)
   if (isWidgetRouteExcluded(path)) return null
+
+  // /ai-search: виджет есть, но без тизера — он конкурирует с аудитом за клик.
+  // Проверяем оба языка до веток /en и /ka, иначе EN-двойник получил бы
+  // русский ключ или потерял флаг.
+  if (AEO_PREFIXES.some((prefix) => underPrefix(path, prefix))) {
+    const isEn = path === '/en/ai-search' || path.startsWith('/en/ai-search/')
+    return {
+      apiKey: isEn ? MONO_MAIN_EN_API_KEY : MONO_MAIN_API_KEY,
+      lang: isEn ? 'en' : 'ru',
+      teaser: false,
+    }
+  }
 
   // /demo/<slug>. Сама витрина /demo и шаблоны без клиента (/demo/guesthouse)
   // проваливаются ниже и получают ключ студии.

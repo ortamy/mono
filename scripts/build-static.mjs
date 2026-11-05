@@ -59,10 +59,13 @@ const skippedRoot = join(root, 'app', 'api', '_skip_static_export');
  *  - payments — криптооплата (BlockBee): create читает Authorization и пишет
  *    счета в БД, callback принимает вебхук, роут сверки живёт под /api/cron.
  *    Ни один из них не имеет смысла без сервера и секретов.
+ *  - ai-search — публичный AEO-аудит объявлен force-dynamic: он ходит в чужую
+ *    сеть и читает заголовки запроса; на статическом хостинге его нечем
+ *    выполнять. Страница /ai-search остаётся, виджет деградирует в CTA.
  * Остальные POST-only роуты (/api/lead) экспорт переживает: Next их просто не
  * публикует.
  */
-const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'analytics', 'dashboard', 'partners', 'affiliate', 'payments', 'verify', 'cron'];
+const SERVER_ONLY_ROUTES = ['widget', 'account', 'admin', 'analytics', 'dashboard', 'partners', 'affiliate', 'payments', 'verify', 'cron', 'ai-search'];
 
 function routePaths(name) {
   return {

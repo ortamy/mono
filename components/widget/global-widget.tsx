@@ -72,6 +72,7 @@ export default function GlobalWidget() {
       key={`${context.apiKey}:${context.lang}`}
       apiKey={context.apiKey}
       lang={context.lang}
+      teaser={context.teaser !== false}
     />
   );
 }

@@ -42,6 +42,8 @@ type MonoWidgetWindow = Window & {
   __monoWidgetApiKey?: string;
   /** Язык маршрута у текущего экземпляра: у /ka и / ключ общий, а язык — нет. */
   __monoWidgetLang?: string;
+  /** Показывать ли тизер: на /ai-search он выключен, чтобы не закрывать CTA. */
+  __monoWidgetTeaser?: boolean;
 };
 
 /** Версия клиентского скрипта: бампается, когда меняется UI-протокол. */
@@ -77,6 +79,12 @@ type Props = {
    * «Открыть чат». Смена языка перезагружает скрипт: у /ka и / ключ один.
    */
   lang?: 'ru' | 'ka' | 'en';
+  /**
+   * Показывать ли проактивный тизер. На /ai-search он выключен: на 390 px
+   * подсказка перекрывает CTA аудита. Атрибут читает public/widget.js;
+   * смена флага перезагружает скрипт, потому что тизер создаётся при монтировании.
+   */
+  teaser?: boolean;
 };
 
 /**
@@ -100,13 +108,14 @@ function teardownWidget(win: MonoWidgetWindow): void {
   delete win.__monoWidgetVersion;
   delete win.__monoWidgetApiKey;
   delete win.__monoWidgetLang;
+  delete win.__monoWidgetTeaser;
   delete win.MonoWidget;
   // Намерение «открыть чат» относится к снятому виджету: чужой контекст не
   // должен открываться сам на новой странице.
   win.__monoWidgetOpenPending = false;
 }
 
-export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
+export default function WidgetLauncher({ apiKey, src, lang = 'ru', teaser = true }: Props) {
   const pathname = usePathname();
   const excluded = isAgenticRoute(pathname);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -124,18 +133,25 @@ export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
     const loader = document.querySelector<HTMLScriptElement>('script[data-mono-widget-loader]');
 
     // Тот же контекст уже загружен или грузится: Strict Mode, повторный рендер,
-    // возврат на ту же страницу. Второй скрипт не нужен. Сравниваем и язык:
-    // /ka и / делят ключ, но требуют разных data-lang.
-    if (win.__monoWidgetApiKey === apiKey && win.__monoWidgetLang === lang) return;
+    // возврат на ту же страницу. Второй скрипт не нужен. Сравниваем язык и
+    // флаг тизера: /ka и / делят ключ, а /ai-search отличается только тизером.
+    if (
+      win.__monoWidgetApiKey === apiKey &&
+      win.__monoWidgetLang === lang &&
+      win.__monoWidgetTeaser === teaser
+    ) {
+      return;
+    }
     if (
       loader?.getAttribute('data-api-key') === apiKey &&
-      loader.getAttribute('data-lang') === lang
+      loader.getAttribute('data-lang') === lang &&
+      loader.getAttribute('data-teaser') === (teaser ? 'on' : 'off')
     ) {
       return;
     }
 
-    // На странице живёт (или грузится) виджет другого клиента или языка —
-    // снимаем его.
+    // На странице живёт (или грузится) виджет другого клиента, языка или
+    // режима тизера — снимаем его.
     if (win.__monoWidgetLoaded || loader) teardownWidget(win);
 
     const script = document.createElement('script');
@@ -143,12 +159,14 @@ export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
     script.async = true;
     script.setAttribute('data-api-key', apiKey);
     script.setAttribute('data-lang', lang);
+    script.setAttribute('data-teaser', teaser ? 'on' : 'off');
     script.setAttribute('data-mono-widget-loader', '');
     script.setAttribute('data-widget-version', String(WIDGET_SCRIPT_VERSION));
-    // Ключ и язык запоминаем до загрузки: повторный проход эффекта не поставит
-    // второй тег.
+    // Ключ, язык и тизер запоминаем до загрузки: повторный проход эффекта не
+    // поставит второй тег.
     win.__monoWidgetApiKey = apiKey;
     win.__monoWidgetLang = lang;
+    win.__monoWidgetTeaser = teaser;
     document.body.appendChild(script);
 
     return () => {
@@ -159,7 +177,7 @@ export default function WidgetLauncher({ apiKey, src, lang = 'ru' }: Props) {
       if (win.__monoWidgetApiKey !== apiKey || win.__monoWidgetLang !== lang) return;
       teardownWidget(win);
     };
-  }, [apiKey, lang, scriptSrc, excluded]);
+  }, [apiKey, lang, scriptSrc, excluded, teaser]);
 
   // Как только виджет смонтировался — убираем серверную кнопку, чтобы в углу
   // остался один лаунчер. MutationObserver, а не событие: виджет может

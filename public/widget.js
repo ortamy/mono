@@ -14,6 +14,9 @@
  *                   с прошлого визита не перебивал /en и /ka. На сторонних
  *                   вставках без атрибута приоритет прежний: localStorage →
  *                   lang документа → ru.
+ *   data-teaser   — on|off: проактивная подсказка рядом с лаунчером. На
+ *                   /ai-search WidgetLauncher ставит off, чтобы подсказка не
+ *                   перекрывала CTA аудита на мобильном.
  *
  * Скрипт самодостаточный: без сборки, зависимостей и глобальных стилей.
  * Вся разметка живёт в Shadow DOM, поэтому CSS сайта-хоста (Tailwind, reset,
@@ -65,6 +68,13 @@
     console.warn('[mono widget] Не задан data-api-key — виджет не запущен.');
     return;
   }
+
+  /**
+   * Проактивный тизер. На /ai-search страница сама продаёт аудит, и подсказка
+   * «Есть вопросы? Я онлайн!» перекрывает CTA на мобильном. WidgetLauncher
+   * передаёт data-teaser="off"; по умолчанию (сторонние вставки) тизер включён.
+   */
+  var teaserEnabled = (script && script.getAttribute('data-teaser')) !== 'off';
 
   var apiBase = (script.getAttribute('data-api-base') || '').replace(/\/+$/, '');
   if (!apiBase) {
@@ -3759,12 +3769,13 @@
   function showTeaser() {
     // Один DOM-узел и один показ: повторный вызов (скролл, ремоунт, второй
     // виджет) не создаёт дубль — ни в памяти, ни в sessionStorage.
-    if (teaserShown || isOpen || teaserSeen()) return;
+    if (!teaserEnabled || teaserShown || isOpen || teaserSeen()) return;
     teaser.hidden = false;
     markTeaserSeen();
   }
 
   function scheduleTeaser() {
+    if (!teaserEnabled) return;
     if (teaserShown || isOpen || teaserSeen()) return;
     if (teaserScrollBound) return;
     // Слушатель вешается один раз и снимается после показа или открытия чата:

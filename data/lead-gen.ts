@@ -127,7 +127,7 @@ const RU: LeadGenCopy = {
     primaryHref: '/contact',
     secondaryCta: 'Смотреть процесс',
     secondaryHref: '#how',
-    note: 'Первый аудит — за пять рабочих дней: 20 реальных запросов клиентов, базовая видимость, разрыв с конкурентами и источники, которые цитируют модели.',
+    note: 'Мини-аудит — сразу на странице. Полный аудит — за пять рабочих дней: 20 реальных запросов клиентов, базовая видимость, разрыв с конкурентами и источники, которые цитируют модели.',
     chips: ['Клиники и отели', 'B2B и сфера услуг', 'ChatGPT · Gemini · Perplexity'],
     mockup: {
       label: 'Карта AI-ответов',
@@ -273,7 +273,7 @@ const EN: LeadGenCopy = {
     primaryHref: '/en/contact',
     secondaryCta: 'See process',
     secondaryHref: '#how',
-    note: 'The first audit takes five business days: 20 real customer prompts, your baseline visibility, the competitor gap and the sources AI models cite.',
+    note: 'The mini-audit runs right here. The full audit takes five business days: 20 real customer prompts, your baseline visibility, the competitor gap and the sources AI models cite.',
     chips: ['Clinics and hotels', 'B2B and services', 'ChatGPT · Gemini · Perplexity'],
     mockup: {
       label: 'AI answer map',

@@ -31,6 +31,10 @@ check('MonoWidget exposes uiVersion 1', /uiVersion:\s*1,/.test(widget));
 check('launcher has WIDGET_SCRIPT_VERSION = 2', /WIDGET_SCRIPT_VERSION = 2;/.test(launcher));
 check('launcher appends v= to the script URL', /withWidgetVersion/.test(launcher));
 check('launcher sets data-widget-version', /data-widget-version/.test(launcher));
+// /ai-search отключает тизер: атрибут ставит загрузчик, читает widget.js.
+check('launcher passes the teaser flag to widget.js', /data-teaser/.test(launcher));
+check('widget.js reads the teaser flag', /getAttribute\('data-teaser'\)/.test(widget));
+check('widget.js gates the teaser by the flag', /if \(!teaserEnabled\) return;/.test(widget));
 check('launcher preloads the versioned URL', /<link rel="preload" as="script" href=\{scriptSrc\}/.test(launcher));
 check('launcher uses the versioned URL in the script tag', /script\.src = scriptSrc/.test(launcher));
 

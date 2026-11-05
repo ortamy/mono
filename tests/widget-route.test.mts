@@ -104,8 +104,22 @@ for (const [slug, configPath, expected] of LIVE_DEMOS) {
   }
 }
 
-// ── 3. Публичные страницы студии: ключ mono ────────────────────────────────
+// ── 2b. /ai-search: виджет есть, тизер выключен ─────────────────────────────
+//
+// На мобильном тизер «Есть вопросы? Я онлайн!» перекрывал CTA аудита. Поэтому
+// маршрут оставляет лаунчер, но получает teaser: false — и в RU, и в EN.
+const aeoRu = resolveWidgetRoute('/ai-search');
+check('/ai-search keeps the mono widget', aeoRu?.apiKey === MONO_MAIN_API_KEY, JSON.stringify(aeoRu));
+check('/ai-search disables the teaser', aeoRu?.teaser === false);
+check('/ai-search keeps the Russian launcher label', aeoRu?.lang === 'ru');
 
+const aeoEn = resolveWidgetRoute('/en/ai-search');
+check('/en/ai-search keeps the English widget', aeoEn?.apiKey === MONO_MAIN_EN_API_KEY, JSON.stringify(aeoEn));
+check('/en/ai-search disables the teaser', aeoEn?.teaser === false);
+check('/en/ai-search keeps the English launcher label', aeoEn?.lang === 'en');
+check('/pricing keeps the default teaser', resolveWidgetRoute('/pricing')?.teaser !== false);
+
+// ── 3. Публичные страницы студии: ключ mono ────────────────────────────────
 // Подмаршрут демо остаётся в контексте клиента: /demo/hotel/<что угодно> —
 // всё ещё сайт отеля, а не студия.
 check('/demo/hotel/rooms keeps the hotel key', keyOf('/demo/hotel/rooms') === 'sk_demo_hotel');
@@ -178,7 +192,7 @@ check('launcher reloads the script on context change', launcher.includes('data-m
 check(
   'launcher reloads the script when only the language changes',
   launcher.includes('win.__monoWidgetLang === lang') &&
-    launcher.includes('[apiKey, lang, scriptSrc, excluded]'),
+    launcher.includes('[apiKey, lang, scriptSrc, excluded, teaser]'),
 );
 check(
   'launcher accepts the ka language',

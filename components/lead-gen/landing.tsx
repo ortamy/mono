@@ -10,7 +10,9 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-import { leadGenCopy, type LeadGenLang, type LeadGenPriceCard } from '@/data/lead-gen';
+import { leadGenCopy, type LeadGenCopy, type LeadGenLang, type LeadGenPriceCard } from '@/data/lead-gen';
+import { auditProofLine } from '@/data/ai-audit';
+import AuditWidget from '@/components/lead-gen/audit-widget';
 import { cn } from '@/lib/utils';
 
 /**
@@ -100,12 +102,45 @@ function PriceCard({ card, primary }: { card: LeadGenPriceCard; primary?: boolea
   );
 }
 
+function AnswerMapMockup({ mockup }: { mockup: LeadGenCopy['hero']['mockup'] }) {
+  return (
+    <div className="rounded-agentos border border-agentos-line bg-agentos-card p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">{mockup.label}</p>
+        <span className="rounded-full border border-agentos-line bg-agentos-bg px-2.5 py-1 text-[10px] text-agentos-subtle">
+          {mockup.badge}
+        </span>
+      </div>
+
+      <p className="mt-5 rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-[12.5px] leading-[1.55] text-agentos-muted">
+        {mockup.query}
+      </p>
+
+      <div className="mt-5 space-y-4">
+        {mockup.rows.map((row) => (
+          <div key={row.label}>
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="text-[13px] font-medium text-agentos-ink">{row.label}</span>
+              <span className="font-mono text-[12px] tabular-nums text-agentos-muted">{row.value}</span>
+            </div>
+            <div className="mt-2 h-1.5 w-full rounded-full bg-agentos-soft" aria-hidden="true">
+              <div className="h-1.5 rounded-full bg-agentos-ink" style={{ width: `${row.width}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <p className="mt-5 text-[11px] leading-[1.5] text-agentos-subtle">{mockup.note}</p>
+    </div>
+  );
+}
+
 export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
   const copy = leadGenCopy(lang);
 
   return (
     <>
-      {/* 1. ГЕРОЙ: проблема видимости в AI и демо-карта ответов. */}
+      {/* 1. ГЕРОЙ: проблема видимости в AI + живой мини-аудит на первом экране. */}
       <section className="border-b border-agentos-line">
         <div className="mx-auto grid max-w-[1100px] gap-10 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
           <div>
@@ -131,6 +166,10 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
               {copy.hero.note}
             </p>
 
+            <p className="mt-2 max-w-[560px] text-[12px] leading-[1.6] text-agentos-muted">
+              {auditProofLine(lang)}
+            </p>
+
             <ul className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               {copy.hero.chips.map((chip) => (
                 <li
@@ -144,42 +183,7 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
             </ul>
           </div>
 
-          {/* Демо-карточка: показывает форму ответа AI, но не выдаёт себя за клиента. */}
-          <div className="rounded-agentos border border-agentos-line bg-agentos-card p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-4">
-              <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">
-                {copy.hero.mockup.label}
-              </p>
-              <span className="rounded-full border border-agentos-line bg-agentos-bg px-2.5 py-1 text-[10px] text-agentos-subtle">
-                {copy.hero.mockup.badge}
-              </span>
-            </div>
-
-            <p className="mt-5 rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-[12.5px] leading-[1.55] text-agentos-muted">
-              {copy.hero.mockup.query}
-            </p>
-
-            <div className="mt-5 space-y-4">
-              {copy.hero.mockup.rows.map((row) => (
-                <div key={row.label}>
-                  <div className="flex items-baseline justify-between gap-4">
-                    <span className="text-[13px] font-medium text-agentos-ink">{row.label}</span>
-                    <span className="font-mono text-[12px] tabular-nums text-agentos-muted">
-                      {row.value}
-                    </span>
-                  </div>
-                  <div className="mt-2 h-1.5 w-full rounded-full bg-agentos-soft" aria-hidden="true">
-                    <div
-                      className="h-1.5 rounded-full bg-agentos-ink"
-                      style={{ width: `${row.width}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <p className="mt-5 text-[11px] leading-[1.5] text-agentos-subtle">{copy.hero.mockup.note}</p>
-          </div>
+          <AuditWidget lang={lang} />
         </div>
       </section>
 
@@ -200,6 +204,9 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
               </li>
             ))}
           </ul>
+          <div className="mt-4">
+            <AnswerMapMockup mockup={copy.hero.mockup} />
+          </div>
         </div>
       </section>
 
@@ -255,7 +262,7 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
       </section>
 
       {/* 4. ТАРИФ: $1,000 setup + $500/мес — только на этом лендинге. */}
-      <section id="pricing" className="scroll-mt-20 border-b border-agentos-line">
+      <section id="pricing" className="scroll-mt-20 border-b border-agentos-line pb-10 sm:pb-14">
         <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
           <SectionHead label={copy.pricing.label} title={copy.pricing.title} lead={copy.pricing.lead} />
           <div className="mt-10 grid gap-4 md:grid-cols-2">
@@ -294,7 +301,7 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
       </section>
 
       {/* 6. ФИНАЛЬНЫЙ CTA */}
-      <section className="border-b border-agentos-line">
+      <section className="border-b border-agentos-line pb-24 sm:pb-28">
         <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
           <div className="flex flex-col gap-6 rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
             <div>

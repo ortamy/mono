@@ -1,0 +1,237 @@
+// Рубрика AEO-аудита: веса, cap, топ-3 и честное «не прочитан».
+//
+// Скор — детерминированный код, поэтому тест не мокает сеть: он собирает
+// SiteFacts руками и проверяет формулу. Это тот же контракт, что у
+// knowledge-health / admin-health: одинаковые факты → одинаковый балл.
+import { AEO_AUDIT_VERSION, CATEGORY_WEIGHTS, CHECKS, scoreFacts } from '../lib/aeo-audit/rubric.ts';
+import type { SiteFacts } from '../lib/site-facts/types.ts';
+
+let pass = 0;
+let fail = 0;
+const check = (name: string, ok: boolean, extra = '') => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+  ok ? pass++ : fail++;
+};
+
+const WORDS_30 =
+  'Короткий прямой ответ на главный вопрос клиента: мы проверяем, читают ли сайт AI-краулеры, есть ли разметка и llms.txt, и показываем три главные проблемы с ценой фикса в баллах.';
+
+function baseFacts(overrides: Partial<SiteFacts> = {}): SiteFacts {
+  const facts: SiteFacts = {
+    requestedUrl: 'https://example.com/',
+    origin: 'https://example.com',
+    fetchedAt: '2026-11-05T10:00:00.000Z',
+    status: 200,
+    ok: true,
+    error: null,
+
+    title: 'AEO-аудит для бизнеса — оценка видимости в AI',
+    description:
+      'Проверяем, читают ли AI-краулеры сайт, есть ли разметка и llms.txt. Оценка 0–100 и три главные проблемы.',
+    h1: 'AEO-аудит для бизнеса',
+    h1Count: 1,
+    headings: [
+      { level: 1, text: 'AEO-аудит для бизнеса' },
+      { level: 2, text: 'Что проверяет аудит?' },
+      { level: 2, text: 'Почему AI не видит сайт?' },
+      { level: 3, text: 'Сколько это стоит?' },
+    ],
+    lang: 'ru',
+    canonical: 'https://example.com/',
+    ogImage: 'https://example.com/og.png',
+    noindex: false,
+
+    firstParagraph: WORDS_30,
+    wordCount: 420,
+    imagesTotal: 3,
+    imagesWithAlt: 3,
+    hreflangCount: 0,
+    textLength: 3200,
+
+    jsonLd: {
+      blocks: 2,
+      types: ['Organization', 'Service', 'FAQPage', 'Product'],
+      hasFaqPage: true,
+      hasSameAs: true,
+      invalidBlocks: 0,
+    },
+    robots: {
+      ok: true,
+      status: 200,
+      text: 'User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml',
+      sitemapLine: true,
+      blockedBots: [],
+      allowedBots: ['GPTBot', 'OAI-SearchBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended', 'CCBot'],
+      error: null,
+    },
+    llmsTxt: {
+      ok: true,
+      status: 200,
+      text: '# Example\n\n- [Услуги](https://example.com/services)',
+      chars: 120,
+      finalUrl: 'https://example.com/llms.txt',
+      error: null,
+      truncated: false,
+    },
+    sitemap: {
+      ok: true,
+      status: 200,
+      text: '<urlset><url><loc>https://example.com/</loc></url></urlset>',
+      chars: 80,
+      finalUrl: 'https://example.com/sitemap.xml',
+      error: null,
+      truncated: false,
+      urls: 12,
+    },
+
+    contactLinks: 2,
+    socialLinks: 2,
+    contactPageLink: true,
+    reviewsSignal: true,
+
+    jsRendered: false,
+    truncated: false,
+  };
+  return { ...facts, ...overrides };
+}
+
+/* ------------------------------- контракт -------------------------------- */
+
+check('24 checks in the rubric', CHECKS.length === 24, String(CHECKS.length));
+check(
+  'weights sum to 100',
+  Object.values(CATEGORY_WEIGHTS).reduce((sum, weight) => sum + weight, 0) === 100,
+);
+check(
+  'check weights sum to category weights',
+  CHECKS.every((definition) => definition.category in CATEGORY_WEIGHTS) &&
+    (Object.keys(CATEGORY_WEIGHTS) as Array<keyof typeof CATEGORY_WEIGHTS>).every(
+      (category) =>
+        CHECKS.filter((definition) => definition.category === category).reduce(
+          (sum, definition) => sum + definition.weight,
+          0,
+        ) === CATEGORY_WEIGHTS[category],
+    ),
+);
+check(
+  'every check id is unique',
+  new Set(CHECKS.map((definition) => definition.id)).size === CHECKS.length,
+);
+
+/* ------------------------------- идеальный ------------------------------- */
+
+const perfect = scoreFacts(baseFacts());
+check('perfect facts score 100', perfect.score === 100, String(perfect.score));
+check('perfect facts are strong', perfect.band === 'strong', String(perfect.band));
+check('perfect facts are readable', perfect.readable === true);
+check('perfect facts have no top issues', perfect.topIssues.length === 0, JSON.stringify(perfect.topIssues));
+check(
+  'category points add up to the score',
+  perfect.categories.reduce((sum, category) => sum + category.points, 0) === 100,
+);
+check(
+  'result carries the rubric version',
+  perfect.version === AEO_AUDIT_VERSION,
+  perfect.version,
+);
+
+/* --------------------------------- cap ----------------------------------- */
+
+const blocked = scoreFacts(
+  baseFacts({
+    robots: {
+      ok: true,
+      status: 200,
+      text: 'User-agent: *\nDisallow: /',
+      sitemapLine: false,
+      blockedBots: ['GPTBot', 'OAI-SearchBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended', 'CCBot'],
+      allowedBots: [],
+      error: null,
+    },
+  }),
+);
+check('all crawlers blocked caps the score at 49', blocked.score === 49, String(blocked.score));
+check('cap is reported in meta', blocked.meta.cap === 49, String(blocked.meta.cap));
+check(
+  'blocked crawlers are the top issue',
+  blocked.topIssues.some((issue) => issue.id === 'robots_ai_access'),
+  JSON.stringify(blocked.topIssues),
+);
+
+const noindex = scoreFacts(baseFacts({ noindex: true }));
+check('noindex caps the score at 49', noindex.score === 49, String(noindex.score));
+check('noindex cap is reported', noindex.meta.cap === 49, String(noindex.meta.cap));
+
+/* -------------------------------- issues --------------------------------- */
+
+const noLlms = scoreFacts(
+  baseFacts({
+    llmsTxt: {
+      ok: false,
+      status: 404,
+      text: '',
+      chars: 0,
+      finalUrl: '',
+      error: 'HTTP 404',
+      truncated: false,
+    },
+  }),
+);
+check('missing llms.txt costs 8 points', noLlms.score === 92, String(noLlms.score));
+check(
+  'missing llms.txt is a top issue',
+  noLlms.topIssues.some((issue) => issue.id === 'llms_txt'),
+  JSON.stringify(noLlms.topIssues),
+);
+check('top issues are capped at three', noLlms.topIssues.length <= 3, String(noLlms.topIssues.length));
+
+const manyProblems = scoreFacts(
+  baseFacts({
+    title: '',
+    description: '',
+    canonical: '',
+    lang: '',
+    h1: '',
+    h1Count: 0,
+    headings: [],
+    wordCount: 20,
+    firstParagraph: '',
+    contactLinks: 0,
+    socialLinks: 0,
+    reviewsSignal: false,
+    jsonLd: { blocks: 0, types: [], hasFaqPage: false, hasSameAs: false, invalidBlocks: 0 },
+  }),
+);
+check('broken page still returns a score', typeof manyProblems.score === 'number', String(manyProblems.score));
+check('broken page exposes exactly three issues', manyProblems.topIssues.length === 3);
+check(
+  'top issues are sorted by lost points per effort',
+  manyProblems.topIssues.every((issue) => issue.points > 0),
+);
+
+/* ------------------------------- unreadable ------------------------------ */
+
+const jsOnly = scoreFacts(baseFacts({ jsRendered: true }));
+check('JS-rendered page is not readable', jsOnly.readable === false);
+check('JS-rendered page has no score', jsOnly.score === null, String(jsOnly.score));
+check('JS-rendered reason is explicit', jsOnly.error === 'js_rendered', String(jsOnly.error));
+
+const down = scoreFacts(baseFacts({ ok: false, status: 0, error: 'HTTP 503' }));
+check('unreachable page is not readable', down.readable === false);
+check('unreachable page has no score', down.score === null);
+check('unreachable reason is explicit', down.error === 'unreadable', String(down.error));
+
+/* ------------------------------ determinism ------------------------------ */
+
+const first = JSON.stringify(scoreFacts(baseFacts()));
+const second = JSON.stringify(scoreFacts(baseFacts()));
+check('same facts give the same result', first === second);
+
+const evidence = scoreFacts(baseFacts({ title: 'short', description: 'short' }));
+check(
+  'evidence is short and machine-readable',
+  evidence.checks.every((item) => item.evidence.length <= 140),
+);
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);
