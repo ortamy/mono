@@ -21,12 +21,17 @@ export async function GET() {
       products: products.map((product) => ({
         id: product.id,
         slug: product.slug,
+        // false — карточка «скоро» или сломанный seed без runtime-роли.
+        installable: Boolean(product.agentId || product.agentSlug),
         category: product.category,
         featured: product.featured,
         icon: product.icon,
         coverUrl: product.coverUrl,
         copy: product.copy,
         version: product.version,
+        // Витрина ставит по этой дате бейдж NEW; без неё «новинку» пришлось бы
+        // угадывать по version, а версия к дате публикации не привязана.
+        createdAt: product.createdAt,
         tiers: product.tiers.map((tier) => ({
           tier: tier.tier,
           title: tier.title,
@@ -34,8 +39,13 @@ export async function GET() {
           currency: tier.currency,
           termDays: tier.termDays,
           features: tier.features,
+          // Лимиты отдаём целиком: карточка тарифа печатает их списком, и
+          // урезанный набор заставлял бы модалку врать о тарифе.
           limits: {
             runsPerMonth: tier.limits.runsPerMonth,
+            safetyRunsPerDay: tier.limits.safetyRunsPerDay,
+            maxPagesPerRun: tier.limits.maxPagesPerRun,
+            maxOutputTokens: tier.limits.maxOutputTokens,
             artifacts: tier.limits.artifacts,
             modes: tier.limits.modes,
           },

@@ -44,6 +44,18 @@ export interface RunGateInput {
 }
 
 /**
+ * Начало текущего календарного месяца в UTC — окно квоты «N запусков в месяц».
+ *
+ * Одна функция на сервер и кабинет: если бы админский и клиентский роут считали
+ * окно по-разному (локальная полночь против UTC), клиент увидел бы разный
+ * остаток в двух местах.
+ */
+export function currentMonthStartISO(now: number = Date.now()): string {
+  const date = new Date(now);
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)).toISOString();
+}
+
+/**
  * Проверить право на запуск.
  *
  * `limits.maxPagesPerRun === 0` — ошибка конфигурации, а не «ноль страниц

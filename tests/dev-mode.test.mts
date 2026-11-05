@@ -138,7 +138,7 @@ check(
 );
 check(
   'оболочка закрывается той же кнопкой, что и Esc/оверлей',
-  surface.includes('onOpenChange') && surface.includes('aria-label={t.devMode.close}'),
+  surface.includes('onClose') && surface.includes('aria-label={label}'),
 );
 check(
   'мобильный bottom-sheet и десктопная центровка',

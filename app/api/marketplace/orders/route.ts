@@ -68,6 +68,13 @@ export async function POST(request: NextRequest) {
     if (!product) {
       return NextResponse.json({ ok: false, error: 'Агент не найден' }, { status: 404 });
     }
+    // Карточка без runtime-роли — «скоро», а не товар: заявку не принимаем.
+    if (!product.agentId && !product.agentSlug) {
+      return NextResponse.json(
+        { ok: false, error: 'Агент ещё не подключён к исполнению' },
+        { status: 409 },
+      );
+    }
     const tier = product.tiers.find((item) => item.tier === parsed.data.tier);
     if (!tier) {
       return NextResponse.json({ ok: false, error: 'Тариф не найден' }, { status: 404 });

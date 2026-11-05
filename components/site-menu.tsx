@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Crown, LayoutDashboard, LogOut, Mail, Send, Settings, ShieldCheck, X } from 'lucide-react';
+import { ArrowUpRight, Boxes, Crown, LayoutDashboard, LogOut, Mail, Send, Settings, ShieldCheck, X } from 'lucide-react';
 import Logo from '@/components/logo';
 import LocaleSwitch from '@/components/navigation/locale-switch';
 import type { HeaderUser } from '@/lib/accounts/header-user';
@@ -176,6 +176,15 @@ function MobileAccountBlock({
             className="flex-none text-[var(--hdr-muted)]"
           />
           {copy.dashboard}
+        </Link>
+        <Link href="/dashboard/agents" onClick={onClose} className={accountItem}>
+          <Boxes
+            size={15}
+            strokeWidth={1.5}
+            aria-hidden="true"
+            className="flex-none text-[var(--hdr-muted)]"
+          />
+          {copy.myAgents}
         </Link>
         <Link href="/dashboard/settings" onClick={onClose} className={accountItem}>
           <Settings
@@ -492,6 +501,15 @@ export default function SiteMenu({
                         className="flex-none text-[var(--hdr-muted)]"
                       />
                       {copy.dashboard}
+                    </Link>
+                    <Link href="/dashboard/agents" onClick={onClose} className={accountItem}>
+                      <Boxes
+                        size={15}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                        className="flex-none text-[var(--hdr-muted)]"
+                      />
+                      {copy.myAgents}
                     </Link>
                     <Link href="/dashboard/settings" onClick={onClose} className={accountItem}>
                       <Settings

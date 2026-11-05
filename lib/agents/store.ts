@@ -2958,7 +2958,7 @@ export async function getAgentArtifact(id: string): Promise<AgentArtifact | null
 
 /** Последние артефакты (для паспорта/кабинета); фильтры — по ключу и тенанту. */
 export async function listAgentArtifacts(
-  options: { artifactKey?: string; accountId?: string; limit?: number } = {},
+  options: { artifactKey?: string; accountId?: string; productId?: string; limit?: number } = {},
 ): Promise<AgentArtifact[]> {
   const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
 
@@ -2972,6 +2972,7 @@ export async function listAgentArtifacts(
       .limit(limit);
     if (options.artifactKey) query = query.eq('artifact_key', options.artifactKey);
     if (options.accountId) query = query.eq('account_id', options.accountId);
+    if (options.productId) query = query.eq('product_id', options.productId);
     const { data, error } = await query;
     if (error) throw new Error(`artifact list failed: ${error.message}`);
     return ((data || []) as AgentArtifactRow[])
@@ -2983,6 +2984,7 @@ export async function listAgentArtifacts(
     .filter(isFileAgentArtifact)
     .filter((row) => !options.artifactKey || row.artifactKey === options.artifactKey)
     .filter((row) => !options.accountId || row.accountId === options.accountId)
+    .filter((row) => !options.productId || row.productId === options.productId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, limit);
 }

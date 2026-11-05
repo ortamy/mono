@@ -63,7 +63,16 @@ try {
     'mindful tier is explicitly unlimited',
     product?.tiers.find((tier) => tier.tier === 'mindful')?.limits.runsPerMonth === null,
   );
-  check('public catalog hides draft/inactive', (await listCatalog()).length === 0);
+  const publicCatalog = await listCatalog();
+  check(
+    'public catalog only returns live products',
+    publicCatalog.every((item) => item.status === 'live'),
+    publicCatalog.map((item) => `${item.slug}:${item.status}`).join(','),
+  );
+  check(
+    'public catalog only includes active tiers',
+    publicCatalog.every((item) => item.tiers.every((tier) => tier.isActive)),
+  );
   check('normalizeLimits keeps explicit null', normalizeLimits({ runsPerMonth: null }).runsPerMonth === null);
   check('normalizeLimits fails closed on missing', normalizeLimits({}).runsPerMonth === 0);
 

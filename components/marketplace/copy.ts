@@ -84,6 +84,110 @@ export interface MarketplaceCopy {
     note: string;
   };
   form: WaitlistCopy;
+  /** Витрина: заголовок, поиск, фильтры, состояния загрузки/пустоты/ошибки. */
+  catalog: MarketplaceCatalogCopy;
+  /** Карточка товара в сетке. */
+  card: MarketplaceCardCopy;
+  /** Модалка товара и заказ. */
+  product: MarketplaceProductCopy;
+  /** Подписи лимитов тарифа. */
+  limits: MarketplaceLimitCopy;
+  /** «Мои агенты» в кабинете. */
+  myAgents: MarketplaceMyAgentsCopy;
+}
+
+/**
+ * Категории каталога.
+ *
+ * Ключ — `category` из БД (слаг), значение — подпись. Неизвестная категория
+ * печатается как есть: лучше показать `payments`, чем «Другое» и потерять
+ * смысл. Список пополняется вместе с каталогом, а не в компоненте.
+ */
+export interface MarketplaceCatalogCopy {
+  eyebrow: string;
+  title: string;
+  titleMuted: string;
+  lead: string;
+  searchLabel: string;
+  searchPlaceholder: string;
+  categoryLabel: string;
+  allCategories: string;
+  sortLabel: string;
+  sorts: Record<'popular' | 'price-asc' | 'price-desc', string>;
+  resultCount: (shown: number, total: number) => string;
+  loading: string;
+  emptyTitle: string;
+  emptyText: string;
+  emptyCta: string;
+  filterEmptyTitle: string;
+  filterEmptyText: string;
+  resetFilters: string;
+  errorTitle: string;
+  errorText: string;
+  retry: string;
+  categories: Record<string, string>;
+}
+
+export interface MarketplaceCardCopy {
+  more: string;
+  /** aria-label карточки: «Открыть карточку: AX-дизайнер». */
+  open: (name: string) => string;
+  from: string;
+  onRequest: string;
+  badgeNew: string;
+  badgeHit: string;
+  terms: (days: number | null) => string;
+}
+
+export interface MarketplaceProductCopy {
+  descriptionTitle: string;
+  featuresTitle: string;
+  tiersTitle: string;
+  tiersLead: string;
+  noTiers: string;
+  connect: string;
+  sending: string;
+  authRequired: string;
+  loginCta: string;
+  orderError: string;
+  rateLimited: string;
+  sentTitle: string;
+  sentText: (orderId: string) => string;
+  sentClose: string;
+}
+
+export interface MarketplaceLimitCopy {
+  runs: (value: number | null) => string;
+  safetyRuns: (value: number | null) => string;
+  pages: (value: number | null) => string;
+  modes: (items: string[]) => string;
+  artifacts: (items: string[]) => string;
+  priceOnRequest: string;
+  term: (days: number | null) => string;
+}
+
+export interface MarketplaceMyAgentsCopy {
+  title: string;
+  lead: string;
+  back: string;
+  loading: string;
+  emptyTitle: string;
+  emptyText: string;
+  emptyCta: string;
+  launch: string;
+  expired: string;
+  expiresOn: (date: string) => string;
+  forever: string;
+  usedLabel: string;
+  usedOf: (used: number, limit: number) => string;
+  unlimitedLabel: string;
+  tierLabel: string;
+  statuses: Record<'active' | 'suspended' | 'expired' | 'revoked', string>;
+  /** «5 возможностей» — что даёт тариф, без перечисления в карточке. */
+  capabilities: (count: number) => string;
+  errorTitle: string;
+  errorText: string;
+  retry: string;
 }
 
 const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
@@ -182,6 +286,108 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       successText: (email) => `Напишем на ${email}, когда откроем каталог.`,
       changeEmail: 'Указать email',
     },
+    catalog: {
+      eyebrow: '/ Каталог',
+      title: 'Магазин AI-агентов.',
+      titleMuted: 'Не собирайте с нуля.',
+      lead: 'Готовые агенты для аудита, продаж и поддержки: подключаются как приложения и запускаются в тот же день.',
+      searchLabel: 'Поиск по каталогу',
+      searchPlaceholder: 'Найти агента',
+      categoryLabel: 'Категория',
+      allCategories: 'Все',
+      sortLabel: 'Сортировка',
+      sorts: {
+        popular: 'Популярные',
+        'price-asc': 'Сначала дешевле',
+        'price-desc': 'Сначала дороже',
+      },
+      resultCount: (shown, total) => (shown === total ? `${shown} агентов` : `${shown} из ${total}`),
+      loading: 'Загружаем каталог',
+      emptyTitle: 'Каталог открывается',
+      emptyText:
+        'Первый агент уже собран: AX-дизайнер проверяет, сможет ли внешний агент выполнить задачу на вашем сайте. Доступ открываем по приглашениям.',
+      emptyCta: 'Лист ожидания',
+      filterEmptyTitle: 'Ничего не найдено',
+      filterEmptyText: 'Сбросьте фильтры или измените запрос.',
+      resetFilters: 'Сбросить',
+      errorTitle: 'Каталог не ответил',
+      errorText: 'Сервис временно недоступен. Обновите страницу через минуту.',
+      retry: 'Повторить',
+      categories: {
+        audit: 'Аудит',
+        sales: 'Продажи',
+        support: 'Поддержка',
+        marketing: 'Маркетинг',
+        hr: 'HR',
+        ops: 'Операции',
+        analytics: 'Аналитика',
+        security: 'Безопасность',
+        other: 'Другое',
+      },
+    },
+    card: {
+      more: 'Подробнее',
+      open: (name) => `Открыть карточку: ${name}`,
+      from: 'от',
+      onRequest: 'По запросу',
+      badgeNew: 'NEW',
+      badgeHit: 'ХИТ',
+      terms: (days) => (days === null ? 'Бессрочно' : `${days} дней`),
+    },
+    product: {
+      descriptionTitle: 'Что делает',
+      featuresTitle: 'Что входит',
+      tiersTitle: 'Тарифы',
+      tiersLead: 'Один агент, три уровня доступа. Тариф можно повысить в любой момент.',
+      noTiers: 'Тарифы ещё не опубликованы',
+      connect: 'Подключить',
+      sending: 'Отправляем',
+      authRequired: 'Войдите в кабинет, чтобы отправить заявку на подключение.',
+      loginCta: 'Войти',
+      orderError: 'Не удалось отправить заявку. Попробуйте ещё раз.',
+      rateLimited: 'Слишком много заявок подряд. Попробуйте позже.',
+      sentTitle: 'Заявка отправлена',
+      sentText: (orderId) =>
+        `Номер заявки ${orderId}. Ответим в Telegram или на почту — обычно в течение рабочего дня.`,
+      sentClose: 'Понятно',
+    },
+    limits: {
+      runs: (value) => (value === null ? 'Безлимит запусков' : `${value} запусков в месяц`),
+      safetyRuns: (value) =>
+        value === null ? 'Безлимит безопасных прогонов' : `${value} безопасных прогонов в день`,
+      pages: (value) => (value === null ? 'Безлимит страниц' : `${value} страниц за запуск`),
+      modes: (items) => `Режимы: ${items.join(', ')}`,
+      artifacts: (items) => `Артефакты: ${items.join(', ')}`,
+      priceOnRequest: 'По запросу',
+      term: (days) => (days === null ? 'Бессрочный доступ' : `Доступ ${days} дней`),
+    },
+    myAgents: {
+      title: 'Мои агенты',
+      lead: 'Купленные и подключённые агенты: тариф, срок действия и остаток лимита.',
+      back: 'В кабинет',
+      loading: 'Загружаем агентов',
+      emptyTitle: 'Пока нет агентов',
+      emptyText: 'Выберите агента в магазине — после подключения он появится здесь.',
+      emptyCta: 'Открыть магазин',
+      launch: 'Запустить',
+      expired: 'Доступ истёк',
+      expiresOn: (date) => `До ${date}`,
+      forever: 'Бессрочный доступ',
+      usedLabel: 'Использовано',
+      usedOf: (used, limit) => `${used} из ${limit}`,
+      unlimitedLabel: 'Безлимит',
+      tierLabel: 'Тариф',
+      statuses: {
+        active: 'Активен',
+        suspended: 'Приостановлен',
+        expired: 'Истёк',
+        revoked: 'Отозван',
+      },
+      capabilities: (count) => `${count} возможностей`,
+      errorTitle: 'Не удалось загрузить агентов',
+      errorText: 'Сервис временно недоступен. Попробуйте ещё раз.',
+      retry: 'Повторить',
+    },
   },
   en: {
     meta: {
@@ -277,6 +483,108 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       successTitle: 'You are on the list',
       successText: (email) => `We will write to ${email} when the catalog opens.`,
       changeEmail: 'Change email',
+    },
+    catalog: {
+      eyebrow: '/ Catalog',
+      title: 'AI Agent Marketplace.',
+      titleMuted: "Don't build from scratch.",
+      lead: 'Ready-made agents for audit, sales and support — installed like apps and live the same day.',
+      searchLabel: 'Search the catalog',
+      searchPlaceholder: 'Find an agent',
+      categoryLabel: 'Category',
+      allCategories: 'All',
+      sortLabel: 'Sort',
+      sorts: {
+        popular: 'Popular',
+        'price-asc': 'Cheapest first',
+        'price-desc': 'Most expensive',
+      },
+      resultCount: (shown, total) => (shown === total ? `${shown} agents` : `${shown} of ${total}`),
+      loading: 'Loading the catalog',
+      emptyTitle: 'The catalog is opening',
+      emptyText:
+        'The first agent is already built: the AX designer checks whether an external agent can complete a task on your site. Access opens by invitation.',
+      emptyCta: 'Join waitlist',
+      filterEmptyTitle: 'Nothing found',
+      filterEmptyText: 'Reset the filters or change the query.',
+      resetFilters: 'Reset',
+      errorTitle: 'The catalog did not respond',
+      errorText: 'The service is temporarily unavailable. Refresh the page in a minute.',
+      retry: 'Retry',
+      categories: {
+        audit: 'Audit',
+        sales: 'Sales',
+        support: 'Support',
+        marketing: 'Marketing',
+        hr: 'HR',
+        ops: 'Operations',
+        analytics: 'Analytics',
+        security: 'Security',
+        other: 'Other',
+      },
+    },
+    card: {
+      more: 'Details',
+      open: (name) => `Open the product page: ${name}`,
+      from: 'from',
+      onRequest: 'On request',
+      badgeNew: 'NEW',
+      badgeHit: 'HIT',
+      terms: (days) => (days === null ? 'Perpetual' : `${days} days`),
+    },
+    product: {
+      descriptionTitle: 'What it does',
+      featuresTitle: "What's included",
+      tiersTitle: 'Plans',
+      tiersLead: 'One agent, three levels of access. You can upgrade at any time.',
+      noTiers: 'Plans are not published yet',
+      connect: 'Connect',
+      sending: 'Sending',
+      authRequired: 'Sign in to your account to request this agent.',
+      loginCta: 'Sign in',
+      orderError: 'Could not send the request. Please try again.',
+      rateLimited: 'Too many requests in a row. Please try later.',
+      sentTitle: 'Request sent',
+      sentText: (orderId) =>
+        `Request ${orderId}. We will reply on Telegram or by email — usually within one business day.`,
+      sentClose: 'Got it',
+    },
+    limits: {
+      runs: (value) => (value === null ? 'Unlimited runs' : `${value} runs per month`),
+      safetyRuns: (value) =>
+        value === null ? 'Unlimited safety runs' : `${value} safety runs per day`,
+      pages: (value) => (value === null ? 'Unlimited pages' : `${value} pages per run`),
+      modes: (items) => `Modes: ${items.join(', ')}`,
+      artifacts: (items) => `Artifacts: ${items.join(', ')}`,
+      priceOnRequest: 'On request',
+      term: (days) => (days === null ? 'Perpetual access' : `${days} days of access`),
+    },
+    myAgents: {
+      title: 'My agents',
+      lead: 'Purchased and connected agents: plan, access period and remaining quota.',
+      back: 'Back to dashboard',
+      loading: 'Loading agents',
+      emptyTitle: 'No agents yet',
+      emptyText: 'Pick an agent in the marketplace — it will appear here after it is connected.',
+      emptyCta: 'Open marketplace',
+      launch: 'Launch',
+      expired: 'Access expired',
+      expiresOn: (date) => `Until ${date}`,
+      forever: 'Perpetual access',
+      usedLabel: 'Used',
+      usedOf: (used, limit) => `${used} of ${limit}`,
+      unlimitedLabel: 'Unlimited',
+      tierLabel: 'Plan',
+      statuses: {
+        active: 'Active',
+        suspended: 'Suspended',
+        expired: 'Expired',
+        revoked: 'Revoked',
+      },
+      capabilities: (count) => `${count} capabilities`,
+      errorTitle: 'Could not load agents',
+      errorText: 'The service is temporarily unavailable. Please try again.',
+      retry: 'Retry',
     },
   },
 };

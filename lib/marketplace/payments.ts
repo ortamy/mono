@@ -46,6 +46,10 @@ export async function resolveAgentPaymentSku(
   });
   if (!product) return null;
 
+  // Товар без runtime-роли продавать нельзя: доступ выдастся, а запускать
+  // нечего. Это ловит состояние «083 применён раньше 078» (agent_id = NULL).
+  if (!product.agentId && !product.agentSlug) return null;
+
   const offer = product.tiers.find((item) => item.tier === tier);
   if (!offer) return null;
 

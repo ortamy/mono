@@ -1,0 +1,117 @@
+'use client';
+
+import { motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
+
+import ProductIcon from '@/components/marketplace/product-icon';
+import type { MarketplaceCopy } from '@/components/marketplace/copy';
+import type { CatalogProductDto } from '@/lib/marketplace/api-types';
+import { formatUsd, isNewProduct, lowestPrice, tierHasPrice } from '@/lib/marketplace/catalog-ui';
+import { cn } from '@/lib/utils';
+
+/**
+ * Карточка товара в каталоге.
+ *
+ * Правила, которые держат сетку ровной (docs/ui/RULES.md §6.1):
+ *  - карточка — `flex flex-col`, футер с действием — `mt-auto pt-4`: нижние
+ *    края действий стоят на одной линии даже при разной длине описания;
+ *  - высоту задаёт `grid` ряда, `h-full` не нужен;
+ *  - клик по всей карточке открывает модалку. Кликабельная область — невидимая
+ *    `button` поверх карточки (stretched target), а не обработчик на тексте:
+ *    работают клавиатура, фокус-ринг и скринридер, а внутри остаётся обычная
+ *    разметка (кнопка внутри кнопки была бы невалидной).
+ *
+ * Движение — только `opacity`/`transform`, 150 мс на hover; при
+ * `prefers-reduced-motion` карточка появляется без сдвига и задержки.
+ *
+ * «Свечение» на hover — нейтральная тень `shadow-lift` (токен `--agentos-ink`)
+ * и подъём на 2 px, а не цветной glow: GLASS.md §3 запрещает гало и цветные
+ * тени — единственный цвет на экране живёт в 1 px кромке стекла.
+ */
+export interface MarketplaceProductCardProps {
+  product: CatalogProductDto;
+  /** Порядковый номер в сетке: задаёт задержку staggered-появления. */
+  index: number;
+  copy: MarketplaceCopy;
+  lang: 'ru' | 'en';
+  onOpen: (product: CatalogProductDto) => void;
+}
+
+/** Копия товара на языке витрины; RU — запасной вариант. */
+export function productLocaleCopy(product: CatalogProductDto, lang: 'ru' | 'en') {
+  return product.copy[lang] ?? product.copy.ru;
+}
+
+export function MarketplaceProductCard({
+  product,
+  index,
+  copy,
+  lang,
+  onOpen,
+}: MarketplaceProductCardProps) {
+  const reduceMotion = useReducedMotion();
+  const text = productLocaleCopy(product, lang);
+  const pricedTier = product.tiers.find(tierHasPrice) ?? null;
+  const categoryLabel = copy.catalog.categories[product.category] ?? product.category;
+  const priceLabel = pricedTier
+    ? `${copy.card.from} ${formatUsd(pricedTier.priceUsd)}`
+    : copy.card.onRequest;
+  const delay = Math.min(index, 8) * 0.04;
+
+  return (
+    <motion.article
+      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{
+        duration: reduceMotion ? 0 : 0.22,
+        delay: reduceMotion ? 0 : delay,
+        ease: 'easeOut',
+      }}
+      className={cn(
+        'group relative flex flex-col rounded-agentos border border-agentos-line bg-agentos-card p-5',
+        'transition-[transform,box-shadow] duration-150 ease-out',
+        'hover:-translate-y-0.5 hover:shadow-lift',
+        'focus-within:ring-2 focus-within:ring-agentos-ink/30 focus-within:ring-offset-2 focus-within:ring-offset-agentos-bg',
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-control border border-agentos-line bg-agentos-bg text-agentos-ink">
+          <ProductIcon icon={product.icon} category={product.category} size={18} />
+        </span>
+
+        <span className="flex flex-none items-center gap-1.5">
+          {product.featured ? (
+            <span className="rounded-control border border-agentos-line bg-agentos-bg px-1.5 py-0.5 font-mono text-meta uppercase text-agentos-graphite">
+              {copy.card.badgeHit}
+            </span>
+          ) : null}
+          {isNewProduct(product.createdAt) ? (
+            <span className="rounded-control border border-agentos-line bg-agentos-ink px-1.5 py-0.5 font-mono text-meta uppercase text-agentos-inverseInk">
+              {copy.card.badgeNew}
+            </span>
+          ) : null}
+        </span>
+      </div>
+
+      <p className="mt-4 text-eyebrow uppercase text-agentos-subtle">{categoryLabel}</p>
+      <h3 className="mt-1 text-h3 text-agentos-ink">{text.name}</h3>
+      <p className="mt-2 line-clamp-2 text-small text-agentos-muted">{text.summary}</p>
+
+      <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+        <span className="text-small font-medium tabular-nums text-agentos-ink">{priceLabel}</span>
+        <span className="inline-flex items-center gap-1 text-small text-agentos-muted transition-colors duration-150 group-hover:text-agentos-ink">
+          {copy.card.more}
+          <ArrowRight size={14} strokeWidth={1.7} aria-hidden="true" />
+        </span>
+      </div>
+
+      {/* Растянутая цель клика: вся карточка, но семантика — кнопка. */}
+      <button
+        type="button"
+        onClick={() => onOpen(product)}
+        aria-label={copy.card.open(text.name)}
+        className="absolute inset-0 rounded-agentos focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/40 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+      />
+    </motion.article>
+  );
+}

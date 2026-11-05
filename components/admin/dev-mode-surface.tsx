@@ -24,6 +24,16 @@ import { useAdminI18n } from './i18n';
 
 export type DevModeSurfaceSize = 'sm' | 'md' | 'wide';
 
+/**
+ * Тон поверхности.
+ *
+ * `default` — обычная карточка админки. `glass` — стеклянная поверхность
+ * витрины Marketplace (docs/ui/GLASS.md): blur, внутренний блик и 1 px кромка
+ * из токенов `--mono-glass-*`. Одна оболочка на оба мира, чтобы фокус-трап,
+ * Esc и bottom-sheet на мобиле не расходились в двух реализациях.
+ */
+export type DevModeSurfaceTone = 'default' | 'glass';
+
 export interface DevModeSurfaceProps {
   open: boolean;
   onClose: () => void;
@@ -32,6 +42,14 @@ export interface DevModeSurfaceProps {
   size?: DevModeSurfaceSize;
   /** Дополнительные действия в шапке (пауза, «к решениям» и т. п.). */
   actions?: ReactNode;
+  /** Визуальный слой: обычная карточка или стекло витрины. */
+  tone?: DevModeSurfaceTone;
+  /**
+   * Подпись кнопки закрытия. По умолчанию — из словаря админки; витрина
+   * передаёт свою локализованную подпись, иначе на /en/marketplace крестик
+   * объявлялся бы по-русски.
+   */
+  closeLabel?: string;
   children: ReactNode;
 }
 
@@ -47,11 +65,14 @@ export default function DevModeSurface({
   title,
   description,
   size = 'sm',
+  tone = 'default',
+  closeLabel,
   actions,
   children,
 }: DevModeSurfaceProps) {
   const { t } = useAdminI18n();
   const reduceMotion = useReducedMotion();
+  const label = closeLabel ?? t.devMode.close;
 
   return (
     <Dialog.Root
@@ -81,8 +102,11 @@ export default function DevModeSurface({
                 transition={sheetTransition(reduceMotion)}
                 style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.5rem)' }}
                 className={cn(
-                  'fixed inset-x-0 bottom-0 z-[71] flex max-h-[92vh] flex-col overflow-hidden rounded-t-[20px] border-t border-agentos-line bg-agentos-card text-agentos-ink shadow-[0_24px_80px_rgba(10,10,10,0.28)] outline-none',
+                  'fixed inset-x-0 bottom-0 z-[71] flex max-h-[92vh] flex-col overflow-hidden rounded-t-[20px] text-agentos-ink shadow-[0_24px_80px_rgba(10,10,10,0.28)] outline-none',
                   'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:max-h-[80vh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-agentos sm:border',
+                  tone === 'glass'
+                    ? 'glass-panel border-transparent'
+                    : 'border-t border-agentos-line bg-agentos-card',
                   SIZE[size],
                 )}
               >
@@ -105,8 +129,8 @@ export default function DevModeSurface({
                     <button
                       type="button"
                       onClick={onClose}
-                      aria-label={t.devMode.close}
-                      title={t.devMode.close}
+                      aria-label={label}
+                      title={label}
                       className="flex h-7 w-7 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                     >
                       <X size={14} strokeWidth={1.8} aria-hidden="true" />

@@ -1,21 +1,29 @@
 import type { Metadata } from 'next';
-import MarketplaceLanding from '@/components/marketplace/landing';
+
+import CatalogBrowser from '@/components/marketplace/catalog-browser';
+import CatalogHero from '@/components/marketplace/catalog-hero';
+import { MarketplaceSteps, MarketplaceWaitlist } from '@/components/marketplace/marketplace-sections';
 import { marketplaceCopy } from '@/components/marketplace/copy';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
 import { buildMetadata } from '@/lib/meta';
 
 /**
- * RU-версия лендинга Agent Marketplace (smoke test).
+ * RU-версия витрины Agent Marketplace.
  *
- * Страница собрана как настоящий продуктовый лендинг, но продукта ещё нет:
- * каталог открывается по приглашениям, а единственное действие — форма листа
- * ожидания. Поэтому страница закрыта `robots: { index: false, follow: true }`:
- * в индекс не попадает пустая витрина, но ссылки и hreflang продолжают
- * работать. Английский двойник — app/en/marketplace/page.tsx.
+ * Страница — каталог, а не лендинг листа ожидания: hero, поиск с фильтрами и
+ * сетка карточек. Данные тянет клиентский `CatalogBrowser` из
+ * `GET /api/marketplace/catalog` (единственный источник — API, не seed).
  *
- * Тексты и карточки агентов — в components/marketplace/copy.ts, разметка — в
- * components/marketplace/landing.tsx.
+ * `robots: noindex` сохранён осознанно: публичный каталог сейчас отдаёт пустой
+ * список, пока владелец не утвердил цены и не перевёл товары в `live`
+ * (supabase/migrations/079/083). Пустая витрина не должна попадать в индекс,
+ * но `follow: true` оставляет живыми ссылки и hreflang. Снять noindex и
+ * добавить пару в sitemap — одна строка + app/sitemap.ts, когда каталог
+ * откроется.
+ *
+ * Английский двойник — app/en/marketplace/page.tsx; тексты — в
+ * components/marketplace/copy.ts.
  */
 const copy = marketplaceCopy('ru');
 
@@ -26,7 +34,6 @@ export const metadata: Metadata = {
     path: '/marketplace',
     languages: { ru: '/marketplace', en: '/en/marketplace', 'x-default': '/marketplace' },
   }),
-  // Smoke test: страницу не индексируем, но ссылки и hreflang оставляем живыми.
   robots: { index: false, follow: true },
 };
 
@@ -39,7 +46,10 @@ export default function MarketplacePage() {
       <SiteHeader />
 
       <main id="main-content">
-        <MarketplaceLanding lang="ru" />
+        <CatalogHero lang="ru" />
+        <CatalogBrowser lang="ru" />
+        <MarketplaceSteps lang="ru" />
+        <MarketplaceWaitlist lang="ru" />
       </main>
 
       <SiteFooter lang="ru" />

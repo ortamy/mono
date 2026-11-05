@@ -3,15 +3,15 @@ import { z } from 'zod';
 
 import { logAdminAction } from '@/lib/admin/audit';
 import { adminRequestLogin } from '@/lib/admin/auth';
-import { extractAxArtifacts, gateArtifactsByTier, type DroppedArtifact } from '@/lib/agents/artifacts';
+import type { DroppedArtifact } from '@/lib/agents/artifacts';
 import { parseBriefForAgent } from '@/lib/agents/briefs';
 import {
   actionTypeForLifecycleAgent,
   isLifecycleAgentSlug,
   MAX_ACTION_TEXT,
-  MAX_ARTIFACT_PREVIEW,
   type AgentDraft,
 } from '@/lib/agents/action-types';
+import { persistAxArtifacts, type AxArtifactRef } from '@/lib/agents/ax-run';
 import { runAgentReport } from '@/lib/agents/executive';
 import * as store from '@/lib/agents/store';
 import { draftAction } from '@/lib/agents/tools/action-tools';
@@ -361,109 +361,29 @@ export async function POST(request: NextRequest) {
     /**
      * AX-дизайнер: отчёт — история, артефакты — версионируемый пакет.
      *
-     * Модель вернула три fenced-блока (jsonld/llms/capability); код извлекает
-     * их, сохраняет в `agent_artifacts` и ставит публикацию в очередь. Решение
-     * владельца: файл не публикуется агентом — только после одобрения
-     * человеком. Ошибка сохранения не отменяет отчёт: `run` уже записан, и
-     * админ должен увидеть текст и причину, почему пакет не создан.
-     *
-     * Ключ пакета — хост + режим (`clinic.example:contract`). Версии считаются
-     * внутри ключа, поэтому повторный аудит того же сайта не смешивается с
-     * другим клиентом.
+     * Извлечение, гейт по тарифу, сохранение версий и постановка публикации в
+     * очередь живут в `lib/agents/ax-run.ts`: тот же пайплайн нужен кабинетному
+     * запуску, и вторая копия разошлась бы на первом изменении контракта.
+     * Ошибка пакета не отменяет отчёт: `run` уже записан.
      */
-    type AxArtifactRef = { id: string; kind: string; path: string; version: number };
-    const axArtifacts: AxArtifactRef[] = [];
-    const axDrafts: AgentDraft[] = [];
+    let axArtifacts: AxArtifactRef[] = [];
+    let axDraftIds: string[] = [];
     let axArtifactError: string | null = null;
 
     if (agent.slug === AX_DESIGNER_SLUG && isAxDesignerBrief(brief ?? null)) {
-      const axBrief = brief as AxDesignerBrief;
-      const extracted = extractAxArtifacts(report.text);
-      if (!extracted.ok) {
-        axArtifactError = extracted.issues.join('; ').slice(0, 300) || 'артефакты не найдены';
-      } else {
-        /**
-         * Тариф режет пакет до купленного объёма: Standard не получает ни
-         * JSON-LD, ни llms.txt, Mindful — только llms.txt. Запрещённые файлы не
-         * сохраняются и в очередь не попадают, но отчёт остаётся целым.
-         */
-        const gated = gateArtifactsByTier(extracted.artifacts, axTier);
-        axDropped = gated.dropped;
-
-        if (gated.allowed.length === 0) {
-          axArtifactError =
-            gated.dropped.map((row) => row.reason).join('; ').slice(0, 300) ||
-            'тариф не разрешает ни одного артефакта';
-        } else {
-          let host = 'unknown';
-          if (axBrief.mode !== 'orchestration') {
-            try {
-              host = new URL(axBrief.target).host;
-            } catch {
-              // Бриф уже провалидирован роутом; сюда попадает только экзотика.
-              host = 'unknown';
-            }
-          } else {
-            host = 'ax-repo';
-          }
-          const artifactKey = `${host}:${axBrief.mode}`;
-
-          try {
-            const saved = await store.createAgentArtifacts(
-              gated.allowed.map((artifact) => ({
-                agentSlug: agent.slug,
-                artifactKey,
-                kind: artifact.kind,
-                path: artifact.path,
-                content: artifact.content,
-                sourceRunId: run.id,
-                accountId: runAttribution.accountId,
-                productId: runAttribution.productId,
-              })),
-            );
-            for (const artifact of saved) {
-              axArtifacts.push({
-                id: artifact.id,
-                kind: artifact.kind,
-                path: artifact.path,
-                version: artifact.version,
-              });
-              try {
-                const draft = await draftAction(
-                  agent.id,
-                  runAttribution.accountId,
-                  'publish_artifact',
-                  {
-                    kind: 'publish_artifact',
-                    artifactId: artifact.id,
-                    artifactKind: artifact.kind,
-                    artifactKey: artifact.artifactKey,
-                    path: artifact.path,
-                    sha256: artifact.sha256,
-                    bytes: artifact.bytes,
-                    preview: artifact.content.slice(0, MAX_ARTIFACT_PREVIEW),
-                  },
-                  // Публикация одного файла — одно одобрение; повторный прогон с
-                  // тем же содержимым вернёт существующий черновик, а не второй.
-                  { dedupeKey: `ax-artifact:${artifact.id}` },
-                );
-                axDrafts.push(draft);
-              } catch (draftError) {
-                console.warn(
-                  '[api/admin/agents/run] artifact draft failed:',
-                  draftError instanceof Error ? draftError.message.slice(0, 200) : draftError,
-                );
-              }
-            }
-          } catch (artifactError) {
-            axArtifactError =
-              artifactError instanceof Error
-                ? artifactError.message.slice(0, 300)
-                : 'не удалось сохранить артефакты';
-            console.warn('[api/admin/agents/run] artifact save failed:', axArtifactError);
-          }
-        }
-      }
+      const persisted = await persistAxArtifacts({
+        agent,
+        runId: run.id,
+        reportText: report.text,
+        brief: brief as AxDesignerBrief,
+        accountId: runAttribution.accountId,
+        productId: runAttribution.productId,
+        tier: axTier,
+      });
+      axArtifacts = persisted.artifacts;
+      axDraftIds = persisted.draftIds;
+      axDropped = persisted.dropped;
+      axArtifactError = persisted.error;
     }
 
     /**
@@ -563,7 +483,7 @@ export async function POST(request: NextRequest) {
         ...(agent.slug === AX_DESIGNER_SLUG
           ? {
               artifacts: axArtifacts,
-              artifactDrafts: axDrafts.map((row) => row.id),
+              artifactDrafts: axDraftIds,
               artifactError: axArtifactError,
               // Что тариф не разрешил: без этого нельзя отличить «модель не
               // собрала JSON-LD» от «тариф Standard его не включает».

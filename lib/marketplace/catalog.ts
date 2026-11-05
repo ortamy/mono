@@ -95,7 +95,9 @@ function mapProductRow(
     id,
     slug,
     agentId: stringOrNull(row.agent_id),
-    agentSlug: stringOrNull(agent.slug) ?? (kind === 'agent' ? slug : null),
+    // Slug — только из реальной связи agents. Подставлять сюда slug товара
+    // нельзя: карточка без runtime-роли стала бы «исполнимой» на бумаге.
+    agentSlug: stringOrNull(agent.slug),
     kind,
     category: typeof row.category === 'string' && row.category.trim() ? row.category.trim() : 'other',
     status,

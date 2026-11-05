@@ -5,6 +5,7 @@ import { accountTokenFromRequest } from '@/lib/accounts/request-session';
 import { listCatalog } from '@/lib/marketplace/catalog';
 import { capabilitiesFor } from '@/lib/marketplace/capabilities';
 import { listInstalls } from '@/lib/marketplace/entitlements';
+import { usedRunsThisMonth } from '@/lib/marketplace/usage';
 import { installIsUsable } from '@/lib/marketplace/types';
 
 /**
@@ -40,6 +41,17 @@ export async function GET(request: NextRequest) {
         if (!product) return null;
         const tier = product.tiers.find((item) => item.tier === install.tier);
         if (!tier) return null;
+        return { install, product, tier };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    // Расход квоты считаем отдельным проходом: `usedRunsThisMonth` ходит в
+    // `agent_runs`, и смешивать это с чтением каталога в одном `map` значило бы
+    // делать запрос на каждый элемент молча. Параллельно — по числу установок
+    // (их десятки, не тысячи).
+    const withUsage = await Promise.all(
+      agents.map(async ({ install, product, tier }) => {
+        const usage = await usedRunsThisMonth(account.id, product.id);
 
         return {
           product: {
@@ -64,11 +76,14 @@ export async function GET(request: NextRequest) {
           expiresAt: install.expiresAt,
           usable: installIsUsable(install),
           capabilities: capabilitiesFor(install.tier),
+          // Лимит берём из тарифа: счётчик знает только «сколько израсходовано».
+          // null — данных о расходе нет, витрина покажет лимит без прогресса.
+          usage: usage ? { ...usage, limitRuns: tier.limits.runsPerMonth } : null,
         };
-      })
-      .filter((item): item is NonNullable<typeof item> => item !== null);
+      }),
+    );
 
-    const response = NextResponse.json({ ok: true, agents });
+    const response = NextResponse.json({ ok: true, agents: withUsage });
     response.headers.set('cache-control', 'no-store');
     return response;
   } catch (error) {

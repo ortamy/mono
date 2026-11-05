@@ -67,6 +67,7 @@ const { parseActionPayload } = await import('../lib/agents/action-types.ts');
 const { draftAction, executeAction, rejectAction } = await import(
   '../lib/agents/tools/action-tools.ts'
 );
+const { persistAxArtifacts } = await import('../lib/agents/ax-run.ts');
 const { gateMarketplaceRun } = await import('../lib/marketplace/run-gate.ts');
 const { canProduceArtifact, canUseAgentMode, normalizeLimits } = await import(
   '../lib/marketplace/capabilities.ts'
@@ -656,11 +657,17 @@ try {
     panelSource.includes('AX_DESIGNER_SLUG') && panelSource.includes('AxDesignerBriefModal'),
   );
   const runRouteSource = await read('app/api/admin/agents/run/route.ts');
+  const pipelineSource = await read('lib/agents/ax-run.ts');
   check(
-    'run route persists artifacts and queues publication',
-    runRouteSource.includes('extractAxArtifacts') &&
-      runRouteSource.includes('createAgentArtifacts') &&
-      runRouteSource.includes("'publish_artifact'"),
+    'admin run delegates the package pipeline',
+    runRouteSource.includes('persistAxArtifacts') && pipelineSource.includes('export async function persistAxArtifacts'),
+  );
+  check(
+    'pipeline extracts, gates and queues publication',
+    pipelineSource.includes('extractAxArtifacts') &&
+      pipelineSource.includes('gateArtifactsByTier') &&
+      pipelineSource.includes('createAgentArtifacts') &&
+      pipelineSource.includes("'publish_artifact'"),
   );
 
   /* --------------------------- гейтинг по тарифу -------------------------- */
@@ -856,12 +863,99 @@ try {
     'artifacts are listed per tenant',
     (await store.listAgentArtifacts({ accountId: 'acc-1' })).every((row) => row.accountId === 'acc-1'),
   );
+
+  /* ----------------------- кабинет: запуск и пакет ------------------------ */
+
+  const mindfulPersist = await persistAxArtifacts({
+    agent: axAgent,
+    runId: 'run-mindful',
+    reportText: REPORT_WITH_ARTIFACTS,
+    brief: { target: 'https://clinic.example', mode: 'contract' },
+    accountId: 'acc-run',
+    productId: 'product-1',
+    tier: 'mindful',
+  });
   check(
-    'run route wires the marketplace gate',
+    'pipeline keeps only the allowed file for the tier',
+    mindfulPersist.artifacts.length === 1 &&
+      mindfulPersist.artifacts[0]?.kind === 'llms_txt' &&
+      mindfulPersist.dropped.length === 2,
+  );
+  check(
+    'pipeline queues exactly the allowed file',
+    mindfulPersist.draftIds.length === 1 && mindfulPersist.error === null,
+  );
+  check(
+    'pipeline saves the run tenant on the artifact',
+    (await store.listAgentArtifacts({ accountId: 'acc-run' })).every(
+      (row) => row.accountId === 'acc-run' && row.productId === 'product-1',
+    ),
+  );
+
+  const clientRunSource = await read('app/api/dashboard/marketplace/agents/run/route.ts');
+  check(
+    'client run route takes the account from the session',
+    clientRunSource.includes('accountByToken') &&
+      clientRunSource.includes('accountTokenFromRequest') &&
+      clientRunSource.includes('normalizeDomain'),
+  );
+  check(
+    'client run route reuses the marketplace gate',
+    clientRunSource.includes('resolveEntitlement') &&
+      clientRunSource.includes('countMarketplaceRuns') &&
+      clientRunSource.includes('gateMarketplaceRun') &&
+      clientRunSource.includes('runAttribution') &&
+      clientRunSource.includes('persistAxArtifacts'),
+  );
+  check(
+    'client run route keeps failed attempts attributed',
+    clientRunSource.includes("status: 'failed'") && clientRunSource.includes('...runAttribution'),
+  );
+
+  const artifactsRouteSource = await read('app/api/dashboard/marketplace/artifacts/route.ts');
+  check(
+    'artifacts api is scoped to the session account',
+    artifactsRouteSource.includes('accountByToken') &&
+      artifactsRouteSource.includes('accountId: account.id') &&
+      artifactsRouteSource.includes('listAgentArtifacts'),
+  );
+
+  const myAgentsSource = await read('components/marketplace/my-agents.tsx');
+  check(
+    'cabinet card renders run and package actions',
+    myAgentsSource.includes('AxRunDialog') &&
+      myAgentsSource.includes('AxPackageDialog') &&
+      myAgentsSource.includes('onOpenPackage'),
+  );
+
+  const clientRunDialog = await read('components/marketplace/ax-run-dialog.tsx');
+  check(
+    'run dialog is a glass layer with modes and progress',
+    clientRunDialog.includes('GlassPanel') &&
+      clientRunDialog.includes('<Dialog.Title') &&
+      clientRunDialog.includes('acceptance-mode') &&
+      clientRunDialog.includes('progressStages'),
+  );
+  check(
+    'run dialog posts to the cabinet route',
+    clientRunDialog.includes('/api/dashboard/marketplace/agents/run'),
+  );
+
+  const packageDialog = await read('components/marketplace/ax-package-dialog.tsx');
+  check(
+    'package dialog shows locked tiers and offers download',
+    packageDialog.includes('GlassPanel') &&
+      packageDialog.includes('packageLocked') &&
+      packageDialog.includes('handleDownload') &&
+      packageDialog.includes('packageUpgrade'),
+  );
+
+  check(
+    'admin run route wires the marketplace gate',
     runRouteSource.includes('resolveEntitlementBySlug') &&
       runRouteSource.includes('gateMarketplaceRun') &&
       runRouteSource.includes('countMarketplaceRuns') &&
-      runRouteSource.includes('gateArtifactsByTier') &&
+      runRouteSource.includes('persistAxArtifacts') &&
       runRouteSource.includes('artifactsDropped'),
   );
 } catch (error) {

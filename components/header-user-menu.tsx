@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, Crown, LayoutDashboard, LogOut, Settings, ShieldCheck } from 'lucide-react';
+import { Boxes, ChevronDown, Crown, LayoutDashboard, LogOut, Settings, ShieldCheck } from 'lucide-react';
 
 import type { HeaderUser } from '@/lib/accounts/header-user';
 import type { HeaderCopy } from '@/lib/header-nav';
@@ -214,6 +214,17 @@ export default function HeaderUserMenu({ user, copy, onSignOut, signingOut }: He
               className="flex-none text-[var(--hdr-muted)]"
             />
             {copy.dashboard}
+          </Link>
+          {/* Купленные агенты: экран /dashboard/agents, а не вкладка — кабинет
+              переключает вкладки без URL, а сюда нужна прямая ссылка. */}
+          <Link href="/dashboard/agents" role="menuitem" onClick={() => close()} className={ITEM}>
+            <Boxes
+              size={15}
+              strokeWidth={1.5}
+              aria-hidden="true"
+              className="flex-none text-[var(--hdr-muted)]"
+            />
+            {copy.myAgents}
           </Link>
           <Link
             href="/dashboard/settings"

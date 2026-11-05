@@ -1,19 +1,24 @@
 import type { Metadata } from 'next';
-import MarketplaceLanding from '@/components/marketplace/landing';
+
+import CatalogBrowser from '@/components/marketplace/catalog-browser';
+import CatalogHero from '@/components/marketplace/catalog-hero';
+import { MarketplaceSteps, MarketplaceWaitlist } from '@/components/marketplace/marketplace-sections';
 import { marketplaceCopy } from '@/components/marketplace/copy';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
 import { buildMetadata } from '@/lib/meta';
 
 /**
- * EN version of the Agent Marketplace smoke-test landing.
+ * EN version of the Agent Marketplace storefront.
  *
- * The catalog is not built yet: three placeholder agents and a waitlist form.
- * The page is therefore noindex but stays crawlable (`follow: true`) so the
- * Russian twin and the shared site chrome keep working. Russian twin:
- * app/marketplace/page.tsx. Every visible string lives in
- * components/marketplace/copy.ts; this file must stay free of Cyrillic outside
- * comments (tests/en-pages.test.mts).
+ * The catalog is fetched by the client component from
+ * `GET /api/marketplace/catalog`; no visible string is inlined here — every
+ * label comes from components/marketplace/copy.ts, so this file stays free of
+ * Cyrillic outside comments (tests/en-pages.test.mts).
+ *
+ * It is still noindex: the public catalog returns an empty list until the owner
+ * approves prices and flips products to `live`. `follow: true` keeps the Russian
+ * twin and the shared site chrome crawlable.
  */
 const copy = marketplaceCopy('en');
 
@@ -24,7 +29,6 @@ export const metadata: Metadata = {
     path: '/en/marketplace',
     languages: { ru: '/marketplace', en: '/en/marketplace', 'x-default': '/marketplace' },
   }),
-  // Smoke test: keep the empty waitlist page out of the index.
   robots: { index: false, follow: true },
 };
 
@@ -37,7 +41,10 @@ export default function EnMarketplacePage() {
       <SiteHeader />
 
       <main id="main-content">
-        <MarketplaceLanding lang="en" />
+        <CatalogHero lang="en" />
+        <CatalogBrowser lang="en" />
+        <MarketplaceSteps lang="en" />
+        <MarketplaceWaitlist lang="en" />
       </main>
 
       <SiteFooter lang="en" />

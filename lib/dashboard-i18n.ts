@@ -768,7 +768,12 @@ export interface DashboardMessages {
       failed: string;
       pending: string;
       agentFallback: string;
-      actions: { send_telegram: string; send_email: string; save_knowledge: string };
+      actions: {
+        send_telegram: string;
+        send_email: string;
+        save_knowledge: string;
+        publish_artifact: string;
+      };
       noText: string;
       /**
        * Свежесть черновика: срок интерфейса — 36 ч. Подписи принимают часы и
@@ -1714,6 +1719,7 @@ const ru: DashboardMessages = {
         send_telegram: 'Сообщение в Telegram',
         send_email: 'Письмо',
         save_knowledge: 'Обновление базы знаний',
+        publish_artifact: 'Публикация артефакта',
       },
       noText: 'Без текста',
       freshness: {
@@ -2646,6 +2652,7 @@ const en: DashboardMessages = {
         send_telegram: 'Telegram message',
         send_email: 'Email',
         save_knowledge: 'Knowledge-base update',
+        publish_artifact: 'Artifact publication',
       },
       noText: 'No text',
       freshness: {

@@ -295,7 +295,7 @@ try {
       (task) =>
         task.name === 'Аудит конверсии лендинга /ai-agents/clinics-hotels' &&
         typeof task.config.instruction === 'string' &&
-        task.config.instruction.includes('/agentic'),
+        task.config.instruction.includes('/ai-agents/clinics-hotels'),
     ),
   );
   // Промпт роли — три бизнес-сегмента со своими CTA. Задача называется так же,
@@ -313,7 +313,7 @@ try {
       linkedinInstruction.includes('SMB (Small Business / Local Clinics)') &&
       linkedinInstruction.includes('Mid-Market (Agencies, Multi-location, Hotels)') &&
       linkedinInstruction.includes('Enterprise (Corps)') &&
-      linkedinInstruction.includes('getmono.site/solutions') &&
+      linkedinInstruction.includes('getmono.site/for-small-business') &&
       linkedinInstruction.includes('getmono.site/agent-os') &&
       linkedinInstruction.includes('getmono.site/enterprise') &&
       linkedinInstruction.includes('The headline MUST be exactly ONE sentence.') &&

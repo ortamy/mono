@@ -572,6 +572,8 @@ export interface HeaderCopy {
   /** Пункты меню профиля. */
   dashboard: string;
   settings: string;
+  /** Купленные агенты Marketplace: отдельный экран в кабинете. */
+  myAgents: string;
   adminPanel: string;
   adminRole: string;
   signOut: string;
@@ -608,6 +610,7 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     accountMenu: 'Меню профиля',
     dashboard: 'Личный кабинет',
     settings: 'Настройки',
+    myAgents: 'Мои агенты',
     adminPanel: 'Админ-панель',
     adminRole: 'Администратор',
     signOut: 'Выйти',
@@ -634,6 +637,7 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     accountMenu: 'Profile menu',
     dashboard: 'Dashboard',
     settings: 'Settings',
+    myAgents: 'My agents',
     adminPanel: 'Admin panel',
     adminRole: 'Administrator',
     signOut: 'Sign out',

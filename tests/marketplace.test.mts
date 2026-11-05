@@ -118,11 +118,18 @@ for (const [locale, copy] of [
 
 /* ------------------------------ компоненты -------------------------------- */
 
-const landing = read('components/marketplace/landing.tsx');
+// Лендинг smoke-test заменён витриной: каталог, карточка и модалка живут в
+// отдельных компонентах и проверяются в tests/marketplace-ui.test.mts. Здесь
+// остаётся только то, что относится к странице и листу ожидания.
 const form = read('components/marketplace/waitlist-form.tsx');
+const sections = read('components/marketplace/marketplace-sections.tsx');
 
-check('landing has the #agents and #waitlist anchors the hero links to', landing.includes('id="agents"') && landing.includes('id="waitlist"'));
-check('landing is server-rendered and client JS is limited to the form', landing.includes("import WaitlistForm") && !landing.includes("'use client'"));
+check('waitlist section keeps the #waitlist anchor', sections.includes('id="waitlist"'));
+check(
+  'waitlist section is server-rendered and client JS is limited to the form',
+  sections.includes('WaitlistForm') && !sections.includes("'use client'"),
+);
+check('obsolete landing page is removed', !exists('components/marketplace/landing.tsx'));
 check('form is a client component', form.includes("'use client'"));
 check('form posts to the dedicated waitlist route', form.includes('/api/marketplace/waitlist/'));
 check('form sends the locale with the email', form.includes('locale: lang'));
@@ -132,7 +139,7 @@ check(
 );
 check(
   'new components use agentos tokens only',
-  !/#[0-9a-fA-F]{3,8}/.test(landing) && !/#[0-9a-fA-F]{3,8}/.test(form) && !landing.includes('dark:') && !form.includes('dark:'),
+  !/#[0-9a-fA-F]{3,8}/.test(sections) && !/#[0-9a-fA-F]{3,8}/.test(form) && !sections.includes('dark:') && !form.includes('dark:'),
 );
 
 /* ---------------------------------- API ----------------------------------- */

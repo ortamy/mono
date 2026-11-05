@@ -69,7 +69,11 @@ function failureResponse(result: Extract<ActionExecution, { ok: false }>) {
 
 /** Текст черновика. Клиент видит его и проекцию Battle Card (см. ниже). */
 function draftText(agentAction: AgentDraft): string {
-  const text = agentAction.payload?.text;
+  const payload = agentAction.payload;
+  // publish_artifact не имеет текста: у него artifactId/version. Проверяем поле,
+  // а не приводим union к одному виду — иначе панель сломается на новом типе.
+  if (!payload || typeof payload !== 'object' || !('text' in payload)) return '';
+  const text = (payload as { text?: unknown }).text;
   return typeof text === 'string' ? text.slice(0, 4000) : '';
 }
 
