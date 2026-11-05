@@ -24,11 +24,11 @@
  * размеры не дублируются в модалке — она наследует тему страницы.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import Link from 'next/link';
-import { AlertCircle, ArrowRight, Check, Loader2, RefreshCw, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Check, Loader2, RefreshCw, X } from 'lucide-react';
 
+import CheckoutStep from '@/components/lead-gen/checkout-step';
 import {
   AUDIT_BAND_META,
   AUDIT_CATEGORY_META,
@@ -38,7 +38,9 @@ import {
   type AuditLang,
   type AuditUiCopy,
 } from '@/data/ai-audit';
+import { CHECKOUT_UI } from '@/data/checkout';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
+import type { AeoServicePlanId } from '@/lib/payments/service-plans';
 import { cn } from '@/lib/utils';
 
 export type AuditUiStatus = 'idle' | 'scanning' | 'result' | 'error';
@@ -191,6 +193,23 @@ export default function AuditResultModal({
   onRetry,
 }: AuditResultModalProps) {
   const copy = AUDIT_UI[lang];
+  const checkoutCopy = CHECKOUT_UI[lang];
+
+  /**
+   * Два шага одной модалки. `view` живёт здесь, а не в виджете: шаг — это
+   * представление результата, а не его данные. Сброс на закрытии гарантирует,
+   * что новый аудит не откроется сразу в чекауте; `key` в `audit-widget.tsx`
+   * дополнительно пересоздаёт модалку при каждом открытии.
+   */
+  const [view, setView] = useState<'audit' | 'checkout'>('audit');
+  const [checkoutPlan, setCheckoutPlan] = useState<AeoServicePlanId | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  // Смена шага не должна оставлять прокрутку от длинного результата аудита:
+  // иначе чекаут открывается «с середины» — без плана и суммы.
+  useEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [view]);
 
   const score = result?.score ?? 0;
   const band = result?.band ? AUDIT_BAND_META[result.band] : null;
@@ -203,16 +222,38 @@ export default function AuditResultModal({
    * который вставляется уже с готовым результатом, скринридеры игнорируют.
    */
   const announcement =
-    status === 'error'
-      ? `${copy.errorTitle}. ${errorText || copy.errorHint}`
-      : result && !readable
-        ? copy.unreadableTitle
-        : result && readable
-          ? `${score} ${copy.scoreSuffix}. ${band?.label[lang] ?? copy.resultTitle}`
-          : '';
+    view === 'checkout'
+      ? ''
+      : status === 'error'
+        ? `${copy.errorTitle}. ${errorText || copy.errorHint}`
+        : result && !readable
+          ? copy.unreadableTitle
+          : result && readable
+            ? `${score} ${copy.scoreSuffix}. ${band?.label[lang] ?? copy.resultTitle}`
+            : '';
+
+  function handleOpenChange(next: boolean) {
+    if (!next) {
+      setView('audit');
+      setCheckoutPlan(null);
+    }
+    onOpenChange(next);
+  }
+
+  function handleBack() {
+    setView('audit');
+    setCheckoutPlan(null);
+  }
+
+  function startCheckout(planId: AeoServicePlanId) {
+    setCheckoutPlan(planId);
+    setView('checkout');
+  }
+
+  const isCheckout = view === 'checkout' && checkoutPlan !== null;
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
         {/* Скрим — токен --mono-scrim: в светлой теме 45%, в тёмной 62%. */}
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--mono-scrim)]" />
@@ -221,21 +262,39 @@ export default function AuditResultModal({
             страницы, и скринридер иначе прочитает английский текст как русский. */}
         <Dialog.Content
           lang={lang}
-          className="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none"
+          className={cn(
+            'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none',
+            isCheckout ? 'max-w-[920px]' : 'max-w-[560px]',
+          )}
         >
           <p role="status" aria-live="polite" className="sr-only">
             {announcement}
           </p>
 
           <header className="flex items-start justify-between gap-4 border-b border-agentos-line px-5 py-4 sm:px-6">
-            <div className="min-w-0">
-              <p className="text-eyebrow uppercase text-agentos-subtle">{copy.badge}</p>
-              <Dialog.Title className="mt-1 text-h3 font-semibold text-agentos-ink">
-                {copy.modalTitle}
-              </Dialog.Title>
-              <Dialog.Description className="mt-1 max-w-[420px] text-caption text-agentos-muted">
-                {copy.modalDescription}
-              </Dialog.Description>
+            <div className="flex min-w-0 items-start gap-2">
+              {isCheckout ? (
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="-ml-1 mt-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-control px-1.5 text-small text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
+                >
+                  <ArrowLeft size={16} strokeWidth={1.8} aria-hidden="true" />
+                  {checkoutCopy.back}
+                </button>
+              ) : null}
+
+              <div className="min-w-0">
+                <p className="text-eyebrow uppercase text-agentos-subtle">
+                  {isCheckout ? checkoutCopy.eyebrow : copy.badge}
+                </p>
+                <Dialog.Title className="mt-1 text-h3 font-semibold text-agentos-ink">
+                  {isCheckout ? checkoutCopy.title : copy.modalTitle}
+                </Dialog.Title>
+                <Dialog.Description className="mt-1 max-w-[420px] text-caption text-agentos-muted">
+                  {isCheckout ? checkoutCopy.subtitle : copy.modalDescription}
+                </Dialog.Description>
+              </div>
             </div>
 
             <Dialog.Close asChild>
@@ -249,8 +308,20 @@ export default function AuditResultModal({
             </Dialog.Close>
           </header>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6" aria-busy={status === 'scanning'}>
-            {status === 'scanning' ? (
+          <div
+            ref={bodyRef}
+            className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6"
+            aria-busy={status === 'scanning'}
+          >
+            {isCheckout && checkoutPlan ? (
+              <CheckoutStep
+                lang={lang}
+                planId={checkoutPlan}
+                auditUrl={url}
+                auditScore={readable ? score : null}
+                onClose={() => handleOpenChange(false)}
+              />
+            ) : status === 'scanning' ? (
               <ScanningBody copy={copy} url={url} />
             ) : status === 'error' ? (
               <FailureBody
@@ -258,7 +329,7 @@ export default function AuditResultModal({
                 title={copy.errorTitle}
                 hint={errorText || copy.errorHint}
                 onRetry={onRetry}
-                onClose={() => onOpenChange(false)}
+                onClose={() => handleOpenChange(false)}
               />
             ) : result && !readable ? (
               <FailureBody
@@ -266,7 +337,7 @@ export default function AuditResultModal({
                 title={copy.unreadableTitle}
                 hint={copy.unreadableHint}
                 onRetry={onRetry}
-                onClose={() => onOpenChange(false)}
+                onClose={() => handleOpenChange(false)}
               />
             ) : result ? (
               <div>
@@ -370,17 +441,25 @@ export default function AuditResultModal({
               даже если человек не доскроллил до конца проблем и категорий.
               Показываем только при читаемом результате — на ошибке продавать
               нечего. */}
-          {status === 'result' && readable ? (
+          {!isCheckout && status === 'result' && readable ? (
             <footer className="border-t border-agentos-line bg-agentos-card px-5 py-4 sm:px-6">
               <p className="text-ui font-semibold text-agentos-ink">{copy.offer.title}</p>
               <div className="mt-3 flex flex-col gap-2">
-                <Link href={copy.offer.primaryHref} className={PRIMARY_CTA}>
+                <button
+                  type="button"
+                  onClick={() => startCheckout(copy.offer.primaryPlanId)}
+                  className={PRIMARY_CTA}
+                >
                   {copy.offer.primaryLabel}
                   <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
-                </Link>
-                <Link href={copy.offer.secondaryHref} className={SECONDARY_CTA}>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startCheckout(copy.offer.secondaryPlanId)}
+                  className={SECONDARY_CTA}
+                >
                   {copy.offer.secondaryLabel}
-                </Link>
+                </button>
               </div>
               <p className="mt-2 text-center text-meta text-agentos-subtle">{copy.offer.note}</p>
             </footer>

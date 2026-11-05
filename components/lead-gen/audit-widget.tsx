@@ -234,6 +234,9 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
       </form>
 
       <AuditResultModal
+        // Шаг чекаута живёт внутри модалки; пересоздаём её на каждое открытие,
+        // чтобы новый аудит не унаследовал `view: 'checkout'` от прошлого.
+        key={open ? 'open' : 'closed'}
         lang={lang}
         open={open}
         status={status}

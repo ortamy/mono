@@ -13,6 +13,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { LEAD_GEN, leadGenCopy, type LeadGenCopy } from '../data/lead-gen.ts';
 import { AEO_AUDIT_PROOF, AUDIT_UI } from '../data/ai-audit.ts';
+import { CHECKOUT_UI } from '../data/checkout.ts';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
 import { navGroups } from '../lib/header-nav.ts';
 import { switchLocalePath } from '../lib/locale.ts';
@@ -204,9 +205,9 @@ check(
   `${ru.pricing.tiers[0].href} / ${en.pricing.tiers[0].href}`,
 );
 check(
-  'the footnote scopes the price and puts the invoice before implementation',
-  /счёт/i.test(ru.pricing.footnote) &&
-    /invoice/i.test(en.pricing.footnote) &&
+  'the footnote scopes the price and puts USDT payment before implementation',
+  /USDT \(TRC20\)/i.test(ru.pricing.footnote) &&
+    /USDT \(TRC20\)/i.test(en.pricing.footnote) &&
     /перед внедрением/i.test(ru.pricing.footnote) &&
     /before implementation/i.test(en.pricing.footnote) &&
     /после аудита/i.test(ru.pricing.footnote),
@@ -424,24 +425,88 @@ check(
     modalSrc.includes('copy.reset'),
 );
 check(
-  'the modal sells the fix with the starter and pro plans',
+  'the modal opens the checkout with the starter and pro plans',
   modalSrc.includes('copy.offer.title') &&
-    modalSrc.includes('copy.offer.primaryHref') &&
-    modalSrc.includes('copy.offer.secondaryHref') &&
-    modalSrc.includes("status === 'result' && readable") &&
+    modalSrc.includes('copy.offer.primaryPlanId') &&
+    modalSrc.includes('copy.offer.secondaryPlanId') &&
+    modalSrc.includes('onClick={() => startCheckout(') &&
+    modalSrc.includes("view === 'checkout'") &&
+    modalSrc.includes('<CheckoutStep') &&
+    modalSrc.includes("!isCheckout && status === 'result' && readable") &&
     modalSrc.includes('<footer') &&
     AUDIT_UI.ru.offer.title === 'Ваш сайт теряет клиентов. Исправим за 48 часов.' &&
-    AUDIT_UI.ru.offer.note === 'Оплата по счёту. Окупится с первого клиента.' &&
-    /счёт/i.test(AUDIT_UI.ru.offer.note) &&
-    /invoice/i.test(AUDIT_UI.en.offer.note) &&
-    AUDIT_UI.ru.offer.primaryHref === '/contact?plan=starter' &&
-    AUDIT_UI.ru.offer.secondaryHref === '/contact?plan=pro' &&
-    AUDIT_UI.en.offer.primaryHref === '/en/contact?plan=starter' &&
-    AUDIT_UI.en.offer.secondaryHref === '/en/contact?plan=pro',
+    /USDT \(TRC20\)/.test(AUDIT_UI.ru.offer.note) &&
+    /USDT \(TRC20\)/.test(AUDIT_UI.en.offer.note) &&
+    AUDIT_UI.ru.offer.primaryPlanId === 'aeo_starter' &&
+    AUDIT_UI.ru.offer.secondaryPlanId === 'aeo_pro' &&
+    AUDIT_UI.en.offer.primaryPlanId === 'aeo_starter' &&
+    AUDIT_UI.en.offer.secondaryPlanId === 'aeo_pro',
+);
+
+/* ------------------------------- чекаут ---------------------------------- */
+
+const CHECKOUT = 'components/lead-gen/checkout-step.tsx';
+check(`${CHECKOUT} exists`, exists(CHECKOUT));
+const checkoutSrc = exists(CHECKOUT) ? read(CHECKOUT) : '';
+
+check(
+  'checkout starts a guest session with the audit context',
+  checkoutSrc.includes('/api/payments/checkout/start/') &&
+    checkoutSrc.includes('auditUrl') &&
+    checkoutSrc.includes('auditScore') &&
+    checkoutSrc.includes('consent: true'),
 );
 check(
-  'EN audit copy has no Cyrillic',
-  !CYRILLIC.test(JSON.stringify({ modal: AUDIT_UI.en, proof: AEO_AUDIT_PROOF })),
+  'checkout polls the status every 5 seconds',
+  checkoutSrc.includes('/api/payments/checkout/status/') &&
+    checkoutSrc.includes('POLL_INTERVAL_MS = 5000'),
+);
+check(
+  'checkout shows QR, address and the 30-minute timer',
+  checkoutSrc.includes('invoice.qr') &&
+    checkoutSrc.includes('invoice.address') &&
+    checkoutSrc.includes('formatTimer(secondsLeft)'),
+);
+check(
+  'checkout keeps the other methods disabled with a Coming soon badge',
+  checkoutSrc.includes('aria-disabled') &&
+    checkoutSrc.includes('opacity-50') &&
+    checkoutSrc.includes('copy.soon'),
+);
+check(
+  'checkout handles paid, underpaid and expired states',
+  checkoutSrc.includes("stage === 'paid'") &&
+    checkoutSrc.includes("stage === 'underpaid'") &&
+    checkoutSrc.includes("stage === 'expired'") &&
+    checkoutSrc.includes('resetToForm'),
+);
+check(
+  'the checkout header has a Back button',
+  modalSrc.includes('ArrowLeft') &&
+    modalSrc.includes('checkoutCopy.back') &&
+    modalSrc.includes('handleBack'),
+);
+check(
+  'checkout copy is bilingual and keeps five methods',
+  CHECKOUT_UI.ru.pay === 'Оплатить' &&
+    CHECKOUT_UI.en.pay === 'Pay' &&
+    CHECKOUT_UI.ru.methods.length === 5 &&
+    CHECKOUT_UI.en.methods.length === 5 &&
+    CHECKOUT_UI.ru.methods.find((method) => method.id === 'crypto')?.hint.includes('TRC20') === true &&
+    CHECKOUT_UI.en.methods.find((method) => method.id === 'crypto')?.hint.includes('TRC20') === true,
+);
+check(
+  'the old invoice wording is gone from the offer and the landing footnote',
+  !/Оплата по счёту/i.test(AUDIT_UI.ru.offer.note) &&
+    !/Pay by invoice/i.test(AUDIT_UI.en.offer.note) &&
+    !/Оплата по счёту/i.test(ru.pricing.footnote) &&
+    !/Payment by invoice/i.test(en.pricing.footnote),
+);
+check(
+  'EN audit and checkout copy has no Cyrillic',
+  !CYRILLIC.test(
+    JSON.stringify({ modal: AUDIT_UI.en, proof: AEO_AUDIT_PROOF, checkout: CHECKOUT_UI.en }),
+  ),
 );
 
 /* -------------------------------- страницы ------------------------------- */

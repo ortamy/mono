@@ -220,7 +220,7 @@ const RU: LeadGenCopy = {
         num: '02',
         title: 'Счёт',
         desc: 'Выбираете пакет и получаете счёт. Условия и объём фиксируем до старта, без скрытых подписок.',
-        bullets: ['Оплата по счёту до внедрения', 'Starter — $199', 'Pro — $499 + $99/мес', 'Agency — $999 + $299/мес'],
+        bullets: ['Оплата в USDT (TRC20) до внедрения', 'Starter — $199', 'Pro — $499 + $99/мес', 'Agency — $999 + $299/мес'],
       },
       {
         num: '03',
@@ -281,7 +281,7 @@ const RU: LeadGenCopy = {
       },
     ],
     footnote:
-      'Setup — разово. Подписка отменяется в любой момент. Оплата по счёту перед внедрением; точная смета — после аудита.',
+      'Setup — разово. Подписка отменяется в любой момент. Оплата в USDT (TRC20) перед внедрением; точная смета — после аудита.',
   },
   faq: {
     label: '/ FAQ',
@@ -412,7 +412,7 @@ const EN: LeadGenCopy = {
         title: 'Invoice',
         desc: 'Choose a plan and receive the invoice. Scope and terms are fixed before we start — no surprise subscriptions.',
         bullets: [
-          'Pay the invoice before implementation',
+          'Pay in USDT (TRC20) before implementation',
           'Starter — $199',
           'Pro — $499 + $99/mo',
           'Agency — $999 + $299/mo',
@@ -477,7 +477,7 @@ const EN: LeadGenCopy = {
       },
     ],
     footnote:
-      'Setup is one-time. Cancel the subscription anytime. Payment by invoice before implementation; the final quote follows the audit.',
+      'Setup is one-time. Cancel the subscription anytime. Payment in USDT (TRC20) before implementation; the final quote follows the audit.',
   },
   faq: {
     label: '/ FAQ',

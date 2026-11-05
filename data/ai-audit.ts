@@ -11,6 +11,7 @@
  */
 
 import type { AuditBand, AuditCategoryId, AuditCheckId } from '@/lib/aeo-audit/types';
+import type { AeoServicePlanId } from '@/lib/payments/service-plans';
 
 export type AuditLang = 'ru' | 'en';
 
@@ -264,9 +265,11 @@ export const AUDIT_BAND_META: Record<
 export interface AuditOfferCopy {
   title: string;
   primaryLabel: string;
-  primaryHref: string;
+  /** SKU, который открывается в чекауте по первой кнопке. */
+  primaryPlanId: AeoServicePlanId;
   secondaryLabel: string;
-  secondaryHref: string;
+  /** SKU, который открывается в чекауте по второй кнопке. */
+  secondaryPlanId: AeoServicePlanId;
   note: string;
 }
 
@@ -345,10 +348,10 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
     offer: {
       title: 'Ваш сайт теряет клиентов. Исправим за 48 часов.',
       primaryLabel: 'Исправить за $199',
-      primaryHref: '/contact?plan=starter',
+      primaryPlanId: 'aeo_starter',
       secondaryLabel: 'Нужен полный контроль? Pro за $499',
-      secondaryHref: '/contact?plan=pro',
-      note: 'Оплата по счёту. Окупится с первого клиента.',
+      secondaryPlanId: 'aeo_pro',
+      note: 'Оплата в USDT (TRC20). Окупится с первого клиента.',
     },
   },
   en: {
@@ -389,10 +392,10 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
     offer: {
       title: 'Your site is losing customers. We fix it in 48 hours.',
       primaryLabel: 'Fix it for $199',
-      primaryHref: '/en/contact?plan=starter',
+      primaryPlanId: 'aeo_starter',
       secondaryLabel: 'Need full control? Pro for $499',
-      secondaryHref: '/en/contact?plan=pro',
-      note: 'Pay by invoice. Pays off with the first client.',
+      secondaryPlanId: 'aeo_pro',
+      note: 'Pay in USDT (TRC20). Pays off with the first client.',
     },
   },
 };
