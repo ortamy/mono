@@ -232,15 +232,15 @@ check(
 check('агент: заявка не создана', booked === 0);
 
 // Вторая реплика с временем не должна снова показывать сетку: она уходит в
-// модель. Ключа в тесте нет, поэтому признак ухода в модель — ошибка вызова,
-// а не ответ со слотами.
+// модель. Ключа в тесте нет, поэтому теперь приходит вежливая заглушка
+// (outageReply), а не исключение: виджет не должен показывать клиенту 500.
 const afterTime = await runWidgetAgent(
   { ...baseInput, message: 'давайте в 11:00, меня зовут Нино, телефон +995 555 11 22 33' },
   '',
 ).catch((error: unknown) => ({ type: 'error' as const, error: String(error) }));
 check(
   'агент: с названным временем сетку не показывает',
-  afterTime.type === 'error',
+  afterTime.type === 'reply' && !('ui' in afterTime),
   afterTime.type,
 );
 
@@ -259,7 +259,7 @@ const leadOutcome = await runWidgetAgent(
 ).catch((error: unknown) => ({ type: 'error' as const, error: String(error) }));
 check(
   'агент: lead-режим не показывает слоты',
-  leadOutcome.type === 'error',
+  leadOutcome.type === 'reply' && !('ui' in leadOutcome),
   leadOutcome.type,
 );
 

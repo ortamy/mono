@@ -4155,7 +4155,7 @@
           m.kind !== 'booking_card'
         );
       })
-      .slice(-12)
+      .slice(-10)
       .map(function (m) {
         return { role: m.role, text: m.text.slice(0, 1000) };
       });

@@ -176,3 +176,15 @@ export function currentDayStartISO(now: number = Date.now()): string {
 export function isUnpaidTier(priceUsd: number | null | undefined): boolean {
   return !(typeof priceUsd === 'number' && Number.isFinite(priceUsd) && priceUsd > 0);
 }
+
+/**
+ * Доступ выдан человеком вручную, а не куплен self-serve.
+ *
+ * Нужен для Super Smart (Custom / Contact Sales): цена 0, поэтому кабинет сам
+ * её не откроет. Если админ явно выдал установку (`manual_grant`/`admin`),
+ * клиент получает доступ в пределах конечных кредитов; без выдачи — 403.
+ * `purchase` и `trial` сюда не входят: купить «ноль» нельзя, а trial — не сделка.
+ */
+export function isSalesLedInstall(source: string | null | undefined): boolean {
+  return source === 'manual_grant' || source === 'admin';
+}

@@ -39,8 +39,12 @@ export const MAX_MESSAGE_LENGTH = 1000
 /** id диалога: используется как id сессии для менеджера. */
 export const MAX_DIALOG_ID_LENGTH = 120
 
-/** Сколько реплик истории уходит модели. Запись — короткий сценарий. */
-export const MAX_HISTORY_ITEMS = 12
+/**
+ * Сколько реплик истории уходит модели. Запись — короткий сценарий, а каждая
+ * реплика стоит токенов: 10 последних хватает, чтобы понять контекст
+ * («на 12:00», «а завтра?»), не оплачивая весь диалог.
+ */
+export const MAX_HISTORY_ITEMS = 10
 /** Каждая реплика истории: длиннее модель не прочитает, а бюджет сгорит. */
 export const MAX_HISTORY_TEXT = 1000
 /**
@@ -96,7 +100,7 @@ export const historySchema = z.array(historyItemSchema).max(MAX_HISTORY_ITEMS)
  * Недоверенные данные: битые и лишние реплики **выбрасываются**, а не роняют
  * весь запрос — иначе подделанная история отключала бы консьержа. Берём
  * последние реплики: свежий контекст важнее начала разговора, и именно так
- * ведёт себя клиент (`public/widget.js`, `slice(-12)`).
+ * ведёт себя клиент (`public/widget.js`, `slice(-10)`).
  */
 export function parseHistory(value: unknown): ChatHistoryItem[] {
   if (!Array.isArray(value)) return []

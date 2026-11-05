@@ -46,7 +46,7 @@ const action = {
 
 check(
   'лимиты: контракт API не изменился',
-  MAX_API_KEY_LENGTH === 200 && MAX_MESSAGE_LENGTH === 1000 && MAX_HISTORY_ITEMS === 12,
+  MAX_API_KEY_LENGTH === 200 && MAX_MESSAGE_LENGTH === 1000 && MAX_HISTORY_ITEMS === 10,
   `${MAX_API_KEY_LENGTH}/${MAX_MESSAGE_LENGTH}/${MAX_HISTORY_ITEMS}`,
 );
 
@@ -84,7 +84,7 @@ const many = Array.from({ length: 20 }, (_, index) => ({
   text: `реплика-${index}`,
 }));
 const limited = parseHistory(many);
-check('история: хранится не больше 12 реплик', limited.length === 12, String(limited.length));
+check('история: хранится не больше 10 реплик', limited.length === 10, String(limited.length));
 check(
   'история: остаются последние реплики',
   limited[limited.length - 1]?.text === 'реплика-19',
