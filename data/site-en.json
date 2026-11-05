@@ -102,6 +102,41 @@
     "all_label": "All scenarios",
     "all_href": "/en/ai-agents#work"
   },
+  "faq": {
+    "eyebrow": "/ FAQ",
+    "title": "Frequently asked questions",
+    "lead": "Agent OS, pricing and launch in short. If your question is not here, message us on Telegram.",
+    "items": [
+      {
+        "q": "What is Agent OS?",
+        "a": "Agent OS is an automation platform for mid-market companies: several AI agents (sales and support), CRM integrations (Bitrix24, Altegio) and a control panel. The pilot starts at $5,000."
+      },
+      {
+        "q": "How much does it cost?",
+        "a": "Three levels: Client Flow — $1,000 setup + $300/mo, Agent OS — pilot from $5,000, Enterprise AI — from $100,000. The final estimate depends on scenarios and integrations; we quote it after reviewing the task."
+      },
+      {
+        "q": "How does the AI concierge work?",
+        "a": "It answers customer questions from your knowledge base — services, prices, opening hours and booking rules. It sends a lead with the contact straight to the administrator's Telegram, works 24/7 and accepts voice input."
+      },
+      {
+        "q": "How long does launch take?",
+        "a": "The AI concierge pilot takes 5–7 days: scenario, knowledge base and Telegram leads. A project with integrations and custom agents takes 2–6 weeks; the timeline is fixed in the contract."
+      },
+      {
+        "q": "How is an AI agent different from a chatbot?",
+        "a": "A chatbot replies from a script; an agent replies from a knowledge base (RAG), calls tools and APIs, and hands complex cases to a human with the dialogue context. Answer quality is tested, not guessed."
+      },
+      {
+        "q": "Can the agent connect to a CRM or 1C?",
+        "a": "Yes. We integrate amoCRM, Bitrix24, 1C and Altegio: leads go to the CRM, data is read through APIs, and statuses and events are sent via webhooks."
+      },
+      {
+        "q": "What if the agent does not know the answer?",
+        "a": "It does not make things up: when the knowledge base has no answer or the question needs a human, the dialogue is escalated to an operator with its history. The customer never gets false information."
+      }
+    ]
+  },
   "cta": {
     "eyebrow": "/ Let's talk",
     "title_a": "Discuss your project",

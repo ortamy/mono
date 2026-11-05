@@ -24,6 +24,7 @@ import FounderBlock from '@/components/marketing/founder-block';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
 import ProductTiers from '@/components/home/product-tiers';
 import { GlassPanel } from '@/components/ui/glass';
+import { FaqJsonLd } from '@/components/seo/json-ld';
 import Beam from '@/components/ui/motion/beam';
 import Reveal from '@/components/ui/motion/reveal';
 import SpotlightCard from '@/components/ui/motion/spotlight-card';
@@ -147,6 +148,43 @@ const CONCIERGE_FEATURES: { icon: LucideIcon; title: string; desc: string }[] = 
     icon: Mic,
     title: 'Голосовой ввод',
     desc: 'Гость нажал, сказал, получил ответ',
+  },
+];
+
+/**
+ * FAQ главной: те же вопросы рендерит блок перед финальным CTA и повторяет
+ * FAQPage JSON-LD. Ответы — факты из офферной лестницы (data/offers.ts) и
+ * условий запуска, а не обещания: цифры и сроки здесь обязаны совпадать с
+ * /pricing и /agent-os.
+ */
+const FAQ_ITEMS: { q: string; a: string }[] = [
+  {
+    q: 'Что такое Agent OS?',
+    a: 'Agent OS — платформа автоматизации для среднего бизнеса: несколько AI-агентов (продажи и поддержка), интеграция с CRM (Bitrix24, Altegio) и панель управления. Пилот стартует от $5,000.',
+  },
+  {
+    q: 'Сколько стоит?',
+    a: 'Три уровня: «Клиентский поток» — $1,000 setup + $300/мес, Agent OS — пилот от $5,000, Enterprise AI — от $100,000. Итоговая смета зависит от сценариев и интеграций: точную цифру называем после разбора задачи.',
+  },
+  {
+    q: 'Как работает ИИ-консьерж?',
+    a: 'Отвечает на вопросы клиентов по вашей базе знаний — услуги, цены, часы работы, правила записи. Заявку с контактом сразу отправляет в Telegram администратора, работает 24/7 и понимает голосовой ввод.',
+  },
+  {
+    q: 'Сколько занимает запуск?',
+    a: 'Пилот AI-консьержа — 5–7 дней: сценарий, база знаний и заявки в Telegram. Проект с интеграциями и кастомными агентами — от 2 до 6 недель, срок фиксируем в договоре.',
+  },
+  {
+    q: 'Чем AI-агент отличается от чат-бота?',
+    a: 'Чат-бот отвечает по скрипту, агент — по базе знаний (RAG), вызывает tools и API, а сложные случаи передаёт человеку вместе с контекстом диалога. Качество ответов проверяется на тестах, а не на глаз.',
+  },
+  {
+    q: 'Можно ли подключить агента к CRM и 1C?',
+    a: 'Да. Интегрируем amoCRM, Битрикс24, 1C и Altegio: заявки уходят в CRM, данные читаются по API, статусы и события передаются через webhooks.',
+  },
+  {
+    q: 'Что если агент не знает ответ?',
+    a: 'Он не выдумывает: если в базе знаний нет ответа или вопрос требует человека, диалог эскалируется оператору вместе с историей. Клиент не получает ложную информацию.',
   },
 ];
 
@@ -584,6 +622,35 @@ export default function HomePage() {
         {/* СЛОВО ОСНОВАТЕЛЯ — лицо и личная ответственность перед финальной
             формой: последний аргумент доверия перед «Обсудить проект». */}
         <FounderBlock />
+
+        {/* FAQ — возражения перед финальным CTA. Вопросы стоят в <h3>, чтобы
+            answer engine видел их без JS; тот же набор уходит в FAQPage JSON-LD
+            из одного источника — расходиться блоку и разметке негде. */}
+        <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20 border-b border-agentos-line">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
+            <Reveal>
+              <SectionHead
+                id="faq-title"
+                label="/ FAQ"
+                title="Частые вопросы"
+                lead="Что такое Agent OS, сколько стоит и как запускается консьерж. Если вопроса нет в списке — напишите в Telegram."
+              />
+            </Reveal>
+
+            <div className="mt-12 grid gap-4 md:grid-cols-2">
+              {FAQ_ITEMS.map((item, index) => (
+                <Reveal key={item.q} delay={(index % 2) * 0.05} className="h-full">
+                  <article className="h-full rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-7">
+                    <h3 className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">{item.q}</h3>
+                    <p className="mt-3 text-[14px] leading-[1.65] text-agentos-muted">{item.a}</p>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+
+            <FaqJsonLd items={FAQ_ITEMS} />
+          </div>
+        </section>
 
         {/* CTA — инверсный блок: в светлой теме тёмный, в тёмной светлый.
             Цвета на инверсной поверхности — свои токены, иначе в тёмной теме

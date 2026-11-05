@@ -20,6 +20,7 @@ import FounderBlock from '@/components/marketing/founder-block';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
 import ProductTiers from '@/components/home/product-tiers';
 import { GlassPanel } from '@/components/ui/glass';
+import { FaqJsonLd } from '@/components/seo/json-ld';
 import Beam from '@/components/ui/motion/beam';
 import Reveal from '@/components/ui/motion/reveal';
 import SpotlightCard from '@/components/ui/motion/spotlight-card';
@@ -72,11 +73,14 @@ const CTA_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-0.5 mot
 const CARD_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lift';
 
 /** Шапка секции: тот же ритм, что на русской главной. */
-function SectionHead({ label, title, lead }: { label: string; title: string; lead?: string }) {
+function SectionHead({ id, label, title, lead }: { id?: string; label: string; title: string; lead?: string }) {
   return (
     <>
       <p className="text-[11px] uppercase tracking-[0.1em] text-agentos-faint">{label}</p>
-      <h2 className="mt-4 text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] text-agentos-ink sm:text-[42px]">
+      <h2
+        id={id}
+        className="mt-4 text-[30px] font-semibold leading-[1.12] tracking-[-1.4px] text-agentos-ink sm:text-[42px]"
+      >
         {title}
       </h2>
       {lead && <p className="mt-5 max-w-[620px] text-[15px] leading-[1.65] text-agentos-muted sm:text-[17px]">{lead}</p>}
@@ -450,6 +454,30 @@ export default function EnHomePage() {
 
         {/* СЛОВО ОСНОВАТЕЛЯ — доверие перед финальной формой заявки */}
         <FounderBlock lang="en" />
+
+        {/* FAQ — the EN twin of the RU block: same questions from
+            data/site-en.json, visible <h3> headings for answer engines, and the
+            FAQPage JSON-LD built from that same array. */}
+        <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20 border-b border-agentos-line">
+          <div className="mx-auto max-w-[1100px] px-5 py-20 sm:px-8 sm:py-24">
+            <Reveal>
+              <SectionHead id="faq-title" label={site.faq.eyebrow} title={site.faq.title} lead={site.faq.lead} />
+            </Reveal>
+
+            <div className="mt-12 grid gap-4 md:grid-cols-2">
+              {site.faq.items.map((item, index) => (
+                <Reveal key={item.q} delay={(index % 2) * 0.05} className="h-full">
+                  <article className="h-full rounded-agentos border border-agentos-line bg-agentos-card p-6 sm:p-7">
+                    <h3 className="text-[17px] font-semibold tracking-[-0.4px] text-agentos-ink">{item.q}</h3>
+                    <p className="mt-3 text-[14px] leading-[1.65] text-agentos-muted">{item.a}</p>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+
+            <FaqJsonLd items={site.faq.items} id="mono-faq-jsonld-en" />
+          </div>
+        </section>
 
         {/* CTA — инверсный блок, как на русской главной */}
         <section

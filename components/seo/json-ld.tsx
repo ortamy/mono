@@ -1,5 +1,6 @@
 import { CANONICAL_HOST } from '@/lib/site';
 import { SITE_DESCRIPTION_DEFAULT } from '@/lib/meta';
+import { EMAIL, TELEGRAM, WHATSAPP } from '@/lib/header-nav';
 
 /**
  * Schema.org разметка сайта.
@@ -20,16 +21,21 @@ function renderJsonLd(id: string, data: unknown) {
 }
 
 /**
- * Телефон и Telegram — единственные подтверждённые контакты (data/site.json).
- * Адрес намеренно на уровне города: точного адреса офиса на сайте нет, а
- * выдумывать улицу в структурированных данных нельзя.
+ * Телефон, Telegram, WhatsApp и почта — подтверждённые контакты (data/site.json,
+ * lib/header-nav). Адрес намеренно на уровне города: точного адреса офиса на
+ * сайте нет, а выдумывать улицу в структурированных данных нельзя.
+ *
+ * sameAs — только реальные публичные профили. Страниц студии в LinkedIn и X
+ * пока нет, поэтому URL не выдумываем; когда профили появятся, добавьте их
+ * сюда, и он попадут в Organization и ProfessionalService сразу.
  *
  * Гео — центр Тбилиси, а не координаты офиса. Когда появится точный адрес,
  * заменить address и geo здесь — других мест нет.
  */
 const PHONE = '+995501442150';
-const TELEGRAM = 'https://t.me/mono_supporty';
 const TBILISI_GEO = { latitude: 41.7151, longitude: 44.8271 };
+/** Профили студии: Telegram и WhatsApp — единственные подтверждённые каналы. */
+const SOCIAL_PROFILES = [TELEGRAM, WHATSAPP];
 
 const organizationId = `${CANONICAL_HOST}/#organization`;
 const localBusinessId = `${CANONICAL_HOST}/#localbusiness`;
@@ -46,11 +52,13 @@ export function OrganizationJsonLd() {
         url: `${CANONICAL_HOST}/`,
         logo: `${CANONICAL_HOST}/icon.svg`,
         description: SITE_DESCRIPTION_DEFAULT,
-        sameAs: [TELEGRAM],
+        email: EMAIL,
+        sameAs: SOCIAL_PROFILES,
         contactPoint: {
           '@type': 'ContactPoint',
           contactType: 'sales',
           telephone: PHONE,
+          email: EMAIL,
           availableLanguage: ['ru', 'en', 'ka'],
         },
       },
@@ -78,7 +86,7 @@ export function OrganizationJsonLd() {
           { '@type': 'Country', name: 'Russia' },
         ],
         parentOrganization: { '@id': organizationId },
-        sameAs: [TELEGRAM],
+        sameAs: SOCIAL_PROFILES,
       },
     ],
   });

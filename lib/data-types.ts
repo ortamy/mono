@@ -442,6 +442,12 @@ export interface SiteEnConfig {
     all_label: string;
     all_href: string;
   };
+  faq: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    items: { q: string; a: string }[];
+  };
   cta: {
     eyebrow: string;
     title_a: string;
