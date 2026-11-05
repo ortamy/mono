@@ -11,6 +11,7 @@ import { DEV_PAGES } from '../lib/dev-pages.ts';
 import { sectionMeta, normalizePath, SECTION_ROUTES } from '../lib/sections.ts';
 import { ctaFor, navGroups, sectionLinks, topLinks } from '../lib/header-nav.ts';
 import { OFFER_LADDER } from '../data/offers.ts';
+import { segmentCopy } from '../components/segment-hub/copy.ts';
 
 let pass = 0;
 let fail = 0;
@@ -140,14 +141,12 @@ check(
 const ru = navGroups('ru');
 const en = navGroups('en');
 check('menu has four groups', ru.length === 4, String(ru.length));
-// 20 = 6+4+4+6. 2026-11-01: колонки по размеру бизнеса плюс «Компания»; AI
-// Audience стоит первым во всех трёх размерных колонках, Agent Marketplace —
-// последним в SMB со статусом «Лист ожидания». «Компания» — шесть строк:
-// к четырём студийным ссылкам добавились «Партнёрам» (публичный лендинг
-// партнёрской программы) и «Политика». Бейджи в строках — статус продукта
-// (см. матрицу ниже), а не размер бизнеса: размер уже в заголовке колонки,
-// дублировать его бейджем — печатать мысль дважды.
-check('menu covers 23 sections', ru.flatMap((g) => g.links).length === 23);
+// 21 = 7+4+4+6. 2026-11-01: колонки по размеру бизнеса плюс «Компания».
+// 2026-11-05 (пивот): средний и крупный сегменты открываются «ИИ-консалтингом»
+// на свой хаб, поэтому строки «Все решения» в этих двух колонках больше нет —
+// первую строку занимает та же страница. SMB сохраняет «ИИ-аудит» (лид-магнит)
+// и «Все решения» → /for-small-business.
+check('menu covers 21 sections', ru.flatMap((g) => g.links).length === 21);
 check(
   'columns are ordered by business size',
   ru.map((g) => g.title).join('|') === 'Малый бизнес|Средний бизнес|Крупный бизнес|Компания',
@@ -156,8 +155,9 @@ check(
 // SMB продаёт готовое: AI Audience, консьерж, голосовой AI, AI-поиск (AEO) и
 // агенты. Бейджи — статус страницы: «Бета» у голосового AI (продукт работает,
 // но ещё незрелый), «Waitlist» у маркетплейса. AI Search бейджа не имеет:
-// /ai-search — настоящий индексируемый лендинг, а не заглушка. AI Audience
-// открывает каждую размерную колонку.
+// /ai-search — настоящий индексируемый лендинг, а не заглушка. «ИИ-аудит»
+// открывает только SMB: с 2026-11-05 это лид-магнит малого бизнеса, а средний
+// и крупный входят через «ИИ-консалтинг».
 check(
   'small business column leads with AI Audience then the four SMB products and the marketplace',
   ru[0].links.map((l) => l.href).join() ===
@@ -165,9 +165,9 @@ check(
   ru[0].links.map((l) => l.href).join(),
 );
 check(
-  'mid-market column sells Agent OS then the two in-development products',
+  'mid-market column opens with AI consulting, then Agent OS and the two products',
   ru[1].links.map((l) => l.href).join() ===
-    '/ai-audience,/agent-os,/omnichannel-ai,/revenue-engine,/for-mid-market',
+    '/for-mid-market,/agent-os,/omnichannel-ai,/revenue-engine',
   ru[1].links.map((l) => l.href).join(),
 );
 // 2026-11-03: Agent OS переехал в «Средний бизнес» — так меню совпадает с
@@ -180,9 +180,9 @@ check(
     !ru[1].links.some((l) => l.label === 'Агентная система'),
 );
 check(
-  'enterprise column leads with AI Audience then Enterprise OS and custom architecture',
+  'enterprise column opens with AI consulting then Enterprise OS and custom architecture',
   ru[2].links.map((l) => l.href).join() ===
-    '/ai-audience,/enterprise-os,/enterprise,/enterprise/argus,/for-enterprise',
+    '/for-enterprise,/enterprise-os,/enterprise,/enterprise/argus',
   ru[2].links.map((l) => l.href).join(),
 );
 // Agent OS больше не дублируется в двух колонках: крупный сегмент продаёт
@@ -194,8 +194,8 @@ check(
 );
 // Статус — единственный смысл бейджа; отсутствие бейджа значит «готово».
 // Матрица фиксирует его по строкам, чтобы «Скоро» случайно не переехало на
-// живой оффер, а «Бета» — на готовый. AI Audience статуса не имеет: тариф —
-// не статус (см. lib/header-nav.ts, правило 5).
+// живой оффер, а «Бета» — на готовый. «ИИ-консалтинг» статуса не имеет: это
+// вход в хаб, а не продукт со стадией (см. lib/header-nav.ts, правило 5).
 const rowStatus = (link: { badge?: string }) => link.badge ?? 'ready';
 check(
   'SMB statuses: Beta on voice, store ready, AI Search ready',
@@ -203,13 +203,13 @@ check(
   ru[0].links.map(rowStatus).join('|'),
 );
 check(
-  'mid-market statuses: Agent OS, Omnichannel AI and Revenue Engine are Beta',
-  ru[1].links.map(rowStatus).join('|') === 'ready|Бета|Бета|Бета|ready',
+  'mid-market statuses: consulting ready, three products Beta',
+  ru[1].links.map(rowStatus).join('|') === 'ready|Бета|Бета|Бета',
   ru[1].links.map(rowStatus).join('|'),
 );
 check(
-  'enterprise statuses: Beta on all three enterprise products',
-  ru[2].links.map(rowStatus).join('|') === 'ready|Бета|Бета|Бета|ready',
+  'enterprise statuses: consulting ready, Beta on all three enterprise products',
+  ru[2].links.map(rowStatus).join('|') === 'ready|Бета|Бета|Бета',
   ru[2].links.map(rowStatus).join('|'),
 );
 check('company rows carry no product status', ru[3].links.every((l) => !l.badge));
@@ -232,19 +232,47 @@ check(
   ['app/audit/page.tsx', 'app/design/page.tsx', 'app/web/page.tsx'].every(exists),
 );
 check(
-  'menu links AI Audience in every business-size column',
-  [ru[0], ru[1], ru[2]].every((group) => group.links.some((l) => l.href === '/ai-audience')) &&
+  'AI Audience is a SMB-column product only',
+  ru[0].links.some((l) => l.href === '/ai-audience') &&
+    !ru[1].links.some((l) => l.href === '/ai-audience') &&
+    !ru[2].links.some((l) => l.href === '/ai-audience') &&
     !ru[3].links.some((l) => l.href === '/ai-audience'),
 );
-// Порядок внутри колонки — часть контракта: AI Audience открывает каждую
-// размерную колонку, чтобы сквозной продукт был первым и чтобы правка не
-// вернула его в хвост по привычке. Проверяем позицию, а не только наличие.
+// Порядок внутри колонки — часть контракта: сегмент открывается своим входным
+// предложением, чтобы правка не вернула прежнюю строку на первое место.
+// 2026-11-05: SMB — «ИИ-аудит» (лид-магнит), средний и крупный — «ИИ-консалтинг»
+// на свой хаб. Проверяем позицию, а не только наличие.
 check(
-  'AI Audience leads every business-size column',
-  [0, 1, 2].every(
-    (index) => ru[index].links[0].href === '/ai-audience' && en[index].links[0].href === '/en/ai-audience',
-  ),
+  'each business-size column leads with its entry offer',
+  ru[0].links[0].href === '/ai-audience' &&
+    en[0].links[0].href === '/en/ai-audience' &&
+    ru[1].links[0].href === '/for-mid-market' &&
+    en[1].links[0].href === '/en/for-mid-market' &&
+    ru[2].links[0].href === '/for-enterprise' &&
+    en[2].links[0].href === '/en/for-enterprise',
   [ru[0], ru[1], ru[2]].map((group) => group.links[0].href).join(' '),
+);
+// Пивот 2026-11-05: «ИИ-аудит» больше не открывает средний и крупный сегменты.
+check(
+  'audit stays the SMB lead magnet, consulting opens mid-market and enterprise',
+  ru[0].links[0].label === 'ИИ-аудит' &&
+    ru[1].links[0].label === 'ИИ-консалтинг' &&
+    ru[2].links[0].label === 'ИИ-консалтинг' &&
+    en[0].links[0].label === 'AI Audit' &&
+    en[1].links[0].label === 'AI Consulting' &&
+    en[2].links[0].label === 'AI Consulting',
+);
+// Правило UI (§1): подпись действия — не больше двух слов. Строки меню — не
+// кнопки, но пивот меняет именно подписи, поэтому лимит держим и здесь.
+check(
+  'every RU menu label is at most two words',
+  ru.flatMap((g) => g.links).every((l) => l.label.split(/\s+/).length <= 2),
+  ru.flatMap((g) => g.links).filter((l) => l.label.split(/\s+/).length > 2).map((l) => l.label).join(' '),
+);
+check(
+  'every EN menu label is at most two words',
+  en.flatMap((g) => g.links).every((l) => l.label.split(/\s+/).length <= 2),
+  en.flatMap((g) => g.links).filter((l) => l.label.split(/\s+/).length > 2).map((l) => l.label).join(' '),
 );
 check('menu keeps blog in the company column', ru[3].links.some((l) => l.label === 'Блог' && l.href === '/blog'));
 check(
@@ -283,11 +311,12 @@ check(
 
 const enLinks = en.flatMap((g) => g.links);
 check('en menu has four groups', en.length === 4, String(en.length));
-// 20 = 6+4+4+6: EN-зеркало колонок. «Small business» держит английские
+// 21 = 7+4+4+6: EN-зеркало колонок. «Small business» держит английские
 // продуктовые страницы (включая AI Search, AI Audience и Agent Marketplace),
 // «Company» — шесть строк, как и в RU: партнёрская программа стоит между
-// Contact и Privacy. Блок Work в «Company» отсутствует.
-check('en menu covers 23 sections', enLinks.length === 23, String(enLinks.length));
+// Contact и Privacy. Блок Work в «Company» отсутствует. В средней и крупной
+// колонках строки "All solutions" больше нет: их открывает "AI Consulting".
+check('en menu covers 21 sections', enLinks.length === 21, String(enLinks.length));
 check(
   'EN columns mirror the RU business sizes',
   en.map((g) => g.title).join('|') === 'Small business|Mid-market|Enterprise|Company',
@@ -300,15 +329,15 @@ check(
   en[0].links.map((l) => l.href).join(),
 );
 check(
-  'EN mid-market column sells Agent OS then the two EN placeholders',
+  'EN mid-market column opens with AI consulting, then Agent OS and the two products',
   en[1].links.map((l) => l.href).join() ===
-    '/en/ai-audience,/en/agent-os,/en/omnichannel-ai,/en/revenue-engine,/en/for-mid-market',
+    '/en/for-mid-market,/en/agent-os,/en/omnichannel-ai,/en/revenue-engine',
   en[1].links.map((l) => l.href).join(),
 );
 check(
-  'EN enterprise column leads with AI Audience then Enterprise OS and custom architecture',
+  'EN enterprise column opens with AI consulting then Enterprise OS and custom architecture',
   en[2].links.map((l) => l.href).join() ===
-    '/en/ai-audience,/en/enterprise-os,/en/enterprise,/en/enterprise/argus,/en/for-enterprise',
+    '/en/for-enterprise,/en/enterprise-os,/en/enterprise,/en/enterprise/argus',
   en[2].links.map((l) => l.href).join(),
 );
 check(
@@ -323,13 +352,13 @@ check(
   en[0].links.map(rowStatus).join('|'),
 );
 check(
-  'EN mid-market statuses: Agent OS, Omnichannel AI and Revenue Engine are Beta',
-  en[1].links.map(rowStatus).join('|') === 'ready|Beta|Beta|Beta|ready',
+  'EN mid-market statuses: consulting ready, three products Beta',
+  en[1].links.map(rowStatus).join('|') === 'ready|Beta|Beta|Beta',
   en[1].links.map(rowStatus).join('|'),
 );
 check(
-  'EN enterprise statuses: Beta on all three enterprise products',
-  en[2].links.map(rowStatus).join('|') === 'ready|Beta|Beta|Beta|ready',
+  'EN enterprise statuses: consulting ready, Beta on all three enterprise products',
+  en[2].links.map(rowStatus).join('|') === 'ready|Beta|Beta|Beta',
   en[2].links.map(rowStatus).join('|'),
 );
 check(
@@ -393,7 +422,24 @@ check(
 check(
   'EN menu has no RU-only routes',
   !enLinks.some((l) =>
-    ['/stack', '/design', '/product', '/audit', '/web', '/ai-audience', '/blog', '/concierge', '/ai-agents', '/pricing', '/ai-agents/clinics-hotels', '/for-small-business'].includes(l.href),
+    [
+      '/stack',
+      '/design',
+      '/product',
+      '/audit',
+      '/web',
+      '/ai-audience',
+      '/blog',
+      '/concierge',
+      '/ai-agents',
+      '/pricing',
+      '/ai-agents/clinics-hotels',
+      '/for-small-business',
+      // Сегментные хабы консалтинга — тоже пары RU/EN: EN-меню держит
+      // только /en/for-mid-market и /en/for-enterprise.
+      '/for-mid-market',
+      '/for-enterprise',
+    ].includes(l.href),
   ),
 );
 check(
@@ -873,6 +919,67 @@ check(
 // Старый «мягкий градиент» нарушал docs/ui/RULES.md §2 (glow в UI запрещён).
 check('footer has no gradient glow', !footerSrc.includes('radial-gradient'));
 check('design footer links to the site home', read('components/design/design-footer.tsx').includes('href="/"'));
+
+/* ------------------- консалтинг: подвал и сегментные хабы ----------------- */
+
+// Пивот 2026-11-05 доводится до подвала и хабов: шапка сменила лид-магнит на
+// «ИИ-консалтинг», поэтому подвал обязан вести в те же два хаба, а хабы —
+// расписывать услуги (AX-внедрение, CRO-оптимизация, Agent OS). Иначе клиент из
+// меню попадает на страницу, которая всё ещё продаёт «AI-агентов».
+check(
+  'footer links both consulting hubs',
+  footerColumn('Продукты').includes("href: '/for-mid-market'") &&
+    footerColumn('Продукты').includes("href: '/for-enterprise'") &&
+    footerColumn('Products').includes("href: '/en/for-mid-market'") &&
+    footerColumn('Products').includes("href: '/en/for-enterprise'"),
+);
+const midRu = segmentCopy('mid-market', 'ru');
+const midEn = segmentCopy('mid-market', 'en');
+const entRu = segmentCopy('enterprise', 'ru');
+const entEn = segmentCopy('enterprise', 'en');
+check(
+  'mid-market hub sells AI consulting and names the three services',
+  midRu.meta.title.includes('ИИ-консалтинг') &&
+    midRu.meta.title.includes('AX') &&
+    midRu.meta.title.includes('CRO') &&
+    midEn.title.includes('AI consulting') &&
+    ['AX-внедрение', 'CRO-оптимизация', 'Agent OS'].every((service) =>
+      midRu.products.items.some((item) => item.title === service),
+    ) &&
+    ['AX implementation', 'CRO optimisation', 'Agent OS'].every((service) =>
+      midEn.products.items.some((item) => item.title === service),
+    ),
+);
+check(
+  'enterprise hub sells AI consulting and names strategy and AX implementation',
+  entRu.meta.title.includes('ИИ-консалтинг') &&
+    entEn.title.includes('AI consulting') &&
+    ['ИИ-стратегия', 'AX-внедрение'].every((service) =>
+      entRu.products.items.some((item) => item.title === service),
+    ) &&
+    ['AI strategy', 'AX implementation'].every((service) =>
+      entEn.products.items.some((item) => item.title === service),
+    ),
+);
+// Карточки услуг ведут на форму заявки, продукты — на свои лендинги. Мёртвых
+// href на хабах быть не должно: это тот же контракт, что и у меню.
+const hubItems = [midRu, midEn, entRu, entEn].flatMap((hub) => hub.products.items);
+check(
+  'every hub card opens a real page',
+  hubItems.every((item) => exists(pageFileFor(item.href))),
+  hubItems.filter((item) => !exists(pageFileFor(item.href))).map((item) => item.href).join(' '),
+);
+// Правило UI §1: подпись действия — не больше двух слов.
+check(
+  'every hub CTA is at most two words',
+  [midRu, midEn, entRu, entEn].every((hub) =>
+    [...hub.products.items, hub.finalCta].every((item) => item.cta.split(/\s+/).length <= 2),
+  ),
+  hubItems
+    .filter((item) => item.cta.split(/\s+/).length > 2)
+    .map((item) => item.cta)
+    .join(' '),
+);
 
 /* ---------------------- тарифы: три уровня бизнеса ------------------------ */
 

@@ -349,8 +349,11 @@
 - `components/ai-audience/landing.tsx` — разметка секций.
 - `data/ai-audience.ts` — RU/EN тексты, тарифы и лимиты; единственный источник
   цен и названий планов.
-- `lib/header-nav.ts` — продукт AI Audience в колонках SMB, Mid-Market и
-  Enterprise под подписью «ИИ-аудит» / «AI Audit»; секционные якоря для шапки.
+- `lib/header-nav.ts` — продукт AI Audience под подписью «ИИ-аудит» / «AI Audit»
+  в колонке Small business; секционные якоря для шапки. Пивот 2026-11-05: в
+  колонках Mid-market и Enterprise на первом месте стоит «ИИ-консалтинг» /
+  "AI Consulting" (`/for-mid-market`, `/for-enterprise`), а не аудит — аудит
+  остался лид-магнитом SMB, среднему и крупному продаётся консалтинг.
 
 **Что важно:**
 

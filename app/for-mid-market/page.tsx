@@ -15,6 +15,11 @@ import { buildMetadata } from '@/lib/meta';
  * Омниканальный ИИ, AI Audience). Старый /solutions отдаёт 301 на
  * /for-small-business — см. lib/agents-redirects.mjs.
  *
+ * Пивот позиционирования 2026-11-05: хаб продаёт «ИИ-консалтинг» — высокий чек,
+ * стратегия и внедрение. Первыми идут услуги AX-внедрение и CRO-оптимизация,
+ * дальше платформа Agent OS и продукты сегмента; шапка ведёт сюда строкой
+ * «ИИ-консалтинг» вместо «ИИ-аудита», который остался лид-магнитом SMB.
+ *
  * Пара живёт в app/en/for-mid-market. Раскладка общая (SegmentHub), словарь —
  * components/segment-hub/copy.ts, цены — data/offers.ts через PricingLadder.
  */

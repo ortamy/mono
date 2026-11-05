@@ -18,14 +18,20 @@
  *     рядом с разделом, и их наличие проверяет tests/site-header.test.mts.
  *  4. Колонки меню — по размеру бизнеса (малый / средний / крупный) плюс
  *     «Компания»: клиент знает свой размер, а не названия продуктов. Внутри
- *     колонки стоят продукты этого сегмента, и первым идёт «ИИ-аудит»
- *     (продукт AI Audience): он один продаётся во всех трёх сегментах,
- *     поэтому открывает каждую размерную колонку. Последней строкой идёт
- *     «Все решения» / "All solutions" — вход в сегментный хаб (/for-small-business,
- *     /for-mid-market или /for-enterprise). С 2026-11-05 единый /solutions
- *     разделён по размеру бизнеса, и без этой строки хабы остались бы
- *     страницами-сиротами: из поиска в них попадают, а изнутри сайта — нет.
- *     Всё, что не поместилось
+ *     колонки стоят продукты этого сегмента, и открывает колонку входное
+ *     предложение сегмента (пивот 2026-11-05):
+ *       – малый бизнес — «ИИ-аудит» (продукт AI Audience): бесплатный
+ *         лид-магнит, с которого начинают; он же остаётся в подвале;
+ *       – средний и крупный — «ИИ-консалтинг»: высокий чек, стратегия и
+ *         внедрение, ведут на свой сегментный хаб (/for-mid-market,
+ *         /for-enterprise). Там расписаны AX-внедрение, CRO-оптимизация,
+ *         Agent OS и платформа сегмента. Аудит остаётся продуктом AI Audience,
+ *         но в этих двух колонках его больше нет: лид-магнит бесплатен только
+ *         для SMB, а среднему и крупному продаётся консалтинг.
+ *     В SMB последней строкой идёт «Все решения» / "All solutions" — вход в
+ *     /for-small-business. В среднем и крупном её нет: первую строку колонки
+ *     уже занимает та же страница, и две подписи на один адрес читались бы
+ *     как два разных продукта. Всё, что не поместилось
  *     в четыре колонки (/pricing, /ai-agents/clinics-hotels, демо, юридические страницы),
  *     живёт в подвале — там же, где раньше, и меню от этого не становится
  *     шестиколоночным. /partners — исключение: публичный лендинг партнёрской
@@ -102,14 +108,16 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // есть, каталога ещё нет — smoke test собирает email). «Скоро» с SMB-строки
       // снят: /ai-search теперь настоящий лендинг AI Search (AEO), страница
       // индексируется и продукт продаётся. Остальные продукты готовы и идут без
-      // бейджа. «ИИ-аудит» открывает колонку, как и две другие.
+      // бейджа. «ИИ-аудит» открывает колонку с 2026-11-05 один: в среднем и
+      // крупном на его месте стоит «ИИ-консалтинг» — аудит там больше не
+      // лид-магнит, а продукт AI Audience с платным тарифом по запросу.
       title: 'Малый бизнес',
       links: [
         // «ИИ-аудит» — подпись продукта AI Audience: сегменты и портреты
         // аудитории. Сам продукт и его страница по-прежнему называются
         // AI Audience (/ai-audience), в меню укорочена только подпись.
-        // Бесплатный тариф для SMB, платные — в колонках среднего и крупного
-        // бизнеса, поэтому продукт стоит первым во всех трёх колонках.
+        // Бесплатный тариф для SMB: это и есть лид-магнит малого бизнеса,
+        // поэтому строка осталась первой только здесь.
         { label: 'ИИ-аудит', href: '/ai-audience' },
         // «AI Консьерж» — отдельный сайт продукта (/concierge), а не главная
         // студии: бренд mono. и продукт AI Concierge разделены.
@@ -132,14 +140,19 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // удалён со страницы. Отсутствие бейджа по правилу 5 значит «готово».
         { label: 'Магазин агентов', href: '/marketplace' },
         // «Все решения» — вход в сегментный хаб /for-small-business (бывший
-        // /solutions). 2026-11-05 хабы разведены по размеру бизнеса, и каждая
-        // колонка ссылается на свой: без этой строки хаб был бы страницей-сиротой.
+        // /solutions). Строка осталась только здесь: в среднем и крупном
+        // сегментах ту же роль играет первая строка «ИИ-консалтинг».
         { label: 'Все решения', href: '/for-small-business' },
       ],
     },
     {
-      // «Средний бизнес» — вторая колонка. «ИИ-аудит» открывает её так же,
-      // как SMB и Enterprise: страница живая, тариф по запросу.
+      // «Средний бизнес» — вторая колонка. Пивот 2026-11-05: колонку
+      // открывает «ИИ-консалтинг», а не «ИИ-аудит». Аудит — лид-магнит малого
+      // бизнеса (бесплатный тариф AI Audience); среднему сегменту продаётся
+      // высокий чек, стратегия и внедрение, поэтому первый вход ведёт на
+      // сегментный хаб /for-mid-market: AX-внедрение, CRO-оптимизация, Agent OS.
+      // Отдельной строки «Все решения» на тот же адрес больше нет — она
+      // дублировала бы подпись и читалась бы как второй продукт.
       //
       // 2026-11-03: Agent OS переехал сюда из «Крупного бизнеса». Это не
       // перестановка ради симметрии, а приведение меню к офферной лестнице:
@@ -160,7 +173,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // больше не на чем стоять — все пункты меню ведут на настоящие страницы.
       title: 'Средний бизнес',
       links: [
-        { label: 'ИИ-аудит', href: '/ai-audience' },
+        // «ИИ-консалтинг» — вход в сегментный хаб, а не продукт AI Audience:
+        // на /for-mid-market расписаны AX-внедрение, CRO-оптимизация и Agent OS.
+        { label: 'ИИ-консалтинг', href: '/for-mid-market' },
         { label: 'ОС Агентов', href: '/agent-os', badge: 'Бета' },
         // 2026-11-04: «Омниканальный консьерж» → «Омниканальный ИИ». Подпись
         // короче на шесть знаков и влезает в колонку меню (~218 px на lg)
@@ -168,14 +183,16 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // лендинга живут в components/mid-market/omnichannel-copy.ts.
         { label: 'Омниканальный ИИ', href: '/omnichannel-ai', badge: 'Бета' },
         { label: 'Движок выручки', href: '/revenue-engine', badge: 'Бета' },
-        // Сегментный хаб среднего бизнеса: Agent OS, Движок выручки и
-        // Омниканальный ИИ на одной странице.
-        { label: 'Все решения', href: '/for-mid-market' },
       ],
     },
     {
-      // «Крупный бизнес» — третья колонка. «ИИ-аудит» открывает и её: здесь
-      // он продаётся как Enterprise-план по запросу.
+      // «Крупный бизнес» — третья колонка. Пивот 2026-11-05: как и в среднем
+      // сегменте, колонку открывает «ИИ-консалтинг», а не «ИИ-аудит».
+      // Enterprise-аудит по запросу уступил место консалтингу: стратегия ИИ,
+      // архитектура и внедрение — это high-ticket, и вход в него живёт на
+      // сегментном хабе /for-enterprise (Enterprise OS, Custom Architecture,
+      // A.R.G.U.S. и услуги консалтинга). Строки «Все решения» здесь нет:
+      // первая строка — уже он.
       //
       // 2026-11-03: «Agent OS» в этой колонке заменён на «Enterprise OS»
       // (/enterprise-os) — отдельный лендинг крупного сегмента с тремя
@@ -189,13 +206,12 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // оффер новый, поэтому тоже «Бета».
       title: 'Крупный бизнес',
       links: [
-        { label: 'ИИ-аудит', href: '/ai-audience' },
+        // «ИИ-консалтинг» — вход в /for-enterprise: стратегия ИИ, AX-внедрение
+        // и контур крупного сегмента. Подпись в одно слово, как у среднего.
+        { label: 'ИИ-консалтинг', href: '/for-enterprise' },
         { label: 'Корпоративная ОС', href: '/enterprise-os', badge: 'Бета' },
         { label: 'Кастомная архитектура', href: '/enterprise', badge: 'Бета' },
         { label: 'A.R.G.U.S.', href: '/enterprise/argus', badge: 'Бета' },
-        // Сегментный хаб крупного бизнеса: Enterprise OS, Custom Architecture
-        // и A.R.G.U.S. на одной странице.
-        { label: 'Все решения', href: '/for-enterprise' },
       ],
     },
     {
@@ -227,12 +243,12 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
     {
       // Small business: the first business-size column. The size owns the
       // column and the products this segment buys live inside it. AI Audit
-      // (the AI Audience product) leads every size column: it is free for SMB,
-      // the paid plans live in the mid-market and enterprise columns. Badges
-      // are page status only: "Beta" on Voice AI (selling, but not mature yet)
-      // and "Waitlist" on Agent Marketplace. The "Coming soon" badge is gone
-      // from the SMB column: /en/ai-search is now a real indexed AI Search (AEO)
-      // landing.
+      // (the AI Audience product) leads only this column: the audit is the free
+      // lead magnet for SMB, while the paid mid-market and enterprise columns
+      // now open with AI Consulting (pivot 2026-11-05). Badges are page status
+      // only: "Beta" on Voice AI (selling, but not mature yet) and "Waitlist"
+      // on Agent Marketplace. The "Coming soon" badge is gone from the SMB
+      // column: /en/ai-search is now a real indexed AI Search (AEO) landing.
       title: 'Small business',
       links: [
         { label: 'AI Audit', href: '/en/ai-audience' },
@@ -246,13 +262,19 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // waitlist is gone, so there is no badge — by rule 5 that means "ready".
         { label: 'Agent store', href: '/en/marketplace' },
         // "All solutions" opens the segment hub /en/for-small-business (the
-        // former /en/solutions). Each size column links its own hub.
+        // former /en/solutions). Only SMB keeps this row: in the other two
+        // columns the first row already is the hub.
         { label: 'All solutions', href: '/en/for-small-business' },
       ],
     },
     {
-      // Mid-market column. AI Audit leads it, like the other size columns:
-      // the page is live, the plan is scoped on request.
+      // Mid-market column. Pivot 2026-11-05: the column opens with AI
+      // Consulting instead of AI Audit. The audit is the SMB lead magnet (the
+      // free AI Audience tier); mid-market buys a high-ticket engagement —
+      // strategy and implementation — so the first row opens the segment hub
+      // /en/for-mid-market, which spells out AX implementation, CRO
+      // optimisation and Agent OS. The former "All solutions" row pointed at
+      // the same page and has been removed to avoid two labels for one URL.
       //
       // 2026-11-03: Agent OS moved here from Enterprise. The menu was the last
       // place that sold it as an enterprise offer, while data/offers.ts prices
@@ -268,21 +290,23 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // real page.
       title: 'Mid-market',
       links: [
-        { label: 'AI Audit', href: '/en/ai-audience' },
+        { label: 'AI Consulting', href: '/en/for-mid-market' },
         { label: 'Agent OS', href: '/en/agent-os', badge: 'Beta' },
         // EN twin of «Омниканальный ИИ»: the shorter name keeps the label on
         // one line in the ~218 px column cell. Copy lives in
         // components/mid-market/omnichannel-copy.ts.
         { label: 'Omnichannel AI', href: '/en/omnichannel-ai', badge: 'Beta' },
         { label: 'Revenue Engine', href: '/en/revenue-engine', badge: 'Beta' },
-        // Mid-market segment hub: Agent OS, Revenue Engine and Omnichannel AI
-        // on one page.
-        { label: 'All solutions', href: '/en/for-mid-market' },
       ],
     },
     {
-      // Enterprise: AI Audit leads the column and sells the enterprise plan
-      // on request. 2026-11-03: "Agent OS" was replaced by "Enterprise OS"
+      // Enterprise: pivot 2026-11-05 replaced the leading AI Audit with AI
+      // Consulting, the high-ticket strategy-and-implementation offer. The
+      // first row opens /en/for-enterprise, where the segment services and the
+      // platform sit on one page (the "All solutions" row is gone for the same
+      // reason as in Mid-market).
+      //
+      // 2026-11-03: "Agent OS" was replaced by "Enterprise OS"
       // (/enterprise-os) — the large-segment landing built on three pillars:
       // multi-agent networks, HITL & security, dedicated SLA. Agent OS is no
       // longer duplicated here; it sits in Mid-market and keeps its own header
@@ -292,13 +316,10 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // new, so "Beta".
       title: 'Enterprise',
       links: [
-        { label: 'AI Audit', href: '/en/ai-audience' },
+        { label: 'AI Consulting', href: '/en/for-enterprise' },
         { label: 'Enterprise OS', href: '/en/enterprise-os', badge: 'Beta' },
         { label: 'Custom Architecture', href: '/en/enterprise', badge: 'Beta' },
         { label: 'A.R.G.U.S.', href: '/en/enterprise/argus', badge: 'Beta' },
-        // Enterprise segment hub: Enterprise OS, Custom Architecture and
-        // A.R.G.U.S. on one page.
-        { label: 'All solutions', href: '/en/for-enterprise' },
       ],
     },
     {

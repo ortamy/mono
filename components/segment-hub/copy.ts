@@ -7,6 +7,13 @@
  * экран и свой набор продуктов, но одна раскладка (components/segment-hub/
  * segment-hub.tsx), поэтому страницы не разъезжаются по структуре.
  *
+ * Пивот позиционирования 2026-11-05: в шапке средний и крупный сегменты больше
+ * не открываются «ИИ-аудитом» — аудит остался лид-магнитом малого бизнеса. Эти
+ * два хаба теперь продают «ИИ-консалтинг» (высокий чек, стратегия, внедрение):
+ * первые карточки — услуги AX-внедрение и CRO-оптимизация (средний сегмент) и
+ * ИИ-стратегия (крупный), дальше идут платформа и продукты сегмента. Поэтому
+ * заголовки и первые экраны начинаются с консалтинга, а не с «AI-агентов».
+ *
  * Цены здесь не печатаются намеренно: их единственный источник — офферная
  * лестница (data/offers.ts), которую рендерит PricingLadder. Карточки продукта
  * называют, ЧТО продаётся, а сколько — решает лестница. Иначе на хабе появится
@@ -53,18 +60,34 @@ export const SEGMENT_COPY: Record<SegmentId, Record<HubLang, HubCopy>> = {
   'mid-market': {
     ru: {
       meta: {
-        title: 'AI-агенты для среднего бизнеса — Agent OS, Движок выручки и Омниканальный ИИ',
+        title: 'ИИ-консалтинг для среднего бизнеса — AX-внедрение, CRO-оптимизация и Agent OS',
         description:
-          'Agent OS для среднего бизнеса: агенты продаж и поддержки, интеграция с CRM и панель управления. Пилот от $5,000, три готовых сценария и запуск за 2–3 недели.',
+          'ИИ-консалтинг для среднего бизнеса: стратегия внедрения, AX-внедрение процессов, CRO-оптимизация воронки и Agent OS как платформа для агентов. Пилот от $5,000, запуск за 2–3 недели.',
       },
       eyebrow: '/ Средний бизнес',
-      title: 'AI-агенты для среднего бизнеса',
-      lead: 'Agent OS — платформа, на которой работают агенты продаж, поддержки и бэк-офиса. Один контур, панель управления и три готовых сценария вместо зоопарка интеграций.',
+      title: 'ИИ-консалтинг для среднего бизнеса',
+      lead: 'Идём от стратегии до работающего контура: находим, где ИИ окупится, перестраиваем процессы и ставим Agent OS. Не отчёт в стол — внедрение с метриками и владельцем в команде.',
       products: {
-        label: '/ Что продаём',
-        title: 'Три сценария на одной платформе',
-        lead: 'Начните с платформы или с конкретного процесса — цена пилота одна, и она не зависит от того, с какой карточки вы зашли.',
+        label: '/ Что входит',
+        title: 'Стратегия, внедрение и платформа',
+        lead: 'Начните с одного процесса или сразу со всей воронки: пакет услуг собирается под задачу, а цена фиксируется до старта.',
         items: [
+          {
+            title: 'AX-внедрение',
+            description:
+              'Перестраиваем процессы под агентов: роли, границы решений, интеграции с CRM и обучение команды. Сопровождаем до первых измеримых результатов.',
+            badge: 'По запросу',
+            href: '/contact',
+            cta: 'Обсудить',
+          },
+          {
+            title: 'CRO-оптимизация',
+            description:
+              'Разбираем воронку и выручку: где теряются лиды и что стоит дороже, чем приносит. План действий на квартал и агенты, которые держат его сами.',
+            badge: 'По запросу',
+            href: '/contact',
+            cta: 'Обсудить',
+          },
           {
             title: 'Agent OS',
             description:
@@ -130,18 +153,34 @@ export const SEGMENT_COPY: Record<SegmentId, Record<HubLang, HubCopy>> = {
     },
     en: {
       meta: {
-        title: 'AI agents for mid-market — Agent OS, Revenue Engine and Omnichannel AI',
+        title: 'AI consulting for mid-market — AX implementation, CRO optimisation and Agent OS',
         description:
-          'Agent OS for the mid-market: sales and support agents, CRM integration and a control plane. Pilot from $5,000, three ready scenarios, live in 2–3 weeks.',
+          'AI consulting for the mid-market: implementation strategy, AX process redesign, CRO optimisation of the funnel and Agent OS as the agent platform. Pilot from $5,000, live in 2–3 weeks.',
       },
       eyebrow: '/ Mid-market',
-      title: 'AI agents for mid-market',
-      lead: 'Agent OS is the platform behind sales, support and back-office agents. One control plane and three ready scenarios instead of a zoo of integrations.',
+      title: 'AI consulting for mid-market',
+      lead: 'We go from strategy to a working system: find where AI pays off, redesign the processes and stand up Agent OS. Not a report on a shelf — implementation with metrics and an owner in your team.',
       products: {
-        label: '/ What we sell',
-        title: 'Three scenarios on one platform',
-        lead: 'Start with the platform or with one process — the pilot price is the same whichever card brought you here.',
+        label: '/ What is included',
+        title: 'Strategy, implementation and platform',
+        lead: 'Start with one process or with the whole funnel: the package is scoped to the task and the price is fixed before we start.',
         items: [
+          {
+            title: 'AX implementation',
+            description:
+              'We redesign processes around agents: roles, decision boundaries, CRM integrations and team enablement. We stay until the first measurable results.',
+            badge: 'On request',
+            href: '/en/contact',
+            cta: 'Discuss',
+          },
+          {
+            title: 'CRO optimisation',
+            description:
+              'We take the funnel and the revenue apart: where leads leak and what costs more than it earns. A quarterly action plan and agents that keep it on track.',
+            badge: 'On request',
+            href: '/en/contact',
+            cta: 'Discuss',
+          },
           {
             title: 'Agent OS',
             description:
@@ -209,18 +248,34 @@ export const SEGMENT_COPY: Record<SegmentId, Record<HubLang, HubCopy>> = {
   enterprise: {
     ru: {
       meta: {
-        title: 'AI-агенты для крупного бизнеса — Enterprise OS, Custom Architecture и A.R.G.U.S.',
+        title: 'ИИ-консалтинг для крупного бизнеса — стратегия, AX-внедрение и Enterprise OS',
         description:
-          'Enterprise OS: мульти-агентные сети, HITL и безопасность, выделенный SLA. Собственная архитектура под ваш контур и A.R.G.U.S. для защиты ИИ от утечек.',
+          'ИИ-консалтинг для крупного бизнеса: стратегия ИИ, AX-внедрение в ваш контур, Enterprise OS с HITL и SLA, собственная архитектура и A.R.G.U.S. для защиты ИИ.',
       },
       eyebrow: '/ Крупный бизнес',
-      title: 'AI-агенты для крупного бизнеса',
-      lead: 'Enterprise OS — операционная система для сетей агентов: роли, согласования, границы доступа и SLA. Плюс собственная архитектура и отдельный контур безопасности ИИ.',
+      title: 'ИИ-консалтинг для крупного бизнеса',
+      lead: 'Сначала стратегия: где ИИ даёт результат в вашем контуре и что нельзя автоматизировать. Потом внедрение — Enterprise OS, собственная архитектура и безопасность ИИ, с планом, сроками и SLA.',
       products: {
-        label: '/ Что продаём',
-        title: 'Платформа, архитектура и защита',
-        lead: 'Три входа в один контур: готовая мульти-агентная платформа, архитектура под ваши системы и аудит безопасности ИИ.',
+        label: '/ Что входит',
+        title: 'Стратегия, внедрение и платформа',
+        lead: 'Четыре входа в один контур: стратегия, внедрение, готовая платформа и защита ИИ. Пакет собирается под задачу, цена фиксируется до старта.',
         items: [
+          {
+            title: 'ИИ-стратегия',
+            description:
+              'Карта возможностей и ограничений: где ИИ окупится, какие данные нужны и что оставляем человеку. Результат — план внедрения с приоритетами и сметой.',
+            badge: 'По запросу',
+            href: '/contact',
+            cta: 'Обсудить',
+          },
+          {
+            title: 'AX-внедрение',
+            description:
+              'Перестраиваем процессы и орг-структуру под агентов: роли, согласования, границы доступа и обучение. Ведём до работающего контура с метриками.',
+            badge: 'По запросу',
+            href: '/contact',
+            cta: 'Обсудить',
+          },
           {
             title: 'Enterprise OS',
             description:
@@ -286,18 +341,34 @@ export const SEGMENT_COPY: Record<SegmentId, Record<HubLang, HubCopy>> = {
     },
     en: {
       meta: {
-        title: 'AI agents for enterprise — Enterprise OS, Custom Architecture and A.R.G.U.S.',
+        title: 'AI consulting for enterprise — strategy, AX implementation and Enterprise OS',
         description:
-          'Enterprise OS: multi-agent networks, HITL and security, dedicated SLA. A custom architecture for your environment and A.R.G.U.S. for AI security.',
+          'AI consulting for enterprise: AI strategy, AX implementation in your environment, Enterprise OS with HITL and SLA, a custom architecture and A.R.G.U.S. for AI security.',
       },
       eyebrow: '/ Enterprise',
-      title: 'AI agents for enterprise',
-      lead: 'Enterprise OS is an operating system for agent networks: roles, approvals, access boundaries and SLA. Plus a custom architecture and a dedicated AI security layer.',
+      title: 'AI consulting for enterprise',
+      lead: 'Strategy first: where AI delivers inside your environment and what must stay human. Then implementation — Enterprise OS, a custom architecture and AI security, with a plan, timeline and SLA.',
       products: {
-        label: '/ What we sell',
-        title: 'Platform, architecture and security',
-        lead: 'Three doors into one system: the ready multi-agent platform, an architecture for your stack, and an AI security review.',
+        label: '/ What is included',
+        title: 'Strategy, implementation and platform',
+        lead: 'Four doors into one system: strategy, implementation, the ready platform and AI security. The package is scoped to the task and the price is fixed before we start.',
         items: [
+          {
+            title: 'AI strategy',
+            description:
+              'A map of opportunities and constraints: where AI pays off, which data it needs and what stays with people. The output is an implementation plan with priorities and a budget.',
+            badge: 'On request',
+            href: '/en/contact',
+            cta: 'Discuss',
+          },
+          {
+            title: 'AX implementation',
+            description:
+              'We redesign processes and the operating model around agents: roles, approvals, access boundaries and enablement. We stay until the system works and the metrics move.',
+            badge: 'On request',
+            href: '/en/contact',
+            cta: 'Discuss',
+          },
           {
             title: 'Enterprise OS',
             description:

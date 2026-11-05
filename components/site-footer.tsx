@@ -30,11 +30,16 @@ interface FooterColumn {
  * них жил второй уровень заголовков с разделителями. Теперь подвал — своя карта
  * из четырёх равных колонок:
  *
- *  1. «Продукты» — девять продуктов студии: SMB (консьерж, голосовой AI,
- *     AI-поиск, маркетплейс агентов), средний бизнес (агентная система),
- *     enterprise (Agent OS, Custom Architecture) и AI Audience, плюс
- *     кампанийный лендинг Agentic AI: `/ai-agents/clinics-hotels` ушёл из меню, поэтому подвал —
- *     его единственный общий вход. AI-поиск (`/ai-search`) — новый AEO-лендинг с
+ *  1. «Продукты» — продукты студии по офферной лестнице: SMB (консьерж,
+ *     голосовой AI, AI-поиск, AI-агенты, магазин агентов), средний бизнес
+ *     (Agent OS), enterprise (Enterprise OS, Custom Architecture, A.R.G.U.S.)
+ *     и AI Audience, плюс кампанийный лендинг
+ *     Agentic AI: `/ai-agents/clinics-hotels` ушёл из меню, поэтому подвал —
+ *     его единственный общий вход. С 2026-11-05 там же стоят два входа в
+ *     сегментные хабы консалтинга («ИИ-консалтинг» → /for-mid-market,
+ *     «Стратегия ИИ» → /for-enterprise): шапка сменила лид-магнит на консалтинг,
+ *     и подвал обязан повторять пивот, а не вести только в аудит.
+ *     AI-поиск (`/ai-search`) — новый AEO-лендинг с
  *     отдельным тарифом $1,000 setup + $500/мес, а не SMB-оффер из
  *     `data/offers.ts`: подвал просто ведёт на страницу, цену печатает она.
  *     AI Audience стоит здесь один раз: раньше он повторялся в трёх колонках и
@@ -81,6 +86,13 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         // пунктом меню: продукт стал Agent OS, а старый адрес отдаёт 301.
         { label: 'Enterprise OS', href: '/enterprise-os' },
         { label: 'Custom Architecture', href: '/enterprise' },
+        // 2026-11-05: пивот позиционирования. Средний и крупный сегменты входят
+        // в консалтинг, а не в аудит, поэтому подвал даёт второй сквозной вход
+        // к сегментным хабам. Две разные подписи на два разных адреса:
+        // «ИИ-консалтинг» — средний бизнес, «Стратегия ИИ» — крупный. Обе не
+        // длиннее двух слов, как и остальные ссылки.
+        { label: 'ИИ-консалтинг', href: '/for-mid-market' },
+        { label: 'Стратегия ИИ', href: '/for-enterprise' },
         { label: 'AI Audience', href: '/ai-audience' },
         { label: 'Магазин агентов', href: '/marketplace' },
         { label: 'Agentic AI', href: '/ai-agents/clinics-hotels' },
@@ -141,6 +153,11 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         // now, and the old URL 301s to /agent-os.
         { label: 'Enterprise OS', href: '/en/enterprise-os' },
         { label: 'Custom Architecture', href: '/en/enterprise' },
+        // Pivot 2026-11-05: mid-market and enterprise enter through consulting,
+        // not audit, so the footer keeps a second path to both segment hubs.
+        // Two labels for two different URLs, each within the two-word limit.
+        { label: 'AI Consulting', href: '/en/for-mid-market' },
+        { label: 'AI Strategy', href: '/en/for-enterprise' },
         { label: 'AI Audience', href: '/en/ai-audience' },
         { label: 'Agent store', href: '/en/marketplace' },
         { label: 'Agentic AI', href: '/en/ai-agents/clinics-hotels' },

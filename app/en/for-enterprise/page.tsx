@@ -11,6 +11,9 @@ import { buildMetadata } from '@/lib/meta';
  *
  * У /en нет общего layout, поэтому шапку и подвал рендерит сама страница.
  * Внутренние ссылки — только на /en/*-адреса.
+ *
+ * Pivot 2026-11-05: the hub sells AI consulting. The EN header leads here with
+ * "AI Consulting" instead of "AI Audit".
  */
 const copy = segmentCopy('enterprise', 'en');
 

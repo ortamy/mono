@@ -199,17 +199,34 @@ const enGroups = navGroups('en');
 const ruLinks = ruGroups.flatMap((group) => group.links);
 const enLinks = enGroups.flatMap((group) => group.links);
 
+// Пивот 2026-11-05: «ИИ-аудит» — лид-магнит малого бизнеса. До него продукт
+// AI Audience открывал все три размерные колонки; теперь средний и крупный
+// сегменты входят через «ИИ-консалтинг» и ведут на свои хабы, поэтому аудит
+// остаётся первой строкой только в SMB.
 check(
-  'RU menu labels the AI Audience product «ИИ-аудит» in SMB, Mid-Market and Enterprise',
-  [0, 1, 2].every((index) =>
-    ruGroups[index].links.some((link) => link.label === 'ИИ-аудит' && link.href === '/ai-audience'),
-  ),
+  'RU menu labels the AI Audience product «ИИ-аудит» in the SMB column',
+  ruGroups[0].links.some((link) => link.label === 'ИИ-аудит' && link.href === '/ai-audience') &&
+    !ruGroups[1].links.some((link) => link.href === '/ai-audience') &&
+    !ruGroups[2].links.some((link) => link.href === '/ai-audience'),
 );
 check(
-  'EN menu labels the AI Audience product "AI Audit" in SMB, Mid-Market and Enterprise',
-  [0, 1, 2].every((index) =>
-    enGroups[index].links.some((link) => link.label === 'AI Audit' && link.href === '/en/ai-audience'),
-  ),
+  'EN menu labels the AI Audience product "AI Audit" in the SMB column',
+  enGroups[0].links.some((link) => link.label === 'AI Audit' && link.href === '/en/ai-audience') &&
+    !enGroups[1].links.some((link) => link.href === '/en/ai-audience') &&
+    !enGroups[2].links.some((link) => link.href === '/en/ai-audience'),
+);
+// Средний и крупный сегменты открываются консалтингом и ведут на свой хаб:
+// аудит там больше не лид-магнит, а платный продукт AI Audience.
+check(
+  'mid-market and enterprise menus open with consulting, not audit',
+  ruGroups[1].links[0].label === 'ИИ-консалтинг' &&
+    ruGroups[1].links[0].href === '/for-mid-market' &&
+    ruGroups[2].links[0].label === 'ИИ-консалтинг' &&
+    ruGroups[2].links[0].href === '/for-enterprise' &&
+    enGroups[1].links[0].label === 'AI Consulting' &&
+    enGroups[1].links[0].href === '/en/for-mid-market' &&
+    enGroups[2].links[0].label === 'AI Consulting' &&
+    enGroups[2].links[0].href === '/en/for-enterprise',
 );
 check(
   'AI Audience is not a Company-column product',

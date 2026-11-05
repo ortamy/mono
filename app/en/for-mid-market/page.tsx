@@ -13,6 +13,10 @@ import { buildMetadata } from '@/lib/meta';
  * остальные английские страницы проекта. Ссылки внутри хаба ведут только на
  * /en/*-адреса (см. components/segment-hub/copy.ts): англоязычного клиента
  * нельзя уводить на русский лендинг.
+ *
+ * Pivot 2026-11-05: the hub sells AI consulting (high-ticket strategy and
+ * implementation). The EN header leads here with "AI Consulting" instead of
+ * "AI Audit", which stays the SMB lead magnet.
  */
 const copy = segmentCopy('mid-market', 'en');
 
