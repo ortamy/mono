@@ -1,6 +1,5 @@
 import type { AdminPayment } from '@/lib/admin/payments';
 import type { AdminAccountRow } from '@/lib/admin/types';
-import type { PaymentIntent } from '@/lib/payments/intents';
 
 /**
  * Контракт раздела «Воронки».
@@ -170,6 +169,21 @@ export interface ProductRow {
   name: string;
 }
 
+/**
+ * Минимальная проекция подписочного счёта.
+ *
+ * Читается прямым запросом, а не через `listIntentsForAdmin`: тот глотает
+ * ошибку и отдаёт пустой массив, из-за чего health показывал бы зелёный при
+ * упавшем чтении. Здесь ошибка попадает в `warnings`.
+ */
+export interface IntentRow {
+  id: string;
+  status: string;
+  created_at: string;
+  settled_at: string | null;
+  amount_usd: number;
+}
+
 /** Всё, что прочитано из БД за один проход. */
 export interface FunnelSources {
   aeo: AeoRow[];
@@ -178,7 +192,7 @@ export interface FunnelSources {
   runs: RunRow[];
   projects: ProjectRow[];
   leads: LeadRow[];
-  intents: PaymentIntent[];
+  intents: IntentRow[];
   payments: AdminPayment[];
   products: ProductRow[];
   storage: 'supabase' | 'file';
@@ -280,7 +294,11 @@ export interface FunnelSnapshot {
   insights: FunnelInsight[];
   dataGaps: string[];
   pendingFulfillment: PendingFulfillment[];
+  /** Всего оплаченных без выдачи; список выше урезан — UI пишет «ещё N». */
+  pendingFulfillmentTotal: number;
   products: ProductBreakdown[];
+  /** Всего продуктов с заказами; список выше урезан. */
+  productsTotal: number;
 }
 
 export interface FunnelsReport {

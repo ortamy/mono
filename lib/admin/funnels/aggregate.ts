@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import { planPhaseOf } from '@/lib/accounts/lifecycle';
+
 import { FUNNEL_DEFINITIONS } from './definitions';
 import { computeFunnelHealth, buildHealthFacts } from './health';
 import { buildInsightFacts, deriveFunnelInsights } from './insights';
@@ -171,10 +173,12 @@ function adaptersFor(def: FunnelDefinition, sources: FunnelSources): Partial<Rec
           rows: sources.accounts.map((row) => ({
             id: row.id,
             plan: row.plan,
-            // Деньги признаются только у действующего плана: заблокированный
-            // аккаунт не должен попадать в MRR-воронку как успех.
+            // Деньги признаются только у действующего плана. Правило совпадает
+            // с MRR в «Аналитике» (`lib/admin/metrics.ts`): исключаем только
+            // истёкшие, заблокированный аккаунт продолжает платить.
             activePaid:
-              row.plan !== 'free' && row.status !== 'blocked' && row.status !== 'expired',
+              row.plan !== 'free' &&
+              planPhaseOf({ plan: row.plan, expiresAt: row.paidUntil }) !== 'expired',
             planPriceUsd: planPriceUsd(row.plan),
             knowledgeLoaded: row.knowledgeLoaded,
             dialogsUsed: row.dialogsUsed,
@@ -248,16 +252,22 @@ function healthFor(funnelId: FunnelId, health: readonly FunnelHealthCheck[]): Fu
   return health.filter((check) => allowed.includes(check.id));
 }
 
-function pendingFulfillmentOf(sources: FunnelSources): PendingFulfillment[] {
-  return sources.aeo
+function pendingFulfillmentOf(sources: FunnelSources): {
+  items: PendingFulfillment[];
+  total: number;
+} {
+  const all = sources.aeo
     .filter((row) => row.status === 'paid' && !row.fulfilled_at)
     .map((row) => ({
       sessionId: row.id,
       paidAtIso: row.paid_at ?? row.created_at,
       amountUsd: row.paid_amount_usd ?? row.amount_usd,
     }))
-    .sort((left, right) => left.paidAtIso.localeCompare(right.paidAtIso))
-    .slice(0, 10);
+    .sort((left, right) => left.paidAtIso.localeCompare(right.paidAtIso));
+
+  // Список для ручной отметки не должен быть бесконечным, но счётчик
+  // «ещё N» честно говорит, что показаны не все.
+  return { items: all.slice(0, 10), total: all.length };
 }
 
 function productBreakdownOf(
@@ -266,8 +276,8 @@ function productBreakdownOf(
   identityProduct: Map<string, string>,
   successIdentities: Set<string>,
   cohort: readonly string[],
-): ProductBreakdown[] {
-  if (def.id !== 'marketplace-agent') return [];
+): { items: ProductBreakdown[]; total: number } {
+  if (def.id !== 'marketplace-agent') return { items: [], total: 0 };
 
   const names = new Map<string, string>();
   sources.products.forEach((product) => names.set(product.id, product.name));
@@ -292,7 +302,8 @@ function productBreakdownOf(
     });
   });
 
-  return out.sort((left, right) => right.entries - left.entries).slice(0, 20);
+  const sorted = out.sort((left, right) => right.entries - left.entries);
+  return { items: sorted.slice(0, 20), total: sorted.length };
 }
 
 export interface ComputeFunnelOptions {
@@ -354,14 +365,19 @@ export function computeFunnelSnapshot(
   const cohort: string[] = [];
   const missingEntryTime = new Set<string>();
   factsByIdentity.forEach((facts, identity) => {
-    const entry = facts.find((fact) => fact.stageIndex === 0);
-    if (!entry) return;
-    if (entry.atMs === null) {
-      missingEntryTime.add(identity);
+    const entries = facts.filter((fact) => fact.stageIndex === 0);
+    if (entries.length === 0) return;
+
+    // Порядок чтения (created_at desc) не должен решать, попал человек в окно
+    // или нет: у него может быть несколько входов, и подходит любой.
+    const inWindow = entries.some(
+      (entry) => entry.atMs !== null && entry.atMs >= windowStart && entry.atMs <= nowMs,
+    );
+    if (inWindow) {
+      cohort.push(identity);
       return;
     }
-    if (entry.atMs < windowStart || entry.atMs > nowMs) return;
-    cohort.push(identity);
+    if (entries.every((entry) => entry.atMs === null)) missingEntryTime.add(identity);
   });
 
   const reached: Set<string>[] = stages.map(() => new Set<string>());
@@ -481,7 +497,26 @@ export function computeFunnelSnapshot(
 
   const moneyStageUsd = moneyIndex >= 0 ? (stageViews[moneyIndex].moneyUsd ?? 0) : 0;
   let moneySuccessUsd = 0;
-  if (moneyIndex >= 0) {
+  let moneyInFlightUsd = 0;
+
+  if (def.id === 'aeo-audit') {
+    // Для AEO деньги считаются по строкам, а не по личностям: у одного email
+    // может быть два оплаченных счёта, а выдан только один. Иначе «в работе»
+    // показывало бы 0 при реальном долге. `underpaid` в работу не входит:
+    // недоплату нельзя закрыть отметкой, у неё своё решение.
+    const due = (row: { paid_amount_usd: number | null; amount_usd: number }): number =>
+      row.paid_amount_usd ?? row.amount_usd;
+
+    const fulfilledMoney = sources.aeo
+      .filter((row) => row.status === 'paid' && row.fulfilled_at !== null)
+      .reduce((total, row) => total + due(row), 0);
+    const inFlightMoney = sources.aeo
+      .filter((row) => row.status === 'paid' && row.fulfilled_at === null)
+      .reduce((total, row) => total + due(row), 0);
+
+    moneySuccessUsd = Math.round(fulfilledMoney * 100) / 100;
+    moneyInFlightUsd = Math.round(inFlightMoney * 100) / 100;
+  } else if (moneyIndex >= 0) {
     successIdentities.forEach((identity) => {
       const facts = factsByIdentity.get(identity) ?? [];
       facts.forEach((fact) => {
@@ -490,8 +525,8 @@ export function computeFunnelSnapshot(
       });
     });
     moneySuccessUsd = Math.round(moneySuccessUsd * 100) / 100;
+    moneyInFlightUsd = Math.max(0, Math.round((moneyStageUsd - moneySuccessUsd) * 100) / 100);
   }
-  const moneyInFlightUsd = Math.max(0, Math.round((moneyStageUsd - moneySuccessUsd) * 100) / 100);
 
   const bottlenecks: FunnelBottleneck[] = [];
   for (let index = 1; index < stages.length; index += 1) {
@@ -519,6 +554,12 @@ export function computeFunnelSnapshot(
   if (missingEntryTime.size > 0) gapCodes.add('missing-timestamps');
   if (entryCount === 0) gapCodes.add('empty-window');
   if (sources.warnings.length > 0) gapCodes.add('partial-sources');
+  if (def.id === 'aeo-audit' && sources.aeo.some((row) => row.status === 'underpaid')) {
+    gapCodes.add('aeo-underpaid');
+  }
+
+  const pending = def.id === 'aeo-audit' ? pendingFulfillmentOf(sources) : { items: [], total: 0 };
+  const products = productBreakdownOf(def, sources, identityProduct, successIdentities, cohort);
 
   return {
     id: def.id,
@@ -537,8 +578,10 @@ export function computeFunnelSnapshot(
     health: healthFor(def.id, health),
     insights: [],
     dataGaps: Array.from(gapCodes),
-    pendingFulfillment: def.id === 'aeo-audit' ? pendingFulfillmentOf(sources) : [],
-    products: productBreakdownOf(def, sources, identityProduct, successIdentities, cohort),
+    pendingFulfillment: pending.items,
+    pendingFulfillmentTotal: pending.total,
+    products: products.items,
+    productsTotal: products.total,
   };
 }
 

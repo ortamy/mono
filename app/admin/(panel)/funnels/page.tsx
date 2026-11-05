@@ -1,15 +1,14 @@
 import type { Metadata } from 'next';
 
-import FunnelsPanel from '@/components/admin/funnels-panel';
+import AdminDashboard from '@/components/admin/admin-dashboard-server';
 
 /**
- * /admin/funnels — путь клиента от входа до продукта.
+ * /admin/funnels — прямой адрес вкладки «Воронки».
  *
- * Отдельный адрес, как у `/admin/analytics`: вкладка живёт в SPA, а прямая
- * ссылка нужна для закладок и для перехода из сигналов. Панель клиентская:
- * серверный рендер данных в админке запрещён — RSC-запросы `proxy.ts`
- * пропускает без проверки куки, поэтому цифры читаются только через
- * защищённый `/api/admin/funnels`.
+ * Рендерит ту же админку, что и остальные разделы (`analytics`, `payments`,
+ * `settings`): по закладке и после перезагрузки должны быть верхняя панель,
+ * переключатель RU/EN, меню и выход. Если отдать здесь только панель воронок,
+ * прямой URL станет тупиком — это ловил ревью.
  */
 
 export const metadata: Metadata = {
@@ -19,11 +18,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminFunnelsPage() {
-  return (
-    <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <main className="mx-auto w-full max-w-[1100px] px-3 py-4 sm:px-4">
-        <FunnelsPanel />
-      </main>
-    </div>
-  );
+  return <AdminDashboard initialTab="funnels" />;
 }

@@ -21,8 +21,8 @@ import {
   SUBSCRIPTION_FUNNEL,
 } from '../lib/admin/funnels/definitions.ts';
 import { computeFunnelSnapshot, hashEmailIdentity } from '../lib/admin/funnels/aggregate.ts';
-import { deriveFunnelInsights, type InsightFacts } from '../lib/admin/funnels/insights.ts';
-import { computeFunnelHealth, type HealthFacts } from '../lib/admin/funnels/health.ts';
+import { buildInsightFacts, deriveFunnelInsights, type InsightFacts } from '../lib/admin/funnels/insights.ts';
+import { buildHealthFacts, computeFunnelHealth, type HealthFacts } from '../lib/admin/funnels/health.ts';
 import type {
   AeoRow,
   FunnelSources,
@@ -255,7 +255,9 @@ check('AEO: выдан один', aeoSnap.stages[3].count === 1, String(aeoSnap.
 check('AEO: успех = выданные', aeoSnap.successCount === 1 && aeoSnap.successPct === 14.3);
 check('AEO: деньги оплаченной стадии', aeoSnap.moneyStageUsd === 897, String(aeoSnap.moneyStageUsd));
 check('AEO: деньги дошедшие до успеха', aeoSnap.moneySuccessUsd === 199, String(aeoSnap.moneySuccessUsd));
-check('AEO: деньги в работе = оплачено минус выданное', aeoSnap.moneyInFlightUsd === 698, String(aeoSnap.moneyInFlightUsd));
+// В работе — деньги по строкам «оплачено, но не выдано», включая старую
+// сессию вне окна: это операционный долг, а не выручка когорты.
+check('AEO: деньги в работе = сумма невыданных', aeoSnap.moneyInFlightUsd === 897, String(aeoSnap.moneyInFlightUsd));
 check('AEO: два зависших счёта', aeoSnap.stages[0].stuck === 2, String(aeoSnap.stages[0].stuck));
 check(
   'AEO: узкое место ранжируется по деньгам зависших счетов',
@@ -379,13 +381,13 @@ const subscriptionSnap = computeFunnelSnapshot(SUBSCRIPTION_FUNNEL, {
 
 check('Подписка: четыре регистрации', subscriptionSnap.entries === 4, String(subscriptionSnap.entries));
 
-/* Подписка: заблокированный платный аккаунт не считается успехом. */
-check('Подписка: платных по факту два', subscriptionSnap.successCount === 2);
+/* Правило MRR совпадает с «Аналитикой»: заблокированный платный аккаунт платит и
+   входит в деньги, истёкший — нет. */
+check('Подписка: активных платных три', subscriptionSnap.successCount === 3);
 check('Подписка: база знаний у двух', subscriptionSnap.stages[1].count === 2);
 check('Подписка: диалог у двух', subscriptionSnap.stages[2].count === 2);
-check('Подписка: платных два', subscriptionSnap.stages[3].count === 2);
-check('Подписка: деньги = 49 + 99', subscriptionSnap.moneyStageUsd === 148, String(subscriptionSnap.moneyStageUsd));
-check('Подписка: успех = платный план', subscriptionSnap.successCount === 2);
+check('Подписка: платных по деньгам три', subscriptionSnap.stages[3].count === 3);
+check('Подписка: деньги = 49 + 99 + 99', subscriptionSnap.moneyStageUsd === 247, String(subscriptionSnap.moneyStageUsd));
 check('Подписка: медианы без настоящего времени не считаются', subscriptionSnap.stages[1].medianHours === null && subscriptionSnap.stages[3].medianHours === null);
 
 /* -------------------------------------------------------------------------- */
@@ -531,6 +533,12 @@ check(
   ).find((insight) => insight.code === 'paid-not-fulfilled')?.severity === 'warning',
 );
 check(
+  'граница SLA: ровно 48 ч — уже критично',
+  deriveFunnelInsights(
+    insightFacts({ aeo: { paidNotFulfilled: 1, oldestPaidNotFulfilledHours: 48 } }),
+  ).find((insight) => insight.code === 'paid-not-fulfilled')?.severity === 'critical',
+);
+check(
   'правило: долг писем',
   codes(insightFacts({ aeo: { emailBacklog: 1, oldestEmailBacklogHours: 30 } })).includes('email-backlog'),
 );
@@ -577,7 +585,15 @@ function healthFacts(
     warnings?: string[];
     emailConfigured?: boolean;
     blockbeeConfigured?: boolean;
-    aeo?: Partial<HealthFacts['aeo']>;
+    invoicesTotal?: number;
+    paymentsTotal?: number;
+    openStuck2h?: number;
+    hasAnyPaid?: boolean;
+    lastPaidAtMs?: number | null;
+    emailBacklog?: number;
+    oldestEmailBacklogHours?: number | null;
+    emailErrors?: number;
+    lastEmailSentAtMs?: number | null;
   } = {},
 ): HealthFacts {
   return {
@@ -586,17 +602,15 @@ function healthFacts(
     warnings: input.warnings ?? [],
     emailConfigured: input.emailConfigured ?? true,
     blockbeeConfigured: input.blockbeeConfigured ?? true,
-    aeo: {
-      total: 0,
-      openStuck2h: 0,
-      hasAnyPaid: false,
-      lastPaidAtMs: null,
-      emailBacklog: 0,
-      oldestEmailBacklogHours: null,
-      emailErrors: 0,
-      lastEmailSentAtMs: null,
-      ...input.aeo,
-    },
+    invoicesTotal: input.invoicesTotal ?? 0,
+    paymentsTotal: input.paymentsTotal ?? 0,
+    openStuck2h: input.openStuck2h ?? 0,
+    hasAnyPaid: input.hasAnyPaid ?? false,
+    lastPaidAtMs: input.lastPaidAtMs ?? null,
+    emailBacklog: input.emailBacklog ?? 0,
+    oldestEmailBacklogHours: input.oldestEmailBacklogHours ?? null,
+    emailErrors: input.emailErrors ?? 0,
+    lastEmailSentAtMs: input.lastEmailSentAtMs ?? null,
   };
 }
 
@@ -607,7 +621,7 @@ function healthById(facts: HealthFacts) {
 }
 
 const notConfigured = healthById(
-  healthFacts({ blockbeeConfigured: false, emailConfigured: false, aeo: { total: 3 } }),
+  healthFacts({ blockbeeConfigured: false, emailConfigured: false, invoicesTotal: 3 }),
 );
 check('health: BlockBee без ключа — down', notConfigured.get('blockbee')?.status === 'down');
 check('health: Resend без ключа — down', notConfigured.get('resend')?.status === 'down');
@@ -617,40 +631,149 @@ check('health: без счетов BlockBee — unknown, а не ok', noData.get
 check('health: без счетов Resend — unknown', noData.get('resend')?.status === 'unknown');
 check('health: чтение без ошибок — ok', noData.get('supabase')?.status === 'ok');
 
+const invoicesNoPayments = healthById(
+  healthFacts({ invoicesTotal: 3, paymentsTotal: 0, hasAnyPaid: false }),
+);
+check(
+  'health: счета есть, оплат нет — Resend unknown, а не ok',
+  invoicesNoPayments.get('resend')?.status === 'unknown' &&
+    invoicesNoPayments.get('resend')?.reason === 'no-paid-history',
+);
+check(
+  'health: счета есть, оплат нет — свип писем unknown',
+  invoicesNoPayments.get('cron-email')?.status === 'unknown',
+);
+
 const fileMode = healthById(healthFacts({ storage: 'file', warnings: ['x'] }));
 check('health: файловый режим — warn', fileMode.get('supabase')?.status === 'warn');
 check('health: ошибки чтения — warn с причиной', fileMode.get('supabase')?.reason === 'file-mode' || fileMode.get('supabase')?.reason === 'read-warnings');
 
 const backlog = healthById(
   healthFacts({
-    aeo: {
-      total: 3,
-      hasAnyPaid: true,
-      lastPaidAtMs: NOW - 2 * DAY,
-      emailBacklog: 2,
-      oldestEmailBacklogHours: 26,
-      emailErrors: 1,
-    },
+    invoicesTotal: 3,
+    paymentsTotal: 1,
+    hasAnyPaid: true,
+    lastPaidAtMs: NOW - 2 * DAY,
+    emailBacklog: 2,
+    oldestEmailBacklogHours: 26,
+    emailErrors: 1,
   }),
 );
 check('health: долг писем + ошибки — down у Resend', backlog.get('resend')?.status === 'down');
 check('health: свип писем видит долг', backlog.get('cron-email')?.status === 'warn');
 
+const paidButNeverSent = healthById(
+  healthFacts({
+    invoicesTotal: 3,
+    paymentsTotal: 1,
+    hasAnyPaid: true,
+    lastPaidAtMs: NOW - 2 * HOUR,
+    emailBacklog: 0,
+    lastEmailSentAtMs: null,
+  }),
+);
+check(
+  'health: оплата без единого письма — unknown, а не ok',
+  paidButNeverSent.get('resend')?.status === 'unknown' &&
+    paidButNeverSent.get('resend')?.reason === 'no-sends',
+);
+
 const silentPayments = healthById(
   healthFacts({
-    aeo: {
-      total: 5,
-      hasAnyPaid: true,
-      lastPaidAtMs: NOW - 100 * HOUR,
-      openStuck2h: 2,
-      emailBacklog: 0,
-      emailErrors: 0,
-      lastEmailSentAtMs: NOW - 2 * HOUR,
-    },
+    invoicesTotal: 5,
+    paymentsTotal: 1,
+    hasAnyPaid: true,
+    lastPaidAtMs: NOW - 100 * HOUR,
+    openStuck2h: 2,
+    emailBacklog: 0,
+    emailErrors: 0,
+    lastEmailSentAtMs: NOW - 2 * HOUR,
   }),
 );
 check('health: долгая тишина платежей при открытых счетах — warn', silentPayments.get('blockbee')?.status === 'warn');
 check('health: причина тишины платежей', silentPayments.get('blockbee')?.reason === 'stale-payments');
+
+/* -------------------------------------------------------------------------- */
+/* 8.1. Два счёта одного человека и пустая воронка                             */
+/* -------------------------------------------------------------------------- */
+
+const twoInvoices = computeFunnelSnapshot(AEO_FUNNEL, {
+  windowDays: 30,
+  nowMs: NOW,
+  sources: sources({
+    aeo: [
+      aeo({
+        id: 'd1',
+        email: 'same@example.com',
+        status: 'paid',
+        created_at: iso(5 * DAY),
+        paid_at: iso(5 * DAY),
+        paid_amount_usd: 199,
+        email_sent_at: iso(5 * DAY),
+        fulfilled_at: iso(4 * DAY),
+      }),
+      aeo({
+        id: 'd2',
+        email: 'same@example.com',
+        status: 'paid',
+        created_at: iso(3 * DAY),
+        paid_at: iso(3 * DAY),
+        paid_amount_usd: 199,
+        email_sent_at: iso(3 * DAY),
+      }),
+    ],
+  }),
+  health: [],
+});
+
+check('Два счёта одного email — один человек', twoInvoices.entries === 1);
+check('Два счёта: оплаченная стадия = 1 личность', twoInvoices.stages[1].count === 1);
+check('Два счёта: деньги оплаченного = 398', twoInvoices.moneyStageUsd === 398, String(twoInvoices.moneyStageUsd));
+check('Два счёта: деньги выданного = 199', twoInvoices.moneySuccessUsd === 199, String(twoInvoices.moneySuccessUsd));
+check('Два счёта: в работе = 199, а не 0', twoInvoices.moneyInFlightUsd === 199, String(twoInvoices.moneyInFlightUsd));
+
+const emptySnap = computeFunnelSnapshot(AEO_FUNNEL, {
+  windowDays: 30,
+  nowMs: NOW,
+  sources: sources(),
+  health: [],
+});
+check('Пустая воронка: вход 0', emptySnap.entries === 0);
+check('Пустая воронка: все этапы 0', emptySnap.stages.every((stage) => stage.count === 0));
+check('Пустая воронка: успех 0, а не NaN', emptySnap.successPct === 0);
+check('Пустая воронка: пробел данных empty-window', emptySnap.dataGaps.includes('empty-window'));
+check(
+  'Пустая воронка: PII в снимке нет',
+  !JSON.stringify([emptySnap, aeoSnap, twoInvoices]).includes('@'),
+);
+
+/* -------------------------------------------------------------------------- */
+/* 8.2. Контактные заявки не считаются «без email»                             */
+/* -------------------------------------------------------------------------- */
+
+const widgetLeads = sources({
+  leads: Array.from({ length: 12 }, (_, index) =>
+    lead({ id: `w${index}`, source: 'widget', email: null }),
+  ),
+});
+check(
+  'Правило identity-gap не срабатывает на виджетных заявках',
+  !deriveFunnelInsights(buildInsightFacts(widgetLeads, NOW))
+    .map((insight) => insight.code)
+    .includes('identity-gap'),
+);
+
+const landingLeadsNoEmail = sources({
+  leads: Array.from({ length: 12 }, (_, index) =>
+    lead({ id: `l${index}`, source: 'landing', email: null }),
+  ),
+});
+check(
+  'Правило identity-gap срабатывает на формах, где email ожидается',
+  deriveFunnelInsights(buildInsightFacts(landingLeadsNoEmail, NOW))
+    .map((insight) => insight.code)
+    .includes('identity-gap'),
+);
 
 /* -------------------------------------------------------------------------- */
 /* 9. Вкладка админки                                                         */
@@ -678,7 +801,7 @@ check(
   dashboardSource.includes('id="admin-panel-funnels"') &&
     dashboardSource.includes("hidden={activeTab !== 'funnels'}"),
 );
-check('прямой адрес /admin/funnels существует', funnelsPage.includes('FunnelsPanel'));
+check('прямой адрес /admin/funnels рендерит админку', funnelsPage.includes('initialTab="funnels"'));
 check(
   'ключ вкладки есть в обоих словарях',
   (i18nSource.match(/funnels: \{/g) ?? []).length >= 2,
@@ -711,7 +834,23 @@ check('миграция 097 пишется в журнал', migration.includes(
 
 // `lead()` используется в правилах через факты, а не напрямую; держим импорт
 // живым, чтобы фикстура оставалась рядом с остальными.
-check('фикстура заявки валидна', lead({ id: 'l1' }).source === 'landing');
+// Подписочный контур: интент оплачен — health должен это видеть, не только AEO.
+const intentSources = sources({
+  intents: [
+    {
+      id: 'i1',
+      status: 'paid',
+      created_at: iso(DAY),
+      settled_at: iso(2 * HOUR),
+      amount_usd: 49,
+    },
+  ],
+});
+const intentHealth = buildHealthFacts(intentSources, NOW);
+check(
+  'health: оплаченный интент делает контур известным',
+  intentHealth.hasAnyPaid && intentHealth.invoicesTotal === 1,
+);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

@@ -7,12 +7,12 @@ import { emailConfigured } from '@/lib/email/config';
 import { isDemoLead } from '@/lib/leads/demo';
 import { listCatalog } from '@/lib/marketplace/catalog';
 import { listMarketplaceOrders } from '@/lib/marketplace/orders';
-import { listIntentsForAdmin } from '@/lib/payments/intents';
 import { serviceClient, storageMode, supabaseConfigured } from '@/lib/store/supabase';
 
 import type {
   AeoRow,
   FunnelSources,
+  IntentRow,
   LeadRow,
   OrderRow,
   ProductRow,
@@ -341,10 +341,15 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
     safe(
       'Каталог агентов',
       async () => {
-        const items = await listCatalog();
-        return items
-          .filter((item) => item.kind === 'agent' && item.status === 'live')
-          .slice(0, LIMITS.products);
+        const items = (await listCatalog()).filter(
+          (item) => item.kind === 'agent' && item.status === 'live',
+        );
+        if (items.length > LIMITS.products) {
+          warnings.push(
+            `Каталог агентов: показаны первые ${LIMITS.products} продуктов из ${items.length}.`,
+          );
+        }
+        return items.slice(0, LIMITS.products);
       },
       [],
       warnings,
@@ -364,7 +369,20 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
       { payments: [], totals: { count: 0, byCurrency: [] } },
       warnings,
     ),
-    safe('Счета', () => listIntentsForAdmin(500), [], warnings),
+    safe(
+      'Счета',
+      () =>
+        readRowsSince(
+          'payment_intents',
+          'id, status, created_at, settled_at, amount_usd',
+          sinceIso(now, LOOKBACK_DAYS.intents),
+          2000,
+          warnings,
+          'Счета',
+        ),
+      [],
+      warnings,
+    ),
     safe('Заказы маркетплейса', () => listMarketplaceOrders({ limit: LIMITS.orders }), [], warnings),
   ]);
 
@@ -381,6 +399,18 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
   }
   if (leadRows.length >= LIMITS.leads) {
     warnings.push(`Заявки: выборка урезана до ${LIMITS.leads} строк — цифры могут быть занижены.`);
+  }
+  if (projectRows.length >= LIMITS.projects) {
+    warnings.push(`Проекты: выборка урезана до ${LIMITS.projects} строк.`);
+  }
+  if (runRows.length >= LIMITS.runs) {
+    warnings.push(`Прогоны агентов: выборка урезана до ${LIMITS.runs} строк.`);
+  }
+  if (intentRows.length >= 2000) {
+    warnings.push('Счета: выборка урезана до 2000 строк.');
+  }
+  if (orders.length >= LIMITS.orders) {
+    warnings.push(`Заказы маркетплейса: выборка урезана до ${LIMITS.orders} строк.`);
   }
 
   const leads: LeadRow[] = [];
@@ -414,6 +444,19 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
 
   const orderRows = orders.map(mapOrder);
 
+  const intents: IntentRow[] = [];
+  for (const row of intentRows) {
+    const id = str(row.id);
+    if (!id) continue;
+    intents.push({
+      id,
+      status: str(row.status),
+      created_at: str(row.created_at),
+      settled_at: nullableStr(row.settled_at),
+      amount_usd: num(row.amount_usd),
+    });
+  }
+
   return {
     aeo,
     accounts,
@@ -421,7 +464,7 @@ export async function loadFunnelSources(now: Date = new Date()): Promise<FunnelS
     runs,
     projects,
     leads,
-    intents: intentRows,
+    intents,
     payments: paymentResult.payments,
     products,
     storage,

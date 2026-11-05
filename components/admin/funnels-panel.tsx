@@ -67,7 +67,7 @@ const ACTION_HREF: Record<FunnelInsight['actionTab'], string> = {
 };
 
 function formatHours(hours: number, lang: Language): string {
-  return lang === 'en' ? `${hours}h` : `${hours} ч`;
+  return lang === 'en' ? `${Math.round(hours)}h` : `${Math.round(hours)} ч`;
 }
 
 function formatWhen(iso: string, lang: Language): string {
@@ -86,14 +86,16 @@ function StageRow({
   lang,
   stage,
   index,
+  hasData,
 }: {
   copy: FunnelsCopy;
   lang: Language;
   stage: FunnelStageView;
   index: number;
+  hasData: boolean;
 }) {
   const label = copy.stageLabels[stage.id] ?? stage.id;
-  const width = Math.max(2, Math.min(100, stage.sharePct));
+  const width = hasData ? Math.max(2, Math.min(100, stage.sharePct)) : 0;
 
   return (
     <li className="py-2">
@@ -110,20 +112,28 @@ function StageRow({
           ) : null}
         </span>
         <span className="shrink-0 text-[11px] tabular-nums text-agentos-subtle">
-          {formatNumber(stage.count, lang)}{' '}
-          <span className="text-agentos-faint">· {formatPercent(stage.sharePct, 1, lang)}</span>
+          {hasData ? (
+            <>
+              {formatNumber(stage.count, lang)}{' '}
+              <span className="text-agentos-faint">· {formatPercent(stage.sharePct, 1, lang)}</span>
+            </>
+          ) : (
+            <span className="text-agentos-faint">{copy.noData}</span>
+          )}
         </span>
       </div>
 
-      <div className="ml-6 mt-1.5 h-1.5 overflow-hidden rounded-full bg-agentos-soft">
-        <div
-          className={cn('h-full rounded-full', index === 0 ? 'bg-agentos-ink' : 'bg-agentos-graphite')}
-          style={{ width: `${width}%` }}
-        />
-      </div>
+      {hasData ? (
+        <div className="ml-6 mt-1.5 h-1.5 overflow-hidden rounded-full bg-agentos-soft">
+          <div
+            className={cn('h-full rounded-full', index === 0 ? 'bg-agentos-ink' : 'bg-agentos-graphite')}
+            style={{ width: `${width}%` }}
+          />
+        </div>
+      ) : null}
 
       <div className="ml-6 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-agentos-subtle">
-        {stage.lossCount === null ? (
+        {!hasData ? null : stage.lossCount === null ? (
           <span>{copy.stage.start}</span>
         ) : stage.lossCount === 0 ? (
           <span>{copy.stage.noLoss}</span>
@@ -135,13 +145,13 @@ function StageRow({
             )}
           </span>
         )}
-        {stage.medianHours !== null ? (
+        {hasData && stage.medianHours !== null ? (
           <span>· {copy.stage.median(formatHours(stage.medianHours, lang))}</span>
         ) : null}
-        {stage.stuck > 0 ? (
+        {hasData && stage.stuck > 0 ? (
           <span className="text-agentos-graphite">· {copy.stage.stuck(formatNumber(stage.stuck, lang))}</span>
         ) : null}
-        {stage.moneyUsd !== null && stage.moneyUsd > 0 ? (
+        {hasData && stage.moneyUsd !== null && stage.moneyUsd > 0 ? (
           <span className="tabular-nums">· {formatMoney(stage.moneyUsd, 'USD', lang)}</span>
         ) : null}
       </div>
@@ -191,7 +201,7 @@ function InsightRow({
   const text = copy.insights.codes[insight.code];
 
   return (
-    <li className="flex items-start gap-2 border-t border-agentos-line/60 py-2 first:border-t-0 first:pt-0">
+    <li className="flex items-start gap-2 border-t border-agentos-line py-2 first:border-t-0 first:pt-0">
       <Icon size={14} strokeWidth={1.8} className={cn('mt-0.5 shrink-0', tone.text)} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="text-[11px] leading-relaxed text-agentos-graphite">
@@ -325,7 +335,7 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
             type="button"
             onClick={refresh}
             disabled={loading}
-            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-agentos-line bg-agentos-card px-3 text-[11px] text-agentos-graphite transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-agentos-line bg-agentos-card px-3 text-[11px] text-agentos-graphite transition-colors hover:border-agentos-ink hover:text-agentos-ink disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
           >
             {loading ? (
               <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
@@ -338,13 +348,13 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
       </div>
 
       {error ? (
-        <div className="rounded-agentos border border-agentos-down/40 bg-agentos-down/5 p-4">
+        <div className="rounded-agentos border border-agentos-downLine bg-agentos-downSoft p-4">
           <p className="text-[12px] font-medium text-agentos-down">{copy.errorTitle}</p>
           <p className="mt-1 text-[11px] text-agentos-muted">{error}</p>
           <button
             type="button"
             onClick={refresh}
-            className="mt-2 inline-flex h-7 items-center whitespace-nowrap rounded-full border border-agentos-line bg-agentos-card px-3 text-[11px] text-agentos-ink hover:border-agentos-ink/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+            className="mt-2 inline-flex h-7 items-center whitespace-nowrap rounded-full border border-agentos-line bg-agentos-card px-3 text-[11px] text-agentos-ink hover:border-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
           >
             {copy.retry}
           </button>
@@ -359,7 +369,7 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
       ) : null}
 
       {report?.storage === 'file' ? (
-        <p className="rounded-agentos border border-agentos-line bg-agentos-soft/60 px-3 py-2 text-[10px] text-agentos-muted">
+        <p className="rounded-agentos border border-agentos-line bg-agentos-soft px-3 py-2 text-[10px] text-agentos-muted">
           {copy.storageFile}
         </p>
       ) : null}
@@ -409,7 +419,7 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
                 key={funnel.id}
                 className={cn(
                   'rounded-agentos border bg-agentos-card p-4 transition-colors',
-                  isSelected ? 'border-agentos-ink/30' : 'border-agentos-line',
+                  isSelected ? 'border-agentos-ink' : 'border-agentos-line',
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -429,7 +439,7 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
                     type="button"
                     onClick={() => setSelectedId(isSelected ? null : funnel.id)}
                     aria-expanded={isSelected}
-                    className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full border border-agentos-line bg-agentos-bg px-2.5 text-[10px] text-agentos-graphite transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                    className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full border border-agentos-line bg-agentos-bg px-2.5 text-[10px] text-agentos-graphite transition-colors hover:border-agentos-ink hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                   >
                     {isSelected ? copy.card.close : copy.card.open}
                   </button>
@@ -449,7 +459,7 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
                       {copy.card.success}
                     </p>
                     <p className="mt-0.5 tabular-nums text-[13px] font-medium text-agentos-ink">
-                      {formatPercent(funnel.successPct, 1, lang)}
+                      {funnel.entries > 0 ? formatPercent(funnel.successPct, 1, lang) : copy.noData}
                     </p>
                   </div>
                   <div>
@@ -457,29 +467,34 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
                       {copy.card.inFlight}
                     </p>
                     <p className="mt-0.5 tabular-nums text-[13px] font-medium text-agentos-ink">
-                      {funnel.moneyInFlightUsd > 0
-                        ? formatMoney(funnel.moneyInFlightUsd, 'USD', lang)
-                        : '—'}
+                      {funnel.entries === 0
+                        ? copy.noData
+                        : funnel.moneyInFlightUsd > 0
+                          ? formatMoney(funnel.moneyInFlightUsd, 'USD', lang)
+                          : '—'}
                     </p>
                   </div>
                 </div>
 
-                <ul className="mt-3 space-y-1.5">
-                  {funnel.stages.map((stage, index) => (
-                    <li key={stage.id} className="flex items-baseline justify-between gap-2 text-[10px]">
-                      <span className="truncate text-agentos-graphite">
-                        {copy.stageLabels[stage.id] ?? stage.id}
-                      </span>
-                      <span className="shrink-0 tabular-nums text-agentos-subtle">
-                        {formatNumber(stage.count, lang)}
-                        {stage.lossPct !== null && stage.lossPct > 0 ? (
-                          <span className="text-agentos-down"> · −{formatPercent(stage.lossPct, 0, lang)}</span>
-                        ) : null}
-                      </span>
-                      {index === 0 ? <span className="sr-only">{copy.stage.start}</span> : null}
-                    </li>
-                  ))}
-                </ul>
+                {funnel.entries === 0 ? (
+                  <p className="mt-3 text-[10px] text-agentos-subtle">{copy.noData}</p>
+                ) : (
+                  <ul className="mt-3 space-y-1.5">
+                    {funnel.stages.map((stage) => (
+                      <li key={stage.id} className="flex items-baseline justify-between gap-2 text-[10px]">
+                        <span className="truncate text-agentos-graphite">
+                          {copy.stageLabels[stage.id] ?? stage.id}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-agentos-subtle">
+                          {formatNumber(stage.count, lang)}
+                          {stage.lossPct !== null && stage.lossPct > 0 ? (
+                            <span className="text-agentos-down"> · −{formatPercent(stage.lossPct, 0, lang)}</span>
+                          ) : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-agentos-line pt-2">
                   {funnel.health.map((check) => (
@@ -532,7 +547,14 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
               </h4>
               <ol className="mt-1">
                 {selected.stages.map((stage, index) => (
-                  <StageRow key={stage.id} copy={copy} lang={lang} stage={stage} index={index} />
+                  <StageRow
+                    key={stage.id}
+                    copy={copy}
+                    lang={lang}
+                    stage={stage}
+                    index={index}
+                    hasData={selected.entries > 0}
+                  />
                 ))}
               </ol>
             </div>
@@ -648,7 +670,7 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
                         type="button"
                         onClick={() => void handleMark(item.sessionId)}
                         disabled={markingId === item.sessionId}
-                        className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border border-agentos-line bg-agentos-bg px-2.5 text-[10px] text-agentos-graphite transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                        className="inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border border-agentos-line bg-agentos-bg px-2.5 text-[10px] text-agentos-graphite transition-colors hover:border-agentos-ink hover:text-agentos-ink disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                       >
                         {markingId === item.sessionId ? (
                           <Loader2 size={11} strokeWidth={2} className="animate-spin" aria-hidden="true" />
@@ -661,6 +683,16 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
                   ))}
                 </ul>
               )}
+              {selected.pendingFulfillmentTotal > selected.pendingFulfillment.length ? (
+                <p className="mt-1 text-[10px] text-agentos-subtle">
+                  {copy.more(
+                    formatNumber(
+                      selected.pendingFulfillmentTotal - selected.pendingFulfillment.length,
+                      lang,
+                    ),
+                  )}
+                </p>
+              ) : null}
               {markError ? (
                 <p className="mt-1 text-[10px] text-agentos-down">
                   {copy.fulfillment.failed}: {markError}
@@ -685,6 +717,11 @@ export default function FunnelsPanel({ active = true }: { active?: boolean }) {
                   </li>
                 ))}
               </ul>
+              {selected.productsTotal > selected.products.length ? (
+                <p className="mt-1 text-[10px] text-agentos-subtle">
+                  {copy.more(formatNumber(selected.productsTotal - selected.products.length, lang))}
+                </p>
+              ) : null}
             </div>
           ) : null}
 

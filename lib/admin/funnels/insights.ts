@@ -15,6 +15,25 @@ import type { FunnelInsight, FunnelSources, InsightSeverity } from './types';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 
+/**
+ * Источники, где email не спрашивают по устройству формы.
+ *
+ * Виджет собирает телефон/Telegram, `/api/design-lead` — контакт для дизайн-
+ * студии и пишет один из семи тегов. Если такие заявки попадают в «долю без
+ * email», предупреждение горит всегда и перестаёт что-либо значить. Реестр
+ * явный, а не эвристика: новый контактный источник добавляется одной строкой.
+ */
+export const CONTACT_ONLY_LEAD_SOURCES: ReadonlySet<string> = new Set([
+  'widget',
+  'design',
+  'home',
+  'contact',
+  'solutions',
+  'en_landing',
+  'en_concierge',
+  'en_web',
+]);
+
 export interface InsightFacts {
   nowMs: number;
   aeo: {
@@ -64,7 +83,7 @@ function parseMs(value: string | null): number | null {
 
 function hoursSince(nowMs: number, atMs: number | null): number | null {
   if (atMs === null) return null;
-  return Math.max(0, Math.round(((nowMs - atMs) / HOUR_MS) * 10) / 10);
+  return Math.max(0, Math.round((nowMs - atMs) / HOUR_MS));
 }
 
 function ageLimitMs(hours: number): number {
@@ -77,7 +96,7 @@ function roundMoney(value: number): number {
 
 function pct(value: number, total: number): number {
   if (total <= 0) return 0;
-  return Math.round((value / total) * 1000) / 10;
+  return Math.round((value / total) * 100);
 }
 
 /** Собрать факты для правил из уже прочитанных источников. Чистая функция. */
@@ -161,11 +180,11 @@ export function buildInsightFacts(sources: FunnelSources, nowMs: number): Insigh
   // правила «контур молчит» важны оба контура: открытый счёт без оплаты —
   // это тот же сигнал, независимо от того, гостевой он или подписочный.
   sources.intents.forEach((row) => {
-    const createdAt = parseMs(row.createdAt);
+    const createdAt = parseMs(row.created_at);
     if (row.status === 'open' && createdAt !== null && createdAt <= hourStart1) {
       openOlder1h += 1;
     }
-    const settledAt = parseMs(row.settledAt ?? null);
+    const settledAt = parseMs(row.settled_at);
     if (settledAt !== null && settledAt >= dayStart24) paymentsIn24h += 1;
   });
 
@@ -174,16 +193,13 @@ export function buildInsightFacts(sources: FunnelSources, nowMs: number): Insigh
   const bySource7: Record<string, number> = {};
   const bySourcePrev7: Record<string, number> = {};
 
-  // Виджетные и дизайн-заявки собирают телефон/Telegram и по устройству не
-  // имеют email. Если считать их в «доле без email», предупреждение горело бы
-  // вечно и перестало бы что-либо значить.
-  const emailOptionalSources = new Set(['widget', 'design']);
-
+  // Контактные формы (виджет, дизайн-лиды) email не собирают — считать их в
+  // «доле без email» значит держать вечное предупреждение.
   sources.leads.forEach((row) => {
     const at = parseMs(row.created_at);
     if (at === null) return;
 
-    if (at >= dayStart30 && !emailOptionalSources.has(row.source)) {
+    if (at >= dayStart30 && !CONTACT_ONLY_LEAD_SOURCES.has(row.source)) {
       leadsTotal30 += 1;
       if (!row.email) leadsWithoutEmail30 += 1;
     }

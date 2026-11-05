@@ -35,6 +35,7 @@ export interface FunnelsCopy {
   emptyTitle: string;
   emptyHint: string;
   noData: string;
+  more: (count: string) => string;
   card: {
     entries: string;
     success: string;
@@ -108,6 +109,7 @@ const RU: FunnelsCopy = {
   emptyTitle: 'Данных пока нет',
   emptyHint: 'Воронка покажет этапы, когда в окне появятся первые записи.',
   noData: 'нет данных',
+  more: (count) => `ещё ${count}`,
   card: {
     entries: 'вошло',
     success: 'успех',
@@ -210,7 +212,7 @@ const RU: FunnelsCopy = {
       'conversion-drop': (p) =>
         `конверсия ${p.currentPct}% против ${p.previousPct}% неделей раньше (${p.started} входов)`,
       'identity-gap': (p) =>
-        `${p.withoutEmail} из ${p.total} заявок без email (${p.sharePct}%) — часть воронки не сшивается`,
+        `${p.withoutEmail} из ${p.total} заявок с форм, где email ожидается, — без него (${p.sharePct}%); часть воронки не сшивается`,
       'project-delivery-sla': (p) =>
         `${p.count} проектов выиграны, но не сданы; старейший ${p.oldestDays} дн`,
     },
@@ -224,7 +226,7 @@ const RU: FunnelsCopy = {
   },
   fulfillment: {
     title: 'Оплачено, но не выдано',
-    hint: 'СЛА обещания — 48 часов. Отметка ставит оператор после сдачи аудита; кто и когда — в журнале действий.',
+    hint: 'SLA обещания — 48 часов. Отметка ставит оператор после сдачи аудита; кто и когда — в журнале действий.',
     empty: 'Все оплаченные заказы выданы.',
     mark: 'Отметить',
     marking: 'Отмечаем…',
@@ -238,6 +240,8 @@ const RU: FunnelsCopy = {
     codes: {
       'aeo-audit-not-persisted': 'Аудит до чекаута не сохраняется — воронка начинается со счёта',
       'aeo-fulfillment-manual': 'Выдача аудита отмечается вручную',
+      'aeo-underpaid':
+        'Недоплаченные AEO-счета: деньги получены частично и не закрываются отметкой выдачи',
       'subscription-mrr-not-payments': 'Деньги подписки — MRR по плану, а не сумма из книги платежей',
       'marketplace-manual-grants-excluded': 'Ручные выдачи без заказа не входят в когорту',
       'marketplace-run-attribution': 'Прогон учитывается только с атрибуцией marketplace',
@@ -271,6 +275,7 @@ const EN: FunnelsCopy = {
   emptyTitle: 'No data yet',
   emptyHint: 'The funnel will show stages once the window has its first records.',
   noData: 'no data',
+  more: (count) => `+${count} more`,
   card: {
     entries: 'entered',
     success: 'success',
@@ -367,7 +372,7 @@ const EN: FunnelsCopy = {
       'conversion-drop': (p) =>
         `conversion ${p.currentPct}% vs ${p.previousPct}% a week earlier (${p.started} entries)`,
       'identity-gap': (p) =>
-        `${p.withoutEmail} of ${p.total} leads have no email (${p.sharePct}%) — part of the funnel cannot be joined`,
+        `${p.withoutEmail} of ${p.total} leads from email-collecting forms lack it (${p.sharePct}%); part of the funnel cannot be joined`,
       'project-delivery-sla': (p) =>
         `${p.count} projects won but not delivered; oldest ${p.oldestDays} days`,
     },
@@ -395,6 +400,7 @@ const EN: FunnelsCopy = {
     codes: {
       'aeo-audit-not-persisted': 'The pre-checkout audit is not persisted — the funnel starts at the invoice',
       'aeo-fulfillment-manual': 'Audit delivery is marked manually',
+      'aeo-underpaid': 'Underpaid AEO invoices: money arrived in part and cannot be closed by delivery marking',
       'subscription-mrr-not-payments': 'Subscription money is plan MRR, not the payment book',
       'marketplace-manual-grants-excluded': 'Manual grants without an order are outside the cohort',
       'marketplace-run-attribution': 'Runs count only with marketplace attribution',

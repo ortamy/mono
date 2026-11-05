@@ -71,7 +71,7 @@
  │    └─ виджет один на весь сайт          components/widget/global-widget.tsx → lib/widget-route.ts
  ├─ /dashboard (3 сегмента)               клиентская оболочка + fetch к /api/dashboard/*
  ├─ /partners, /partners/dashboard        клиентские оболочки + fetch к /api/partners/*
- ├─ /admin                                клиентский SPA (22 вкладки) + fetch к /api/admin/*
+ ├─ /admin                                клиентский SPA (23 вкладки) + fetch к /api/admin/*
  └─ public/widget.js (Shadow DOM)         → /api/widget/*, /api/analytics/track
 
 Next.js Route Handlers  app/api/**  (97)
@@ -123,7 +123,7 @@ app/                       страницы (App Router) + API — 105 page.tsx,
     analytics/track        приёмник событий виджета и страниц
     lead/ design-lead/ newsletter/ parser/ marketplace/waitlist/ og/   публичные формы, OG-картинка
     health/                дешёвый healthcheck Render (без сети и БД)
-  admin/(panel)/           клиентский SPA админки (22 вкладки) + отдельные страницы-вкладки
+  admin/(panel)/           клиентский SPA админки (23 вкладки) + отдельные страницы-вкладки
   dashboard/ settings/ integrations/   кабинет клиента (3 сегмента)
   partners/(dashboard|login)           партнёрский кабинет
   blog/ en/blog/ ka/ en/   блог и локализованные версии
@@ -371,16 +371,17 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   RSC-запросы с `_rsc` proxy пропускает целиком — страницы не должны рендерить секреты на сервере
   (сейчас серверных данных в админке нет; «Обучение» читает markdown на этапе сборки). Той же
   admin-сессией закрыт **`/docs`** (см. 3.8).
-- **Разделы — один SPA, 22 вкладки** (`components/admin/admin-dashboard.tsx`, `TABS`), порядок —
-  по приоритету: сигнал и деньги сверху (overview, notifications, leads, payments), затем агентская
+- **Разделы — один SPA, 23 вкладки** (`components/admin/admin-dashboard.tsx`, `TABS`), порядок —
+  по приоритету: сигнал и деньги сверху (overview, notifications, leads, payments, funnels), затем агентская
   платформа (agents, actions), клиенты и диалоги, аналитика и операционка, ниже контент/стратегия:
-  overview, notifications, leads, payments, agents, actions (Action Queue), clients, dialogs,
+  overview, notifications, leads, payments, **funnels** (воронки: AEO, подписка, агенты, проекты),
+  agents, actions (Action Queue), clients, dialogs,
   analytics, tasks, **pipeline** (граф стадий Hunter), promptbooks, roadmap, backlog, blog, content,
   projects, retainers, partners, parser (поиск чужих виджетов), education, **feature-log** (журнал
   релизов UI/AI/Sales). Инварианты порядка закреплены тестами (actions → promptbooks → roadmap,
   roadmap → backlog → blog).
   Отдельные `page.tsx` есть у `agents`, `analytics`, `blog`, `content`, `dialogs`, `education`,
-  `leads`, `payments`, `promptbooks`, `roadmap`, `settings`, `tasks` — остальные вкладки живут внутри SPA.
+  `funnels`, `leads`, `payments`, `promptbooks`, `roadmap`, `settings`, `tasks` — остальные вкладки живут внутри SPA.
 - **Хром — одна строка, 44 px** (`components/admin/admin-top-bar.tsx`): статус хранилища точкой
   (зелёная — Supabase, нейтральная — файловый fallback), тихий бейдж доступа, RU/EN и вход в
   настройки; на мобильном под ним лента разделов. Надзаголовок, крупный H1 и описание вкладки

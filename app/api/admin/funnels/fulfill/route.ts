@@ -19,7 +19,9 @@ export const dynamic = 'force-dynamic';
 const MESSAGES: Record<FulfillFailure, { status: number; error: string }> = {
   'bad-id': { status: 400, error: 'Некорректный идентификатор счёта' },
   storage: { status: 503, error: 'Хранилище недоступно: нужен Supabase' },
-  'not-found': { status: 404, error: 'Счёт не найден' },
+  // 409, а не 404: клиентский `post` считает 404 признаком статической сборки
+  // и показал бы «API недоступен» вместо «счёт не найден».
+  'not-found': { status: 409, error: 'Счёт не найден' },
   'already-fulfilled': { status: 409, error: 'Этот счёт уже отмечен выполненным' },
   'wrong-status': { status: 409, error: 'Отметить выполненным можно только оплаченный счёт' },
 };
