@@ -1,32 +1,43 @@
 ---
 title: "Render: деплой, env и логи"
-description: "Настройки сервиса, переменные окружения, чтение логов, откат и ограничения бесплатного инстанса."
+nav: "Render"
+description: "Сервис по render.yaml, переменные окружения, чтение логов, откат, домен и ограничения инстанса."
 group: "services"
 order: 20
 owner: "Инфраструктура"
-reviewed: "2026-10-28"
-tags: ["render", "деплой", "env", "логи", "откат"]
+reviewed: "2026-11-05"
+tags: ["render", "деплой", "env", "логи", "откат", "домен"]
 sources:
   - ".env.example"
+  - "render.yaml"
+  - "app/api/health/route.ts"
   - "docs/03-development/DEPLOYMENT.md"
+  - "docs/03-development/DOMAIN.md"
   - ".github/workflows/keep-alive.yml"
 ---
 
 # Render: деплой, env и логи
 
 Render — единственный прод-хост: страницы, API виджета, Supabase и Telegram
-работают только там. GitHub Pages выключен: статический хостинг не выполняет
-роуты и не хранит сессии.
+работают только там. Канон — домен `https://getmono.site` (Cloudflare → Render),
+а `https://mono-79im.onrender.com` — внутренний адрес сервиса: он остаётся
+рабочим, но каноническим хостом быть не должен.
 
 ## Настройки сервиса
 
-| Параметр | Значение |
+| Параметр | Значение (`render.yaml`) |
 |---|---|
-| Тип | Web Service из репозитория `ortamy/mono` |
-| Build | `npm ci && npm run build` |
+| Тип | Web Service из репозитория `ortamy/mono`, runtime `node` |
+| План и регион | `starter`, `frankfurt` |
+| Build | `npm ci && npx playwright install --with-deps --only-shell chromium && npm run build` |
 | Start | `npm start` (`next start`) |
-| Node | 20 |
-| Health check | `/` |
+| Node | 22 (`NODE_VERSION`) |
+| Health check | `/api/health` |
+| Auto deploy | включён |
+
+`render.yaml` — декларация настроек: секреты в нём не хранятся (`sync: false`),
+значения задаются в дашборде. Часть переменных (клиентский бот, секреты
+вебхуков, аддон интеллекта) в файле не описана вовсе — их добавляют руками.
 
 После первого деплоя открыть `/` и `/api/widget/config/?api_key=sk_demo_dental`:
 сайт отдаётся, конфиг отвечает `200`.
@@ -36,16 +47,27 @@ Render — единственный прод-хост: страницы, API в�
 Все секреты задаются в **Environment** и применяются после **Save** → статус
 **Live**. Полный список с пояснениями — в `.env.example`; минимальный набор:
 
-- `NEXT_PUBLIC_SITE_URL` — публичный адрес сборки;
+- `NEXT_PUBLIC_SITE_URL` — публичный адрес сборки (`https://getmono.site`);
+- `NEXT_PUBLIC_CANONICAL_URL` — канон для canonical/sitemap/robots;
 - `OPENROUTER_API_KEY` (и желательно `DEEPSEEK_API_KEY` как резерв);
-- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`;
+- `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` — студийный бот;
+- `TELEGRAM_CLIENT_BOT_TOKEN`, `TELEGRAM_CLIENT_BOT_USERNAME` — клиентский бот;
+- `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CLIENT_WEBHOOK_SECRET` — секреты вебхуков
+  (без них роуты отвечают `503`);
 - `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`;
 - `ADMIN_LOGIN`, `ADMIN_PASSWORD` — без них `/admin` не войти;
-- `CRON_SECRET` — для планировщика задач;
-- `TELEGRAM_WEBHOOK_SECRET` — для ответов менеджера из Telegram.
+- `CRON_SECRET` — для планировщика задач и watchdog (то же значение в GitHub
+  Secrets);
+- `BLOCKBEE_API_KEY` (+ `BLOCKBEE_ADDRESS_OUT`, `BLOCKBEE_DOMAIN_VERIFICATION`,
+  `PAYMENTS_WEBHOOK_NONCE_SECRET`) — криптоплатежи;
+- `NEXT_PUBLIC_METRIKA_ID` — счётчик Метрики.
 
 Правило: `.env.local` — только локально. Значения на Render и в `.env.local`
 должны совпадать по смыслу, иначе «локально работает, в проде нет».
+
+> В `render.yaml` остался ключ `BLOCKBEE_IPN_SECRET`, но код читает
+> `BLOCKBEE_PUBLIC_KEY` (`lib/payments/blockbee.ts`). Для проверки подписи
+> вебхука задавайте `BLOCKBEE_PUBLIC_KEY`.
 
 ## Логи и деплой
 
@@ -56,22 +78,63 @@ Render → сервис → **Logs**. Ищите по маркерам:
 | `[widget/chat]` | чат виджета: LLM, лимиты, заявки |
 | `[widget/lead]` | форма заявки и доставка в Telegram |
 | `[widget/config]` | выдача конфига и проверка домена |
+| `[widget/messages]` | вебхук ответов менеджера |
+| `[telegram/client]` | вебхук клиентского бота: секрет, ответ, дубли |
 | `[jev]` | фильтр офтопа |
+| `[site-analytics]` | счётчик просмотров: таблица `site_analytics` не создана |
 | `supabase client failed` | ключи/env Supabase |
 
 Откат: **Events** → последний успешный деплой → **Rollback**. Если меняли env —
 после Save дождитесь статуса Live, иначе старый процесс продолжит работать со
 старыми значениями.
 
-## Бесплатный инстанс: что важно
+## Проверка после деплоя
 
-- Сервис засыпает после ~15 минут простоя: первый посетитель ждёт до ~30 секунд.
-  Лечится `.github/workflows/keep-alive.yml` (пинг каждые 10 минут).
+1. `https://getmono.site/api/health` — `ok: true`; флаги `telegram`, `supabase`,
+   `metrika`, `blockbee` показывают, какие env доехали до рантайма (значения
+   ключей не раскрываются).
+2. `/` и `/pricing/` — `200`, в HTML canonical на `getmono.site`.
+3. `/api/widget/config/?api_key=sk_demo_dental` — `200`; чат на
+   `/demo/dental-house/` отвечает.
+4. `/admin` — вход и бейдж «Хранилище: Supabase»; баннер миграций без
+   предупреждений.
+5. Telegram: `getWebhookInfo` → URL на домене, `pending_update_count: 0`.
+
+```powershell
+Invoke-RestMethod https://getmono.site/api/health | ConvertTo-Json -Depth 4
+(Invoke-WebRequest https://getmono.site/ -UseBasicParsing).Content -match 'rel="canonical"'
+```
+
+## Домен, canonical и NEXT_PUBLIC_*
+
+`NEXT_PUBLIC_SITE_URL` и `NEXT_PUBLIC_CANONICAL_URL` вшиваются на сборке,
+поэтому после их правки нужен **Manual Deploy**, а не рестарт. Пока обе пусты,
+`lib/site.ts` подставляет `https://mono-79im.onrender.com`.
+
+При переезде на домен (или смене домена) обновить за один проход:
+
+| Что | Где |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_CANONICAL_URL` | Render → Environment → Manual Deploy |
+| Telegram-вебхук | `setWebhook` на `https://<домен>/api/widget/messages/` |
+| Вебхук клиентского бота | `setWebhook` на `https://<домен>/api/telegram/client/webhook` |
+| Keep-alive | `BASE_URL` внутри `.github/workflows/keep-alive.yml` |
+| Секрет `SITE_URL` | GitHub Secrets (остальные cron-workflow) |
+
+Старый onrender-адрес не ломать: на нём могут быть завязаны вставленные
+сниппеты виджета и закладки.
+
+## План и ограничения инстанса
+
+- `render.yaml` заявляет план `starter`; если сервис окажется на Free, он
+  засыпает после ~15 минут простоя и первый посетитель ждёт до ~60 секунд —
+  это и есть работа `.github/workflows/keep-alive.yml` (пинг каждые 10 минут).
 - Диск эфемерный: `data/accounts.json`, `tmp-chat/`, `tmp-metrics/`,
   `tmp-demo-leads/` теряются при рестарте и переезде.
 - Один инстанс: файловые сессии и rate-limit в памяти между инстансами не общие.
-- Фоновых воркеров нет: HITL-ответы идут через webhook или отдельный polling-скрипт.
+- Фоновых воркеров нет: HITL-ответы идут через webhook, а cron приходит из
+  GitHub Actions.
 
 > Если клинике нужна стабильность 24/7 — обсуждайте платный инстанс. Обещать
-> «мгновенный ответ» на бесплатном тарифе нельзя: после сна первый запрос
+> «мгновенный ответ» при инстансе на Free нельзя: после сна первый запрос
 > действительно ждёт.

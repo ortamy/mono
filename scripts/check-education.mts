@@ -94,6 +94,35 @@ function checkLinks(file: string, content: string) {
   }
 }
 
+/**
+ * `nav` — короткая подпись для левого меню (колонка 240 px). Ограничение в два
+ * слова не косметика: всё, что длиннее, панель обрезает многоточием, и меню
+ * перестаёт различаться. Отсутствие `nav` — предупреждение, а не ошибка: панель
+ * подставит полное название, материал не потеряется.
+ */
+function checkNav(file: string, value: unknown) {
+  if (value === undefined) {
+    warnings.push(`${file}: нет frontmatter.nav — в меню попадёт полное название`);
+    return;
+  }
+
+  if (typeof value !== 'string' || !value.trim()) {
+    fail(`${file}: frontmatter.nav должен быть непустой строкой`);
+    return;
+  }
+
+  const nav = value.trim();
+  const words = nav.split(/\s+/).filter(Boolean);
+
+  if (words.length > 2) {
+    fail(`${file}: nav — 1–2 слова для левого меню, сейчас ${words.length}: «${nav}»`);
+  }
+
+  if (nav.length > 28) {
+    fail(`${file}: nav длиннее 28 символов («${nav}»), в меню он обрежется`);
+  }
+}
+
 function checkSources(file: string, data: Record<string, unknown>) {
   const sources = data.sources;
   if (sources === undefined) return;
@@ -129,6 +158,8 @@ function checkFile(fullPath: string) {
   if (typeof data.group === 'string' && !GROUP_IDS.has(data.group)) {
     fail(`${rel}: группа «${data.group}» неизвестна (есть: ${[...GROUP_IDS].join(', ')})`);
   }
+
+  checkNav(rel, data.nav);
 
   if (typeof data.reviewed === 'string') {
     const reviewed = data.reviewed.trim();

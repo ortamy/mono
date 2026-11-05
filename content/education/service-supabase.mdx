@@ -1,14 +1,19 @@
 ---
 title: "Supabase: база, ключи и миграции"
-description: "Проект, service_role, порядок миграций, проверка REST и переход с файлового fallback на базу."
+nav: "Supabase"
+description: "Проект, service_role, порядок миграций 000–077, журнал applied_migrations, страж миграций и переход с файлового fallback на базу."
 group: "services"
 order: 10
 owner: "Инфраструктура"
-reviewed: "2026-10-28"
-tags: ["supabase", "миграции", "env", "rls", "база"]
+reviewed: "2026-11-05"
+tags: ["supabase", "миграции", "env", "rls", "база", "applied_migrations"]
 sources:
   - ".env.example"
   - "supabase/migrations"
+  - "supabase/migrations/042_migration_guardian.sql"
+  - "supabase/migrations/077_account_telegram_chat_id.sql"
+  - "app/api/admin/migrations-status/route.ts"
+  - "lib/agents/tools/migration-checker.ts"
   - "docs/02-architecture/DATA_MODEL.md"
   - "docs/03-development/TROUBLESHOOTING.md"
 ---
@@ -28,21 +33,65 @@ Supabase — основной стор аккаунтов, лидов, плат�
 1. Создать проект в Supabase → дождаться статуса Active.
 2. Project Settings → Data API → **Project URL** → `SUPABASE_URL`.
 3. Project Settings → API Keys → **service_role** (secret) → `SUPABASE_SERVICE_KEY`.
-4. Применить миграции **по порядку** из `supabase/migrations`:
-
-| Шаг | Файл | Что даёт |
-|---|---|---|
-| 1 | `000_legacy_tables.sql` | `clients`, `knowledge_base`, `chat_logs`; без него падает `002` |
-| 2 | `001_add_source.sql` | колонка `source` у лидов |
-| 3 | `002_system_client.sql` | системный клиент для неизвестных ключей |
-| 4 | `003_admin_core.sql` | `accounts`, `account_sessions`, `leads`, `payments`, `admin_actions` |
-| 5 | `004_security_rls.sql` | RLS и гранты `service_role` |
-| 6 | `005_rate_limits.sql` | общий rate-limit между инстансами |
-| 7 | `006_affiliate.sql` | партнёрка |
-| 8 | `007_analytics.sql` | `widget_events` |
-| 9 | `008_tasks_agents.sql` | `agents`, `tasks`, `task_runs` |
-
+4. Применить миграции **по порядку** из `supabase/migrations`: файлов 77,
+   номера `000`…`077`, файла `036` не существует. Каждая миграция идемпотентна,
+   а с `042` сама дописывает себя в журнал `applied_migrations`.
 5. Задеплоить код (или перезапустить `npm run dev`), чтобы сервер прочитал env.
+
+## Вехи миграций
+
+Полный порядок — по номерам файлов; таблица ниже объясняет, что ломается, если
+пропустить строку.
+
+| Номер | Что даёт | Без неё |
+|---|---|---|
+| `000` | `clients`, `knowledge_base`, `chat_logs` | падает `002` |
+| `003` | `accounts`, `account_sessions`, `account_chat_logs`, `leads`, `payments`, `admin_actions`, `parser_findings` | админке некуда писать |
+| `004` | RLS deny-all (без политик) + гранты `service_role` | таблицы открыты ключу `anon` |
+| `005` | `rate_limits` + RPC `consume_rate_limit` | лимит остаётся в памяти процесса |
+| `008` | `agents`, `tasks`, `task_runs` | задачи и агенты живут только в файлах |
+| `042` | `applied_migrations`, RPC `applied_migration_versions()`, агент `migration-guardian` | страж миграций слеп |
+| `059` | `site_analytics` — собственный счётчик просмотров | блок «Просмотры» в «Аналитике» скрыт |
+| `066` | приватный бакет `outreach-shots` | визуальный аудит аутрича без картинок |
+| `077` | `accounts.telegram_chat_id` | заявки клиента уходят в общий чат студии |
+
+## Журнал применённых миграций
+
+`public.applied_migrations` (`version`, `name`, `applied_at`) — источник правды
+о том, что реально применено. Supabase пишет свою `supabase_migrations`
+только для `supabase db push`, а здесь миграции применяются руками в SQL
+Editor, поэтому журнал свой.
+
+- Соглашение с `042`: **последний блок каждой миграции** дописывает себя —
+  `insert into public.applied_migrations (version, name) values ('077', '077_...') on conflict (version) do nothing;`
+- `042` бэкфиллит журнал уже применёнными `000`–`041` и всеми файлами до `077`.
+- **Новый файл миграции обязан попасть в бэкфилл-список `042`** — иначе
+  `tests/migration-checker.test.mts` падает, а страж объявит миграцию
+  отсутствующей на проде.
+- Версии сравниваются с нормализацией ведущих нулей (`041` = `41`).
+
+Проверить руками в SQL Editor:
+
+```sql
+select version, name, applied_at
+from public.applied_migrations
+order by applied_at desc
+limit 5;
+```
+
+## Страж миграций: баннер и агент
+
+| Что | Где |
+|---|---|
+| Сравнение файлов с журналом | `lib/agents/tools/migration-checker.ts` |
+| Баннер в админке | `GET /api/admin/migrations-status` (401 без сессии, иначе `status.ok`) |
+| Агент | `migration-guardian`, `category: internal`, приоритет `critical` |
+| Задача | `manual`, «Сверь локальные миграции с журналом применённых в Supabase» |
+
+Вердиктов три, а не два: «всё применено», «не применено N» и «проверить не
+удалось» — последний показывается нейтрально, нулями его подменять нельзя.
+Агент ничего не применяет: он перечисляет отсутствующие номера и объясняет,
+что сломается до деплоя.
 
 ## Проверка
 
@@ -55,8 +104,11 @@ curl -s "$SUPABASE_URL/rest/v1/accounts?select=id&limit=1" \
 - `200` и JSON-массив — база готова (пустой массив — тоже норма: аккаунтов ещё нет).
 - `401 / 403` — ключ неверный или это `anon` вместо `service_role`.
 - `42P01` / `PGRST205` — таблицы нет: миграция не применена.
-- В `/admin` бейдж «Хранилище: Supabase». Если «Хранилище: файл» — смотрите
-  ошибку в логах (`[admin]` / `supabase client failed`).
+- В шапке `/admin` бейдж «Хранилище: Supabase» (после применения миграций
+  меняется без перезапуска). Если «Хранилище: файл» — ищите в логах
+  `supabase client failed`, его пишут роуты виджета.
+- Баннер миграций: `GET /api/admin/migrations-status` под админской кукой
+  возвращает `status.ok` и список неприменённых номеров.
 
 ## Типичные ошибки
 

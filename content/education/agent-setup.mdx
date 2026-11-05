@@ -1,22 +1,53 @@
 ---
 title: "Онбординг клиента"
-description: "Завести клиента в базе, вставить сниппет виджета и проверить запись на приём до передачи клиенту."
+nav: "Онбординг"
+description: "Завести клиента, выдать кабинет и свой Telegram-чат, вставить сниппет и проверить запись/лид до передачи клиенту."
 group: "onboarding"
 order: 10
 owner: "Онбординг"
-reviewed: "2026-10-28"
-tags: ["клиент", "сниппет", "виджет", "запись", "domain"]
+reviewed: "2026-11-05"
+tags: ["клиент", "сниппет", "виджет", "запись", "domain", "telegram"]
 sources:
   - "content/clients"
   - "lib/pilot-clients.ts"
   - "docs/onboarding-client.md"
+  - "supabase/migrations/077_account_telegram_chat_id.sql"
+  - "lib/telegram.ts"
+  - "app/api/telegram/client/webhook/route.ts"
+  - "components/dashboard/integrations-panel.tsx"
 ---
 
 # Онбординг клиента: от базы до тестовой записи
 
-Инструкция для оператора: завести клиента, поставить виджет на сайт и проверить,
-что запись на приём реально доходит. Все шаги — с командами и точками проверки,
-после которых можно отдавать клиенту.
+Инструкция для оператора: завести клиента, выдать ему кабинет, поставить виджет
+на сайт и проверить, что запись и заявка реально доходят до клиента. Все шаги — с
+командами и точками проверки, после которых можно отдавать клиенту.
+
+---
+
+## Кабинет клиента: что он видит
+
+Кабинет — `/dashboard`, вход по клиентской сессии (`AuthGate`); без сессии
+редирект на `/login`. Набор вкладок зависит от сегмента, а не от адреса:
+
+| Сегмент | Вкладки |
+|---|---|
+| SMB (Free / Старт / Рост) | Обзор, База знаний, Диалоги, Лиды, Интеграции, Настройки |
+| Mid-Market (Agent OS) | Обзор, Одобрения, Агенты, Результаты, Настройки |
+| Enterprise | Обзор, Панель управления, Агенты, Проекты, Настройки |
+
+Что важно оператору:
+
+- **Сниппет виджета** — на «Обзоре»: кнопка копирования и «Мастер настройки».
+- **База знаний** — отдельная вкладка; текст правит клиент, оператор только
+  проверяет.
+- **Интеграции** (`/dashboard/integrations`) — вебхук, ICS-календарь и **чат
+  Telegram** для заявок. Это ключевое поле онбординга.
+- **Настройки** (`/dashboard/settings`) — white-label (цвета, аватар,
+  приветствие, быстрые кнопки), язык виджета и включение/выключение виджета.
+
+Не делайте за клиента то, что он правит сам: расхождение «в кабинете одно,
+в файле клиента другое» потом ищется дольше, чем заполняется.
 
 ---
 
@@ -43,6 +74,7 @@ sources:
 | `domain` | домен сайта клиники — **обязателен**, иначе ключ работает откуда угодно |
 | `mode` | `booking` (запись на приём) или `lead` (заявка без даты) |
 | `lang` | язык виджета: `ru`, `ka` или `en` |
+| `telegram_chat_id` | чат клиники для заявок; пусто — общий чат студии |
 | `knowledge` | база знаний на русском, прямым текстом |
 
 3. Добавить клиента в `lib/pilot-clients.ts`:
@@ -65,13 +97,16 @@ export const PILOT_CLIENTS: PilotClient[] = [DENTAL_HOUSE, NEW_CLINIC, EXAMPLE_C
 
 1. Клиент регистрируется сам на `/register` (`POST /api/account/register`):
    email, пароль, название клиники, домен.
-2. Аккаунт появляется в `/admin/clients` с тарифом Free и лимитом 200 уникальных
-   диалогов.
-3. Домен и white-label клиент правит в кабинете (`/dashboard` → «Настройки»);
-   оператор не обязан делать это за него.
-4. После оплаты тариф включается в `/admin/clients` → «Активировать»: выбрать
-   план, отметить способ оплаты, при необходимости отправить уведомление в Telegram.
-   Автоматического вебхука оплаты в админке нет — проверяйте статус после платежа.
+2. Аккаунт появляется в `/admin?tab=clients` с тарифом Free и лимитом 200
+   уникальных диалогов.
+3. Домен и white-label клиент правит в кабинете; оператор не обязан делать это
+   за него.
+4. После оплаты тариф включается в `/admin?tab=clients` → «Активировать»: в
+   диалоге выбрать план и сумму, дату оплаты, валюту, число периодов, способ
+   (`bank_transfer` / `card` / `crypto` / `cash`), при необходимости — заметку.
+   Сервер меняет `plan`, считает `plan_expires_at` и пишет платёж в книгу.
+5. Крипта активируется сама по вебхуку BlockBee; ручной счёт и банк — руками в
+   том же диалоге. Автопродления нет: продление — повторный счёт или платёж.
 
 ### Вариант 3. Supabase: `clients` и `knowledge_base`
 
@@ -103,7 +138,7 @@ set content = excluded.content, updated_at = now();
 ### Проверка после создания
 
 ```bash
-curl -s "https://mono-79im.onrender.com/api/widget/config/?api_key=sk_live_<slug>" \
+curl -s "https://getmono.site/api/widget/config/?api_key=sk_live_<slug>" \
   -H "Origin: https://clinic.ge" | head -c 400
 ```
 
@@ -111,8 +146,9 @@ curl -s "https://mono-79im.onrender.com/api/widget/config/?api_key=sk_live_<slug
 - `403` — домен в запросе не совпадает с `domain`/`domains` клиента. Для тестов
   добавьте `localhost` и `127.0.0.1` в `domains`.
 - `404` — ключ не найден ни в пилотах, ни в аккаунтах, ни в Supabase.
-- В `/admin/clients` строка должна появиться сразу; если список пуст, а
-  Supabase настроен — проверьте `SUPABASE_URL` и `SUPABASE_SERVICE_KEY`.
+- В `/admin?tab=clients` строка должна появиться сразу; если список пуст, а
+  Supabase настроен — проверьте `SUPABASE_URL` и `SUPABASE_SERVICE_KEY` и точку
+  хранилища в шапке админки (зелёная = Supabase, нейтральная = файл).
 
 ---
 
@@ -122,35 +158,36 @@ curl -s "https://mono-79im.onrender.com/api/widget/config/?api_key=sk_live_<slug
 
 ```html
 <script
-  src="https://mono-79im.onrender.com/widget.js"
+  src="https://getmono.site/widget.js"
   data-api-key="sk_live_<slug>"
   defer
 ></script>
 ```
 
-Ставится **перед** `</body>`. В Next.js, WordPress и Tilda — так же, в общий шаблон
-(header/footer), чтобы скрипт был на всех страницах, где нужен чат. Хост в `src`
-должен совпадать с каноническим адресом сайта mono: если он меняется — меняйте и
-сниппет у всех клиентов.
+Клиент берёт готовый сниппет на «Обзоре» кабинета: там же кнопка копирования.
+Ставится **перед** `</body>`. В Next.js, WordPress и Tilda — так же, в общий
+шаблон (header/footer), чтобы скрипт был на всех страницах, где нужен чат. Хост в
+`src` — канонический домен (`CANONICAL_HOST` из `lib/site.ts`): если он меняется,
+меняется и сниппет у всех клиентов.
 
 ### Что проверить после установки
 
 | Проверка | Как |
 |---|---|
-| Скрипт загрузился | Network: `GET /widget.js` → `200` |
+| Скрипт загрузился | Network: `GET https://getmono.site/widget.js` → `200` |
 | Конфиг получен | Network: `GET /api/widget/config/?api_key=…` → `200` |
 | Кнопка видна | в правом нижнем углу, без влияния CSS сайта (виджет рисуется в Shadow DOM) |
 | Домен совпадает | `Origin` сайта равен `domain` клиента; поддомены разрешены |
-| Ключ активен | `widgetEnabled: true` и `status: active` у аккаунта |
+| Ключ активен | `widgetEnabled: true`, `blocked: false`, тариф не просрочен |
 
 ### CSP сайта клиента
 
-Если у клиента строгий `Content-Security-Policy`, добавьте наш хост в два
+Если у клиента строгий `Content-Security-Policy`, добавьте наш хост в две
 директивы, иначе виджет молча не загрузится:
 
 ```text
-script-src https://mono-79im.onrender.com;
-connect-src https://mono-79im.onrender.com;
+script-src https://getmono.site;
+connect-src https://getmono.site;
 ```
 
 ### Чего не делать
@@ -170,16 +207,76 @@ connect-src https://mono-79im.onrender.com;
 
 ---
 
+## Telegram-чат клиента: свой чат вместо общего
+
+Платный клиент покупает «заявки в Telegram», поэтому заявка обязана уходить
+**клиенту**, а не в общий чат студии. Для аккаунтов это закрыто миграцией `077`:
+колонка `accounts.telegram_chat_id`.
+
+| Где | Поле | Поведение |
+|---|---|---|
+| Кабинет → «Интеграции» | «Чат Telegram» | сохраняется в аккаунт, без правки кода |
+| Пилот | `telegram_chat_id` в `content/clients/<slug>.json` | чат клиники вместо общего |
+| Аккаунт без поля | — | fallback на `TELEGRAM_CHAT_ID` студии, это режим разработки, а не боевой |
+
+1. Попросить клиента написать клиентскому боту **@mono_client_bot** и взять
+   `chat_id` из `getUpdates` (см. ниже).
+2. Заполнить чат в кабинете → «Интеграции» и сохранить.
+3. Отправить тестовую заявку и убедиться, что она пришла в чат клиники от
+   клиентского бота, а в общий чат — только копия.
+
+В логах пустой чат виден строкой:
+
+```text
+[widget/lead][account] telegram_chat_id пуст — заявка уйдёт в чат студии; заполните «Интеграции» в кабинете
+```
+
+Обновлять `telegram_chat_id` в базе руками допустимо только как разовое
+исправление: следующее сохранение в кабинете перезапишет поле.
+
+---
+
+## Клиентский бот `@mono_client_bot`
+
+Контур клиентских уведомлений отдельный от админского бота студии: свой токен,
+свой секрет, свой вебхук. Админский вебхук сюда не ходит, и наоборот.
+
+| Переменная | Зачем |
+|---|---|
+| `TELEGRAM_CLIENT_BOT_TOKEN` | токен клиентского бота; без него клиентская доставка не работает |
+| `TELEGRAM_CLIENT_BOT_USERNAME` | имя бота для ссылок в интерфейсе |
+| `TELEGRAM_CLIENT_WEBHOOK_SECRET` | секрет вебхука; без него роут отвечает `503` (fail-closed) |
+
+Вебхук — `POST /api/telegram/client/webhook`. Бот отвечает на команды `/start`,
+`/app`, `/leads`, `/help` и даёт кнопку на кабинет; чужой заголовок секрета
+получает `403`, повторный `update_id` игнорируется.
+
+Проверить вебхук клиентского бота:
+
+```powershell
+$bot = '<TELEGRAM_CLIENT_BOT_TOKEN>'
+Invoke-RestMethod "https://api.telegram.org/bot$bot/getWebhookInfo" | ConvertTo-Json -Depth 5
+```
+
+В ответе ожидаем `url = https://getmono.site/api/telegram/client/webhook`,
+`pending_update_count: 0` и пустой `last_error_message`.
+
+Привязки чата по коду и Telegram Mini App ещё нет — чат клиент вводит сам в
+кабинете, поэтому онбординг без этого шага не закончен.
+
+---
+
 ## Как протестировать запись на приём
 
 Проверяем сквозной сценарий: вопрос по цене → свободные окна → запись с именем и
-телефоном → заявка в Telegram и в базе. Делать это до передачи клиенту, а не после.
+телефоном → заявка в Telegram клиники и в базе. Делать это до передачи клиенту, а
+не после.
 
 ### 1. Конфиг отвечает
 
 ```bash
-curl -s "https://mono-79im.onrender.com/api/widget/config/?api_key=sk_demo_dental" \
-  -H "Origin: https://mono-79im.onrender.com" | head -c 400
+curl -s "https://getmono.site/api/widget/config/?api_key=sk_demo_dental" \
+  -H "Origin: https://getmono.site" | head -c 400
 ```
 
 Ожидаемо `200` и `mode: "booking"`. Если `mode: "lead"` — запись на приём в этом
@@ -188,7 +285,7 @@ curl -s "https://mono-79im.onrender.com/api/widget/config/?api_key=sk_demo_denta
 ### 2. Бот отвечает на вопрос по цене
 
 ```bash
-curl -s -X POST https://mono-79im.onrender.com/api/widget/chat/ \
+curl -s -X POST https://getmono.site/api/widget/chat/ \
   -H "Content-Type: application/json" \
   -d '{"api_key":"sk_demo_dental","message":"Сколько стоит чистка?"}'
 ```
@@ -199,7 +296,7 @@ curl -s -X POST https://mono-79im.onrender.com/api/widget/chat/ \
 ### 3. Бот отдаёт свободные окна
 
 ```bash
-curl -s -X POST https://mono-79im.onrender.com/api/widget/chat/ \
+curl -s -X POST https://getmono.site/api/widget/chat/ \
   -H "Content-Type: application/json" \
   -d '{"api_key":"sk_demo_dental","message":"Хочу записаться на чистку"}'
 ```
@@ -211,7 +308,7 @@ curl -s -X POST https://mono-79im.onrender.com/api/widget/chat/ \
 ### 4. Запись с именем и телефоном
 
 ```bash
-curl -s -X POST https://mono-79im.onrender.com/api/widget/chat/ \
+curl -s -X POST https://getmono.site/api/widget/chat/ \
   -H "Content-Type: application/json" \
   -d '{"api_key":"sk_demo_dental","message":"Завтра в 15:00, Анна, +995000000000"}'
 ```
@@ -222,11 +319,13 @@ curl -s -X POST https://mono-79im.onrender.com/api/widget/chat/ \
 
 ### 5. Заявка дошла до канала
 
-1. Telegram: сообщение «Заявка из AI-виджета» с именем, телефоном, услугой и
-   датой/временем.
-2. Логи: `[widget/lead][pilot] lead delivered to Telegram` или
-   `[widget/chat] human escalation delivered to Telegram`.
-3. База, если Supabase настроен:
+1. Telegram клиники: сообщение «Заявка из AI-виджета» с именем, телефоном,
+   услугой и датой/временем — от клиентского бота, в чат из `telegram_chat_id`.
+2. Копия студии: та же заявка в `TELEGRAM_CHAT_ID` (если копия не ушла — в логах
+   `[widget/lead] admin copy failed:`).
+3. Логи: `[widget/lead][pilot] lead delivered to Telegram` или
+   `[widget/lead][account] telegram unavailable, lead saved to file:`.
+4. База, если Supabase настроен:
 
 ```sql
 select name, phone, service, visit_date, source, status, created_at
@@ -235,7 +334,11 @@ order by created_at desc
 limit 5;
 ```
 
-Запись из чата приходит с `source = 'widget_tool'`, из формы — с `source = 'widget'`.
+Источники: запись из чата — `widget_tool`, форма пилота — `widget`, форма
+self-serve аккаунта — `widget-selfserve`, эскалация на человека — `widget_human`.
+
+5. Админка: заявка видна в `/admin?tab=leads` — если её нет в базе и в админке,
+   но сообщение в Telegram пришло, сломан persist, а не канал.
 
 ### 6. Проверить негативные сценарии
 
@@ -243,13 +346,15 @@ limit 5;
 |---|---|
 | `Origin` чужого сайта | `403` «Домен не разрешён для этого API-ключа» |
 | Больше 10 сообщений в минуту | `429`, лимит на `api_key + IP` |
+| Больше 5 заявок за 10 минут | `429` у формы заявки |
 | Время вне расписания | запись не создаётся, бот предлагает свободные окна |
 | Выключенный виджет (`widget_enabled = false`) | `403`, окно чата не открывается |
-| Истёк тариф (`subscription_ends_at` в прошлом) | `403` |
+| Административная блокировка (`blocked = true`) | `403` на чат и заявку |
+| Просроченный тариф (`plan_expires_at` в прошлом) | платный тариф считается бесплатным: после 200 уникальных диалогов — «Подключите тариф», а не `403` |
 
 ### 7. Проверить в браузере
 
-Открыть `https://mono-79im.onrender.com/demo/dental-house/` — это рабочий демо-клиент:
+Открыть `https://getmono.site/demo/dental-house/` — это рабочий демо-клиент:
 кнопка в правом нижнем углу, чат открывается, запись приходит в Telegram. Если в
 демо всё работает, а у клиента нет — проблема в его домене или сниппете, а не в
 модели.
@@ -258,12 +363,15 @@ limit 5;
 
 | Шаг | Готово, когда |
 |---|---|
+| Аккаунт и тариф | строка в `/admin?tab=clients`, план и срок верные |
 | Конфиг `200` | `mode` и `theme` совпадают с ожиданием |
 | Вопрос по цене | ответ содержит цену из базы |
 | Свободные окна | бот перечислил 3–5 окон |
 | Запись | `booking_card` с именем, телефоном, датой |
-| Telegram | сообщение пришло в чат клиники |
+| Чат клиента | `telegram_chat_id` заполнен в «Интеграциях» |
+| Клиентский бот | заявка пришла в чат клиники от @mono_client_bot |
 | База | строка в `leads` со статусом `new` |
+| Админка | заявка видна в `/admin?tab=leads` |
 | Негатив | чужой домен получает `403` |
 | Браузер | виджет открывается и на мобильной ширине |
 

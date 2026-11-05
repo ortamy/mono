@@ -1,14 +1,16 @@
 ---
 title: "Локальный запуск и env-матрица"
+nav: "Локальный запуск"
 description: "Первый запуск, npm-скрипты, переменные для dev и прода и типичные локальные ошибки."
 group: "services"
 order: 5
 owner: "Инфраструктура"
-reviewed: "2026-10-28"
-tags: ["локально", "env", "npm", "typecheck", "build:static"]
+reviewed: "2026-11-05"
+tags: ["локально", "env", "npm", "typecheck", "build:static", "health"]
 sources:
   - ".env.example"
   - "package.json"
+  - "app/api/health/route.ts"
   - "docs/03-development/SETUP.md"
   - "docs/03-development/TROUBLESHOOTING.md"
 ---
@@ -21,31 +23,36 @@ sources:
 
 ## Первый запуск
 
-1. Node 20 и npm. `npm ci` — ставит зависимости строго по lock-файлу.
+1. Node 22 и npm (`render.yaml` → `NODE_VERSION=22`, CI тоже 22; на Node 20
+   `@supabase/supabase-js` падает с «native WebSocket not found»). `npm ci` —
+   ставит зависимости строго по lock-файлу.
 2. Скопировать `.env.example` в `.env.local` и заполнить хотя бы:
-   `OPENROUTER_API_KEY`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`.
-3. `npm run dev` → `http://localhost:3000` (Turbopack).
-4. Проверить `/admin/login` (вход с ADMIN_*-кредами) и
-   `/demo/dental-house/` (виджет открывается, бот отвечает).
-5. Для базы: `SUPABASE_URL` + `SUPABASE_SERVICE_KEY`; без них админка покажет
-   «Хранилище: файл».
+   `NEXT_PUBLIC_SITE_URL=http://localhost:3000`, `OPENROUTER_API_KEY`,
+   `ADMIN_LOGIN`, `ADMIN_PASSWORD`.
+3. `npm run dev` → `http://localhost:3000`.
+4. Проверить `/api/health` (флаги `telegram`, `supabase`, `blockbee`,
+   `metrika` — секреты не раскрываются), `/admin/login` (вход с
+   `ADMIN_*`-кредами) и `/demo/dental-house/` (виджет открывается, бот отвечает).
+5. Для базы: `SUPABASE_URL` + `SUPABASE_SERVICE_KEY`; без них в шапке админки
+   бейдж «Хранилище: файл».
 
 ## Команды
 
 | Команда | Что делает | Когда нужна |
 |---|---|---|
-| `npm run dev` | dev-сервер (Turbopack) | каждый день |
-| `npm run build` | прод-сборка (webpack) | перед PR |
-| `npm run build:static` | статический экспорт в `out/` | проверка GitHub Pages-режима |
+| `npm run dev` | dev-сервер `next dev` | каждый день |
+| `npm run build` | прод-сборка `next build --webpack` | перед PR |
+| `npm run build:static` | статический экспорт в `out/` | проверка режима статики |
 | `npm run typecheck` | `tsc --noEmit` | перед коммитом |
-| `npm test` | набор API/виджет-тестов | перед PR |
-| `npm run lint` | ESLint | перед PR |
+| `npm test` | набор API/виджет/агент-тестов | перед PR |
+| `npm run lint` | ESLint (flat config) | перед PR |
 | `npm run check:buttons` | подписи кнопок ≤ 2 слов | после UI-правок |
+| `npm run check:design` | шкала дизайна (`scripts/check-design-scale.mjs`), тот же шаг в CI | после UI-правок |
 | `npm run check:affiliate` | партнёрские начисления | после правок партнёрки |
 | `npm run wbgen` | генератор сайтов | отдельные задачи |
 | `npm run wbgen:render` | рендер всех сайтов генератора | задачи wbgen |
 | `npm run wbgen:typecheck` | типы `wbgen/` | после правок wbgen |
-| `npm run lint:design` | проверка UI через impeccable | перед UI-правками |
+| `npm run audit:design:url` | аудит дизайна живого URL через impeccable | перед UI-правками |
 | `npm run start` | прод-сервер после `build` | проверка прод-сборки |
 | `npx tsx scripts/check-education.mts` | структура раздела «Обучение» | после правок контента |
 | `npm run shots:competitors` | скриншоты конкурентов | маркетинг |
@@ -54,15 +61,46 @@ sources:
 
 | Переменная | Dev | Прод (Render) | Зачем |
 |---|---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | `https://mono-79im.onrender.com` | публичный корень |
-| `NEXT_PUBLIC_CANONICAL_URL` | пусто | домен при переезде | canonical/sitemap |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | `https://getmono.site` | публичный корень сборки |
+| `NEXT_PUBLIC_CANONICAL_URL` | пусто | `https://getmono.site` | canonical/sitemap/robots и сниппет виджета |
 | `NEXT_PUBLIC_BASE_PATH` | пусто | пусто | только для статики в подкаталоге |
 | `NEXT_PUBLIC_METRIKA_ID` | пусто | реальный ID | счётчик Метрики |
 | `NEXT_PUBLIC_AGENTATION` | `off`, если тулбар мешает | не задаётся | dev-инструмент обратной связи |
 | `NEXT_PUBLIC_AGENTATION_ENDPOINT` | `http://localhost:4747` при MCP | не задаётся | адрес агента замечаний |
 
-Секреты (`OPENROUTER_API_KEY`, `TELEGRAM_BOT_TOKEN`, `SUPABASE_SERVICE_KEY`,
-`ADMIN_PASSWORD`, `CONFIRMO_*`) — только в `.env.local` и в панели Render.
+`NEXT_PUBLIC_*` вшиваются на сборке: после смены значения нужен deploy, а не
+рестарт. Если `NEXT_PUBLIC_SITE_URL` и `NEXT_PUBLIC_CANONICAL_URL` пусты,
+`lib/site.ts` подставляет внутренний адрес Render
+`https://mono-79im.onrender.com` — канон на нём жить не должен.
+
+Секреты (`OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `VIBECODE_API_KEY`,
+`TYPESAFE_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CLIENT_BOT_TOKEN`,
+`TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_CLIENT_WEBHOOK_SECRET`,
+`SUPABASE_SERVICE_KEY`, `ADMIN_PASSWORD`, `CRON_SECRET`, `BLOCKBEE_API_KEY`,
+`PAYMENTS_WEBHOOK_NONCE_SECRET`) — только в `.env.local` и в панели Render.
+
+## Смоук-проверка после подъёма
+
+1. `Invoke-RestMethod http://localhost:3000/api/health` — `ok: true` и флаги:
+   `supabase`, `telegram`, `metrika`, `blockbee` показывают, какие env подхватились.
+2. `/` и `/pricing/` открываются, в консоли нет ошибок гидрации.
+3. `/demo/dental-house/` — виджет отвечает (нужен `OPENROUTER_API_KEY`).
+4. `http://localhost:3000/api/widget/config/?api_key=sk_demo_dental` — `200`.
+5. `/admin/login` → `/admin` — вход и бейдж хранилища.
+
+```powershell
+Invoke-RestMethod http://localhost:3000/api/health | ConvertTo-Json -Depth 4
+Invoke-RestMethod "http://localhost:3000/api/widget/config/?api_key=sk_demo_dental" | Out-Null
+```
+
+## Чего локально нет
+
+| Что | Почему | Как проверить |
+|---|---|---|
+| Cron-роуты | без `CRON_SECRET` `POST /api/cron/tasks/` и `/api/cron/watchdog/` отвечают `503` | задать `CRON_SECRET` и слать заголовок `x-cron-secret` |
+| Визуальный аудит аутрича | нужен chromium (`npx playwright install chromium`) и `OUTREACH_VISUAL=1` | не включать без надобности |
+| Реальные заявки в Telegram | без токенов и чата заявка падает в `tmp-demo-leads/leads.jsonl` | задать `TELEGRAM_*` |
+| Админка на статике | статический экспорт не публикует API | смотреть админку только в dev/Render |
 
 ## Частые локальные проблемы
 

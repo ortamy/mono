@@ -92,6 +92,18 @@ for (const doc of docs) {
     String(doc.reviewed),
   );
   check(`«${doc.slug}»: разделы есть`, doc.sections.length > 0, String(doc.sections.length));
+  // Левое меню — колонка 240 px: подпись 1–2 слова, иначе панель режет её
+  // многоточием и пункты перестают различаться. Полное название остаётся в title.
+  check(
+    `«${doc.slug}»: короткая подпись для меню`,
+    typeof doc.navTitle === 'string' && doc.navTitle.trim().length > 0 && doc.navTitle.length <= 28,
+    doc.navTitle,
+  );
+  check(
+    `«${doc.slug}»: подпись не длиннее двух слов`,
+    doc.navTitle.split(/\s+/).filter(Boolean).length <= 2,
+    doc.navTitle,
+  );
   check(
     `«${doc.slug}»: ссылка на GitHub ведёт на файл`,
     doc.githubUrl.includes(doc.sourcePath) && doc.githubUrl.startsWith('https://github.com/'),

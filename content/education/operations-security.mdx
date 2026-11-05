@@ -1,16 +1,22 @@
 ---
 title: "Безопасность: данные, ключи, доступы"
-description: "Где лежат персональные данные, как хранить и ротировать ключи, кто имеет доступ и что делать при утечке."
+nav: "Безопасность"
+description: "Где лежат персональные данные, как хранить и ротировать ключи, четыре контура авторизации и что делать при утечке."
 group: "operations"
 order: 10
 owner: "Инфраструктура"
-reviewed: "2026-10-28"
+reviewed: "2026-11-05"
 tags: ["безопасность", "pii", "ключи", "доступы", "инцидент"]
 sources:
   - "docs/SECURITY_AUDIT.md"
   - "lib/ai-guard.ts"
   - ".github/workflows/security.yml"
   - "docs/03-development/AGENTS.md"
+  - "proxy.ts"
+  - "lib/admin/auth.ts"
+  - "lib/admin/guard.ts"
+  - ".env.example"
+  - "ARCHITECTURE.md"
 ---
 
 # Безопасность: данные, ключи, доступы
@@ -22,8 +28,8 @@ sources:
 
 | Место | Что | Срок жизни |
 |---|---|---|
-| `leads` (Supabase) | имя, телефон, услуга, дата | пока не удалим по запросу |
-| `landing_leads` | заявки с сайта | то же |
+| `landing_leads` (Supabase) | имя, телефон, услуга, дата | пока не удалим по запросу |
+| `leads` (legacy) | старая таблица заявок, код её не читает | до отдельной миграции |
 | `account_chat_logs`, `chat_logs` | тексты диалогов | пока не удалим по запросу |
 | `tmp-demo-leads/leads.jsonl` | резерв заявок | до рестарта Render |
 | `tmp-chat/active-session.json` | активная HITL-сессия | до рестарта |
@@ -45,19 +51,85 @@ sources:
 |---|---|---|
 | `OPENROUTER_API_KEY` | openrouter.ai/keys | env Render / `.env.local` |
 | `DEEPSEEK_API_KEY` | platform.deepseek.com | то же |
+| `VIBECODE_API_KEY` | vibecode.moe | то же (третий провайдер агентов) |
+| `TYPESAFE_API_KEY` | TypeSafe или прокси Vibecode | то же |
 | `SUPABASE_SERVICE_KEY` | Supabase → API Keys | то же |
 | `TELEGRAM_BOT_TOKEN` | @BotFather → `/revoke` | то же |
-| `TELEGRAM_WEBHOOK_SECRET` | случайная строка | Render + `setWebhook` |
-| `CONFIRMO_API_KEY`, `CONFIRMO_WEBHOOK_SECRET` | Confirmo dashboard | Render |
+| `TELEGRAM_CLIENT_BOT_TOKEN` | @BotFather (клиентский бот) | то же |
+| `TELEGRAM_WEBHOOK_SECRET` | `openssl rand -hex 32` | Render + `setWebhook` |
+| `TELEGRAM_CLIENT_WEBHOOK_SECRET` | `openssl rand -hex 32` | Render + `setWebhook` |
+| `BLOCKBEE_API_KEY`, `BLOCKBEE_PUBLIC_KEY` | dash.blockbee.io | Render |
+| `PAYMENTS_WEBHOOK_NONCE_SECRET` | `openssl rand -hex 32` | Render |
 | `ADMIN_PASSWORD` | env | Render (сессия = HMAC-кука) |
 | `CRON_SECRET` | `openssl rand -hex 32` | Render + GitHub Secrets |
 
 Порядок ротации: выпустить новый секрет → обновить env → redeploy → проверить
 работу → отозвать старый. Не отзывать первым: получите окно полной поломки.
 
+Особые случаи:
+
+- **Секреты вебхуков fail-closed.** Без `TELEGRAM_WEBHOOK_SECRET` роут
+  `POST /api/widget/messages/` отвечает 503, при несовпадающем заголовке — 403. У
+  клиентского бота то же самое: `POST /api/telegram/client/webhook` и
+  `TELEGRAM_CLIENT_WEBHOOK_SECRET`. Секрет в `setWebhook` (`secret_token`) и в env
+  должен совпадать — меняйте их парой.
+- **`PAYMENTS_WEBHOOK_NONCE_SECRET` на ходу не меняют**: уже выданные счета
+  перестанут опознаваться. Пустое значение — берётся `BLOCKBEE_API_KEY`.
+- **`ADMIN_PASSWORD`** меняется вместе с пониманием, что все сессии умрут: кука
+  подписана ключом, производным от логина и пароля.
+- **`CRON_SECRET`** живёт в двух местах — env Render и GitHub Secrets. Обновили
+  одно, не обновили другое — ночной планировщик получит 503.
+
 Проверки на утечку в репозитории: `security.yml` (trufflehog и `npm audit`),
 `check-education.mts` (секреты в примерах обучения). Настоящие ключи — только
 в `.env.local`, `.env.example` содержит плейсхолдеры.
+
+## Четыре контура авторизации
+
+Общего слоя нет: у каждого контура свой носитель и своя проверка. Токен одного
+контура не работает в другом, и переиспользовать его нельзя.
+
+| Контур | Носитель | TTL | Где проверка |
+|---|---|---|---|
+| Админка и `/docs` | HMAC-кука `admin_token`, HttpOnly | 12 ч | `proxy.ts`, `lib/admin/auth.ts`, `withAdmin` из `lib/admin/guard.ts` |
+| Кабинет | `Authorization: Bearer` + HttpOnly-кука `mono_account` | 30 дней | `lib/accounts/request-session.ts` |
+| Партнёр | opaque-кука | 30 дней | `/api/partners/*` |
+| Cron | заголовок `x-cron-secret` | — | `/api/cron/*`, fail-closed 503 |
+
+- **Админка.** Токен не хранит пароль: в payload только логин и сроки, подпись —
+  HMAC-SHA256 с ключом из `ADMIN_LOGIN` и `ADMIN_PASSWORD`. Поэтому **смена пароля
+  инвалидирует все выданные сессии сразу, а отозвать отдельный токен нельзя**.
+  Сравнение кредов — за постоянное время, без раннего выхода по логину.
+- **Страницы режет `proxy.ts`** до рендера: `/admin/**` кроме `/admin/login` и
+  весь `/docs` требуют валидной куки, иначе 307 на `/admin/login?next=<path>`.
+  Адрес возврата проверяется от открытого редиректа и цикла.
+- **Исключение — RSC-запросы с `_rsc`**: proxy их пропускает. Поэтому в админке
+  нельзя держать серверные секреты: «Обучение» читает markdown на этапе сборки,
+  а данные ходят через `/api/admin/*`, где стоит `withAdmin`.
+- **API админки** закрыт либо `withAdmin`, либо проверкой `isAdminRequest` /
+  `adminRequestLogin`. Ответ 401 одинаков для «куки нет», «подпись не сходится» и
+  «сессия истекла» — по нему нельзя понять, подобрал ли атакующий логин.
+- **Cron** без `CRON_SECRET` отвечает 503: задачи запускаются только вручную из
+  админки, пока секрет не задан.
+- **Реферальная кука `mono_ref`** — трекинг, а не сессия: она хранит только
+  публичный код партнёра.
+
+## Что нельзя логировать
+
+Правило: в логи, `admin_actions.details`, тикеты и рабочие чаты не попадает то,
+что само является доступом, и лишние персональные данные.
+
+- **Значения ключей и токенов** — ни в примерах, ни в комментариях, ни в письме с
+  логами. `scripts/check-education.mts` валит материал, где нашёл ключ OpenRouter,
+  ключ LLM, токен Telegram-бота, service-ключ Supabase или приватный ключ.
+- **`admin_token` и `mono_account` целиком.** Не копируйте их из DevTools в чат
+  «посмотреть»: это действующая сессия, а не идентификатор.
+- **`SUPABASE_SERVICE_KEY`.** В переписке — только имя переменной. Этот ключ
+  обходит RLS, поэтому политик в базе и нет.
+- **Телефоны, имена и тексты диалогов** — не в `admin_actions.details` и не в
+  сообщениях Telegram: для разбора хватает ID заявки.
+- **Секрет попал в лог — считайте скомпрометированным** и ротируйте по списку
+  выше, не дожидаясь инцидента.
 
 ## Доступы
 
@@ -66,12 +138,13 @@ sources:
 | `/admin` | оператор, продажи, поддержка | личный вход, пароль из менеджера |
 | GitHub | кодовый агент, разработчик | 2FA, доступ по приглашению |
 | Render | инфраструктура | минимум людей, 2FA |
-| Supabase | инфраструктура | service_role не раздаётся |
-| Confirmo | финансы/владелец | 2FA |
+| Supabase | инфраструктура | `service_role` не раздаётся |
+| BlockBee | финансы/владелец | доступ у владельца, деньги идут на свой кошелёк |
 | Telegram-бот | поддержка | токен не пересылается в чаты |
 
 Уход сотрудника: сменить `ADMIN_PASSWORD`, отозвать GitHub/Render/Supabase,
-перевыпустить `TELEGRAM_WEBHOOK_SECRET`, проверить `admin_actions` за период.
+перевыпустить `TELEGRAM_WEBHOOK_SECRET` и `TELEGRAM_CLIENT_WEBHOOK_SECRET`,
+проверить `admin_actions` за период.
 
 ## Если подозрение на утечку
 

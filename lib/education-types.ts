@@ -27,6 +27,13 @@ export interface EducationDoc {
   /** Относительный путь без расширения, например `service-supabase`. */
   slug: string;
   title: string;
+  /**
+   * Короткая подпись для левого меню: frontmatter `nav`, иначе `title`.
+   * Меню — колонка 240 px, длинные названия в ней обрезались многоточием,
+   * поэтому в списке живут 1–2 слова, а полное название остаётся в заголовке
+   * материала и в `title` пункта (подсказка при наведении).
+   */
+  navTitle: string;
   description: string;
   /** id группы из `lib/education-groups.json`. */
   groupId: string;

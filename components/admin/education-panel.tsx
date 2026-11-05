@@ -44,18 +44,20 @@ import { useAdminI18n } from './i18n';
 const DOC_ICONS: Record<string, LucideIcon> = {
   troubleshooting: Wrench,
   'agent-setup': Settings,
+  'service-local-dev': Settings,
   'service-supabase': Settings,
   'service-render': Settings,
   'service-telegram': MessagesSquare,
   'service-openrouter': Settings,
   'service-deepseek': Settings,
   'service-jev': Settings,
-  'service-confirmo': Settings,
+  'service-blockbee': Settings,
   'service-calendar': Settings,
   'service-metrika': Settings,
   'service-github-actions': Settings,
   'product-overview': BookOpen,
   'product-pricing': BookOpen,
+  'product-admin': Settings,
   'sales-scripts': MessagesSquare,
 };
 
@@ -344,6 +346,7 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => selectDoc(doc.slug)}
+                      title={doc.title}
                       className={cn(
                         'group flex w-full items-center gap-2.5 rounded-control px-2.5 py-2 text-left text-[12.5px] transition-colors duration-200',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
@@ -363,7 +366,7 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
                             : 'text-agentos-subtle group-hover:text-agentos-ink',
                         )}
                       />
-                      <span className="min-w-0 flex-1 truncate">{doc.title}</span>
+                      <span className="min-w-0 flex-1 truncate">{doc.navTitle}</span>
                       <span
                         className={cn(
                           'shrink-0 font-mono text-[10.5px] tabular-nums',
@@ -394,8 +397,8 @@ export default function EducationPanel({ groups }: { groups: EducationGroup[] })
             {groups.map((group) => (
               <optgroup key={group.id} label={group.title}>
                 {group.docs.map((doc) => (
-                  <option key={doc.slug} value={doc.slug}>
-                    {doc.title}
+                  <option key={doc.slug} value={doc.slug} title={doc.title}>
+                    {doc.navTitle}
                   </option>
                 ))}
               </optgroup>

@@ -183,6 +183,16 @@ function reviewedOf(value: unknown): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? trimmed : null;
 }
 
+/**
+ * Короткая подпись для меню: `nav` из frontmatter. Пустое или отсутствующее
+ * поле — берём полное название, чтобы материал не пропал из списка из-за
+ * забытого frontmatter. Максимум два слова проверяет `scripts/check-education.mts`.
+ */
+function navTitleOf(value: unknown, fallback: string): string {
+  const nav = typeof value === 'string' ? plainTitle(value) : '';
+  return nav || fallback;
+}
+
 function readTags(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === 'string').map((item) => item.trim());
@@ -236,6 +246,7 @@ function buildDoc(fullPath: string, now: Date): EducationDoc {
   return {
     slug,
     title,
+    navTitle: navTitleOf(data.nav, title),
     description,
     groupId: group.id,
     groupTitle: group.title,

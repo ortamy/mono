@@ -1,14 +1,16 @@
 ---
 title: "Скрипты продаж"
+nav: "Скрипты"
 description: "Письма и сообщения, follow-up, ответы на возражения и ссылки с метками — копировать и отправлять."
 group: "sales"
 order: 10
 owner: "Продажи"
-reviewed: "2026-10-28"
+reviewed: "2026-11-05"
 tags: ["outreach", "письма", "возражения", "utm", "telegram"]
 sources:
   - "docs/04-marketing/OUTREACH_KIT.md"
   - "docs/04-marketing/SALES_SCRIPTS.md"
+  - "lib/outreach/hunter.ts"
 ---
 
 # Скрипты продаж и рассылка
@@ -63,12 +65,12 @@ sources:
 
 | Статья | Ссылка для рассылки |
 |---|---|
-| Пропущенные звонки | `https://mono-79im.onrender.com/en/blog/missed-calls-dental-clinic-ai-receptionist/?utm_source=outreach&utm_medium=email&utm_campaign=dental-missed-calls&utm_content=clinic-domain` |
-| Стоимость | `https://mono-79im.onrender.com/en/blog/ai-concierge-cost-2026/?utm_source=outreach&utm_medium=email&utm_campaign=cost&utm_content=clinic-domain` |
-| Сравнение с answering service | `https://mono-79im.onrender.com/en/blog/ai-receptionist-vs-answering-service/?utm_source=outreach&utm_medium=email&utm_campaign=vs-answering&utm_content=clinic-domain` |
-| Guardrails / доверие | `https://mono-79im.onrender.com/en/blog/ai-concierge-guardrails-clinics-hotels/?utm_source=outreach&utm_medium=email&utm_campaign=guardrails&utm_content=clinic-domain` |
-| Отели: прямые брони | `https://mono-79im.onrender.com/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/?utm_source=outreach&utm_medium=email&utm_campaign=hotel-direct&utm_content=clinic-domain` |
-| Демо (для RU-письма) | `https://mono-79im.onrender.com/demo/dental-house/` |
+| Пропущенные звонки | `https://getmono.site/en/blog/missed-calls-dental-clinic-ai-receptionist/?utm_source=outreach&utm_medium=email&utm_campaign=dental-missed-calls&utm_content=clinic-domain` |
+| Стоимость | `https://getmono.site/en/blog/ai-concierge-cost-2026/?utm_source=outreach&utm_medium=email&utm_campaign=cost&utm_content=clinic-domain` |
+| Сравнение с answering service | `https://getmono.site/en/blog/ai-receptionist-vs-answering-service/?utm_source=outreach&utm_medium=email&utm_campaign=vs-answering&utm_content=clinic-domain` |
+| Guardrails / доверие | `https://getmono.site/en/blog/ai-concierge-guardrails-clinics-hotels/?utm_source=outreach&utm_medium=email&utm_campaign=guardrails&utm_content=clinic-domain` |
+| Отели: прямые брони | `https://getmono.site/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/?utm_source=outreach&utm_medium=email&utm_campaign=hotel-direct&utm_content=clinic-domain` |
+| Демо (для RU-письма) | `https://getmono.site/demo/dental-house/` |
 
 ---
 
@@ -168,7 +170,7 @@ sources:
 >
 > Мы делаем виджет, который отвечает на такие обращения, записывает на приём
 > и передаёт заявку администратору в Telegram. Вот живой пример — можно
-> поговорить с ним прямо сейчас: https://mono-79im.onrender.com/demo/dental-house/
+> поговорить с ним прямо сейчас: https://getmono.site/demo/dental-house/
 >
 > Записать вас на 10-минутный разбор? Покажу, как это выглядело бы на вашем
 > сайте, и посчитаю, сколько сейчас теряется на пропущенных.
@@ -177,7 +179,7 @@ sources:
 
 > Здравствуйте! Пишу по {клиника}. Сделали AI-администратора для стоматологии —
 > отвечает на вопросы пациентов круглосуточно и записывает на приём.
-> Демо: https://mono-79im.onrender.com/demo/dental-house/
+> Демо: https://getmono.site/demo/dental-house/
 > Если актуально — покажу за 10 минут, как это работает на вашем сайте.
 
 ---
@@ -191,7 +193,8 @@ sources:
 | «Бот наговорит лишнего» | «Поэтому он не ставит диагнозы и не называет цены, которых нет в вашей базе. Всё, что вне базы, он передаёт человеку. Логика описана в статье про guardrails: {ссылка}» |
 | «Не сейчас» | «Понял. Оставлю статью, вернёмся, когда будет сезон. Одно уточнение: в декабре запись обычно плотнее — если решите до него, успеем настроить без спешки.» |
 | «Пришлите кейсы» | «Кейс один и он ранний: Dental House в Тбилиси, сейчас на демо. Поэтому и предлагаю сначала 10 минут разбора — показывать нечего, кроме работающего демо.» |
-| «Сколько стоит?» | «Зависит от объёма: базовый виджет с записью — от ${X} в месяц. Точную цифру назову после разбора, чтобы не продавать лишнее.» |
+| «Сколько стоит?» | «Подписка на виджет: «Старт» $49, «Рост» $99, «Премиум» $199 в месяц. Первые 200 диалогов бесплатно, на платных тарифах лимита нет. Точный тариф назову после разбора, чтобы не продавать лишнее.» |
+| «А есть что-то умнее?» | «Есть аддон интеллекта: Mindful добавляет визуальный аудит, Super Smart — конкурентный анализ и follow-up. Это отдельная покупка, тариф не меняет.» |
 
 ---
 
@@ -233,3 +236,40 @@ sources:
 - Фиксируйте договорённости в CRM/таблице: дата, канал, следующий шаг.
 - Ссылку на демо давайте с названием клиники, а не общий сайт.
 - Если клиент просит не писать — внесите в стоп-лист.
+
+## 10. Черновики Hunter: что проверить перед отправкой
+
+Аутрич больше не начинается с пустого письма: Hunter готовит черновик, а человек
+проверяет и отправляет. Черновики приходят в «Очередь» (`action_queue`) и только
+в наш Telegram-чат студии — клиенту ничего не уходит само.
+
+Перед отправкой проверить:
+
+| Что | Норма |
+|---|---|
+| Язык | один язык в блоке; KA — нативный грузинский, маркер `[GEORGIAN_TRANSLATION_NEEDED]` означает «перевести перед отправкой» |
+| Ссылка | одна, только `getmono.site/lead-gen` или `getmono.site`; проспект с чужой ссылкой модель не провела |
+| Цены | в холодном письме цен нет: их называет человек после разбора |
+| Факты о клиенте | наблюдение про их сайт из обогащения (`title`/`description`), не выдуманное |
+| Подпись и имя | ваше имя, не вымышленное |
+
+Параметры запуска: `OUTREACH_BATCH_LIMIT` (5 по умолчанию, максимум 10),
+`OUTREACH_ENRICH` (обогащение домашней страницы), `OUTREACH_VISUAL` и
+`OUTREACH_VISUAL_LIMIT` (скриншоты для battle cards).
+
+## 11. Апгрейд и допродажа
+
+Не ждать, пока клиент сам догадается: апгрейд предлагается по факту, а не «просто
+так».
+
+| Триггер | Что предлагать | Почему это честно |
+|---|---|---|
+| Исчерпал 200 диалогов | «Старт» | на платных тарифах лимита диалогов нет |
+| Фаза `expiring` (≤ 7 дней до конца) | тот же тариф на следующий период | продление добавляет 30 дней к текущему сроку, скидка не нужна |
+| Спрашивает «что улучшить на сайте» | Mindful | визуальный аудит — это отдельный SKU, а не обещание |
+| Нужен разбор конкурентов | Super Smart | конкурентный анализ и follow-up лидам |
+| Просит свой бренд и SLA | «Премиум» | white-label и SLA входят именно в этот тариф |
+
+Перед предложением сверить цену с `docs/01-product/PRICING.md`: она меняется
+вместе с кодом, а не с текстом письма. Функции, которых нет в тарифе, не
+обещать — лучше назвать срок и цену кастомного проекта.
