@@ -14,10 +14,14 @@ const check = (name: string, ok: boolean, extra = '') => {
   ok ? pass++ : fail++;
 };
 
-function req(body: unknown, ip = '203.0.113.10'): Request {
+function req(
+  body: unknown,
+  ip = '203.0.113.10',
+  headers: Record<string, string> = {},
+): Request {
   return new Request('http://localhost/api/ai-search/audit/', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+    headers: { 'content-type': 'application/json', 'x-forwarded-for': ip, ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 }
@@ -52,6 +56,16 @@ for (let index = 0; index < 5; index += 1) {
 response = await POST(req('not-json', '203.0.113.12'));
 check('sixth call -> 429', response.status === 429, `status=${response.status}`);
 check('429 has Retry-After', Boolean(response.headers.get('retry-after')));
+
+// Внутренняя калибровка: токен снимает лимит, чтобы скрипт мог прогнать 10–20
+// сайтов подряд. Без совпадающего токена заголовок ничего не открывает.
+process.env.AEO_AUDIT_CALIBRATION_TOKEN = 'test-calibration';
+const calibrationHeaders = { 'x-aeo-calibration': 'test-calibration' };
+for (let index = 0; index < 6; index += 1) {
+  await POST(req('not-json', '203.0.113.30', calibrationHeaders));
+}
+response = await POST(req('not-json', '203.0.113.30', calibrationHeaders));
+check('calibration token bypasses the rate limit', response.status === 400, `status=${response.status}`);
 
 process.env.AEO_AUDIT_ENABLED = 'false';
 response = await POST(req({ url: 'ftp://example.com' }, '203.0.113.13'));

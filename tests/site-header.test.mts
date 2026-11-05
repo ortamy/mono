@@ -531,10 +531,11 @@ check(
 );
 const leadGenCopySrc = read('data/lead-gen.ts');
 check(
-  'AI Search landing keeps the AEO offer and landing-only prices',
-  leadGenCopySrc.includes('Your business is invisible to ChatGPT') &&
-    leadGenCopySrc.includes('$1,000') &&
-    leadGenCopySrc.includes('$500'),
+  'AI Search landing keeps the approved hero and landing-only prices',
+  leadGenCopySrc.includes('Is your business invisible to ChatGPT?') &&
+    leadGenCopySrc.includes('$199') &&
+    leadGenCopySrc.includes('$499') &&
+    leadGenCopySrc.includes('$999'),
 );
 
 /* ------------------- размер бизнеса = офферная лестница ------------------- */

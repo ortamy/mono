@@ -1,18 +1,17 @@
 // AI Search (AEO) — лендинг /ai-search и его EN-двойник.
 //
-// Контракт, который этот тест держит:
-//  - hero и подзаголовок зафиксированы CRO-аудитом дословно в RU и EN;
-//  - позиционирование общее для клиник, отелей, B2B и сферы услуг, без
-//    отраслевых остатков вроде «пациентов» и стоматологий;
-//  - три шага всегда Audit → Optimize → Promote, и каждый объяснён;
-//  - тариф только этого лендинга: $1,000 setup + $500/мес (не $300/мес из
-//    data/offers.ts и /pricing);
+// Контракт Phase 3:
+//  - hero и подзаголовок зафиксированы заказчиком дословно в RU и EN;
+//  - методика объясняет 24 проверки и 7 категорий;
+//  - три шага всегда Аудит → Оплата → Внедрение файлов;
+//  - тарифы этого лендинга: Starter $199, Pro $499 + $99/мес,
+//    Agency $999 + $299/мес (не $300/мес из data/offers.ts и /pricing);
+//  - proof использует реальные цифры калибровки, без выдуманных логотипов;
 //  - RU и EN — один продукт: одинаковая структура и никакой кириллицы в EN;
-//  - страницы индексируются (без noindex) и обе стоят в app/sitemap.ts;
-//  - в меню и подвале это «AI-поиск» / "AI Search" без бейджа «Скоро»;
-//  - /ai-search больше не заглушка, поэтому его нет в DEV_PAGES.
+//  - страницы индексируются (без noindex) и обе стоят в app/sitemap.ts.
 import { existsSync, readFileSync } from 'node:fs';
 import { LEAD_GEN, leadGenCopy, type LeadGenCopy } from '../data/lead-gen.ts';
+import { AEO_AUDIT_PROOF } from '../data/ai-audit.ts';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
 import { navGroups } from '../lib/header-nav.ts';
 import { switchLocalePath } from '../lib/locale.ts';
@@ -32,42 +31,28 @@ const CYRILLIC = /[\u0400-\u04FF]/;
 const ru = LEAD_GEN.ru;
 const en = LEAD_GEN.en;
 
-/** Hero и подзаголовок из CRO-аудита: не переписывать, не «улучшать» пунктуацию. */
-const RU_HERO = 'Ваш бизнес невидим для ChatGPT. Мы это исправим.';
-const EN_HERO = 'Your business is invisible to ChatGPT. We fix that.';
-const RU_SUBHEAD =
-  'AEO-оптимизация для бизнеса. Сделаем так, чтобы нейросети (ChatGPT, Gemini, Perplexity) рекомендовали вас, а не конкурентов. Для клиник, отелей, B2B и сферы услуг.';
-const EN_SUBHEAD =
-  'AEO for business. We make AI models (ChatGPT, Gemini, Perplexity) recommend you instead of competitors. For clinics, hotels, B2B, and services.';
+/** Hero и подзаголовок зафиксированы заказчиком: не переписывать. */
+const RU_HERO = 'Ваш бизнес невидим для ChatGPT?';
+const EN_HERO = 'Is your business invisible to ChatGPT?';
+const RU_SUBHEAD = 'Узнайте AEO-оценку вашего сайта за 10 секунд. Бесплатно.';
+const EN_SUBHEAD = "Get your site's AEO score in 10 seconds. Free.";
 
 /* ------------------------------- словарь --------------------------------- */
 
-check(
-  'RU hero matches the approved line word for word',
-  ru.hero.title === RU_HERO,
-  ru.hero.title,
-);
-check(
-  'EN hero matches the approved line word for word',
-  en.hero.title === EN_HERO,
-  en.hero.title,
-);
+check('RU hero matches the approved line word for word', ru.hero.title === RU_HERO, ru.hero.title);
+check('EN hero matches the approved line word for word', en.hero.title === EN_HERO, en.hero.title);
 check(
   'RU and EN subheadlines are the approved positioning lines',
   ru.hero.lead === RU_SUBHEAD && en.hero.lead === EN_SUBHEAD,
 );
 check(
-  'hero names ChatGPT and the competitor choice',
+  'hero names ChatGPT and the free score',
   ru.hero.title.includes('ChatGPT') &&
-    /конкурент/i.test(ru.hero.lead) &&
+    ru.hero.lead.includes('Бесплатно') &&
     en.hero.title.includes('ChatGPT') &&
-    /competitor/i.test(en.hero.lead),
+    en.hero.lead.includes('Free'),
 );
-check(
-  'EN copy has no Cyrillic',
-  !CYRILLIC.test(JSON.stringify(en)),
-  (JSON.stringify(en).match(CYRILLIC) ?? [''])[0],
-);
+check('EN copy has no Cyrillic', !CYRILLIC.test(JSON.stringify(en)), (JSON.stringify(en).match(CYRILLIC) ?? [''])[0]);
 check('RU copy is Russian', CYRILLIC.test(JSON.stringify(ru)));
 check(
   'hero mockup is industry-agnostic, not dental-specific',
@@ -82,120 +67,158 @@ check(
   !/пациент/i.test(JSON.stringify(ru)) && !/\bpatients?\b/i.test(JSON.stringify(en)),
 );
 
-/* ---------------------------- три шага AEO ------------------------------- */
+/* ------------------------------- методика -------------------------------- */
+
+check('method has five groups', ru.method.items.length === 5 && en.method.items.length === 5);
+check(
+  'method covers access, JSON-LD, llms.txt and content',
+  /AI-бот/i.test(ru.method.items[0].title) &&
+    /JSON-LD/.test(ru.method.items[1].title) &&
+    /llms\.txt/.test(ru.method.items[2].title) &&
+    /Контент/i.test(ru.method.items[3].title),
+);
+const countOf = (value: string) => Number(/\d+/.exec(value)?.[0] ?? 0);
+check(
+  'method counts sum to 24 in both languages',
+  ru.method.items.reduce((sum, item) => sum + countOf(item.count), 0) === 24 &&
+    en.method.items.reduce((sum, item) => sum + countOf(item.count), 0) === 24,
+);
+check(
+  'method explains that the score is code, not an LLM',
+  /код/i.test(ru.method.lead) && /no LLM/i.test(en.method.lead),
+);
+check(
+  'method carries the non-guarantee disclaimer',
+  /не гарантирует/i.test(ru.method.note) && /does not guarantee/i.test(en.method.note),
+);
+
+/* ---------------------------- три шага ----------------------------------- */
 
 const stepTitles = (copy: LeadGenCopy) => copy.how.steps.map((step) => step.title).join(',');
 check(
-  'RU has exactly three steps: Audit → Optimize → Promote',
-  ru.how.steps.length === 3 && stepTitles(ru) === 'Аудит,Оптимизация,Продвижение',
+  'RU has exactly three steps: Audit -> Payment -> Implementation',
+  ru.how.steps.length === 3 && stepTitles(ru) === 'Аудит,Оплата,Внедрение файлов',
   stepTitles(ru),
 );
 check(
-  'EN has exactly three steps: Audit → Optimize → Promote',
-  en.how.steps.length === 3 && stepTitles(en) === 'Audit,Optimize,Promote',
+  'EN has exactly three steps: Audit -> Payment -> Implementation',
+  en.how.steps.length === 3 && stepTitles(en) === 'Audit,Payment,Implementation',
   stepTitles(en),
 );
 check(
   'every step explains itself and has at least three bullets',
-  [ru, en].every((copy) =>
-    copy.how.steps.every((step) => step.desc.length > 40 && step.bullets.length >= 3),
-  ),
+  [ru, en].every((copy) => copy.how.steps.every((step) => step.desc.length > 40 && step.bullets.length >= 3)),
 );
 
-const [enAudit, enOptimize, enPromote] = en.how.steps;
+const [enAudit, enPayment, enImplementation] = en.how.steps;
 const auditText = `${enAudit.desc} ${enAudit.bullets.join(' ')}`;
-const optimizeText = `${enOptimize.desc} ${enOptimize.bullets.join(' ')}`;
-const promoteText = `${enPromote.desc} ${enPromote.bullets.join(' ')}`;
+const paymentText = `${enPayment.desc} ${enPayment.bullets.join(' ')}`;
+const implementationText = `${enImplementation.desc} ${enImplementation.bullets.join(' ')}`;
 
 check(
-  'audit tests real customer prompts against ChatGPT, Perplexity, Gemini and AI Overviews',
-  auditText.includes('customer prompts') &&
-    auditText.includes('ChatGPT') &&
-    auditText.includes('Perplexity') &&
-    auditText.includes('Gemini') &&
-    auditText.includes('AI Overviews'),
+  'audit step names 24 checks, 10 seconds and a score',
+  auditText.includes('24') && auditText.includes('10 seconds') && auditText.includes('0–100'),
 );
 check(
-  'audit delivers a baseline, the competitor gap and the cited sources',
-  /baseline/i.test(auditText) && /competitor/i.test(auditText) && /cited sources/i.test(auditText),
+  'payment step names all three plans and invoice',
+  paymentText.includes('$199') &&
+    paymentText.includes('$499') &&
+    paymentText.includes('$999') &&
+    /invoice/i.test(paymentText),
 );
 check(
-  'optimize covers schema, llms.txt, knowledge pages, NAP, reviews and third-party citations',
-  /schema/i.test(optimizeText) &&
-    /llms\.txt/.test(optimizeText) &&
-    /knowledge/i.test(optimizeText) &&
-    /services?/i.test(optimizeText) &&
-    /NAP/.test(optimizeText) &&
-    /reviews/i.test(optimizeText) &&
-    /third-party/i.test(optimizeText),
-);
-check(
-  'promote publishes citable pages, re-audits monthly and converts with an AI concierge',
-  /citable/i.test(promoteText) &&
-    /re-audit/i.test(promoteText) &&
-    /concierge/i.test(promoteText),
+  'implementation step names llms.txt, JSON-LD and a guide',
+  /llms\.txt/.test(implementationText) &&
+    /JSON-LD/.test(implementationText) &&
+    /guide/i.test(implementationText),
 );
 
-/* --------------------------------- тариф --------------------------------- */
+/* -------------------------------- тарифы --------------------------------- */
 
-const allPrices = `${ru.pricing.setup.price}|${ru.pricing.monthly.price}|${en.pricing.setup.price}|${en.pricing.monthly.price}`;
+check('pricing has three tiers', ru.pricing.tiers.length === 3 && en.pricing.tiers.length === 3);
 check(
-  'landing price is $1,000 setup + $500/mo in both languages',
-  ru.pricing.setup.price === '$1,000' &&
-    ru.pricing.monthly.price === '$500' &&
-    en.pricing.setup.price === '$1,000' &&
-    en.pricing.monthly.price === '$500',
-  allPrices,
+  'RU prices are Starter $199, Pro $499, Agency $999',
+  ru.pricing.tiers.map((tier) => tier.price).join('|') === '$199|$499|$999',
+  ru.pricing.tiers.map((tier) => tier.price).join('|'),
 );
 check(
-  'the landing keeps its own price and does not inherit the $300/mo SMB offer',
-  !JSON.stringify(LEAD_GEN).includes('$300/mo') &&
-    !JSON.stringify(LEAD_GEN).includes('$300/мес'),
+  'EN prices match RU',
+  en.pricing.tiers.map((tier) => tier.price).join('|') === '$199|$499|$999',
+  en.pricing.tiers.map((tier) => tier.price).join('|'),
 );
 check(
-  'both price cards explain what is included',
-  [ru, en].every(
-    (copy) =>
-      copy.pricing.setup.features.length >= 3 && copy.pricing.monthly.features.length >= 3,
-  ),
+  'Pro is marked popular and includes monthly monitoring',
+  ru.pricing.tiers[1].badge === 'Популярный' &&
+    en.pricing.tiers[1].badge === 'Popular' &&
+    /мониторинг/i.test(ru.pricing.tiers[1].features.join(' ')) &&
+    /monitoring/i.test(en.pricing.tiers[1].features.join(' ')),
 );
 check(
-  'price CTAs point at the matching contact page',
-  ru.pricing.setup.href === '/contact' &&
-    ru.pricing.monthly.href === '/contact' &&
-    en.pricing.setup.href === '/en/contact' &&
-    en.pricing.monthly.href === '/en/contact',
-  `${ru.pricing.setup.href} / ${en.pricing.setup.href}`,
+  'Agency covers up to five sites and white-label',
+  /5 сайтов/i.test(ru.pricing.tiers[2].features.join(' ')) &&
+    /white-label/i.test(en.pricing.tiers[2].features.join(' ')),
 );
 check(
-  'the footnote scopes the price to this landing only',
-  /только для этого лендинга/i.test(ru.pricing.footnote) && /this landing only/i.test(en.pricing.footnote),
+  'the landing keeps its own prices and does not inherit the $300/mo SMB offer',
+  !JSON.stringify(LEAD_GEN).includes('$300/mo') && !JSON.stringify(LEAD_GEN).includes('$300/мес'),
+);
+check(
+  'every price card explains what is included',
+  [ru, en].every((copy) => copy.pricing.tiers.every((tier) => tier.features.length >= 3)),
+);
+check(
+  'price CTAs point at the matching contact page with the plan',
+  ru.pricing.tiers.every((tier) => tier.href.startsWith('/contact?plan=')) &&
+    en.pricing.tiers.every((tier) => tier.href.startsWith('/en/contact?plan=')),
+  `${ru.pricing.tiers[0].href} / ${en.pricing.tiers[0].href}`,
+);
+check(
+  'the footnote scopes the price and says invoice',
+  /счёт/i.test(ru.pricing.footnote) &&
+    /invoice/i.test(en.pricing.footnote) &&
+    /после аудита/i.test(ru.pricing.footnote),
 );
 
 /* --------------------------------- CTA ----------------------------------- */
 
-const ruAuditCtas = [
-  ru.hero.primaryCta,
-  ru.pricing.setup.cta,
-  ru.pricing.monthly.cta,
-  ru.finalCta.primary,
-];
-const enAuditCtas = [
-  en.hero.primaryCta,
-  en.pricing.setup.cta,
-  en.pricing.monthly.cta,
-  en.finalCta.primary,
-];
 check(
-  'every audit CTA uses the approved AEO wording',
-  ruAuditCtas.every((label) => label === 'Получить AEO-аудит') &&
-    enAuditCtas.every((label) => label === 'Get AEO Audit'),
-  `${ruAuditCtas[0]} / ${enAuditCtas[0]}`,
+  'hero and final CTAs lead to the pricing and contact paths',
+  ru.hero.primaryCta === 'Выбрать тариф' &&
+    ru.hero.primaryHref === '#pricing' &&
+    ru.finalCta.primary === 'Выбрать тариф' &&
+    ru.finalCta.primaryHref === '#pricing' &&
+    en.hero.primaryCta === 'Choose plan' &&
+    en.finalCta.primary === 'Choose plan',
+);
+check(
+  'every pricing CTA says Buy / Купить',
+  ru.pricing.tiers.every((tier) => tier.cta === 'Купить') &&
+    en.pricing.tiers.every((tier) => tier.cta === 'Buy'),
 );
 check(
   'the old launch CTA is gone from both dictionaries',
-  !JSON.stringify(LEAD_GEN).includes('Обсудить запуск') &&
-    !JSON.stringify(LEAD_GEN).includes('Discuss launch'),
+  !JSON.stringify(LEAD_GEN).includes('Обсудить запуск') && !JSON.stringify(LEAD_GEN).includes('Discuss launch'),
+);
+
+/* ------------------------------ proof ------------------------------------ */
+
+check(
+  'proof has a real calibration payload',
+  AEO_AUDIT_PROOF.enabled === true &&
+    AEO_AUDIT_PROOF.calibration.sites > 0 &&
+    typeof AEO_AUDIT_PROOF.calibration.averageScore === 'number' &&
+    typeof AEO_AUDIT_PROOF.calibration.medianScore === 'number',
+  JSON.stringify(AEO_AUDIT_PROOF.calibration),
+);
+check(
+  'proof has client zero for our own site',
+  AEO_AUDIT_PROOF.clientZero.domain === 'getmono.site' &&
+    typeof AEO_AUDIT_PROOF.clientZero.after === 'number',
+  JSON.stringify(AEO_AUDIT_PROOF.clientZero),
+);
+check(
+  'proof copy is present in both languages',
+  [ru, en].every((copy) => copy.proof.title.length > 0 && copy.proof.disclaimer.includes('{date}')),
 );
 
 /* ------------------------------ RU/EN parity ----------------------------- */
@@ -203,10 +226,11 @@ check(
 const shape = (copy: LeadGenCopy) => [
   copy.hero.chips.length,
   copy.problem.items.length,
+  copy.method.items.length,
   copy.how.steps.length,
   ...copy.how.steps.map((step) => step.bullets.length),
-  copy.pricing.setup.features.length,
-  copy.pricing.monthly.features.length,
+  copy.pricing.tiers.length,
+  ...copy.pricing.tiers.map((tier) => tier.features.length),
   copy.faq.items.length,
 ];
 check(
@@ -214,10 +238,7 @@ check(
   shape(ru).join('|') === shape(en).join('|'),
   `${shape(ru).join('|')} / ${shape(en).join('|')}`,
 );
-check(
-  'both languages cover the problem with three arguments',
-  ru.problem.items.length === 3 && en.problem.items.length === 3,
-);
+check('both languages cover the problem with three arguments', ru.problem.items.length === 3 && en.problem.items.length === 3);
 check(
   'problem cards cover lost leads, missed revenue and an invisible brand',
   /заявк/i.test(ru.problem.items[0]) &&
@@ -227,19 +248,11 @@ check(
     /revenue/i.test(en.problem.items[2]) &&
     /brand/i.test(en.problem.items[2]),
 );
+check('both languages answer at least six FAQ questions', ru.faq.items.length >= 6 && en.faq.items.length >= 6);
+check('copy lookup returns the requested language', leadGenCopy('ru') === ru && leadGenCopy('en') === en);
 check(
-  'both languages answer at least six FAQ questions',
-  ru.faq.items.length >= 6 && en.faq.items.length >= 6,
-);
-check(
-  'copy lookup returns the requested language',
-  leadGenCopy('ru') === ru && leadGenCopy('en') === en,
-);
-check(
-  'meta titles name AI search and the business audience',
-  /AI-поиск/i.test(ru.meta.title) &&
-    /AI Search/i.test(en.meta.title) &&
-    /business/i.test(en.meta.title),
+  'meta titles name AEO and the score',
+  /AEO/i.test(ru.meta.title) && /10 секунд/i.test(ru.meta.title) && /AEO audit/i.test(en.meta.title),
 );
 
 /* ------------------------------ компонент -------------------------------- */
@@ -249,17 +262,16 @@ const landingSrc = read(LANDING);
 check(`${LANDING} exists`, exists(LANDING));
 check(
   'landing renders the expected section anchors',
-  ['id="problem"', 'id="how"', 'id="pricing"', 'id="faq"'].every((id) => landingSrc.includes(id)),
+  ['id="method"', 'id="proof"', 'id="problem"', 'id="how"', 'id="pricing"', 'id="faq"'].every((id) =>
+    landingSrc.includes(id),
+  ),
 );
 check(
   'sections use the shared border and scroll offset',
   (landingSrc.match(/border-b border-agentos-line/g) ?? []).length >= 5 &&
-    (landingSrc.match(/scroll-mt-20/g) ?? []).length >= 3,
+    (landingSrc.match(/scroll-mt-20/g) ?? []).length >= 4,
 );
-check(
-  'landing keeps <main id="main-content"> on the pages, not in the component',
-  !landingSrc.includes('id="main-content"'),
-);
+check('landing keeps <main id="main-content"> on the pages, not in the component', !landingSrc.includes('id="main-content"'));
 check(
   'landing uses agentos tokens only: no HEX, no dark: palette overrides',
   !/#[0-9a-fA-F]{3,8}/.test(landingSrc) &&
@@ -271,6 +283,7 @@ check(
   landingSrc.includes('whitespace-nowrap') &&
     (landingSrc.match(/PRIMARY_CTA|SECONDARY_CTA/g) ?? []).length >= 4,
 );
+check('landing renders the pricing tiers from the dictionary', landingSrc.includes('copy.pricing.tiers.map'));
 
 /* -------------------------------- страницы ------------------------------- */
 
@@ -296,20 +309,18 @@ check(
     enPage.includes("'x-default': '/ai-search'"),
 );
 check(
-  'both pages use the shared landing, FAQ schema and chrome',
+  'both pages use the shared landing, FAQ + Service schema and chrome',
   [ruPage, enPage].every(
     (src) =>
       src.includes('LeadGenLanding') &&
       src.includes('FaqJsonLd') &&
+      src.includes('AiSearchServiceJsonLd') &&
       src.includes('<SiteHeader') &&
       src.includes('<SiteFooter') &&
       src.includes('id="main-content"'),
   ),
 );
-check(
-  'EN page renders the EN footer and lang',
-  enPage.includes('<SiteFooter lang="en"') && enPage.includes('lang="en"'),
-);
+check('EN page renders the EN footer and lang', enPage.includes('<SiteFooter lang="en"') && enPage.includes('lang="en"'));
 check(
   'both pages are indexed product landings, not noindex placeholders',
   [ruPage, enPage].every((src) => !src.includes('index: false') && !src.includes('robots:')),
@@ -340,15 +351,11 @@ const ruGroups = navGroups('ru');
 const enGroups = navGroups('en');
 check(
   'RU menu labels the AEO landing AI-поиск, without a badge',
-  ruGroups[0].links.some(
-    (link) => link.label === 'AI-поиск' && link.href === '/ai-search' && !link.badge,
-  ),
+  ruGroups[0].links.some((link) => link.label === 'AI-поиск' && link.href === '/ai-search' && !link.badge),
 );
 check(
   'EN menu labels the AEO landing AI Search, without a badge',
-  enGroups[0].links.some(
-    (link) => link.label === 'AI Search' && link.href === '/en/ai-search' && !link.badge,
-  ),
+  enGroups[0].links.some((link) => link.label === 'AI Search' && link.href === '/en/ai-search' && !link.badge),
 );
 const footerSrc = read('components/site-footer.tsx');
 check(

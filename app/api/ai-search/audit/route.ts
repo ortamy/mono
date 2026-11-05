@@ -14,6 +14,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
 import { scoreFacts } from '@/lib/aeo-audit/rubric';
@@ -45,6 +46,18 @@ function ipOf(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) return forwarded.split(',')[0]?.trim() || 'unknown';
   return request.headers.get('x-real-ip') ?? 'unknown';
+}
+
+/**
+ * Внутренняя калибровка: скрипт `scripts/calibrate-aeo.mts` прогоняет 10–20
+ * сайтов подряд и не должен упираться в лимит 5/10 минут. Токен задаётся
+ * только в окружении сервера; без него заголовок ничего не открывает.
+ */
+function isCalibration(request: Request): boolean {
+  const expected = process.env.AEO_AUDIT_CALIBRATION_TOKEN;
+  const provided = request.headers.get('x-aeo-calibration');
+  if (!expected || !provided || expected.length !== provided.length) return false;
+  return timingSafeEqual(Buffer.from(expected), Buffer.from(provided));
 }
 
 function cacheGet(key: string): AuditResponse | null {
@@ -81,24 +94,27 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const ip = ipOf(request);
-  const burst = await checkRateLimit(`aeo-audit:${ip}`, { windowMs: 10 * 60_000, max: 5 });
-  if (burst.limited) {
-    return json(
-      { ok: false, error: 'Слишком много запросов. Попробуйте через несколько минут.' },
-      429,
-      { 'retry-after': String(burst.retryAfter) },
-    );
-  }
-  const daily = await checkRateLimit(`aeo-audit-day:${ip}`, {
-    windowMs: 24 * 60 * 60_000,
-    max: 40,
-  });
-  if (daily.limited) {
-    return json(
-      { ok: false, error: 'Дневной лимит аудитов исчерпан. Попробуйте завтра.' },
-      429,
-      { 'retry-after': String(daily.retryAfter) },
-    );
+  const calibration = isCalibration(request);
+  if (!calibration) {
+    const burst = await checkRateLimit(`aeo-audit:${ip}`, { windowMs: 10 * 60_000, max: 5 });
+    if (burst.limited) {
+      return json(
+        { ok: false, error: 'Слишком много запросов. Попробуйте через несколько минут.' },
+        429,
+        { 'retry-after': String(burst.retryAfter) },
+      );
+    }
+    const daily = await checkRateLimit(`aeo-audit-day:${ip}`, {
+      windowMs: 24 * 60 * 60_000,
+      max: 40,
+    });
+    if (daily.limited) {
+      return json(
+        { ok: false, error: 'Дневной лимит аудитов исчерпан. Попробуйте завтра.' },
+        429,
+        { 'retry-after': String(daily.retryAfter) },
+      );
+    }
   }
 
   if (Number(request.headers.get('content-length') ?? 0) > 10_000) {
@@ -120,8 +136,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const cacheKey = new URL(normalized).origin;
-  const cached = cacheGet(cacheKey);
-  if (cached) return json(cached);
+  if (!calibration) {
+    const cached = cacheGet(cacheKey);
+    if (cached) return json(cached);
+  }
 
   try {
     const snapshot = await fetchSiteSnapshot(normalized);
@@ -139,7 +157,8 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     // Кэшируем и «не прочитан»: иначе один мёртвый домен будет стоить 8 секунд
     // на каждый запрос. Оценки в таком ответе нет, так что это безопасно.
-    cacheSet(cacheKey, response);
+    // Калибровка всегда бьёт живую сеть и не портит кэш.
+    if (!calibration) cacheSet(cacheKey, response);
     return json(response);
   } catch (error) {
     if (error instanceof IntegrationUrlError) {
