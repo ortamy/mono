@@ -47,12 +47,17 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION_DEFAULT,
     images: [assetUrl(OG_IMAGE)],
   },
-  // Поля icons здесь нет намеренно: иконка задаётся файлом app/icon.svg, и Next
-  // сам печатает <link rel="icon"> с учётом basePath и с хешем для сброса кэша.
+  // Поля icons здесь нет намеренно: иконку задают файлы app/icon.png (вкладка и
+  // закладки), app/apple-icon.png (домашний экран iOS) и app/favicon.ico (старые
+  // браузеры и прямые запросы /favicon.ico). Next сам печатает <link rel="icon">
+  // с учётом basePath и с хешем для сброса кэша.
   // Через metadata иконку приходилось собирать вручную (assetUrl('/favicon.svg'))
   // — получался абсолютный URL из siteUrl, поэтому на локальной машине, в превью
   // и на любом хостинге, кроме указанного в NEXT_PUBLIC_SITE_URL, ссылка вела в
   // никуда: браузер запрашивал иконку у чужого домена или получал 404.
+  // app/icon.svg (монограмма m.) больше нет: картинка робота растровая, поэтому
+  // все размеры — PNG/ICO. public/favicon.svg оставлен для прямых ссылок
+  // /favicon.svg и содержит тот же рисунок, встроенный в SVG.
 };
 
 /**

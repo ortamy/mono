@@ -51,7 +51,7 @@ export function OrganizationJsonLd() {
         '@id': organizationId,
         name: 'mono.',
         url: `${CANONICAL_HOST}/`,
-        logo: `${CANONICAL_HOST}/icon.svg`,
+        logo: `${CANONICAL_HOST}/icon.png`,
         description: SITE_DESCRIPTION_DEFAULT,
         email: EMAIL,
         sameAs: SOCIAL_PROFILES,

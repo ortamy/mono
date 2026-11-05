@@ -268,12 +268,15 @@
 
 - `lib/site.ts`: `siteUrl` (из `NEXT_PUBLIC_SITE_URL`, дефолт
   `https://mono-79im.onrender.com`), `basePath`, `pageUrl()`, `assetUrl()`.
-- **Иконка сайта — файл `app/icon.svg`**, а не поле `icons` в метаданных: Next сам
-  печатает `<link rel="icon">` с учётом `basePath` и хешем для сброса кэша.
-  Собранный вручную `assetUrl('/favicon.svg')` давал абсолютный URL из `siteUrl`,
-  поэтому на локальном сервере, в превью и на любом хостинге, кроме указанного в
-  `NEXT_PUBLIC_SITE_URL`, иконка не грузилась. `public/favicon.svg` оставлен как
-  отдельный файл — на прямые ссылки вида `/favicon.svg` смотрят закладки и боты.
+- **Иконка сайта — файлы `app/icon.png`, `app/apple-icon.png` и `app/favicon.ico`**,
+  а не поле `icons` в метаданных: Next сам печатает `<link rel="icon">` с учётом
+  `basePath` и хешем для сброса кэша. Собранный вручную `assetUrl('/favicon.svg')`
+  давал абсолютный URL из `siteUrl`, поэтому на локальном сервере, в превью и на
+  любом хостинге, кроме указанного в `NEXT_PUBLIC_SITE_URL`, иконка не грузилась.
+  Сама иконка — картина с роботом-джентльменом (растр), поэтому все размеры PNG/ICO.
+  `public/favicon.svg` оставлен как отдельный файл — на прямые ссылки вида
+  `/favicon.svg` смотрят закладки и боты, и в нём тот же рисунок, встроенный в SVG
+  как data URI.
 - `lib/meta.ts`: `buildMetadata({title, description, path})` — единый builder
   canonical + OpenGraph + Twitter с абсолютными URL. `metadataBase` задаётся
   в корневом layout.
