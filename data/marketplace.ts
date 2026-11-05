@@ -4,12 +4,22 @@ import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
  * Файловый сид витрины — fallback для локальной разработки и падений БД.
  *
  * Правда на проде — `public.marketplace_products` / `marketplace_tiers`
- * (миграции 079/083). Этот файл не «вторая витрина», а тот же каталог в форме,
- * которую можно прочитать без Supabase. Если строки в БД есть, они приоритетнее.
+ * (миграции 079/083/085). Этот файл не «вторая витрина», а тот же каталог в
+ * форме, которую можно прочитать без Supabase. Если строки в БД есть, они
+ * приоритетнее.
  *
- * Цены и `isActive: false` — намеренно: владелец ещё не утвердил прайс.
- * Публичная витрина такие тарифы не показывает, а админская выдача работает.
- * После утверждения цен — UPDATE в БД (см. хвост 083), без правки кода.
+ * Восемь товаров — полка «готовые агенты», а не весь ростер ролей: у каждого
+ * есть runtime-роль (`agentSlug`) и карточка в 085. Исполняемого рантайма пока
+ * нет у семи из восьми, поэтому они продаются заявкой; `kind` отвечает на
+ * вопрос «что продаём», а не «что уже запускается кнопкой».
+ *
+ * Цена утверждена одна — стандартный тариф AX-дизайнера, $99. Остальные 23
+ * тарифа намеренно 0: витрина печатает «По запросу», а checkout не начнётся,
+ * потому что `resolveAgentPaymentSku` отклоняет `priceUsd <= 0`. Выдуманная
+ * цифра в счёте хуже честного «по запросу».
+ *
+ * Почему после утверждения цен достаточно UPDATE в БД (см. хвост 085) и не
+ * нужна правка кода: витрина читает каталог из БД, файл — только fallback.
  */
 
 const CREATED_AT = '2026-11-05T00:00:00.000Z';
@@ -28,35 +38,35 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
     icon: 'scan-search',
     coverUrl: null,
     version: '1.0.0',
-    createdAt: CREATED_AT,
-    updatedAt: CREATED_AT,
+    createdAt: '2026-11-05T00:00:00.000Z',
+    updatedAt: '2026-11-05T00:00:00.000Z',
     copy: {
       ru: {
-        name: 'AX-дизайнер',
-        summary:
-          'Проектирует контракт системы для AI-агентов: намерения, действия, состояния и ошибки.',
-        description:
-          'Проверяет, сможет ли внешний агент выполнить задачу на вашем сайте или в сервисе: находит действия, проверяет подписи полей и ошибок, собирает карту намерений и черновики машиночитаемых файлов. Ничего не публикует без одобрения человека.',
-        features: [
-          'Карта намерений и действий',
-          'Проверка DOM-семантики и ARIA',
-          'Черновики JSON-LD, llms.txt и capability-манифеста',
-          'Приёмка сценария end-to-end',
-        ],
-      },
+          name: 'AX-дизайнер',
+          summary:
+            'Проектирует контракт системы для AI-агентов: намерения, действия, состояния и ошибки.',
+          description:
+            'Проверяет, сможет ли внешний агент выполнить задачу на вашем сайте или в сервисе: находит действия, проверяет подписи полей и ошибок, собирает карту намерений и черновики машиночитаемых файлов. Ничего не публикует без одобрения человека.',
+          features: [
+            'Карта намерений и действий',
+            'Проверка DOM-семантики и ARIA',
+            'Черновики JSON-LD, llms.txt и capability-манифеста',
+            'Приёмка сценария end-to-end',
+          ],
+        },
       en: {
-        name: 'AX designer',
-        summary:
-          'Designs a machine-readable system contract for AI agents: intents, actions, states and errors.',
-        description:
-          'Checks whether an external agent can complete a task on your site or service: finds actions, verifies field and error semantics, builds an intent map and drafts machine-readable files. It never publishes without human approval.',
-        features: [
-          'Intent and action map',
-          'DOM semantics and ARIA checks',
-          'JSON-LD, llms.txt and capability manifest drafts',
-          'End-to-end acceptance scenario',
-        ],
-      },
+          name: 'AX Designer',
+          summary:
+            'Designs a machine-readable system contract for AI agents: intents, actions, states and errors.',
+          description:
+            'Checks whether an external agent can complete a task on your site or service: finds actions, verifies field and error semantics, builds an intent map and drafts machine-readable files. It never publishes without human approval.',
+          features: [
+            'Intent and action map',
+            'DOM semantics and ARIA checks',
+            'JSON-LD, llms.txt and capability manifest drafts',
+            'End-to-end acceptance scenario',
+          ],
+        },
     },
     tiers: [
       {
@@ -64,7 +74,7 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
         productId: '9f1a0000-0000-4000-8000-000000000001',
         tier: 'standard',
         title: 'Standard',
-        priceUsd: 0,
+        priceUsd: 99,
         currency: 'USD',
         termDays: 30,
         limits: {
@@ -72,14 +82,13 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
           safetyRunsPerDay: 20,
           maxPagesPerRun: 1,
           artifacts: [],
-          modes: ['contract'],
+          modes: ["contract"],
           maxOutputTokens: 1600,
         },
-        features: [
-          '5 аудитов в месяц',
-          'DOM-снимок и карта действий',
-          'Отчёт без машиночитаемых артефактов',
-        ],
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
         isActive: true,
         sortOrder: 10,
       },
@@ -95,11 +104,14 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
           runsPerMonth: null,
           safetyRunsPerDay: 100,
           maxPagesPerRun: 2,
-          artifacts: ['llms_txt'],
-          modes: ['contract', 'acceptance'],
+          artifacts: ["llms_txt"],
+          modes: ["contract","acceptance"],
           maxOutputTokens: 3200,
         },
-        features: ['Безлимит аудитов', 'Черновик llms.txt', 'Правки семантики и приёмка'],
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
         isActive: true,
         sortOrder: 20,
       },
@@ -115,18 +127,822 @@ export const MARKETPLACE_SEED: MarketplaceCatalogItem[] = [
           runsPerMonth: null,
           safetyRunsPerDay: 200,
           maxPagesPerRun: 3,
-          artifacts: ['jsonld', 'llms_txt', 'capability_manifest'],
-          modes: ['contract', 'acceptance', 'orchestration'],
+          artifacts: ["jsonld","llms_txt","capability_manifest"],
+          modes: ["contract","acceptance","orchestration"],
           maxOutputTokens: 4800,
         },
-        features: [
-          'Всё из Mindful',
-          'JSON-LD и capability-манифест',
-          'Оркестрационный контракт и приоритет',
-        ],
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
         isActive: true,
         sortOrder: 30,
-      },
+      }
     ],
   },
+  {
+    id: '9f1a0000-0000-4000-8000-000000000002',
+    slug: 'aeo-auditor',
+    agentId: null,
+    agentSlug: 'client-aeo-auditor',
+    kind: 'agent',
+    category: 'marketing',
+    status: 'live',
+    featured: true,
+    sortOrder: 20,
+    icon: 'aeo-site',
+    coverUrl: null,
+    version: '1.0.0',
+    createdAt: '2026-11-05T00:00:00.000Z',
+    updatedAt: '2026-11-05T00:00:00.000Z',
+    copy: {
+      ru: {
+          name: 'AEO-аудитор',
+          summary:
+            'Проверяет, что сайт говорит AI-краулерам: структурированные данные, llms.txt, robots, sitemap и FAQ.',
+          description:
+            'Разбирает техническую базу для ответов AI-систем: JSON-LD и микроразметку, наличие llms.txt, правила robots.txt для AI-краулеров, sitemap и FAQ. Показывает пробелы и три приоритетные правки с обоснованием. Не обещает цитирований и позиций в ChatGPT, Perplexity или Gemini: результат — исправленный сайт, а не место в ответе.',
+          features: [
+            'Проверка JSON-LD и микроразметки',
+            'llms.txt, robots.txt для AI-краулеров, sitemap',
+            'Аудит FAQ и сущностей бренда',
+            'Три приоритетные правки с обоснованием',
+          ],
+        },
+      en: {
+          name: 'AEO Auditor',
+          summary:
+            'Checks what your site tells AI crawlers: structured data, llms.txt, robots, sitemap and FAQ.',
+          description:
+            'Reviews the technical groundwork for AI answers: JSON-LD and microdata, llms.txt, robots.txt rules for AI crawlers, sitemap and FAQ. Lists the gaps and three priority fixes with reasoning. It does not promise citations or rankings in ChatGPT, Perplexity or Gemini: the deliverable is a fixed site, not a place in the answer.',
+          features: [
+            'JSON-LD and microdata review',
+            'llms.txt, robots.txt for AI crawlers, sitemap',
+            'FAQ and brand entity audit',
+            'Three priority fixes with reasoning',
+          ],
+        },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000000201',
+        productId: '9f1a0000-0000-4000-8000-000000000002',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 2000,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000202',
+        productId: '9f1a0000-0000-4000-8000-000000000002',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000203',
+        productId: '9f1a0000-0000-4000-8000-000000000002',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      }
+    ],
+  },
+  {
+    id: '9f1a0000-0000-4000-8000-000000000003',
+    slug: 'cro-inspector',
+    agentId: null,
+    agentSlug: 'cro-optimizer',
+    kind: 'agent',
+    category: 'marketing',
+    status: 'live',
+    featured: false,
+    sortOrder: 30,
+    icon: 'chart-column',
+    coverUrl: null,
+    version: '1.0.0',
+    createdAt: '2026-11-05T00:00:00.000Z',
+    updatedAt: '2026-11-05T00:00:00.000Z',
+    copy: {
+      ru: {
+          name: 'CRO-инспектор',
+          summary:
+            'Показывает, где лендинг теряет заявки: оффер, CTA, доверие и визуальный шум.',
+          description:
+            'Смотрит первый экран и путь до заявки: понятен ли оффер, виден ли CTA, хватает ли сигналов доверия, не мешает ли визуальный шум. Возвращает список находок с приоритетом — что править первым и почему. Гипотеза не превращается в A/B-тест без вашего решения и трафика.',
+          features: [
+            'Разбор оффера и первого экрана',
+            'CTA и путь до заявки',
+            'Сигналы доверия и возражения',
+            'Приоритетный список правок',
+          ],
+        },
+      en: {
+          name: 'CRO Inspector',
+          summary:
+            'Shows where a landing page loses leads: offer, CTA, trust and visual noise.',
+          description:
+            'Reviews the first screen and the path to a lead: whether the offer is clear, the CTA is visible, trust signals are enough and visual noise gets in the way. Returns a ranked list of findings — what to fix first and why. A hypothesis does not become an A/B test without your decision and traffic.',
+          features: [
+            'Offer and first-screen review',
+            'CTA and the path to a lead',
+            'Trust signals and objections',
+            'Ranked fix list',
+          ],
+        },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000000301',
+        productId: '9f1a0000-0000-4000-8000-000000000003',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 2000,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000302',
+        productId: '9f1a0000-0000-4000-8000-000000000003',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000303',
+        productId: '9f1a0000-0000-4000-8000-000000000003',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      }
+    ],
+  },
+  {
+    id: '9f1a0000-0000-4000-8000-000000000004',
+    slug: 'legal-compliance',
+    agentId: null,
+    agentSlug: 'legal-compliance',
+    kind: 'agent',
+    category: 'ops',
+    status: 'live',
+    featured: false,
+    sortOrder: 40,
+    icon: 'shield',
+    coverUrl: null,
+    version: '1.0.0',
+    createdAt: '2026-11-05T00:00:00.000Z',
+    updatedAt: '2026-11-05T00:00:00.000Z',
+    copy: {
+      ru: {
+          name: 'Legal & Compliance',
+          summary:
+            'Разбор GDPR, EU AI Act и 152-ФЗ плюс черновики Privacy Policy и DPA.',
+          description:
+            'Проверяет сайт и продукт под требования GDPR, EU AI Act и 152-ФЗ: какие данные собираются, на каком основании, что написано в политике и чего не хватает в договоре с обработчиком. Собирает черновики Privacy Policy и DPA. Это не юридическая консультация: черновик проверяет юрист, решение и подпись остаются за человеком.',
+          features: [
+            'Карта обработки персональных данных',
+            'Пробелы в политике по GDPR и 152-ФЗ',
+            'Риски по EU AI Act для AI-функций',
+            'Черновики Privacy Policy и DPA',
+          ],
+        },
+      en: {
+          name: 'Legal & Compliance',
+          summary:
+            'A GDPR, EU AI Act and 152-FZ review plus drafts of a Privacy Policy and a DPA.',
+          description:
+            'Reviews the site and the product against GDPR, EU AI Act and 152-FZ: what data is collected, on which basis, what the policy says and what the processor agreement is missing. Produces drafts of a Privacy Policy and a DPA. This is not legal advice: a lawyer reviews the draft, and the decision and signature stay with a human.',
+          features: [
+            'Personal data processing map',
+            'Policy gaps under GDPR and 152-FZ',
+            'EU AI Act risks for AI features',
+            'Privacy Policy and DPA drafts',
+          ],
+        },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000000401',
+        productId: '9f1a0000-0000-4000-8000-000000000004',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 2000,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000402',
+        productId: '9f1a0000-0000-4000-8000-000000000004',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000403',
+        productId: '9f1a0000-0000-4000-8000-000000000004',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      }
+    ],
+  },
+  {
+    id: '9f1a0000-0000-4000-8000-000000000005',
+    slug: 'support-quality',
+    agentId: null,
+    agentSlug: 'support-concierge',
+    kind: 'agent',
+    category: 'support',
+    status: 'live',
+    featured: true,
+    sortOrder: 50,
+    icon: 'life-buoy',
+    coverUrl: null,
+    version: '1.0.0',
+    createdAt: '2026-11-05T00:00:00.000Z',
+    updatedAt: '2026-11-05T00:00:00.000Z',
+    copy: {
+      ru: {
+          name: 'Support Quality',
+          summary:
+            'Аудит ответов поддержки по вашей базе знаний: где ответ врёт и где теряет клиента.',
+          description:
+            'Сверяет ответы поддержки с вашей базой знаний: где ответ расходится с фактами, где клиент уходит без решения, что дописать в базе. Нужны ваши собственные диалоги, поэтому это надстройка к AI-консьержу, а не отдельный вход: без данных клиента аудит не запускается.',
+          features: [
+            'Сверка ответов с базой знаний',
+            'Случаи, где клиент ушёл без решения',
+            'Пробелы и противоречия в базе знаний',
+            'Работает на диалогах вашего консьержа',
+          ],
+        },
+      en: {
+          name: 'Support Quality',
+          summary:
+            'Audits support answers against your knowledge base: where an answer is wrong and where it loses the client.',
+          description:
+            'Compares support answers with your knowledge base: where an answer contradicts the facts, where the client leaves without a resolution, what to add to the base. It needs your own dialogues, so it is an add-on to the AI concierge rather than a standalone entry: without client data the audit does not run.',
+          features: [
+            'Answers checked against the knowledge base',
+            'Cases where the client left unresolved',
+            'Gaps and contradictions in the base',
+            'Runs on your concierge conversations',
+          ],
+        },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000000501',
+        productId: '9f1a0000-0000-4000-8000-000000000005',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 2000,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000502',
+        productId: '9f1a0000-0000-4000-8000-000000000005',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000503',
+        productId: '9f1a0000-0000-4000-8000-000000000005',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      }
+    ],
+  },
+  {
+    id: '9f1a0000-0000-4000-8000-000000000006',
+    slug: 'hr-lead-hunter',
+    agentId: null,
+    agentSlug: 'client-hr-hunter',
+    kind: 'agent',
+    category: 'hr',
+    status: 'live',
+    featured: false,
+    sortOrder: 60,
+    icon: 'users',
+    coverUrl: null,
+    version: '1.0.0',
+    createdAt: '2026-11-05T00:00:00.000Z',
+    updatedAt: '2026-11-05T00:00:00.000Z',
+    copy: {
+      ru: {
+          name: 'HR Lead Hunter',
+          summary:
+            'Находит компании-цели и первые сообщения для HR-аутрича.',
+          description:
+            'Собирает список компаний под ваш профиль найма: название, город, отрасль, почему подходит и контактный канал. На каждую цель — черновик первого сообщения до 90 слов. Ничего не отправляется автоматически: правки и отправку делаете вы.',
+          features: [
+            'Список компаний-целей по профилю найма',
+            'Обоснование по каждой цели',
+            'Контактный канал',
+            'Черновик первого сообщения до 90 слов',
+          ],
+        },
+      en: {
+          name: 'HR Lead Hunter',
+          summary:
+            'Finds target companies and first messages for HR outreach.',
+          description:
+            'Builds a list of companies for your hiring profile: name, city, industry, why it fits and a contact channel. For every target — a first-message draft of up to 90 words. Nothing is sent automatically: you make the edits and press send.',
+          features: [
+            'Target company list for your hiring profile',
+            'A reason for every target',
+            'Contact channel',
+            'First-message draft up to 90 words',
+          ],
+        },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000000601',
+        productId: '9f1a0000-0000-4000-8000-000000000006',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 2000,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000602',
+        productId: '9f1a0000-0000-4000-8000-000000000006',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000603',
+        productId: '9f1a0000-0000-4000-8000-000000000006',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      }
+    ],
+  },
+  {
+    id: '9f1a0000-0000-4000-8000-000000000007',
+    slug: 'content-agent',
+    agentId: null,
+    agentSlug: 'linkedin-scribe',
+    kind: 'agent',
+    category: 'marketing',
+    status: 'live',
+    featured: false,
+    sortOrder: 70,
+    icon: 'megaphone',
+    coverUrl: null,
+    version: '1.0.0',
+    createdAt: '2026-11-05T00:00:00.000Z',
+    updatedAt: '2026-11-05T00:00:00.000Z',
+    copy: {
+      ru: {
+          name: 'Контент-агент',
+          summary:
+            'Контент-план, посты под три сегмента и черновики кейсов из вашей базы знаний.',
+          description:
+            'Собирает контент-план и посты под три сегмента: малый бизнес, средний и крупный. Кейсы пишет только по фактам из вашей базы знаний — цифры не выдумываются, недостающие данные помечены вопросом к вам. Черновики уходят на вычитку человеку, публикации от агента нет.',
+          features: [
+            'Контент-план на месяц',
+            'Посты под три сегмента',
+            'Черновики кейсов по фактам базы знаний',
+            'Места без данных помечены вопросом',
+          ],
+        },
+      en: {
+          name: 'Content Agent',
+          summary:
+            'A content plan, posts for three segments and case-study drafts from your knowledge base.',
+          description:
+            'Builds a content plan and posts for three segments: small, mid-size and enterprise. Case studies are written only from facts in your knowledge base — no invented numbers, and every missing data point is flagged as a question to you. Drafts go to a human editor; the agent does not publish.',
+          features: [
+            'A one-month content plan',
+            'Posts for three segments',
+            'Case drafts from knowledge-base facts',
+            'Missing data flagged as questions',
+          ],
+        },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000000701',
+        productId: '9f1a0000-0000-4000-8000-000000000007',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 2000,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000702',
+        productId: '9f1a0000-0000-4000-8000-000000000007',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000703',
+        productId: '9f1a0000-0000-4000-8000-000000000007',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      }
+    ],
+  },
+  {
+    id: '9f1a0000-0000-4000-8000-000000000008',
+    slug: 'research-agent',
+    agentId: null,
+    agentSlug: 'competitor-scout',
+    kind: 'agent',
+    category: 'analytics',
+    status: 'live',
+    featured: false,
+    sortOrder: 80,
+    icon: 'globe',
+    coverUrl: null,
+    version: '1.0.0',
+    createdAt: '2026-11-05T00:00:00.000Z',
+    updatedAt: '2026-11-05T00:00:00.000Z',
+    copy: {
+      ru: {
+          name: 'Research-агент',
+          summary:
+            'Карта конкурентов: цены, позиционирование и пробелы в оффере.',
+          description:
+            'Собирает карту конкурентов: кто на рынке, по каким ценам продаёт, как позиционируется и какие места в оффере не заняты. Пока это услуга студии по заявке: вы оставляете запрос, прогон делаем мы и отдаём разбор. Запуска «из кабинета» у товара ещё нет.',
+          features: [
+            'Список конкурентов и их цены',
+            'Сравнение позиционирования',
+            'Незанятые места в оффере',
+            'Поставка как услуга по заявке',
+          ],
+        },
+      en: {
+          name: 'Research Agent',
+          summary:
+            'A competitor landscape: pricing, positioning and gaps in the offer.',
+          description:
+            'Builds a competitor landscape: who is on the market, at what prices, how they position and which parts of the offer are unclaimed. For now it is delivered as a studio service on request: you leave a request, we run the research and return the analysis. There is no self-serve run in the account yet.',
+          features: [
+            'Competitor list with pricing',
+            'Positioning comparison',
+            'Unclaimed space in the offer',
+            'Delivered as a service on request',
+          ],
+        },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000000801',
+        productId: '9f1a0000-0000-4000-8000-000000000008',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 2000,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000802',
+        productId: '9f1a0000-0000-4000-8000-000000000008',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 3200,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000000803',
+        productId: '9f1a0000-0000-4000-8000-000000000008',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      }
+    ],
+  }
 ];

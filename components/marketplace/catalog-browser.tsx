@@ -75,6 +75,21 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
   const categories = useMemo(() => categoryOptions(products), [products]);
   const visible = useMemo(() => filterAndSort(products, { query, category }, sort), [products, query, category, sort]);
   const filtered = normalizeQuery(query).length > 0 || category !== null;
+  /**
+   * Рекомендуемые — отдельная полка, а не первая строка сетки: она живёт над
+   * каталогом и исчезает, когда включён поиск или фильтр. Иначе «рекомендуемые»
+   * показывали бы товары, которых нет в текущей выборке, — это читается как
+   * ошибка фильтра.
+   */
+  const featured = useMemo(() => products.filter((product) => product.featured).slice(0, 3), [products]);
+  const showFeatured = !filtered && featured.length >= 2;
+  /**
+   * Сетка не повторяет полку: когда «Рекомендуемые» видны, их карточки из
+   * каталога убираются. Иначе три товара показывались бы дважды на одном экране
+   * и выглядели бы дублем. Счётчик считает выборку целиком — полка плюс сетка
+   * дают ровно `visible.length`.
+   */
+  const gridItems = showFeatured ? visible.filter((product) => !product.featured) : visible;
 
   const resetFilters = useCallback(() => {
     setQuery('');
@@ -158,6 +173,31 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
           </div>
         </div>
 
+        {status === 'ready' && showFeatured ? (
+          <div className="mt-10">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-eyebrow uppercase text-agentos-faint">{copy.featured.eyebrow}</p>
+                <h3 className="mt-2 text-h3 text-agentos-ink">{copy.featured.title}</h3>
+              </div>
+              <p className="max-w-[420px] text-small text-agentos-muted">{copy.featured.lead}</p>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {featured.map((product, index) => (
+                <MarketplaceProductCard
+                  key={`featured-${product.id}`}
+                  product={product}
+                  index={index}
+                  copy={copy}
+                  lang={lang}
+                  onOpen={openProduct}
+                />
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         <div className="mt-8">
           {status === 'loading' ? <CatalogSkeleton label={copy.catalog.loading} /> : null}
 
@@ -208,9 +248,9 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
             </div>
           ) : null}
 
-          {status === 'ready' && visible.length > 0 ? (
+          {status === 'ready' && visible.length > 0 && gridItems.length > 0 ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {visible.map((product, index) => (
+              {gridItems.map((product, index) => (
                 <MarketplaceProductCard
                   key={product.id}
                   product={product}

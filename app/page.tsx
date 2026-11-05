@@ -21,6 +21,7 @@ import SiteHeader from '@/components/site-header-server';
 import ShopFooter from '@/components/shop/shop-footer';
 import RefCapture from '@/components/partners/ref-capture';
 import FounderBlock from '@/components/marketing/founder-block';
+import FeaturedAgents from '@/components/marketplace/featured-agents';
 import ProductTiers from '@/components/home/product-tiers';
 import { GlassPanel } from '@/components/ui/glass';
 import Beam from '@/components/ui/motion/beam';
@@ -568,6 +569,11 @@ export default function HomePage() {
             </Reveal>
           </div>
         </section>
+
+        {/* ГОТОВЫЕ АГЕНТЫ — витрина маркетплейса на главной. Три карточки из
+            публичного API каталога: покупатель видит товар, не уходя со
+            страницы. Секция не стеклянная: стекло на экране одно (hero). */}
+        <FeaturedAgents lang="ru" />
 
         {/* УРОВНИ АВТОМАТИЗАЦИИ — три продукта (SMB / Mid-Market / Enterprise)
             после AI-консьержа: клиент сам выбирает уровень по цене и составу,

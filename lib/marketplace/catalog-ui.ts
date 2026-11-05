@@ -73,12 +73,20 @@ export function filterProducts(
   );
 }
 
-/** Самая низкая цена среди тарифов; null — тарифов нет. */
+/**
+ * Самая низкая НАЗНАЧЕННАЯ цена среди тарифов; null — цен нет ни у одного.
+ *
+ * Ноль означает «цена не утверждена» и печатается как «По запросу», поэтому в
+ * минимум он не попадает: иначе товар за $99 показывал бы «от $0», а сортировка
+ * по цене ставила бы неоценённые товары первыми. Товары без цен уходят в конец
+ * списка в обоих направлениях сортировки.
+ */
 export function lowestPrice(product: CatalogProductDto): number | null {
-  if (product.tiers.length === 0) return null;
-  return product.tiers.reduce<number>(
+  const priced = product.tiers.filter((tier) => tier.priceUsd > 0);
+  if (priced.length === 0) return null;
+  return priced.reduce<number>(
     (min, tier) => (tier.priceUsd < min ? tier.priceUsd : min),
-    product.tiers[0].priceUsd,
+    priced[0].priceUsd,
   );
 }
 
@@ -93,7 +101,7 @@ export function sortProducts(
     return items.sort((left, right) => {
       const a = lowestPrice(left);
       const b = lowestPrice(right);
-      // Товары без тарифов — в конец списка, а не в начало «бесплатных».
+      // Товары без назначенной цены — в конец списка, а не в начало «бесплатных».
       if (a === null && b === null) return left.slug.localeCompare(right.slug);
       if (a === null) return 1;
       if (b === null) return -1;

@@ -167,7 +167,13 @@ check('api branches on high_ticket', api.includes('isHighTicket'));
 check('api marks the English branch', api.includes('isHighTicketEn'));
 check('api treats both tags as high-ticket for the turnover rule', api.includes("data.source === 'high_ticket_en'"));
 check('api still writes landing_leads', api.includes(".from('landing_leads')"));
-check('high_ticket skips marketplace savings', api.includes('|| isHighTicket ? null : savings'));
+check(
+  'high_ticket skips marketplace savings',
+  api.includes('|| isHighTicket || isMarketplace ? null : savings'),
+);
+// Магазин агентов — та же воронка лидов, но не маркетплейс-экономия: заявка на
+// товар без цены не должна получать «потенциальную экономию» в уведомлении.
+check('api accepts the marketplace source', api.includes("'marketplace'"));
 // Точный заголовок, а не просто упоминание /en/concierge: строка встречается и
 // в комментарии роута, и проверка по подстроке прошла бы вхолостую.
 check('api title names the EN landing page', api.includes('High-ticket request (/en/concierge)'));

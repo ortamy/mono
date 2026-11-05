@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 import CatalogBrowser from '@/components/marketplace/catalog-browser';
 import CatalogHero from '@/components/marketplace/catalog-hero';
-import { MarketplaceSteps, MarketplaceWaitlist } from '@/components/marketplace/marketplace-sections';
+import { MarketplaceSteps } from '@/components/marketplace/marketplace-sections';
 import { marketplaceCopy } from '@/components/marketplace/copy';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
@@ -11,16 +11,18 @@ import { buildMetadata } from '@/lib/meta';
 /**
  * RU-версия витрины Agent Marketplace.
  *
- * Страница — каталог, а не лендинг листа ожидания: hero, поиск с фильтрами и
- * сетка карточек. Данные тянет клиентский `CatalogBrowser` из
- * `GET /api/marketplace/catalog` (единственный источник — API, не seed).
+ * Страница — каталог, а не лендинг листа ожидания: hero, поиск с фильтрами,
+ * полка «Рекомендуемые» и сетка карточек. Данные тянет клиентский
+ * `CatalogBrowser` из `GET /api/marketplace/catalog` (единственный источник —
+ * API, не seed).
  *
- * `robots: noindex` сохранён осознанно: публичный каталог сейчас отдаёт пустой
- * список, пока владелец не утвердил цены и не перевёл товары в `live`
- * (supabase/migrations/079/083). Пустая витрина не должна попадать в индекс,
- * но `follow: true` оставляет живыми ссылки и hreflang. Снять noindex и
- * добавить пару в sitemap — одна строка + app/sitemap.ts, когда каталог
- * откроется.
+ * Секции «Ранний доступ» больше нет: магазин продаёт. Заявка живёт там, где у
+ * товара нет цены, — в карточке и в модалке («Оставить заявку»), а не отдельным
+ * блоком в конце страницы.
+ *
+ * `robots: noindex` сохранён осознанно: решение владельца — запускаем магазин
+ * без SEO-этапа. Индексирование и sitemap включаются отдельной задачей, когда
+ * цены и состав каталога устоятся.
  *
  * Английский двойник — app/en/marketplace/page.tsx; тексты — в
  * components/marketplace/copy.ts.
@@ -49,7 +51,6 @@ export default function MarketplacePage() {
         <CatalogHero lang="ru" />
         <CatalogBrowser lang="ru" />
         <MarketplaceSteps lang="ru" />
-        <MarketplaceWaitlist lang="ru" />
       </main>
 
       <SiteFooter lang="ru" />

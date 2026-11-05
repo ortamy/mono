@@ -113,6 +113,17 @@ check(
 
 check('lowestPrice is the cheapest tier', lowestPrice(A) === 50, String(lowestPrice(A)));
 check('lowestPrice is null without tiers', lowestPrice(C) === null);
+// Ноль — «цена не утверждена», а не бесплатно: в «от» он не попадает, иначе
+// товар за $99 показывал бы «от $0» и открывался как «По запросу».
+const MIXED = makeProduct({
+  slug: 'mixed',
+  tiers: [tier({ tier: 'standard', priceUsd: 99 }), tier({ tier: 'mindful', priceUsd: 0 })],
+});
+check('lowestPrice ignores unpriced tiers', lowestPrice(MIXED) === 99, String(lowestPrice(MIXED)));
+check(
+  'lowestPrice is null when every tier is unpriced',
+  lowestPrice(makeProduct({ slug: 'all-zero', tiers: [tier({ tier: 'standard' })] })) === null,
+);
 
 check(
   'sort popular puts featured first',
@@ -277,6 +288,8 @@ const COMPONENTS = [
   'components/marketplace/product-card.tsx',
   'components/marketplace/product-modal.tsx',
   'components/marketplace/product-icon.tsx',
+  'components/marketplace/request-form.tsx',
+  'components/marketplace/featured-agents.tsx',
   'components/marketplace/my-agents.tsx',
   'components/marketplace/marketplace-sections.tsx',
 ];
@@ -387,6 +400,8 @@ for (const [file, src] of [
   ['my-agents.tsx', myAgents],
   ['catalog-hero.tsx', read('components/marketplace/catalog-hero.tsx')],
   ['marketplace-sections.tsx', read('components/marketplace/marketplace-sections.tsx')],
+  ['request-form.tsx', read('components/marketplace/request-form.tsx')],
+  ['featured-agents.tsx', read('components/marketplace/featured-agents.tsx')],
 ] as const) {
   const code = stripComments(src);
   check(`${file} has no Cyrillic literals outside comments`, !/[\u0400-\u04FF]/.test(code));
@@ -426,7 +441,8 @@ for (const file of ['app/marketplace/page.tsx', 'app/en/marketplace/page.tsx']) 
   const src = read(file);
   check(`${file} renders the catalog`, src.includes('<CatalogBrowser') || src.includes('CatalogBrowser'));
   check(`${file} keeps the hero`, src.includes('CatalogHero'));
-  check(`${file} keeps the waitlist anchor`, src.includes('<MarketplaceWaitlist'));
+  check(`${file} keeps the how-it-works steps`, src.includes('<MarketplaceSteps'));
+  check(`${file} drops the waitlist section`, !src.includes('MarketplaceWaitlist'));
   check(`${file} stays noindex but followable`, src.includes('index: false') && src.includes('follow: true'));
 }
 

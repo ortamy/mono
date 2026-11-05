@@ -17,6 +17,7 @@ import type { LucideIcon } from 'lucide-react';
 import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
 import FounderBlock from '@/components/marketing/founder-block';
+import FeaturedAgents from '@/components/marketplace/featured-agents';
 import ProductTiers from '@/components/home/product-tiers';
 import { GlassPanel } from '@/components/ui/glass';
 import Beam from '@/components/ui/motion/beam';
@@ -353,6 +354,11 @@ export default function EnHomePage() {
             </Reveal>
           </div>
         </section>
+
+        {/* READY-MADE AGENTS — the marketplace shelf on the home page. Three
+            cards from the public catalogue API; not glass, the home page already
+            has one glass panel in the hero. */}
+        <FeaturedAgents lang="en" />
 
         {/* УРОВНИ АВТОМАТИЗАЦИИ — три продукта (SMB / Mid-Market / Enterprise)
             сразу после AI-консьержа, как на русской главной: клиент сам

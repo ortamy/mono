@@ -1,14 +1,15 @@
 /**
- * Copy for the Agent Marketplace smoke-test landing (RU / EN).
+ * Copy for the Agent Marketplace (RU / EN).
  *
- * Every visible string of `/marketplace` and `/en/marketplace` lives here so the
- * two locales cannot drift: the page is English-first and the Russian route is
- * the same structure with a translated dictionary. The client-side waitlist form
- * imports the same dictionary instead of receiving copy as props — functions are
- * not serializable across the server/client boundary.
+ * Every visible string of `/marketplace`, `/en/marketplace` and the «Готовые
+ * агенты» home block lives here so the two locales cannot drift: both routes are
+ * the same structure with a translated dictionary. Client components (catalog,
+ * product modal, request form) import the same dictionary instead of receiving
+ * copy as props — functions are not serializable across the server/client
+ * boundary.
  *
- * Product names (Sales Agent, HR Agent, Support Agent) stay English in both
- * locales: they are product names, not interface copy.
+ * Product names stay close to their product identity in both locales: they are
+ * names, not interface copy.
  */
 
 export type MarketplaceLang = 'ru' | 'en';
@@ -30,20 +31,6 @@ export interface MarketplaceStep {
   text: string;
 }
 
-export interface WaitlistCopy {
-  label: string;
-  placeholder: string;
-  submit: string;
-  sending: string;
-  hint: string;
-  invalid: string;
-  failed: string;
-  serviceDown: string;
-  successTitle: string;
-  successText: (email: string) => string;
-  changeEmail: string;
-}
-
 export interface MarketplaceCopy {
   meta: {
     title: string;
@@ -55,7 +42,6 @@ export interface MarketplaceCopy {
     titleMuted: string;
     subtext: string;
     primary: string;
-    secondary: string;
     note: string;
     mock: {
       label: string;
@@ -70,20 +56,28 @@ export interface MarketplaceCopy {
     lead: string;
     cards: readonly MarketplaceAgentCard[];
   };
+  /** Секция «Рекомендуемые» над сеткой каталога. */
+  featured: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+  };
+  /** Блок «Готовые агенты» на главной странице сайта. */
+  landing: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    cta: string;
+    note: string;
+  };
   steps: {
     eyebrow: string;
     title: string;
     lead: string;
     items: readonly MarketplaceStep[];
   };
-  waitlist: {
-    eyebrow: string;
-    title: string;
-    lead: string;
-    points: readonly string[];
-    note: string;
-  };
-  form: WaitlistCopy;
+  /** Форма заявки для товаров без цены («По запросу»). */
+  request: MarketplaceRequestCopy;
   /** Витрина: заголовок, поиск, фильтры, состояния загрузки/пустоты/ошибки. */
   catalog: MarketplaceCatalogCopy;
   /** Карточка товара в сетке. */
@@ -95,6 +89,36 @@ export interface MarketplaceCopy {
   /** «Мои агенты» в кабинете. */
   myAgents: MarketplaceMyAgentsCopy;
 }
+
+/**
+ * Заявка на агента без цены.
+ *
+ * Поля минимума: имя и один контакт. Телефон не требуем — товар B2B, и лишний
+ * вопрос на витрине стоит дороже, чем сэкономленный лид. Тариф спрашиваем
+ * списком, чтобы в заявке было видно, какой уровень доступа человек выбрал.
+ */
+export interface MarketplaceRequestCopy {
+  formTitle: string;
+  formLead: string;
+  nameLabel: string;
+  namePlaceholder: string;
+  contactLabel: string;
+  contactPlaceholder: string;
+  contactHint: string;
+  commentLabel: string;
+  commentPlaceholder: string;
+  tierLabel: string;
+  submit: string;
+  sending: string;
+  successTitle: string;
+  successText: (contact: string) => string;
+  close: string;
+  errorRequired: string;
+  errorContact: string;
+  errorGeneric: string;
+  serviceDown: string;
+}
+
 
 /**
  * Категории каталога.
@@ -138,6 +162,10 @@ export interface MarketplaceCardCopy {
   open: (name: string) => string;
   from: string;
   onRequest: string;
+  /** Действие на карточке, когда у товара есть цена. */
+  buy: string;
+  /** Действие на карточке, когда цена не назначена. */
+  request: string;
   badgeNew: string;
   badgeHit: string;
   terms: (days: number | null) => string;
@@ -199,7 +227,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
     meta: {
       title: 'Магазин AI-агентов',
       description:
-        'Готовые AI-агенты для продаж, HR и поддержки: подключаются как приложения, без сборки с нуля. Оставьте email — пришлём приглашение, когда откроем каталог.',
+        'Готовые AI-агенты для аудита, маркетинга, поддержки и HR: подключаются как приложения, без сборки с нуля. AX-дизайнер по подписке, остальные агенты — по заявке.',
     },
     hero: {
       badge: 'Бета · каталог',
@@ -207,14 +235,13 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       titleMuted: 'Не собирайте с нуля.',
       subtext:
         'Готовые агенты для вашего бизнеса: подключаются как приложения и запускаются в тот же день.',
-      primary: 'Занять место',
-      secondary: 'Смотреть агентов',
-      note: 'Подключение — по заявке: выберите тариф и отправьте заявку из карточки.',
+      primary: 'Смотреть агентов',
+      note: 'AX-дизайнер подключается по подписке, остальные агенты — по заявке: выберите тариф в карточке.',
       mock: {
         label: 'Каталог',
         search: 'Найти агента',
         status: 'Бета',
-        footer: '3 тарифа · подключение по заявке',
+        footer: '8 агентов · 3 тарифа',
       },
     },
     agents: {
@@ -255,13 +282,13 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       items: [
         {
           num: '01',
-          title: 'Оставьте email',
-          text: 'Напишем, когда каталог откроется, и пришлём приглашение.',
+          title: 'Выберите агента',
+          text: 'Каталог, категории и три тарифа: цена и лимиты видны до заявки.',
         },
         {
           num: '02',
-          title: 'Выберите агента',
-          text: 'Настройте под свою базу знаний и процессы — без разработки.',
+          title: 'Оставьте заявку',
+          text: 'Если цена не назначена — пришлём счёт и подключим после оплаты.',
         },
         {
           num: '03',
@@ -270,31 +297,44 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         },
       ],
     },
-    waitlist: {
-      eyebrow: '/ Ранний доступ',
-      title: 'Ранний доступ.',
-      lead: 'Открываем каталог по приглашениям. Оставьте email — напишем один раз, когда будет доступ.',
-      points: ['Приглашение на почту', 'Доступ к каталогу', 'Поможем с настройкой'],
-      note: 'Никакого спама: пишем только по делу и не передаём адрес третьим лицам.',
+    featured: {
+      eyebrow: '/ Рекомендуемые',
+      title: 'С чего начать.',
+      lead: 'Три агента, которые чаще всего закрывают первый сценарий.',
     },
-    form: {
-      label: 'Email для приглашения',
-      placeholder: 'you@company.com',
-      submit: 'Занять место',
+    landing: {
+      eyebrow: '/ Готовые агенты',
+      title: 'Магазин AI-агентов',
+      lead: 'Готовые агенты вместо разработки с нуля: аудит сайта под AI-агентов, AEO-видимость, соответствие требованиям, поддержка и HR-аутрич.',
+      cta: 'В магазин',
+      note: 'AX-дизайнер — по подписке от $99 в месяц. Остальные агенты — по заявке.',
+    },
+    request: {
+      formTitle: 'Оставьте заявку',
+      formLead: 'Цена этого агента согласуется индивидуально. Напишите, и мы вернёмся с расчётом.',
+      nameLabel: 'Имя',
+      namePlaceholder: 'Как к вам обращаться',
+      contactLabel: 'Email или Telegram',
+      contactPlaceholder: 'you@company.com или @username',
+      contactHint: 'Один контакт — туда и ответим.',
+      commentLabel: 'Задача',
+      commentPlaceholder: 'Что хотите проверить или автоматизировать',
+      tierLabel: 'Интересующий тариф',
+      submit: 'Отправить заявку',
       sending: 'Отправляем',
-      hint: 'Одно письмо. Без рассылок и передачи адреса.',
-      invalid: 'Проверьте адрес — в нём опечатка.',
-      failed: 'Не удалось записать. Попробуйте ещё раз.',
+      successTitle: 'Заявка отправлена',
+      successText: (contact) => `Ответим на ${contact} — обычно в течение рабочего дня.`,
+      close: 'Закрыть',
+      errorRequired: 'Заполните имя и контакт.',
+      errorContact: 'Укажите email или Telegram.',
+      errorGeneric: 'Не удалось отправить заявку. Попробуйте ещё раз.',
       serviceDown: 'Сервис временно недоступен.',
-      successTitle: 'Вы в списке',
-      successText: (email) => `Напишем на ${email}, когда откроем каталог.`,
-      changeEmail: 'Указать email',
     },
     catalog: {
       eyebrow: '/ Каталог',
       title: 'Магазин AI-агентов.',
       titleMuted: 'Не собирайте с нуля.',
-      lead: 'Готовые агенты для аудита, продаж и поддержки: подключаются как приложения и запускаются в тот же день.',
+      lead: 'Готовые агенты для аудита, маркетинга, поддержки и HR: подключаются как приложения и запускаются в тот же день.',
       sectionTitle: 'Агенты в каталоге',
       sectionLead: 'Фильтруйте по категории и сортируйте по цене — карточка откроет тарифы и лимиты.',
       searchLabel: 'Поиск по каталогу',
@@ -309,10 +349,10 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       },
       resultCount: (shown, total) => (shown === total ? `${shown} агентов` : `${shown} из ${total}`),
       loading: 'Загружаем каталог',
-      emptyTitle: 'Каталог открывается',
+      emptyTitle: 'Каталог наполняется',
       emptyText:
-        'Первый агент уже собран: AX-дизайнер проверяет, сможет ли внешний агент выполнить задачу на вашем сайте. Доступ открываем по приглашениям.',
-      emptyCta: 'Лист ожидания',
+        'Агенты уже собраны, но карточки ещё не опубликованы. Оставьте заявку — расскажем, что подойдёт под вашу задачу.',
+      emptyCta: 'Оставить заявку',
       filterEmptyTitle: 'Ничего не найдено',
       filterEmptyText: 'Сбросьте фильтры или измените запрос.',
       resetFilters: 'Сбросить',
@@ -336,6 +376,8 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       open: (name) => `Открыть карточку: ${name}`,
       from: 'от',
       onRequest: 'По запросу',
+      buy: 'Купить',
+      request: 'Оставить заявку',
       badgeNew: 'NEW',
       badgeHit: 'ХИТ',
       terms: (days) => (days === null ? 'Бессрочно' : `${days} дней`),
@@ -358,10 +400,14 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       sentClose: 'Понятно',
     },
     limits: {
-      runs: (value) => (value === null ? 'Безлимит запусков' : `${value} запусков в месяц`),
+      // Подпись впереди числа: «Запусков в месяц: 4» вместо «4 запусков в
+      // месяц». Согласование числительных в русском не выводится из шаблона, а
+      // лимиты приходят из БД любыми числами (1, 2, 5), поэтому форма с
+      // двоеточием — единственная, которая не врёт ни на одном значении.
+      runs: (value) => (value === null ? 'Безлимит запусков' : `Запусков в месяц: ${value}`),
       safetyRuns: (value) =>
-        value === null ? 'Безлимит безопасных прогонов' : `${value} безопасных прогонов в день`,
-      pages: (value) => (value === null ? 'Безлимит страниц' : `${value} страниц за запуск`),
+        value === null ? 'Безлимит безопасных прогонов' : `Безопасных прогонов в день: ${value}`,
+      pages: (value) => (value === null ? 'Безлимит страниц' : `Страниц за запуск: ${value}`),
       modes: (items) => `Режимы: ${items.join(', ')}`,
       artifacts: (items) => `Артефакты: ${items.join(', ')}`,
       priceOnRequest: 'По запросу',
@@ -409,7 +455,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
     meta: {
       title: 'AI Agent Marketplace',
       description:
-        'Ready-made AI agents for sales, HR and support — installed like apps, without building from scratch. Leave your email and get an invitation when the catalog opens.',
+        'Ready-made AI agents for audit, marketing, support and HR — installed like apps, without building from scratch. AX Designer by subscription, other agents by request.',
     },
     hero: {
       badge: 'Beta · catalog',
@@ -417,14 +463,13 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       titleMuted: "Don't build from scratch.",
       subtext:
         'Plug and play agents for your business — installed like apps and live the same day.',
-      primary: 'Join waitlist',
-      secondary: 'Browse agents',
-      note: 'Access by request: pick a plan and send a request from the product card.',
+      primary: 'Browse agents',
+      note: 'AX Designer is sold by subscription, other agents by request: pick a plan in the product card.',
       mock: {
         label: 'Catalog',
         search: 'Find an agent',
         status: 'Beta',
-        footer: '3 plans · access by request',
+        footer: '8 agents · 3 plans',
       },
     },
     agents: {
@@ -465,13 +510,13 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       items: [
         {
           num: '01',
-          title: 'Leave your email',
-          text: 'We will write when the catalog opens and send an invitation.',
+          title: 'Pick an agent',
+          text: 'Catalogue, categories and three plans: price and limits are visible before the request.',
         },
         {
           num: '02',
-          title: 'Pick an agent',
-          text: 'Configure it around your knowledge base and processes — no code.',
+          title: 'Send a request',
+          text: 'If no price is set, we send an invoice and connect the agent after payment.',
         },
         {
           num: '03',
@@ -480,31 +525,44 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         },
       ],
     },
-    waitlist: {
-      eyebrow: '/ Early access',
-      title: 'Early access.',
-      lead: 'We are opening the catalog by invitation. Leave your email — we will write once when access is ready.',
-      points: ['Invitation by email', 'Access to the catalog', 'Help with setup'],
-      note: 'No spam: we only write when it matters and never share your address.',
+    featured: {
+      eyebrow: '/ Recommended',
+      title: 'Where to start.',
+      lead: 'Three agents that cover the first scenario most often.',
     },
-    form: {
-      label: 'Email for an invitation',
-      placeholder: 'you@company.com',
-      submit: 'Join waitlist',
+    landing: {
+      eyebrow: '/ Ready-made agents',
+      title: 'AI agent store',
+      lead: 'Ready-made agents instead of building from scratch: an AI-agent site audit, AEO visibility, compliance, support quality and HR outreach.',
+      cta: 'Open store',
+      note: 'AX Designer by subscription from $99 a month. Other agents by request.',
+    },
+    request: {
+      formTitle: 'Send a request',
+      formLead: 'This agent is priced individually. Tell us about the task and we will come back with a quote.',
+      nameLabel: 'Name',
+      namePlaceholder: 'How should we address you',
+      contactLabel: 'Email or Telegram',
+      contactPlaceholder: 'you@company.com or @username',
+      contactHint: 'One contact — that is where we reply.',
+      commentLabel: 'Task',
+      commentPlaceholder: 'What you want to check or automate',
+      tierLabel: 'Plan of interest',
+      submit: 'Send request',
       sending: 'Sending',
-      hint: 'One email. No newsletter, no sharing your address.',
-      invalid: 'Check the address — there is a typo in it.',
-      failed: 'Could not save your spot. Please try again.',
+      successTitle: 'Request sent',
+      successText: (contact) => `We will reply to ${contact} — usually within one business day.`,
+      close: 'Close',
+      errorRequired: 'Fill in your name and contact.',
+      errorContact: 'Add an email or Telegram.',
+      errorGeneric: 'Could not send the request. Please try again.',
       serviceDown: 'The service is temporarily unavailable.',
-      successTitle: 'You are on the list',
-      successText: (email) => `We will write to ${email} when the catalog opens.`,
-      changeEmail: 'Change email',
     },
     catalog: {
       eyebrow: '/ Catalog',
       title: 'AI Agent Marketplace.',
       titleMuted: "Don't build from scratch.",
-      lead: 'Ready-made agents for audit, sales and support — installed like apps and live the same day.',
+      lead: 'Ready-made agents for audit, marketing, support and HR — installed like apps and live the same day.',
       sectionTitle: 'Agents in the catalog',
       sectionLead: 'Filter by category and sort by price — a card opens plans and limits.',
       searchLabel: 'Search the catalog',
@@ -519,10 +577,10 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       },
       resultCount: (shown, total) => (shown === total ? `${shown} agents` : `${shown} of ${total}`),
       loading: 'Loading the catalog',
-      emptyTitle: 'The catalog is opening',
+      emptyTitle: 'The catalog is filling up',
       emptyText:
-        'The first agent is already built: the AX designer checks whether an external agent can complete a task on your site. Access opens by invitation.',
-      emptyCta: 'Join waitlist',
+        'The agents are built, but the cards are not published yet. Send a request and we will tell you what fits your task.',
+      emptyCta: 'Send request',
       filterEmptyTitle: 'Nothing found',
       filterEmptyText: 'Reset the filters or change the query.',
       resetFilters: 'Reset',
@@ -543,9 +601,11 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
     },
     card: {
       more: 'Details',
-      open: (name) => `Open the product page: ${name}`,
+      open: (name) => `Open the product card: ${name}`,
       from: 'from',
       onRequest: 'On request',
+      buy: 'Buy',
+      request: 'Send request',
       badgeNew: 'NEW',
       badgeHit: 'HIT',
       terms: (days) => (days === null ? 'Perpetual' : `${days} days`),

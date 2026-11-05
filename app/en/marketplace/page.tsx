@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 import CatalogBrowser from '@/components/marketplace/catalog-browser';
 import CatalogHero from '@/components/marketplace/catalog-hero';
-import { MarketplaceSteps, MarketplaceWaitlist } from '@/components/marketplace/marketplace-sections';
+import { MarketplaceSteps } from '@/components/marketplace/marketplace-sections';
 import { marketplaceCopy } from '@/components/marketplace/copy';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
@@ -16,9 +16,11 @@ import { buildMetadata } from '@/lib/meta';
  * label comes from components/marketplace/copy.ts, so this file stays free of
  * Cyrillic outside comments (tests/en-pages.test.mts).
  *
- * It is still noindex: the public catalog returns an empty list until the owner
- * approves prices and flips products to `live`. `follow: true` keeps the Russian
- * twin and the shared site chrome crawlable.
+ * The early-access section is gone: the store sells. A request lives where a
+ * product has no price — in the card and in the product modal.
+ *
+ * It is still noindex by the owner's decision: the store ships without the SEO
+ * stage, indexing and sitemap are a separate task.
  */
 const copy = marketplaceCopy('en');
 
@@ -44,7 +46,6 @@ export default function EnMarketplacePage() {
         <CatalogHero lang="en" />
         <CatalogBrowser lang="en" />
         <MarketplaceSteps lang="en" />
-        <MarketplaceWaitlist lang="en" />
       </main>
 
       <SiteFooter lang="en" />

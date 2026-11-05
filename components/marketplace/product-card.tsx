@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import ProductIcon from '@/components/marketplace/product-icon';
 import type { MarketplaceCopy } from '@/components/marketplace/copy';
 import type { CatalogProductDto } from '@/lib/marketplace/api-types';
-import { formatUsd, isNewProduct, lowestPrice, tierHasPrice } from '@/lib/marketplace/catalog-ui';
+import { formatUsd, isNewProduct, lowestPrice } from '@/lib/marketplace/catalog-ui';
 import { cn } from '@/lib/utils';
 
 /**
@@ -51,11 +51,13 @@ export function MarketplaceProductCard({
 }: MarketplaceProductCardProps) {
   const reduceMotion = useReducedMotion();
   const text = productLocaleCopy(product, lang);
-  const pricedTier = product.tiers.find(tierHasPrice) ?? null;
+  // Самая дешёвая НАЗНАЧЕННАЯ цена среди тарифов: ноль — это «не утверждена»,
+  // а не бесплатно, поэтому в «от» он не попадает.
+  const priced = lowestPrice(product);
+  const hasPrice = priced !== null;
   const categoryLabel = copy.catalog.categories[product.category] ?? product.category;
-  const priceLabel = pricedTier
-    ? `${copy.card.from} ${formatUsd(pricedTier.priceUsd)}`
-    : copy.card.onRequest;
+  const priceLabel = hasPrice ? `${copy.card.from} ${formatUsd(priced)}` : copy.card.onRequest;
+  const actionLabel = hasPrice ? copy.card.buy : copy.card.request;
   const delay = Math.min(index, 8) * 0.04;
 
   return (
@@ -99,9 +101,20 @@ export function MarketplaceProductCard({
 
       <div className="mt-auto flex items-center justify-between gap-3 pt-4">
         <span className="text-small font-medium tabular-nums text-agentos-ink">{priceLabel}</span>
-        <span className="inline-flex items-center gap-1 text-small text-agentos-muted transition-colors duration-150 group-hover:text-agentos-ink">
-          {copy.card.more}
-          <ArrowRight size={14} strokeWidth={1.7} aria-hidden="true" />
+        {/* Визуальная кнопка действия. Кликабельна не она, а растянутая цель
+            ниже: вложенная кнопка в кнопку невалидна, а клавиатура и скринридер
+            уже работают через `aria-label`. */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            'inline-flex items-center gap-1 whitespace-nowrap rounded-control border px-2.5 py-1 text-meta font-medium',
+            hasPrice
+              ? 'border-agentos-ink bg-agentos-ink text-agentos-inverseInk'
+              : 'border-agentos-line bg-agentos-bg text-agentos-ink',
+          )}
+        >
+          {actionLabel}
+          <ArrowRight size={12} strokeWidth={1.8} />
         </span>
       </div>
 

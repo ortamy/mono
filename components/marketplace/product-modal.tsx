@@ -6,6 +6,7 @@ import { Check } from 'lucide-react';
 
 import DevModeSurface from '@/components/admin/dev-mode-surface';
 import ProductIcon from '@/components/marketplace/product-icon';
+import RequestForm from '@/components/marketplace/request-form';
 import { productLocaleCopy } from '@/components/marketplace/product-card';
 import type { MarketplaceCopy } from '@/components/marketplace/copy';
 import type {
@@ -14,25 +15,33 @@ import type {
   MarketplaceOrderDto,
   OrderResponse,
 } from '@/lib/marketplace/api-types';
-import { formatUsd, orderedTiers, tierHasPrice, tierLimitRows } from '@/lib/marketplace/catalog-ui';
+import {
+  formatUsd,
+  lowestPrice,
+  orderedTiers,
+  tierHasPrice,
+  tierLimitRows,
+} from '@/lib/marketplace/catalog-ui';
 
 /**
- * Модалка товара и заказ тарифа.
+ * Модалка товара: три тарифа, покупка с ценой или заявка без цены.
  *
  * База — `DevModeSurface` (Radix Dialog: фокус-трап, Esc, возврат фокуса,
  * bottom-sheet на мобиле), но с двумя размерами, как требует витрина:
  *  - `wide` — карточка товара: описание, фичи и три тарифа;
- *  - `md` — подтверждение заявки. Держать оба экрана в одном dialogs-стеке
+ *  - `md` — подтверждение заказа. Держать оба экрана в одном dialogs-стеке
  *    нельзя: два фокус-трапа конфликтуют, поэтому после успеха широкая
  *    поверхность закрывается, а `md` открывается вместо неё.
+ *
+ * Два разных действия, и это не дублирование:
+ *  - цена назначена → `POST /api/marketplace/orders` создаёт заявку на тариф
+ *    (сумму клиент не присылает — сервер берёт цену из каталога);
+ *  - цены нет → форма заявки уходит в общую воронку лидов (`source:
+ *    marketplace`). Заказ без цены не создаём: «$0» в счёте — это не оффер.
  *
  * Тон — `glass`: это единственное стеклянное поле модального экрана
  * (docs/ui/GLASS.md). Закрытие возвращает состояние в исходное, иначе повторный
  * клик по карточке показал бы прошлую заявку.
- *
- * Заказ: `POST /api/marketplace/orders` с `{ productSlug, tier }`. Сумму клиент
- * не присылает — сервер берёт цену тарифа из каталога, иначе цену можно было бы
- * подменить в запросе.
  */
 
 type OrderError = 'auth' | 'rate' | 'generic';
@@ -48,11 +57,14 @@ export function MarketplaceProductModal({ product, copy, lang, onClose }: Market
   const [pendingTier, setPendingTier] = useState<string | null>(null);
   const [order, setOrder] = useState<MarketplaceOrderDto | null>(null);
   const [error, setError] = useState<OrderError | null>(null);
+  /** Тир, на который запрошена заявка: показываем форму вместо сетки тарифов. */
+  const [requestTier, setRequestTier] = useState<string | null>(null);
 
   function close() {
     setOrder(null);
     setError(null);
     setPendingTier(null);
+    setRequestTier(null);
     onClose();
   }
 
@@ -92,6 +104,8 @@ export function MarketplaceProductModal({ product, copy, lang, onClose }: Market
 
   const text = product ? productLocaleCopy(product, lang) : null;
   const tiers = product ? orderedTiers(product.tiers) : [];
+  const priced = product ? lowestPrice(product) : null;
+  const hasPrice = priced !== null;
 
   // Хуки уже вызваны, поэтому закрытая модалка — это null, а не пустая
   // поверхность: Radix Dialog без children невалиден по пропсам.
@@ -106,7 +120,7 @@ export function MarketplaceProductModal({ product, copy, lang, onClose }: Market
         onClose={close}
         size="wide"
         tone="glass"
-        closeLabel={copy.product.sentClose}
+        closeLabel={copy.request.close}
         title={text.name}
         description={text.summary}
         actions={
@@ -167,6 +181,31 @@ export function MarketplaceProductModal({ product, copy, lang, onClose }: Market
               <p className="mt-4 rounded-agentos border border-agentos-line bg-agentos-bg p-4 text-small text-agentos-muted">
                 {copy.product.noTiers}
               </p>
+            ) : requestTier ? (
+              <div className="mt-4">
+                <RequestForm product={product} lang={lang} tier={requestTier} />
+              </div>
+            ) : !hasPrice ? (
+              <>
+                {/* Цены нет ни у одного тарифа: сетка тарифов — справка о
+                    лимитах, а действие одно — заявка. Открывать её вторым
+                    кликом незачем, форма стоит сразу под тарифами. */}
+                <div className="mt-4 grid gap-3 md:grid-cols-3">
+                  {tiers.map((tier) => (
+                    <TierCard
+                      key={tier.tier}
+                      tier={tier}
+                      copy={copy}
+                      pending={false}
+                      disabled={false}
+                      highlight={tier.tier === 'mindful'}
+                    />
+                  ))}
+                </div>
+                <div className="mt-5">
+                  <RequestForm product={product} lang={lang} />
+                </div>
+              </>
             ) : (
               <div className="mt-4 grid gap-3 md:grid-cols-3">
                 {tiers.map((tier) => (
@@ -177,7 +216,11 @@ export function MarketplaceProductModal({ product, copy, lang, onClose }: Market
                     pending={pendingTier === tier.tier}
                     disabled={pendingTier !== null}
                     highlight={tier.tier === 'mindful'}
-                    onConnect={() => connect(tier)}
+                    onBuy={() => connect(tier)}
+                    onRequest={() => {
+                      setError(null);
+                      setRequestTier(tier.tier);
+                    }}
                   />
                 ))}
               </div>
@@ -212,7 +255,7 @@ export function MarketplaceProductModal({ product, copy, lang, onClose }: Market
         onClose={close}
         size="md"
         tone="glass"
-        closeLabel={copy.product.sentClose}
+        closeLabel={copy.request.close}
         title={copy.product.sentTitle}
         description={order ? copy.product.sentText(order.id) : ''}
       >
@@ -253,17 +296,22 @@ function TierCard({
   pending,
   disabled,
   highlight,
-  onConnect,
+  onBuy,
+  onRequest,
 }: {
   tier: CatalogTierDto;
   copy: MarketplaceCopy;
   pending: boolean;
   disabled: boolean;
   highlight: boolean;
-  onConnect: () => void;
+  /** Есть только у товара с ценой; без обработчиков карточка — справка. */
+  onBuy?: () => void;
+  onRequest?: () => void;
 }) {
-  const price = tierHasPrice(tier) ? formatUsd(tier.priceUsd) : copy.limits.priceOnRequest;
+  const priced = tierHasPrice(tier);
+  const price = priced ? formatUsd(tier.priceUsd) : copy.limits.priceOnRequest;
   const rows = tierLimitRows(tier);
+  const action = priced ? copy.card.buy : copy.card.request;
 
   return (
     <article
@@ -304,17 +352,23 @@ function TierCard({
         </ul>
       ) : null}
 
-      <div className="mt-auto pt-4">
-        <button
-          type="button"
-          onClick={onConnect}
-          disabled={disabled}
-          aria-busy={pending}
-          className="inline-flex h-10 w-full items-center justify-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-4 text-ui font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {pending ? copy.product.sending : copy.product.connect}
-        </button>
-      </div>
+      {onBuy || onRequest ? (
+        <div className="mt-auto pt-4">
+          <button
+            type="button"
+            onClick={priced ? onBuy : onRequest}
+            disabled={disabled}
+            aria-busy={pending}
+            className={
+              priced
+                ? 'inline-flex h-10 w-full items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-4 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60'
+                : 'inline-flex h-10 w-full items-center justify-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-4 text-ui font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60'
+            }
+          >
+            {pending ? copy.product.sending : action}
+          </button>
+        </div>
+      ) : null}
     </article>
   );
 }

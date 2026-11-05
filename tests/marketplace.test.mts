@@ -106,9 +106,10 @@ for (const [locale, copy] of [
 ] as const) {
   const labels = [
     copy.hero.primary,
-    copy.hero.secondary,
-    copy.form.submit,
-    copy.form.changeEmail,
+    copy.card.buy,
+    copy.card.request,
+    copy.request.submit,
+    copy.landing.cta,
   ];
   check(
     `${locale} button labels are at most two words`,
@@ -119,28 +120,26 @@ for (const [locale, copy] of [
 
 /* ------------------------------ компоненты -------------------------------- */
 
-// Лендинг smoke-test заменён витриной: каталог, карточка и модалка живут в
-// отдельных компонентах и проверяются в tests/marketplace-ui.test.mts. Здесь
-// остаётся только то, что относится к странице и листу ожидания.
-const form = read('components/marketplace/waitlist-form.tsx');
+// Магазин продаёт: лист ожидания удалён вместе со smoke-test-этапом, заявка
+// переехала в карточку и модалку товара без цены.
 const sections = read('components/marketplace/marketplace-sections.tsx');
 
-check('waitlist section keeps the #waitlist anchor', sections.includes('id="waitlist"'));
 check(
-  'waitlist section is server-rendered and client JS is limited to the form',
-  sections.includes('WaitlistForm') && !sections.includes("'use client'"),
+  'waitlist section is gone from the storefront',
+  !sections.includes('id="waitlist"') && !sections.includes('WaitlistForm'),
 );
+check('obsolete waitlist form is deleted', !exists('components/marketplace/waitlist-form.tsx'));
 check('obsolete landing page is removed', !exists('components/marketplace/landing.tsx'));
-check('form is a client component', form.includes("'use client'"));
-check('form posts to the dedicated waitlist route', form.includes('/api/marketplace/waitlist/'));
-check('form sends the locale with the email', form.includes('locale: lang'));
 check(
-  'form announces errors as text with role=alert and aria-live',
-  form.includes('role="alert"') && form.includes('aria-live="polite"'),
+  'request form is a client component that posts to the lead funnel',
+  exists('components/marketplace/request-form.tsx') &&
+    read('components/marketplace/request-form.tsx').includes("'use client'") &&
+    read('components/marketplace/request-form.tsx').includes("fetch('/api/lead/'") &&
+    read('components/marketplace/request-form.tsx').includes("source: 'marketplace'"),
 );
 check(
-  'new components use agentos tokens only',
-  !/#[0-9a-fA-F]{3,8}/.test(sections) && !/#[0-9a-fA-F]{3,8}/.test(form) && !sections.includes('dark:') && !form.includes('dark:'),
+  'new sections use agentos tokens only',
+  !/#[0-9a-fA-F]{3,8}/.test(sections) && !sections.includes('dark:'),
 );
 
 /* ---------------------------------- API ----------------------------------- */
@@ -181,13 +180,14 @@ check(
 const groupsRu = navGroups('ru');
 const groupsEn = navGroups('en');
 check(
-  'header keeps Marketplace in the SMB column with a waitlist badge',
-  groupsRu[0].links.some((link) => link.href === '/marketplace' && link.badge === 'Waitlist') &&
-    groupsEn[0].links.some((link) => link.href === '/en/marketplace' && link.badge === 'Waitlist'),
+  'header keeps the store in the SMB column without a status badge',
+  groupsRu[0].links.some((link) => link.href === '/marketplace' && !link.badge) &&
+    groupsEn[0].links.some((link) => link.href === '/en/marketplace' && !link.badge),
 );
 check(
-  'header does not add a second top-level product tab',
-  !read('components/site-header.tsx').includes('/marketplace'),
+  'header adds the store as a second product tab',
+  read('components/site-header.tsx').includes('/marketplace') &&
+    read('components/site-header.tsx').includes('copy.marketplace'),
 );
 check(
   'footer links Marketplace in the products column of both locales',

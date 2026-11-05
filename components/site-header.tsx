@@ -24,10 +24,10 @@
  */
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Menu, Send } from 'lucide-react';
+import { Menu, Send, Store } from 'lucide-react';
 import HeaderUserMenu from '@/components/header-user-menu';
 import Logo from '@/components/logo';
 import LocaleSwitch from '@/components/navigation/locale-switch';
@@ -68,6 +68,57 @@ function CtaLabel({ cta }: { cta: HeaderCta }) {
       <span className="md:hidden">{cta.shortLabel}</span>
       <span className="hidden md:inline">{cta.label}</span>
     </>
+  );
+}
+
+/**
+ * Продуктовый таб в баре.
+ *
+ * Один компонент на два таба (Agent OS и магазин): до lg они живут в бургере,
+ * в баре стоят только они, и разъехавшаяся вёрстка двух «одинаковых» ссылок
+ * была бы вопросом времени. `icon` — глиф lucide; у Agent OS его нет намеренно
+ * (это квадрат-плейсхолдер бренда), поэтому поле необязательное.
+ */
+function ProductTab({
+  href,
+  label,
+  badge,
+  active,
+  icon,
+}: {
+  href: string;
+  label: string;
+  badge?: string;
+  active: boolean;
+  icon?: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'group hidden h-9 flex-none items-center gap-2 rounded-[8px] border px-2.5 text-[12px] font-medium transition-colors lg:inline-flex',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]',
+        active
+          ? 'border-[var(--hdr-line)] bg-[var(--hdr-soft)] text-[var(--hdr-ink)]'
+          : 'border-transparent text-[var(--hdr-muted)] hover:border-[var(--hdr-line)] hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)]',
+      )}
+    >
+      {icon ?? (
+        <span
+          className="flex h-4 w-4 flex-none items-center justify-center rounded-[4px] border border-[var(--hdr-line)] bg-[var(--hdr-bg)]"
+          aria-hidden="true"
+        >
+          <span className="h-1.5 w-1.5 rounded-[1px] bg-[var(--hdr-ink)]" />
+        </span>
+      )}
+      <span className="whitespace-nowrap">{label}</span>
+      {badge ? (
+        <span className="hidden whitespace-nowrap rounded-[4px] border border-[var(--hdr-line)] px-1 py-0.5 font-mono text-meta uppercase tracking-[0.1em] text-[var(--hdr-muted)] xl:inline">
+          {badge}
+        </span>
+      ) : null}
+    </Link>
   );
 }
 
@@ -161,6 +212,13 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
     pathname.startsWith('/agent-os/') ||
     pathname === '/en/agent-os' ||
     pathname.startsWith('/en/agent-os/');
+  /**
+   * Магазин готовых агентов — второй таб в баре: это единственный готовый
+   * продукт с собственной витриной, и ему нужен вход с любой страницы. В баре
+   * он не дублирует пункт меню, а сокращает путь; подпись — из словаря шапки.
+   */
+  const storeHref = lang === 'en' ? '/en/marketplace' : '/marketplace';
+  const storeActive = pathname === '/marketplace' || pathname.startsWith('/marketplace/');
 
   // После закрытия возвращаем фокус на бургер: иначе он теряется в body.
   useEffect(() => {
@@ -203,32 +261,22 @@ export default function SiteHeader({ user: initialUser = null }: SiteHeaderProps
             />
           </Link>
 
-          {/* Продуктовый таб флагмана. До lg он живёт в бургере (SiteMenu),
-              где пункт выделен как featured; в баре не дублируем, чтобы не
-              отнимать место у языка, темы и CTA. */}
+          {/* Два продуктовых таба: флагман Agent OS и магазин готовых агентов.
+              До lg оба живут в бургере (SiteMenu), в баре не дублируем больше
+              двух, чтобы не отнимать место у языка, темы и CTA. */}
           <span className="hidden h-5 w-px bg-[var(--hdr-line)] lg:block" aria-hidden="true" />
-          <Link
+          <ProductTab
             href={agentOsHref}
-            aria-current={agentOsActive ? 'page' : undefined}
-            className={cn(
-              'group hidden h-9 flex-none items-center gap-2 rounded-[8px] border px-2.5 text-[12px] font-medium transition-colors lg:inline-flex',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]',
-              agentOsActive
-                ? 'border-[var(--hdr-line)] bg-[var(--hdr-soft)] text-[var(--hdr-ink)]'
-                : 'border-transparent text-[var(--hdr-muted)] hover:border-[var(--hdr-line)] hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)]',
-            )}
-          >
-            <span
-              className="flex h-4 w-4 flex-none items-center justify-center rounded-[4px] border border-[var(--hdr-line)] bg-[var(--hdr-bg)]"
-              aria-hidden="true"
-            >
-              <span className="h-1.5 w-1.5 rounded-[1px] bg-[var(--hdr-ink)]" />
-            </span>
-            <span className="whitespace-nowrap">{copy.agentOs}</span>
-            <span className="hidden whitespace-nowrap rounded-[4px] border border-[var(--hdr-line)] px-1 py-0.5 font-mono text-meta uppercase tracking-[0.1em] text-[var(--hdr-muted)] xl:inline">
-              {copy.agentOsBadge}
-            </span>
-          </Link>
+            label={copy.agentOs}
+            badge={copy.agentOsBadge}
+            active={agentOsActive}
+          />
+          <ProductTab
+            href={storeHref}
+            label={copy.marketplace}
+            active={storeActive}
+            icon={<Store size={14} strokeWidth={1.7} aria-hidden="true" className="flex-none" />}
+          />
         </div>
 
         <div className="flex items-center gap-2">

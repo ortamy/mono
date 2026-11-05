@@ -127,10 +127,10 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // в слово. EN-колонка называет тот же продукт «Agent Development»,
         // поэтому сетка по-прежнему читается как одна в обеих локалях.
         { label: 'Разработка агентов', href: '/ai-agents' },
-        // Agent Marketplace — витрина готовых агентов. Каталога ещё нет, поэтому
-        // бейдж «Waitlist»: страница /marketplace собирает email и закрыта
-        // noindex до запуска. См. правило 5 выше.
-        { label: 'Маркетплейс', href: '/marketplace', badge: 'Waitlist' },
+        // Agent Marketplace — витрина готовых агентов. Бейджа «Waitlist» больше
+        // нет: каталог открыт, восемь товаров опубликованы, а лист ожидания
+        // удалён со страницы. Отсутствие бейджа по правилу 5 значит «готово».
+        { label: 'Магазин агентов', href: '/marketplace' },
         // «Все решения» — вход в сегментный хаб /for-small-business (бывший
         // /solutions). 2026-11-05 хабы разведены по размеру бизнеса, и каждая
         // колонка ссылается на свой: без этой строки хаб был бы страницей-сиротой.
@@ -242,9 +242,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // /en/ai-search (legacy route, new product). No badge: it is live.
         { label: 'AI Search', href: '/en/ai-search' },
         { label: 'Agent Development', href: '/en/ai-agents' },
-        // Agent Marketplace: the catalog is not built yet, so the badge says
-        // "Waitlist" — honest about the smoke-test status. See rule 5 above.
-        { label: 'Marketplace', href: '/en/marketplace', badge: 'Waitlist' },
+        // Agent store: the catalogue is live with eight products and the
+        // waitlist is gone, so there is no badge — by rule 5 that means "ready".
+        { label: 'Agent store', href: '/en/marketplace' },
         // "All solutions" opens the segment hub /en/for-small-business (the
         // former /en/solutions). Each size column links its own hub.
         { label: 'All solutions', href: '/en/for-small-business' },
@@ -596,6 +596,14 @@ export interface HeaderCopy {
    */
   agentOs: string;
   agentOsBadge: string;
+  /**
+   * Второй продуктовый таб в баре — магазин готовых агентов.
+   *
+   * Без микробейджа: магазин открыт, восемь товаров опубликованы. Таб стоит
+   * рядом с Agent OS, потому что это единственный готовый (не проектный) продукт
+   * в баре; всё остальное живёт в меню.
+   */
+  marketplace: string;
 }
 
 const COPY: Record<'ru' | 'en', HeaderCopy> = {
@@ -625,6 +633,7 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     promoText: 'Разберём задачу и скажем, что даст результат быстрее всего.',
     agentOs: 'ОС Агентов',
     agentOsBadge: 'Средний бизнес',
+    marketplace: 'Магазин',
   },
   en: {
     nav: 'Sections',
@@ -652,6 +661,7 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     promoText: 'Tell us the task — we will say what moves the needle fastest.',
     agentOs: 'Agent OS',
     agentOsBadge: 'Mid-market',
+    marketplace: 'Store',
   },
 };
 

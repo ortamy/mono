@@ -376,8 +376,13 @@ try {
   /* ------------------------------ каталог ---------------------------------- */
 
   check(
-    'unavailable agent cannot be bought via checkout',
-    (await resolveAgentPaymentSku(productId, 'standard')) === null,
+    'priced standard plan is buyable via checkout',
+    (await resolveAgentPaymentSku(productId, 'standard'))?.amount === 99 &&
+      (await resolveAgentPaymentSku(productId, 'standard'))?.termDays === 30,
+  );
+  check(
+    'unpriced plan cannot be bought via checkout',
+    (await resolveAgentPaymentSku(productId, 'mindful')) === null,
   );
   check(
     'paid invoice resolves even when product unavailable',

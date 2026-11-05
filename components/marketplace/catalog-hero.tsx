@@ -5,14 +5,17 @@ import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/
 /**
  * Hero витрины агентов.
  *
- * Слева — позиционирование и два действия (каталог и лист ожидания), справа —
- * единственное стеклянное поле на экране (docs/ui/GLASS.md: бюджет 90/9/1,
- * одно поле на экран). Панель показывает, ЧТО откроется: поиск, строки
+ * Слева — позиционирование и одно действие: каталог. Отдельной кнопки листа
+ * ожидания больше нет — магазин продаёт, а формы «подождите» уводили готового
+ * клиента в воронку без цены. Второй вход в заявку живёт в карточках товаров без
+ * цены («Оставить заявку»), там же, где человек уже выбрал агента.
+ *
+ * Справа — единственное стеклянное поле на экране (docs/ui/GLASS.md: бюджет
+ * 90/9/1, одно поле на экран). Панель показывает, ЧТО откроется: поиск, строки
  * каталога и статус доступа, а не абстрактную иллюстрацию.
  *
  * Серверный компонент: данные каталога живут в `CatalogBrowser`, поэтому hero
- * не тянет API и не мигает при загрузке. `#catalog` и `#waitlist` — якоря для
- * кнопок; они же сохраняются в ссылках из меню.
+ * не тянет API и не мигает при загрузке. `#catalog` — якорь для кнопки.
  */
 export default function CatalogHero({ lang }: { lang: MarketplaceLang }) {
   const copy = marketplaceCopy(lang);
@@ -38,14 +41,8 @@ export default function CatalogHero({ lang }: { lang: MarketplaceLang }) {
               href="#catalog"
               className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-6 text-ui font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
             >
-              {copy.hero.secondary}
-              <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
-            </a>
-            <a
-              href="#waitlist"
-              className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-6 text-ui font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
-            >
               {copy.hero.primary}
+              <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />
             </a>
           </div>
 

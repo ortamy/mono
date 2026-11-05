@@ -198,8 +198,8 @@ check(
 // не статус (см. lib/header-nav.ts, правило 5).
 const rowStatus = (link: { badge?: string }) => link.badge ?? 'ready';
 check(
-  'SMB statuses: Beta on voice, waitlist on Marketplace, AI Search ready',
-  ru[0].links.map(rowStatus).join('|') === 'ready|ready|Бета|ready|ready|Waitlist|ready',
+  'SMB statuses: Beta on voice, store ready, AI Search ready',
+  ru[0].links.map(rowStatus).join('|') === 'ready|ready|Бета|ready|ready|ready|ready',
   ru[0].links.map(rowStatus).join('|'),
 );
 check(
@@ -318,8 +318,8 @@ check(
     !en[2].links.some((l) => l.href === '/en/agent-os'),
 );
 check(
-  'EN SMB statuses: Beta on voice, waitlist on Marketplace, AI Search ready',
-  en[0].links.map(rowStatus).join('|') === 'ready|ready|Beta|ready|ready|Waitlist|ready',
+  'EN SMB statuses: Beta on voice, store ready, AI Search ready',
+  en[0].links.map(rowStatus).join('|') === 'ready|ready|Beta|ready|ready|ready|ready',
   en[0].links.map(rowStatus).join('|'),
 );
 check(
@@ -774,12 +774,12 @@ check(
   footerColumn('Продукты').includes("href: '/ai-agents/clinics-hotels'") &&
     footerColumn('Products').includes("href: '/en/ai-agents/clinics-hotels'"),
 );
-// Agent Marketplace — новый SMB-продукт: в шапке у него бейдж «Лист ожидания»,
-// в подвале — обычная ссылка в «Продуктах» (подвал статусы не печатает).
+// Agent store — SMB-продукт: в шапке без бейджа (магазин открыт), в подвале —
+// обычная ссылка в «Продуктах» (подвал статусы не печатает).
 check(
-  'menu links Agent Marketplace with a waitlist badge',
-  ru[0].links.some((l) => l.href === '/marketplace' && l.badge === 'Waitlist') &&
-    en[0].links.some((l) => l.href === '/en/marketplace' && l.badge === 'Waitlist'),
+  'menu links the agent store without a status badge',
+  ru[0].links.some((l) => l.href === '/marketplace' && !l.badge) &&
+    en[0].links.some((l) => l.href === '/en/marketplace' && !l.badge),
 );
 check(
   'footer puts Marketplace in the products column',
