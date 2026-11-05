@@ -105,9 +105,13 @@ export interface MarketplaceCopy {
  */
 export interface MarketplaceCatalogCopy {
   eyebrow: string;
+  /** Заголовок hero. */
   title: string;
   titleMuted: string;
   lead: string;
+  /** Заголовок и лид секции каталога: hero уже сказал позиционирование. */
+  sectionTitle: string;
+  sectionLead: string;
   searchLabel: string;
   searchPlaceholder: string;
   categoryLabel: string;
@@ -198,19 +202,19 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         'Готовые AI-агенты для продаж, HR и поддержки: подключаются как приложения, без сборки с нуля. Оставьте email — пришлём приглашение, когда откроем каталог.',
     },
     hero: {
-      badge: 'Бета · лист ожидания',
+      badge: 'Бета · каталог',
       title: 'Магазин AI-агентов.',
       titleMuted: 'Не собирайте с нуля.',
       subtext:
         'Готовые агенты для вашего бизнеса: подключаются как приложения и запускаются в тот же день.',
       primary: 'Занять место',
       secondary: 'Смотреть агентов',
-      note: 'Первые три агента уже в каталоге. Доступ — по приглашению.',
+      note: 'Подключение — по заявке: выберите тариф и отправьте заявку из карточки.',
       mock: {
         label: 'Каталог',
         search: 'Найти агента',
-        status: 'Скоро',
-        footer: '3 агента · доступ по приглашению',
+        status: 'Бета',
+        footer: '3 тарифа · подключение по заявке',
       },
     },
     agents: {
@@ -220,27 +224,27 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       cards: [
         {
           icon: 'sales',
-          category: 'Продажи',
-          name: 'Sales Agent',
-          desc: 'Квалифицирует входящие лиды, отвечает на вопросы и назначает встречи.',
-          points: ['Скоринг по вашим критериям', 'Пишет в CRM и Telegram', 'Работает на сайте и в чате'],
-          status: 'Скоро',
+          category: '5 запусков в месяц',
+          name: 'Standard',
+          desc: 'DOM-снимок и карта действий',
+          points: ['DOM-снимок и карта действий'],
+          status: '',
         },
         {
           icon: 'hr',
-          category: 'HR',
-          name: 'HR Agent',
-          desc: 'Разбирает резюме, задаёт первичные вопросы и собирает фидбек по кандидатам.',
-          points: ['Сортировка резюме по вакансии', 'Первичный скрининг в чате', 'Сводка для рекрутера'],
-          status: 'Скоро',
+          category: 'Безлимит запусков',
+          name: 'Mindful',
+          desc: 'Правки семантики и приёмка',
+          points: ['Правки семантики и приёмка'],
+          status: '',
         },
         {
           icon: 'support',
-          category: 'Поддержка',
-          name: 'Support Agent',
-          desc: 'Отвечает клиентам по вашей базе знаний и передаёт сложное человеку.',
-          points: ['Первая линия 24/7', 'Эскалация сложных тикетов', 'Отчёт по частым вопросам'],
-          status: 'Скоро',
+          category: 'Артефакты и приоритет',
+          name: 'Super Smart',
+          desc: 'JSON-LD, llms.txt и capability-манифест',
+          points: ['JSON-LD, llms.txt и capability-манифест'],
+          status: '',
         },
       ],
     },
@@ -291,6 +295,8 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       title: 'Магазин AI-агентов.',
       titleMuted: 'Не собирайте с нуля.',
       lead: 'Готовые агенты для аудита, продаж и поддержки: подключаются как приложения и запускаются в тот же день.',
+      sectionTitle: 'Агенты в каталоге',
+      sectionLead: 'Фильтруйте по категории и сортируйте по цене — карточка откроет тарифы и лимиты.',
       searchLabel: 'Поиск по каталогу',
       searchPlaceholder: 'Найти агента',
       categoryLabel: 'Категория',
@@ -383,7 +389,17 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         expired: 'Истёк',
         revoked: 'Отозван',
       },
-      capabilities: (count) => `${count} возможностей`,
+      capabilities: (count) => {
+        const mod10 = count % 10;
+        const mod100 = count % 100;
+        const word =
+          mod10 === 1 && mod100 !== 11
+            ? 'возможность'
+            : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+              ? 'возможности'
+              : 'возможностей';
+        return `${count} ${word}`;
+      },
       errorTitle: 'Не удалось загрузить агентов',
       errorText: 'Сервис временно недоступен. Попробуйте ещё раз.',
       retry: 'Повторить',
@@ -396,19 +412,19 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         'Ready-made AI agents for sales, HR and support — installed like apps, without building from scratch. Leave your email and get an invitation when the catalog opens.',
     },
     hero: {
-      badge: 'Beta · waitlist',
+      badge: 'Beta · catalog',
       title: 'AI Agent Marketplace.',
       titleMuted: "Don't build from scratch.",
       subtext:
         'Plug and play agents for your business — installed like apps and live the same day.',
       primary: 'Join waitlist',
       secondary: 'Browse agents',
-      note: 'The first three agents are already in the catalog. Access by invitation.',
+      note: 'Access by request: pick a plan and send a request from the product card.',
       mock: {
         label: 'Catalog',
         search: 'Find an agent',
-        status: 'Soon',
-        footer: '3 agents · invitation only',
+        status: 'Beta',
+        footer: '3 plans · access by request',
       },
     },
     agents: {
@@ -418,27 +434,27 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       cards: [
         {
           icon: 'sales',
-          category: 'Sales',
-          name: 'Sales Agent',
-          desc: 'Qualifies inbound leads, answers questions and books meetings.',
-          points: ['Scoring against your criteria', 'Writes to CRM and Telegram', 'Works on the site and in chat'],
-          status: 'Soon',
+          category: '5 runs per month',
+          name: 'Standard',
+          desc: 'DOM snapshot and action map',
+          points: ['DOM snapshot and action map'],
+          status: '',
         },
         {
           icon: 'hr',
-          category: 'HR',
-          name: 'HR Agent',
-          desc: 'Screens CVs, asks first-round questions and collects interviewer feedback.',
-          points: ['CV sorting by role', 'First-round chat screening', 'Summary for the recruiter'],
-          status: 'Soon',
+          category: 'Unlimited runs',
+          name: 'Mindful',
+          desc: 'Semantic fixes and acceptance',
+          points: ['Semantic fixes and acceptance'],
+          status: '',
         },
         {
           icon: 'support',
-          category: 'Support',
-          name: 'Support Agent',
-          desc: 'Answers customers from your knowledge base and hands complex cases to a human.',
-          points: ['24/7 first line', 'Escalates complex tickets', 'Report on recurring questions'],
-          status: 'Soon',
+          category: 'Artifacts and priority',
+          name: 'Super Smart',
+          desc: 'JSON-LD, llms.txt and capability manifest',
+          points: ['JSON-LD, llms.txt and capability manifest'],
+          status: '',
         },
       ],
     },
@@ -489,6 +505,8 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       title: 'AI Agent Marketplace.',
       titleMuted: "Don't build from scratch.",
       lead: 'Ready-made agents for audit, sales and support — installed like apps and live the same day.',
+      sectionTitle: 'Agents in the catalog',
+      sectionLead: 'Filter by category and sort by price — a card opens plans and limits.',
       searchLabel: 'Search the catalog',
       searchPlaceholder: 'Find an agent',
       categoryLabel: 'Category',
@@ -581,7 +599,7 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         expired: 'Expired',
         revoked: 'Revoked',
       },
-      capabilities: (count) => `${count} capabilities`,
+      capabilities: (count) => `${count} ${count === 1 ? 'capability' : 'capabilities'}`,
       errorTitle: 'Could not load agents',
       errorText: 'The service is temporarily unavailable. Please try again.',
       retry: 'Retry',

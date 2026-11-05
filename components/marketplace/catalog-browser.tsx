@@ -90,9 +90,9 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-eyebrow uppercase text-agentos-faint">{copy.catalog.eyebrow}</p>
-            <h2 className="mt-3 text-h2 text-agentos-ink">{copy.catalog.title}</h2>
+            <h2 className="mt-3 text-h2 text-agentos-ink">{copy.catalog.sectionTitle}</h2>
           </div>
-          <p className="max-w-[380px] text-small text-agentos-muted">{copy.catalog.lead}</p>
+          <p className="max-w-[380px] text-small text-agentos-muted">{copy.catalog.sectionLead}</p>
         </div>
 
         {/* Панель управления: солидная поверхность с бликом, без стекла —

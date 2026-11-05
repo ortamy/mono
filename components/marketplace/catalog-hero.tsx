@@ -82,9 +82,11 @@ export default function CatalogHero({ lang }: { lang: MarketplaceLang }) {
                   </span>
                   <span className="mt-0.5 block text-meta text-agentos-muted">{card.category}</span>
                 </span>
-                <span className="whitespace-nowrap rounded-control border border-agentos-line px-1.5 py-0.5 font-mono text-meta uppercase text-agentos-subtle">
-                  {card.status}
-                </span>
+                {card.status ? (
+                  <span className="whitespace-nowrap rounded-control border border-agentos-line px-1.5 py-0.5 font-mono text-meta uppercase text-agentos-subtle">
+                    {card.status}
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>

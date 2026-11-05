@@ -103,13 +103,40 @@ export default function DevModeSurface({
                 style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.5rem)' }}
                 className={cn(
                   'fixed inset-x-0 bottom-0 z-[71] flex max-h-[92vh] flex-col overflow-hidden rounded-t-[20px] text-agentos-ink shadow-[0_24px_80px_rgba(10,10,10,0.28)] outline-none',
-                  'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:max-h-[80vh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-agentos sm:border',
+                  'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:max-h-[80vh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-agentos',
+                  // Стекло — отдельная подложка, а не класс на самом контейнере:
+                  // `.glass-panel` задаёт `position: relative` и перебивал `fixed`,
+                  // из-за чего модалка уезжала в конец документа. Подложка
+                  // растянута по контейнеру и обрезается его `overflow-hidden`,
+                  // поэтому кромка и блик остаются на месте.
                   tone === 'glass'
-                    ? 'glass-panel border-transparent'
-                    : 'border-t border-agentos-line bg-agentos-card',
+                    ? 'bg-transparent'
+                    : 'border-t border-agentos-line bg-agentos-card sm:border',
                   SIZE[size],
                 )}
               >
+                {tone === 'glass' ? (
+                  <>
+                    {/* Плотная подложка под стеклом: модалка лежит поверх
+                        текста страницы, и чистого blur(24px) не хватало —
+                        абзацы просвечивали сквозь тарифы. Стекло остаётся
+                        сверху, поэтому блик и кромка не теряются. */}
+                    {/* Цвет токена задан через var(), а opacity-модификатор
+                        Tailwind к таким значениям не применяется — слой
+                        оставался прозрачным. Поэтому плотность задаётся
+                        opacity на самом слое. */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 -z-20"
+                      style={{ backgroundColor: 'var(--agentos-card)', opacity: 0.92 }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="glass-panel pointer-events-none absolute inset-0 -z-10"
+                    />
+                  </>
+                ) : null}
+
                 <div aria-hidden="true" className="flex h-4 shrink-0 items-center justify-center sm:hidden">
                   <span className="h-1 w-10 rounded-full bg-agentos-faint" />
                 </div>

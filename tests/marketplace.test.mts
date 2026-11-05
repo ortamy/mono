@@ -87,14 +87,15 @@ check(
   `${ru.agents.cards.length}/${en.agents.cards.length}`,
 );
 check(
-  'catalog names Sales, HR and Support agents',
-  ru.agents.cards.map((card) => card.name).join() === 'Sales Agent,HR Agent,Support Agent' &&
-    en.agents.cards.map((card) => card.name).join() === 'Sales Agent,HR Agent,Support Agent',
+  'hero mock names the three tiers of the live product',
+  ru.agents.cards.map((card) => card.name).join() === 'Standard,Mindful,Super Smart' &&
+    en.agents.cards.map((card) => card.name).join() === 'Standard,Mindful,Super Smart',
+  ru.agents.cards.map((card) => card.name).join(),
 );
 check(
-  'every card has a coming-soon status',
-  ru.agents.cards.every((card) => card.status === 'Скоро') &&
-    en.agents.cards.every((card) => card.status === 'Soon'),
+  'tier rows carry no coming-soon status',
+  ru.agents.cards.every((card) => card.status === '') &&
+    en.agents.cards.every((card) => card.status === ''),
 );
 // Кнопки: максимум два слова (docs/ui/RULES.md §1). check-button-labels.mjs
 // литералы в словаре не видит, поэтому проверяем здесь.
