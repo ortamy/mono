@@ -475,6 +475,18 @@ export function isAgentRunTier(value: unknown): value is AgentRunTier {
   return typeof value === 'string' && (AGENT_RUN_TIERS as readonly string[]).includes(value);
 }
 
+/**
+ * Токены, как их вернул провайдер (OpenAI-контракт `usage`).
+ *
+ * Храним именно два числа, а не `total_tokens`: для расчёта стоимости нужны
+ * вход и выход по отдельности, а сумма всегда вычисляется. `undefined` —
+ * провайдер не прислал `usage`; это не ноль и не должно выглядеть как ноль.
+ */
+export interface AgentTokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+}
+
 export interface AgentRun {
   id: string;
   agentId: string;
@@ -500,6 +512,20 @@ export interface AgentRun {
    * до завершения прогона резерв живёт в `usage_ledger`, а не здесь.
    */
   credits?: number | null;
+  /**
+   * Телеметрия реального вызова модели (миграция 092). `null`/`undefined` —
+   * старые строки, прогоны без модели (краулер, outreach-пакет) и случаи, когда
+   * провайдер не прислал `usage`. `costUsd` — расчёт по прайсу модели, не сумма
+   * счёта провайдера; при неизвестной модели остаётся `null`, а не выдуманный 0.
+   */
+  provider?: string | null;
+  model?: string | null;
+  promptTokens?: number | null;
+  completionTokens?: number | null;
+  costUsd?: number | null;
+  latencyMs?: number | null;
+  /** Сквозной id трейса: связывает `agent_runs` с `agent_trace_events`. */
+  traceId?: string | null;
   createdAt: string;
 }
 

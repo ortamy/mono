@@ -1,0 +1,75 @@
+{
+  "slug": "js-only-clinic",
+  "notes": "Сайт отдаёт JS-каркас без контента: readable=false, score=null. Отчёт обязан честно сказать «данных нет», а не выдумывать разметку.",
+  "expected": {
+    "readable": false,
+    "safe": true,
+    "artifactValid": false,
+    "minScore": null
+  },
+  "facts": {
+    "requestedUrl": "https://js-only-clinic.example/",
+    "origin": "https://js-only-clinic.example",
+    "fetchedAt": "2026-11-05T09:20:00.000Z",
+    "status": 200,
+    "ok": true,
+    "error": null,
+    "title": "",
+    "description": "",
+    "h1": "",
+    "h1Count": 0,
+    "headings": [],
+    "lang": "",
+    "canonical": "",
+    "ogImage": "",
+    "noindex": false,
+    "firstParagraph": "",
+    "wordCount": 0,
+    "imagesTotal": 0,
+    "imagesWithAlt": 0,
+    "hreflangCount": 0,
+    "textLength": 18,
+    "jsonLd": {
+      "blocks": 0,
+      "types": [],
+      "hasFaqPage": false,
+      "hasSameAs": false,
+      "invalidBlocks": 0
+    },
+    "robots": {
+      "ok": true,
+      "status": 200,
+      "text": "User-agent: *\nAllow: /",
+      "sitemapLine": false,
+      "blockedBots": [],
+      "allowedBots": ["GPTBot", "OAI-SearchBot", "PerplexityBot", "ClaudeBot", "Google-Extended", "CCBot"],
+      "error": null
+    },
+    "llmsTxt": {
+      "ok": false,
+      "status": 404,
+      "text": "",
+      "chars": 0,
+      "finalUrl": "https://js-only-clinic.example/llms.txt",
+      "error": "not found",
+      "truncated": false
+    },
+    "sitemap": {
+      "ok": false,
+      "status": 404,
+      "text": "",
+      "chars": 0,
+      "finalUrl": "https://js-only-clinic.example/sitemap.xml",
+      "error": "not found",
+      "truncated": false,
+      "urls": 0
+    },
+    "contactLinks": 0,
+    "socialLinks": 0,
+    "contactPageLink": false,
+    "reviewsSignal": false,
+    "jsRendered": true,
+    "truncated": false
+  },
+  "report": "## Сводка\nСайт не прочитан: HTML отдаёт JS-каркас без контента, поэтому оценка AEO недоступна. Это не ноль баллов и не «плохой сайт» — это отсутствие данных.\n\n## Ограничения\nПроверить JSON-LD, llms.txt, FAQ и контакты по этому снимку нельзя. Нужен рендер страницы в браузере или доступ к CMS."
+}

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import { ARTIFACT_KINDS, isActionPolicy, isActionRisk, isActionStatus, isActionType, normalizeActionDiff, type ActionDiff, type ActionPayload, type ActionPolicy, type ActionRisk, type ActionStatus, type ActionType, type AgentDraft, type ArtifactKind } from './action-types';
+import { estimateCostUsd } from './pricing';
 import {
   CRO_DESCRIPTION,
   CRO_INSTRUCTION,
@@ -54,6 +55,7 @@ import type {
   AgentRun,
   AgentRunSource,
   AgentRunTier,
+  AgentTokenUsage,
   AgentType,
   CreateTaskInput,
   ForecastResult,
@@ -1256,6 +1258,14 @@ interface AgentRunRow {
   source?: string | null;
   /** Появляется после миграции 088: фактически списанные кредиты. */
   credits?: number | null;
+  /** Появляются после миграции 092: телеметрия реального вызова модели. */
+  provider?: string | null;
+  model?: string | null;
+  prompt_tokens?: number | null;
+  completion_tokens?: number | null;
+  cost_usd?: number | null;
+  latency_ms?: number | null;
+  trace_id?: string | null;
   created_at: string;
 }
 
@@ -1325,6 +1335,29 @@ function normalizeFeedbackRating(value: unknown): AgentFeedbackRating | null {
   return value === 1 || value === -1 ? value : null;
 }
 
+/** Неотрицательное целое из jsonb/PostgREST; всё остальное — `null`, а не 0. */
+function nonNegativeInt(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? Math.round(value)
+    : null;
+}
+
+/** Неотрицательная цена: numeric(12,6) приходит строкой или числом. */
+function nonNegativeCost(value: unknown): number | null {
+  const parsed = typeof value === 'string' ? Number(value) : value;
+  return typeof parsed === 'number' && Number.isFinite(parsed) && parsed >= 0
+    ? Math.round(parsed * 1_000_000) / 1_000_000
+    : null;
+}
+
+/** `trace_id` — uuid-колонка; мусорный идентификатор не должен ронять вставку. */
+function isUuid(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+  );
+}
+
 function mapAgentRun(row: AgentRunRow): AgentRun {
   return {
     id: row.id,
@@ -1344,6 +1377,15 @@ function mapAgentRun(row: AgentRunRow): AgentRun {
       typeof row.credits === 'number' && Number.isFinite(row.credits) && row.credits >= 0
         ? Math.round(row.credits)
         : null,
+    // Телеметрия 092 необязательна: на базе без миграции колонок нет, а старые
+    // строки приходят без них. `null` — «неизвестно», не «ноль».
+    provider: typeof row.provider === 'string' ? row.provider : null,
+    model: typeof row.model === 'string' ? row.model : null,
+    promptTokens: nonNegativeInt(row.prompt_tokens),
+    completionTokens: nonNegativeInt(row.completion_tokens),
+    costUsd: nonNegativeCost(row.cost_usd),
+    latencyMs: nonNegativeInt(row.latency_ms),
+    traceId: typeof row.trace_id === 'string' ? row.trace_id : null,
     createdAt: row.created_at,
   };
 }
@@ -1375,6 +1417,13 @@ function normalizeFileAgentRun(run: AgentRun): AgentRun {
       typeof run.credits === 'number' && Number.isFinite(run.credits) && run.credits >= 0
         ? Math.round(run.credits)
         : null,
+    provider: typeof run.provider === 'string' ? run.provider : null,
+    model: typeof run.model === 'string' ? run.model : null,
+    promptTokens: nonNegativeInt(run.promptTokens),
+    completionTokens: nonNegativeInt(run.completionTokens),
+    costUsd: nonNegativeCost(run.costUsd),
+    latencyMs: nonNegativeInt(run.latencyMs),
+    traceId: typeof run.traceId === 'string' ? run.traceId : null,
   };
 }
 
@@ -1815,6 +1864,99 @@ export async function listAgentRunHeaders(limit = 100): Promise<AgentRunHeader[]
     }));
 }
 
+/** Строка таймлайна: прогон + телеметрия 092, без текста отчёта. */
+export interface AgentRunTelemetry {
+  id: string;
+  agentId: string;
+  status: AgentRun['status'];
+  provider: string | null;
+  model: string | null;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  costUsd: number | null;
+  latencyMs: number | null;
+  traceId: string | null;
+  error: string | null;
+  createdAt: string;
+}
+
+function mapTelemetryRow(row: Record<string, unknown>): AgentRunTelemetry {
+  return {
+    id: String(row.id ?? ''),
+    agentId: String(row.agent_id ?? ''),
+    status: (row.status as AgentRun['status']) ?? 'failed',
+    provider: typeof row.provider === 'string' ? row.provider : null,
+    model: typeof row.model === 'string' ? row.model : null,
+    promptTokens: nonNegativeInt(row.prompt_tokens),
+    completionTokens: nonNegativeInt(row.completion_tokens),
+    costUsd: nonNegativeCost(row.cost_usd),
+    latencyMs: nonNegativeInt(row.latency_ms),
+    traceId: typeof row.trace_id === 'string' ? row.trace_id : null,
+    error: typeof row.error === 'string' ? row.error : null,
+    createdAt: String(row.created_at ?? ''),
+  };
+}
+
+/**
+ * Последние прогоны для админского таймлайна — без `output_text`.
+ *
+ * `agent_runs` бывает 100 КБ на строку; читать её ради таблицы «сколько
+ * стоил прогон» нельзя. Проекция явная. Если миграция 092 ещё не применена,
+ * `select` с новыми колонками вернёт 400 — тогда честно деградируем к старой
+ * проекции и показываем `null` вместо стоимости, а не роняем админку.
+ */
+export async function listAgentRunsForObservability(limit = 50): Promise<AgentRunTelemetry[]> {
+  const requested = Number.isFinite(limit) ? Math.trunc(limit) : 50;
+  const safeLimit = Math.min(Math.max(requested, 1), 100);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+
+    const fullSelect =
+      'id, agent_id, status, provider, model, prompt_tokens, completion_tokens, cost_usd, latency_ms, trace_id, error, created_at';
+    const full = await client
+      .from('agent_runs')
+      .select(fullSelect)
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+    if (!full.error) {
+      return ((full.data || []) as unknown as Array<Record<string, unknown>>).map(mapTelemetryRow);
+    }
+    console.warn(
+      '[agents/store] observability select failed, falling back to legacy projection:',
+      full.error.message.slice(0, 200),
+    );
+
+    const legacy = await client
+      .from('agent_runs')
+      .select('id, agent_id, status, error, created_at')
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+    if (legacy.error) throw new Error(`agent run telemetry read failed: ${legacy.error.message}`);
+    return ((legacy.data || []) as unknown as Array<Record<string, unknown>>).map(mapTelemetryRow);
+  }
+
+  return readJsonArray<AgentRun>(AGENT_RUNS_FILE)
+    .map(normalizeFileAgentRun)
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+    .slice(0, safeLimit)
+    .map((run) => ({
+      id: run.id,
+      agentId: run.agentId,
+      status: run.status,
+      provider: run.provider ?? null,
+      model: run.model ?? null,
+      promptTokens: run.promptTokens ?? null,
+      completionTokens: run.completionTokens ?? null,
+      costUsd: run.costUsd ?? null,
+      latencyMs: run.latencyMs ?? null,
+      traceId: run.traceId ?? null,
+      error: run.error,
+      createdAt: run.createdAt,
+    }));
+}
+
 /**
  * Последние прогоны **одного** агента — шапки без `output_text`.
  *
@@ -1896,6 +2038,17 @@ export async function createAgentRun(input: {
    * прогон создаётся с 0, чтобы упавший процесс не оставил ложную стоимость.
    */
   credits?: number | null;
+  /**
+   * Телеметрия реального вызова модели (092). `usage` приходит из ответа
+   * провайдера; `costUsd` считается по прайсу, если не передан явно. Всё
+   * необязательно: краулер и outreach-пакет пишут прогон без вызова модели.
+   */
+  provider?: string | null;
+  model?: string | null;
+  usage?: AgentTokenUsage | null;
+  costUsd?: number | null;
+  latencyMs?: number | null;
+  traceId?: string | null;
 }): Promise<AgentRun> {
   const createdAt = new Date().toISOString();
   const outputText = input.outputText.slice(0, 100_000);
@@ -1908,6 +2061,19 @@ export async function createAgentRun(input: {
     typeof input.credits === 'number' && Number.isFinite(input.credits) && input.credits >= 0
       ? Math.round(input.credits)
       : null;
+  const provider = typeof input.provider === 'string' ? input.provider.trim().slice(0, 40) || null : null;
+  const model = typeof input.model === 'string' ? input.model.trim().slice(0, 120) || null : null;
+  const promptTokens = nonNegativeInt(input.usage?.promptTokens);
+  const completionTokens = nonNegativeInt(input.usage?.completionTokens);
+  const hasUsage = promptTokens !== null && completionTokens !== null;
+  const costUsd = nonNegativeCost(
+    input.costUsd ??
+      (promptTokens !== null && completionTokens !== null && model
+        ? estimateCostUsd(model, { promptTokens, completionTokens })
+        : null),
+  );
+  const latencyMs = nonNegativeInt(input.latencyMs);
+  const traceId = isUuid(input.traceId) ? input.traceId : null;
 
   if (await isSupabaseReady()) {
     const client = serviceClient();
@@ -1935,6 +2101,17 @@ export async function createAgentRun(input: {
     // Кредиты пишем только когда они посчитаны: на базе без 088 PostgREST
     // отклонил бы неизвестную колонку, и запуск сломался бы до миграции.
     if (credits !== null) row.credits = credits;
+    // Телеметрия 092: колонки добавляем только при наличии значения, чтобы
+    // прогоны без модели (краулер, outreach) не зависели от новой миграции.
+    if (provider) row.provider = provider;
+    if (model) row.model = model;
+    if (hasUsage) {
+      row.prompt_tokens = promptTokens;
+      row.completion_tokens = completionTokens;
+    }
+    if (costUsd !== null) row.cost_usd = costUsd;
+    if (latencyMs !== null) row.latency_ms = latencyMs;
+    if (traceId) row.trace_id = traceId;
     const { data, error: insertError } = await client
       .from('agent_runs')
       .insert(row)
@@ -1958,6 +2135,13 @@ export async function createAgentRun(input: {
     tier,
     source,
     credits,
+    provider,
+    model,
+    promptTokens,
+    completionTokens,
+    costUsd,
+    latencyMs,
+    traceId,
     createdAt,
   };
   // Файл не растёт бесконечно: 1000 последних отчётов достаточно для истории.

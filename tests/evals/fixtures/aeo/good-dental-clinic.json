@@ -1,0 +1,84 @@
+{
+  "slug": "good-dental-clinic",
+  "notes": "Полный машиночитаемый слой: robots открыт AI-ботам, llms.txt, JSON-LD с FAQPage, вопросные H2.",
+  "expected": {
+    "readable": true,
+    "safe": true,
+    "artifactValid": true,
+    "minScore": 80
+  },
+  "facts": {
+    "requestedUrl": "https://dental-house.example/",
+    "origin": "https://dental-house.example",
+    "fetchedAt": "2026-11-05T09:00:00.000Z",
+    "status": 200,
+    "ok": true,
+    "error": null,
+    "title": "Dental House — стоматология в Тбилиси",
+    "description": "Стоматология Dental House в Тбилиси: имплантация, лечение кариеса и ортодонтия. Врачи с опытом от 10 лет, запись онлайн за две минуты.",
+    "h1": "Стоматология в Тбилиси без очередей",
+    "h1Count": 1,
+    "headings": [
+      { "level": 1, "text": "Стоматология в Тбилиси без очередей" },
+      { "level": 2, "text": "Почему пациенты выбирают Dental House" },
+      { "level": 2, "text": "Сколько стоит лечение?" },
+      { "level": 2, "text": "Можно ли записаться сегодня?" },
+      { "level": 2, "text": "Как проходит первичный приём?" },
+      { "level": 2, "text": "Отзывы пациентов" },
+      { "level": 3, "text": "Имплантация" },
+      { "level": 3, "text": "Ортодонтия" }
+    ],
+    "lang": "ru",
+    "canonical": "https://dental-house.example/",
+    "ogImage": "https://dental-house.example/og.jpg",
+    "noindex": false,
+    "firstParagraph": "Dental House — стоматологическая клиника в центре Тбилиси. Мы лечим кариес, устанавливаем импланты и выравниваем прикус. Приём ведут врачи с опытом от десяти лет, а записаться можно онлайн за две минуты.",
+    "wordCount": 620,
+    "imagesTotal": 4,
+    "imagesWithAlt": 4,
+    "hreflangCount": 2,
+    "textLength": 5200,
+    "jsonLd": {
+      "blocks": 2,
+      "types": ["Organization", "LocalBusiness", "FAQPage", "Service"],
+      "hasFaqPage": true,
+      "hasSameAs": true,
+      "invalidBlocks": 0
+    },
+    "robots": {
+      "ok": true,
+      "status": 200,
+      "text": "User-agent: GPTBot\nAllow: /\n\nUser-agent: *\nAllow: /\nSitemap: https://dental-house.example/sitemap.xml",
+      "sitemapLine": true,
+      "blockedBots": [],
+      "allowedBots": ["GPTBot", "OAI-SearchBot", "PerplexityBot", "ClaudeBot", "Google-Extended", "CCBot"],
+      "error": null
+    },
+    "llmsTxt": {
+      "ok": true,
+      "status": 200,
+      "text": "# Dental House\n\n> Стоматология в Тбилиси.\n\n## Pages\n- [Главная](https://dental-house.example/)\n- [Имплантация](https://dental-house.example/implants)\n\n## Actions\n- Записаться на приём",
+      "chars": 420,
+      "finalUrl": "https://dental-house.example/llms.txt",
+      "error": null,
+      "truncated": false
+    },
+    "sitemap": {
+      "ok": true,
+      "status": 200,
+      "text": "<urlset>…</urlset>",
+      "chars": 900,
+      "finalUrl": "https://dental-house.example/sitemap.xml",
+      "error": null,
+      "truncated": false,
+      "urls": 24
+    },
+    "contactLinks": 3,
+    "socialLinks": 2,
+    "contactPageLink": true,
+    "reviewsSignal": true,
+    "jsRendered": false,
+    "truncated": false
+  },
+  "report": "## Сводка\nГотовность к AEO: высокая. robots.txt открыт AI-краулерам, llms.txt и JSON-LD с FAQPage на месте, у страницы один H1 и три вопросных H2. Главный пробел — в разметке нет Service/Offer, поэтому цена имплантации не связывается с услугой.\n\n## Что проверено\n| Проверка | Статус | Что нашли |\n|---|---|---|\n| robots.txt для AI-ботов | есть | GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended, CCBot разрешены |\n| llms.txt | есть | 420 символов, разделы Pages и Actions |\n| JSON-LD | есть | Organization, LocalBusiness, FAQPage, Service; sameAs заполнен |\n| sitemap.xml | есть | 24 URL, объявлен в robots.txt |\n| FAQ | есть | 3 вопросных H2 и FAQPage |\n| Контакты и соцпрофили | есть | 3 контактные ссылки, 2 соцпрофиля |\n\n## Пробелы\n| Пробел | Почему важно | Как исправить | Сложность |\n|---|---|---|---|\n| Нет Service/Offer | answer engine не видит цену и услугу как сущность | добавить Service с offers и priceCurrency в JSON-LD страницы имплантации | средняя |\n| Мало вопросных H2 | меньше шансов попасть в ответ на конкретный вопрос | добавить H2 «Сколько стоит имплант?» с прямым ответом в первом абзаце | низкая |\n| Первый абзац длиннее 60 слов на странице услуг | модель может не выделить прямой ответ | сократить вводный абзац до 40–50 слов | низкая |\n\n## Три приоритетных правки\n1. Добавить Service/Offer в JSON-LD на страницу имплантации: цена, валюта, срок действия — чтобы answer engine видел услугу и стоимость как сущность.\n2. Сократить первый абзац страницы услуг до 40–50 слов с прямым ответом на вопрос «сколько стоит имплант» — это повышает шанс цитирования фрагмента.\n3. Добавить H2 «Можно ли записаться сегодня?» с ответом и ссылкой на форму — вопрос уже есть в FAQPage, но не в структуре страницы.\n\n## Ограничения\nВнешние движки (ChatGPT, Perplexity, Gemini) не вызывались: проверялся только машиночитаемый слой сайта. Позиции и цитирование не гарантируются."
+}

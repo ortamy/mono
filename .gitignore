@@ -114,6 +114,10 @@ refs/
 /data/agents-tasks.json.tmp
 /data/agent-runs.json
 /data/agent-runs.json.tmp
+# Трейс и eval-история: append-only журналы, на проде Supabase (миграции 090/091).
+/data/agent-trace-events.jsonl
+/data/agent-trace-events.jsonl.tmp
+/data/eval-runs.json
 # Customer Success: память агента, история циклов и посещаемость клиентов.
 # Прод читает Supabase, локально — data/cs/; записи клиентов в git не нужны.
 /data/cs/

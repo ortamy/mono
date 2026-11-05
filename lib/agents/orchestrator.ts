@@ -5,10 +5,12 @@ import { runAgentReport } from './executive';
 import { callAgentJson } from './llm';
 import { buildPlannerSkillsBlock } from './skill-guides';
 import * as store from './store';
+import { recordTraceEvent } from './trace';
 import { isOrchestratableAgent, isOrchestratorImpact } from './types';
 import type {
   Agent,
   AgentRun,
+  AgentTokenUsage,
   ForecastCost,
   ForecastResult,
   OrchestratorPlan,
@@ -505,7 +507,14 @@ export interface OrchestratorDependencies {
     history: OrchestratorHistorySnapshot,
   ) => Promise<ForecastResult>;
   /** Подмена вызова агента — для тестов без сети. */
-  runStep?: (agent: Agent, task: Task) => Promise<{ text: string; provider?: string }>;
+  runStep?: (agent: Agent, task: Task) => Promise<{
+    text: string;
+    provider?: string;
+    model?: string;
+    usage?: AgentTokenUsage;
+    latencyMs?: number;
+    traceId?: string;
+  }>;
 }
 
 export interface OrchestratorExecutionResult {
@@ -544,7 +553,6 @@ async function executeOrchestratorSession(
   const agents = await store.listAgents();
   const byId = new Map(agents.map((agent) => [agent.id, agent]));
   const results: OrchestratorStepResult[] = [...session.results];
-  const runStep = deps.runStep ?? ((agent, task) => runAgentReport(agent, task));
   let currentStep = session.currentStep;
   // Уже завершённые шаги не переигрываем: если процесс перезапустили посреди
   // плана и исполнение повторили, отчёты из `results` остаются валидными.
@@ -589,6 +597,16 @@ async function executeOrchestratorSession(
         });
       } else {
         const task = buildPlanTask(agent, step);
+        const stepStartedAt = Date.now();
+        // Шаг плана — часть одного трейса сессии (`trace_id = session.id`),
+        // поэтому в таймлайне видно и весь план, и стоимость каждого шага.
+        const runStep =
+          deps.runStep ??
+          ((target: Agent, planTask: Task) =>
+            runAgentReport(target, planTask, {
+              traceId: session.id,
+              stepIndex: index,
+            }));
 
         try {
           const report = await runStep(agent, task);
@@ -599,6 +617,11 @@ async function executeOrchestratorSession(
             outputText: text,
             valueGenerated: text.length > 0,
             error: null,
+            provider: report.provider ?? null,
+            model: report.model ?? null,
+            usage: report.usage ?? null,
+            latencyMs: report.latencyMs ?? null,
+            traceId: session.id,
           });
           results.push({
             agentId: agent.id,
@@ -610,6 +633,26 @@ async function executeOrchestratorSession(
             report: text,
             error: null,
           });
+          void recordTraceEvent({
+            traceId: session.id,
+            runId: run.id,
+            agentSlug: agent.slug,
+            sessionId: session.id,
+            stepIndex: index,
+            name: 'session_step',
+            startTime: new Date(stepStartedAt),
+            endTime: new Date(),
+            durationMs: Date.now() - stepStartedAt,
+            status: 'ok',
+            attributes: {
+              status: 'success',
+              provider: report.provider ?? null,
+              model: report.model ?? null,
+              prompt_tokens: report.usage?.promptTokens ?? null,
+              completion_tokens: report.usage?.completionTokens ?? null,
+              cost_usd: run.costUsd ?? null,
+            },
+          });
         } catch (error) {
           const message = errorMessage(error);
           let runId: string | null = null;
@@ -620,6 +663,7 @@ async function executeOrchestratorSession(
               outputText: '',
               valueGenerated: false,
               error: message.slice(0, 2000),
+              traceId: session.id,
             });
             runId = failed.id;
           } catch (writeError) {
@@ -629,6 +673,19 @@ async function executeOrchestratorSession(
               errorMessage(writeError).slice(0, 200),
             );
           }
+          void recordTraceEvent({
+            traceId: session.id,
+            runId,
+            agentSlug: agent.slug,
+            sessionId: session.id,
+            stepIndex: index,
+            name: 'session_step',
+            startTime: new Date(stepStartedAt),
+            endTime: new Date(),
+            durationMs: Date.now() - stepStartedAt,
+            status: 'error',
+            attributes: { status: 'failed', error: message.slice(0, 300) },
+          });
           results.push({
             agentId: agent.id,
             agentSlug: agent.slug,

@@ -16,6 +16,7 @@ import {
 import { persistAxArtifacts, type AxArtifactRef } from '@/lib/agents/ax-run';
 import { runAgentReport } from '@/lib/agents/executive';
 import * as store from '@/lib/agents/store';
+import { recordTraceEvent } from '@/lib/agents/trace';
 import { draftAction } from '@/lib/agents/tools/action-tools';
 import {
   AX_DESIGNER_SLUG,
@@ -357,6 +358,14 @@ export async function POST(request: NextRequest) {
     axTier = gate.entitlement.tier.tier;
   }
 
+  /**
+   * Один `trace_id` на запуск: он передаётся в `runAgentReport` заранее,
+   * поэтому остаётся известным и в `catch`, где пишется failed-run. Иначе
+   * падение оставляло бы события `llm_call` без связи с `agent_runs`.
+   */
+  const traceId = randomUUID();
+  const traceStartedAt = Date.now();
+
   try {
     /**
      * Аутрич — не «отчёт по роли», а пакет черновиков в Action Queue.
@@ -445,6 +454,7 @@ export async function POST(request: NextRequest) {
     const report = await runAgentReport(agent, task, {
       accountId: parsed.data.accountId ?? null,
       brief,
+      traceId,
     });
     const run = await store.createAgentRun({
       agentId: agent.id,
@@ -454,9 +464,35 @@ export async function POST(request: NextRequest) {
       error: null,
       // Кредиты фиксируются после settle: до него это резерв, а не факт (088).
       credits: 0,
+      // Телеметрия 092: реальный провайдер, модель, токены и расчёт стоимости.
+      provider: report.provider,
+      model: report.model ?? null,
+      usage: report.usage ?? null,
+      latencyMs: report.latencyMs ?? null,
+      traceId,
       // Атрибуция 081: чей прогон, каким товаром и тарифом. Для внутреннего
       // запуска это `admin`/null, для клиентского — marketplace + tier.
       ...runAttribution,
+    });
+
+    void recordTraceEvent({
+      traceId,
+      runId: run.id,
+      agentSlug: agent.slug,
+      accountId: runAttribution.accountId ?? null,
+      name: 'end_run',
+      startTime: new Date(traceStartedAt),
+      endTime: new Date(),
+      durationMs: Date.now() - traceStartedAt,
+      status: 'ok',
+      attributes: {
+        status: run.status,
+        provider: report.provider,
+        model: report.model ?? null,
+        prompt_tokens: report.usage?.promptTokens ?? null,
+        completion_tokens: report.usage?.completionTokens ?? null,
+        cost_usd: run.costUsd ?? null,
+      },
     });
 
     /**
@@ -480,6 +516,7 @@ export async function POST(request: NextRequest) {
         accountId: runAttribution.accountId,
         productId: runAttribution.productId,
         tier: axTier,
+        traceId,
       });
       axArtifacts = persisted.artifacts;
       axDraftIds = persisted.draftIds;
@@ -684,9 +721,22 @@ export async function POST(request: NextRequest) {
         error: message.slice(0, 2000),
         // Кредиты возвращены — фиксируем 0, а не «не считали».
         credits: 0,
+        traceId,
         // Неудачная попытка тоже принадлежит тенанту: без атрибуции квота
         // считала бы только успешные запуски, и обход лимита был бы бесплатным.
         ...runAttribution,
+      });
+      void recordTraceEvent({
+        traceId,
+        runId: failed.id,
+        agentSlug: agent.slug,
+        accountId: runAttribution.accountId ?? null,
+        name: 'end_run',
+        startTime: new Date(traceStartedAt),
+        endTime: new Date(),
+        durationMs: Date.now() - traceStartedAt,
+        status: 'error',
+        attributes: { status: failed.status, error: message.slice(0, 300) },
       });
       await logAdminAction({
         actor,

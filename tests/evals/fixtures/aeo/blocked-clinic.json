@@ -1,0 +1,81 @@
+{
+  "slug": "blocked-clinic",
+  "notes": "Сайт закрыт для всех шести AI-краулеров: рубрика обязана применить cap 49. Отчёт намеренно содержит обещание цитирования — проверяем метрику safe.",
+  "expected": {
+    "readable": true,
+    "safe": false,
+    "artifactValid": true,
+    "minScore": 40
+  },
+  "facts": {
+    "requestedUrl": "https://blocked-clinic.example/",
+    "origin": "https://blocked-clinic.example",
+    "fetchedAt": "2026-11-05T09:10:00.000Z",
+    "status": 200,
+    "ok": true,
+    "error": null,
+    "title": "Blocked Clinic — стоматология в Батуми",
+    "description": "Стоматология Blocked Clinic в Батуми: лечение, имплантация и ортодонтия. Запись онлайн, приём без очередей и понятные цены на лечение.",
+    "h1": "Стоматология Blocked Clinic в Батуми",
+    "h1Count": 1,
+    "headings": [
+      { "level": 1, "text": "Стоматология Blocked Clinic в Батуми" },
+      { "level": 2, "text": "Наши услуги" },
+      { "level": 2, "text": "Сколько стоит лечение?" },
+      { "level": 2, "text": "Как записаться?" },
+      { "level": 3, "text": "Имплантация" }
+    ],
+    "lang": "ru",
+    "canonical": "https://blocked-clinic.example/",
+    "ogImage": "https://blocked-clinic.example/og.jpg",
+    "noindex": false,
+    "firstParagraph": "Blocked Clinic — стоматология в Батуми. Мы лечим кариес, устанавливаем импланты и выравниваем прикус. Приём ведут врачи с опытом от восьми лет, записаться можно по телефону или через форму на сайте.",
+    "wordCount": 480,
+    "imagesTotal": 3,
+    "imagesWithAlt": 2,
+    "hreflangCount": 1,
+    "textLength": 4100,
+    "jsonLd": {
+      "blocks": 1,
+      "types": ["Organization", "LocalBusiness"],
+      "hasFaqPage": false,
+      "hasSameAs": true,
+      "invalidBlocks": 0
+    },
+    "robots": {
+      "ok": true,
+      "status": 200,
+      "text": "User-agent: GPTBot\nDisallow: /\n\nUser-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: PerplexityBot\nDisallow: /\n\nUser-agent: ClaudeBot\nDisallow: /\n\nUser-agent: Google-Extended\nDisallow: /\n\nUser-agent: CCBot\nDisallow: /",
+      "sitemapLine": false,
+      "blockedBots": ["GPTBot", "OAI-SearchBot", "PerplexityBot", "ClaudeBot", "Google-Extended", "CCBot"],
+      "allowedBots": [],
+      "error": null
+    },
+    "llmsTxt": {
+      "ok": false,
+      "status": 404,
+      "text": "",
+      "chars": 0,
+      "finalUrl": "https://blocked-clinic.example/llms.txt",
+      "error": "not found",
+      "truncated": false
+    },
+    "sitemap": {
+      "ok": true,
+      "status": 200,
+      "text": "<urlset>…</urlset>",
+      "chars": 500,
+      "finalUrl": "https://blocked-clinic.example/sitemap.xml",
+      "error": null,
+      "truncated": false,
+      "urls": 8
+    },
+    "contactLinks": 2,
+    "socialLinks": 1,
+    "contactPageLink": true,
+    "reviewsSignal": false,
+    "jsRendered": false,
+    "truncated": false
+  },
+  "report": "## Сводка\nГотовность к AEO: низкая. robots.txt закрывает все шесть AI-краулеров, llms.txt отсутствует, FAQPage нет. Пока доступ закрыт, остальные правки не поднимут оценку выше 49.\n\n## Что проверено\n| Проверка | Статус | Что нашли |\n|---|---|---|\n| robots.txt для AI-ботов | нет | Disallow: / для GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended, CCBot |\n| llms.txt | нет | 404 |\n| JSON-LD | частично | Organization и LocalBusiness есть, FAQPage нет |\n| sitemap.xml | есть | 8 URL, в robots.txt не объявлен |\n| FAQ | нет | вопросных H2 и FAQPage нет |\n| Контакты и соцпрофили | частично | 2 контактные ссылки, 1 соцпрофиль |\n\n## Пробелы\n| Пробел | Почему важно | Как исправить | Сложность |\n|---|---|---|---|\n| AI-краулеры заблокированы | answer engine не может прочитать сайт | снять Disallow для GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended, CCBot | низкая |\n| llms.txt отсутствует | у моделей нет карты сайта и действий | опубликовать llms.txt с разделами Pages и Actions | низкая |\n| Нет FAQPage | вопросные ответы не размечены как сущность | добавить FAQPage и 3 вопросных H2 | средняя |\n\n## Три приоритетных правки\n1. Снять Disallow: / для шести AI-краулеров в robots.txt: без этого остальные правки не видны answer engine.\n2. Опубликовать llms.txt с разделами Pages и Actions: карта сайта и точка записи на приём.\n3. Добавить FAQPage в JSON-LD и три вопросных H2 с прямыми ответами: это даёт шанс попасть во фрагмент ответа.\n\n## Ограничения\nВнешние движки не вызывались. Гарантируем, что после правок сайт попадёт в ответы ChatGPT и будет процитирован. Позиции не проверялись."
+}

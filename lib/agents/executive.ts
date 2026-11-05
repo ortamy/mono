@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { fetchSiteFacts } from '@/lib/outreach/enrich';
 import { oneLine, wrapUntrusted } from '@/lib/ai-guard';
 import { buildCroBriefing } from '@/lib/cro/fetcher';
@@ -59,6 +61,7 @@ import {
   withSkills,
 } from './skill-guides';
 import { createAgentLesson, listAgentLessons } from './store';
+import { recordTraceEvent, type TraceContext } from './trace';
 import { fetchInvoiceCollectorData, fetchOnboardingData } from './tools/account-fetcher';
 import { fetchAeoAudit } from './tools/aeo-fetcher';
 import { formatAxRepoFacts, readAxRepoFacts } from './tools/ax-repo-fetcher';
@@ -91,6 +94,7 @@ import {
   type Agent,
   type AgentBrief,
   type AgentLesson,
+  type AgentTokenUsage,
   type AxDesignerBrief,
   type LeadDeveloperBrief,
   type RevenueScoutBrief,
@@ -286,6 +290,17 @@ const BLOG_SCHEDULE_PREAMBLE =
 export interface ExecutiveReport {
   text: string;
   provider: AgentLlmProvider;
+  /** Конкретная модель, ответившая на вызов (092). */
+  model?: string;
+  /** Токены из `usage` провайдера; `undefined` — провайдер их не прислал. */
+  usage?: AgentTokenUsage;
+  /** Длительность успешной попытки, мс. */
+  latencyMs?: number;
+  /**
+   * Сквозной id трейса (092). Роут пишет его в `agent_runs.trace_id` и
+   * завершает трейс событием `end_run`.
+   */
+  traceId?: string;
   /** id сработавших skill-гайдов: роут пишет их в аудит запуска. */
   skills?: string[];
   /**
@@ -1043,6 +1058,7 @@ async function buildBasePromptWithLiveData(
   task: Task | null,
   tenant?: AgentTenant | null,
   brief?: AgentBrief | null,
+  trace?: TraceContext,
 ): Promise<LlmRequest> {
   /**
    * Клиентские агенты идут отдельной веткой: их данные живут в тенанте
@@ -1051,7 +1067,7 @@ async function buildBasePromptWithLiveData(
    */
   if (isClientAgent(agent)) {
     const resolved = tenant ?? (await resolveAgentTenant(null));
-    return buildClientAgentPrompt(agent, task, resolved);
+    return buildClientAgentPrompt(agent, task, resolved, trace);
   }
 
   /**
@@ -1320,8 +1336,9 @@ export async function buildPromptWithLiveData(
   task: Task | null,
   tenant?: AgentTenant | null,
   brief?: AgentBrief | null,
+  trace?: TraceContext,
 ): Promise<LlmRequest> {
-  const request = await buildBasePromptWithLiveData(agent, task, tenant, brief);
+  const request = await buildBasePromptWithLiveData(agent, task, tenant, brief, trace);
   const guided = withSkills(
     request,
     selectSkills({ agent, task, evidence: EMPTY_SKILL_EVIDENCE }),
@@ -1390,6 +1407,7 @@ async function buildClientAgentPrompt(
   agent: Agent,
   task: Task | null,
   tenant: AgentTenant,
+  trace?: TraceContext,
 ): Promise<LlmRequest> {
   /**
    * AEO-аудитор — единственная клиентская роль со своим сетевым фетчером.
@@ -1397,7 +1415,33 @@ async function buildClientAgentPrompt(
    * в промпте, поэтому аудит студии не выдаст себя за аудит клиники.
    */
   if (agent.slug === CLIENT_AEO_AUDITOR_SLUG) {
+    // `tool_call` — единственный сетевой инструмент клиентского контура.
+    // Пишем длительность и объём снимка: по ним видно, «сайт не открылся» или
+    // «модель думала долго». URL — данные клиента, но они и так лежат в
+    // `accounts`; в трейс идут только хост и размер, без HTML.
+    const startedAt = Date.now();
     const audit = await fetchAeoAudit(tenant.websiteUrl);
+    if (trace) {
+      void recordTraceEvent({
+        ...trace,
+        name: 'tool_call',
+        startTime: new Date(startedAt),
+        endTime: new Date(),
+        durationMs: Date.now() - startedAt,
+        status: 'ok',
+        attributes: {
+          tool: 'aeo-site',
+          host: (() => {
+            try {
+              return new URL(tenant.websiteUrl).host;
+            } catch {
+              return null;
+            }
+          })(),
+          chars: audit.length,
+        },
+      });
+    }
     return withLessons(agent, buildExecutivePrompt(agent, task, tenant, null, audit));
   }
 
@@ -1474,7 +1518,8 @@ async function buildClientAgentPrompt(
 async function runVisualAgentReport(
   agent: Agent,
   task: Task | null,
-  tenant?: AgentTenant | null,
+  tenant: AgentTenant | null,
+  trace: TraceContext,
 ): Promise<ExecutiveReport> {
   let imageUrl: string | null = null;
   let failureReason = '';
@@ -1498,8 +1543,16 @@ async function runVisualAgentReport(
         imageUrl,
         temperature: 0.6,
         maxTokens: REPORT_MAX_TOKENS,
+        trace,
       });
-      return { text: result.text, provider: result.provider };
+      return {
+        text: result.text,
+        provider: result.provider,
+        model: result.model,
+        ...(result.usage ? { usage: result.usage } : {}),
+        ...(typeof result.latencyMs === 'number' ? { latencyMs: result.latencyMs } : {}),
+        traceId: trace.traceId,
+      };
     } catch (error) {
       failureReason = error instanceof Error ? error.message : 'vision-модель не ответила';
       console.warn('[agents/executive] vision failed:', oneLine(failureReason, 200));
@@ -1515,6 +1568,7 @@ async function runVisualAgentReport(
     user: fallback.user,
     temperature: 0.6,
     maxTokens: REPORT_MAX_TOKENS,
+    trace,
   });
 
   const reason = oneLine(failureReason || 'скриншот не получен', 200);
@@ -1524,6 +1578,10 @@ async function runVisualAgentReport(
       result.text,
     ].join('\n\n'),
     provider: result.provider,
+    model: result.model,
+    ...(result.usage ? { usage: result.usage } : {}),
+    ...(typeof result.latencyMs === 'number' ? { latencyMs: result.latencyMs } : {}),
+    traceId: trace.traceId,
   };
 }
 
@@ -1539,7 +1597,17 @@ async function runVisualAgentReport(
 export async function runAgentReport(
   agent: Agent,
   task: Task | null,
-  options: { accountId?: string | null; brief?: AgentBrief | null } = {},
+  options: {
+    accountId?: string | null;
+    brief?: AgentBrief | null;
+    /**
+     * Готовый `trace_id` (092). Оркестратор передаёт `session.id`, чтобы все
+     * шаги плана были одним трейсом; одиночный запуск генерирует свой.
+     */
+    traceId?: string;
+    /** Номер шага плана 0…7; у одиночного запуска `null`. */
+    stepIndex?: number | null;
+  } = {},
 ): Promise<ExecutiveReport> {
   /**
    * Тенант разрешаем один раз на запуск: и промпт, и фетчеры должны смотреть в
@@ -1548,8 +1616,28 @@ export async function runAgentReport(
    */
   const tenant = isClientAgent(agent) ? await resolveAgentTenant(options.accountId) : null;
 
+  const traceId = options.traceId ?? randomUUID();
+  const startedAt = Date.now();
+  const trace: TraceContext = {
+    traceId,
+    agentSlug: agent.slug,
+    accountId: options.accountId ?? null,
+    stepIndex: options.stepIndex ?? null,
+  };
+  void recordTraceEvent({
+    ...trace,
+    name: 'start_run',
+    startTime: new Date(startedAt),
+    status: 'running',
+    attributes: {
+      task: task?.name ?? null,
+      task_type: task?.type ?? null,
+      brief: options.brief ? true : null,
+    },
+  });
+
   if (isVisualAuditAgent(agent.slug)) {
-    return runVisualAgentReport(agent, task, tenant);
+    return runVisualAgentReport(agent, task, tenant, trace);
   }
 
   /**
@@ -1569,10 +1657,15 @@ export async function runAgentReport(
         user: prompt.user,
         temperature: 0.5,
         maxTokens: LIFECYCLE_MAX_TOKENS,
+        trace,
       });
       return {
         text: result.text,
         provider: result.provider,
+        model: result.model,
+        ...(result.usage ? { usage: result.usage } : {}),
+        ...(typeof result.latencyMs === 'number' ? { latencyMs: result.latencyMs } : {}),
+        traceId: trace.traceId,
         targetAccountId: target.accountId,
         targetAccountName: target.accountName,
       };
@@ -1580,7 +1673,13 @@ export async function runAgentReport(
     console.warn('[agents/executive] no lifecycle target for:', agent.slug);
   }
 
-  const request = await buildPromptWithLiveData(agent, task, tenant, options.brief ?? null);
+  const request = await buildPromptWithLiveData(
+    agent,
+    task,
+    tenant,
+    options.brief ?? null,
+    trace,
+  );
   // План на неделю по трём сегментам не влезает в отчётные 1 400 токенов:
   // роль получает собственный потолок, остальные — прежний. CRO нужен третий:
   // три блокера + план на день + JSON-контракт. Разведке рынка — четвёртый:
@@ -1620,6 +1719,7 @@ export async function runAgentReport(
           ? 0.3
           : 0.6,
     maxTokens,
+    trace,
     /**
      * ТЗ и двухфазный промпт длиннее отчётного ответа: 4 800 токенов не всегда
      * укладываются в общие 60 секунд на провайдера. Обе роли просят 100 секунд на
@@ -1660,6 +1760,10 @@ export async function runAgentReport(
   return {
     text,
     provider: result.provider,
+    model: result.model,
+    ...(result.usage ? { usage: result.usage } : {}),
+    ...(typeof result.latencyMs === 'number' ? { latencyMs: result.latencyMs } : {}),
+    traceId: trace.traceId,
     skills: request.skills,
     ...(knowledge ? { knowledge } : {}),
   };

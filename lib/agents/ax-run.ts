@@ -16,6 +16,7 @@
 import { extractAxArtifacts, gateArtifactsByTier, type DroppedArtifact } from './artifacts';
 import * as store from './store';
 import { draftAction } from './tools/action-tools';
+import { recordTraceEvent } from './trace';
 import type { Agent, AxDesignerBrief } from './types';
 import type { MarketplaceTier } from '@/lib/marketplace/types';
 
@@ -36,6 +37,8 @@ export interface PersistAxArtifactsInput {
   productId: string | null;
   /** `null` — внутренний прогон студии: гейт по тарифу не применяется. */
   tier: MarketplaceTier | null;
+  /** Трейс прогона (092): связывает файлы с шагами и стоимостью. */
+  traceId?: string | null;
 }
 
 export interface PersistAxArtifactsResult {
@@ -103,6 +106,7 @@ export async function persistAxArtifacts(
     };
   }
 
+  const artifactsStartedAt = Date.now();
   try {
     const saved = await store.createAgentArtifacts(
       gated.allowed.map((artifact) => ({
@@ -124,6 +128,26 @@ export async function persistAxArtifacts(
         path: artifact.path,
         version: artifact.version,
       });
+      if (input.traceId) {
+        void recordTraceEvent({
+          traceId: input.traceId,
+          runId: input.runId,
+          agentSlug: input.agent.slug,
+          accountId: input.accountId,
+          name: 'generate_artifact',
+          startTime: new Date(artifactsStartedAt),
+          endTime: new Date(),
+          durationMs: Date.now() - artifactsStartedAt,
+          status: 'ok',
+          attributes: {
+            kind: artifact.kind,
+            path: artifact.path,
+            bytes: artifact.bytes,
+            version: artifact.version,
+            sha256: artifact.sha256.slice(0, 16),
+          },
+        });
+      }
       try {
         const draft = await draftAction(
           input.agent.id,

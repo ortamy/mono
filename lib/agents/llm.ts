@@ -1,5 +1,9 @@
 import { oneLine } from '@/lib/ai-guard';
 
+import { estimateCostUsd } from './pricing';
+import { recordTraceEvent, type TraceContext } from './trace';
+import type { AgentTokenUsage } from './types';
+
 /**
  * Общий вызов модели для внутренних агентов админки.
  *
@@ -104,6 +108,12 @@ export interface AgentLlmRequest {
    * `AgentDeadlineError`, а не продолжает жечь таймаут.
    */
   deadlineAt?: number;
+  /**
+   * Контекст трейса (092). Если задан, каждая попытка провайдера пишет
+   * `llm_call` с провайдером, моделью, токенами, стоимостью и длительностью.
+   * Без контекста (утилитарные вызовы вне агентов) трейс не пишется.
+   */
+  trace?: TraceContext;
 }
 
 export interface AgentLlmResult {
@@ -111,6 +121,10 @@ export interface AgentLlmResult {
   provider: AgentLlmProvider;
   /** Конкретная модель: нужна аудиту, чтобы оператор видел, кто смотрел сайт. */
   model?: string;
+  /** Токены из ответа провайдера; `undefined` — `usage` не пришёл. */
+  usage?: AgentTokenUsage;
+  /** Длительность успешной попытки, мс. */
+  latencyMs?: number;
 }
 
 /**
@@ -154,9 +168,45 @@ function body(request: AgentLlmRequest, model: string, imageUrls?: string[]): Pr
   };
 }
 
-function payloadText(payload: unknown): string {
+interface ProviderCallResult {
+  text: string;
+  usage?: AgentTokenUsage;
+}
+
+/**
+ * Вытащить `usage` из OpenAI-совместимого ответа.
+ *
+ * OpenRouter/DeepSeek/Vibecode отдают `{prompt_tokens, completion_tokens}`;
+ * некоторые шлюзы — `{input_tokens, output_tokens}`. Поддерживаем оба варианта.
+ * Отсутствие `usage` — это `undefined`, а не `{0,0}`: ноль токенов был бы
+ * ложным фактом и испортил бы среднюю стоимость.
+ */
+export function parseTokenUsage(payload: unknown): AgentTokenUsage | undefined {
+  const usage = (
+    payload as {
+      usage?: {
+        prompt_tokens?: unknown;
+        completion_tokens?: unknown;
+        input_tokens?: unknown;
+        output_tokens?: unknown;
+      };
+    }
+  )?.usage;
+  if (!usage) return undefined;
+
+  const prompt = Number(usage.prompt_tokens ?? usage.input_tokens);
+  const completion = Number(usage.completion_tokens ?? usage.output_tokens);
+  if (!Number.isFinite(prompt) || !Number.isFinite(completion)) return undefined;
+  if (prompt < 0 || completion < 0) return undefined;
+
+  return { promptTokens: Math.trunc(prompt), completionTokens: Math.trunc(completion) };
+}
+
+function payloadResult(payload: unknown): ProviderCallResult {
   const choices = (payload as { choices?: Array<{ message?: { content?: string } }> }).choices;
-  return choices?.[0]?.message?.content ?? '';
+  const text = choices?.[0]?.message?.content ?? '';
+  const usage = parseTokenUsage(payload);
+  return usage ? { text, usage } : { text };
 }
 
 interface OpenRouterOptions {
@@ -171,7 +221,7 @@ async function callOpenRouter(
   request: AgentLlmRequest,
   key: string,
   options: OpenRouterOptions = {},
-): Promise<string> {
+): Promise<ProviderCallResult> {
   const response = await fetch(OPENROUTER_URL, {
     method: 'POST',
     headers: {
@@ -193,14 +243,14 @@ async function callOpenRouter(
     throw new Error(`OpenRouter ${response.status}: ${text.slice(0, 200)}`);
   }
 
-  return payloadText(await response.json());
+  return payloadResult(await response.json());
 }
 
 async function callDeepSeek(
   request: AgentLlmRequest,
   key: string,
   timeoutMs = REQUEST_TIMEOUT_MS,
-): Promise<string> {
+): Promise<ProviderCallResult> {
   const baseUrl = process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com';
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
@@ -214,7 +264,7 @@ async function callDeepSeek(
     throw new Error(`DeepSeek ${response.status}: ${text.slice(0, 200)}`);
   }
 
-  return payloadText(await response.json());
+  return payloadResult(await response.json());
 }
 
 /** База Vibecode без хвостового слэша: иначе вышло бы `.../v1//chat/completions`. */
@@ -245,7 +295,7 @@ async function callVibecode(
   key: string,
   timeoutMs = REQUEST_TIMEOUT_MS,
   options: { model?: string; imageUrls?: string[] } = {},
-): Promise<string> {
+): Promise<ProviderCallResult> {
   const response = await fetch(`${vibecodeBaseUrl()}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -262,14 +312,55 @@ async function callVibecode(
     throw new Error(`Vibecode ${response.status}: ${text.slice(0, 200)}`);
   }
 
-  return payloadText(await response.json());
+  return payloadResult(await response.json());
 }
 
-/** Одна ступень лестницы: провайдер, его ключ и конкретный вызов. */
+/** Одна ступень лестницы: провайдер, его ключ, модель и конкретный вызов. */
 interface ProviderAttempt {
   provider: AgentLlmProvider;
+  model: string;
   key: string;
-  call: (key: string, timeoutMs: number) => Promise<string>;
+  call: (key: string, timeoutMs: number) => Promise<ProviderCallResult>;
+}
+
+/**
+ * Записать попытку вызова модели в трейс (092).
+ *
+ * Пишем и успех, и ошибку: без неудачных попыток не видно, что провайдер
+ * свалился на фолбэк и стоимость посчитана по другой модели. Тело ответа и
+ * промпт не пишем — только цифры и короткий код ошибки.
+ */
+function traceLlmAttempt(
+  request: AgentLlmRequest,
+  params: {
+    provider: AgentLlmProvider;
+    model: string;
+    attempt: number;
+    latencyMs: number;
+    status: 'ok' | 'error';
+    usage?: AgentTokenUsage;
+    error?: string;
+  },
+): void {
+  if (!request.trace) return;
+  const cost = estimateCostUsd(params.model, params.usage);
+  void recordTraceEvent({
+    ...request.trace,
+    name: 'llm_call',
+    startTime: new Date(Date.now() - params.latencyMs),
+    endTime: new Date(),
+    durationMs: params.latencyMs,
+    status: params.status,
+    attributes: {
+      provider: params.provider,
+      model: params.model,
+      attempt: params.attempt,
+      prompt_tokens: params.usage?.promptTokens ?? null,
+      completion_tokens: params.usage?.completionTokens ?? null,
+      cost_usd: cost,
+      error: params.error ? params.error.slice(0, 300) : null,
+    },
+  });
 }
 
 /**
@@ -295,6 +386,7 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
   if (openRouterKey) {
     attempts.push({
       provider: 'openrouter',
+      model: OPENROUTER_MODEL,
       key: openRouterKey,
       call: (key, timeoutMs) => callOpenRouter(request, key, { timeoutMs }),
     });
@@ -302,8 +394,10 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
 
   const deepSeekKey = process.env.DEEPSEEK_API_KEY;
   if (deepSeekKey) {
+    const model = process.env.DEEPSEEK_MODEL || 'deepseek-chat';
     attempts.push({
       provider: 'deepseek',
+      model,
       key: deepSeekKey,
       call: (key, timeoutMs) => callDeepSeek(request, key, timeoutMs),
     });
@@ -311,8 +405,10 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
 
   const vibecodeKey = process.env.VIBECODE_API_KEY;
   if (vibecodeKey) {
+    const model = vibecodeModel();
     attempts.push({
       provider: 'vibecode',
+      model,
       key: vibecodeKey,
       call: (key, timeoutMs) => callVibecode(request, key, timeoutMs),
     });
@@ -326,7 +422,8 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
 
   const failures: string[] = [];
 
-  for (const attempt of attempts) {
+  for (let index = 0; index < attempts.length; index += 1) {
+    const attempt = attempts[index];
     const budget = request.timeoutMs ?? REQUEST_TIMEOUT_MS;
     const remaining =
       typeof deadlineAt === 'number' ? deadlineAt - Date.now() : budget;
@@ -337,13 +434,37 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
     }
 
     const timeoutMs = Math.max(1, Math.min(budget, Math.floor(remaining)));
+    const startedAt = Date.now();
 
     try {
-      const text = await attempt.call(attempt.key, timeoutMs);
-      if (!text.trim()) throw new Error('Модель вернула пустой ответ');
-      return { text: text.trim(), provider: attempt.provider };
+      const result = await attempt.call(attempt.key, timeoutMs);
+      const latencyMs = Date.now() - startedAt;
+      if (!result.text.trim()) throw new Error('Модель вернула пустой ответ');
+      traceLlmAttempt(request, {
+        provider: attempt.provider,
+        model: attempt.model,
+        attempt: index + 1,
+        latencyMs,
+        status: 'ok',
+        usage: result.usage,
+      });
+      return {
+        text: result.text.trim(),
+        provider: attempt.provider,
+        model: attempt.model,
+        ...(result.usage ? { usage: result.usage } : {}),
+        latencyMs,
+      };
     } catch (error) {
       const detail = error instanceof Error ? error.message.slice(0, 200) : String(error);
+      traceLlmAttempt(request, {
+        provider: attempt.provider,
+        model: attempt.model,
+        attempt: index + 1,
+        latencyMs: Date.now() - startedAt,
+        status: 'error',
+        error: detail,
+      });
       failures.push(`${attempt.provider}: ${detail}`);
       console.warn(`[agents/llm] ${attempt.provider} failed:`, detail);
     }
@@ -409,7 +530,7 @@ export async function callAgentVision(request: AgentVisionRequest): Promise<Agen
   const attempts: Array<{
     provider: AgentLlmProvider;
     model: string;
-    call: (timeoutMs: number) => Promise<string>;
+    call: (timeoutMs: number) => Promise<ProviderCallResult>;
   }> = [];
 
   const openRouterKey = process.env.OPENROUTER_API_KEY;
@@ -442,7 +563,8 @@ export async function callAgentVision(request: AgentVisionRequest): Promise<Agen
 
   const failures: string[] = [];
 
-  for (const attempt of attempts) {
+  for (let index = 0; index < attempts.length; index += 1) {
+    const attempt = attempts[index];
     const remaining =
       typeof deadlineAt === 'number' ? deadlineAt - Date.now() : budget;
     if (remaining <= 0) {
@@ -452,13 +574,37 @@ export async function callAgentVision(request: AgentVisionRequest): Promise<Agen
     }
 
     const timeoutMs = Math.max(1, Math.min(budget, Math.floor(remaining)));
+    const startedAt = Date.now();
 
     try {
-      const text = await attempt.call(timeoutMs);
-      if (!text.trim()) throw new Error('Vision-модель вернула пустой ответ');
-      return { text: text.trim(), provider: attempt.provider, model: attempt.model };
+      const result = await attempt.call(timeoutMs);
+      const latencyMs = Date.now() - startedAt;
+      if (!result.text.trim()) throw new Error('Vision-модель вернула пустой ответ');
+      traceLlmAttempt(request, {
+        provider: attempt.provider,
+        model: attempt.model,
+        attempt: index + 1,
+        latencyMs,
+        status: 'ok',
+        usage: result.usage,
+      });
+      return {
+        text: result.text.trim(),
+        provider: attempt.provider,
+        model: attempt.model,
+        ...(result.usage ? { usage: result.usage } : {}),
+        latencyMs,
+      };
     } catch (error) {
       const detail = error instanceof Error ? error.message.slice(0, 200) : String(error);
+      traceLlmAttempt(request, {
+        provider: attempt.provider,
+        model: attempt.model,
+        attempt: index + 1,
+        latencyMs: Date.now() - startedAt,
+        status: 'error',
+        error: detail,
+      });
       failures.push(`${attempt.provider}: ${detail}`);
       console.warn(`[agents/llm] vision ${attempt.provider} failed:`, detail);
     }
@@ -499,7 +645,19 @@ export function extractJsonObject(text: string): unknown {
 /** Вызов модели с JSON-контрактом. Температура ниже: план не должен «фантазировать». */
 export async function callAgentJson(
   request: AgentLlmRequest,
-): Promise<{ value: unknown; provider: AgentLlmProvider }> {
+): Promise<{
+  value: unknown;
+  provider: AgentLlmProvider;
+  model?: string;
+  usage?: AgentTokenUsage;
+  latencyMs?: number;
+}> {
   const result = await callAgentText({ temperature: 0.2, ...request });
-  return { value: extractJsonObject(result.text), provider: result.provider };
+  return {
+    value: extractJsonObject(result.text),
+    provider: result.provider,
+    ...(result.model ? { model: result.model } : {}),
+    ...(result.usage ? { usage: result.usage } : {}),
+    ...(typeof result.latencyMs === 'number' ? { latencyMs: result.latencyMs } : {}),
+  };
 }

@@ -10,12 +10,14 @@ import { persistAxArtifacts } from '@/lib/agents/ax-run';
 import { parseBriefForAgent } from '@/lib/agents/briefs';
 import { runAgentReport } from '@/lib/agents/executive';
 import * as store from '@/lib/agents/store';
+import { recordTraceEvent } from '@/lib/agents/trace';
 import type { AxDesignerBrief } from '@/lib/agents/types';
 import {
   actualCredits,
   creditLimit,
   currentDayStartISO,
   currentPeriodDate,
+  isSalesLedInstall,
   isUnpaidTier,
   plannedCredits,
 } from '@/lib/marketplace/credits';
@@ -148,16 +150,19 @@ export async function POST(request: NextRequest) {
   }
 
   /**
-   * Тариф без цены — «по запросу». Запуск из кабинета закрыт: иначе ручная
-   * выдача Mindful/Super (price_usd = 0) превращалась бы в бесплатный безлимит.
-   * Админский контур студии эту проверку обходит осознанно.
+   * Тариф без цены — Custom / Contact Sales (Super Smart).
+   *
+   * Self-serve запуск закрыт: иначе ручная выдача с ценой 0 стала бы бесплатным
+   * безлимитом. Исключение — установка, которую админ выдал явно
+   * (`manual_grant`/`admin`): это и есть «ручное одобрение админа». Кредиты
+   * тарифа при этом всё равно ограничены (миграция 088).
    */
-  if (isUnpaidTier(gate.entitlement.tier.priceUsd)) {
+  if (!isSalesLedInstall(gate.entitlement.install.source) && isUnpaidTier(gate.entitlement.tier.priceUsd)) {
     return NextResponse.json(
       {
         ok: false,
         error:
-          'Этот тариф оформляется по запросу: запуск из кабинета откроется после счёта и активации.',
+          'Этот тариф продаётся через отдел продаж: запуск откроется после согласования и ручной выдачи доступа.',
         code: 'unpaid-tier',
       },
       { status: 403 },
@@ -260,11 +265,18 @@ export async function POST(request: NextRequest) {
   }
 
   let settledCredits = 0;
+  /**
+   * Один `trace_id` на запуск: передаём его в исполнителя заранее, чтобы
+   * события `llm_call` и `end_run` ссылались на одну запись даже при падении.
+   */
+  const traceId = randomUUID();
+  const traceStartedAt = Date.now();
 
   try {
     const report = await runAgentReport(agent, task, {
       accountId: account.id,
       brief: briefResult.brief,
+      traceId,
     });
     // Кредиты пишем после settle: до него стоимость — резерв, а не факт.
     const run = await store.createAgentRun({
@@ -274,7 +286,33 @@ export async function POST(request: NextRequest) {
       valueGenerated: report.text.trim().length > 0,
       error: null,
       credits: 0,
+      // Телеметрия 092: себестоимость видна в кабинете и таймлайне.
+      provider: report.provider,
+      model: report.model ?? null,
+      usage: report.usage ?? null,
+      latencyMs: report.latencyMs ?? null,
+      traceId,
       ...runAttribution,
+    });
+
+    void recordTraceEvent({
+      traceId,
+      runId: run.id,
+      agentSlug: agent.slug,
+      accountId: account.id,
+      name: 'end_run',
+      startTime: new Date(traceStartedAt),
+      endTime: new Date(),
+      durationMs: Date.now() - traceStartedAt,
+      status: 'ok',
+      attributes: {
+        status: run.status,
+        provider: report.provider,
+        model: report.model ?? null,
+        prompt_tokens: report.usage?.promptTokens ?? null,
+        completion_tokens: report.usage?.completionTokens ?? null,
+        cost_usd: run.costUsd ?? null,
+      },
     });
 
     const persisted = await persistAxArtifacts({
@@ -285,6 +323,7 @@ export async function POST(request: NextRequest) {
       accountId: account.id,
       productId: gate.entitlement.product.id,
       tier: gate.entitlement.tier.tier,
+      traceId,
     });
 
     /**
@@ -365,7 +404,7 @@ export async function POST(request: NextRequest) {
     const timedOut = error instanceof Error && error.name === 'AbortError';
     // Неудачная попытка остаётся в истории тенанта, но кредиты не списаны:
     // `credits: 0` — это факт, а не «не считали».
-    await store
+    const failed = await store
       .createAgentRun({
         agentId: agent.id,
         status: timedOut ? 'timeout' : 'failed',
@@ -373,9 +412,22 @@ export async function POST(request: NextRequest) {
         valueGenerated: false,
         error: message.slice(0, 2000),
         credits: 0,
+        traceId,
         ...runAttribution,
       })
       .catch(() => null);
+    void recordTraceEvent({
+      traceId,
+      runId: failed?.id ?? null,
+      agentSlug: agent.slug,
+      accountId: account.id,
+      name: 'end_run',
+      startTime: new Date(traceStartedAt),
+      endTime: new Date(),
+      durationMs: Date.now() - traceStartedAt,
+      status: 'error',
+      attributes: { status: failed?.status ?? 'failed', error: message.slice(0, 300) },
+    });
 
     return NextResponse.json(
       {
