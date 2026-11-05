@@ -23,6 +23,9 @@ export type {
 export { AX_LLMS_TXT_MAX_BYTES, buildLlmsTxt } from './llms-txt';
 export type { AxLlmsTxtArtifact, AxLlmsTxtPlan, AxLlmsTxtSection } from './llms-txt';
 
+export { extractAxArtifacts } from './extract';
+export type { AxExtractResult, ExtractedArtifact } from './extract';
+
 export {
   axSiteCorpus,
   hasUndeclaredMoney,

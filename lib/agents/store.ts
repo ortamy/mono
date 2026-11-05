@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
-import { isActionStatus, isActionType, type ActionPayload, type ActionStatus, type ActionType, type AgentDraft } from './action-types';
+import { ARTIFACT_KINDS, isActionStatus, isActionType, type ActionPayload, type ActionStatus, type ActionType, type AgentDraft, type ArtifactKind } from './action-types';
 import {
   CRO_DESCRIPTION,
   CRO_INSTRUCTION,
@@ -2585,5 +2585,334 @@ export async function updateActionDraft(
   };
   rows[index] = next;
   writeJsonArray(ACTION_QUEUE_FILE, rows);
+  return next;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Артефакты агентов (agent_artifacts, 078 + 081)                             */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Версионируемые файлы, которые собирают роли.
+ *
+ * Зачем отдельная сущность, а не текст в `agent_runs`: пакет артефактов живёт
+ * дольше одного прогона — его скачивают, сравнивают версии и одобряют к
+ * публикации. `(artifact_key, version)` уникален (с учётом тенанта, миграция
+ * 081), `sha256` доказывает, что одобрен и опубликован один и тот же файл.
+ *
+ * Идемпотентность: повторный прогон с тем же содержимым возвращает
+ * существующую строку, а не создаёт новую версию. Иначе каждый запуск «на
+ * всякий случай» раздувал бы историю одинаковыми файлами.
+ */
+
+export const ARTIFACT_STATUSES = ['draft', 'approved', 'published', 'rejected'] as const;
+export type AgentArtifactStatus = (typeof ARTIFACT_STATUSES)[number];
+
+export function isAgentArtifactStatus(value: unknown): value is AgentArtifactStatus {
+  return typeof value === 'string' && (ARTIFACT_STATUSES as readonly string[]).includes(value);
+}
+
+export interface AgentArtifact {
+  id: string;
+  agentSlug: string;
+  artifactKey: string;
+  kind: ArtifactKind;
+  path: string;
+  content: string;
+  bytes: number;
+  sha256: string;
+  version: number;
+  status: AgentArtifactStatus;
+  sourceRunId: string | null;
+  accountId: string | null;
+  productId: string | null;
+  createdAt: string;
+  approvedAt: string | null;
+}
+
+export interface CreateAgentArtifactInput {
+  agentSlug: string;
+  /** Хост/система + режим: ключ пакета, по нему считаются версии. */
+  artifactKey: string;
+  kind: ArtifactKind;
+  path: string;
+  content: string;
+  sourceRunId?: string | null;
+  accountId?: string | null;
+  productId?: string | null;
+}
+
+interface AgentArtifactRow {
+  id: string;
+  agent_slug: string;
+  artifact_key: string;
+  kind: string;
+  path: string;
+  content: string;
+  bytes: number;
+  sha256: string;
+  version: number;
+  status: string;
+  source_run_id?: string | null;
+  account_id?: string | null;
+  product_id?: string | null;
+  created_at: string;
+  approved_at: string | null;
+}
+
+const AGENT_ARTIFACTS_FILE = join(DATA_DIR, 'agent-artifacts.json');
+/** Потолок файлового стора: артефакты — пакеты, а не поток событий. */
+const AGENT_ARTIFACTS_MAX = 500;
+
+function sha256Of(content: string): string {
+  return createHash('sha256').update(content, 'utf8').digest('hex');
+}
+
+function mapAgentArtifactRow(row: AgentArtifactRow): AgentArtifact | null {
+  if (!(ARTIFACT_KINDS as readonly string[]).includes(row.kind)) return null;
+  if (!isAgentArtifactStatus(row.status)) return null;
+  return {
+    id: row.id,
+    agentSlug: row.agent_slug,
+    artifactKey: row.artifact_key,
+    kind: row.kind as ArtifactKind,
+    path: row.path,
+    content: row.content,
+    bytes: row.bytes,
+    sha256: row.sha256,
+    version: row.version,
+    status: row.status,
+    sourceRunId: row.source_run_id ?? null,
+    accountId: row.account_id ?? null,
+    productId: row.product_id ?? null,
+    createdAt: row.created_at,
+    approvedAt: row.approved_at,
+  };
+}
+
+function isFileAgentArtifact(value: unknown): value is AgentArtifact {
+  if (!value || typeof value !== 'object') return false;
+  const artifact = value as Partial<AgentArtifact>;
+  return (
+    typeof artifact.id === 'string' &&
+    typeof artifact.artifactKey === 'string' &&
+    typeof artifact.content === 'string' &&
+    typeof artifact.sha256 === 'string' &&
+    typeof artifact.version === 'number' &&
+    (ARTIFACT_KINDS as readonly string[]).includes(String(artifact.kind)) &&
+    isAgentArtifactStatus(artifact.status)
+  );
+}
+
+/** Следующая версия для ключа (с учётом тенанта) в файловом режиме. */
+function fileArtifactVersion(
+  rows: AgentArtifact[],
+  artifactKey: string,
+  accountId: string | null,
+): number {
+  const versions = rows
+    .filter((row) => row.artifactKey === artifactKey && row.accountId === accountId)
+    .map((row) => row.version);
+  return versions.length > 0 ? Math.max(...versions) + 1 : 1;
+}
+
+function sameArtifact(
+  row: AgentArtifact,
+  artifactKey: string,
+  accountId: string | null,
+  sha256: string,
+): boolean {
+  return row.artifactKey === artifactKey && row.accountId === accountId && row.sha256 === sha256;
+}
+
+/**
+ * Сохранить артефакты прогона.
+ *
+ * Каждый файл получает следующую версию своего ключа. Если последняя версия
+ * совпадает по `sha256`, возвращается она: повторный запуск с тем же ответом не
+ * создаёт дубль и не требует повторного одобрения.
+ */
+export async function createAgentArtifacts(
+  inputs: CreateAgentArtifactInput[],
+): Promise<AgentArtifact[]> {
+  if (inputs.length === 0) return [];
+  const createdAt = new Date().toISOString();
+  const saved: AgentArtifact[] = [];
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new Error('Supabase client is not configured');
+
+    for (const input of inputs) {
+      const sha256 = sha256Of(input.content);
+      const bytes = Buffer.byteLength(input.content, 'utf8');
+      const accountId = input.accountId ?? null;
+
+      /**
+       * Версия читается запросом, а не счётчиком в памяти: два параллельных
+       * прогона иначе получили бы один номер и упали на уникальном индексе.
+       * `account_id` фильтруем только когда он задан — на базе без 081 колонки
+       * ещё нет, и жёсткий фильтр сломал бы сохранение студийных артефактов.
+       */
+      let versionQuery = client
+        .from('agent_artifacts')
+        .select('id, version, sha256')
+        .eq('artifact_key', input.artifactKey)
+        .order('version', { ascending: false })
+        .limit(1);
+      if (accountId) versionQuery = versionQuery.eq('account_id', accountId);
+      const { data: latest, error: latestError } = await versionQuery;
+      if (latestError) {
+        throw new Error(`artifact version read failed: ${latestError.message}`);
+      }
+      const current = (latest as { id: string; version: number; sha256: string }[] | null)?.[0] ?? null;
+      if (current && current.sha256 === sha256) {
+        const existing = await getAgentArtifact(current.id);
+        if (existing) {
+          saved.push(existing);
+          continue;
+        }
+      }
+
+      const row: Record<string, unknown> = {
+        agent_slug: input.agentSlug,
+        artifact_key: input.artifactKey,
+        kind: input.kind,
+        path: input.path,
+        content: input.content,
+        bytes,
+        sha256,
+        version: (current?.version ?? 0) + 1,
+        status: 'draft',
+        created_at: createdAt,
+      };
+      if (input.sourceRunId) row.source_run_id = input.sourceRunId;
+      if (accountId) row.account_id = accountId;
+      if (input.productId) row.product_id = input.productId;
+
+      const { data, error } = await client.from('agent_artifacts').insert(row).select('*').single();
+      if (error) throw new Error(`artifact insert failed: ${error.message}`);
+      const artifact = data ? mapAgentArtifactRow(data as AgentArtifactRow) : null;
+      if (!artifact) throw new Error('artifact insert returned an invalid row');
+      saved.push(artifact);
+    }
+
+    return saved;
+  }
+
+  const existingRows = readJsonArray<AgentArtifact>(AGENT_ARTIFACTS_FILE).filter(isFileAgentArtifact);
+  const nextRows = [...existingRows];
+
+  for (const input of inputs) {
+    const sha256 = sha256Of(input.content);
+    const accountId = input.accountId ?? null;
+    const duplicate = nextRows.find((row) => sameArtifact(row, input.artifactKey, accountId, sha256));
+    if (duplicate) {
+      saved.push(duplicate);
+      continue;
+    }
+
+    const artifact: AgentArtifact = {
+      id: randomUUID(),
+      agentSlug: input.agentSlug,
+      artifactKey: input.artifactKey,
+      kind: input.kind,
+      path: input.path,
+      content: input.content,
+      bytes: Buffer.byteLength(input.content, 'utf8'),
+      sha256,
+      version: fileArtifactVersion(nextRows, input.artifactKey, accountId),
+      status: 'draft',
+      sourceRunId: input.sourceRunId ?? null,
+      accountId,
+      productId: input.productId ?? null,
+      createdAt,
+      approvedAt: null,
+    };
+    nextRows.unshift(artifact);
+    saved.push(artifact);
+  }
+
+  writeJsonArray(AGENT_ARTIFACTS_FILE, nextRows.slice(0, AGENT_ARTIFACTS_MAX));
+  return saved;
+}
+
+/** Прочитать один артефакт; `null` — нет строки или она битая. */
+export async function getAgentArtifact(id: string): Promise<AgentArtifact | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    const { data, error } = await client.from('agent_artifacts').select('*').eq('id', id).maybeSingle();
+    if (error) throw new Error(`artifact read failed: ${error.message}`);
+    return data ? mapAgentArtifactRow(data as AgentArtifactRow) : null;
+  }
+
+  return (
+    readJsonArray<AgentArtifact>(AGENT_ARTIFACTS_FILE)
+      .filter(isFileAgentArtifact)
+      .find((row) => row.id === id) ?? null
+  );
+}
+
+/** Последние артефакты (для паспорта/кабинета); фильтры — по ключу и тенанту. */
+export async function listAgentArtifacts(
+  options: { artifactKey?: string; accountId?: string; limit?: number } = {},
+): Promise<AgentArtifact[]> {
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+    let query = client
+      .from('agent_artifacts')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (options.artifactKey) query = query.eq('artifact_key', options.artifactKey);
+    if (options.accountId) query = query.eq('account_id', options.accountId);
+    const { data, error } = await query;
+    if (error) throw new Error(`artifact list failed: ${error.message}`);
+    return ((data || []) as AgentArtifactRow[])
+      .map(mapAgentArtifactRow)
+      .filter((row): row is AgentArtifact => row !== null);
+  }
+
+  return readJsonArray<AgentArtifact>(AGENT_ARTIFACTS_FILE)
+    .filter(isFileAgentArtifact)
+    .filter((row) => !options.artifactKey || row.artifactKey === options.artifactKey)
+    .filter((row) => !options.accountId || row.accountId === options.accountId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
+}
+
+/**
+ * Сменить статус артефакта. Агент создаёт только `draft`; `approved` и
+ * `rejected` ставит детерминированный исполнитель одобренного действия.
+ */
+export async function updateAgentArtifactStatus(
+  id: string,
+  status: AgentArtifactStatus,
+): Promise<AgentArtifact | null> {
+  const approvedAt = status === 'approved' || status === 'published' ? new Date().toISOString() : null;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    const { data, error } = await client
+      .from('agent_artifacts')
+      .update({ status, approved_at: approvedAt })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    if (error) throw new Error(`artifact update failed: ${error.message}`);
+    return data ? mapAgentArtifactRow(data as AgentArtifactRow) : null;
+  }
+
+  const rows = readJsonArray<AgentArtifact>(AGENT_ARTIFACTS_FILE).filter(isFileAgentArtifact);
+  const index = rows.findIndex((row) => row.id === id);
+  if (index === -1) return null;
+  const next: AgentArtifact = { ...rows[index], status, approvedAt };
+  rows[index] = next;
+  writeJsonArray(AGENT_ARTIFACTS_FILE, rows);
   return next;
 }

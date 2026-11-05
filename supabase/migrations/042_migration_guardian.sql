@@ -219,7 +219,8 @@ insert into public.applied_migrations (version, name) values
   ('080', '080_marketplace_entitlements'),
   ('081', '081_agent_run_attribution'),
   ('082', '082_marketplace_billing'),
-  ('083', '083_marketplace_seed_ax')
+  ('083', '083_marketplace_seed_ax'),
+  ('084', '084_artifact_publish_action')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

@@ -61,8 +61,14 @@ const { buildLlmsTxt, AX_LLMS_TXT_MAX_BYTES } = await import(
 const { isFactualText, normalizeFactText, utf8Bytes } = await import(
   '../lib/agents/artifacts/facts.ts'
 );
+const { extractAxArtifacts } = await import('../lib/agents/artifacts/extract.ts');
+const { parseActionPayload } = await import('../lib/agents/action-types.ts');
+const { draftAction, executeAction, rejectAction } = await import(
+  '../lib/agents/tools/action-tools.ts'
+);
 
 const MIGRATION = await read('supabase/migrations/078_ax_designer.sql');
+const MIGRATION_084 = await read('supabase/migrations/084_artifact_publish_action.sql');
 const LEDGER = await read('supabase/migrations/042_migration_guardian.sql');
 
 /* ------------------------------ фикстуры --------------------------------- */
@@ -436,6 +442,220 @@ try {
     'ux role is renamed in the seed',
     agents.some((row) => row.slug === 'ux-architect' && row.name === 'UX-Архитектор') &&
       !agents.some((row) => row.slug === 'ux-auditor'),
+  );
+
+  /* ------------------------- извлечение артефактов ------------------------ */
+
+  const REPORT_WITH_ARTIFACTS = [
+    '## Артефакты',
+    '',
+    '```jsonld',
+    JSON.stringify(
+      {
+        '@context': 'https://schema.org',
+        '@graph': [{ '@type': 'Organization', name: 'Клиника Здоровье' }],
+      },
+      null,
+      2,
+    ),
+    '```',
+    '',
+    '```llms',
+    '<!-- Черновик AX-дизайнера mono. Не опубликовано. -->',
+    '# Клиника Здоровье',
+    '> Стоматология в Тбилиси.',
+    '## Pages',
+    '- [Главная](https://clinic.example/)',
+    '```',
+    '',
+    '```capability',
+    JSON.stringify({ actions: [{ name: 'book', path: '/book' }] }, null, 2),
+    '```',
+  ].join('\n');
+
+  const extracted = extractAxArtifacts(REPORT_WITH_ARTIFACTS);
+  check('extracts three artifacts', extracted.ok && extracted.artifacts.length === 3);
+  check(
+    'maps fences to artifact kinds',
+    extracted.artifacts.map((row) => row.kind).join(',') ===
+      'jsonld,llms_txt,capability_manifest',
+  );
+  check(
+    'maps llms fence to a file name',
+    extracted.artifacts.find((row) => row.kind === 'llms_txt')?.path === 'llms.txt',
+  );
+
+  const brokenJson = extractAxArtifacts('```jsonld\n{ broken\n```');
+  check(
+    'rejects broken jsonld',
+    brokenJson.ok === false && brokenJson.issues.some((issue) => issue.startsWith('jsonld:')),
+  );
+  const noArtifacts = extractAxArtifacts('## Артефакты\nнет блоков');
+  check('reports missing artifacts', noArtifacts.ok === false && noArtifacts.issues.length > 0);
+  const duplicateFence = extractAxArtifacts('```llms\n# A\n```\n```llms\n# B\n```');
+  check(
+    'keeps the first duplicate fence',
+    duplicateFence.ok && duplicateFence.artifacts.length === 1 && duplicateFence.issues.length === 1,
+  );
+
+  /* --------------------------- пакет и версии ----------------------------- */
+
+  const artifactKey = 'clinic.example:contract';
+  const [artifact] = await store.createAgentArtifacts([
+    {
+      agentSlug: 'ax-designer',
+      artifactKey,
+      kind: 'llms_txt',
+      path: 'llms.txt',
+      content: '<!-- draft -->\n# Клиника Здоровье\n',
+      sourceRunId: null,
+    },
+  ]);
+  check(
+    'artifact is saved as draft version 1',
+    artifact.version === 1 && artifact.status === 'draft' && artifact.sha256.length === 64,
+  );
+  const [sameArtifact] = await store.createAgentArtifacts([
+    {
+      agentSlug: 'ax-designer',
+      artifactKey,
+      kind: 'llms_txt',
+      path: 'llms.txt',
+      content: '<!-- draft -->\n# Клиника Здоровье\n',
+    },
+  ]);
+  check('same content is idempotent', sameArtifact.id === artifact.id);
+  const [nextVersion] = await store.createAgentArtifacts([
+    {
+      agentSlug: 'ax-designer',
+      artifactKey,
+      kind: 'llms_txt',
+      path: 'llms.txt',
+      content: '<!-- draft -->\n# Клиника Здоровье v2\n',
+    },
+  ]);
+  check(
+    'changed content bumps the version',
+    nextVersion.version === 2 && nextVersion.id !== artifact.id,
+  );
+  const listedArtifacts = await store.listAgentArtifacts({ artifactKey });
+  check(
+    'lists the package versions newest first',
+    listedArtifacts.length === 2 && listedArtifacts[0]?.version === 2,
+  );
+
+  /* ------------------------- очередь публикации --------------------------- */
+
+  const artifactPayload = {
+    kind: 'publish_artifact' as const,
+    artifactId: artifact.id,
+    artifactKind: artifact.kind,
+    artifactKey: artifact.artifactKey,
+    path: artifact.path,
+    sha256: artifact.sha256,
+    bytes: artifact.bytes,
+    preview: '<!-- draft -->',
+  };
+  const parsedArtifact = parseActionPayload('publish_artifact', artifactPayload);
+  check('artifact payload is valid', parsedArtifact.ok === true);
+  check(
+    'artifact payload rejects a bad hash',
+    parseActionPayload('publish_artifact', { ...artifactPayload, sha256: 'nope' }).ok === false,
+  );
+  check(
+    'artifact payload rejects path traversal',
+    parseActionPayload('publish_artifact', { ...artifactPayload, path: '../etc/passwd' }).ok ===
+      false,
+  );
+
+  const publishDraft = await draftAction(axAgent.id, null, 'publish_artifact', artifactPayload, {
+    dedupeKey: `ax-artifact:${artifact.id}`,
+  });
+  check(
+    'publish draft is pending',
+    publishDraft.actionType === 'publish_artifact' && publishDraft.status === 'pending',
+  );
+  const repeatDraft = await draftAction(axAgent.id, null, 'publish_artifact', artifactPayload, {
+    dedupeKey: `ax-artifact:${artifact.id}`,
+  });
+  check('publish draft is idempotent', repeatDraft.id === publishDraft.id);
+
+  const executed = await executeAction(publishDraft.id, 'test');
+  check('approval executes the publish action', executed.ok === true);
+  check(
+    'approval marks the artifact approved',
+    (await store.getAgentArtifact(artifact.id))?.status === 'approved',
+  );
+
+  const [rejectable] = await store.createAgentArtifacts([
+    {
+      agentSlug: 'ax-designer',
+      artifactKey,
+      kind: 'llms_txt',
+      path: 'llms.txt',
+      content: '<!-- draft -->\n# Клиника Здоровье v3\n',
+    },
+  ]);
+  const rejectDraft = await draftAction(
+    axAgent.id,
+    null,
+    'publish_artifact',
+    {
+      ...artifactPayload,
+      artifactId: rejectable.id,
+      sha256: rejectable.sha256,
+      bytes: rejectable.bytes,
+      preview: '<!-- draft --> v3',
+    },
+    { dedupeKey: `ax-artifact:${rejectable.id}` },
+  );
+  const rejected = await rejectAction(rejectDraft.id, 'test', 'не публикуем');
+  check('rejection is recorded', rejected.ok === true);
+  check(
+    'rejection marks the artifact rejected',
+    (await store.getAgentArtifact(rejectable.id))?.status === 'rejected',
+  );
+
+  /* ------------------------------ миграция 084 ---------------------------- */
+
+  check(
+    '084 extends the action type constraint',
+    MIGRATION_084.includes("'publish_artifact'") &&
+      MIGRATION_084.includes('action_queue_action_type_check'),
+  );
+  check(
+    '084 self-records and is backfilled',
+    MIGRATION_084.includes("values ('084', '084_artifact_publish_action')") &&
+      LEDGER.includes("('084', '084_artifact_publish_action')"),
+  );
+
+  /* ------------------------------- UI-контракт ---------------------------- */
+
+  const modalSource = await read('components/admin/agents/ax-designer-brief-modal.tsx');
+  check(
+    'brief modal is a client Radix dialog',
+    modalSource.includes("'use client'") &&
+      modalSource.includes('<Dialog.Title') &&
+      modalSource.includes('<Dialog.Description'),
+  );
+  check(
+    'modal covers all three modes',
+    modalSource.includes("'contract'") &&
+      modalSource.includes("'acceptance'") &&
+      modalSource.includes("'orchestration'"),
+  );
+  check('modal asks for the task only in acceptance', modalSource.includes("mode === 'acceptance'"));
+  const panelSource = await read('components/admin/agents-panel.tsx');
+  check(
+    'panel routes the slug to the modal',
+    panelSource.includes('AX_DESIGNER_SLUG') && panelSource.includes('AxDesignerBriefModal'),
+  );
+  const runRouteSource = await read('app/api/admin/agents/run/route.ts');
+  check(
+    'run route persists artifacts and queues publication',
+    runRouteSource.includes('extractAxArtifacts') &&
+      runRouteSource.includes('createAgentArtifacts') &&
+      runRouteSource.includes("'publish_artifact'"),
   );
 } catch (error) {
   console.error(error);

@@ -15,7 +15,12 @@ import { z } from 'zod';
  */
 
 /** Виды действий, которые поддерживает очередь. */
-export const ACTION_TYPES = ['send_telegram', 'send_email', 'save_knowledge'] as const;
+export const ACTION_TYPES = [
+  'send_telegram',
+  'send_email',
+  'save_knowledge',
+  'publish_artifact',
+] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 
 /** Статусы черновика. `approved` означает «исполнено», а не «разрешено». */
@@ -38,6 +43,23 @@ export const MAX_CHAT_ID = 64;
  * с большим запасом, а более длинный ключ — уже ошибка вызывающей стороны.
  */
 export const MAX_DEDUPE_KEY = 200;
+
+/**
+ * Артефакты AX-дизайнера: виды файлов, которые роль отдаёт на публикацию.
+ *
+ * Список — контракт трёх сторон: генераторы (`lib/agents/artifacts`), таблица
+ * `agent_artifacts` (check-констрейнт в 078) и очередь действий, которая
+ * одобряет публикацию. Опечатка здесь разошлась бы со схемой БД молча.
+ */
+export const ARTIFACT_KINDS = ['jsonld', 'llms_txt', 'capability_manifest'] as const;
+export type ArtifactKind = (typeof ARTIFACT_KINDS)[number];
+
+/** Потолок пути публикуемого файла: это имя/путь, а не URL. */
+export const MAX_ARTIFACT_PATH = 120;
+/** Потолок превью в очереди: оператор читает фрагмент, а не весь JSON-LD. */
+export const MAX_ARTIFACT_PREVIEW = 600;
+/** Потолок размера артефакта: тот же порядок, что у базы знаний на файл. */
+export const MAX_ARTIFACT_BYTES = 200_000;
 
 /* -------------------------------------------------------------------------- */
 /* Battle Card (аутрич)                                                       */
@@ -288,7 +310,39 @@ export interface KnowledgeActionPayload {
   seed?: DemoSeedMarker;
 }
 
-export type ActionPayload = TelegramActionPayload | EmailActionPayload | KnowledgeActionPayload;
+/**
+ * Публикация артефакта AX-дизайнера.
+ *
+ * Почему отдельный вид действия, а не `save_knowledge`: база знаний — текст для
+ * виджета клиента, артефакт — файл с путём, хешем и версией. Смешав их, очередь
+ * потеряла бы главное для публикации: возможность доказать, что одобрен и
+ * опубликован один и тот же файл (`sha256`).
+ *
+ * `artifactId` — единственный источник содержимого: исполнитель берёт файл из
+ * `agent_artifacts`, а не из payload. `preview` нужен только для карточки в
+ * очереди и наружу не уходит.
+ */
+export interface PublishArtifactActionPayload {
+  kind: 'publish_artifact';
+  /** UUID строки `agent_artifacts`; по нему исполнитель читает контент. */
+  artifactId: string;
+  artifactKind: ArtifactKind;
+  /** Хост/система + режим: по нему считаются версии пакета. */
+  artifactKey: string;
+  /** Имя файла в пакете (`llms.txt`, `jsonld.json`, `capability.json`). */
+  path: string;
+  sha256: string;
+  bytes: number;
+  /** Фрагмент содержимого для карточки одобрения. */
+  preview: string;
+  seed?: DemoSeedMarker;
+}
+
+export type ActionPayload =
+  | TelegramActionPayload
+  | EmailActionPayload
+  | KnowledgeActionPayload
+  | PublishArtifactActionPayload;
 
 const outreachChannelSchema = z.enum(OUTREACH_CHANNELS);
 
@@ -388,10 +442,35 @@ const knowledgePayloadSchema = z.object({
   seed: z.literal('demo').optional(),
 });
 
+/**
+ * Схема публикации артефакта.
+ *
+ * Путь проверяется шаблоном, а не только длиной: его склеивают с каталогом
+ * пакета при публикации, поэтому `../` и абсолютные пути сюда попасть не должны.
+ * `sha256` обязателен: без него одобрение относится к «файлу вообще».
+ */
+const artifactPayloadSchema = z.object({
+  kind: z.literal('publish_artifact'),
+  artifactId: z.string().uuid('ожидается id артефакта'),
+  artifactKind: z.enum(ARTIFACT_KINDS),
+  artifactKey: z.string().trim().min(1).max(200),
+  path: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_ARTIFACT_PATH)
+    .regex(/^[a-z0-9][a-z0-9._/-]*$/i, 'недопустимый путь артефакта'),
+  sha256: z.string().trim().regex(/^[a-f0-9]{64}$/i, 'ожидается sha256'),
+  bytes: z.number().int().nonnegative().max(MAX_ARTIFACT_BYTES),
+  preview: z.string().trim().min(1).max(MAX_ARTIFACT_PREVIEW),
+  seed: z.literal('demo').optional(),
+});
+
 const PAYLOAD_SCHEMAS = {
   send_telegram: telegramPayloadSchema,
   send_email: emailPayloadSchema,
   save_knowledge: knowledgePayloadSchema,
+  publish_artifact: artifactPayloadSchema,
 } as const;
 
 export type ParseActionPayloadResult =

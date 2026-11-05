@@ -19,6 +19,7 @@ import { fetchAdminAgents, runAdminAgent, runAdminCrawler } from '@/lib/admin/cl
 import type { AdminMessages } from '@/lib/admin-i18n';
 import { agentIntelligenceLevel } from '@/lib/agents/intelligence';
 import {
+  AX_DESIGNER_SLUG,
   CRAWLER_SLUG,
   isStubAgent,
   LEAD_DEVELOPER_SLUG,
@@ -41,6 +42,7 @@ import AgentPassportModal from './agents/agent-passport-modal';
 import AgentResultModal from './agents/agent-result-modal';
 import AgentRunProgressModal, { type RunProgressPhase } from './agents/agent-run-progress-modal';
 import AuditLog from './agents/audit-log';
+import AxDesignerBriefModal from './agents/ax-designer-brief-modal';
 import CrawlerBriefModal from './agents/crawler-brief-modal';
 import LeadManager from './outreach/lead-manager';
 import LeadDeveloperBriefModal from './agents/lead-developer-brief-modal';
@@ -113,6 +115,7 @@ type BriefRequest =
   | { kind: typeof REVENUE_SCOUT_SLUG; agent: AgentSummary }
   | { kind: typeof LEAD_DEVELOPER_SLUG; agent: AgentSummary }
   | { kind: typeof PROMPT_ARCHITECT_SLUG; agent: AgentSummary }
+  | { kind: typeof AX_DESIGNER_SLUG; agent: AgentSummary }
   | { kind: typeof CRAWLER_SLUG; agent: AgentSummary };
 
 export default function AgentsPanel({
@@ -370,6 +373,10 @@ export default function AgentsPanel({
     }
     if (agent.slug === PROMPT_ARCHITECT_SLUG) {
       setBrief({ kind: PROMPT_ARCHITECT_SLUG, agent });
+      return;
+    }
+    if (agent.slug === AX_DESIGNER_SLUG) {
+      setBrief({ kind: AX_DESIGNER_SLUG, agent });
       return;
     }
     if (agent.slug === CRAWLER_SLUG) {
@@ -850,6 +857,18 @@ export default function AgentsPanel({
               onSubmit={(agent, architectBrief) => {
                 setBrief(null);
                 void handleRun(agent, architectBrief);
+              }}
+            />
+          ) : null}
+
+          {brief?.kind === AX_DESIGNER_SLUG ? (
+            <AxDesignerBriefModal
+              agent={brief.agent}
+              runningId={runningId}
+              onClose={() => setBrief(null)}
+              onSubmit={(agent, axBrief) => {
+                setBrief(null);
+                void handleRun(agent, axBrief);
               }}
             />
           ) : null}

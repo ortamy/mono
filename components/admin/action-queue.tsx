@@ -274,8 +274,13 @@ export function ActionQueue({ active }: { active: boolean }) {
             // а ключ уже различает касания (`:step2`).
             const step = outreachStepFromDedupeKey(action.dedupeKey);
             // Оператор копирует тело без служебного заголовка «Ready to send to …»;
-            // старые черновики и действия жизненного цикла отдают весь текст.
-            const draftText = battleCard?.draftBody ?? action.payload.text;
+            // старые черновики и действия жизненного цикла отдают весь текст, а
+            // публикация артефакта — путь и превью файла, а не «текст сообщения».
+            const draftText =
+              battleCard?.draftBody ??
+              (action.payload.kind === 'publish_artifact'
+                ? action.payload.preview || action.payload.path
+                : action.payload.text);
             const ChannelIcon = battleCard ? CHANNEL_ICON[battleCard.recommendedChannel] : null;
             // Заметки карточки. Новые поля необязательные: у старых строк их нет,
             // и пустые ячейки не рисуются — карточка просто короче.

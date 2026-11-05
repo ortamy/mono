@@ -12,6 +12,7 @@ import {
   type ActionType,
   type AgentDraft,
   type KnowledgeActionPayload,
+  type PublishArtifactActionPayload,
   type TelegramActionPayload,
 } from '../action-types';
 import * as store from '../store';
@@ -314,6 +315,63 @@ export async function executeAction(actionId: string, actor = 'admin'): Promise<
       return markApproved(draft, actor, { demo: true }, 'demo');
     }
 
+    /**
+     * Публикация артефакта AX-дизайнера.
+     *
+     * Файл уже лежит в `agent_artifacts` со статусом `draft`; одобрение
+     * переводит его в `approved` и НЕ выкладывает на сайт клиента — публикацию
+     * выполняет человек или выбранная им CMS. Поэтому в аудите `published:
+     * false`, а не «опубликовано»: обещать деплой, которого не было, нельзя.
+     *
+     * Хеш сверяется ещё раз: очередь могла одобрить файл, который с тех пор
+     * перезаписали (руками или повторным прогоном с другой версией).
+     */
+    if (draft.actionType === 'publish_artifact') {
+      const payload = parsed.payload as PublishArtifactActionPayload;
+      const artifact = await store.getAgentArtifact(payload.artifactId).catch(() => null);
+      if (!artifact) {
+        return markFailure(
+          draft,
+          actor,
+          'NOT_FOUND',
+          'Артефакт не найден: возможно, он удалён или ещё не сохранён.',
+        );
+      }
+      if (artifact.sha256 !== payload.sha256) {
+        return markFailure(
+          draft,
+          actor,
+          'INVALID_PAYLOAD',
+          'Хеш артефакта изменился с момента постановки в очередь. Перезапустите роль и одобрите новую версию.',
+        );
+      }
+
+      const approved = await store.updateAgentArtifactStatus(artifact.id, 'approved').catch(() => null);
+      if (!approved) {
+        return markFailure(
+          draft,
+          actor,
+          'EXECUTION_FAILED',
+          'Не удалось перевести артефакт в статус approved.',
+        );
+      }
+
+      return markApproved(
+        draft,
+        actor,
+        {
+          artifactId: approved.id,
+          artifactKind: approved.kind,
+          path: approved.path,
+          version: approved.version,
+          sha256: approved.sha256,
+          bytes: approved.bytes,
+          published: false,
+        },
+        'db',
+      );
+    }
+
     if (draft.actionType === 'send_telegram') {
       const payload = parsed.payload as TelegramActionPayload;
       const sent = await sendTelegram(telegramDraftText(payload.text), payload.chatId);
@@ -390,6 +448,25 @@ export async function rejectAction(
   }
 
   /**
+   * Публикация артефакта: отклонение переводит файл в `rejected`, чтобы он не
+   * остался «черновиком» и не был одобрен повторно без нового прогона. Ошибка
+   * смены статуса не отменяет само отклонение — только пишем в лог.
+   */
+  let artifactRejected = false;
+  if (draft.actionType === 'publish_artifact' && draft.payload.kind === 'publish_artifact') {
+    try {
+      artifactRejected = Boolean(
+        await store.updateAgentArtifactStatus(draft.payload.artifactId, 'rejected'),
+      );
+    } catch (error) {
+      console.warn(
+        '[agents/action-tools] artifact reject update failed:',
+        error instanceof Error ? error.message.slice(0, 200) : error,
+      );
+    }
+  }
+
+  /**
    * Аутрич-черновик при создании помечает проспекта `drafted`. Если черновик
    * отклонили, без отката проспект никогда не попадёт в следующий `new`-пакет.
    * Ошибка отката не должна отменять само отклонение — только пишем в лог.
@@ -418,6 +495,7 @@ export async function rejectAction(
       reason: reason ? reason.slice(0, 500) : null,
       prospectId: draft.prospectId,
       prospectReopened,
+      artifactRejected,
     },
   });
 

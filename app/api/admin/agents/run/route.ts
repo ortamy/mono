@@ -3,21 +3,26 @@ import { z } from 'zod';
 
 import { logAdminAction } from '@/lib/admin/audit';
 import { adminRequestLogin } from '@/lib/admin/auth';
+import { extractAxArtifacts } from '@/lib/agents/artifacts';
 import { parseBriefForAgent } from '@/lib/agents/briefs';
 import {
   actionTypeForLifecycleAgent,
   isLifecycleAgentSlug,
   MAX_ACTION_TEXT,
+  MAX_ARTIFACT_PREVIEW,
   type AgentDraft,
 } from '@/lib/agents/action-types';
 import { runAgentReport } from '@/lib/agents/executive';
 import * as store from '@/lib/agents/store';
 import { draftAction } from '@/lib/agents/tools/action-tools';
 import {
+  AX_DESIGNER_SLUG,
+  isAxDesignerBrief,
   isLeadDeveloperBrief,
   isPromptArchitectBrief,
   isRevenueScoutBrief,
   isStubAgent,
+  type AxDesignerBrief,
 } from '@/lib/agents/types';
 import {
   HUNTER_SLUG,
@@ -270,6 +275,99 @@ export async function POST(request: NextRequest) {
     });
 
     /**
+     * AX-дизайнер: отчёт — история, артефакты — версионируемый пакет.
+     *
+     * Модель вернула три fenced-блока (jsonld/llms/capability); код извлекает
+     * их, сохраняет в `agent_artifacts` и ставит публикацию в очередь. Решение
+     * владельца: файл не публикуется агентом — только после одобрения
+     * человеком. Ошибка сохранения не отменяет отчёт: `run` уже записан, и
+     * админ должен увидеть текст и причину, почему пакет не создан.
+     *
+     * Ключ пакета — хост + режим (`clinic.example:contract`). Версии считаются
+     * внутри ключа, поэтому повторный аудит того же сайта не смешивается с
+     * другим клиентом.
+     */
+    type AxArtifactRef = { id: string; kind: string; path: string; version: number };
+    const axArtifacts: AxArtifactRef[] = [];
+    const axDrafts: AgentDraft[] = [];
+    let axArtifactError: string | null = null;
+
+    if (agent.slug === AX_DESIGNER_SLUG && isAxDesignerBrief(brief ?? null)) {
+      const axBrief = brief as AxDesignerBrief;
+      const extracted = extractAxArtifacts(report.text);
+      if (!extracted.ok) {
+        axArtifactError = extracted.issues.join('; ').slice(0, 300) || 'артефакты не найдены';
+      } else {
+        let host = 'unknown';
+        if (axBrief.mode !== 'orchestration') {
+          try {
+            host = new URL(axBrief.target).host;
+          } catch {
+            // Бриф уже провалидирован роутом; сюда попадает только экзотика.
+            host = 'unknown';
+          }
+        } else {
+          host = 'ax-repo';
+        }
+        const artifactKey = `${host}:${axBrief.mode}`;
+
+        try {
+          const saved = await store.createAgentArtifacts(
+            extracted.artifacts.map((artifact) => ({
+              agentSlug: agent.slug,
+              artifactKey,
+              kind: artifact.kind,
+              path: artifact.path,
+              content: artifact.content,
+              sourceRunId: run.id,
+              accountId: parsed.data.accountId ?? null,
+            })),
+          );
+          for (const artifact of saved) {
+            axArtifacts.push({
+              id: artifact.id,
+              kind: artifact.kind,
+              path: artifact.path,
+              version: artifact.version,
+            });
+            try {
+              const draft = await draftAction(
+                agent.id,
+                parsed.data.accountId ?? null,
+                'publish_artifact',
+                {
+                  kind: 'publish_artifact',
+                  artifactId: artifact.id,
+                  artifactKind: artifact.kind,
+                  artifactKey: artifact.artifactKey,
+                  path: artifact.path,
+                  sha256: artifact.sha256,
+                  bytes: artifact.bytes,
+                  preview: artifact.content.slice(0, MAX_ARTIFACT_PREVIEW),
+                },
+                // Публикация одного файла — одно одобрение; повторный прогон с
+                // тем же содержимым вернёт существующий черновик, а не второй.
+                { dedupeKey: `ax-artifact:${artifact.id}` },
+              );
+              axDrafts.push(draft);
+            } catch (draftError) {
+              console.warn(
+                '[api/admin/agents/run] artifact draft failed:',
+                draftError instanceof Error ? draftError.message.slice(0, 200) : draftError,
+              );
+            }
+          }
+        } catch (artifactError) {
+          axArtifactError =
+            artifactError instanceof Error
+              ? artifactError.message.slice(0, 300)
+              : 'не удалось сохранить артефакты';
+          console.warn('[api/admin/agents/run] artifact save failed:', axArtifactError);
+        }
+      }
+    }
+
+    /**
      * Агент жизненного цикла не отправляет сообщение сам: его ответ — черновик
      * для очереди действий. Отправка произойдёт только после одобрения
      * человеком через /api/admin/action-queue (executeAction).
@@ -335,19 +433,45 @@ export async function POST(request: NextRequest) {
                 ideaChars: brief.idea.length,
                 constraintsChars: brief.constraints?.length ?? 0,
               }
-            : isRevenueScoutBrief(brief)
+            : isAxDesignerBrief(brief)
               ? {
-                  kind: 'revenue-scout',
-                  industry: brief.industry.slice(0, 80),
-                  city: brief.city.slice(0, 80),
-                  icpCount: brief.icpCount ?? null,
-                  noteChars: brief.note?.length ?? 0,
+                  // Target — публичный адрес, но он всё равно может быть
+                  // внутренним хостом клиента; пишем только длину и режим.
+                  kind: 'ax-designer',
+                  mode: brief.mode,
+                  targetChars: brief.target.length,
+                  taskChars: brief.task?.length ?? 0,
+                  constraintsChars: brief.constraints?.length ?? 0,
                 }
-              : null,
+              : isRevenueScoutBrief(brief)
+                ? {
+                    kind: 'revenue-scout',
+                    industry: brief.industry.slice(0, 80),
+                    city: brief.city.slice(0, 80),
+                    icpCount: brief.icpCount ?? null,
+                    noteChars: brief.note?.length ?? 0,
+                  }
+                : null,
+        // AX-пакет: какие файлы сохранены и сколько публикаций ждёт одобрения.
+        // Ошибка артефактов не делает запуск неуспешным, но должна быть видна.
+        // Поля добавляем только роли: остальным запускам они не адресованы и
+        // засоряли бы каждый журнал пустыми массивами.
+        ...(agent.slug === AX_DESIGNER_SLUG
+          ? {
+              artifacts: axArtifacts,
+              artifactDrafts: axDrafts.map((row) => row.id),
+              artifactError: axArtifactError,
+            }
+          : {}),
       },
     });
 
-    return NextResponse.json({ ok: true, run, draft });
+    return NextResponse.json({
+      ok: true,
+      run,
+      draft,
+      ...(axArtifacts.length > 0 ? { artifacts: axArtifacts } : {}),
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Не удалось выполнить агента';
     console.error('[api/admin/agents/run]', message.slice(0, 300));

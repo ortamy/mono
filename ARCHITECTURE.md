@@ -494,16 +494,19 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   как `awaiting_approval`, исполнение не начинается → EXECUTE только после `approve`; отказ — `reject`.
   Гейт на сервере: обойти из браузера нельзя. Модель только предлагает, исполняет детерминированный
   `runAgentReport`.
-- **Action Layer** (`action_queue`, миграция 043, `lib/agents/action-types.ts`,
-  `lib/agents/tools/action-tools.ts`): типы `send_telegram | send_email | save_knowledge`, статусы
-  `pending → approved | rejected`. Отдельного `failed` нет: неудача оставляет `pending` и пишет причину
-  в `error`, действие можно повторить. Payload — JSONB с zod-валидацией до исполнения.
+- **Action Layer** (`action_queue`, миграции 043/084, `lib/agents/action-types.ts`,
+  `lib/agents/tools/action-tools.ts`): типы `send_telegram | send_email | save_knowledge |
+  publish_artifact`, статусы `pending → approved | rejected`. Отдельного `failed` нет: неудача
+  оставляет `pending` и пишет причину в `error`, действие можно повторить. Payload — JSONB с
+  zod-валидацией до исполнения. `publish_artifact` одобряет файл из `agent_artifacts` (хеш
+  сверяется заново) и переводит его в `approved`; выкладывает файл человек или его CMS, а не агент.
 - **Уроки и скиллы:** `agent_lessons` (032) — обратная связь и «что сработало»; `skill-guides/` —
   каталог навыков, которые подмешиваются в план оркестратора и брифы.
-- **Артефакты агентов** (`agent_artifacts`, миграция 078): версионируемые файлы, которые собирают
-  роли. Первый потребитель — AX-дизайнер (JSON-LD, `llms.txt`, capability-манифест): агент создаёт
-  только `draft`, а `approved`/`published` ставит детерминированный исполнитель одобренного действия;
-  `(artifact_key, version)` уникален, `sha256` доказывает, что одобрен и опубликован один файл.
+- **Артефакты агентов** (`agent_artifacts`, миграции 078/081): версионируемые файлы, которые собирают
+  роли. Первый потребитель — AX-дизайнер (JSON-LD, `llms.txt`, capability-манифест): отчёт модели
+  разбирает `lib/agents/artifacts/extract.ts`, файлы получают версию и `sha256`, а публикация
+  ставится в очередь. Агент создаёт только `draft`; `approved`/`rejected` ставит детерминированный
+  исполнитель одобренного действия. `(artifact_key, version)` уникален с учётом тенанта (081).
 - **Промптбуки** (`promptbooks`, `promptbook_files`; `lib/promptbooks/*`, `/api/admin/promptbooks/*`):
   библиотека статических системных промптов с категориями, привязкой к ролям (`agentSlugs`),
   загрузкой файлов контекста и запуском «промптбук × агент». Часть промптов — код-константы, которые

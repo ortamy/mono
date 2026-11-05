@@ -1046,6 +1046,33 @@ export interface AdminMessages {
       invalid: string;
     };
     /**
+     * Бриф AX-дизайнера: адрес системы и режим запуска.
+     *
+     * `mode` — не украшение: contract/acceptance читают внешний сайт, а
+     * orchestration — карту репозитория. Форма поэтому меняет подпись поля
+     * (`target`) и показывает задачу агента только для приёмки.
+     */
+    axDesigner: {
+      title: string;
+      subtitle: string;
+      warning: string;
+      targetLabel: string;
+      targetPlaceholder: string;
+      targetHint: string;
+      modeLabel: string;
+      modes: Record<'contract' | 'acceptance' | 'orchestration', { label: string; hint: string }>;
+      taskLabel: string;
+      taskPlaceholder: string;
+      taskHint: string;
+      constraintsLabel: string;
+      constraintsPlaceholder: string;
+      constraintsHint: string;
+      submit: string;
+      cancel: string;
+      invalidTarget: string;
+      invalidTask: string;
+    };
+    /**
      * Бриф «Краулера базы»: поисковый запрос и лимит карточек.
      *
      * `limitHint` объясняет потолок 20 не как каприз, а как следствие времени:
@@ -1983,6 +2010,7 @@ const ru: AdminMessages = {
       send_telegram: 'Telegram',
       send_email: 'Email',
       save_knowledge: 'База знаний',
+      publish_artifact: 'Публикация файла',
     },
     followUpStep: (step) => (step === 2 ? 'Follow-up 1' : 'Follow-up 2'),
     created: (when) => `создано ${when}`,
@@ -2925,6 +2953,42 @@ const ru: AdminMessages = {
       submit: 'Составить промпт',
       cancel: 'Отмена',
       invalid: 'Опишите идею: минимум 10 символов',
+    },
+    axDesigner: {
+      title: 'AX-контракт системы',
+      subtitle:
+        'Агент проверит, сможет ли внешний AI-агент выполнить действие: найдёт формы и подписи, соберёт карту намерений и черновики файлов.',
+      warning:
+        'Пакет файлов не публикуется сам: JSON-LD, llms.txt и манифест попадут в очередь на одобрение. Внешние движки и авторизация не проверяются.',
+      targetLabel: 'Адрес системы',
+      targetPlaceholder: 'https://clinic.example или Agent OS',
+      targetHint:
+        'Сайт клиента для contract/acceptance или имя внутренней системы для orchestration. Один запуск — один адрес.',
+      modeLabel: 'Режим',
+      modes: {
+        contract: {
+          label: 'Контракт до дизайна',
+          hint: 'Заложить машиночитаемую структуру до UX/UI: действия, состояния, разметка.',
+        },
+        acceptance: {
+          label: 'Приёмка',
+          hint: 'Проверить, выполняет ли внешний агент задачу на собранном сайте.',
+        },
+        orchestration: {
+          label: 'Внутренняя система',
+          hint: 'Спроектировать tool-контракт и handoff для ролей Agent OS.',
+        },
+      },
+      taskLabel: 'Задача агента',
+      taskPlaceholder: 'Например: записаться на чистку зубов в четверг и получить подтверждение',
+      taskHint: 'Обязательна для приёмки: без задачи проверять нечего.',
+      constraintsLabel: 'Ограничения',
+      constraintsPlaceholder: 'Что не трогать, какая CMS, бюджет страниц',
+      constraintsHint: 'Необязательно. Уходит в бриф как рамки.',
+      submit: 'Собрать контракт',
+      cancel: 'Отмена',
+      invalidTarget: 'Укажите адрес: минимум 5 символов; для сайта — http(s)-ссылку',
+      invalidTask: 'Опишите задачу агента: минимум 10 символов',
     },
     crawler: {
       title: 'Сбор базы клиник',
@@ -3901,6 +3965,7 @@ const en: AdminMessages = {
       send_telegram: 'Telegram',
       send_email: 'Email',
       save_knowledge: 'Knowledge base',
+      publish_artifact: 'File publish',
     },
     followUpStep: (step) => (step === 2 ? 'Follow-up 1' : 'Follow-up 2'),
     created: (when) => `created ${when}`,
@@ -4817,6 +4882,42 @@ const en: AdminMessages = {
       submit: 'Build prompt',
       cancel: 'Cancel',
       invalid: 'Describe the idea: at least 10 characters',
+    },
+    axDesigner: {
+      title: 'AX system contract',
+      subtitle:
+        'The agent checks whether an external AI agent can complete an action: it finds forms and labels, builds an intent map and drafts machine-readable files.',
+      warning:
+        'The file pack is not published automatically: JSON-LD, llms.txt and the manifest go to the approval queue. External engines and auth are not checked.',
+      targetLabel: 'System address',
+      targetPlaceholder: 'https://clinic.example or Agent OS',
+      targetHint:
+        'A client website for contract/acceptance, or an internal system name for orchestration. One run — one address.',
+      modeLabel: 'Mode',
+      modes: {
+        contract: {
+          label: 'Contract before design',
+          hint: 'Define the machine-readable structure before UX/UI: actions, states, markup.',
+        },
+        acceptance: {
+          label: 'Acceptance',
+          hint: 'Check whether an external agent completes a task on the built site.',
+        },
+        orchestration: {
+          label: 'Internal system',
+          hint: 'Design the tool contract and handoff for Agent OS roles.',
+        },
+      },
+      taskLabel: 'Agent task',
+      taskPlaceholder: 'For example: book a dental cleaning on Thursday and get a confirmation',
+      taskHint: 'Required for acceptance: without a task there is nothing to verify.',
+      constraintsLabel: 'Constraints',
+      constraintsPlaceholder: 'What not to touch, which CMS, page budget',
+      constraintsHint: 'Optional. Goes into the brief as boundaries.',
+      submit: 'Build contract',
+      cancel: 'Cancel',
+      invalidTarget: 'Enter an address: at least 5 characters; for a website an http(s) link',
+      invalidTask: 'Describe the agent task: at least 10 characters',
     },
     crawler: {
       title: 'Prospect collection',

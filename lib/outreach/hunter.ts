@@ -414,7 +414,9 @@ function stepFromDraft(draft: AgentDraft): number | null {
 
 /** Тело предыдущего письма без служебного заголовка «Ready to send to …». */
 function bodyFromDraft(draft: AgentDraft): string {
-  const text = draft.payload?.text;
+  // В ActionPayload есть виды без поля `text` (публикация артефакта), поэтому
+  // читаем поле только если оно реально есть в payload, а не приводим union.
+  const text = draft.payload && 'text' in draft.payload ? draft.payload.text : '';
   if (typeof text !== 'string') return '';
   // Три языковых блока — это ~2 000 символов; прежние 1 200 резали предыдущее
   // касание посередине и врали модели о том, что уже было сказано.
