@@ -81,6 +81,16 @@ services:
         sync: false
       - key: BLOCKBEE_DOMAIN_VERIFICATION
         sync: false
+      # Транзакционные письма Resend (оплата AEO-аудита). EMAIL_ENABLED=0 —
+      # доставка выключена, письма ждут в БД и уйдут после включения.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_REPLY_TO
+        sync: false
+      - key: EMAIL_ENABLED
+        sync: false
       # Аналитика.
       - key: NEXT_PUBLIC_METRIKA_ID
         sync: false

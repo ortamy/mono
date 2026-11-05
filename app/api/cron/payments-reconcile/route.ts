@@ -17,6 +17,7 @@ import {
 import { closeIntent, listOpenIntents } from '@/lib/payments/intents';
 import { settleGuestCheckout } from '@/lib/payments/checkout';
 import { notifyCheckoutPaid, notifyCheckoutUnderpaid } from '@/lib/payments/checkout-notify';
+import { deliverPaidEmail } from '@/lib/email/deliver-paid';
 import { isAeoServicePlanId } from '@/lib/payments/service-plans';
 import { isAmountSufficient } from '@/lib/payments/plans';
 
@@ -167,6 +168,13 @@ async function handle(request: NextRequest): Promise<NextResponse> {
             receivedUsd: received,
             late: settlement.late,
             source: 'reconcile',
+          });
+          // Сверка — фон, после вебхука: отправляем сразу, а не ждём свипа.
+          await deliverPaidEmail(settlement.session.id).catch((error: unknown) => {
+            console.warn(
+              '[cron/payments-reconcile] email delivery failed:',
+              error instanceof Error ? error.message : error,
+            );
           });
         } else if (settlement.result === 'underpaid') {
           await closeIntent(intent.id, 'underpaid').catch(() => undefined);

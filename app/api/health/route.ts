@@ -18,6 +18,11 @@ export async function GET() {
     supabase: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_KEY),
     blockbee: Boolean(process.env.BLOCKBEE_API_KEY || process.env.BLOCKBEE_DOMAIN_VERIFICATION),
     metrika: Boolean(process.env.NEXT_PUBLIC_METRIKA_ID),
+    // Почта включена только при явном флаге: сам ключ без EMAIL_ENABLED=1
+    // ничего не отправляет (см. lib/email/config.ts).
+    email: Boolean(
+      process.env.RESEND_API_KEY && process.env.EMAIL_FROM && process.env.EMAIL_ENABLED === '1',
+    ),
   };
 
   return NextResponse.json(

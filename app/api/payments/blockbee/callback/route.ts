@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse, after, type NextRequest } from 'next/server';
 
 import {
   fetchBlockbeePaymentInfo,
@@ -19,6 +19,7 @@ import {
 import { closeIntent, findIntentByToken } from '@/lib/payments/intents';
 import { markCheckoutPending, settleGuestCheckout } from '@/lib/payments/checkout';
 import { notifyCheckoutPaid, notifyCheckoutUnderpaid } from '@/lib/payments/checkout-notify';
+import { deliverPaidEmail } from '@/lib/email/deliver-paid';
 import { isAeoServicePlanId } from '@/lib/payments/service-plans';
 import { isAmountSufficient } from '@/lib/payments/plans';
 import { pageUrl } from '@/lib/site';
@@ -61,6 +62,35 @@ function fail(status: number, message: string): NextResponse {
     status,
     headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
   });
+}
+
+/**
+ * Поставить письмо «оплата получена» в фон.
+ *
+ * `after()` выполняется после ответа `*ok*`, поэтому медленный или лежащий
+ * Resend не задерживает вебхук и не превращает подтверждение оплаты в 5xx.
+ * Гарантии здесь нет: процесс может умереть сразу после ответа. Долг по письму
+ * живёт в БД (`paid` + `email_sent_at is null`), и его добирает cron-свип.
+ *
+ * try/catch снаружи — на случай, если `after()` вызовут вне request scope
+ * (тесты, скрипты): тогда письмо не отправлено, но вебхук не падает.
+ */
+function schedulePaidEmail(sessionId: string): void {
+  try {
+    after(async () => {
+      await deliverPaidEmail(sessionId).catch((error: unknown) => {
+        console.warn(
+          '[api/payments/blockbee/callback] email delivery failed:',
+          error instanceof Error ? error.message : error,
+        );
+      });
+    });
+  } catch (error) {
+    console.warn(
+      '[api/payments/blockbee/callback] email not scheduled:',
+      error instanceof Error ? error.message : error,
+    );
+  }
 }
 
 /**
@@ -275,6 +305,7 @@ async function handle(request: NextRequest): Promise<NextResponse> {
         source: 'webhook',
       });
       if (intent) await closeIntent(intent.id, 'paid').catch(() => undefined);
+      schedulePaidEmail(settlement.session.id);
     } else if (settlement.result === 'underpaid') {
       await notifyCheckoutUnderpaid({
         session: settlement.session,

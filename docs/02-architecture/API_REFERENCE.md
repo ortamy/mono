@@ -529,6 +529,7 @@ Email клиентов в ответ не входит.
 | GET | `/api/admin/outreach/shot/[draftId]/[viewport]/` | Скриншот сайта проспекта для Battle Card (`viewport` = `desktop` \| `mobile`) | Только админ-cookie; путь берётся из `payload.battleCard.visualAudit` (не из query); `image/jpeg`, `private, max-age=600`; 404 без миграции 066 |
 | POST | `/api/cron/tasks/` | Тик планировщика | `x-cron-secret` = `CRON_SECRET`; без секрета 503 |
 | POST | `/api/cron/analytics-retention/` | Чистка `site_analytics` старше 180 дней | `x-cron-secret` = `CRON_SECRET`; без секрета 503; без миграции 059 — `skipped: true` |
+| POST | `/api/cron/emails/` | Добивка писем «оплата получена»: сессии `paid` с пустым `email_sent_at` | `x-cron-secret` = `CRON_SECRET`; без секрета 503; `EMAIL_ENABLED=0` → 200 `{enabled:false}`; batch 20, `maxDuration` 60 |
 | POST | `/api/analytics/track/` | Granular-события воронки виджета | Публичный; 12 событий, `metadata.event` без миграции CHECK |
 | GET | `/api/og/` | OG-картинка 1200×630 | `force-static`, в static export → `/og.png` |
 

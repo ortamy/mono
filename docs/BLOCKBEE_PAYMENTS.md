@@ -25,6 +25,9 @@
 | `components/dashboard/crypto-checkout.tsx` | модалка с QR, адресом и ожиданием |
 | `supabase/migrations/017_payment_intents.sql` | `payment_intents`, unique-индекс на `payments.note` |
 | `scripts/blockbee-mock.mjs` | mock провайдера с настоящей RSA-подписью |
+| `lib/email/deliver-paid.ts` | письмо «оплата получена»: claim, Resend, фиксация |
+| `app/api/cron/emails/route.ts` | свип неотправленных писем (расписание 5 мин) |
+| `supabase/migrations/096_email_delivery.sql` | состояние доставки письма в `aeo_checkout_sessions` |
 | `tests/blockbee.test.mts` | 115 проверок логики без сети |
 | `tmp-blockbee-shot.mjs` | скриншот модалки (статическая сборка + mock) |
 
@@ -96,6 +99,15 @@
 есть переключатель всех трёх: смена тарифа выбрасывает прежний счёт и запрашивает
 новый адрес (адрес выдаётся на конкретный тариф). Алиасы `starter` и `premium`
 принимаются на входе API — старые ссылки из писем продолжают работать.
+
+### Письмо клиенту после оплаты
+
+Гостевой AEO-счёт после `paid` получает письмо «спасибо + отчёт в течение 48
+часов» (Resend). В вебхуке письмо ставится в фон через `after()` и не влияет на
+`*ok*`; если процесс умер между оплатой и отправкой, свип `/api/cron/emails`
+(каждые 5 минут) добирает долг по `paid AND email_sent_at IS NULL`. Дубли
+закрыты lease в БД и `Idempotency-Key` Resend. DNS, переменные окружения и
+разбор сбоев — [EMAIL_RESEND.md](EMAIL_RESEND.md).
 
 ### Аддон интеллекта
 

@@ -69,8 +69,16 @@ export interface CheckoutSession {
   /** На будущее: выдача кабинета/доступа. На MVP всегда null. */
   accountId: string | null;
   fulfilledAt: string | null;
-  /** На будущее: письмо-чек. На MVP email не отправляем (решение заказчика). */
+  /** Когда Resend принял письмо «оплата получена». null — ещё не отправлено. */
   emailSentAt: string | null;
+  /** Сколько попыток доставки было. Растёт на claim, а не на успех (миграция 096). */
+  emailAttempts: number;
+  /** Последняя ошибка Resend — для поддержки; обрезается при записи. */
+  emailLastError: string | null;
+  /** Lease воркера: пока в будущем, второй воркер письмо не возьмёт. */
+  emailLockedUntil: string | null;
+  /** id письма у провайдера (Resend), для поиска в дашборде. */
+  emailProviderId: string | null;
   createdAt: string;
   expiresAt: string;
   paidAt: string | null;
@@ -101,9 +109,26 @@ export class CheckoutStorageError extends Error {
 
 function storageError(error: { message?: string; code?: string }): CheckoutStorageError {
   const message = error.message || 'Не удалось прочитать хранилище счетов';
+
+  // Колонки доставки письма (миграция 096). Проверяем раньше общего «does not
+  // exist»: без отдельной подсказки ошибка выглядит как «сломался вебхук»,
+  // хотя лечится одним SQL-файлом.
+  const emailDeliveryColumn =
+    /email_attempts|email_locked_until|email_last_error|email_provider_id/i.test(message);
+  if (emailDeliveryColumn) {
+    return new CheckoutStorageError(
+      `${message} — выполните supabase/migrations/096_email_delivery.sql`,
+    );
+  }
+
   if (error.code === '42P01' || /does not exist|schema cache/i.test(message)) {
     return new CheckoutStorageError(
       `${message} — выполните supabase/migrations/095_aeo_checkout.sql`,
+    );
+  }
+  if (error.code === '42703' || /column .*does not exist/i.test(message)) {
+    return new CheckoutStorageError(
+      `${message} — выполните supabase/migrations/096_email_delivery.sql`,
     );
   }
   return new CheckoutStorageError(message);
@@ -202,6 +227,10 @@ interface CheckoutRow {
   account_id: string | null;
   fulfilled_at: string | null;
   email_sent_at: string | null;
+  email_attempts?: number | null;
+  email_last_error?: string | null;
+  email_locked_until?: string | null;
+  email_provider_id?: string | null;
   created_at: string;
   expires_at: string;
   paid_at: string | null;
@@ -231,6 +260,10 @@ function sessionFromRow(row: CheckoutRow): CheckoutSession {
     accountId: row.account_id ?? null,
     fulfilledAt: row.fulfilled_at ?? null,
     emailSentAt: row.email_sent_at ?? null,
+    emailAttempts: Number(row.email_attempts) || 0,
+    emailLastError: row.email_last_error ?? null,
+    emailLockedUntil: row.email_locked_until ?? null,
+    emailProviderId: row.email_provider_id ?? null,
     createdAt: row.created_at,
     expiresAt: row.expires_at,
     paidAt: row.paid_at ?? null,
@@ -258,6 +291,10 @@ function sessionToRow(session: CheckoutSession): Record<string, unknown> {
     account_id: session.accountId,
     fulfilled_at: session.fulfilledAt,
     email_sent_at: session.emailSentAt,
+    email_attempts: session.emailAttempts,
+    email_last_error: session.emailLastError,
+    email_locked_until: session.emailLockedUntil,
+    email_provider_id: session.emailProviderId,
     created_at: session.createdAt,
     expires_at: session.expiresAt,
     paid_at: session.paidAt,
@@ -295,6 +332,10 @@ export async function createCheckoutSession(input: CreateCheckoutInput): Promise
     accountId: null,
     fulfilledAt: null,
     emailSentAt: null,
+    emailAttempts: 0,
+    emailLastError: null,
+    emailLockedUntil: null,
+    emailProviderId: null,
     createdAt: createdAt.toISOString(),
     expiresAt,
     paidAt: null,
@@ -525,4 +566,242 @@ export async function settleGuestCheckout(
 /** Название пакета для статуса/уведомлений; fallback — сам id. */
 export function checkoutPlanTitle(planId: AeoServicePlanId): string {
   return aeoServicePlanById(planId)?.title ?? planId;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Доставка письма «оплата получена» (миграция 096)                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Кто получает письмо: сессия, которую кто-то уже захватил lease-ом.
+ *
+ * `attempt` — номер текущей попытки (уже увеличен на claim), он же нужен для
+ * «последняя попытка» и текста алерта.
+ */
+export interface ClaimedEmail {
+  session: CheckoutSession;
+  attempt: number;
+}
+
+export interface EmailClaimOptions {
+  now?: Date;
+  leaseMinutes?: number;
+  maxAttempts?: number;
+}
+
+export interface EmailBacklogOptions {
+  limit: number;
+  maxAttempts: number;
+  /** Счетов старше: свежие ещё отправляет `after()` из вебхука. */
+  olderThan: Date;
+  now?: Date;
+}
+
+/**
+ * Чистое условие «письмо можно взять в работу». Вынесено из claim, чтобы
+ * тестировать без БД: lease, лимит попыток и статус — единственные входы.
+ *
+ * Важно: `emailSentAt` проверяется в том числе потому, что статус `paid`
+ * ставится до отправки. Письмо — долг по сессии, а не часть её транзакции.
+ */
+export function isEmailClaimable(
+  session: CheckoutSession,
+  now: Date,
+  maxAttempts: number,
+): boolean {
+  if (session.status !== 'paid') return false;
+  if (session.emailSentAt) return false;
+
+  const attempts = Number(session.emailAttempts) || 0;
+  if (attempts >= maxAttempts) return false;
+
+  if (session.emailLockedUntil) {
+    const until = Date.parse(session.emailLockedUntil);
+    // Невалидную дату считаем истёкшим lease: иначе битая строка навсегда
+    // заблокирует письмо.
+    if (Number.isFinite(until) && until > now.getTime()) return false;
+  }
+
+  return true;
+}
+
+/**
+ * Захват письма: атомарный CAS, который одновременно поднимает `email_attempts`
+ * и ставит lease.
+ *
+ * Почему не «прочитать и отправить»: вебхук (`after()`) и cron-свип могут
+ * сработать одновременно. Lease гарантирует, что Resend позовут один раз, а
+ * `email_attempts` ограничивает ретраи навсегда сломанного адреса.
+ *
+ * Возвращает null, если письмо уже отправлено, занято другим воркером или
+ * лимит попыток исчерпан. Это не ошибка — это «делать нечего».
+ */
+export async function claimPaidEmail(
+  id: string,
+  options: EmailClaimOptions = {},
+): Promise<ClaimedEmail | null> {
+  const now = options.now ?? new Date();
+  const leaseMinutes = options.leaseMinutes ?? 2;
+  const maxAttempts = options.maxAttempts ?? 5;
+  const leaseUntil = new Date(now.getTime() + leaseMinutes * 60_000).toISOString();
+  const nowIso = now.toISOString();
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new CheckoutStorageError('Supabase не настроен');
+
+    // Предварительное чтение — только чтобы проверить условие и получить
+    // текущее число попыток. Решает всё UPDATE ниже: его WHERE проверяется
+    // Postgres-ом заново, поэтому гонка двух воркеров безопасна.
+    const current = await findCheckoutById(id);
+    if (!current || !isEmailClaimable(current, now, maxAttempts)) return null;
+
+    const { data, error } = await client
+      .from('aeo_checkout_sessions')
+      .update({
+        email_attempts: current.emailAttempts + 1,
+        email_locked_until: leaseUntil,
+      })
+      .eq('id', id)
+      .eq('status', 'paid')
+      .is('email_sent_at', null)
+      .lt('email_attempts', maxAttempts)
+      .or(`email_locked_until.is.null,email_locked_until.lt.${nowIso}`)
+      .select('*');
+
+    if (error) throw storageError(error);
+    const first = Array.isArray(data) ? data[0] : data;
+    if (!first) return null;
+
+    const session = sessionFromRow(first as CheckoutRow);
+    return { session, attempt: session.emailAttempts };
+  }
+
+  return mutate<ClaimedEmail | null>((sessions) => {
+    const found = sessions.find((item) => item.id === id);
+    if (!found || !isEmailClaimable(found, now, maxAttempts)) return null;
+
+    found.emailAttempts = (Number(found.emailAttempts) || 0) + 1;
+    found.emailLockedUntil = leaseUntil;
+    return { session: { ...found }, attempt: found.emailAttempts };
+  });
+}
+
+/** Провайдер принял письмо. Единственное место, где появляется `email_sent_at`. */
+export async function markPaidEmailSent(id: string, providerId: string): Promise<void> {
+  const sentAt = new Date().toISOString();
+  const patch = {
+    email_sent_at: sentAt,
+    email_provider_id: providerId.slice(0, 200),
+    email_locked_until: null,
+    email_last_error: null,
+  };
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new CheckoutStorageError('Supabase не настроен');
+
+    const { error } = await client.from('aeo_checkout_sessions').update(patch).eq('id', id);
+    if (error) throw storageError(error);
+    return;
+  }
+
+  await mutate((sessions) => {
+    const found = sessions.find((item) => item.id === id);
+    if (!found) return;
+    found.emailSentAt = sentAt;
+    found.emailProviderId = patch.email_provider_id;
+    found.emailLockedUntil = null;
+    found.emailLastError = null;
+  });
+}
+
+/**
+ * Неудачная попытка: снять lease и сохранить ошибку.
+ *
+ * `exhausted` (постоянная ошибка или исчерпаны попытки) сразу ставит
+ * `email_attempts = attemptsCap`: иначе свип каждые пять минут заново звал бы
+ * Resend с заведомо невалидным адресом и спамил алертами.
+ */
+export async function failPaidEmail(input: {
+  id: string;
+  error: string;
+  exhausted: boolean;
+  attemptsCap: number;
+}): Promise<void> {
+  const message = input.error.slice(0, 500);
+  const patch: Record<string, unknown> = {
+    email_locked_until: null,
+    email_last_error: message,
+  };
+  if (input.exhausted) patch.email_attempts = input.attemptsCap;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new CheckoutStorageError('Supabase не настроен');
+
+    const { error } = await client
+      .from('aeo_checkout_sessions')
+      .update(patch)
+      .eq('id', input.id);
+    if (error) throw storageError(error);
+    return;
+  }
+
+  await mutate((sessions) => {
+    const found = sessions.find((item) => item.id === input.id);
+    if (!found) return;
+    found.emailLastError = message;
+    found.emailLockedUntil = null;
+    if (input.exhausted) found.emailAttempts = input.attemptsCap;
+  });
+}
+
+/**
+ * Счета, которым письмо ещё должны. Это и есть «outbox»: условие
+ * `status = 'paid' and email_sent_at is null` покрывает и падение `after()`, и
+ * рестарт инстанса между оплатой и отправкой.
+ *
+ * Окно `olderThan` отсекает свежие — их уже отправляет вебхук; `paid_at > now -
+ * EMAIL_MAX_AGE_HOURS` не даёт после включения флага разослать старые заказы.
+ */
+export async function listPaidEmailBacklog(
+  options: EmailBacklogOptions,
+): Promise<CheckoutSession[]> {
+  const now = options.now ?? new Date();
+  const nowIso = now.toISOString();
+  const limit = Math.max(1, Math.min(options.limit, 100));
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new CheckoutStorageError('Supabase не настроен');
+
+    const { data, error } = await client
+      .from('aeo_checkout_sessions')
+      .select('*')
+      .eq('status', 'paid')
+      .is('email_sent_at', null)
+      .lt('email_attempts', options.maxAttempts)
+      .not('paid_at', 'is', null)
+      .gte('paid_at', options.olderThan.toISOString())
+      .or(`email_locked_until.is.null,email_locked_until.lt.${nowIso}`)
+      .order('paid_at', { ascending: true })
+      .limit(limit);
+
+    if (error) throw storageError(error);
+    return (data ?? []).map((row) => sessionFromRow(row as CheckoutRow));
+  }
+
+  return readFileSessions()
+    .filter(
+      (session) =>
+        session.status === 'paid' &&
+        !session.emailSentAt &&
+        (Number(session.emailAttempts) || 0) < options.maxAttempts &&
+        Boolean(session.paidAt) &&
+        Date.parse(session.paidAt ?? '') >= options.olderThan.getTime() &&
+        isEmailClaimable(session, now, options.maxAttempts),
+    )
+    .sort((left, right) => Date.parse(left.paidAt ?? '') - Date.parse(right.paidAt ?? ''))
+    .slice(0, limit);
 }

@@ -50,6 +50,11 @@ ADMIN_LOGIN=admin
 ADMIN_PASSWORD=<длинный случайный пароль>
 # необязательно: планировщик задач агентов
 CRON_SECRET=
+# необязательно: письма «оплата получена» (Resend), см. docs/EMAIL_RESEND.md
+RESEND_API_KEY=
+EMAIL_FROM=
+EMAIL_REPLY_TO=
+EMAIL_ENABLED=0
 ```
 
 Полный список и комментарии — в `.env.example`. После правки `.env.local`

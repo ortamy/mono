@@ -11,9 +11,15 @@
  * платного клиента снова оказалась бы у нас.
  */
 
-/** Escape для parse_mode: HTML. Иначе «<» в имени клиента ломает разметку. */
-export const escapeHtml = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+import { escapeHtml } from '@/lib/escape';
+
+/**
+ * Escape для parse_mode: HTML. Иначе «<» в имени клиента ломает разметку.
+ *
+ * Живёт в `lib/escape.ts`: тот же хелпер используют письма (#096). Здесь —
+ * реэкспорт, чтобы существующие вызовы `from '@/lib/telegram'` не менялись.
+ */
+export { escapeHtml };
 
 export type TelegramBot = 'admin' | 'client'
 

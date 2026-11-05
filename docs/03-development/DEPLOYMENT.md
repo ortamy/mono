@@ -47,6 +47,10 @@
 | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | нет | Только `service_role`, не anon |
 | `ADMIN_LOGIN`, `ADMIN_PASSWORD` | для `/admin` | HttpOnly-сессия |
 | `CRON_SECRET` | да для планировщика | Заголовок `x-cron-secret` в `POST /api/cron/tasks/`; без него роут 503. Тот же секрет — в GitHub Secrets |
+| `RESEND_API_KEY` | для писем | `Sending access` из resend.com; без него доставка выключена |
+| `EMAIL_FROM` | для писем | `mono. <hello@mail.getmono.site>` — адрес на подтверждённом домене |
+| `EMAIL_REPLY_TO` | нет | Обратный адрес; пусто — Resend подставит `EMAIL_FROM` |
+| `EMAIL_ENABLED` | для писем | `1` включает письма «оплата получена»; `0` — выключены (код деплоится раньше DNS). Флаг виден в `/api/health` |
 | `TELEGRAM_WEBHOOK_SECRET` | да для вебхука | Защита `POST /api/widget/messages`; без него роут отвечает 503 (fail-closed). Передать в `setWebhook` как `secret_token` |
 | `NEXT_PUBLIC_METRIKA_ID` | нет | Яндекс.Метрика |
 | `WIDGET_FREE_MODEL` | нет | Бесплатная модель-страховка демо |
