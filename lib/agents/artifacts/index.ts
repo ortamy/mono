@@ -26,6 +26,9 @@ export type { AxLlmsTxtArtifact, AxLlmsTxtPlan, AxLlmsTxtSection } from './llms-
 export { extractAxArtifacts } from './extract';
 export type { AxExtractResult, ExtractedArtifact } from './extract';
 
+export { gateArtifactsByTier } from './gate';
+export type { DroppedArtifact, GatedArtifacts } from './gate';
+
 export {
   axSiteCorpus,
   hasUndeclaredMoney,

@@ -1,0 +1,103 @@
+/**
+ * Гейт платного запуска агента: entitlement, режим, страницы, квота.
+ *
+ * Чистая функция, а не проверки по месту в роуте. Причина: те же правила нужны
+ * админскому запуску с `accountId`, будущему кабинету клиента и тестам без
+ * базы. Если бы каждое правило жило в своём `if` внутри роута, «забыть квоту»
+ * стало бы вопросом времени, а тест проверял бы HTTP вместо контракта.
+ *
+ * Порядок проверок осмысленный: сначала «есть ли вообще доступ», затем «можно
+ * ли этот режим», затем «не исчерпан ли лимит». Клиент на Standard не должен
+ * получать ответ «квота кончилась», если у него просто нет этой возможности.
+ *
+ * Fail closed: если entitlement-сервис недоступен или счётчик прогонов не
+ * прочитан, запуск не открывается. Пропустить проверку «на всякий случай» —
+ * значит позволить бесплатный прогон при каждом сбое базы.
+ */
+
+import {
+  canUseAgentMode,
+  quotaExhausted,
+  type AgentRunMode,
+} from './capabilities';
+import type { MarketplaceEntitlement } from './types';
+
+export type RunGateCode =
+  | 'no-entitlement'
+  | 'mode-not-allowed'
+  | 'quota-exceeded'
+  | 'pages-not-configured'
+  | 'count-unavailable';
+
+export type RunGateResult =
+  | { ok: true; entitlement: MarketplaceEntitlement }
+  | { ok: false; status: 403 | 429 | 503; code: RunGateCode; message: string };
+
+export interface RunGateInput {
+  entitlement: MarketplaceEntitlement | null;
+  /**
+   * Сколько платных прогонов за период. `null` — счётчик не прочитан:
+   * это не ноль и не «безлимит», поэтому запуск закрывается.
+   */
+  usedRuns: number | null;
+  mode: AgentRunMode;
+}
+
+/**
+ * Проверить право на запуск.
+ *
+ * `limits.maxPagesPerRun === 0` — ошибка конфигурации, а не «ноль страниц
+ * допустимо»: такой тариф не сможет прочитать даже главную, и честнее
+ * отказать до оплаты токенов.
+ */
+export function gateMarketplaceRun(input: RunGateInput): RunGateResult {
+  const { entitlement, usedRuns, mode } = input;
+
+  if (!entitlement) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'no-entitlement',
+      message:
+        'Агент не установлен для этого аккаунта или срок доступа истёк. Оформите тариф в Agent Marketplace.',
+    };
+  }
+
+  if (!canUseAgentMode(entitlement.tier.tier, mode)) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'mode-not-allowed',
+      message: `Режим «${mode}» не входит в тариф ${entitlement.tier.tier}. Повысьте тариф в Agent Marketplace.`,
+    };
+  }
+
+  if (entitlement.limits.maxPagesPerRun === 0) {
+    return {
+      ok: false,
+      status: 403,
+      code: 'pages-not-configured',
+      message: 'В тарифе не настроен лимит страниц (maxPagesPerRun = 0): запуск закрыт до исправления конфигурации.',
+    };
+  }
+
+  if (usedRuns === null) {
+    return {
+      ok: false,
+      status: 503,
+      code: 'count-unavailable',
+      message: 'Не удалось посчитать прогоны за период. Запуск временно закрыт — повторите позже.',
+    };
+  }
+
+  if (quotaExhausted(entitlement.limits, usedRuns)) {
+    return {
+      ok: false,
+      status: 429,
+      code: 'quota-exceeded',
+      message: `Лимит тарифа исчерпан: ${usedRuns} из ${entitlement.limits.runsPerMonth ?? '∞'} прогонов за период.`,
+    };
+  }
+
+  return { ok: true, entitlement };
+}

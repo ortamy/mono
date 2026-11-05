@@ -58,6 +58,45 @@ export function hasCapability(
   return TIER_CAPABILITIES[tier].includes(capability);
 }
 
+/**
+ * Вид артефакта → нужная capability.
+ *
+ * Ключи совпадают с `ArtifactKind` (`lib/agents/action-types.ts`) — это
+ * структурный контракт, а не импорт: marketplace не должен зависеть от ролей,
+ * иначе каталог потянет за собой промпты и `node:fs`. Добавили вид артефакта —
+ * добавьте строку сюда; тест `ax-designer` сверяет, что каждый вид покрыт.
+ */
+export const ARTIFACT_CAPABILITY: Readonly<
+  Record<'jsonld' | 'llms_txt' | 'capability_manifest', MarketplaceCapability>
+> = {
+  jsonld: 'jsonld',
+  llms_txt: 'llms-txt',
+  capability_manifest: 'capability-manifest',
+};
+
+/** Разрешён ли тарифом конкретный файл пакета. */
+export function canProduceArtifact(
+  tier: MarketplaceTier,
+  kind: keyof typeof ARTIFACT_CAPABILITY,
+): boolean {
+  return hasCapability(tier, ARTIFACT_CAPABILITY[kind]);
+}
+
+/**
+ * Режим запуска AX-дизайнера и его минимальный тариф.
+ *
+ * `contract` — базовый: он не открывает ни артефактов сверх тарифа, ни приёмки.
+ * Остальные два — платные возможности: `acceptance-mode` (Mindful) и
+ * `orchestration-mode` (Super Smart).
+ */
+export type AgentRunMode = 'contract' | 'acceptance' | 'orchestration';
+
+export function canUseAgentMode(tier: MarketplaceTier, mode: AgentRunMode): boolean {
+  if (mode === 'contract') return true;
+  if (mode === 'acceptance') return hasCapability(tier, 'acceptance-mode');
+  return hasCapability(tier, 'orchestration-mode');
+}
+
 function numberOrNull(value: unknown): number | null {
   if (value === null) return null;
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null;

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { logAdminAction } from '@/lib/admin/audit';
 import { adminRequestLogin } from '@/lib/admin/auth';
-import { extractAxArtifacts } from '@/lib/agents/artifacts';
+import { extractAxArtifacts, gateArtifactsByTier, type DroppedArtifact } from '@/lib/agents/artifacts';
 import { parseBriefForAgent } from '@/lib/agents/briefs';
 import {
   actionTypeForLifecycleAgent,
@@ -24,6 +24,9 @@ import {
   isStubAgent,
   type AxDesignerBrief,
 } from '@/lib/agents/types';
+import { resolveEntitlement, resolveEntitlementBySlug } from '@/lib/marketplace/entitlements';
+import { gateMarketplaceRun } from '@/lib/marketplace/run-gate';
+import type { MarketplaceEntitlement, MarketplaceTier } from '@/lib/marketplace/types';
 import {
   HUNTER_SLUG,
   MAX_OUTREACH_LIMIT,
@@ -78,6 +81,13 @@ const schema = z.object({
    * запишет предупреждение в лог — это отладочный режим, а не боевой запуск.
    */
   accountId: z.string().uuid('Некорректный accountId').optional(),
+  /**
+   * Товар маркетплейса, если запуск пришёл из каталога. Необязателен: без него
+   * товар находится по слагу роли (`ax-designer`), а тариф и лимиты всё равно
+   * читаются из entitlement, а не из тела запроса. Клиент не может прислать
+   * себе тариф — это поле только выбирает товар, но не права.
+   */
+  productId: z.string().uuid('Некорректный productId').optional(),
   /**
    * Бриф карточки агента. Форму задаёт роль: отрасль/город у разведчика,
    * запрос на фичу у ведущего разработчика, сырая идея у промпт-архитектора.
@@ -177,6 +187,77 @@ export async function POST(request: NextRequest) {
     agentTasks[0] ??
     null;
 
+  /**
+   * Гейт маркетплейса: право на запуск, режим и квоту проверяем ДО вызова
+   * модели. Без этого клиент на Standard получил бы пакет Super Smart, а
+   * повторные запуски обходили бы `runsPerMonth` — монетизация держалась бы на
+   * честном слове UI.
+   *
+   * Запуск без `accountId` — внутренний прогон студии: атрибуция `admin`, тариф
+   * не применяется. Запуск с `accountId` обязан иметь активный entitlement;
+   * иначе 403 ещё до оплаты токенов. `tier` и `productId` берутся из
+   * entitlement, а не из тела запроса: клиент не может «прислать себе» тариф.
+   */
+  const monthStart = new Date();
+  monthStart.setUTCDate(1);
+  monthStart.setUTCHours(0, 0, 0, 0);
+
+  let runAttribution: {
+    accountId: string | null;
+    productId: string | null;
+    tier: MarketplaceTier | null;
+    source: 'admin' | 'marketplace';
+  } = {
+    accountId: parsed.data.accountId ?? null,
+    productId: null,
+    tier: null,
+    source: 'admin',
+  };
+  let axTier: MarketplaceTier | null = null;
+  let axDropped: DroppedArtifact[] = [];
+
+  if (agent.slug === AX_DESIGNER_SLUG && parsed.data.accountId) {
+    const axMode = isAxDesignerBrief(brief) ? brief.mode : 'contract';
+    let entitlement: MarketplaceEntitlement | null = null;
+    try {
+      entitlement = parsed.data.productId
+        ? await resolveEntitlement(parsed.data.accountId, parsed.data.productId)
+        : await resolveEntitlementBySlug(parsed.data.accountId, agent.slug);
+    } catch (entitlementError) {
+      // Нет таблиц маркетплейса или база недоступна — это «нет доступа», а не
+      // 500: клиент должен увидеть честное «не установлено», а не стектрейс.
+      console.warn(
+        '[api/admin/agents/run] entitlement read failed:',
+        entitlementError instanceof Error ? entitlementError.message.slice(0, 200) : entitlementError,
+      );
+      entitlement = null;
+    }
+
+    const usedRuns = entitlement
+      ? await store.countMarketplaceRuns({
+          accountId: parsed.data.accountId,
+          productId: entitlement.product.id,
+          sinceISO: monthStart.toISOString(),
+        })
+      : 0;
+
+    const gate = gateMarketplaceRun({ entitlement, usedRuns, mode: axMode });
+    if (!gate.ok) {
+      return NextResponse.json(
+        { ok: false, error: gate.message, code: gate.code },
+        { status: gate.status },
+      );
+    }
+
+    runAttribution = {
+      accountId: parsed.data.accountId,
+      productId: gate.entitlement.product.id,
+      tier: gate.entitlement.tier.tier,
+      source: 'marketplace',
+    };
+    axTier = gate.entitlement.tier.tier;
+  }
+
   try {
     /**
      * Аутрич — не «отчёт по роли», а пакет черновиков в Action Queue.
@@ -272,6 +353,9 @@ export async function POST(request: NextRequest) {
       outputText: report.text,
       valueGenerated: report.text.trim().length > 0,
       error: null,
+      // Атрибуция 081: чей прогон, каким товаром и тарифом. Для внутреннего
+      // запуска это `admin`/null, для клиентского — marketplace + tier.
+      ...runAttribution,
     });
 
     /**
@@ -298,71 +382,86 @@ export async function POST(request: NextRequest) {
       if (!extracted.ok) {
         axArtifactError = extracted.issues.join('; ').slice(0, 300) || 'артефакты не найдены';
       } else {
-        let host = 'unknown';
-        if (axBrief.mode !== 'orchestration') {
-          try {
-            host = new URL(axBrief.target).host;
-          } catch {
-            // Бриф уже провалидирован роутом; сюда попадает только экзотика.
-            host = 'unknown';
-          }
-        } else {
-          host = 'ax-repo';
-        }
-        const artifactKey = `${host}:${axBrief.mode}`;
+        /**
+         * Тариф режет пакет до купленного объёма: Standard не получает ни
+         * JSON-LD, ни llms.txt, Mindful — только llms.txt. Запрещённые файлы не
+         * сохраняются и в очередь не попадают, но отчёт остаётся целым.
+         */
+        const gated = gateArtifactsByTier(extracted.artifacts, axTier);
+        axDropped = gated.dropped;
 
-        try {
-          const saved = await store.createAgentArtifacts(
-            extracted.artifacts.map((artifact) => ({
-              agentSlug: agent.slug,
-              artifactKey,
-              kind: artifact.kind,
-              path: artifact.path,
-              content: artifact.content,
-              sourceRunId: run.id,
-              accountId: parsed.data.accountId ?? null,
-            })),
-          );
-          for (const artifact of saved) {
-            axArtifacts.push({
-              id: artifact.id,
-              kind: artifact.kind,
-              path: artifact.path,
-              version: artifact.version,
-            });
-            try {
-              const draft = await draftAction(
-                agent.id,
-                parsed.data.accountId ?? null,
-                'publish_artifact',
-                {
-                  kind: 'publish_artifact',
-                  artifactId: artifact.id,
-                  artifactKind: artifact.kind,
-                  artifactKey: artifact.artifactKey,
-                  path: artifact.path,
-                  sha256: artifact.sha256,
-                  bytes: artifact.bytes,
-                  preview: artifact.content.slice(0, MAX_ARTIFACT_PREVIEW),
-                },
-                // Публикация одного файла — одно одобрение; повторный прогон с
-                // тем же содержимым вернёт существующий черновик, а не второй.
-                { dedupeKey: `ax-artifact:${artifact.id}` },
-              );
-              axDrafts.push(draft);
-            } catch (draftError) {
-              console.warn(
-                '[api/admin/agents/run] artifact draft failed:',
-                draftError instanceof Error ? draftError.message.slice(0, 200) : draftError,
-              );
-            }
-          }
-        } catch (artifactError) {
+        if (gated.allowed.length === 0) {
           axArtifactError =
-            artifactError instanceof Error
-              ? artifactError.message.slice(0, 300)
-              : 'не удалось сохранить артефакты';
-          console.warn('[api/admin/agents/run] artifact save failed:', axArtifactError);
+            gated.dropped.map((row) => row.reason).join('; ').slice(0, 300) ||
+            'тариф не разрешает ни одного артефакта';
+        } else {
+          let host = 'unknown';
+          if (axBrief.mode !== 'orchestration') {
+            try {
+              host = new URL(axBrief.target).host;
+            } catch {
+              // Бриф уже провалидирован роутом; сюда попадает только экзотика.
+              host = 'unknown';
+            }
+          } else {
+            host = 'ax-repo';
+          }
+          const artifactKey = `${host}:${axBrief.mode}`;
+
+          try {
+            const saved = await store.createAgentArtifacts(
+              gated.allowed.map((artifact) => ({
+                agentSlug: agent.slug,
+                artifactKey,
+                kind: artifact.kind,
+                path: artifact.path,
+                content: artifact.content,
+                sourceRunId: run.id,
+                accountId: runAttribution.accountId,
+                productId: runAttribution.productId,
+              })),
+            );
+            for (const artifact of saved) {
+              axArtifacts.push({
+                id: artifact.id,
+                kind: artifact.kind,
+                path: artifact.path,
+                version: artifact.version,
+              });
+              try {
+                const draft = await draftAction(
+                  agent.id,
+                  runAttribution.accountId,
+                  'publish_artifact',
+                  {
+                    kind: 'publish_artifact',
+                    artifactId: artifact.id,
+                    artifactKind: artifact.kind,
+                    artifactKey: artifact.artifactKey,
+                    path: artifact.path,
+                    sha256: artifact.sha256,
+                    bytes: artifact.bytes,
+                    preview: artifact.content.slice(0, MAX_ARTIFACT_PREVIEW),
+                  },
+                  // Публикация одного файла — одно одобрение; повторный прогон с
+                  // тем же содержимым вернёт существующий черновик, а не второй.
+                  { dedupeKey: `ax-artifact:${artifact.id}` },
+                );
+                axDrafts.push(draft);
+              } catch (draftError) {
+                console.warn(
+                  '[api/admin/agents/run] artifact draft failed:',
+                  draftError instanceof Error ? draftError.message.slice(0, 200) : draftError,
+                );
+              }
+            }
+          } catch (artifactError) {
+            axArtifactError =
+              artifactError instanceof Error
+                ? artifactError.message.slice(0, 300)
+                : 'не удалось сохранить артефакты';
+            console.warn('[api/admin/agents/run] artifact save failed:', axArtifactError);
+          }
         }
       }
     }
@@ -404,7 +503,12 @@ export async function POST(request: NextRequest) {
         runId: run.id,
         provider: report.provider,
         taskId: task?.id ?? null,
-        accountId: report.targetAccountId ?? parsed.data.accountId ?? null,
+        accountId: report.targetAccountId ?? runAttribution.accountId ?? null,
+        // Атрибуция 081 в журнале: по ней видно, был ли прогон платным и каким
+        // тарифом. `tier = null` — внутренний запуск студии.
+        productId: runAttribution.productId,
+        tier: runAttribution.tier,
+        source: runAttribution.source,
         draftId: draft?.id ?? null,
         valueGenerated: run.valueGenerated,
         // Аудит skill-гайдов: какие методики включились и почему. Отдельной
@@ -461,6 +565,9 @@ export async function POST(request: NextRequest) {
               artifacts: axArtifacts,
               artifactDrafts: axDrafts.map((row) => row.id),
               artifactError: axArtifactError,
+              // Что тариф не разрешил: без этого нельзя отличить «модель не
+              // собрала JSON-LD» от «тариф Standard его не включает».
+              artifactsDropped: axDropped.map((row) => row.kind),
             }
           : {}),
       },
@@ -470,7 +577,10 @@ export async function POST(request: NextRequest) {
       ok: true,
       run,
       draft,
+      tier: runAttribution.tier,
+      source: runAttribution.source,
       ...(axArtifacts.length > 0 ? { artifacts: axArtifacts } : {}),
+      ...(axDropped.length > 0 ? { artifactsDropped: axDropped } : {}),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Не удалось выполнить агента';
@@ -484,6 +594,9 @@ export async function POST(request: NextRequest) {
         outputText: '',
         valueGenerated: false,
         error: message.slice(0, 2000),
+        // Неудачная попытка тоже принадлежит тенанту: без атрибуции квота
+        // считала бы только успешные запуски, и обход лимита был бы бесплатным.
+        ...runAttribution,
       });
       await logAdminAction({
         actor,
@@ -493,6 +606,10 @@ export async function POST(request: NextRequest) {
         details: {
           runId: failed.id,
           taskId: task?.id ?? null,
+          accountId: runAttribution.accountId,
+          productId: runAttribution.productId,
+          tier: runAttribution.tier,
+          source: runAttribution.source,
           error: message.slice(0, 300),
         },
       });

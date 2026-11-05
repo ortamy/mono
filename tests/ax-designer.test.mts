@@ -62,9 +62,14 @@ const { isFactualText, normalizeFactText, utf8Bytes } = await import(
   '../lib/agents/artifacts/facts.ts'
 );
 const { extractAxArtifacts } = await import('../lib/agents/artifacts/extract.ts');
+const { gateArtifactsByTier } = await import('../lib/agents/artifacts/gate.ts');
 const { parseActionPayload } = await import('../lib/agents/action-types.ts');
 const { draftAction, executeAction, rejectAction } = await import(
   '../lib/agents/tools/action-tools.ts'
+);
+const { gateMarketplaceRun } = await import('../lib/marketplace/run-gate.ts');
+const { canProduceArtifact, canUseAgentMode, normalizeLimits } = await import(
+  '../lib/marketplace/capabilities.ts'
 );
 
 const MIGRATION = await read('supabase/migrations/078_ax_designer.sql');
@@ -656,6 +661,208 @@ try {
     runRouteSource.includes('extractAxArtifacts') &&
       runRouteSource.includes('createAgentArtifacts') &&
       runRouteSource.includes("'publish_artifact'"),
+  );
+
+  /* --------------------------- гейтинг по тарифу -------------------------- */
+
+  check('standard cannot produce jsonld', !canProduceArtifact('standard', 'jsonld'));
+  check('standard cannot produce llms.txt', !canProduceArtifact('standard', 'llms_txt'));
+  check('mindful can produce llms.txt', canProduceArtifact('mindful', 'llms_txt'));
+  check('mindful cannot produce jsonld', !canProduceArtifact('mindful', 'jsonld'));
+  check(
+    'super-smart can produce the whole pack',
+    canProduceArtifact('super-smart', 'jsonld') &&
+      canProduceArtifact('super-smart', 'llms_txt') &&
+      canProduceArtifact('super-smart', 'capability_manifest'),
+  );
+  check(
+    'modes follow the tier',
+    canUseAgentMode('standard', 'contract') &&
+      !canUseAgentMode('standard', 'acceptance') &&
+      canUseAgentMode('mindful', 'acceptance') &&
+      !canUseAgentMode('mindful', 'orchestration') &&
+      canUseAgentMode('super-smart', 'orchestration'),
+  );
+
+  const standardGated = gateArtifactsByTier(extracted.artifacts, 'standard');
+  check(
+    'standard gets no artifacts and three reasons',
+    standardGated.allowed.length === 0 && standardGated.dropped.length === 3,
+  );
+  const mindfulGated = gateArtifactsByTier(extracted.artifacts, 'mindful');
+  check(
+    'mindful gets only llms.txt',
+    mindfulGated.allowed.length === 1 &&
+      mindfulGated.allowed[0]?.kind === 'llms_txt' &&
+      mindfulGated.dropped.length === 2,
+  );
+  const superGated = gateArtifactsByTier(extracted.artifacts, 'super-smart');
+  check('super-smart gets the whole pack', superGated.allowed.length === 3 && superGated.dropped.length === 0);
+  const internalGated = gateArtifactsByTier(extracted.artifacts, null);
+  check(
+    'internal studio run is unlimited',
+    internalGated.allowed.length === 3 && internalGated.dropped.length === 0,
+  );
+
+  /* --------------------------- гейт запуска ------------------------------- */
+
+  const tierLimits: Record<'standard' | 'mindful' | 'super-smart', ReturnType<typeof normalizeLimits>> = {
+    standard: normalizeLimits({
+      runsPerMonth: 5,
+      safetyRunsPerDay: 20,
+      maxPagesPerRun: 1,
+      artifacts: [],
+      modes: ['contract'],
+      maxOutputTokens: 1600,
+    }),
+    mindful: normalizeLimits({
+      runsPerMonth: null,
+      safetyRunsPerDay: 100,
+      maxPagesPerRun: 2,
+      artifacts: ['llms_txt'],
+      modes: ['contract', 'acceptance'],
+      maxOutputTokens: 3200,
+    }),
+    'super-smart': normalizeLimits({
+      runsPerMonth: null,
+      safetyRunsPerDay: 200,
+      maxPagesPerRun: 3,
+      artifacts: ['llms_txt', 'jsonld', 'capability_manifest'],
+      modes: ['contract', 'acceptance', 'orchestration'],
+      maxOutputTokens: 4800,
+    }),
+  };
+
+  /** Минимальный entitlement: гейту нужны только тариф и лимиты. */
+  function entitlementFor(tier: 'standard' | 'mindful' | 'super-smart') {
+    return {
+      product: { id: 'product-1', slug: 'ax-designer' },
+      tier: { tier },
+      install: { status: 'active' as const, expiresAt: null },
+      limits: tierLimits[tier],
+    } as unknown as import('../lib/marketplace/types.ts').MarketplaceEntitlement;
+  }
+
+  const noEntitlement = gateMarketplaceRun({ entitlement: null, usedRuns: 0, mode: 'contract' });
+  check(
+    'run without an active entitlement is 403',
+    noEntitlement.ok === false &&
+      noEntitlement.status === 403 &&
+      noEntitlement.code === 'no-entitlement',
+  );
+
+  const quotaHit = gateMarketplaceRun({
+    entitlement: entitlementFor('standard'),
+    usedRuns: 5,
+    mode: 'contract',
+  });
+  check(
+    'exhausted runsPerMonth is 429',
+    quotaHit.ok === false && quotaHit.status === 429 && quotaHit.code === 'quota-exceeded',
+  );
+  const quotaLeft = gateMarketplaceRun({
+    entitlement: entitlementFor('standard'),
+    usedRuns: 4,
+    mode: 'contract',
+  });
+  check('runs left keep the gate open', quotaLeft.ok === true);
+
+  const standardAcceptance = gateMarketplaceRun({
+    entitlement: entitlementFor('standard'),
+    usedRuns: 0,
+    mode: 'acceptance',
+  });
+  check(
+    'standard cannot use acceptance mode',
+    standardAcceptance.ok === false && standardAcceptance.code === 'mode-not-allowed',
+  );
+  check(
+    'mindful can use acceptance mode',
+    gateMarketplaceRun({ entitlement: entitlementFor('mindful'), usedRuns: 0, mode: 'acceptance' }).ok ===
+      true,
+  );
+  check(
+    'count unavailable closes the gate',
+    (() => {
+      const result = gateMarketplaceRun({
+        entitlement: entitlementFor('mindful'),
+        usedRuns: null,
+        mode: 'contract',
+      });
+      return result.ok === false && result.status === 503 && result.code === 'count-unavailable';
+    })(),
+  );
+
+  /* ------------------------- атрибуция прогонов --------------------------- */
+
+  const attributedRun = await store.createAgentRun({
+    agentId: axAgent.id,
+    status: 'success',
+    outputText: 'атрибуцированный прогон',
+    valueGenerated: true,
+    accountId: 'acc-1',
+    productId: 'product-1',
+    tier: 'mindful',
+    source: 'marketplace',
+  });
+  check(
+    'run stores account, product, tier and source',
+    attributedRun.accountId === 'acc-1' &&
+      attributedRun.productId === 'product-1' &&
+      attributedRun.tier === 'mindful' &&
+      attributedRun.source === 'marketplace',
+  );
+  const adminRun = await store.createAgentRun({
+    agentId: axAgent.id,
+    status: 'success',
+    outputText: 'внутренний прогон',
+    valueGenerated: true,
+  });
+  check(
+    'admin run stays unattributed',
+    adminRun.accountId === null && adminRun.tier === null && adminRun.source === 'admin',
+  );
+  check(
+    'marketplace quota counts only marketplace runs',
+    (await store.countMarketplaceRuns({
+      accountId: 'acc-1',
+      sinceISO: '2000-01-01T00:00:00.000Z',
+    })) === 1,
+  );
+  check(
+    'other account is not counted',
+    (await store.countMarketplaceRuns({
+      accountId: 'acc-2',
+      sinceISO: '2000-01-01T00:00:00.000Z',
+    })) === 0,
+  );
+
+  const [clientArtifact] = await store.createAgentArtifacts([
+    {
+      agentSlug: 'ax-designer',
+      artifactKey: 'client.example:contract',
+      kind: 'llms_txt',
+      path: 'llms.txt',
+      content: '<!-- draft -->\n# Клиент\n',
+      accountId: 'acc-1',
+      productId: 'product-1',
+    },
+  ]);
+  check(
+    'artifact stores its tenant and product',
+    clientArtifact?.accountId === 'acc-1' && clientArtifact?.productId === 'product-1',
+  );
+  check(
+    'artifacts are listed per tenant',
+    (await store.listAgentArtifacts({ accountId: 'acc-1' })).every((row) => row.accountId === 'acc-1'),
+  );
+  check(
+    'run route wires the marketplace gate',
+    runRouteSource.includes('resolveEntitlementBySlug') &&
+      runRouteSource.includes('gateMarketplaceRun') &&
+      runRouteSource.includes('countMarketplaceRuns') &&
+      runRouteSource.includes('gateArtifactsByTier') &&
+      runRouteSource.includes('artifactsDropped'),
   );
 } catch (error) {
   console.error(error);

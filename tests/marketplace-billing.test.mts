@@ -276,6 +276,94 @@ try {
   check('revoke sets status revoked', revoked?.status === 'revoked');
   check('revoked install is no longer active', (await getInstall('acc-1', productId))?.status === 'revoked');
 
+  /* ------------------------- гейтинг запуска (Phase 4) --------------------- */
+
+  const { gateMarketplaceRun } = await import('../lib/marketplace/run-gate.ts');
+  const { canProduceArtifact, canUseAgentMode } = await import('../lib/marketplace/capabilities.ts');
+  type Entitlement = import('../lib/marketplace/types.ts').MarketplaceEntitlement;
+
+  /**
+   * Entitlement собирается из фактического сид-каталога, а не из констант:
+   * тест обязан ловить расхождение между `083_marketplace_seed_ax.sql` и
+   * правилами гейта.
+   */
+  function entitlementForTier(tier: 'standard' | 'mindful' | 'super-smart') {
+    const offer = product?.tiers.find((row) => row.tier === tier) ?? null;
+    if (!product || !offer) return null;
+    return {
+      product,
+      tier: offer,
+      install: {
+        id: 'install-test',
+        accountId: 'acc-1',
+        productId,
+        tier: offer.tier,
+        status: 'active',
+        source: 'manual_grant',
+        orderId: null,
+        paymentId: null,
+        startedAt: '2026-01-01T00:00:00.000Z',
+        expiresAt: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+      limits: normalizeLimits(offer.limits),
+    } as unknown as Entitlement;
+  }
+
+  const standardEntitlement = entitlementForTier('standard');
+  const mindfulEntitlement = entitlementForTier('mindful');
+
+  check(
+    'seed standard cannot produce jsonld',
+    !canProduceArtifact('standard', 'jsonld') &&
+      !canProduceArtifact('standard', 'llms_txt') &&
+      !canUseAgentMode('standard', 'acceptance'),
+  );
+  check(
+    'seed mindful produces llms.txt and acceptance',
+    canProduceArtifact('mindful', 'llms_txt') &&
+      !canProduceArtifact('mindful', 'jsonld') &&
+      canUseAgentMode('mindful', 'acceptance'),
+  );
+  check(
+    'seed super-smart produces the whole pack',
+    canProduceArtifact('super-smart', 'jsonld') &&
+      canProduceArtifact('super-smart', 'capability_manifest'),
+  );
+
+  const noEntitlement = gateMarketplaceRun({ entitlement: null, usedRuns: 0, mode: 'contract' });
+  check(
+    'run without entitlement is 403',
+    noEntitlement.ok === false && noEntitlement.status === 403,
+  );
+
+  const standardGate = standardEntitlement
+    ? gateMarketplaceRun({ entitlement: standardEntitlement, usedRuns: 0, mode: 'contract' })
+    : null;
+  check('standard contract run is allowed', standardGate?.ok === true);
+
+  const standardQuota = standardEntitlement
+    ? gateMarketplaceRun({ entitlement: standardEntitlement, usedRuns: 5, mode: 'contract' })
+    : null;
+  check(
+    'standard runsPerMonth blocks the run with 429',
+    standardQuota?.ok === false && standardQuota.status === 429,
+  );
+
+  const standardAcceptance = standardEntitlement
+    ? gateMarketplaceRun({ entitlement: standardEntitlement, usedRuns: 0, mode: 'acceptance' })
+    : null;
+  check(
+    'standard acceptance is denied by tier',
+    standardAcceptance?.ok === false && standardAcceptance.code === 'mode-not-allowed',
+  );
+
+  const mindfulAcceptance = mindfulEntitlement
+    ? gateMarketplaceRun({ entitlement: mindfulEntitlement, usedRuns: 0, mode: 'acceptance' })
+    : null;
+  check('mindful acceptance is allowed with unlimited runs', mindfulAcceptance?.ok === true);
+
   /* ------------------------------ каталог ---------------------------------- */
 
   check(

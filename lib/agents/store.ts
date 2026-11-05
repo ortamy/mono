@@ -41,6 +41,8 @@ import {
   DEFAULT_AGENT_TYPE,
   isAgentCategory,
   isAgentPriority,
+  isAgentRunSource,
+  isAgentRunTier,
   isAgentType,
   isOrchestratorSessionStatus,
 } from './types';
@@ -50,6 +52,8 @@ import type {
   AgentFeedbackRating,
   AgentLesson,
   AgentRun,
+  AgentRunSource,
+  AgentRunTier,
   AgentType,
   CreateTaskInput,
   ForecastResult,
@@ -1245,6 +1249,11 @@ interface AgentRunRow {
   /** Появляются после миграции 032; до неё строки приходят без колонок. */
   feedback_rating?: number | null;
   feedback_text?: string | null;
+  /** Появляются после миграции 081: атрибуция маркетплейса. */
+  account_id?: string | null;
+  product_id?: string | null;
+  tier?: string | null;
+  source?: string | null;
   created_at: string;
 }
 
@@ -1324,6 +1333,10 @@ function mapAgentRun(row: AgentRunRow): AgentRun {
     error: row.error,
     feedbackRating: normalizeFeedbackRating(row.feedback_rating),
     feedbackText: typeof row.feedback_text === 'string' ? row.feedback_text : null,
+    accountId: row.account_id ?? null,
+    productId: row.product_id ?? null,
+    tier: isAgentRunTier(row.tier) ? row.tier : null,
+    source: isAgentRunSource(row.source) ? row.source : 'admin',
     createdAt: row.created_at,
   };
 }
@@ -1347,6 +1360,10 @@ function normalizeFileAgentRun(run: AgentRun): AgentRun {
     ...run,
     feedbackRating: normalizeFeedbackRating(run.feedbackRating),
     feedbackText: typeof run.feedbackText === 'string' ? run.feedbackText : null,
+    accountId: run.accountId ?? null,
+    productId: run.productId ?? null,
+    tier: isAgentRunTier(run.tier) ? run.tier : null,
+    source: isAgentRunSource(run.source) ? run.source : 'admin',
   };
 }
 
@@ -1636,7 +1653,13 @@ export async function finishRun(
 
 /** Последние отчёты, сгенерированные моделью из карточки агента. */
 export async function listAgentRuns(
-  options: { agentId?: string; limit?: number } = {},
+  options: {
+    agentId?: string;
+    accountId?: string;
+    productId?: string;
+    source?: AgentRunSource;
+    limit?: number;
+  } = {},
 ): Promise<AgentRun[]> {
   const limit = Math.min(Math.max(options.limit ?? 100, 1), 500);
 
@@ -1649,6 +1672,9 @@ export async function listAgentRuns(
       .order('created_at', { ascending: false })
       .limit(limit);
     if (options.agentId) query = query.eq('agent_id', options.agentId);
+    if (options.accountId) query = query.eq('account_id', options.accountId);
+    if (options.productId) query = query.eq('product_id', options.productId);
+    if (options.source) query = query.eq('source', options.source);
     const { data, error } = await query;
     if (error) throw new Error(`agent runs read failed: ${error.message}`);
     return ((data || []) as AgentRunRow[]).map(mapAgentRun);
@@ -1658,7 +1684,52 @@ export async function listAgentRuns(
     .map(normalizeFileAgentRun)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   if (options.agentId) runs = runs.filter((run) => run.agentId === options.agentId);
+  if (options.accountId) runs = runs.filter((run) => run.accountId === options.accountId);
+  if (options.productId) runs = runs.filter((run) => run.productId === options.productId);
+  if (options.source) runs = runs.filter((run) => run.source === options.source);
   return runs.slice(0, limit);
+}
+
+/**
+ * Сколько платных прогонов за период — вход для квоты `runsPerMonth`.
+ *
+ * Считаются только `source = 'marketplace'`: админские прогоны студии и
+ * тестовые выдачи не должны съедать лимит клиента. Ошибка чтения не бросает:
+ * вызывающий код решает, закрыть запуск (fail closed) или пропустить проверку
+ * как «не удалось посчитать»; здесь возвращается `null`, а не ноль, чтобы эту
+ * разницу нельзя было случайно проглотить.
+ */
+export async function countMarketplaceRuns(options: {
+  accountId: string;
+  productId?: string | null;
+  sinceISO: string;
+}): Promise<number | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    let query = client
+      .from('agent_runs')
+      .select('id', { count: 'exact', head: true })
+      .eq('account_id', options.accountId)
+      .eq('source', 'marketplace')
+      .gte('created_at', options.sinceISO);
+    if (options.productId) query = query.eq('product_id', options.productId);
+    const { count, error } = await query;
+    if (error) {
+      console.warn('[agents/store] marketplace run count failed:', error.message.slice(0, 200));
+      return null;
+    }
+    return count ?? 0;
+  }
+
+  const runs = readJsonArray<AgentRun>(AGENT_RUNS_FILE).map(normalizeFileAgentRun);
+  return runs.filter(
+    (run) =>
+      run.accountId === options.accountId &&
+      run.source === 'marketplace' &&
+      run.createdAt >= options.sinceISO &&
+      (!options.productId || run.productId === options.productId),
+  ).length;
 }
 
 /**
@@ -1791,23 +1862,50 @@ export async function createAgentRun(input: {
   outputText: string;
   valueGenerated: boolean;
   error?: string | null;
+  /**
+   * Атрибуция маркетплейса (081). `accountId`/`productId`/`tier` без активного
+   * entitlement не передаются вовсе — админский запуск студии остаётся `admin`.
+   * `source` по умолчанию `admin`: старый код и тесты не должны меняться.
+   */
+  accountId?: string | null;
+  productId?: string | null;
+  tier?: AgentRunTier | null;
+  source?: AgentRunSource;
 }): Promise<AgentRun> {
   const createdAt = new Date().toISOString();
   const outputText = input.outputText.slice(0, 100_000);
   const error = input.error ? input.error.slice(0, 4000) : null;
+  const accountId = input.accountId ?? null;
+  const productId = input.productId ?? null;
+  const tier = isAgentRunTier(input.tier) ? input.tier : null;
+  const source: AgentRunSource = isAgentRunSource(input.source) ? input.source : 'admin';
 
   if (await isSupabaseReady()) {
     const client = serviceClient();
     if (!client) throw new Error('Supabase client is not configured');
+    const row: Record<string, unknown> = {
+      agent_id: input.agentId,
+      status: input.status,
+      output_text: outputText,
+      value_generated: input.valueGenerated,
+      error,
+    };
+    /**
+     * Колонки 081 добавляем только когда они есть по смыслу: на базе без
+     * миграции PostgREST отклонил бы неизвестные поля, и запуск агента сломался
+     * бы до применения 081. `tier` пишется вместе с `accountId` — без тенанта
+     * тариф не имеет смысла. `source` тоже только для клиентского прогона:
+     * админский остаётся дефолтом БД (`admin`).
+     */
+    if (accountId) {
+      row.account_id = accountId;
+      row.source = source;
+      if (productId) row.product_id = productId;
+      if (tier) row.tier = tier;
+    }
     const { data, error: insertError } = await client
       .from('agent_runs')
-      .insert({
-        agent_id: input.agentId,
-        status: input.status,
-        output_text: outputText,
-        value_generated: input.valueGenerated,
-        error,
-      })
+      .insert(row)
       .select('*')
       .single();
     if (insertError) throw new Error(`agent run insert failed: ${insertError.message}`);
@@ -1823,6 +1921,10 @@ export async function createAgentRun(input: {
     error,
     feedbackRating: null,
     feedbackText: null,
+    accountId,
+    productId,
+    tier,
+    source,
     createdAt,
   };
   // Файл не растёт бесконечно: 1000 последних отчётов достаточно для истории.

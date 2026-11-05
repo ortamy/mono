@@ -450,7 +450,31 @@ export type AgentFeedbackRating = 1 | -1;
  * Отдельно от `TaskRun`: задача — это расписание и обработчик, а здесь агент
  * отвечает как executive-роль. `valueGenerated` — успешный непустой отчёт:
  * именно из него считается «ценность» в карточке.
+ *
+ * Атрибуция (миграция 081). До маркетплейса прогон знал только агента; теперь
+ * `accountId`/`productId`/`tier`/`source` отвечают на вопросы «чей это запуск»,
+ * «каким тарифом» и «считать ли его в квоту». Поля необязательные: старые
+ * строки и файловый fallback читаются без них, а админский запуск студии
+ * остаётся `admin`.
  */
+export const AGENT_RUN_SOURCES = ['admin', 'marketplace', 'test'] as const;
+export type AgentRunSource = (typeof AGENT_RUN_SOURCES)[number];
+
+/**
+ * Тариф прогона. Те же три значения, что `IntelligenceLevel` (069) и
+ * `MarketplaceTier`: второй словарь разошёлся бы с check-констрейнтом 081.
+ */
+export const AGENT_RUN_TIERS = ['standard', 'mindful', 'super-smart'] as const;
+export type AgentRunTier = (typeof AGENT_RUN_TIERS)[number];
+
+export function isAgentRunSource(value: unknown): value is AgentRunSource {
+  return typeof value === 'string' && (AGENT_RUN_SOURCES as readonly string[]).includes(value);
+}
+
+export function isAgentRunTier(value: unknown): value is AgentRunTier {
+  return typeof value === 'string' && (AGENT_RUN_TIERS as readonly string[]).includes(value);
+}
+
 export interface AgentRun {
   id: string;
   agentId: string;
@@ -462,6 +486,14 @@ export interface AgentRun {
   feedbackRating: AgentFeedbackRating | null;
   /** Пояснение к отрицательной оценке; хранится только как контекст разбора. */
   feedbackText: string | null;
+  /** Чей прогон (081). `null` — внутренний запуск студии. */
+  accountId?: string | null;
+  /** Какой товар маркетплейса исполнялся (081). */
+  productId?: string | null;
+  /** Каким тарифом; `null` у админских запусков. */
+  tier?: AgentRunTier | null;
+  /** Источник: квоты считают только `marketplace`. */
+  source?: AgentRunSource;
   createdAt: string;
 }
 
