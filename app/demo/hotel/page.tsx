@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { BedDouble, Car, Check, Clock, Coffee, MapPin, Mountain, Phone, Sparkles } from 'lucide-react';
 import demo from '@/content/demos/hotel.json';
+import DemoUpsellBanner from '@/components/demo/demo-upsell-banner';
 import OpenConciergeButton from '@/components/demo/open-concierge-button';
+import { demoUpsellHref } from '@/lib/demo-upsell';
 
 /**
  * Демо-сайт бутик-отеля Vera с живым AI-консьержем.
@@ -221,6 +223,8 @@ export default function HotelDemoPage() {
           </div>
         </section>
       </main>
+
+      <DemoUpsellBanner href={demoUpsellHref('hotel')} />
 
       <footer className="border-t border-slate-200 bg-slate-900 text-slate-300">
         <div className="mx-auto flex max-w-[1100px] flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">

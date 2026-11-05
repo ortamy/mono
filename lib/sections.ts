@@ -129,6 +129,14 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   ['/for-mid-market', { label: 'mid-market', tone: 'light' }],
   ['/en/for-enterprise', { label: 'enterprise', tone: 'light' }],
   ['/for-enterprise', { label: 'enterprise', tone: 'light' }],
+  // Отраслевые коммерческие лендинги (2026-11-05): продают AI-сотрудника
+  // конкретной отрасли, а не показывают демо. Подпись в логотипе — отрасль, а
+  // не «for-dental»: в шапке должно быть видно, куда попал посетитель. Тон
+  // светлый, как у остальных продающих страниц; английских копий пока нет,
+  // поэтому строк /en/* здесь нет.
+  ['/for-dental', { label: 'dental', tone: 'light' }],
+  ['/for-legal', { label: 'legal', tone: 'light' }],
+  ['/for-hotels', { label: 'hotels', tone: 'light' }],
   // Английский блог живёт отдельно: без этой строки /en/blog/* попадал в
   // FALLBACK, и в шапке пропадала подпись раздела.
   ['/en/blog', { label: 'blog', tone: 'light' }],

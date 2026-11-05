@@ -349,6 +349,45 @@ export function navGroups(lang: Lang): NavGroup[] {
   return lang === 'en' ? GROUPS.en : GROUPS.ru;
 }
 
+/* --------------------------------- отрасли -------------------------------- */
+
+/**
+ * «Отрасли» — отдельная полоса меню, а не пятая колонка.
+ *
+ * Раньше отраслевые пункты жили только в подвале и вели на демо-сайты
+ * (/demo/dental-house и т.п.). Из-за этого клиент, которому нужен AI-сотрудник,
+ * попадал на выставочный макет чужого бизнеса: демо отвечает на вопрос «как это
+ * выглядит», а продаёт страница /for-dental. С 2026-11-05 это разные адреса.
+ *
+ * Почему полоса, а не колонка: четыре колонки меню — это размер бизнеса, и
+ * пятая колонка сжала бы каждую до ~180 px (подписи с бейджами перестали бы
+ * влезать). Полоса под колонками даёт отрасли отдельный вход, не ломая сетку.
+ *
+ * EN-подписи ведут на те же русские лендинги: английских копий у отраслевых
+ * офферов пока нет, а уводить на /en/under-construction вместо оффера хуже.
+ * Это та же оговорка, что и с демо-сайтами (см. `EN_DEMO_EXCEPTION` в тестах):
+ * исключение узкое и сохраняется, пока не появятся EN-страницы.
+ */
+const INDUSTRY_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
+  ru: [
+    { label: 'Для стоматологий', href: '/for-dental' },
+    { label: 'Для отелей', href: '/for-hotels' },
+    { label: 'Для юристов', href: '/for-legal' },
+    // Витрина остаётся в меню отдельной строкой: это песочница, а не оффер.
+    { label: 'Демо-сайты', href: '/demo' },
+  ],
+  en: [
+    { label: 'For dental clinics', href: '/for-dental' },
+    { label: 'For hotels', href: '/for-hotels' },
+    { label: 'For law firms', href: '/for-legal' },
+    { label: 'Demo sites', href: '/demo' },
+  ],
+};
+
+export function industryLinks(lang: Lang): HeaderLink[] {
+  return lang === 'en' ? INDUSTRY_LINKS.en : INDUSTRY_LINKS.ru;
+}
+
 /**
  * Запасной инлайн-набор шапки для страниц без своих якорей.
  *
@@ -610,6 +649,8 @@ export interface HeaderCopy {
   /** Блок «не знаете, с чего начать» в меню на широком экране. */
   promoTitle: string;
   promoText: string;
+  /** Заголовок полосы отраслевых лендингов в меню (lib/header-nav.ts → industryLinks). */
+  industries: string;
   /**
    * Флагманский продуктовый таб в шапке и его микро-бейдж. Бейдж называет
    * сегмент (средний бизнес), а не «Enterprise»: с колонкой «Решения» по
@@ -652,6 +693,7 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     logoAria: 'mono. — на главную',
     promoTitle: 'Не знаете, с чего начать?',
     promoText: 'Разберём задачу и скажем, что даст результат быстрее всего.',
+    industries: 'Отрасли',
     agentOs: 'ОС Агентов',
     agentOsBadge: 'Средний бизнес',
     marketplace: 'Магазин',
@@ -680,6 +722,7 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     logoAria: 'mono. — home',
     promoTitle: 'Not sure where to start?',
     promoText: 'Tell us the task — we will say what moves the needle fastest.',
+    industries: 'Industries',
     agentOs: 'Agent OS',
     agentOsBadge: 'Mid-market',
     marketplace: 'Store',

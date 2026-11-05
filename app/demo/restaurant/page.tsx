@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { CalendarCheck, Check, ChefHat, Clock, MapPin, Phone, Sparkles, Sun, Wine } from 'lucide-react';
 import demo from '@/content/demos/restaurant.json';
+import DemoUpsellBanner from '@/components/demo/demo-upsell-banner';
 import OpenConciergeButton from '@/components/demo/open-concierge-button';
 import RestaurantConcierge from '@/components/demo/restaurant-concierge';
+import { demoUpsellHref } from '@/lib/demo-upsell';
 
 /**
  * Демо-сайт ресторана Salobia с живым AI-консьержем.
@@ -263,6 +265,8 @@ export default function RestaurantDemoPage() {
           </div>
         </section>
       </main>
+
+      <DemoUpsellBanner href={demoUpsellHref('restaurant')} />
 
       <footer className="bg-[#1c1917] text-stone-300">
         <div className="mx-auto flex max-w-[1180px] flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">

@@ -25,7 +25,7 @@ import type { HeaderUser } from '@/lib/accounts/header-user';
 import { cn } from '@/lib/utils';
 import { normalizePath } from '@/lib/sections';
 import { langFromPathname } from '@/lib/locale';
-import { EMAIL, TELEGRAM, type HeaderCopy, type HeaderCta, type HeaderLink, type NavGroup } from '@/lib/header-nav';
+import { EMAIL, TELEGRAM, industryLinks, type HeaderCopy, type HeaderCta, type HeaderLink, type NavGroup } from '@/lib/header-nav';
 
 interface SiteMenuProps {
   open: boolean;
@@ -223,7 +223,11 @@ export default function SiteMenu({
   const closeRef = useRef<HTMLButtonElement>(null);
   const current = normalizePath(pathname);
   // Логотип в меню ведёт туда же, что и в шапке: на главную того же языка.
-  const homeHref = langFromPathname(pathname) === 'en' ? '/en/' : '/';
+  const lang = langFromPathname(pathname);
+  const homeHref = lang === 'en' ? '/en/' : '/';
+  // Отрасли — коммерческие лендинги (/for-*), а не демо: см. комментарий
+  // у INDUSTRY_LINKS в lib/header-nav.ts.
+  const industries = industryLinks(lang);
   const isAdmin = user?.isAdmin === true;
 
   // Блокировка скролла + скрытие виджета на время открытого меню.
@@ -443,6 +447,36 @@ export default function SiteMenu({
                   ))}
                 </div>
               ))}
+
+              {/* Отрасли — отдельная полоса под четырьмя колонками, а не пятая
+                  колонка: сетка меню остаётся по размеру бизнеса, а у ниш есть
+                  собственный вход. Ссылки ведут на коммерческие лендинги
+                  (/for-dental и т.д.), демо — отдельной строкой: песочница и
+                  оффер не должны путаться. */}
+              <div className="rounded-[12px] border border-[var(--hdr-line)] bg-[var(--hdr-soft)] p-4 sm:col-span-2 lg:col-span-4">
+                <p className="text-eyebrow uppercase text-[var(--hdr-muted)]">{copy.industries}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5">
+                  {industries.map((link) => {
+                    const active = current === normalizePath(link.href);
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={onClose}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn(
+                          'inline-flex items-center gap-1 rounded-control px-1 py-1 text-small transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-soft)]',
+                          active
+                            ? 'font-medium text-[var(--hdr-ink)]'
+                            : 'text-[var(--hdr-muted)] hover:text-[var(--hdr-ink)]',
+                        )}
+                      >
+                        {link.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
 
               {/* Пятая ячейка сетки — после четырёх колонок: полоса на всю
                   ширину под ними. Вход в аккаунт или в диалог: для гостя —

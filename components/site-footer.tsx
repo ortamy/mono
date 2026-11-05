@@ -45,8 +45,11 @@ interface FooterColumn {
  *     AI Audience стоит здесь один раз: раньше он повторялся в трёх колонках и
  *     читался как три разных продукта. У маркетплейса в подвале нет бейджа:
  *     подвал статусы не печатает, статус живёт в шапке.
- *  2. «Отрасли» — нишевые демо и витрина `/demo/`: вход для поисковых запросов
- *     «AI-консьерж для стоматологии / отеля».
+ *  2. «Отрасли» — коммерческие лендинги отраслевых AI-сотрудников:
+ *     `/for-dental`, `/for-hotels`, `/for-legal`. Демо-сайты (`/demo/*`) с
+ *     2026-11-05 — песочница, а не оффер, поэтому в колонке осталась одна
+ *     строка-витрина «Демо-сайты»; ниши, для которых продающей страницы ещё
+ *     нет (недвижимость, магазины), живут только в витрине `/demo/`.
  *  3. «Компания» — о студии, кейсы, блог, контакт, партнёрская программа
  *     (`/partners`, `tests/affiliate.test.mts`) и цены. `/partners` с 2026-11-01
  *     стоит и в шапке (колонка «Компания»), подвал остаётся вторым входом к
@@ -55,10 +58,10 @@ interface FooterColumn {
  *  4. «Ресурсы» — только обязательные юридические документы: Privacy и Terms.
  *
  * Английская версия собирается из своих колонок, а не переводом меню на месте:
- * в EN-подвале не может быть ссылки на русскую страницу. Исключение — демо
- * real estate / ecommerce / legal: английских лендингов у них пока нет, поэтому
- * ярлыки переведены, а адреса остаются русскими (та же оговорка, что и в меню).
- * Юридические страницы ведут на полные английские копии.
+ * в EN-подвале не может быть ссылки на русскую страницу. Исключение — отраслевые
+ * лендинги и демо: английских копий у них пока нет, поэтому ярлыки переведены, а
+ * адреса остаются русскими (та же оговорка, что и в меню). Юридические страницы
+ * ведут на полные английские копии.
  *
  * Статус систем в колонки не дублируется: он живёт в нижней панели ссылкой на
  * `/api/health` — как у Supabase и как просил заказчик.
@@ -99,15 +102,14 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       ],
     },
     {
-      // Ниши живые: демо открываются, поэтому это вход для поисковых запросов,
-      // а не заглушки. Витрина `/demo/` открывает все ниши сразу.
+      // Коммерческие лендинги отраслей. Демо больше не выдаётся за оффер:
+      // строки «Для стоматологий» и т.п. ведут на /for-*, а витрина /demo —
+      // отдельной последней строкой.
       title: 'Отрасли',
       links: [
-        { label: 'Для стоматологий', href: '/demo/dental-house/' },
-        { label: 'Для отелей', href: '/demo/hotel/' },
-        { label: 'Для агентств недвижимости', href: '/demo/real-estate/' },
-        { label: 'Для интернет-магазинов', href: '/demo/ecommerce/' },
-        { label: 'Для юридических фирм', href: '/demo/legal/' },
+        { label: 'Для стоматологий', href: '/for-dental' },
+        { label: 'Для отелей', href: '/for-hotels' },
+        { label: 'Для юридических фирм', href: '/for-legal' },
         { label: 'Демо-сайты', href: '/demo/' },
       ],
     },
@@ -164,15 +166,15 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       ],
     },
     {
-      // Industries: the first two niches have English teardowns; the rest are
-      // RU-only demos (labels translated, localisation pending, as in the menu).
+      // Industries: EN labels, RU destinations. English copies of the industry
+      // landings do not exist yet, so translated labels lead to the Russian
+      // commercial pages — same narrow exception as the demo links used to be.
+      // The demo hub stays last: it is the sandbox, not the offer.
       title: 'Industries',
       links: [
-        { label: 'For dental clinics', href: '/en/blog/missed-calls-dental-clinic-ai-receptionist/' },
-        { label: 'For hotels', href: '/en/blog/direct-bookings-vs-booking-com-hotel-commission-ai/' },
-        { label: 'For real estate agencies', href: '/demo/real-estate/' },
-        { label: 'For online stores', href: '/demo/ecommerce/' },
-        { label: 'For law firms', href: '/demo/legal/' },
+        { label: 'For dental clinics', href: '/for-dental' },
+        { label: 'For hotels', href: '/for-hotels' },
+        { label: 'For law firms', href: '/for-legal' },
         { label: 'Demo sites', href: '/demo/' },
       ],
     },

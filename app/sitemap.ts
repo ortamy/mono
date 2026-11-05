@@ -158,6 +158,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // это тонкие страницы без перевода, они закрыты noindex в своих page.tsx.
     // /demo — витрина живых демо: индексируем хаб, сами демо-сайты остаются noindex.
     { url: canonicalPageUrl('/demo'), lastModified, changeFrequency: 'monthly', priority: 0.6 },
+    // Отраслевые коммерческие лендинги (2026-11-05): продают AI-сотрудника
+    // стоматологии, юристам и отелям. Это отдельные входы, а не демо, поэтому
+    // приоритет выше витрины. Английских копий пока нет — записи одиночные,
+    // hreflang на несуществующие /en/* URL не выдумываем.
+    { url: canonicalPageUrl('/for-dental'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
+    { url: canonicalPageUrl('/for-legal'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
+    { url: canonicalPageUrl('/for-hotels'), lastModified, changeFrequency: 'monthly', priority: 0.9 },
     // /audit — лид-магнит с формой, поэтому приоритет выше остальных разделов:
     // это второй по важности вход на сайт после главной.
     { url: canonicalPageUrl('/audit'), lastModified, changeFrequency: 'monthly', priority: 0.8 },

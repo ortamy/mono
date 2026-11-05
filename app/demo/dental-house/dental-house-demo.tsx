@@ -24,10 +24,12 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Check, Clock, MapPin, Phone, ShieldCheck, Sparkles } from 'lucide-react'
 import demo from '@/content/demos/dental-house.json'
+import DemoUpsellBanner from '@/components/demo/demo-upsell-banner'
 import OpenConciergeButton from '@/components/demo/open-concierge-button'
 import MorphText from '@/components/ui/motion/morph-text'
 import Reveal from '@/components/ui/motion/reveal'
 import { clearDemoLanguage, setDemoLanguage } from '@/lib/demo-language'
+import { demoUpsellHref } from '@/lib/demo-upsell'
 import { COPY, DEFAULT_DEMO_LANG, DEMO_LANGS, LANGUAGE_NAMES, type DemoLang } from './copy'
 
 /** slug в URL: тот же, что у JSON клиента и в карте lib/widget-route.ts. */
@@ -309,6 +311,8 @@ export default function DentalHouseDemo() {
           </div>
         </section>
       </main>
+
+      <DemoUpsellBanner href={demoUpsellHref('dental-house')} />
 
       <footer className="border-t border-slate-200 bg-slate-900 text-slate-300">
         <div className="mx-auto flex max-w-[1100px] flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">

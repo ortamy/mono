@@ -12,7 +12,9 @@ import {
   Wrench,
 } from 'lucide-react';
 import demo from '@/content/clients/kitchen-shop.json';
+import DemoUpsellBanner from '@/components/demo/demo-upsell-banner';
 import OpenConciergeButton from '@/components/demo/open-concierge-button';
+import { demoUpsellHref } from '@/lib/demo-upsell';
 
 /**
  * Демо-сайт кухонного магазина Kitchen Shop с живым AI-консьержем.
@@ -320,6 +322,8 @@ export default function KitchenShopDemoPage() {
           </div>
         </section>
       </main>
+
+      <DemoUpsellBanner href={demoUpsellHref('kitchen-shop')} />
 
       <footer className="border-t border-stone-200 bg-stone-900 text-stone-300">
         <div className="mx-auto flex max-w-[1100px] flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">

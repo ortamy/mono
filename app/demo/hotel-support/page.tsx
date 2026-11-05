@@ -13,7 +13,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import demo from '@/content/clients/hotel-support.json';
+import DemoUpsellBanner from '@/components/demo/demo-upsell-banner';
 import OpenConciergeButton from '@/components/demo/open-concierge-button';
+import { demoUpsellHref } from '@/lib/demo-upsell';
 
 /**
  * Демо-сайт сервиса для гостей Hotel Support с живым AI-консьержем.
@@ -225,6 +227,8 @@ export default function HotelSupportDemoPage() {
           </div>
         </section>
       </main>
+
+      <DemoUpsellBanner href={demoUpsellHref('hotel-support')} />
 
       <footer className="border-t border-slate-200 bg-slate-900 text-slate-300">
         <div className="mx-auto flex max-w-[1100px] flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">

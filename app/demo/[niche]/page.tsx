@@ -7,8 +7,10 @@ import { buildMetadata } from '@/lib/meta';
 import type { DemoCard, DemoConfig } from '@/lib/data-types';
 import DemoBusinessName from '@/components/demo/demo-business-name';
 import DemoBookingForm from '@/components/demo/demo-booking-form';
+import DemoUpsellBanner from '@/components/demo/demo-upsell-banner';
 import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
+import { demoUpsellHref } from '@/lib/demo-upsell';
 
 export const dynamic = 'force-static';
 /** Ниши фиксированы: неизвестный slug — 404, а не 500 на чтении JSON. */
@@ -111,6 +113,10 @@ export default async function DemoNichePage({ params }: { params: Promise<{ nich
   // Вывеска бизнеса: ?name=TestHotel подставляет клиентский компонент ниже —
   // force-static не отдаёт searchParams на сервере (см. demo-business-name.tsx).
   const businessName = demo.brand || demo.name || 'Demo Hotel';
+
+  // Плашка внизу ведёт на коммерческий лендинг отрасли (или на /ai-agents,
+  // если отдельной продающей страницы у ниши ещё нет). См. lib/demo-upsell.ts.
+  const upsellHref = demoUpsellHref(niche);
 
   // Сервисные ниши (недвижимость, магазин, юристы) описывают услуги списком,
   // а не карточками с фото: у них нет «номера» или «блюда» для заглушки.
@@ -361,6 +367,7 @@ export default async function DemoNichePage({ params }: { params: Promise<{ nich
           </section>
         </section>
       </main>
+      <DemoUpsellBanner href={upsellHref} />
       <SiteFooter />
     </>
   );
