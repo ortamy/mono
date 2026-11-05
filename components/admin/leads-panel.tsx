@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleAlert, Inbox, Loader2, RefreshCw } from 'lucide-react';
 
 import { fetchAdminLeads, updateAdminLead } from '@/lib/admin/client';
-import type { AdminLeadRow } from '@/lib/admin/types';
+import type { AdminLeadProductOption, AdminLeadRow } from '@/lib/admin/types';
+import { LEAD_SEGMENTS, type LeadSegment } from '@/lib/leads/segments';
 import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
@@ -30,6 +31,7 @@ const STATUS_PILL: Record<AdminLeadRow['status'], string> = {
 };
 
 type FilterId = '' | AdminLeadRow['status'];
+type SegmentFilterId = '' | LeadSegment;
 type NotesState = 'idle' | 'saving' | 'saved';
 
 /** Дата без времени из БД (`YYYY-MM-DD`) — полдень локального времени. */
@@ -53,10 +55,19 @@ function telHref(phone: string): string {
   return `tel:${phone.replace(/[^+\d]/g, '')}`;
 }
 
+/** Человеческое имя продукта для колонки «Сегмент · Агент». */
+function productLabelFor(row: AdminLeadRow, lang: Language): string {
+  const name = lang === 'en' ? row.productNameEn : row.productNameRu;
+  return (name || row.productSlug || row.agentInterest).trim();
+}
+
 export function LeadsPanel({ active }: { active: boolean }) {
   const { lang, t } = useAdminI18n();
   const [leads, setLeads] = useState<AdminLeadRow[] | null>(null);
   const [statusFilter, setStatusFilter] = useState<FilterId>('');
+  const [segmentFilter, setSegmentFilter] = useState<SegmentFilterId>('');
+  const [productFilter, setProductFilter] = useState('');
+  const [products, setProducts] = useState<AdminLeadProductOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -68,37 +79,69 @@ export function LeadsPanel({ active }: { active: boolean }) {
   const loadedRef = useRef(false);
   const requestRef = useRef(0);
 
-  const load = useCallback(async (filter: FilterId, mode: 'initial' | 'refresh') => {
-    requestRef.current += 1;
-    const requestId = requestRef.current;
+  const load = useCallback(
+    async (
+      filter: FilterId,
+      segment: SegmentFilterId,
+      productId: string,
+      mode: 'initial' | 'refresh',
+    ) => {
+      requestRef.current += 1;
+      const requestId = requestRef.current;
 
-    if (mode === 'initial') setLoading(true);
-    else setRefreshing(true);
-    setError('');
+      if (mode === 'initial') setLoading(true);
+      else setRefreshing(true);
+      setError('');
 
-    const result = await fetchAdminLeads(filter ? { status: filter } : {});
+      const result = await fetchAdminLeads({
+        ...(filter ? { status: filter } : {}),
+        ...(segment ? { segment } : {}),
+        ...(productId ? { productId } : {}),
+      });
 
-    // Фильтр могли переключить, пока запрос летел: старый ответ не применяем.
-    if (requestRef.current !== requestId) return;
+      // Фильтр могли переключить, пока запрос летел: старый ответ не применяем.
+      if (requestRef.current !== requestId) return;
 
-    if (result.ok) {
-      setLeads(result.leads);
-      loadedRef.current = true;
-    } else {
-      setError(result.error);
-    }
+      if (result.ok) {
+        setLeads(result.leads);
+        setProducts(result.products);
+        loadedRef.current = true;
+      } else {
+        setError(result.error);
+      }
 
-    setLoading(false);
-    setRefreshing(false);
-  }, []);
+      setLoading(false);
+      setRefreshing(false);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!active) return;
-    void load(statusFilter, loadedRef.current ? 'refresh' : 'initial');
-  }, [active, statusFilter, load]);
+    void load(
+      statusFilter,
+      segmentFilter,
+      productFilter,
+      loadedRef.current ? 'refresh' : 'initial',
+    );
+  }, [active, statusFilter, segmentFilter, productFilter, load]);
 
   function changeFilter(next: FilterId) {
     setStatusFilter(next);
+    setNotesOpenId(null);
+    setNotesState('idle');
+    setRowError(null);
+  }
+
+  function changeSegmentFilter(next: SegmentFilterId) {
+    setSegmentFilter(next);
+    setNotesOpenId(null);
+    setNotesState('idle');
+    setRowError(null);
+  }
+
+  function changeProductFilter(next: string) {
+    setProductFilter(next);
     setNotesOpenId(null);
     setNotesState('idle');
     setRowError(null);
@@ -194,9 +237,52 @@ export function LeadsPanel({ active }: { active: boolean }) {
             ))}
           </select>
 
+          {/* Сегментация (090): фильтр отдельный от статуса — «enterprise, новые». */}
+          <label htmlFor="admin-leads-segment" className="sr-only">
+            {t.ops.leads.filterSegmentAria}
+          </label>
+          <select
+            id="admin-leads-segment"
+            value={segmentFilter}
+            onChange={(event) => changeSegmentFilter(event.target.value as SegmentFilterId)}
+            className="h-8 rounded-control border border-agentos-line bg-agentos-card px-2 text-[11.5px] text-agentos-graphite focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+          >
+            <option value="">{t.ops.leads.segmentAll}</option>
+            {LEAD_SEGMENTS.map((segment) => (
+              <option key={segment} value={segment}>
+                {t.ops.leads.segments[segment]}
+              </option>
+            ))}
+          </select>
+
+          {/* Агент/продукт (090): «все лиды на ax-designer». */}
+          <label htmlFor="admin-leads-product" className="sr-only">
+            {t.ops.leads.filterProductAria}
+          </label>
+          <select
+            id="admin-leads-product"
+            value={productFilter}
+            onChange={(event) => changeProductFilter(event.target.value)}
+            className="h-8 max-w-[220px] rounded-control border border-agentos-line bg-agentos-card px-2 text-[11.5px] text-agentos-graphite focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+          >
+            <option value="">{t.ops.leads.productAll}</option>
+            {products.map((product) => (
+              <option key={product.id} value={product.id}>
+                {lang === 'en' ? product.nameEn : product.nameRu}
+              </option>
+            ))}
+          </select>
+
           <button
             type="button"
-            onClick={() => void load(statusFilter, leads === null ? 'initial' : 'refresh')}
+            onClick={() =>
+              void load(
+                statusFilter,
+                segmentFilter,
+                productFilter,
+                leads === null ? 'initial' : 'refresh',
+              )
+            }
             disabled={refreshing || loading}
             className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
           >
@@ -222,7 +308,14 @@ export function LeadsPanel({ active }: { active: boolean }) {
           </span>
           <button
             type="button"
-            onClick={() => void load(statusFilter, leads === null ? 'initial' : 'refresh')}
+            onClick={() =>
+              void load(
+                statusFilter,
+                segmentFilter,
+                productFilter,
+                leads === null ? 'initial' : 'refresh',
+              )
+            }
             className="rounded-[3px] font-medium underline underline-offset-2 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30"
           >
             {t.common.retry}
@@ -251,6 +344,7 @@ export function LeadsPanel({ active }: { active: boolean }) {
                   <Th>{t.ops.leads.thPhone}</Th>
                   <Th>{t.ops.leads.thService}</Th>
                   <Th>{t.ops.leads.thVisit}</Th>
+                  <Th>{t.ops.leads.thSegmentAgent}</Th>
                   <Th>{t.ops.leads.thStatus}</Th>
                   <Th>{t.ops.leads.thSource}</Th>
                   <Th>{t.ops.leads.notesLabel}</Th>
@@ -337,6 +431,17 @@ export function LeadsPanel({ active }: { active: boolean }) {
                       </dt>
                       <dd className="mt-0.5 truncate text-[12px] leading-[1.5] text-agentos-graphite">
                         {row.visitDate.trim() || t.ops.leads.noVisit}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[10px] uppercase tracking-[0.1em] text-agentos-subtle">
+                        {t.ops.leads.thSegmentAgent}
+                      </dt>
+                      <dd className="mt-0.5">
+                        <SegmentBadge segment={row.segment} />
+                        <p className="mt-1 truncate text-[10.5px] leading-[1.4] text-agentos-subtle">
+                          {productLabelFor(row, lang) || t.ops.leads.noAgent}
+                        </p>
                       </dd>
                     </div>
                     <div className="min-w-0">
@@ -441,6 +546,15 @@ function LeadRows({
           {row.visitDate.trim() || t.ops.leads.noVisit}
         </td>
         <td className="px-4 py-3.5 sm:px-5">
+          <SegmentBadge segment={row.segment} />
+          <p
+            className="mt-1 max-w-[170px] truncate text-[10.5px] leading-[1.4] text-agentos-subtle"
+            title={productLabelFor(row, lang)}
+          >
+            {productLabelFor(row, lang) || t.ops.leads.noAgent}
+          </p>
+        </td>
+        <td className="px-4 py-3.5 sm:px-5">
           <StatusSelect row={row} busy={busy} onChange={onStatus} />
           {error && (
             <p role="alert" className="mt-1.5 max-w-[200px] text-[11px] leading-[1.45] text-agentos-down">
@@ -470,7 +584,7 @@ function LeadRows({
 
       {notesOpen && (
         <tr className="border-b border-agentos-line bg-agentos-bg/60">
-          <td colSpan={9} className="px-4 pb-3.5 pt-1 sm:px-5">
+          <td colSpan={10} className="px-4 pb-3.5 pt-1 sm:px-5">
             <NotesEditor
               id={`lead-notes-${row.id}`}
               value={notesDraft}
@@ -612,6 +726,24 @@ function DemoBadge() {
       className="inline-flex items-center whitespace-nowrap rounded-full border border-agentos-line bg-agentos-soft px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-agentos-muted"
     >
       {t.ops.leads.demoBadge}
+    </span>
+  );
+}
+
+function SegmentBadge({ segment }: { segment: LeadSegment }) {
+  const { t } = useAdminI18n();
+  const known = segment !== 'unknown';
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em]',
+        known
+          ? 'border-agentos-ink/20 bg-agentos-soft text-agentos-graphite'
+          : 'border-agentos-line bg-agentos-bg text-agentos-subtle',
+      )}
+    >
+      {t.ops.leads.segments[segment]}
     </span>
   );
 }

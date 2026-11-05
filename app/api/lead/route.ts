@@ -3,6 +3,17 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import {
+  normalizePagePath,
+  pagePathFrom,
+  resolveAttribution,
+} from '@/lib/leads/attribution';
+import { lookupProductId } from '@/lib/leads/product-link';
+import {
+  LEAD_SEGMENTS,
+  MAX_AGENT_INTEREST,
+  normalizeAgentInterest,
+} from '@/lib/leads/segments';
 import { savingsForBand, turnoverLabel } from '@/lib/turnover';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -38,6 +49,17 @@ const schema = z.object({
    * источников (тесты api-lead фиксируют 400 на пустой оборот с лендинга).
    */
   turnover: z.string().trim().default(''),
+  /**
+   * Сегментация (миграция 090). Необязательна: старые формы присылают заявку
+   * без сегмента, и это не ошибка. Если поле пустое, сервер выводит сегмент из
+   * pathname страницы или оборота (`lib/leads/attribution.ts`), а не выдумывает
+   * его здесь.
+   */
+  segment: z.enum(LEAD_SEGMENTS).optional(),
+  /** Какой агент/направление интересует (для marketplace и AI-воронок). */
+  agent_interest: z.string().trim().max(MAX_AGENT_INTEREST).optional().default(''),
+  /** Pathname страницы; обычно выводится из Referer, это fallback. */
+  page_path: z.string().trim().max(200).optional().default(''),
   marketplaces: z.array(z.string().trim().max(50)).max(10).optional().default([]),
   product: z.string().trim().max(1000).optional().default(''),
   // Новые поля квалификации из квиза на /ai-agents
@@ -210,6 +232,20 @@ export async function POST(req: NextRequest) {
   const data = parsed.data;
   const savings = savingsForBand(data.turnover);
 
+  // Атрибуция (090): страница — из Referer (query отбрасываем), сегмент —
+  // форма → pathname → оборот. Это аналитика, а не права: значения не должны
+  // влиять на цены и доступ.
+  const pagePath =
+    pagePathFrom(req.headers.get('referer')) ?? normalizePagePath(data.page_path);
+  const attribution = resolveAttribution({
+    segment: data.segment,
+    pagePath,
+    turnover: data.turnover,
+  });
+  const agentInterest = normalizeAgentInterest(data.agent_interest);
+  // Сбой каталога не роняет заявку: product_id останется null, лид сохранится.
+  const productId = await lookupProductId(agentInterest);
+
   // Заявка с /audit — это запрос на разбор продукта, с /ai-agents — на AI-агента,
   // с /voice — на голосового администратора: площадок у них нет, и
   // «потенциальная экономия маркетплейса» в уведомлении только путала бы.
@@ -256,6 +292,14 @@ export async function POST(req: NextRequest) {
     `Telegram: ${data.telegram ? escapeHtml(data.telegram) : '—'}`,
     `Email: ${data.email ? escapeHtml(data.email) : '—'}`,
   ];
+
+  // Сегмент и агент — то, по чему менеджер решает, кому звонить. Пустое
+  // «unknown» без интереса не печатаем: это шум в уведомлении.
+  if (attribution.segment !== 'unknown' || agentInterest) {
+    lines.push(
+      `Сегмент: ${escapeHtml(attribution.segment)}${agentInterest ? ` · Агент: ${escapeHtml(agentInterest)}` : ''}`,
+    );
+  }
 
   // У голосовой заявки нет ни оборота магазина, ни маркетплейсов: в форме
   // компания и тариф. У демо-брони — даты проживания/визита, у high-ticket —
@@ -315,6 +359,13 @@ export async function POST(req: NextRequest) {
     // таблице landing_leads, и без колонки их не разделить в дашборде.
     // Требует миграции supabase/migrations/001_add_source.sql.
     source: data.source,
+    // Сегментация (090). `unknown` — законное значение: его получают формы,
+    // которые ещё не спрашивают размер бизнеса.
+    segment: attribution.segment,
+    segment_source: attribution.segmentSource,
+    agent_interest: agentInterest,
+    product_id: productId,
+    page_path: pagePath,
     // Для /audit, /ai-agents, /web, /voice, /demo, high-ticket и магазина
     // экономия маркетплейса не считается — площадок у заявки нет, поэтому в БД
     // пишется NULL, а не бессмысленное число.

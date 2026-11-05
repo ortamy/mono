@@ -3,8 +3,17 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import { normalizePagePath } from './attribution';
 import { isDemoLead } from './demo';
 import { LeadError } from './errors';
+import {
+  isLeadSegment,
+  normalizeAgentInterest,
+  normalizeLeadSegment,
+  normalizeSegmentSource,
+  type LeadSegment,
+  type LeadSegmentSource,
+} from './segments';
 
 /**
  * Заявки из виджета. Раньше self-serve заявки жили только в Telegram и
@@ -19,6 +28,9 @@ import { LeadError } from './errors';
 
 const FILE_PATH = process.env.MONO_LEADS_STORE || join(process.cwd(), 'data', 'leads.json');
 
+/** Тот же формат, что у `landing_leads.id`: мусорный id не должен дойти до PostgREST. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type LeadStatus = 'new' | 'contacted' | 'booked' | 'won' | 'lost';
 
 export interface LeadInput {
@@ -32,6 +44,16 @@ export interface LeadInput {
   source?: string;
   /** Маркер воронки: у виджета исторически 'widget'. */
   turnover?: string;
+  /** Сегмент бизнеса (миграция 090); пустое значение станет `unknown`. */
+  segment?: LeadSegment;
+  /** Откуда сегмент: form | page | turnover | manual | import. */
+  segmentSource?: LeadSegmentSource | null;
+  /** Какой агент/направление интересует (slug каталога, ≤63 символов). */
+  agentInterest?: string | null;
+  /** Связь с каталогом; null — продукта ещё нет или лид не с витрины. */
+  productId?: string | null;
+  /** Pathname страницы, с которой ушла форма. */
+  pagePath?: string | null;
   payload?: Record<string, unknown>;
 }
 
@@ -45,6 +67,16 @@ export interface AdminLead {
   goal: string | null;
   visitDate: string | null;
   source: string;
+  /** Сегмент бизнеса: smb | mid | enterprise | unknown (090). */
+  segment: LeadSegment;
+  /** Провенанс сегмента: form | page | turnover | manual | import (090). */
+  segmentSource: LeadSegmentSource | null;
+  /** Интерес к агенту/направлению (090). */
+  agentInterest: string | null;
+  /** id товара каталога, если slug найден (090). */
+  productId: string | null;
+  /** Pathname страницы, с которой ушла форма (090). */
+  pagePath: string | null;
   status: LeadStatus;
   notes: string | null;
   createdAt: string;
@@ -65,6 +97,12 @@ interface LeadRow {
   product: string | null;
   visit_date: string | null;
   source: string;
+  /** Появляются после миграции 090: у старых строк полей нет. */
+  segment?: string | null;
+  segment_source?: string | null;
+  agent_interest?: string | null;
+  product_id?: string | null;
+  page_path?: string | null;
   status: LeadStatus;
   notes: string | null;
   payload?: Record<string, unknown> | null;
@@ -106,6 +144,11 @@ async function seedLeadsFromFileOnce(): Promise<void> {
           status: lead.status,
           notes: lead.notes,
           payload: lead.payload ?? null,
+          segment: normalizeLeadSegment(lead.segment),
+          segment_source: normalizeSegmentSource(lead.segmentSource),
+          agent_interest: normalizeAgentInterest(lead.agentInterest),
+          product_id: lead.productId ?? null,
+          page_path: normalizePagePath(lead.pagePath),
           created_at: lead.createdAt,
         })),
         { onConflict: 'id', ignoreDuplicates: true },
@@ -124,11 +167,29 @@ function readFileLeads(): AdminLead[] {
   if (!existsSync(FILE_PATH)) return [];
   try {
     const parsed: unknown = JSON.parse(readFileSync(FILE_PATH, 'utf8'));
-    return Array.isArray(parsed) ? (parsed as AdminLead[]) : [];
+    return Array.isArray(parsed) ? (parsed as AdminLead[]).map(normalizeFileLead) : [];
   } catch (error) {
     console.warn('[leads] store is not readable:', error instanceof Error ? error.message : error);
     return [];
   }
+}
+
+/**
+ * Дополнить заявку из файла полями 090.
+ *
+ * Файловый стор — это JSON, созданный до сегментации. Приводим к тем же
+ * умолчаниям, что и строки БД: `unknown` + null, иначе UI показывал бы
+ * `undefined` в колонке «Сегмент».
+ */
+function normalizeFileLead(lead: AdminLead): AdminLead {
+  return {
+    ...lead,
+    segment: normalizeLeadSegment(lead.segment),
+    segmentSource: normalizeSegmentSource(lead.segmentSource),
+    agentInterest: normalizeAgentInterest(lead.agentInterest),
+    productId: typeof lead.productId === 'string' && lead.productId ? lead.productId : null,
+    pagePath: normalizePagePath(lead.pagePath),
+  };
 }
 
 function writeFileLeads(leads: AdminLead[]): void {
@@ -149,6 +210,11 @@ function mapRow(row: LeadRow): AdminLead {
     goal: row.product,
     visitDate: row.visit_date,
     source: row.source,
+    segment: normalizeLeadSegment(row.segment),
+    segmentSource: normalizeSegmentSource(row.segment_source),
+    agentInterest: normalizeAgentInterest(row.agent_interest),
+    productId: typeof row.product_id === 'string' && row.product_id ? row.product_id : null,
+    pagePath: normalizePagePath(row.page_path),
     status: row.status,
     notes: row.notes,
     createdAt: row.created_at,
@@ -168,6 +234,11 @@ export async function saveLead(input: LeadInput): Promise<AdminLead> {
     source: input.source || 'widget',
     status: 'new' as LeadStatus,
     turnover: input.turnover ?? null,
+    segment: normalizeLeadSegment(input.segment),
+    segment_source: normalizeSegmentSource(input.segmentSource),
+    agent_interest: normalizeAgentInterest(input.agentInterest),
+    product_id: input.productId ?? null,
+    page_path: normalizePagePath(input.pagePath),
     payload: input.payload ?? null,
   };
 
@@ -192,6 +263,11 @@ export async function saveLead(input: LeadInput): Promise<AdminLead> {
     source: base.source,
     status: 'new',
     notes: null,
+    segment: base.segment,
+    segmentSource: base.segment_source,
+    agentInterest: base.agent_interest,
+    productId: base.product_id,
+    pagePath: base.page_path,
     createdAt: new Date().toISOString(),
     payload: input.payload ?? null,
   };
@@ -360,6 +436,10 @@ export function isLeadStatus(value: unknown): value is LeadStatusValue {
 export interface LeadQuery {
   status?: string;
   accountId?: string;
+  /** Сегмент бизнеса (090): smb | mid | enterprise | unknown. */
+  segment?: string;
+  /** id товара каталога (090): фильтр «все лиды на агента». */
+  productId?: string;
   /** За сколько последних дней. 0 или undefined — всё время. */
   days?: number;
   limit?: number;
@@ -378,6 +458,11 @@ export interface LeadQuery {
 export async function listLeadsFiltered(query: LeadQuery = {}): Promise<AdminLead[]> {
   const limit = Math.min(Math.max(query.limit ?? 300, 1), 2000);
   const status = isLeadStatus(query.status) ? query.status : null;
+  const segment = isLeadSegment(query.segment) ? query.segment : null;
+  const productId =
+    typeof query.productId === 'string' && UUID_RE.test(query.productId)
+      ? query.productId
+      : null;
   const since =
     query.days && query.days > 0
       ? new Date(Date.now() - Math.floor(query.days) * 24 * 60 * 60 * 1000).toISOString()
@@ -390,6 +475,8 @@ export async function listLeadsFiltered(query: LeadQuery = {}): Promise<AdminLea
 
     let request = client.from('landing_leads').select('*').order('created_at', { ascending: false }).limit(limit);
     if (status) request = request.eq('status', status);
+    if (segment) request = request.eq('segment', segment);
+    if (productId) request = request.eq('product_id', productId);
     if (query.accountId) request = request.eq('account_id', query.accountId);
     if (since) request = request.gte('created_at', since);
 
@@ -402,6 +489,8 @@ export async function listLeadsFiltered(query: LeadQuery = {}): Promise<AdminLea
   return readFileLeads()
     .filter((lead) => {
       if (status && lead.status !== status) return false;
+      if (segment && lead.segment !== segment) return false;
+      if (productId && lead.productId !== productId) return false;
       if (query.accountId && lead.accountId !== query.accountId) return false;
       if (sinceMs === null) return true;
       return Date.parse(lead.createdAt) >= sinceMs;

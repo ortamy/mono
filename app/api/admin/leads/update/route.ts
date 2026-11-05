@@ -3,11 +3,11 @@ import { z } from 'zod';
 
 import { adminRequestLogin } from '@/lib/admin/auth';
 import { logAdminAction } from '@/lib/admin/audit';
+import { toAdminLeadRow, productOptionOf } from '@/lib/admin/lead-row';
 import { listAccountsForAdmin } from '@/lib/accounts/server';
-import { isDemoLead } from '@/lib/leads/demo';
+import { listCatalog } from '@/lib/marketplace/catalog';
 import { updateLead } from '@/lib/leads/server';
 import { LeadError } from '@/lib/leads/errors';
-import type { AdminLeadRow } from '@/lib/admin/types';
 
 /**
  * POST /api/admin/leads/update — правка заявки (статус и заметка).
@@ -68,25 +68,16 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    const accounts = await listAccountsForAdmin();
+    const [accounts, catalog] = await Promise.all([
+      listAccountsForAdmin(),
+      listCatalog({ includeDraft: true, includeInactive: true }).catch(() => []),
+    ]);
     const account = lead.accountId ? accounts.find((row) => row.id === lead.accountId) : undefined;
+    const product = lead.productId
+      ? catalog.map(productOptionOf).find((row) => row.id === lead.productId)
+      : undefined;
 
-    const row: AdminLeadRow = {
-      id: lead.id,
-      accountId: lead.accountId || null,
-      accountName: account?.clinicName ?? lead.clientName ?? '',
-      accountEmail: account?.email ?? '',
-      name: lead.name,
-      phone: lead.phone,
-      service: lead.service ?? '',
-      goal: lead.goal ?? '',
-      visitDate: lead.visitDate ?? '',
-      source: lead.source,
-      isDemo: isDemoLead(lead),
-      status: lead.status as AdminLeadRow['status'],
-      notes: lead.notes ?? '',
-      createdAt: lead.createdAt,
-    };
+    const row = toAdminLeadRow(lead, account, product);
 
     const response = NextResponse.json({ ok: true, lead: row });
     response.headers.set('cache-control', 'no-store');

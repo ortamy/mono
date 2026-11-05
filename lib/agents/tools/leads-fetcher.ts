@@ -36,28 +36,34 @@ const RECENT_LEADS_LIMIT = 5;
 const NAME_MAX = 120;
 const CONTACT_MAX = 60;
 const SOURCE_MAX = 40;
+const INTEREST_MAX = 40;
 const MESSAGE_MAX = 400;
 
 /**
  * Строка одной заявки в формате постановки:
- * `1. Name: … | Contact: … | Source: … | Message: …`
+ * `1. Name: … | Contact: … | Source: … | Segment: … | Interest: … | Message: …`
  *
  * `goal` в `AdminLead` — это `landing_leads.product` (что человек хочет),
  * `notes` — заметка из админки, `service` — услуга из формы записи. Склеиваем
  * всё, что заполнено, в «сообщение»: модели нужен смысл заявки, а не конкретная
  * колонка. Пустые поля не выбрасывают строку — она остаётся пронумерованной,
  * чтобы модель не потеряла лид.
+ *
+ * `segment` и `agentInterest` — атрибуция 090: по ним Sales-Closer решает,
+ * какой оффер уместен, не читая свободный текст.
  */
 export function formatLeadLine(lead: AdminLead, index: number): string {
   const name = oneLine(lead.name || lead.clientName || '', NAME_MAX) || 'unknown';
   const contact = oneLine(lead.phone, CONTACT_MAX) || 'unknown';
   const source = oneLine(lead.source, SOURCE_MAX) || 'unknown';
+  const segment = lead.segment || 'unknown';
+  const interest = oneLine(lead.agentInterest ?? '', INTEREST_MAX) || 'unknown';
   const context = [lead.goal, lead.service, lead.notes]
     .filter((part): part is string => Boolean(part))
     .join(' — ');
   const message = oneLine(context, MESSAGE_MAX) || 'no message';
 
-  return `${index}. Name: ${name} | Contact: ${contact} | Source: ${source} | Message: ${message}`;
+  return `${index}. Name: ${name} | Contact: ${contact} | Source: ${source} | Segment: ${segment} | Interest: ${interest} | Message: ${message}`;
 }
 
 /**

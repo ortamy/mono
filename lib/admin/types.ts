@@ -1,4 +1,5 @@
 import type { AccountPlan, IntelligenceLevel, OnboardingState } from '@/lib/accounts/types';
+import type { LeadSegment } from '@/lib/leads/segments';
 import type { MarketplaceTier } from '@/lib/marketplace/types';
 import type { AddonLevel } from '@/lib/payments/addons';
 
@@ -273,6 +274,21 @@ export interface AdminLeadRow {
   /** Желаемая дата визита (свободный текст: дата, иногда с временем). */
   visitDate: string;
   source: string;
+  /** Сегмент бизнеса (090): smb | mid | enterprise | unknown. */
+  segment: LeadSegment;
+  /** Провенанс сегмента: form | page | turnover | manual | import. */
+  segmentSource: string | null;
+  /** Интерес к агенту/направлению; пустая строка — не указан. */
+  agentInterest: string;
+  /** id товара каталога, если slug найден (090). */
+  productId: string | null;
+  /** Стабильный slug товара; пусто — лид не с витрины или товара ещё нет. */
+  productSlug: string;
+  /** Человеческие названия товара для RU/EN-таблицы. */
+  productNameRu: string;
+  productNameEn: string;
+  /** Pathname страницы, с которой ушла форма (090). */
+  pagePath: string;
   /**
    * true — демо/тестовая заявка. Сервер выставляет флаг по source/payload
    * (lib/leads/demo.ts): у `AdminLeadRow` нет payload, и клиент не должен
@@ -283,6 +299,14 @@ export interface AdminLeadRow {
   status: 'new' | 'contacted' | 'booked' | 'won' | 'lost';
   notes: string;
   createdAt: string;
+}
+
+/** Опция фильтра «Агент/продукт» в таблице заявок (090). */
+export interface AdminLeadProductOption {
+  id: string;
+  slug: string;
+  nameRu: string;
+  nameEn: string;
 }
 
 /** Одно сообщение расшифровки диалога. */

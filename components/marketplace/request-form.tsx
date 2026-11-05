@@ -100,10 +100,11 @@ export default function RequestForm({
           turnover: '',
           product: productWithTask,
           source: 'marketplace',
+          // Атрибуция (090): slug — машинный ключ интереса, pathname — страница.
+          // `lead_sphere` больше не используем: это поле квалификации квиза.
+          agent_interest: product.slug,
+          page_path: window.location.pathname,
           consent: true,
-          // Заявка из магазина знает агента и тариф: это та же воронка лидов,
-          // но не «заявка с лендинга», поэтому источник отдельный.
-          leadSphare: product.slug,
           utm: { marketplace_slug: product.slug, marketplace_tier: selectedTier },
         }),
       });

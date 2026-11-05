@@ -118,6 +118,19 @@ try {
     repoMigrations.some((migration) => migration.file === '042_migration_guardian.sql'),
   );
 
+  // Один числовой префикс — ровно один файл. Две «090» ломают журнал
+  // (`applied_migrations.version` — PK) и сторож, который сравнивает префиксы;
+  // такая коллизия уже случалась с 058/059 и повторилась в 090/091.
+  const repoVersions = repoMigrations.map((migration) => migration.version);
+  const duplicateVersions = [
+    ...new Set(repoVersions.filter((version, index) => repoVersions.indexOf(version) !== index)),
+  ];
+  check(
+    'migration prefixes are unique',
+    duplicateVersions.length === 0,
+    duplicateVersions.join(','),
+  );
+
   // Каждый файл из supabase/migrations должен быть в бэкфилле 042 — пропущенная
   // строка означала бы ложное «отсутствует» на проде.
   const ledger = readFileSync(

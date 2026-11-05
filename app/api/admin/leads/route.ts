@@ -3,9 +3,11 @@ import { z } from 'zod';
 
 import { isAdminRequest } from '@/lib/admin/auth';
 import { listAccountsForAdmin } from '@/lib/accounts/server';
-import { isDemoLead } from '@/lib/leads/demo';
+import { toAdminLeadRow, productOptionOf } from '@/lib/admin/lead-row';
+import { listCatalog } from '@/lib/marketplace/catalog';
+import { LEAD_SEGMENTS } from '@/lib/leads/segments';
 import { listLeadsFiltered } from '@/lib/leads/server';
-import type { AdminLeadRow } from '@/lib/admin/types';
+import type { AdminLeadProductOption, AdminLeadRow } from '@/lib/admin/types';
 
 /**
  * POST /api/admin/leads — реальные заявки из таблицы `leads`.
@@ -21,6 +23,10 @@ export const dynamic = 'force-dynamic';
 
 const schema = z.object({
   status: z.enum(['new', 'contacted', 'booked', 'won', 'lost']).optional(),
+  /** Фильтр по сегменту (090). `unknown` — валидный сегмент, не «нет фильтра». */
+  segment: z.enum(LEAD_SEGMENTS).optional(),
+  /** Фильтр «все лиды на агента» (090). */
+  productId: z.string().uuid().optional(),
   accountId: z.string().uuid().optional(),
   days: z.number().int().min(0).max(366).optional(),
   limit: z.number().int().min(1).max(2000).optional(),
@@ -47,33 +53,24 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const [leads, accounts] = await Promise.all([
+    // Каталог нужен и для имён в таблице, и для опций фильтра. Падение каталога
+    // не должно скрывать заявки: имена останутся пустыми, slug — из атрибуции.
+    const [leads, accounts, catalog] = await Promise.all([
       listLeadsFiltered(parsed.data),
       listAccountsForAdmin(),
+      listCatalog({ includeDraft: true, includeInactive: true }).catch(() => []),
     ]);
     const byId = new Map(accounts.map((account) => [account.id, account]));
+    const products: AdminLeadProductOption[] = catalog.map(productOptionOf);
+    const productById = new Map(products.map((product) => [product.id, product]));
 
     const rows: AdminLeadRow[] = leads.map((lead) => {
       const account = lead.accountId ? byId.get(lead.accountId) : undefined;
-      return {
-        id: lead.id,
-        accountId: lead.accountId || null,
-        accountName: account?.clinicName ?? lead.clientName ?? '',
-        accountEmail: account?.email ?? '',
-        name: lead.name,
-        phone: lead.phone,
-        service: lead.service ?? '',
-        goal: lead.goal ?? '',
-        visitDate: lead.visitDate ?? '',
-        source: lead.source,
-        isDemo: isDemoLead(lead),
-        status: lead.status as AdminLeadRow['status'],
-        notes: lead.notes ?? '',
-        createdAt: lead.createdAt,
-      };
+      const product = lead.productId ? productById.get(lead.productId) : undefined;
+      return toAdminLeadRow(lead, account, product);
     });
 
-    const response = NextResponse.json({ ok: true, leads: rows });
+    const response = NextResponse.json({ ok: true, leads: rows, products });
     response.headers.set('cache-control', 'no-store');
     return response;
   } catch (error) {

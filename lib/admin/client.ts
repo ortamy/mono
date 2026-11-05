@@ -24,6 +24,7 @@ import type {
   AdminDialogRow,
   AdminIntentRow,
   AdminIntentSummary,
+  AdminLeadProductOption,
   AdminLeadRow,
   AdminOverview,
   AdminPaymentRow,
@@ -1327,18 +1328,29 @@ export async function blockAccount(input: BlockAccountInput): Promise<BlockAccou
 
 /** Реальные заявки из таблицы `leads`. */
 export type AdminLeadsResult =
-  | { ok: true; leads: AdminLeadRow[] }
+  | { ok: true; leads: AdminLeadRow[]; products: AdminLeadProductOption[] }
   | { ok: false; error: string; status?: number; unavailable?: boolean };
 
 export async function fetchAdminLeads(
-  params: { status?: string; days?: number; limit?: number; accountId?: string } = {},
+  params: {
+    status?: string;
+    segment?: string;
+    productId?: string;
+    days?: number;
+    limit?: number;
+    accountId?: string;
+  } = {},
 ): Promise<AdminLeadsResult> {
-  const result = await post<{ ok: true; leads: AdminLeadRow[] }>('/leads', params);
+  const result = await post<{
+    ok: true;
+    leads: AdminLeadRow[];
+    products: AdminLeadProductOption[];
+  }>('/leads', params);
   if (result.kind === 'offline') {
     return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
-  return { ok: true, leads: result.data.leads };
+  return { ok: true, leads: result.data.leads, products: result.data.products ?? [] };
 }
 
 export interface UpdateLeadInput {

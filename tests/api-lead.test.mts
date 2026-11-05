@@ -11,7 +11,7 @@ process.env.SUPABASE_SERVICE_KEY = 'fake-key';
 
 const captured = { telegram: [], supabase: [] };
 /** Переключатели сбоев: нужны, чтобы проверить контракт ok/persisted/delivered. */
-const outage = { supabase: false, telegram: false };
+const outage = { supabase: false, telegram: false, catalog: false };
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
@@ -26,6 +26,26 @@ globalThis.fetch = async (input, init) => {
     // Лимитер тоже ходит в Supabase, но это не строка заявки: его ответ не
     // должен попадать в captured.supabase и сдвигать ожидаемые insert-ы.
     return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+  if (url.includes('/rest/v1/marketplace_products')) {
+    // Резолв slug → product_id (090). Отдельная ветка, чтобы не попадать в
+    // captured.supabase и не сдвигать проверки insert-ов.
+    if (outage.catalog) {
+      return new Response(JSON.stringify({ message: 'catalog down' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    const slug = new URL(url).searchParams.get('slug')?.replace(/^eq\./, '') ?? '';
+    const known: Record<string, string> = {
+      'ax-designer': 'prod-ax',
+      'sales-outreach': 'prod-sales',
+    };
+    const id = known[slug];
+    return new Response(JSON.stringify(id ? [{ id, slug }] : []), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
   }
   if (url.includes('supabase')) {
     captured.supabase.push({ url, body: init.body });
@@ -343,6 +363,140 @@ const afterFallback = existsSync(fallbackPath)
   ? readFileSync(fallbackPath, 'utf8').trim().split('\n').filter(Boolean).length
   : 0;
 check('fallback: строка добавлена', afterFallback === beforeFallback + 1, `${beforeFallback} -> ${afterFallback}`);
+
+// 15. Сегментация и атрибуция (миграция 090)
+// Форма важнее страницы, страница важнее оборота; marketplace не выводит
+// сегмент из pathname, а продукт резолвится по slug каталога.
+
+const segBefore = captured.supabase.length;
+const segRes = await POST(req(
+  { ...VALID, segment: 'smb' },
+  { 'x-forwarded-for': '10.20.0.1', referer: 'http://localhost/for-mid-market?utm_source=x' },
+));
+check('segment lead -> 200', segRes.status === 200, `status=${segRes.status}`);
+const segRow = JSON.parse(captured.supabase[segBefore].body);
+check(
+  'explicit segment wins, provenance form',
+  segRow.segment === 'smb' && segRow.segment_source === 'form',
+  `${segRow.segment}/${segRow.segment_source}`,
+);
+check('page_path from referer strips query', segRow.page_path === '/for-mid-market', String(segRow.page_path));
+check('no agent -> product_id null', segRow.product_id === null && segRow.agent_interest === null);
+
+const defBefore = captured.supabase.length;
+await POST(req(
+  { name: 'Дефолт', phone: '+79990000001', turnover: '', product: 'Внедрение', source: 'high_ticket' },
+  { 'x-forwarded-for': '10.20.0.2' },
+));
+const defRow = JSON.parse(captured.supabase[defBefore].body);
+check('no segment/no turnover -> unknown', defRow.segment === 'unknown' && defRow.segment_source === null);
+check('no referer -> page_path null', defRow.page_path === null);
+
+const pathBefore = captured.supabase.length;
+await POST(req(
+  { name: 'Путь', phone: '+79990000002', turnover: '', product: 'Внедрение', source: 'high_ticket' },
+  { 'x-forwarded-for': '10.20.0.3', referer: 'https://mono.ge/for-enterprise?x=1' },
+));
+const pathRow = JSON.parse(captured.supabase[pathBefore].body);
+check(
+  'segment from pathname',
+  pathRow.segment === 'enterprise' && pathRow.segment_source === 'page',
+  `${pathRow.segment}/${pathRow.segment_source}`,
+);
+
+const explicitPathBefore = captured.supabase.length;
+await POST(req(
+  {
+    name: 'Явный путь',
+    phone: '+79990000003',
+    turnover: '',
+    product: 'Внедрение',
+    source: 'high_ticket',
+    page_path: '/for-small-business?from=form',
+  },
+  { 'x-forwarded-for': '10.20.0.4' },
+));
+const explicitPathRow = JSON.parse(captured.supabase[explicitPathBefore].body);
+check(
+  'page_path fallback from body',
+  explicitPathRow.page_path === '/for-small-business' && explicitPathRow.segment === 'smb',
+  `${explicitPathRow.page_path}/${explicitPathRow.segment}`,
+);
+
+const mpBefore = captured.supabase.length;
+const mpRes = await POST(req(
+  {
+    name: 'Маркет',
+    phone: '',
+    email: 'market@example.com',
+    telegram: '',
+    turnover: '',
+    product: 'AX-дизайнер · Standard',
+    source: 'marketplace',
+    agent_interest: 'ax-designer',
+    page_path: '/marketplace/ax-designer',
+  },
+  { 'x-forwarded-for': '10.20.0.5' },
+));
+const mpRow = JSON.parse(captured.supabase[mpBefore].body);
+check('marketplace lead -> 200', mpRes.status === 200, `status=${mpRes.status}`);
+check('marketplace agent_interest saved', mpRow.agent_interest === 'ax-designer', String(mpRow.agent_interest));
+check('marketplace product_id resolved', mpRow.product_id === 'prod-ax', String(mpRow.product_id));
+check('marketplace page_path saved', mpRow.page_path === '/marketplace/ax-designer');
+check(
+  'marketplace does not infer segment from product page',
+  mpRow.segment === 'unknown' && mpRow.segment_source === null,
+  `${mpRow.segment}/${mpRow.segment_source}`,
+);
+
+// Сбой каталога не должен терять заявку: product_id = null, лид сохранён.
+outage.catalog = true;
+const catalogFailBefore = captured.supabase.length;
+const catalogFailRes = await POST(req(
+  {
+    name: 'Маркет-сбой',
+    phone: '',
+    email: 'fail@example.com',
+    telegram: '',
+    turnover: '',
+    product: 'Sales Outreach · Standard',
+    source: 'marketplace',
+    agent_interest: 'sales-outreach',
+    page_path: '/marketplace/sales-outreach',
+  },
+  { 'x-forwarded-for': '10.20.0.6' },
+));
+outage.catalog = false;
+const catalogFailRow = JSON.parse(captured.supabase[catalogFailBefore].body);
+check('catalog failure still saves lead', catalogFailRes.status === 200, `status=${catalogFailRes.status}`);
+check('catalog failure -> product_id null', catalogFailRow.product_id === null, String(catalogFailRow.product_id));
+check('catalog failure keeps slug', catalogFailRow.agent_interest === 'sales-outreach', String(catalogFailRow.agent_interest));
+
+// Невалидный slug не роняет заявку и не попадает в колонку.
+const badAgentBefore = captured.supabase.length;
+const badAgentRes = await POST(req(
+  {
+    name: 'Плохой агент',
+    phone: '',
+    email: 'bad@example.com',
+    telegram: '',
+    turnover: '',
+    product: 'AX Designer',
+    source: 'marketplace',
+    agent_interest: 'AX Designer',
+  },
+  { 'x-forwarded-for': '10.20.0.7' },
+));
+const badAgentRow = JSON.parse(captured.supabase[badAgentBefore].body);
+check('invalid agent slug -> 200', badAgentRes.status === 200, `status=${badAgentRes.status}`);
+check('invalid agent slug -> null', badAgentRow.agent_interest === null, String(badAgentRow.agent_interest));
+
+// Неизвестный сегмент — ошибка валидации, а не «тихо unknown».
+const badSegment = await POST(req(
+  { ...VALID, segment: 'gov' },
+  { 'x-forwarded-for': '10.20.0.8' },
+));
+check('unknown segment literal -> 400', badSegment.status === 400, `status=${badSegment.status}`);
 
 console.log(`\npass=${pass} fail=${fail}`);
 if (fail > 0) process.exitCode = 1;

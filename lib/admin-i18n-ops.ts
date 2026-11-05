@@ -64,6 +64,17 @@ export interface AdminOpsMessages {
     thVisit: string;
     thStatus: string;
     thSource: string;
+    /** Сегмент бизнеса (090). */
+    thSegment: string;
+    /** Колонка «Сегмент · Агент»: два уровня в одной ячейке (090). */
+    thSegmentAgent: string;
+    segments: Record<'smb' | 'mid' | 'enterprise' | 'unknown', string>;
+    filterSegmentAria: string;
+    segmentAll: string;
+    /** Фильтр «все лиды на агента/продукт» (090). */
+    filterProductAria: string;
+    productAll: string;
+    noAgent: string;
     /** Бейдж демо/тестовой заявки рядом с именем клиента. */
     demoBadge: string;
     /** Подсказка к бейджу: строка видна, но в метрики не входит. */
@@ -239,6 +250,19 @@ export const ADMIN_OPS_RU: AdminOpsMessages = {
     thVisit: 'Визит',
     thStatus: 'Статус',
     thSource: 'Источник',
+    thSegment: 'Сегмент',
+    thSegmentAgent: 'Сегмент · Агент',
+    segments: {
+      smb: 'SMB',
+      mid: 'Mid-market',
+      enterprise: 'Enterprise',
+      unknown: 'Не определён',
+    },
+    filterSegmentAria: 'Фильтр по сегменту заявки',
+    segmentAll: 'Все сегменты',
+    filterProductAria: 'Фильтр по агенту или продукту',
+    productAll: 'Все агенты',
+    noAgent: '—',
     demoBadge: 'Демо',
     demoHint: 'Демо-данные: не входят в метрики',
     statuses: {
@@ -413,6 +437,19 @@ export const ADMIN_OPS_EN: AdminOpsMessages = {
     thVisit: 'Visit',
     thStatus: 'Status',
     thSource: 'Source',
+    thSegment: 'Segment',
+    thSegmentAgent: 'Segment · Agent',
+    segments: {
+      smb: 'SMB',
+      mid: 'Mid-market',
+      enterprise: 'Enterprise',
+      unknown: 'Unknown',
+    },
+    filterSegmentAria: 'Filter by lead segment',
+    segmentAll: 'All segments',
+    filterProductAria: 'Filter by agent or product',
+    productAll: 'All agents',
+    noAgent: '—',
     demoBadge: 'Demo',
     demoHint: 'Demo data — excluded from metrics',
     statuses: {

@@ -3,6 +3,17 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import {
+  normalizePagePath,
+  pagePathFrom,
+  resolveAttribution,
+} from '@/lib/leads/attribution';
+import { lookupProductId } from '@/lib/leads/product-link';
+import {
+  LEAD_SEGMENTS,
+  MAX_AGENT_INTEREST,
+  normalizeAgentInterest,
+} from '@/lib/leads/segments';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
@@ -30,6 +41,12 @@ const schema = z.object({
   contact: z.string().trim().min(2, 'Укажите контакт').max(255),
   task: z.string().trim().max(2000).optional().default(''),
   budget: z.string().trim().max(100).optional().default(''),
+  /** Сегментация (090): форма → pathname → unknown, как в /api/lead. */
+  segment: z.enum(LEAD_SEGMENTS).optional(),
+  /** Интерес к агенту/направлению (slug каталога). */
+  agent_interest: z.string().trim().max(MAX_AGENT_INTEREST).optional().default(''),
+  /** Pathname страницы; обычно выводится из Referer, это fallback. */
+  page_path: z.string().trim().max(200).optional().default(''),
   // source различает точки входа: русские страницы шлют home/contact/design, а
   // с объединением лендингов в хаб решений добавился solutions (/for-small-business);
   // английские — en_landing (/en, /en/contact), en_concierge (/en/concierge) и
@@ -81,6 +98,11 @@ async function saveToSupabase(input: {
   task: string;
   budget: string;
   source: string;
+  segment: string;
+  segmentSource: string | null;
+  agentInterest: string | null;
+  productId: string | null;
+  pagePath: string | null;
   payload?: Record<string, unknown>;
 }): Promise<{ ok: boolean; error?: string }> {
   const url = process.env.SUPABASE_URL;
@@ -98,6 +120,11 @@ async function saveToSupabase(input: {
         .slice(0, 1000) || null,
       source: input.source,
       status: 'new',
+      segment: input.segment,
+      segment_source: input.segmentSource,
+      agent_interest: input.agentInterest,
+      product_id: input.productId,
+      page_path: input.pagePath,
       marketplaces: [],
       payload: input.payload ?? null,
     });
@@ -173,6 +200,13 @@ export async function POST(req: NextRequest) {
 
   const data = parsed.data;
 
+  // Атрибуция (090): Referer → pathname, сегмент — форма → pathname.
+  const pagePath =
+    pagePathFrom(req.headers.get('referer')) ?? normalizePagePath(data.page_path);
+  const attribution = resolveAttribution({ segment: data.segment, pagePath });
+  const agentInterest = normalizeAgentInterest(data.agent_interest);
+  const productId = await lookupProductId(agentInterest);
+
   const sourceLabel =
     data.source === 'home'
       ? 'главной'
@@ -205,6 +239,11 @@ export async function POST(req: NextRequest) {
       task: data.task,
       budget: data.budget,
       source: data.source,
+      segment: attribution.segment,
+      segmentSource: attribution.segmentSource,
+      agentInterest,
+      productId,
+      pagePath,
       payload: {
         consent: data.consent ?? null,
         utm: { ...utmFrom(req), ...(data.utm ?? {}) },
