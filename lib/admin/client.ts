@@ -38,6 +38,8 @@ import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopic
 import type { ContentCalendarEntry } from './content-calendar';
 // Только тип: lib/admin/watchdog.ts читает стор и журнал аудита — в бандл нельзя.
 import type { WatchdogStatus } from './watchdog';
+// Только тип: контракт воронок — чистые типы, без node:* и без стора.
+import type { FunnelsReport, FunnelWindow } from './funnels/types';
 // Только тип: lib/admin/notifications.ts читает стор и журнал — в бандл нельзя.
 import type { AdminNotificationsFeed } from './notifications';
 import type { MigrationStatus } from '@/lib/agents/tools/migration-checker';
@@ -259,6 +261,55 @@ export async function fetchAdminMetrics(): Promise<AdminMetricsResult> {
     return { ok: false, status: result.status, error: result.error };
   }
   return { ok: true, metrics: result.data.metrics };
+}
+
+export type AdminFunnelsResult =
+  | { ok: true; report: FunnelsReport }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+/**
+ * Снимок воронок за окно.
+ *
+ * Только агрегаты: сервер не отдаёт email и телефоны, а список на отметку
+ * выполнения состоит из id сессий и сумм. Поэтому ответ можно смело держать в
+ * состоянии панели, не думая о PII.
+ */
+export async function fetchAdminFunnels(windowDays: FunnelWindow): Promise<AdminFunnelsResult> {
+  const result = await get<{ ok: true; report: FunnelsReport }>(`/funnels?window=${windowDays}`);
+
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API воронок недоступен. Проверьте, что сайт запущен на серверной версии.',
+    };
+  }
+  if (result.kind === 'error') {
+    return { ok: false, status: result.status, error: result.error };
+  }
+  return { ok: true, report: result.data.report };
+}
+
+export interface AdminFulfillResult {
+  ok: boolean;
+  fulfilledAt?: string | null;
+  error?: string;
+  reason?: string;
+}
+
+/** Отметить гостевой AEO-счёт выполненным. Сервер сам сверяет статус оплаты. */
+export async function fulfillAeoSession(sessionId: string): Promise<AdminFulfillResult> {
+  const result = await post<{ ok: true; fulfilledAt: string | null }>('/funnels/fulfill', {
+    sessionId,
+  });
+
+  if (result.kind === 'offline') {
+    return { ok: false, error: 'API воронок недоступен.' };
+  }
+  if (result.kind === 'error') {
+    return { ok: false, error: result.error };
+  }
+  return { ok: true, fulfilledAt: result.data.fulfilledAt };
 }
 
 export type AdminCroResult =

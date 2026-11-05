@@ -13,6 +13,7 @@ import {
   Calendar,
   CreditCard,
   FileText,
+  Filter,
   GraduationCap,
   Inbox,
   MessagesSquare,
@@ -57,6 +58,7 @@ import CrmPanel from './crm-panel';
 import { DialogsPanel } from './dialogs-panel';
 import { LeadsPanel } from './leads-panel';
 import { PaymentsPanel } from './payments-panel';import EducationPanel from './education-panel';
+import FunnelsPanel from './funnels-panel';
 import { useAdminI18n } from './i18n';
 import LeadParser from './lead-parser';
 import { OverviewPanel } from './overview-panel';
@@ -96,6 +98,7 @@ export type AdminTabId =
   | 'leads'
   | 'parser'
   | 'payments'
+  | 'funnels'
   | 'dialogs'
   | 'clients'
   | 'projects'
@@ -138,6 +141,7 @@ const TABS: TabDefinition[] = [
   { id: 'notifications', icon: Bell },
   { id: 'leads', icon: Inbox },
   { id: 'payments', icon: CreditCard },
+  { id: 'funnels', icon: Filter },
   { id: 'agents', icon: Bot },
   { id: 'pipeline', icon: Workflow },
   { id: 'actions', icon: Send },
@@ -191,6 +195,7 @@ const TAB_FROM_PATH: Record<string, AdminTabId> = {
   '/admin/analytics': 'analytics',
   '/admin/leads': 'leads',
   '/admin/payments': 'payments',
+  '/admin/funnels': 'funnels',
   '/admin/dialogs': 'dialogs',
   '/admin/tasks': 'tasks',
   '/admin/agents': 'agents',
@@ -210,6 +215,7 @@ function adminNextPath(path: string): string {
   if (path.startsWith('/admin/analytics')) return withSearch('/admin/analytics');
   if (path.startsWith('/admin/leads')) return withSearch('/admin/leads');
   if (path.startsWith('/admin/payments')) return withSearch('/admin/payments');
+  if (path.startsWith('/admin/funnels')) return withSearch('/admin/funnels');
   if (path.startsWith('/admin/dialogs')) return withSearch('/admin/dialogs');
   if (path.startsWith('/admin/tasks')) return withSearch('/admin/tasks');
   if (path.startsWith('/admin/agents')) return withSearch('/admin/agents');
@@ -706,6 +712,17 @@ export default function AdminDashboard({
             className="outline-none"
           >
             <PaymentsPanel active={activeTab === 'payments'} />
+          </div>
+
+          <div
+            id="admin-panel-funnels"
+            role="tabpanel"
+            aria-labelledby="admin-tab-funnels"
+            tabIndex={-1}
+            hidden={activeTab !== 'funnels'}
+            className="outline-none"
+          >
+            <FunnelsPanel active={activeTab === 'funnels'} />
           </div>
 
           <div

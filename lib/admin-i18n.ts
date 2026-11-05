@@ -53,6 +53,7 @@ export type AdminTabKey =
   | 'leads'
   | 'parser'
   | 'payments'
+  | 'funnels'
   | 'dialogs'
   | 'clients'
   | 'projects'
@@ -1736,6 +1737,12 @@ const ru: AdminMessages = {
         title: 'Платежи',
         description:
           'Книга выручки: ручные переводы и криптоплатежи с источником, валютой и сроком подписки. Здесь же счета BlockBee.',
+      },
+      funnels: {
+        label: 'Воронки',
+        title: 'Воронки',
+        description:
+          'Путь клиента от входа до продукта: AEO-аудит, подписка, агенты и внедрение. Этапы, конверсия, узкие места и здоровье платёжного контура — без персональных данных.',
       },
       dialogs: {
         label: 'Диалоги',
@@ -3693,6 +3700,12 @@ const en: AdminMessages = {
         title: 'Payments',
         description:
           'Revenue ledger: manual transfers and crypto payments with source, currency and subscription term. BlockBee invoices live here too.',
+      },
+      funnels: {
+        label: 'Funnels',
+        title: 'Funnels',
+        description:
+          'The customer path — AEO audit, subscription, agents and implementation: stages, conversion, bottlenecks and payment-circuit health. No personal data.',
       },
       dialogs: {
         label: 'Dialogs',
