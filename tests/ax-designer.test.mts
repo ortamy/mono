@@ -909,7 +909,11 @@ try {
   );
   check(
     'client run route keeps failed attempts attributed',
-    clientRunSource.includes("status: 'failed'") && clientRunSource.includes('...runAttribution'),
+    // Статус стал timeout-aware (088: таймаут отличается от ошибки), но
+    // атрибуция неудачи обязательна в обеих ветках.
+    clientRunSource.includes("'failed'") &&
+      clientRunSource.includes("'timeout'") &&
+      clientRunSource.includes('...runAttribution'),
   );
 
   const artifactsRouteSource = await read('app/api/dashboard/marketplace/artifacts/route.ts');

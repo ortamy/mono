@@ -58,6 +58,19 @@ export type MarketplaceCopy = Record<'ru' | 'en', MarketplaceCopyBlock>;
  */
 export interface MarketplaceLimits {
   runsPerMonth: number | null;
+  /**
+   * Кредиты периода (миграция 088). Один кредит — вес прогона, а не вызов
+   * инструмента: 1 + (страницы−1) + артефакты + 2 за acceptance.
+   *
+   * `null`/`undefined` — «не настроено»: лимит выводится из `runsPerMonth`.
+   * Если и там `null` (старый «безлимит»), кредитный лимит равен 0 — запуск
+   * закрыт. Явный безлимит кредитов не поддерживается: это деньги.
+   */
+  creditsPerMonth?: number | null;
+  /** Потолок кредитов на один прогон. `undefined` — безопасный дефолт из кода. */
+  maxCreditsPerRun?: number | null;
+  /** Бюджет вызовов инструментов на прогон: cost guard, а не биллинг. */
+  maxToolCallsPerRun?: number | null;
   safetyRunsPerDay: number | null;
   maxPagesPerRun: number | null;
   artifacts: string[];

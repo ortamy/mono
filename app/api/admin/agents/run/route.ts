@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 
@@ -24,9 +26,22 @@ import {
   isStubAgent,
   type AxDesignerBrief,
 } from '@/lib/agents/types';
+import type { AgentRunMode } from '@/lib/marketplace/capabilities';
+import {
+  actualCredits,
+  creditLimit,
+  currentPeriodDate,
+  plannedCredits,
+} from '@/lib/marketplace/credits';
 import { resolveEntitlement, resolveEntitlementBySlug } from '@/lib/marketplace/entitlements';
+import {
+  refundCredits,
+  reserveCredits,
+  settleCredits,
+  type CreditReservation,
+} from '@/lib/marketplace/ledger';
 import { gateMarketplaceRun } from '@/lib/marketplace/run-gate';
-import type { MarketplaceEntitlement, MarketplaceTier } from '@/lib/marketplace/types';
+import type { MarketplaceEntitlement, MarketplaceLimits, MarketplaceTier } from '@/lib/marketplace/types';
 import {
   HUNTER_SLUG,
   MAX_OUTREACH_LIMIT,
@@ -215,6 +230,17 @@ export async function POST(request: NextRequest) {
   };
   let axTier: MarketplaceTier | null = null;
   let axDropped: DroppedArtifact[] = [];
+  /**
+   * Кредитный резерв админского запуска (088). Живёт до settle/refund; если
+   * прогон не состоялся, catch вернёт кредиты клиенту.
+   */
+  let axCredit: {
+    reservation: CreditReservation;
+    planned: number;
+    limit: number;
+    limits: MarketplaceLimits;
+    mode: AgentRunMode;
+  } | null = null;
 
   if (agent.slug === AX_DESIGNER_SLUG && parsed.data.accountId) {
     const axMode = isAxDesignerBrief(brief) ? brief.mode : 'contract';
@@ -248,6 +274,64 @@ export async function POST(request: NextRequest) {
         { status: gate.status },
       );
     }
+
+    /**
+     * Админский контур позволяет запускать и тарифы «по запросу» (price 0):
+     * это тестовый прогон студии, а не продажа. Кредитный гейт при этом
+     * действует — без настроенного лимита запуск закрывается и здесь.
+     */
+    const limits = gate.entitlement.limits;
+    const limit = creditLimit(limits);
+    if (limit <= 0) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'Лимит задач тарифа не настроен (нужна миграция 088) — запуск закрыт.',
+          code: 'quota-not-configured',
+        },
+        { status: 403 },
+      );
+    }
+
+    const planned = plannedCredits({ limits, mode: axMode });
+    const periodDate = currentPeriodDate();
+    const reservation = await reserveCredits({
+      accountId: parsed.data.accountId,
+      productId: gate.entitlement.product.id,
+      periodDate,
+      planned,
+      limit,
+      idempotencyKey: `admin-run:${randomUUID()}`,
+      metadata: {
+        mode: axMode,
+        agentSlug: agent.slug,
+        tier: gate.entitlement.tier.tier,
+        source: 'admin',
+      },
+    });
+    if (!reservation.ok) {
+      const status =
+        reservation.code === 'quota-exceeded' ? 429 : reservation.code === 'invalid' ? 403 : 503;
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            reservation.code === 'quota-exceeded'
+              ? `Лимит задач исчерпан: ${reservation.used} из ${limit}.`
+              : reservation.message,
+          code: reservation.code,
+        },
+        { status },
+      );
+    }
+
+    axCredit = {
+      reservation: reservation.reservation,
+      planned,
+      limit,
+      limits,
+      mode: axMode,
+    };
 
     runAttribution = {
       accountId: parsed.data.accountId,
@@ -353,6 +437,8 @@ export async function POST(request: NextRequest) {
       outputText: report.text,
       valueGenerated: report.text.trim().length > 0,
       error: null,
+      // Кредиты фиксируются после settle: до него это резерв, а не факт (088).
+      credits: 0,
       // Атрибуция 081: чей прогон, каким товаром и тарифом. Для внутреннего
       // запуска это `admin`/null, для клиентского — marketplace + tier.
       ...runAttribution,
@@ -384,6 +470,33 @@ export async function POST(request: NextRequest) {
       axDraftIds = persisted.draftIds;
       axDropped = persisted.dropped;
       axArtifactError = persisted.error;
+    }
+
+    /**
+     * Факт по кредитам (088): база + артефакты, прошедшие гейт тарифа.
+     * Ошибка settle не отменяет отчёт: прогон уже состоялся, а расхождение
+     * видно в аудите. Резерв без settle снимет release_stale_credits.
+     */
+    let axCreditsCharged = 0;
+    if (axCredit) {
+      const actual = Math.min(
+        axCredit.planned,
+        actualCredits({
+          limits: axCredit.limits,
+          mode: axCredit.mode,
+          pages: 1,
+          artifacts: axArtifacts.length,
+        }),
+      );
+      const settled = await settleCredits(axCredit.reservation.ledgerId, actual, run.id);
+      axCreditsCharged = settled.ok ? settled.charged : actual;
+      if (!settled.ok) {
+        console.warn(
+          '[api/admin/agents/run] credit settle failed:',
+          settled.message.slice(0, 200),
+        );
+      }
+      await store.updateAgentRunCredits(run.id, axCreditsCharged);
     }
 
     /**
@@ -490,6 +603,21 @@ export async function POST(request: NextRequest) {
               artifactsDropped: axDropped.map((row) => row.kind),
             }
           : {}),
+        // Кредиты (088): в журнале видно резерв и факт, чтобы спор клиента
+        // разбирался по цифрам, а не по переписке.
+        ...(axCredit
+          ? {
+              credits: {
+                planned: axCredit.planned,
+                charged: axCreditsCharged,
+                limit: axCredit.limit,
+                remaining: Math.max(
+                  0,
+                  axCredit.limit - axCredit.reservation.used - axCreditsCharged,
+                ),
+              },
+            }
+          : {}),
       },
     });
 
@@ -501,19 +629,46 @@ export async function POST(request: NextRequest) {
       source: runAttribution.source,
       ...(axArtifacts.length > 0 ? { artifacts: axArtifacts } : {}),
       ...(axDropped.length > 0 ? { artifactsDropped: axDropped } : {}),
+      ...(axCredit
+        ? {
+            credits: {
+              planned: axCredit.planned,
+              charged: axCreditsCharged,
+              limit: axCredit.limit,
+              remaining: Math.max(
+                0,
+                axCredit.limit - axCredit.reservation.used - axCreditsCharged,
+              ),
+            },
+          }
+        : {}),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Не удалось выполнить агента';
     console.error('[api/admin/agents/run]', message.slice(0, 300));
 
+    // Обязательный возврат (088): ошибка до результата не стоит клиенту кредитов.
+    if (axCredit) {
+      const refunded = await refundCredits(axCredit.reservation.ledgerId, 'admin-run-failed');
+      if (!refunded.ok) {
+        console.warn(
+          '[api/admin/agents/run] credit refund failed:',
+          refunded.message.slice(0, 200),
+        );
+      }
+    }
+
+    const timedOut = error instanceof Error && error.name === 'AbortError';
     // Failed-run пишем best-effort: ошибка записи не должна маскировать причину.
     try {
       const failed = await store.createAgentRun({
         agentId: agent.id,
-        status: 'failed',
+        status: timedOut ? 'timeout' : 'failed',
         outputText: '',
         valueGenerated: false,
         error: message.slice(0, 2000),
+        // Кредиты возвращены — фиксируем 0, а не «не считали».
+        credits: 0,
         // Неудачная попытка тоже принадлежит тенанту: без атрибуции квота
         // считала бы только успешные запуски, и обход лимита был бы бесплатным.
         ...runAttribution,
@@ -531,6 +686,7 @@ export async function POST(request: NextRequest) {
           tier: runAttribution.tier,
           source: runAttribution.source,
           error: message.slice(0, 300),
+          ...(axCredit ? { creditsRefunded: axCredit.planned } : {}),
         },
       });
     } catch (writeError) {
@@ -546,6 +702,17 @@ export async function POST(request: NextRequest) {
         // Текст провайдера полезен админу («insufficient credits»), но полный
         // ответ OpenRouter бывает на килобайты — обрезаем.
         error: `Запуск не удался: ${message.slice(0, 200)}`,
+        ...(axCredit
+          ? {
+              credits: {
+                planned: axCredit.planned,
+                charged: 0,
+                refunded: axCredit.planned,
+                limit: axCredit.limit,
+                remaining: Math.max(0, axCredit.limit - axCredit.reservation.used),
+              },
+            }
+          : {}),
       },
       { status: 502 },
     );

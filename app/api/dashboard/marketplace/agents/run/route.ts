@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 
@@ -9,11 +11,24 @@ import { parseBriefForAgent } from '@/lib/agents/briefs';
 import { runAgentReport } from '@/lib/agents/executive';
 import * as store from '@/lib/agents/store';
 import type { AxDesignerBrief } from '@/lib/agents/types';
+import {
+  actualCredits,
+  creditLimit,
+  currentPeriodDate,
+  isUnpaidTier,
+  plannedCredits,
+} from '@/lib/marketplace/credits';
 import { resolveEntitlementBySlug } from '@/lib/marketplace/entitlements';
+import {
+  refundCredits,
+  reserveCredits,
+  settleCredits,
+} from '@/lib/marketplace/ledger';
 import {
   currentMonthStartISO,
   gateMarketplaceRun,
 } from '@/lib/marketplace/run-gate';
+import type { MarketplaceLimits } from '@/lib/marketplace/types';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
@@ -114,6 +129,36 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  /**
+   * Тариф без цены — «по запросу». Запуск из кабинета закрыт: иначе ручная
+   * выдача Mindful/Super (price_usd = 0) превращалась бы в бесплатный безлимит.
+   * Админский контур студии эту проверку обходит осознанно.
+   */
+  if (isUnpaidTier(gate.entitlement.tier.priceUsd)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          'Этот тариф оформляется по запросу: запуск из кабинета откроется после счёта и активации.',
+        code: 'unpaid-tier',
+      },
+      { status: 403 },
+    );
+  }
+
+  const limits: MarketplaceLimits = gate.entitlement.limits;
+  const creditsLimit = creditLimit(limits);
+  if (creditsLimit <= 0) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: 'Лимит задач для тарифа не настроен — запуск закрыт. Напишите в поддержку.',
+        code: 'quota-not-configured',
+      },
+      { status: 403 },
+    );
+  }
+
   const agent = gate.entitlement.product.agentId
     ? await store.getAgent(gate.entitlement.product.agentId)
     : null;
@@ -152,17 +197,65 @@ export async function POST(request: NextRequest) {
     source: 'marketplace' as const,
   };
 
+  /**
+   * Резерв до вызова модели (088). Планируем верхнюю границу, после прогона
+   * фиксируем факт и возвращаем разницу. Ключ повтора уникален на запрос:
+   * двойной клик создаёт два прогона (это две работы), а повтор упавшей сети —
+   * тот же ключ и без второго списания.
+   */
+  const planned = plannedCredits({ limits, mode: parsed.data.mode });
+  const periodDate = currentPeriodDate();
+  const reservation = await reserveCredits({
+    accountId: account.id,
+    productId: gate.entitlement.product.id,
+    periodDate,
+    planned,
+    limit: creditsLimit,
+    idempotencyKey: `run:${randomUUID()}`,
+    metadata: {
+      mode: parsed.data.mode,
+      agentSlug: agent.slug,
+      tier: gate.entitlement.tier.tier,
+    },
+  });
+
+  if (!reservation.ok) {
+    const status =
+      reservation.code === 'quota-exceeded' ? 429 : reservation.code === 'invalid' ? 403 : 503;
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          reservation.code === 'quota-exceeded'
+            ? `Лимит задач исчерпан: ${reservation.used} из ${creditsLimit}. Докупите задачи в кабинете.`
+            : reservation.message,
+        code: reservation.code,
+        credits: {
+          used: reservation.used,
+          remaining: reservation.remaining,
+          limit: creditsLimit,
+          periodStart: periodDate,
+        },
+      },
+      { status },
+    );
+  }
+
+  let settledCredits = 0;
+
   try {
     const report = await runAgentReport(agent, task, {
       accountId: account.id,
       brief: briefResult.brief,
     });
+    // Кредиты пишем после settle: до него стоимость — резерв, а не факт.
     const run = await store.createAgentRun({
       agentId: agent.id,
       status: 'success',
       outputText: report.text,
       valueGenerated: report.text.trim().length > 0,
       error: null,
+      credits: 0,
       ...runAttribution,
     });
 
@@ -175,6 +268,30 @@ export async function POST(request: NextRequest) {
       productId: gate.entitlement.product.id,
       tier: gate.entitlement.tier.tier,
     });
+
+    /**
+     * Факт: база + страницы + артефакты, прошедшие гейт тарифа. `pages = 1` —
+     * AX-дизайнер читает один снимок; когда появятся многостраничные роли,
+     * значение придёт из их отчёта. Факт не может превысить резерв.
+     */
+    const actual = Math.min(
+      planned,
+      actualCredits({
+        limits,
+        mode: parsed.data.mode,
+        pages: 1,
+        artifacts: persisted.artifacts.length,
+      }),
+    );
+    const settled = await settleCredits(reservation.reservation.ledgerId, actual, run.id);
+    settledCredits = settled.ok ? settled.charged : actual;
+    if (!settled.ok) {
+      console.warn(
+        '[api/dashboard/marketplace/agents/run] credit settle failed:',
+        settled.message.slice(0, 200),
+      );
+    }
+    await store.updateAgentRunCredits(run.id, settledCredits);
 
     const response = NextResponse.json({
       ok: true,
@@ -195,6 +312,17 @@ export async function POST(request: NextRequest) {
         limitRuns: gate.entitlement.limits.runsPerMonth,
         periodStart: monthStart,
       },
+      // Новый контракт (088): кредиты вместо «прогонов». Старое поле `usage`
+      // остаётся до Этапа 3, чтобы не ломать панель кабинета.
+      credits: {
+        planned,
+        charged: settledCredits,
+        used: reservation.reservation.used + settledCredits,
+        reserved: Math.max(0, reservation.reservation.reserved - planned),
+        limit: creditsLimit,
+        remaining: Math.max(0, creditsLimit - reservation.reservation.used - settledCredits),
+        periodStart: periodDate,
+      },
     });
     response.headers.set('cache-control', 'no-store');
     return response;
@@ -202,21 +330,50 @@ export async function POST(request: NextRequest) {
     const message = error instanceof Error ? error.message : 'Не удалось выполнить агента';
     console.error('[api/dashboard/marketplace/agents/run]', message.slice(0, 300));
 
-    // Неудачная попытка тоже принадлежит тенанту и тарифу: квота считает
-    // попытки, иначе сбой провайдера обходил бы лимит.
+    /**
+     * Обязательный возврат (088): ошибка или таймаут до результата не стоят
+     * клиенту кредитов. Возврат best-effort: если RPC недоступен, запуск всё
+     * равно закрывается с ошибкой, а «зависший» резерв снимет
+     * release_stale_credits через 30 минут.
+     */
+    const refunded = await refundCredits(reservation.reservation.ledgerId, 'run-failed');
+    if (!refunded.ok) {
+      console.warn(
+        '[api/dashboard/marketplace/agents/run] credit refund failed:',
+        refunded.message.slice(0, 200),
+      );
+    }
+
+    const timedOut = error instanceof Error && error.name === 'AbortError';
+    // Неудачная попытка остаётся в истории тенанта, но кредиты не списаны:
+    // `credits: 0` — это факт, а не «не считали».
     await store
       .createAgentRun({
         agentId: agent.id,
-        status: 'failed',
+        status: timedOut ? 'timeout' : 'failed',
         outputText: '',
         valueGenerated: false,
         error: message.slice(0, 2000),
+        credits: 0,
         ...runAttribution,
       })
       .catch(() => null);
 
     return NextResponse.json(
-      { ok: false, error: `Запуск не удался: ${message.slice(0, 200)}` },
+      {
+        ok: false,
+        error: `Запуск не удался: ${message.slice(0, 200)}`,
+        code: 'run-failed',
+        credits: {
+          planned,
+          charged: 0,
+          refunded: planned,
+          used: reservation.reservation.used,
+          limit: creditsLimit,
+          remaining: Math.max(0, creditsLimit - reservation.reservation.used),
+          periodStart: periodDate,
+        },
+      },
       { status: 502 },
     );
   }

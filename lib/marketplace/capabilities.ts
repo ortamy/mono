@@ -40,6 +40,10 @@ export const TIER_CAPABILITIES: Readonly<Record<MarketplaceTier, readonly Market
  */
 export const SAFE_LIMITS: MarketplaceLimits = {
   runsPerMonth: 0,
+  // Кредиты не «безлимитны» даже в безопасном наборе: 0 закрывает запуск.
+  creditsPerMonth: 0,
+  maxCreditsPerRun: 1,
+  maxToolCallsPerRun: 0,
   safetyRunsPerDay: 0,
   maxPagesPerRun: 0,
   artifacts: [],
@@ -137,8 +141,21 @@ export function normalizeLimits(value: unknown): MarketplaceLimits {
   const maxOutputTokens = numberOrNull(input.maxOutputTokens);
   const maxPagesPerRun = numberOrNull(input.maxPagesPerRun);
 
+  // Кредиты: `null` — «не настроено», а не безлимит. Кредит — это деньги,
+  // поэтому явного `null`-безлимита здесь нет: значение либо число, либо
+  // отсутствие (лимит выведется из runsPerMonth, а если и там null — 0).
+  const creditsPerMonth =
+    typeof input.creditsPerMonth === 'number' &&
+    Number.isFinite(input.creditsPerMonth) &&
+    input.creditsPerMonth >= 0
+      ? Math.round(input.creditsPerMonth)
+      : null;
+
   return {
     runsPerMonth,
+    creditsPerMonth,
+    maxCreditsPerRun: numberOrNull(input.maxCreditsPerRun),
+    maxToolCallsPerRun: numberOrNull(input.maxToolCallsPerRun),
     safetyRunsPerDay:
       input.safetyRunsPerDay === null ? null : (numberOrNull(input.safetyRunsPerDay) ?? 0),
     maxPagesPerRun:

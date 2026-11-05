@@ -494,6 +494,12 @@ export interface AgentRun {
   tier?: AgentRunTier | null;
   /** Источник: квоты считают только `marketplace`. */
   source?: AgentRunSource;
+  /**
+   * Сколько кредитов списано за прогон (миграция 088). `null`/`undefined` —
+   * старые строки и админские прогоны без маркетплейса. Пишется после settle:
+   * до завершения прогона резерв живёт в `usage_ledger`, а не здесь.
+   */
+  credits?: number | null;
   createdAt: string;
 }
 

@@ -1254,6 +1254,8 @@ interface AgentRunRow {
   product_id?: string | null;
   tier?: string | null;
   source?: string | null;
+  /** Появляется после миграции 088: фактически списанные кредиты. */
+  credits?: number | null;
   created_at: string;
 }
 
@@ -1337,6 +1339,11 @@ function mapAgentRun(row: AgentRunRow): AgentRun {
     productId: row.product_id ?? null,
     tier: isAgentRunTier(row.tier) ? row.tier : null,
     source: isAgentRunSource(row.source) ? row.source : 'admin',
+    // Кредиты — необязательные: до 088 колонки нет, читаем защитно.
+    credits:
+      typeof row.credits === 'number' && Number.isFinite(row.credits) && row.credits >= 0
+        ? Math.round(row.credits)
+        : null,
     createdAt: row.created_at,
   };
 }
@@ -1364,6 +1371,10 @@ function normalizeFileAgentRun(run: AgentRun): AgentRun {
     productId: run.productId ?? null,
     tier: isAgentRunTier(run.tier) ? run.tier : null,
     source: isAgentRunSource(run.source) ? run.source : 'admin',
+    credits:
+      typeof run.credits === 'number' && Number.isFinite(run.credits) && run.credits >= 0
+        ? Math.round(run.credits)
+        : null,
   };
 }
 
@@ -1871,6 +1882,11 @@ export async function createAgentRun(input: {
   productId?: string | null;
   tier?: AgentRunTier | null;
   source?: AgentRunSource;
+  /**
+   * Фактически списанные кредиты (088). Передаётся после settle; до него
+   * прогон создаётся с 0, чтобы упавший процесс не оставил ложную стоимость.
+   */
+  credits?: number | null;
 }): Promise<AgentRun> {
   const createdAt = new Date().toISOString();
   const outputText = input.outputText.slice(0, 100_000);
@@ -1879,6 +1895,10 @@ export async function createAgentRun(input: {
   const productId = input.productId ?? null;
   const tier = isAgentRunTier(input.tier) ? input.tier : null;
   const source: AgentRunSource = isAgentRunSource(input.source) ? input.source : 'admin';
+  const credits =
+    typeof input.credits === 'number' && Number.isFinite(input.credits) && input.credits >= 0
+      ? Math.round(input.credits)
+      : null;
 
   if (await isSupabaseReady()) {
     const client = serviceClient();
@@ -1903,6 +1923,9 @@ export async function createAgentRun(input: {
       if (productId) row.product_id = productId;
       if (tier) row.tier = tier;
     }
+    // Кредиты пишем только когда они посчитаны: на базе без 088 PostgREST
+    // отклонил бы неизвестную колонку, и запуск сломался бы до миграции.
+    if (credits !== null) row.credits = credits;
     const { data, error: insertError } = await client
       .from('agent_runs')
       .insert(row)
@@ -1925,6 +1948,7 @@ export async function createAgentRun(input: {
     productId,
     tier,
     source,
+    credits,
     createdAt,
   };
   // Файл не растёт бесконечно: 1000 последних отчётов достаточно для истории.
@@ -1982,6 +2006,50 @@ export async function updateAgentRunFeedback(
   runs[index] = { ...normalizeFileAgentRun(runs[index]), feedbackRating: rating, feedbackText: text };
   writeJsonArray(AGENT_RUNS_FILE, runs);
   return runs[index];
+}
+
+/**
+ * Записать фактическую стоимость прогона после settle (088).
+ *
+ * Зачем отдельная функция, а не `update` всего прогона: отчёт и атрибуция
+ * неизменяемы, меняется только цена. Роут не должен уметь переписать
+ * `output_text` по ошибке — тот же принцип, что у feedback.
+ *
+ * Ошибка не бросает наружу: прогон уже состоялся, а расхождение цены чинится
+ * админом; падать из-за этого на ответе клиенту хуже.
+ */
+export async function updateAgentRunCredits(id: string, credits: number): Promise<boolean> {
+  const value = Number.isFinite(credits) && credits >= 0 ? Math.round(credits) : null;
+  if (value === null) return false;
+
+  try {
+    if (await isSupabaseReady()) {
+      const client = serviceClient();
+      if (!client) return false;
+      const { error } = await client
+        .from('agent_runs')
+        .update({ credits: value })
+        .eq('id', id);
+      if (error) {
+        console.warn('[agents/store] run credits update failed:', error.message.slice(0, 200));
+        return false;
+      }
+      return true;
+    }
+
+    const runs = readJsonArray<AgentRun>(AGENT_RUNS_FILE);
+    const index = runs.findIndex((run) => run.id === id);
+    if (index === -1) return false;
+    runs[index] = { ...normalizeFileAgentRun(runs[index]), credits: value };
+    writeJsonArray(AGENT_RUNS_FILE, runs);
+    return true;
+  } catch (error) {
+    console.warn(
+      '[agents/store] run credits update failed:',
+      error instanceof Error ? error.message.slice(0, 200) : error,
+    );
+    return false;
+  }
 }
 
 /* -------------------------------------------------------------------------- */

@@ -20,7 +20,17 @@ import {
   quotaExhausted,
   type AgentRunMode,
 } from './capabilities';
+import { currentMonthStartISO } from './credits';
 import type { MarketplaceEntitlement } from './types';
+
+/**
+ * Начало текущего календарного месяца в UTC — окно квоты «N запусков в месяц».
+ *
+ * Реализация переехала в `credits.ts` (там же кредитный лимит периода), но
+ * реэкспорт остаётся: роуты и тесты импортируют функцию отсюда, и ломать этот
+ * путь ради переезда одного выражения незачем.
+ */
+export { currentMonthStartISO };
 
 export type RunGateCode =
   | 'no-entitlement'
@@ -48,12 +58,8 @@ export interface RunGateInput {
  *
  * Одна функция на сервер и кабинет: если бы админский и клиентский роут считали
  * окно по-разному (локальная полночь против UTC), клиент увидел бы разный
- * остаток в двух местах.
+ * остаток в двух местах. Реализация — в `credits.ts` (реэкспорт выше).
  */
-export function currentMonthStartISO(now: number = Date.now()): string {
-  const date = new Date(now);
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)).toISOString();
-}
 
 /**
  * Проверить право на запуск.
