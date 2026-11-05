@@ -449,6 +449,12 @@ const SEED_AGENTS: SeedAgent[] = [
   seedRoleAgent('onboarding-specialist'),
   seedRoleAgent('video-scripter'),
   seedRoleAgent('product-manager'),
+  /*
+   * FinOps-роль (миграция 094). Запускается кнопкой «Сгенерировать отчёт» из
+   * раздела наблюдаемости, не по расписанию: расход на LLM меняется после
+   * релиза или инцидента, а не каждый день в одно и то же время.
+   */
+  seedRoleAgent('token-optimizer', { priority: 'on-demand', frequency: 'As needed' }),
   /* --------------------- Агенты жизненного цикла (Phase 0) ------------------ */
   /*
    * Пишут не отчёт, а черновик сообщения клиенту. Черновик попадает в очередь
@@ -1939,6 +1945,79 @@ export async function listAgentRunsForObservability(limit = 50): Promise<AgentRu
 
   return readJsonArray<AgentRun>(AGENT_RUNS_FILE)
     .map(normalizeFileAgentRun)
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+    .slice(0, safeLimit)
+    .map((run) => ({
+      id: run.id,
+      agentId: run.agentId,
+      status: run.status,
+      provider: run.provider ?? null,
+      model: run.model ?? null,
+      promptTokens: run.promptTokens ?? null,
+      completionTokens: run.completionTokens ?? null,
+      costUsd: run.costUsd ?? null,
+      latencyMs: run.latencyMs ?? null,
+      traceId: run.traceId ?? null,
+      error: run.error,
+      createdAt: run.createdAt,
+    }));
+}
+
+/**
+ * Прогоны за окно для FinOps-агента (`token-optimizer`, миграция 094).
+ *
+ * Зачем отдельная функция, а не `listAgentRunsForObservability`:
+ *   • таймлайну нужны последние 100 строк «вообще», а FinOps — всё за 30/90
+ *     дней с фильтром по `created_at`; лимит таймлайна молча обрезал бы окно;
+ *   • проекция та же — без `output_text` (строка до 100 КБ);
+ *   • читаем до 2 000 строк: больше за 90 дней — уже не «оперативный срез», а
+ *     выгрузка, которой место в отчёте, а не в памяти процесса.
+ *
+ * Если миграция 092 не применена, честно деградируем к legacy-проекции: отчёт
+ * покажет нулевое покрытие (`cost_usd = null`), а не упадёт.
+ */
+export async function listAgentRunsForCostWindow(
+  options: { days?: number; limit?: number } = {},
+): Promise<AgentRunTelemetry[]> {
+  const requestedDays = Number.isFinite(options.days) ? Math.trunc(options.days as number) : 30;
+  const days = Math.min(Math.max(requestedDays, 1), 90);
+  const requestedLimit = Number.isFinite(options.limit) ? Math.trunc(options.limit as number) : 2000;
+  const safeLimit = Math.min(Math.max(requestedLimit, 1), 5000);
+  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return [];
+
+    const fullSelect =
+      'id, agent_id, status, provider, model, prompt_tokens, completion_tokens, cost_usd, latency_ms, trace_id, error, created_at';
+    const full = await client
+      .from('agent_runs')
+      .select(fullSelect)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+    if (!full.error) {
+      return ((full.data || []) as unknown as Array<Record<string, unknown>>).map(mapTelemetryRow);
+    }
+    console.warn(
+      '[agents/store] cost window select failed, falling back to legacy projection:',
+      full.error.message.slice(0, 200),
+    );
+
+    const legacy = await client
+      .from('agent_runs')
+      .select('id, agent_id, status, error, created_at')
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+    if (legacy.error) throw new Error(`agent run cost window read failed: ${legacy.error.message}`);
+    return ((legacy.data || []) as unknown as Array<Record<string, unknown>>).map(mapTelemetryRow);
+  }
+
+  return readJsonArray<AgentRun>(AGENT_RUNS_FILE)
+    .map(normalizeFileAgentRun)
+    .filter((run) => run.createdAt >= since)
     .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
     .slice(0, safeLimit)
     .map((run) => ({

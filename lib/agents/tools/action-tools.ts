@@ -20,6 +20,7 @@ import {
   type ActionStatus,
   type ActionType,
   type AgentDraft,
+  type FinopsReportActionPayload,
   type KnowledgeActionPayload,
   type PublishArtifactActionPayload,
   type TelegramActionPayload,
@@ -529,6 +530,58 @@ export async function executeAction(actionId: string, actor = 'admin'): Promise<
       }
 
       return markApproved(draft, actor, { knowledgeChars: payload.text.length }, 'db');
+    }
+
+    /**
+     * FinOps-отчёт (`token-optimizer`, миграция 094).
+     *
+     * Агент ничего не меняет: одобрение означает «человек принял отчёт и
+     * план». Детерминированный исполнитель фиксирует снимок цифр и текст в
+     * `admin_actions` — по нему панель FinOps показывает последний принятый
+     * отчёт, а журнал отвечает, что именно одобрили и когда. Никаких правок
+     * кода, промптов или моделей здесь нет и быть не может.
+     */
+    if (draft.actionType === 'publish_finops_report') {
+      const payload = parsed.payload as FinopsReportActionPayload;
+      await logAdminAction({
+        actor,
+        action: 'finops.report.approved',
+        entityType: 'agent',
+        entityId: draft.agentId,
+        details: {
+          draftId: draft.id,
+          windowDays: payload.windowDays,
+          totalUsd: payload.totals.totalUsd,
+          runs: payload.totals.runs,
+          pricedRuns: payload.totals.pricedRuns,
+          promptTokens: payload.totals.promptTokens,
+          completionTokens: payload.totals.completionTokens,
+          anomalyCount: payload.anomalyCount,
+          suggestions: payload.suggestions.map((suggestion) => ({
+            id: suggestion.id,
+            title: suggestion.title,
+            risk: suggestion.risk,
+            estimatedSavingsUsdPerMonth: suggestion.estimatedSavingsUsdPerMonth,
+          })),
+          reportChars: payload.report.length,
+          // Текст отчёта храним в журнале: очередь — журнал решений, и через
+          // месяц должно быть видно, что именно одобрили, даже если черновик
+          // удалён из `action_queue`. 12 000 символов — потолок payload.
+          report: payload.report,
+        },
+      });
+
+      return markApproved(
+        draft,
+        actor,
+        {
+          windowDays: payload.windowDays,
+          totalUsd: payload.totals.totalUsd,
+          anomalies: payload.anomalyCount,
+          suggestions: payload.suggestions.length,
+        },
+        'db',
+      );
     }
 
     return markFailure(draft, actor, 'INVALID_PAYLOAD', 'Неизвестный вид действия');

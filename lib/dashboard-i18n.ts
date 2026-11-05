@@ -773,6 +773,7 @@ export interface DashboardMessages {
         send_email: string;
         save_knowledge: string;
         publish_artifact: string;
+        publish_finops_report: string;
       };
       noText: string;
       /**
@@ -1720,6 +1721,7 @@ const ru: DashboardMessages = {
         send_email: 'Письмо',
         save_knowledge: 'Обновление базы знаний',
         publish_artifact: 'Публикация артефакта',
+        publish_finops_report: 'FinOps-отчёт',
       },
       noText: 'Без текста',
       freshness: {
@@ -2653,6 +2655,7 @@ const en: DashboardMessages = {
         send_email: 'Email',
         save_knowledge: 'Knowledge-base update',
         publish_artifact: 'Artifact publication',
+        publish_finops_report: 'FinOps report',
       },
       noText: 'No text',
       freshness: {

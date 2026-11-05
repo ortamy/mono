@@ -1887,3 +1887,30 @@ export function resumeAdminDevSession(): Promise<AdminDevSessionResult> {
 export function stopAdminDevSession(): Promise<AdminDevSessionResult> {
   return postDevSession('stop');
 }
+
+/* -------------------------------------------------------------------------- */
+/* FinOps (token-optimizer)                                                   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Снимок FinOps для подтаба «FinOps» на `/admin/observability`.
+ *
+ * `windowDays` необязателен: сервер нормализует значение до 1..90 и по
+ * умолчанию считает 30 дней. Тип ответа берётся из `lib/finops/api-types.ts`
+ * inline-импортом, чтобы правка клиентского слоя осталась одним дописанным
+ * вызовом, а не ещё одной строкой в шапке файла.
+ */
+export async function fetchAdminFinops(
+  windowDays?: number,
+): Promise<import('@/lib/finops/api-types').AdminFinopsResult> {
+  const query =
+    typeof windowDays === 'number' ? `?windowDays=${encodeURIComponent(String(windowDays))}` : '';
+  const result = await request<
+    import('@/lib/finops/api-types').AdminFinopsData & { ok: true }
+  >(`/finops${query}`, 'GET');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API FinOps недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, data: result.data };
+}

@@ -23,6 +23,15 @@ import {
   AX_DESIGNER_TEMPERATURE,
 } from './ax-designer';
 import { CLIENT_AEO_AUDITOR_NAME, CLIENT_AEO_AUDITOR_SLUG, CLIENT_AEO_AUDITOR_TASK_NAME, CLIENT_AEO_AUDITOR_INSTRUCTION, CLIENT_AEO_AUDITOR_DESCRIPTION, buildClientAeoAuditorPrompt, CLIENT_AEO_AUDITOR_MAX_TOKENS } from './client-aeo-auditor';
+import {
+  COST_OPTIMIZER_NAME,
+  COST_OPTIMIZER_SLUG,
+  COST_OPTIMIZER_TASK_NAME,
+  COST_OPTIMIZER_INSTRUCTION,
+  COST_OPTIMIZER_DESCRIPTION,
+  buildCostOptimizerPrompt,
+  COST_OPTIMIZER_MAX_TOKENS,
+} from './cost-optimizer';
 import { CLIENT_HR_HUNTER_NAME, CLIENT_HR_HUNTER_SLUG, CLIENT_HR_HUNTER_TASK_NAME, CLIENT_HR_HUNTER_INSTRUCTION, CLIENT_HR_HUNTER_DESCRIPTION, buildClientHrHunterPrompt, CLIENT_HR_HUNTER_MAX_TOKENS } from './client-hr-hunter';
 import { EMAIL_HUNTER_NAME, EMAIL_HUNTER_SLUG, EMAIL_HUNTER_TASK_NAME, EMAIL_HUNTER_INSTRUCTION, EMAIL_HUNTER_DESCRIPTION, buildEmailHunterPrompt, EMAIL_HUNTER_MAX_TOKENS } from './email-hunter';
 import { INVOICE_COLLECTOR_NAME, INVOICE_COLLECTOR_SLUG, INVOICE_COLLECTOR_TASK_NAME, INVOICE_COLLECTOR_INSTRUCTION, INVOICE_COLLECTOR_DESCRIPTION, buildInvoiceCollectorPrompt, INVOICE_COLLECTOR_MAX_TOKENS } from './invoice-collector';
@@ -144,6 +153,19 @@ export const ROLE_SEEDS: readonly RoleSeed[] = [
     taskName: AX_DESIGNER_TASK_NAME,
     instruction: AX_DESIGNER_INSTRUCTION,
   },
+  /*
+   * `token-optimizer` — FinOps-роль (миграция 094). Числа считает
+   * `lib/finops/derive.ts`, роль только интерпретирует готовый дайджест и
+   * отдаёт предложения в `action_queue`; живёт в этом реестре по общей причине:
+   * имя, описание и инструкция — один источник для сида, SQL и теста дрейфа.
+   */
+  {
+    slug: COST_OPTIMIZER_SLUG,
+    name: COST_OPTIMIZER_NAME,
+    description: COST_OPTIMIZER_DESCRIPTION,
+    taskName: COST_OPTIMIZER_TASK_NAME,
+    instruction: COST_OPTIMIZER_INSTRUCTION,
+  },
 ];
 
 /**
@@ -170,6 +192,12 @@ export const ROLE_PROMPTS: Readonly<Record<string, RoleSpec>> = {
     build: buildAxDesignerPrompt,
     maxTokens: AX_DESIGNER_MAX_TOKENS,
     temperature: AX_DESIGNER_TEMPERATURE,
+  },
+  // Низкая температура: отчёт про цифры и допущения, а не креативный текст.
+  [COST_OPTIMIZER_SLUG]: {
+    build: buildCostOptimizerPrompt,
+    maxTokens: COST_OPTIMIZER_MAX_TOKENS,
+    temperature: 0.25,
   },
 };
 

@@ -11,10 +11,14 @@ import {
   actionTypeForLifecycleAgent,
   isLifecycleAgentSlug,
   MAX_ACTION_TEXT,
+  MAX_FINOPS_REPORT,
+  MAX_FINOPS_SUGGESTIONS,
   type AgentDraft,
+  type FinopsReportSuggestion,
 } from '@/lib/agents/action-types';
 import { persistAxArtifacts, type AxArtifactRef } from '@/lib/agents/ax-run';
 import { runAgentReport } from '@/lib/agents/executive';
+import { COST_OPTIMIZER_SLUG } from '@/lib/agents/prompts/cost-optimizer';
 import * as store from '@/lib/agents/store';
 import { recordTraceEvent } from '@/lib/agents/trace';
 import { draftAction } from '@/lib/agents/tools/action-tools';
@@ -574,6 +578,58 @@ export async function POST(request: NextRequest) {
       } catch (draftError) {
         console.warn(
           '[api/admin/agents/run] draft create failed:',
+          draftError instanceof Error ? draftError.message.slice(0, 200) : draftError,
+        );
+      }
+    }
+
+    /**
+     * FinOps-агент (`token-optimizer`, миграция 094) не меняет код и промпты.
+     * Его ответ — отчёт и план; чтобы человек принял решение осознанно, отчёт
+     * идёт черновиком `publish_finops_report` в `action_queue`. Цифры берём из
+     * `report.finops` (их посчитал `lib/finops/derive.ts`), а не парсим текст
+     * модели: карточка одобрения должна показывать проверяемые числа.
+     *
+     * Ошибка записи черновика не отменяет прогон: отчёт уже сохранён, и
+     * пользователь должен увидеть текст.
+     */
+    if (
+      agent.slug === COST_OPTIMIZER_SLUG &&
+      report.finops &&
+      report.text.trim().length > 0
+    ) {
+      const finopsSuggestions: FinopsReportSuggestion[] = report.finops.suggestions
+        .slice(0, MAX_FINOPS_SUGGESTIONS)
+        .map((suggestion) => ({
+          id: suggestion.id.slice(0, 80),
+          title: suggestion.title.slice(0, 160),
+          detail: suggestion.detail.slice(0, 600),
+          risk: suggestion.risk,
+          estimatedSavingsUsdPerMonth: suggestion.estimatedSavingsUsdPerMonth,
+        }));
+      try {
+        draft = await draftAction(
+          agent.id,
+          null,
+          'publish_finops_report',
+          {
+            kind: 'publish_finops_report',
+            report: report.text.trim().slice(0, MAX_FINOPS_REPORT),
+            windowDays: report.finops.windowDays,
+            totals: report.finops.totals,
+            anomalyCount: report.finops.anomalyCount,
+            suggestions: finopsSuggestions,
+          },
+          /*
+           * Ключ на прогон, а не на роль: обычная дедупликация «один pending на
+           * агента» вернула бы старый отчёт, и повторный запуск выглядел бы
+           * как «ничего не произошло». Каждый прогон — своё решение в очереди.
+           */
+          { dedupeKey: `finops:${run.id}` },
+        );
+      } catch (draftError) {
+        console.warn(
+          '[api/admin/agents/run] finops draft create failed:',
           draftError instanceof Error ? draftError.message.slice(0, 200) : draftError,
         );
       }

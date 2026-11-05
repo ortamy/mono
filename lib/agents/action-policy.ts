@@ -7,6 +7,7 @@ import {
   type ActionRisk,
   type ActionType,
   type EmailActionPayload,
+  type FinopsReportActionPayload,
   type KnowledgeActionPayload,
   type PublishArtifactActionPayload,
   type TelegramActionPayload,
@@ -41,6 +42,12 @@ const RISK_BY_ACTION: Readonly<Record<ActionType, ActionRisk>> = {
   send_email: 'high',
   save_knowledge: 'high',
   publish_artifact: 'critical',
+  /*
+   * FinOps-отчёт меняет только внутренний журнал решений: ничего не уходит
+   * наружу и не перезаписывает промпт. `medium` — потому что за отчётом стоит
+   * рекомендация сменить модель, а это решение о качестве ответа.
+   */
+  publish_finops_report: 'medium',
 };
 
 export function riskForAction(actionType: ActionType): ActionRisk {
@@ -144,6 +151,26 @@ export function buildActionDiff(actionType: ActionType, payload: ActionPayload):
           kind: data.artifactKind,
           sha256: data.sha256.slice(0, 12),
           bytes: data.bytes,
+        },
+      };
+    }
+    case 'publish_finops_report': {
+      const data = payload as FinopsReportActionPayload;
+      return {
+        summary:
+          `FinOps-отчёт за ${data.windowDays} дн.: $${data.totals.totalUsd.toFixed(4)}, аномалий ${data.anomalyCount}, предложений ${data.suggestions.length}`.slice(
+            0,
+            MAX_DIFF_SUMMARY,
+          ),
+        after: {
+          target: 'finops',
+          windowDays: data.windowDays,
+          totalUsd: data.totals.totalUsd,
+          runs: data.totals.runs,
+          pricedRuns: data.totals.pricedRuns,
+          anomalyCount: data.anomalyCount,
+          suggestions: data.suggestions.map((suggestion) => suggestion.title),
+          reportChars: data.report.length,
         },
       };
     }

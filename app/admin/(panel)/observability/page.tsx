@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
 
-import ObservabilityTimeline from '@/components/admin/observability-timeline';
+import ObservabilitySurface from '@/components/admin/observability-surface';
 
 /**
  * /admin/observability — стоимость прогонов и шаги трейса.
+ *
+ * Внутри два подтаба: «Трейсы» — существующий журнал прогонов, «FinOps» —
+ * агрегат `GET /api/admin/finops`. Подтабы держит клиентский
+ * `observability-surface.tsx`, поэтому страница остаётся серверной.
  *
  * Отдельная страница, а не вкладка в `admin-dashboard.tsx`: таймлайн — журнал
  * для разбора инцидентов и маржи, а не ежедневный рабочий раздел; ему не нужны
@@ -13,7 +17,7 @@ import ObservabilityTimeline from '@/components/admin/observability-timeline';
 
 export const metadata: Metadata = {
   title: 'Наблюдаемость',
-  description: 'Стоимость прогонов агентов и шаги трейса.',
+  description: 'Стоимость прогонов агентов, шаги трейса и FinOps-агрегат.',
   robots: { index: false, follow: false, nocache: true },
 };
 
@@ -21,7 +25,7 @@ export default function AdminObservabilityPage() {
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <main className="mx-auto w-full max-w-[1100px] px-3 py-4 sm:px-4">
-        <ObservabilityTimeline />
+        <ObservabilitySurface />
       </main>
     </div>
   );

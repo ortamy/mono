@@ -40,6 +40,7 @@ import {
 } from './revenue-scout';
 import { rolePromptFor } from './prompts';
 import { CLIENT_AEO_AUDITOR_SLUG } from './prompts/client-aeo-auditor';
+import { COST_OPTIMIZER_SLUG } from './prompts/cost-optimizer';
 import { EMAIL_HUNTER_SLUG } from './prompts/email-hunter';
 import { INVOICE_COLLECTOR_SLUG } from './prompts/invoice-collector';
 import { ONBOARDING_SPECIALIST_SLUG } from './prompts/onboarding-specialist';
@@ -62,12 +63,17 @@ import {
 } from './skill-guides';
 import { createAgentLesson, listAgentLessons } from './store';
 import { recordTraceEvent, type TraceContext } from './trace';
+import { summarizeDigest, type FinopsDraftSummary } from '@/lib/finops/derive';
 import { fetchInvoiceCollectorData, fetchOnboardingData } from './tools/account-fetcher';
 import { fetchAeoAudit } from './tools/aeo-fetcher';
 import { formatAxRepoFacts, readAxRepoFacts } from './tools/ax-repo-fetcher';
 import { fetchAxSiteFacts, formatAxSiteFacts } from './tools/ax-site-fetcher';
 import { fetchBlogSchedule } from './tools/blog-fetcher';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
+import {
+  fetchCostOptimizerDigest,
+  formatFinopsDigest,
+} from './tools/cost-fetcher';
 import { fetchEmailHunterData } from './tools/email-fetcher';
 import { fetchErrorCorpus } from './tools/error-fetcher';
 import { fetchRecentLeads } from './tools/leads-fetcher';
@@ -322,6 +328,12 @@ export interface ExecutiveReport {
    */
   targetAccountId?: string | null;
   targetAccountName?: string | null;
+  /**
+   * Сводка FinOps-дайджеста (094). Заполняет только `token-optimizer`: роут
+   * запуска кладёт её в черновик `action_queue`, чтобы человек одобрял отчёт
+   * с теми же цифрами, что видел в панели. У остальных ролей — `undefined`.
+   */
+  finops?: FinopsDraftSummary;
 }
 
 /**
@@ -1154,7 +1166,9 @@ async function buildBasePromptWithLiveData(
           ? await fetchOnboardingData()
           : agent.slug === PRODUCT_MANAGER_SLUG
             ? await fetchProductManagerData()
-            : null;
+            : agent.slug === COST_OPTIMIZER_SLUG
+              ? formatFinopsDigest(await fetchCostOptimizerDigest())
+              : null;
 
   if (roleData !== null) {
     return withLessons(
@@ -1673,6 +1687,14 @@ export async function runAgentReport(
     console.warn('[agents/executive] no lifecycle target for:', agent.slug);
   }
 
+  /**
+   * FinOps-дайджест читается до сборки промпта и живёт 30 секунд в кеше
+   * фетчера. Благодаря кешу ветка промпта и сводка для `action_queue` говорят
+   * об одних и тех же числах и не читают окно дважды.
+   */
+  const finopsDigest =
+    agent.slug === COST_OPTIMIZER_SLUG ? await fetchCostOptimizerDigest() : null;
+
   const request = await buildPromptWithLiveData(
     agent,
     task,
@@ -1766,5 +1788,6 @@ export async function runAgentReport(
     traceId: trace.traceId,
     skills: request.skills,
     ...(knowledge ? { knowledge } : {}),
+    ...(finopsDigest ? { finops: summarizeDigest(finopsDigest) } : {}),
   };
 }

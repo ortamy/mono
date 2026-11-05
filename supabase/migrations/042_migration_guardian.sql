@@ -229,7 +229,8 @@ insert into public.applied_migrations (version, name) values
   ('090', '090_lead_segmentation'),
   ('091', '091_marketplace_prices_mindful'),
   ('092', '092_agent_trace_events'),
-  ('093', '093_eval_runs')
+  ('093', '093_eval_runs'),
+  ('094', '094_token_cost_optimizer')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

@@ -280,7 +280,9 @@ export function ActionQueue({ active }: { active: boolean }) {
               battleCard?.draftBody ??
               (action.payload.kind === 'publish_artifact'
                 ? action.payload.preview || action.payload.path
-                : action.payload.text);
+                : action.payload.kind === 'publish_finops_report'
+                  ? action.payload.report
+                  : action.payload.text);
             const ChannelIcon = battleCard ? CHANNEL_ICON[battleCard.recommendedChannel] : null;
             // Заметки карточки. Новые поля необязательные: у старых строк их нет,
             // и пустые ячейки не рисуются — карточка просто короче.

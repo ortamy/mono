@@ -20,6 +20,13 @@ export const ACTION_TYPES = [
   'send_email',
   'save_knowledge',
   'publish_artifact',
+  /*
+   * FinOps-отчёт (миграция 094). Действие не меняет код и промпты: оно
+   * публикует готовый отчёт/план в очередь решений, чтобы человек видел, чтó
+   * именно он одобряет. Исполнитель переводит черновик в `approved` и пишет
+   * снимок цифр в `admin_actions` (`finops.report.approved`).
+   */
+  'publish_finops_report',
 ] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 
@@ -425,11 +432,64 @@ export interface PublishArtifactActionPayload {
   seed?: DemoSeedMarker;
 }
 
+/**
+ * FinOps-отчёт (`token-optimizer`, миграция 094).
+ *
+ * Почему это отдельный вид действия, а не `send_telegram`. Решение владельца:
+ * все предложения агента идут через `action_queue`, а человек нажимает
+ * «Одобрить» и получает готовый отчёт/план. Отправлять его в Telegram —
+ * лишний побочный эффект: отчёт нужен внутри системы, а `send_telegram`
+ * зафиксировал бы доставку, которой не было.
+ *
+ * `report` — Markdown-текст ответа модели; цифры в `totals`/`anomalyCount`
+ * посчитаны кодом, а не моделью, и лежат в payload отдельно. Так карточка
+ * одобрения показывает проверяемые числа, даже если текст отчёта длинный.
+ */
+export const MAX_FINOPS_REPORT = 12_000;
+/** Пять предложений хватает: очередь — журнал решений, а не свалка. */
+export const MAX_FINOPS_SUGGESTIONS = 5;
+export const MAX_FINOPS_SUGGESTION_ID = 80;
+export const MAX_FINOPS_SUGGESTION_TITLE = 160;
+export const MAX_FINOPS_SUGGESTION_DETAIL = 600;
+/** Окно отчёта: те же границы, что у `listAgentRunsForCostWindow`. */
+export const MIN_FINOPS_WINDOW_DAYS = 1;
+export const MAX_FINOPS_WINDOW_DAYS = 90;
+
+export interface FinopsReportSuggestion {
+  id: string;
+  title: string;
+  detail: string;
+  risk: 'low' | 'medium' | 'high';
+  /** Оценка экономии за 30 дней; `null` — экономию в деньгах не посчитать. */
+  estimatedSavingsUsdPerMonth: number | null;
+}
+
+export interface FinopsReportTotals {
+  totalUsd: number;
+  runs: number;
+  pricedRuns: number;
+  promptTokens: number;
+  completionTokens: number;
+}
+
+export interface FinopsReportActionPayload {
+  kind: 'publish_finops_report';
+  /** Готовый Markdown-отчёт роли. */
+  report: string;
+  windowDays: number;
+  totals: FinopsReportTotals;
+  anomalyCount: number;
+  suggestions: FinopsReportSuggestion[];
+  /** Демо-сид: одобрить, но не считать отчёт официальным. */
+  seed?: DemoSeedMarker;
+}
+
 export type ActionPayload =
   | TelegramActionPayload
   | EmailActionPayload
   | KnowledgeActionPayload
-  | PublishArtifactActionPayload;
+  | PublishArtifactActionPayload
+  | FinopsReportActionPayload;
 
 const outreachChannelSchema = z.enum(OUTREACH_CHANNELS);
 
@@ -553,11 +613,47 @@ const artifactPayloadSchema = z.object({
   seed: z.literal('demo').optional(),
 });
 
+/**
+ * Схема FinOps-отчёта.
+ *
+ * Числа проверяются как неотрицательные и конечные: `NaN`/`Infinity` в JSONB
+ * сломали бы карточку одобрения. `report` ограничен 12 000 символов — это
+ * отчёт, а не копия истории прогонов.
+ */
+const finopsSuggestionSchema = z.object({
+  id: z.string().trim().min(1).max(MAX_FINOPS_SUGGESTION_ID),
+  title: z.string().trim().min(1).max(MAX_FINOPS_SUGGESTION_TITLE),
+  detail: z.string().trim().min(1).max(MAX_FINOPS_SUGGESTION_DETAIL),
+  risk: z.enum(['low', 'medium', 'high']),
+  estimatedSavingsUsdPerMonth: z.number().finite().nonnegative().nullable(),
+});
+
+const finopsReportPayloadSchema = z.object({
+  kind: z.literal('publish_finops_report'),
+  report: z.string().trim().min(20).max(MAX_FINOPS_REPORT),
+  windowDays: z
+    .number()
+    .int()
+    .min(MIN_FINOPS_WINDOW_DAYS)
+    .max(MAX_FINOPS_WINDOW_DAYS),
+  totals: z.object({
+    totalUsd: z.number().finite().nonnegative(),
+    runs: z.number().int().nonnegative(),
+    pricedRuns: z.number().int().nonnegative(),
+    promptTokens: z.number().int().nonnegative(),
+    completionTokens: z.number().int().nonnegative(),
+  }),
+  anomalyCount: z.number().int().nonnegative(),
+  suggestions: z.array(finopsSuggestionSchema).max(MAX_FINOPS_SUGGESTIONS),
+  seed: z.literal('demo').optional(),
+});
+
 const PAYLOAD_SCHEMAS = {
   send_telegram: telegramPayloadSchema,
   send_email: emailPayloadSchema,
   save_knowledge: knowledgePayloadSchema,
   publish_artifact: artifactPayloadSchema,
+  publish_finops_report: finopsReportPayloadSchema,
 } as const;
 
 export type ParseActionPayloadResult =

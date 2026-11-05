@@ -85,6 +85,16 @@ export const AGENT_TOOLS: readonly AgentToolSpec[] = [
   { name: 'compute_plan', class: 'compute', description: 'Собрать план оркестратора' },
   { name: 'compute_forecast', class: 'compute', description: 'Оценить стоимость и эффект плана' },
   { name: 'compute_credits', class: 'compute', description: 'Посчитать вес прогона в кредитах' },
+  /*
+   * FinOps (миграция 094). Это не function-calling: у агентской платформы его
+   * нет. Три функции считает детерминированный код (`lib/finops/derive.ts`), а
+   * модель получает готовый дайджест. Записаны в реестр, чтобы граница
+   * инструментов знала о них и тест мог проверить, что модели не отдаётся
+   * внешняя запись.
+   */
+  { name: 'analyze_costs', class: 'compute', description: 'Агрегировать расходы по агентам и моделям за период' },
+  { name: 'detect_bloat', class: 'compute', description: 'Найти аномально большой контекст (абсолютный и относительный порог)' },
+  { name: 'suggest_optimizations', class: 'compute', description: 'Кандидаты на смену модели и сжатие контекста с ценой и риском' },
 
   // propose — единственный выход модели наружу
   {
@@ -117,6 +127,12 @@ export const AGENT_TOOLS: readonly AgentToolSpec[] = [
     class: 'external_write',
     description: 'Опубликовать артефакт AX-пакета',
     actionType: 'publish_artifact',
+  },
+  {
+    name: 'publish_finops_report',
+    class: 'external_write',
+    description: 'Опубликовать FinOps-отчёт в очередь решений (после одобрения человеком)',
+    actionType: 'publish_finops_report',
   },
 ];
 
