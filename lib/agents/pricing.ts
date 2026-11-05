@@ -25,6 +25,29 @@ export interface ModelPrice {
  * префикса и суффикса `:free`). `deepseek/deepseek-chat` → `deepseek-chat`.
  */
 export const MODEL_PRICES: Readonly<Record<string, ModelPrice>> = {
+  /*
+   * `deepseek-flash` — действующее имя модели DeepSeek (V4.1-Flash-1017).
+   * Официальный прайс на 2026-11 (api-docs.deepseek.com/quick_start/pricing):
+   *   • вход, cache miss: $0.15 off-peak / $0.30 peak;
+   *   • вход, cache hit:  $0.003 off-peak / $0.006 peak;
+   *   • выход:            $0.60 off-peak / $1.20 peak.
+   * Берём **cache miss + off-peak** — единственную ставку, которая верна для
+   * большинства часов (пик — 01:00–04:00 и 06:00–10:00 UTC по будням).
+   * Намеренно не берём cache-hit: `usage` от провайдера не разделяет попадания
+   * в кеш, поэтому «дешёвая» ставка была бы выдумкой. Следствие: в пиковые часы
+   * оценка занижает счёт максимум в 2 раза, а неиспользованный cache-hit делает
+   * реальный счёт ниже оценки. Ниже `deepseek-chat` — чтобы флэш оставался
+   * дешевле в рекомендациях по смене модели; иначе «даунгрейд» показывал бы
+   * отрицательную экономию.
+   */
+  'deepseek-flash': { inputPerMillion: 0.15, outputPerMillion: 0.6 },
+  /*
+   * Легаси-алиас из той же документации: `deepseek-v4-flash` (и
+   * `deepseek-v4-flash-vision-exp`) принимаются, но обслуживаются моделью
+   * Flash и тарифицируются по её цене. Второй ключ нужен, потому что имя не
+   * начинается с `deepseek-flash` и префиксным совпадением не покрывается.
+   */
+  'deepseek-v4-flash': { inputPerMillion: 0.15, outputPerMillion: 0.6 },
   'deepseek-chat': { inputPerMillion: 0.27, outputPerMillion: 1.1 },
   'deepseek-reasoner': { inputPerMillion: 0.55, outputPerMillion: 2.19 },
   'gpt-4o': { inputPerMillion: 2.5, outputPerMillion: 10 },

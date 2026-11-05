@@ -2,9 +2,13 @@
 //
 // Тест без Supabase и без сети: проверяет чистые функции, которые определяют,
 // что именно попадёт в `agent_runs.cost_usd` и `agent_trace_events`.
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+/** Исходник как текст: тест ловит расхождение прайса и лестницы провайдеров. */
+const read = (path: string): string =>
+  readFileSync(new URL(path, import.meta.url), 'utf8');
 
 const dir = mkdtempSync(join(tmpdir(), 'mono-observability-'));
 process.env.MONO_AGENT_TRACE_STORE = join(dir, 'traces.jsonl');
@@ -66,6 +70,81 @@ try {
   check(
     'gpt-4o-mini is not mistaken for gpt-4o',
     pricing.modelPrice('gpt-4o-mini')?.inputPerMillion === 0.15,
+  );
+
+  /* --------------------- покрытие прайса лестницей ------------------------ */
+
+  /*
+   * Прогон на модели без цены молча даёт `cost_usd = NULL`, и отчёт о
+   * себестоимости начинает врать в сторону «дешёво». Поэтому каждая модель,
+   * которую лестница может выбрать по умолчанию, обязана иметь цену.
+   */
+  const LADDER_DEFAULT_MODELS = [
+    'deepseek/deepseek-chat', // OPENROUTER_MODEL, llm.ts
+    'openai/gpt-4o', // OPENROUTER_VISION_MODEL
+    'deepseek-chat', // DEEPSEEK_MODEL
+    'openai/gpt-4o-mini', // AGENTS_FALLBACK_MODEL
+    'gpt-4o-mini', // OPENAI_DEFAULT_MODEL, openai-compatible.ts
+    'gpt-6-sol', // VIBECODE_DEFAULT_MODEL
+    'gemini-3-flash-preview', // VIBECODE_DEFAULT_VISION_MODEL
+    'deepseek-flash', // действующее имя DeepSeek (прайс 2026-11)
+  ];
+  const ladderUnpriced = LADDER_DEFAULT_MODELS.filter(
+    (model) => pricing.modelPrice(model) === null,
+  );
+  check(
+    'every default model of the provider ladder has a price',
+    ladderUnpriced.length === 0,
+    ladderUnpriced.join(', '),
+  );
+
+  /*
+   * Проверка на дрейф: дефолт поменяли в коде, а в прайс не добавили. Читаем
+   * исходники, потому что константы лестницы не экспортируются, а дублировать
+   * их в тесте значило бы проверять копию, а не код.
+   */
+  const sources = [
+    read('../lib/agents/llm.ts'),
+    read('../lib/llm/openai-compatible.ts'),
+  ].join('\n');
+  const modelLiterals = [...sources.matchAll(/(?:process\.env\.[A-Z0-9_]+ \|\| |DEFAULT_MODEL = )'([^']+)'/g)]
+    .map((match) => match[1])
+    .filter((value) => !value.startsWith('http'));
+  const sourceUnpriced = [...new Set(modelLiterals)].filter(
+    (model) => pricing.modelPrice(model) === null,
+  );
+  check(
+    'no model default in the sources is left unpriced',
+    sourceUnpriced.length === 0,
+    sourceUnpriced.join(', '),
+  );
+
+  check(
+    'deepseek/flash resolves like the bare name',
+    pricing.modelPrice('deepseek/deepseek-flash')?.inputPerMillion ===
+      pricing.modelPrice('deepseek-flash')?.inputPerMillion,
+  );
+
+  check(
+    'legacy deepseek-v4-flash alias bills as flash',
+    pricing.modelPrice('deepseek-v4-flash')?.outputPerMillion === 0.6 &&
+      pricing.modelPrice('deepseek-v4-flash-vision-exp')?.outputPerMillion === 0.6,
+  );
+
+  /*
+   * Инвариант рекомендаций: флэш обязан быть дешевле чата, иначе
+   * `suggest_model_downgrade` покажет отрицательную экономию и потеряет смысл.
+   */
+  const flash = pricing.modelPrice('deepseek-flash');
+  const chat = pricing.modelPrice('deepseek-chat');
+  check(
+    'flash is cheaper than chat on both directions',
+    Boolean(
+      flash &&
+        chat &&
+        flash.inputPerMillion < chat.inputPerMillion &&
+        flash.outputPerMillion < chat.outputPerMillion,
+    ),
   );
 
   check(
