@@ -27,6 +27,93 @@ export type ActionType = (typeof ACTION_TYPES)[number];
 export const ACTION_STATUSES = ['pending', 'approved', 'rejected'] as const;
 export type ActionStatus = (typeof ACTION_STATUSES)[number];
 
+/**
+ * Класс риска черновика (миграция 089).
+ *
+ * Это не украшение карточки: по нему строится политика одобрения. `critical` —
+ * необратимая публикация, `high` — сообщение наружу, `medium` — изменение
+ * данных тенанта, `low` — обратимое действие внутри системы.
+ */
+export const ACTION_RISKS = ['low', 'medium', 'high', 'critical'] as const;
+export type ActionRisk = (typeof ACTION_RISKS)[number];
+
+/**
+ * Политика исполнения.
+ *
+ * `approval_required` — только ручной Approve человеком (единственная
+ * разрешённая политика для внешних записей). `auto_approved` зарезервирована
+ * под будущие обратимые действия; БД и `assertPolicyAllowsDraft` запрещают её
+ * для деструктивных видов.
+ */
+export const ACTION_POLICIES = ['approval_required', 'auto_approved'] as const;
+export type ActionPolicy = (typeof ACTION_POLICIES)[number];
+
+/**
+ * Виды действий, которые нельзя авто-одобрять ни при каких условиях.
+ * Список — контракт трёх сторон: код (`action-policy`), check-констрейнт
+ * миграции 089 и тест. Публикация необратима, отправка уходит третьему лицу.
+ */
+export const DESTRUCTIVE_ACTION_TYPES = [
+  'send_telegram',
+  'send_email',
+  'publish_artifact',
+] as const;
+export type DestructiveActionType = (typeof DESTRUCTIVE_ACTION_TYPES)[number];
+
+export function isDestructiveActionType(value: unknown): value is DestructiveActionType {
+  return (
+    typeof value === 'string' &&
+    (DESTRUCTIVE_ACTION_TYPES as readonly string[]).includes(value)
+  );
+}
+
+/**
+ * «Что именно меняется» для карточки одобрения (089).
+ *
+ * `before`/`after` — произвольные проекции (без самих секретов): для отправки
+ * это канал/получатель/превью, для публикации — путь/версия/хеш. `summary`
+ * обязателен: человек должен понять изменение без открытия payload.
+ */
+export interface ActionDiff {
+  summary: string;
+  before?: unknown;
+  after?: unknown;
+}
+
+/** Потолок summary: карточка, а не отчёт. */
+export const MAX_DIFF_SUMMARY = 300;
+/** Потолок JSONB diff: раздутая карточка ломает очередь и ответ API. */
+export const MAX_DIFF_BYTES = 8192;
+
+export function isActionRisk(value: unknown): value is ActionRisk {
+  return typeof value === 'string' && (ACTION_RISKS as readonly string[]).includes(value);
+}
+
+export function isActionPolicy(value: unknown): value is ActionPolicy {
+  return typeof value === 'string' && (ACTION_POLICIES as readonly string[]).includes(value);
+}
+
+/**
+ * Нормализовать diff из JSONB/файла. `null` — поля не было (старая строка).
+ * Мусор не роняет очередь: без summary diff не показываем, но черновик живой.
+ */
+export function normalizeActionDiff(value: unknown): ActionDiff | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const input = value as Record<string, unknown>;
+  const summary = typeof input.summary === 'string' ? input.summary.trim().slice(0, MAX_DIFF_SUMMARY) : '';
+  if (!summary) return null;
+
+  const diff: ActionDiff = { summary };
+  if ('before' in input) diff.before = input.before;
+  if ('after' in input) diff.after = input.after;
+
+  try {
+    return JSON.stringify(diff).length <= MAX_DIFF_BYTES ? diff : { summary };
+  } catch {
+    return { summary };
+  }
+}
+
 /** Потолок текста сообщения: Telegram режет на 4096, письмо — на разумном. */
 export const MAX_ACTION_TEXT = 4000;
 /** Потолок базы знаний: тот же лимит, что у /api/dashboard/knowledge. */
@@ -530,6 +617,18 @@ export interface AgentDraft {
    * действие, которому ключ не нужен (черновики жизненного цикла).
    */
   dedupeKey: string | null;
+  /**
+   * Идемпотентность (089): серверный ключ, уникальный среди `pending`.
+   * Повторный запуск с тем же ключом возвращает существующий черновик, а не
+   * создаёт второй. Для старых строк и файлового fallback — `null`.
+   */
+  idempotencyKey: string | null;
+  /** Класс риска (089). У старых строк без колонки — `medium`. */
+  risk: ActionRisk;
+  /** Что именно меняется; `null` — старая строка без diff. */
+  diff: ActionDiff | null;
+  /** Политика исполнения. Для внешних записей всегда `approval_required`. */
+  policy: ActionPolicy;
   /**
    * Проспект, которому адресован аутрич-черновик. `null` — внутреннее действие
    * или сообщение клиенту (`accountId`).

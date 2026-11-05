@@ -14,6 +14,7 @@ import type { AxDesignerBrief } from '@/lib/agents/types';
 import {
   actualCredits,
   creditLimit,
+  currentDayStartISO,
   currentPeriodDate,
   isUnpaidTier,
   plannedCredits,
@@ -109,17 +110,34 @@ export async function POST(request: NextRequest) {
     () => null,
   );
   const monthStart = currentMonthStartISO();
-  const usedRuns = entitlement
-    ? await store.countMarketplaceRuns({
-        accountId: account.id,
-        productId: entitlement.product.id,
-        sinceISO: monthStart,
-      })
-    : 0;
+  const dayStart = currentDayStartISO();
+  /**
+   * Два счётчика (Этап 2):
+   *   • месячная квота — только успешные прогоны: неудача по нашей вине не
+   *     должна съедать оплаченный лимит (кредиты за неё и так возвращаются);
+   *   • суточный предохранитель — все попытки, включая неудачные: он про спам
+   *     и циклы в UI, а не про деньги.
+   */
+  const [usedRuns, usedRunsToday] = entitlement
+    ? await Promise.all([
+        store.countMarketplaceRuns({
+          accountId: account.id,
+          productId: entitlement.product.id,
+          sinceISO: monthStart,
+          statuses: ['success'],
+        }),
+        store.countMarketplaceRuns({
+          accountId: account.id,
+          productId: entitlement.product.id,
+          sinceISO: dayStart,
+        }),
+      ])
+    : [0, 0];
 
   const gate = gateMarketplaceRun({
     entitlement,
     usedRuns,
+    usedRunsToday,
     mode: parsed.data.mode,
   });
   if (!gate.ok) {

@@ -51,6 +51,12 @@ function statusFor(code: ActionErrorCode): number {
       return 503;
     case 'EXECUTION_FAILED':
       return 502;
+    // Машинный актор не может одобрять/отклонять: это нарушение HITL, а не
+    // конфликт состояния.
+    case 'NOT_HUMAN':
+      return 403;
+    case 'POLICY_BLOCKED':
+      return 403;
   }
 }
 

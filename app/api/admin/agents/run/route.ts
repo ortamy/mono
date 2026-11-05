@@ -30,6 +30,7 @@ import type { AgentRunMode } from '@/lib/marketplace/capabilities';
 import {
   actualCredits,
   creditLimit,
+  currentDayStartISO,
   currentPeriodDate,
   plannedCredits,
 } from '@/lib/marketplace/credits';
@@ -259,15 +260,29 @@ export async function POST(request: NextRequest) {
       entitlement = null;
     }
 
-    const usedRuns = entitlement
-      ? await store.countMarketplaceRuns({
-          accountId: parsed.data.accountId,
-          productId: entitlement.product.id,
-          sinceISO: monthStart.toISOString(),
-        })
-      : 0;
+    const dayStart = currentDayStartISO();
+    /**
+     * Этап 2: месячная квота считает только успешные прогоны (неудача по нашей
+     * вине не съедает оплаченный лимит), суточный предохранитель — все попытки.
+     * Для админского контура это те же правила, что и для кабинета.
+     */
+    const [usedRuns, usedRunsToday] = entitlement
+      ? await Promise.all([
+          store.countMarketplaceRuns({
+            accountId: parsed.data.accountId,
+            productId: entitlement.product.id,
+            sinceISO: monthStart.toISOString(),
+            statuses: ['success'],
+          }),
+          store.countMarketplaceRuns({
+            accountId: parsed.data.accountId,
+            productId: entitlement.product.id,
+            sinceISO: dayStart,
+          }),
+        ])
+      : [0, 0];
 
-    const gate = gateMarketplaceRun({ entitlement, usedRuns, mode: axMode });
+    const gate = gateMarketplaceRun({ entitlement, usedRuns, usedRunsToday, mode: axMode });
     if (!gate.ok) {
       return NextResponse.json(
         { ok: false, error: gate.message, code: gate.code },

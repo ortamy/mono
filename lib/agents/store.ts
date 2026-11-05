@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
-import { ARTIFACT_KINDS, isActionStatus, isActionType, type ActionPayload, type ActionStatus, type ActionType, type AgentDraft, type ArtifactKind } from './action-types';
+import { ARTIFACT_KINDS, isActionPolicy, isActionRisk, isActionStatus, isActionType, normalizeActionDiff, type ActionDiff, type ActionPayload, type ActionPolicy, type ActionRisk, type ActionStatus, type ActionType, type AgentDraft, type ArtifactKind } from './action-types';
 import {
   CRO_DESCRIPTION,
   CRO_INSTRUCTION,
@@ -1709,11 +1709,16 @@ export async function listAgentRuns(
  * вызывающий код решает, закрыть запуск (fail closed) или пропустить проверку
  * как «не удалось посчитать»; здесь возвращается `null`, а не ноль, чтобы эту
  * разницу нельзя было случайно проглотить.
+ *
+ * `statuses` (Этап 2): месячная квота считает только успешные прогоны, а
+ * суточный предохранитель — все попытки. Без фильтра поведение прежнее
+ * (считаем всё) — старые вызовы и тесты не меняются.
  */
 export async function countMarketplaceRuns(options: {
   accountId: string;
   productId?: string | null;
   sinceISO: string;
+  statuses?: AgentRun['status'][];
 }): Promise<number | null> {
   if (await isSupabaseReady()) {
     const client = serviceClient();
@@ -1725,6 +1730,9 @@ export async function countMarketplaceRuns(options: {
       .eq('source', 'marketplace')
       .gte('created_at', options.sinceISO);
     if (options.productId) query = query.eq('product_id', options.productId);
+    if (options.statuses && options.statuses.length > 0) {
+      query = query.in('status', options.statuses);
+    }
     const { count, error } = await query;
     if (error) {
       console.warn('[agents/store] marketplace run count failed:', error.message.slice(0, 200));
@@ -1739,7 +1747,8 @@ export async function countMarketplaceRuns(options: {
       run.accountId === options.accountId &&
       run.source === 'marketplace' &&
       run.createdAt >= options.sinceISO &&
-      (!options.productId || run.productId === options.productId),
+      (!options.productId || run.productId === options.productId) &&
+      (!options.statuses || options.statuses.includes(run.status)),
   ).length;
 }
 
@@ -2424,6 +2433,11 @@ interface ActionQueueRow {
   created_at: string;
   dedupe_key?: string | null;
   prospect_id?: string | null;
+  /** Появляются после миграции 089: Action Queue v2. */
+  risk?: string | null;
+  diff?: unknown;
+  idempotency_key?: string | null;
+  policy?: string | null;
 }
 
 /**
@@ -2449,6 +2463,12 @@ function mapActionDraftRow(row: ActionQueueRow): AgentDraft | null {
     status: row.status,
     // До миграции 044 колонок нет: старые строки читаются как null, а не падают.
     dedupeKey: row.dedupe_key ?? null,
+    // 089: у старых строк полей нет. Не выдумываем риск задним числом, но
+    // очередь должна открываться — поэтому безопасный medium и ручная политика.
+    idempotencyKey: row.idempotency_key ?? null,
+    risk: isActionRisk(row.risk) ? row.risk : 'medium',
+    diff: normalizeActionDiff(row.diff),
+    policy: isActionPolicy(row.policy) ? row.policy : 'approval_required',
     prospectId: row.prospect_id ?? null,
     error: row.error,
     executedAt: row.executed_at,
@@ -2470,6 +2490,36 @@ function isFileActionDraft(value: unknown): value is AgentDraft {
   );
 }
 
+/**
+ * Дополнить черновик из файла полями v2 (089).
+ *
+ * Файловый fallback — это старые JSON без `risk`/`policy`/`diff`. Приводим их к
+ * тем же безопасным умолчаниям, что и строки БД: medium + approval_required.
+ * Иначе TypeScript видел бы поля обязательными, а рантайм — undefined.
+ */
+function normalizeFileActionDraft(draft: AgentDraft): AgentDraft {
+  return {
+    ...draft,
+    idempotencyKey: typeof draft.idempotencyKey === 'string' ? draft.idempotencyKey : null,
+    risk: isActionRisk(draft.risk) ? draft.risk : 'medium',
+    diff: normalizeActionDiff(draft.diff),
+    policy: isActionPolicy(draft.policy) ? draft.policy : 'approval_required',
+    dedupeKey: draft.dedupeKey ?? null,
+    prospectId: draft.prospectId ?? null,
+  };
+}
+
+/**
+ * Похоже ли сообщение PostgREST на «колонки ещё нет».
+ *
+ * Нужно только для переходного периода: код может уехать на сервер раньше, чем
+ * человек применит миграцию 089. В этом случае очередь обязана продолжать
+ * работать, а не падать на неизвестном поле.
+ */
+function isMissingColumnError(message: string): boolean {
+  return /column .* does not exist|schema cache|Could not find the '.*' column/i.test(message);
+}
+
 export interface CreateActionDraftInput {
   agentId: string;
   accountId: string | null;
@@ -2482,6 +2532,11 @@ export interface CreateActionDraftInput {
   dedupeKey?: string | null;
   /** Проспект аутрича; null для внутренних действий и сообщений клиенту. */
   prospectId?: string | null;
+  /** Action Queue v2 (089): класс риска, diff и ключ идемпотентности. */
+  risk?: ActionRisk;
+  diff?: ActionDiff | null;
+  idempotencyKey?: string | null;
+  policy?: ActionPolicy;
 }
 
 /** Создать черновик в статусе `pending`. */
@@ -2503,12 +2558,33 @@ export async function createActionDraft(input: CreateActionDraftInput): Promise<
     };
     if (input.dedupeKey !== undefined && input.dedupeKey !== null) row.dedupe_key = input.dedupeKey;
     if (input.prospectId !== undefined && input.prospectId !== null) row.prospect_id = input.prospectId;
+    // Поля 089. Включаем только когда они переданы: на базе без миграции
+    // PostgREST отклонил бы неизвестные колонки, и очередь перестала бы работать.
+    if (input.risk !== undefined) row.risk = input.risk;
+    if (input.diff !== undefined) row.diff = input.diff;
+    if (input.idempotencyKey !== undefined && input.idempotencyKey !== null) {
+      row.idempotency_key = input.idempotencyKey;
+    }
+    if (input.policy !== undefined) row.policy = input.policy;
 
-    const { data, error } = await client
-      .from('action_queue')
-      .insert(row)
-      .select('*')
-      .single();
+    const insertRow = async (values: Record<string, unknown>) =>
+      client.from('action_queue').insert(values).select('*').single();
+
+    let { data, error } = await insertRow(row);
+    /**
+     * Деплой кода раньше миграции 089 не должен валить очередь: если колонок
+     * ещё нет, повторяем вставку без v2-полей. Риск/diff будут восстановлены
+     * кодом при чтении (medium/approval_required), а идемпотентность — старой
+     * дедупликацией по (агент, аккаунт, тип).
+     */
+    if (error && isMissingColumnError(error.message)) {
+      const legacy = { ...row };
+      delete legacy.risk;
+      delete legacy.diff;
+      delete legacy.idempotency_key;
+      delete legacy.policy;
+      ({ data, error } = await insertRow(legacy));
+    }
     if (error) throw new Error(`action draft insert failed: ${error.message}`);
     const draft = data ? mapActionDraftRow(data as ActionQueueRow) : null;
     if (!draft) throw new Error('action draft insert returned an invalid row');
@@ -2526,6 +2602,10 @@ export async function createActionDraft(input: CreateActionDraftInput): Promise<
     payload: input.payload,
     status: 'pending',
     dedupeKey: input.dedupeKey ?? null,
+    idempotencyKey: input.idempotencyKey ?? null,
+    risk: input.risk ?? 'medium',
+    diff: input.diff ?? null,
+    policy: input.policy ?? 'approval_required',
     prospectId: input.prospectId ?? null,
     error: null,
     executedAt: null,
@@ -2563,6 +2643,7 @@ export async function listActionDrafts(
 
   return readJsonArray<AgentDraft>(ACTION_QUEUE_FILE)
     .filter(isFileActionDraft)
+    .map(normalizeFileActionDraft)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .filter((draft) => !options.status || draft.status === options.status)
     .filter((draft) => !options.accountId || draft.accountId === options.accountId)
@@ -2603,6 +2684,7 @@ export async function listActionDraftsForProspects(
 
   return readJsonArray<AgentDraft>(ACTION_QUEUE_FILE)
     .filter(isFileActionDraft)
+    .map(normalizeFileActionDraft)
     .filter((draft) => draft.prospectId !== null && ids.includes(draft.prospectId))
     .filter((draft) => !status || draft.status === status)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -2620,6 +2702,7 @@ export async function getActionDraft(id: string): Promise<AgentDraft | null> {
   return (
     readJsonArray<AgentDraft>(ACTION_QUEUE_FILE)
       .filter(isFileActionDraft)
+      .map(normalizeFileActionDraft)
       .find((draft) => draft.id === id) ?? null
   );
 }
@@ -2657,6 +2740,7 @@ export async function findPendingActionDraft(input: {
   return (
     readJsonArray<AgentDraft>(ACTION_QUEUE_FILE)
       .filter(isFileActionDraft)
+      .map(normalizeFileActionDraft)
       .find(
         (draft) =>
           draft.agentId === input.agentId &&
@@ -2696,7 +2780,46 @@ export async function findActionDraftByDedupe(dedupeKey: string): Promise<AgentD
   return (
     readJsonArray<AgentDraft>(ACTION_QUEUE_FILE)
       .filter(isFileActionDraft)
+      .map(normalizeFileActionDraft)
       .filter((draft) => draft.dedupeKey === dedupeKey)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
+  );
+}
+
+/**
+ * Черновик по ключу идемпотентности (089).
+ *
+ * Ищет **pending**: уникальный индекс БД держит ровно один такой черновик на
+ * ключ. История (approved/rejected) намеренно не возвращается — после отклонения
+ * агент должен уметь предложить действие заново.
+ */
+export async function findPendingActionDraftByIdempotencyKey(
+  idempotencyKey: string,
+): Promise<AgentDraft | null> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    const { data, error } = await client
+      .from('action_queue')
+      .select('*')
+      .eq('idempotency_key', idempotencyKey)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) {
+      // База без 089: ключа ещё нет, дедупликация идёт старым путём.
+      if (isMissingColumnError(error.message)) return null;
+      throw new Error(`action idempotency lookup failed: ${error.message}`);
+    }
+    return data ? mapActionDraftRow(data as ActionQueueRow) : null;
+  }
+
+  return (
+    readJsonArray<AgentDraft>(ACTION_QUEUE_FILE)
+      .filter(isFileActionDraft)
+      .map(normalizeFileActionDraft)
+      .filter((draft) => draft.idempotencyKey === idempotencyKey && draft.status === 'pending')
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
   );
 }
@@ -2746,13 +2869,13 @@ export async function updateActionDraft(
   const rows = readJsonArray<AgentDraft>(ACTION_QUEUE_FILE).filter(isFileActionDraft);
   const index = rows.findIndex((draft) => draft.id === id);
   if (index === -1) return null;
-  const next: AgentDraft = {
+  const next: AgentDraft = normalizeFileActionDraft({
     ...rows[index],
     ...(patch.status !== undefined ? { status: patch.status } : {}),
     ...(patch.error !== undefined ? { error: patch.error } : {}),
     ...(patch.executedAt !== undefined ? { executedAt: patch.executedAt } : {}),
     ...(patch.payload !== undefined ? { payload: patch.payload } : {}),
-  };
+  });
   rows[index] = next;
   writeJsonArray(ACTION_QUEUE_FILE, rows);
   return next;

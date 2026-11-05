@@ -1,11 +1,20 @@
+import { createHash } from 'node:crypto';
+
 import { listAccountsForAdmin, updateAccount } from '@/lib/accounts/server';
 import { logAdminAction } from '@/lib/admin/audit';
 import { reopenProspect } from '@/lib/outreach/prospects';
 import { escapeHtml, sendTelegram } from '@/lib/telegram';
 
 import {
+  assertPolicyAllowsDraft,
+  buildActionDiff,
+  policyForAction,
+  riskForAction,
+} from '../action-policy';
+import {
   MAX_DEDUPE_KEY,
   MAX_KNOWLEDGE_TEXT,
+  isDestructiveActionType,
   parseActionPayload,
   type ActionPayload,
   type ActionStatus,
@@ -15,6 +24,7 @@ import {
   type PublishArtifactActionPayload,
   type TelegramActionPayload,
 } from '../action-types';
+import { assertExternalWriteAction, isHumanActor } from '../tool-boundary';
 import * as store from '../store';
 
 /**
@@ -55,7 +65,11 @@ export type ActionErrorCode =
   | 'NOT_PENDING'
   | 'INVALID_PAYLOAD'
   | 'CHANNEL_NOT_CONFIGURED'
-  | 'EXECUTION_FAILED';
+  | 'EXECUTION_FAILED'
+  /** Решение принял не человек, а агент/система: HITL запрещён. */
+  | 'NOT_HUMAN'
+  /** В строке авто-одобрение деструктивного действия: исполнять нельзя. */
+  | 'POLICY_BLOCKED';
 
 /**
  * Куда ушло исполненное действие.
@@ -128,15 +142,38 @@ export async function draftAction(
   const parsed = parseActionPayload(actionType, payload);
   if (!parsed.ok) throw new Error(`Некорректный payload действия: ${parsed.error}`);
 
+  /**
+   * Tool Boundary Gate (Этап 2).
+   *
+   * Черновик создаётся только для действия, зарегистрированного как
+   * `external_write`; политика — `approval_required`; деструктивный вид нельзя
+   * авто-одобрить. Модель не может «попросить» отправить: она может только
+   * предложить, и это предложение проверит код.
+   */
+  assertExternalWriteAction(actionType);
+  const policy = policyForAction(actionType);
+  assertPolicyAllowsDraft(actionType, policy);
+  const risk = riskForAction(actionType);
+  const diff = buildActionDiff(actionType, parsed.payload);
+
   const dedupeKey = normalizeDedupeKey(options.dedupeKey);
   const prospectId = options.prospectId ?? null;
+  /**
+   * Ключ идемпотентности (089): явный dedupeKey, иначе стабильный хеш
+   * «агент + аккаунт + вид + payload». Одинаковый повтор не создаёт второй
+   * pending; после reject можно предложить то же действие заново.
+   */
+  const idempotencyKey =
+    dedupeKey ?? autoIdempotencyKey({ agentId, accountId, actionType, payload: parsed.payload });
 
   if (dedupeKey) {
     const existing = await store.findActionDraftByDedupe(dedupeKey);
     if (existing && existing.status !== 'rejected') return existing;
   } else {
-    const existing = await store.findPendingActionDraft({ agentId, accountId, actionType });
+    const existing = await store.findPendingActionDraftByIdempotencyKey(idempotencyKey);
     if (existing) return existing;
+    const pending = await store.findPendingActionDraft({ agentId, accountId, actionType });
+    if (pending) return pending;
   }
 
   let draft: AgentDraft;
@@ -148,10 +185,17 @@ export async function draftAction(
       payload: parsed.payload,
       dedupeKey: dedupeKey ?? undefined,
       prospectId: prospectId ?? undefined,
+      risk,
+      diff,
+      idempotencyKey,
+      policy,
     });
   } catch (error) {
-    if (dedupeKey && isDuplicateKeyError(error)) {
-      const existing = await store.findActionDraftByDedupe(dedupeKey);
+    if (isDuplicateKeyError(error)) {
+      // Гонка двух запусков: второй вставил бы тот же pending — возвращаем его.
+      const existing = dedupeKey
+        ? await store.findActionDraftByDedupe(dedupeKey)
+        : await store.findPendingActionDraftByIdempotencyKey(idempotencyKey);
       if (existing) return existing;
     }
     throw error;
@@ -162,10 +206,45 @@ export async function draftAction(
     action: 'action.draft',
     entityType: accountId ? 'account' : 'agent',
     entityId: accountId ?? agentId,
-    details: { draftId: draft.id, actionType, dedupeKey, prospectId },
+    details: {
+      draftId: draft.id,
+      actionType,
+      dedupeKey,
+      idempotencyKey,
+      risk,
+      policy,
+      prospectId,
+    },
   });
 
   return draft;
+}
+
+/**
+ * Стабильный ключ для действий без явного dedupeKey.
+ *
+ * Хеш, а не случайный uuid: повторный запуск той же роли с тем же payload — это
+ * тот же черновик. `sha256` обрезан до 32 hex: ключ остаётся коротким и
+ * укладывается в потолок `MAX_DEDUPE_KEY`.
+ */
+function autoIdempotencyKey(input: {
+  agentId: string;
+  accountId: string | null;
+  actionType: ActionType;
+  payload: ActionPayload;
+}): string {
+  const digest = createHash('sha256')
+    .update(
+      JSON.stringify([
+        input.agentId,
+        input.accountId,
+        input.actionType,
+        input.payload,
+      ]),
+    )
+    .digest('hex')
+    .slice(0, 32);
+  return `auto:${digest}`;
 }
 
 /**
@@ -286,6 +365,20 @@ export function telegramDraftText(markdown: string): string {
  * ошибки — человек может одобрить его снова, когда причина устранена.
  */
 export async function executeAction(actionId: string, actor = 'admin'): Promise<ActionExecution> {
+  /**
+   * Human-in-the-loop — это не только «есть кнопка». Решение должно прийти от
+   * человека: агент/система/MCP-клиент не имеют права одобрить собственный
+   * черновик, иначе очередь превращается в формальность. Проверка стоит до
+   * чтения БД: машинный актор не должен даже узнать, существует ли действие.
+   */
+  if (!isHumanActor(actor)) {
+    return {
+      ok: false,
+      code: 'NOT_HUMAN',
+      error: 'Одобрять действия может только человек (админ или клиент), не агент.',
+    };
+  }
+
   if (inFlight.has(actionId)) {
     return { ok: false, code: 'NOT_PENDING', error: 'Действие уже выполняется' };
   }
@@ -296,6 +389,20 @@ export async function executeAction(actionId: string, actor = 'admin'): Promise<
     if (!draft) return { ok: false, code: 'NOT_FOUND', error: 'Черновик не найден' };
     if (draft.status !== 'pending') {
       return { ok: false, code: 'NOT_PENDING', error: 'Действие уже обработано', action: draft };
+    }
+
+    /**
+     * Инвариант 089 на стороне исполнения: строка с авто-одобрением
+     * деструктивного вида могла попасть в базу до миграции или правкой руками.
+     * Констрейнт БД её не пропустит, но исполнитель обязан отказать и сам.
+     */
+    if (draft.policy === 'auto_approved' && isDestructiveActionType(draft.actionType)) {
+      return markFailure(
+        draft,
+        actor,
+        'POLICY_BLOCKED',
+        'Деструктивное действие не может быть авто-одобрено: нужно решение человека.',
+      );
     }
 
     const parsed = parseActionPayload(draft.actionType, draft.payload);
@@ -436,6 +543,17 @@ export async function rejectAction(
   actor: string,
   reason?: string,
 ): Promise<ActionExecution> {
+  // Отклонить тоже может только человек: машинный актор не должен управлять
+  // судьбой черновика (иначе он «отклоняет» неудобные действия или
+  // пересоздаёт их бесконечно).
+  if (!isHumanActor(actor)) {
+    return {
+      ok: false,
+      code: 'NOT_HUMAN',
+      error: 'Отклонять действия может только человек (админ или клиент), не агент.',
+    };
+  }
+
   const draft = await store.getActionDraft(actionId);
   if (!draft) return { ok: false, code: 'NOT_FOUND', error: 'Черновик не найден' };
   if (draft.status !== 'pending') {

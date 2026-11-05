@@ -36,6 +36,7 @@ export type RunGateCode =
   | 'no-entitlement'
   | 'mode-not-allowed'
   | 'quota-exceeded'
+  | 'daily-limit'
   | 'pages-not-configured'
   | 'count-unavailable';
 
@@ -50,6 +51,12 @@ export interface RunGateInput {
    * это не ноль и не «безлимит», поэтому запуск закрывается.
    */
   usedRuns: number | null;
+  /**
+   * Сколько попыток (включая неудачные) за текущие сутки UTC — вход
+   * предохранителя `safetyRunsPerDay`. `null` — счётчик не прочитан;
+   * `undefined` — вызов не проверяет сутки (старые тесты/внутренние вызовы).
+   */
+  usedRunsToday?: number | null;
   mode: AgentRunMode;
 }
 
@@ -97,6 +104,35 @@ export function gateMarketplaceRun(input: RunGateInput): RunGateResult {
       code: 'pages-not-configured',
       message: 'В тарифе не настроен лимит страниц (maxPagesPerRun = 0): запуск закрыт до исправления конфигурации.',
     };
+  }
+
+  /**
+   * Суточный предохранитель (Этап 2).
+   *
+   * Считает **все** попытки, включая неудачные: он защищает от цикла в UI и от
+   * спама запусками, а не от расходования денег. Поэтому неудачный прогон,
+   * который вернул кредиты и не попал в месячную квоту, всё равно виден здесь.
+   * `undefined` — вызов не проверяет сутки (совместимость со старыми тестами);
+   * `null` — счётчик не прочитан, запуск закрывается (fail closed).
+   */
+  const dailyLimit = entitlement.limits.safetyRunsPerDay;
+  if (typeof dailyLimit === 'number') {
+    if (input.usedRunsToday === null) {
+      return {
+        ok: false,
+        status: 503,
+        code: 'count-unavailable',
+        message: 'Не удалось посчитать попытки за сутки. Запуск временно закрыт — повторите позже.',
+      };
+    }
+    if (typeof input.usedRunsToday === 'number' && input.usedRunsToday >= dailyLimit) {
+      return {
+        ok: false,
+        status: 429,
+        code: 'daily-limit',
+        message: `Дневной предохранитель: ${input.usedRunsToday} из ${dailyLimit} попыток за сутки. Это защита от цикла, а не квота — попробуйте завтра.`,
+      };
+    }
   }
 
   if (usedRuns === null) {

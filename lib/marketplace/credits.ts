@@ -152,6 +152,21 @@ export function currentPeriodDate(now: number = Date.now()): string {
 }
 
 /**
+ * Начало текущих суток в UTC — окно предохранителя `safetyRunsPerDay`.
+ *
+ * Сутки, а не «скользящие 24 часа»: предохранитель защищает от цикла в UI, и
+ * сброс в полночь UTC даёт клиенту предсказуемое «завтра попробуйте снова».
+ * Месячная квота при этом считается по успешным прогонам, а суточная — по всем
+ * попыткам (включая неудачные): она про спам, а не про деньги.
+ */
+export function currentDayStartISO(now: number = Date.now()): string {
+  const date = new Date(now);
+  return new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
+  ).toISOString();
+}
+
+/**
  * Тариф без цены — «по запросу».
  *
  * Такой тариф нельзя запускать из кабинета: иначе ручная выдача Mindful/Super

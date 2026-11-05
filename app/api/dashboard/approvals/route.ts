@@ -57,6 +57,11 @@ function statusFor(code: ActionErrorCode): number {
       return 503;
     case 'EXECUTION_FAILED':
       return 502;
+    // Машинный актор не может одобрять/отклонять (Этап 2): HITL — только человек.
+    case 'NOT_HUMAN':
+      return 403;
+    case 'POLICY_BLOCKED':
+      return 403;
   }
 }
 
@@ -144,6 +149,12 @@ export async function GET(request: NextRequest) {
         agentSlug: agentsById.get(draft.agentId)?.slug ?? '',
         text: draftText(draft),
         battleCard: clientBattleCard(draft, agentsById.get(draft.agentId)),
+        // Action Queue v2 (089): клиент видит, насколько действие рискованно и
+        // что именно изменится. idempotencyKey наружу не отдаём — это серверный
+        // ключ, по нему нельзя управлять очередью.
+        risk: draft.risk,
+        diff: draft.diff,
+        policy: draft.policy,
       })),
     });
     response.headers.set('cache-control', 'no-store');
