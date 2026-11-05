@@ -340,6 +340,17 @@ export const ADMIN_PLAN_LABELS: Record<AccountPlan, string> = {
 /** Все тарифы в порядке возрастания: график не должен «прыгать» при нулях. */
 export const ADMIN_PLAN_ORDER: AccountPlan[] = ['free', 'start', 'growth', 'enterprise'];
 
+/**
+ * Внешний вид статуса для бейджа админки.
+ *
+ * Цвета — только готовые пары из токенов, и ключи в `tailwind.config.ts` пишутся
+ * слитно: `bg-agentos-upSoft` / `border-agentos-upLine`,
+ * `bg-agentos-downSoft` / `border-agentos-downLine`. Kebab-вариант
+ * (`bg-agentos-up-soft`) не существует, opacity-модификатор (`bg-agentos-down/10`)
+ * на `var()`-цветах тоже не генерируется — оба молча оставляли статус без
+ * заливки. Здесь один источник для таблицы клиентов и карточки клиента, чтобы
+ * статус выглядел одинаково.
+ */
 export const ADMIN_STATUS_META: Record<
   AdminAccountStatus,
   { label: string; dot: string; pill: string }
@@ -347,7 +358,7 @@ export const ADMIN_STATUS_META: Record<
   active: {
     label: 'Активен',
     dot: 'bg-agentos-up',
-    pill: 'border-agentos-up/30 bg-agentos-up/10 text-agentos-upText',
+    pill: 'border-agentos-upLine bg-agentos-upSoft text-agentos-upText',
   },
   trial: {
     label: 'Пробный период',
@@ -357,7 +368,7 @@ export const ADMIN_STATUS_META: Record<
   limit: {
     label: 'Лимит исчерпан',
     dot: 'bg-agentos-down',
-    pill: 'border-agentos-down/30 bg-agentos-down/5 text-agentos-down',
+    pill: 'border-agentos-downLine bg-agentos-downSoft text-agentos-down',
   },
   disabled: {
     label: 'Виджет выключен',
@@ -367,11 +378,11 @@ export const ADMIN_STATUS_META: Record<
   expired: {
     label: 'Оплата истекла',
     dot: 'bg-agentos-down',
-    pill: 'border-agentos-down/40 bg-agentos-down/10 text-agentos-down',
+    pill: 'border-agentos-downLine bg-agentos-downSoft text-agentos-down',
   },
   blocked: {
     label: 'Заблокирован',
     dot: 'bg-agentos-down',
-    pill: 'border-agentos-down/50 bg-agentos-down/15 text-agentos-down',
+    pill: 'border-agentos-downLine bg-agentos-downSoft text-agentos-down',
   },
 };

@@ -786,12 +786,22 @@ export interface AdminMessages {
     notFoundText: string;
     resetFilters: string;
     tableCaption: string;
-    thEmail: string;
-    thClinic: string;
+    /** Первая колонка: компания + email одним блоком. */
+    thClient: string;
     thPlan: string;
+    /** Уровень агента (Standard / Mindful / Super Smart) — отдельная колонка. */
+    thLevel: string;
+    /** «Оплачено до» в короткой форме. */
+    thPaid: string;
     thDialogs: string;
     thStatus: string;
     thActions: string;
+    /** Подпись бейджа под датой, когда подписка истекает на этой неделе. */
+    expiringSoon: string;
+    /** aria-label и title иконки «активировать тариф». */
+    actionPlan: string;
+    /** aria-label и title иконки «открыть карточку клиента». */
+    actionCard: string;
     since: (date: string) => string;
     clinic: string;
     domain: string;
@@ -2606,12 +2616,16 @@ const ru: AdminMessages = {
       'По этому запросу и статусу аккаунтов нет. Сбросьте фильтры, чтобы увидеть весь список.',
     resetFilters: 'Сбросить фильтры',
     tableCaption: 'Список аккаунтов клиентов',
-    thEmail: 'Email',
-    thClinic: 'Название компании',
+    thClient: 'Клиент',
     thPlan: 'Тариф',
-    thDialogs: 'Потрачено диалогов',
+    thLevel: 'Уровень',
+    thPaid: 'Оплата',
+    thDialogs: 'Диалоги',
     thStatus: 'Статус',
     thActions: 'Действия',
+    expiringSoon: 'Истекает',
+    actionPlan: 'Активировать тариф',
+    actionCard: 'Открыть карточку',
     since: (date) => `с ${date}`,
     clinic: 'Компания',
     domain: 'Домен',
@@ -4549,12 +4563,16 @@ const en: AdminMessages = {
       'No accounts match this query and status. Reset the filters to see the full list.',
     resetFilters: 'Reset filters',
     tableCaption: 'Client accounts list',
-    thEmail: 'Email',
-    thClinic: 'Company name',
+    thClient: 'Client',
     thPlan: 'Plan',
-    thDialogs: 'Conversations used',
+    thLevel: 'Level',
+    thPaid: 'Paid',
+    thDialogs: 'Dialogs',
     thStatus: 'Status',
     thActions: 'Actions',
+    expiringSoon: 'Expiring',
+    actionPlan: 'Activate plan',
+    actionCard: 'Open card',
     since: (date) => `since ${date}`,
     clinic: 'Company',
     domain: 'Domain',

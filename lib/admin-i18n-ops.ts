@@ -58,15 +58,19 @@ export interface AdminOpsMessages {
     empty: string;
     thDate: string;
     thClient: string;
+    /** «Контакт»: имя (жирным) и телефон одной колонкой — это один человек. */
+    thContact: string;
     thName: string;
     thPhone: string;
     thService: string;
     thVisit: string;
     thStatus: string;
     thSource: string;
-    /** Сегмент бизнеса (090). */
-    thSegment: string;
-    /** Колонка «Сегмент · Агент»: два уровня в одной ячейке (090). */
+    /**
+     * Колонка «Сегмент · Агент»: два уровня в одной ячейке (090). Заголовок
+     * сознательно длиннее остальных и переносится на две строки в `<thead>`:
+     * так колонка объясняет, что под бейджем стоит агент/продукт.
+     */
     thSegmentAgent: string;
     segments: Record<'smb' | 'mid' | 'enterprise' | 'unknown', string>;
     filterSegmentAria: string;
@@ -244,13 +248,13 @@ export const ADMIN_OPS_RU: AdminOpsMessages = {
     empty: 'Заявок ещё нет',
     thDate: 'Получена',
     thClient: 'Клиент',
+    thContact: 'Контакт',
     thName: 'Имя',
     thPhone: 'Телефон',
     thService: 'Услуга',
     thVisit: 'Визит',
     thStatus: 'Статус',
     thSource: 'Источник',
-    thSegment: 'Сегмент',
     thSegmentAgent: 'Сегмент · Агент',
     segments: {
       smb: 'SMB',
@@ -431,13 +435,13 @@ export const ADMIN_OPS_EN: AdminOpsMessages = {
     empty: 'No leads yet',
     thDate: 'Received',
     thClient: 'Client',
+    thContact: 'Contact',
     thName: 'Name',
     thPhone: 'Phone',
     thService: 'Service',
     thVisit: 'Visit',
     thStatus: 'Status',
     thSource: 'Source',
-    thSegment: 'Segment',
     thSegmentAgent: 'Segment · Agent',
     segments: {
       smb: 'SMB',

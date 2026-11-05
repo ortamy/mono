@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { BadgeCheck, CircleAlert, CreditCard, Loader2, X } from 'lucide-react';
 
@@ -72,9 +72,16 @@ function todayTbilisi(): string {
 export default function ActivatePlanDialog({
   account,
   onActivated,
+  trigger,
 }: {
   account: AdminAccountRow;
   onActivated?: (plan: PaidPlan, telegram?: { ok: boolean; error?: string }) => void;
+  /**
+   * Своя кнопка-триггер. Нужна таблице клиентов: там действие — иконка с
+   * `aria-label`, а не текстовая кнопка «Тариф». Содержимое обязано быть
+   * одним элементом (Radix `asChild`), обычно `<button>` с нашим `onClick`.
+   */
+  trigger?: ReactNode;
 }) {
   const { lang, t } = useAdminI18n();
   const [open, setOpen] = useState(false);
@@ -161,13 +168,15 @@ export default function ActivatePlanDialog({
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Trigger asChild>
-        <button
-          type="button"
-          className="inline-flex h-8 items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 text-[11.5px] font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
-        >
-          <CreditCard size={13} strokeWidth={1.8} aria-hidden="true" />
-          {t.activatePlan.trigger}
-        </button>
+        {trigger ?? (
+          <button
+            type="button"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+          >
+            <CreditCard size={16} strokeWidth={1.8} aria-hidden="true" />
+            {t.activatePlan.trigger}
+          </button>
+        )}
       </Dialog.Trigger>
 
       <Dialog.Portal>

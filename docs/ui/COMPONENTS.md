@@ -131,13 +131,22 @@ import { Input } from '@/components/ui/input';
 **stable · server.** Бейдж глубины анализа: Standard / Mindful / Super Smart.
 Используется на карточке агента в админке, на карточке роли в кабинете клиента,
 в паспорте агента, в карточке клиента и на `/pricing#intelligence`.
+Геометрия — из общего [`Badge`](#16-badge--componentsuibadgetsx): в таблице
+клиентов уровень стоит в одной строке с тарифом и статусом, и все три обязаны
+иметь один рост.
 
 | Проп | Тип | По умолчанию |
 |---|---|---|
 | `level` | `IntelligenceLevel` | — (обязателен) |
 | `size` | `'xs' \| 'sm'` | `sm` |
 | `withDot` | `boolean` | `true` |
+| `muted` | `boolean` | `false` |
+| `title` | `string` | подпись уровня |
 | `className` | `string` | — |
+
+`size="sm"` (24 px) — таблицы и шапки, `size="xs"` (20 px) — мета-строка
+карточки. `muted` снимает цвет: уровень действует по умолчанию для сегмента, а
+не выдан админом явно, поэтому колонка «Уровень» подсвечивает только исключения.
 
 Цвета — только семантические `agentos-level-*` (не `neon-*`): бейдж стоит в
 обычной карточке, а неон зарезервирован за визуалом Agent OS
@@ -151,7 +160,48 @@ import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
 <IntelligenceBadge level="mindful" size="xs" />
 ```
 
-### 1.6 GlassPanel — `components/ui/glass.tsx`
+### 1.6 Badge — `components/ui/badge.tsx`
+
+**stable · server.** Единый бейдж интерфейса: план, уровень, статус, сегмент,
+демо-метка. Заменяет самодельные «пилюли» с разными метриками — в одной строке
+таблицы бейджи обязаны стоять по одной линии.
+
+| Проп | Тип | По умолчанию |
+|---|---|---|
+| `tone` | `'neutral' \| 'muted' \| 'accent' \| 'success' \| 'danger'` | `neutral` |
+| `size` | `'md' \| 'sm'` | `md` |
+| `dot` | `boolean` | `false` |
+| `dotClassName` | `string` | `bg-current` |
+| `truncate` | `boolean` | `false` |
+| `title` | `string` | — |
+| `className` | `string` | — (переопределяет цвет) |
+| остальные | `React.HTMLAttributes<HTMLSpanElement>` | — |
+
+Метрики зафиксированы: `rounded-full`, `h-6` (`md`) / `h-5` (`sm`),
+`px-2.5` / `px-2`, `text-meta` (11 px), `leading-none`. Кегль один на оба
+размера: 12 px (`text-xs`) не помещается в колонку статуса на 1280 px
+(«Виджет выключен», «Super Smart»), а 11 px — нижняя граница
+[QUALITY_FLOOR](./QUALITY_FLOOR.md) §1.1.
+
+`tone` задаёт семантику, а не оттенок: `muted` — «не задано» и демо, `accent` —
+выбранный тариф и известный сегмент, `success` / `danger` — статус. Цвета
+берутся из пар мягких поверхностей — пишутся **слитно**, как ключи в
+`tailwind.config.ts`: `bg-agentos-upSoft` / `border-agentos-upLine`,
+`bg-agentos-downSoft` / `border-agentos-downLine`. Kebab-вариант
+(`bg-agentos-up-soft`) не существует и молча не генерируется; opacity-модификатор
+(`bg-agentos-down/10`) на `var()`-цветах тоже не работает. Если палитра приходит
+из общего источника (`ADMIN_STATUS_META`), `className` идёт последним и
+переопределяет тон.
+
+```tsx
+import { Badge } from '@/components/ui/badge';
+
+<Badge tone="accent">Рост</Badge>
+<Badge tone="success" dot dotClassName="bg-agentos-up">Активен</Badge>
+<Badge size="sm" tone="muted" title="Демо-данные: не входят в метрики">Демо</Badge>
+```
+
+### 1.7 GlassPanel — `components/ui/glass.tsx`
 
 **stable · server.** Стеклянное поле — единственный «материал» бренда поверх
 монохромных токенов. Полные правила, палитра и бюджет — [GLASS.md](GLASS.md).
