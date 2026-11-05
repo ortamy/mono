@@ -72,7 +72,7 @@ export function trackBookingCompleted(
 
 /**
  * Старый dataLayer-трекер сайта. Оставлен для обратной совместимости: страницы
- * /web, /agents и калькулятор продолжают пушить события в dataLayer, если он
+ * /web, /ai-agents и калькулятор продолжают пушить события в dataLayer, если он
  * включён в data/analytics.json.
  */
 export function track(enabled: boolean, event: string, data?: Record<string, string | number>): void {

@@ -1,7 +1,7 @@
 import { TELEGRAM } from '@/lib/header-nav';
 
 /**
- * Copy for /mid-market/growth-ai-team (RU) and /en/mid-market/growth-ai-team
+ * Copy for /revenue-engine (RU) and /en/revenue-engine
  * (EN) — the «Движок выручки» / Revenue Engine landing.
  *
  * Both routes render one component tree (`revenue-landing.tsx`) and differ only

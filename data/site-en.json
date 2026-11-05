@@ -35,8 +35,8 @@
       { "value": "74%", "label": "target: dialogues without a human" }
     ],
     "note_before": "Targets and demo-scenario results — not client results. We are taking our first pilot clients. Scenarios — in ",
-    "link_label": "the examples on /en/agents",
-    "link_href": "/en/agents#work",
+    "link_label": "the examples on /en/ai-agents",
+    "link_href": "/en/ai-agents#work",
     "note_after": "."
   },
   "services": {
@@ -49,7 +49,7 @@
         "title": "Custom AI agents",
         "desc": "Support, sales, content and analytics agents: scenario, knowledge base, tools and answer quality control.",
         "points": ["RAG over your data", "Tools and API calls", "Evaluation and escalation"],
-        "href": "/en/agents",
+        "href": "/en/ai-agents",
         "cta": "About agents"
       },
       {
@@ -100,7 +100,7 @@
     "title": "Scenario examples, not client cases",
     "lead": "Support, sales, content, analytics and research. Each scenario has its own data, integrations and the metric it is built for. These are demo scenarios, not signed client results.",
     "all_label": "All scenarios",
-    "all_href": "/en/agents#work"
+    "all_href": "/en/ai-agents#work"
   },
   "cta": {
     "eyebrow": "/ Let's talk",

@@ -1,29 +1,43 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+
+import { canonicalPageUrl } from '@/lib/site';
+
 /**
- * Английская версия агентского пайплайна: редирект на раздел агентов.
+ * Снятый адрес: /en/ai-agents/pipeline (2026-11-05).
  *
- * Почему Client Component, а не `redirect()` из next/navigation:
- * при статическом экспорте (output: 'export') серверный redirect()
- * превращается в страницу ошибки — вместо редиректа посетитель получил бы
- * экран 404. Клиентский router.replace() работает и в статике.
- *
- * Почему здесь нет export const metadata: Next.js запрещает экспортировать
- * metadata из компонента с 'use client'. Метаданные наследуются от
- * app/en/agents/layout.tsx — там canonical и hreflang уже указывают на
- * /en/agents, то есть ровно туда, куда ведёт этот редирект.
+ * Серверный 301 объявлен в lib/agents-redirects.mjs → positioningRedirects()
+ * и подключается через next.config.mjs. Заглушка нужна статическому экспорту
+ * (GitHub Pages): блокa redirects() там нет вовсе, и без этого файла старая
+ * ссылка отдавала бы 404. Тот же приём, что в app/system/page.tsx:
+ * meta refresh + noindex + canonical на новый адрес, чтобы краулер не считал
+ * плашку отдельной страницей, даже если увидит её до 301.
  */
-'use client';
+export const metadata: Metadata = {
+  title: "Pipeline has moved",
+  description: "The autonomous SEO pipeline page moved to /en/ai-agents/pipeline.",
+  robots: { index: false, follow: false },
+  alternates: { canonical: canonicalPageUrl('/en/ai-agents/pipeline') },
+};
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-
-export const dynamic = 'force-static';
-
-export default function EnPipelinePage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    router.replace('/en/agents/');
-  }, [router]);
-
-  return null;
+export default function EnAgentsPipelineRedirectStub() {
+  return (
+    <main
+      lang="en"
+      className="flex min-h-screen items-center justify-center bg-agentos-bg px-5 font-agentos text-agentos-ink antialiased"
+    >
+      <meta httpEquiv="refresh" content="0;url=/en/ai-agents/pipeline/" />
+      <div className="max-w-[440px] text-center">
+        <p className="text-eyebrow uppercase text-agentos-faint">This page has moved</p>
+        <h1 className="mt-3 text-h3-lg">The pipeline lives under AI agents now</h1>
+        <p className="mt-3 text-small text-agentos-muted">The autonomous SEO pipeline page moved to /en/ai-agents/pipeline.</p>
+        <Link
+          href="/en/ai-agents/pipeline"
+          className="mt-6 inline-flex h-10 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+        >
+          Open
+        </Link>
+      </div>
+    </main>
+  );
 }

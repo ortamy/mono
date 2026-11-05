@@ -32,7 +32,7 @@ export async function generateMetadata({
   if (!item) return { title: 'Кейс не найден' };
 
   // canonical, og:url и twitter-карточку собирает общий builder — как у кейсов
-  // агентов (/agents/work/[slug]), чтобы метаданные не расходились между
+  // агентов (/ai-agents/work/[slug]), чтобы метаданные не расходились между
   // разделами (см. lib/meta.ts).
   const meta = buildMetadata({
     title: `${item.title} — UX/UI дизайнер`,

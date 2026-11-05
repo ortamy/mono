@@ -1,10 +1,10 @@
 /**
- * Пакеты внедрения AI-агентов: один каталог для /agents и /en/agents.
+ * Пакеты внедрения AI-агентов: один каталог для /ai-agents и /en/ai-agents.
  * Цены только «от» — точный чек после созвона.
  */
 import type { AgentsLang } from '@/lib/locale';
 
-/** Единый диапазон оффера: JSON-LD, OG и /agents читают отсюда, не из строк. */
+/** Единый диапазон оффера: JSON-LD, OG и /ai-agents читают отсюда, не из строк. */
 export const AGENT_PRICE_RANGE = {
   currency: 'USD',
   lowPrice: '600',

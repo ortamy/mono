@@ -1,4 +1,4 @@
-/** Страница кейса AI-агента: общие секции для /agents и /en/agents. */
+/** Страница кейса AI-агента: общие секции для /ai-agents и /en/ai-agents. */
 import Link from 'next/link';
 import { ArrowLeft, Send } from 'lucide-react';
 import type { AgentCase } from '@/data/agent-cases';

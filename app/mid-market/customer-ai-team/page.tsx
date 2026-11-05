@@ -1,55 +1,43 @@
 import type { Metadata } from 'next';
-import OmnichannelLanding from '@/components/mid-market/omnichannel-landing';
-import { omnichannelCopy } from '@/components/mid-market/omnichannel-copy';
-import SiteFooter from '@/components/site-footer';
-import SiteHeader from '@/components/site-header-server';
-import { buildMetadata } from '@/lib/meta';
+import Link from 'next/link';
+
+import { canonicalPageUrl } from '@/lib/site';
 
 /**
- * «Омниканальный ИИ» (Omnichannel AI) — RU-лендинг среднего бизнеса.
+ * Снятый адрес: /omnichannel-ai (2026-11-05).
  *
- * 2026-11-04 страница вышла из реестра заглушек (lib/dev-pages.ts) последней:
- * вместо `<InDevelopment>` рендерится настоящий лендинг, страница индексируется
- * и входит в app/sitemap.ts парой с app/en/mid-market/customer-ai-team.
- * Словарь живёт в components/mid-market/omnichannel-copy.ts, поэтому RU и EN
- * копии не могут разъехаться по смыслу — маршрут выбирает язык, компонент
- * рендерит.
- *
- * Позиционирование — омниканальный фронт поддержки и продаж: один inbox для
- * WhatsApp, Telegram и сайта, ИИ-агент отвечает за 3 секунды, квалифицирует
- * лиды и передаёт менеджерам только готовые к покупке заявки. Цены совпадают с
- * каноном Agent OS и лендингом Revenue Engine: пилот $5,000, полное внедрение
- * — от $15,000.
- *
- * Раздел в логотипе подписан «mid-market» (lib/sections.ts), общая шапка и
- * подвал — те же, что на остальных публичных страницах.
+ * Серверный 301 объявлен в lib/agents-redirects.mjs → positioningRedirects()
+ * и подключается через next.config.mjs. Заглушка нужна статическому экспорту
+ * (GitHub Pages): блокa redirects() там нет вовсе, и без этого файла старая
+ * ссылка отдавала бы 404. Тот же приём, что в app/system/page.tsx:
+ * meta refresh + noindex + canonical на новый адрес, чтобы краулер не считал
+ * плашку отдельной страницей, даже если увидит её до 301.
  */
-const copy = omnichannelCopy('ru');
+export const metadata: Metadata = {
+  title: "Омниканальный ИИ переехал",
+  description: "«Customer AI Team» больше не название продукта: это Омниканальный ИИ, и он живёт на плоском адресе /omnichannel-ai.",
+  robots: { index: false, follow: false },
+  alternates: { canonical: canonicalPageUrl('/omnichannel-ai') },
+};
 
-export const metadata: Metadata = buildMetadata({
-  title: copy.meta.title,
-  description: copy.meta.description,
-  path: '/mid-market/customer-ai-team',
-  languages: {
-    ru: '/mid-market/customer-ai-team',
-    en: '/en/mid-market/customer-ai-team',
-    'x-default': '/mid-market/customer-ai-team',
-  },
-});
-
-export default function CustomerAiTeamPage() {
+export default function CustomerAiTeamRedirectStub() {
   return (
-    <div
+    <main
       lang="ru"
-      className="min-h-screen overflow-x-clip bg-agentos-bg font-agentos text-agentos-ink antialiased"
+      className="flex min-h-screen items-center justify-center bg-agentos-bg px-5 font-agentos text-agentos-ink antialiased"
     >
-      <SiteHeader />
-
-      <main id="main-content">
-        <OmnichannelLanding lang="ru" />
-      </main>
-
-      <SiteFooter lang="ru" />
-    </div>
+      <meta httpEquiv="refresh" content="0;url=/omnichannel-ai/" />
+      <div className="max-w-[440px] text-center">
+        <p className="text-eyebrow uppercase text-agentos-faint">Раздел переехал</p>
+        <h1 className="mt-3 text-h3-lg">Теперь это /omnichannel-ai</h1>
+        <p className="mt-3 text-small text-agentos-muted">«Customer AI Team» больше не название продукта: это Омниканальный ИИ, и он живёт на плоском адресе /omnichannel-ai.</p>
+        <Link
+          href="/omnichannel-ai"
+          className="mt-6 inline-flex h-10 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+        >
+          Перейти
+        </Link>
+      </div>
+    </main>
   );
 }

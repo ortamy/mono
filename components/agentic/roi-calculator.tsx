@@ -20,7 +20,7 @@ function numberFrom(value: string, fallback: number): number {
 }
 
 /**
- * Missed-revenue calculator for the /agentic page.
+ * Missed-revenue calculator for the /ai-agents/clinics-hotels page.
  *
  * The visitor controls the volume and the assumptions; the only fixed inputs
  * are the 60% capture rate and the $400/mo pilot cost. The footnote makes the

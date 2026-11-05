@@ -4,7 +4,7 @@
  * Источник истины — атрибут `data-theme` на `<html>`. Так тему видят сразу все
  * слои: токены `--mono-*`, Tailwind-классы `bg-agentos-*`, legacy-переменные
  * `globals.css` и палитра портфолио `--d-*`. Раньше тема жила в state
- * DesignShell и действовала только на /design, /agents и /stack.
+ * DesignShell и действовала только на /design, /ai-agents и /stack.
  *
  * По умолчанию — светлая. Тёмную включает переключатель; выбор хранится в
  * localStorage. Инлайн-скрипт в app/layout.tsx применяет сохранённый выбор до

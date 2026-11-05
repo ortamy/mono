@@ -18,7 +18,7 @@
  * Почему клиентский компонент, а не серверный redirect() из next/navigation:
  * сборка умеет `output: 'export'` (scripts/build-static.mjs), и серверный
  * redirect в ней превращается в страницу ошибки — посетитель получил бы 404
- * вместо перехода. Тот же приём уже используется в app/en/agents/pipeline.
+ * вместо перехода. Тот же приём уже используется в app/en/ai-agents/pipeline.
  */
 
 import { useEffect } from 'react';

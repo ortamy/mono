@@ -428,7 +428,7 @@ export default function ConciergeLandingPage() {
                   {FREEMIUM_COPY.cta.label}
                 </Link>
                 <Link
-                  href="/solutions"
+                  href="/for-small-business"
                   className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink transition-colors hover:bg-agentos-soft"
                 >
                   Скачать шаблон

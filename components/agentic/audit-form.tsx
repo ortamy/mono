@@ -13,7 +13,7 @@ type Status = 'idle' | 'sending' | 'sent' | 'error';
 type FieldErrors = Partial<Record<'name' | 'contact' | 'consent', string>>;
 
 /**
- * Audit request form for /agentic.
+ * Audit request form for /ai-agents/clinics-hotels.
  *
  * The visitor gives one contact (email or Telegram) and an optional description
  * of the leak. The route stores the request under source="agentic", so the

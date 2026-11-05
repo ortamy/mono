@@ -14,7 +14,7 @@ import { leadGenCopy, type LeadGenLang, type LeadGenPriceCard } from '@/data/lea
 import { cn } from '@/lib/utils';
 
 /**
- * Тело страницы /lead-gen и её EN-двойника /en/lead-gen.
+ * Тело страницы /ai-search и её EN-двойника /en/ai-search.
  *
  * Один компонент на два языка: страницы отличаются только словарём и <html lang>.
  * Секции и якоря (#problem, #how, #pricing, #faq) стабильны, чтобы ссылки из

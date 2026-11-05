@@ -18,7 +18,7 @@ export interface PageMeta {
   description: string;
   /** Путь страницы с ведущим слэшем, например '/web'. Используется для canonical и og:url. */
   path?: string;
-  /** hreflang: ключ языка → путь (например { ru: '/agents', en: '/en/agents' }). */
+  /** hreflang: ключ языка → путь (например { ru: '/ai-agents', en: '/en/ai-agents' }). */
   languages?: Record<string, string>;
   /**
    * robots-директива для страниц, которые нельзя индексировать: несуществующий

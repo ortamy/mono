@@ -246,7 +246,7 @@ try {
   );
   check(
     'modal never pulls the server role module into the bundle',
-    !/from\s+'@\/lib\/agents\/prompts/.test(modal) && !/from\s+'node:/.test(modal),
+    !/from\s+'@\/lib\/ai-agents\/prompts/.test(modal) && !/from\s+'node:/.test(modal),
   );
   check(
     'modal caps both fields at the server limits',

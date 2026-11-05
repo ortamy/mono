@@ -34,7 +34,7 @@ import type { SiteEnConfig } from '@/lib/data-types';
  *
  * Это перевод и пересборка app/page.tsx, а не второй источник правды: тексты
  * лежат в data/site-en.json, кейсы берутся из общего AGENT_CASES через
- * getAgentCases('en'), поэтому карточки не расходятся с /en/agents.
+ * getAgentCases('en'), поэтому карточки не расходятся с /en/ai-agents.
  *
  * Почему отдельный JSON, а не чтение site.json: русский файл описывает старую
  * главную (ai_services, competencies, directions), которой на текущей странице
@@ -382,7 +382,7 @@ export default function EnHomePage() {
                 Discuss pilot
               </a>
               <Link
-                href="/en/agents#work"
+                href="/en/ai-agents#work"
                 className="text-[13px] text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink"
               >
                 First pilot clients
@@ -397,7 +397,7 @@ export default function EnHomePage() {
                   className={`h-full ${index === 0 ? 'sm:col-span-2' : ''}`}
                 >
                   <SpotlightCard
-                    href={`/en/agents/work/${item.slug}`}
+                    href={`/en/ai-agents/work/${item.slug}`}
                     className={`flex h-full flex-col rounded-agentos border border-agentos-line bg-agentos-card p-6 hover:border-agentos-ink ${CARD_LIFT}`}
                   >
                     <div className="flex items-center justify-between gap-3">

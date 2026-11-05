@@ -5,7 +5,7 @@ import { aboutCopy, type AboutLang } from './copy';
  * Asymmetric bento of the four operating principles.
  *
  * Editorial bento: the 7/5 split alternates between the rows so the grid reads
- * as built rather than generated, while every tile keeps the /agentic card
+ * as built rather than generated, while every tile keeps the /ai-agents/clinics-hotels card
  * language — hairline border, mono index, hover lift and ink border.
  */
 export default function PrinciplesSection({ lang }: { lang: AboutLang }) {

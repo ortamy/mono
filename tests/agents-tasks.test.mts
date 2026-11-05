@@ -157,14 +157,14 @@ try {
     agents.find((agent) => agent.slug === 'ui-auditor')?.name === 'UI-Инспектор' &&
       agents.find((agent) => agent.slug === 'ui-auditor')?.priority === 'routine' &&
       agents.find((agent) => agent.slug === 'ui-auditor')?.frequency === 'After deploy' &&
-      agents.find((agent) => agent.slug === 'ux-auditor')?.name === 'UX-Аудитор' &&
-      agents.find((agent) => agent.slug === 'ux-auditor')?.priority === 'routine' &&
-      agents.find((agent) => agent.slug === 'ux-auditor')?.frequency === 'Weekly',
+      agents.find((agent) => agent.slug === 'ux-architect')?.name === 'UX-Архитектор' &&
+      agents.find((agent) => agent.slug === 'ux-architect')?.priority === 'routine' &&
+      agents.find((agent) => agent.slug === 'ux-architect')?.frequency === 'Weekly',
   );
   check(
     'only UI/UX auditors are visual',
     isVisualAuditAgent('ui-auditor') &&
-      isVisualAuditAgent('ux-auditor') &&
+      isVisualAuditAgent('ux-architect') &&
       !isVisualAuditAgent('ceo-strategist'),
   );
 
@@ -293,7 +293,7 @@ try {
     'CRO agent gets the /agentic conversion audit task',
     seededTasks.some(
       (task) =>
-        task.name === 'Аудит конверсии лендинга /agentic' &&
+        task.name === 'Аудит конверсии лендинга /ai-agents/clinics-hotels' &&
         typeof task.config.instruction === 'string' &&
         task.config.instruction.includes('/agentic'),
     ),
@@ -317,7 +317,7 @@ try {
       linkedinInstruction.includes('getmono.site/agent-os') &&
       linkedinInstruction.includes('getmono.site/enterprise') &&
       linkedinInstruction.includes('The headline MUST be exactly ONE sentence.') &&
-      linkedinInstruction.includes('Never use generic links (like /agentic)'),
+      linkedinInstruction.includes('Never use generic links'),
   );
   check(
     'LinkedIn prompt fits the manual instruction limit',
@@ -351,7 +351,7 @@ try {
     ) &&
       seededTasks.some(
         (task) =>
-          task.agentSlug === 'ux-auditor' &&
+          task.agentSlug === 'ux-architect' &&
           task.name === 'Аудит конверсии главной страницы' &&
           typeof task.config.instruction === 'string' &&
           task.config.instruction.includes('Оцени главную страницу (getmono.site) на конверсию'),

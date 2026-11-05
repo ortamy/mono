@@ -3,7 +3,7 @@ import { Check, Send, Sparkles } from 'lucide-react';
 import type { SolutionsHeroMockupCopy } from './copy';
 
 /**
- * Hero visual for /solutions: a split mockup of the two artefacts the client
+ * Hero visual for /for-small-business: a split mockup of the two artefacts the client
  * actually buys — a modern niche website on the left and the Telegram lead
  * notification with the one-click «Approve» action on the right.
  *

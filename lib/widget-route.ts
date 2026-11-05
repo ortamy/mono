@@ -42,13 +42,13 @@ export interface WidgetRouteContext {
  * Внутренние разделы: на них виджета нет.
  *
  * /admin и /dashboard — служебные панели, где чат студии мешает работе.
- * /agentic — кампанийный лендинг со своим CTA и формой аудита: плавающий
+ * /ai-agents/clinics-hotels — кампанийный лендинг со своим CTA и формой аудита: плавающий
  * консьерж конкурирует с ним за клик и уводит в другой продукт.
  */
 const INTERNAL_PREFIXES = ['/admin', '/dashboard'] as const
 
 /** Кампанийные страницы без плавающего консьержа (RU и EN-двойник). */
-const AGENTIC_PREFIXES = ['/agentic', '/en/agentic'] as const
+const AGENTIC_PREFIXES = ['/ai-agents/clinics-hotels', '/en/ai-agents/clinics-hotels'] as const
 
 /**
  * /agent-os — флагманский Enterprise-лендинг с единственным CTA в Telegram.
@@ -60,7 +60,7 @@ const AGENT_OS_PREFIXES = ['/agent-os', '/en/agent-os'] as const
 /**
  * /enterprise и /en/enterprise — high-ticket лендинги Agentic OS с единственным
  * CTA в Telegram. Плавающий консьерж студии здесь конкурирует за клик, поэтому
- * на обоих маршрутах его нет — как на /agentic.
+ * на обоих маршрутах его нет — как на /ai-agents/clinics-hotels.
  *
  * /enterprise-os — отдельный лендинг крупного сегмента с тем же единственным
  * CTA. Проверка идёт по границе сегмента, поэтому '/enterprise-os' не попадает
@@ -69,7 +69,7 @@ const AGENT_OS_PREFIXES = ['/agent-os', '/en/agent-os'] as const
 const ENTERPRISE_PREFIXES = ['/enterprise', '/en/enterprise', '/enterprise-os', '/en/enterprise-os'] as const
 
 /**
- * Кампанийный лендинг /agentic. Проверка по границе сегмента, чтобы
+ * Кампанийный лендинг /ai-agents/clinics-hotels. Проверка по границе сегмента, чтобы
  * /agentic-foo не считался исключением.
  */
 export function isAgenticRoute(pathname: string | null | undefined): boolean {

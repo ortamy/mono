@@ -24,7 +24,7 @@ const BUDGETS = ['до $300', '$300–$700', '$700–$1,700', '$1,700+', 'не �
 
 /**
  * `source` уходит в payload и различает страницу-источник в Telegram:
- * home — главная, contact — /contact, solutions — хаб решений /solutions.
+ * home — главная, contact — /contact, solutions — хаб решений /for-small-business.
  * Новое значение добавляется и в zod-схему app/api/design-lead/route.ts,
  * иначе роут молча заменит его дефолтом 'design'.
  */
@@ -46,7 +46,7 @@ export default function ContactForm({
 
   const fallbackUrl = `https://t.me/${HANDLE}?text=${encodeURIComponent(
     [
-      source === 'solutions' ? 'Заявка с /solutions' : 'Заявка с главной',
+      source === 'solutions' ? 'Заявка с /for-small-business' : 'Заявка с главной',
       `Имя: ${form.name || '—'}`,
       `Контакт: ${form.contact || '—'}`,
       `Задача: ${form.task || '—'}`,

@@ -1,5 +1,5 @@
 /**
- * Форма заявки на сборку AI-агента (/agents).
+ * Форма заявки на сборку AI-агента (/ai-agents).
  */
 'use client';
 
@@ -56,7 +56,7 @@ const FORM_COPY: Record<AgentsLang, {
     consentError: 'Отметьте согласие на обработку персональных данных.',
     sendError: 'Не удалось отправить заявку. Напишите в Telegram — текст уже заполнен.',
     telegramCta: 'Telegram',
-    fallbackLead: 'Заявка на AI-агента (/agents)',
+    fallbackLead: 'Заявка на AI-агента (/ai-agents)',
   },
   en: {
     sentTitle: 'Got it. I will reply within a day.',
@@ -79,7 +79,7 @@ const FORM_COPY: Record<AgentsLang, {
     consentError: 'Please accept personal data processing.',
     sendError: 'Could not send the request. Message me on Telegram — the text is already filled in.',
     telegramCta: 'Telegram',
-    fallbackLead: 'AI agent request (/en/agents)',
+    fallbackLead: 'AI agent request (/en/ai-agents)',
   },
 };
 

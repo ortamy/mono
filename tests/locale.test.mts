@@ -1,6 +1,6 @@
-// Проверка хелперов локали /agents: RU без префикса, EN под /en/agents.
+// Проверка хелперов локали /ai-agents: RU без префикса, EN под /en/ai-agents.
 // Плюс переключатель локали: переведённая страница ведёт на свой /en-двойник,
-// непереведённая — на заглушку /en/under-construction (а не на /en/agents, как
+// непереведённая — на заглушку /en/under-construction (а не на /en/ai-agents, как
 // было раньше: с /pricing клик по EN открывал чужой раздел).
 import assert from 'node:assert/strict';
 import {
@@ -20,17 +20,17 @@ const check = (name: string, ok: boolean, extra = '') => {
 };
 
 try {
-  check('langFromPathname /agents → ru', langFromPathname('/agents') === 'ru');
-  check('langFromPathname /agents/ → ru', langFromPathname('/agents/') === 'ru');
-  check('langFromPathname /agents/work/support-furniture/ → ru', langFromPathname('/agents/work/support-furniture/') === 'ru');
-  check('langFromPathname /en/agents → en', langFromPathname('/en/agents') === 'en');
-  check('langFromPathname /en/agents/ → en', langFromPathname('/en/agents/') === 'en');
-  check('langFromPathname /en/agents/work/support-furniture/ → en', langFromPathname('/en/agents/work/support-furniture/') === 'en');
+  check('langFromPathname /ai-agents → ru', langFromPathname('/ai-agents') === 'ru');
+  check('langFromPathname /ai-agents/ → ru', langFromPathname('/ai-agents/') === 'ru');
+  check('langFromPathname /ai-agents/work/support-furniture/ → ru', langFromPathname('/ai-agents/work/support-furniture/') === 'ru');
+  check('langFromPathname /en/ai-agents → en', langFromPathname('/en/ai-agents') === 'en');
+  check('langFromPathname /en/ai-agents/ → en', langFromPathname('/en/ai-agents/') === 'en');
+  check('langFromPathname /en/ai-agents/work/support-furniture/ → en', langFromPathname('/en/ai-agents/work/support-furniture/') === 'en');
   check('langFromPathname /en → en', langFromPathname('/en') === 'en');
   check('langFromPathname /design → ru', langFromPathname('/design') === 'ru');
-  check('langFromPathname /agentic → ru', langFromPathname('/agentic') === 'ru');
-  check('langFromPathname /agentic/ → ru', langFromPathname('/agentic/') === 'ru');
-  check('langFromPathname /en/agentic → en', langFromPathname('/en/agentic') === 'en');
+  check('langFromPathname /ai-agents/clinics-hotels → ru', langFromPathname('/ai-agents/clinics-hotels') === 'ru');
+  check('langFromPathname /ai-agents/clinics-hotels/ → ru', langFromPathname('/ai-agents/clinics-hotels/') === 'ru');
+  check('langFromPathname /en/ai-agents/clinics-hotels → en', langFromPathname('/en/ai-agents/clinics-hotels') === 'en');
   check('langFromPathname /agent-os → ru', langFromPathname('/agent-os') === 'ru');
   check('langFromPathname /en/agent-os → en', langFromPathname('/en/agent-os') === 'en');
   check('langFromPathname /enterprise → ru', langFromPathname('/enterprise') === 'ru');
@@ -54,40 +54,40 @@ try {
     switchLocalePath('/en/enterprise/', 'ru') === '/enterprise/',
   );
 
-  check('agentsHomePath ru', agentsHomePath('ru') === '/agents/');
-  check('agentsHomePath en', agentsHomePath('en') === '/en/agents/');
-  check('agentsWorkPath ru', agentsWorkPath('support-furniture', 'ru') === '/agents/work/support-furniture/');
-  check('agentsWorkPath en', agentsWorkPath('support-furniture', 'en') === '/en/agents/work/support-furniture/');
+  check('agentsHomePath ru', agentsHomePath('ru') === '/ai-agents/');
+  check('agentsHomePath en', agentsHomePath('en') === '/en/ai-agents/');
+  check('agentsWorkPath ru', agentsWorkPath('support-furniture', 'ru') === '/ai-agents/work/support-furniture/');
+  check('agentsWorkPath en', agentsWorkPath('support-furniture', 'en') === '/en/ai-agents/work/support-furniture/');
 
   check(
-    'switch /agents/ → /en/agents/',
-    switchAgentsLocalePath('/agents/') === '/en/agents/',
+    'switch /ai-agents/ → /en/ai-agents/',
+    switchAgentsLocalePath('/ai-agents/') === '/en/ai-agents/',
   );
-  // Единственный (legacy) переключатель /agents крутит цикл ru → en → ka → ru,
+  // Единственный (legacy) переключатель /ai-agents крутит цикл ru → en → ka → ru,
   // а не переключает пару: так описано в switchAgentsLocalePath. Живой
   // переключатель в шапке — три пилюли RU/EN/KA и switchLocalePath ниже.
   check(
-    'switch /en/agents/ → /ka/agents/',
-    switchAgentsLocalePath('/en/agents/') === '/ka/agents/',
-    switchAgentsLocalePath('/en/agents/'),
+    'switch /en/ai-agents/ → /ka/ai-agents/',
+    switchAgentsLocalePath('/en/ai-agents/') === '/ka/ai-agents/',
+    switchAgentsLocalePath('/en/ai-agents/'),
   );
   check(
-    'switch /agents/work/foo/ → /en/agents/work/foo/',
-    switchAgentsLocalePath('/agents/work/foo/') === '/en/agents/work/foo/',
+    'switch /ai-agents/work/foo/ → /en/ai-agents/work/foo/',
+    switchAgentsLocalePath('/ai-agents/work/foo/') === '/en/ai-agents/work/foo/',
   );
   check(
-    'switch /en/agents/work/foo/ → /ka/agents/work/foo/',
-    switchAgentsLocalePath('/en/agents/work/foo/') === '/ka/agents/work/foo/',
-    switchAgentsLocalePath('/en/agents/work/foo/'),
+    'switch /en/ai-agents/work/foo/ → /ka/ai-agents/work/foo/',
+    switchAgentsLocalePath('/en/ai-agents/work/foo/') === '/ka/ai-agents/work/foo/',
+    switchAgentsLocalePath('/en/ai-agents/work/foo/'),
   );
   check(
-    'switch /ka/agents/ → /agents/',
-    switchAgentsLocalePath('/ka/agents/') === '/agents/',
-    switchAgentsLocalePath('/ka/agents/'),
+    'switch /ka/ai-agents/ → /ai-agents/',
+    switchAgentsLocalePath('/ka/ai-agents/') === '/ai-agents/',
+    switchAgentsLocalePath('/ka/ai-agents/'),
   );
   check(
-    'switch /agents (без слэша) → /en/agents/',
-    switchAgentsLocalePath('/agents') === '/en/agents/',
+    'switch /ai-agents (без слэша) → /en/ai-agents/',
+    switchAgentsLocalePath('/ai-agents') === '/en/ai-agents/',
   );
 
   /* ------------------ переключатель локали для страниц ------------------ */
@@ -114,11 +114,11 @@ try {
     ['/contact/', '/en/contact/'],
     ['/privacy/', '/en/privacy/'],
     ['/terms/', '/en/terms/'],
-    ['/agents/', '/en/agents/'],
-    ['/agents/work/foo/', '/en/agents/work/foo/'],
+    ['/ai-agents/', '/en/ai-agents/'],
+    ['/ai-agents/work/foo/', '/en/ai-agents/work/foo/'],
     ['/voice/', '/en/voice/'],
     ['/cases/', '/en/cases/'],
-    ['/agentic/', '/en/agentic/'],
+    ['/ai-agents/clinics-hotels/', '/en/ai-agents/clinics-hotels/'],
     ['/agent-os/', '/en/agent-os/'],
     ['/agent-os', '/en/agent-os/'],
     ['/enterprise/', '/en/enterprise/'],
@@ -131,25 +131,25 @@ try {
     // поэтому переключатель остаётся на той же странице, а не уводит на
     // /en/under-construction/.
     ['/mid-market/agentic-system/', '/en/mid-market/agentic-system/'],
-    ['/mid-market/customer-ai-team/', '/en/mid-market/customer-ai-team/'],
-    ['/mid-market/growth-ai-team/', '/en/mid-market/growth-ai-team/'],
+    ['/omnichannel-ai/', '/en/omnichannel-ai/'],
+    ['/revenue-engine/', '/en/revenue-engine/'],
     ['/enterprise/argus/', '/en/enterprise/argus/'],
     ['/enterprise/argus', '/en/enterprise/argus/'],
     // «Клиентский поток» / Client Flow (бывший Lead Gen System): живой оффер,
     // чья страница пока заглушка, но с EN-двойником — переключатель остаётся
     // на той же странице.
-    ['/lead-gen/', '/en/lead-gen/'],
-    ['/lead-gen', '/en/lead-gen/'],
-    // AI Audience — продуктовая пара RU ↔ EN, как /agentic и /lead-gen.
+    ['/ai-search/', '/en/ai-search/'],
+    ['/ai-search', '/en/ai-search/'],
+    // AI Audience — продуктовая пара RU ↔ EN, как /ai-agents/clinics-hotels и /ai-search.
     ['/ai-audience/', '/en/ai-audience/'],
     ['/ai-audience', '/en/ai-audience/'],
     // Agent Marketplace — smoke-test лендинг с EN-двойником: переключатель
     // остаётся на той же странице, а не уводит на заглушку.
     ['/marketplace/', '/en/marketplace/'],
     ['/marketplace', '/en/marketplace/'],
-    // Хаб решений заменил пару /system ↔ /en/system: переключатель с /solutions/
+    // Хаб решений заменил пару /system ↔ /en/system: переключатель с /for-small-business/
     // ведёт на английский хаб, а не на заглушку.
-    ['/solutions/', '/en/solutions/'],
+    ['/for-small-business/', '/en/for-small-business/'],
     // /partners — партнёрская программа: с переходом на три high-ticket уровня
     // появилась английская копия app/en/partners, поэтому переключатель
     // остаётся на той же странице, а не уводит на заглушку.
@@ -166,7 +166,7 @@ try {
 
   // /product, /stack, /audit, /design, /developer и /demo/*
   // английской копии не имеют: переключатель не должен вести на 404 или на
-  // чужую страницу вроде /en/agents. (/voice, /terms и /partners переведены —
+  // чужую страницу вроде /en/ai-agents. (/voice, /terms и /partners переведены —
   // см. EN_TWINS.)
   const UNTRANSLATED = [
     '/product/',
@@ -192,9 +192,9 @@ try {
   check('с главной на KA — грузинская главная', switchLocalePath('/', 'ka') === '/ka/');
   check(
     'переведённый раздел остаётся собой',
-    switchLocalePath('/agents/', 'en') === '/en/agents/' &&
-      switchLocalePath('/agents/work/foo/', 'en') === '/en/agents/work/foo/' &&
-      switchLocalePath('/agents/work/foo/', 'ka') === '/ka/agents/work/foo/',
+    switchLocalePath('/ai-agents/', 'en') === '/en/ai-agents/' &&
+      switchLocalePath('/ai-agents/work/foo/', 'en') === '/en/ai-agents/work/foo/' &&
+      switchLocalePath('/ai-agents/work/foo/', 'ka') === '/ka/ai-agents/work/foo/',
   );
   check('грузинская копия /about есть', switchLocalePath('/about/', 'ka') === '/ka/about/');
   check(
@@ -212,8 +212,8 @@ try {
   check(
     'назад в RU — просто без префикса',
     switchLocalePath('/ka/about/', 'ru') === '/about/' &&
-      switchLocalePath('/en/agents/', 'ru') === '/agents/' &&
-      switchLocalePath('/en/agentic/', 'ru') === '/agentic/' &&
+      switchLocalePath('/en/ai-agents/', 'ru') === '/ai-agents/' &&
+      switchLocalePath('/en/ai-agents/clinics-hotels/', 'ru') === '/ai-agents/clinics-hotels/' &&
       switchLocalePath('/en/agent-os/', 'ru') === '/agent-os/',
   );
   check(
@@ -231,8 +231,8 @@ try {
   check('EN-страница на EN — no-op', switchLocalePath('/en/pricing/', 'en') === '/en/pricing/');
   check(
     'якорь сохраняется при переключении',
-    switchLocalePath('/agents/#work', 'en') === '/en/agents/#work',
-    switchLocalePath('/agents/#work', 'en'),
+    switchLocalePath('/ai-agents/#work', 'en') === '/en/ai-agents/#work',
+    switchLocalePath('/ai-agents/#work', 'en'),
   );
   check(
     'якорь сохраняется и на EN-двойнике',

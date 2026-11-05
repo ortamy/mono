@@ -16,7 +16,7 @@ import StickyAuditBar from './sticky-audit-bar';
 import TrustBar from './trust-bar';
 import UseCasesSection from './use-cases-section';
 
-/** Shared page body for /agentic (RU) and /en/agentic (EN). */
+/** Shared page body for /ai-agents/clinics-hotels (RU) and /en/ai-agents/clinics-hotels (EN). */
 export default function AgenticLanding({ lang }: { lang: AgenticLang }) {
   const copy = agenticCopy(lang);
 

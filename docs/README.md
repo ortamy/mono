@@ -43,7 +43,7 @@
 | Написать клинике в WhatsApp | [04-marketing/SALES_SCRIPTS.md](04-marketing/SALES_SCRIPTS.md) |
 | Сравнить с VJUH, Tilda и другими | [04-marketing/COMPETITORS.md](04-marketing/COMPETITORS.md) |
 | Разобрать UI/UX Crisp, Tidio, Tawk.to, Chatbase | [competitors/ANALYSIS.md](competitors/ANALYSIS.md) |
-| Править `/developer`, `/demo`, `/agents` | [04-marketing/LANDING_PAGES.md](04-marketing/LANDING_PAGES.md) |
+| Править `/developer`, `/demo`, `/ai-agents` | [04-marketing/LANDING_PAGES.md](04-marketing/LANDING_PAGES.md) |
 | Узнать, почему отказались от Caveman | [05-archive/001-why-caveman-rejected.md](05-archive/001-why-caveman-rejected.md) |
 | Понять резерв OpenRouter → DeepSeek | [05-archive/002-why-deepseek-fallback.md](05-archive/002-why-deepseek-fallback.md) |
 
@@ -91,7 +91,7 @@
   Render: DNS, canonical, Telegram webhook, keep-alive.
 - [TROUBLESHOOTING.md](03-development/TROUBLESHOOTING.md) — EPERM при
   `build:static`, 402/502 от OpenRouter, `_skip_static_export`, домены, Telegram.
-- [AGENTS.md](03-development/AGENTS.md) — `/admin/tasks` и `/admin/agents`:
+- [AGENTS.md](03-development/AGENTS.md) — `/admin/tasks` и `/admin/ai-agents`:
   модель задач, планировщик, как добавить тип задачи.
 
 ### UI-система
@@ -112,7 +112,7 @@
 - [COMPETITORS.md](04-marketing/COMPETITORS.md) — VJUH, Tilda, Bitwarden/Bitrix24,
   статус-кво «администратор в WhatsApp», где мы проигрываем.
 - [LANDING_PAGES.md](04-marketing/LANDING_PAGES.md) — `/developer`, `/demo`,
-  `/agents`: аудитория, секции, CTA, файлы и правила правок.
+  `/ai-agents`: аудитория, секции, CTA, файлы и правила правок.
 
 ### Конкурентный анализ UI/UX
 

@@ -1,41 +1,43 @@
 import type { Metadata } from 'next';
-import LeadGenLanding from '@/components/lead-gen/landing';
-import { FaqJsonLd } from '@/components/seo/json-ld';
-import SiteFooter from '@/components/site-footer';
-import SiteHeader from '@/components/site-header-server';
-import { leadGenCopy } from '@/data/lead-gen';
-import { buildMetadata } from '@/lib/meta';
+import Link from 'next/link';
+
+import { canonicalPageUrl } from '@/lib/site';
 
 /**
- * EN twin of the AI Search (AEO) product landing.
+ * Снятый адрес: /en/ai-search (2026-11-05).
  *
- * Same component tree as /lead-gen; only the copy dictionary changes. The page
- * is indexed: the AEO offer is a real product, not a placeholder, and both
- * /lead-gen and /en/lead-gen are declared as a language pair in app/sitemap.ts.
- *
- * The language switcher resolves this pair through lib/locale.ts, so
- * /lead-gen/ → /en/lead-gen/ and back stay on the same product page.
+ * Серверный 301 объявлен в lib/agents-redirects.mjs → positioningRedirects()
+ * и подключается через next.config.mjs. Заглушка нужна статическому экспорту
+ * (GitHub Pages): блокa redirects() там нет вовсе, и без этого файла старая
+ * ссылка отдавала бы 404. Тот же приём, что в app/system/page.tsx:
+ * meta refresh + noindex + canonical на новый адрес, чтобы краулер не считал
+ * плашку отдельной страницей, даже если увидит её до 301.
  */
-const copy = leadGenCopy('en');
+export const metadata: Metadata = {
+  title: "AI Search has moved",
+  description: "The AI Search (AEO) landing moved to an address that matches the product name.",
+  robots: { index: false, follow: false },
+  alternates: { canonical: canonicalPageUrl('/en/ai-search') },
+};
 
-export const metadata: Metadata = buildMetadata({
-  title: copy.meta.title,
-  description: copy.meta.description,
-  path: '/en/lead-gen',
-  languages: { ru: '/lead-gen', en: '/en/lead-gen', 'x-default': '/lead-gen' },
-});
-
-export default function EnLeadGenPage() {
+export default function EnLeadGenRedirectStub() {
   return (
-    <div lang="en" className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <SiteHeader />
-
-      <main id="main-content">
-        <FaqJsonLd items={copy.faq.items} id="mono-faq-jsonld-en" />
-        <LeadGenLanding lang="en" />
-      </main>
-
-      <SiteFooter lang="en" />
-    </div>
+    <main
+      lang="en"
+      className="flex min-h-screen items-center justify-center bg-agentos-bg px-5 font-agentos text-agentos-ink antialiased"
+    >
+      <meta httpEquiv="refresh" content="0;url=/en/ai-search/" />
+      <div className="max-w-[440px] text-center">
+        <p className="text-eyebrow uppercase text-agentos-faint">This page has moved</p>
+        <h1 className="mt-3 text-h3-lg">Now it is /en/ai-search</h1>
+        <p className="mt-3 text-small text-agentos-muted">The AI Search (AEO) landing moved to an address that matches the product name.</p>
+        <Link
+          href="/en/ai-search"
+          className="mt-6 inline-flex h-10 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+        >
+          Open
+        </Link>
+      </div>
+    </main>
   );
 }

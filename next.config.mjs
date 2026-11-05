@@ -120,14 +120,24 @@ const nextConfig = {
           ];
         },
         async redirects() {
-          // Один импорт на все постоянные редиректы: агенты, снятые направления
-          // и объединённые лендинги (/system, /product → /solutions), а также
-          // снятая заглушка /mid-market/agentic-system → /agent-os.
+          // Один импорт на все постоянные редиректы: агенты, снятые направления,
+          // сегментные хабы (/system, /product → /for-small-business), снятая
+          // заглушка /mid-market/agentic-system → /agent-os и реструктуризация
+          // URL 2026-11-05 (/agents → /ai-agents, /mid-market/* → плоские
+          // продуктовые адреса, /lead-gen → /ai-search, /solutions →
+          // /for-small-business).
           // Файл .mjs, потому что Node в CI не грузит TypeScript из конфига.
-          const { agentsRedirects, midMarketAgenticRedirects, solutionsRedirects } = await import(
-            './lib/agents-redirects.mjs'
-          );
+          const {
+            agentsRedirects,
+            midMarketAgenticRedirects,
+            solutionsRedirects,
+            positioningRedirects,
+          } = await import('./lib/agents-redirects.mjs');
           return [
+            // Реструктуризация 2026-11-05 идёт первой: у неё самые длинные и
+            // специфичные source-шаблоны (/mid-market/growth-ai-team, /agents/:path*),
+            // и правило, объявленное раньше, выигрывает матч.
+            ...positioningRedirects(),
             ...agentsRedirects(),
             // /mid-market/agentic-system — бывший пункт «Агентная система»
             // среднего бизнеса. Страница-плашка снята, продукт продаётся как
@@ -135,9 +145,10 @@ const nextConfig = {
             // 301 на живой лендинг (EN-двойник — на /en/agent-os/).
             ...midMarketAgenticRedirects(),
             // Лендинги, слитые в хаб решений: /system, /en/system и /product
-            // отдают 301 на /solutions (EN — на /en/solutions). Статический
-            // экспорт этот блок не соберёт, поэтому там работают заглушки
-            // app/system, app/en/system и app/product с meta refresh + noindex.
+            // отдают 301 на /for-small-business (EN — на /en/for-small-business).
+            // Статический экспорт этот блок не соберёт, поэтому там работают
+            // заглушки app/system, app/en/system и app/product с meta refresh +
+            // noindex.
             ...solutionsRedirects(),
             // Демо-стоматология переехала на отдельную страницу
             // /demo/dental-house: старые ссылки из кейсов, закладок и внешних

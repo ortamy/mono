@@ -1,5 +1,5 @@
 /**
- * Офферная лестница студии: один источник цен для главной и /solutions.
+ * Офферная лестница студии: один источник цен для главной и /for-small-business.
  *
  * До этого файла одна и та же лестница жила строкой в вёрстке
  * components/home/product-tiers.tsx, а рядом стояли ещё четыре прайса:
@@ -58,11 +58,11 @@ export interface OfferLadderCopy {
 }
 
 /**
- * Ссылки в карточках ведут на страницы своего языка: с /en/solutions нельзя
+ * Ссылки в карточках ведут на страницы своего языка: с /en/for-small-business нельзя
  * уводить англоязычного клиента на русский /agent-os (это то же правило, по
  * которому собран EN-подвал, см. components/site-footer.tsx).
  *
- * SMB ведёт на сам хаб: /solutions — и есть эта покупка. На хабе
+ * SMB ведёт на сам хаб: /for-small-business — и есть эта покупка. На хабе
  * PricingLadder подменяет ссылку на якорь #offer, чтобы клиент не перезагружал
  * страницу с нуля.
  */
@@ -80,12 +80,12 @@ export const OFFER_LADDER: Record<'ru' | 'en', OfferLadderCopy> = {
         target: 'Малый бизнес (SMB)',
         // Бывший Lead Gen System: тот же оффер и та же цена, переименован в
         // «Клиентский поток», чтобы убрать SaaS-жаргон. Меню использует это же
-        // имя, а лендинг /lead-gen продаёт AI Search (data/lead-gen.ts).
+        // имя, а лендинг /ai-search продаёт AI Search (data/lead-gen.ts).
         title: 'Клиентский поток',
         price: '$1,000 setup + $300/mo',
         features: ['Сайт под ключ', 'AI-консьерж 24/7', 'Заявки в Telegram'],
         cta: 'Запустить',
-        href: '/solutions',
+        href: '/for-small-business',
       },
       {
         id: 'mid',
@@ -124,12 +124,12 @@ export const OFFER_LADDER: Record<'ru' | 'en', OfferLadderCopy> = {
         id: 'smb',
         target: 'Small business (SMB)',
         // Formerly Lead Gen System: same offer and price, renamed to Client Flow
-        // to drop the SaaS jargon. The menu and /en/lead-gen use the same name.
+        // to drop the SaaS jargon. The menu and /en/ai-search use the same name.
         title: 'Client Flow',
         price: '$1,000 setup + $300/mo',
         features: ['Turnkey website', 'AI concierge 24/7', 'Leads to Telegram'],
         cta: 'Start',
-        href: '/en/solutions',
+        href: '/en/for-small-business',
       },
       {
         id: 'mid',

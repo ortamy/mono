@@ -1,4 +1,4 @@
-// Единый хаб решений: /solutions и /en/solutions.
+// Единый хаб решений: /for-small-business и /en/for-small-business.
 //
 // Хаб заменил три страницы (/product, /system, /en/system) и стал точкой входа
 // в три оффера: SMB, пилот Agent OS и Enterprise. Тест сторожит то, что
@@ -77,8 +77,8 @@ function arrayBlock(source: string, name: string): string {
 /* -------------------------------- A. файлы -------------------------------- */
 
 const HUB_FILES = [
-  'app/solutions/page.tsx',
-  'app/en/solutions/page.tsx',
+  'app/for-small-business/page.tsx',
+  'app/en/for-small-business/page.tsx',
   'components/solutions/copy.ts',
   'components/solutions/solutions-landing.tsx',
   'components/solutions/pricing-ladder.tsx',
@@ -92,16 +92,16 @@ for (const file of HUB_FILES) {
 
 /* ----------------------------- B. метаданные ------------------------------ */
 
-const ruPage = readOr('app/solutions/page.tsx');
-const enPage = readOr('app/en/solutions/page.tsx');
+const ruPage = readOr('app/for-small-business/page.tsx');
+const enPage = readOr('app/en/for-small-business/page.tsx');
 
 check('RU hub builds its metadata', ruPage.includes('buildMetadata('));
-check('RU hub is canonical at /solutions', /path\s*:\s*['"]\/solutions['"]/.test(ruPage));
+check('RU hub is canonical at /for-small-business', /path\s*:\s*['"]\/for-small-business['"]/.test(ruPage));
 check(
   'RU hub declares ru/en hreflang',
   /languages\s*:\s*\{[^}]*\bru\s*:/.test(ruPage) && /languages\s*:\s*\{[^}]*\ben\s*:/.test(ruPage),
 );
-check('EN hub is canonical at /en/solutions', /path\s*:\s*['"]\/en\/solutions['"]/.test(enPage));
+check('EN hub is canonical at /en/for-small-business', /path\s*:\s*['"]\/en\/for-small-business['"]/.test(enPage));
 check(
   'EN hub declares ru/en hreflang',
   /languages\s*:\s*\{[^}]*\bru\s*:/.test(enPage) && /languages\s*:\s*\{[^}]*\ben\s*:/.test(enPage),
@@ -137,8 +137,8 @@ check(
   tierOf('en', 'smb')?.price.includes('$1,000') && tierOf('en', 'smb')?.price.includes('$300'),
   tierOf('en', 'smb')?.price ?? 'missing',
 );
-check('RU smb CTA goes to the hub', tierOf('ru', 'smb')?.href === '/solutions', tierOf('ru', 'smb')?.href ?? '');
-check('EN smb CTA goes to the EN hub', tierOf('en', 'smb')?.href === '/en/solutions', tierOf('en', 'smb')?.href ?? '');
+check('RU smb CTA goes to the hub', tierOf('ru', 'smb')?.href === '/for-small-business', tierOf('ru', 'smb')?.href ?? '');
+check('EN smb CTA goes to the EN hub', tierOf('en', 'smb')?.href === '/en/for-small-business', tierOf('en', 'smb')?.href ?? '');
 
 check(
   'RU mid price is the Agent OS pilot',
@@ -275,12 +275,12 @@ check(
 // слэша не матчит путь со слэшем). /product и /system теперь служебные адреса,
 // а не страницы — их контент живёт в хабе.
 const SOLUTIONS_REDIRECTS: Array<[string, string]> = [
-  ['/product', '/solutions/'],
-  ['/product/', '/solutions/'],
-  ['/system', '/solutions/'],
-  ['/system/', '/solutions/'],
-  ['/en/system', '/en/solutions/'],
-  ['/en/system/', '/en/solutions/'],
+  ['/product', '/for-small-business/'],
+  ['/product/', '/for-small-business/'],
+  ['/system', '/for-small-business/'],
+  ['/system/', '/for-small-business/'],
+  ['/en/system', '/en/for-small-business/'],
+  ['/en/system/', '/en/for-small-business/'],
 ];
 for (const [source, destination] of SOLUTIONS_REDIRECTS) {
   check(
@@ -292,8 +292,8 @@ for (const [source, destination] of SOLUTIONS_REDIRECTS) {
 /* ----------------------------- G. реестры --------------------------------- */
 
 const sitemap = readOr('app/sitemap.ts');
-check('sitemap lists the solutions hub', sitemap.includes("'/solutions'"));
-check('sitemap lists the EN solutions hub', sitemap.includes("'/en/solutions'"));
+check('sitemap lists the solutions hub', sitemap.includes("'/for-small-business'"));
+check('sitemap lists the EN solutions hub', sitemap.includes("'/en/for-small-business'"));
 check(
   'sitemap no longer lists /product',
   !sitemap.includes("canonicalPageUrl('/product')"),
@@ -302,7 +302,7 @@ check(
 
 const localeSrc = readOr('lib/locale.ts');
 const enBaseRoutes = arrayBlock(localeSrc, 'EN_BASE_ROUTES');
-check('EN_BASE_ROUTES lists the solutions pair', enBaseRoutes.includes("'/solutions/'"));
+check('EN_BASE_ROUTES lists the solutions pair', enBaseRoutes.includes("'/for-small-business/'"));
 check(
   'EN_BASE_ROUTES drops /system',
   enBaseRoutes.length > 0 && !enBaseRoutes.includes("'/system/'"),
@@ -310,15 +310,15 @@ check(
 );
 
 const sections = readOr('lib/sections.ts');
-check('sections registry knows the solutions hub', sections.includes("'/solutions'"));
+check('sections registry knows the solutions hub', sections.includes("'/for-small-business'"));
 check('sections registry drops /product', !sections.includes("'/product'"));
 
 /* ------------------------- H. заглушки старых URL ------------------------- */
 
 const STUBS: Array<[string, string]> = [
-  ['app/product/page.tsx', '/solutions/'],
-  ['app/system/page.tsx', '/solutions/'],
-  ['app/en/system/page.tsx', '/en/solutions/'],
+  ['app/product/page.tsx', '/for-small-business/'],
+  ['app/system/page.tsx', '/for-small-business/'],
+  ['app/en/system/page.tsx', '/en/for-small-business/'],
 ];
 for (const [file, target] of STUBS) {
   const src = readOr(file);

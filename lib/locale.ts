@@ -1,7 +1,7 @@
 /**
- * Локаль раздела /agents и маркетинговых страниц.
+ * Локаль раздела /ai-agents и маркетинговых страниц.
  *
- * Русский лендинг остаётся каноническим `/agents` (без /ru).
+ * Русский лендинг остаётся каноническим `/ai-agents` (без /ru).
  * Английские копии живут под `/en/*` (главная, продукт, студия, услуги, агенты,
  * блог), грузинские — под `/ka/*`.
  * Хелперы нормализуют trailing slash так же, как next.config (trailingSlash: true).
@@ -38,9 +38,9 @@ export function langFromPathname(pathname: string): Lang {
 }
 
 export function agentsHomePath(lang: Lang = 'ru'): string {
-  if (lang === 'en') return '/en/agents/';
-  if (lang === 'ka') return '/ka/agents/';
-  return '/agents/';
+  if (lang === 'en') return '/en/ai-agents/';
+  if (lang === 'ka') return '/ka/ai-agents/';
+  return '/ai-agents/';
 }
 
 export function agentsWorkPath(slug: string, lang: Lang = 'ru'): string {
@@ -65,8 +65,8 @@ function stripLocalePrefix(path: string): string {
  * Цикл для агентов: ru → en → ka → ru (одиночный переключатель).
  *
  * Путь сначала приводится к виду без префикса локали: иначе кейс
- * `/en/agents/work/foo/` не распознавался как страница агентов, и переключатель
- * на KA выбрасывал посетителя на /ka/agents/ вместо того же кейса.
+ * `/en/ai-agents/work/foo/` не распознавался как страница агентов, и переключатель
+ * на KA выбрасывал посетителя на /ka/ai-agents/ вместо того же кейса.
  */
 export function switchAgentsLocalePath(pathname: string): string {
   const hashIndex = pathname.indexOf('#');
@@ -78,7 +78,7 @@ export function switchAgentsLocalePath(pathname: string): string {
   const next: Lang = lang === 'ru' ? 'en' : lang === 'en' ? 'ka' : 'ru';
 
   const base = stripLocalePrefix(path);
-  const isAgentsPage = base === '/agents/' || base.startsWith('/agents/');
+  const isAgentsPage = base === '/ai-agents/' || base.startsWith('/ai-agents/');
 
   if (!isAgentsPage) return `${agentsHomePath(next)}${hash}`;
   if (next === 'ru') return `${base}${hash}`;
@@ -94,7 +94,7 @@ export function switchAgentsLocalePath(pathname: string): string {
 const KA_BASE_ROUTES = [
   '/',
   '/about/',
-  '/agents/',
+  '/ai-agents/',
   '/audit/',
   '/contact/',
   '/privacy/',
@@ -104,7 +104,7 @@ const KA_BASE_ROUTES = [
 function hasKaRoute(base: string): boolean {
   if (KA_BASE_ROUTES.includes(base)) return true;
   // Кейсы агентов существуют и в грузинской версии.
-  return base.startsWith('/agents/work/');
+  return base.startsWith('/ai-agents/work/');
 }
 
 /**
@@ -130,17 +130,17 @@ const EN_BASE_ROUTES = [
   '/terms/',
   '/about/',
   '/web/',
-  '/agents/',
+  '/ai-agents/',
   '/blog/',
   // /cases — витрина живых демо; английская копия app/en/cases.
   '/cases/',
   // /voice — лендинг голосового AI-администратора: английская копия
   // app/en/voice, поэтому переключатель ведёт на неё, а не на заглушку.
   '/voice/',
-  // /agentic — кампанийный лендинг Agentic AI. RU-версия каноническая
-  // (/agentic), EN-копия app/en/agentic, чтобы переключатель не уводил
+  // /ai-agents/clinics-hotels — кампанийный лендинг Agentic AI. RU-версия каноническая
+  // (/ai-agents/clinics-hotels), EN-копия app/en/ai-agents/clinics-hotels, чтобы переключатель не уводил
   // на заглушку и не показывал английский текст под русским адресом.
-  '/agentic/',
+  '/ai-agents/clinics-hotels/',
   // /agent-os — флагманский Enterprise-лендинг. Пара app/agent-os ↔
   // app/en/agent-os, поэтому переключатель остаётся на той же странице.
   '/agent-os/',
@@ -160,13 +160,13 @@ const EN_BASE_ROUTES = [
   // /en/under-construction/. Список явный, как и остальной EN_BASE_ROUTES:
   // здесь только реально собранные страницы.
   '/mid-market/agentic-system/',
-  '/mid-market/customer-ai-team/',
-  '/mid-market/growth-ai-team/',
+  '/omnichannel-ai/',
+  '/revenue-engine/',
   '/enterprise/argus/',
-  // «Клиентский поток» (бывший Lead Gen System): живой SMB-оффер, у которого
-  // пока нет лендинга. EN-двойник существует, поэтому переключатель с
-  // /lead-gen/ ведёт на /en/lead-gen/, а не на заглушку.
-  '/lead-gen/',
+  // «AI-поиск» (AEO) — живой индексируемый лендинг по адресу /ai-search
+  // (бывший /lead-gen). EN-двойник существует, поэтому переключатель с
+  // /ai-search/ ведёт на /en/ai-search/, а не на заглушку.
+  '/ai-search/',
   // /ai-audience — продуктовый лендинг AI Audience. Пара app/ai-audience ↔
   // app/en/ai-audience, поэтому переключатель остаётся на той же странице.
   '/ai-audience/',
@@ -174,12 +174,17 @@ const EN_BASE_ROUTES = [
   // существует, поэтому переключатель остаётся на той же странице, а не уводит
   // на /en/under-construction/.
   '/marketplace/',
-  // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
-  // Enterprise). Пара app/solutions ↔ app/en/solutions, поэтому EN-переключатель
+  // /for-small-business — единый хаб решений (сайт с AI-консьержем, Agent OS,
+  // Enterprise). Пара app/for-small-business ↔ app/en/for-small-business, поэтому EN-переключатель
   // остаётся на той же странице. Прежний /system больше не отдельный лендинг:
   // он 301-редиректит сюда, и в этом списке его быть не должно — иначе
   // переключатель языка на заглушке /system/ уводил бы на /en/system/.
-  '/solutions/',
+  '/for-small-business/',
+  // /for-mid-market и /for-enterprise — сегментные хабы, появившиеся 2026-11-05
+  // вместо единого /solutions. У каждого есть EN-двойник, поэтому переключатель
+  // остаётся на той же странице, а не уводит на /en/under-construction/.
+  '/for-mid-market/',
+  '/for-enterprise/',
   // /partners — партнёрская программа. Пара app/partners ↔ app/en/partners
   // собирается из общего `PartnerLanding`, поэтому переключатель остаётся на
   // той же странице, а не уводит на /en/under-construction/.
@@ -189,8 +194,8 @@ const EN_BASE_ROUTES = [
 function hasEnRoute(base: string): boolean {
   if (EN_BASE_ROUTES.includes(base)) return true;
   // Поддеревья переведены целиком: кейсы агентов и статьи EN-блога сохраняют
-  // slug в английской версии, поэтому /agents/work/foo → /en/agents/work/foo.
-  return base.startsWith('/agents/work/') || base.startsWith('/blog/');
+  // slug в английской версии, поэтому /ai-agents/work/foo → /en/ai-agents/work/foo.
+  return base.startsWith('/ai-agents/work/') || base.startsWith('/blog/');
 }
 
 /** Сегмент, под которым живут сами заглушки (без префикса локали). */
@@ -212,7 +217,7 @@ export function underConstructionPath(lang: 'en' | 'ka'): string {
  *
  * targetLang — явно заданный целевой язык. Смысл не в том, чтобы «как-то»
  * сменить язык, а в том, чтобы не врать: если копии страницы в этом языке нет,
- * ведём на заглушку /{lang}/under-construction/, а не на /en/agents.
+ * ведём на заглушку /{lang}/under-construction/, а не на /en/ai-agents.
  *
  * Раньше переключатель вёл на английскую домашнюю раздела агентов: с /pricing
  * клик по EN открывал чужую страницу (выглядело как сломанная навигация).
@@ -255,7 +260,7 @@ export function switchLocalePath(pathname: string, targetLang: Lang): string {
 }
 
 export function agentsHomePathKa(): string {
-  return '/ka/agents/';
+  return '/ka/ai-agents/';
 }
 
 /**

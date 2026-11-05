@@ -357,12 +357,12 @@ const RU_NEW: BlogPlanEntry[] = [
     facts: [FACT_OLDROYD_2007, FACT_HBR_2011, FACT_XANT_2021, FACT_DRIFT_2017],
     caseNote:
       'Кейс портфолио sales-agent-b2b: агент квалифицирует лид и передаёт в CRM; плюс расчёт на 300 заявок.',
-    demoUrl: '/agents/work/sales-agent-b2b/',
+    demoUrl: '/ai-agents/work/sales-agent-b2b/',
     internalLinks: [
       { anchor: 'сколько стоит AI-консьерж', slug: 'ai-concierge-price-georgia' },
       { anchor: 'как выбрать AI-чат', slug: 'kak-vybrat-ai-chat' },
     ],
-    cta: { label: 'Посмотреть кейс sales-агента', href: '/agents/work/sales-agent-b2b/' },
+    cta: { label: 'Посмотреть кейс sales-агента', href: '/ai-agents/work/sales-agent-b2b/' },
     metaTitle: 'Квалификация лидов в SaaS: AI-консьерж вместо SDR',
     metaDescription:
       'Скорость ответа, квалификация до демо и экономия времени SDR: как AI-консьерж в SaaS закрывает рутину продаж и какую конверсию мерить после запуска.',
@@ -472,14 +472,14 @@ const EN_NEW: BlogPlanEntry[] = [
     facts: [FACT_OLDROYD_2007, FACT_HBR_2011, FACT_XANT_2021, FACT_DRIFT_2017],
     caseNote:
       'Sales-agent portfolio case: qualifies inbound leads and hands off to sales; worked example on 300 monthly demo requests.',
-    demoUrl: '/agents/work/sales-agent-b2b/',
+    demoUrl: '/ai-agents/work/sales-agent-b2b/',
     internalLinks: [
       { anchor: 'AI concierge versus chatbot for SaaS', slug: 'ai-concierge-saas-vs-chatbot' },
       { anchor: 'what an AI concierge costs', slug: 'ai-concierge-cost-2026' },
       { anchor: 'chatbot versus form versus phone', slug: 'ai-chatbot-vs-contact-form-vs-phone' },
       { anchor: 'how to choose a vendor', slug: 'how-to-choose-ai-concierge-vendor' },
     ],
-    cta: { label: 'See the sales-agent case', href: '/agents/work/sales-agent-b2b/' },
+    cta: { label: 'See the sales-agent case', href: '/ai-agents/work/sales-agent-b2b/' },
     metaTitle: 'AI Concierge ROI for SaaS: From MQL to Booked Demo',
     metaDescription:
       'The ROI of an AI concierge for SaaS: speed-to-lead benchmarks, what it qualifies before a demo, and a worked example on 300 monthly requests.',
@@ -696,12 +696,12 @@ const UPGRADES: BlogPlanEntry[] = [
     facts: [FACT_OLDROYD_2007, FACT_HBR_2011, FACT_DRIFT_2017],
     caseNote:
       'Existing article: keep the structure, add sources and a labeled worked example, correct the demo link, link to the new SaaS ROI post.',
-    demoUrl: '/agents/work/sales-agent-b2b/',
+    demoUrl: '/ai-agents/work/sales-agent-b2b/',
     internalLinks: [
       { anchor: 'AI concierge ROI for SaaS', slug: 'saas-ai-concierge-roi' },
       { anchor: 'how to choose a vendor', slug: 'how-to-choose-ai-concierge-vendor' },
     ],
-    cta: { label: 'See the sales-agent case', href: '/agents/work/sales-agent-b2b/' },
+    cta: { label: 'See the sales-agent case', href: '/ai-agents/work/sales-agent-b2b/' },
     metaTitle: 'AI Concierge for SaaS: Beyond the Chatbot',
     metaDescription:
       'Why a chatbot is not enough for SaaS: speed-to-lead evidence, what an AI concierge qualifies before a demo, and how to calculate the lost revenue.',

@@ -20,7 +20,7 @@ const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url)
 const exists = (rel: string) => existsSync(new URL(`../${rel}`, import.meta.url));
 
 /**
- * Английские страницы под /en. /en/agents и /en/blog появились раньше и
+ * Английские страницы под /en. /en/ai-agents и /en/blog появились раньше и
  * проверяются отдельно (tests/agents-en.test.mts), а заглушка
  * /en/under-construction/ — служебная, её текст не маркетинговый.
  */
@@ -35,7 +35,7 @@ const EN_PAGES = [
   'app/en/web/page.tsx',
   'app/en/voice/page.tsx',
   'app/en/cases/page.tsx',
-  'app/en/agentic/page.tsx',
+  'app/en/ai-agents/clinics-hotels/page.tsx',
   'app/en/agent-os/page.tsx',
   'app/en/enterprise/page.tsx',
   // /en/partners — английский двойник /partners: партнёрская программа с тремя
@@ -46,33 +46,33 @@ const EN_PAGES = [
   // Agent Marketplace — smoke-test лендинг со листом ожидания: пара к
   // /marketplace, noindex до запуска каталога (см. app/sitemap.ts).
   'app/en/marketplace/page.tsx',
-  // /en/mid-market/customer-ai-team и /en/mid-market/growth-ai-team —
+  // /en/omnichannel-ai и /en/revenue-engine —
   // индексируемые лендинги среднего сегмента (Omnichannel AI и Revenue Engine):
   // полноценные EN-страницы с шапкой, подвалом, hreflang и парой в sitemap.
   // Реестр заглушек lib/dev-pages.ts теперь пуст: последняя плашка вышла
   // 2026-11-04 вместе с лендингом «Омниканального ИИ».
   // Бывший /en/mid-market/agentic-system сюда больше не входит: продукт стал
   // Agent OS (/en/agent-os), а старый адрес — meta-refresh заглушка на него
-  // (как /en/system на /en/solutions), поэтому общей шапки и buildMetadata у
+  // (как /en/system на /en/for-small-business), поэтому общей шапки и buildMetadata у
   // него нет намеренно. Русские двойники — app/mid-market/*, их существование и
   // noindex сторожит tests/site-header.test.mts.
   // A.R.G.U.S. — индексируемый лендинг безопасности ИИ, пара к
   // app/enterprise/argus; его метаданные и sitemap проверяет tests/argus.test.mts.
-  // /en/lead-gen — AI Search (AEO), бывший Lead Gen System: настоящий
+  // /en/ai-search — AI Search (AEO), бывший Lead Gen System: настоящий
   // индексируемый продуктовый лендинг, страница индексируется и входит в
-  // app/sitemap.ts. Русский двойник — app/lead-gen/page.tsx.
-  'app/en/lead-gen/page.tsx',
-  'app/en/mid-market/customer-ai-team/page.tsx',
-  'app/en/mid-market/growth-ai-team/page.tsx',
+  // app/sitemap.ts. Русский двойник — app/ai-search/page.tsx.
+  'app/en/ai-search/page.tsx',
+  'app/en/omnichannel-ai/page.tsx',
+  'app/en/revenue-engine/page.tsx',
   'app/en/enterprise/argus/page.tsx',
   // /en/enterprise-os — EN-двойник нового лендинга крупного сегмента
   // (мульти-агентные сети, HITL и безопасность, выделенный SLA). Пара
   // app/enterprise-os ↔ app/en/enterprise-os, поэтому страница объявляет
   // hreflang и входит в sitemap.
   'app/en/enterprise-os/page.tsx',
-  // /en/solutions — EN-хаб решений. Заменил /en/system: старая страница теперь
-  // noindex-заглушка на /en/solutions/ и в контракт английских страниц не входит.
-  'app/en/solutions/page.tsx',
+  // /en/for-small-business — EN-хаб решений. Заменил /en/system: старая страница теперь
+  // noindex-заглушка на /en/for-small-business/ и в контракт английских страниц не входит.
+  'app/en/for-small-business/page.tsx',
 ];
 
 /** JSON-источники английского текста: копии лежат рядом с компонентами не зря. */
@@ -286,18 +286,18 @@ for (const [ruPath, enPath] of [
   ['/privacy', '/en/privacy'],
   ['/terms', '/en/terms'],
   ['/web', '/en/web'],
-  ['/agents', '/en/agents'],
+  ['/ai-agents', '/en/ai-agents'],
   ['/voice', '/en/voice'],
   ['/cases', '/en/cases'],
-  ['/agentic', '/en/agentic'],
+  ['/ai-agents/clinics-hotels', '/en/ai-agents/clinics-hotels'],
   ['/agent-os', '/en/agent-os'],
   ['/enterprise', '/en/enterprise'],
   // Enterprise OS: RU-канонический лендинг крупного сегмента и его EN-двойник.
   ['/enterprise-os', '/en/enterprise-os'],
   // A.R.G.U.S.: RU-канонический лендинг безопасности ИИ и его EN-двойник.
   ['/enterprise/argus', '/en/enterprise/argus'],
-  // Хаб решений: /solutions ↔ /en/solutions (бывшая пара /system ↔ /en/system).
-  ['/solutions', '/en/solutions'],
+  // Хаб решений: /for-small-business ↔ /en/for-small-business (бывшая пара /system ↔ /en/system).
+  ['/for-small-business', '/en/for-small-business'],
   // AI Audience: RU-канонический лендинг и его EN-двойник.
   ['/ai-audience', '/en/ai-audience'],
   // Партнёрская программа: три high-ticket уровня, EN-копия app/en/partners.

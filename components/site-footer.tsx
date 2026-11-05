@@ -33,8 +33,8 @@ interface FooterColumn {
  *  1. «Продукты» — девять продуктов студии: SMB (консьерж, голосовой AI,
  *     AI-поиск, маркетплейс агентов), средний бизнес (агентная система),
  *     enterprise (Agent OS, Custom Architecture) и AI Audience, плюс
- *     кампанийный лендинг Agentic AI: `/agentic` ушёл из меню, поэтому подвал —
- *     его единственный общий вход. AI-поиск (`/lead-gen`) — новый AEO-лендинг с
+ *     кампанийный лендинг Agentic AI: `/ai-agents/clinics-hotels` ушёл из меню, поэтому подвал —
+ *     его единственный общий вход. AI-поиск (`/ai-search`) — новый AEO-лендинг с
  *     отдельным тарифом $1,000 setup + $500/мес, а не SMB-оффер из
  *     `data/offers.ts`: подвал просто ведёт на страницу, цену печатает она.
  *     AI Audience стоит здесь один раз: раньше он повторялся в трёх колонках и
@@ -68,7 +68,11 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       links: [
         { label: 'AI Консьерж', href: '/concierge' },
         { label: 'Голосовой AI', href: '/voice' },
-        { label: 'AI-поиск', href: '/lead-gen' },
+        { label: 'AI-поиск', href: '/ai-search' },
+        // 2026-11-05: раздел разработки агентов стал «AI-агентами для бизнеса»
+        // (/ai-agents). Подвал ведёт туда явно: меню даёт вход в колонке SMB,
+        // а футер — второй сквозной путь, как у остальных продуктов.
+        { label: 'AI-агенты', href: '/ai-agents' },
         { label: 'Agent OS', href: '/agent-os' },
         // Enterprise OS — крупный сегмент (мульти-агентные сети, HITL и
         // безопасность, выделенный SLA). Стоит после Agent OS, потому что
@@ -79,7 +83,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Custom Architecture', href: '/enterprise' },
         { label: 'AI Audience', href: '/ai-audience' },
         { label: 'Маркетплейс', href: '/marketplace' },
-        { label: 'Agentic AI', href: '/agentic' },
+        { label: 'Agentic AI', href: '/ai-agents/clinics-hotels' },
       ],
     },
     {
@@ -128,7 +132,8 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
       links: [
         { label: 'AI concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice' },
-        { label: 'AI Search', href: '/en/lead-gen' },
+        { label: 'AI Search', href: '/en/ai-search' },
+        { label: 'AI agents', href: '/en/ai-agents' },
         { label: 'Agent OS', href: '/en/agent-os' },
         // Enterprise OS — the large segment (multi-agent networks, HITL &
         // security, dedicated SLA). Mirrors the RU order and the offer ladder.
@@ -138,7 +143,7 @@ const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
         { label: 'Custom Architecture', href: '/en/enterprise' },
         { label: 'AI Audience', href: '/en/ai-audience' },
         { label: 'Marketplace', href: '/en/marketplace' },
-        { label: 'Agentic AI', href: '/en/agentic' },
+        { label: 'Agentic AI', href: '/en/ai-agents/clinics-hotels' },
       ],
     },
     {

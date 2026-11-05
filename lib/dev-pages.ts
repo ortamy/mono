@@ -3,10 +3,10 @@
  * нет лендинга.
  *
  * Реестр пуст с 2026-11-04: последняя заглушка, «Омниканальный ИИ» (EN:
- * Omnichannel AI), получила настоящий лендинг /mid-market/customer-ai-team —
+ * Omnichannel AI), получила настоящий лендинг /omnichannel-ai —
  * её тексты теперь в components/mid-market/omnichannel-copy.ts. Днём раньше
  * реестр покинул «Движок выручки» (Revenue Engine): лендинг
- * /mid-market/growth-ai-team, тексты в components/mid-market/revenue-copy.ts.
+ * /revenue-engine, тексты в components/mid-market/revenue-copy.ts.
  *
  * Файл остаётся, а не удалён: реестр — единственное место, где заглушка
  * объявляет свой адрес, и следующему продукту без лендинга снова понадобится
@@ -17,7 +17,7 @@
  * «Агентная система» из реестра вышла 2026-11-03: продукт получил
  * собственный лендинг /agent-os и имя Agent OS, а старый адрес
  * /mid-market/agentic-system стал 301-редиректом (lib/agents-redirects.mjs) и
- * meta-refresh заглушкой. «Клиентский поток» на /lead-gen вышел раньше: у него
+ * meta-refresh заглушкой. «Клиентский поток» на /ai-search вышел раньше: у него
  * появился настоящий индексируемый лендинг AI Search (AEO) — см.
  * data/lead-gen.ts и components/lead-gen/landing.tsx. A.R.G.U.S. тоже вышел: у
  * него теперь лендинг безопасности ИИ (components/argus/copy.ts). Статус

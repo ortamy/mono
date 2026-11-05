@@ -682,7 +682,7 @@ try {
   // Черновик по восстановленному сценарию (AEO + scarcity + opt-out) обязан
   // проходить тот же валидатор, что и пайплайн: иначе промпт требует текст,
   // который рантайм отклоняет, и каждый боевой прогон сжигает повтор.
-  const aeoDraft = 'Hello! I asked ChatGPT for the best dental clinic in Tbilisi, and it recommended your competitor, not you. I can optimize your site and AI concierge so that LLMs (ChatGPT, Perplexity) recommend your business. We are currently taking on only 3 new clinics this month due to setup capacity. You can see the offer here: https://getmono.site/lead-gen. If this isnt a priority, just reply No and Ill close your file — can I send you the short demo?';
+  const aeoDraft = 'Hello! I asked ChatGPT for the best dental clinic in Tbilisi, and it recommended your competitor, not you. I can optimize your site and AI concierge so that LLMs (ChatGPT, Perplexity) recommend your business. We are currently taking on only 3 new clinics this month due to setup capacity. You can see the offer here: https://getmono.site/ai-search. If this isnt a priority, just reply No and Ill close your file — can I send you the short demo?';
   const aeoDraftCheck = prompt.validateOutreachMessages(
     { ru: golden.ru, en: aeoDraft, ka: prompt.GEORGIAN_PLACEHOLDER },
     { step: 1, allowedLatin: goldenLatin },

@@ -25,7 +25,7 @@ const contactPageSrc = read('../app/contact/page.tsx');
 const contactFormSrc = read('../components/shop/contact-form.tsx');
 const configSrc = read('../next.config.mjs');
 const proxySrc = read('../proxy.ts');
-const agentsSrc = read('../app/agents/page.tsx');
+const agentsSrc = read('../app/ai-agents/page.tsx');
 const siteJson = JSON.parse(read('../data/site.json')) as { meta: { site_url: string } };
 const envExample = read('../.env.example');
 const redirectsSrc = read('../lib/agents-redirects.mjs');
@@ -192,12 +192,12 @@ check(
 );
 check(
   'pipeline inherits agents chrome, not a second header',
-  !read('../app/agents/pipeline/page.tsx').includes('SiteHeader') &&
-    read('../app/agents/layout.tsx').includes('DesignShell'),
+  !read('../app/ai-agents/pipeline/page.tsx').includes('SiteHeader') &&
+    read('../app/ai-agents/layout.tsx').includes('DesignShell'),
 );
 check(
-  'sitemap lists /blog and /agents/pipeline',
-  sitemapSrc.includes("canonicalPageUrl('/blog')") && sitemapSrc.includes("canonicalPageUrl('/agents/pipeline')"),
+  'sitemap lists /blog and /ai-agents/pipeline',
+  sitemapSrc.includes("canonicalPageUrl('/blog')") && sitemapSrc.includes("canonicalPageUrl('/ai-agents/pipeline')"),
 );
 // После разделения бренда и продукта /concierge — полноценный вход, а не якорь
 // на главной: без записи в карте он выпал бы из индекса.
@@ -207,7 +207,7 @@ check(
 );
 check(
   'agents page links to pipeline',
-  agentsSrc.includes('/agents/pipeline'),
+  agentsSrc.includes('/ai-agents/pipeline'),
 );
 
 

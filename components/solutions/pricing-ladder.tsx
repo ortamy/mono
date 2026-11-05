@@ -9,11 +9,11 @@ import type { SolutionsLang } from './copy';
  * Unified pricing ladder: three levels, one component, two pages.
  *
  * The same block renders on the home page (as the studio's opening pitch) and
- * on /solutions (as the hub's pricing section). Prices, hrefs and the feature
+ * on /for-small-business (as the hub's pricing section). Prices, hrefs and the feature
  * lists come from data/offers.ts — this file only decides the layout, so the
  * home page and the hub cannot drift apart again.
  *
- * `onHub` switches the SMB card from a link back to /solutions (which would be
+ * `onHub` switches the SMB card from a link back to /for-small-business (which would be
  * a self-navigation from the hub) to the #offer anchor on the same page.
  *
  * Colour rules (docs/ui/RULES.md): only `agentos.*` tokens, the "popular" card

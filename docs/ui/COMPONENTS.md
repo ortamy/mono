@@ -226,7 +226,7 @@ import SiteHeader from '@/components/site-header';
 снят, а `/audit`, `/design` и `/web` остаются живыми страницами без глобального
 меню. Механизм `subgroup` сохранён для будущих колонок меню. В подвале подгрупп
 нет: там четыре плоские колонки (см. 2.3). Всё, что не поместилось в меню
-(`/pricing`, `/agentic`, демо, юридические страницы), живёт в подвале.
+(`/pricing`, `/ai-agents/clinics-hotels`, демо, юридические страницы), живёт в подвале.
 Исключение — партнёрская программа: «Партнёрам» / «Partners» стоит в «Компании»
 между «Контактами» и «Политикой», потому что вход к программе — такой же канал
 продаж, как и прямой клиент, и не должен жить только ниже первого экрана.
@@ -438,7 +438,7 @@ directly →» — утверждённые строки и исключение
 
 ### 3.6 Agentic campaign components — `components/agentic/*`
 
-**stable · mixed.** Набор кампанийного лендинга `/agentic` и `/en/agentic`.
+**stable · mixed.** Набор кампанийного лендинга `/ai-agents/clinics-hotels` и `/en/ai-agents/clinics-hotels`.
 Копирайт обоих языков — только в `components/agentic/copy.ts`; компоненты
 принимают `lang` или готовый срез словаря, чтобы EN-версия не тянула русские
 строки.
@@ -465,7 +465,7 @@ directly →» — утверждённые строки и исключение
 
 **stable · mixed.** High-ticket лендинг Agentic OS для CTO/COO: RU-версия на
 `/enterprise`, EN-копия на `/en/enterprise` (пара как у `/agent-os` и
-`/agentic`). Копирайт — только в `components/enterprise/copy.ts`:
+`/ai-agents/clinics-hotels`). Копирайт — только в `components/enterprise/copy.ts`:
 `enterpriseCopy(lang)` выбирает словарь `ru | en`, компоненты получают готовый
 объект пропом, поэтому обе версии не расходятся по структуре. Proxy и
 `langFromPathname` отдают `<html lang="ru">` для `/enterprise` и
@@ -512,7 +512,7 @@ hydration mismatch.
 `npm run check:buttons` остаётся зелёным.
 
 **Без плавающего консьержа.** `/enterprise` и `/en/enterprise` исключены в
-`lib/widget-route.ts` рядом с `/agentic`: у кампании один CTA, а консьерж
+`lib/widget-route.ts` рядом с `/ai-agents/clinics-hotels`: у кампании один CTA, а консьерж
 студии конкурирует за клик.
 
 ### 3.8 Agent OS campaign components — `components/agent-os/*`
@@ -555,8 +555,8 @@ Demo →», «Развернуть Agent OS →» и «Записаться на
 AI-консьержа и перед `FounderBlock`, порядок в обеих локалях одинаковый.
 
 Пропс один: `lang?: 'ru' | 'en'` (по умолчанию `'ru'`). Тексты и ссылки обоих
-языков лежат в одном словаре `COPY`: RU-карточки ведут на `/solutions`,
-`/agent-os`, `/enterprise`, EN-копия — на `/en/solutions`, `/en/agent-os`,
+языков лежат в одном словаре `COPY`: RU-карточки ведут на `/for-small-business`,
+`/agent-os`, `/enterprise`, EN-копия — на `/en/for-small-business`, `/en/agent-os`,
 `/en/enterprise`, поэтому переключатель языка не оставляет посетителя на
 русской странице. Средняя карточка выделена `border-agentos-ink` и полосой
 «Популярный» / «Popular» — новых цветов нет. CTA — ссылка-строка с
@@ -585,7 +585,7 @@ import ProductTiers from '@/components/home/product-tiers';
 | `title` | `string` | — (название продукта, `h1`) |
 | `summary` | `string` | — (абзац под заголовком) |
 | `status` | `string` | «В РАЗРАБОТКЕ» / «IN DEVELOPMENT»; переопределяется, если статус страницы не совпадает со статусом продукта |
-| `backHref` | `string` | `/solutions` (EN — `/en/solutions`) |
+| `backHref` | `string` | `/for-small-business` (EN — `/en/for-small-business`) |
 | `backLabel` | `string` | «Все решения» / «All solutions» |
 
 Тексты страниц — только в реестре `lib/dev-pages.ts` (`DEV_PAGES`: id, секция,
@@ -597,7 +597,7 @@ RU- и EN-копия с `title`, `summary`, `path`). Страницы — тон
 колонке меню.
 
 2026-11-04 реестр опустел: последним из него вышел «Омниканальный ИИ»
-(Omnichannel AI, см. 3.17). До него вышли `/lead-gen` (настоящий AEO-лендинг,
+(Omnichannel AI, см. 3.17). До него вышли `/ai-search` (настоящий AEO-лендинг,
 3.15), `/enterprise/argus` (A.R.G.U.S., 3.16), `/agent-os` и Revenue Engine.
 Поэтому `DevPageId` сейчас — `never`, а `devPage()` нельзя вызвать с
 несуществующим id: это ошибка типов, а не исключение в рантайме. Механизм
@@ -684,9 +684,9 @@ import PartnerLanding from '@/components/partners/partner-landing';
 <PartnerLanding lang="en" />   // app/en/partners
 ```
 
-### 3.13 Бриф-модалка «Ведущего разработчика» — `components/admin/agents/lead-developer-brief-modal.tsx`
+### 3.13 Бриф-модалка «Ведущего разработчика» — `components/admin/ai-agents/lead-developer-brief-modal.tsx`
 
-**stable · client.** Панель `/admin/agents` не входит в дизайн-систему (§7:
+**stable · client.** Панель `/admin/ai-agents` не входит в дизайн-систему (§7:
 `components/admin/**` держит свои таблицы, формы и состояния), но модалки панели
 используют общий паттерн Radix Dialog и те же токены `agentos.*`, поэтому фиксируем
 их здесь. Эта модалка заменяет одношаговый запуск: у роли нет входа по умолчанию —
@@ -698,12 +698,12 @@ import PartnerLanding from '@/components/partners/partner-landing';
 | Обязательный вход | `textarea` «Запрос на фичу», 10–2 000 символов — тот же предел, что у `leadDeveloperBriefSchema` (`lib/agents/briefs.ts`), поэтому клиент и сервер не расходятся в том, что валидно |
 | Необязательное | «Ограничения», ≤ 500 символов: что не трогать, без новых зависимостей, только free-тариф |
 | Подсказки | три чипа (`copy.presets`); клик заменяет поле, только если оно пустое или всё ещё содержит предыдущую подсказку, — уже написанный текст не стирается |
-| Контракт | `onSubmit(agent, LeadDeveloperBrief)`; родитель передаёт бриф в `handleRun` → `runAdminAgent(agent.id, brief)` (поле `brief` в `POST /api/admin/agents/run`) |
+| Контракт | `onSubmit(agent, LeadDeveloperBrief)`; родитель передаёт бриф в `handleRun` → `runAdminAgent(agent.id, brief)` (поле `brief` в `POST /api/admin/ai-agents/run`) |
 | Доступность | `Dialog.Title` + `Dialog.Description`, фокус-трап Radix, Escape, возврат фокуса на кнопку запуска, `role="alert"` у ошибки, иконки lucide без эмодзи |
 | Состояния | пусто / ошибка валидации / `runningId !== null` блокирует повторный платный запуск |
 
 ```tsx
-import LeadDeveloperBriefModal from '@/components/admin/agents/lead-developer-brief-modal';
+import LeadDeveloperBriefModal from '@/components/admin/ai-agents/lead-developer-brief-modal';
 
 <LeadDeveloperBriefModal
   agent={briefAgent}
@@ -716,9 +716,9 @@ import LeadDeveloperBriefModal from '@/components/admin/agents/lead-developer-br
 Ответ — длинный Markdown (ТЗ), поэтому отдельного экрана у роли нет: модалка
 результата уже даёт «Копировать» raw-текст для вставки в DSH и печать в PDF.
 
-### 3.14 Паспорт агента — `components/admin/agents/agent-passport-modal.tsx`
+### 3.14 Паспорт агента — `components/admin/ai-agents/agent-passport-modal.tsx`
 
-**stable · client.** Модалка-дашборд роли на `/admin/agents`: три вкладки вместо
+**stable · client.** Модалка-дашборд роли на `/admin/ai-agents`: три вкладки вместо
 одного списка полей. Панель агентов по-прежнему вне дизайн-системы (§7), но
 модалка собрана из тех же токенов и того же паттерна Radix Dialog, поэтому
 контракт фиксируем здесь.
@@ -730,13 +730,13 @@ import LeadDeveloperBriefModal from '@/components/admin/agents/lead-developer-br
 | Вкладки | `role="tablist"`: «Обзор», «Стек», «История»; `aria-selected`, `aria-controls`, roving `tabIndex`, стрелки ←/→ + Home/End |
 | Обзор | KPI-полоса на трёх показателях (`valueCount`, `lastRunAt`, успех по прогонам задач), полное описание, регламент (частота, роль, приоритет, задачи) |
 | Стек | `stackForAgent(slug)` из `lib/agents/tech-stack.ts`: вид модели, провайдерская лестница с моделями по умолчанию, список источников данных, память и гейт одобрения |
-| История | последние 5 отчётов из `agent_runs` (`GET /api/admin/agents/[id]/runs`); строка открывает полный текст через `onOpenRun` → общая модалка результата с оценкой и печатью |
+| История | последние 5 отчётов из `agent_runs` (`GET /api/admin/ai-agents/[id]/runs`); строка открывает полный текст через `onOpenRun` → общая модалка результата с оценкой и печатью |
 | Состояния | загрузка (скелеты, `role="status"`), пусто (композитный empty-state), ошибка (`role="alert"` + «Повторить»), обновление вручную |
 | Заглушки | вместо выдуманного стека — блок «Рантайма ещё нет», кнопка запуска заблокирована |
 | Доступность | `Dialog.Title` + `Dialog.Description`, фокус-трап Radix, Escape, возврат фокуса на ⓘ; статус в истории — точка **и** слово, не только цвет |
 
 ```tsx
-import AgentPassportModal from '@/components/admin/agents/agent-passport-modal';
+import AgentPassportModal from '@/components/admin/ai-agents/agent-passport-modal';
 
 <AgentPassportModal
   key={passportAgent?.id ?? 'closed'}
@@ -762,8 +762,8 @@ Radix-модалки одновременно конкурируют за фок
 ### 3.15 AI Search (AEO) landing — `components/lead-gen/landing.tsx`
 
 **stable · server.** Настоящий продуктовый лендинг AI-поиска (Answer Engine
-Optimization) для стоматологий на историческом адресе `/lead-gen` и его
-EN-двойнике `/en/lead-gen`. Заменил заглушку «Клиентский поток»: страница
+Optimization) для стоматологий на историческом адресе `/ai-search` и его
+EN-двойнике `/en/ai-search`. Заменил заглушку «Клиентский поток»: страница
 индексируется (без `noindex`), объявлена парой RU ↔ EN в `app/sitemap.ts` и
 больше не входит в `DEV_PAGES`. В меню и подвале пункт называется «AI-поиск» /
 "AI Search" и идёт без бейджа «Скоро».
@@ -781,7 +781,7 @@ Audit → Optimize → Promote, у каждого описание и списо
 Тексты, шаги, FAQ и оба тарифа — только в `data/lead-gen.ts`
 (`leadGenCopy(lang)`), поэтому RU и EN не разъезжаются. EN hero зафиксирован
 дословно: "Stop losing patients to ChatGPT's recommendations."; EN-словарь не
-содержит кириллицы — это проверяет `tests/lead-gen.test.mts`.
+содержит кириллицы — это проверяет `tests/ai-search.test.mts`.
 
 **Цена только этого лендинга.** $1,000 setup + $500/мес — оффер AEO, а не
 SMB-оффер из `data/offers.ts` и `/pricing` ($300/мес). Не синхронизируйте эти
@@ -791,8 +791,8 @@ SMB-оффер из `data/offers.ts` и `/pricing` ($300/мес). Не синх�
 ```tsx
 import LeadGenLanding from '@/components/lead-gen/landing';
 
-<LeadGenLanding lang="ru" />   // app/lead-gen
-<LeadGenLanding lang="en" />   // app/en/lead-gen
+<LeadGenLanding lang="ru" />   // app/ai-search
+<LeadGenLanding lang="en" />   // app/en/ai-search
 ```
 
 Кнопки страницы — не длиннее двух слов и с `whitespace-nowrap`; цвета — только
@@ -841,8 +841,8 @@ RU ↔ EN в `app/sitemap.ts` и больше не входят в `DEV_PAGES`. 
 
 ### 3.17 Omnichannel AI — `components/mid-market/*`
 
-**draft · server.** Лендинг `/mid-market/customer-ai-team` (RU) и его EN-двойник
-`/en/mid-market/customer-ai-team`: омниканальный фронт поддержки и продаж —
+**draft · server.** Лендинг `/omnichannel-ai` (RU) и его EN-двойник
+`/en/omnichannel-ai`: омниканальный фронт поддержки и продаж —
 один inbox для WhatsApp, Telegram и сайта, ИИ-агент отвечает за 3 секунды,
 квалифицирует лиды и передаёт менеджерам только готовые к покупке заявки. Обе
 страницы индексируются, объявлены парой RU ↔ EN в `app/sitemap.ts` и больше не
@@ -857,8 +857,8 @@ RU ↔ EN в `app/sitemap.ts` и больше не входят в `DEV_PAGES`. 
   повторяет Revenue Engine (`revenue-landing.tsx`): hero с мокапом → `#problem`
   (три карточки в сетке `gap-px`) → `#solution` (три шага) → `#pricing` (пилот
   — рекомендуемый вход) → финальный CTA. `SectionHeading` и классы CTA —
-  локальные копии, как в остальных кампанийных лендингах (`/solutions`,
-  `/agentic`, `/agent-os`): общего модуля заголовков секций в репозитории нет.
+  локальные копии, как в остальных кампанийных лендингах (`/for-small-business`,
+  `/ai-agents/clinics-hotels`, `/agent-os`): общего модуля заголовков секций в репозитории нет.
 
 **Мокап.** `OmnichannelVisual` — сплит-скрин: слева «Входящие» с тремя каналами,
 справа активный диалог с ответами ИИ (у каждого — чип скорости), под ним
@@ -1009,7 +1009,7 @@ API (все под `withAdmin`, с `logAdminAction` и `no-store`):
 раздувать островок.
 
 Пакет M — запуск из шторки: `dev-mode-run.tsx` даёт строку цели, пресеты и
-карточку плана. Запуск идёт через существующий `POST /api/admin/agents/orchestrate`
+карточку плана. Запуск идёт через существующий `POST /api/admin/ai-agents/orchestrate`
 (новый роут не нужен), до нажатия честно написано «≈2 вызова модели»; план
 приходит в `awaiting_approval`, `Approve`/`Reject` — тот же серверный гейт.
 После одобрения провайдер перезапускает SSE (`restartStream`), чтобы поток

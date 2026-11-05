@@ -270,9 +270,16 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
     if (!login) return redirectToAdminLogin(request, refCode);
   }
 
-  if (pathname === '/ru/agents' || pathname === '/ru/agents/' || pathname.startsWith('/ru/agents/')) {
+  // Исторический алиас локали: /ru/agents* → /ai-agents*. 2026-11-05 канон
+  // раздела переехал с /agents на /ai-agents, поэтому алиас ведёт сразу на
+  // новый адрес, без цепочки через удалённый /agents (тот отдаёт 301 в конфиге).
+  if (
+    pathname === '/ru/agents' ||
+    pathname === '/ru/agents/' ||
+    pathname.startsWith('/ru/agents/')
+  ) {
     const rest = pathname.slice('/ru/agents'.length);
-    return redirectPermanently(request, `/agents${rest || '/'}`, refCode);
+    return redirectPermanently(request, `/ai-agents${rest || '/'}`, refCode);
   }
 
   // Счётчик просмотров — только на этом выходе: всё выше — редиректы,

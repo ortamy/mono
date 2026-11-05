@@ -1,54 +1,43 @@
 import type { Metadata } from 'next';
-import RevenueLanding from '@/components/mid-market/revenue-landing';
-import { revenueCopy } from '@/components/mid-market/revenue-copy';
-import SiteFooter from '@/components/site-footer';
-import SiteHeader from '@/components/site-header-server';
-import { buildMetadata } from '@/lib/meta';
+import Link from 'next/link';
+
+import { canonicalPageUrl } from '@/lib/site';
 
 /**
- * Revenue Engine — the mid-market landing, EN twin of
- * app/mid-market/growth-ai-team.
+ * Снятый адрес: /en/revenue-engine (2026-11-05).
  *
- * 2026-11-04 the page graduated from the in-development registry
- * (lib/dev-pages.ts): the shared `InDevelopment` notice is gone, the landing is
- * indexable and it is listed in app/sitemap.ts as a RU ↔ EN pair. Copy lives in
- * components/mid-market/revenue-copy.ts, so the pair cannot drift in structure
- * or meaning — the route only picks the language.
- *
- * The offer is the inbound sales engine (qualification, follow-up, meeting
- * booking); the menu label "Revenue Engine" is unchanged. Prices match the
- * Agent OS offer: pilot $5,000, full implementation from $15,000.
- *
- * The EN menu links only /en/* pages, so this file has to exist or the
- * mid-market column would point at a 404. Section label in the logo is
- * "mid-market" (lib/sections.ts); header and footer are the shared chrome.
+ * Серверный 301 объявлен в lib/agents-redirects.mjs → positioningRedirects()
+ * и подключается через next.config.mjs. Заглушка нужна статическому экспорту
+ * (GitHub Pages): блокa redirects() там нет вовсе, и без этого файла старая
+ * ссылка отдавала бы 404. Тот же приём, что в app/system/page.tsx:
+ * meta refresh + noindex + canonical на новый адрес, чтобы краулер не считал
+ * плашку отдельной страницей, даже если увидит её до 301.
  */
-const copy = revenueCopy('en');
+export const metadata: Metadata = {
+  title: "Revenue Engine has moved",
+  description: "Growth AI Team is no longer a product name: the sales AI team lives at a flat address, /en/revenue-engine.",
+  robots: { index: false, follow: false },
+  alternates: { canonical: canonicalPageUrl('/en/revenue-engine') },
+};
 
-export const metadata: Metadata = buildMetadata({
-  title: copy.meta.title,
-  description: copy.meta.description,
-  path: '/en/mid-market/growth-ai-team',
-  languages: {
-    ru: '/mid-market/growth-ai-team',
-    en: '/en/mid-market/growth-ai-team',
-    'x-default': '/mid-market/growth-ai-team',
-  },
-});
-
-export default function EnGrowthAiTeamPage() {
+export default function EnGrowthAiTeamRedirectStub() {
   return (
-    <div
+    <main
       lang="en"
-      className="min-h-screen overflow-x-clip bg-agentos-bg font-agentos text-agentos-ink antialiased"
+      className="flex min-h-screen items-center justify-center bg-agentos-bg px-5 font-agentos text-agentos-ink antialiased"
     >
-      <SiteHeader />
-
-      <main id="main-content">
-        <RevenueLanding lang="en" />
-      </main>
-
-      <SiteFooter lang="en" />
-    </div>
+      <meta httpEquiv="refresh" content="0;url=/en/revenue-engine/" />
+      <div className="max-w-[440px] text-center">
+        <p className="text-eyebrow uppercase text-agentos-faint">This page has moved</p>
+        <h1 className="mt-3 text-h3-lg">Now it is /en/revenue-engine</h1>
+        <p className="mt-3 text-small text-agentos-muted">Growth AI Team is no longer a product name: the sales AI team lives at a flat address, /en/revenue-engine.</p>
+        <Link
+          href="/en/revenue-engine"
+          className="mt-6 inline-flex h-10 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+        >
+          Open
+        </Link>
+      </div>
+    </main>
   );
 }

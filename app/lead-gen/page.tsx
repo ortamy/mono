@@ -1,43 +1,43 @@
 import type { Metadata } from 'next';
-import LeadGenLanding from '@/components/lead-gen/landing';
-import { FaqJsonLd } from '@/components/seo/json-ld';
-import SiteFooter from '@/components/site-footer';
-import SiteHeader from '@/components/site-header-server';
-import { leadGenCopy } from '@/data/lead-gen';
-import { buildMetadata } from '@/lib/meta';
+import Link from 'next/link';
+
+import { canonicalPageUrl } from '@/lib/site';
 
 /**
- * AI Search (AEO) — канонический русский лендинг продукта.
+ * Снятый адрес: /ai-search (2026-11-05).
  *
- * Маршрут /lead-gen сохранён исторически (бывший Lead Gen System), но это уже
- * не заглушка: аудит, оптимизация и продвижение бизнеса в AI-поиске продаются
- * как настоящий продукт, поэтому страница индексируется (без noindex) и
- * объявлена парой с /en/lead-gen в app/sitemap.ts.
- *
- * Английская копия живёт в app/en/lead-gen; hreflang объявляет обе локали, а
- * переключатель языка ведёт между ними через lib/locale.ts. Тексты и тарифы —
- * в data/lead-gen.ts, разметка — в components/lead-gen/landing.
+ * Серверный 301 объявлен в lib/agents-redirects.mjs → positioningRedirects()
+ * и подключается через next.config.mjs. Заглушка нужна статическому экспорту
+ * (GitHub Pages): блокa redirects() там нет вовсе, и без этого файла старая
+ * ссылка отдавала бы 404. Тот же приём, что в app/system/page.tsx:
+ * meta refresh + noindex + canonical на новый адрес, чтобы краулер не считал
+ * плашку отдельной страницей, даже если увидит её до 301.
  */
-const copy = leadGenCopy('ru');
+export const metadata: Metadata = {
+  title: "AI-поиск переехал",
+  description: "Лендинг AI-поиска (AEO) переехал на адрес, который совпадает с названием продукта.",
+  robots: { index: false, follow: false },
+  alternates: { canonical: canonicalPageUrl('/ai-search') },
+};
 
-export const metadata: Metadata = buildMetadata({
-  title: copy.meta.title,
-  description: copy.meta.description,
-  path: '/lead-gen',
-  languages: { ru: '/lead-gen', en: '/en/lead-gen', 'x-default': '/lead-gen' },
-});
-
-export default function LeadGenPage() {
+export default function LeadGenRedirectStub() {
   return (
-    <div lang="ru" className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <SiteHeader />
-
-      <main id="main-content">
-        <FaqJsonLd items={copy.faq.items} />
-        <LeadGenLanding lang="ru" />
-      </main>
-
-      <SiteFooter lang="ru" />
-    </div>
+    <main
+      lang="ru"
+      className="flex min-h-screen items-center justify-center bg-agentos-bg px-5 font-agentos text-agentos-ink antialiased"
+    >
+      <meta httpEquiv="refresh" content="0;url=/ai-search/" />
+      <div className="max-w-[440px] text-center">
+        <p className="text-eyebrow uppercase text-agentos-faint">Раздел переехал</p>
+        <h1 className="mt-3 text-h3-lg">Теперь это /ai-search</h1>
+        <p className="mt-3 text-small text-agentos-muted">Лендинг AI-поиска (AEO) переехал на адрес, который совпадает с названием продукта.</p>
+        <Link
+          href="/ai-search"
+          className="mt-6 inline-flex h-10 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+        >
+          Перейти
+        </Link>
+      </div>
+    </main>
   );
 }

@@ -276,8 +276,8 @@ const SEED_AGENTS: SeedAgent[] = [
     frequency: 'After deploy',
   },
   {
-    slug: 'ux-auditor',
-    name: 'UX-Аудитор',
+    slug: 'ux-architect',
+    name: 'UX-Архитектор',
     description:
       'Оценивает конверсию и доверие. Проверяет CTA, понятность оффера и когнитивную нагрузку.',
     status: 'idle',
@@ -414,6 +414,18 @@ const SEED_AGENTS: SeedAgent[] = [
    * инструкции.
    */
   seedRoleAgent('prompt-architect'),
+  /* ------------------- Машиночитаемый контракт для AI (078) ---------------- */
+  /*
+   * Роль проектирует контракт системы для внешних агентов, а не отчёт для
+   * совета директоров. Запускается из карточки с брифом (`target` + `mode`),
+   * поэтому она в `NON_ORCHESTRATABLE_AGENT_SLUGS`: шаг плана не содержит URL,
+   * и роль спроектировала бы контракт несуществующего сайта.
+   *
+   * Тексты роли и инструкции — в `./prompts/ax-designer`: те же строки нужны
+   * миграции 078 и тесту, который ловит дрейф. Задача создаётся общим
+   * `ROLE_SEEDS.map` ниже.
+   */
+  seedRoleAgent('ax-designer', { priority: 'routine', frequency: 'After deploy' }),
   /* --------------------- Роли Phase 2: промпты и задачи (075) --------------- */
   /*
    * Девять ролей, которые раньше были заглушками. Имя, описание и инструкция
@@ -699,9 +711,9 @@ const SEED_TASKS: SeedTask[] = [
   },
   {
     agentSlug: 'cro-optimizer',
-    name: 'Аудит конверсии лендинга /agentic',
+    name: 'Аудит конверсии лендинга /ai-agents/clinics-hotels',
     instruction:
-      'Проанализируй текущий текст и структуру страницы /agentic. Оцени, насколько она закрывает боли CEO и CTO. Выдай 3 конкретные рекомендации по улучшению CTA, заголовков или структуры.',
+      'Проанализируй текущий текст и структуру страницы /ai-agents/clinics-hotels. Оцени, насколько она закрывает боли CEO и CTO. Выдай 3 конкретные рекомендации по улучшению CTA, заголовков или структуры.',
     schedule: 'manual',
   },
   {
@@ -712,7 +724,7 @@ const SEED_TASKS: SeedTask[] = [
     schedule: 'manual',
   },
   {
-    agentSlug: 'ux-auditor',
+    agentSlug: 'ux-architect',
     name: 'Аудит конверсии главной страницы',
     instruction:
       'Оцени главную страницу (getmono.site) на конверсию. Понятен ли оффер? Где слабые места?',
@@ -730,7 +742,7 @@ For every generation request, you must cycle through or specifically target one 
 1. SMB (Small Business / Local Clinics)
    - Hook: Time saving, missing fewer patients, low cost ($200 pilot).
    - Tone: Simple, practical, no heavy tech jargon.
-   - CTA Link: getmono.site/solutions
+   - CTA Link: getmono.site/for-small-business
 
 2. Mid-Market (Agencies, Multi-location, Hotels)
    - Hook: Replacing fragmented SaaS, Agent OS, Human-in-the-Loop (HITL), deterministic code.
@@ -744,7 +756,7 @@ For every generation request, you must cycle through or specifically target one 
 
 GLOBAL RULES:
 - The headline MUST be exactly ONE sentence.
-- Never use generic links (like /agentic). Always use the segment-specific links above.`,
+- Never use generic links. Always use the segment-specific links above.`,
     schedule: 'manual',
   },
   {
@@ -1089,9 +1101,43 @@ function withAgentDefaults(agent: Agent, seed?: SeedAgent): Agent {
   return { ...agent, agentType, category, priority, frequency };
 }
 
+/**
+ * File-mode rename 078: `ux-auditor` → `ux-architect`.
+ *
+ * SQL-двойник — `078_ax_designer.sql`: он переименовывает строку в
+ * `public.agents`. Локальный `agents.json`, созданный до 078, иначе навсегда
+ * остался бы со старым слагом: сид досыпает только отсутствующих, а старая
+ * строка продолжала бы жить рядом с новой. Задачи переименовываются по
+ * `agentSlug` — это проекция для UI; связь с агентом держится на `agentId` и не
+ * страдает.
+ */
+function renameFileUxAuditor(): void {
+  const agents = readJsonArray<Agent>(AGENTS_FILE);
+  let agentsChanged = false;
+  for (const agent of agents) {
+    if (agent.slug !== 'ux-auditor') continue;
+    agent.slug = 'ux-architect';
+    agent.name = 'UX-Архитектор';
+    agentsChanged = true;
+  }
+  if (agentsChanged) writeJsonArray(AGENTS_FILE, agents);
+
+  const tasks = readJsonArray<Task>(TASKS_FILE);
+  let tasksChanged = false;
+  for (const task of tasks) {
+    if (task.agentSlug !== 'ux-auditor') continue;
+    task.agentSlug = 'ux-architect';
+    tasksChanged = true;
+  }
+  if (tasksChanged) writeJsonArray(TASKS_FILE, tasks);
+}
+
 function ensureFileAgents(): Agent[] {
   const now = new Date().toISOString();
   upgradeFileRevenueTask();
+  // До чтения: переименование слага из 078, иначе сид увидит «недостающего»
+  // ux-architect и создаст вторую карточку рядом со старой.
+  renameFileUxAuditor();
   // До чтения: функция переписывает карточки заглушек и возвращает их, чтобы
   // ниже досеять задачи, которых у заглушек раньше не было.
   const upgraded = upgradeFileRoleAgents();

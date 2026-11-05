@@ -1,4 +1,4 @@
-// Пакеты внедрения /agents: четыре карточки, цены только «от», RU и EN.
+// Пакеты внедрения /ai-agents: четыре карточки, цены только «от», RU и EN.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { AGENT_PACKAGES, AGENT_PRICING_FAQ, getAgentPackages } from '../data/agent-packages.ts';
@@ -57,13 +57,13 @@ check(
     && AGENT_PRICING_FAQ.en.a.includes('from $4,000'),
 );
 
-const pageRu = readFileSync(new URL('../app/agents/page.tsx', import.meta.url), 'utf8');
+const pageRu = readFileSync(new URL('../app/ai-agents/page.tsx', import.meta.url), 'utf8');
 check('RU page imports packages', pageRu.includes("from '@/data/agent-packages'"));
 check('RU page uses AgentPackagesSection', pageRu.includes('<AgentPackagesSection'));
 check('RU FAQ uses pricing copy', pageRu.includes('AGENT_PRICING_FAQ.ru'));
 check('old exact diagnostic price gone from FAQ', !pageRu.includes('Диагностика — $170'));
 
-const pageEn = readFileSync(new URL('../app/en/agents/page.tsx', import.meta.url), 'utf8');
+const pageEn = readFileSync(new URL('../app/en/ai-agents/page.tsx', import.meta.url), 'utf8');
 check('EN page exists', pageEn.includes("lang=\"en\"") || pageEn.includes("lang='en'"));
 check('EN page uses packages', pageEn.includes('<AgentPackagesSection'));
 

@@ -75,7 +75,7 @@ export interface InDevelopmentProps {
   status?: string;
   /**
    * Куда возвращаться. По умолчанию — хаб решений своего языка: у среднего и
-   * крупного сегмента общего хаба пока нет, а /solutions продаёт всю лестницу.
+   * крупного сегмента общего хаба пока нет, а /for-small-business продаёт всю лестницу.
    */
   backHref?: string;
   /** Подпись обратной ссылки, если «Все решения» не подходит. */
@@ -99,7 +99,7 @@ export default function InDevelopment({
 }: InDevelopmentProps) {
   const copy = COPY[lang];
   const contactHref = lang === 'en' ? '/en/contact' : '/contact';
-  const back = backHref ?? (lang === 'en' ? '/en/solutions' : '/solutions');
+  const back = backHref ?? (lang === 'en' ? '/en/for-small-business' : '/for-small-business');
 
   return (
     <main

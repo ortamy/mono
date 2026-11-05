@@ -65,7 +65,7 @@
         {
           "id": "architecture",
           "title": "Архитектура проекта",
-          "content": "# Архитектура проекта\n\n## Общая структура\nmono. построена как Next.js 16 приложение с App Router:\n\n```\n/app\n  /agents - страница AI-агентов\n  /blog - блог-раздел\n  /stack - технический стек\n  /mono - основной e-commerce раздел\n  /design - портфолио\n```\n\n## Ключевые решения\n\n1. **App Router**: Используем newest Next.js возможности\n2. **Server Components**: Default рендеринг для быстрой загрузки\n3. **Client Components**: Где нужно взаимодействие\n4. **TypeScript**: Весь код строго типизирован\n5. **Tailwind CSS**: Утилитарный стиль с кастомными переменными\n\n## Данные\n- JSON файлы в `data/` для конфигурации\n- Markdown контент в будущем будет вынесен в `content/`"
+          "content": "# Архитектура проекта\n\n## Общая структура\nmono. построена как Next.js 16 приложение с App Router:\n\n```\n/app\n  /ai-agents - страница AI-агентов\n  /blog - блог-раздел\n  /stack - технический стек\n  /mono - основной e-commerce раздел\n  /design - портфолио\n```\n\n## Ключевые решения\n\n1. **App Router**: Используем newest Next.js возможности\n2. **Server Components**: Default рендеринг для быстрой загрузки\n3. **Client Components**: Где нужно взаимодействие\n4. **TypeScript**: Весь код строго типизирован\n5. **Tailwind CSS**: Утилитарный стиль с кастомными переменными\n\n## Данные\n- JSON файлы в `data/` для конфигурации\n- Markdown контент в будущем будет вынесен в `content/`"
         }
       ]
     }

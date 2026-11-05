@@ -31,7 +31,7 @@ const schema = z.object({
   task: z.string().trim().max(2000).optional().default(''),
   budget: z.string().trim().max(100).optional().default(''),
   // source различает точки входа: русские страницы шлют home/contact/design, а
-  // с объединением лендингов в хаб решений добавился solutions (/solutions);
+  // с объединением лендингов в хаб решений добавился solutions (/for-small-business);
   // английские — en_landing (/en, /en/contact), en_concierge (/en/concierge) и
   // en_web (/en/web). Без этого заявка с /en приходила бы безликой «с дизайна»,
   // и было бы не видно, что клиент пришёл из английской версии.
@@ -179,7 +179,7 @@ export async function POST(req: NextRequest) {
       : data.source === 'contact'
         ? 'контактов /contact'
         : data.source === 'solutions'
-          ? 'хаба решений (/solutions)'
+          ? 'хаба решений (/for-small-business)'
           : data.source === 'en_landing'
             ? 'английской версии (/en)'
             : data.source === 'en_concierge'

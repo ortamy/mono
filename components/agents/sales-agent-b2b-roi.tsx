@@ -144,7 +144,7 @@ export default function SalesAgentB2bRoi() {
             Формула: лиды × время × ставка. Экономия — 60% потерь. Проект — $2,200 (вилка $2,200–$5,500). Точную цифру фиксируем после диагностики.
           </p>
           <a
-            href="/agents/#contact"
+            href="/ai-agents/#contact"
             className="d-btn d-btn-primary mt-5 inline-flex h-14 min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold"
           >
             Получить расчёт <ArrowRight size={16} strokeWidth={1.5} aria-hidden />

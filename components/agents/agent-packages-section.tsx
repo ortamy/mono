@@ -1,5 +1,5 @@
 /**
- * Карточки пакетов внедрения на /agents и /en/agents.
+ * Карточки пакетов внедрения на /ai-agents и /en/ai-agents.
  * «Стандарт» выделен бейджем и акцентной рамкой; CTA ведут на #contact.
  */
 import { CheckCircle } from 'lucide-react';

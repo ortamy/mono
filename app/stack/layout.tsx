@@ -5,10 +5,10 @@ import SiteHeader from '@/components/site-header-server';
 import { buildMetadata } from '@/lib/meta';
 
 /**
- * Оболочка /stack: та же тема портфолио, что у /agents (DesignShell и общие
+ * Оболочка /stack: та же тема портфолио, что у /ai-agents (DesignShell и общие
  * стили из app/design/design.css). Страница — продолжение услуги по сборке
  * агентов: подробный разбор стека, на который ссылается компактный блок
- * «Стек» на /agents.
+ * «Стек» на /ai-agents.
  */
 export const metadata: Metadata = buildMetadata({
   title: 'Стек сборки AI-агентов: оркестрация, LLM, RAG и мониторинг',

@@ -46,7 +46,7 @@ export default function EducationPage() {
             aria-label="Related pages"
             className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px] text-agentos-muted"
           >
-            <Link href="/agentic" className="transition-colors hover:text-agentos-ink">
+            <Link href="/ai-agents/clinics-hotels" className="transition-colors hover:text-agentos-ink">
               Agentic landing
             </Link>
             <Link href="/docs" className="transition-colors hover:text-agentos-ink">

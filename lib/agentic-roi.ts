@@ -1,5 +1,5 @@
 /**
- * Pure ROI math for the /agentic calculator.
+ * Pure ROI math for the /ai-agents/clinics-hotels calculator.
  *
  * Kept outside the client component so the assumptions are easy to read, test,
  * and change without touching JSX. All outputs are estimates: the capture rate

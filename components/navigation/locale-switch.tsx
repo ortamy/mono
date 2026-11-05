@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
  * Ссылки строит switchLocalePath: он знает, какие страницы реально существуют
  * в локали. Переведённая страница остаётся на месте, непереведённая уводит на
  * заглушку (/en/under-construction или /ka/under-construction), а не на 404
- * и не на чужую страницу вроде /en/agents.
+ * и не на чужую страницу вроде /en/ai-agents.
  */
 
 const LANGS: Array<{ code: Lang; label: string }> = [

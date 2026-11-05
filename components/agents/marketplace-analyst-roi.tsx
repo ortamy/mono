@@ -142,7 +142,7 @@ export default function MarketplaceAnalystRoi() {
             Формула: часы в неделю × 4 × ставка. Каталог — контекст масштаба, в расчёт не входит. Экономия — 70% потерь. Проект — $780 (вилка $780–$1,700). Точную цифру фиксируем после диагностики.
           </p>
           <a
-            href="/agents/#contact"
+            href="/ai-agents/#contact"
             className="d-btn d-btn-primary mt-5 inline-flex h-14 min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold"
           >
             Получить расчёт <ArrowRight size={16} strokeWidth={1.5} aria-hidden />

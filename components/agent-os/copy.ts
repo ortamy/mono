@@ -8,7 +8,7 @@ import { TELEGRAM } from '@/lib/header-nav';
  * lives here, including the campaign CTAs: «Deploy your Agent OS →» and
  * «Book an Enterprise Demo →» are part of the approved offer and exceed the
  * two-word button rule, so they are rendered from variables rather than
- * literals in JSX (same convention as /agentic, /about and /enterprise).
+ * literals in JSX (same convention as /ai-agents/clinics-hotels, /about and /enterprise).
  */
 
 export type AgentOsLang = 'ru' | 'en';

@@ -1,5 +1,5 @@
 /**
- * Иконки кейсов /agents: на каждый кейс — своя линейная иконка Lucide
+ * Иконки кейсов /ai-agents: на каждый кейс — своя линейная иконка Lucide
  * (единый стиль с портфолио /design, без emoji и кружочков).
  */
 import type { LucideIcon } from 'lucide-react';

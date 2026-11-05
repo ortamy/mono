@@ -1,8 +1,8 @@
 import { TELEGRAM } from '@/lib/header-nav';
 
 /**
- * Copy for /mid-market/customer-ai-team (RU) and
- * /en/mid-market/customer-ai-team (EN) — the «Омниканальный ИИ» / Omnichannel
+ * Copy for /omnichannel-ai (RU) and
+ * /en/omnichannel-ai (EN) — the «Омниканальный ИИ» / Omnichannel
  * AI landing.
  *
  * The page graduated from the in-development registry (lib/dev-pages.ts) on

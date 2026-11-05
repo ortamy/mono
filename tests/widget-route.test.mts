@@ -37,11 +37,11 @@ for (const path of [
   '/dashboard/',
   '/dashboard/settings',
   '/dashboard/settings/',
-  '/agentic',
-  '/agentic/',
-  '/agentic/thank-you',
-  '/en/agentic',
-  '/en/agentic/',
+  '/ai-agents/clinics-hotels',
+  '/ai-agents/clinics-hotels/',
+  '/ai-agents/clinics-hotels/thank-you',
+  '/en/ai-agents/clinics-hotels',
+  '/en/ai-agents/clinics-hotels/',
   '/agent-os',
   '/agent-os/',
   '/en/agent-os',
@@ -62,7 +62,7 @@ for (const path of [
   check(`${path} resolves to no widget`, keyOf(path) === null);
 }
 
-check('/agentic is a campaign route', isAgenticRoute('/agentic') && isAgenticRoute('/en/agentic'));
+check('/ai-agents/clinics-hotels is a campaign route', isAgenticRoute('/ai-agents/clinics-hotels') && isAgenticRoute('/en/ai-agents/clinics-hotels'));
 check('/agentic-foo is not a campaign route', !isAgenticRoute('/agentic-foo'));
 
 // Граница сегмента: «administrator» — публичная страница, а не админка.
@@ -117,7 +117,7 @@ for (const path of [
   '/about',
   '/contact',
   '/cases',
-  '/agents',
+  '/ai-agents',
   '/voice',
   '/login',
   '/register',

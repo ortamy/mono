@@ -2,7 +2,7 @@
  * AI Search (AEO) — видимость бизнеса в ответах ChatGPT, Perplexity, Gemini
  * и Google AI Overviews.
  *
- * Это единственный источник текстов для пары `/lead-gen` ↔ `/en/lead-gen`:
+ * Это единственный источник текстов для пары `/ai-search` ↔ `/en/ai-search`:
  * страницы отличаются только словарём, разметка — в
  * components/lead-gen/landing.tsx. Маршрут сохранён исторически (бывший Lead Gen
  * System / «Клиентский поток»), но продукт здесь другой: AEO-аудит,
@@ -405,7 +405,7 @@ const EN: LeadGenCopy = {
   },
 };
 
-/** RU — канонический язык, EN — двойник под /en/lead-gen. */
+/** RU — канонический язык, EN — двойник под /en/ai-search. */
 export const LEAD_GEN: Record<LeadGenLang, LeadGenCopy> = { ru: RU, en: EN };
 
 export function leadGenCopy(lang: LeadGenLang): LeadGenCopy {

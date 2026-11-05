@@ -38,7 +38,7 @@ import { cn } from '@/lib/utils';
  * подключается на всех публичных страницах — см. lib/widget-route.ts),
  * тарифы — на /concierge и /pricing. Здесь — витрина студии:
  * услуги и собственный продукт. Блок портфолио с главной убран, кейсы агентов
- * живут в разделе /agents (#work), ссылка на них — в hero и в блоке метрик.
+ * живут в разделе /ai-agents (#work), ссылка на них — в hero и в блоке метрик.
  */
 export const metadata: Metadata = buildMetadata({
   title: 'Разработка AI-решений под ключ',
@@ -62,7 +62,7 @@ const SERVICES: {
     title: 'Кастомная разработка AI-агентов',
     desc: 'Агенты поддержки, продаж, контента и аналитики: сценарий, база знаний, инструменты и контроль качества ответов.',
     points: ['RAG по вашим данным', 'Tools и вызовы API', 'Оценка и эскалации'],
-    href: '/agents',
+    href: '/ai-agents',
     cta: 'Про агентов',
   },
   {
@@ -122,7 +122,7 @@ const PROCESS: { num: string; title: string; desc: string }[] = [
 
 /**
  * Целевые ориентиры и результаты демо-сценариев, а не результаты клиентов.
- * Сценарии — на /agents; там же пометка «демо-сценарий».
+ * Сценарии — на /ai-agents; там же пометка «демо-сценарий».
  */
 const STATS: { value: string; label: string }[] = [
   { value: '−68%', label: 'меньше ручных ответов · цель' },
@@ -248,7 +248,7 @@ export default function HomePage() {
                   <span className="sr-only">— откроется Telegram в новой вкладке</span>
                 </a>
                 <Link
-                  href="/agents#work"
+                  href="/ai-agents#work"
                   className={cn(
                     'inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg',
                     CTA_LIFT,
@@ -318,8 +318,8 @@ export default function HomePage() {
               <p className="text-[12px] leading-[1.5] text-agentos-subtle">
                 Целевые ориентиры и результаты демо-сценариев. Это не результаты клиентов. Набираем первых клиентов
                 на пилот — сценарии можно посмотреть в{' '}
-                <Link href="/agents#work" className="underline underline-offset-4 hover:text-agentos-ink">
-                  примерах на /agents
+                <Link href="/ai-agents#work" className="underline underline-offset-4 hover:text-agentos-ink">
+                  примерах на /ai-agents
                 </Link>
                 .
               </p>

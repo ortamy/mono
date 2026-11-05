@@ -1,4 +1,4 @@
-// Математика ROI-калькулятора /agentic. Проверяем не вёрстку, а допущения:
+// Математика ROI-калькулятора /ai-agents/clinics-hotels. Проверяем не вёрстку, а допущения:
 // 52 недели / 12 месяцев, 60% capture rate, $400/мес пилот.
 import { calculateAgenticRoi, formatMonths, formatUsd } from '../lib/agentic-roi.ts';
 

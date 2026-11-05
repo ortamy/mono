@@ -221,7 +221,7 @@ export function mimeForFileName(name: string): PromptbookFileMime | null {
 /**
  * Нормализация привязки ролей: обрезка, нижний регистр (slug-и в проекте
  * строчные) и дедупликация. Валидность самих slug-ов проверяет роут по списку
- * агентов — стор не должен зависеть от `lib/agents`.
+ * агентов — стор не должен зависеть от `lib/ai-agents`.
  */
 export function normalizeAgentSlugs(value: unknown): string[] {
   if (!Array.isArray(value)) return [];

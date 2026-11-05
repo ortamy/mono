@@ -1,7 +1,7 @@
 /**
  * Внутренние экраны кейсов AI-агентов на дизайн-системе Vercel/shadcn.
  *
- * Каждый кейс (/agents/work/[slug]) показывает четыре экрана; они собраны из
+ * Каждый кейс (/ai-agents/work/[slug]) показывает четыре экрана; они собраны из
  * UI-кита components/design/agent-ui.tsx (AgentCard, AgentButton, AgentBadge,
  * StatBlock, TerminalPanel, SidebarLayout) с реалистичным контентом — заказы,
  * лиды, SKU, цены, статусы. Блоки намеренно не повторяются между кейсами:

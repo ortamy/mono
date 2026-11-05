@@ -21,7 +21,7 @@ import PricingLadder from './pricing-ladder';
 import { solutionsCopy, type SolutionsLang } from './copy';
 
 /**
- * Body of the /solutions hub — the merged successor of /system and /product.
+ * Body of the /for-small-business hub — the merged successor of /system and /product.
  *
  * Page order is the sales order, not a menu dump:
  *  hero → level ladder → SMB core offer → what's included → freemium →
@@ -514,7 +514,7 @@ function Faq({ lang }: { lang: SolutionsLang }) {
  *
  * The form renders on the RU page only: ContactForm is a Russian-language client
  * component (field labels, validation messages, budget options), and dropping it
- * onto /en/solutions would put Russian text inside an English funnel. English
+ * onto /en/for-small-business would put Russian text inside an English funnel. English
  * visitors get Telegram and the location-agnostic /en/contact page instead.
  */
 function FinalCta({ lang }: { lang: SolutionsLang }) {

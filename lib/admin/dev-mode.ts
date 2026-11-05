@@ -170,7 +170,9 @@ export interface DevRunPlan {
 export const DEV_MODE_STREAM_PATH = '/api/admin/dev-mode/stream';
 
 /** Страницы, которые можно открыть в превью. Список закрытый: произвольный URL нельзя. */
-export const DEV_MODE_PREVIEW_PATHS = ['/', '/agents', '/pricing', '/concierge'] as const;
+// 2026-11-05: /agents переехал на /ai-agents, поэтому превью открывает новый
+// канон раздела — старый адрес отдаёт 301, и iframe показывал бы редирект.
+export const DEV_MODE_PREVIEW_PATHS = ['/', '/ai-agents', '/pricing', '/concierge'] as const;
 
 export type DevModePreviewPath = (typeof DEV_MODE_PREVIEW_PATHS)[number];
 

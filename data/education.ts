@@ -136,7 +136,7 @@ export const EDUCATION_MODULES: EducationModule[] = [
         href: 'https://platform.openai.com/docs/guides/function-calling',
         external: true,
       },
-      { kind: 'Page', title: 'Agentic architecture', href: '/agentic' },
+      { kind: 'Page', title: 'Agentic architecture', href: '/ai-agents/clinics-hotels' },
     ],
   },
   {

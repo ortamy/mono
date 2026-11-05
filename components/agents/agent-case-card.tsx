@@ -1,4 +1,4 @@
-/** Карточка кейса AI-агента в сетке /agents: превью, тип агента и метрики. */
+/** Карточка кейса AI-агента в сетке /ai-agents: превью, тип агента и метрики. */
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import type { AgentCase } from '@/data/agent-cases';

@@ -1,4 +1,4 @@
-// «Омниканальный ИИ» (Omnichannel AI): лендинг /mid-market/customer-ai-team.
+// «Омниканальный ИИ» (Omnichannel AI): лендинг /omnichannel-ai.
 //
 // Контракт, который этот тест держит:
 //  - заголовок и подзаголовок hero совпадают с брифом (RU и EN);
@@ -207,14 +207,14 @@ check(
   !DEV_PAGES.some((page) => (page.id as string) === 'customer-ai-team') &&
     !DEV_PAGES.some(
       (page) =>
-        page.ru.path === '/mid-market/customer-ai-team' || page.en.path === '/en/mid-market/customer-ai-team',
+        page.ru.path === '/omnichannel-ai' || page.en.path === '/en/omnichannel-ai',
     ),
 );
 check('the in-development registry is empty', DEV_PAGES.length === 0, String(DEV_PAGES.length));
 
 const PAGES: Array<{ file: string; lang: 'ru' | 'en'; path: string }> = [
-  { file: 'app/mid-market/customer-ai-team/page.tsx', lang: 'ru', path: '/mid-market/customer-ai-team' },
-  { file: 'app/en/mid-market/customer-ai-team/page.tsx', lang: 'en', path: '/en/mid-market/customer-ai-team' },
+  { file: 'app/omnichannel-ai/page.tsx', lang: 'ru', path: '/omnichannel-ai' },
+  { file: 'app/en/omnichannel-ai/page.tsx', lang: 'en', path: '/en/omnichannel-ai' },
 ];
 for (const { file, lang, path } of PAGES) {
   check(`${file} exists`, exists(file));
@@ -238,8 +238,8 @@ for (const { file, lang, path } of PAGES) {
 const sitemapSrc = read('app/sitemap.ts');
 check(
   'sitemap lists the landing as a RU ↔ EN pair',
-  sitemapSrc.includes("ru: '/mid-market/customer-ai-team'") &&
-    sitemapSrc.includes("en: '/en/mid-market/customer-ai-team'"),
+  sitemapSrc.includes("ru: '/omnichannel-ai'") &&
+    sitemapSrc.includes("en: '/en/omnichannel-ai'"),
 );
 
 const ruGroups = navGroups('ru');
@@ -247,22 +247,22 @@ const enGroups = navGroups('en');
 check(
   'RU menu keeps the label and shows the new Beta status',
   ruGroups[1].links.some(
-    (link) => link.href === '/mid-market/customer-ai-team' && link.label === 'Омниканальный ИИ' && link.badge === 'Бета',
+    (link) => link.href === '/omnichannel-ai' && link.label === 'Омниканальный ИИ' && link.badge === 'Бета',
   ),
-  String(ruGroups[1].links.find((link) => link.href === '/mid-market/customer-ai-team')?.badge),
+  String(ruGroups[1].links.find((link) => link.href === '/omnichannel-ai')?.badge),
 );
 check(
   'EN menu keeps the label and shows the new Beta status',
   enGroups[1].links.some(
-    (link) => link.href === '/en/mid-market/customer-ai-team' && link.label === 'Omnichannel AI' && link.badge === 'Beta',
+    (link) => link.href === '/en/omnichannel-ai' && link.label === 'Omnichannel AI' && link.badge === 'Beta',
   ),
-  String(enGroups[1].links.find((link) => link.href === '/en/mid-market/customer-ai-team')?.badge),
+  String(enGroups[1].links.find((link) => link.href === '/en/omnichannel-ai')?.badge),
 );
 check(
-  'the page keeps the mid-market section in the logo',
-  sectionMeta('/mid-market/customer-ai-team').label === 'mid-market' &&
-    sectionMeta('/en/mid-market/customer-ai-team').label === 'mid-market' &&
-    sectionMeta('/mid-market/customer-ai-team').tone === 'light',
+  'the page keeps its own section in the logo',
+  sectionMeta('/omnichannel-ai').label === 'omnichannel-ai' &&
+    sectionMeta('/en/omnichannel-ai').label === 'omnichannel-ai' &&
+    sectionMeta('/omnichannel-ai').tone === 'light',
 );
 check('the EN twin mirrors the RU path', PAGES[1].path === `/en${PAGES[0].path}`);
 

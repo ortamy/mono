@@ -1,4 +1,4 @@
-// «Движок выручки» (Revenue Engine): лендинг /mid-market/growth-ai-team.
+// «Движок выручки» (Revenue Engine): лендинг /revenue-engine.
 //
 // Контракт, который этот тест держит:
 //  - заголовок и подзаголовок hero совпадают с брифом (RU и EN);
@@ -158,7 +158,7 @@ check(
   'Revenue Engine is out of the in-development registry',
   !DEV_PAGES.some((page) => (page.id as string) === 'growth-ai-team') &&
     !DEV_PAGES.some(
-      (page) => page.ru.path === '/mid-market/growth-ai-team' || page.en.path === '/en/mid-market/growth-ai-team',
+      (page) => page.ru.path === '/revenue-engine' || page.en.path === '/en/revenue-engine',
     ),
 );
 // Последняя заглушка тоже вышла (2026-11-04): реестр пуст, а «Скоро» больше не
@@ -172,8 +172,8 @@ check(
 );
 
 const PAGES: Array<{ file: string; lang: 'ru' | 'en'; path: string }> = [
-  { file: 'app/mid-market/growth-ai-team/page.tsx', lang: 'ru', path: '/mid-market/growth-ai-team' },
-  { file: 'app/en/mid-market/growth-ai-team/page.tsx', lang: 'en', path: '/en/mid-market/growth-ai-team' },
+  { file: 'app/revenue-engine/page.tsx', lang: 'ru', path: '/revenue-engine' },
+  { file: 'app/en/revenue-engine/page.tsx', lang: 'en', path: '/en/revenue-engine' },
 ];
 for (const { file, lang, path } of PAGES) {
   check(`${file} exists`, exists(file));
@@ -196,8 +196,8 @@ for (const { file, lang, path } of PAGES) {
 const sitemapSrc = read('app/sitemap.ts');
 check(
   'sitemap lists the landing as a RU ↔ EN pair',
-  sitemapSrc.includes("ru: '/mid-market/growth-ai-team'") &&
-    sitemapSrc.includes("en: '/en/mid-market/growth-ai-team'"),
+  sitemapSrc.includes("ru: '/revenue-engine'") &&
+    sitemapSrc.includes("en: '/en/revenue-engine'"),
 );
 
 const ruGroups = navGroups('ru');
@@ -205,22 +205,22 @@ const enGroups = navGroups('en');
 check(
   'RU menu keeps the label and shows the new Beta status',
   ruGroups[1].links.some(
-    (link) => link.href === '/mid-market/growth-ai-team' && link.label === 'Движок выручки' && link.badge === 'Бета',
+    (link) => link.href === '/revenue-engine' && link.label === 'Движок выручки' && link.badge === 'Бета',
   ),
-  String(ruGroups[1].links.find((link) => link.href === '/mid-market/growth-ai-team')?.badge),
+  String(ruGroups[1].links.find((link) => link.href === '/revenue-engine')?.badge),
 );
 check(
   'EN menu keeps the label and shows the new Beta status',
   enGroups[1].links.some(
-    (link) => link.href === '/en/mid-market/growth-ai-team' && link.label === 'Revenue Engine' && link.badge === 'Beta',
+    (link) => link.href === '/en/revenue-engine' && link.label === 'Revenue Engine' && link.badge === 'Beta',
   ),
-  String(enGroups[1].links.find((link) => link.href === '/en/mid-market/growth-ai-team')?.badge),
+  String(enGroups[1].links.find((link) => link.href === '/en/revenue-engine')?.badge),
 );
 check(
-  'the page keeps the mid-market section in the logo',
-  sectionMeta('/mid-market/growth-ai-team').label === 'mid-market' &&
-    sectionMeta('/en/mid-market/growth-ai-team').label === 'mid-market' &&
-    sectionMeta('/mid-market/growth-ai-team').tone === 'light',
+  'the page keeps its own section in the logo',
+  sectionMeta('/revenue-engine').label === 'revenue-engine' &&
+    sectionMeta('/en/revenue-engine').label === 'revenue-engine' &&
+    sectionMeta('/revenue-engine').tone === 'light',
 );
 check(
   'the EN twin mirrors the RU path',

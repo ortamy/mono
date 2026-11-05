@@ -8,21 +8,21 @@
 
 | Страница | Аудитория | Главная мысль | CTA |
 |---|---|---|---|
-| `/agentic` | high-ticket B2B (RU + EN) | автономные AI-сотрудники вместо ассистентов; ночные заявки, безопасная запись | «Бесплатный аудит» / «Free AI Audit» |
+| `/ai-agents/clinics-hotels` | high-ticket B2B (RU + EN) | автономные AI-сотрудники вместо ассистентов; ночные заявки, безопасная запись | «Бесплатный аудит» / «Free AI Audit» |
 | `/` | клиники, отели, B2B | AI-консьерж 24/7, 200 диалогов бесплатно | «Попробовать», «Кабинет» |
 | `/product` | бизнес, которому нужен сайт/агент | сайты и ИИ-агенты под ключ, 7 дней | «Обсудить проект» |
 | `/developer` | гестхаусы | сайт за 7 дней вместо 20% Booking | «Забронировать созвон» |
 | `/demo` | все сегменты | посмотри, как отвечает консьерж | «Открыть демо» |
-| `/agents` | B2B, e-commerce, услуги | внедрение AI-агентов, а не «ещё один бот» | «Обсудить задачу» |
+| `/ai-agents` | B2B, e-commerce, услуги | внедрение AI-агентов, а не «ещё один бот» | «Обсудить задачу» |
 | `/pricing` | тёплые лиды | тарифы и лимиты без сюрпризов | «Подключить» |
 | `/concierge` | бизнес, которому нужен консьерж | mini-SaaS плюс внедрение под ключ от $800 | «Начать бесплатно», «Получить консультацию» |
 | `/voice` | клиники Тбилиси | голосовой AI-администратор отвечает на звонки 24/7 | «Послушать демо», «Обсудить внедрение» |
 | `/ai-audience` | Free, Pro ($500 разово) и Enterprise | AI собирает сегменты и портреты клиентов из данных, а не из догадок | «Начать бесплатно», «Обсудить» |
-| `/mid-market/growth-ai-team` | средний бизнес (RU + EN) | «Движок выручки»: ИИ-команда квалифицирует лиды и записывает встречи, пилот $5,000 | «Запустить пилот» |
-| `/mid-market/customer-ai-team` | средний бизнес (RU + EN) | «Омниканальный ИИ»: один inbox для WhatsApp, Telegram и сайта, ответ за 3 секунды 24/7 | «Запустить пилот» |
+| `/revenue-engine` | средний бизнес (RU + EN) | «Движок выручки»: ИИ-команда квалифицирует лиды и записывает встречи, пилот $5,000 | «Запустить пилот» |
+| `/omnichannel-ai` | средний бизнес (RU + EN) | «Омниканальный ИИ»: один inbox для WhatsApp, Telegram и сайта, ответ за 3 секунды 24/7 | «Запустить пилот» |
 | `/dashboard` | зарегистрированные | онбординг, база, настройки, лимит | «Скопировать скрипт» |
 
-## `/agentic` — автономные AI-агенты (RU + EN)
+## `/ai-agents/clinics-hotels` — автономные AI-агенты (RU + EN)
 
 **Задача:** привести high-ticket B2B-аудиторию (клиники, бутик-отели,
 автосервисы, салоны) на бесплатный AI-аудит и продать внедрение агента, а не
@@ -59,7 +59,7 @@
 
 **Файлы:**
 
-- `app/agentic/page.tsx`, `app/en/agentic/page.tsx` — SEO и общая обвязка.
+- `app/ai-agents/clinics-hotels/page.tsx`, `app/en/ai-agents/clinics-hotels/page.tsx` — SEO и общая обвязка.
 - `components/agentic/agentic-landing.tsx` — порядок секций.
 - `components/agentic/copy.ts` — весь копирайт RU/EN; тексты меняются здесь, не в JSX.
 - `components/agentic/booking-storyboard.tsx` — hero-доказательство.
@@ -71,11 +71,11 @@
 - `app/api/lead/route.ts` — `source: 'agentic'`: без телефона и оборота, контакт
   email/Telegram, описание утечки в `product`.
 - `components/widget/widget-launcher.tsx`, `lib/widget-route.ts` — консьерж
-  скрыт на `/agentic` и `/en/agentic`.
+  скрыт на `/ai-agents/clinics-hotels` и `/en/ai-agents/clinics-hotels`.
 
 **Что важно:**
 
-- RU — канонический `/agentic`, EN — `/en/agentic`; hreflang и sitemap уже
+- RU — канонический `/ai-agents/clinics-hotels`, EN — `/en/ai-agents/clinics-hotels`; hreflang и sitemap уже
   объявляют пару. Правите копирайт — синхронизируйте оба словаря в `copy.ts`.
 - 95% — маркетинговая оценка из брифа, сноска обязательна. Не превращайте её в
   гарантию ROI и не добавляйте выдуманные проценты.
@@ -225,7 +225,7 @@
 - Добавляешь демо — добавь карточку на `/demo`, JSON, ключ в `PILOT_CLIENTS`,
   проверь мобильную версию.
 
-## `/agents` — внедрение AI-агентов
+## `/ai-agents` — внедрение AI-агентов
 
 **Задача:** продать проектное внедрение (не подписку) компаниям, у которых есть
 поток обращений и база знаний.
@@ -244,20 +244,20 @@
 5. Типы агентов: поддержка, продажи, research, onboarding и др.
 6. Пакеты: Пилот от $600 (5–7 дней), Стандарт от $1,800 (2–3 недели),
    Enterprise от $4,000 (4–6 недель), Поддержка от $400/мес.
-7. Кейсы `/agents/work/*` и ROI-калькулятор.
+7. Кейсы `/ai-agents/work/*` и ROI-калькулятор.
 8. FAQ по цене и форме, контактная форма.
 
 **Файлы:**
 
-- `app/agents/page.tsx`, `app/agents/work/[slug]/page.tsx`,
-  `app/en/agents/*`.
+- `app/ai-agents/page.tsx`, `app/ai-agents/work/[slug]/page.tsx`,
+  `app/en/ai-agents/*`.
 - `components/agents/*` — секции, кейсы, формы, калькулятор.
 - `data/agent-packages.ts` — пакеты и цены.
 - `data/agent-cases.ts`, `data/agent-cases-en.ts` — кейсы.
 - `app/api/lead/` с `source: "agents"`.
 
 **SEO:** «внедрение AI-агентов», «AI-агент для поддержки», «RAG-бот». Есть
-английская копия `/en/agents`, hreflang через `buildMetadata`.
+английская копия `/en/ai-agents`, hreflang через `buildMetadata`.
 
 **Что важно:**
 
@@ -430,13 +430,13 @@
 
 **Файлы:**
 
-- `components/mid-market/revenue-copy.ts` → лендинг `/mid-market/growth-ai-team`:
+- `components/mid-market/revenue-copy.ts` → лендинг `/revenue-engine`:
   «Движок выручки» / Revenue Engine — ИИ-команда квалификации, фоллоу-апа и
   записи встреч в календарь менеджеров.
 - `components/mid-market/revenue-landing.tsx` — раскладка страницы: hero с
   мокапом воронки, три проблемы, три шага, тарифы, финальный CTA.
 - `components/mid-market/omnichannel-copy.ts` → лендинг
-  `/mid-market/customer-ai-team`: «Омниканальный ИИ» / Omnichannel AI — один
+  `/omnichannel-ai`: «Омниканальный ИИ» / Omnichannel AI — один
   inbox для WhatsApp, Telegram и сайта, ответ за 3 секунды 24/7, квалификация
   и передача горячих лидов в CRM.
 - `components/mid-market/omnichannel-landing.tsx` — та же раскладка, что у

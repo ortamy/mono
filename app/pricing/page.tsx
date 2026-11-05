@@ -16,7 +16,7 @@ import { buildMetadata } from '@/lib/meta';
  * автоматизации: SMB «Клиентский поток», Mid-Market Agent OS и Enterprise AI.
  *
  * Цены, состав и ссылки берутся из OFFER_LADDER (data/offers.ts) — того же
- * каталога, из которого считаются карточки на главной и на /solutions. Поэтому
+ * каталога, из которого считаются карточки на главной и на /for-small-business. Поэтому
  * /pricing не может снова разъехаться с офферной лестницей: цена меняется в
  * одном месте, а страница только рендерит. Сверку держит tests/site-header.test.mts.
  *
@@ -48,7 +48,7 @@ export default function PricingPage() {
       <SiteHeader />
       <main id="main-content" className="mx-auto w-full max-w-[1120px] px-5 py-10 sm:px-8 sm:py-14">
         <Link
-          href="/solutions"
+          href="/for-small-business"
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-agentos-muted transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-4 focus-visible:ring-offset-agentos-bg"
         >
           <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -171,7 +171,7 @@ export default function PricingPage() {
         </Card>
 
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3 text-[13px]">
-          <Link href="/solutions" className={SECONDARY_LINK}>
+          <Link href="/for-small-business" className={SECONDARY_LINK}>
             <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
             К решениям
           </Link>

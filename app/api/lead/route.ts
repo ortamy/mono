@@ -25,7 +25,7 @@ const escapeHtml = (value: string) =>
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Укажите имя').max(255),
-  // Телефон обязателен для лендинга, /audit и /agents. На /web клиент
+  // Телефон обязателен для лендинга, /audit и /ai-agents. На /web клиент
   // оставляет контакт в Telegram (@username), а не в телефоне, поэтому там
   // поле необязательное — иначе заявка с сайта уходила бы в 400.
   phone: z.string().trim().max(50),
@@ -40,7 +40,7 @@ const schema = z.object({
   turnover: z.string().trim().default(''),
   marketplaces: z.array(z.string().trim().max(50)).max(10).optional().default([]),
   product: z.string().trim().max(1000).optional().default(''),
-  // Новые поля квалификации из квиза на /agents
+  // Новые поля квалификации из квиза на /ai-agents
   leadSphare: z.string().trim().optional().default(''),
   leadDailyChats: z.string().trim().optional().default(''),
   leadKnowledgeBase: z.string().trim().optional().default(''),
@@ -52,7 +52,7 @@ const schema = z.object({
   consent: z.union([z.boolean(), z.string().trim().max(40)]).optional(),
   utm: z.record(z.string(), z.string().trim().max(200)).optional(),
   // Откуда пришла заявка: лендинг главной, страница бесплатного UX-аудита,
-  // страница сборки AI-агентов, кампанийный лендинг /agentic, витрина услуг
+  // страница сборки AI-агентов, кампанийный лендинг /ai-agents/clinics-hotels, витрина услуг
   // /web, /developer, тестовая страница голосового администратора /voice или
   // high-ticket блок на /concierge. high_ticket_en — тот же оффер на английском
   // лендинге /en/concierge: одна таблица landing_leads, но воронки в дашборде
@@ -67,7 +67,7 @@ const schema = z.object({
   const isHighTicket = data.source === 'high_ticket' || data.source === 'high_ticket_en';
   const isAgentic = data.source === 'agentic';
 
-  // /agentic собирает email или Telegram вместо телефона: это B2B-аудит,
+  // /ai-agents/clinics-hotels собирает email или Telegram вместо телефона: это B2B-аудит,
   // а не заявка на звонок. Контакт всё равно обязателен — иначе лид некуда
   // отправить, даже если имя и описание утечки заполнены.
   if (data.source !== 'web' && !isAgentic && data.phone.length < 10) {
@@ -194,7 +194,7 @@ export async function POST(req: NextRequest) {
   const data = parsed.data;
   const savings = savingsForBand(data.turnover);
 
-  // Заявка с /audit — это запрос на разбор продукта, с /agents — на AI-агента,
+  // Заявка с /audit — это запрос на разбор продукта, с /ai-agents — на AI-агента,
   // с /voice — на голосового администратора: площадок у них нет, и
   // «потенциальная экономия маркетплейса» в уведомлении только путала бы.
   // Поэтому заголовок и хвост сообщения зависят от source.
@@ -217,9 +217,9 @@ export async function POST(req: NextRequest) {
       : isAudit
         ? '🎯 Заявка на бесплатный UX-аудит (/audit)'
         : isAgents
-          ? '🤖 Заявка на AI-агента (/agents)'
+          ? '🤖 Заявка на AI-агента (/ai-agents)'
           : isAgentic
-            ? '🎯 Заявка на AI-аудит (/agentic)'
+            ? '🎯 Заявка на AI-аудит (/ai-agents/clinics-hotels)'
             : isWeb
               ? '🌐 Заявка с витрины услуг (/web)'
               : isDemo
@@ -290,7 +290,7 @@ export async function POST(req: NextRequest) {
     // таблице landing_leads, и без колонки их не разделить в дашборде.
     // Требует миграции supabase/migrations/001_add_source.sql.
     source: data.source,
-    // Для /audit, /agents, /web, /voice, /demo и high-ticket экономия
+    // Для /audit, /ai-agents, /web, /voice, /demo и high-ticket экономия
     // маркетплейса не считается — площадок у заявки нет, поэтому в БД
     // пишется NULL, а не бессмысленное число.
     calculated_savings: isAudit || isAgents || isAgentic || isWeb || isVoice || isDemo || isHighTicket ? null : savings,

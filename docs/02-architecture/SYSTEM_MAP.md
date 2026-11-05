@@ -6,7 +6,7 @@
 flowchart LR
   subgraph Browser["Браузер посетителя"]
     W["public/widget.js<br/>Shadow DOM"]
-    P["Страницы Next.js<br/>/ /demo /developer /agents"]
+    P["Страницы Next.js<br/>/ /demo /developer /ai-agents"]
     D["Кабинет /dashboard"]
     A["Админка /admin"]
   end

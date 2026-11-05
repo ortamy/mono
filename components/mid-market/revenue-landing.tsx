@@ -21,8 +21,8 @@ import {
 } from './revenue-copy';
 
 /**
- * Revenue Engine landing body for /mid-market/growth-ai-team (RU) and
- * /en/mid-market/growth-ai-team (EN).
+ * Revenue Engine landing body for /revenue-engine (RU) and
+ * /en/revenue-engine (EN).
  *
  * One component serves the pair, so the two routes cannot drift in structure —
  * only the dictionary changes. Page chrome (header, main landmark, footer) is

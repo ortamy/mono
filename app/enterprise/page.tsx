@@ -9,7 +9,7 @@ import { buildMetadata } from '@/lib/meta';
  * RU-версия enterprise-лендинга.
  *
  * Пара живёт в app/en/enterprise: русская версия — канонический адрес
- * /enterprise, английская — /en/enterprise, как у /agent-os и /agentic.
+ * /enterprise, английская — /en/enterprise, как у /agent-os и /ai-agents/clinics-hotels.
  * Переключатель локали (lib/locale.ts) считает эту пару переведённой, а proxy
  * отдаёт `<html lang="ru">` уже в первом HTML.
  *

@@ -1,4 +1,4 @@
-// AI Search (AEO) — лендинг /lead-gen и его EN-двойник.
+// AI Search (AEO) — лендинг /ai-search и его EN-двойник.
 //
 // Контракт, который этот тест держит:
 //  - hero и подзаголовок зафиксированы CRO-аудитом дословно в RU и EN;
@@ -10,7 +10,7 @@
 //  - RU и EN — один продукт: одинаковая структура и никакой кириллицы в EN;
 //  - страницы индексируются (без noindex) и обе стоят в app/sitemap.ts;
 //  - в меню и подвале это «AI-поиск» / "AI Search" без бейджа «Скоро»;
-//  - /lead-gen больше не заглушка, поэтому его нет в DEV_PAGES.
+//  - /ai-search больше не заглушка, поэтому его нет в DEV_PAGES.
 import { existsSync, readFileSync } from 'node:fs';
 import { LEAD_GEN, leadGenCopy, type LeadGenCopy } from '../data/lead-gen.ts';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
@@ -274,8 +274,8 @@ check(
 
 /* -------------------------------- страницы ------------------------------- */
 
-const RU_PAGE = 'app/lead-gen/page.tsx';
-const EN_PAGE = 'app/en/lead-gen/page.tsx';
+const RU_PAGE = 'app/ai-search/page.tsx';
+const EN_PAGE = 'app/en/ai-search/page.tsx';
 check(`${RU_PAGE} exists`, exists(RU_PAGE));
 check(`${EN_PAGE} exists`, exists(EN_PAGE));
 
@@ -283,17 +283,17 @@ const ruPage = exists(RU_PAGE) ? read(RU_PAGE) : '';
 const enPage = exists(EN_PAGE) ? read(EN_PAGE) : '';
 check(
   'RU page declares the RU canonical and EN hreflang',
-  ruPage.includes("path: '/lead-gen'") &&
-    ruPage.includes("ru: '/lead-gen'") &&
-    ruPage.includes("en: '/en/lead-gen'") &&
-    ruPage.includes("'x-default': '/lead-gen'"),
+  ruPage.includes("path: '/ai-search'") &&
+    ruPage.includes("ru: '/ai-search'") &&
+    ruPage.includes("en: '/en/ai-search'") &&
+    ruPage.includes("'x-default': '/ai-search'"),
 );
 check(
   'EN page declares the EN canonical and RU hreflang',
-  enPage.includes("path: '/en/lead-gen'") &&
-    enPage.includes("ru: '/lead-gen'") &&
-    enPage.includes("en: '/en/lead-gen'") &&
-    enPage.includes("'x-default': '/lead-gen'"),
+  enPage.includes("path: '/en/ai-search'") &&
+    enPage.includes("ru: '/ai-search'") &&
+    enPage.includes("en: '/en/ai-search'") &&
+    enPage.includes("'x-default': '/ai-search'"),
 );
 check(
   'both pages use the shared landing, FAQ schema and chrome',
@@ -319,19 +319,19 @@ check(
 
 const sitemap = read('app/sitemap.ts');
 check(
-  'sitemap lists the /lead-gen ↔ /en/lead-gen pair',
-  sitemap.includes("ru: '/lead-gen'") && sitemap.includes("en: '/en/lead-gen'"),
+  'sitemap lists the /ai-search ↔ /en/ai-search pair',
+  sitemap.includes("ru: '/ai-search'") && sitemap.includes("en: '/en/ai-search'"),
 );
 check(
   'locale switch goes RU ↔ EN on the same page',
-  switchLocalePath('/lead-gen/', 'en') === '/en/lead-gen/' &&
-    switchLocalePath('/en/lead-gen/', 'ru') === '/lead-gen/',
+  switchLocalePath('/ai-search/', 'en') === '/en/ai-search/' &&
+    switchLocalePath('/en/ai-search/', 'ru') === '/ai-search/',
 );
 check(
   'lead-gen stays a light section under its historical route',
-  sectionMeta('/lead-gen').label === 'lead-gen' &&
-    sectionMeta('/en/lead-gen').label === 'lead-gen' &&
-    sectionMeta('/lead-gen').tone === 'light',
+  sectionMeta('/ai-search').label === 'ai-search' &&
+    sectionMeta('/en/ai-search').label === 'ai-search' &&
+    sectionMeta('/ai-search').tone === 'light',
 );
 
 /* ------------------------------- навигация ------------------------------- */
@@ -341,20 +341,20 @@ const enGroups = navGroups('en');
 check(
   'RU menu labels the AEO landing AI-поиск, without a badge',
   ruGroups[0].links.some(
-    (link) => link.label === 'AI-поиск' && link.href === '/lead-gen' && !link.badge,
+    (link) => link.label === 'AI-поиск' && link.href === '/ai-search' && !link.badge,
   ),
 );
 check(
   'EN menu labels the AEO landing AI Search, without a badge',
   enGroups[0].links.some(
-    (link) => link.label === 'AI Search' && link.href === '/en/lead-gen' && !link.badge,
+    (link) => link.label === 'AI Search' && link.href === '/en/ai-search' && !link.badge,
   ),
 );
 const footerSrc = read('components/site-footer.tsx');
 check(
   'footer uses the same AI Search labels',
-  footerSrc.includes("label: 'AI-поиск', href: '/lead-gen'") &&
-    footerSrc.includes("label: 'AI Search', href: '/en/lead-gen'"),
+  footerSrc.includes("label: 'AI-поиск', href: '/ai-search'") &&
+    footerSrc.includes("label: 'AI Search', href: '/en/ai-search'"),
 );
 
 /* ------------------------------ DEV_PAGES -------------------------------- */
@@ -362,7 +362,7 @@ check(
 check(
   'the AEO landing is out of the noindex DEV_PAGES registry',
   !DEV_PAGES.some((page) => (page.id as string) === 'lead-gen') &&
-    !DEV_PAGES.some((page) => page.ru.path === '/lead-gen' || page.en.path === '/en/lead-gen'),
+    !DEV_PAGES.some((page) => page.ru.path === '/ai-search' || page.en.path === '/en/ai-search'),
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);

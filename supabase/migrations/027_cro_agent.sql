@@ -11,25 +11,25 @@
 -- ─────────────────────────────────────────────────────────────────────────────
 
 insert into public.agents (slug, name, description, status) values
-  ('cro-optimizer', 'CRO-Оптимизатор', 'Анализирует лендинги и тексты. Находит причины низкой конверсии, предлагает A/B тесты и улучшения UX.', 'idle')
+  (Аcro-optimizerА, АCRO-ОптимизаторА, ААнализирует лендинги и тексты. Находит причины низкой конверсии, предлагает A/B тесты и улучшения UX.А, АidleА)
 on conflict (slug) do nothing;
 
 insert into public.tasks (name, agent_id, type, schedule, enabled, config, created_by)
 select
   seed.name,
   agents.id,
-  'manual',
-  'manual',
+  АmanualА,
+  АmanualА,
   true,
-  jsonb_build_object('instruction', seed.instruction),
-  'seed'
+  jsonb_build_object(АinstructionА, seed.instruction),
+  АseedА
 from (
   values (
-    'Аудит конверсии лендинга /agentic',
-    'Проанализируй текущий текст и структуру страницы /agentic. Оцени, насколько она закрывает боли CEO и CTO. Выдай 3 конкретные рекомендации по улучшению CTA, заголовков или структуры.'
+    ААудит конверсии лендинга /agenticА,
+    АПроанализируй текущий текст и структуру страницы /agentic. Оцени, насколько она закрывает боли CEO и CTO. Выдай 3 конкретные рекомендации по улучшению CTA, заголовков или структуры.А
   )
 ) as seed (name, instruction)
-join public.agents on agents.slug = 'cro-optimizer'
+join public.agents on agents.slug = Аcro-optimizerА
 where not exists (
   select 1
   from public.tasks existing
@@ -38,9 +38,9 @@ where not exists (
 );
 
 -- Проверка после выполнения:
---   select slug, name, status from public.agents where slug = 'cro-optimizer';
+--   select slug, name, status from public.agents where slug = Аcro-optimizerА;
 --
---   select a.slug, t.name, t.type, t.schedule, t.config->>'instruction' as instruction
+--   select a.slug, t.name, t.type, t.schedule, t.config->>АinstructionА as instruction
 --   from public.tasks t
 --   join public.agents a on a.id = t.agent_id
---   where a.slug = 'cro-optimizer';
+--   where a.slug = Аcro-optimizerА;

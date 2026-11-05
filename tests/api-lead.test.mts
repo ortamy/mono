@@ -144,7 +144,8 @@ const r4 = await POST(req(
 ));
 check('agents lead -> 200', r4.status === 200, `status=${r4.status}`);
 const agentsText = captured.telegram[captured.telegram.length - 1].text;
-check('agents lead marked in telegram', agentsText.includes('/agents'));
+// Маршрут переехал: заголовок заявки называет новый адрес /ai-agents.
+check('agents lead marked in telegram', agentsText.includes('/ai-agents'));
 check('agents lead keeps task', agentsText.includes('Агент поддержки'));
 check('agents lead has no marketplace savings', !agentsText.includes('Потенциальная экономия') && !agentsText.includes('Маркетплейсы'));
 const agentsRow = JSON.parse(captured.supabase[captured.supabase.length - 1].body);
@@ -184,7 +185,8 @@ const agenticRes = await POST(req(
 ));
 check('agentic lead without phone/turnover -> 200', agenticRes.status === 200, `status=${agenticRes.status}`);
 const agenticText = captured.telegram[captured.telegram.length - 1].text;
-check('agentic lead marked in telegram', agenticText.includes('/agentic'));
+// Кампанийный лендинг стал частью раздела AI-агентов: /ai-agents/clinics-hotels.
+check('agentic lead marked in telegram', agenticText.includes('/ai-agents/clinics-hotels'));
 check('agentic lead keeps email', agenticText.includes('john@example.com'));
 check('agentic lead keeps the leak', agenticText.includes('Missed calls after 18:00'));
 check(

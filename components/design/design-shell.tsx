@@ -1,5 +1,5 @@
 /**
- * Оболочка портфолио и лендингов агентов (/design, /agents, /stack, /en/agents).
+ * Оболочка портфолио и лендингов агентов (/design, /ai-agents, /stack, /en/ai-agents).
  *
  * Тема больше не живёт здесь: она одна на весь сайт и задаётся атрибутом
  * `data-theme` на `<html>` (components/theme-toggle.tsx, lib/theme.ts).

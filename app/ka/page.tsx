@@ -24,7 +24,7 @@ export const metadata = {
     title: 'გვერდი მალე დაემატება',
     description: 'This page is under construction. Redirecting to Russian version...',
     path: '/ka',
-    languages: { ru: '/', en: '/en/agents', ka: '/ka' },
+    languages: { ru: '/', en: '/en/ai-agents', ka: '/ka' },
   }),
   robots: { index: false, follow: true },
 };

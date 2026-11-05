@@ -7,7 +7,7 @@ const FOUNDER_PHOTO = publicPath('/images/founder.jpg');
 /**
  * Centred founder hero: portrait, signature line (name + role), then the
  * manifesto headline. No badge and no decorative gradient — the portrait and
- * the type are the only accents, as on /agentic.
+ * the type are the only accents, as on /ai-agents/clinics-hotels.
  */
 export default function Hero({ lang }: { lang: AboutLang }) {
   const { hero } = aboutCopy(lang);

@@ -9,7 +9,7 @@ import { buildMetadata } from '@/lib/meta';
  * EN version of the enterprise landing page.
  *
  * /enterprise is the canonical RU route and /en/enterprise is its English twin,
- * matching the /agent-os and /agentic pairs. Both routes declare hreflang for
+ * matching the /agent-os and /ai-agents/clinics-hotels pairs. Both routes declare hreflang for
  * each other, so the pair is discoverable without relying on the locale switch.
  *
  * The page renders the shared `SiteHeader`, like /agent-os does: the burger

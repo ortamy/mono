@@ -20,12 +20,14 @@ export interface SectionMeta {
 
 /**
  * Порядок не важен: выбирается самый длинный совпавший префикс по границе
- * сегмента, поэтому /agents/work/slug наследует /agents, а /ka/agents — /ka.
+ * сегмента, поэтому /ai-agents/work/slug наследует /ai-agents, а /ka/ai-agents — /ka.
  */
 const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // Портфолио и лендинг агентов: тема переключается внутри .design-scope.
-  ['/agents', { label: 'agents', tone: 'auto' }],
-  ['/en/agents', { label: 'agents', tone: 'auto' }],
+  // 2026-11-05: адрес переехал с /agents на /ai-agents под позиционирование
+  // «AI-агенты для бизнеса», поэтому и подпись в логотипе сменилась.
+  ['/ai-agents', { label: 'ai-agents', tone: 'auto' }],
+  ['/en/ai-agents', { label: 'ai-agents', tone: 'auto' }],
   // Английские копии страниц продукта и студии: подпись в логотипе та же, что у
   // русского двойника, иначе при переходе на EN «mono. / concierge» превращался
   // бы в «mono. / en» и раздел терялся. Тон — как у RU-страницы, потому что
@@ -84,21 +86,24 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // в логотипе пропадал бы раздел и страница выглядела бы «чужой».
   ['/en/enterprise-os', { label: 'enterprise-os', tone: 'light' }],
   ['/enterprise-os', { label: 'enterprise-os', tone: 'light' }],
-  // Средний бизнес: подпись — «mid-market», а не название продукта. Раньше
-  // здесь жили заглушки «В разработке», теперь обе страницы сегмента —
-  // настоящие лендинги (Revenue Engine и Omnichannel AI), но раздел в логотипе
-  // остаётся прежним: это размер бизнеса, а не имя продукта. EN-двойники
-  // подписаны так же, как у остальных пар.
+  // Средний бизнес. 2026-11-05: продуктовые лендинги сегмента вышли из
+  // /mid-market/* на плоские адреса — /revenue-engine и /omnichannel-ai, —
+  // а сам /mid-market остаётся только заглушкой снятой «Агентной системы».
+  // Подпись в логотипе у каждого лендинга своя: по ней видно, какой продукт
+  // открыт, а не только размер бизнеса.
   ['/en/mid-market', { label: 'mid-market', tone: 'light' }],
   ['/mid-market', { label: 'mid-market', tone: 'light' }],
-  // /lead-gen — «AI-поиск» (AEO): настоящий индексируемый лендинг видимости
+  ['/en/revenue-engine', { label: 'revenue-engine', tone: 'light' }],
+  ['/revenue-engine', { label: 'revenue-engine', tone: 'light' }],
+  ['/en/omnichannel-ai', { label: 'omnichannel-ai', tone: 'light' }],
+  ['/omnichannel-ai', { label: 'omnichannel-ai', tone: 'light' }],
+  // /ai-search — «AI-поиск» (AEO): настоящий индексируемый лендинг видимости
   // клиники в ответах ChatGPT, Perplexity, Gemini и Google AI Overviews.
-  // Исторический адрес бывшего Lead Gen System сохранён, поэтому подпись в
-  // логотипе остаётся «lead-gen» — по ней видно, что это отдельный продукт, а
-  // не страница студии. Тексты — data/lead-gen.ts, разметка —
-  // components/lead-gen/landing.tsx.
-  ['/en/lead-gen', { label: 'lead-gen', tone: 'light' }],
-  ['/lead-gen', { label: 'lead-gen', tone: 'light' }],
+  // 2026-11-05 адрес переименован из /lead-gen: подпись в логотипе теперь
+  // совпадает с продуктом. Тексты — data/lead-gen.ts (файл данных не
+  // переименовывался), разметка — components/lead-gen/landing.tsx.
+  ['/en/ai-search', { label: 'ai-search', tone: 'light' }],
+  ['/ai-search', { label: 'ai-search', tone: 'light' }],
   // /ai-audience — лендинг продукта AI Audience: сегменты и портреты аудитории.
   // Пара RU ↔ EN подписана одинаково, иначе на /en/ai-audience в логотипе
   // пропадал бы раздел и страница выглядела бы «чужой».
@@ -109,13 +114,21 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   // логотипе пропадал бы раздел. Тон светлый — как у остальных лендингов.
   ['/en/marketplace', { label: 'marketplace', tone: 'light' }],
   ['/marketplace', { label: 'marketplace', tone: 'light' }],
-  // /solutions — единый хаб решений (сайт с AI-консьержем, Agent OS,
-  // Enterprise). Пара RU ↔ EN: подпись в логотипе одинаковая, иначе на
-  // /en/solutions раздел терялся бы и шапка показывала только бренд.
+  // Сегментные хабы. 2026-11-05 единый /solutions разделён по размеру бизнеса:
+  // у каждого сегмента свой хаб, и он же — вход в свою колонку меню.
+  // /for-small-business — сайт с AI-консьержем и лестница уровней (бывший
+  // /solutions); /for-mid-market — Agent OS, Движок выручки и Омниканальный ИИ;
+  // /for-enterprise — Enterprise OS, Custom Architecture и A.R.G.U.S.
+  // Все три пары RU ↔ EN подписаны одинаково, иначе на EN-копии в логотипе
+  // пропадал бы раздел и шапка показывала только бренд.
   // Прежние /system и /product из справочника убраны: это заглушки-редиректы
   // без общего хрома, подпись раздела им больше не нужна.
-  ['/en/solutions', { label: 'solutions', tone: 'light' }],
-  ['/solutions', { label: 'solutions', tone: 'light' }],
+  ['/en/for-small-business', { label: 'for-small-business', tone: 'light' }],
+  ['/for-small-business', { label: 'for-small-business', tone: 'light' }],
+  ['/en/for-mid-market', { label: 'mid-market', tone: 'light' }],
+  ['/for-mid-market', { label: 'mid-market', tone: 'light' }],
+  ['/en/for-enterprise', { label: 'enterprise', tone: 'light' }],
+  ['/for-enterprise', { label: 'enterprise', tone: 'light' }],
   // Английский блог живёт отдельно: без этой строки /en/blog/* попадал в
   // FALLBACK, и в шапке пропадала подпись раздела.
   ['/en/blog', { label: 'blog', tone: 'light' }],
@@ -139,7 +152,7 @@ const SECTIONS: ReadonlyArray<readonly [string, SectionMeta]> = [
   ['/ka', { label: 'ka', tone: 'light' }],
 ];
 
-/** `/agents/work/x/` → `/agents/work/x`: сравнение без хвостового слэша. */
+/** `/ai-agents/work/x/` → `/ai-agents/work/x`: сравнение без хвостового слэша. */
 export function normalizePath(pathname: string): string {
   const trimmed = (pathname || '/').trim();
   const withLead = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;

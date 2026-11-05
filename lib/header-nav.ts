@@ -20,8 +20,13 @@
  *     «Компания»: клиент знает свой размер, а не названия продуктов. Внутри
  *     колонки стоят продукты этого сегмента, и первым идёт «ИИ-аудит»
  *     (продукт AI Audience): он один продаётся во всех трёх сегментах,
- *     поэтому открывает каждую размерную колонку. Всё, что не поместилось
- *     в четыре колонки (/pricing, /agentic, демо, юридические страницы),
+ *     поэтому открывает каждую размерную колонку. Последней строкой идёт
+ *     «Все решения» / "All solutions" — вход в сегментный хаб (/for-small-business,
+ *     /for-mid-market или /for-enterprise). С 2026-11-05 единый /solutions
+ *     разделён по размеру бизнеса, и без этой строки хабы остались бы
+ *     страницами-сиротами: из поиска в них попадают, а изнутри сайта — нет.
+ *     Всё, что не поместилось
+ *     в четыре колонки (/pricing, /ai-agents/clinics-hotels, демо, юридические страницы),
  *     живёт в подвале — там же, где раньше, и меню от этого не становится
  *     шестиколоночным. /partners — исключение: публичный лендинг партнёрской
  *     программы переехал из подвала в «Компанию» (2026-11-01), потому что
@@ -33,7 +38,7 @@
  *     «Бета»/«Beta», «Скоро»/«Coming soon» и «Waitlist». Готовые продукты идут
  *     без бейджа. AI Audience — бесплатный для SMB и платный для остальных, но
  *     это тариф, а не статус, поэтому бейджа у продукта нет. «Скоро» снят с
- *     /lead-gen: заглушки больше нет, там индексируемый лендинг AI Search
+ *     /ai-search: заглушки больше нет, там индексируемый лендинг AI Search
  *     (AEO), поэтому строка «AI-поиск» / "AI Search" тоже без бейджа. «Waitlist»
  *     появился вместе с Agent Marketplace (smoke test): каталога ещё нет,
  *     страница собирает email, поэтому «Бета» была бы неправдой. В русском меню
@@ -87,7 +92,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
   ru: [
     {
       // «Малый бизнес» — первая колонка нового меню. Раньше размер бизнеса жил
-      // в «Решениях» одной строкой-входом на /solutions, а продукты — отдельной
+      // в «Решениях» одной строкой-входом на /for-small-business, а продукты — отдельной
       // колонкой «Продукты». Теперь размер — это колонка, и внутри неё стоят
       // продукты, которые сегмент покупает. SMB покупает готовое (консьерж,
       // голосовой администратор, AI-поиск, агенты) плюс бесплатный AI Audience,
@@ -95,7 +100,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // Бейджи здесь — только статус страницы: «Бета» у голосового AI (продукт
       // продаётся, но ещё незрелый), «Waitlist» у Agent Marketplace (лендинг
       // есть, каталога ещё нет — smoke test собирает email). «Скоро» с SMB-строки
-      // снят: /lead-gen теперь настоящий лендинг AI Search (AEO), страница
+      // снят: /ai-search теперь настоящий лендинг AI Search (AEO), страница
       // индексируется и продукт продаётся. Остальные продукты готовы и идут без
       // бейджа. «ИИ-аудит» открывает колонку, как и две другие.
       title: 'Малый бизнес',
@@ -113,19 +118,23 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // «Бета», чтобы клиент не ждал зрелости консьержа.
         { label: 'Голосовой AI', href: '/voice', badge: 'Бета' },
         // «AI-поиск» — видимость клиники в ответах ChatGPT, Perplexity, Gemini и
-        // Google AI Overviews. Адрес /lead-gen сохранён (бывший Lead Gen
+        // Google AI Overviews. Адрес /ai-search сохранён (бывший Lead Gen
         // System), но это полноценный индексируемый лендинг с тарифом
         // $1,000 setup + $500/мес (data/lead-gen.ts), поэтому бейджа нет.
-        { label: 'AI-поиск', href: '/lead-gen' },
+        { label: 'AI-поиск', href: '/ai-search' },
         // «Разработка агентов» — русская подпись без английского термина:
         // раньше строка называлась «Agents» и дублировала EN-колонку слово
         // в слово. EN-колонка называет тот же продукт «Agent Development»,
         // поэтому сетка по-прежнему читается как одна в обеих локалях.
-        { label: 'Разработка агентов', href: '/agents' },
+        { label: 'Разработка агентов', href: '/ai-agents' },
         // Agent Marketplace — витрина готовых агентов. Каталога ещё нет, поэтому
         // бейдж «Waitlist»: страница /marketplace собирает email и закрыта
         // noindex до запуска. См. правило 5 выше.
         { label: 'Маркетплейс', href: '/marketplace', badge: 'Waitlist' },
+        // «Все решения» — вход в сегментный хаб /for-small-business (бывший
+        // /solutions). 2026-11-05 хабы разведены по размеру бизнеса, и каждая
+        // колонка ссылается на свой: без этой строки хаб был бы страницей-сиротой.
+        { label: 'Все решения', href: '/for-small-business' },
       ],
     },
     {
@@ -157,8 +166,11 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // короче на шесть знаков и влезает в колонку меню (~218 px на lg)
         // одной строкой. Имя продукта сменилось целиком, адрес — нет: тексты
         // лендинга живут в components/mid-market/omnichannel-copy.ts.
-        { label: 'Омниканальный ИИ', href: '/mid-market/customer-ai-team', badge: 'Бета' },
-        { label: 'Движок выручки', href: '/mid-market/growth-ai-team', badge: 'Бета' },
+        { label: 'Омниканальный ИИ', href: '/omnichannel-ai', badge: 'Бета' },
+        { label: 'Движок выручки', href: '/revenue-engine', badge: 'Бета' },
+        // Сегментный хаб среднего бизнеса: Agent OS, Движок выручки и
+        // Омниканальный ИИ на одной странице.
+        { label: 'Все решения', href: '/for-mid-market' },
       ],
     },
     {
@@ -181,6 +193,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'Корпоративная ОС', href: '/enterprise-os', badge: 'Бета' },
         { label: 'Кастомная архитектура', href: '/enterprise', badge: 'Бета' },
         { label: 'A.R.G.U.S.', href: '/enterprise/argus', badge: 'Бета' },
+        // Сегментный хаб крупного бизнеса: Enterprise OS, Custom Architecture
+        // и A.R.G.U.S. на одной странице.
+        { label: 'Все решения', href: '/for-enterprise' },
       ],
     },
     {
@@ -190,7 +205,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // «Работы» снят 2026-11-01: /audit, /design и /web остаются живыми
       // страницами и сохраняют индексацию, но глобальное меню на них больше
       // не ссылается. Подвал повторяет не весь набор, а колонки по размеру
-      // бизнеса: /pricing, /agentic, демо и юридические страницы из меню ушли
+      // бизнеса: /pricing, /ai-agents/clinics-hotels, демо и юридические страницы из меню ушли
       // и остались только в подвале.
       title: 'Компания',
       links: [
@@ -216,7 +231,7 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // the paid plans live in the mid-market and enterprise columns. Badges
       // are page status only: "Beta" on Voice AI (selling, but not mature yet)
       // and "Waitlist" on Agent Marketplace. The "Coming soon" badge is gone
-      // from the SMB column: /en/lead-gen is now a real indexed AI Search (AEO)
+      // from the SMB column: /en/ai-search is now a real indexed AI Search (AEO)
       // landing.
       title: 'Small business',
       links: [
@@ -224,12 +239,15 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'AI Concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice', badge: 'Beta' },
         // "AI Search" is the EN twin of «AI-поиск»: a real AEO landing at
-        // /en/lead-gen (legacy route, new product). No badge: it is live.
-        { label: 'AI Search', href: '/en/lead-gen' },
-        { label: 'Agent Development', href: '/en/agents' },
+        // /en/ai-search (legacy route, new product). No badge: it is live.
+        { label: 'AI Search', href: '/en/ai-search' },
+        { label: 'Agent Development', href: '/en/ai-agents' },
         // Agent Marketplace: the catalog is not built yet, so the badge says
         // "Waitlist" — honest about the smoke-test status. See rule 5 above.
         { label: 'Marketplace', href: '/en/marketplace', badge: 'Waitlist' },
+        // "All solutions" opens the segment hub /en/for-small-business (the
+        // former /en/solutions). Each size column links its own hub.
+        { label: 'All solutions', href: '/en/for-small-business' },
       ],
     },
     {
@@ -255,8 +273,11 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // EN twin of «Омниканальный ИИ»: the shorter name keeps the label on
         // one line in the ~218 px column cell. Copy lives in
         // components/mid-market/omnichannel-copy.ts.
-        { label: 'Omnichannel AI', href: '/en/mid-market/customer-ai-team', badge: 'Beta' },
-        { label: 'Revenue Engine', href: '/en/mid-market/growth-ai-team', badge: 'Beta' },
+        { label: 'Omnichannel AI', href: '/en/omnichannel-ai', badge: 'Beta' },
+        { label: 'Revenue Engine', href: '/en/revenue-engine', badge: 'Beta' },
+        // Mid-market segment hub: Agent OS, Revenue Engine and Omnichannel AI
+        // on one page.
+        { label: 'All solutions', href: '/en/for-mid-market' },
       ],
     },
     {
@@ -275,6 +296,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         { label: 'Enterprise OS', href: '/en/enterprise-os', badge: 'Beta' },
         { label: 'Custom Architecture', href: '/en/enterprise', badge: 'Beta' },
         { label: 'A.R.G.U.S.', href: '/en/enterprise/argus', badge: 'Beta' },
+        // Enterprise segment hub: Enterprise OS, Custom Architecture and
+        // A.R.G.U.S. on one page.
+        { label: 'All solutions', href: '/en/for-enterprise' },
       ],
     },
     {
@@ -314,8 +338,8 @@ export function navGroups(lang: Lang): NavGroup[] {
 const TOP_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
   ru: [
     { label: 'Консьерж', href: '/concierge' },
-    { label: 'Агенты', href: '/agents' },
-    { label: 'Agentic AI', href: '/agentic' },
+    { label: 'Агенты', href: '/ai-agents' },
+    { label: 'Agentic AI', href: '/ai-agents/clinics-hotels' },
     { label: 'Голосовой AI', href: '/voice' },
     { label: 'Цены', href: '/pricing' },
     { label: 'Кейсы', href: '/cases' },
@@ -323,8 +347,8 @@ const TOP_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
   ],
   en: [
     { label: 'Concierge', href: '/en/concierge' },
-    { label: 'Agent Development', href: '/en/agents' },
-    { label: 'Agentic AI', href: '/en/agentic' },
+    { label: 'Agent Development', href: '/en/ai-agents' },
+    { label: 'Agentic AI', href: '/en/ai-agents/clinics-hotels' },
     { label: 'Voice AI', href: '/en/voice' },
     { label: 'Pricing', href: '/en/pricing' },
     { label: 'Cases', href: '/en/cases' },
@@ -340,7 +364,7 @@ export function topLinks(lang: Lang): HeaderLink[] {
 
 /**
  * Якоря лендингов (на них ссылаются «сразу к блоку»). На страницах кейсов
- * якоря получают абсолютный путь: /agents/work/x + #work не существует.
+ * якоря получают абсолютный путь: /ai-agents/work/x + #work не существует.
  */
 const SECTION_ANCHORS: Record<string, Record<'ru' | 'en', HeaderLink[]>> = {
   agents: {
@@ -426,9 +450,9 @@ export function sectionLinks(pathname: string, lang: Lang): HeaderLink[] {
   const path = normalizePath(pathname);
   const locale: 'ru' | 'en' = lang === 'en' ? 'en' : 'ru';
 
-  if (path === '/agents' || path.startsWith('/agents/') || path.startsWith('/en/agents')) {
+  if (path === '/ai-agents' || path.startsWith('/ai-agents/') || path.startsWith('/en/ai-agents')) {
     // На странице кейса якоря живут на домашней странице раздела.
-    const onCase = path.includes('/agents/work/');
+    const onCase = path.includes('/ai-agents/work/');
     const base = onCase ? agentsHomePath(lang) : '';
     return anchorsWithBase(SECTION_ANCHORS.agents[locale], base);
   }

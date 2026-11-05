@@ -1,7 +1,7 @@
 /**
- * Copy for the /agentic landing page, per locale.
+ * Copy for the /ai-agents/clinics-hotels landing page, per locale.
  *
- * RU is the canonical page at /agentic, EN lives at /en/agentic. The campaign
+ * RU is the canonical page at /ai-agents/clinics-hotels, EN lives at /en/ai-agents/clinics-hotels. The campaign
  * strings are verbatim and must not be edited for layout reasons — redesigns
  * touch styles only. Long CTA labels are data on purpose: the repo rule
  * `check:buttons` scans literal button text, while these labels are the

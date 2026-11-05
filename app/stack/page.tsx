@@ -6,7 +6,7 @@ import { StackIcon } from '@/components/agents/agent-stack-logos';
 
 /**
  * /stack — полный разбор стека, на который ссылается компактный блок «Стек»
- * на /agents. Названия инструментов приходят из data/stack.ts, а марки — из
+ * на /ai-agents. Названия инструментов приходят из data/stack.ts, а марки — из
  * реестра components/agents/agent-stack-logos.tsx (StackIcon). Поэтому новый
  * инструмент добавляется в одном месте и сразу появляется и в блоке, и здесь.
  */
@@ -110,7 +110,7 @@ export default function StackPage() {
       {/* HERO */}
       <section className="mx-auto max-w-[1100px] px-5 pb-16 pt-16 sm:px-8 sm:pb-20 sm:pt-24">
         <Link
-          href="/agents"
+          href="/ai-agents"
           className="inline-flex items-center gap-2 text-[13px] d-muted transition-colors hover:text-[var(--d-ink)]"
         >
           <ArrowLeft size={14} strokeWidth={1.5} aria-hidden /> К услуге AI-агентов

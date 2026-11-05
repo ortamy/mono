@@ -50,7 +50,7 @@ const RUN_TEMPLATES: DemoRunTemplate[] = [
     minutesAgo: 18,
     status: 'success',
     valueGenerated: true,
-    outputText: `${DEMO_MARKER} SEO-аудит /agentic: мета-теги и заголовки в порядке.`,
+    outputText: `${DEMO_MARKER} SEO-аудит /ai-agents/clinics-hotels: мета-теги и заголовки в порядке.`,
     error: null,
   },
   {
@@ -58,7 +58,7 @@ const RUN_TEMPLATES: DemoRunTemplate[] = [
     minutesAgo: 95,
     status: 'success',
     valueGenerated: true,
-    outputText: `${DEMO_MARKER} CRO-отчёт: найдены две точки роста конверсии на /agentic.`,
+    outputText: `${DEMO_MARKER} CRO-отчёт: найдены две точки роста конверсии на /ai-agents/clinics-hotels.`,
     error: null,
   },
   {

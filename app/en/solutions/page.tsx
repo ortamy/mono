@@ -1,43 +1,43 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
-import { FaqJsonLd } from '@/components/seo/json-ld';
-import SiteFooter from '@/components/site-footer';
-import SiteHeader from '@/components/site-header-server';
-import { solutionsCopy } from '@/components/solutions/copy';
-import SolutionsLanding from '@/components/solutions/solutions-landing';
-import { buildMetadata } from '@/lib/meta';
+import { canonicalPageUrl } from '@/lib/site';
 
 /**
- * EN twin of the /solutions hub (turnkey website + AI concierge, Agent OS,
- * Enterprise). Same component tree as the canonical RU page; only the copy
- * dictionary and the link targets inside it change.
+ * Снятый адрес: /en/for-small-business (2026-11-05).
  *
- * The locale switcher resolves this pair through EN_BASE_ROUTES in lib/locale.ts,
- * so /solutions/ → /en/solutions/ and back stay on the same page. Demo links
- * point at the Russian demo sites on purpose: there are no English demo builds,
- * and the footer already sends English visitors to the same demos rather than to
- * a dead end (see components/site-footer.tsx).
+ * Серверный 301 объявлен в lib/agents-redirects.mjs → positioningRedirects()
+ * и подключается через next.config.mjs. Заглушка нужна статическому экспорту
+ * (GitHub Pages): блокa redirects() там нет вовсе, и без этого файла старая
+ * ссылка отдавала бы 404. Тот же приём, что в app/system/page.tsx:
+ * meta refresh + noindex + canonical на новый адрес, чтобы краулер не считал
+ * плашку отдельной страницей, даже если увидит её до 301.
  */
-const copy = solutionsCopy('en');
+export const metadata: Metadata = {
+  title: "Solutions have moved",
+  description: "The single solutions hub became three: /en/for-small-business, /en/for-mid-market and /en/for-enterprise.",
+  robots: { index: false, follow: false },
+  alternates: { canonical: canonicalPageUrl('/en/for-small-business') },
+};
 
-export const metadata: Metadata = buildMetadata({
-  title: copy.meta.title,
-  description: copy.meta.description,
-  path: '/en/solutions',
-  languages: { ru: '/solutions', en: '/en/solutions', 'x-default': '/solutions' },
-});
-
-export default function EnSolutionsPage() {
+export default function EnSolutionsRedirectStub() {
   return (
-    <div lang="en" className="min-h-screen overflow-x-clip bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <SiteHeader />
-
-      <main id="main-content">
-        <FaqJsonLd items={copy.faq.items} id="mono-faq-jsonld-en" />
-        <SolutionsLanding lang="en" />
-      </main>
-
-      <SiteFooter lang="en" />
-    </div>
+    <main
+      lang="en"
+      className="flex min-h-screen items-center justify-center bg-agentos-bg px-5 font-agentos text-agentos-ink antialiased"
+    >
+      <meta httpEquiv="refresh" content="0;url=/en/for-small-business/" />
+      <div className="max-w-[440px] text-center">
+        <p className="text-eyebrow uppercase text-agentos-faint">This page has moved</p>
+        <h1 className="mt-3 text-h3-lg">Solutions are split by business size now</h1>
+        <p className="mt-3 text-small text-agentos-muted">The single solutions hub became three: /en/for-small-business, /en/for-mid-market and /en/for-enterprise.</p>
+        <Link
+          href="/en/for-small-business"
+          className="mt-6 inline-flex h-10 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+        >
+          Open
+        </Link>
+      </div>
+    </main>
   );
 }

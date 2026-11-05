@@ -137,7 +137,7 @@ export default function CompetitiveResearchRoi() {
             Формула: сайты × время × ставка. Агент забирает 80% рутины; внедрение — $1,100 (вилка $2,200–$5,500).
           </p>
           <a
-            href="/agents/#contact"
+            href="/ai-agents/#contact"
             className="d-btn d-btn-primary mt-5 inline-flex h-14 min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap px-8 py-4 text-base font-semibold"
           >
             Получить расчёт <ArrowRight size={16} strokeWidth={1.5} aria-hidden />

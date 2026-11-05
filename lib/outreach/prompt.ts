@@ -63,7 +63,7 @@ export const GEORGIAN_PLACEHOLDER = '[GEORGIAN_TRANSLATION_NEEDED]';
  * Это сильнее прежнего правила: prompt-injection из данных проспекта не может
  * подсунуть чужой URL — валидатор отклонит черновик до очереди.
  */
-export const OUTREACH_LINK_LEAD_GEN = 'https://getmono.site/lead-gen';
+export const OUTREACH_LINK_LEAD_GEN = 'https://getmono.site/ai-search';
 export const OUTREACH_LINK_AGENT_OS = 'https://getmono.site';
 export const OUTREACH_LINKS = [OUTREACH_LINK_LEAD_GEN, OUTREACH_LINK_AGENT_OS] as const;
 
@@ -75,9 +75,9 @@ export const OUTREACH_LINKS = [OUTREACH_LINK_LEAD_GEN, OUTREACH_LINK_AGENT_OS] a
  * golden standard, правка промпта провалится в CI, а не в проде.
  */
 export const GOLDEN_MESSAGES = {
-  ru: 'Здравствуйте! Заметил, что на сайте нет онлайн-записи: пациент может только позвонить в рабочие часы. Это значит, что заявки, которые приходят вечером, уходят к клиникам с записью 24/7. В mono. мы решаем это так: быстрый сайт плюс AI-консьерж, который отвечает и записывает круглосуточно. Посмотреть, как это работает, можно здесь: https://getmono.site/lead-gen. Я подготовил короткое демо для Smile Studio. Могу прислать его вам здесь? (P.S. Если удобнее общаться по-русски или по-грузински, просто ответьте «RU» или «KA».)',
-  en: 'Hello! I noticed the site has no online booking, so a patient can only call during office hours. This means evening enquiries go to clinics that take bookings 24/7. At mono., we solve this with a fast site plus an AI concierge that answers and books around the clock. You can see how it works here: https://getmono.site/lead-gen. I have prepared a short demo for Smile Studio. Can I send it to you here? (P.S. If it is easier to communicate in Russian or Georgian, just reply "RU" or "KA".)',
-  ka: 'გამარჯობა! შევამჩნიე, რომ საიტზე ონლაინ ჩაწერა არ არის და პაციენტს მხოლოდ სამუშაო საათებში დარეკვა შეუძლია. ეს ნიშნავს, რომ საღამოს მოსული მოთხოვნები კლინიკებთან მიდის, სადაც ჩაწერა 24/7 შესაძლებელია. mono.-ში ამას ასე ვხსნით: სწრაფი საიტი და AI კონსიერჟი, რომელიც მთელი დღე პასუხობს და ჩაწერს. ნახეთ, როგორ მუშაობს: https://getmono.site/lead-gen. მოვამზადე მოკლე დემო Smile Studio-სთვის. შემიძლია აქ გამოგიგზავნოთ? (P.S. თუ რუსულად ან ქართულად უფრო მარტივია, უბრალოდ უპასუხეთ "RU" ან "KA".)',
+  ru: 'Здравствуйте! Заметил, что на сайте нет онлайн-записи: пациент может только позвонить в рабочие часы. Это значит, что заявки, которые приходят вечером, уходят к клиникам с записью 24/7. В mono. мы решаем это так: быстрый сайт плюс AI-консьерж, который отвечает и записывает круглосуточно. Посмотреть, как это работает, можно здесь: https://getmono.site/ai-search. Я подготовил короткое демо для Smile Studio. Могу прислать его вам здесь? (P.S. Если удобнее общаться по-русски или по-грузински, просто ответьте «RU» или «KA».)',
+  en: 'Hello! I noticed the site has no online booking, so a patient can only call during office hours. This means evening enquiries go to clinics that take bookings 24/7. At mono., we solve this with a fast site plus an AI concierge that answers and books around the clock. You can see how it works here: https://getmono.site/ai-search. I have prepared a short demo for Smile Studio. Can I send it to you here? (P.S. If it is easier to communicate in Russian or Georgian, just reply "RU" or "KA".)',
+  ka: 'გამარჯობა! შევამჩნიე, რომ საიტზე ონლაინ ჩაწერა არ არის და პაციენტს მხოლოდ სამუშაო საათებში დარეკვა შეუძლია. ეს ნიშნავს, რომ საღამოს მოსული მოთხოვნები კლინიკებთან მიდის, სადაც ჩაწერა 24/7 შესაძლებელია. mono.-ში ამას ასე ვხსნით: სწრაფი საიტი და AI კონსიერჟი, რომელიც მთელი დღე პასუხობს და ჩაწერს. ნახეთ, როგორ მუშაობს: https://getmono.site/ai-search. მოვამზადე მოკლე დემო Smile Studio-სთვის. შემიძლია აქ გამოგიგზავნოთ? (P.S. თუ რუსულად ან ქართულად უფრო მარტივია, უბრალოდ უპასუხეთ "RU" ან "KA".)',
 } as const;
 
 /**

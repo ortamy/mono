@@ -2,15 +2,15 @@
 
 Один Next.js-проект, который сейчас продаёт и обслуживает **AI-агентов и Agent OS**: маркетинговые
 лендинги → AI-консьерж (виджет) → кабинет клиента (три сегмента) → админка → внутренняя агентная
-платформа (45 ролей, мета-оркестратор, Action Queue, промптбуки) → контур холодного аутрича.
+платформа (46 ролей, мета-оркестратор, Action Queue, промптбуки) → контур холодного аутрича.
 
 Документ описывает **как оно устроено сейчас**, со ссылками на код. Где документ расходится с кодом —
 верить коду. Где расходятся `docs/02-architecture/*`, `README.md`, `HANDOFF.md`, `PROJECT_PROMPT.md` —
 верить этому файлу и коду: те документы отстали ещё сильнее.
 
-`Редакция 2026-11-04`: сверено с рабочим деревом. Проверено по коду: **76 миграций** (`000`…`076`, файла
-`036` нет), **43 таблицы**, **97 HTTP-роутов** (`96 route.ts` + `1 route.tsx`), **107 страниц**
-(`page.tsx`), **223 модуля** в `lib/**/*.ts`, **285** компонентов `.tsx`, **97** тестов `.mts` (+2 e2e).
+`Редакция 2026-11-05`: сверено с рабочим деревом. Проверено по коду: **78 миграций** (`000`…`078`, файла
+`036` нет), **44 таблицы**, **97 HTTP-роутов** (`96 route.ts` + `1 route.tsx`), **107 страниц**
+(`page.tsx`), **232 модуля** в `lib/**/*.ts`, **285** компонентов `.tsx`, **98** тестов `.mts` (+2 e2e).
 
 - **Стек:** Next.js 16.3 (App Router) · React 19 · TypeScript 5.5.4 · Tailwind 3.4.7 · zod 4.6 ·
   `@supabase/supabase-js` 2.117 · `openai` 7 (как OpenAI-совместимый клиент к OpenRouter / DeepSeek /
@@ -31,7 +31,7 @@
    `/admin` и `/dashboard`.
 2. **Офферная лестница из трёх уровней** (`data/offers.ts` — «ровно три и только три»):
    SMB «Клиентский поток» ($1,000 setup + $300/мес) → Agent OS (пилот от $5,000) → Enterprise (от
-   $100,000). Рядом — отдельные продукты, намеренно не сводимые к лестнице: AEO `/lead-gen`
+   $100,000). Рядом — отдельные продукты, намеренно не сводимые к лестнице: AEO `/ai-search`
    ($1,000 + $500/мес), AI Audience `/ai-audience` (free / $500 разово / по запросу), A.R.G.U.S. `/enterprise/argus`
    (AI-security) и подписка на виджет $49/$99/$199.
 3. **Браузер в Supabase не ходит.** Доступ только с `service_role`; RLS включён **без единой политики**
@@ -53,7 +53,7 @@
    `admin_token`, TTL 12 ч; ею же закрыт `/docs`), кабинет (Bearer + HttpOnly-кука `mono_account`,
    TTL 30 дней), партнёр (opaque-cookie), cron (`x-cron-secret`, fail-closed). Реферальная
    cookie `mono_ref` — трекинг, не сессия.
-9. **Агентная платформа — второй продукт внутри админки:** 45 ролей в файловом сиде + роли из миграций,
+9. **Агентная платформа — второй продукт внутри админки:** 46 ролей в файловом сиде + роли из миграций,
    воркеры и оркестратор, задачи 6 типов, уроки (`agent_lessons`), промптбуки (`promptbooks`),
    пайплайн Hunter, ревью-очередь, watchdog, CRO-агент, клиентские агенты в кабинете.
 10. **Правило работы:** **миграция сначала, код потом.** Применённую миграцию не редактируют; каждая
@@ -129,7 +129,7 @@ app/                       страницы (App Router) + API — 105 page.tsx,
   blog/ en/blog/ ka/ en/   блог и локализованные версии
   solutions/ agent-os/ agentic/ ai-audience/ lead-gen/ marketplace/ enterprise/argus/ pricing/
   concierge/ web/ design/ developer/ voice/ audit/ cases/ agents/(pipeline|work/[slug])/ education/
-  stack/ docs/ product/ system/         лендинги; /product и /system — страницы-заглушки (301 → /solutions)
+  stack/ docs/ product/ system/         лендинги; /product и /system — страницы-заглушки (301 → /for-small-business)
   mid-market/**                          три страницы «в разработке» (growth/customer/agentic-system)
   demo/**/                               вертикальные демо виджета (9 живых + алиасы)
   terms/ privacy/ about/ contact/        юридические и информационные страницы (EN-копии у ключевых)
@@ -155,8 +155,8 @@ content/                   контент-слой (JSON/MDX) — 72 файла
 data/                      статичные данные и файловые сторы-fallback — 48 файлов
   agent-packages.ts        каталог подписки ($49/$99/$199), FREE_TRIAL_MESSAGES
   offers.ts                единая лестница офферов (SMB / Agent OS / Enterprise) + сноски цен
-  ai-audience.ts lead-gen.ts   словари продуктов /ai-audience и /lead-gen (RU+EN)
-  agents.json              файловый сид ростера — 45 ролей
+  ai-audience.ts lead-gen.ts   словари продуктов /ai-audience и /ai-search (RU+EN)
+  agents.json              файловый сид ростера — 46 ролей
   site*.json / *.ts        конфиг сайта, кейсы, тарифы, формы, policy
   accounts.json / leads.json / bookings.json / admin-actions.json / outreach-prospects.json
   cs/ (9 файлов)           данные Customer Success Officer
@@ -217,23 +217,23 @@ tmp-*/ reports/ *.log      локальные артефакты сборок, �
 ### 3.1 Лендинги, позиционирование и цены
 
 Сайт продаёт не «дизайн», а **внедрение AI-агентов и Agent OS**; каждая страница — ступень одной
-лестницы (`data/offers.ts` — единственный источник цифр для главной, `/pricing` и `/solutions`).
+лестницы (`data/offers.ts` — единственный источник цифр для главной, `/pricing` и `/for-small-business`).
 
 | Уровень | Маршрут | Цена | Что продаёт |
 |---|---|---|---|
-| SMB «Клиентский поток» | `/solutions`, `/pricing`, главная | $1,000 setup + $300/мес | сайт + AI-консьерж, заявки в Telegram |
-| Agent OS | `/agent-os` (RU+EN), `/agentic` | пилот от $5,000; полное внедрение от $100,000 | операционная система агентов: роли, одобрения, метрики |
+| SMB «Клиентский поток» | `/for-small-business`, `/pricing`, главная | $1,000 setup + $300/мес | сайт + AI-консьерж, заявки в Telegram |
+| Agent OS | `/agent-os` (RU+EN), `/ai-agents/clinics-hotels` | пилот от $5,000; полное внедрение от $100,000 | операционная система агентов: роли, одобрения, метрики |
 | Enterprise | `/enterprise` | от $100,000 | Agentic OS: discovery, архитектура, SLA |
 | Enterprise security | `/enterprise/argus` | по запросу | A.R.G.U.S. — безопасность ИИ (утечки до ответа модели) |
-| AEO / AI Search | `/lead-gen` (RU+EN) | $1,000 setup + $500/мес | видимость бизнеса в ответах ChatGPT/Perplexity/Gemini |
+| AEO / AI Search | `/ai-search` (RU+EN) | $1,000 setup + $500/мес | видимость бизнеса в ответах ChatGPT/Perplexity/Gemini |
 | AI Audience | `/ai-audience` | free (1 проект, 3 сегмента, 500 профилей/мес) / $500 разово / по запросу | сегменты и портреты аудитории |
 | Подписка на консьержа | `/concierge` | $49 / $99 / $199 в мес | mini-SaaS: 200 бесплатных сообщений без карты |
-| Пакеты внедрения | `/agents` | пилот от $600 · стандарт от $1,800 · enterprise от $4,000 | сборка агентов под задачу + ретейнер |
+| Пакеты внедрения | `/ai-agents` | пилот от $600 · стандарт от $1,800 · enterprise от $4,000 | сборка агентов под задачу + ретейнер |
 
 - **Отдельные продукты не сводятся к лестнице намеренно:** цены AEO и AI Audience живут в своих
   словарях (`data/lead-gen.ts`, `data/ai-audience.ts`), потому что это другие продукты, а не «тот же
   SMB дороже». Комментарии в файлах прямо запрещают синхронизацию «на глаз».
-- **Хаб вместо разрозненных лендингов:** `/solutions` заменил `/system` (оффер «Система лидов») и
+- **Хаб вместо разрозненных лендингов:** `/for-small-business` заменил `/system` (оффер «Система лидов») и
   `/product`; оба адреса отдают 301 (`lib/agents-redirects.mjs`), в статическом экспорте работают
   заглушки с meta refresh + `noindex`.
 - **A.R.G.U.S.** — отдельный продукт безопасности поверх Agent OS: живёт внутри `/enterprise`, CTA
@@ -252,7 +252,7 @@ tmp-*/ reports/ *.log      локальные артефакты сборок, �
 | Слой | Файлы | Ответственность |
 |---|---|---|
 | Клиент | `public/widget.js` | Shadow DOM (`mode:'open'`, `:host{all:initial}`), всё состояние в `localStorage` по ключам `mono-widget-{dialog,history,pass}:<apiKey>`, polling ответов менеджера, флаг «ждёт менеджера», микрофон (голосовой ввод), 👍/👎 на реплику, рендер `ui`-блоков с защитной проверкой |
-| Монтирование | `components/widget/global-widget.tsx`, `lib/widget-route.ts` | один виджет на весь сайт; контекст (ключ, язык) определяется по URL; на `/admin`, `/dashboard`, `/agentic`, `/agent-os`, `/enterprise` плавающего консьержа нет |
+| Монтирование | `components/widget/global-widget.tsx`, `lib/widget-route.ts` | один виджет на весь сайт; контекст (ключ, язык) определяется по URL; на `/admin`, `/dashboard`, `/ai-agents/clinics-hotels`, `/agent-os`, `/enterprise` плавающего консьержа нет |
 | API | `app/api/widget/*` (7 роутов) | валидация, лимиты, резолв клиента, побочные эффекты; все ответы с `Access-Control-Allow-Origin: *` |
 | Агент | `lib/widget-agent.ts` | системный промпт, tools по режиму, цикл ≤3 раундов, лестница провайдеров |
 | UI-контракт | `lib/widget-ui.ts` | Booking Canvas и UI-блоки: allowlist типов, лимиты (≤4 блока, ≤32 КБ), ничего от модели |
@@ -457,20 +457,21 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
 ### 3.5 Агентная платформа
 
 - **Каталог ролей.** Боевой ростер — таблица `public.agents`; файловый сид — `data/agents.json` (снимок)
-  + `lib/agents/store.ts` (`SEED_AGENTS`, **45 ролей**). Миграции добавляют роли и заглушки:
+  + `lib/agents/store.ts` (`SEED_AGENTS`, **46 ролей**). Миграции добавляют роли и заглушки:
   C-suite (025), CRO (027/056), LinkedIn (029/048), visual-агенты (033/047), legal (037), content
   scheduler (039/040), growth advisor (045), value translator (049), system doctor (051), marketing
   strategist (053), client onboarder / revenue guardian / support concierge (043), outreach hunter (044),
   customer success (055), revenue scout (062), lead developer (063), video creator (065), шесть ролей
   Phase 2 (067: email hunter, case study, invoice collector, onboarding, video scripter, product
   manager), client HR hunter (068), клиентские AEO-агенты (070), краулер (074), рабочие промпты и
-  карточки девяти ролей Phase 2 (075), двухфазный промпт для DSH — Prompt Architect (076).
+  карточки девяти ролей Phase 2 (075), двухфазный промпт для DSH — Prompt Architect (076),
+  Telegram-чат клиента (077), AX-дизайнер и переименование UX-роли (078).
 - **Типы и флаги** (`lib/agents/types.ts`): `agent_type = worker | orchestrator`; `category =
   internal | client` (клиентские роли — граница продукта кабинета); `priority = critical | routine |
   on-demand`; `status = idle | running`; `run.status = queued | running | success | failed | timeout`.
   Заглушки — закрытый список `STUB_AGENT_SLUGS` (1: `client-concierge`): карточка есть, запуск
   запрещён (409), чтобы не выдавать правдоподобный вымышленный отчёт. `NON_ORCHESTRATABLE_AGENT_SLUGS`
-  — `outreach-hunter`, `lead-developer`, `prompt-architect`, `crawler`, `client-hr-hunter`,
+  — `outreach-hunter`, `lead-developer`, `prompt-architect`, `ax-designer`, `crawler`, `client-hr-hunter`,
   `client-aeo-auditor`: их нельзя ставить шагом плана (у них свой бриф, свои побочные эффекты или
   нет `accountId`).
 - **Прогон** (`lib/agents/executive.ts` → `runAgentReport`, `lib/agents/handlers.ts`): обработчик типа
@@ -499,6 +500,10 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   в `error`, действие можно повторить. Payload — JSONB с zod-валидацией до исполнения.
 - **Уроки и скиллы:** `agent_lessons` (032) — обратная связь и «что сработало»; `skill-guides/` —
   каталог навыков, которые подмешиваются в план оркестратора и брифы.
+- **Артефакты агентов** (`agent_artifacts`, миграция 078): версионируемые файлы, которые собирают
+  роли. Первый потребитель — AX-дизайнер (JSON-LD, `llms.txt`, capability-манифест): агент создаёт
+  только `draft`, а `approved`/`published` ставит детерминированный исполнитель одобренного действия;
+  `(artifact_key, version)` уникален, `sha256` доказывает, что одобрен и опубликован один файл.
 - **Промптбуки** (`promptbooks`, `promptbook_files`; `lib/promptbooks/*`, `/api/admin/promptbooks/*`):
   библиотека статических системных промптов с категориями, привязкой к ролям (`agentSlugs`),
   загрузкой файлов контекста и запуском «промптбук × агент». Часть промптов — код-константы, которые
@@ -629,13 +634,13 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   `script-src`, `'unsafe-eval'` только в dev), Google Fonts в `style-src`/`font-src`, `connect-src`
   включает Метрику и `wss://api.vapi.ai`; `X-Content-Type-Options`, `Referrer-Policy`,
   `X-Frame-Options`, `Permissions-Policy` (микрофон только self), HSTS. `X-Robots-Tag: noindex` — на
-  `/admin/:path*` и `/docs/:path*`. Redirects: агенты, слияние `/system`+`/product` → `/solutions`,
+  `/admin/:path*` и `/docs/:path*`. Redirects: агенты, слияние `/system`+`/product` → `/for-small-business`,
   `/demo/dentist` → `/demo/dental-house`, `/en/register` → `/register`. Rewrite
   `/.well-known/blockbee-verification.txt` → `/api/verify/blockbee`. `trailingSlash: true`,
   `images.unoptimized`, `serverExternalPackages: ['playwright','playwright-core']`.
 - **`proxy.ts`** (Next-16 proxy, бывший middleware): локаль в `x-mono-lang`; `/docs` и `/admin` под
   admin-сессией; RSC-запросы (`_rsc`) пропускаются, чтобы не зациклить редиректы; 301
-  `/ru/agents*` → `/agents*`; реферальная cookie; счётчик просмотров. В статическом экспорте
+  `/ru/ai-agents*` → `/ai-agents*`; реферальная cookie; счётчик просмотров. В статическом экспорте
   (`STATIC_EXPORT=true`, GitHub Pages) proxy не исполняется — там `/admin` прикрыт только клиентским
   `AdminGate`, а `/docs` и `/api/*` в зеркало не попадают.
 - **CI:** `ci.yml` — typecheck → `npm test` → build на push/PR в `main`, Node 22, с dummy-env. Линт в
@@ -962,7 +967,7 @@ prospects (import/seed/Overpass/crawler) → enrich (заголовок+descript
   жёсткий kill оставляет дерево без рабочих роутов. `build:static` — только локальная проверка.
 - Две базы знаний: `accounts.knowledge` (кабинет) и `knowledge_base.content` (legacy-клиенты); виджет
   читает ту, что соответствует ветке резолва.
-- Две точки правды по агенту: файловый сид (`data/agents.json` + `SEED_AGENTS`, 45 ролей) и `public.agents`
+- Две точки правды по агенту: файловый сид (`data/agents.json` + `SEED_AGENTS`, 46 ролей) и `public.agents`
   (боевой ростер с ролями из миграций). Новые роли обязаны появляться и в миграции, иначе карточки не будет на
   проде, а на файловом стейте — наоборот.
 - hreflang задаётся вручную через `buildMetadata({languages})`: часть RU-страниц поле не передаёт и не

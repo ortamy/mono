@@ -1,5 +1,5 @@
 /**
- * Packages for AI agent integration: single catalog for /agents and /en/agents.
+ * Packages for AI agent integration: single catalog for /ai-agents and /en/ai-agents.
  * Prices are 'from' only - exact quote after call.
  */
 /* translators: do not modify the structure, only translate the text fields */

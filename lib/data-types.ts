@@ -199,7 +199,7 @@ export interface DemoConfig {
   faqs: { q: string; a: string }[];
 }
 
-/** Вариант hero-заголовка на /agents: ротируется по дню недели (getHeroVariant). */
+/** Вариант hero-заголовка на /ai-agents: ротируется по дню недели (getHeroVariant). */
 export interface AgentsHeroVariant {
   id: string;
   title: string;
@@ -234,7 +234,7 @@ export interface SiteConfig {
     index: string;
     index_sub: string;
   };
-  /* Динамические hero-заголовки /agents: ротация по дню недели. */
+  /* Динамические hero-заголовки /ai-agents: ротация по дню недели. */
   agents_hero_variants: AgentsHeroVariant[];
   ai_services: AiServicesConfig;
   competencies: CompetenciesConfig;

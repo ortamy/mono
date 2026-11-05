@@ -2,7 +2,7 @@ import { aboutCopy, type AboutLang } from './copy';
 
 /**
  * Manifesto block. The clause before the colon is set in ink and the rest stays
- * muted — the same typographic move as the /agentic Problem cards, applied to a
+ * muted — the same typographic move as the /ai-agents/clinics-hotels Problem cards, applied to a
  * single long-form paragraph so the argument is scannable before it is read.
  */
 export default function PhilosophySection({ lang }: { lang: AboutLang }) {

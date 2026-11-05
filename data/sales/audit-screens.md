@@ -1,7 +1,7 @@
-# Аудит внутренних экранов `/agents/work/*`
+# Аудит внутренних экранов `/ai-agents/work/*`
 
-Эталон — превью на `/agents` (`support-chat`, `sales`, `content`, `analyst`, `research`).
-Превью и листинг `/agents` **не трогаем**. Меняем только внутренние экраны кейса
+Эталон — превью на `/ai-agents` (`support-chat`, `sales`, `content`, `analyst`, `research`).
+Превью и листинг `/ai-agents` **не трогаем**. Меняем только внутренние экраны кейса
 (`components/agents/agent-screens.tsx`) и при необходимости `desc` в `data/agent-cases.ts`.
 
 UI-кит: светлая Vercel/shadcn (`agent-ui.tsx`), размеры в `cqw`, цвета токенами
@@ -125,7 +125,7 @@ Copy брифа ок, если на экране видны источники. 
 ## Что не трогаем
 
 - `components/agents/previews/*`
-- `app/agents/page.tsx` (кроме work-экранов)
+- `app/ai-agents/page.tsx` (кроме work-экранов)
 - порядок и число экранов в `AGENT_SCREENS`
 - светлую тему внутренних экранов (не копировать DARK превью 1:1)
 

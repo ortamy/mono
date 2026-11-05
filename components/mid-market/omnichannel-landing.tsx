@@ -24,8 +24,8 @@ import {
 } from './omnichannel-copy';
 
 /**
- * Omnichannel AI landing body for /mid-market/customer-ai-team (RU) and
- * /en/mid-market/customer-ai-team (EN).
+ * Omnichannel AI landing body for /omnichannel-ai (RU) and
+ * /en/omnichannel-ai (EN).
  *
  * One component serves the pair, so the two routes cannot drift in structure —
  * only the dictionary changes. Page chrome (header, main landmark, footer) is

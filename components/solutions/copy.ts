@@ -1,7 +1,7 @@
 /**
- * Copy for the /solutions hub, per locale.
+ * Copy for the /for-small-business hub, per locale.
  *
- * RU is canonical at /solutions, the EN twin at /en/solutions. This is the merged
+ * RU is canonical at /for-small-business, the EN twin at /en/for-small-business. This is the merged
  * successor of two pages: the SMB «Система лидов» landing (/system, which owned
  * the hero, the demo grid, the single-price block and the FAQ) and the studio
  * long-read (/product, which owned the freemium block, the process and the lead
@@ -10,7 +10,7 @@
  * Why a dictionary and not JSON: the page is one offer with three levels, so its
  * copy changes as a block. Typed RU/EN parity here means TypeScript fails the
  * build when one language misses a field, instead of the page rendering
- * `undefined` on /en/solutions.
+ * `undefined` on /en/for-small-business.
  *
  * Rules that the page (and tests/solutions.test.mts) hold this file to:
  *  - every button label is at most two words (docs/ui/RULES.md §1); these
@@ -372,7 +372,7 @@ const RU: SolutionsCopy = {
       {
         title: 'Сценарии AI-агентов',
         desc: 'Живые кейсы поддержки, продаж и контента с метриками.',
-        href: '/agents#work',
+        href: '/ai-agents#work',
         cta: 'Открыть',
       },
       {
@@ -634,7 +634,7 @@ const EN: SolutionsCopy = {
       {
         title: 'Agent scenarios',
         desc: 'Live cases for support, sales and content, with metrics.',
-        href: '/en/agents#work',
+        href: '/en/ai-agents#work',
         cta: 'Open',
       },
       {

@@ -1,13 +1,13 @@
-// Редиректы локали агентов: /ru/agents → /agents.
+// Редиректы локали агентов: /ru/ai-agents → /ai-agents.
 // /en больше НЕ редиректится: это самостоятельная английская главная
-// (app/en/page.tsx), поэтому старые правила /en → /en/agents удалены.
+// (app/en/page.tsx), поэтому старые правила /en → /en/ai-agents удалены.
 //
 // Плюс снятая заглушка среднего бизнеса: /mid-market/agentic-system → /agent-os
 // (2026-11-03). Проверяем и сами правила, и то, что next.config их подключает:
 // забытый import — единственный способ, которым 301 может «исчезнуть» незаметно.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { agentsRedirects, midMarketAgenticRedirects } from '../lib/agents-redirects.mjs';
+import { agentsRedirects, midMarketAgenticRedirects, positioningRedirects } from '../lib/agents-redirects.mjs';
 
 let pass = 0;
 let fail = 0;
@@ -36,9 +36,9 @@ function expect301(source: string, destination: string) {
 }
 
 try {
-  expect301('/ru/agents', '/agents/');
-  expect301('/ru/agents/', '/agents/');
-  expect301('/ru/agents/:path*', '/agents/:path*');
+  expect301('/ru/ai-agents', '/ai-agents/');
+  expect301('/ru/ai-agents/', '/ai-agents/');
+  expect301('/ru/ai-agents/:path*', '/ai-agents/:path*');
 
   check(
     'no redirect for /en (the EN home is a real page now)',
@@ -46,13 +46,13 @@ try {
     redirects.filter((r) => r.source === '/en' || r.source === '/en/').map((r) => r.source).join(' '),
   );
   check(
-    'nothing redirects to /en/agents',
-    !redirects.some((r) => String(r.destination).startsWith('/en/agents')),
-    redirects.filter((r) => String(r.destination).startsWith('/en/agents')).map((r) => r.destination).join(' '),
+    'nothing redirects to /en/ai-agents',
+    !redirects.some((r) => String(r.destination).startsWith('/en/ai-agents')),
+    redirects.filter((r) => String(r.destination).startsWith('/en/ai-agents')).map((r) => r.destination).join(' '),
   );
   check(
-    'no self-redirect for /en/agents',
-    !redirects.some((r) => r.source === '/en/agents' || r.source === '/en/agents/'),
+    'no self-redirect for /en/ai-agents',
+    !redirects.some((r) => r.source === '/en/ai-agents' || r.source === '/en/ai-agents/'),
   );
 
   const configSrc = readFileSync(new URL('../next.config.mjs', import.meta.url), 'utf8');
@@ -101,7 +101,9 @@ try {
 
   const proxySrc = readFileSync(new URL('../proxy.ts', import.meta.url), 'utf8');
   const proxyCode = stripComments(proxySrc);
-  check('proxy redirects /ru/agents', proxyCode.includes('/ru/agents'));
+  // Вход остаётся историческим (/ru/agents), а цель — новый канон /ai-agents:
+// алиас локали не должен вести через удалённый /agents (он сам отдаёт 301).
+check('proxy redirects /ru/agents', proxyCode.includes('/ru/agents') && proxyCode.includes('/ai-agents'));
   // Ищем именно редирект на /en: сам по себе литерал '/en' в proxy.ts —
   // это определение локали (`pathname === '/en'`), а не правило редиректа.
   // Раньше проверка запрещала любую строку '/en' в файле и падала на этом
@@ -110,8 +112,8 @@ try {
     .split('\n')
     .filter((line) => /redirect/i.test(line) && /['"]\/en\/?['"]/.test(line));
   check(
-    'proxy no longer redirects /en to /en/agents',
-    !proxyCode.includes('/en/agents') && enRedirectLines.length === 0,
+    'proxy no longer redirects /en to /en/ai-agents',
+    !proxyCode.includes('/en/ai-agents') && enRedirectLines.length === 0,
     enRedirectLines.join(' '),
   );
 } catch (error) {
@@ -125,6 +127,71 @@ try {
   fail++;
   console.log('FAIL unexpected', error);
 }
+
+/* -------- реструктуризация URL 2026-11-05 (positioningRedirects) ---------- */
+
+// Новое позиционирование: «Agent OS» и «AI-агенты для бизнеса». Сегментные
+// префиксы (/mid-market/*) и старые имена продуктов (/lead-gen, /solutions,
+// /agentic) ушли, поэтому каждый старый адрес обязан отдавать 301, иначе
+// закладки, внешние ссылки и сниппеты в поиске попадут в 404.
+//
+// Проверяем три вещи, которые ломаются незаметно:
+//   1) сами правила и их 301 (statusCode),      2) обе формы пути (со слэшем и
+//   без — из-за trailingSlash: true),           3) что EN-адрес не уводит на
+//   русскую страницу и что правила подключены в next.config.
+const positioningConfigSrc = readFileSync(new URL('../next.config.mjs', import.meta.url), 'utf8');
+const positioned = positioningRedirects();
+const positionedBySource = new Map(positioned.map((r) => [r.source, r]));
+
+const expectMoved = (source: string, destination: string) => {
+  const rule = positionedBySource.get(source);
+  check(`positioning: ${source} exists`, Boolean(rule));
+  if (!rule) return;
+  check(`positioning: ${source} → ${destination}`, rule.destination === destination, String(rule.destination));
+  const status = rule.statusCode ?? (rule.permanent ? 308 : 307);
+  check(`positioning: ${source} is 301`, status === 301, String(status));
+};
+
+expectMoved('/agents', '/ai-agents/');
+expectMoved('/agents/', '/ai-agents/');
+expectMoved('/agents/:path*', '/ai-agents/:path*');
+expectMoved('/en/agents', '/en/ai-agents/');
+expectMoved('/ka/agents', '/ka/ai-agents/');
+expectMoved('/agentic', '/ai-agents/clinics-hotels/');
+expectMoved('/en/agentic', '/en/ai-agents/clinics-hotels/');
+expectMoved('/mid-market/growth-ai-team', '/revenue-engine/');
+expectMoved('/mid-market/customer-ai-team', '/omnichannel-ai/');
+expectMoved('/en/mid-market/growth-ai-team', '/en/revenue-engine/');
+expectMoved('/lead-gen', '/ai-search/');
+expectMoved('/en/lead-gen', '/en/ai-search/');
+expectMoved('/solutions', '/for-small-business/');
+expectMoved('/en/solutions', '/en/for-small-business/');
+
+check(
+  'positioning rules cover no chained redirects',
+  // Цепочка «старый → промежуточный → финальный» тратит лишний хоп и вес
+  // ссылки. Ни одна цель не должна сама быть источником.
+  positioned.every((rule) => !positionedBySource.has(String(rule.destination).replace(/\/$/, ''))),
+  positioned
+    .filter((rule) => positionedBySource.has(String(rule.destination).replace(/\/$/, '')))
+    .map((rule) => rule.source)
+    .join(' '),
+);
+check(
+  'positioning keeps every EN source on an EN destination',
+  positioned.every(
+    (rule) => !String(rule.source).startsWith('/en/') || String(rule.destination).startsWith('/en/'),
+  ),
+  positioned
+    .filter((rule) => String(rule.source).startsWith('/en/') && !String(rule.destination).startsWith('/en/'))
+    .map((rule) => rule.source)
+    .join(' '),
+);
+check(
+  'next.config wires positioningRedirects',
+  positioningConfigSrc.includes('positioningRedirects') &&
+    positioningConfigSrc.indexOf('...positioningRedirects()') < positioningConfigSrc.indexOf('...agentsRedirects()'),
+);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
