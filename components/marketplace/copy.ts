@@ -84,6 +84,8 @@ export interface MarketplaceCopy {
   card: MarketplaceCardCopy;
   /** Модалка товара и заказ. */
   product: MarketplaceProductCopy;
+  /** Checkout: сводка, методы оплаты, промокод, счёт. */
+  checkout: MarketplaceCheckoutCopy;
   /** Подписи лимитов тарифа. */
   limits: MarketplaceLimitCopy;
   /** «Мои агенты» в кабинете. */
@@ -196,6 +198,62 @@ export interface MarketplaceLimitCopy {
   artifacts: (items: string[]) => string;
   priceOnRequest: string;
   term: (days: number | null) => string;
+}
+
+export interface MarketplaceCheckoutCopy {
+  title: (name: string) => string;
+  description: string;
+  summaryTitle: string;
+  limitsTitle: string;
+  featuresTitle: string;
+  methodsTitle: string;
+  methodCrypto: string;
+  methodCryptoHint: string;
+  methodBank: string;
+  methodBankHint: string;
+  cryptoUnavailable: string;
+  promoLink: string;
+  promoLabel: string;
+  promoPlaceholder: string;
+  promoApply: string;
+  promoApplied: (code: string, percent: number) => string;
+  promoRemove: string;
+  promoError: string;
+  subtotal: string;
+  discount: (percent: number) => string;
+  total: string;
+  pay: string;
+  paying: string;
+  activateNote: string;
+  bankNote: string;
+  invoiceTitle: string;
+  addressLabel: string;
+  copyAddress: string;
+  copied: string;
+  qrAlt: string;
+  waiting: string;
+  expiresIn: (minutes: number) => string;
+  cryptoWarning: string;
+  bankRecipient: string;
+  bankName: string;
+  bankIban: string;
+  bankSwift: string;
+  bankReference: string;
+  bankPurpose: (reference: string) => string;
+  bankNoRequisites: string;
+  bankWaiting: string;
+  paidTitle: string;
+  paidText: (date: string) => string;
+  paidForever: string;
+  doneCta: string;
+  refresh: string;
+  retry: string;
+  back: string;
+  authTitle: string;
+  loginCta: string;
+  rateText: string;
+  genericError: string;
+  orderLabel: string;
 }
 
 export interface MarketplaceMyAgentsCopy {
@@ -398,6 +456,61 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       sentText: (orderId) =>
         `Номер заявки ${orderId}. Ответим в Telegram или на почту — обычно в течение рабочего дня.`,
       sentClose: 'Понятно',
+    },
+    checkout: {
+      title: (name) => `${name} · Подключение`,
+      description: 'Оплата и доступ',
+      summaryTitle: 'Что покупаете',
+      limitsTitle: 'Лимиты тарифа',
+      featuresTitle: 'Что входит',
+      methodsTitle: 'Способ оплаты',
+      methodCrypto: 'Крипта',
+      methodCryptoHint: 'USDT TRC20 · 1–3 минуты',
+      methodBank: 'Банк',
+      methodBankHint: 'Перевод по счёту · до 1 дня',
+      cryptoUnavailable: 'Оплата криптой недоступна — выберите банк.',
+      promoLink: 'Есть промокод?',
+      promoLabel: 'Промокод',
+      promoPlaceholder: 'DENTAL50',
+      promoApply: 'Применить',
+      promoApplied: (code, percent) => `${code} · −${percent}%`,
+      promoRemove: 'Убрать',
+      promoError: 'Код не подошёл',
+      subtotal: 'Подытог',
+      discount: (percent) => `Скидка ${percent}%`,
+      total: 'К оплате',
+      pay: 'Оплатить',
+      paying: 'Создаём счёт',
+      activateNote: 'Доступ включится автоматически после подтверждения сети.',
+      bankNote: 'Доступ включим после подтверждения перевода.',
+      invoiceTitle: 'Счёт на оплату',
+      addressLabel: 'Адрес',
+      copyAddress: 'Копировать',
+      copied: 'Скопировано',
+      qrAlt: 'QR-код адреса оплаты',
+      waiting: 'Ждём оплату — статус обновится сам.',
+      expiresIn: (minutes) => `Счёт действует ${minutes} мин.`,
+      cryptoWarning: 'Отправьте точную сумму в сети TRC20 — иначе платёж придёт как недоплата.',
+      bankRecipient: 'Получатель',
+      bankName: 'Банк',
+      bankIban: 'IBAN',
+      bankSwift: 'SWIFT',
+      bankReference: 'Номер заказа',
+      bankPurpose: (reference) => `Назначение: ${reference}`,
+      bankNoRequisites: 'Реквизиты пришлём в Telegram или на почту в течение рабочего дня.',
+      bankWaiting: 'После перевода админ включит доступ — обычно в течение рабочего дня.',
+      paidTitle: 'Доступ активирован',
+      paidText: (date) => `Доступ открыт до ${date}.`,
+      paidForever: 'Доступ открыт бессрочно.',
+      doneCta: 'Мои агенты',
+      refresh: 'Проверить',
+      retry: 'Повторить',
+      back: 'Назад',
+      authTitle: 'Войдите, чтобы оплатить.',
+      loginCta: 'Войти',
+      rateText: 'Слишком много счетов подряд. Попробуйте позже.',
+      genericError: 'Не удалось выставить счёт. Попробуйте ещё раз.',
+      orderLabel: 'Заказ',
     },
     limits: {
       // Подпись впереди числа: «Запусков в месяц: 4» вместо «4 запусков в
@@ -626,6 +739,61 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       sentText: (orderId) =>
         `Request ${orderId}. We will reply on Telegram or by email — usually within one business day.`,
       sentClose: 'Got it',
+    },
+    checkout: {
+      title: (name) => `${name} · Checkout`,
+      description: 'Payment and access',
+      summaryTitle: 'What you buy',
+      limitsTitle: 'Plan limits',
+      featuresTitle: "What's included",
+      methodsTitle: 'Payment method',
+      methodCrypto: 'Crypto',
+      methodCryptoHint: 'USDT TRC20 · 1–3 minutes',
+      methodBank: 'Bank',
+      methodBankHint: 'Bank transfer · up to 1 day',
+      cryptoUnavailable: 'Crypto payment is unavailable — choose bank transfer.',
+      promoLink: 'Have a promo code?',
+      promoLabel: 'Promo code',
+      promoPlaceholder: 'DENTAL50',
+      promoApply: 'Apply',
+      promoApplied: (code, percent) => `${code} · −${percent}%`,
+      promoRemove: 'Remove',
+      promoError: 'That code did not work',
+      subtotal: 'Subtotal',
+      discount: (percent) => `Discount ${percent}%`,
+      total: 'Total',
+      pay: 'Pay',
+      paying: 'Creating invoice',
+      activateNote: 'Access activates automatically after the network confirmation.',
+      bankNote: 'Access is enabled after the transfer is confirmed.',
+      invoiceTitle: 'Invoice',
+      addressLabel: 'Address',
+      copyAddress: 'Copy',
+      copied: 'Copied',
+      qrAlt: 'Payment address QR code',
+      waiting: 'Waiting for payment — the status updates automatically.',
+      expiresIn: (minutes) => `Invoice is valid for ${minutes} min.`,
+      cryptoWarning: 'Send the exact amount on TRC20, otherwise the payment arrives underpaid.',
+      bankRecipient: 'Recipient',
+      bankName: 'Bank',
+      bankIban: 'IBAN',
+      bankSwift: 'SWIFT',
+      bankReference: 'Order number',
+      bankPurpose: (reference) => `Reference: ${reference}`,
+      bankNoRequisites: 'We will send the bank details on Telegram or by email within one business day.',
+      bankWaiting: 'After the transfer the admin enables access — usually within one business day.',
+      paidTitle: 'Access activated',
+      paidText: (date) => `Access is open until ${date}.`,
+      paidForever: 'Access is open indefinitely.',
+      doneCta: 'My agents',
+      refresh: 'Refresh',
+      retry: 'Retry',
+      back: 'Back',
+      authTitle: 'Sign in to pay.',
+      loginCta: 'Sign in',
+      rateText: 'Too many invoices in a row. Please try later.',
+      genericError: 'Could not create the invoice. Please try again.',
+      orderLabel: 'Order',
     },
     limits: {
       runs: (value) => (value === null ? 'Unlimited runs' : `${value} runs per month`),

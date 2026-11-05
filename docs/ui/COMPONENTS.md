@@ -687,6 +687,27 @@ curl -X POST http://localhost:3000/api/marketplace/waitlist/ \
 Миграция применяется вручную в Supabase SQL Editor; до неё роут честно
 отвечает 503.
 
+#### Checkout-модал (крипта + банк)
+
+Одна `DevModeSurface` (`size="wide"`, `tone="glass"`) со шагами
+`overview → checkout → invoice → done`. Стекло — только оболочка; внутри
+матовые карточки и линии. Кнопка оплаты — `copy.checkout.pay` («Оплатить» /
+«Pay»), подписи из словаря, не литералы.
+
+| Компонент | Роль |
+|---|---|
+| `checkout-modal.tsx` | client, проп `product`, `copy`, `lang`, `methods`: шаги, поллинг `GET /api/marketplace/orders/[id]`, ошибки 401/429. |
+| `checkout-summary.tsx` | левая колонка: тариф-чипы, срок, лимиты, фичи; переключение тарифа заморожено на `invoice`. |
+| `payment-method-selector.tsx` | radio-группа «Крипта / Банк»; крипта скрывается, если сервер не настроил BlockBee (`methods.crypto` из каталога). |
+| `promo-code-field.tsx` | свёрнутое поле; валидации на клиенте нет — только ответ `/api/marketplace/promo`. |
+| `order-totals.tsx` | подытог/скидка/к оплате, суммы с сервера, `formatUsdCents`. |
+| `components/payments/crypto-invoice-panel.tsx` | QR (серверный data-URI), адрес, копирование, таймер. |
+| `bank-invoice-panel.tsx` | номер заказа, реквизиты из env или честное «пришлём». |
+
+Правила: скидку считает сервер (`lib/marketplace/promos.ts`), счёт выставляет
+`POST /api/marketplace/orders/[id]/pay`; повторный вызов возвращает тот же счёт.
+Glass — один слой на экран, `GlassPanel` внутри модалки не используется.
+
 ### 3.12 Partner programme — `components/partners/*`
 
 **stable · server + client.** Партнёрский лендинг `/partners` и его EN-двойник

@@ -259,12 +259,37 @@ export interface ActivateAgentPaymentInput {
   tier: MarketplaceTier;
   amountUsd: number;
   note: string;
+  /**
+   * Id заказа из подписанного токена счёта. Основной способ найти заказ:
+   * `note` меняется вместе с адресом счёта и до оплаты ещё не известен.
+   */
+  orderId?: string | null;
   provider: 'blockbee';
   providerPaymentId: string;
   paidAt: string;
   source: 'webhook' | 'reconcile';
   paymentIntentId?: string | null;
   termDays?: number | null;
+}
+
+/**
+ * Оплата пришла по заказу, который уже закрыт (отменён/возвращён/истёк) или не
+ * совпадает с токеном счёта.
+ *
+ * Это не «повторите вебхук»: повтор не поможет, а деньги уже в блокчейне.
+ * Callback по этому классу отвечает 200 и зовёт админа — иначе BlockBee будет
+ * ретраить вечно, а доступ не появится ни у кого.
+ */
+export class MarketplaceOrderStateError extends Error {
+  readonly reason: 'closed' | 'mismatch';
+  readonly orderId: string;
+
+  constructor(reason: 'closed' | 'mismatch', orderId: string, message: string) {
+    super(message);
+    this.name = 'MarketplaceOrderStateError';
+    this.reason = reason;
+    this.orderId = orderId;
+  }
 }
 
 /**
@@ -284,10 +309,43 @@ export async function activateAgentPayment(
   const tierOffer = product.tiers.find((tier) => tier.tier === input.tier);
   if (!tierOffer) throw new Error('Тариф оплаченного агента не найден');
 
-  const existingOrder = await findOrderByNote(input.note);
+  const existingOrder =
+    (input.orderId ? await findOrderById(input.orderId) : null) ??
+    (await findOrderByNote(input.note));
   let order: MarketplaceOrder;
 
   if (existingOrder) {
+    /*
+     * Заказ, найденный по id из токена, обязан совпасть с токеном по
+     * аккаунту/товару/тарифу. Несовпадение — это либо подмена, либо баг
+     * сборки счёта; в обоих случаях деньги уже пришли и нужен человек.
+     */
+    if (input.orderId && existingOrder.id === input.orderId) {
+      if (
+        existingOrder.accountId !== input.accountId ||
+        existingOrder.productId !== input.productId ||
+        existingOrder.tier !== input.tier
+      ) {
+        throw new MarketplaceOrderStateError(
+          'mismatch',
+          existingOrder.id,
+          'Счёт не совпадает с заказом: аккаунт, товар или тариф',
+        );
+      }
+    }
+
+    if (
+      existingOrder.status === 'cancelled' ||
+      existingOrder.status === 'refunded' ||
+      existingOrder.status === 'expired'
+    ) {
+      throw new MarketplaceOrderStateError(
+        'closed',
+        existingOrder.id,
+        `Заказ в статусе ${existingOrder.status} — выдача невозможна`,
+      );
+    }
+
     order = existingOrder;
   } else {
     const created = await createMarketplaceOrder({

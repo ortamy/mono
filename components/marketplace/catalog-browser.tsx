@@ -4,9 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 
 import { MarketplaceProductCard } from '@/components/marketplace/product-card';
-import { MarketplaceProductModal } from '@/components/marketplace/product-modal';
+import { MarketplaceCheckoutModal } from '@/components/marketplace/checkout-modal';
 import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/copy';
-import type { CatalogProductDto, CatalogResponse } from '@/lib/marketplace/api-types';
+import type {
+  CatalogProductDto,
+  CatalogResponse,
+  CheckoutMethodsDto,
+} from '@/lib/marketplace/api-types';
 import {
   CATALOG_SORTS,
   categoryOptions,
@@ -39,11 +43,15 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<CatalogSort>('popular');
   const [selected, setSelected] = useState<CatalogProductDto | null>(null);
+  /**
+   * Доступность методов оплаты приходит с сервера вместе с каталогом: без неё
+   * модалка показала бы «крипту» на инстансе без ключа BlockBee.
+   */
+  const [methods, setMethods] = useState<CheckoutMethodsDto | undefined>(undefined);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    setStatus('loading');
 
     async function load() {
       try {
@@ -61,6 +69,7 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
           return;
         }
         setProducts(payload.products);
+        setMethods(payload.methods);
         setStatus('ready');
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -209,7 +218,10 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
               </p>
               <button
                 type="button"
-                onClick={() => setReloadKey((key) => key + 1)}
+                onClick={() => {
+                  setStatus('loading');
+                  setReloadKey((key) => key + 1);
+                }}
                 className="mt-5 inline-flex h-11 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
               >
                 {copy.catalog.retry}
@@ -265,7 +277,19 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
         </div>
       </div>
 
-      <MarketplaceProductModal product={selected} copy={copy} lang={lang} onClose={closeProduct} />
+      {/*
+        key по slug: смена товара должна начинать checkout с чистого листа
+        (тариф, промокод, шаг). Без ключа состояние прошлого агента осталось бы
+        в модалке — React переиспользует компонент между двумя товарами.
+      */}
+      <MarketplaceCheckoutModal
+        key={selected?.id ?? 'closed'}
+        product={selected}
+        copy={copy}
+        lang={lang}
+        methods={methods}
+        onClose={closeProduct}
+      />
     </section>
   );
 }

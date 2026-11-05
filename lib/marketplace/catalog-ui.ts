@@ -133,6 +133,17 @@ export function formatUsd(priceUsd: number): string {
 }
 
 /**
+ * Цена с копейками — для checkout-а, где скидка 50% даёт $124.50.
+ *
+ * Округление до цента: `toFixed` на больших суммах даёт артефакты binary
+ * floating point, поэтому сначала округляем, потом форматируем.
+ */
+export function formatUsdCents(priceUsd: number): string {
+  const value = Number.isFinite(priceUsd) && priceUsd > 0 ? Math.round(priceUsd * 100) / 100 : 0;
+  return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/**
  * Платный ли тариф. Ноль — «цена по запросу»: владелец ещё не утвердил прайс,
  * и печатать «$0» вместо цены было бы ложью.
  */

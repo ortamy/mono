@@ -286,7 +286,13 @@ const COMPONENTS = [
   'components/marketplace/catalog-browser.tsx',
   'components/marketplace/catalog-hero.tsx',
   'components/marketplace/product-card.tsx',
-  'components/marketplace/product-modal.tsx',
+  'components/marketplace/checkout-modal.tsx',
+  'components/marketplace/checkout-summary.tsx',
+  'components/marketplace/payment-method-selector.tsx',
+  'components/marketplace/promo-code-field.tsx',
+  'components/marketplace/order-totals.tsx',
+  'components/marketplace/bank-invoice-panel.tsx',
+  'components/payments/crypto-invoice-panel.tsx',
   'components/marketplace/product-icon.tsx',
   'components/marketplace/request-form.tsx',
   'components/marketplace/featured-agents.tsx',
@@ -299,7 +305,13 @@ for (const file of COMPONENTS) {
 
 const browser = read('components/marketplace/catalog-browser.tsx');
 const card = read('components/marketplace/product-card.tsx');
-const modal = read('components/marketplace/product-modal.tsx');
+const modal = read('components/marketplace/checkout-modal.tsx');
+const summary = read('components/marketplace/checkout-summary.tsx');
+const methods = read('components/marketplace/payment-method-selector.tsx');
+const promoField = read('components/marketplace/promo-code-field.tsx');
+const totals = read('components/marketplace/order-totals.tsx');
+const bankPanel = read('components/marketplace/bank-invoice-panel.tsx');
+const cryptoPanel = read('components/payments/crypto-invoice-panel.tsx');
 const myAgents = read('components/marketplace/my-agents.tsx');
 const surface = read('components/admin/dev-mode-surface.tsx');
 
@@ -346,33 +358,54 @@ check(
   card.includes('useReducedMotion') && card.includes('opacity: 0') && card.includes('y: 10'),
 );
 
-check('modal is exported with the public name', modal.includes('export function MarketplaceProductModal'));
-check('modal is built on DevModeSurface', modal.includes("from '@/components/admin/dev-mode-surface'"));
-check('modal uses the wide surface for the product', modal.includes('size="wide"'));
-check('modal uses the md surface for the order confirmation', modal.includes('size="md"'));
-check('modal renders on the glass tone', modal.includes('tone="glass"'));
-check('modal posts the order to the orders route', modal.includes("fetch('/api/marketplace/orders/'"));
+check('checkout modal is exported with the public name', modal.includes('export function MarketplaceCheckoutModal'));
+check('checkout modal is built on DevModeSurface', modal.includes("from '@/components/admin/dev-mode-surface'"));
+check('checkout modal uses the wide surface', modal.includes('size="wide"'));
+check('checkout modal renders on the glass tone', modal.includes('tone="glass"'));
 check(
-  'modal sends only slug and tier — the price is the server’s',
-  modal.includes('productSlug: product.slug') &&
-    modal.includes('tier: tier.tier') &&
+  'checkout is one surface with four steps, not a second dialog',
+  modal.includes("'overview' | 'checkout' | 'invoice' | 'done'") && !modal.includes('size="md"'),
+);
+check('checkout creates the order through the orders route', modal.includes("fetch('/api/marketplace/orders/'"));
+check('checkout pays through the pay route', modal.includes('/pay/'));
+check(
+  'checkout sends only slug and tier when creating the order — the price is the server’s',
+  modal.includes('JSON.stringify({ productSlug: product.slug, tier: tier.tier })') &&
     !modal.includes('priceUsd:') &&
-    !modal.includes('amountUsd:'),
+    !modal.includes('amountUsd: price'),
 );
 check(
-  'modal handles auth, rate-limit and generic failures',
-  modal.includes("response.status === 401") &&
-    modal.includes("response.status === 429") &&
-    modal.includes('orderError'),
+  'checkout handles auth, rate-limit and generic failures',
+  modal.includes("orderResponse.status === 401") &&
+    modal.includes("orderResponse.status === 429") &&
+    modal.includes('genericError'),
 );
 check(
-  'modal offers a login link when the session is missing',
-  modal.includes('/login?next=/marketplace') && modal.includes('loginCta'),
+  'checkout offers a login link when the session is missing',
+  modal.includes('/login?next=/marketplace/') && modal.includes('loginCta'),
 );
 check(
-  'modal renders every tier through one component',
-  modal.includes('function TierCard') && modal.includes('orderedTiers(product.tiers)'),
+  'checkout renders every tier through one component',
+  modal.includes('function OverviewTierCard') && modal.includes('orderedTiers(product.tiers)'),
 );
+check(
+  'checkout puts the payment block on the right and the summary on the left',
+  modal.includes('md:w-[55%]') && modal.includes('md:w-[45%]') && modal.includes('md:flex-row'),
+);
+check(
+  'checkout does not add a second glass surface inside the modal',
+  !modal.includes('GlassPanel') && !modal.includes('backdrop-blur'),
+);
+check(
+  'checkout label comes from the dictionary, not a literal',
+  modal.includes('copy.checkout.pay') && !stripComments(modal).includes('Оплатить'),
+);
+check('summary prints the plan limits', summary.includes('tierLimitRows') && summary.includes('copy.limits.runs'));
+check('payment selector is a radio group', methods.includes('role="radiogroup"') && methods.includes('role="radio"'));
+check('promo field never validates codes locally', promoField.includes('onApply') && !promoField.includes('DENTAL50'));
+check('totals hide the discount row without a discount', totals.includes('discountUsd > 0'));
+check('bank panel shows the order reference', bankPanel.includes('invoice.reference'));
+check('crypto panel renders the server QR', cryptoPanel.includes('invoice.qr') && cryptoPanel.includes('copy.qrAlt'));
 
 check('my agents is a client component', myAgents.includes("'use client'"));
 check('my agents reads entitlements', myAgents.includes("fetch('/api/marketplace/entitlements/'"));
@@ -396,7 +429,13 @@ check(
 for (const [file, src] of [
   ['catalog-browser.tsx', browser],
   ['product-card.tsx', card],
-  ['product-modal.tsx', modal],
+  ['checkout-modal.tsx', modal],
+  ['checkout-summary.tsx', summary],
+  ['payment-method-selector.tsx', methods],
+  ['promo-code-field.tsx', promoField],
+  ['order-totals.tsx', totals],
+  ['bank-invoice-panel.tsx', bankPanel],
+  ['crypto-invoice-panel.tsx', cryptoPanel],
   ['my-agents.tsx', myAgents],
   ['catalog-hero.tsx', read('components/marketplace/catalog-hero.tsx')],
   ['marketplace-sections.tsx', read('components/marketplace/marketplace-sections.tsx')],

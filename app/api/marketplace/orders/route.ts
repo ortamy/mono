@@ -101,6 +101,13 @@ export async function POST(request: NextRequest) {
         amountUsd: order.amountUsd,
         termDays: order.termDays,
         createdAt: order.createdAt,
+        /*
+         * Способ уже выставленного счёта. Клиент закрыл модалку на экране
+         * оплаты и вернулся: без этих полей он снова выбрал бы крипту и
+         * получил 409 «по заказу уже выставлен ручной счёт».
+         */
+        provider: order.provider,
+        pending: Boolean(order.paymentIntentId || order.providerPaymentId),
       },
     });
     response.headers.set('cache-control', 'no-store');

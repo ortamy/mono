@@ -111,6 +111,10 @@ for (const [locale, copy] of [
     copy.card.request,
     copy.request.submit,
     copy.landing.cta,
+    copy.checkout.pay,
+    copy.checkout.promoApply,
+    copy.checkout.copyAddress,
+    copy.checkout.refresh,
   ];
   check(
     `${locale} button labels are at most two words`,

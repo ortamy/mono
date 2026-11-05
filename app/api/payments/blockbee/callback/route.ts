@@ -10,6 +10,7 @@ import {
   type BlockbeeTicker,
 } from '@/lib/payments/blockbee';
 import { paymentNote, notifyPaymentProblem } from '@/lib/payments/activate';
+import { MarketplaceOrderStateError } from '@/lib/marketplace/activate';
 import {
   expectedUsdForSku,
   fulfillPaidSku,
@@ -252,6 +253,21 @@ async function handle(request: NextRequest): Promise<NextResponse> {
 
     return ack();
   } catch (error) {
+    /*
+     * Заказ отменён или счёт не совпал с ним: повтор вебхука не поможет, а
+     * деньги уже пришли. Отвечаем 200 (BlockBee перестанет ретраить) и зовём
+     * человека — иначе платёж зависнет навсегда.
+     */
+    if (error instanceof MarketplaceOrderStateError) {
+      await notifyPaymentProblem('Оплата по закрытому или чужому заказу', {
+        заказ: error.orderId,
+        причина: error.reason === 'closed' ? 'заказ закрыт' : 'счёт не совпал с заказом',
+        uuid: notification.uuid,
+        адрес: notification.addressIn,
+      }).catch(() => undefined);
+      return ack();
+    }
+
     // Упали на записи в БД — просим повтор: он безопасен, активация идемпотентна.
     console.error(
       '[api/payments/blockbee/callback]',

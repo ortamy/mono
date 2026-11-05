@@ -89,6 +89,7 @@ export async function fulfillPaidSku(input: FulfillPaidSkuInput): Promise<Fulfil
       tier: sku.tier,
       amountUsd: input.amountUsd,
       note: input.note,
+      orderId: input.orderId ?? null,
       provider: 'blockbee',
       providerPaymentId: input.providerPaymentId,
       paidAt: input.paidAt,

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { listCatalog } from '@/lib/marketplace/catalog';
+import { blockbeeConfigured } from '@/lib/payments/blockbee';
 
 /**
  * GET /api/marketplace/catalog — публичный каталог.
@@ -18,6 +19,13 @@ export async function GET() {
     const products = await listCatalog();
     const response = NextResponse.json({
       ok: true,
+      /*
+       * Доступность методов считает сервер. Иначе витрина показала бы «крипту»
+       * на инстансе без ключа BlockBee и предложила кнопку, которая отвечает
+       * 503. Банк доступен всегда: заказ создаётся и ждёт подтверждения админа
+       * даже без заданных реквизитов.
+       */
+      methods: { crypto: blockbeeConfigured(), bank: true },
       products: products.map((product) => ({
         id: product.id,
         slug: product.slug,

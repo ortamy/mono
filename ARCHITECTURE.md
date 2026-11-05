@@ -943,6 +943,28 @@ prospects (import/seed/Overpass/crawler) → enrich (заголовок+descript
 кабинет: GET /api/dashboard/intelligence → артефакты только своего аккаунта и только по уровню
 ```
 
+### Поток «покупка агента (checkout)»
+
+```text
+карточка → MarketplaceCheckoutModal (overview → checkout → invoice → done)
+  POST /api/marketplace/orders { productSlug, tier }        → заказ requested (цена из БД)
+  POST /api/marketplace/promo { productSlug, tier, code }   → скидка (DENTAL50), только сервер
+  POST /api/marketplace/orders/[id]/pay { method, promoCode }
+    ├ blockbee: token(orderId, productId, tier, amount) → адрес → payment_intents
+    │           → заказ pending_payment (provider blockbee, payment_intent_id)
+    └ manual:   заказ pending_payment (provider manual, номер MKT-…) + Telegram админу
+  поллинг GET /api/marketplace/orders/[id] → granted → шаг done
+вебхук: /api/payments/blockbee/callback → fulfillPaidSku (orderId из токена)
+  → activateAgentPayment → grantMarketplaceOrder → install + payments(plan='agent')
+```
+
+Повторный `pay` идемпотентен: открытый интент переиспользуется **по заказу**
+(`order.payment_intent_id`), а не по `plan='agent'` — иначе разные товары/тарифы
+получили бы один адрес. Скидка применяется на сервере и попадает в
+`marketplace_orders.promo_code/discount_usd` (миграция 087); в `amount_usd`
+лежит уже сумма к оплате. Ручной счёт выдаётся админом через
+`POST /api/admin/marketplace/orders/[id]/grant`.
+
 ---
 
 ## 7. Инварианты и известные риски

@@ -64,7 +64,18 @@ export interface CatalogProductDto {
 export interface CatalogResponse {
   ok: boolean;
   products?: CatalogProductDto[];
+  /**
+   * Какие способы оплаты реально включены на сервере. Витрина не должна
+   * показывать «крипту», если не задан ключ BlockBee: обещать оплату, которой
+   * нет, хуже, чем не показывать метод.
+   */
+  methods?: CheckoutMethodsDto;
   error?: string;
+}
+
+export interface CheckoutMethodsDto {
+  crypto: boolean;
+  bank: boolean;
 }
 
 /** Расход квоты за текущий период. Считается по `agent_runs`, если база жива. */
@@ -169,11 +180,100 @@ export interface MarketplaceOrderDto {
   amountUsd: number;
   termDays: number | null;
   createdAt: string;
+  /** Способ уже выставленного счёта; нужен при возврате к оплате. */
+  provider?: string;
+  /** true — по заказу уже есть адрес или номер ручного счёта. */
+  pending?: boolean;
 }
 
 export interface OrderResponse {
   ok: boolean;
   reused?: boolean;
   order?: MarketplaceOrderDto;
+  error?: string;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Checkout: счёт, промокод, статус                                           */
+/* -------------------------------------------------------------------------- */
+
+export type CheckoutMethodDto = 'blockbee' | 'manual';
+
+export interface BankRequisitesDto {
+  recipient: string;
+  bank: string | null;
+  iban: string;
+  swift: string | null;
+}
+
+export interface CryptoInvoiceDto {
+  address: string;
+  qr: string;
+  coin: string;
+  asset: string;
+  network: string;
+  expiresAt: string;
+  minimumCoin: number;
+}
+
+export interface BankInvoiceDto {
+  reference: string;
+  /**
+   * null — реквизиты ещё не заданы в env. Тогда модалка честно говорит, что их
+   * пришлёт менеджер, а не показывает выдуманный IBAN.
+   */
+  requisites: BankRequisitesDto | null;
+}
+
+export interface CheckoutInvoiceDto {
+  orderId: string;
+  method: CheckoutMethodDto;
+  tier: MarketplaceTier;
+  termDays: number | null;
+  amountUsd: number;
+  discountUsd: number;
+  promoCode: string | null;
+  crypto?: CryptoInvoiceDto;
+  bank?: BankInvoiceDto;
+}
+
+export interface CheckoutResponse {
+  ok: boolean;
+  invoice?: CheckoutInvoiceDto;
+  /** `CRYPTO_UNAVAILABLE` | `METHOD_CONFLICT` | `PROMO_REJECTED`… */
+  code?: string;
+  reason?: string;
+  error?: string;
+}
+
+export interface PromoPreviewResponse {
+  ok: boolean;
+  code?: string;
+  percent?: number;
+  discountUsd?: number;
+  amountUsd?: number;
+  /** `unknown` | `expired` | `tier` | `limit` | `empty`. */
+  reason?: string;
+  error?: string;
+}
+
+export interface OrderStatusDto {
+  id: string;
+  status: string;
+  tier: MarketplaceTier;
+  provider: string;
+  amountUsd: number;
+  discountUsd: number;
+  promoCode: string | null;
+  termDays: number | null;
+  createdAt: string;
+  grantedAt: string | null;
+  grantExpiresAt: string | null;
+}
+
+export interface OrderStatusResponse {
+  ok: boolean;
+  order?: OrderStatusDto;
+  install?: { status: string; expiresAt: string | null } | null;
   error?: string;
 }

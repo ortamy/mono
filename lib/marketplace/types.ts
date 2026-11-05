@@ -130,6 +130,10 @@ export interface MarketplaceOrder {
   termDays: number | null;
   currency: 'USD';
   note: string;
+  /** Применённый промокод; null — покупка без скидки. */
+  promoCode: string | null;
+  /** Размер скидки в USD на момент заказа. */
+  discountUsd: number;
   paymentIntentId: string | null;
   paymentId: string | null;
   providerPaymentId: string | null;

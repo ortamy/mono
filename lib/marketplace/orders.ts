@@ -61,6 +61,8 @@ interface OrderRow {
   term_days: number | string | null;
   currency: string;
   note: string;
+  promo_code?: string | null;
+  discount_usd?: number | string | null;
   payment_intent_id: string | null;
   payment_id: string | null;
   provider_payment_id: string | null;
@@ -100,6 +102,8 @@ function orderFromRow(row: OrderRow): MarketplaceOrder | null {
     termDays: row.term_days === null ? null : Number(row.term_days) || null,
     currency: 'USD',
     note: row.note,
+    promoCode: row.promo_code ?? null,
+    discountUsd: Number(row.discount_usd) || 0,
     paymentIntentId: row.payment_intent_id ?? null,
     paymentId: row.payment_id ?? null,
     providerPaymentId: row.provider_payment_id ?? null,
@@ -115,7 +119,7 @@ function orderFromRow(row: OrderRow): MarketplaceOrder | null {
 }
 
 function orderToRow(order: MarketplaceOrder) {
-  return {
+  const row: Record<string, unknown> = {
     id: order.id,
     account_id: order.accountId,
     product_id: order.productId,
@@ -138,6 +142,19 @@ function orderToRow(order: MarketplaceOrder) {
     created_at: order.createdAt,
     updated_at: order.updatedAt,
   };
+
+  /*
+   * Поля промокода пишем только когда они есть.
+   *
+   * Миграция 087 может быть ещё не применена на конкретной базе. Безусловная
+   * вставка `promo_code` сломала бы ВСЕ заказы (включая заявки без скидки), а
+   * условная — только заказ со скидкой, и это честный fail-closed: админ увидит
+   * ошибку миграции, а не потеряет каталог.
+   */
+  if (order.promoCode) row.promo_code = order.promoCode;
+  if (order.discountUsd > 0) row.discount_usd = order.discountUsd;
+
+  return row;
 }
 
 let writeQueue: Promise<unknown> = Promise.resolve();
@@ -187,6 +204,8 @@ export interface CreateOrderInput {
   termDays: number | null;
   currency?: 'USD';
   note?: string;
+  promoCode?: string | null;
+  discountUsd?: number;
 }
 
 function openOrderOf(
@@ -255,6 +274,8 @@ export async function createMarketplaceOrder(input: CreateOrderInput): Promise<{
       termDays: input.termDays,
       currency: 'USD',
       note,
+      promoCode: input.promoCode ?? null,
+      discountUsd: input.discountUsd ?? 0,
       paymentIntentId: null,
       paymentId: null,
       providerPaymentId: null,
@@ -304,6 +325,8 @@ export async function createMarketplaceOrder(input: CreateOrderInput): Promise<{
       termDays: input.termDays,
       currency: 'USD',
       note,
+      promoCode: input.promoCode ?? null,
+      discountUsd: input.discountUsd ?? 0,
       paymentIntentId: null,
       paymentId: null,
       providerPaymentId: null,
@@ -416,6 +439,27 @@ export async function listMarketplaceOrders(options: {
     .slice(0, limit);
 }
 
+/**
+ * Сколько раз аккаунт уже применил промокод.
+ *
+ * Считаем только «живые» заказы: отменённый или возвращённый не должен съедать
+ * лимит кампании. На файловом сторе это чтение 500 строк — для аккаунта с
+ * десятком покупок дешевле любой отдельной таблицы.
+ */
+export async function countOrdersWithPromo(accountId: string, promoCode: string): Promise<number> {
+  const code = promoCode.trim().toUpperCase();
+  if (!accountId || !code) return 0;
+
+  const orders = await listMarketplaceOrders({ accountId, limit: 500 });
+  return orders.filter(
+    (order) =>
+      order.promoCode === code &&
+      order.status !== 'cancelled' &&
+      order.status !== 'refunded' &&
+      order.status !== 'expired',
+  ).length;
+}
+
 export interface UpdateOrderPatch {
   status?: MarketplaceOrderStatus;
   provider?: MarketplaceOrderProvider;
@@ -429,6 +473,9 @@ export interface UpdateOrderPatch {
   error?: string | null;
   amountUsd?: number;
   termDays?: number | null;
+  promoCode?: string | null;
+  discountUsd?: number;
+  note?: string;
 }
 
 export async function updateMarketplaceOrder(
@@ -453,6 +500,9 @@ export async function updateMarketplaceOrder(
     if (patch.error !== undefined) row.error = patch.error;
     if (patch.amountUsd !== undefined) row.amount_usd = patch.amountUsd;
     if (patch.termDays !== undefined) row.term_days = patch.termDays;
+    if (patch.promoCode !== undefined) row.promo_code = patch.promoCode;
+    if (patch.discountUsd !== undefined) row.discount_usd = patch.discountUsd;
+    if (patch.note !== undefined) row.note = patch.note;
 
     const { data, error } = await client
       .from('marketplace_orders')
@@ -479,6 +529,9 @@ export async function updateMarketplaceOrder(
     if (patch.error !== undefined) order.error = patch.error;
     if (patch.amountUsd !== undefined) order.amountUsd = patch.amountUsd;
     if (patch.termDays !== undefined) order.termDays = patch.termDays;
+    if (patch.promoCode !== undefined) order.promoCode = patch.promoCode;
+    if (patch.discountUsd !== undefined) order.discountUsd = patch.discountUsd;
+    if (patch.note !== undefined) order.note = patch.note;
     order.updatedAt = updatedAt;
     return order;
   });

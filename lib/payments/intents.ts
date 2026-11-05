@@ -250,7 +250,33 @@ export async function listOpenIntents(olderThan: Date, limit = 50): Promise<Paym
 }
 
 /**
- * Счёт, который можно отдать повторно: тот же аккаунт, тот же тариф, ещё не
+ * Интент по id: нужен checkout-у, чтобы отдать тот же адрес при повторном
+ * открытии модалки. `order.payment_intent_id` — единственная безопасная связка:
+ * переиспользование по `plan='agent'` отключено (разные товары/тарифы получили
+ * бы один адрес).
+ */
+export async function findIntentById(id: string): Promise<PaymentIntent | null> {
+  if (!id) return null;
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    const { data, error } = await client
+      .from('payment_intents')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) {
+      if (/does not exist|schema cache/i.test(error.message)) return null;
+      throw new Error(error.message);
+    }
+    return data ? intentFromRow(data as IntentRow) : null;
+  }
+
+  return readFileIntents().find((item) => item.id === id) ?? null;
+}
+
+/** Счёт, который можно отдать повторно: тот же аккаунт, тот же тариф, ещё не
  * оплачен и не истёк.
  *
  * Зачем: каждый вызов create создаёт новый forwarder-адрес у провайдера. Без
