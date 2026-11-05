@@ -66,6 +66,12 @@ export interface CheckoutCopy {
   invoiceNote: string;
   feeNote: string;
 
+  cancel: string;
+  cancelConfirm: string;
+  cancelling: string;
+  cancelNotAllowed: string;
+  cancelFailed: string;
+
   paidTitle: string;
   paidBody: string;
   paidNote: string;
@@ -139,6 +145,13 @@ export const CHECKOUT_UI: Record<AuditLang, CheckoutCopy> = {
       'Отправьте ровно эту сумму — при меньшей сумме доступ не включится автоматически.',
     feeNote: 'Для перевода USDT на TRON нужен TRX на комиссию сети.',
 
+    cancel: 'Отменить оплату',
+    cancelConfirm:
+      'Вы уверены, что хотите отменить счёт? Не отправляйте крипту на этот адрес.',
+    cancelling: 'Отменяем…',
+    cancelNotAllowed: 'Счёт уже нельзя отменить: он оплачен или недоплачен.',
+    cancelFailed: 'Не удалось отменить счёт. Попробуйте ещё раз.',
+
     paidTitle: 'Оплачено',
     paidBody: 'Мы начали работу. Детали пришлём в Telegram.',
     paidNote: 'Ничего делать не нужно — менеджер свяжется с вами.',
@@ -210,6 +223,13 @@ export const CHECKOUT_UI: Record<AuditLang, CheckoutCopy> = {
     invoiceNote:
       'Send exactly this amount — a smaller amount will not activate access automatically.',
     feeNote: 'Sending USDT on TRON requires TRX for the network fee.',
+
+    cancel: 'Cancel payment',
+    cancelConfirm:
+      'Are you sure you want to cancel the invoice? Do not send crypto to this address.',
+    cancelling: 'Cancelling…',
+    cancelNotAllowed: 'This invoice can no longer be cancelled: it is paid or underpaid.',
+    cancelFailed: 'Could not cancel the invoice. Try again.',
 
     paidTitle: 'Paid',
     paidBody: 'We have started. Details will follow in Telegram.',

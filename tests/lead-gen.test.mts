@@ -487,6 +487,19 @@ check(
     modalSrc.includes('handleBack'),
 );
 check(
+  'checkout can cancel an open invoice with a confirmation warning',
+  checkoutSrc.includes('/api/payments/checkout/cancel/') &&
+    checkoutSrc.includes('window.confirm') &&
+    checkoutSrc.includes('copy.cancelConfirm') &&
+    checkoutSrc.includes('resetToForm') &&
+    CHECKOUT_UI.ru.cancel === 'Отменить оплату' &&
+    CHECKOUT_UI.en.cancel === 'Cancel payment' &&
+    /Не отправляйте крипту/i.test(CHECKOUT_UI.ru.cancelConfirm) &&
+    /Do not send crypto/i.test(CHECKOUT_UI.en.cancelConfirm) &&
+    CHECKOUT_UI.ru.cancelNotAllowed.length > 0 &&
+    CHECKOUT_UI.en.cancelNotAllowed.length > 0,
+);
+check(
   'checkout copy is bilingual and keeps five methods',
   CHECKOUT_UI.ru.pay === 'Оплатить' &&
     CHECKOUT_UI.en.pay === 'Pay' &&

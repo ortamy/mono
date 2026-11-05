@@ -353,16 +353,22 @@ function InvoicePanel({
   secondsLeft,
   statusNote,
   copied,
+  cancelling,
+  cancelError,
   headingRef,
   onCopy,
+  onCancel,
 }: {
   copy: CheckoutCopy;
   invoice: Invoice;
   secondsLeft: number;
   statusNote: 'open' | 'pending';
   copied: boolean;
+  cancelling: boolean;
+  cancelError: string;
   headingRef: RefObject<HTMLParagraphElement | null>;
   onCopy: () => void;
+  onCancel: () => void;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -437,6 +443,22 @@ function InvoicePanel({
         <AlertCircle size={13} strokeWidth={1.7} className="mt-0.5 shrink-0" aria-hidden="true" />
         {copy.feeNote}
       </p>
+
+      <div className="border-t border-agentos-line pt-3">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={cancelling}
+          className="inline-flex h-9 items-center self-start rounded-control px-1 text-small text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:pointer-events-none disabled:opacity-60"
+        >
+          {cancelling ? copy.cancelling : copy.cancel}
+        </button>
+        {cancelError ? (
+          <p role="alert" className="mt-1 text-caption text-agentos-down">
+            {cancelError}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -496,6 +518,8 @@ export default function CheckoutStep({
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [statusNote, setStatusNote] = useState<'open' | 'pending'>('open');
   const [copied, setCopied] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState('');
   const [now, setNow] = useState(() => Date.now());
 
   const abortRef = useRef<AbortController | null>(null);
@@ -588,6 +612,7 @@ export default function CheckoutStep({
 
     setFieldError('');
     setErrorText('');
+    setCancelError('');
     setStage('creating');
 
     const controller = new AbortController();
@@ -650,6 +675,7 @@ export default function CheckoutStep({
     setStage('form');
     setErrorText('');
     setFieldError('');
+    setCancelError('');
     setStatusNote('open');
     setNow(Date.now());
   }
@@ -663,6 +689,40 @@ export default function CheckoutStep({
       copyTimerRef.current = window.setTimeout(() => setCopied(false), COPY_RESET_MS);
     } catch {
       // Буфер обмена может быть недоступен (http/permissions) — адрес виден.
+    }
+  }
+
+  /**
+   * Отмена открытого счёта. Адрес на блокчейне не отозвать, поэтому confirm
+   * прямо предупреждает не отправлять крипту. Сервер делает CAS
+   * open|pending → expired; уже оплаченный/недоплаченный счёт не отменяется.
+   */
+  async function handleCancel() {
+    if (!invoice || cancelling) return;
+    if (!window.confirm(copy.cancelConfirm)) return;
+
+    setCancelling(true);
+    setCancelError('');
+
+    try {
+      const response = await fetch('/api/payments/checkout/cancel/', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ checkoutToken: invoice.checkoutToken }),
+      });
+
+      if (response.ok) {
+        resetToForm();
+        return;
+      }
+
+      // 400 — счёт уже оплачен или недоплачен: оставляем кассу, поллинг
+      // через несколько секунд покажет актуальный экран. Остальное — сеть/503.
+      setCancelError(response.status === 400 ? copy.cancelNotAllowed : copy.cancelFailed);
+    } catch {
+      setCancelError(copy.cancelFailed);
+    } finally {
+      setCancelling(false);
     }
   }
 
@@ -770,8 +830,11 @@ export default function CheckoutStep({
                 secondsLeft={secondsLeft}
                 statusNote={statusNote}
                 copied={copied}
+                cancelling={cancelling}
+                cancelError={cancelError}
                 headingRef={headingRef}
                 onCopy={() => void handleCopy()}
+                onCancel={() => void handleCancel()}
               />
             ) : (
               <CheckoutForm

@@ -201,6 +201,20 @@ check('status ищет по публичному токену', statusRoute.incl
 check('status лениво истекает счёт', statusRoute.includes('expireCheckout'));
 check('status не кэшируется', statusRoute.includes("cache-control', 'no-store'"));
 
+const cancelRoute = readMaybe('../app/api/payments/checkout/cancel/route.ts');
+check('роут cancel существует', cancelRoute.length > 0);
+check('cancel ищет сессию по публичному токену', cancelRoute.includes('findCheckoutByPublicToken'));
+check('cancel делает CAS через expireCheckout', cancelRoute.includes('expireCheckout'));
+check(
+  'cancel не отменяет оплаченный/недоплаченный счёт',
+  cancelRoute.includes("session.status === 'paid'") &&
+    cancelRoute.includes("session.status === 'underpaid'") &&
+    cancelRoute.includes('NOT_CANCELLABLE'),
+);
+check('cancel возвращает 400 для неотменяемого счёта', cancelRoute.includes('NOT_CANCELLABLE') && cancelRoute.includes('400'));
+check('cancel идемпотентен для expired', cancelRoute.includes("session.status === 'expired'"));
+check('cancel ограничивает частоту', cancelRoute.includes('checkRateLimit'));
+
 const callbackRoute = readMaybe('../app/api/payments/blockbee/callback/route.ts');
 check('вебхук обрабатывает гостевой счёт', callbackRoute.includes('settleGuestCheckout'));
 check('вебхук помечает мемпул', callbackRoute.includes('markCheckoutPending'));
