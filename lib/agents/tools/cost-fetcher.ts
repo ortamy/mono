@@ -230,3 +230,41 @@ export function formatFinopsDigest(digest: FinopsDigest, maxChars = 8_000): stri
   if (body.length <= maxChars) return body;
   return `${body.slice(0, maxChars - 60).trimEnd()}\n\n…дайджест обрезан по бюджету токенов.`;
 }
+
+/**
+ * Единственная точка, где дайджест превращается в блок `FINOPS_DATA` для промпта.
+ *
+ * Зачем обёртка, а не прямой `formatFinopsDigest` в `executive.ts`: блок данных
+ * нужно уметь увидеть в логе. 2026-11-05 FinOps-отчёт сказал «FINOPS_DATA
+ * отсутствует», и по логам нельзя было отличить «промпт ушёл без данных» от
+ * «данные были пустые»: сервер работал со старым билдом, блок просто не
+ * приклеивался. Теперь каждый запуск печатает строку с окном, числом прогонов,
+ * покрытием и длиной блока — этого достаточно, чтобы увидеть разрыв.
+ *
+ * Тело блока печатается только по `FINOPS_LOG_PROMPT=1` (и в скриптах): это
+ * диагностика, а не штатный вывод — 3 КБ на каждый прогон в прод-логе не нужны.
+ */
+export function formatFinopsPromptData(
+  digest: FinopsDigest,
+  options: { logPrompt?: boolean } = {},
+): string {
+  const text = formatFinopsDigest(digest);
+  console.info(
+    `[agents/cost-optimizer] FINOPS_DATA attached: window=${digest.windowDays}d runs=${digest.totals.runs}` +
+      ` priced=${digest.totals.pricedRuns} (${digest.coverage.pricedPct}%)` +
+      ` models=${digest.byModel.length} suggestions=${digest.suggestions.length} chars=${text.length}`,
+  );
+
+  if (digest.totals.runs === 0) {
+    console.warn(
+      '[agents/cost-optimizer] FINOPS_DATA is empty: agent_runs returned 0 rows for the window.' +
+        ' Check the storage mode (Supabase vs file), migration 092/094 and the seeded test runs.',
+    );
+  }
+
+  if (options.logPrompt || process.env.FINOPS_LOG_PROMPT === '1') {
+    console.info(`[agents/cost-optimizer] FINOPS_DATA body:\n${text}`);
+  }
+
+  return text;
+}

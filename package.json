@@ -17,6 +17,7 @@
     "eval:run": "tsx scripts/run-evals.mts",
     "measure:tokens": "tsx scripts/measure-token-budget.mts",
     "backfill:agent-costs": "tsx scripts/backfill-agent-costs.mts",
+    "seed:finops-test": "tsx scripts/seed-finops-test.mts",
     "calibrate:aeo": "tsx scripts/calibrate-aeo.mts",
     "outreach:import": "tsx scripts/outreach-import.mts",
     "outreach:seed": "tsx scripts/outreach-seed.mts",

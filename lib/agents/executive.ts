@@ -63,17 +63,18 @@ import {
 } from './skill-guides';
 import { createAgentLesson, listAgentLessons } from './store';
 import { recordTraceEvent, type TraceContext } from './trace';
-import { summarizeDigest, type FinopsDraftSummary } from '@/lib/finops/derive';
+import {
+  summarizeDigest,
+  type FinopsDigest,
+  type FinopsDraftSummary,
+} from '@/lib/finops/derive';
 import { fetchInvoiceCollectorData, fetchOnboardingData } from './tools/account-fetcher';
 import { fetchAeoAudit } from './tools/aeo-fetcher';
 import { formatAxRepoFacts, readAxRepoFacts } from './tools/ax-repo-fetcher';
 import { fetchAxSiteFacts, formatAxSiteFacts } from './tools/ax-site-fetcher';
 import { fetchBlogSchedule } from './tools/blog-fetcher';
 import { fetchBusinessMetrics, METRICS_UNAVAILABLE } from './tools/business-fetcher';
-import {
-  fetchCostOptimizerDigest,
-  formatFinopsDigest,
-} from './tools/cost-fetcher';
+import { fetchCostOptimizerDigest, formatFinopsPromptData } from './tools/cost-fetcher';
 import { fetchEmailHunterData } from './tools/email-fetcher';
 import { fetchErrorCorpus } from './tools/error-fetcher';
 import { fetchRecentLeads } from './tools/leads-fetcher';
@@ -1071,6 +1072,12 @@ async function buildBasePromptWithLiveData(
   tenant?: AgentTenant | null,
   brief?: AgentBrief | null,
   trace?: TraceContext,
+  /**
+   * Уже прочитанный дайджест FinOps. `runAgentReport` берёт его один раз на
+   * прогон и отдаёт сюда: без этого промпт и черновик `action_queue` читали бы
+   * окно двумя вызовами и могли разойтись, если кеш фетчера истёк между ними.
+   */
+  options: { finopsDigest?: FinopsDigest | null } = {},
 ): Promise<LlmRequest> {
   /**
    * Клиентские агенты идут отдельной веткой: их данные живут в тенанте
@@ -1167,7 +1174,9 @@ async function buildBasePromptWithLiveData(
           : agent.slug === PRODUCT_MANAGER_SLUG
             ? await fetchProductManagerData()
             : agent.slug === COST_OPTIMIZER_SLUG
-              ? formatFinopsDigest(await fetchCostOptimizerDigest())
+              ? formatFinopsPromptData(
+                  options.finopsDigest ?? (await fetchCostOptimizerDigest()),
+                )
               : null;
 
   if (roleData !== null) {
@@ -1351,8 +1360,9 @@ export async function buildPromptWithLiveData(
   tenant?: AgentTenant | null,
   brief?: AgentBrief | null,
   trace?: TraceContext,
+  options: { finopsDigest?: FinopsDigest | null } = {},
 ): Promise<LlmRequest> {
-  const request = await buildBasePromptWithLiveData(agent, task, tenant, brief, trace);
+  const request = await buildBasePromptWithLiveData(agent, task, tenant, brief, trace, options);
   const guided = withSkills(
     request,
     selectSkills({ agent, task, evidence: EMPTY_SKILL_EVIDENCE }),
@@ -1689,8 +1699,9 @@ export async function runAgentReport(
 
   /**
    * FinOps-дайджест читается до сборки промпта и живёт 30 секунд в кеше
-   * фетчера. Благодаря кешу ветка промпта и сводка для `action_queue` говорят
-   * об одних и тех же числах и не читают окно дважды.
+   * фетчера. Он передаётся в `buildPromptWithLiveData` явно: промпт и сводка
+   * для `action_queue` должны быть снимком одного чтения, иначе отчёт и
+   * черновик могут разойтись на границе кеша.
    */
   const finopsDigest =
     agent.slug === COST_OPTIMIZER_SLUG ? await fetchCostOptimizerDigest() : null;
@@ -1701,6 +1712,7 @@ export async function runAgentReport(
     tenant,
     options.brief ?? null,
     trace,
+    { finopsDigest },
   );
   // План на неделю по трём сегментам не влезает в отчётные 1 400 токенов:
   // роль получает собственный потолок, остальные — прежний. CRO нужен третий:

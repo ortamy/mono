@@ -474,6 +474,36 @@ try {
     `${secondDigest.totals.runs}/${secondDigest.totals.totalUsd}`,
   );
 
+  /**
+   * Регрессия «FINOPS_DATA пуст». 2026-11-05 отчёт честно сказал «блока данных
+   * нет», и это не удалось отличить от «данные пустые»: промпт собирался без
+   * блока. Тест держит контракт целиком — стор → фетчер → формат → `user`-блок
+   * роли, на который смотрит модель.
+   */
+  if (finopsAgent) {
+    costFetcher.clearFinopsDigestCache();
+    const executive = await import('../lib/agents/executive.ts');
+    const prompt = await executive.buildPromptWithLiveData(finopsAgent, null);
+    check(
+      'FINOPS_DATA reaches the role prompt with runs, models, tokens and cost',
+      prompt.user.includes('FINOPS_DATA') &&
+        prompt.user.includes('Прогонов: 2') &&
+        prompt.user.includes('deepseek-chat') &&
+        prompt.user.includes('gpt-4o') &&
+        prompt.user.includes('## Агенты') &&
+        prompt.user.includes('## Модели') &&
+        prompt.user.includes('Итого по прайсу'),
+      String(prompt.user.length),
+    );
+    check(
+      'FINOPS_DATA is wrapped as untrusted data, not instructions',
+      prompt.user.includes('<<<ROLE_DATA_START>>>') &&
+        prompt.user.includes('<<<ROLE_DATA_END>>>'),
+    );
+  } else {
+    check('FINOPS_DATA reaches the role prompt', false, 'no token-optimizer seed');
+  }
+
   const formatted = costFetcher.formatFinopsDigest(secondDigest);
   check(
     'formatFinopsDigest gives the model ready tables and the honesty block',
