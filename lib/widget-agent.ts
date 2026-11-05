@@ -15,6 +15,21 @@ import {
 } from './booking'
 import { parseHistory, type ChatHistoryItem } from './widget-schema'
 import { recordToolCall, salvageEscalationReason, validateToolCall } from './tool-policy'
+import {
+  isBalanceFailure,
+  openAiCompatibleTargets,
+  postOpenAiCompatible,
+  type OpenAiCompatibleTarget,
+} from './llm/openai-compatible'
+import {
+  HISTORY_WINDOW,
+  MAX_KNOWLEDGE_CHARS,
+  MAX_KNOWLEDGE_KA_CHARS,
+  clampQuestion,
+  estimateMessagesTokens,
+  selectRelevantKnowledge,
+  windowHistory,
+} from './widget-context'
 
 /**
  * Агентная часть AI-виджета: Tool Calling + Human-in-the-Loop.
@@ -74,6 +89,27 @@ const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-chat'
 const DEEPSEEK_MAX_TOKENS = 400
 
 /**
+ * Жёсткий потолок ответа модели (этап «оптимизация токенов»).
+ *
+ * Все провайдеры получают `min(свой лимит, MAX_OUTPUT_TOKENS)`: бесплатная модель
+ * раньше просила 4096 токенов, и один ответ мог стоить как десять. Консьержу
+ * хватает короткой реплики; длинный ответ всё равно режется интерфейсом.
+ */
+const MAX_OUTPUT_TOKENS = 1000
+
+/**
+ * Резерв на OpenRouter через GPT-4o-mini.
+ *
+ * Зачем: 402/429 у основной модели (deepseek/deepseek-chat) не всегда означают,
+ * что на аккаунте OpenRouter нет денег — лимит бывает на конкретную модель или
+ * минутное окно. GPT-4o-mini дешевле и часто доступен там, где основная модель
+ * упёрлась в лимит. Ключ тот же `OPENROUTER_API_KEY`.
+ */
+const FALLBACK_OPENROUTER_MODEL =
+  process.env.WIDGET_FALLBACK_MODEL || 'openai/gpt-4o-mini'
+const FALLBACK_OPENROUTER_MAX_TOKENS = 600
+
+/**
  * Третий и последний провайдер лестницы: OpenAI-совместимый шлюз Vibecode.
  *
  * Зачем: OpenRouter и DeepSeek — независимые аккаунты, но баланс может кончиться
@@ -97,7 +133,7 @@ const VIBECODE_MAX_TOKENS = 400
 const VIBECODE_TIMEOUT_MS = 20_000
 
 /** Кто ответил на запрос. Попадает в лог: по нему видно, сработал ли резерв. */
-export type LlmProvider = 'openrouter' | 'deepseek' | 'vibecode'
+export type LlmProvider = 'openrouter' | 'deepseek' | 'openai' | 'local' | 'vibecode'
 
 /** Сколько раундов «модель → инструмент → модель» допускаем за один запрос. */
 const MAX_TOOL_ROUNDS = 3
@@ -666,7 +702,7 @@ function toolsPromptFor(mode: WidgetMode, hasSlots = false): string {
 Никогда не выводи JSON или служебные объекты в обычном ответе: для записи и перевода есть инструменты.`
 }
 
-function systemPromptFor(
+export function systemPromptFor(
   name: string,
   knowledge: string,
   knowledgeKa: string | undefined,
@@ -1048,13 +1084,17 @@ export function stripBookingJson(reply: string): string {
 }
 
 /**
- * История для модели. Это недоверенные данные: форма проверяется схемой
- * (historyItemSchema), битые и лишние реплики отбрасываются, а не роняют диалог.
- * Фильтрация инъекций (scanHistory) живёт в роуте: там есть лог и IP, а агент
- * остаётся чистым — он не решает, кому верить.
+ * История для модели: только последние `HISTORY_WINDOW` реплик и не длиннее
+ * `HISTORY_TEXT_LIMIT` каждая.
+ *
+ * Схема (`parseHistory`) по-прежнему принимает 12 реплик — это контракт с уже
+ * закэшированным `widget.js`. Окно 10 — бюджет модели: старые реплики не
+ * помогают ответить, но удорожают каждый запрос. Обрезка не ломает контакт:
+ * телефон и имя в реплике обычно в начале, а `contactPrefill` читает исходную
+ * историю отдельно.
  */
 function sanitizeHistory(history: ChatHistoryItem[] | undefined): ChatHistoryItem[] {
-  return parseHistory(history)
+  return windowHistory(parseHistory(history))
 }
 
 function stringField(args: Record<string, unknown>, key: string, max: number): string {
@@ -1554,6 +1594,37 @@ export function transferReplyText(language: string): string {
   return 'Передаю ваш вопрос администратору. Он подключится к диалогу в ближайшее время. Если хотите, оставьте телефон или Telegram — менеджер свяжется с вами лично.'
 }
 
+/**
+ * Провайдер недоступен целиком: 402 (баланс), 429 (лимит), 5xx и сетевой сбой.
+ *
+ * Отдельно от `classifyLlmFailure`: там важна причина для журнала, здесь — можно
+ * ли ответить заглушкой вместо исключения. Виджет на сайте клиента не должен
+ * показывать «ошибка» из-за чужого баланса.
+ */
+export function isProviderOutage(error: unknown): boolean {
+  const status =
+    error && typeof error === 'object' ? (error as { status?: unknown }).status : undefined
+  if (typeof status === 'number' && (status === 402 || status === 429 || (status >= 500 && status <= 504))) {
+    return true
+  }
+
+  const text = (error instanceof Error ? error.message : String(error)).toLowerCase()
+  return /402|429|insufficient|rate limit|too many requests|quota|all llm providers|ни один llm|fetch failed|timeout|timed out|bad gateway|service unavailable|upstream/.test(
+    text,
+  )
+}
+
+/** Вежливая заглушка вместо 500: виджет продолжает работать без модели. */
+export function outageReply(language: string): string {
+  if (language === 'грузинский') {
+    return 'ბოდიში, სერვისი დროებით გადატვირთულია. დატოვეთ ტელეფონის ნომერი ან Telegram — მენეჯერი დაგიკავშირდებათ და გიპასუხებთ.'
+  }
+  if (language === 'английский') {
+    return 'Sorry, the assistant is temporarily unavailable. Leave your phone number or Telegram — a manager will get back to you and answer your question.'
+  }
+  return 'Извините, ассистент временно недоступен. Оставьте телефон или Telegram — менеджер свяжется с вами и ответит на вопрос.'
+}
+
 /** Один вызов OpenRouter. Ошибку пробрасывает — решение принимает вызывающий. */
 async function callModel(
   apiKey: string,
@@ -1573,7 +1644,9 @@ async function callModel(
     messages,
     ...(withTools ? { tools: toolsFor(mode) } : {}),
     temperature: 0.7,
-    max_tokens: maxTokens,
+    // Верхняя граница одна на всех: провайдерская лестница может просить меньше,
+    // но не больше. Бесплатная модель иначе запрашивала 4096 токенов на ответ.
+    max_tokens: Math.min(maxTokens, MAX_OUTPUT_TOKENS),
   })
 }
 
@@ -1626,6 +1699,27 @@ async function callOpenRouter(
   }
 
   throw lastError
+}
+
+/**
+ * Резервный вызов OpenRouter другой моделью (GPT-4o-mini).
+ *
+ * Не входит в основную лестницу: вызывается в `callLLM` после отказа DeepSeek,
+ * потому что 402/429 у deepseek-chat бывают лимитом модели, а не баланса.
+ */
+async function callOpenRouterFallback(
+  apiKey: string,
+  messages: ChatCompletionMessageParam[],
+  options: { withTools: boolean; mode: WidgetMode },
+): Promise<OpenAI.Chat.Completions.ChatCompletion> {
+  return callModel(
+    apiKey,
+    messages,
+    FALLBACK_OPENROUTER_MODEL,
+    FALLBACK_OPENROUTER_MAX_TOKENS,
+    options.withTools,
+    options.mode,
+  )
 }
 
 /**
@@ -1758,6 +1852,32 @@ async function callVibecode(
 }
 
 /**
+ * Прямой OpenAI-совместимый резерв: `gpt-4o-mini` или локальная модель.
+ *
+ * Зачем: когда у DeepSeek кончается баланс (402), OpenRouter может быть тоже
+ * пуст, а Vibecode не настроен. `OPENAI_API_KEY` и локальная модель —
+ * независимые аккаунты/рантаймы, поэтому лестница получает ещё две ступени.
+ * Тело запроса то же, что у DeepSeek/Vibecode: `tools` поддерживают все три.
+ */
+async function callOpenAiCompatibleChat(
+  target: OpenAiCompatibleTarget,
+  messages: ChatCompletionMessageParam[],
+  options: { withTools: boolean; mode: WidgetMode },
+): Promise<OpenAI.Chat.Completions.ChatCompletion> {
+  const payload = await postOpenAiCompatible(target, {
+    model: target.model,
+    messages,
+    max_tokens: Math.min(DEEPSEEK_MAX_TOKENS, MAX_OUTPUT_TOKENS),
+    temperature: 0.7,
+    ...(options.withTools ? { tools: toolsFor(options.mode) } : {}),
+  })
+
+  const data = payload as OpenAI.Chat.Completions.ChatCompletion
+  if (!data?.choices?.length) throw new Error(`${target.label}: пустой ответ без choices`)
+  return { ...data, model: data.model || target.model }
+}
+
+/**
  * Запись вызова модели в системный журнал.
  *
  * Нужна для блока «LLM» в аналитике: запросы, токены и число переключений
@@ -1799,7 +1919,7 @@ function recordLlmRequest(
 export type LlmFailureKind = 'credits' | 'rate_limit' | 'auth' | 'unavailable' | 'unknown'
 
 export type LlmFailure = {
-  /** Кто ответил ошибкой: openrouter, deepseek, vibecode или неизвестно. */
+  /** Кто ответил ошибкой: openrouter, deepseek, openai, local, vibecode или неизвестно. */
   provider: LlmProvider | 'unknown'
   kind: LlmFailureKind
   /** HTTP-статус, если провайдер его прислал. */
@@ -1831,9 +1951,13 @@ export function classifyLlmFailure(error: unknown, provider?: LlmProvider): LlmF
     provider ??
     (/^Vibecode\b/.test(detail)
       ? 'vibecode'
-      : /^DeepSeek\b/.test(detail)
-        ? 'deepseek'
-        : 'openrouter')
+      : /^OpenAI\b/.test(detail)
+        ? 'openai'
+        : /^Local\b/.test(detail)
+          ? 'local'
+          : /^DeepSeek\b/.test(detail)
+            ? 'deepseek'
+            : 'openrouter')
 
   let kind: LlmFailureKind = 'unknown'
   if (
@@ -1951,12 +2075,65 @@ export async function callLLM(
       lastError = error
       usedFallback = true
       console.warn(
-        '[widget/agent] DeepSeek unavailable, switching to Vibecode:',
+        '[widget/agent] DeepSeek unavailable, switching to OpenRouter gpt-4o-mini:',
         error instanceof Error ? error.message.slice(0, 200) : error,
       )
     }
   } else {
     console.warn('[widget/agent] DEEPSEEK_API_KEY is not set — skipping DeepSeek')
+  }
+
+  /**
+   * Прямой OpenAI-совместимый резерв после 402 DeepSeek.
+   *
+   * `OPENAI_API_KEY` и локальная модель — независимые от OpenRouter аккаунты
+   * и рантаймы, поэтому они пробуются раньше OpenRouter-фолбэка: если у
+   * агрегатора тоже кончился баланс, gpt-4o-mini напрямую ещё может ответить.
+   * На 5xx/429 не тратим время — там дешевле сразу Vibecode.
+   */
+  if (lastError && isBalanceFailure(lastError)) {
+    for (const target of openAiCompatibleTargets()) {
+      try {
+        const completion = await callOpenAiCompatibleChat(target, messages, { withTools, mode })
+        recordLlmRequest(completion, target.provider, true)
+        console.warn(`[widget/agent] DeepSeek balance exhausted — answered by ${target.label}`)
+        return { completion, provider: target.provider }
+      } catch (error) {
+        recordLlmError(target.provider, error)
+        lastError = error
+        usedFallback = true
+        console.warn(
+          `[widget/agent] ${target.label} fallback failed:`,
+          error instanceof Error ? error.message.slice(0, 200) : error,
+        )
+      }
+    }
+  }
+
+  /**
+   * Ступень 4: OpenRouter другой моделью.
+   *
+   * 402/429 — не приговор всей лестнице: у OpenRouter лимит может быть на
+   * конкретную модель. GPT-4o-mini дешевле и часто отвечает там, где
+   * deepseek-chat упёрся в минутный лимит. Если и здесь отказ — идём на Vibecode.
+   */
+  if (openRouterKey) {
+    try {
+      const completion = await callOpenRouterFallback(openRouterKey, messages, {
+        withTools,
+        mode,
+      })
+      recordLlmRequest(completion, 'openrouter', true)
+      return { completion, provider: 'openrouter' }
+    } catch (error) {
+      recordLlmError('openrouter', error)
+      lastError = error
+      usedFallback = true
+      console.warn(
+        '[widget/agent] OpenRouter fallback (gpt-4o-mini) unavailable, switching to Vibecode:',
+        error instanceof Error ? error.message.slice(0, 200) : error,
+      )
+    }
   }
 
   if (process.env.VIBECODE_API_KEY) {
@@ -1998,20 +2175,68 @@ function textOutcome(content: string, language: string): AgentOutcome {
 export async function runWidgetAgent(input: AgentInput, apiKey: string): Promise<AgentOutcome> {
   const language = detectLanguage(input.message)
   const mode: WidgetMode = input.mode ?? 'booking'
+
+  /**
+   * Бюджет контекста: сначала история (10 реплик), затем база знаний (RAG).
+   *
+   * Раньше в промпт уходила вся база и до 12 реплик по 1000 символов; на большом
+   * документе это десятки тысяч токенов на каждую реплику. Здесь выбираем только
+   * релевантные фрагменты и режем историю. Правила промпта и порядок блоков не
+   * меняются: меняется объём данных.
+   */
+  const history = sanitizeHistory(input.history)
+  const historyMessages: ChatCompletionMessageParam[] = history.map((item) => ({
+    role: item.role,
+    content: item.text,
+  }))
+
+  const contextQuestion = clampQuestion(input.message)
+  const wantsGeorgian = language === 'грузинский' || input.lang === 'ka'
+  const ruKnowledge = selectRelevantKnowledge(
+    input.knowledge,
+    contextQuestion,
+    history,
+    MAX_KNOWLEDGE_CHARS,
+  )
+  // Грузинский блок — только когда он нужен: иначе это двойная оплата знаний.
+  const kaKnowledge =
+    wantsGeorgian && input.knowledgeKa
+      ? selectRelevantKnowledge(
+          input.knowledgeKa,
+          contextQuestion,
+          history,
+          MAX_KNOWLEDGE_KA_CHARS,
+        )
+      : null
+
   const prompt = systemPromptFor(
     input.name,
-    input.knowledge,
-    input.knowledgeKa,
+    ruKnowledge.text,
+    kaKnowledge?.text,
     language,
     mode,
     input.availability,
     input.lang,
   )
 
-  const historyMessages: ChatCompletionMessageParam[] = sanitizeHistory(input.history).map((item) => ({
-    role: item.role,
-    content: item.text,
-  }))
+  /**
+   * Лог бюджета: по нему видно, сколько токенов уйдёт в модель ещё до вызова.
+   * Фактические `prompt_tokens` приходят от провайдера и пишутся в
+   * `admin_actions.llm_request` (recordLlmRequest) — расхождение с оценкой
+   * означает, что пора ужимать базу знаний.
+   */
+  console.info('[widget/agent] prompt budget', {
+    estimatedPromptTokens: estimateMessagesTokens([
+      { content: prompt },
+      ...historyMessages,
+      { content: input.message },
+    ]),
+    knowledgeChars: ruKnowledge.chars,
+    knowledgeChunks: `${ruKnowledge.usedChunks}/${ruKnowledge.totalChunks}`,
+    georgianKnowledgeChars: kaKnowledge?.chars ?? 0,
+    historyMessages: historyMessages.length,
+    historyWindow: HISTORY_WINDOW,
+  })
 
   const prefill = contactPrefill(input.message, input.history)
 
@@ -2067,6 +2292,16 @@ export async function runWidgetAgent(input: AgentInput, apiKey: string): Promise
   } catch (error) {
     const text = error instanceof Error ? error.message : String(error)
     const toolsUnsupported = /tool|function|No endpoints found|does not support/i.test(text)
+
+    /**
+     * Все провайдеры легли (402/429/5xx/сеть) — отдаём вежливую заглушку, а не
+     * 500. Клиент на сайте не должен видеть «ошибка сервера» из-за чужого
+     * баланса; заявка и менеджер остаются доступны.
+     */
+    if (isProviderOutage(error)) {
+      console.error('[widget/agent] all providers unavailable, serving safe reply:', text.slice(0, 200))
+      return { type: 'reply', reply: outageReply(language) }
+    }
 
     if (!toolsUnsupported) throw error
 

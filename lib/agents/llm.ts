@@ -1,5 +1,6 @@
 import { oneLine } from '@/lib/ai-guard';
 
+import { openAiCompatibleTargets, postOpenAiCompatible, type OpenAiCompatibleTarget } from '@/lib/llm/openai-compatible';
 import { estimateCostUsd } from './pricing';
 import { recordTraceEvent, type TraceContext } from './trace';
 import type { AgentTokenUsage } from './types';
@@ -68,10 +69,16 @@ const REQUEST_TIMEOUT_MS = 60_000;
  * 120 секунд: 15 секунд на скриншот + 90 секунд на ответ укладываются в лимит.
  */
 const VISION_REQUEST_TIMEOUT_MS = 90_000;
-const DEFAULT_MAX_TOKENS = 1400;
+/**
+ * Потолок ответа внутренних агентов (было 1400). Отчёт роли — это Markdown на
+ * 2000–3000 символов, 1000 токенов хватает с запасом; лишнее только жгло бюджет
+ * на каждом прогоне. Роли, которым нужен длинный ответ, передают свой `maxTokens`
+ * явно (см. `lib/agents/prompts/*`).
+ */
+const DEFAULT_MAX_TOKENS = 1000;
 const DEFAULT_TEMPERATURE = 0.6;
 
-export type AgentLlmProvider = 'openrouter' | 'deepseek' | 'vibecode';
+export type AgentLlmProvider = 'openrouter' | 'deepseek' | 'openai' | 'local' | 'vibecode';
 
 /**
  * Мягкий дедлайн вызывающей стороны.
@@ -315,6 +322,36 @@ async function callVibecode(
   return payloadResult(await response.json());
 }
 
+/**
+ * Прямой OpenAI-совместимый резерв: `gpt-4o-mini` или локальная модель.
+ *
+ * Зачем: у DeepSeek кончился баланс (402) — текстовая лестница агентов должна
+ * получить независимый рантайм, не дожидаясь, пока Vibecode настроят. Тело
+ * запроса то же, что у Vibecode: `body(request, model)` и общий `payloadResult`.
+ */
+async function callOpenAiCompatibleAgent(
+  target: OpenAiCompatibleTarget,
+  request: AgentLlmRequest,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<ProviderCallResult> {
+  const payload = await postOpenAiCompatible(
+    target,
+    body(request, target.model) as unknown as Record<string, unknown>,
+    timeoutMs,
+  );
+  return payloadResult(payload);
+}
+
+/** HTTP-статус из ошибки OpenAI SDK или из текста `Provider 402: …`. */
+function httpStatusOf(error: unknown): number | undefined {
+  if (!error || typeof error !== 'object') return undefined;
+  const status = (error as { status?: unknown }).status;
+  if (typeof status === 'number' && status >= 100 && status <= 599) return status;
+  const text = error instanceof Error ? error.message : String(error);
+  const match = /\b(401|402|403|408|429|500|502|503|504)\b/.exec(text);
+  return match ? Number(match[1]) : undefined;
+}
+
 /** Одна ступень лестницы: провайдер, его ключ, модель и конкретный вызов. */
 interface ProviderAttempt {
   provider: AgentLlmProvider;
@@ -403,6 +440,48 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
     });
   }
 
+  /**
+   * Дешёвый резерв OpenRouter между DeepSeek и Vibecode.
+   *
+   * 402/429 у `deepseek/deepseek-chat` не всегда значат, что на аккаунте
+   * OpenRouter нет денег: лимит бывает на конкретную модель или минутное окно.
+   * `gpt-4o-mini` дешевле и часто доступен там, где основная модель упёрлась в
+   * лимит. Ключ тот же; выход за `AGENTS_FALLBACK_MODEL` не хардкодим, чтобы
+   * сменить модель без деплоя. Попытка добавляется только если модель отличается
+   * от основной, иначе это был бы повтор того же запроса.
+   */
+  const fallbackModel = process.env.AGENTS_FALLBACK_MODEL || 'openai/gpt-4o-mini';
+  if (openRouterKey && fallbackModel !== OPENROUTER_MODEL) {
+    const fallbackRequest: AgentLlmRequest = {
+      ...request,
+      maxTokens: Math.min(request.maxTokens ?? DEFAULT_MAX_TOKENS, 1000),
+    };
+    attempts.push({
+      provider: 'openrouter',
+      model: fallbackModel,
+      key: openRouterKey,
+      call: (key, timeoutMs) =>
+        callOpenRouter(fallbackRequest, key, { timeoutMs, model: fallbackModel }),
+    });
+  }
+
+  /**
+   * Прямой OpenAI `gpt-4o-mini` и локальная модель.
+   *
+   * Независимы от OpenRouter: если у DeepSeek и агрегатора одновременно
+   * кончился баланс, эти ступени ещё могут ответить. Без ключей массив пуст
+   * и лестница остаётся прежней. Стоят перед Vibecode как более дешёвый или
+   * локальный резерв.
+   */
+  for (const target of openAiCompatibleTargets()) {
+    attempts.push({
+      provider: target.provider,
+      model: target.model,
+      key: target.apiKey,
+      call: (_key, timeoutMs) => callOpenAiCompatibleAgent(target, request, timeoutMs),
+    });
+  }
+
   const vibecodeKey = process.env.VIBECODE_API_KEY;
   if (vibecodeKey) {
     const model = vibecodeModel();
@@ -416,7 +495,7 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
 
   if (attempts.length === 0) {
     throw new Error(
-      'Не настроен ни OPENROUTER_API_KEY, ни DEEPSEEK_API_KEY, ни VIBECODE_API_KEY',
+      'Не настроен ни один LLM-провайдер: нужен OPENROUTER_API_KEY, DEEPSEEK_API_KEY, OPENAI_API_KEY, LOCAL_LLM_BASE_URL или VIBECODE_API_KEY',
     );
   }
 
@@ -457,6 +536,7 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
       };
     } catch (error) {
       const detail = error instanceof Error ? error.message.slice(0, 200) : String(error);
+      const status = httpStatusOf(error);
       traceLlmAttempt(request, {
         provider: attempt.provider,
         model: attempt.model,
@@ -466,7 +546,21 @@ export async function callAgentText(request: AgentLlmRequest): Promise<AgentLlmR
         error: detail,
       });
       failures.push(`${attempt.provider}: ${detail}`);
-      console.warn(`[agents/llm] ${attempt.provider} failed:`, detail);
+      // 402/429 — повод сразу идти к следующей ступени, а не повторять тот же
+      // запрос: баланс и минутный лимит так не лечатся. 401/403 — ключ, его
+      // тоже не лечим повтором. Логируем причину коротко, без тела ответа.
+      const reason =
+        status === 402
+          ? 'insufficient balance'
+          : status === 429
+            ? 'rate limited'
+            : status === 401 || status === 403
+              ? 'auth failed'
+              : 'failed';
+      console.warn(
+        `[agents/llm] ${attempt.provider} ${reason}${status ? ` (${status})` : ''}, next provider:`,
+        detail,
+      );
     }
   }
 
