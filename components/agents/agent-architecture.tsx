@@ -79,7 +79,7 @@ export default function AgentArchitecture({ nodes }: ArchitectureFlow) {
           return (
             <li key={`${node.label}-${i}`} className="flex flex-1 flex-col items-stretch gap-2 md:flex-row md:items-center">
               <div
-                className={`flex w-full flex-1 flex-col items-center justify-center gap-1.5 rounded-[6px] text-center ${
+                className={`flex w-full flex-1 flex-col items-center justify-center gap-1.5 rounded-control text-center ${
                   compact ? 'min-h-[76px] px-2 py-2.5' : 'min-h-[84px] px-3 py-3'
                 }`}
                 style={{

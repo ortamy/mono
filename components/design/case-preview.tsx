@@ -27,7 +27,7 @@ export default function CasePreview({
 }) {
   return (
     <div
-      className="relative aspect-[16/10] w-full overflow-hidden rounded-[10px] bg-[#dcdce2] [container-type:inline-size]"
+      className="relative aspect-[16/10] w-full overflow-hidden rounded-agentos bg-[#dcdce2] [container-type:inline-size]"
       role="img"
       aria-label={label}
     >

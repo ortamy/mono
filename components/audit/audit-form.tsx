@@ -105,7 +105,7 @@ export default function AuditForm() {
             id="af-name" aria-invalid={fieldErrors.name ? 'true' : undefined} name="name" type="text" required value={form.name}
             onChange={(e) => setForm(prev => ({ ...prev, name: e.target.value }))}
             placeholder="Как к вам обращаться"
-            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink focus:outline-none ${fieldErrors.name ? 'border-agentos-down' : 'border-agentos-line'}`}
+            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none ${fieldErrors.name ? 'border-agentos-down' : 'border-agentos-line'}`}
           />
           {fieldErrors.name && <p className="mt-1 text-[12px] text-agentos-down">{fieldErrors.name}</p>}
         </div>
@@ -116,7 +116,7 @@ export default function AuditForm() {
             id="af-phone" aria-invalid={fieldErrors.phone ? 'true' : undefined} name="phone" type="tel" required value={form.phone}
             onChange={(e) => setForm(prev => ({ ...prev, phone: e.target.value }))}
             placeholder="+7…"
-            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink focus:outline-none ${fieldErrors.phone ? 'border-agentos-down' : 'border-agentos-line'}`}
+            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none ${fieldErrors.phone ? 'border-agentos-down' : 'border-agentos-line'}`}
           />
           {fieldErrors.phone && <p className="mt-1 text-[12px] text-agentos-down">{fieldErrors.phone}</p>}
         </div>
@@ -127,7 +127,7 @@ export default function AuditForm() {
             id="af-telegram" aria-invalid={fieldErrors.telegram ? 'true' : undefined} name="telegram" type="text" value={form.telegram}
             onChange={(e) => setForm(prev => ({ ...prev, telegram: e.target.value }))}
             placeholder="@username"
-            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink focus:outline-none ${fieldErrors.telegram ? 'border-agentos-down' : 'border-agentos-line'}`}
+            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none ${fieldErrors.telegram ? 'border-agentos-down' : 'border-agentos-line'}`}
           />
           {fieldErrors.telegram && <p className="mt-1 text-[12px] text-agentos-down">{fieldErrors.telegram}</p>}
         </div>
@@ -138,7 +138,7 @@ export default function AuditForm() {
             id="af-product" aria-invalid={fieldErrors.product ? 'true' : undefined} name="product" type="text" value={form.product}
             onChange={(e) => setForm(prev => ({ ...prev, product: e.target.value }))}
             placeholder="Сайт, приложение, лендинг или карточка товара"
-            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink focus:outline-none ${fieldErrors.product ? 'border-agentos-down' : 'border-agentos-line'}`}
+            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none ${fieldErrors.product ? 'border-agentos-down' : 'border-agentos-line'}`}
           />
           {fieldErrors.product && <p className="mt-1 text-[12px] text-agentos-down">{fieldErrors.product}</p>}
         </div>
@@ -148,7 +148,7 @@ export default function AuditForm() {
           <select
             id="af-turnover" aria-invalid={fieldErrors.turnover ? 'true' : undefined} name="turnover" required value={form.turnover}
             onChange={(e) => setForm(prev => ({ ...prev, turnover: e.target.value }))}
-            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-faint focus:border-agentos-ink focus:outline-none ${fieldErrors.turnover ? 'border-agentos-down' : 'border-agentos-line'}`}
+            className={`h-11 w-full rounded-control border bg-agentos-card px-3 text-[14px] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none ${fieldErrors.turnover ? 'border-agentos-down' : 'border-agentos-line'}`}
           >
             <option value="">Выберите диапазон</option>
             {TURNOVER_BANDS.map((band) => <option key={band.value} value={band.value}>{band.label}</option>)}
