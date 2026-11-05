@@ -318,6 +318,21 @@ export default function EnHomePage() {
                       {site.product.secondary_cta.label}
                     </Link>
                   </div>
+
+                  {/* Plain server-rendered link to the storefront: the menu and
+                      the FeaturedAgents cards are JS-driven, and answer engines
+                      must see the path to /en/marketplace without running JS. */}
+                  <p className="mt-6 text-[13px] leading-[1.6] text-agentos-muted">
+                    Need a ready-made agent instead of a custom build? Browse the catalog with prices and
+                    checkout in the{' '}
+                    <Link
+                      href="/en/marketplace"
+                      className="font-medium text-agentos-ink underline underline-offset-4 hover:text-agentos-graphite"
+                    >
+                      agent store
+                    </Link>
+                    .
+                  </p>
                 </div>
 
                 <div className="overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">

@@ -572,6 +572,20 @@ export default function HomePage() {
                       Демо
                     </Link>
                   </div>
+
+                  {/* Явная текстовая ссылка на витрину в сыром HTML: меню и
+                      карточки FeaturedAgents живут в JS, а answer engine должен
+                      видеть путь к /marketplace без выполнения скриптов. */}
+                  <p className="mt-6 text-[13px] leading-[1.6] text-agentos-muted">
+                    Нужен готовый агент, а не кастомная разработка? Каталог с ценами и оплатой — в{' '}
+                    <Link
+                      href="/marketplace"
+                      className="font-medium text-agentos-ink underline underline-offset-4 hover:text-agentos-graphite"
+                    >
+                      магазине агентов
+                    </Link>
+                    .
+                  </p>
                 </div>
 
                 <div className="overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card">

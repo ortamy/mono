@@ -43,8 +43,8 @@ const EN_PAGES = [
   'app/en/partners/page.tsx',
   // AI Audience — полноценный продуктовый лендинг с RU-двойником /ai-audience.
   'app/en/ai-audience/page.tsx',
-  // Agent Marketplace — smoke-test лендинг со листом ожидания: пара к
-  // /marketplace, noindex до запуска каталога (см. app/sitemap.ts).
+  // Agent Marketplace — магазин готовых агентов: пара к /marketplace,
+  // индексируется с 2026-11-05 (ItemList/Product JSON-LD, см. app/sitemap.ts).
   'app/en/marketplace/page.tsx',
   // /en/omnichannel-ai и /en/revenue-engine —
   // индексируемые лендинги среднего сегмента (Omnichannel AI и Revenue Engine):

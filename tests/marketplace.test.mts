@@ -1,8 +1,8 @@
-// Agent Marketplace (smoke test): страницы, словарь, навигация, noindex,
+// Agent Marketplace (smoke test): страницы, словарь, навигация, индексация,
 // роут листа ожидания и миграция. Тест статический: сеть и Supabase не нужны.
 //
 // Сторожит решения, которые легко откатить незаметно:
-//  - страница закрыта noindex и не попала в sitemap, пока каталога нет;
+//  - страница открыта для индексации и входит в sitemap парой RU ↔ EN;
 //  - «App Store» не вернулся в копию (юридический риск с Apple);
 //  - в шапке пункт стоит в SMB-колонке с бейджем «Лист ожидания»;
 //  - заявка пишется в отдельную таблицу, а не в landing_leads/newsletter;
@@ -46,16 +46,17 @@ check(
   /languages\s*:\s*\{[^}]*\bru\s*:/.test(enPage) && /languages\s*:\s*\{[^}]*\ben\s*:/.test(enPage),
 );
 
-// Smoke test: пустая витрина не должна попасть в индекс.
+// Витрина продаёт и открыта для индексации: AEO-этап включён.
 for (const [file, src] of [
   [RU_PAGE, ruPage],
   [EN_PAGE, enPage],
 ] as const) {
-  check(
-    `${file} is noindex but followable`,
-    src.includes('robots') && src.includes('index: false') && src.includes('follow: true'),
-  );
+  check(`${file} is indexable`, !src.includes('index: false'));
   check(`${file} renders the shared header and footer`, src.includes('<SiteHeader') && /<SiteFooter\s+lang=/.test(src));
+  check(
+    `${file} renders ItemList/Product JSON-LD`,
+    src.includes('<MarketplaceJsonLd'),
+  );
 }
 
 check('RU page wraps content in lang="ru"', ruPage.includes('lang="ru"'));
@@ -208,8 +209,52 @@ check(
 
 const sitemap = read('app/sitemap.ts');
 check(
-  'noindex smoke-test page stays out of the sitemap',
-  !sitemap.includes("ru: '/marketplace'") && !sitemap.includes("en: '/en/marketplace'"),
+  'marketplace is listed in the sitemap as a RU/EN pair',
+  sitemap.includes("ru: '/marketplace'") && sitemap.includes("en: '/en/marketplace'"),
+);
+
+/* --------------------------------- AEO ------------------------------------ */
+
+// AEO-эталон: llms.txt, явный allow для AI-краулеров и серверная ссылка на
+// витрину с главной. Всё это читается без JS, иначе answer engine снова
+// увидит маркетплейс только в бургер-меню.
+const llms = read('public/llms.txt');
+check(
+  'llms.txt follows the llmstxt.org shape',
+  llms.startsWith('# mono.') && llms.includes('> ') && llms.includes('## Страницы') && llms.includes('## Контакты'),
+);
+check(
+  'llms.txt links the marketplace and contacts on the canonical host',
+  llms.includes('https://getmono.site/marketplace/') &&
+    llms.includes('https://t.me/mono_supporty') &&
+    llms.includes('monoai_support@proton.me'),
+);
+check('llms.txt does not advertise the old Render host', !llms.includes('onrender.com'));
+
+const robots = read('app/robots.ts');
+for (const bot of ['GPTBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot']) {
+  check(`robots.txt allows ${bot}`, robots.includes(`'${bot}'`));
+}
+
+const homeRu = read('app/page.tsx');
+const homeEn = read('app/en/page.tsx');
+check(
+  'RU home has a server-rendered link to the marketplace',
+  homeRu.includes('href="/marketplace"'),
+);
+check(
+  'EN home has a server-rendered link to the marketplace',
+  homeEn.includes('href="/en/marketplace"'),
+);
+
+const jsonLd = read('components/seo/marketplace-json-ld.tsx');
+check(
+  'marketplace JSON-LD declares ItemList and Product',
+  jsonLd.includes("'@type': 'ItemList'") && jsonLd.includes("'@type': 'Product'"),
+);
+check(
+  'marketplace JSON-LD publishes prices, not zero "on request" tiers',
+  jsonLd.includes('priceUsd > 0') && jsonLd.includes('AggregateOffer'),
 );
 
 console.log(`\n${pass} passed, ${fail} failed`);

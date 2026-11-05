@@ -55,11 +55,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
    * без hreflang. Непереведённые разделы (/product, /stack, /audit, /design…)
    * в таблицу не входят — у них английской копии нет.
    *
-   * /marketplace (Agent Marketplace, smoke test) в таблицу не входит намеренно:
-   * страница закрыта `robots: { index: false, follow: true }` до запуска
-   * каталога, и индексировать пустую витрину с листом ожидания нечего. Когда
-   * каталог откроется, страница снимется с noindex и добавится сюда парой
-   * `/marketplace` ↔ `/en/marketplace`.
+   * /marketplace (Agent Marketplace) входит парой `/marketplace` ↔
+   * `/en/marketplace`: с 2026-11-05 витрина снята с noindex, у неё есть
+   * серверный ItemList/Product JSON-LD, поэтому индексировать есть что.
    */
   const TRANSLATED: Array<{
     ru: string;
@@ -68,6 +66,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: number;
   }> = [
     { ru: '/', en: '/en', changeFrequency: 'weekly', priority: 1 },
+    // Витрина готовых агентов: цены, оплата и выдача доступа. Пара RU ↔ EN
+    // стоит сразу после главной: это коммерческий вход, а не раздел «о нас».
+    { ru: '/marketplace', en: '/en/marketplace', changeFrequency: 'weekly', priority: 0.9 },
     { ru: '/concierge', en: '/en/concierge', changeFrequency: 'weekly', priority: 0.9 },
     { ru: '/pricing', en: '/en/pricing', changeFrequency: 'monthly', priority: 0.5 },
     { ru: '/ai-agents', en: '/en/ai-agents', changeFrequency: 'monthly', priority: 0.7 },

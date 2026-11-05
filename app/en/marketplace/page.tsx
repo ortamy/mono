@@ -4,8 +4,12 @@ import CatalogBrowser from '@/components/marketplace/catalog-browser';
 import CatalogHero from '@/components/marketplace/catalog-hero';
 import { MarketplaceSteps } from '@/components/marketplace/marketplace-sections';
 import { marketplaceCopy } from '@/components/marketplace/copy';
+import { MarketplaceJsonLd } from '@/components/seo/marketplace-json-ld';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
+import { MARKETPLACE_SEED } from '@/data/marketplace';
+import { listCatalog } from '@/lib/marketplace/catalog';
+import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
 import { buildMetadata } from '@/lib/meta';
 
 /**
@@ -19,10 +23,30 @@ import { buildMetadata } from '@/lib/meta';
  * The early-access section is gone: the store sells. A request lives where a
  * product has no price — in the card and in the product modal.
  *
- * It is still noindex by the owner's decision: the store ships without the SEO
- * stage, indexing and sitemap are a separate task.
+ * It is no longer noindex: the storefront is open for indexing and joins the
+ * sitemap as the `/marketplace` ↔ `/en/marketplace` pair. ItemList/Product
+ * JSON-LD is built on the server from the same catalog, so names and prices are
+ * in the raw HTML, not only in the client-side CatalogBrowser.
  */
 const copy = marketplaceCopy('en');
+
+export const revalidate = 300;
+/** Prerender the HTML (and the JSON-LD inside it) at build time; ISR refreshes it. */
+export const dynamic = 'force-static';
+
+async function loadCatalogForStructuredData(): Promise<MarketplaceCatalogItem[]> {
+  try {
+    return await listCatalog();
+  } catch (error) {
+    console.error(
+      '[en/marketplace/page] catalog read failed, using file seed for JSON-LD:',
+      error instanceof Error ? error.message : error,
+    );
+    return MARKETPLACE_SEED.filter(
+      (product) => product.status === 'live' && product.tiers.some((tier) => tier.isActive),
+    );
+  }
+}
 
 export const metadata: Metadata = {
   ...buildMetadata({
@@ -31,10 +55,11 @@ export const metadata: Metadata = {
     path: '/en/marketplace',
     languages: { ru: '/marketplace', en: '/en/marketplace', 'x-default': '/marketplace' },
   }),
-  robots: { index: false, follow: true },
 };
 
-export default function EnMarketplacePage() {
+export default async function EnMarketplacePage() {
+  const products = await loadCatalogForStructuredData();
+
   return (
     <div
       lang="en"
@@ -43,6 +68,7 @@ export default function EnMarketplacePage() {
       <SiteHeader />
 
       <main id="main-content">
+        <MarketplaceJsonLd lang="en" products={products} />
         <CatalogHero lang="en" />
         <CatalogBrowser lang="en" />
         <MarketplaceSteps lang="en" />

@@ -443,7 +443,7 @@ for (const file of ['app/marketplace/page.tsx', 'app/en/marketplace/page.tsx']) 
   check(`${file} keeps the hero`, src.includes('CatalogHero'));
   check(`${file} keeps the how-it-works steps`, src.includes('<MarketplaceSteps'));
   check(`${file} drops the waitlist section`, !src.includes('MarketplaceWaitlist'));
-  check(`${file} stays noindex but followable`, src.includes('index: false') && src.includes('follow: true'));
+  check(`${file} is indexable`, !src.includes('index: false'));
 }
 
 check('obsolete smoke-test landing is deleted', !exists('components/marketplace/landing.tsx'));

@@ -62,6 +62,7 @@ export function MarketplaceProductCard({
 
   return (
     <motion.article
+      id={product.slug}
       initial={reduceMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
@@ -70,7 +71,7 @@ export function MarketplaceProductCard({
         ease: 'easeOut',
       }}
       className={cn(
-        'group relative flex flex-col rounded-agentos border border-agentos-line bg-agentos-card p-5',
+        'group relative flex flex-col scroll-mt-24 rounded-agentos border border-agentos-line bg-agentos-card p-5',
         'transition-[transform,box-shadow] duration-150 ease-out',
         'hover:-translate-y-0.5 hover:shadow-lift',
         'focus-within:ring-2 focus-within:ring-agentos-ink/30 focus-within:ring-offset-2 focus-within:ring-offset-agentos-bg',
