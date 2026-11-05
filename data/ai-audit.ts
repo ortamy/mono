@@ -256,10 +256,10 @@ export const AUDIT_BAND_META: Record<
  * $199 и Pro $499 — это один и тот же продукт, второй оффер ведёт на тот же
  * тарифный блок.
  *
- * Заголовок, срок 48 часов и условие оплаты — дословно из брифа заказчика.
- * Если меняются условия оплаты на лендинге (`data/lead-gen.ts`, блоки pricing и
- * FAQ), синхронизируйте их здесь в том же PR: два разных обещания на одной
- * странице недопустимы.
+ * Заголовок и срок 48 часов — дословно из брифа заказчика. Условие оплаты —
+ * «по счёту до внедрения»: то же самое говорят шаги лендинга (`data/lead-gen.ts`,
+ * блок «Как это работает», и сноска тарифов). Меняете оплату — меняйте в двух
+ * местах сразу, два разных обещания на одной странице недопустимы.
  */
 export interface AuditOfferCopy {
   title: string;
@@ -348,7 +348,7 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       primaryHref: '/contact?plan=starter',
       secondaryLabel: 'Нужен полный контроль? Pro за $499',
       secondaryHref: '/contact?plan=pro',
-      note: 'Оплата после внедрения. Окупится с первого клиента.',
+      note: 'Оплата по счёту. Окупится с первого клиента.',
     },
   },
   en: {
@@ -392,7 +392,7 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       primaryHref: '/en/contact?plan=starter',
       secondaryLabel: 'Need full control? Pro for $499',
       secondaryHref: '/en/contact?plan=pro',
-      note: 'Pay after implementation. Pays off with the first client.',
+      note: 'Pay by invoice. Pays off with the first client.',
     },
   },
 };

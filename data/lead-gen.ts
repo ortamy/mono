@@ -16,7 +16,9 @@
  *  - EN-словарь не содержит кириллицы: tests/lead-gen.test.mts это проверяет;
  *  - hero и подзаголовок зафиксированы заказчиком дословно (см. RU_HERO/EN_HERO
  *    в тесте) — не «улучшать» пунктуацию;
- *  - три шага всегда Аудит → Оплата → Внедрение файлов, по три пункта;
+ *  - три шага всегда Аудит → Счёт → Внедрение за 48 часов;
+ *  - оплата по счёту до внедрения: модалка аудита (data/ai-audit.ts) говорит
+ *    то же самое, расхождению условий на одной странице здесь не место;
  *  - обещания измеримые: никаких гарантий «первого места в ChatGPT»;
  *  - тарифы этого лендинга живут только здесь: SMB-оффер в data/offers.ts —
  *    другой продукт, синхронизировать «на глаз» нельзя;
@@ -205,8 +207,8 @@ const RU: LeadGenCopy = {
   },
   how: {
     label: '/ Как это работает',
-    title: 'Аудит → оплата → внедрение',
-    lead: 'Сначала бесплатно показываем оценку и три главные проблемы. Дальше — фиксированный пакет и файлы, которые можно внедрить.',
+    title: 'Аудит → счёт → внедрение за 48 часов',
+    lead: 'Сначала бесплатно показываем оценку и три главные проблемы. Дальше — счёт, фиксированный пакет и внедрение за 48 часов.',
     steps: [
       {
         num: '01',
@@ -216,14 +218,14 @@ const RU: LeadGenCopy = {
       },
       {
         num: '02',
-        title: 'Оплата',
-        desc: 'Выбираете пакет и платите по счёту. Условия и объём фиксируем до старта, без скрытых подписок.',
-        bullets: ['Starter — $199', 'Pro — $499 + $99/мес', 'Agency — $999 + $299/мес'],
+        title: 'Счёт',
+        desc: 'Выбираете пакет и получаете счёт. Условия и объём фиксируем до старта, без скрытых подписок.',
+        bullets: ['Оплата по счёту до внедрения', 'Starter — $199', 'Pro — $499 + $99/мес', 'Agency — $999 + $299/мес'],
       },
       {
         num: '03',
-        title: 'Внедрение файлов',
-        desc: 'Генерируем llms.txt и JSON-LD, даём инструкцию по внедрению и проверяем сайт после изменений.',
+        title: 'Внедрение за 48 часов',
+        desc: 'После оплаты счёта за 48 часов генерируем llms.txt и JSON-LD, даём инструкцию по внедрению и проверяем сайт после изменений.',
         bullets: ['llms.txt и JSON-LD', 'Инструкция по внедрению', 'Проверка после внедрения'],
       },
     ],
@@ -279,7 +281,7 @@ const RU: LeadGenCopy = {
       },
     ],
     footnote:
-      'Setup — разово. Подписка отменяется в любой момент. Оплата по счёту после подтверждения; точная смета — после аудита.',
+      'Setup — разово. Подписка отменяется в любой момент. Оплата по счёту перед внедрением; точная смета — после аудита.',
   },
   faq: {
     label: '/ FAQ',
@@ -396,8 +398,8 @@ const EN: LeadGenCopy = {
   },
   how: {
     label: '/ How it works',
-    title: 'Audit → payment → implementation',
-    lead: 'We show the score and the three biggest issues for free. Then a fixed plan and files you can implement.',
+    title: 'Audit → invoice → implementation in 48 hours',
+    lead: 'We show the score and the three biggest issues for free. Then comes the invoice, a fixed plan and implementation in 48 hours.',
     steps: [
       {
         num: '01',
@@ -407,14 +409,19 @@ const EN: LeadGenCopy = {
       },
       {
         num: '02',
-        title: 'Payment',
-        desc: 'Choose a plan and pay by invoice. Scope and terms are fixed before we start — no surprise subscriptions.',
-        bullets: ['Starter — $199', 'Pro — $499 + $99/mo', 'Agency — $999 + $299/mo'],
+        title: 'Invoice',
+        desc: 'Choose a plan and receive the invoice. Scope and terms are fixed before we start — no surprise subscriptions.',
+        bullets: [
+          'Pay the invoice before implementation',
+          'Starter — $199',
+          'Pro — $499 + $99/mo',
+          'Agency — $999 + $299/mo',
+        ],
       },
       {
         num: '03',
-        title: 'Implementation',
-        desc: 'We generate llms.txt and JSON-LD, provide an implementation guide and re-check the site after the changes.',
+        title: 'Implementation in 48 hours',
+        desc: 'Within 48 hours after the invoice is paid we generate llms.txt and JSON-LD, provide an implementation guide and re-check the site.',
         bullets: ['llms.txt and JSON-LD', 'Implementation guide', 'Post-implementation check'],
       },
     ],
@@ -470,7 +477,7 @@ const EN: LeadGenCopy = {
       },
     ],
     footnote:
-      'Setup is one-time. Cancel the subscription anytime. Payment by invoice after confirmation; the final quote follows the audit.',
+      'Setup is one-time. Cancel the subscription anytime. Payment by invoice before implementation; the final quote follows the audit.',
   },
   faq: {
     label: '/ FAQ',

@@ -4,7 +4,7 @@
 //  - hero бьёт в боль потери клиентов в ChatGPT и зафиксирован дословно;
 //  - первый экран — заголовок, подзаголовок, три бейджа и поле аудита;
 //  - методика объясняет 24 проверки и 7 категорий, но стоит ниже hero;
-//  - три шага всегда Аудит → Оплата → Внедрение файлов;
+//  - три шага всегда Аудит → Счёт → Внедрение за 48 часов;
 //  - тарифы этого лендинга: Starter $199, Pro $499 + $99/мес,
 //    Agency $999 + $299/мес, с переходом «Узнали оценку? Теперь исправим»;
 //  - proof использует реальные цифры калибровки, без выдуманных логотипов;
@@ -117,14 +117,22 @@ check(
 
 const stepTitles = (copy: LeadGenCopy) => copy.how.steps.map((step) => step.title).join(',');
 check(
-  'RU has exactly three steps: Audit -> Payment -> Implementation',
-  ru.how.steps.length === 3 && stepTitles(ru) === 'Аудит,Оплата,Внедрение файлов',
+  'RU has exactly three steps: Audit -> Invoice -> Implementation in 48 hours',
+  ru.how.steps.length === 3 && stepTitles(ru) === 'Аудит,Счёт,Внедрение за 48 часов',
   stepTitles(ru),
 );
 check(
-  'EN has exactly three steps: Audit -> Payment -> Implementation',
-  en.how.steps.length === 3 && stepTitles(en) === 'Audit,Payment,Implementation',
+  'EN has exactly three steps: Audit -> Invoice -> Implementation in 48 hours',
+  en.how.steps.length === 3 && stepTitles(en) === 'Audit,Invoice,Implementation in 48 hours',
   stepTitles(en),
+);
+check(
+  'the how block promises the 48-hour implementation and invoice-first payment',
+  /48 часов/.test(ru.how.title) &&
+    /invoice/i.test(en.how.title) &&
+    /48 hours/i.test(en.how.title) &&
+    /счёт/i.test(ru.how.lead) &&
+    /invoice/i.test(en.how.lead),
 );
 check(
   'every step explains itself and has at least three bullets',
@@ -141,17 +149,19 @@ check(
   auditText.includes('24') && auditText.includes('10 seconds') && auditText.includes('0–100'),
 );
 check(
-  'payment step names all three plans and invoice',
+  'payment step names all three plans, the invoice and payment before implementation',
   paymentText.includes('$199') &&
     paymentText.includes('$499') &&
     paymentText.includes('$999') &&
-    /invoice/i.test(paymentText),
+    /invoice/i.test(paymentText) &&
+    /before implementation/i.test(paymentText),
 );
 check(
-  'implementation step names llms.txt, JSON-LD and a guide',
+  'implementation step names llms.txt, JSON-LD, a guide and the 48-hour window',
   /llms\.txt/.test(implementationText) &&
     /JSON-LD/.test(implementationText) &&
-    /guide/i.test(implementationText),
+    /guide/i.test(implementationText) &&
+    /48 hours/i.test(implementationText),
 );
 
 /* -------------------------------- тарифы --------------------------------- */
@@ -194,9 +204,11 @@ check(
   `${ru.pricing.tiers[0].href} / ${en.pricing.tiers[0].href}`,
 );
 check(
-  'the footnote scopes the price and says invoice',
+  'the footnote scopes the price and puts the invoice before implementation',
   /счёт/i.test(ru.pricing.footnote) &&
     /invoice/i.test(en.pricing.footnote) &&
+    /перед внедрением/i.test(ru.pricing.footnote) &&
+    /before implementation/i.test(en.pricing.footnote) &&
     /после аудита/i.test(ru.pricing.footnote),
 );
 
@@ -419,6 +431,9 @@ check(
     modalSrc.includes("status === 'result' && readable") &&
     modalSrc.includes('<footer') &&
     AUDIT_UI.ru.offer.title === 'Ваш сайт теряет клиентов. Исправим за 48 часов.' &&
+    AUDIT_UI.ru.offer.note === 'Оплата по счёту. Окупится с первого клиента.' &&
+    /счёт/i.test(AUDIT_UI.ru.offer.note) &&
+    /invoice/i.test(AUDIT_UI.en.offer.note) &&
     AUDIT_UI.ru.offer.primaryHref === '/contact?plan=starter' &&
     AUDIT_UI.ru.offer.secondaryHref === '/contact?plan=pro' &&
     AUDIT_UI.en.offer.primaryHref === '/en/contact?plan=starter' &&
