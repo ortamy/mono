@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 
 import AdminDashboard from '@/components/admin/admin-dashboard-server';
 
-/** Главная админки: по умолчанию открывается обзор «Требует внимания». */
+/**
+ * Главная админки: вкладку выбирает «Стартовая вкладка» из настроек, а по
+ * умолчанию открывается обзор «Требует внимания». `initialTab` здесь не
+ * задаём: он имел бы приоритет над настройкой и делал бы её мёртвой.
+ */
 
 export const metadata: Metadata = {
   title: 'Панель управления',
@@ -11,5 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminPage() {
-  return <AdminDashboard initialTab="overview" />;
+  return <AdminDashboard />;
 }

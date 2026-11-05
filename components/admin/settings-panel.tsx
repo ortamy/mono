@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Copy, RotateCcw, Search, X } from 'lucide-react';
+import { Copy, Lock, RotateCcw, Search, X } from 'lucide-react';
 
 import {
   ADMIN_SETTINGS_DEFAULTS,
@@ -368,6 +368,9 @@ export default function SettingsPanel({ tabs, storageMode }: SettingsPanelProps)
     // Скрыли вкладку, которая открывается при входе, — стартовая больше не
     // существует. Возвращаем «Обзор», а не оставляем мёртвое значение.
     if (!visible && settings.startTab === id) patch.startTab = ADMIN_SETTINGS_DEFAULTS.startTab;
+    // И последняя открытая: иначе startTab = 'last' однажды откроет скрытый
+    // раздел и молча упадёт на «Обзор».
+    if (!visible && settings.lastTab === id) patch.lastTab = ADMIN_SETTINGS_DEFAULTS.lastTab;
 
     apply(patch);
   }
@@ -452,7 +455,7 @@ export default function SettingsPanel({ tabs, storageMode }: SettingsPanelProps)
             <button
               type="button"
               onClick={handleUndo}
-              className="shrink-0 rounded-control px-1.5 py-0.5 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+              className="shrink-0 whitespace-nowrap rounded-control px-1.5 py-0.5 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
             >
               {copy.undo}
             </button>
@@ -510,7 +513,10 @@ export default function SettingsPanel({ tabs, storageMode }: SettingsPanelProps)
               setQuery('');
               searchRef.current?.focus();
             }}
-            className={cn(CONTROL_CLASS, 'mt-3 inline-flex items-center px-3 font-medium')}
+            className={cn(
+              CONTROL_CLASS,
+              'mt-3 inline-flex items-center whitespace-nowrap px-3 font-medium',
+            )}
           >
             {copy.search.clear}
           </button>
@@ -614,7 +620,7 @@ export default function SettingsPanel({ tabs, storageMode }: SettingsPanelProps)
                     <button
                       type="button"
                       onClick={() => apply({ hiddenTabs: [] })}
-                      className="shrink-0 rounded-control px-1.5 py-0.5 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                      className="shrink-0 whitespace-nowrap rounded-control px-1.5 py-0.5 text-[11px] font-medium text-agentos-ink underline decoration-agentos-line underline-offset-2 transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
                     >
                       {copy.sections.restore}
                     </button>
@@ -628,16 +634,22 @@ export default function SettingsPanel({ tabs, storageMode }: SettingsPanelProps)
               >
                 {copy.sections.hint}
               </p>
-              <div className="grid grid-cols-1 gap-0 p-1.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-1.5 p-2.5 sm:grid-cols-2">
                 {navTabs.map((tab) => {
                   const visible = !hiddenSet.has(tab.id);
+                  // «Обзор» не скрывается: без него меню может остаться пустым.
                   const locked = tab.id === 'overview';
 
                   return (
                     <div
                       key={tab.id}
-                      title={locked ? copy.sections.alwaysVisible : undefined}
-                      className="flex min-h-9 items-center justify-between gap-2 rounded-control px-2.5 py-1 transition-colors hover:bg-agentos-soft/60"
+                      className={cn(
+                        'flex min-h-9 items-center justify-between gap-2 rounded-control border px-2.5 py-1 transition-colors',
+                        visible
+                          ? 'border-agentos-line bg-agentos-bg'
+                          : 'border-dashed border-agentos-line bg-agentos-card',
+                        !locked && 'hover:border-agentos-muted',
+                      )}
                     >
                       <span
                         className={cn(
@@ -647,14 +659,23 @@ export default function SettingsPanel({ tabs, storageMode }: SettingsPanelProps)
                       >
                         {tab.label}
                       </span>
-                      <Switch
-                        checked={visible}
-                        onChange={(next) => toggleSection(tab.id, next)}
-                        label={copy.sections.toggle(tab.label)}
-                        stateText={`${visible ? copy.devMode.on : copy.devMode.off}: ${tab.label}`}
-                        describedBy="admin-settings-sections-hint"
-                        disabled={locked}
-                      />
+                      {locked ? (
+                        <span
+                          title={copy.sections.alwaysVisible}
+                          className="inline-flex h-6 w-11 shrink-0 items-center justify-center text-agentos-subtle"
+                        >
+                          <Lock size={16} strokeWidth={1.8} aria-hidden="true" />
+                          <span className="sr-only">{copy.sections.alwaysVisible}</span>
+                        </span>
+                      ) : (
+                        <Switch
+                          checked={visible}
+                          onChange={(next) => toggleSection(tab.id, next)}
+                          label={copy.sections.toggle(tab.label)}
+                          stateText={`${visible ? copy.devMode.on : copy.devMode.off}: ${tab.label}`}
+                          describedBy="admin-settings-sections-hint"
+                        />
+                      )}
                     </div>
                   );
                 })}
@@ -758,7 +779,7 @@ export default function SettingsPanel({ tabs, storageMode }: SettingsPanelProps)
                       ref={cancelResetRef}
                       type="button"
                       onClick={() => setConfirmReset(false)}
-                      className={cn(CONTROL_CLASS, 'px-3')}
+                      className={cn(CONTROL_CLASS, 'whitespace-nowrap px-3')}
                     >
                       {copy.reset.cancel}
                     </button>

@@ -126,7 +126,7 @@ const RU: AdminSettingsMessages = {
     last: 'Последняя открытая',
   },
   sections: {
-    hint: 'Скрытые разделы не мешают в меню, но остаются доступны по адресу.',
+    hint: 'Скрытые разделы не мешают в меню, но остаются доступны по адресу. «Обзор» скрыть нельзя.',
     alwaysVisible: 'Всегда в меню',
     hiddenCount: (count) => `Скрыто: ${count}`,
     restore: 'Вернуть все',
@@ -203,7 +203,7 @@ const EN: AdminSettingsMessages = {
     last: 'Last opened',
   },
   sections: {
-    hint: 'Hidden sections leave the menu but stay reachable by URL.',
+    hint: 'Hidden sections leave the menu but stay reachable by URL. “Overview” cannot be hidden.',
     alwaysVisible: 'Always in menu',
     hiddenCount: (count) => `Hidden: ${count}`,
     restore: 'Restore all',

@@ -45,7 +45,7 @@ import type { CroAlert } from '@/lib/cro/types';
 import type { EducationGroup } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
 // Настройки админки: личные переключатели, живут в localStorage.
-import { updateAdminSettings, useAdminSettings } from '@/lib/admin/settings';
+import { getAdminSettings, updateAdminSettings, useAdminSettings } from '@/lib/admin/settings';
 import { AdminTopBar } from './admin-top-bar';
 import SettingsPanel from './settings-panel';
 import { AnalyticsPanel } from './analytics-panel';
@@ -168,9 +168,14 @@ const TAB_IDS = new Set<AdminTabId>(TABS.map((tab) => tab.id));
  * «Настроек» свой экран: им не нужна общая панель, зато нужна ссылка.
  */
 function tabPath(tab: AdminTabId): string {
-  if (tab === 'overview') return '/admin';
-  if (tab === 'settings') return '/admin/settings';
-  return `/admin?tab=${tab}`;
+  if (tab === 'overview') return '/admin/';
+  if (tab === 'settings') return '/admin/settings/';
+  return `/admin/?tab=${tab}`;
+}
+
+/** В проекте включён trailingSlash: сравнения путей делаем без хвостового «/». */
+function normalizeAdminPath(path: string): string {
+  return path.length > 1 ? path.replace(/\/+$/, '') : path;
 }
 
 /** Вкладка из `?tab=`: неизвестное значение игнорируем, а не падаем на обзор. */
@@ -178,6 +183,23 @@ function tabFromSearch(search: string): AdminTabId | null {
   const value = new URLSearchParams(search).get('tab');
   return value && TAB_IDS.has(value as AdminTabId) ? (value as AdminTabId) : null;
 }
+
+/** Отдельные адреса разделов: нужны для «назад» после клиентской навигации. */
+const TAB_FROM_PATH: Record<string, AdminTabId> = {
+  '/admin': 'overview',
+  '/admin/settings': 'settings',
+  '/admin/analytics': 'analytics',
+  '/admin/leads': 'leads',
+  '/admin/payments': 'payments',
+  '/admin/dialogs': 'dialogs',
+  '/admin/tasks': 'tasks',
+  '/admin/agents': 'agents',
+  '/admin/promptbooks': 'promptbooks',
+  '/admin/roadmap': 'roadmap',
+  '/admin/blog': 'blog',
+  '/admin/content': 'content',
+  '/admin/education': 'education',
+};
 
 /** Куда вернуть администратора после повторного входа: путь и открытую вкладку. */
 function adminNextPath(path: string): string {
@@ -408,22 +430,35 @@ export default function AdminDashboard({
 
     const fromQuery = tabFromSearch(window.location.search);
     if (fromQuery) {
-      startTabAppliedRef.current = true;
-      const timer = setTimeout(() => setActiveTab(fromQuery), 0);
+      const timer = setTimeout(() => {
+        startTabAppliedRef.current = true;
+        setActiveTab(fromQuery);
+      }, 0);
       return () => clearTimeout(timer);
     }
 
     if (initialTab) return;
 
-    const candidate = (
-      settings.startTab === 'last' ? settings.lastTab : settings.startTab
-    ) as AdminTabId;
+    // Читаем стор напрямую: хук на первом рендере отдаёт серверный дефолт, и
+    // эффект успел бы применить «Обзор» до гидратации localStorage.
+    const stored = getAdminSettings();
+    const candidate = (stored.startTab === 'last' ? stored.lastTab : stored.startTab) as AdminTabId;
     if (candidate === 'settings') return;
     if (!TAB_IDS.has(candidate)) return;
-    if (settings.hiddenTabs.includes(candidate)) return;
+    if (stored.hiddenTabs.includes(candidate)) return;
 
-    startTabAppliedRef.current = true;
-    const timer = setTimeout(() => setActiveTab(candidate), 0);
+    const timer = setTimeout(() => {
+      startTabAppliedRef.current = true;
+      setActiveTab(candidate);
+
+      // Стартовая вкладка — тоже адрес: иначе /admin показывает «Заявки», а
+      // ссылка говорит «Обзор», и F5 меняет ответ. Адрес ведум сами: на первом
+      // монтировании клиентский router ещё не применяет replace (проверено), а
+      // панель уже переключена. Дальше вкладки используют тот же history API.
+      if (candidate !== 'overview' && typeof window !== 'undefined') {
+        window.history.replaceState(window.history.state, '', tabPath(candidate));
+      }
+    }, 0);
     return () => clearTimeout(timer);
   }, [initialTab, settings.startTab, settings.lastTab, settings.hiddenTabs]);
 
@@ -437,16 +472,22 @@ export default function AdminDashboard({
         setActiveTab(fromQuery);
         return;
       }
-      if (window.location.pathname === '/admin/settings') {
-        setActiveTab('settings');
+
+      const fromPath = TAB_FROM_PATH[normalizeAdminPath(window.location.pathname)];
+      if (fromPath) {
+        setActiveTab(fromPath);
         return;
       }
-      if (window.location.pathname === '/admin') setActiveTab('overview');
+
+      // Прямой адрес раздела, которого нет в карте (например, новая страница
+      // админки): остаёмся на вкладке, с которой страница смонтирована.
+      if (initialTab) setActiveTab(initialTab);
+      else setActiveTab('overview');
     }
 
     window.addEventListener('popstate', syncTabFromLocation);
     return () => window.removeEventListener('popstate', syncTabFromLocation);
-  }, []);
+  }, [initialTab]);
 
   function refreshAll() {
     void loadOverview('refresh');
@@ -460,11 +501,15 @@ export default function AdminDashboard({
     // Повторный клик по активной вкладке не должен пересоздавать панель.
     if (tab === activeTab) return;
 
+    const currentPath = normalizeAdminPath(
+      typeof window !== 'undefined' ? window.location.pathname : pathname,
+    );
+
     // «Обучение» — единственная вкладка со своим контентом: на остальных
     // страницах уводим на /admin/education, чтобы не тащить 400 КБ markdown
     // в payload каждой страницы админки.
     if (tab === 'education' && !education?.length) {
-      if (pathname !== '/admin/education') router.push('/admin/education');
+      if (currentPath !== '/admin/education') router.push('/admin/education');
       return;
     }
 
@@ -474,9 +519,21 @@ export default function AdminDashboard({
     // поэтому запоминаем последнюю именно рабочую вкладку.
     if (tab !== 'settings') updateAdminSettings({ lastTab: tab });
 
+    if (typeof window === 'undefined') return;
+
+    // Адрес ведёт SPA, а не Next router: панели остаются смонтированными, а
+    // router.replace на первом монтировании игнорируется. Сравнение — по
+    // location, потому что pathname из Next после history.pushState устарел.
     const target = tabPath(tab);
-    const current = `${pathname}${typeof window !== 'undefined' ? window.location.search : ''}`;
-    if (current !== target) router.push(target);
+    const targetPath = target.split('?')[0];
+    const targetQuery = target.includes('?') ? `?${target.split('?').slice(1).join('?')}` : '';
+    const targetNormalized = `${normalizeAdminPath(targetPath)}${targetQuery}`;
+    const current = `${currentPath}${window.location.search}`;
+
+    if (current !== targetNormalized) {
+      window.history.pushState(window.history.state, '', target);
+      window.scrollTo(0, 0);
+    }
   }
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
