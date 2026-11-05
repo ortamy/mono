@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import LeadGenLanding from '@/components/lead-gen/landing';
-import { FaqJsonLd } from '@/components/seo/json-ld';
+import { AiSearchServiceJsonLd, FaqJsonLd } from '@/components/seo/json-ld';
 import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
 import { leadGenCopy } from '@/data/lead-gen';
@@ -34,6 +34,7 @@ export default function LeadGenPage() {
 
       <main id="main-content">
         <FaqJsonLd items={copy.faq.items} />
+        <AiSearchServiceJsonLd lang="ru" />
         <LeadGenLanding lang="ru" />
       </main>
 

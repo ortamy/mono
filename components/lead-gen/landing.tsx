@@ -2,8 +2,8 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Check,
+  CreditCard,
   FileCode,
-  Megaphone,
   Plus,
   Search,
   Sparkles,
@@ -11,7 +11,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 
 import { leadGenCopy, type LeadGenCopy, type LeadGenLang, type LeadGenPriceCard } from '@/data/lead-gen';
-import { auditProofLine } from '@/data/ai-audit';
+import { AEO_AUDIT_PROOF, auditProofLine } from '@/data/ai-audit';
 import AuditWidget from '@/components/lead-gen/audit-widget';
 import { cn } from '@/lib/utils';
 
@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
  * data/lead-gen.ts, чтобы RU и EN не разъезжались.
  */
 
-const STEP_ICONS: readonly LucideIcon[] = [Search, FileCode, Megaphone];
+const STEP_ICONS: readonly LucideIcon[] = [Search, CreditCard, FileCode];
 
 const PRIMARY_CTA =
   'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-5 text-[13.5px] font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
@@ -70,6 +70,11 @@ function PriceCard({ card, primary }: { card: LeadGenPriceCard; primary?: boolea
         primary ? 'border-agentos-ink' : 'border-agentos-line',
       )}
     >
+      {card.badge ? (
+        <span className="mb-2 inline-flex w-fit rounded-full border border-agentos-ink px-2.5 py-1 text-xs uppercase tracking-wide text-agentos-ink">
+          {card.badge}
+        </span>
+      ) : null}
       <p className="text-[10.5px] uppercase tracking-[0.1em] text-agentos-faint">{card.label}</p>
       <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 whitespace-nowrap text-agentos-ink">
         <span className="text-[32px] font-semibold leading-none tabular-nums tracking-[-1px]">
@@ -137,6 +142,8 @@ function AnswerMapMockup({ mockup }: { mockup: LeadGenCopy['hero']['mockup'] }) 
 
 export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
   const copy = leadGenCopy(lang);
+  const proof = AEO_AUDIT_PROOF;
+  const measuredAt = proof.calibration.measuredAt ? proof.calibration.measuredAt.slice(0, 10) : '';
 
   return (
     <>
@@ -187,7 +194,38 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
         </div>
       </section>
 
-      {/* 2. ПРОБЛЕМА: AI рекомендует конкурентов, а бизнес теряет заявки и выручку. */}
+      {/* 2. МЕТОДИКА: 24 проверки в 7 категориях — почему оценке можно верить. */}
+      <section id="method" className="scroll-mt-20 border-b border-agentos-line">
+        <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
+          <SectionHead label={copy.method.label} title={copy.method.title} lead={copy.method.lead} />
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {copy.method.items.map((item) => (
+              <li key={item.title} className="rounded-agentos border border-agentos-line bg-agentos-card p-5 sm:p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <span className="font-mono text-xs uppercase tracking-wide text-agentos-faint">
+                    {item.count}
+                  </span>
+                  <span
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-agentos-line text-agentos-ink"
+                    aria-hidden="true"
+                  >
+                    <Check size={14} strokeWidth={2} />
+                  </span>
+                </div>
+                <h3 className="mt-4 text-base font-semibold tracking-tight text-agentos-ink">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-agentos-muted">{item.desc}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 max-w-[760px] text-xs leading-relaxed text-agentos-faint">
+            {copy.method.note}
+          </p>
+        </div>
+      </section>
+
+      {/* 3. ПРОБЛЕМА: AI рекомендует конкурентов, а бизнес теряет заявки и выручку. */}
       <section id="problem" className="scroll-mt-20 border-b border-agentos-line">
         <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
           <SectionHead label={copy.problem.label} title={copy.problem.title} />
@@ -261,13 +299,83 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
         </div>
       </section>
 
-      {/* 4. ТАРИФ: $1,000 setup + $500/мес — только на этом лендинге. */}
+      {/* 4. PROOF: калибровка на публичных сайтах + client zero. */}
+      {proof.enabled && proof.calibration.sites > 0 ? (
+        <section id="proof" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
+          <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
+            <SectionHead label={copy.proof.label} title={copy.proof.title} lead={copy.proof.lead} />
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              <article className="rounded-agentos border border-agentos-line bg-agentos-bg p-5 sm:p-6">
+                <p className="text-xs uppercase tracking-wide text-agentos-faint">
+                  {copy.proof.calibrationLabel}
+                </p>
+                <p className="mt-3 text-3xl font-semibold leading-none tabular-nums tracking-tight text-agentos-ink">
+                  {proof.calibration.sites}
+                </p>
+                <p className="mt-1 text-sm text-agentos-muted">{copy.proof.sitesLabel}</p>
+                <dl className="mt-4 space-y-1.5 border-t border-agentos-line pt-3 text-sm text-agentos-muted">
+                  <div className="flex justify-between gap-3">
+                    <dt>{copy.proof.averageLabel}</dt>
+                    <dd className="font-mono tabular-nums text-agentos-ink">
+                      {proof.calibration.averageScore ?? '—'}/100
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt>{copy.proof.medianLabel}</dt>
+                    <dd className="font-mono tabular-nums text-agentos-ink">
+                      {proof.calibration.medianScore ?? '—'}/100
+                    </dd>
+                  </div>
+                </dl>
+                {measuredAt ? <p className="mt-2 text-xs text-agentos-faint">{measuredAt}</p> : null}
+                <p className="mt-1 text-xs text-agentos-faint">
+                  {copy.proof.readableLabel
+                    .replace('{readable}', String(proof.calibration.sites))
+                    .replace('{total}', String(proof.calibration.sampleSize || proof.calibration.sites))}
+                </p>
+              </article>
+
+              <article className="rounded-agentos border border-agentos-line bg-agentos-bg p-5 sm:p-6">
+                <p className="text-xs uppercase tracking-wide text-agentos-faint">
+                  {copy.proof.clientZeroLabel}
+                </p>
+                <p className="mt-3 text-3xl font-semibold leading-none tabular-nums tracking-tight text-agentos-ink">
+                  {proof.clientZero.after ?? '—'}
+                </p>
+                <p className="mt-1 text-sm text-agentos-muted">{proof.clientZero.domain}</p>
+                <p className="mt-4 border-t border-agentos-line pt-3 text-sm leading-relaxed text-agentos-muted">
+                  {copy.proof.clientZeroNote}
+                </p>
+              </article>
+
+              <article className="rounded-agentos border border-agentos-line bg-agentos-bg p-5 sm:p-6">
+                <p className="text-xs uppercase tracking-wide text-agentos-faint">
+                  {copy.proof.methodTitle}
+                </p>
+                <p className="mt-4 text-sm leading-relaxed text-agentos-muted">{copy.proof.methodDesc}</p>
+                <Link
+                  href="#method"
+                  className="mt-4 inline-flex text-sm font-medium text-agentos-ink underline underline-offset-4"
+                >
+                  {lang === 'ru' ? 'Методика' : 'Methodology'}
+                </Link>
+              </article>
+            </div>
+            <p className="mt-5 max-w-[760px] text-xs leading-relaxed text-agentos-faint">
+              {copy.proof.disclaimer.replace('{date}', measuredAt || '—')}
+            </p>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 5. ТАРИФЫ: Starter / Pro / Agency — только на этом лендинге. */}
       <section id="pricing" className="scroll-mt-20 border-b border-agentos-line pb-10 sm:pb-14">
         <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
           <SectionHead label={copy.pricing.label} title={copy.pricing.title} lead={copy.pricing.lead} />
-          <div className="mt-10 grid gap-4 md:grid-cols-2">
-            <PriceCard card={copy.pricing.setup} />
-            <PriceCard card={copy.pricing.monthly} primary />
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
+            {copy.pricing.tiers.map((tier) => (
+              <PriceCard key={tier.label} card={tier} primary={Boolean(tier.badge)} />
+            ))}
           </div>
           <p className="mt-5 max-w-[720px] text-[12.5px] leading-[1.6] text-agentos-faint">
             {copy.pricing.footnote}
@@ -275,7 +383,7 @@ export default function LeadGenLanding({ lang }: { lang: LeadGenLang }) {
         </div>
       </section>
 
-      {/* 5. FAQ */}
+      {/* 6. FAQ */}
       <section id="faq" className="scroll-mt-20 border-b border-agentos-line bg-agentos-card">
         <div className="mx-auto max-w-[900px] px-5 py-14 sm:px-8 sm:py-20">
           <SectionHead label={copy.faq.label} title={copy.faq.title} />

@@ -1,6 +1,7 @@
 import { CANONICAL_HOST } from '@/lib/site';
 import { SITE_DESCRIPTION_DEFAULT } from '@/lib/meta';
 import { EMAIL, TELEGRAM, WHATSAPP } from '@/lib/header-nav';
+import { leadGenCopy, type LeadGenLang } from '@/data/lead-gen';
 
 /**
  * Schema.org разметка сайта.
@@ -69,7 +70,7 @@ export function OrganizationJsonLd() {
         url: `${CANONICAL_HOST}/`,
         image: `${CANONICAL_HOST}/api/og/`,
         telephone: PHONE,
-        priceRange: '$49-$4000',
+        priceRange: '$49-$100000',
         address: {
           '@type': 'PostalAddress',
           addressLocality: 'Tbilisi',
@@ -109,5 +110,53 @@ export function FaqJsonLd({ items, id = 'mono-faq-jsonld' }: { items: readonly F
       name: item.q,
       acceptedAnswer: { '@type': 'Answer', text: item.a },
     })),
+  });
+}
+
+/**
+ * Service + OfferCatalog для /ai-search.
+ *
+ * Цены и ссылки берутся из того же словаря, что рендерит тарифы: schema не
+ * может разойтись с тем, что видит человек. Это предложение, а не оплата —
+ * `url` ведёт на форму, поэтому никаких `BuyAction` и фейковых рейтингов.
+ */
+export function AiSearchServiceJsonLd({
+  lang,
+  id,
+}: {
+  lang: LeadGenLang;
+  id?: string;
+}) {
+  const copy = leadGenCopy(lang);
+  const pagePath = lang === 'en' ? '/en/ai-search/' : '/ai-search/';
+  const offers = copy.pricing.tiers.map((tier, index) => ({
+    '@type': 'Offer',
+    position: index + 1,
+    name: tier.label,
+    description: tier.features.join('; '),
+    price: Number(tier.price.replace(/[^\d.]/g, '')),
+    priceCurrency: 'USD',
+    url: `${CANONICAL_HOST}${tier.href}`,
+    availability: 'https://schema.org/InStock',
+  }));
+
+  return renderJsonLd(id ?? `mono-ai-search-service-${lang}`, {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    '@id': `${CANONICAL_HOST}${pagePath}#service`,
+    name: lang === 'ru' ? 'AEO-аудит и внедрение файлов для AI-поиска' : 'AEO audit and implementation for AI search',
+    description: copy.meta.description,
+    url: `${CANONICAL_HOST}${pagePath}`,
+    serviceType: lang === 'ru' ? 'AEO-аудит' : 'AEO audit',
+    provider: { '@id': organizationId },
+    areaServed: [
+      { '@type': 'Country', name: 'Georgia' },
+      { '@type': 'Country', name: 'Russia' },
+    ],
+    offers: {
+      '@type': 'OfferCatalog',
+      name: lang === 'ru' ? 'Пакеты AEO-аудита' : 'AEO audit plans',
+      itemListElement: offers,
+    },
   });
 }

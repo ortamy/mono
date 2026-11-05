@@ -4,45 +4,48 @@
  *
  * Это единственный источник текстов для пары `/ai-search` ↔ `/en/ai-search`:
  * страницы отличаются только словарём, разметка — в
- * components/lead-gen/landing.tsx. Маршрут сохранён исторически (бывший Lead Gen
- * System / «Клиентский поток»), но продукт здесь другой: AEO-аудит,
- * оптимизация и продвижение бизнеса в AI-поиске.
+ * components/lead-gen/landing.tsx.
  *
- * Позиционирование после CRO-аудита — не «сайт для стоматологии», а AEO для
- * клиник, отелей, B2B и сферы услуг. Поэтому в текстах нет отраслевых
- * ограничений: примеры в hero-макете обезличены, боли описаны через потерянные
- * заявки и выручку, а не через одну нишу.
- *
- * Тарифы этого лендинга — $1,000 setup + $500/мес — намеренно живут только
- * здесь. В data/offers.ts и на /pricing у SMB-оффера остаётся $300/мес:
- * это разные продукты, и синхронизировать их «на глаз» нельзя. Если цена AEO
- * меняется, правьте этот файл, а не лестницу офферов.
+ * Позиционирование после Phase 3: бесплатная AEO-оценка за 10 секунд —
+ * вход, пакеты Starter/Pro/Agency — исполнение. Поэтому hero продаёт не
+ * «купите аудит», а «проверьте сайт», а тарифы отвечают на вопрос «что
+ * будете делать с результатом».
  *
  * Правила, которые держат файл честным:
  *  - EN-словарь не содержит кириллицы: tests/lead-gen.test.mts это проверяет;
- *  - EN hero зафиксирован решением заказчика дословно:
- *    "Your business is invisible to ChatGPT. We fix that." — не переписывать;
- *  - три шага всегда Audit → Optimize → Promote, по три пункта в каждом;
+ *  - hero и подзаголовок зафиксированы заказчиком дословно (см. RU_HERO/EN_HERO
+ *    в тесте) — не «улучшать» пунктуацию;
+ *  - три шага всегда Аудит → Оплата → Внедрение файлов, по три пункта;
  *  - обещания измеримые: никаких гарантий «первого места в ChatGPT»;
- *  - подписи кнопок — не длиннее двух слов (docs/ui/RULES.md §1). EN-CTA
- *    «Get AEO Audit» утверждён заказчиком в CRO-аудите как исключение из
- *    лимита по аналогии с кампанийными CTA.
+ *  - тарифы этого лендинга живут только здесь: SMB-оффер в data/offers.ts —
+ *    другой продукт, синхронизировать «на глаз» нельзя;
+ *  - подписи кнопок — не длиннее двух слов (docs/ui/RULES.md §1).
  */
 
 export type LeadGenLang = 'ru' | 'en';
 
-/** Карточка тарифа: setup или monthly — структура одна, цены разные. */
+/** Карточка пакета: разовый платёж и/или подписка. */
 export interface LeadGenPriceCard {
-  /** Подпись тарифа: «Настройка» / «Подписка». */
+  /** Название пакета: Starter / Pro / Agency. */
   label: string;
-  /** Цена одной строкой: «$1,000» или «$500». */
+  /** Цена одной строкой: «$199», «$499». */
   price: string;
-  /** Период или характер платежа: «разово», «в месяц». */
+  /** Характер платежа: «разово», «разово + $99/мес». */
   priceNote: string;
-  /** Что входит в этот платёж: три-четыре пункта, чтобы карточка не стала прайсом. */
+  /** Что входит: три пункта, чтобы карточка не стала прайсом. */
   features: readonly string[];
   cta: string;
   href: string;
+  /** Плашка над ценой, например «Популярный». */
+  badge?: string;
+}
+
+/** Одна группа проверок в блоке «Методика». */
+export interface LeadGenMethodItem {
+  title: string;
+  desc: string;
+  /** Сколько проверок в группе — сумма по группам даёт 24. */
+  count: string;
 }
 
 export interface LeadGenCopy {
@@ -52,7 +55,7 @@ export interface LeadGenCopy {
   };
   hero: {
     eyebrow: string;
-    /** EN-заголовок зафиксирован дословно — см. шапку файла. */
+    /** Заголовок зафиксирован заказчиком дословно. */
     title: string;
     lead: string;
     primaryCta: string;
@@ -62,8 +65,8 @@ export interface LeadGenCopy {
     note: string;
     chips: readonly string[];
     /**
-     * Декоративный пример ответа AI в правой колонке hero. Это не данные
-     * клиента: подпись под карточкой прямо говорит «демо-данные».
+     * Декоративный пример ответа AI. Это не данные клиента: подпись под
+     * карточкой прямо говорит «демо-данные».
      */
     mockup: {
       label: string;
@@ -78,11 +81,19 @@ export interface LeadGenCopy {
     title: string;
     items: readonly string[];
   };
+  /** Что проверяет оценка: 24 параметра в 7 категориях. */
+  method: {
+    label: string;
+    title: string;
+    lead: string;
+    items: readonly LeadGenMethodItem[];
+    note: string;
+  };
   how: {
     label: string;
     title: string;
     lead: string;
-    /** Ровно три шага: аудит → оптимизация → продвижение. */
+    /** Ровно три шага: аудит → оплата → внедрение файлов. */
     steps: readonly {
       num: string;
       title: string;
@@ -90,12 +101,27 @@ export interface LeadGenCopy {
       bullets: readonly string[];
     }[];
   };
+  /** Реальные цифры калибровки и client zero. */
+  proof: {
+    label: string;
+    title: string;
+    lead: string;
+    calibrationLabel: string;
+    sitesLabel: string;
+    readableLabel: string;
+    averageLabel: string;
+    medianLabel: string;
+    clientZeroLabel: string;
+    clientZeroNote: string;
+    methodTitle: string;
+    methodDesc: string;
+    disclaimer: string;
+  };
   pricing: {
     label: string;
     title: string;
     lead: string;
-    setup: LeadGenPriceCard;
-    monthly: LeadGenPriceCard;
+    tiers: readonly LeadGenPriceCard[];
     footnote: string;
   };
   faq: {
@@ -115,19 +141,19 @@ export interface LeadGenCopy {
 
 const RU: LeadGenCopy = {
   meta: {
-    title: 'AI-поиск для бизнеса — видимость в ChatGPT, Perplexity и AI Overviews',
+    title: 'AEO-аудит сайта за 10 секунд — видимость в ChatGPT и AI Overviews',
     description:
-      'AEO-аудит, оптимизация и продвижение бизнеса в AI-поиске: реальные запросы клиентов, разрыв с конкурентами, цитируемые страницы и ежемесячный реаудит. $1,000 настройка + $500/мес.',
+      'Бесплатная AEO-оценка 0–100 за 10 секунд: 24 проверки, три главные проблемы. Пакеты от $199: llms.txt, JSON-LD, инструкция по внедрению и мониторинг упоминаний.',
   },
   hero: {
     eyebrow: '/ AI-поиск',
-    title: 'Ваш бизнес невидим для ChatGPT. Мы это исправим.',
-    lead: 'AEO-оптимизация для бизнеса. Сделаем так, чтобы нейросети (ChatGPT, Gemini, Perplexity) рекомендовали вас, а не конкурентов. Для клиник, отелей, B2B и сферы услуг.',
-    primaryCta: 'Получить AEO-аудит',
-    primaryHref: '/contact',
+    title: 'Ваш бизнес невидим для ChatGPT?',
+    lead: 'Узнайте AEO-оценку вашего сайта за 10 секунд. Бесплатно.',
+    primaryCta: 'Выбрать тариф',
+    primaryHref: '#pricing',
     secondaryCta: 'Смотреть процесс',
     secondaryHref: '#how',
-    note: 'Мини-аудит — сразу на странице. Полный аудит — за пять рабочих дней: 20 реальных запросов клиентов, базовая видимость, разрыв с конкурентами и источники, которые цитируют модели.',
+    note: 'Бесплатная оценка — сразу на странице. Полный отчёт и файлы для внедрения — в выбранном пакете.',
     chips: ['Клиники и отели', 'B2B и сфера услуг', 'ChatGPT · Gemini · Perplexity'],
     mockup: {
       label: 'Карта AI-ответов',
@@ -150,74 +176,116 @@ const RU: LeadGenCopy = {
       'Обычное SEO не закрывает разрыв: без schema, llms.txt и цитируемых страниц AI просто не знает о вашем бренде — и вы теряете выручку каждый месяц.',
     ],
   },
+  method: {
+    label: '/ Методика',
+    title: 'Что проверяет AEO-оценка',
+    lead: '24 параметра в 7 категориях. Оценку считает код по открытой рубрике `aeo-readiness-v1` — без LLM и без «магии».',
+    items: [
+      {
+        title: 'Доступ AI-ботов',
+        desc: 'robots.txt, GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot и sitemap.xml.',
+        count: '4 проверки',
+      },
+      {
+        title: 'JSON-LD',
+        desc: 'Organization, Service/Offer, FAQPage, sameAs и валидность блоков.',
+        count: '5 проверок',
+      },
+      {
+        title: 'llms.txt',
+        desc: 'Файл-карта для языковых моделей: есть ли он и что внутри.',
+        count: '1 проверка',
+      },
+      {
+        title: 'Контент и структура',
+        desc: 'H1, вопросные заголовки, ответ в первых 60 словах, объём и alt у изображений.',
+        count: '5 проверок',
+      },
+      {
+        title: 'Мета, доверие и техника',
+        desc: 'Title, description, canonical, язык, контакты, соцпрофили, отзывы, HTTPS и читаемый HTML.',
+        count: '9 проверок',
+      },
+    ],
+    note: 'Оценка технической готовности к чтению и цитированию. Она не гарантирует упоминание в ChatGPT/Perplexity/Gemini.',
+  },
   how: {
     label: '/ Как это работает',
-    title: 'Аудит → оптимизация → продвижение',
-    lead: 'Не разовая настройка, а цикл: каждый месяц проверяем ответы модели и усиливаем то, что она цитирует.',
+    title: 'Аудит → оплата → внедрение',
+    lead: 'Сначала бесплатно показываем оценку и три главные проблемы. Дальше — фиксированный пакет и файлы, которые можно внедрить.',
     steps: [
       {
         num: '01',
         title: 'Аудит',
-        desc: 'Проверяем реальные запросы клиентов в ChatGPT, Gemini, Perplexity и Google AI Overviews.',
-        bullets: [
-          '20–30 запросов клиентов',
-          'Базовая видимость и доля упоминаний',
-          'Разрыв с конкурентами и цитируемые источники',
-        ],
+        desc: 'Проверяем 24 параметра за 10 секунд. Показываем оценку, три главные проблемы и сколько баллов вернёт фикс.',
+        bullets: ['Оценка 0–100', 'Три главные проблемы', 'Полный отчёт по e-mail'],
       },
       {
         num: '02',
-        title: 'Оптимизация',
-        desc: 'Перестраиваем сайт так, чтобы модели могли вас прочитать, понять и процитировать.',
-        bullets: [
-          'Schema.org, llms.txt и семантическая разметка',
-          'Страницы знаний и услуг, NAP и отзывы',
-          'Единые факты о бизнесе на внешних площадках',
-        ],
+        title: 'Оплата',
+        desc: 'Выбираете пакет и платите по счёту. Условия и объём фиксируем до старта, без скрытых подписок.',
+        bullets: ['Starter — $199', 'Pro — $499 + $99/мес', 'Agency — $999 + $299/мес'],
       },
       {
         num: '03',
-        title: 'Продвижение',
-        desc: 'Публикуем цитируемые материалы и каждый месяц проверяем, как меняются ответы AI.',
-        bullets: [
-          'Страницы-ответы, FAQ, листинги и PR',
-          'Внешние цитирования и упоминания',
-          'Ежемесячный реаудит и AI-консьерж',
-        ],
+        title: 'Внедрение файлов',
+        desc: 'Генерируем llms.txt и JSON-LD, даём инструкцию по внедрению и проверяем сайт после изменений.',
+        bullets: ['llms.txt и JSON-LD', 'Инструкция по внедрению', 'Проверка после внедрения'],
       },
     ],
   },
+  proof: {
+    label: '/ Proof',
+    title: 'Проверено на реальных сайтах',
+    lead: 'Мы прогнали через аудит публичные сайты и собственный домен. Никаких выдуманных логотипов и отзывов.',
+    calibrationLabel: 'Калибровка',
+    sitesLabel: 'публичных сайтов',
+    readableLabel: 'прочитано {readable} из {total}',
+    averageLabel: 'средний балл',
+    medianLabel: 'медиана',
+    clientZeroLabel: 'Client zero',
+    clientZeroNote: 'Наш собственный сайт: оценили себя тем же кодом, что и клиентов.',
+    methodTitle: 'Открытая методика',
+    methodDesc: '24 проверки в 7 категориях. Рубрика и веса — в блоке «Методика».',
+    disclaimer: 'Выборка: публичные сайты, не клиенты. Без имён; дата замера — {date}.',
+  },
   pricing: {
-    label: '/ Тариф',
-    title: 'Один тариф — полный цикл AEO',
-    lead: 'Настройка запускает аудит и оптимизацию, подписка держит видимость и продвигает бизнес каждый месяц.',
-    setup: {
-      label: 'Настройка',
-      price: '$1,000',
-      priceNote: 'разово',
-      features: [
-        'AEO-аудит по 20–30 запросам клиентов',
-        'Schema.org, llms.txt и страницы услуг',
-        'Первые цитируемые страницы и источники',
-      ],
-      cta: 'Получить AEO-аудит',
-      href: '/contact',
-    },
-    monthly: {
-      label: 'Подписка',
-      price: '$500',
-      priceNote: 'в месяц',
-      features: [
-        'Публикации, FAQ, листинги и PR',
-        'Внешние цитирования и упоминания',
-        'Ежемесячный реаудит и отчёт',
-        'AI-консьерж для заявок из AI',
-      ],
-      cta: 'Получить AEO-аудит',
-      href: '/contact',
-    },
+    label: '/ Тарифы',
+    title: 'Три пакета — от разового фикса до портфеля',
+    lead: 'Бесплатная диагностика уже на странице. Пакеты — для тех, кто хочет, чтобы файлы и мониторинг сделали за них.',
+    tiers: [
+      {
+        label: 'Starter',
+        price: '$199',
+        priceNote: 'разово',
+        features: ['Полный отчёт 24 проверок', 'llms.txt и JSON-LD', 'Инструкция по внедрению'],
+        cta: 'Купить',
+        href: '/contact?plan=starter',
+      },
+      {
+        label: 'Pro',
+        price: '$499',
+        priceNote: 'разово + $99/мес',
+        features: [
+          'Всё из Starter',
+          'Мониторинг упоминаний в ChatGPT и Perplexity раз в месяц',
+          'Ежемесячный отчёт и рекомендации',
+        ],
+        cta: 'Купить',
+        href: '/contact?plan=pro',
+        badge: 'Популярный',
+      },
+      {
+        label: 'Agency',
+        price: '$999',
+        priceNote: 'разово + $299/мес',
+        features: ['До 5 сайтов', 'White-label отчёты', 'Приоритетная поддержка'],
+        cta: 'Купить',
+        href: '/contact?plan=agency',
+      },
+    ],
     footnote:
-      'Цены действуют только для этого лендинга: AEO-аудит и продвижение для бизнеса. Смету под конкретную нишу считаем отдельно.',
+      'Setup — разово. Подписка отменяется в любой момент. Оплата по счёту после подтверждения; точная смета — после аудита.',
   },
   faq: {
     label: '/ FAQ',
@@ -228,52 +296,60 @@ const RU: LeadGenCopy = {
         a: 'AEO (Answer Engine Optimization) — это видимость в ответах AI: ChatGPT, Perplexity, Gemini и Google AI Overviews. SEO борется за ссылку в выдаче, AEO — за упоминание и цитату в самом ответе.',
       },
       {
-        q: 'За сколько времени ответы AI изменятся?',
-        a: 'Первый аудит — за пять рабочих дней. Первые изменения в цитируемых источниках обычно видны через 4–8 недель; стабильная видимость — результат нескольких месяцев публикаций и реаудитов.',
+        q: 'Оценка действительно за 10 секунд?',
+        a: 'Да, мини-аудит читает четыре публичных файла и HTML главной страницы. Обычно это занимает несколько секунд. Полный отчёт, файлы и внедрение — отдельный пакет.',
       },
       {
-        q: 'Почему $500 в месяц, а не разовая настройка?',
-        a: 'Модели обновляют ответы и цитируют новые страницы. Подписка — это регулярные публикации, внешние упоминания, реаудит и AI-консьерж, который превращает пришедшего из AI в заявку.',
+        q: 'Почему подписка $99 в месяц?',
+        a: 'Модели обновляют ответы и цитируют новые страницы. Подписка — это ежемесячный мониторинг упоминаний в ChatGPT и Perplexity, реаудит и отчёт. Никаких гарантий «первого места»: только измеримая работа.',
       },
       {
         q: 'Вы гарантируете первое место в ChatGPT?',
         a: 'Нет. Никто не управляет ответами модели напрямую. Мы гарантируем измеримую работу: базовую линию, рост упоминаний и цитирований, прозрачный отчёт по каждому запросу.',
       },
       {
+        q: 'Что входит в Starter за $199?',
+        a: 'Полный отчёт по 24 параметрам, готовый llms.txt, JSON-LD для организации и услуги, а также инструкция по внедрению. Это разовый пакет, без подписки.',
+      },
+      {
         q: 'С какими нишами вы работаете?',
-        a: 'С клиниками, отелями, B2B и сферой услуг. У каждой ниши свои запросы и источники, методика одна: аудит, оптимизация и продвижение в AI-поиске.',
+        a: 'С клиниками, отелями, B2B и сферой услуг. У каждой ниши свои запросы и источники, методика одна: аудит, файлы, внедрение и мониторинг в AI-поиске.',
+      },
+      {
+        q: 'Чем это отличается от GeoReady или HubSpot?',
+        a: 'Инструменты дают оценку и мониторинг. Мы идём дальше: генерируем llms.txt и JSON-LD, даём инструкцию по внедрению и проверяем результат. Оценка бесплатна, пакеты — от $199.',
       },
       {
         q: 'Что нужно от бизнеса?',
-        a: 'Доступ к сайту, факты о компании, услуги и отзывы. Технической команды не нужно: размеченные страницы, llms.txt и публикации берём на себя.',
+        a: 'Доступ к сайту, факты о компании, услуги и отзывы. Технической команды не нужно: размеченные файлы и инструкцию берём на себя.',
       },
     ],
   },
   finalCta: {
     title: 'Узнайте, кого AI советует вместо вас',
-    lead: 'Покажем базовую видимость и разрыв с конкурентами — без обязательств.',
-    primary: 'Получить AEO-аудит',
-    primaryHref: '/contact',
-    secondary: 'Смотреть тарифы',
-    secondaryHref: '#pricing',
+    lead: 'Бесплатная оценка — сразу. Пакеты — когда будете готовы.',
+    primary: 'Выбрать тариф',
+    primaryHref: '#pricing',
+    secondary: 'Задать вопрос',
+    secondaryHref: '/contact',
   },
 };
 
 const EN: LeadGenCopy = {
   meta: {
-    title: 'AI Search for business — visibility in ChatGPT, Perplexity and AI Overviews',
+    title: "AEO audit in 10 seconds — visibility in ChatGPT and AI Overviews",
     description:
-      'AEO audit, optimisation and promotion for your business in AI search: real customer prompts, the competitor gap, citable pages and a monthly re-audit. $1,000 setup + $500/mo.',
+      "A free 0–100 AEO score in 10 seconds: 24 checks and the three biggest issues. Plans from $199: llms.txt, JSON-LD, implementation guide and mention monitoring.",
   },
   hero: {
     eyebrow: '/ AI Search',
-    title: 'Your business is invisible to ChatGPT. We fix that.',
-    lead: 'AEO for business. We make AI models (ChatGPT, Gemini, Perplexity) recommend you instead of competitors. For clinics, hotels, B2B, and services.',
-    primaryCta: 'Get AEO Audit',
-    primaryHref: '/en/contact',
+    title: 'Is your business invisible to ChatGPT?',
+    lead: "Get your site's AEO score in 10 seconds. Free.",
+    primaryCta: 'Choose plan',
+    primaryHref: '#pricing',
     secondaryCta: 'See process',
     secondaryHref: '#how',
-    note: 'The mini-audit runs right here. The full audit takes five business days: 20 real customer prompts, your baseline visibility, the competitor gap and the sources AI models cite.',
+    note: 'The free score runs right here. The full report and implementation files are part of the selected plan.',
     chips: ['Clinics and hotels', 'B2B and services', 'ChatGPT · Gemini · Perplexity'],
     mockup: {
       label: 'AI answer map',
@@ -296,74 +372,116 @@ const EN: LeadGenCopy = {
       'Plain SEO does not close the gap: without schema, llms.txt and citable pages, AI does not know your brand — and you lose revenue every month.',
     ],
   },
+  method: {
+    label: '/ Methodology',
+    title: 'What the AEO score checks',
+    lead: '24 checks in 7 categories. The score is calculated by code against the public `aeo-readiness-v1` rubric — no LLM, no magic.',
+    items: [
+      {
+        title: 'AI crawler access',
+        desc: 'robots.txt, GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot and sitemap.xml.',
+        count: '4 checks',
+      },
+      {
+        title: 'JSON-LD',
+        desc: 'Organization, Service/Offer, FAQPage, sameAs and block validity.',
+        count: '5 checks',
+      },
+      {
+        title: 'llms.txt',
+        desc: 'A site map for language models: whether it exists and what is inside.',
+        count: '1 check',
+      },
+      {
+        title: 'Content and structure',
+        desc: 'H1, question headings, an answer in the first 60 words, depth and image alt text.',
+        count: '5 checks',
+      },
+      {
+        title: 'Meta, trust and technical',
+        desc: 'Title, description, canonical, language, contacts, social profiles, reviews, HTTPS and readable HTML.',
+        count: '9 checks',
+      },
+    ],
+    note: 'A technical readiness score for crawling and citation. It does not guarantee a mention in ChatGPT, Perplexity or Gemini.',
+  },
   how: {
     label: '/ How it works',
-    title: 'Audit → optimize → promote',
-    lead: 'Not a one-time setup but a loop: every month we re-check the model answers and reinforce what gets cited.',
+    title: 'Audit → payment → implementation',
+    lead: 'We show the score and the three biggest issues for free. Then a fixed plan and files you can implement.',
     steps: [
       {
         num: '01',
         title: 'Audit',
-        desc: 'We test real customer prompts against ChatGPT, Perplexity, Gemini and Google AI Overviews.',
-        bullets: [
-          '20–30 real customer prompts',
-          'Baseline visibility and share of voice',
-          'Competitor gap and cited sources',
-        ],
+        desc: 'We check 24 parameters in 10 seconds and show the score, the three biggest issues and the points each fix returns.',
+        bullets: ['0–100 score', 'Top three issues', 'Full report by email'],
       },
       {
         num: '02',
-        title: 'Optimize',
-        desc: 'We restructure the site so models can read, understand and cite it.',
-        bullets: [
-          'Schema.org, llms.txt and semantic markup',
-          'Knowledge and service pages, NAP and reviews',
-          'Consistent business facts across third-party sites',
-        ],
+        title: 'Payment',
+        desc: 'Choose a plan and pay by invoice. Scope and terms are fixed before we start — no surprise subscriptions.',
+        bullets: ['Starter — $199', 'Pro — $499 + $99/mo', 'Agency — $999 + $299/mo'],
       },
       {
         num: '03',
-        title: 'Promote',
-        desc: 'We publish citable pages and re-check the answers every month.',
-        bullets: [
-          'Answer pages, FAQ, listings and PR',
-          'Third-party citations and mentions',
-          'Monthly re-audit and an AI concierge',
-        ],
+        title: 'Implementation',
+        desc: 'We generate llms.txt and JSON-LD, provide an implementation guide and re-check the site after the changes.',
+        bullets: ['llms.txt and JSON-LD', 'Implementation guide', 'Post-implementation check'],
       },
     ],
   },
+  proof: {
+    label: '/ Proof',
+    title: 'Tested on real sites',
+    lead: 'We ran the audit on public sites and our own domain. No invented logos or testimonials.',
+    calibrationLabel: 'Calibration',
+    sitesLabel: 'public sites',
+    readableLabel: '{readable} of {total} readable',
+    averageLabel: 'average score',
+    medianLabel: 'median',
+    clientZeroLabel: 'Client zero',
+    clientZeroNote: 'Our own site: scored with the same code we use for clients.',
+    methodTitle: 'Open methodology',
+    methodDesc: '24 checks in 7 categories. The rubric and weights are in the Methodology block.',
+    disclaimer: 'Sample: public sites, not clients. No names; measured on {date}.',
+  },
   pricing: {
     label: '/ Pricing',
-    title: 'One plan, the full AEO loop',
-    lead: 'Setup launches the audit and optimisation; the monthly plan keeps visibility growing.',
-    setup: {
-      label: 'Setup',
-      price: '$1,000',
-      priceNote: 'one-time',
-      features: [
-        'AEO audit across 20–30 customer prompts',
-        'Schema.org, llms.txt and service pages',
-        'First citable pages and sources',
-      ],
-      cta: 'Get AEO Audit',
-      href: '/en/contact',
-    },
-    monthly: {
-      label: 'Monthly',
-      price: '$500',
-      priceNote: 'per month',
-      features: [
-        'Answer pages, FAQ, listings and PR',
-        'Third-party citations and mentions',
-        'Monthly re-audit and report',
-        'AI concierge for AI-referred leads',
-      ],
-      cta: 'Get AEO Audit',
-      href: '/en/contact',
-    },
+    title: 'Three plans — from a one-time fix to a portfolio',
+    lead: 'The free diagnosis is on this page. Plans are for teams that want the files and monitoring handled for them.',
+    tiers: [
+      {
+        label: 'Starter',
+        price: '$199',
+        priceNote: 'one-time',
+        features: ['Full 24-check report', 'llms.txt and JSON-LD', 'Implementation guide'],
+        cta: 'Buy',
+        href: '/en/contact?plan=starter',
+      },
+      {
+        label: 'Pro',
+        price: '$499',
+        priceNote: 'one-time + $99/mo',
+        features: [
+          'Everything in Starter',
+          'Monthly mention monitoring in ChatGPT and Perplexity',
+          'Monthly report and recommendations',
+        ],
+        cta: 'Buy',
+        href: '/en/contact?plan=pro',
+        badge: 'Popular',
+      },
+      {
+        label: 'Agency',
+        price: '$999',
+        priceNote: 'one-time + $299/mo',
+        features: ['Up to 5 sites', 'White-label reports', 'Priority support'],
+        cta: 'Buy',
+        href: '/en/contact?plan=agency',
+      },
+    ],
     footnote:
-      'These prices apply to this landing only: the AEO audit and promotion for business. Other niches are scoped separately.',
+      'Setup is one-time. Cancel the subscription anytime. Payment by invoice after confirmation; the final quote follows the audit.',
   },
   faq: {
     label: '/ FAQ',
@@ -374,34 +492,42 @@ const EN: LeadGenCopy = {
         a: 'AEO (Answer Engine Optimization) is visibility in AI answers: ChatGPT, Perplexity, Gemini and Google AI Overviews. SEO competes for a link in the results; AEO competes for a mention and a citation inside the answer itself.',
       },
       {
-        q: 'How long until AI answers change?',
-        a: 'The first audit takes five business days. The first changes in cited sources usually show up in 4–8 weeks; stable visibility is the result of several months of publishing and re-audits.',
+        q: 'Is the score really generated in 10 seconds?',
+        a: 'Yes. The mini-audit reads four public files and the homepage HTML. It usually takes a few seconds. The full report, files and implementation are a separate plan.',
       },
       {
-        q: 'Why $500 per month instead of a one-time setup?',
-        a: 'Models refresh answers and cite new pages. The monthly plan covers regular publishing, third-party mentions, re-audits and an AI concierge that turns an AI-referred visitor into a lead.',
+        q: 'Why is the subscription $99 per month?',
+        a: 'Models refresh answers and cite new pages. The subscription covers monthly mention monitoring in ChatGPT and Perplexity, a re-audit and a report. No “top spot” guarantees — just measurable work.',
       },
       {
         q: 'Do you guarantee the top spot in ChatGPT?',
         a: 'No. Nobody controls model answers directly. We guarantee measurable work: a baseline, growing mentions and citations, and a transparent report for every prompt.',
       },
       {
+        q: 'What is included in Starter for $199?',
+        a: 'A full 24-check report, a ready llms.txt, JSON-LD for the organization and service, and an implementation guide. It is a one-time plan with no subscription.',
+      },
+      {
         q: 'Which industries do you work with?',
-        a: 'Clinics, hotels, B2B and service businesses. Each niche has its own prompts and sources; the methodology is the same: audit, optimise and promote in AI search.',
+        a: 'Clinics, hotels, B2B and service businesses. Each niche has its own prompts and sources; the method is the same: audit, files, implementation and monitoring in AI search.',
+      },
+      {
+        q: 'How is this different from GeoReady or HubSpot?',
+        a: 'Tools give you a score and monitoring. We go further: generate llms.txt and JSON-LD, provide an implementation guide and verify the result. The score is free; plans start at $199.',
       },
       {
         q: 'What do you need from the business?',
-        a: 'Site access, company facts, services and reviews. No technical team is needed: we build the marked-up pages, llms.txt and publications ourselves.',
+        a: 'Site access, company facts, services and reviews. No technical team is needed: we build the marked-up files and the guide ourselves.',
       },
     ],
   },
   finalCta: {
     title: 'See who AI recommends instead of you',
-    lead: 'We will show your baseline visibility and the competitor gap — no strings attached.',
-    primary: 'Get AEO Audit',
-    primaryHref: '/en/contact',
-    secondary: 'View pricing',
-    secondaryHref: '#pricing',
+    lead: 'The free score is right here. Plans are here when you are ready.',
+    primary: 'Choose plan',
+    primaryHref: '#pricing',
+    secondary: 'Ask a question',
+    secondaryHref: '/en/contact',
   },
 };
 

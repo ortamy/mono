@@ -302,7 +302,7 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
     retry: 'Повторить',
     telegram: 'Telegram',
     disclaimer: 'Оценка технической готовности. Не гарантирует цитирование.',
-    idleNote: 'Без регистрации · ~40 секунд',
+    idleNote: 'Без регистрации · ~10 секунд',
     errorTitle: 'Не получилось',
     errorHint: 'Проверьте адрес или попробуйте позже.',
     unreadableTitle: 'Не смогли прочитать сайт',
@@ -334,7 +334,7 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
     retry: 'Retry',
     telegram: 'Telegram',
     disclaimer: 'A technical readiness score. Citations are not guaranteed.',
-    idleNote: 'No sign-up · ~40 seconds',
+    idleNote: 'No sign-up · ~10 seconds',
     errorTitle: 'Something went wrong',
     errorHint: 'Check the address or try again later.',
     unreadableTitle: 'Could not read the site',
@@ -359,7 +359,10 @@ export interface AuditProof {
   enabled: boolean;
   rubric: string;
   calibration: {
+    /** Сколько сайтов реально прочитано и попало в средний балл. */
     sites: number;
+    /** Сколько сайтов было в выборке, включая нечитаемые. */
+    sampleSize: number;
     averageScore: number | null;
     medianScore: number | null;
     /** ISO-дата замера; для человека форматируется в UI. */
@@ -375,19 +378,20 @@ export interface AuditProof {
 }
 
 export const AEO_AUDIT_PROOF: AuditProof = {
-  enabled: false,
+  enabled: true,
   rubric: 'aeo-readiness-v1',
   calibration: {
-    sites: 0,
-    averageScore: null,
-    medianScore: null,
-    measuredAt: null,
+    sites: 15,
+    sampleSize: 20,
+    averageScore: 66,
+    medianScore: 64,
+    measuredAt: '2026-11-05T15:17:22.240Z',
   },
   clientZero: {
     domain: 'getmono.site',
     before: null,
-    after: null,
-    measuredAt: null,
+    after: 95,
+    measuredAt: '2026-11-05T15:17:22.240Z',
     reportHref: null,
   },
 };
@@ -403,11 +407,12 @@ const PROOF_FALLBACK: Record<AuditLang, string> = {
  */
 export function auditProofLine(lang: AuditLang): string {
   const proof = AEO_AUDIT_PROOF;
-  const { sites, averageScore, measuredAt } = proof.calibration;
+  const { sites, sampleSize, averageScore, measuredAt } = proof.calibration;
   if (!proof.enabled || sites <= 0 || averageScore === null) return PROOF_FALLBACK[lang];
 
+  const total = sampleSize || sites;
   const date = measuredAt ? measuredAt.slice(0, 10) : '';
   return lang === 'ru'
-    ? `Проверено ${sites} сайтов${date ? ` на ${date}` : ''}. Средний балл ${averageScore}/100. Методика открыта.`
-    : `${sites} sites checked${date ? ` on ${date}` : ''}. Average score ${averageScore}/100. Open methodology.`;
+    ? `Проверено ${total} сайтов${date ? ` на ${date}` : ''}; прочитано ${sites}. Средний балл ${averageScore}/100. Методика открыта.`
+    : `${total} sites checked${date ? ` on ${date}` : ''}; ${sites} readable. Average score ${averageScore}/100. Open methodology.`;
 }
