@@ -549,7 +549,7 @@ function FinalCta({ lang }: { lang: SolutionsLang }) {
             </a>
             {isRu ? null : (
               <Link
-                href="/en/contact"
+                href="/en/contact?segment=smb"
                 className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control border border-agentos-inverseMuted px-6 text-[15px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-inverseInk/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-inverseInk focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-ink"
               >
                 Contact

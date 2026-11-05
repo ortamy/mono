@@ -328,5 +328,58 @@ for (const [file, target] of STUBS) {
   check(`${file} points at ${target}`, src.includes(target));
 }
 
+/* ---------------------- I. сегмент с хабов в форму ------------------------ */
+// P0: форма живёт на /contact, поэтому Referer при сабмите уже не хаб.
+// Сегмент передаётся ссылкой, форма читает query и отправляет его в API.
+
+const { hubContactHref } = await import('../components/segment-hub/copy.ts');
+const { segmentFromSearch } = await import('../lib/leads/client-segment.ts');
+
+check('mid hub contact link carries segment', hubContactHref('/contact', 'mid-market') === '/contact?segment=mid');
+check(
+  'enterprise hub contact link carries segment',
+  hubContactHref('/contact', 'enterprise') === '/contact?segment=enterprise',
+);
+check(
+  'EN mid hub contact link carries segment',
+  hubContactHref('/en/contact', 'mid-market') === '/en/contact?segment=mid',
+);
+check(
+  'EN enterprise hub contact link carries segment',
+  hubContactHref('/en/contact', 'enterprise') === '/en/contact?segment=enterprise',
+);
+check('non-contact hub link is untouched', hubContactHref('/agent-os', 'mid-market') === '/agent-os');
+
+const hubSrc = readOr('components/segment-hub/segment-hub.tsx');
+check('hub product CTA uses hubContactHref', hubSrc.includes('hubContactHref(item.href, segment)'));
+check('hub final CTA uses hubContactHref', hubSrc.includes('hubContactHref(copy.finalCta.href, segment)'));
+
+const solutionsSrc = readOr('components/solutions/solutions-landing.tsx');
+check('EN SMB CTA carries segment=smb', solutionsSrc.includes('/en/contact?segment=smb'));
+
+const ruForm = readOr('components/shop/contact-form.tsx');
+check('RU form reads segment from query', ruForm.includes('currentLeadSegment()'));
+check('RU form sends segment', ruForm.includes('segment,'));
+check('RU form validates via canon', readOr('lib/leads/client-segment.ts').includes('normalizeLeadSegment'));
+
+const enForm = readOr('components/en/en-contact-form.tsx');
+check('EN form reads segment from query', enForm.includes('currentLeadSegment()'));
+check('EN form sends segment', enForm.includes('segment,'));
+
+check('query mid is accepted', segmentFromSearch('?segment=mid') === 'mid');
+check('query enterprise is accepted', segmentFromSearch('?segment=enterprise') === 'enterprise');
+check('query junk becomes unknown', segmentFromSearch('?segment=gov') === 'unknown');
+check('empty query becomes unknown', segmentFromSearch('') === 'unknown');
+check('client segment reads window search', readOr('lib/leads/client-segment.ts').includes('window.location.search'));
+
+const attributionSrc = readOr('lib/leads/attribution.ts');
+check('audit lead-magnet maps to smb', attributionSrc.includes("['/audit', 'smb']"));
+check('ai-search lead-magnet maps to smb', attributionSrc.includes("['/ai-search', 'smb']"));
+
+const productLinkSrc = readOr('lib/leads/product-link.ts');
+check('catalog lookup has a 1.5s timeout', productLinkSrc.includes('LOOKUP_TIMEOUT_MS = 1500'));
+check('catalog lookup races the timeout', productLinkSrc.includes('Promise.race'));
+check('catalog lookup clears the timer', productLinkSrc.includes('withTimeout(lookup, LOOKUP_TIMEOUT_MS)'));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

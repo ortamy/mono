@@ -48,7 +48,12 @@ check('ENTERPRISE hub maps to enterprise', segmentForPath('/for-enterprise') ===
 check('EN enterprise hub maps to enterprise', segmentForPath('/en/for-enterprise/case') === 'enterprise');
 check('marketplace product is not a segment', segmentForPath('/marketplace/ax-designer') === null);
 check('marketplace index is not a segment', segmentForPath('/marketplace') === null);
-check('audit is not a segment', segmentForPath('/audit') === null);
+check('audit lead-magnet maps to smb', segmentForPath('/audit') === 'smb');
+check('audit child maps to smb', segmentForPath('/audit/thanks') === 'smb');
+check('EN audit maps to smb', segmentForPath('/en/audit') === 'smb');
+check('ai-search lead-magnet maps to smb', segmentForPath('/ai-search') === 'smb');
+check('EN ai-search maps to smb', segmentForPath('/en/ai-search') === 'smb');
+check('audit-ish path is not a segment', segmentForPath('/auditor') === null);
 check('garbage path is null', segmentForPath('/pricing') === null);
 
 /* ------------------------------ segmentForTurnover ------------------------- */

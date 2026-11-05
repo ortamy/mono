@@ -89,12 +89,20 @@ export function pagePathFrom(referer: string | null | undefined): string | null 
 }
 
 /**
- * Pathname → сегмент. Маппинг намеренно узкий: только сегментные хабы.
+ * Pathname → сегмент. Маппинг намеренно узкий: сегментные хабы и два
+ * лид-магнита малого бизнеса (`/audit`, `/ai-search`). Всё остальное — не
+ * сегмент, а страница продукта.
  *
  * `/marketplace/*` исключён: товар покупает любой сегмент, и запись на карточке
  * агента не должна выдавать себя за enterprise/SMB.
  */
 const SEGMENT_PATH_PREFIXES: ReadonlyArray<readonly [string, LeadSegment]> = [
+  // Лид-магниты SMB: бесплатный UX-аудит и AEO-аудит сайта.
+  ['/audit', 'smb'],
+  ['/en/audit', 'smb'],
+  ['/ai-search', 'smb'],
+  ['/en/ai-search', 'smb'],
+  // Сегментные хабы.
   ['/for-small-business', 'smb'],
   ['/en/for-small-business', 'smb'],
   ['/for-mid-market', 'mid'],

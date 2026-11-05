@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 
 import PricingLadder from '@/components/solutions/pricing-ladder';
 import type { HubLang, SegmentId } from './copy';
-import { segmentCopy } from './copy';
+import { hubContactHref, segmentCopy } from './copy';
 
 /**
  * Раскладка сегментного хаба: /for-mid-market и /for-enterprise.
@@ -63,7 +63,7 @@ export default function SegmentHub({ segment, lang }: { segment: SegmentId; lang
               <p className="mt-3 flex-1 text-small text-agentos-muted">{item.description}</p>
 
               <Link
-                href={item.href}
+                href={hubContactHref(item.href, segment)}
                 className="mt-6 inline-flex h-11 items-center justify-center gap-1.5 self-start whitespace-nowrap rounded-control border border-agentos-line bg-agentos-bg px-4 text-ui font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
               >
                 {item.cta}
@@ -127,7 +127,7 @@ export default function SegmentHub({ segment, lang }: { segment: SegmentId; lang
         </div>
 
         <Link
-          href={copy.finalCta.href}
+          href={hubContactHref(copy.finalCta.href, segment)}
           className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-6 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
         >
           {copy.finalCta.cta}

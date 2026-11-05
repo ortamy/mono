@@ -423,6 +423,30 @@ check(
   `${explicitPathRow.page_path}/${explicitPathRow.segment}`,
 );
 
+const auditPathBefore = captured.supabase.length;
+await POST(req(
+  { name: 'Аудит-путь', phone: '+79990000004', turnover: '1-3M', product: 'https://example.com', source: 'audit' },
+  { 'x-forwarded-for': '10.20.0.9', referer: 'https://mono.ge/audit?utm_source=x' },
+));
+const auditPathRow = JSON.parse(captured.supabase[auditPathBefore].body);
+check(
+  'audit lead-magnet maps to smb',
+  auditPathRow.segment === 'smb' && auditPathRow.segment_source === 'page',
+  `${auditPathRow.segment}/${auditPathRow.segment_source}`,
+);
+
+const aiSearchPathBefore = captured.supabase.length;
+await POST(req(
+  { name: 'AI-путь', phone: '+79990000005', turnover: '1-3M', product: 'AEO', source: 'landing' },
+  { 'x-forwarded-for': '10.20.0.10', referer: 'https://mono.ge/ai-search' },
+));
+const aiSearchPathRow = JSON.parse(captured.supabase[aiSearchPathBefore].body);
+check(
+  'ai-search lead-magnet maps to smb',
+  aiSearchPathRow.segment === 'smb' && aiSearchPathRow.segment_source === 'page',
+  `${aiSearchPathRow.segment}/${aiSearchPathRow.segment_source}`,
+);
+
 const mpBefore = captured.supabase.length;
 const mpRes = await POST(req(
   {

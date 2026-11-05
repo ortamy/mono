@@ -13,6 +13,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { currentLeadSegment } from '@/lib/leads/client-segment';
 import { contactFormSchema, type ContactFormValues } from '@/lib/validation';
 import { GOALS, trackGoal } from '@/lib/metrika';
 
@@ -73,6 +74,9 @@ export default function ContactForm({
     }
 
     try {
+      // Сегмент пришёл из CTA хаба: /contact?segment=mid|enterprise. Если его
+      // нет — `unknown`, и сервер выведет сегмент из Referer (?page_path) сам.
+      const segment = currentLeadSegment();
       // Слэш в конце обязателен: next.config.mjs держит trailingSlash.
       const response = await fetch('/api/design-lead/', {
         method: 'POST',
@@ -83,6 +87,7 @@ export default function ContactForm({
           task: parsed.data.task,
           budget: parsed.data.budget ?? '',
           source,
+          segment,
         }),
       });
 

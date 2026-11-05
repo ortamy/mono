@@ -438,3 +438,20 @@ export const SEGMENT_COPY: Record<SegmentId, Record<HubLang, HubCopy>> = {
 export function segmentCopy(segment: SegmentId, lang: HubLang): HubCopy {
   return SEGMENT_COPY[segment][lang];
 }
+
+/**
+ * CTA хаба → форма заявки с сегментом в query.
+ *
+ * Форма живёт на /contact (RU) и /en/contact (EN), поэтому Referer при сабмите
+ * уже не содержит хаб. Сегмент передаём в ссылке: `/contact?segment=mid` или
+ * `?segment=enterprise`. Остальные ссылки (продукты, соседний хаб) не трогаем —
+ * у них свой смысл и своя страница.
+ *
+ * `mid-market` → `mid`: канон сегмента в БД (`landing_leads.segment`) и в
+ * `LEAD_SEGMENTS` — `mid`, а не `mid-market` (см. миграцию 090).
+ */
+export function hubContactHref(href: string, segment: SegmentId): string {
+  if (href !== '/contact' && href !== '/en/contact') return href;
+  const value = segment === 'mid-market' ? 'mid' : 'enterprise';
+  return `${href}?segment=${value}`;
+}

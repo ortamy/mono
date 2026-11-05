@@ -14,6 +14,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { currentLeadSegment } from '@/lib/leads/client-segment';
 import { enContactFormSchema, type EnContactFormValues } from '@/lib/validation-en';
 import { cn } from '@/lib/utils';
 
@@ -66,6 +67,9 @@ export default function EnContactForm({
     }
 
     try {
+      // Segment comes from the hub CTA: /en/contact?segment=mid|enterprise.
+      // Missing/invalid value becomes `unknown`; the server falls back to Referer.
+      const segment = currentLeadSegment();
       // Слэш в конце обязателен: next.config.mjs держит trailingSlash.
       const response = await fetch('/api/design-lead/', {
         method: 'POST',
@@ -76,6 +80,7 @@ export default function EnContactForm({
           task: parsed.data.task,
           budget: parsed.data.budget ?? '',
           source,
+          segment,
         }),
       });
 

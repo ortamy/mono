@@ -17,12 +17,35 @@ import { normalizeAgentInterest } from './segments';
 
 const CACHE_TTL_MS = 5 * 60_000;
 
+/**
+ * Потолок ожидания каталога. Лид важнее product_id: если каталог не ответил за
+ * 1.5 с, пишем заявку без связи и не держим посетителя у формы.
+ */
+const LOOKUP_TIMEOUT_MS = 1500;
+
 interface CacheEntry {
   id: string | null;
   at: number;
 }
 
 const cache = new Map<string, CacheEntry>();
+
+/**
+ * `Promise.race` с таймером, который снимается при любом исходе.
+ *
+ * `null` означает «не дождались»: вызывающий трактует это как «связи нет» и не
+ * кэширует — следующий лид попробует каталог снова.
+ */
+function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+
+  return Promise.race([Promise.resolve(promise), timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
 
 /** Сбросить кэш: нужен тестам и ручной перепроверке после сида каталога. */
 export function clearProductLinkCache(): void {
@@ -46,11 +69,23 @@ export async function lookupProductId(slug: string | null | undefined): Promise<
 
     // limit(1), а не maybeSingle(): фейк в тестах отвечает массивом, а
     // отсутствие строки — это `[]`, а не 406.
-    const { data, error } = await client
+    const lookup = client
       .from('marketplace_products')
       .select('id, slug')
       .eq('slug', clean)
       .limit(1);
+
+    const result = await withTimeout(lookup, LOOKUP_TIMEOUT_MS);
+    if (!result) {
+      // Таймаут не кэшируем: каталог мог моргнуть, спешить с null на 5 минут
+      // нельзя — следующий лид попробует снова.
+      console.warn(
+        `[leads/product-link] catalog lookup timed out after ${LOOKUP_TIMEOUT_MS}ms`,
+      );
+      return null;
+    }
+
+    const { data, error } = result;
 
     if (error) {
       // Таблицы может не быть на базе до 079 — это не повод ронять лид.
