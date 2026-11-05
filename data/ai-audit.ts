@@ -215,7 +215,7 @@ export const AUDIT_CHECK_META: Record<
 
 export const AUDIT_BAND_META: Record<
   AuditBand,
-  { label: LocalizedText; verdict: LocalizedText; cta: LocalizedText }
+  { label: LocalizedText; verdict: LocalizedText }
 > = {
   critical: {
     label: { ru: 'Слепая зона', en: 'Blind spot' },
@@ -223,7 +223,6 @@ export const AUDIT_BAND_META: Record<
       ru: 'AI видит сайт хуже конкурентов — исправьте доступ и разметку.',
       en: 'AI sees the site worse than competitors — fix access and markup.',
     },
-    cta: { ru: 'Исправить', en: 'Fix it' },
   },
   watch: {
     label: { ru: 'Есть база', en: 'Some basics' },
@@ -231,7 +230,6 @@ export const AUDIT_BAND_META: Record<
       ru: 'Краулеры читают сайт, но цитировать пока почти нечего.',
       en: 'Crawlers can read the site, but there is little to cite.',
     },
-    cta: { ru: 'Полный аудит', en: 'Full audit' },
   },
   stable: {
     label: { ru: 'Читаемо', en: 'Readable' },
@@ -239,7 +237,6 @@ export const AUDIT_BAND_META: Record<
       ru: 'Основа есть; не хватает сигналов доверия и структуры ответа.',
       en: 'The base is there; trust signals and answer structure are missing.',
     },
-    cta: { ru: 'Полный аудит', en: 'Full audit' },
   },
   strong: {
     label: { ru: 'Готово к цитированию', en: 'Citation-ready' },
@@ -247,9 +244,31 @@ export const AUDIT_BAND_META: Record<
       ru: 'Технически сайт готов; дальше — контент, публикации и мониторинг.',
       en: 'Technically ready; next come content, publications and monitoring.',
     },
-    cta: { ru: 'Держать видимость', en: 'Stay visible' },
   },
 };
+
+/**
+ * Жёсткий оффер под результатом аудита.
+ *
+ * Показывается в той же модалке, где человек увидел оценку: пока он ещё под
+ * впечатлением от найденных проблем, ему не нужно искать тарифы на странице.
+ * Цены и условия совпадают с тарифами лендинга (`data/lead-gen.ts`): Starter
+ * $199 и Pro $499 — это один и тот же продукт, второй оффер ведёт на тот же
+ * тарифный блок.
+ *
+ * Заголовок, срок 48 часов и условие оплаты — дословно из брифа заказчика.
+ * Если меняются условия оплаты на лендинге (`data/lead-gen.ts`, блоки pricing и
+ * FAQ), синхронизируйте их здесь в том же PR: два разных обещания на одной
+ * странице недопустимы.
+ */
+export interface AuditOfferCopy {
+  title: string;
+  primaryLabel: string;
+  primaryHref: string;
+  secondaryLabel: string;
+  secondaryHref: string;
+  note: string;
+}
 
 export interface AuditUiCopy {
   title: string;
@@ -261,6 +280,13 @@ export interface AuditUiCopy {
   submit: string;
   scanningTitle: string;
   scanningSteps: readonly string[];
+  /** Заголовок модалки результата и его описание (Dialog.Title/Description). */
+  modalTitle: string;
+  modalDescription: string;
+  /** aria-label у крестика закрытия. */
+  closeAria: string;
+  /** Строка под сканером: сколько это длится. */
+  loadingNote: string;
   resultTitle: string;
   scoreSuffix: string;
   categoriesTitle: string;
@@ -277,7 +303,7 @@ export interface AuditUiCopy {
   unreadableHint: string;
   capNote: string;
   cachedNote: string;
-  contactHref: string;
+  offer: AuditOfferCopy;
 }
 
 export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
@@ -296,6 +322,10 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       'Проверяю llms.txt',
       'Считаю оценку',
     ],
+    modalTitle: 'Результат аудита',
+    modalDescription: 'Техническая готовность сайта к цитированию в AI-поиске.',
+    closeAria: 'Закрыть',
+    loadingNote: 'Обычно это занимает 2–3 секунды.',
     resultTitle: 'Готово',
     scoreSuffix: 'из 100',
     categoriesTitle: 'Категории',
@@ -312,7 +342,14 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
     unreadableHint: 'Страница на JS, закрыта или не отвечает. Проверьте вручную или напишите нам.',
     capNote: 'Потолок {cap}: доступ AI-краулерам или индексация закрыты.',
     cachedNote: 'Из кэша, проверено недавно.',
-    contactHref: '/contact',
+    offer: {
+      title: 'Ваш сайт теряет клиентов. Исправим за 48 часов.',
+      primaryLabel: 'Исправить за $199',
+      primaryHref: '/contact?plan=starter',
+      secondaryLabel: 'Нужен полный контроль? Pro за $499',
+      secondaryHref: '/contact?plan=pro',
+      note: 'Оплата после внедрения. Окупится с первого клиента.',
+    },
   },
   en: {
     title: 'Free AEO audit',
@@ -329,6 +366,10 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
       'Checking llms.txt',
       'Calculating the score',
     ],
+    modalTitle: 'Audit result',
+    modalDescription: 'How ready the site is to be cited in AI search.',
+    closeAria: 'Close',
+    loadingNote: 'Usually takes 2–3 seconds.',
     resultTitle: 'Done',
     scoreSuffix: 'out of 100',
     categoriesTitle: 'Categories',
@@ -345,7 +386,14 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
     unreadableHint: 'The page is JS-rendered, closed or not responding. Check it manually or contact us.',
     capNote: 'Capped at {cap}: AI crawlers or indexing are blocked.',
     cachedNote: 'From cache, checked recently.',
-    contactHref: '/en/contact',
+    offer: {
+      title: 'Your site is losing customers. We fix it in 48 hours.',
+      primaryLabel: 'Fix it for $199',
+      primaryHref: '/en/contact?plan=starter',
+      secondaryLabel: 'Need full control? Pro for $499',
+      secondaryHref: '/en/contact?plan=pro',
+      note: 'Pay after implementation. Pays off with the first client.',
+    },
   },
 };
 

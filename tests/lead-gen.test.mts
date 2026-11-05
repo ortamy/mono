@@ -350,6 +350,85 @@ check(
   widgetSrc.includes('flex-col') && widgetSrc.includes('sm:flex-row'),
 );
 
+const MODAL = 'components/lead-gen/audit-result-modal.tsx';
+check(`${MODAL} exists`, exists(MODAL));
+const modalSrc = exists(MODAL) ? read(MODAL) : '';
+
+check(
+  'the result opens in a centered Radix dialog instead of a card under the hero',
+  modalSrc.includes("from '@radix-ui/react-dialog'") &&
+    modalSrc.includes('Dialog.Overlay') &&
+    modalSrc.includes('Dialog.Content') &&
+    modalSrc.includes('Dialog.Close') &&
+    modalSrc.includes('fixed left-1/2 top-1/2') &&
+    modalSrc.includes('-translate-x-1/2') &&
+    modalSrc.includes('-translate-y-1/2') &&
+    widgetSrc.includes('<AuditResultModal'),
+);
+check(
+  'the hero keeps only the command bar and opens the modal on submit',
+  widgetSrc.includes('<form onSubmit={handleSubmit}') &&
+    /function handleSubmit[\s\S]{0,300}setOpen\(true\)/.test(widgetSrc) &&
+    widgetSrc.includes("fetch('/api/ai-search/audit/'") &&
+    !widgetSrc.includes('AUDIT_CATEGORY_ORDER') &&
+    !widgetSrc.includes('ScoreRing'),
+);
+check(
+  'closing the modal resets the widget to idle with an empty URL',
+  /function reset\(\)[\s\S]{0,200}abortRef\.current\?\.abort\(\)/.test(widgetSrc) &&
+    widgetSrc.includes('onOpenChange={handleOpenChange}') &&
+    /setStatus\('idle'\)/.test(widgetSrc) &&
+    /setUrl\(''\)/.test(widgetSrc),
+);
+check(
+  'the modal scans for 2–3 seconds before showing the answer',
+  /MIN_SCAN_MS = 2400/.test(widgetSrc) &&
+    /await waitFor\(MIN_SCAN_MS - elapsed/.test(widgetSrc) &&
+    widgetSrc.indexOf('await waitFor(') < widgetSrc.indexOf('setResult(data)') &&
+    modalSrc.includes('copy.scanningSteps.map') &&
+    modalSrc.includes('copy.loadingNote'),
+);
+check(
+  'the dialog keeps title, description, lang and an aria-label on the close button',
+  modalSrc.includes('Dialog.Title') &&
+    modalSrc.includes('Dialog.Description') &&
+    modalSrc.includes('lang={lang}') &&
+    modalSrc.includes('aria-label={copy.closeAria}') &&
+    modalSrc.includes("aria-busy={status === 'scanning'}") &&
+    modalSrc.includes("role=\"status\" aria-live=\"polite\""),
+);
+check(
+  'the result shows the big score, top three issues and the categories',
+  modalSrc.includes('topIssues.slice(0, 3)') &&
+    modalSrc.includes('copy.categoriesTitle') &&
+    modalSrc.includes('copy.issuesTitle') &&
+    modalSrc.includes('copy.scoreSuffix') &&
+    modalSrc.includes('text-h1'),
+);
+check(
+  'failures show the API reason and a way to try another site',
+  widgetSrc.includes("lang === 'ru' && detail ? detail : copy.errorHint") &&
+    modalSrc.includes('FailureBody') &&
+    modalSrc.includes('copy.reset'),
+);
+check(
+  'the modal sells the fix with the starter and pro plans',
+  modalSrc.includes('copy.offer.title') &&
+    modalSrc.includes('copy.offer.primaryHref') &&
+    modalSrc.includes('copy.offer.secondaryHref') &&
+    modalSrc.includes("status === 'result' && readable") &&
+    modalSrc.includes('<footer') &&
+    AUDIT_UI.ru.offer.title === 'Ваш сайт теряет клиентов. Исправим за 48 часов.' &&
+    AUDIT_UI.ru.offer.primaryHref === '/contact?plan=starter' &&
+    AUDIT_UI.ru.offer.secondaryHref === '/contact?plan=pro' &&
+    AUDIT_UI.en.offer.primaryHref === '/en/contact?plan=starter' &&
+    AUDIT_UI.en.offer.secondaryHref === '/en/contact?plan=pro',
+);
+check(
+  'EN audit copy has no Cyrillic',
+  !CYRILLIC.test(JSON.stringify({ modal: AUDIT_UI.en, proof: AEO_AUDIT_PROOF })),
+);
+
 /* -------------------------------- страницы ------------------------------- */
 
 const RU_PAGE = 'app/ai-search/page.tsx';

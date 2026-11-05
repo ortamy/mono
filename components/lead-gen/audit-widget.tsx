@@ -1,118 +1,77 @@
 'use client';
 
 /**
- * Hero-виджет бесплатного AEO-аудита: idle → scanning → result.
+ * Hero-виджет бесплатного AEO-аудита.
  *
- * Данные приходят только из `POST /api/ai-search/audit`; локального «демо-скора»
- * здесь нет. Пока результата нет, страница показывает форму; после — оценку,
- * 7 категорий и три проблемы с ценой фикса в баллах.
+ * Парадигма выдачи результата — модалка, а не карточка под полем. На странице
+ * остаётся только командная строка (`input` + «Проверить сайт»), потому что в
+ * hero единственное действие первого экрана — ввести URL. Как только человек
+ * нажал кнопку, открывается центрированная модалка (`audit-result-modal.tsx`):
+ * оверлей затемняет фон, скролл блокируется, внутри — сканер, затем оценка,
+ * три проблемы, категории и жёсткий оффер с ценой и сроком.
  *
- * Компонент клиентский, но всё, что он рисует, — текст из `data/ai-audit.ts` и
- * числа от API. Скоринг живёт на сервере, поэтому подменить его в браузере
- * нельзя.
+ * Здесь живёт транспорт и состояние, а не разметка результата:
+ *   • submit → `POST /api/ai-search/audit/` (контракт не менялся);
+ *   • минимальное время сканирования (2.4 s) — чтобы ответ из кэша не мигал;
+ *   • закрытие модалки (Esc, оверлей, крестик) сбрасывает виджет в idle и
+ *     очищает поле, чтобы можно было проверить другой сайт.
+ *
+ * Данные приходят только из API; локального «демо-скора» здесь нет. Скоринг
+ * считает сервер (`lib/aeo-audit`), поэтому подменить его в браузере нельзя.
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ArrowRight, Loader2, RefreshCw } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
-import {
-  AUDIT_BAND_META,
-  AUDIT_CATEGORY_META,
-  AUDIT_CATEGORY_ORDER,
-  AUDIT_CHECK_META,
-  AUDIT_UI,
-  type AuditLang,
-} from '@/data/ai-audit';
+import { AUDIT_UI, type AuditLang } from '@/data/ai-audit';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
 import { cn } from '@/lib/utils';
+import AuditResultModal, { type AuditUiStatus } from '@/components/lead-gen/audit-result-modal';
 
-type Status = 'idle' | 'scanning' | 'result' | 'error';
+/**
+ * Минимальная длительность состояния «сканирую».
+ *
+ * Ответ из кэша приходит за 100–300 мс; без нижней границы модалка мигала бы
+ * загрузкой на один кадр. Это задержка показа, а не запроса: таймауты и сам
+ * API не меняются.
+ */
+const MIN_SCAN_MS = 2400;
 
 const PRIMARY_CTA =
   'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-4 text-sm font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card';
 
-const SECONDARY_CTA =
-  'inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-bg px-4 text-sm font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card';
+/** Ждём `ms` или сигнал отмены — что наступит раньше. */
+function waitFor(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
 
-const CARD = 'rounded-agentos border border-agentos-line bg-agentos-card p-5 sm:p-6';
+    let timer = 0;
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
 
-function ScoreRing({ score, suffix }: { score: number; suffix: string }) {
-  const radius = 44;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - Math.max(0, Math.min(100, score)) / 100);
-
-  return (
-    <svg
-      viewBox="0 0 120 120"
-      className="h-28 w-28 shrink-0"
-      role="img"
-      aria-label={`${score} ${suffix}`}
-    >
-      <circle
-        cx="60"
-        cy="60"
-        r={radius}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="8"
-        className="text-agentos-soft"
-      />
-      <circle
-        cx="60"
-        cy="60"
-        r={radius}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="8"
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={offset}
-        transform="rotate(-90 60 60)"
-        className="text-agentos-ink"
-      />
-      <text
-        x="60"
-        y="58"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill="currentColor"
-        className="text-3xl font-semibold tabular-nums text-agentos-ink"
-      >
-        {score}
-      </text>
-      <text
-        x="60"
-        y="80"
-        textAnchor="middle"
-        fill="currentColor"
-        className="text-[11px] text-agentos-subtle"
-      >
-        /100
-      </text>
-    </svg>
-  );
-}
-
-function TelegramFallback({ lang }: { lang: AuditLang }) {
-  const copy = AUDIT_UI[lang];
-  return (
-    <a
-      href="https://t.me/mono_supporty"
-      target="_blank"
-      rel="noreferrer"
-      className={SECONDARY_CTA}
-    >
-      {copy.telegram}
-    </a>
-  );
+    timer = window.setTimeout(finish, ms);
+    signal.addEventListener('abort', finish, { once: true });
+  });
 }
 
 export default function AuditWidget({ lang }: { lang: AuditLang }) {
   const copy = AUDIT_UI[lang];
-  const [status, setStatus] = useState<Status>('idle');
+  const [status, setStatus] = useState<AuditUiStatus>('idle');
+  const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
   const [result, setResult] = useState<AuditResponse | null>(null);
   const [errorText, setErrorText] = useState('');
+  /** Ошибка пустого поля живёт в форме, а не в модалке: модалку для неё открывать не за чем. */
+  const [hint, setHint] = useState('');
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(
@@ -125,18 +84,21 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
   async function runAudit(value: string) {
     const trimmed = value.trim();
     if (!trimmed) {
-      setErrorText(copy.errorHint);
-      setStatus('error');
+      setHint(copy.errorHint);
       return;
     }
 
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+
     setErrorText('');
+    setResult(null);
     setStatus('scanning');
+    const startedAt = Date.now();
 
     try {
+      // Слэш в конце обязателен: next.config.mjs держит trailingSlash.
       const response = await fetch('/api/ai-search/audit/', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -148,8 +110,21 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
         | { ok: false; error?: string }
         | null;
 
+      // Модалку закрыли, пока шёл запрос: состояние уже сброшено, результат
+      // показывать некуда.
+      if (controller.signal.aborted) return;
+
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < MIN_SCAN_MS) await waitFor(MIN_SCAN_MS - elapsed, controller.signal);
+      if (controller.signal.aborted) return;
+
       if (!response.ok || !data || !('ok' in data) || data.ok !== true) {
-        setErrorText(copy.errorHint);
+        // Роут отвечает по-русски и иногда с конкретной причиной (кривой URL,
+        // 429 с Retry-After): на RU-странице показываем её, на EN — свой текст,
+        // чтобы в английском интерфейсе не всплывала кириллица.
+        const failure = data && 'ok' in data && data.ok === false ? data : null;
+        const detail = failure && typeof failure.error === 'string' ? failure.error.trim() : '';
+        setErrorText(lang === 'ru' && detail ? detail : copy.errorHint);
         setStatus('error');
         return;
       }
@@ -158,216 +133,116 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
       setStatus('result');
     } catch {
       if (controller.signal.aborted) return;
+
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < MIN_SCAN_MS) await waitFor(MIN_SCAN_MS - elapsed, controller.signal);
+      if (controller.signal.aborted) return;
+
       setErrorText(copy.errorHint);
       setStatus('error');
     }
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void runAudit(url);
-  }
-
+  /**
+   * Закрытие модалки — единственный путь сброса. Esc, клик по оверлею и
+   * крестик приходят сюда через `onOpenChange(false)`, поэтому все три способа
+   * одинаково возвращают форму в исходное состояние с пустым URL.
+   */
   function reset() {
     abortRef.current?.abort();
+    abortRef.current = null;
     setResult(null);
     setErrorText('');
     setStatus('idle');
+    setOpen(false);
+    setUrl('');
+    setHint('');
   }
 
-  if (status === 'scanning') {
-    return (
-      <div className={CARD} role="status" aria-live="polite">
-        <div className="flex items-center gap-2.5 text-sm font-medium text-agentos-ink">
-          <Loader2 size={16} strokeWidth={1.8} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-          {copy.scanningTitle}
-        </div>
-        <p className="mt-2 break-all font-mono text-xs text-agentos-subtle">{url.trim()}</p>
-        <ul className="mt-4 space-y-2">
-          {copy.scanningSteps.map((step, index) => (
-            <li key={step} className="flex items-center gap-2.5 text-xs text-agentos-muted">
-              <span className="font-mono tabular-nums text-agentos-faint">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              {step}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-xs text-agentos-faint">{copy.disclaimer}</p>
-      </div>
-    );
-  }
-
-  if (status === 'error') {
-    return (
-      <div className={CARD} aria-live="polite">
-        <div className="flex items-center gap-2.5 text-sm font-medium text-agentos-ink">
-          <AlertCircle size={16} strokeWidth={1.8} aria-hidden="true" />
-          {copy.errorTitle}
-        </div>
-        <p className="mt-2 text-sm leading-relaxed text-agentos-muted">{errorText || copy.errorHint}</p>
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <button type="button" onClick={reset} className={PRIMARY_CTA}>
-            {copy.retry}
-            <RefreshCw size={14} strokeWidth={1.7} aria-hidden="true" />
-          </button>
-          <TelegramFallback lang={lang} />
-        </div>
-      </div>
-    );
-  }
-
-  if (status === 'result' && result) {
-    if (!result.readable) {
-      return (
-        <div className={CARD} aria-live="polite">
-          <div className="flex items-center gap-2.5 text-sm font-medium text-agentos-ink">
-            <AlertCircle size={16} strokeWidth={1.8} aria-hidden="true" />
-            {copy.unreadableTitle}
-          </div>
-          <p className="mt-2 text-sm leading-relaxed text-agentos-muted">{copy.unreadableHint}</p>
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-            <button type="button" onClick={reset} className={PRIMARY_CTA}>
-              {copy.retry}
-              <RefreshCw size={14} strokeWidth={1.7} aria-hidden="true" />
-            </button>
-            <TelegramFallback lang={lang} />
-          </div>
-        </div>
-      );
+  function handleOpenChange(next: boolean) {
+    if (next) {
+      setOpen(true);
+      return;
     }
+    reset();
+  }
 
-    const score = result.score ?? 0;
-    const band = result.band ? AUDIT_BAND_META[result.band] : null;
-    const cta = band?.cta[lang] ?? copy.retry;
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!url.trim()) {
+      setHint(copy.errorHint);
+      return;
+    }
+    setHint('');
+    setOpen(true);
+    void runAudit(url);
+  }
 
-    return (
-      <div className={cn(CARD, 'flex flex-col')} aria-live="polite">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-[11px] uppercase tracking-wide text-agentos-faint">{copy.badge}</p>
-          <span className="text-[11px] text-agentos-subtle">
-            {result.meta.cached ? copy.cachedNote : `${copy.resultTitle} · ${result.checkedAt.slice(0, 10)}`}
-          </span>
+  function handleUrlChange(event: React.ChangeEvent<HTMLInputElement>) {
+    setUrl(event.target.value);
+    if (hint) setHint('');
+  }
+
+  function handleRetry() {
+    if (!url.trim()) {
+      reset();
+      return;
+    }
+    void runAudit(url);
+  }
+
+  return (
+    <>
+      <form onSubmit={handleSubmit} noValidate className="w-full">
+        <h2 className="sr-only">{copy.title}</h2>
+        <label htmlFor="aeo-audit-url" className="sr-only">
+          {copy.urlLabel}
+        </label>
+
+        <div className="flex flex-col gap-2 rounded-agentos border border-agentos-line bg-agentos-card p-2 transition-colors focus-within:border-[var(--mono-line-strong)] sm:flex-row sm:items-center">
+          <input
+            id="aeo-audit-url"
+            name="url"
+            type="text"
+            inputMode="url"
+            autoComplete="url"
+            value={url}
+            onChange={handleUrlChange}
+            placeholder={copy.placeholder}
+            aria-invalid={hint ? true : undefined}
+            aria-describedby={hint ? 'aeo-audit-error' : undefined}
+            className="h-12 w-full min-w-0 rounded-control bg-transparent px-4 text-body-lg text-agentos-ink placeholder:text-agentos-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card sm:flex-1"
+          />
+          <button type="submit" className={cn(PRIMARY_CTA, 'h-12 w-full shrink-0 px-6 text-ui sm:w-auto')}>
+            {copy.submit}
+            <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
+          </button>
         </div>
 
-        <div className="mt-4 flex items-center gap-4">
-          <ScoreRing score={score} suffix={copy.scoreSuffix} />
-          <div className="min-w-0">
-            <p className="text-lg font-semibold text-agentos-ink">{band?.label[lang] ?? copy.resultTitle}</p>
-            <p className="mt-1 text-sm leading-relaxed text-agentos-muted">{band?.verdict[lang] ?? ''}</p>
-            <p className="mt-2 text-xs text-agentos-faint">
-              {copy.scoreSuffix} · {result.version}
-            </p>
-          </div>
-        </div>
-
-        {result.meta.cap ? (
-          <p className="mt-3 rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-xs text-agentos-muted">
-            {copy.capNote.replace('{cap}', String(result.meta.cap))}
+        {hint ? (
+          <p
+            id="aeo-audit-error"
+            role="alert"
+            className="mt-3 text-center text-caption text-agentos-muted"
+          >
+            {hint}
           </p>
         ) : null}
 
-        <div className="mt-5">
-          <p className="text-[11px] uppercase tracking-wide text-agentos-faint">{copy.categoriesTitle}</p>
-          <ul className="mt-2 space-y-2">
-            {AUDIT_CATEGORY_ORDER.map((categoryId) => {
-              const category = result.categories.find((item) => item.id === categoryId);
-              if (!category) return null;
-              const percent = category.weight > 0 ? Math.round((category.points / category.weight) * 100) : 0;
-              return (
-                <li key={categoryId}>
-                  <div className="flex items-baseline justify-between gap-3 text-xs">
-                    <span className="text-agentos-muted">{AUDIT_CATEGORY_META[categoryId].label[lang]}</span>
-                    <span className="font-mono tabular-nums text-agentos-ink">
-                      {category.points}/{category.weight}
-                    </span>
-                  </div>
-                  <div className="mt-1 h-1.5 w-full rounded-full bg-agentos-soft" aria-hidden="true">
-                    <div className="h-1.5 rounded-full bg-agentos-ink" style={{ width: `${percent}%` }} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <p className="mt-3 text-center text-caption text-agentos-subtle">{copy.urlHint}</p>
+        <p className="mt-1 text-center text-meta text-agentos-subtle">{copy.disclaimer}</p>
+      </form>
 
-        {result.topIssues.length > 0 ? (
-          <div className="mt-5">
-            <p className="text-[11px] uppercase tracking-wide text-agentos-faint">{copy.issuesTitle}</p>
-            <ul className="mt-2 space-y-2">
-              {result.topIssues.map((issue) => {
-                const meta = AUDIT_CHECK_META[issue.id];
-                const check = result.checks.find((item) => item.id === issue.id);
-                return (
-                  <li key={issue.id} className="rounded-control border border-agentos-line bg-agentos-bg p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-sm font-medium text-agentos-ink">{meta.label[lang]}</p>
-                      <span className="whitespace-nowrap font-mono text-xs tabular-nums text-agentos-ink">
-                        +{issue.points}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-agentos-muted">{meta.fix[lang]}</p>
-                    {check?.evidence ? (
-                      <p className="mt-1.5 break-words font-mono text-[11px] text-agentos-faint">{check.evidence}</p>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : null}
-
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <a
-            href={`${copy.contactHref}?source=ai-search-audit&score=${score}`}
-            className={PRIMARY_CTA}
-          >
-            {cta}
-            <ArrowRight size={14} strokeWidth={1.7} aria-hidden="true" />
-          </a>
-          <button type="button" onClick={reset} className={SECONDARY_CTA}>
-            {copy.reset}
-          </button>
-        </div>
-
-        <p className="mt-3 text-[11px] leading-relaxed text-agentos-faint">{copy.disclaimer}</p>
-      </div>
-    );
-  }
-
-  /**
-   * Idle-состояние — командная строка, а не карточка: в hero единственное
-   * действие первого экрана. Ширину задаёт родитель (`max-w-2xl`), внутри —
-   * поле и кнопка в одну строку на десктопе и в столбик на мобильном.
-   * Логика запроса не меняется: submit → runAudit → POST /api/ai-search/audit.
-   */
-  return (
-    <form onSubmit={handleSubmit} noValidate className="w-full">
-      <h2 className="sr-only">{copy.title}</h2>
-      <label htmlFor="aeo-audit-url" className="sr-only">
-        {copy.urlLabel}
-      </label>
-
-      <div className="flex flex-col gap-2 rounded-agentos border border-agentos-line bg-agentos-card p-2 transition-colors focus-within:border-[var(--mono-line-strong)] sm:flex-row sm:items-center">
-        <input
-          id="aeo-audit-url"
-          name="url"
-          type="text"
-          inputMode="url"
-          autoComplete="url"
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-          placeholder={copy.placeholder}
-          className="h-12 w-full min-w-0 rounded-control bg-transparent px-4 text-body-lg text-agentos-ink placeholder:text-agentos-subtle focus:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card sm:flex-1"
-        />
-        <button type="submit" className={cn(PRIMARY_CTA, 'h-12 w-full shrink-0 px-6 text-ui sm:w-auto')}>
-          {copy.submit}
-          <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
-        </button>
-      </div>
-
-      <p className="mt-3 text-center text-caption text-agentos-subtle">{copy.urlHint}</p>
-      <p className="mt-1 text-center text-meta text-agentos-subtle">{copy.disclaimer}</p>
-    </form>
+      <AuditResultModal
+        lang={lang}
+        open={open}
+        status={status}
+        url={url}
+        result={result}
+        errorText={errorText}
+        onOpenChange={handleOpenChange}
+        onRetry={handleRetry}
+      />
+    </>
   );
 }
