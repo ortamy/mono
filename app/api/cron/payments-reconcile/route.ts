@@ -15,6 +15,9 @@ import {
   resolveSkuForClaims,
 } from '@/lib/payments/fulfill';
 import { closeIntent, listOpenIntents } from '@/lib/payments/intents';
+import { settleGuestCheckout } from '@/lib/payments/checkout';
+import { notifyCheckoutPaid, notifyCheckoutUnderpaid } from '@/lib/payments/checkout-notify';
+import { isAeoServicePlanId } from '@/lib/payments/service-plans';
 import { isAmountSufficient } from '@/lib/payments/plans';
 
 /**
@@ -132,6 +135,63 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       continue;
     }
 
+    /*
+     * Гостевой AEO-счёт: статус живёт в `aeo_checkout_sessions`, аккаунта нет.
+     * Единственная точка — settleGuestCheckout, та же, что у вебхука.
+     */
+    if (sku.kind === 'service') {
+      const servicePlanId = claims.planId;
+      const sessionId = claims.checkoutId ?? intent.checkoutId ?? null;
+      const received = Number.isFinite(settled.valueCoin) ? settled.valueCoin : Number.NaN;
+
+      if (!isAeoServicePlanId(servicePlanId) || !sessionId || !Number.isFinite(received)) {
+        summary.skipped += 1;
+        continue;
+      }
+
+      try {
+        const settlement = await settleGuestCheckout({
+          sessionId,
+          planId: servicePlanId,
+          addressIn: intent.addressIn,
+          receivedUsd: received,
+          providerPaymentId: intent.addressIn,
+          paidAt: new Date().toISOString(),
+        });
+
+        if (settlement.result === 'paid') {
+          await closeIntent(intent.id, 'paid').catch(() => undefined);
+          summary.activated += 1;
+          await notifyCheckoutPaid({
+            session: settlement.session,
+            receivedUsd: received,
+            late: settlement.late,
+            source: 'reconcile',
+          });
+        } else if (settlement.result === 'underpaid') {
+          await closeIntent(intent.id, 'underpaid').catch(() => undefined);
+          summary.underpaid += 1;
+          await notifyCheckoutUnderpaid({
+            session: settlement.session,
+            receivedUsd: received,
+            source: 'reconcile',
+          });
+        } else if (settlement.result === 'duplicate') {
+          summary.duplicates += 1;
+        } else {
+          summary.skipped += 1;
+        }
+      } catch (error) {
+        console.warn(
+          '[cron/payments-reconcile] guest settlement failed:',
+          error instanceof Error ? error.message : error,
+        );
+        summary.skipped += 1;
+      }
+
+      continue;
+    }
+
     // Аддон/агент мог подорожать после выставления счёта: сверяемся с суммой интента.
     const expectedUsd = expectedUsdForSku(sku, intent, claims.amountUsd);
     const received = Number.isFinite(settled.valueCoin) ? settled.valueCoin : Number.NaN;
@@ -142,15 +202,21 @@ async function handle(request: NextRequest): Promise<NextResponse> {
         tariff: `${sku.title} ($${expectedUsd})`,
         received: Number.isFinite(received) ? `$${Math.round(received * 100) / 100}` : 'неизвестно',
         'адрес оплаты': intent.addressIn,
-        аккаунт: intent.accountId,
+        аккаунт: intent.accountId ?? 'гость',
       });
       continue;
     }
 
+    if (!claims.accountId) {
+      summary.skipped += 1;
+      continue;
+    }
+    const accountId = claims.accountId;
+
     try {
       const result = await fulfillPaidSku({
         sku,
-        accountId: claims.accountId,
+        accountId,
         orderId: claims.orderId,
         note: paymentNote('blockbee', intent.addressIn),
         provider: 'blockbee',

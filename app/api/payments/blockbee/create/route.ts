@@ -123,6 +123,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  /*
+   * AEO-услуги продаются только гостевым чекаутом на /ai-search. Если пустить
+   * их сюда, аккаунт получил бы «оплату» без `activatePlan`, а $199 услуги
+   * столкнулись бы с $199 подписки «Премиум».
+   */
+  if (sku.kind === 'service') {
+    return NextResponse.json(
+      { ok: false, code: 'WRONG_CHECKOUT', error: 'Этот тариф оплачивается на странице аудита' },
+      { status: 400 },
+    );
+  }
+
   if (sku.kind === 'addon') {
     const check = canBuyAddon(account, sku.level);
     if (!check.allowed) {

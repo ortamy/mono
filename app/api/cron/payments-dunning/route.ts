@@ -95,8 +95,9 @@ export async function GET(request: NextRequest) {
     // возраст счёта нужны только в сообщении, поэтому считаем их здесь, а не
     // тянем в стор ради одного письма.
     const accountById = new Map(overview.accounts.map((account) => [account.id, account]));
-    const contactOf = (accountId: string, addressIn: string): string =>
-      accountById.get(accountId)?.email || addressIn;
+    // Гостевые AEO-счета приходят без accountId: показываем адрес счёта.
+    const contactOf = (accountId: string | null, addressIn: string): string =>
+      (accountId ? accountById.get(accountId)?.email : '') || addressIn;
     const ageMinutesOf = (createdAt: string): number => {
       const createdMs = Date.parse(createdAt);
       return Number.isFinite(createdMs) ? Math.max(0, Math.round((now - createdMs) / 60_000)) : 0;

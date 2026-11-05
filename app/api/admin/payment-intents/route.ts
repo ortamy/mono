@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     const now = Date.now();
 
     const rows: AdminIntentRow[] = intents.map((intent) => {
-      const account = byId.get(intent.accountId);
+      const account = intent.accountId ? byId.get(intent.accountId) : undefined;
       const createdMs = Date.parse(intent.createdAt);
       return {
         id: intent.id,

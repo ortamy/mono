@@ -5,6 +5,11 @@ import {
   type CryptoPaymentPlan,
   type CryptoPlanId,
 } from './plans';
+import {
+  aeoServicePlanById,
+  isAeoServicePlanId,
+  type AeoServicePlanId,
+} from './service-plans';
 
 /**
  * SKU счёта: тариф подписки или уровень аддона.
@@ -13,7 +18,7 @@ import {
  * различаются полем `kind`, а не префиксом в строке: так старые счета и токены
  * остаются валидными, а админка печатает один и тот же каталог подписей.
  */
-export type PaymentSku = CryptoPlanId | AddonLevel | 'agent';
+export type PaymentSku = CryptoPlanId | AddonLevel | AeoServicePlanId | 'agent';
 
 /**
  * Сентинел агентского платежа.
@@ -39,7 +44,13 @@ export type ResolvedPaymentSku =
       currency: 'USD';
       termDays: number;
       product: AddonProduct;
-    };
+    }
+  /**
+   * Разовая AEO-услуга. Отдельный kind, а не «план»: `accounts.plan` её не
+   * знает, `activatePlan` к ней неприменим, а `payments.plan` — подписочная
+   * книга. Обрабатывается только гостевой checkout-сессией.
+   */
+  | { kind: 'service'; id: AeoServicePlanId; title: string; amount: number; currency: 'USD' };
 
 /** Разбор без проверки цены: нужен токенам, пережившим смену env. */
 export function parsePaymentSku(value: unknown): PaymentSku | null {
@@ -48,6 +59,10 @@ export function parsePaymentSku(value: unknown): PaymentSku | null {
   if (!normalized) return null;
 
   if (normalized === AGENT_SKU) return AGENT_SKU;
+
+  // AEO-услуги проверяем до подписочных алиасов: `starter` — это $49-подписка,
+  // а `aeo_starter` — разовая услуга за $199. Пересечения быть не должно.
+  if (isAeoServicePlanId(normalized)) return normalized;
 
   const plan = parseCryptoPlanId(normalized);
   if (plan) return plan;
@@ -68,6 +83,18 @@ export function resolvePaymentSku(
 
   // Агент резолвится асинхронно из каталога: синхронный резолвер его не знает.
   if (isAgentSku(sku)) return null;
+
+  if (isAeoServicePlanId(sku)) {
+    const service = aeoServicePlanById(sku);
+    if (!service) return null;
+    return {
+      kind: 'service',
+      id: service.id,
+      title: service.title,
+      amount: service.amount,
+      currency: service.currency,
+    };
+  }
 
   if (isAddonLevel(sku)) {
     const product = addonProduct(sku, env);
@@ -100,6 +127,10 @@ export function paymentSkuLabel(value: unknown): string {
   const sku = parsePaymentSku(value);
   if (!sku) return typeof value === 'string' ? value : '—';
   if (isAgentSku(sku)) return 'Agent';
+
+  const service = aeoServicePlanById(sku);
+  if (service) return service.title;
+
   if (isAddonLevel(sku)) {
     return sku === 'mindful' ? 'Mindful' : 'Super Smart';
   }

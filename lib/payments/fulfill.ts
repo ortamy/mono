@@ -100,6 +100,17 @@ export async function fulfillPaidSku(input: FulfillPaidSkuInput): Promise<Fulfil
     return { status: result.status };
   }
 
+  /*
+   * AEO-услуга не проходит через `activatePlan`: у неё нет `accounts.plan`, а
+   * разовый платёж нельзя класть в подписочную книгу `payments`. Её
+   * обрабатывает гостевая checkout-сессия (`lib/payments/checkout.ts`).
+   * Бросаем, чтобы случайная подстановка service-SKU в старый путь не
+   * активировала «Премиум» за $199.
+   */
+  if (sku.kind === 'service') {
+    throw new Error('AEO-услуга активируется через гостевую checkout-сессию, а не activatePlan');
+  }
+
   if (sku.kind === 'addon') {
     const result = await activateIntelligenceAddon({
       accountId: input.accountId,

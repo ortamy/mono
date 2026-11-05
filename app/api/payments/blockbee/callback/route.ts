@@ -17,6 +17,9 @@ import {
   resolveSkuForClaims,
 } from '@/lib/payments/fulfill';
 import { closeIntent, findIntentByToken } from '@/lib/payments/intents';
+import { markCheckoutPending, settleGuestCheckout } from '@/lib/payments/checkout';
+import { notifyCheckoutPaid, notifyCheckoutUnderpaid } from '@/lib/payments/checkout-notify';
+import { isAeoServicePlanId } from '@/lib/payments/service-plans';
 import { isAmountSufficient } from '@/lib/payments/plans';
 import { pageUrl } from '@/lib/site';
 
@@ -126,6 +129,22 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   // Мемпул: деньги ещё не подтверждены. Тариф не включаем, повтор не нужен —
   // подтверждение придёт отдельным вебхуком.
   if (notification.pending) {
+    /*
+     * Гостевой счёт получает промежуточный `pending`, чтобы модалка показала
+     * «транзакция в сети», а не «ожидаем оплату» ещё минуту. Best-effort:
+     * сбой записи не должен превращать pending-вебхук в 5xx (BlockBee начнёт
+     * ретраить мемпул, а подтверждение всё равно придёт отдельно).
+     */
+    const pendingClaims = parsePaymentToken(params.get('t'));
+    if (pendingClaims?.checkoutId) {
+      await markCheckoutPending(pendingClaims.checkoutId).catch((error: unknown) => {
+        console.warn(
+          '[api/payments/blockbee/callback] pending session not marked:',
+          error instanceof Error ? error.message : error,
+        );
+      });
+    }
+
     console.info('[api/payments/blockbee/callback] pending payment seen:', notification.uuid);
     return ack();
   }
@@ -194,6 +213,90 @@ async function handle(request: NextRequest): Promise<NextResponse> {
   }
 
   const received = paidUsd(notification, notification.price);
+
+  /*
+   * Гостевой AEO-счёт: аккаунта нет, `activatePlan` неприменим. Заявка живёт в
+   * `aeo_checkout_sessions`; сумма и адрес сверяются с ней, а не с телом
+   * вебхука. Идемпотентность — CAS по статусу сессии внутри settle.
+   */
+  if (sku.kind === 'service') {
+    const servicePlanId = claims.planId;
+    if (!isAeoServicePlanId(servicePlanId)) {
+      await notifyPaymentProblem('AEO-токен с некорректным SKU', {
+        plan: claims.planId,
+        uuid: notification.uuid,
+      });
+      return ack();
+    }
+
+    const sessionId = claims.checkoutId ?? intent?.checkoutId ?? null;
+    if (!sessionId) {
+      await notifyPaymentProblem('AEO-платёж без checkout-сессии', {
+        plan: claims.planId,
+        address: notification.addressIn,
+        uuid: notification.uuid,
+      });
+      return ack();
+    }
+
+    if (!Number.isFinite(received)) {
+      await notifyPaymentProblem('AEO-вебхук без суммы', {
+        session: sessionId,
+        uuid: notification.uuid,
+        address: notification.addressIn,
+      });
+      return ack();
+    }
+
+    let settlement;
+    try {
+      settlement = await settleGuestCheckout({
+        sessionId,
+        planId: servicePlanId,
+        addressIn: notification.addressIn,
+        receivedUsd: received,
+        providerPaymentId: notification.uuid,
+        paidAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      // Упали на БД — просим повтор: он безопасен, settle идемпотентен.
+      console.error(
+        '[api/payments/blockbee/callback] guest settlement failed:',
+        error instanceof Error ? error.message : error,
+      );
+      return fail(500, 'guest settlement failed');
+    }
+
+    if (settlement.result === 'paid') {
+      await notifyCheckoutPaid({
+        session: settlement.session,
+        receivedUsd: received,
+        late: settlement.late,
+        source: 'webhook',
+      });
+      if (intent) await closeIntent(intent.id, 'paid').catch(() => undefined);
+    } else if (settlement.result === 'underpaid') {
+      await notifyCheckoutUnderpaid({
+        session: settlement.session,
+        receivedUsd: received,
+        source: 'webhook',
+      });
+      if (intent) await closeIntent(intent.id, 'underpaid').catch(() => undefined);
+    } else if (settlement.result === 'duplicate') {
+      console.info('[api/payments/blockbee/callback] duplicate AEO payment:', sessionId);
+    } else if (settlement.result === 'mismatch' || settlement.result === 'not_found') {
+      await notifyPaymentProblem('AEO-платёж не сопоставлен со счётом', {
+        session: sessionId,
+        address: notification.addressIn,
+        uuid: notification.uuid,
+      });
+    } else {
+      console.warn('[api/payments/blockbee/callback] AEO payment skipped:', sessionId);
+    }
+
+    return ack();
+  }
+
   /*
    * Ключ идемпотентности — адрес счёта, а не uuid транзакции.
    *
@@ -226,10 +329,22 @@ async function handle(request: NextRequest): Promise<NextResponse> {
     return ack();
   }
 
+  // Сюда доходят только подписочные/аддон/агентские счета: у них аккаунт
+  // обязателен. Гость обработан выше и в `fulfillPaidSku` не попадает.
+  if (!claims.accountId) {
+    await notifyPaymentProblem('Токен счёта без аккаунта', {
+      plan: claims.planId,
+      address: notification.addressIn,
+      uuid: notification.uuid,
+    });
+    return ack();
+  }
+  const accountId = claims.accountId;
+
   try {
     const result = await fulfillPaidSku({
       sku,
-      accountId: claims.accountId,
+      accountId,
       orderId: claims.orderId,
       note,
       provider: 'blockbee',

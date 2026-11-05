@@ -42,7 +42,10 @@ export interface PaymentIntent {
   id: string;
   /** Токен счёта из callback-URL: по нему вебхук находит интент. */
   token: string;
-  accountId: string;
+  /** null — гостевой AEO-счёт: аккаунта ещё нет, есть только checkout-сессия. */
+  accountId: string | null;
+  /** Гостевая AEO-сессия; null у подписочных/аддон/агентских счетов. */
+  checkoutId: string | null;
   planId: PaymentSku;
   /** Товар маркетплейса; null у тарифов/аддонов. */
   productId: string | null;
@@ -62,7 +65,10 @@ export interface PaymentIntent {
 
 export interface CreateIntentInput {
   token: string;
-  accountId: string;
+  /** null — гостевой AEO-счёт. */
+  accountId: string | null;
+  /** Гостевая AEO-сессия. */
+  checkoutId?: string | null;
   planId: PaymentSku;
   productId?: string | null;
   tier?: MarketplaceTier | null;
@@ -109,7 +115,8 @@ function mutate<T>(change: (intents: PaymentIntent[]) => T): Promise<T> {
 interface IntentRow {
   id: string;
   token: string;
-  account_id: string;
+  account_id: string | null;
+  checkout_id?: string | null;
   plan: string;
   product_id?: string | null;
   tier?: string | null;
@@ -126,7 +133,8 @@ function intentFromRow(row: IntentRow): PaymentIntent {
   return {
     id: row.id,
     token: row.token,
-    accountId: row.account_id,
+    accountId: row.account_id ?? null,
+    checkoutId: typeof row.checkout_id === 'string' && row.checkout_id ? row.checkout_id : null,
     planId: (row.plan as PaymentSku) ?? 'start',
     productId: typeof row.product_id === 'string' && row.product_id ? row.product_id : null,
     tier: isMarketplaceTier(row.tier) ? row.tier : null,
@@ -155,10 +163,11 @@ function intentToRow(intent: PaymentIntent): Record<string, unknown> {
     settled_at: intent.settledAt ?? null,
   };
 
-  // Поля 082 добавляем только когда они реально нужны: база без миграции не
+  // Поля 082/095 добавляем только когда они реально нужны: база без миграции не
   // должна отвергать обычный счёт тарифа/аддона.
   if (intent.productId) row.product_id = intent.productId;
   if (intent.tier) row.tier = intent.tier;
+  if (intent.checkoutId) row.checkout_id = intent.checkoutId;
 
   return row;
 }
@@ -170,6 +179,7 @@ export async function createPaymentIntent(input: CreateIntentInput): Promise<Pay
     id: randomUUID(),
     token: input.token,
     accountId: input.accountId,
+    checkoutId: input.checkoutId ?? null,
     planId: input.planId,
     productId: input.productId ?? null,
     tier: input.tier ?? null,

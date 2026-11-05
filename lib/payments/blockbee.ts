@@ -163,12 +163,17 @@ export function blockbeeAddressConfigured(): boolean {
 export const PAYMENT_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
 interface PaymentTokenPayload {
-  /** accountId */
-  a: string;
-  /** planId: тариф, уровень аддона или сентинел `agent` */
+  /**
+   * accountId. Отсутствует у гостевого AEO-счёта: там плательщик ещё не
+   * аккаунт, а заявка в `aeo_checkout_sessions`.
+   */
+  a?: string;
+  /** planId: тариф, уровень аддона, AEO-услуга или сентинел `agent` */
   p: PaymentSku;
   /** issuedAt, epoch ms */
   t: number;
+  /** checkoutId гостевой AEO-сессии. Может соседствовать с `a`, но у гостя `a` нет. */
+  c?: string;
   /** productId для агентского счёта (p === 'agent'). */
   s?: string;
   /** tier для агентского счёта. */
@@ -185,9 +190,15 @@ function tokenSignature(payload: string, secret: string): string {
 
 export function createPaymentToken(
   input: {
-    accountId: string;
+    /**
+     * Аккаунт плательщика. null — гостевой счёт: тогда обязателен
+     * `checkoutId`, иначе после оплаты некого активировать.
+     */
+    accountId: string | null;
     planId: PaymentSku;
     issuedAt?: number;
+    /** Гостевая AEO-сессия (`aeo_checkout_sessions.id`). */
+    checkoutId?: string | null;
     productId?: string | null;
     tier?: MarketplaceTier | null;
     orderId?: string | null;
@@ -196,12 +207,24 @@ export function createPaymentToken(
   secret: string = paymentTokenSecret(),
 ): string {
   if (!secret) throw new BlockBeeError('Секрет для токена не задан', 0);
+  if (!input.accountId && !input.checkoutId) {
+    throw new BlockBeeError('Токен счёта требует accountId или checkoutId', 0);
+  }
+  // AEO-услуга без заявки невыполнима: вебхук не найдёт, что активировать.
+  // Ловим это на создании, а не только при разборе, — так ошибка видна сразу.
+  if (
+    (input.planId === 'aeo_starter' || input.planId === 'aeo_pro') &&
+    !input.checkoutId
+  ) {
+    throw new BlockBeeError('AEO-токен требует checkoutId', 0);
+  }
 
   const payload: PaymentTokenPayload = {
-    a: input.accountId,
     p: input.planId,
     t: input.issuedAt ?? Date.now(),
   };
+  if (input.accountId) payload.a = input.accountId;
+  if (input.checkoutId) payload.c = input.checkoutId;
   if (input.productId) payload.s = input.productId;
   if (input.tier) payload.g = input.tier;
   if (input.orderId) payload.o = input.orderId;
@@ -213,9 +236,12 @@ export function createPaymentToken(
 }
 
 export interface ParsedPaymentToken {
-  accountId: string;
+  /** null — гостевой AEO-счёт; аккаунта ещё нет. */
+  accountId: string | null;
   planId: PaymentSku;
   issuedAt: number;
+  /** Гостевая AEO-сессия; null у подписочных/аддон/агентских счетов. */
+  checkoutId: string | null;
   /** Только для planId === 'agent'. */
   productId: string | null;
   tier: MarketplaceTier | null;
@@ -259,9 +285,14 @@ export function parsePaymentToken(
   }
 
   if (!payload || typeof payload !== 'object') return null;
-  const { a, p, t, s, g, o, m } = payload as Partial<PaymentTokenPayload>;
+  const { a, p, t, c, s, g, o, m } = payload as Partial<PaymentTokenPayload>;
 
-  if (typeof a !== 'string' || !a || typeof p !== 'string' || typeof t !== 'number') return null;
+  const accountId = typeof a === 'string' && a ? a : null;
+  const checkoutId = typeof c === 'string' && c ? c : null;
+
+  // Токен без владельца бессмыслен: после оплаты некому активировать.
+  if (!accountId && !checkoutId) return null;
+  if (typeof p !== 'string' || typeof t !== 'number') return null;
   const planId = parsePaymentSku(p);
   if (!planId) return null;
   if (!Number.isFinite(t)) return null;
@@ -274,12 +305,15 @@ export function parsePaymentToken(
    * полей не имеют — это нормально, обратная совместимость сохраняется.
    */
   if (planId === AGENT_SKU) {
+    // Агентский счёт всегда привязан к аккаунту: гостевой checkout его не продаёт.
+    if (!accountId) return null;
     if (typeof s !== 'string' || !s) return null;
     if (!isMarketplaceTier(g)) return null;
     return {
-      accountId: a,
+      accountId,
       planId,
       issuedAt: t,
+      checkoutId: null,
       productId: s,
       tier: g,
       orderId: typeof o === 'string' && o ? o : null,
@@ -288,10 +322,18 @@ export function parsePaymentToken(
     };
   }
 
+  /*
+   * AEO-услуга без checkoutId невыполнима: вебхук не найдёт заявку, а
+   * `activatePlan` для неё запрещён. Такой токен считаем битым, даже если
+   * подпись сошлась (например, его собрали в обход нового create).
+   */
+  if ((planId === 'aeo_starter' || planId === 'aeo_pro') && !checkoutId) return null;
+
   return {
-    accountId: a,
+    accountId,
     planId,
     issuedAt: t,
+    checkoutId,
     productId: null,
     tier: null,
     orderId: null,

@@ -83,6 +83,9 @@ refs/
 # Локальный стор self-serve аккаунтов (пароли и сессии не должны попадать в git)
 /data/accounts.json
 /data/accounts.json.tmp
+# Гостевые счета AEO: email покупателей, в git им не место.
+/data/aeo-checkout-sessions.json
+/data/aeo-checkout-sessions.json.tmp
 # Локальный fallback лидов, платежей и журнала действий админки.
 # В Supabase эти данные лежат в таблицах leads, payments, admin_actions.
 /data/leads.json
