@@ -17,6 +17,12 @@ import { roundMoney } from './money';
  *   • разовая услуга / внедрение — 20% с платежа;
  *   • подписка — 25% с первых 3 месяцев по каждому клиенту.
  *
+ * Исключение — связки (`category: 'bundle'`): это тоже подписки, но ставку 20%
+ * для них зафиксировал владелец (решение ниже политики 25%). Поэтому процент
+ * задаётся явным `rateOverride`, а саму `PARTNER_POLICY` не трогаем. Окно при
+ * этом общее: `PARTNER_POLICY.subscription.months` (3 месяца) — связка продаётся
+ * как подписка, и партнёр получает 20% с первых трёх платежей клиента.
+ *
  * Цены и названия агентов совпадают с карточками каталога
  * (`data/marketplace.ts`). Это не дублирование «на глаз»: тест
  * `tests/partner-commission.test.mts` сверяет каждую позицию с сидом, и
@@ -47,7 +53,8 @@ export type PartnerCategory =
   | 'ops'
   | 'sales'
   | 'hr'
-  | 'analytics';
+  | 'analytics'
+  | 'bundle';
 
 /** Порядок категорий на странице и в `<optgroup>` калькулятора. */
 export const PARTNER_CATEGORY_ORDER: readonly PartnerCategory[] = [
@@ -58,6 +65,7 @@ export const PARTNER_CATEGORY_ORDER: readonly PartnerCategory[] = [
   'sales',
   'hr',
   'analytics',
+  'bundle',
 ];
 
 /**
@@ -102,7 +110,8 @@ export interface PartnerOffer {
   href?: string;
   /**
    * Личная ставка позиции. Не заполнять без финансового решения: по умолчанию
-   * работает `PARTNER_POLICY`, и именно она обещана на странице.
+   * работает `PARTNER_POLICY`, и именно она обещана на странице. Единственное
+   * исключение — связки: у них 20% вместо 25% по решению владельца.
    */
   rateOverride?: number;
 }
@@ -111,7 +120,9 @@ export interface PartnerOffer {
  * Полка программы. Порядок внутри категории — порядок массива.
  *
  * Цены — Standard-тариф карточки в `data/marketplace.ts`. Enterprise — не
- * карточка каталога, а отдельный контракт внедрения со своим лендингом.
+ * карточка каталога, а отдельный контракт внедрения со своим лендингом. Связок
+ * в сиде каталога нет: это отдельные пакеты, поэтому сверка с `data/marketplace.ts`
+ * их не касается.
  */
 export const PARTNER_OFFERS: readonly PartnerOffer[] = [
   {
@@ -180,6 +191,22 @@ export const PARTNER_OFFERS: readonly PartnerOffer[] = [
     name: { ru: 'Research-агент', en: 'Research Agent' },
     category: 'analytics',
     monetization: { kind: 'one-time', priceUsd: 149 },
+  },
+  {
+    // Связка — подписка, но со ставкой 20%: исключение из политики 25%,
+    // зафиксированное владельцем. Окно берётся из PARTNER_POLICY (3 месяца).
+    id: 'bundle-ai-visibility',
+    name: { ru: 'AI-видимость', en: 'AI visibility' },
+    category: 'bundle',
+    monetization: { kind: 'subscription', priceUsd: 252.45, pricePeriod: 'month' },
+    rateOverride: 20,
+  },
+  {
+    id: 'bundle-sales-team',
+    name: { ru: 'Отдел продаж под ключ', en: 'Sales team' },
+    category: 'bundle',
+    monetization: { kind: 'subscription', priceUsd: 337.45, pricePeriod: 'month' },
+    rateOverride: 20,
   },
 ];
 

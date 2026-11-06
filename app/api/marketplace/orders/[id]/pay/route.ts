@@ -89,7 +89,15 @@ export async function POST(request: NextRequest, { params }: Params) {
   } catch (error) {
     if (error instanceof CheckoutError) {
       return NextResponse.json(
-        { ok: false, code: error.code, reason: error.reason, error: error.message },
+        {
+          ok: false,
+          code: error.code,
+          reason: error.reason,
+          error: error.message,
+          // `details` — машинные подробности (какие компоненты активны, до
+          // когда). UI ветвится по `code`, а не по тексту ошибки.
+          ...(error.details ? { details: error.details } : {}),
+        },
         { status: error.status },
       );
     }

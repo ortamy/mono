@@ -1,4 +1,4 @@
-import { TICKER_LABELS, blockbeeConfigured, blockbeeTicker, createBlockbeeAddress, createPaymentToken, BlockBeeError } from '@/lib/payments/blockbee';import { INTENT_TTL_MINUTES, MIN_REUSE_VALIDITY_MS, closeIntent, createPaymentIntent, findIntentById } from '@/lib/payments/intents';
+import { TICKER_LABELS, blockbeeConfigured, blockbeeTicker, createBlockbeeAddress, createPaymentToken, BlockBeeError } from '@/lib/payments/blockbee';import { INTENT_TTL_MINUTES, MIN_REUSE_VALIDITY_MS, closeIntent, createPaymentIntent, findIntentById, type PaymentIntent } from '@/lib/payments/intents';
 import { usdToStable } from '@/lib/payments/plans';
 import { paymentQrDataUri } from '@/lib/payments/qr';
 import { pageUrl } from '@/lib/site';
@@ -6,9 +6,19 @@ import { escapeHtml, sendTelegram } from '@/lib/telegram';
 
 import type { CheckoutInvoiceDto, CheckoutMethodDto } from './api-types';
 import { bankReference, bankRequisites } from './bank';
+import { BUNDLE_PROMO_ALLOWED, bundleOwnershipConflict, ownBundleInstall } from './bundle';
 import { getCatalogItemBySlug } from './catalog';
-import { countOrdersWithPromo, findOrderById, updateMarketplaceOrder } from './orders';
-import { resolveAgentPaymentSku } from './payments';
+import { listInstalls } from './entitlements';
+import {
+  attachInvoice,
+  claimInvoiceStart,
+  countOrdersWithPromo,
+  findOrderById,
+  releaseDeadInvoice,
+  releaseInvoiceClaim,
+  updateMarketplaceOrder,
+} from './orders';
+import { resolveAgentPaymentSku, type AgentResolvedSku } from './payments';
 import { normalizePromoCode, resolvePromo, type PromoResolution } from './promos';
 import type { MarketplaceOrder } from './types';
 
@@ -34,20 +44,32 @@ export type CheckoutErrorCode =
   | 'CRYPTO_UNAVAILABLE'
   | 'METHOD_CONFLICT'
   | 'PROMO_REJECTED'
-  | 'PROVIDER_ERROR';
+  | 'PROVIDER_ERROR'
+  | 'BUNDLE_COMPONENT_ACTIVE'
+  | 'BUNDLE_ALREADY_ACTIVE'
+  | 'BUNDLE_PROMO_NOT_ALLOWED';
 
 export class CheckoutError extends Error {
   readonly code: CheckoutErrorCode;
   readonly status: number;
   /** Причина отказа промокода: `unknown` | `expired` | `tier` | `limit`. */
   readonly reason?: string;
+  /** Машинные подробности для UI: какие компоненты уже активны и до когда. */
+  readonly details?: Record<string, unknown>;
 
-  constructor(code: CheckoutErrorCode, status: number, message: string, reason?: string) {
+  constructor(
+    code: CheckoutErrorCode,
+    status: number,
+    message: string,
+    reason?: string,
+    details?: Record<string, unknown>,
+  ) {
     super(message);
     this.name = 'CheckoutError';
     this.code = code;
     this.status = status;
     this.reason = reason;
+    this.details = details;
   }
 }
 
@@ -95,6 +117,56 @@ async function skuForOrder(order: MarketplaceOrder) {
     throw new CheckoutError('PRODUCT_UNAVAILABLE', 409, 'Товар снят с продажи');
   }
   return sku;
+}
+
+/**
+ * Второй барьер владения — перед выставлением счёта.
+ *
+ * Первый стоит на создании заказа (в роуте). Между ними есть окно, в котором
+ * клиент в другой вкладке покупает один из агентов связки. Если проверить
+ * только там, останется заказ, который нельзя выдать, но за который уже
+ * выставлен счёт. Здесь дешевле: до вызова провайдера.
+ */
+async function assertBundleAvailable(
+  accountId: string,
+  sku: AgentResolvedSku,
+  order: MarketplaceOrder,
+): Promise<void> {
+  if (sku.productKind !== 'bundle') return;
+
+  const installs = await listInstalls(accountId);
+
+  const active = ownBundleInstall(installs, sku.productId);
+  if (active) {
+    throw new CheckoutError(
+      'BUNDLE_ALREADY_ACTIVE',
+      409,
+      'Связка уже активна — продление оформляется отдельно',
+      undefined,
+      { expiresAt: active.expiresAt },
+    );
+  }
+
+  /*
+   * Проверяем тот состав, который будет выдан. Если снимок уже есть, живой
+   * состав связки мог измениться: блокировать оплату агентом, которого в
+   * заказе нет, — это ложный отказ.
+   */
+  const components =
+    order.itemsSnapshot && order.itemsSnapshot.length >= 2
+      ? order.itemsSnapshot.map((item) => ({ productId: item.productId, slug: item.slug }))
+      : sku.components;
+
+  const conflict = bundleOwnershipConflict(installs, components);
+  if (conflict) {
+    throw new CheckoutError(
+      'BUNDLE_COMPONENT_ACTIVE',
+      409,
+      `В связке уже есть активный агент: ${conflict.slug}`,
+      undefined,
+      { components: [conflict] },
+    );
+  }
 }
 
 export interface CheckoutQuote {
@@ -171,6 +243,17 @@ export async function previewPromo(input: PromoPreviewInput): Promise<PromoResol
     throw new CheckoutError('PRODUCT_UNAVAILABLE', 409, 'Товар снят с продажи');
   }
 
+  // Предпросмотр обязан врать так же, как оплата: иначе клиент увидит скидку,
+  // которой на связке не будет.
+  if (input.code && sku.productKind === 'bundle' && !BUNDLE_PROMO_ALLOWED) {
+    throw new CheckoutError(
+      'BUNDLE_PROMO_NOT_ALLOWED',
+      422,
+      'Промокоды не действуют на связки',
+      'bundle',
+    );
+  }
+
   const code = normalizePromoCode(input.code);
   const usedCount = code ? await countOrdersWithPromo(input.accountId, code) : 0;
   return resolvePromo({ code, priceUsd: sku.amount, tier: sku.tier, usedCount });
@@ -194,6 +277,9 @@ export async function startAgentCheckout(input: StartCheckoutInput): Promise<Che
   const order = await loadOwnedOrder(input.accountId, input.orderId);
   const sku = await skuForOrder(order);
 
+  // Владение проверяем до счёта: иначе оплатим товар, который нельзя выдать.
+  await assertBundleAvailable(input.accountId, sku, order);
+
   // Пока счёт не выставлен, метод можно менять. Как только появился адрес или
   // номер ручного счёта — второй метод означал бы второй платёж по тому же
   // заказу, поэтому просим новый заказ.
@@ -203,8 +289,28 @@ export async function startAgentCheckout(input: StartCheckoutInput): Promise<Che
   if (input.method === 'manual' && order.paymentIntentId) {
     throw new CheckoutError('METHOD_CONFLICT', 409, 'По заказу уже выставлен криптосчёт');
   }
+  /*
+   * Интент мог не сохраниться (база интентов недоступна), но адрес уже выдан и
+   * `provider` переключён на blockbee. Второй счёт «в банк» по тому же заказу
+   * означал бы два оплачиваемых пути — просим новый заказ.
+   */
+  if (input.method === 'manual' && order.provider === 'blockbee') {
+    throw new CheckoutError('METHOD_CONFLICT', 409, 'По заказу уже выставлен криптосчёт');
+  }
 
   const rawCode = normalizePromoCode(input.promoCode);
+  /*
+   * Решение D3: на связки промокод не действует. В цене уже заложены −15%, а
+   * DENTAL50 даёт ещё −50% — суммарно −57.5%, то есть проданная в минус связка.
+   */
+  if (rawCode && sku.productKind === 'bundle' && !BUNDLE_PROMO_ALLOWED) {
+    throw new CheckoutError(
+      'BUNDLE_PROMO_NOT_ALLOWED',
+      422,
+      'Промокоды не действуют на связки',
+      'bundle',
+    );
+  }
   const usedCount = rawCode ? await countOrdersWithPromo(input.accountId, rawCode) : 0;
   const quoted = quoteAgentPayment({
     priceUsd: sku.amount,
@@ -266,32 +372,52 @@ async function startBlockbeeCheckout(core: InvoiceCore): Promise<CheckoutInvoice
 
   const reusable = await reusableIntentForOrder(order, amountUsd);
   if (reusable) {
-    const labels = TICKER_LABELS[reusable.coin as keyof typeof TICKER_LABELS] ?? TICKER_LABELS[blockbeeTicker()];
-    const updated = await updateMarketplaceOrder(order.id, {
-      status: 'pending_payment',
-      provider: 'blockbee',
-      amountUsd,
-      ...promoFields(promoCode, discountUsd),
-    });
+    return invoiceFromReusable({ order, intent: reusable, amountUsd, discountUsd, promoCode, termDays });
+  }
 
-    return {
-      orderId: order.id,
-      method: 'blockbee',
-      tier: order.tier,
-      termDays: updated?.termDays ?? termDays,
-      amountUsd,
-      discountUsd,
-      promoCode,
-      crypto: {
-        address: reusable.addressIn,
-        qr: await paymentQrDataUri(reusable.addressIn),
-        coin: reusable.coin,
-        asset: labels.asset,
-        network: labels.network,
-        expiresAt: reusable.expiresAt,
-        minimumCoin: 0,
-      },
-    };
+  /*
+   * Интент есть, но живым его использовать нельзя: истёк, почти истёк или сумма
+   * разошлась. Без этого шага заказ навсегда остался бы в `pending_payment`:
+   * переиспользовать нельзя, claim требует пустой `payment_intent_id`, банк по
+   * тому же заказу закрыт конфликтом метода, а новый заказ не создать — POST
+   * /orders переиспользует открытый. Клиент получал бы вечный 409.
+   */
+  if (order.paymentIntentId) {
+    await releaseDeadInvoice(order.id, order.paymentIntentId).catch(() => undefined);
+  }
+
+  /*
+   * P0: захват права выставить счёт ДО обращения к провайдеру.
+   *
+   * Раньше адрес создавался первым, а `payment_intent_id` записывался последним.
+   * Два одновременных `pay` оба видели пустой интент, оба получали валидный
+   * адрес и оба записывались в заказ — в итоге два оплачиваемых адреса на один
+   * заказ, то есть двойное списание. Теперь провайдер вызывается только после
+   * того, как заказ атомарно перешёл `requested → pending_payment`.
+   */
+  const claimed = await claimInvoiceStart(order.id);
+  if (!claimed) {
+    const fresh = await findOrderById(order.id);
+    if (!fresh) throw new CheckoutError('ORDER_NOT_FOUND', 404, 'Заказ не найден');
+
+    // Пока мы шли сюда, соседний запрос успел сохранить интент — переиспользуем.
+    const again = await reusableIntentForOrder(fresh, amountUsd);
+    if (again) {
+      return invoiceFromReusable({
+        order: fresh,
+        intent: again,
+        amountUsd,
+        discountUsd,
+        promoCode,
+        termDays,
+      });
+    }
+
+    throw new CheckoutError(
+      'METHOD_CONFLICT',
+      409,
+      'Счёт по заказу уже выставляется — попробуйте через минуту',
+    );
   }
 
   const token = createPaymentToken({
@@ -310,6 +436,9 @@ async function startBlockbeeCheckout(core: InvoiceCore): Promise<CheckoutInvoice
   try {
     created = await createBlockbeeAddress({ callbackUrl, ticker: blockbeeTicker() });
   } catch (error) {
+    // Захват отпускаем сразу: клиент должен иметь возможность нажать
+    // «Оплатить» снова, не дожидаясь истечения lease.
+    await releaseInvoiceClaim(order.id).catch(() => undefined);
     if (error instanceof BlockBeeError) {
       console.warn('[marketplace/checkout] blockbee failed:', error.status, error.message);
       throw new CheckoutError('PROVIDER_ERROR', 502, 'Платёжный провайдер не ответил');
@@ -321,8 +450,8 @@ async function startBlockbeeCheckout(core: InvoiceCore): Promise<CheckoutInvoice
 
   // Интент нужен сверке брошенных счетов. Его сбой не отменяет показ адреса:
   // подписанный токен уже несёт productId/tier/orderId/amountUsd, и вебхук
-  // выдаст доступ даже без строки интента.
-  let intentId: string | null = order.paymentIntentId;
+  // выдаст доступ даже без строки интента. Захват в этом случае защищает lease.
+  let intentId: string | null = null;
   try {
     const intent = await createPaymentIntent({
       token,
@@ -344,19 +473,40 @@ async function startBlockbeeCheckout(core: InvoiceCore): Promise<CheckoutInvoice
     intentId = null;
   }
 
-  const updated = await updateMarketplaceOrder(order.id, {
-    status: 'pending_payment',
+  const updated = await attachInvoice(order.id, {
+    paymentIntentId: intentId,
     provider: 'blockbee',
     amountUsd,
     ...promoFields(promoCode, discountUsd),
-    paymentIntentId: intentId,
+    termDays,
   });
+
+  /*
+   * attach вернул null — значит, после истечения lease соседний запрос успел
+   * записать свой интент. Наш адрес уже создан, но показывать его нельзя:
+   * клиент увидел бы адрес, о котором интент ничего не знает. Отдаём чужой.
+   */
+  if (!updated) {
+    const fresh = await findOrderById(order.id);
+    const again = fresh ? await reusableIntentForOrder(fresh, amountUsd) : null;
+    if (fresh && again) {
+      return invoiceFromReusable({
+        order: fresh,
+        intent: again,
+        amountUsd,
+        discountUsd,
+        promoCode,
+        termDays,
+      });
+    }
+    throw new CheckoutError('METHOD_CONFLICT', 409, 'Счёт по заказу уже выставлен — создайте новый');
+  }
 
   return {
     orderId: order.id,
     method: 'blockbee',
     tier: order.tier,
-    termDays: updated?.termDays ?? termDays,
+    termDays: updated.termDays ?? termDays,
     amountUsd,
     discountUsd,
     promoCode,
@@ -368,6 +518,50 @@ async function startBlockbeeCheckout(core: InvoiceCore): Promise<CheckoutInvoice
       network: labels.network,
       expiresAt,
       minimumCoin: created.minimumTransactionCoin,
+    },
+  };
+}
+
+/**
+ * Ответ экрана оплаты по уже выставленному счёту.
+ *
+ * Повторный `pay` не должен плодить адреса и не должен менять сумму: возвращаем
+ * тот же адрес, ту же сумму и тот же срок, что видит клиент с первого раза.
+ */
+async function invoiceFromReusable(input: {
+  order: MarketplaceOrder;
+  intent: PaymentIntent;
+  amountUsd: number;
+  discountUsd: number;
+  promoCode: string | null;
+  termDays: number | null;
+}): Promise<CheckoutInvoiceDto> {
+  const { order, intent, amountUsd, discountUsd, promoCode, termDays } = input;
+  const labels = TICKER_LABELS[intent.coin as keyof typeof TICKER_LABELS] ?? TICKER_LABELS[blockbeeTicker()];
+
+  const updated = await updateMarketplaceOrder(order.id, {
+    status: 'pending_payment',
+    provider: 'blockbee',
+    amountUsd,
+    ...promoFields(promoCode, discountUsd),
+  });
+
+  return {
+    orderId: order.id,
+    method: 'blockbee',
+    tier: order.tier,
+    termDays: updated?.termDays ?? termDays,
+    amountUsd,
+    discountUsd,
+    promoCode,
+    crypto: {
+      address: intent.addressIn,
+      qr: await paymentQrDataUri(intent.addressIn),
+      coin: intent.coin,
+      asset: labels.asset,
+      network: labels.network,
+      expiresAt: intent.expiresAt,
+      minimumCoin: 0,
     },
   };
 }

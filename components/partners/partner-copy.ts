@@ -204,7 +204,7 @@ export const PARTNER_COPY: Record<PartnerLang, PartnerCopy> = {
     },
     hero: {
       eyebrow: 'Партнёрская программа',
-      badge: (count) => `${count} агентов в программе`,
+      badge: (count) => `${count} позиций в программе`,
       title: 'Одна ссылка. Весь каталог AI-агентов.',
       lead: `Партнёрская программа маркетплейса: вы продаёте доступ к экосистеме AI-агентов — аудиты, маркетинг, поддержка, внедрения. ${ONE_TIME.rate}% с разовых услуг и ${SUBSCRIPTION.rate}% с подписок первые ${WINDOW_MONTHS} месяца. Каталог растёт, условия программы не меняются.`,
       primaryCta: 'Стать партнёром',
@@ -213,7 +213,7 @@ export const PARTNER_COPY: Record<PartnerLang, PartnerCopy> = {
         `${ONE_TIME.rate}% с разовых услуг`,
         `${SUBSCRIPTION.rate}% с подписок, ${WINDOW_MONTHS} месяца`,
         `Окно атрибуции ${COOKIE_DAYS} дней`,
-        `${OFFER_COUNT} агентов в каталоге`,
+        `${OFFER_COUNT} позиций в каталоге`,
       ],
     },
     catalog: {
@@ -229,6 +229,7 @@ export const PARTNER_COPY: Record<PartnerLang, PartnerCopy> = {
         sales: 'Продажи',
         hr: 'HR',
         analytics: 'Аналитика',
+        bundle: 'Связки',
       },
       priceLabel: (offer) => priceLabel('ru', offer),
       payoutLabel: (offer) => payoutLabel('ru', offer),
@@ -287,6 +288,7 @@ export const PARTNER_COPY: Record<PartnerLang, PartnerCopy> = {
       rules: [
         `${ONE_TIME.rate}% с разового платежа: аудит, разбор, внедрение.`,
         `${SUBSCRIPTION.rate}% с подписок первые ${WINDOW_MONTHS} месяца по каждому клиенту.`,
+        'Связка агентов — подписка со ставкой 20%: скидка уже внутри цены, поэтому ставка ниже общей.',
         'Связка фиксируется при регистрации компании и не перепривязывается.',
         `Cookie хранит код ${COOKIE_DAYS} дней: возврат по прямой ссылке тоже засчитывается.`,
         'Выплата — вручную после подтверждения; самопривлечение и накрутка кликов исключают партнёра из программы.',
@@ -396,7 +398,7 @@ export const PARTNER_COPY: Record<PartnerLang, PartnerCopy> = {
     },
     hero: {
       eyebrow: 'Partner program',
-      badge: (count) => `${count} agents in the program`,
+      badge: (count) => `${count} offers in the program`,
       title: 'One link. The whole AI-agent catalogue.',
       lead: `The marketplace partner program: you sell access to an ecosystem of AI agents — audits, marketing, support and implementation. ${ONE_TIME.rate}% on one-time services and ${SUBSCRIPTION.rate}% on subscriptions for the first ${WINDOW_MONTHS} months. The catalogue grows; the terms do not.`,
       primaryCta: 'Sign up',
@@ -405,7 +407,7 @@ export const PARTNER_COPY: Record<PartnerLang, PartnerCopy> = {
         `${ONE_TIME.rate}% on one-time services`,
         `${SUBSCRIPTION.rate}% on subscriptions, ${WINDOW_MONTHS} months`,
         `${COOKIE_DAYS}-day attribution window`,
-        `${OFFER_COUNT} agents in the catalogue`,
+        `${OFFER_COUNT} offers in the catalogue`,
       ],
     },
     catalog: {
@@ -421,6 +423,7 @@ export const PARTNER_COPY: Record<PartnerLang, PartnerCopy> = {
         sales: 'Sales',
         hr: 'HR',
         analytics: 'Analytics',
+        bundle: 'Bundles',
       },
       priceLabel: (offer) => priceLabel('en', offer),
       payoutLabel: (offer) => payoutLabel('en', offer),
@@ -479,6 +482,7 @@ export const PARTNER_COPY: Record<PartnerLang, PartnerCopy> = {
       rules: [
         `${ONE_TIME.rate}% of a one-time payment: an audit, a review, an implementation.`,
         `${SUBSCRIPTION.rate}% of subscriptions for the first ${WINDOW_MONTHS} months per client.`,
+        'An agent bundle is a subscription at 20%: the discount is already inside the price, so the rate is lower.',
         'The link is bound to the company at signup and is never reassigned.',
         `The cookie keeps the code for ${COOKIE_DAYS} days: a direct return still counts.`,
         'Payouts are manual after verification; self-referral and click farming remove the partner from the program.',

@@ -28,6 +28,16 @@ export const MARKETPLACE_TIER_LABEL: Record<MarketplaceTier, string> = {
 
 export type MarketplaceProductStatus = 'draft' | 'live' | 'archived';
 export type MarketplaceProductKind = 'agent' | 'bundle' | 'service';
+
+/**
+ * Как товар доводится до клиента (миграция 103).
+ *
+ * `self-serve` — клиент запускает из кабинета; `assisted` — запуск и приёмка с
+ * менеджером. Это не косметика: обещать «Запустить» там, где клиентского
+ * run-пути нет, значит продавать assisted как самостоятельный продукт.
+ */
+export type MarketplaceDeliveryMode = 'self-serve' | 'assisted';
+
 export type MarketplaceInstallStatus = 'active' | 'suspended' | 'expired' | 'revoked';
 export type MarketplaceInstallSource = 'purchase' | 'manual_grant' | 'trial' | 'admin';
 export type MarketplaceOrderStatus =
@@ -48,6 +58,43 @@ export interface MarketplaceCopyBlock {
 }
 
 export type MarketplaceCopy = Record<'ru' | 'en', MarketplaceCopyBlock>;
+
+/**
+ * Компонент связки в каталоге (миграция 103, `marketplace_bundle_items`).
+ *
+ * `priceUsd` — Standard-цена компонента: по ней витрина показывает «сумма по
+ * отдельности» и экономию. Это справочная цена, а не цена к оплате: платится
+ * тариф связки.
+ */
+export interface MarketplaceBundleItem {
+  productId: string;
+  slug: string;
+  /** Для запрета вложенных связок: компонентом может быть только агент. */
+  kind: MarketplaceProductKind;
+  /** Для проверки «все компоненты в продаже» перед публикацией связки. */
+  status: MarketplaceProductStatus;
+  category: string;
+  icon: string | null;
+  name: { ru: string; en: string };
+  priceUsd: number;
+  position: number;
+}
+
+/**
+ * Снимок состава в заказе (`marketplace_orders.items_snapshot`).
+ *
+ * Пишется один раз при создании заказа и больше не пересобирается: правка
+ * состава после оплаты не должна менять то, что выдадут. Цены здесь нет
+ * намеренно — цена живёт в `amount_usd` и тарифе, второй источник правды о
+ * деньгах опаснее, чем кажется.
+ */
+export interface MarketplaceBundleSnapshotItem {
+  productId: string;
+  slug: string;
+  tier: MarketplaceTier;
+  position: number;
+  name: { ru: string; en: string };
+}
 
 /**
  * Лимиты тарифа.
@@ -86,6 +133,7 @@ export interface MarketplaceProduct {
   /** Денормализованный slug для UI/запуска; в БД берётся join-ом. */
   agentSlug: string | null;
   kind: MarketplaceProductKind;
+  deliveryMode: MarketplaceDeliveryMode;
   category: string;
   status: MarketplaceProductStatus;
   featured: boolean;
@@ -115,6 +163,12 @@ export interface MarketplaceTierOffer {
 
 export interface MarketplaceCatalogItem extends MarketplaceProduct {
   tiers: MarketplaceTierOffer[];
+  /**
+   * Состав связки. Пусто у агентов и сервисов, а также если миграция 103 ещё
+   * не применена: тогда связка продаваться не должна, но каталог обязан
+   * открываться.
+   */
+  bundleItems?: MarketplaceBundleItem[];
 }
 
 export interface AccountInstalledAgent {
@@ -126,6 +180,11 @@ export interface AccountInstalledAgent {
   source: MarketplaceInstallSource;
   orderId: string | null;
   paymentId: string | null;
+  /**
+   * Из какой связки пришёл компонент (миграция 103). NULL — куплен отдельно.
+   * Нужен для чипа «из связки» и для отзыва ровно этой покупки.
+   */
+  bundleProductId?: string | null;
   startedAt: string;
   expiresAt: string | null;
   createdAt: string;
@@ -147,6 +206,11 @@ export interface MarketplaceOrder {
   promoCode: string | null;
   /** Размер скидки в USD на момент заказа. */
   discountUsd: number;
+  /**
+   * Состав связки на момент заказа. NULL — обычная покупка агента.
+   * Выдача идёт строго по нему, а не по текущему составу связки.
+   */
+  itemsSnapshot?: MarketplaceBundleSnapshotItem[] | null;
   paymentIntentId: string | null;
   paymentId: string | null;
   providerPaymentId: string | null;

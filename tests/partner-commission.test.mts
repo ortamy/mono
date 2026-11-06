@@ -7,6 +7,8 @@
 //    переоценить, даже если витрина их больше не продаёт;
 //  - агенты маркетплейса платят по `PARTNER_POLICY` (20% разово, 25% × 3 мес), а
 //    их названия и цены совпадают с карточками каталога — цифры не дублируются;
+//  - связки — подписки с личной ставкой 20%: окно у них общее (3 мес), а
+//    `rateOverride` меняет только процент, не условия окна;
 //  - калькулятор (`revenuePlan`) считает поток, а не «средний MRR»;
 //  - платёж в лари приводится к долларам, а не считается долларом;
 //  - платёж без продукта по-прежнему даёт 20% (старые договорённости);
@@ -31,12 +33,14 @@ import {
   PARTNER_OFFERS,
   PARTNER_POLICY,
   REFERRAL_COMMISSION_MONTHS,
+  offerCommissionMonths,
   offerHref,
   offerModel,
   offerPrice,
   offerRate,
   partnerEarning,
   partnerModelRanges,
+  partnerOfferById,
   partnerOffersByCategory,
   revenuePlan,
 } from '../lib/partners/offers.ts';
@@ -150,6 +154,33 @@ check(
 check('enterprise links to its own landing', offerHref(offerById('enterprise')) === '/enterprise/');
 
 /**
+ * Связки — подписки со ставкой 20% по решению владельца: это исключение из
+ * политики 25%, поэтому процент задан `rateOverride`. Окно при этом берётся из
+ * `PARTNER_POLICY.subscription.months`, а не из личной ставки, и остаётся общим —
+ * три месяца. Иначе связка незаметно стала бы «пожизненной».
+ */
+const bundleAi = partnerOfferById('bundle-ai-visibility');
+const bundleSales = partnerOfferById('bundle-sales-team');
+if (!bundleAi || !bundleSales) throw new Error('bundle offers are missing');
+
+check(
+  'bundle AI visibility pays 20% a month for three months ($252.45 → $50.49, $151.47 total)',
+  offerRate(bundleAi) === 20 &&
+    offerCommissionMonths(bundleAi) === 3 &&
+    partnerEarning(bundleAi).monthlyUsd === 50.49 &&
+    partnerEarning(bundleAi).perClientUsd === 151.47,
+  `${offerRate(bundleAi)}%/${offerCommissionMonths(bundleAi)}mo`,
+);
+check(
+  'bundle sales team pays 20% a month for three months ($337.45 → $67.49, $202.47 total)',
+  offerRate(bundleSales) === 20 &&
+    offerCommissionMonths(bundleSales) === 3 &&
+    partnerEarning(bundleSales).monthlyUsd === 67.49 &&
+    partnerEarning(bundleSales).perClientUsd === 202.47,
+  `${offerRate(bundleSales)}%/${offerCommissionMonths(bundleSales)}mo`,
+);
+
+/**
  * Названия и цены позиций — из карточки каталога. Расхождение значит, что
  * партнёрка обещает одну цену, а витрина продаёт другую.
  */
@@ -198,8 +229,8 @@ check(
   `${ranges[0].minUsd}–${ranges[0].maxUsd}`,
 );
 check(
-  'subscription range is $19.75–$37.25 a month',
-  ranges[1].minUsd === 19.75 && ranges[1].maxUsd === 37.25,
+  'subscription range is $19.75–$67.49 a month',
+  ranges[1].minUsd === 19.75 && ranges[1].maxUsd === 67.49,
   `${ranges[1].minUsd}–${ranges[1].maxUsd}`,
 );
 

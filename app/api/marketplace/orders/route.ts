@@ -5,6 +5,13 @@ import { accountByToken } from '@/lib/accounts/server';
 import { accountTokenFromRequest } from '@/lib/accounts/request-session';
 import { getCatalogItemBySlug } from '@/lib/marketplace/catalog';
 import {
+  buildItemsSnapshot,
+  bundleOwnershipConflict,
+  ownBundleInstall,
+  validateBundleItems,
+} from '@/lib/marketplace/bundle';
+import { listInstalls } from '@/lib/marketplace/entitlements';
+import {
   createMarketplaceOrder,
   listMarketplaceOrders,
   MarketplaceOrderStoreError,
@@ -68,16 +75,79 @@ export async function POST(request: NextRequest) {
     if (!product) {
       return NextResponse.json({ ok: false, error: 'Агент не найден' }, { status: 404 });
     }
+
+    const isBundle = product.kind === 'bundle';
+
     // Карточка без runtime-роли — «скоро», а не товар: заявку не принимаем.
-    if (!product.agentId && !product.agentSlug) {
+    // У связки роли нет по определению: её проверку заменяет состав и цена.
+    if (!isBundle && !product.agentId && !product.agentSlug) {
       return NextResponse.json(
         { ok: false, error: 'Агент ещё не подключён к исполнению' },
         { status: 409 },
       );
     }
+
     const tier = product.tiers.find((item) => item.tier === parsed.data.tier);
     if (!tier) {
       return NextResponse.json({ ok: false, error: 'Тариф не найден' }, { status: 404 });
+    }
+
+    let itemsSnapshot: ReturnType<typeof buildItemsSnapshot> | null = null;
+
+    if (isBundle) {
+      const validation = validateBundleItems(product.bundleItems ?? []);
+      if (!validation.ok) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: 'BUNDLE_NOT_READY',
+            reason: validation.reason,
+            error: 'Состав связки не готов к продаже',
+          },
+          { status: 409 },
+        );
+      }
+      if (tier.priceUsd <= 0) {
+        return NextResponse.json(
+          { ok: false, code: 'PRODUCT_UNAVAILABLE', error: 'Цена связки не утверждена' },
+          { status: 409 },
+        );
+      }
+
+      /*
+       * Правило D11: активный компонент блокирует покупку связки. Проверяем
+       * здесь, до создания заказа: иначе останется мёртвый заказ, который
+       * нельзя выдать, но можно оплатить.
+       */
+      const installs = await listInstalls(account.id);
+
+      const activeBundle = ownBundleInstall(installs, product.id);
+      if (activeBundle) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: 'BUNDLE_ALREADY_ACTIVE',
+            error: 'Связка уже активна',
+            expiresAt: activeBundle.expiresAt,
+          },
+          { status: 409 },
+        );
+      }
+
+      const conflict = bundleOwnershipConflict(installs, validation.items);
+      if (conflict) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: 'BUNDLE_COMPONENT_ACTIVE',
+            error: `В связке уже есть активный агент: ${conflict.slug}`,
+            components: [conflict],
+          },
+          { status: 409 },
+        );
+      }
+
+      itemsSnapshot = buildItemsSnapshot(validation.items, tier.tier);
     }
 
     const { order, reused } = await createMarketplaceOrder({
@@ -89,6 +159,7 @@ export async function POST(request: NextRequest) {
       amountUsd: tier.priceUsd,
       termDays: tier.termDays,
       note: parsed.data.note,
+      itemsSnapshot,
     });
 
     const response = NextResponse.json({

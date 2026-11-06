@@ -185,7 +185,7 @@ check(
 );
 check(
   'category labels are complete and identical in RU/EN',
-  Object.keys(ru.catalog.categories).length === 7 &&
+  Object.keys(ru.catalog.categories).length === 8 &&
     JSON.stringify(Object.keys(ru.catalog.categories)) === JSON.stringify(Object.keys(en.catalog.categories)),
 );
 

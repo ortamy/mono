@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 
 import type {
+  MarketplaceBundleSnapshotItem,
   MarketplaceOrder,
   MarketplaceOrderProvider,
   MarketplaceOrderStatus,
@@ -66,6 +67,8 @@ interface OrderRow {
   payment_intent_id: string | null;
   payment_id: string | null;
   provider_payment_id: string | null;
+  /** Колонка миграции 103; до неё в строке её просто нет. */
+  items_snapshot?: unknown;
   grant_expires_at: string | null;
   requested_at: string;
   paid_at: string | null;
@@ -88,6 +91,42 @@ function isTier(value: unknown): value is MarketplaceTier {
   return value === 'standard' || value === 'mindful' || value === 'super-smart';
 }
 
+/**
+ * Снимок состава связки из JSONB.
+ *
+ * Толерантный разбор с одним строгим правилом: снимок либо валиден целиком,
+ * либо не читается вовсе. Битый элемент не выбрасывается — иначе заказ с тремя
+ * компонентами выдал бы два и остался `granted` без единого сигнала. Лучше
+ * уйти в «состав неизвестен»: выдача не начнётся, а платёж попадёт в алерт.
+ */
+function parseItemsSnapshot(value: unknown): MarketplaceBundleSnapshotItem[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+
+  const items: MarketplaceBundleSnapshotItem[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const record = raw as Record<string, unknown>;
+    const productId = typeof record.productId === 'string' ? record.productId : '';
+    const slug = typeof record.slug === 'string' ? record.slug : '';
+    const tier = record.tier;
+    if (!productId || !slug || !isTier(tier)) return null;
+
+    const name = record.name && typeof record.name === 'object' ? (record.name as Record<string, unknown>) : {};
+    items.push({
+      productId,
+      slug,
+      tier,
+      position: typeof record.position === 'number' ? record.position : 0,
+      name: {
+        ru: typeof name.ru === 'string' ? name.ru : slug,
+        en: typeof name.en === 'string' ? name.en : slug,
+      },
+    });
+  }
+
+  return items;
+}
+
 function orderFromRow(row: OrderRow): MarketplaceOrder | null {
   if (!isStatus(row.status) || !isProvider(row.provider) || !isTier(row.tier)) return null;
 
@@ -104,6 +143,7 @@ function orderFromRow(row: OrderRow): MarketplaceOrder | null {
     note: row.note,
     promoCode: row.promo_code ?? null,
     discountUsd: Number(row.discount_usd) || 0,
+    itemsSnapshot: parseItemsSnapshot(row.items_snapshot),
     paymentIntentId: row.payment_intent_id ?? null,
     paymentId: row.payment_id ?? null,
     providerPaymentId: row.provider_payment_id ?? null,
@@ -154,6 +194,15 @@ function orderToRow(order: MarketplaceOrder) {
   if (order.promoCode) row.promo_code = order.promoCode;
   if (order.discountUsd > 0) row.discount_usd = order.discountUsd;
 
+  /*
+   * Снимок состава пишется только когда он есть. Безусловная запись
+   * `items_snapshot` сломала бы все заказы на базе без 103, а условная — только
+   * заказы связок: тот же приём, что у полей промокода.
+   */
+  if (order.itemsSnapshot && order.itemsSnapshot.length > 0) {
+    row.items_snapshot = order.itemsSnapshot;
+  }
+
   return row;
 }
 
@@ -163,7 +212,13 @@ function readFileOrders(): MarketplaceOrder[] {
   if (!existsSync(FILE_PATH)) return [];
   try {
     const parsed: unknown = JSON.parse(readFileSync(FILE_PATH, 'utf8'));
-    return Array.isArray(parsed) ? (parsed as MarketplaceOrder[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    // Снимок состава нормализуем и на файловом сторе: битый снимок не должен
+    // дать неполную выдачу только потому, что базы нет.
+    return (parsed as MarketplaceOrder[]).map((order) => ({
+      ...order,
+      itemsSnapshot: parseItemsSnapshot(order.itemsSnapshot),
+    }));
   } catch (error) {
     console.warn(
       '[marketplace/orders] store is not readable:',
@@ -206,6 +261,8 @@ export interface CreateOrderInput {
   note?: string;
   promoCode?: string | null;
   discountUsd?: number;
+  /** Снимок состава связки; null/undefined — обычная покупка агента. */
+  itemsSnapshot?: MarketplaceBundleSnapshotItem[] | null;
 }
 
 function openOrderOf(
@@ -276,6 +333,7 @@ export async function createMarketplaceOrder(input: CreateOrderInput): Promise<{
       note,
       promoCode: input.promoCode ?? null,
       discountUsd: input.discountUsd ?? 0,
+      itemsSnapshot: input.itemsSnapshot ?? null,
       paymentIntentId: null,
       paymentId: null,
       providerPaymentId: null,
@@ -327,6 +385,7 @@ export async function createMarketplaceOrder(input: CreateOrderInput): Promise<{
       note,
       promoCode: input.promoCode ?? null,
       discountUsd: input.discountUsd ?? 0,
+      itemsSnapshot: input.itemsSnapshot ?? null,
       paymentIntentId: null,
       paymentId: null,
       providerPaymentId: null,
@@ -476,6 +535,8 @@ export interface UpdateOrderPatch {
   promoCode?: string | null;
   discountUsd?: number;
   note?: string;
+  /** Ручная выдача связки без снимка: состав фиксируется в момент выдачи. */
+  itemsSnapshot?: MarketplaceBundleSnapshotItem[] | null;
 }
 
 export async function updateMarketplaceOrder(
@@ -503,6 +564,7 @@ export async function updateMarketplaceOrder(
     if (patch.promoCode !== undefined) row.promo_code = patch.promoCode;
     if (patch.discountUsd !== undefined) row.discount_usd = patch.discountUsd;
     if (patch.note !== undefined) row.note = patch.note;
+    if (patch.itemsSnapshot !== undefined) row.items_snapshot = patch.itemsSnapshot;
 
     const { data, error } = await client
       .from('marketplace_orders')
@@ -532,6 +594,7 @@ export async function updateMarketplaceOrder(
     if (patch.promoCode !== undefined) order.promoCode = patch.promoCode;
     if (patch.discountUsd !== undefined) order.discountUsd = patch.discountUsd;
     if (patch.note !== undefined) order.note = patch.note;
+    if (patch.itemsSnapshot !== undefined) order.itemsSnapshot = patch.itemsSnapshot;
     order.updatedAt = updatedAt;
     return order;
   });
@@ -578,5 +641,241 @@ export async function claimGrantExpiry(
       found.updatedAt = new Date().toISOString();
     }
     return found.grantExpiresAt;
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Захват счёта: один платёж на заказ                                          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Сколько живёт захват счёта.
+ *
+ * Между «решили выставить счёт» и «сохранили интент» есть окно с сетевыми
+ * вызовами. Если процесс умер внутри него, заказ нельзя оставить вечно
+ * занятым: через этот срок следующий запрос имеет право забрать его себе.
+ * Две минуты — заведомо больше, чем адрес BlockBee + запись интента.
+ */
+export const INVOICE_CLAIM_LEASE_MS = 120_000;
+
+function hasIssuedInvoice(order: MarketplaceOrder): boolean {
+  return Boolean(order.paymentIntentId || order.providerPaymentId);
+}
+
+/**
+ * Захватить право выставить счёт по заказу.
+ *
+ * Зачем: адрес BlockBee и подписанный токен создаются до записи
+ * `payment_intent_id`. Два одновременных `pay` по одному заказу раньше оба
+ * видели пустой интент, оба создавали адрес и оба записывались — в итоге два
+ * оплачиваемых адреса на один заказ, то есть двойное списание.
+ *
+ * Теперь выигрывает ровно один: `requested → pending_payment` атомарно.
+ * Проигравший получает `null` и идёт по пути переиспользования или ошибки.
+ * Провайдер вызывается ТОЛЬКО после успешного захвата.
+ *
+ * `pending_payment` без интента и без reference — это брошенная попытка: после
+ * lease её можно забрать. Иначе «застрявший» заказ нельзя было бы оплатить
+ * никогда.
+ */
+export async function claimInvoiceStart(orderId: string): Promise<MarketplaceOrder | null> {
+  const nowIso = new Date().toISOString();
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) throw new MarketplaceOrderStoreError('Supabase не настроен', 'MISSING_TABLE');
+
+    const first = await client
+      .from('marketplace_orders')
+      .update({ status: 'pending_payment', updated_at: nowIso })
+      .eq('id', orderId)
+      .eq('status', 'requested')
+      .is('payment_intent_id', null)
+      .is('provider_payment_id', null)
+      .select('*')
+      .maybeSingle();
+
+    if (first.error) {
+      if (MISSING_TABLE.test(first.error.message)) {
+        throw new MarketplaceOrderStoreError('Таблица marketplace_orders не создана', 'MISSING_TABLE');
+      }
+      throw new Error(`marketplace invoice claim failed: ${first.error.message}`);
+    }
+    if (first.data) return orderFromRow(first.data as OrderRow);
+
+    const staleCutoff = new Date(Date.now() - INVOICE_CLAIM_LEASE_MS).toISOString();
+    const second = await client
+      .from('marketplace_orders')
+      .update({ status: 'pending_payment', updated_at: nowIso })
+      .eq('id', orderId)
+      .eq('status', 'pending_payment')
+      .is('payment_intent_id', null)
+      .is('provider_payment_id', null)
+      .lt('updated_at', staleCutoff)
+      .select('*')
+      .maybeSingle();
+
+    if (second.error) {
+      throw new Error(`marketplace invoice takeover failed: ${second.error.message}`);
+    }
+    return second.data ? orderFromRow(second.data as OrderRow) : null;
+  }
+
+  return mutateFile((orders) => {
+    const order = orders.find((item) => item.id === orderId);
+    if (!order) return null;
+    if (hasIssuedInvoice(order)) return null;
+
+    if (order.status === 'requested') {
+      order.status = 'pending_payment';
+      order.updatedAt = nowIso;
+      return order;
+    }
+
+    const updatedAt = Date.parse(order.updatedAt);
+    const stale =
+      order.status === 'pending_payment' &&
+      (!Number.isFinite(updatedAt) || Date.now() - updatedAt > INVOICE_CLAIM_LEASE_MS);
+
+    if (!stale) return null;
+    order.updatedAt = nowIso;
+    return order;
+  });
+}
+
+/**
+ * Отпустить захват, если счёт так и не появился.
+ *
+ * Вызывается при сбое провайдера: клиент должен иметь возможность нажать
+ * «Оплатить» ещё раз сразу, а не ждать две минуты lease. Ничего не делает,
+ * если интент уже записан — чужой счёт не трогаем.
+ */
+export async function releaseInvoiceClaim(orderId: string): Promise<void> {
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return;
+    await client
+      .from('marketplace_orders')
+      .update({ status: 'requested', updated_at: new Date().toISOString() })
+      .eq('id', orderId)
+      .eq('status', 'pending_payment')
+      .is('payment_intent_id', null)
+      .is('provider_payment_id', null)
+      .then(() => undefined, () => undefined);
+    return;
+  }
+
+  await mutateFile((orders) => {
+    const order = orders.find((item) => item.id === orderId);
+    if (!order) return null;
+    if (order.status !== 'pending_payment' || hasIssuedInvoice(order)) return null;
+    order.status = 'requested';
+    order.updatedAt = new Date().toISOString();
+    return order;
+  });
+}
+
+export interface AttachInvoicePatch {
+  /**
+   * null — интент не сохранился (например, база интентов недоступна). Адрес всё
+   * равно выдан, и подписанный токен несёт orderId/productId/amount, поэтому
+   * вебхук выдаст доступ. Захват в этом случае защищает только lease.
+   */
+  paymentIntentId: string | null;
+  provider: MarketplaceOrderProvider;
+  amountUsd: number;
+  promoCode?: string | null;
+  discountUsd?: number;
+  termDays?: number | null;
+}
+
+/**
+ * Отпустить мёртвый счёт: интент истёк или его сумма больше не соответствует
+ * заказу.
+ *
+ * Без этого заказ навсегда остаётся в `pending_payment` с `payment_intent_id`:
+ * переиспользовать интент нельзя, а claim требует пустой `payment_intent_id`.
+ * Клиент получает вечный 409, банк по тому же заказу закрыт конфликтом метода,
+ * а новый заказ не создать — POST /orders переиспользует открытый.
+ *
+ * Возвращаем заказ в `requested`, чтобы следующий вызов выставил новый счёт.
+ * `expectedIntentId` — защита от гонки: чужой свежий интент не снимаем.
+ */
+export async function releaseDeadInvoice(orderId: string, expectedIntentId: string): Promise<void> {
+  const nowIso = new Date().toISOString();
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return;
+    await client
+      .from('marketplace_orders')
+      .update({ status: 'requested', payment_intent_id: null, updated_at: nowIso })
+      .eq('id', orderId)
+      .eq('payment_intent_id', expectedIntentId)
+      .then(() => undefined, () => undefined);
+    return;
+  }
+
+  await mutateFile((orders) => {
+    const order = orders.find((item) => item.id === orderId);
+    if (!order || order.paymentIntentId !== expectedIntentId) return null;
+    order.status = 'requested';
+    order.paymentIntentId = null;
+    order.updatedAt = nowIso;
+    return order;
+  });
+}
+
+/**
+ * Записать интент в заказ после успешного захвата.
+ *
+ * Условие `payment_intent_id is null` сохраняется и здесь: если параллельный
+ * процесс успел записать свой интент (ручной retry, гонка после lease), мы
+ * возвращаем null, а не перезаписываем чужой адрес. Перезапись означала бы, что
+ * клиент видит адрес, о котором интент ничего не знает.
+ */
+export async function attachInvoice(
+  orderId: string,
+  patch: AttachInvoicePatch,
+): Promise<MarketplaceOrder | null> {
+  const updatedAt = new Date().toISOString();
+  const promoFields = patch.promoCode ? { promo_code: patch.promoCode, discount_usd: patch.discountUsd ?? 0 } : {};
+
+  if (await isSupabaseReady()) {
+    const client = serviceClient();
+    if (!client) return null;
+    const { data, error } = await client
+      .from('marketplace_orders')
+      .update({
+        status: 'pending_payment',
+        provider: patch.provider,
+        amount_usd: patch.amountUsd,
+        payment_intent_id: patch.paymentIntentId,
+        ...(patch.termDays !== undefined ? { term_days: patch.termDays } : {}),
+        ...promoFields,
+        updated_at: updatedAt,
+      })
+      .eq('id', orderId)
+      .is('payment_intent_id', null)
+      .select('*')
+      .maybeSingle();
+    if (error) throw new Error(`marketplace invoice attach failed: ${error.message}`);
+    return data ? orderFromRow(data as OrderRow) : null;
+  }
+
+  return mutateFile((orders) => {
+    const order = orders.find((item) => item.id === orderId);
+    if (!order || order.paymentIntentId) return null;
+    order.status = 'pending_payment';
+    order.provider = patch.provider;
+    order.amountUsd = patch.amountUsd;
+    order.paymentIntentId = patch.paymentIntentId;
+    if (patch.termDays !== undefined) order.termDays = patch.termDays;
+    if (patch.promoCode) {
+      order.promoCode = patch.promoCode;
+      order.discountUsd = patch.discountUsd ?? 0;
+    }
+    order.updatedAt = updatedAt;
+    return order;
   });
 }

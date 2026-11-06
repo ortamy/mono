@@ -50,6 +50,8 @@ interface InstallRow {
   source: string;
   order_id: string | null;
   payment_id: string | null;
+  /** Колонка миграции 103; до неё в строке её просто нет. */
+  bundle_product_id?: string | null;
   started_at: string;
   expires_at: string | null;
   created_at: string;
@@ -79,6 +81,7 @@ function installFromRow(row: InstallRow): AccountInstalledAgent | null {
     source: row.source,
     orderId: row.order_id ?? null,
     paymentId: row.payment_id ?? null,
+    bundleProductId: row.bundle_product_id ?? null,
     startedAt: row.started_at,
     expiresAt: row.expires_at ?? null,
     createdAt: row.created_at,
@@ -87,7 +90,7 @@ function installFromRow(row: InstallRow): AccountInstalledAgent | null {
 }
 
 function installToRow(install: AccountInstalledAgent) {
-  return {
+  const row: Record<string, unknown> = {
     id: install.id,
     account_id: install.accountId,
     product_id: install.productId,
@@ -101,6 +104,12 @@ function installToRow(install: AccountInstalledAgent) {
     created_at: install.createdAt,
     updated_at: install.updatedAt,
   };
+
+  // Как и поля промокода в заказах: пишем только когда значение есть, иначе
+  // установка агента падала бы на базе, где 103 ещё не применена.
+  if (install.bundleProductId) row.bundle_product_id = install.bundleProductId;
+
+  return row;
 }
 
 let writeQueue: Promise<unknown> = Promise.resolve();
@@ -212,6 +221,8 @@ export interface UpsertInstallInput {
   source: MarketplaceInstallSource;
   orderId?: string | null;
   paymentId?: string | null;
+  /** Из какой связки пришёл компонент; NULL/undefined — куплен отдельно. */
+  bundleProductId?: string | null;
   startedAt?: string;
   expiresAt?: string | null;
 }
@@ -239,6 +250,7 @@ export async function upsertInstall(input: UpsertInstallInput): Promise<AccountI
       source: input.source,
       orderId: input.orderId ?? existing?.orderId ?? null,
       paymentId: input.paymentId ?? existing?.paymentId ?? null,
+      bundleProductId: input.bundleProductId ?? existing?.bundleProductId ?? null,
       startedAt: existing?.startedAt ?? input.startedAt ?? now,
       expiresAt: input.expiresAt ?? null,
       createdAt: existing?.createdAt ?? now,
@@ -275,6 +287,9 @@ export async function upsertInstall(input: UpsertInstallInput): Promise<AccountI
       existing.source = input.source;
       existing.orderId = input.orderId ?? existing.orderId;
       existing.paymentId = input.paymentId ?? existing.paymentId;
+      // Происхождение не затираем пустым значением: компонент, купленный
+      // отдельно, не должен «стать» частью связки задним числом.
+      if (input.bundleProductId) existing.bundleProductId = input.bundleProductId;
       existing.expiresAt = input.expiresAt ?? null;
       existing.updatedAt = now;
       return existing;
@@ -289,6 +304,7 @@ export async function upsertInstall(input: UpsertInstallInput): Promise<AccountI
       source: input.source,
       orderId: input.orderId ?? null,
       paymentId: input.paymentId ?? null,
+      bundleProductId: input.bundleProductId ?? null,
       startedAt: input.startedAt ?? now,
       expiresAt: input.expiresAt ?? null,
       createdAt: now,

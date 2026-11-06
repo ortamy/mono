@@ -47,6 +47,30 @@ export interface CatalogProductCopyDto {
   features: string[];
 }
 
+/** Компонент связки в витрине. `name` — оба языка: язык выбирает клиент. */
+export interface CatalogBundleItemDto {
+  slug: string;
+  name: Record<'ru' | 'en', string>;
+  category: string;
+  icon: string | null;
+  /** Standard-цена компонента: справочная, не цена к оплате. */
+  priceUsd: number;
+  position: number;
+}
+
+/**
+ * Блок связки для карточки и модалки.
+ *
+ * `listTotalUsd`/`saveUsd`/`savePercent` считает сервер: клиент не умножает
+ * деньги. Объект приходит только когда экономия положительная.
+ */
+export interface CatalogBundleDto {
+  items: CatalogBundleItemDto[];
+  listTotalUsd: number;
+  saveUsd: number;
+  savePercent: number;
+}
+
 export interface CatalogProductDto {
   id: string;
   slug: string;
@@ -59,6 +83,14 @@ export interface CatalogProductDto {
   /** Дата публикации: по ней витрина ставит бейдж NEW (30 дней). */
   createdAt: string;
   tiers: CatalogTierDto[];
+  /**
+   * Поля миграции 103 — опциональные: файловый сид и старые клиенты их не
+   * знают. Обязательными они станут, когда витрина научится их показывать.
+   */
+  kind?: 'agent' | 'bundle' | 'service';
+  deliveryMode?: 'self-serve' | 'assisted';
+  sortOrder?: number;
+  bundle?: CatalogBundleDto | null;
 }
 
 export interface CatalogResponse {

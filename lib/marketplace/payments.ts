@@ -1,19 +1,32 @@
+import { validateBundleItems } from './bundle';
 import { getCatalogItemById } from './catalog';
 import { MARKETPLACE_TIER_LABEL, type MarketplaceTier } from './types';
 
 /**
- * SKU агента для платёжного контура.
+ * SKU товара для платёжного контура.
  *
  * `resolvePaymentSku` в lib/payments/sku.ts остаётся синхронным (тарифы/аддон из
- * env/кода). Агент — товар из БД, поэтому его цена и срок резолвятся асинхронно
- * здесь. В токен счёта попадают productId + tier, а не строка `agent:<slug>`:
- * иначе неизвестный SKU превращает валидный платёж в «токен недействителен» и
- * деньги приходят без товара.
+ * env/кода). Агент и связка — товары из БД, поэтому их цена и срок резолвятся
+ * асинхронно здесь. В токен счёта попадают productId + tier, а не строка
+ * `agent:<slug>`: иначе неизвестный SKU превращает валидный платёж в «токен
+ * недействителен» и деньги приходят без товара.
+ *
+ * Связка проходит тот же путь, что агент (`kind: 'agent'` — это форма платёжного
+ * конверта, а не тип товара): один счёт, один платёж. Что выдавать — решает
+ * `productKind` и `components`, а не SKU-резолвер.
  */
+
+export interface AgentSkuComponent {
+  productId: string;
+  slug: string;
+  tier: MarketplaceTier;
+}
 
 export interface AgentResolvedSku {
   kind: 'agent';
   id: 'agent';
+  /** Что продаём на самом деле. `kind` выше — конверт платежа. */
+  productKind: 'agent' | 'bundle';
   productId: string;
   productSlug: string;
   tier: MarketplaceTier;
@@ -22,6 +35,8 @@ export interface AgentResolvedSku {
   currency: 'USD';
   termDays: number | null;
   productStatus: 'draft' | 'live' | 'archived';
+  /** Компоненты связки; пусто у одиночного агента. */
+  components: readonly AgentSkuComponent[];
 }
 
 export interface ResolveAgentSkuOptions {
@@ -46,9 +61,22 @@ export async function resolveAgentPaymentSku(
   });
   if (!product) return null;
 
-  // Товар без runtime-роли продавать нельзя: доступ выдастся, а запускать
-  // нечего. Это ловит состояние «083 применён раньше 078» (agent_id = NULL).
-  if (!product.agentId && !product.agentSlug) return null;
+  const isBundle = product.kind === 'bundle';
+
+  /*
+   * Товар без runtime-роли продавать нельзя: доступ выдастся, а запускать
+   * нечего. Это ловит состояние «083 применён раньше 078» (agent_id = NULL).
+   * Для связки роли нет по определению — её проверку заменяет состав: минимум
+   * два живых агента и ни одной вложенной связки.
+   */
+  if (!isBundle && !product.agentId && !product.agentSlug) return null;
+
+  if (isBundle) {
+    const validation = validateBundleItems(product.bundleItems ?? [], {
+      allowInactive: options.allowUnavailable === true,
+    });
+    if (!validation.ok) return null;
+  }
 
   const offer = product.tiers.find((item) => item.tier === tier);
   if (!offer) return null;
@@ -63,6 +91,7 @@ export async function resolveAgentPaymentSku(
   return {
     kind: 'agent',
     id: 'agent',
+    productKind: isBundle ? 'bundle' : 'agent',
     productId: product.id,
     productSlug: product.slug,
     tier: offer.tier,
@@ -71,5 +100,12 @@ export async function resolveAgentPaymentSku(
     currency: 'USD',
     termDays: offer.termDays,
     productStatus: product.status,
+    components: isBundle
+      ? (product.bundleItems ?? []).map((item) => ({
+          productId: item.productId,
+          slug: item.slug,
+          tier: offer.tier,
+        }))
+      : [],
   };
 }

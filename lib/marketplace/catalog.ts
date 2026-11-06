@@ -2,7 +2,12 @@ import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import { MARKETPLACE_SEED } from '@/data/marketplace';
 
 import { parseFeatures, parseLimits, parsePrice, parseProductCopy, parseTermDays, parseTier } from './schema';
-import type { MarketplaceCatalogItem, MarketplaceTierOffer } from './types';
+import type {
+  MarketplaceBundleItem,
+  MarketplaceCatalogItem,
+  MarketplaceDeliveryMode,
+  MarketplaceTierOffer,
+} from './types';
 
 /**
  * Чтение каталога.
@@ -49,6 +54,11 @@ function isoOrNow(value: unknown): string {
     : new Date().toISOString();
 }
 
+/** `self-serve` — безопасный дефолт обратной совместимости (как в 103). */
+function parseDeliveryMode(value: unknown): MarketplaceDeliveryMode {
+  return value === 'assisted' ? 'assisted' : 'self-serve';
+}
+
 function mapTierRow(row: Record<string, unknown>): MarketplaceTierOffer | null {
   const tier = parseTier(row.tier);
   const productId = typeof row.product_id === 'string' ? row.product_id : '';
@@ -72,6 +82,7 @@ function mapTierRow(row: Record<string, unknown>): MarketplaceTierOffer | null {
 function mapProductRow(
   row: Record<string, unknown>,
   tiers: unknown,
+  bundleItems: MarketplaceBundleItem[],
 ): MarketplaceCatalogItem | null {
   const slug = typeof row.slug === 'string' ? row.slug.trim() : '';
   const id = typeof row.id === 'string' ? row.id : '';
@@ -99,6 +110,7 @@ function mapProductRow(
     // нельзя: карточка без runtime-роли стала бы «исполнимой» на бумаге.
     agentSlug: stringOrNull(agent.slug),
     kind,
+    deliveryMode: parseDeliveryMode(row.delivery_mode),
     category: typeof row.category === 'string' && row.category.trim() ? row.category.trim() : 'other',
     status,
     featured: row.featured === true,
@@ -110,7 +122,68 @@ function mapProductRow(
     createdAt: isoOrNow(row.created_at),
     updatedAt: isoOrNow(row.updated_at),
     tiers: mappedTiers,
+    bundleItems,
   };
+}
+
+/**
+ * Строки `marketplace_bundle_items` → состав по id связки.
+ *
+ * Standard-цена компонента нужна витрине для «суммы по отдельности»; берём
+ * только активный тариф, иначе экономия посчиталась бы по снятой цене.
+ */
+function mapBundleRows(rows: unknown): Map<string, MarketplaceBundleItem[]> {
+  const byBundle = new Map<string, MarketplaceBundleItem[]>();
+  if (!Array.isArray(rows)) return byBundle;
+
+  for (const raw of rows) {
+    const row = asRecord(raw);
+    if (!row) continue;
+
+    const bundleId = typeof row.bundle_product_id === 'string' ? row.bundle_product_id : '';
+    const component = asRecord(row.component);
+    if (!bundleId || !component) continue;
+
+    const productId = typeof component.id === 'string' ? component.id : '';
+    const slug = typeof component.slug === 'string' ? component.slug.trim() : '';
+    if (!productId || !slug) continue;
+
+    const kind =
+      component.kind === 'bundle' || component.kind === 'service' ? component.kind : 'agent';
+    const status =
+      component.status === 'live' || component.status === 'archived' ? component.status : 'draft';
+    const copy = parseProductCopy(component.copy, slug, '');
+
+    let priceUsd = 0;
+    const tiers = Array.isArray(component.marketplace_tiers) ? component.marketplace_tiers : [];
+    for (const tierRaw of tiers) {
+      const tier = asRecord(tierRaw);
+      if (!tier || tier.tier !== 'standard' || tier.is_active === false) continue;
+      priceUsd = parsePrice(tier.price_usd);
+      break;
+    }
+
+    const item: MarketplaceBundleItem = {
+      productId,
+      slug,
+      kind,
+      status,
+      category: typeof component.category === 'string' ? component.category.trim() : 'other',
+      icon: stringOrNull(component.icon),
+      name: { ru: copy.ru.name, en: copy.en.name },
+      priceUsd,
+      position: typeof row.position === 'number' ? row.position : 0,
+    };
+
+    const list = byBundle.get(bundleId);
+    if (list) list.push(item);
+    else byBundle.set(bundleId, [item]);
+  }
+
+  for (const list of Array.from(byBundle.values())) {
+    list.sort((left, right) => left.position - right.position);
+  }
+  return byBundle;
 }
 
 function filterCatalog(items: MarketplaceCatalogItem[], query: CatalogQuery): MarketplaceCatalogItem[] {
@@ -133,6 +206,10 @@ function seedCatalog(): MarketplaceCatalogItem[] {
     ...item,
     copy: { ru: { ...item.copy.ru }, en: { ...item.copy.en } },
     tiers: item.tiers.map((tier) => ({ ...tier, limits: { ...tier.limits } })),
+    bundleItems: (item.bundleItems ?? []).map((component) => ({
+      ...component,
+      name: { ...component.name },
+    })),
   }));
 }
 
@@ -156,11 +233,43 @@ export async function listCatalog(query: CatalogQuery = {}): Promise<Marketplace
     throw new Error(`marketplace catalog read failed: ${error.message}`);
   }
 
-  const items = (Array.isArray(data) ? data : [])
+  const rows = (Array.isArray(data) ? data : [])
+    .map((row) => asRecord(row))
+    .filter((row): row is Record<string, unknown> => row !== null);
+
+  /*
+   * Состав связок читаем отдельным запросом, а не `!inner`-join: join по
+   * nullable-связи потерял бы агентов и сервисы из каталога. Если миграция 103
+   * не применена — связки остаются без состава, то есть непродаваемыми, но
+   * каталог продолжает работать.
+   */
+  const bundleIds = rows
+    .filter((row) => row.kind === 'bundle' && typeof row.id === 'string')
+    .map((row) => row.id as string);
+
+  let bundleMap = new Map<string, MarketplaceBundleItem[]>();
+  if (bundleIds.length > 0) {
+    const { data: bundleRows, error: bundleError } = await client
+      .from('marketplace_bundle_items')
+      .select(
+        'bundle_product_id, position, component:component_product_id (id, slug, kind, status, category, icon, copy, marketplace_tiers (tier, price_usd, is_active))',
+      )
+      .in('bundle_product_id', bundleIds);
+
+    if (bundleError) {
+      if (!MISSING_TABLE.test(bundleError.message)) {
+        console.warn('[marketplace/catalog] bundle items read failed:', bundleError.message);
+      }
+    } else {
+      bundleMap = mapBundleRows(bundleRows);
+    }
+  }
+
+  const items = rows
     .map((row) => {
-      const record = asRecord(row);
-      if (!record) return null;
-      return mapProductRow(record, record.marketplace_tiers);
+      const id = typeof row.id === 'string' ? row.id : '';
+      const bundleItems = bundleMap.get(id) ?? [];
+      return mapProductRow(row, row.marketplace_tiers, bundleItems);
     })
     .filter((item): item is MarketplaceCatalogItem => item !== null);
 
@@ -195,5 +304,3 @@ export async function getTierOffer(
   if (!product) return null;
   return product.tiers.find((item) => item.tier === tier) ?? null;
 }
-
-

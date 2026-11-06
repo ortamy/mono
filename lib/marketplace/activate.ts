@@ -1,5 +1,5 @@
 import { logAdminAction, logSystemEvent } from '@/lib/admin/audit';
-import { createPayment } from '@/lib/admin/payments';
+import { createPayment, findPaymentByNote } from '@/lib/admin/payments';
 import type { PaymentMethod } from '@/lib/admin/types';
 import { intelligenceRank } from '@/lib/agents/intelligence';
 import {
@@ -8,6 +8,7 @@ import {
 } from '@/lib/partners/server';
 
 import { getCatalogItemById } from './catalog';
+import { BUNDLE_MIN_COMPONENTS, buildItemsSnapshot, bundleInstallPlan } from './bundle';
 import { getInstall, revokeInstall, upsertInstall } from './entitlements';
 import {
   claimGrantExpiry,
@@ -19,7 +20,9 @@ import {
 import {
   installIsUsable,
   type AccountInstalledAgent,
+  type MarketplaceCatalogItem,
   type MarketplaceOrder,
+  type MarketplaceOrderProvider,
   type MarketplaceTier,
 } from './types';
 
@@ -53,6 +56,8 @@ export interface GrantOrderResult {
   order: MarketplaceOrder;
   install: AccountInstalledAgent;
   paymentId: string | null;
+  /** Все установки заказа: у связки их N, у агента одна. */
+  installs?: AccountInstalledAgent[];
 }
 
 function dateOnly(iso: string): string {
@@ -183,6 +188,15 @@ export async function grantMarketplaceOrder(input: GrantOrderInput): Promise<Gra
   });
   if (!product) throw new Error('Товар не найден');
 
+  /*
+   * Связка не выдаётся как одиночный агент: у неё нет runtime-роли, а доступ
+   * должен появиться у компонентов. Ручная/банковская выдача идёт тем же
+   * путём по снимку состава — иначе админ поставил бы установку на сам bundle.
+   */
+  if (product.kind === 'bundle') {
+    return grantBundleOrder(order, product, input);
+  }
+
   if (order.status === 'granted') {
     const install = await getInstall(order.accountId, order.productId);
     if (!install) throw new Error('Заказ выдан, но установка не найдена');
@@ -310,7 +324,103 @@ export async function grantMarketplaceOrder(input: GrantOrderInput): Promise<Gra
     },
   });
 
-  return { status: 'granted', order: updated, install, paymentId };
+  return { status: 'granted', order: updated, install, paymentId, installs: [install] };
+}
+
+/**
+ * Ручная (админская/банковская) выдача связки.
+ *
+ * Отличается от вебхука только источником: заказ мог быть создан админом без
+ * снимка состава, тогда состав фиксируется здесь — до выдачи, а не после.
+ * Платёж и комиссия остаются по одной на заказ.
+ */
+async function grantBundleOrder(
+  initialOrder: MarketplaceOrder,
+  product: MarketplaceCatalogItem,
+  input: GrantOrderInput,
+): Promise<GrantOrderResult> {
+  const now = Date.now();
+  let order = initialOrder;
+
+  if (!order.itemsSnapshot || order.itemsSnapshot.length < BUNDLE_MIN_COMPONENTS) {
+    const built = buildItemsSnapshot(product.bundleItems ?? [], order.tier);
+    if (built.length < BUNDLE_MIN_COMPONENTS) {
+      throw new Error('Состав связки не настроен — выдача невозможна');
+    }
+    order =
+      (await updateMarketplaceOrder(order.id, { itemsSnapshot: built })) ?? {
+        ...order,
+        itemsSnapshot: built,
+      };
+  }
+
+  const tierOffer = product.tiers.find((item) => item.tier === order.tier) ?? null;
+  const termDays = order.termDays ?? tierOffer?.termDays ?? null;
+  const expiresAt =
+    order.grantExpiresAt ?? (await claimGrantExpiry(order.id, expiryFromNow(termDays, now)));
+
+  const paidAt = input.paidAt ?? new Date(now).toISOString();
+  const paymentId = await writeBundlePayment(order, {
+    paidAt,
+    method: input.method ?? 'crypto',
+    provider: order.provider,
+    providerPaymentId: order.providerPaymentId,
+    actor: input.actor,
+    recordPayment: input.recordPayment === true,
+  });
+
+  const granted = await grantBundleComponents({ order, expiresAt, paymentId, now });
+  const commission = await ensurePartnerCommission({
+    accountId: order.accountId,
+    amountUsd: order.amountUsd,
+    productSlug: product.slug,
+    paymentId,
+  });
+
+  const updated =
+    (await updateMarketplaceOrder(order.id, {
+      status: 'granted',
+      paymentId,
+      paidAt: order.paidAt ?? paidAt,
+      grantedAt: new Date(now).toISOString(),
+      grantExpiresAt: expiresAt,
+      error: null,
+    })) ?? { ...order, status: 'granted' as const, paymentId, grantExpiresAt: expiresAt };
+
+  await audit({
+    actor: input.actor,
+    action: 'marketplace_bundle_granted',
+    accountId: order.accountId,
+    orderId: order.id,
+    productId: order.productId,
+    tier: order.tier,
+    system: input.system,
+    details: {
+      components: (order.itemsSnapshot ?? []).map((item) => item.slug),
+      installed: granted.installs.map((install) => install.productId),
+      conflicts: granted.conflicts,
+      expiresAt,
+      termDays,
+      amountUsd: order.amountUsd,
+      paymentId,
+      productTitle: product.copy.ru.name,
+      partnerCommissionId: commission?.commissionId ?? null,
+      partnerCommissionDuplicate: commission?.duplicate ?? false,
+      partnerCommissionAmountUsd: commission?.amount ?? null,
+      source: 'manual_grant',
+    },
+  });
+
+  const install = granted.installs[0];
+  if (!install) throw new Error('Связка не выдана: ни одна установка не создана');
+
+  return {
+    status: order.status === 'granted' ? 'duplicate' : 'granted',
+    order: updated,
+    install,
+    paymentId,
+    installs: granted.installs,
+  };
 }
 
 export interface ActivateAgentPaymentInput {
@@ -465,6 +575,370 @@ export async function activateAgentPayment(
     order: granted.order,
     install: granted.install,
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Связка: один платёж, N доступов                                            */
+/* -------------------------------------------------------------------------- */
+
+export interface ActivateBundlePaymentInput {
+  accountId: string;
+  productId: string;
+  tier: MarketplaceTier;
+  amountUsd: number;
+  note: string;
+  /** Id заказа из подписанного токена счёта. */
+  orderId?: string | null;
+  provider: 'blockbee';
+  providerPaymentId: string;
+  paidAt: string;
+  source: 'webhook' | 'reconcile';
+  paymentIntentId?: string | null;
+  termDays?: number | null;
+}
+
+export interface BundleGrantResult {
+  status: 'granted' | 'duplicate';
+  order: MarketplaceOrder;
+  installs: AccountInstalledAgent[];
+}
+
+interface GrantComponentsInput {
+  order: MarketplaceOrder;
+  expiresAt: string | null;
+  paymentId: string | null;
+  now: number;
+}
+
+/**
+ * Записать установки по снимку состава.
+ *
+ * Идемпотентно по построению: для каждого компонента вызывается upsert и
+ * проверяется, что он не понижает тариф и не сокращает уже оплаченный срок.
+ * Существующие установки не пропускаются — иначе частичная выдача (упали после
+ * первого компонента) никогда не добралась бы до остальных.
+ *
+ * Конфликт — это не отказ: деньги уже приняты, поэтому установку оставляем как
+ * есть, пишем аудит и отдаём список конфликтов вызывающему.
+ */
+async function grantBundleComponents(input: GrantComponentsInput): Promise<{
+  installs: AccountInstalledAgent[];
+  conflicts: string[];
+}> {
+  const { order, expiresAt, paymentId, now } = input;
+  const snapshot = order.itemsSnapshot ?? [];
+  const installs: AccountInstalledAgent[] = [];
+  const conflicts: string[] = [];
+
+  for (const item of snapshot) {
+    const existing = await getInstall(order.accountId, item.productId);
+    const plan = bundleInstallPlan({
+      existing,
+      tier: order.tier,
+      expiresAt,
+      now,
+    });
+
+    if (plan.action === 'conflict') {
+      conflicts.push(item.slug);
+      continue;
+    }
+
+    /*
+     * Чужую установку не переприсваиваем: компонент, купленный отдельно,
+     * остаётся оплаченным отдельно. Иначе отзыв связки отнял бы покупку.
+     * `bundle_product_id` — тоже происхождение: его не ставим чужой строке,
+     * иначе аналитика и отзыв связки начнут трогать не свою установку.
+     */
+    const keepOwner = plan.preserveOwner;
+    const install = await upsertInstall({
+      accountId: order.accountId,
+      productId: item.productId,
+      tier: plan.tier,
+      status: 'active',
+      source: order.provider === 'manual' ? 'manual_grant' : 'purchase',
+      orderId: keepOwner ? (existing?.orderId === order.id ? order.id : undefined) : order.id,
+      paymentId: keepOwner ? undefined : paymentId,
+      bundleProductId: keepOwner ? undefined : order.productId,
+      expiresAt: plan.expiresAt,
+    });
+    installs.push(install);
+  }
+
+  return { installs, conflicts };
+}
+
+interface BundlePaymentContext {
+  paidAt: string;
+  method: PaymentMethod;
+  provider: MarketplaceOrderProvider;
+  providerPaymentId?: string | null;
+  actor: string;
+  recordPayment: boolean;
+}
+
+/**
+ * Ровно одна строка платежа на заказ и немедленная фиксация её id.
+ *
+ * Две ловушки, которые здесь закрыты:
+ *  1. Платёж создавался в конце, а `paymentId` попадал в заказ только финальным
+ *     апдейтом. Падение между ними → повтор вебхука видел `paymentId = null`,
+ *     писал вторую строку в книгу и вторую комиссию (другой payment_id — дедуп
+ *     по платежу не спасал).
+ *  2. Обратная ситуация: строка в книге есть, а id до заказа не долетел.
+ *     Повторная выдача не должна создавать вторую — сначала ищем платёж по
+ *     `note` (он уникален), и только потом создаём.
+ */
+async function writeBundlePayment(
+  order: MarketplaceOrder,
+  ctx: BundlePaymentContext,
+): Promise<string | null> {
+  if (order.paymentId) return order.paymentId;
+  if (!ctx.recordPayment || order.amountUsd <= 0) return null;
+
+  let paymentId: string | null = null;
+  try {
+    const known = await findPaymentByNote(order.note);
+    if (known) paymentId = known.id;
+  } catch (error) {
+    console.warn(
+      '[marketplace/activate] bundle payment lookup failed:',
+      error instanceof Error ? error.message : error,
+    );
+  }
+
+  if (!paymentId) {
+    try {
+      const payment = await createPayment({
+        accountId: order.accountId,
+        plan: 'agent',
+        productId: order.productId,
+        tier: order.tier,
+        amount: order.amountUsd,
+        currency: 'USD',
+        paidAt: dateOnly(ctx.paidAt),
+        method: ctx.method,
+        note: order.note,
+        createdBy: ctx.actor,
+        provider: ctx.provider,
+        providerPaymentId: ctx.providerPaymentId ?? undefined,
+      });
+      paymentId = payment.id;
+    } catch (error) {
+      // Гонка: соседний вебхук успел вставить строку с тем же `note`.
+      console.error(
+        '[marketplace/activate] bundle payment row not written:',
+        error instanceof Error ? error.message : error,
+      );
+      const known = await findPaymentByNote(order.note).catch(() => null);
+      paymentId = known?.id ?? null;
+    }
+  }
+
+  if (!paymentId) return null;
+
+  /*
+   * Пишем id в заказ сразу: даже если всё дальнейшее упадёт, повтор найдёт
+   * платёж и не создаст второй. Ошибка записи не отменяет выдачу — доступ
+   * важнее, а расхождение поймает сторож.
+   */
+  try {
+    const patched = await updateMarketplaceOrder(order.id, { paymentId });
+    if (patched) order.paymentId = patched.paymentId;
+    else order.paymentId = paymentId;
+  } catch (error) {
+    console.error(
+      '[marketplace/activate] bundle payment id not attached:',
+      error instanceof Error ? error.message : error,
+    );
+    order.paymentId = paymentId;
+  }
+
+  return paymentId;
+}
+
+/**
+ * Активация оплаченной связки из вебхука/сверки.
+ *
+ * Порядок повторяет одиночного агента, потому что инварианты те же: срок
+ * фиксируется до установок, доступ выдаётся даже если товар сняли с продажи,
+ * а повторный вызов ничего не продлевает. Отличие одно: установок N, и все они
+ * получают тариф связки и один срок. Строка платежа и комиссия — по одной на
+ * заказ: это один SKU.
+ */
+export async function activateBundlePayment(
+  input: ActivateBundlePaymentInput,
+): Promise<BundleGrantResult> {
+  const order =
+    (input.orderId ? await findOrderById(input.orderId) : null) ?? (await findOrderByNote(input.note));
+
+  /*
+   * Связка не может быть выдана без заказа: снимок состава живёт только в нём.
+   * Деньги при этом уже пришли, поэтому это класс «нужен человек», а не ошибка
+   * вебхука — callback подтвердит платёж и позовёт админа.
+   */
+  if (!order) {
+    throw new MarketplaceOrderStateError(
+      'mismatch',
+      input.orderId ?? '',
+      'Оплата связки без заказа: состав неизвестен',
+    );
+  }
+
+  if (
+    order.accountId !== input.accountId ||
+    order.productId !== input.productId ||
+    order.tier !== input.tier
+  ) {
+    throw new MarketplaceOrderStateError(
+      'mismatch',
+      order.id,
+      'Счёт не совпадает с заказом: аккаунт, товар или тариф',
+    );
+  }
+
+  if (order.status === 'cancelled' || order.status === 'refunded' || order.status === 'expired') {
+    throw new MarketplaceOrderStateError(
+      'closed',
+      order.id,
+      `Заказ в статусе ${order.status} — выдача невозможна`,
+    );
+  }
+
+  const snapshot = order.itemsSnapshot ?? [];
+  if (snapshot.length < BUNDLE_MIN_COMPONENTS) {
+    throw new MarketplaceOrderStateError(
+      'mismatch',
+      order.id,
+      'Заказ связки без состава — выдача невозможна',
+    );
+  }
+
+  const now = Date.now();
+  const product = await getCatalogItemById(order.productId, {
+    includeDraft: true,
+    includeInactive: true,
+  });
+  if (!product) {
+    // Доступ важнее комиссии: выдаём по снимку, но расхождение должно быть
+    // видно в логе — иначе партнёр молча не получит начисление.
+    console.warn(
+      '[marketplace/activate] bundle product missing, commission skipped:',
+      order.productId,
+    );
+  }
+  const tierOffer = product?.tiers.find((item) => item.tier === order.tier) ?? null;
+
+  const termDays = order.termDays ?? input.termDays ?? tierOffer?.termDays ?? null;
+  const paymentContext: BundlePaymentContext = {
+    paidAt: input.paidAt,
+    method: 'crypto',
+    provider: input.provider,
+    providerPaymentId: input.providerPaymentId,
+    actor: `system:payments:${input.provider}`,
+    recordPayment: true,
+  };
+
+  /*
+   * Платёж фиксируем до выдачи и до комиссии — и в duplicate-ветке тоже:
+   * если первый прогон упал на записи книги, повтор обязан её добрать, иначе
+   * продажа навсегда останется без строки платежа и без начисления.
+   */
+  const paymentId = await writeBundlePayment(order, paymentContext);
+
+  if (order.status === 'granted') {
+    const expiresAt =
+      order.grantExpiresAt ?? (await claimGrantExpiry(order.id, expiryFromNow(termDays, now)));
+    const repaired = await grantBundleComponents({
+      order,
+      expiresAt,
+      paymentId,
+      now,
+    });
+    if (product) {
+      await ensurePartnerCommission({
+        accountId: order.accountId,
+        amountUsd: order.amountUsd,
+        productSlug: product.slug,
+        paymentId,
+      });
+    }
+    const fresh = (await findOrderById(order.id)) ?? order;
+    return { status: 'duplicate', order: fresh, installs: repaired.installs };
+  }
+
+  const intended = order.grantExpiresAt ?? expiryFromNow(termDays, now);
+  const expiresAt = await claimGrantExpiry(order.id, intended);
+
+  const paidOrder =
+    order.status === 'paid'
+      ? order
+      : ((await updateMarketplaceOrder(order.id, {
+          status: 'paid',
+          provider: input.provider,
+          paidAt: input.paidAt,
+          providerPaymentId: input.providerPaymentId,
+          paymentIntentId: input.paymentIntentId ?? order.paymentIntentId,
+          amountUsd: input.amountUsd,
+          termDays: input.termDays ?? order.termDays,
+        })) ?? order);
+
+  const granted = await grantBundleComponents({
+    order: paidOrder,
+    expiresAt,
+    paymentId,
+    now,
+  });
+
+  /*
+   * Одна комиссия на заказ, а не на компонент: продукт — связка, база —
+   * фактически списанная сумма. Иначе окно считалось бы по трём разным
+   * продуктам, а сумма комиссии не совпала бы с ценой SKU.
+   */
+  const partnerCommission = product
+    ? await ensurePartnerCommission({
+        accountId: paidOrder.accountId,
+        amountUsd: paidOrder.amountUsd,
+        productSlug: product.slug,
+        paymentId,
+      })
+    : null;
+
+  const updated =
+    (await updateMarketplaceOrder(order.id, {
+      status: 'granted',
+      paymentId,
+      paidAt: paidOrder.paidAt ?? input.paidAt,
+      grantedAt: new Date(now).toISOString(),
+      grantExpiresAt: expiresAt,
+      error: null,
+    })) ?? { ...paidOrder, status: 'granted' as const, paymentId, grantExpiresAt: expiresAt };
+
+  await audit({
+    actor: `system:payments:${input.provider}`,
+    action: 'marketplace_bundle_granted',
+    accountId: paidOrder.accountId,
+    orderId: order.id,
+    productId: order.productId,
+    tier: order.tier,
+    system: true,
+    details: {
+      components: snapshot.map((item) => item.slug),
+      installed: granted.installs.map((install) => install.productId),
+      conflicts: granted.conflicts,
+      expiresAt,
+      termDays,
+      amountUsd: paidOrder.amountUsd,
+      paymentId,
+      productTitle: product?.copy.ru.name ?? null,
+      partnerCommissionId: partnerCommission?.commissionId ?? null,
+      partnerCommissionDuplicate: partnerCommission?.duplicate ?? false,
+      partnerCommissionAmountUsd: partnerCommission?.amount ?? null,
+      source: input.source,
+    },
+  });
+
+  return { status: 'granted', order: updated, installs: granted.installs };
 }
 
 export async function revokeMarketplaceInstall(input: {

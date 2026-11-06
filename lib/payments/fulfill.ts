@@ -2,7 +2,10 @@ import type { ParsedPaymentToken } from './blockbee';
 import { activatePlan } from './activate';
 import { activateIntelligenceAddon } from './intelligence-activate';
 import { resolveAgentPaymentSku, type AgentResolvedSku } from '@/lib/marketplace/payments';
-import { activateAgentPayment } from '@/lib/marketplace/activate';
+import {
+  activateAgentPayment,
+  activateBundlePayment,
+} from '@/lib/marketplace/activate';
 import type { PaymentIntent } from './intents';
 import { resolvePaymentSku, type ResolvedPaymentSku } from './sku';
 
@@ -83,6 +86,29 @@ export async function fulfillPaidSku(input: FulfillPaidSkuInput): Promise<Fulfil
   const { sku } = input;
 
   if (sku.kind === 'agent') {
+    /*
+     * Связка — тот же платёжный конверт (planId 'agent', один счёт), но выдача
+     * другая: раскрываем состав заказа в N установок. Ветка выбрана по
+     * productKind, а не по наличию components: у одиночного агента их нет.
+     */
+    if (sku.productKind === 'bundle') {
+      const result = await activateBundlePayment({
+        accountId: input.accountId,
+        productId: sku.productId,
+        tier: sku.tier,
+        amountUsd: input.amountUsd,
+        note: input.note,
+        orderId: input.orderId ?? null,
+        provider: 'blockbee',
+        providerPaymentId: input.providerPaymentId,
+        paidAt: input.paidAt,
+        source: input.source,
+        paymentIntentId: input.paymentIntentId ?? null,
+        termDays: sku.termDays,
+      });
+      return { status: result.status === 'duplicate' ? 'duplicate' : 'activated' };
+    }
+
     const result = await activateAgentPayment({
       accountId: input.accountId,
       productId: sku.productId,
