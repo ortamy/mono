@@ -235,7 +235,8 @@ insert into public.applied_migrations (version, name) values
   ('096', '096_email_delivery'),
   ('097', '097_fulfillment'),
   ('098', '098_ai_financial_analyst'),
-  ('099', '099_aeo_competitor_reports')
+  ('099', '099_aeo_competitor_reports'),
+  ('100', '100_outreach_copywriter')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────
