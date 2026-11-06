@@ -108,6 +108,9 @@ export interface AdminMessages {
     backToSite: string;
     clientDashboard: string;
     languageLabel: string;
+    copy: string;
+    subject: string;
+    body: string;
   };
   /**
    * Известные ошибки клиентского слоя (lib/admin/client.ts) — он вне зоны
@@ -922,6 +925,21 @@ export interface AdminMessages {
       followUpHint: string;
       openQueue: string;
     };
+    /** Страница Outreach Copywriter — генератор холодных писем для проспектов. */
+    outreachCopywriter: {
+      title: string;
+      description: string;
+    };
+    /** Форма генерации письма: подписи полей и кнопки. */
+    generateEmail: {
+      urlLabel: string;
+      urlPlaceholder: string;
+      targetNameLabel: string;
+      targetNamePlaceholder: string;
+      languageLabel: string;
+      generate: string;
+      success: string;
+    };
     resultTitle: string;
     resultSubtitle: string;
     resultValue: string;
@@ -1694,6 +1712,9 @@ const ru: AdminMessages = {
     backToSite: 'На сайт',
     clientDashboard: 'Клиентский кабинет',
     languageLabel: 'Язык интерфейса',
+    copy: 'Копировать',
+    subject: 'Тема',
+    body: 'Текст письма',
   },
   errors: {
     map: (text) => text,
@@ -2762,6 +2783,19 @@ const ru: AdminMessages = {
       followUpHint: 'Следующий шаг для уже одобренных проспектов. Нужен уровень Super Smart.',
       openQueue: 'Открыть очередь',
     },
+    outreachCopywriter: {
+      title: 'Outreach Copywriter',
+      description: 'Генерирует персонализированные холодные письма на основе AEO-аудита сайта.',
+    },
+    generateEmail: {
+      urlLabel: 'URL сайта',
+      urlPlaceholder: 'Введите адрес сайта',
+      targetNameLabel: 'Название компании',
+      targetNamePlaceholder: 'Введите название компании',
+      languageLabel: 'Язык',
+      generate: 'Сгенерировать',
+      success: 'Письмо успешно сгенерировано',
+    },
     resultTitle: 'Отчёт агента',
     resultSubtitle: 'Ответ модели по роли и задаче агента. Сохранён в истории запусков.',
     resultValue: 'Ценность создана',
@@ -3669,6 +3703,9 @@ const en: AdminMessages = {
     backToSite: 'Back to site',
     clientDashboard: 'Client dashboard',
     languageLabel: 'Interface language',
+    copy: 'Copy',
+    subject: 'Subject',
+    body: 'Email body',
   },
   errors: {
     map: (text) => API_ERRORS_EN[text] ?? text,
@@ -4711,6 +4748,19 @@ const en: AdminMessages = {
       followUpButton: 'Follow-up',
       followUpHint: 'Next step for already approved prospects. Requires Super Smart.',
       openQueue: 'Open queue',
+    },
+    outreachCopywriter: {
+      title: 'Outreach Copywriter',
+      description: 'Generates personalized cold emails based on AEO audit of a website.',
+    },
+    generateEmail: {
+      urlLabel: 'Website URL',
+      urlPlaceholder: 'Enter website URL',
+      targetNameLabel: 'Company Name',
+      targetNamePlaceholder: 'Enter company name',
+      languageLabel: 'Language',
+      generate: 'Generate',
+      success: 'Email generated successfully',
     },
     resultTitle: 'Agent report',
     resultSubtitle: 'The model output for this agent role and task. Saved to the run history.',
