@@ -746,13 +746,59 @@ check(
     reportModal.includes('max-h-[calc(100dvh_-_2rem)]'),
 );
 check(
-  'модалка отчёта: дашборд в modal-режиме с закрытием',
-  reportModal.includes('variant="modal"') && reportModal.includes('onRequestClose={onClose}'),
+  'модалка отчёта: шапка вне скролл-контейнера',
+  reportModal.includes('<AeoScoreHeader') &&
+    reportModal.includes('<AeoReportTabBar') &&
+    reportModal.includes('<AeoReportPanels') &&
+    reportModal.indexOf('<AeoScoreHeader') < reportModal.indexOf('<AeoReportTabBar') &&
+    reportModal.indexOf('<AeoReportTabBar') <
+      reportModal.indexOf('min-h-0 flex-1 overflow-y-auto overscroll-contain'),
 );
 check(
-  'дашборд: sticky-шапка для модалки',
-  repo('components/admin/agents/aeo-agent-dashboard.tsx').includes("'sticky top-0 z-20") &&
-    repo('components/admin/agents/aeo-agent-dashboard.tsx').includes('onRequestClose'),
+  'модалка отчёта: фиксированная высота и скролл только в теле',
+  reportModal.includes('flex flex-col overflow-hidden') &&
+    reportModal.includes('min-h-0 flex-1 overflow-y-auto'),
+);
+check(
+  'дашборд: controlled tab bar, панели и никакого sticky',
+  repo('components/admin/agents/aeo-agent-dashboard.tsx').includes(
+    'export function AeoReportTabBar',
+  ) &&
+    repo('components/admin/agents/aeo-agent-dashboard.tsx').includes(
+      'export function AeoReportPanels',
+    ) &&
+    !repo('components/admin/agents/aeo-agent-dashboard.tsx').includes('sticky top-0'),
+);
+
+/* --- редизайн: графики, пустые состояния, CTA --- */
+
+const radarFile = repo('components/admin/agents/aeo/radar-chart.tsx');
+check(
+  'радар: легенда осей и заполнение карточки',
+  radarFile.includes('showLegend') && !radarFile.includes('max-w-[400px]'),
+);
+
+const barFile = repo('components/admin/agents/aeo/bar-compare.tsx');
+check(
+  'бары: ghost-слоты и чип лидера',
+  barFile.includes('ghostCount') && barFile.includes('leaderLabel'),
+);
+
+check(
+  'влияние вынесено в отдельный блок',
+  repoHas('components/admin/agents/aeo/impact-block.tsx'),
+);
+const impactFile = repo('components/admin/agents/aeo/impact-block.tsx');
+check(
+  'влияние: пустое состояние и допущения в details',
+  impactFile.includes('moneyUnavailableTitle') && impactFile.includes('<details'),
+);
+
+check(
+  'карточка: CTA из пустых состояний открывает запуск',
+  cardSrc.includes('onRunWithCompetitors={() => {') &&
+    cardSrc.includes('setReportId(null)') &&
+    cardSrc.includes('setRunOpen(true)'),
 );
 
 const i18n = repo('lib/admin-i18n.ts');

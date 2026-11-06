@@ -8,9 +8,12 @@
  * отчёт (`components/lead-gen/audit-report.tsx`), поэтому клиент видит
  * одинаковую шкалу и в бесплатном аудите, и в отчёте агента.
  *
- * Цвет — только роль, не бренд конкурента: свой сайт `agentos-ink` (чёрный в
- * светлой теме, белый в тёмной), конкуренты `agentos-muted`. `null` — сайт не
- * прочитан: полосы нет, значение «—», потому что ноль был бы оценкой.
+ * Список всегда занимает одинаковую высоту: свой сайт + 3 слота. Незаполненные
+ * слоты — dashed ghost-строки, а не пустота: видно потенциал сравнения и есть
+ * куда нажать «добавить конкурентов».
+ *
+ * Цвет — только роль: свой сайт `agentos-ink`, конкуренты `agentos-muted`.
+ * Лидер получает чип `upSoft/upText` — единственный цветной акцент в блоке.
  */
 
 import type { AeoCompetitorBar } from '@/lib/admin/aeo/types';
@@ -43,22 +46,46 @@ function describe(bars: readonly AeoCompetitorBar[]): string {
 export interface AeoBarCompareProps {
   /** Свой сайт всегда первый (`isOwn: true`), затем конкуренты. */
   competitors: readonly AeoCompetitorBar[];
+  /** Сколько всего слотов под конкурентов: незаполненные станут ghost-строками. */
+  slots?: number;
+  /** Подпись пустого слота. */
+  missingLabel?: string;
+  /** Чип у лучшего результата (показывается, только если есть с кем сравнивать). */
+  leaderLabel?: string;
   className?: string;
 }
 
-export default function AeoBarCompare({ competitors, className }: AeoBarCompareProps) {
+export default function AeoBarCompare({
+  competitors,
+  slots = 3,
+  missingLabel = 'Конкурент не задан',
+  leaderLabel = 'лидер',
+  className,
+}: AeoBarCompareProps) {
   if (competitors.length === 0) {
     return <p className="text-small text-agentos-muted">Сравнивать не с кем: конкуренты не заданы.</p>;
   }
 
+  const scored = competitors.filter((bar) => bar.score !== null);
+  const leaderScore =
+    scored.length > 1
+      ? scored.reduce((best, bar) => Math.max(best, bar.score ?? 0), 0)
+      : null;
+
+  const ghostCount = Math.max(0, 1 + slots - competitors.length);
+
   return (
-    <div className={cn('space-y-3.5', className)} role="img" aria-label={describe(competitors)}>
+    <div className={cn('space-y-2.5', className)} role="img" aria-label={describe(competitors)}>
       {competitors.map((bar) => {
         const value = bar.score;
         const width = value === null ? 0 : Math.min(100, Math.max(0, value));
+        const isLeader = leaderScore !== null && value === leaderScore;
 
         return (
-          <div key={`${bar.isOwn ? 'own' : 'competitor'}-${bar.url}`}>
+          <div
+            key={`${bar.isOwn ? 'own' : 'competitor'}-${bar.url}`}
+            className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2"
+          >
             <div className="flex items-baseline justify-between gap-3" aria-hidden="true">
               <span
                 className={cn(
@@ -67,6 +94,11 @@ export default function AeoBarCompare({ competitors, className }: AeoBarCompareP
                 )}
               >
                 {labelOf(bar)}
+                {isLeader ? (
+                  <span className="ml-1.5 rounded-full border border-agentos-upLine bg-agentos-upSoft px-1.5 py-0.5 align-middle text-meta text-agentos-upText">
+                    {leaderLabel}
+                  </span>
+                ) : null}
               </span>
               <span className="shrink-0 whitespace-nowrap font-mono text-small font-medium tabular-nums text-agentos-ink">
                 {value === null ? (
@@ -81,7 +113,7 @@ export default function AeoBarCompare({ competitors, className }: AeoBarCompareP
             </div>
 
             <div
-              className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full border border-agentos-line bg-agentos-soft"
+              className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-agentos-soft"
               aria-hidden="true"
             >
               <div
@@ -95,6 +127,20 @@ export default function AeoBarCompare({ competitors, className }: AeoBarCompareP
           </div>
         );
       })}
+
+      {Array.from({ length: ghostCount }, (_, index) => (
+        <div
+          key={`ghost-${index}`}
+          aria-hidden="true"
+          className="rounded-control border border-dashed border-agentos-line bg-agentos-card px-3 py-2"
+        >
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-meta text-agentos-subtle">{missingLabel}</span>
+            <span className="font-mono text-meta text-agentos-subtle">—</span>
+          </div>
+          <div className="mt-1.5 h-2 w-full rounded-full border border-dashed border-agentos-line bg-agentos-soft" />
+        </div>
+      ))}
 
       <div
         className="flex justify-between font-mono text-meta tabular-nums text-agentos-subtle"

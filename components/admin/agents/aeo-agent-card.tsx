@@ -19,13 +19,14 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Bot, Loader2, Play, RefreshCw } from 'lucide-react';
+import { Bot, Play, RefreshCw } from 'lucide-react';
 
 import { AUDIT_BAND_META } from '@/data/ai-audit';
 import type { AdminMessages } from '@/lib/admin-i18n';
 import type { AeoProgress, AeoReportSummary } from '@/lib/admin/aeo/types';
 import { cn } from '@/lib/utils';
 
+import { ThinkingOrb } from '../ThinkingOrb';
 import { useAdminI18n } from '../i18n';
 import AeoAgentRunModal from './aeo-agent-run-modal';
 import AeoReportModal from './aeo-report-modal';
@@ -164,7 +165,7 @@ export default function AeoAgentCard({
           )}
         >
           {isBusy ? (
-            <Loader2 size={12} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            <ThinkingOrb state="searching" size={20} label={copy.scanning24} decorative />
           ) : null}
           {isBusy && summary
             ? runningLabel(summary.progress, t)
@@ -231,7 +232,7 @@ export default function AeoAgentCard({
           </>
         ) : isBusy ? (
           <button type="button" disabled className={QUIET_CTA}>
-            <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            <ThinkingOrb state="searching" size={20} label={copy.scanning24} decorative />
             {copy.scanning}
           </button>
         ) : isFailed ? (
@@ -261,6 +262,10 @@ export default function AeoAgentCard({
         <AeoReportModal
           reportId={reportId}
           initialSummary={summary?.id === reportId ? summary : null}
+          onRunWithCompetitors={() => {
+            setReportId(null);
+            setRunOpen(true);
+          }}
           onClose={closeReport}
         />
       ) : null}

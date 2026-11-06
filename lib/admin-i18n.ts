@@ -962,6 +962,8 @@ export interface AdminMessages {
       retry: string;
       scanning: string;
       scanning24: string;
+      /** Пока идёт фаза `build`: сканирование закончилось, отчёт собирается. */
+      building: string;
       scanningPhase: (phase: string, done: number, total: number) => string;
       phases: Record<'site' | 'competitors' | 'probes' | 'build', string>;
       runTitle: string;
@@ -991,6 +993,28 @@ export interface AdminMessages {
       competitorsDuplicate: string;
       competitorsLimit: string;
       competitorsRemove: (value: string) => string;
+      /** Редизайн отчёта: шапка, графики, пустые состояния, план. */
+      scoreLabel: string;
+      trendLabel: string;
+      capNote: (cap: number) => string;
+      leader: string;
+      competitorMissing: string;
+      competitorsCount: (used: number, total: number) => string;
+      addCompetitors: string;
+      moneyTitle: string;
+      moneyModel: string;
+      perMonth: string;
+      targetPrefix: string;
+      targetBenchmark: string;
+      targetCompetitor: string;
+      moneyUnavailableTitle: string;
+      moneyUnavailableBenchmark: string;
+      moneyUnavailableCompetitors: string;
+      moneyUnavailableHint: string;
+      assumptionsSummary: string;
+      planDone: string;
+      pointsGain: (points: number) => string;
+      efforts: Record<'fast' | 'medium' | 'slow', string>;
     };
     /**
      * «Паспорт агента» — модалка-дашборд: обзор, стек и история запусков.
@@ -2407,7 +2431,7 @@ const ru: AdminMessages = {
       `Отправлено в Hunter: ${targeted}. Это может занять до четырёх минут.`,
   },
   gate: {
-    checking: 'Проверяем доступ к админке…',
+    checking: 'Загружаем панель…',
   },
   login: {
     title: 'Вход в админку',
@@ -2856,6 +2880,7 @@ const ru: AdminMessages = {
       retry: 'Повторить',
       scanning: 'Сканируем',
       scanning24: 'Сканируем 24 параметра',
+      building: 'Собираем отчёт…',
       scanningPhase: (phase, done, total) => `Сканируем: ${phase} ${done}/${total}`,
       phases: {
         site: 'Сайт',
@@ -2888,6 +2913,38 @@ const ru: AdminMessages = {
       competitorsDuplicate: 'Уже добавлен',
       competitorsLimit: 'Больше трёх не учитываем',
       competitorsRemove: (value) => `Удалить конкурента ${value}`,
+      scoreLabel: 'Балл',
+      trendLabel: 'Динамика · 30 дней',
+      capNote: (cap) =>
+        `Балл ограничен потолком рубрики (${cap}): сайт закрыт от AI-краулеров или от индексации. Сначала верните доступ, потом исправляйте остальное.`,
+      leader: 'лидер',
+      competitorMissing: 'Конкурент не задан',
+      competitorsCount: (used, total) => `${used} из ${total}`,
+      addCompetitors: 'Добавить конкурентов',
+      moneyTitle: 'Бизнес-влияние',
+      moneyModel: 'модель',
+      perMonth: '/ мес',
+      targetPrefix: 'Разрыв с',
+      targetBenchmark: 'верхним квартилем базы',
+      targetCompetitor: 'лучшим конкурентом',
+      moneyUnavailableTitle: 'Деньги пока не считаем',
+      moneyUnavailableBenchmark: 'Мало завершённых аудитов — нет базы для перцентиля (нужно 20+)',
+      moneyUnavailableCompetitors: 'Конкуренты не прочитаны — не с чем сравнивать',
+      moneyUnavailableHint: 'Баллы и план правок ниже всё равно рабочие.',
+      assumptionsSummary: 'Допущения расчёта',
+      planDone: 'Все 24 проверки пройдены',
+      pointsGain: (points) => {
+        const mod10 = points % 10;
+        const mod100 = points % 100;
+        const word =
+          mod10 === 1 && mod100 !== 11
+            ? 'балл'
+            : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+              ? 'балла'
+              : 'баллов';
+        return `+${points} ${word}`;
+      },
+      efforts: { fast: 'быстро', medium: 'средне', slow: 'долго' },
     },
     passport: {
       open: 'Паспорт агента',
@@ -4437,7 +4494,7 @@ const en: AdminMessages = {
     runNotice: (targeted) => `Sent to Hunter: ${targeted}. This can take up to four minutes.`,
   },
   gate: {
-    checking: 'Checking admin access…',
+    checking: 'Loading the dashboard…',
   },
   login: {
     title: 'Admin sign-in',
@@ -4864,6 +4921,7 @@ const en: AdminMessages = {
       retry: 'Retry',
       scanning: 'Scanning',
       scanning24: 'Scanning 24 parameters',
+      building: 'Building the report…',
       scanningPhase: (phase, done, total) => `Scanning: ${phase} ${done}/${total}`,
       phases: {
         site: 'Site',
@@ -4896,6 +4954,28 @@ const en: AdminMessages = {
       competitorsDuplicate: 'Already added',
       competitorsLimit: 'Only the first three count',
       competitorsRemove: (value) => `Remove competitor ${value}`,
+      scoreLabel: 'Score',
+      trendLabel: 'Trend · 30 days',
+      capNote: (cap) =>
+        `Score is capped at ${cap}: the site blocks AI crawlers or is not indexable. Restore access first.`,
+      leader: 'leader',
+      competitorMissing: 'No competitor',
+      competitorsCount: (used, total) => `${used} of ${total}`,
+      addCompetitors: 'Add competitors',
+      moneyTitle: 'Business impact',
+      moneyModel: 'model',
+      perMonth: '/ mo',
+      targetPrefix: 'Gap to',
+      targetBenchmark: 'the top quartile',
+      targetCompetitor: 'the best competitor',
+      moneyUnavailableTitle: 'No money estimate yet',
+      moneyUnavailableBenchmark: 'Not enough completed audits for a percentile (20+ needed)',
+      moneyUnavailableCompetitors: 'No competitors read — nothing to compare with',
+      moneyUnavailableHint: 'Scores and the action plan are still valid.',
+      assumptionsSummary: 'Calculation assumptions',
+      planDone: 'All 24 checks passed',
+      pointsGain: (points) => `+${points} pts`,
+      efforts: { fast: 'fast', medium: 'medium', slow: 'slow' },
     },
     passport: {
       open: 'Agent passport',

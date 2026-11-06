@@ -137,7 +137,11 @@ function ClientSheet({ report, client }: { report: AeoReport; client: AeoClientR
         <div className="rounded-agentos border border-agentos-line bg-agentos-card p-4">
           <h2 className="text-eyebrow uppercase text-agentos-subtle">Вы и конкуренты</h2>
           <p className="mt-1 text-meta text-agentos-muted">Те же 24 проверки у каждого сайта</p>
-          <AeoBarCompare competitors={client.competitors} className="mt-3" />
+          <AeoBarCompare
+            competitors={client.competitors}
+            slots={Math.max(0, client.competitors.length - 1)}
+            className="mt-3"
+          />
         </div>
       </section>
 

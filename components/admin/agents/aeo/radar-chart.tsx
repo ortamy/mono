@@ -110,20 +110,31 @@ export interface AeoRadarChartProps {
   axes: readonly AeoAxis[];
   /** Подписи осей; по умолчанию короткие русские. */
   labels?: Partial<Record<AeoAxisId, string>>;
+  /**
+   * Легенда осей рядом с радаром: значения и дельта к конкурентам. Заполняет
+   * мёртвое пространство карточки на широком экране и снимает нагрузку с
+   * мелких подписей внутри SVG.
+   */
+  showLegend?: boolean;
   className?: string;
 }
 
-export default function AeoRadarChart({ axes, labels, className }: AeoRadarChartProps) {
+export default function AeoRadarChart({
+  axes,
+  labels,
+  showLegend = false,
+  className,
+}: AeoRadarChartProps) {
   const resolved: Record<AeoAxisId, string> = { ...DEFAULT_LABELS, ...labels };
   const total = axes.length;
   const youPolygon = polygonPoints(axes, (axis) => axis.you);
   const benchmarkPolygon = polygonPoints(axes, (axis) => axis.benchmark);
   const empty = youPolygon === null && benchmarkPolygon === null;
 
-  return (
+  const chart = (
     <svg
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      className={cn('h-auto w-full max-w-[400px]', className)}
+      className="h-auto w-full"
       role="img"
       aria-label={describe(axes, resolved)}
     >
@@ -235,5 +246,58 @@ export default function AeoRadarChart({ axes, labels, className }: AeoRadarChart
         </text>
       ) : null}
     </svg>
+  );
+
+  if (!showLegend) {
+    return <div className={cn('w-full', className)}>{chart}</div>;
+  }
+
+  return (
+    <div className={cn('flex flex-col gap-4 sm:flex-row sm:items-center', className)}>
+      <div className="min-w-0 flex-1">{chart}</div>
+
+      <ul className="w-full shrink-0 space-y-2 sm:w-[172px]">
+        {axes.map((axis) => {
+          const delta =
+            axis.you !== null && axis.benchmark !== null ? axis.you - axis.benchmark : null;
+
+          return (
+            <li key={axis.id}>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="min-w-0 truncate text-meta text-agentos-muted">
+                  {resolved[axis.id]}
+                </span>
+                <span className="shrink-0 font-mono text-meta tabular-nums text-agentos-ink">
+                  {axis.you === null ? '—' : axis.you}
+                </span>
+              </div>
+              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-agentos-soft">
+                <div
+                  className="h-full rounded-full bg-agentos-ink"
+                  style={{ width: `${axis.you ?? 0}%` }}
+                />
+              </div>
+              {delta !== null ? (
+                <p
+                  className={cn(
+                    'mt-0.5 font-mono text-meta tabular-nums',
+                    delta > 0
+                      ? 'text-agentos-upText'
+                      : delta < 0
+                        ? 'text-agentos-downText'
+                        : 'text-agentos-subtle',
+                  )}
+                >
+                  {delta > 0 ? '+' : ''}
+                  {delta} к конкурентам
+                </p>
+              ) : (
+                <p className="mt-0.5 text-meta text-agentos-subtle">нет сравнения</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
