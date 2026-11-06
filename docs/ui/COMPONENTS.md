@@ -700,42 +700,48 @@ const page = devPage('customer-ai-team');
 
 ### 3.11 Agent Marketplace — `components/marketplace/*`
 
-**draft · server + client.** Smoke-test лендинг `/marketplace` и его EN-двойник
-`/en/marketplace`: три заглушки агентов (`Sales Agent`, `HR Agent`,
-`Support Agent`) и лист ожидания вместо покупки. Каталога ещё нет, поэтому
-страницы закрыты `robots: { index: false, follow: true }` и не входят в
-`app/sitemap.ts`; в шапке пункт стоит в SMB-колонке с бейджем «Waitlist»
-(английский термин в обеих локалях — «Лист ожидания» обрезает подпись в колонке),
-в подвале — в «Продуктах» без бейджа.
+**stable · server + client.** Витрина `/marketplace` и её EN-двойник
+`/en/marketplace` — не лендинг листа ожидания, а магазин: первый экран с
+поиском, каталог из `GET /api/marketplace/catalog`, полка «Рекомендуемые» и
+сетка карточек, checkout-модалка и «Как это работает». Обе страницы
+индексируются и входят в `app/sitemap.ts` парой; JSON-LD ItemList/Product
+собирается на сервере (`components/seo/marketplace-json-ld.tsx`), чтобы
+названия и цены были в сыром HTML.
 
-- `copy.ts` — `marketplaceCopy(lang)`; единственный источник видимых строк
-  (RU/EN). Подписи кнопок в словаре, поэтому лимит §1 проверяется глазами:
-  сейчас все ≤ 2 слов.
-- `landing.tsx` — server component, проп `lang`: hero с макетом каталога,
-  `#agents` (карточки, действие-список прижато через `mt-auto`), «Как это
-  работает», `#waitlist`.
-- `waitlist-form.tsx` — client, проп `lang`; POST на
-  `/api/marketplace/waitlist/` с `{ email, locale }`. Состояния
-  idle/loading/success/error, `role="alert"`, `aria-live="polite"`; копия
-  берётся из общего словаря по `lang`, потому что `successText(email)` — функция
-  и не сериализуется через границу server/client.
+| Компонент | Роль |
+|---|---|
+| `copy.ts` | `marketplaceCopy(lang)` — единственный источник видимых строк (RU/EN); подписи кнопок в словаре, поэтому лимит §1 проверяется глазами и тестом. |
+| `marketplace-hero.tsx` | **server**, пропсы `lang`, `catalogCount`, `fromPriceUsd`: центрированный hero как на `/ai-search` — h1, лид, пилюли «Без регистрации / N+ агентов / от $X» и Suspense с полем поиска. Числа бейджей считаются из каталога (`lowestCatalogPrice`), а не пишутся литералами. |
+| `marketplace-hero-search.tsx` | **client-остров**: `useSearchParams` + `useRouter` + `usePathname`; submit пишет `?q=`, сохраняет остальные параметры, идёт с `{ scroll: false }` и плавно скроллит к `#catalog` (с `prefers-reduced-motion`). Suspense-fallback — та же форма обычным `GET`, поэтому без JS поиск работает. |
+| `catalog-browser.tsx` | **client**: тянет каталог только из `GET /api/marketplace/catalog/`, читает общий с hero `?q=`, фильтрует и сортирует на клиенте, объявляет число результатов через `aria-live`, держит `#catalog`. |
+| `catalog-fallback.tsx` | **server**: SSR-заглушка секции каталога для Suspense — `#catalog` и заголовок остаются в статическом HTML, пока не смонтировался браузер. |
+| `product-card.tsx` | карточка товара; действие прижато к низу (`mt-auto`), клик по всей площади — одна кнопка. |
+| `featured-agents.tsx` | блок «Готовые агенты» на главной. |
+| `marketplace-sections.tsx` | `MarketplaceSteps`: три шага до запуска. |
+| `request-form.tsx` | **client**: заявка на товар без цены, POST в общий лид-фаннел (`/api/lead/`, `source: 'marketplace'`). |
+| `my-agents.tsx` | **client**: «Мои агенты» в кабинете — entitlements, расход квоты, запуск. |
+
+#### Hero и поиск: почему два файла
+
+`app/marketplace/page.tsx` и `app/en/marketplace/page.tsx` статические
+(`dynamic = 'force-static'`, ISR 300 s): JSON-LD должен быть в сгенерированном
+HTML. `useSearchParams` на таком маршруте требует Suspense и переводит в CSR
+всё поддерево до границы, поэтому в CSR уходит только клиентский остров с
+полем, а `h1`, лид, бейджи и дисклеймер остаются серверными. Каталог тоже
+читает `?q=`, поэтому он обёрнут в `<Suspense fallback={<CatalogFallback/>}>`:
+fallback держит якорь и шапку секции в сыром HTML.
+
+Контракт поиска: `/marketplace?q=аудит` (и `/en/marketplace?q=audit`).
+`MarketplaceHeroSearch` обновляет URL через `router.push`, `CatalogBrowser`
+подхватывает `q` и фильтрует карточки; «назад/вперёд» и пересланная ссылка
+восстанавливают запрос. Текст, набранный в панели каталога, остаётся локальным,
+чтобы URL не менялся на каждое нажатие клавиши и не тянул RSC-навигацию.
 
 ```tsx
-import MarketplaceLanding from '@/components/marketplace/landing';
+import { MarketplaceHero } from '@/components/marketplace/marketplace-hero';
 
-<MarketplaceLanding lang="ru" />
+<MarketplaceHero lang="ru" catalogCount={products.length} fromPriceUsd={49} />
 ```
-
-```bash
-curl -X POST http://localhost:3000/api/marketplace/waitlist/ \
-  -H "Content-Type: application/json" \
-  -d '{"email":"you@company.com","locale":"ru"}'
-```
-
-Заявка пишется в `marketplace_waitlist` (миграция `061`), а не в
-`landing_leads`/`newsletter_subscribers`: это отдельная воронка.
-Миграция применяется вручную в Supabase SQL Editor; до неё роут честно
-отвечает 503.
 
 #### Checkout-модал (крипта + банк)
 

@@ -20,6 +20,7 @@ import {
   filterProducts,
   formatUsd,
   isNewProduct,
+  lowestCatalogPrice,
   lowestPrice,
   normalizeQuery,
   orderedTiers,
@@ -123,6 +124,24 @@ check('lowestPrice ignores unpriced tiers', lowestPrice(MIXED) === 99, String(lo
 check(
   'lowestPrice is null when every tier is unpriced',
   lowestPrice(makeProduct({ slug: 'all-zero', tiers: [tier({ tier: 'standard' })] })) === null,
+);
+
+// Бейдж «от $49» в hero считается из всего каталога, а не хранится литералом:
+// иначе после правки прайса первый экран обещал бы старую цену.
+check(
+  'lowestCatalogPrice finds the cheapest assigned price in the catalog',
+  lowestCatalogPrice(MARKETPLACE_SEED) === 49,
+  String(lowestCatalogPrice(MARKETPLACE_SEED)),
+);
+check(
+  'lowestCatalogPrice ignores unpriced and inactive tiers',
+  lowestCatalogPrice([
+    { tiers: [{ priceUsd: 0 }, { priceUsd: 99, isActive: false }, { priceUsd: 149, isActive: true }] },
+  ]) === 149,
+);
+check(
+  'lowestCatalogPrice returns null when nothing is priced',
+  lowestCatalogPrice([{ tiers: [{ priceUsd: 0 }] }, { tiers: [] }]) === null,
 );
 
 check(
@@ -243,8 +262,28 @@ check(
   ru.catalog.resultCount(2, 5) === '2 из 5' && en.catalog.resultCount(2, 5) === '2 of 5',
 );
 
+// Hero-поиск: подписи из словаря, числа бейджей — из каталога. Формулировки
+// держим в обоих языках, иначе EN-страница отстанет от RU.
+check(
+  'hero search copy exists in both locales',
+  ru.hero.search.submit === 'Найти' &&
+    en.hero.search.submit === 'Find' &&
+    Boolean(ru.hero.search.label && ru.hero.search.placeholder && ru.hero.search.disclaimer) &&
+    Boolean(en.hero.search.label && en.hero.search.placeholder && en.hero.search.disclaimer),
+);
+check(
+  'hero trust badges localise the catalog numbers',
+  ru.hero.trust.agents(9) === '9+ агентов' &&
+    en.hero.trust.agents(9) === '9+ agents' &&
+    ru.hero.trust.fromPrice('$49') === 'от $49' &&
+    en.hero.trust.fromPrice('$49') === 'from $49' &&
+    ru.hero.trust.noSignup === 'Без регистрации' &&
+    en.hero.trust.noSignup === 'No sign-up',
+);
+
 const wordCount = (label: string) => label.trim().split(/\s+/).length;
 const ruLabels = [
+  ru.hero.search.submit,
   ru.product.connect,
   ru.product.sentClose,
   ru.myAgents.retry,
@@ -255,6 +294,7 @@ const ruLabels = [
   ru.card.more,
 ];
 const enLabels = [
+  en.hero.search.submit,
   en.product.connect,
   en.product.sentClose,
   en.myAgents.retry,
@@ -284,7 +324,9 @@ check('EN dictionary has no Cyrillic', !/[\u0400-\u04FF]/.test(JSON.stringify(en
 
 const COMPONENTS = [
   'components/marketplace/catalog-browser.tsx',
-  'components/marketplace/catalog-hero.tsx',
+  'components/marketplace/catalog-fallback.tsx',
+  'components/marketplace/marketplace-hero.tsx',
+  'components/marketplace/marketplace-hero-search.tsx',
   'components/marketplace/product-card.tsx',
   'components/marketplace/checkout-modal.tsx',
   'components/marketplace/checkout-summary.tsx',
@@ -338,6 +380,62 @@ check(
   browser.includes('grid-cols-1') && browser.includes('md:grid-cols-2') && browser.includes('xl:grid-cols-3'),
 );
 check('catalog aborts the request on unmount', browser.includes('AbortController') && browser.includes('controller.abort()'));
+
+// Hero: заголовок и бейджи остаются в статическом HTML (серверный компонент), а
+// URL-поиск живёт в клиентском острове и обновляет `?q=`.
+const hero = read('components/marketplace/marketplace-hero.tsx');
+const heroSearch = read('components/marketplace/marketplace-hero-search.tsx');
+const catalogFallback = read('components/marketplace/catalog-fallback.tsx');
+
+check(
+  'hero is a server component with the centred h1 and trust badges',
+  !hero.includes("'use client'") &&
+    hero.includes('export function MarketplaceHero') &&
+    hero.includes('<h1') &&
+    hero.includes('copy.hero.trust') &&
+    hero.includes('MarketplaceHeroSearch'),
+);
+check(
+  'hero search is a client island that updates the URL',
+  heroSearch.includes("'use client'") &&
+    heroSearch.includes('useSearchParams') &&
+    heroSearch.includes('useRouter') &&
+    heroSearch.includes('usePathname'),
+);
+check(
+  'hero search writes ?q= without App Router scroll reset',
+  heroSearch.includes("next.set('q', trimmed)") &&
+    heroSearch.includes('router.push(') &&
+    heroSearch.includes('{ scroll: false }'),
+);
+check(
+  'hero search scrolls to the catalog with reduced-motion support',
+  heroSearch.includes('scrollIntoView') &&
+    heroSearch.includes("behavior: reduceMotion ? 'auto' : 'smooth'") &&
+    heroSearch.includes('prefers-reduced-motion'),
+);
+check(
+  'hero submit mirrors the /ai-search button with an arrow',
+  heroSearch.includes('ArrowRight') && heroSearch.includes('copy.hero.search.submit'),
+);
+check(
+  'hero search has an SSR fallback that still submits a plain GET',
+  heroSearch.includes('MarketplaceHeroSearchFallback') &&
+    heroSearch.includes('method="get"') &&
+    heroSearch.includes('name="q"'),
+);
+check(
+  'catalog reads the ?q= query shared with the hero',
+  browser.includes("searchParams.get('q')") && browser.includes('setQuery(urlQuery)'),
+);
+check(
+  'catalog reset also clears ?q= from the URL',
+  browser.includes("params.delete('q')") && browser.includes('router.replace('),
+);
+check(
+  'catalog fallback keeps the #catalog anchor in the static HTML',
+  catalogFallback.includes('id="catalog"') && catalogFallback.includes('scroll-mt-24'),
+);
 
 check('card is exported with the public name', card.includes('export function MarketplaceProductCard'));
 check('card uses the shared product icon', card.includes('ProductIcon'));
@@ -437,7 +535,9 @@ for (const [file, src] of [
   ['bank-invoice-panel.tsx', bankPanel],
   ['crypto-invoice-panel.tsx', cryptoPanel],
   ['my-agents.tsx', myAgents],
-  ['catalog-hero.tsx', read('components/marketplace/catalog-hero.tsx')],
+  ['marketplace-hero.tsx', hero],
+  ['marketplace-hero-search.tsx', heroSearch],
+  ['catalog-fallback.tsx', catalogFallback],
   ['marketplace-sections.tsx', read('components/marketplace/marketplace-sections.tsx')],
   ['request-form.tsx', read('components/marketplace/request-form.tsx')],
   ['featured-agents.tsx', read('components/marketplace/featured-agents.tsx')],
@@ -479,13 +579,18 @@ check('usage counter is fail-open (null, not throw)', usageSrc.includes('return 
 for (const file of ['app/marketplace/page.tsx', 'app/en/marketplace/page.tsx']) {
   const src = read(file);
   check(`${file} renders the catalog`, src.includes('<CatalogBrowser') || src.includes('CatalogBrowser'));
-  check(`${file} keeps the hero`, src.includes('CatalogHero'));
+  check(`${file} keeps the centred hero`, src.includes('MarketplaceHero'));
+  check(
+    `${file} wraps the URL-reading islands in Suspense`,
+    src.includes("<Suspense fallback={<CatalogFallback") && src.includes('<CatalogFallback'),
+  );
   check(`${file} keeps the how-it-works steps`, src.includes('<MarketplaceSteps'));
   check(`${file} drops the waitlist section`, !src.includes('MarketplaceWaitlist'));
   check(`${file} is indexable`, !src.includes('index: false'));
 }
 
 check('obsolete smoke-test landing is deleted', !exists('components/marketplace/landing.tsx'));
+check('obsolete catalog hero is deleted', !exists('components/marketplace/catalog-hero.tsx'));
 
 const agentsPage = 'app/dashboard/agents/page.tsx';
 check('dashboard agents page exists', exists(agentsPage));

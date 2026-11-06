@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { MarketplaceProductCard } from '@/components/marketplace/product-card';
 import { MarketplaceCheckoutModal } from '@/components/marketplace/checkout-modal';
@@ -34,12 +35,36 @@ import { cn } from '@/lib/utils';
  *
  * Запрос фильтруется на клиенте: каталог — десятки товаров, и серверный поиск
  * дал бы лишний round-trip на каждое нажатие клавиши.
+ *
+ * `?q=` — общий контракт с hero: `MarketplaceHeroSearch` кладёт запрос в URL,
+ * этот компонент читает его и подставляет в поле. Так поиск из первого экрана
+ * фильтрует карточки ниже, ссылка на выдачу пересылается, а «назад/вперёд»
+ * возвращают прошлый запрос. Набранный в самой панели текст остаётся локальным
+ * (иначе URL менялся бы на каждое нажатие клавиши и тянул RSC-навигацию).
  */
 export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
   const copy = marketplaceCopy(lang);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  /** Запрос из адресной строки; пустая строка — показываем весь каталог. */
+  const urlQuery = searchParams.get('q') ?? '';
   const [products, setProducts] = useState<CatalogProductDto[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(urlQuery);
+  /**
+   * URL — источник запроса для hero: если `?q=` изменился (переход по ссылке,
+   * «назад/вперёд» или submit из первого экрана), поле панели догоняет его.
+   * Подстройка state во время рендера, а не в `useEffect`: эффект со `setState`
+   * дал бы каскадный рендер (правило `react-hooks/set-state-in-effect`).
+   * Текст, набранный в самой панели, URL не меняет — иначе каждое нажатие
+   * клавиши тянуло бы RSC-навигацию; см. докблок компонента.
+   */
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery);
+    setQuery(urlQuery);
+  }
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<CatalogSort>('popular');
   const [selected, setSelected] = useState<CatalogProductDto | null>(null);
@@ -100,10 +125,22 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
    */
   const gridItems = showFeatured ? visible.filter((product) => !product.featured) : visible;
 
+  /**
+   * Сброс возвращает не только поля панели, но и URL: если запрос пришёл из
+   * hero (`?q=…`), оставлять его в адресе нельзя — перезагрузка вернула бы
+   * фильтр, который человек только что сбросил. Остальные параметры (utm/ref)
+   * сохраняем, они не про фильтр.
+   */
   const resetFilters = useCallback(() => {
     setQuery('');
     setCategory(null);
-  }, []);
+
+    if (!searchParams.has('q')) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('q');
+    const suffix = params.toString();
+    router.replace(suffix ? `${pathname}?${suffix}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
 
   const openProduct = useCallback((product: CatalogProductDto) => setSelected(product), []);
   const closeProduct = useCallback(() => setSelected(null), []);

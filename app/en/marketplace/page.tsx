@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
 import CatalogBrowser from '@/components/marketplace/catalog-browser';
-import CatalogHero from '@/components/marketplace/catalog-hero';
+import CatalogFallback from '@/components/marketplace/catalog-fallback';
+import { MarketplaceHero } from '@/components/marketplace/marketplace-hero';
 import { MarketplaceSteps } from '@/components/marketplace/marketplace-sections';
 import { marketplaceCopy } from '@/components/marketplace/copy';
 import { MarketplaceJsonLd } from '@/components/seo/marketplace-json-ld';
@@ -9,6 +11,7 @@ import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
 import { MARKETPLACE_SEED } from '@/data/marketplace';
 import { listCatalog } from '@/lib/marketplace/catalog';
+import { lowestCatalogPrice } from '@/lib/marketplace/catalog-ui';
 import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
 import { buildMetadata } from '@/lib/meta';
 
@@ -27,6 +30,10 @@ import { buildMetadata } from '@/lib/meta';
  * sitemap as the `/marketplace` ↔ `/en/marketplace` pair. ItemList/Product
  * JSON-LD is built on the server from the same catalog, so names and prices are
  * in the raw HTML, not only in the client-side CatalogBrowser.
+ *
+ * The hero is centred like `/ai-search` and its search updates `?q=`; badge
+ * numbers are derived from the same catalog as the JSON-LD. Both URL-reading
+ * islands sit under Suspense because the route is `force-static`.
  */
 const copy = marketplaceCopy('en');
 
@@ -69,8 +76,14 @@ export default async function EnMarketplacePage() {
 
       <main id="main-content">
         <MarketplaceJsonLd lang="en" products={products} />
-        <CatalogHero lang="en" />
-        <CatalogBrowser lang="en" />
+        <MarketplaceHero
+          lang="en"
+          catalogCount={products.length}
+          fromPriceUsd={lowestCatalogPrice(products)}
+        />
+        <Suspense fallback={<CatalogFallback lang="en" />}>
+          <CatalogBrowser lang="en" />
+        </Suspense>
         <MarketplaceSteps lang="en" />
       </main>
 

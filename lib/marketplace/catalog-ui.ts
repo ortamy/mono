@@ -90,6 +90,30 @@ export function lowestPrice(product: CatalogProductDto): number | null {
   );
 }
 
+/**
+ * Минимальная НАЗНАЧЕННАЯ цена по всему каталогу; null — платных тарифов нет.
+ *
+ * Нужна hero-бейджу «от $49»: цифра считается из того же каталога, который
+ * показывает витрина, поэтому бейдж не устаревает после правки прайса. Битые и
+ * нулевые цены (ноль — «по запросу») в минимум не попадают, как и в
+ * `lowestPrice`, — иначе обещание «от $0» было бы ложью.
+ */
+export function lowestCatalogPrice(
+  products: readonly { tiers: readonly { priceUsd: number; isActive?: boolean }[] }[],
+): number | null {
+  let min: number | null = null;
+
+  for (const product of products) {
+    for (const tier of product.tiers) {
+      if (tier.isActive === false) continue;
+      if (!Number.isFinite(tier.priceUsd) || tier.priceUsd <= 0) continue;
+      if (min === null || tier.priceUsd < min) min = tier.priceUsd;
+    }
+  }
+
+  return min;
+}
+
 /** Самая выгодная (минимальная) цена для карточки и сортировки. */
 export function sortProducts(
   products: readonly CatalogProductDto[],

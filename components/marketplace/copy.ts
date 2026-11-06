@@ -49,6 +49,32 @@ export interface MarketplaceCopy {
       status: string;
       footer: string;
     };
+    /**
+     * Поиск в центрированном hero (визуал — как поле аудита на `/ai-search`).
+     *
+     * Значение `q` живёт в URL (`/marketplace?q=…`), поэтому ссылку на выдачу
+     * можно переслать, а кнопки «назад/вперёд» возвращают прошлый запрос.
+     */
+    search: {
+      /** sr-only подпись поля: плейсхолдер не заменяет label. */
+      label: string;
+      placeholder: string;
+      /** Кнопка внутри поля — не длиннее двух слов (RULES §1). */
+      submit: string;
+      /** Подсказка под полем: что произойдёт по Enter. */
+      hint: string;
+      /** Мелкий дисклеймер под формой. */
+      disclaimer: string;
+    };
+    /**
+     * Пилюли доверия под заголовком. Числа приходят из каталога, а не из
+     * литералов: витрина не должна обещать агентов, которых уже нет.
+     */
+    trust: {
+      noSignup: string;
+      agents: (count: number) => string;
+      fromPrice: (price: string) => string;
+    };
   };
   agents: {
     eyebrow: string;
@@ -302,6 +328,18 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         search: 'Найти агента',
         status: 'Бета',
         footer: '9 агентов · 3 тарифа',
+      },
+      search: {
+        label: 'Поиск по каталогу агентов',
+        placeholder: 'Найти агента: аудит, продажи, HR…',
+        submit: 'Найти',
+        hint: 'Enter — отфильтрует каталог ниже.',
+        disclaimer: 'Цены и лимиты — в карточках. Состав каталога обновляется.',
+      },
+      trust: {
+        noSignup: 'Без регистрации',
+        agents: (count) => `${count}+ агентов`,
+        fromPrice: (price) => `от ${price}`,
       },
     },
     agents: {
@@ -586,6 +624,18 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         search: 'Find an agent',
         status: 'Beta',
         footer: '9 agents · 3 plans',
+      },
+      search: {
+        label: 'Search the agent catalog',
+        placeholder: 'Find an agent: audit, sales, HR…',
+        submit: 'Find',
+        hint: 'Press Enter to filter the catalog below.',
+        disclaimer: 'Prices and limits live on the cards. The catalog keeps growing.',
+      },
+      trust: {
+        noSignup: 'No sign-up',
+        agents: (count) => `${count}+ agents`,
+        fromPrice: (price) => `from ${price}`,
       },
     },
     agents: {

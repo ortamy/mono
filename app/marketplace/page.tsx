@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
 import CatalogBrowser from '@/components/marketplace/catalog-browser';
-import CatalogHero from '@/components/marketplace/catalog-hero';
+import CatalogFallback from '@/components/marketplace/catalog-fallback';
+import { MarketplaceHero } from '@/components/marketplace/marketplace-hero';
 import { MarketplaceSteps } from '@/components/marketplace/marketplace-sections';
 import { marketplaceCopy } from '@/components/marketplace/copy';
 import { MarketplaceJsonLd } from '@/components/seo/marketplace-json-ld';
@@ -9,13 +11,14 @@ import SiteFooter from '@/components/site-footer';
 import SiteHeader from '@/components/site-header-server';
 import { MARKETPLACE_SEED } from '@/data/marketplace';
 import { listCatalog } from '@/lib/marketplace/catalog';
+import { lowestCatalogPrice } from '@/lib/marketplace/catalog-ui';
 import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
 import { buildMetadata } from '@/lib/meta';
 
 /**
  * RU-версия витрины Agent Marketplace.
  *
- * Страница — каталог, а не лендинг листа ожидания: hero, поиск с фильтрами,
+ * Страница — каталог, а не лендинг листа ожидания: hero с большим поиском,
  * полка «Рекомендуемые» и сетка карточек. Видимый каталог тянет клиентский
  * `CatalogBrowser` из `GET /api/marketplace/catalog` (единственный источник —
  * API, не seed). Сервер читает тот же каталог только для JSON-LD.
@@ -28,6 +31,13 @@ import { buildMetadata } from '@/lib/meta';
  * парой `/marketplace` ↔ `/en/marketplace`. JSON-LD ItemList/Product строится
  * на сервере из того же каталога (`listCatalog`), чтобы названия и цены были
  * в сыром HTML, а не только в клиентском `CatalogBrowser`.
+ *
+ * Hero (2026-11): по центру, как на `/ai-search`, с большим полем поиска. Числа
+ * для бейджей («10+ агентов», «от $49») считаются из того же каталога, что и
+ * JSON-LD, — данные не дублируются в разметке. `CatalogBrowser` и клиентский
+ * остров поиска обёрнуты в `Suspense`: оба читают `useSearchParams`, а маршрут
+ * статический (`force-static`), поэтому Next требует границы; fallback'и
+ * повторяют SSR-разметку и остаются в сыром HTML.
  *
  * Английский двойник — app/en/marketplace/page.tsx; тексты — в
  * components/marketplace/copy.ts.
@@ -85,8 +95,14 @@ export default async function MarketplacePage() {
 
       <main id="main-content">
         <MarketplaceJsonLd lang="ru" products={products} />
-        <CatalogHero lang="ru" />
-        <CatalogBrowser lang="ru" />
+        <MarketplaceHero
+          lang="ru"
+          catalogCount={products.length}
+          fromPriceUsd={lowestCatalogPrice(products)}
+        />
+        <Suspense fallback={<CatalogFallback lang="ru" />}>
+          <CatalogBrowser lang="ru" />
+        </Suspense>
         <MarketplaceSteps lang="ru" />
       </main>
 
