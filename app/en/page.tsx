@@ -117,14 +117,14 @@ export default function EnHomePage() {
             <Reveal>
               {/* Цвет у каждого span явно: legacy-правило `h1 span` в globals.css
                   иначе делает muted всю строку целиком. */}
-              <h1 className="max-w-[1040px] text-balance text-h2-lg font-semibold text-agentos-ink sm:text-h1 lg:text-display">
+              <h1 className="max-w-[1040px] text-balance text-h2 font-semibold text-agentos-ink sm:text-h1 lg:text-display">
                 <span className="block text-agentos-ink">{site.hero.title_a}</span>
                 <span className="block text-agentos-muted">{site.hero.title_b}</span>
               </h1>
             </Reveal>
 
             <Reveal delay={0.07}>
-              <p className="mt-5 max-w-[560px] text-balance text-body-lg text-agentos-muted sm:text-lead">
+              <p className="mt-5 max-w-[620px] text-balance text-body-lg text-agentos-muted sm:text-lead">
                 {site.hero.lead}
               </p>
             </Reveal>

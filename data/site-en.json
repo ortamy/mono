@@ -1,12 +1,12 @@
 {
   "meta": {
-    "title": "AI solutions built end to end",
-    "description": "We design and ship AI agents, automate business processes and build websites that are measured in metrics: scenario, data, integrations and launch."
+    "title": "A team of AI agents for your business",
+    "description": "Ready-made specialists in the Marketplace or your own bundle with Agent OS: sales, support and marketing work 24/7, and a site can be checked for AI visibility in 10 seconds."
   },
   "hero": {
-    "title_a": "Your customer asks ChatGPT.",
-    "title_b": "You're not in the answer.",
-    "lead": "We build sites and AI agents that models read, cite and recommend — and show where you stand in 10 seconds.",
+    "title_a": "Hire a team of AI agents",
+    "title_b": "for your business",
+    "lead": "Choose ready-made specialists in the Marketplace or build your own bundle with Agent OS. They take over sales, support, and marketing, working 24/7",
     "badges": ["No sign-up", "24 checks"],
     "marketBadge": "Market average: {score}/100",
     "tertiary_prefix": "Need the full project?",

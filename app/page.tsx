@@ -47,9 +47,9 @@ import { cn } from '@/lib/utils';
  * продуктовый лендинг читаются как одна система, а не как два разных сайта.
  */
 export const metadata: Metadata = buildMetadata({
-  title: 'AI-агенты и сайты, которые рекомендуют нейросети',
+  title: 'Команда AI-агентов для вашего бизнеса',
   description:
-    'Проверка сайта за 10 секунд: рекомендует ли ChatGPT ваш бизнес или конкурентов. Проектируем и внедряем AI-агентов, интеграции и сайты — с метриками в заявках.',
+    'Готовые специалисты в Маркетплейсе или своя связка на Agent OS: продажи, поддержка и маркетинг работают 24/7, а сайт можно проверить на видимость в AI за 10 секунд.',
   path: '/',
   languages: { ru: '/', en: '/en', 'x-default': '/' },
 });
@@ -279,16 +279,16 @@ export default function HomePage() {
               {/* Цвет задан явно у каждого span: legacy-правило в globals.css
                   (`h1 span { color: var(--mono-muted) }`) иначе делает muted
                   всю первую строку, а не только акцент. */}
-              <h1 className="max-w-[1040px] text-balance text-h2-lg font-semibold text-agentos-ink sm:text-h1 lg:text-display">
-                <span className="block text-agentos-ink">Клиент спрашивает ChatGPT.</span>
-                <span className="block text-agentos-muted">Вас в ответе нет.</span>
+              <h1 className="max-w-[1040px] text-balance text-h2 font-semibold text-agentos-ink sm:text-h1 lg:text-display">
+                <span className="block text-agentos-ink">Наймите команду AI-агентов</span>
+                <span className="block text-agentos-muted">для вашего бизнеса</span>
               </h1>
             </Reveal>
 
             <Reveal delay={0.07}>
-              <p className="mt-5 max-w-[560px] text-balance text-body-lg text-agentos-muted sm:text-lead">
-                Строим сайты и AI-агентов, которых нейросети читают, цитируют и рекомендуют — проверка вашего сайта
-                занимает 10 секунд.
+              <p className="mt-5 max-w-[620px] text-balance text-body-lg text-agentos-muted sm:text-lead">
+                Выберите готовых специалистов в Маркетплейсе или соберите свою связку с Agent OS. Они берут на себя
+                продажи, поддержку и маркетинг, работая 24/7
               </p>
             </Reveal>
 

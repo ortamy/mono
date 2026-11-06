@@ -1388,10 +1388,14 @@ fallback) с подсказкой и `sr-only` подписью, затем ти
 
 Порядок элементов (сверху вниз, всё по центру):
 
-1. **H1** — две строки: утверждение в `text-agentos-ink`, вторая фраза в
-   `text-agentos-muted`. Роль `text-h2-lg` → `sm:text-h1` → `lg:text-display`,
-   `max-w-[1040px]`, `text-balance`.
-2. **Лид** — одна фраза, `text-body-lg sm:text-lead`, `max-w-[560px]`.
+1. **H1** — две строки: смысловое ядро в `text-agentos-ink`, вторая строка в
+   `text-agentos-muted` (сейчас — «Наймите команду AI-агентов» / «для вашего
+   бизнеса»). Роль `text-h2` (30 px) → `sm:text-h1` → `lg:text-display`,
+   `max-w-[1040px]`, `text-balance`. На мобильном именно `text-h2`, а не
+   `text-h2-lg`: с 38 px длинный H1 разваливался на 4 строки и оставлял
+   висячее «бизнеса».
+2. **Лид** — два предложения без финальной точки (утверждённый текст),
+   `text-body-lg sm:text-lead`, `max-w-[620px]`.
 3. **Три факта** — `text-caption text-agentos-muted`, разделитель `·` только с
    `sm:` (на узком экране он оказывался в начале перенесённой строки). Третий
    факт — `AEO_AUDIT_PROOF.calibration.averageScore`, подставляется из данных;
@@ -1430,9 +1434,9 @@ var(--mono-muted) }`. Обе строки H1 — `span`, поэтому цвет
 import AuditWidget from '@/components/lead-gen/audit-widget';
 
 <div className="mx-auto flex max-w-[1100px] flex-col items-center px-5 text-center">
-  <h1 className="max-w-[1040px] text-balance text-h2-lg font-semibold sm:text-h1 lg:text-display">
-    <span className="block text-agentos-ink">Клиент спрашивает ChatGPT.</span>
-    <span className="block text-agentos-muted">Вас в ответе нет.</span>
+  <h1 className="max-w-[1040px] text-balance text-h2 font-semibold sm:text-h1 lg:text-display">
+    <span className="block text-agentos-ink">Наймите команду AI-агентов</span>
+    <span className="block text-agentos-muted">для вашего бизнеса</span>
   </h1>
   <AuditWidget lang="ru" />
 </div>
