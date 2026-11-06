@@ -1,8 +1,8 @@
 // Тема сайта: светлая по умолчанию, тёмная — по переключателю, одна на все страницы.
 //
 // Проверяем именно те места, где тема может «отвязаться»: корневой layout
-// (атрибут и скрипт без вспышки), три слоя токенов (--mono-*, agentos-*,
-// legacy-переменные globals.css), палитра портфолио и единственный
+// (атрибут и скрипт без вспышки), два слоя токенов (--mono-*, agentos-*),
+// палитра Vercel в скоупе админки, палитра портфолио и единственный
 // переключатель в шапке.
 import { readFileSync } from 'node:fs';
 import { THEME_INIT_SCRIPT, THEME_STORAGE_KEY, normalizeTheme } from '../lib/theme.ts';
@@ -24,6 +24,7 @@ const tailwind = read('tailwind.config.ts');
 const header = read('components/site-header.tsx');
 const menu = read('components/site-menu.tsx');
 const theme = read('lib/theme.ts');
+const adminLayout = read('app/admin/layout.tsx');
 
 /* ------------------------------- корень ---------------------------------- */
 
@@ -41,6 +42,24 @@ check('тёмная тема — отдельный блок', /\[data-theme='da
 check('текст в тёмной теме светлый', /\[data-theme='dark'\]\s*\{[^}]*--mono-ink:\s*#fafafa/i.test(tokens));
 check('--agentos-* ссылаются на --mono-*', tokens.includes('--agentos-bg: var(--mono-bg)'));
 check('--hdr-* ссылаются на --mono-*', tokens.includes('--hdr-bg: var(--mono-card)') && tokens.includes('--hdr-ink: var(--mono-ink)'));
+
+/* ------------------------- палитра Vercel в админке ----------------------- */
+
+check('маркер палитры стоит в серверном каркасе /admin', adminLayout.includes('data-admin-scope'));
+check(
+  'палитра Vercel ограничена админкой',
+  tokens.includes('html:has([data-admin-scope])') &&
+    /html:has\(\[data-admin-scope\]\)\[data-theme='dark'\]\s*\{[^}]*--mono-bg:\s*#000000/i.test(tokens),
+);
+check(
+  'скоуп админки не трогает семантику и материалы',
+  !/html:has\(\[data-admin-scope\][^}]*--mono-(up|down|llm|neon|island|inverse|glass|scrim)/i.test(tokens),
+);
+check(
+  'публичная палитра осталась прежней',
+  /:root,\s*\[data-theme='light'\]\s*\{[^}]*--mono-bg:\s*#fafafa/i.test(tokens) &&
+    /\[data-theme='dark'\]\s*\{[^}]*--mono-bg:\s*#09090b/i.test(tokens),
+);
 // Инверсия остаётся тёмной CTA-поверхностью и в тёмной теме: два базовых
 // объявления плюс скоуп `.bg-agentos-inverse`, который перекрашивает сам блок,
 // не ломая текст ink-кнопок (он живёт на сырых inverse-токенах).
@@ -60,8 +79,13 @@ check(
 );
 check('в tailwind нет hex-значений палитры', !/#[0-9a-f]{6}/i.test(tailwind.split('colors:')[1]?.split('borderRadius')[0] ?? ''));
 check(
-  'legacy-переменные globals.css ведут на токены',
-  globals.includes('--bg:var(--mono-bg)') && globals.includes('--white:var(--mono-ink)'),
+  'legacy-переменные globals.css удалены',
+  !/(^|[^-\w])var\(--(bg|surface|card|line|muted|white)\)/.test(globals) &&
+    !globals.includes('--bg:var(--mono-bg)'),
+);
+check(
+  'globals.css читает токены напрямую',
+  globals.includes('background:var(--mono-bg)') && globals.includes('color:var(--mono-ink)'),
 );
 check(
   'globals.css не задаёт тёмный фон напрямую',

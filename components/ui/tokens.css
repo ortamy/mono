@@ -278,6 +278,71 @@
 }
 
 /*
+ * Vercel (High-Contrast Monochrome) — только админка.
+ *
+ * Значения — палитра темы `@shadcnblocks/theme/vercel` (источник — registry
+ * item, oklch → hex, chroma 0): light `#fcfcfc` / `#fff` / `#e4e4e4`, dark
+ * `#000` / `#090909` / `#242424`. Публичные страницы остаются на базовой
+ * палитре: на этом этапе лендинг и разделы сайта не трогаем.
+ *
+ * Скоуп висит на `<html>` через `:has()`, а не на обёртке дашборда: модалки
+ * Radix рендерятся порталом в `body`, и переменные с `<div>` до них не доходят.
+ * Тот же приём уже используется в print-правилах `globals.css`.
+ *
+ * Переопределяем только нейтрали и акцентную пару. Семантика (`up`/`down`,
+ * `llm`, `neon`), стекло, island, inverse и scrim наследуются из базовых
+ * блоков: в админке они означают то же, что и на сайте.
+ *
+ * Контраст (WCAG 2.x, пересчитан): ink/bg — 20.41:1, muted/bg — 7.55:1,
+ * subtle/bg — 5.83:1, т.е. текстовые роли остаются AA. `faint` — 2.41:1 в
+ * светлой и 3.50:1 в тёмной, поэтому по-прежнему только декор.
+ *
+ * Алиасы `--agentos-*` объявлены на `:root` и подставляют `var(--mono-*)` на
+ * том же элементе (`<html>`), поэтому повторять их здесь не нужно: каскад
+ * отдаёт переопределениям приоритет, и алиасы пересчитываются уже от них.
+ */
+html:has([data-admin-scope]) {
+  color-scheme: light;
+
+  /* Поверхности: Vercel light — bg #fcfcfc, card #fff, line #e4e4e4. */
+  --mono-bg: #fcfcfc;
+  --mono-surface: #fcfcfc;
+  --mono-card: #ffffff;
+  --mono-soft: #f5f5f5;
+  --mono-line: #e4e4e4;
+
+  /* Текст: ink → muted → subtle; faint — только декор. */
+  --mono-ink: #000000;
+  --mono-muted: #525252;
+  --mono-subtle: #636363;
+  --mono-faint: #a4a4a4;
+
+  /* Главная CTA — инверсная пара; в Vercel light это чистый чёрный. */
+  --mono-accent-bg: #000000;
+  --mono-accent-ink: #ffffff;
+}
+
+html:has([data-admin-scope])[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Vercel dark: чистый чёрный фон, карточка #090909, граница #242424. */
+  --mono-bg: #000000;
+  --mono-surface: #121212;
+  --mono-card: #090909;
+  --mono-soft: #1d1d1d;
+  --mono-line: #242424;
+
+  --mono-ink: #ffffff;
+  --mono-muted: #a4a4a4;
+  --mono-subtle: #8c8c8c;
+  --mono-faint: #636363;
+
+  --mono-accent-bg: #ffffff;
+  --mono-accent-ink: #000000;
+  --mono-accent-hover: #d4d4d8;
+}
+
+/*
  * Инверсный CTA-блок в тёмной теме. Сырые `inverse`-токены остаются светлой
  * парой (это текст на светлых ink-кнопках), а блок с классом
  * `.bg-agentos-inverse` переопределяет палитру на тёмную: белая секция на

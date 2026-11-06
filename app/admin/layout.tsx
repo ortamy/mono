@@ -27,5 +27,21 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <LanguageProvider>{children}</LanguageProvider>;
+  return (
+    <LanguageProvider>
+      {/*
+        Маркер палитры Vercel (`components/ui/tokens.css`). Он стоит здесь, на
+        серверном каркасе раздела: разметка есть в первом же HTML, поэтому
+        админка не мигает базовой (светлой) палитрой. `display:contents` —
+        чтобы обёртка не создавала бокс и не ломала `min-h-screen` дашборда.
+
+        Скоуп читается через `html:has([data-admin-scope])`, то есть переменные
+        ложатся на `<html>`, а не на этот `<div>`. Это важно: модалки Radix
+        рендерятся порталом в `body`, и с обёртки токены до них не дошли бы.
+      */}
+      <div data-admin-scope className="contents">
+        {children}
+      </div>
+    </LanguageProvider>
+  );
 }

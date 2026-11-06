@@ -1234,13 +1234,19 @@ check(
     !read('app/privacy/page.tsx').includes('<main id="main-content" className="mx-auto max-w-[1100px] px-5 sm:px-8"><SiteHeader'),
 );
 check('tokens define the header colour layer', read('components/ui/tokens.css').includes('--hdr-muted'));
+const tokensCss = read('components/ui/tokens.css');
+const monoBgValues = [...tokensCss.matchAll(/--mono-bg:\s*([^;]+);/g)].map((m) => m[1].trim());
 check(
   'tokens keep one base palette for both themes',
-  // `--mono-*` — намеренно базовый слой (см. комментарий в tokens.css):
-  // ровно два определения на палитру — светлая тема и `data-theme="dark"`.
-  // Раньше здесь требовалось удалить `--mono-*`, но на них завязаны
-  // globals.css и совместимые имена `--agentos-*`/`--hdr-*`.
-  (read('components/ui/tokens.css').match(/--mono-bg:/g) ?? []).length === 2,
+  // `--mono-*` — базовый слой (см. комментарий в tokens.css): две базовые
+  // палитры (light/dark) плюс две палитры Vercel, но только в скоупе админки.
+  // Публичный слой по-прежнему один на обе темы и не растёт.
+  monoBgValues.length === 4 &&
+    monoBgValues[0] === '#fafafa' &&
+    monoBgValues[1] === '#09090b' &&
+    monoBgValues[2] === '#fcfcfc' &&
+    monoBgValues[3] === '#000000',
+  monoBgValues.join(' '),
 );
 check(
   'agentos tokens alias the base palette',

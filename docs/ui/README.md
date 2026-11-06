@@ -79,7 +79,9 @@ export default function Page() {
 ```text
 components/ui/tokens.css          --mono-*   один слой, две темы
         ↓ алиасы
---agentos-*, --hdr-*, --d-* (app/design/design.css), legacy --bg/--card/--line
+--agentos-*, --hdr-*, --d-* (app/design/design.css)
+        ↓
+палитра Vercel — только /admin (html:has([data-admin-scope]))
         ↓
 tailwind.config.ts                agentos.*  →  bg-agentos-*, text-agentos-*
         ↓
