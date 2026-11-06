@@ -19,10 +19,10 @@
  * `/admin/print/aeo/[id]` в новой вкладке.
  */
 
-import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import type { AeoReportSummary } from '@/lib/admin/aeo/types';
 
 import { useAdminI18n } from '../i18n';
@@ -47,7 +47,7 @@ export interface AeoReportModalProps {
 /** Закрытие для состояний без шапки отчёта (загрузка, прогресс, ошибка). */
 function ModalCloseButton({ label }: { label: string }) {
   return (
-    <Dialog.Close asChild>
+    <DialogClose asChild>
       <button
         type="button"
         aria-label={label}
@@ -55,7 +55,7 @@ function ModalCloseButton({ label }: { label: string }) {
       >
         <X size={16} strokeWidth={1.8} aria-hidden="true" />
       </button>
-    </Dialog.Close>
+    </DialogClose>
   );
 }
 
@@ -72,66 +72,68 @@ export default function AeoReportModal({
   const title = summary?.clientLabel || summary?.siteOrigin || t.agents.aeo.pageTitle;
 
   return (
-    <Dialog.Root
+    <Dialog
       open
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-agentos-ink/40 backdrop-blur-[2px]" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[1100px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-bg shadow-lift focus:outline-none"
-        >
-          <Dialog.Title className="sr-only">{title}</Dialog.Title>
+      {/*
+        shadcn DialogContent сам рисует портал, оверлей и анимации
+        (`animate-in fade-in-0 zoom-in-95`), фон — `bg-background` из
+        admin-скоупа. Наша раскладка задаётся className: `grid`/`p-6` из базы
+        перекрыты `flex`/`p-0`, радиус — `rounded-agentos`.
+        `[&>button]:hidden` прячет встроенный крестик shadcn: у отчёта своя
+        кнопка закрытия в шапке (и в состояниях загрузки/ошибки), иначе на
+        экране было бы две.
+      */}
+      <DialogContent
+        aria-describedby={undefined}
+        className="flex max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[1100px] flex-col gap-0 overflow-hidden rounded-agentos border-border bg-background p-0 text-foreground shadow-lift focus:outline-none sm:rounded-agentos [&>button]:hidden"
+      >
+        <DialogTitle className="sr-only">{title}</DialogTitle>
 
-          {report ? (
-            <>
-              {/* Шапка вне скролла: `shrink-0` + отдельный блок. */}
-              <div className="shrink-0 p-3 pb-0 sm:p-4 sm:pb-0">
-                <AeoScoreHeader report={report} onClose={onClose} closeLabel={t.common.close} />
-              </div>
-
-              {/* Табы — фиксированный бар между шапкой и скроллом. */}
-              <div className="shrink-0 px-3 sm:px-4">
-                <AeoReportTabBar active={tab} onChange={setTab} />
-              </div>
-
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
-                <AeoReportPanels
-                  report={report}
-                  active={tab}
-                  onRunWithCompetitors={onRunWithCompetitors}
-                />
-              </div>
-            </>
-          ) : (
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
-              {summary?.status === 'failed' ? (
-                <div className="relative">
-                  <ModalCloseButton label={t.common.close} />
-                  <AeoReportFailure summary={summary} />
-                </div>
-              ) : summary ? (
-                <div className="relative">
-                  <ModalCloseButton label={t.common.close} />
-                  <AeoReportProgress
-                    summary={summary}
-                    pollError={pollError}
-                    className="pr-12"
-                  />
-                </div>
-              ) : (
-                <div className="relative">
-                  <ModalCloseButton label={t.common.close} />
-                  <AeoReportLoading />
-                </div>
-              )}
+        {report ? (
+          <>
+            {/* Шапка вне скролла: `shrink-0` + отдельный блок. */}
+            <div className="shrink-0 p-3 pb-0 sm:p-4 sm:pb-0">
+              <AeoScoreHeader report={report} onClose={onClose} closeLabel={t.common.close} />
             </div>
-          )}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+
+            {/* Табы — фиксированный бар между шапкой и скроллом. */}
+            <div className="shrink-0 px-3 sm:px-4">
+              <AeoReportTabBar active={tab} onChange={setTab} />
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
+              <AeoReportPanels
+                report={report}
+                active={tab}
+                onRunWithCompetitors={onRunWithCompetitors}
+              />
+            </div>
+          </>
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
+            {summary?.status === 'failed' ? (
+              <div className="relative">
+                <ModalCloseButton label={t.common.close} />
+                <AeoReportFailure summary={summary} />
+              </div>
+            ) : summary ? (
+              <div className="relative">
+                <ModalCloseButton label={t.common.close} />
+                <AeoReportProgress summary={summary} pollError={pollError} className="pr-12" />
+              </div>
+            ) : (
+              <div className="relative">
+                <ModalCloseButton label={t.common.close} />
+                <AeoReportLoading />
+              </div>
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

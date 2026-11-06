@@ -420,5 +420,7 @@ CSS-переменные `--space-*` объявлены, но в `tailwind.confi
 - `components.json` — style `new-york` (Tailwind 3). Никаких `@theme inline`,
   `@import "shadcn/tailwind.css"` и `tw-animate-css`: это Tailwind 4.
 - Для анимированных примитивов (`Dialog`, `DropdownMenu`, `Accordion`) нужен
-  плагин `tailwindcss-animate` — отдельный шаг при установке первого такого
-  компонента.
+  плагин `tailwindcss-animate` — он подключён в `tailwind.config.ts`, поэтому
+  `animate-in`, `fade-in-0`, `zoom-in-95` и `slide-in-from-*` работают.
+  Первый компонент на контракте — `components/ui/dialog.tsx` (v3-стиль, без
+  `dark:`-классов); AEO-модалка использует его.

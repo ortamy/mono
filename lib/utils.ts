@@ -30,10 +30,22 @@ const FONT_SIZE_ROLES = [
   'display',
 ] as const;
 
+/**
+ * Кастомные радиусы из `tailwind.config.ts` (borderRadius.agentos / control /
+ * card). Та же проблема, что у ролей кеглей: `tailwind-merge` не знает эти
+ * ключи и не считает `rounded-agentos` радиусом. Из-за этого
+ * `cn('rounded-agentos', 'sm:rounded-lg')` оставлял оба класса, и в shadcn
+ * DialogContent побеждал `sm:rounded-lg` (8px) вместо наших 10px.
+ *
+ * Синхронизировано с `borderRadius` в `tailwind.config.ts`.
+ */
+const RADIUS_KEYS = ['agentos', 'control', 'card'] as const;
+
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
       'font-size': [{ text: [...FONT_SIZE_ROLES] }],
+      rounded: [{ rounded: [...RADIUS_KEYS] }],
     },
   },
 });

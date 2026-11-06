@@ -1,4 +1,5 @@
 import type { Config } from 'tailwindcss';
+import tailwindcssAnimate from 'tailwindcss-animate';
 
 /**
  * Палитра сайта — ссылки на CSS-переменные из components/ui/tokens.css.
@@ -185,6 +186,11 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  /**
+   * Анимации shadcn-компонентов (`animate-in`, `fade-in-0`, `zoom-in-95`,
+   * `slide-in-from-*`). Плагин только добавляет утилиты: на существующую
+   * разметку он не влияет, пока классы не используются.
+   */
+  plugins: [tailwindcssAnimate],
 };
 export default config;

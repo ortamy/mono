@@ -19,6 +19,9 @@
 - один слой токенов с двумя темами (`components/ui/tokens.css`);
 - Tailwind-ключи `agentos.*` и радиусы `rounded-agentos` / `rounded-control`;
 - три примитива: `Button`, `Card`, `Input` (`components/ui/`);
+- shadcn-примитив `Dialog` (`components/ui/dialog.tsx`, стиль `new-york`,
+  Tailwind 3): первый компонент на контракте `--background`/`--card`/…;
+  AEO-модалка уже на нём;
 - стеклянное поле `GlassPanel` (`components/ui/glass.tsx`) — материал витрины,
   не палитра; цвет живёт только в анимированной кромке ([GLASS.md](GLASS.md));
 - общие компоненты хрома и лендинга: `SiteHeader`, `SiteMenu`, `SiteFooter`,
@@ -31,10 +34,10 @@
 - barrel-файла `components/ui/index.ts` — импорт всегда по прямому пути;
 - полной миграции лендингов на примитивы: большинство секций собраны
   Tailwind-утилитами и legacy-CSS из `app/globals.css`;
-- своих обёрток над Radix (`Dialog`, `Select`, `Tooltip`): `@radix-ui/react-dialog`
-  используется точечно в диалогах панелей (`components/admin`,
-  `components/robots`, `components/dashboard`). Меню шапки собрано на
-  `framer-motion` и собственном focus trap, без Radix.
+- `Select`/`Tooltip`/`DropdownMenu` из shadcn: пока импортируется только
+  `Dialog`; остальные диалоги панелей (`components/admin`, `components/robots`,
+  `components/dashboard`) по-прежнему на `@radix-ui/react-dialog` напрямую.
+  Меню шапки собрано на `framer-motion` и собственном focus trap, без Radix.
 
 Поэтому UI-система — это **токены + правила + несколько примитивов**, а не
 готовая библиотека на все случаи. Новую секцию можно собрать утилитами, но
