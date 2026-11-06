@@ -1,25 +1,25 @@
-'use client';
+﻿'use client';
 
 /**
- * Шаг 2 модалки аудита: гостевой чекаут AEO (Starter $199 / Pro $499).
+ * РЁР°Рі 2 РјРѕРґР°Р»РєРё Р°СѓРґРёС‚Р°: РіРѕСЃС‚РµРІРѕР№ С‡РµРєР°СѓС‚ AEO (Starter $199 / Pro $499).
  *
- * Почему двухколоночный экран, а не отдельная страница: человек только что
- * увидел оценку и проблемы, оффер уже в этой же модалке. Переход на внешний
- * checkout терял бы контекст; поэтому шаг меняется внутри Radix Dialog
- * (`view: 'audit' → 'checkout'`), а не открывает вторую модалку.
+ * РџРѕС‡РµРјСѓ РґРІСѓС…РєРѕР»РѕРЅРѕС‡РЅС‹Р№ СЌРєСЂР°РЅ, Р° РЅРµ РѕС‚РґРµР»СЊРЅР°СЏ СЃС‚СЂР°РЅРёС†Р°: С‡РµР»РѕРІРµРє С‚РѕР»СЊРєРѕ С‡С‚Рѕ
+ * СѓРІРёРґРµР» РѕС†РµРЅРєСѓ Рё РїСЂРѕР±Р»РµРјС‹, РѕС„С„РµСЂ СѓР¶Рµ РІ СЌС‚РѕР№ Р¶Рµ РјРѕРґР°Р»РєРµ. РџРµСЂРµС…РѕРґ РЅР° РІРЅРµС€РЅРёР№
+ * checkout С‚РµСЂСЏР» Р±С‹ РєРѕРЅС‚РµРєСЃС‚; РїРѕСЌС‚РѕРјСѓ С€Р°Рі РјРµРЅСЏРµС‚СЃСЏ РІРЅСѓС‚СЂРё Radix Dialog
+ * (`view: 'audit' в†’ 'checkout'`), Р° РЅРµ РѕС‚РєСЂС‹РІР°РµС‚ РІС‚РѕСЂСѓСЋ РјРѕРґР°Р»РєСѓ.
  *
- * Композиция:
- *   • слева — методы оплаты. Работает только USDT (TRC20); остальные строки
- *     видны, но `aria-disabled` + «Скоро», чтобы не обещать несуществующий
- *     способ. На мобильном колонки меняются местами: чек сверху, методы снизу.
- *   • справа — чек: план, сумма, email, согласие, «Оплатить». После создания
- *     счёта эта же колонка становится кассой: QR, адрес, таймер.
+ * РљРѕРјРїРѕР·РёС†РёСЏ:
+ *   вЂў СЃР»РµРІР° вЂ” РјРµС‚РѕРґС‹ РѕРїР»Р°С‚С‹. Р Р°Р±РѕС‚Р°РµС‚ С‚РѕР»СЊРєРѕ USDT (TRC20); РѕСЃС‚Р°Р»СЊРЅС‹Рµ СЃС‚СЂРѕРєРё
+ *     РІРёРґРЅС‹, РЅРѕ `aria-disabled` + В«РЎРєРѕСЂРѕВ», С‡С‚РѕР±С‹ РЅРµ РѕР±РµС‰Р°С‚СЊ РЅРµСЃСѓС‰РµСЃС‚РІСѓСЋС‰РёР№
+ *     СЃРїРѕСЃРѕР±. РќР° РјРѕР±РёР»СЊРЅРѕРј РєРѕР»РѕРЅРєРё РјРµРЅСЏСЋС‚СЃСЏ РјРµСЃС‚Р°РјРё: С‡РµРє СЃРІРµСЂС…Сѓ, РјРµС‚РѕРґС‹ СЃРЅРёР·Сѓ.
+ *   вЂў СЃРїСЂР°РІР° вЂ” С‡РµРє: РїР»Р°РЅ, СЃСѓРјРјР°, email, СЃРѕРіР»Р°СЃРёРµ, В«РћРїР»Р°С‚РёС‚СЊВ». РџРѕСЃР»Рµ СЃРѕР·РґР°РЅРёСЏ
+ *     СЃС‡С‘С‚Р° СЌС‚Р° Р¶Рµ РєРѕР»РѕРЅРєР° СЃС‚Р°РЅРѕРІРёС‚СЃСЏ РєР°СЃСЃРѕР№: QR, Р°РґСЂРµСЃ, С‚Р°Р№РјРµСЂ.
  *
- * Состояние живёт здесь, а не в модалке: `form → creating → invoice →
- * paid/underpaid/expired/error`. Поллинг 5 секунд читает наш `/status`
- * (истина — вебхук), а не BlockBee напрямую. Кнопка «Назад» в шапке модалки
- * просто размонтирует этот компонент: незаконченный счёт останется на сервере
- * до TTL, новый запуск создаст новый.
+ * РЎРѕСЃС‚РѕСЏРЅРёРµ Р¶РёРІС‘С‚ Р·РґРµСЃСЊ, Р° РЅРµ РІ РјРѕРґР°Р»РєРµ: `form в†’ creating в†’ invoice в†’
+ * paid/underpaid/expired/error`. РџРѕР»Р»РёРЅРі 5 СЃРµРєСѓРЅРґ С‡РёС‚Р°РµС‚ РЅР°С€ `/status`
+ * (РёСЃС‚РёРЅР° вЂ” РІРµР±С…СѓРє), Р° РЅРµ BlockBee РЅР°РїСЂСЏРјСѓСЋ. РљРЅРѕРїРєР° В«РќР°Р·Р°РґВ» РІ С€Р°РїРєРµ РјРѕРґР°Р»РєРё
+ * РїСЂРѕСЃС‚Рѕ СЂР°Р·РјРѕРЅС‚РёСЂСѓРµС‚ СЌС‚РѕС‚ РєРѕРјРїРѕРЅРµРЅС‚: РЅРµР·Р°РєРѕРЅС‡РµРЅРЅС‹Р№ СЃС‡С‘С‚ РѕСЃС‚Р°РЅРµС‚СЃСЏ РЅР° СЃРµСЂРІРµСЂРµ
+ * РґРѕ TTL, РЅРѕРІС‹Р№ Р·Р°РїСѓСЃРє СЃРѕР·РґР°СЃС‚ РЅРѕРІС‹Р№.
  */
 
 import {
@@ -47,6 +47,7 @@ import {
 
 import type { AuditLang } from '@/data/ai-audit';
 import { CHECKOUT_UI, type CheckoutCopy, type CheckoutMethodCopy } from '@/data/checkout';
+import { siteLabel } from '@/lib/competitor/url';
 import {
   aeoServicePlanById,
   type AeoServicePlanId,
@@ -104,10 +105,20 @@ interface Invoice extends InvoiceResponse {
 interface CheckoutStepProps {
   lang: AuditLang;
   planId: AeoServicePlanId;
-  /** Сайт, который проверяли: уходит в Telegram менеджеру. */
+  /** РЎР°Р№С‚, РєРѕС‚РѕСЂС‹Р№ РїСЂРѕРІРµСЂСЏР»Рё: СѓС…РѕРґРёС‚ РІ Telegram РјРµРЅРµРґР¶РµСЂСѓ. */
   auditUrl: string;
   auditScore: number | null;
-  /** Закрыть модалку с экрана успеха. */
+  /**
+   * URL РєРѕРЅРєСѓСЂРµРЅС‚Р°. Р—Р°РїРѕР»РЅРµРЅ С‚РѕР»СЊРєРѕ Сѓ `aeo_competitor`: СЃРµСЂРІРµСЂ СЃРѕС…СЂР°РЅРёС‚ РµРіРѕ РІ
+   * СЃРµСЃСЃРёРё, Р° РїРѕСЃР»Рµ РѕРїР»Р°С‚С‹ Р·Р°РїСѓСЃС‚РёС‚ С„РѕРЅРѕРІС‹Р№ СЃРєР°РЅ Рё СЃСЂР°РІРЅРµРЅРёРµ.
+   */
+  competitorUrl?: string | null;
+  /**
+   * РћРїР»Р°С‚Р° РїРѕРґС‚РІРµСЂР¶РґРµРЅР°. РЈ РєРѕРЅРєСѓСЂРµРЅС‚РЅРѕРіРѕ Р°РїСЃРµР»Р»Р° РјРѕРґР°Р»РєР° РїРµСЂРµРєР»СЋС‡Р°РµС‚СЃСЏ РЅР°
+   * СЌРєСЂР°РЅ СЃСЂР°РІРЅРµРЅРёСЏ, РїРѕСЌС‚РѕРјСѓ СЂРѕРґРёС‚РµР»СЊ Р·Р°Р±РёСЂР°РµС‚ С‚РѕРєРµРЅ Рё СЂР°Р·РјРѕРЅС‚РёСЂСѓРµС‚ С‡РµРєР°СѓС‚.
+   */
+  onPaid?: (checkoutToken: string) => void;
+  /** Р—Р°РєСЂС‹С‚СЊ РјРѕРґР°Р»РєСѓ СЃ СЌРєСЂР°РЅР° СѓСЃРїРµС…Р°. */
   onClose: () => void;
 }
 
@@ -155,8 +166,8 @@ function MethodList({ copy, locked }: { copy: CheckoutCopy; locked: boolean }) {
               tabIndex={disabled ? -1 : 0}
               title={!selected ? copy.soon : undefined}
               onClick={() => {
-                // Выбор один: крипта уже выбрана. Остальные строки — витрина
-                // будущих методов, клик по ним ничего не делает.
+                // Р’С‹Р±РѕСЂ РѕРґРёРЅ: РєСЂРёРїС‚Р° СѓР¶Рµ РІС‹Р±СЂР°РЅР°. РћСЃС‚Р°Р»СЊРЅС‹Рµ СЃС‚СЂРѕРєРё вЂ” РІРёС‚СЂРёРЅР°
+                // Р±СѓРґСѓС‰РёС… РјРµС‚РѕРґРѕРІ, РєР»РёРє РїРѕ РЅРёРј РЅРёС‡РµРіРѕ РЅРµ РґРµР»Р°РµС‚.
                 if (disabled) return;
               }}
               className={cn(
@@ -213,6 +224,7 @@ function CheckoutForm({
   planTitle,
   planAmount,
   planDescription,
+  competitorUrl,
   email,
   consent,
   fieldError,
@@ -226,11 +238,13 @@ function CheckoutForm({
   planTitle: string;
   planAmount: number;
   planDescription: string;
+  /** Р”РѕРјРµРЅ РєРѕРЅРєСѓСЂРµРЅС‚Р°: С‡РµР»РѕРІРµРє РґРѕР»Р¶РµРЅ РІРёРґРµС‚СЊ, Р·Р° РєР°РєСѓСЋ РїР°СЂСѓ РѕРЅ РїР»Р°С‚РёС‚. */
+  competitorUrl: string | null;
   email: string;
   consent: boolean;
   fieldError: string;
   creating: boolean;
-  /** Фокус после перехода в чекаут: без него он теряется вместе с кнопкой оффера. */
+  /** Р¤РѕРєСѓСЃ РїРѕСЃР»Рµ РїРµСЂРµС…РѕРґР° РІ С‡РµРєР°СѓС‚: Р±РµР· РЅРµРіРѕ РѕРЅ С‚РµСЂСЏРµС‚СЃСЏ РІРјРµСЃС‚Рµ СЃ РєРЅРѕРїРєРѕР№ РѕС„С„РµСЂР°. */
   headingRef: RefObject<HTMLParagraphElement | null>;
   onEmailChange: (value: string) => void;
   onConsentChange: (value: boolean) => void;
@@ -254,6 +268,12 @@ function CheckoutForm({
           <p className="text-h3 font-semibold tabular-nums text-agentos-ink">${planAmount}</p>
         </div>
         <p className="mt-1 text-small text-agentos-muted">{planDescription}</p>
+        {competitorUrl ? (
+          <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-control border border-agentos-line bg-agentos-card px-2.5 py-1 text-agentos-muted">
+            <Globe size={14} strokeWidth={1.8} className="shrink-0" aria-hidden="true" />
+            <span className="break-all font-mono text-caption">{siteLabel(competitorUrl)}</span>
+          </p>
+        ) : null}
         <p className="mt-1 text-meta text-agentos-subtle">{copy.oneTime}</p>
       </div>
 
@@ -392,7 +412,7 @@ function InvoicePanel({
 
       <div className="flex justify-center rounded-agentos border border-agentos-line bg-white p-3">
         {invoice.qr ? (
-          // eslint-disable-next-line @next/next/no-img-element -- QR приходит data-URI с сервера
+          // eslint-disable-next-line @next/next/no-img-element -- QR РїСЂРёС…РѕРґРёС‚ data-URI СЃ СЃРµСЂРІРµСЂР°
           <img
             src={invoice.qr}
             alt={copy.qrAlt}
@@ -502,6 +522,8 @@ export default function CheckoutStep({
   planId,
   auditUrl,
   auditScore,
+  competitorUrl = null,
+  onPaid,
   onClose,
 }: CheckoutStepProps) {
   const copy = CHECKOUT_UI[lang];
@@ -526,9 +548,9 @@ export default function CheckoutStep({
   const copyTimerRef = useRef<number | null>(null);
   const headingRef = useRef<HTMLParagraphElement | null>(null);
 
-  // Шаг меняется внутри одной модалки: фокус с кнопки оффера иначе теряется.
-  // Ведём его на заголовок плана/суммы, а не на input — на мобильном это не
-  // должно открывать клавиатуру.
+  // РЁР°Рі РјРµРЅСЏРµС‚СЃСЏ РІРЅСѓС‚СЂРё РѕРґРЅРѕР№ РјРѕРґР°Р»РєРё: С„РѕРєСѓСЃ СЃ РєРЅРѕРїРєРё РѕС„С„РµСЂР° РёРЅР°С‡Рµ С‚РµСЂСЏРµС‚СЃСЏ.
+  // Р’РµРґС‘Рј РµРіРѕ РЅР° Р·Р°РіРѕР»РѕРІРѕРє РїР»Р°РЅР°/СЃСѓРјРјС‹, Р° РЅРµ РЅР° input вЂ” РЅР° РјРѕР±РёР»СЊРЅРѕРј СЌС‚Рѕ РЅРµ
+  // РґРѕР»Р¶РЅРѕ РѕС‚РєСЂС‹РІР°С‚СЊ РєР»Р°РІРёР°С‚СѓСЂСѓ.
   useEffect(() => {
     headingRef.current?.focus();
   }, [stage]);
@@ -537,7 +559,7 @@ export default function CheckoutStep({
     ? Math.max(0, Math.floor((Date.parse(invoice.expiresAt) - now) / 1000))
     : 0;
 
-  // Прерываем старт счёта при размонтировании (закрытие модалки/«Назад»).
+  // РџСЂРµСЂС‹РІР°РµРј СЃС‚Р°СЂС‚ СЃС‡С‘С‚Р° РїСЂРё СЂР°Р·РјРѕРЅС‚РёСЂРѕРІР°РЅРёРё (Р·Р°РєСЂС‹С‚РёРµ РјРѕРґР°Р»РєРё/В«РќР°Р·Р°РґВ»).
   useEffect(
     () => () => {
       abortRef.current?.abort();
@@ -546,15 +568,15 @@ export default function CheckoutStep({
     [],
   );
 
-  // Тикаем только на экране счёта: на форме и результатах таймер не нужен.
+  // РўРёРєР°РµРј С‚РѕР»СЊРєРѕ РЅР° СЌРєСЂР°РЅРµ СЃС‡С‘С‚Р°: РЅР° С„РѕСЂРјРµ Рё СЂРµР·СѓР»СЊС‚Р°С‚Р°С… С‚Р°Р№РјРµСЂ РЅРµ РЅСѓР¶РµРЅ.
   useEffect(() => {
     if (stage !== 'invoice') return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [stage]);
 
-  // Поллинг статуса: 5 секунд, только пока счёт открыт. Истина — вебхук,
-  // поэтому читаем наш /status, а не BlockBee.
+  // РџРѕР»Р»РёРЅРі СЃС‚Р°С‚СѓСЃР°: 5 СЃРµРєСѓРЅРґ, С‚РѕР»СЊРєРѕ РїРѕРєР° СЃС‡С‘С‚ РѕС‚РєСЂС‹С‚. РСЃС‚РёРЅР° вЂ” РІРµР±С…СѓРє,
+  // РїРѕСЌС‚РѕРјСѓ С‡РёС‚Р°РµРј РЅР°С€ /status, Р° РЅРµ BlockBee.
   useEffect(() => {
     if (stage !== 'invoice' || !invoice) return;
 
@@ -577,13 +599,17 @@ export default function CheckoutStep({
         if (cancelled || !payload || typeof payload !== 'object') return;
 
         const status = (payload as { status?: unknown }).status;
-        if (status === 'paid') setStage('paid');
-        else if (status === 'underpaid') setStage('underpaid');
+        if (status === 'paid') {
+          // РљРѕРЅРєСѓСЂРµРЅС‚РЅС‹Р№ Р°РїСЃРµР»Р»: СЂРѕРґРёС‚РµР»СЊ Р·Р°Р±РёСЂР°РµС‚ С‚РѕРєРµРЅ Рё РїРѕРєР°Р·С‹РІР°РµС‚ СЃСЂР°РІРЅРµРЅРёРµ.
+          // РћР±С‹С‡РЅС‹Р№ РїР»Р°РЅ: СЌРєСЂР°РЅ В«РѕРїР»Р°С‡РµРЅРѕВ» РѕСЃС‚Р°С‘С‚СЃСЏ Р·РґРµСЃСЊ.
+          if (onPaid) onPaid(invoice.checkoutToken);
+          else setStage('paid');
+        } else if (status === 'underpaid') setStage('underpaid');
         else if (status === 'expired') setStage('expired');
         else if (status === 'pending') setStatusNote('pending');
         else setStatusNote('open');
       } catch {
-        // Сеть моргнула — следующий тик попробует снова.
+        // РЎРµС‚СЊ РјРѕСЂРіРЅСѓР»Р° вЂ” СЃР»РµРґСѓСЋС‰РёР№ С‚РёРє РїРѕРїСЂРѕР±СѓРµС‚ СЃРЅРѕРІР°.
       }
     };
 
@@ -594,7 +620,7 @@ export default function CheckoutStep({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [stage, invoice]);
+  }, [stage, invoice, onPaid]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -629,6 +655,8 @@ export default function CheckoutStep({
           auditScore,
           lang,
           consent: true,
+          // РљРѕРЅРєСѓСЂРµРЅС‚РЅС‹Р№ SKU: СЃРµСЂРІРµСЂ РїСЂРѕРІРµСЂРёС‚ URL Рё СЃРѕС…СЂР°РЅРёС‚ РµРіРѕ РІ СЃРµСЃСЃРёРё.
+          ...(competitorUrl ? { competitorUrl } : {}),
         }),
         signal: controller.signal,
       });
@@ -642,7 +670,7 @@ export default function CheckoutStep({
             ? (payload as { error?: unknown })
             : null;
         const detail = data && typeof data.error === 'string' ? data.error.trim() : '';
-        // На EN-странице не показываем русский текст сервера.
+        // РќР° EN-СЃС‚СЂР°РЅРёС†Рµ РЅРµ РїРѕРєР°Р·С‹РІР°РµРј СЂСѓСЃСЃРєРёР№ С‚РµРєСЃС‚ СЃРµСЂРІРµСЂР°.
         setErrorText(lang === 'ru' && detail ? detail : copy.errorBody);
         setStage(response.status === 503 ? 'unavailable' : 'error');
         return;
@@ -688,14 +716,14 @@ export default function CheckoutStep({
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopied(false), COPY_RESET_MS);
     } catch {
-      // Буфер обмена может быть недоступен (http/permissions) — адрес виден.
+      // Р‘СѓС„РµСЂ РѕР±РјРµРЅР° РјРѕР¶РµС‚ Р±С‹С‚СЊ РЅРµРґРѕСЃС‚СѓРїРµРЅ (http/permissions) вЂ” Р°РґСЂРµСЃ РІРёРґРµРЅ.
     }
   }
 
   /**
-   * Отмена открытого счёта. Адрес на блокчейне не отозвать, поэтому confirm
-   * прямо предупреждает не отправлять крипту. Сервер делает CAS
-   * open|pending → expired; уже оплаченный/недоплаченный счёт не отменяется.
+   * РћС‚РјРµРЅР° РѕС‚РєСЂС‹С‚РѕРіРѕ СЃС‡С‘С‚Р°. РђРґСЂРµСЃ РЅР° Р±Р»РѕРєС‡РµР№РЅРµ РЅРµ РѕС‚РѕР·РІР°С‚СЊ, РїРѕСЌС‚РѕРјСѓ confirm
+   * РїСЂСЏРјРѕ РїСЂРµРґСѓРїСЂРµР¶РґР°РµС‚ РЅРµ РѕС‚РїСЂР°РІР»СЏС‚СЊ РєСЂРёРїС‚Сѓ. РЎРµСЂРІРµСЂ РґРµР»Р°РµС‚ CAS
+   * open|pending в†’ expired; СѓР¶Рµ РѕРїР»Р°С‡РµРЅРЅС‹Р№/РЅРµРґРѕРїР»Р°С‡РµРЅРЅС‹Р№ СЃС‡С‘С‚ РЅРµ РѕС‚РјРµРЅСЏРµС‚СЃСЏ.
    */
   async function handleCancel() {
     if (!invoice || cancelling) return;
@@ -716,8 +744,8 @@ export default function CheckoutStep({
         return;
       }
 
-      // 400 — счёт уже оплачен или недоплачен: оставляем кассу, поллинг
-      // через несколько секунд покажет актуальный экран. Остальное — сеть/503.
+      // 400 вЂ” СЃС‡С‘С‚ СѓР¶Рµ РѕРїР»Р°С‡РµРЅ РёР»Рё РЅРµРґРѕРїР»Р°С‡РµРЅ: РѕСЃС‚Р°РІР»СЏРµРј РєР°СЃСЃСѓ, РїРѕР»Р»РёРЅРі
+      // С‡РµСЂРµР· РЅРµСЃРєРѕР»СЊРєРѕ СЃРµРєСѓРЅРґ РїРѕРєР°Р¶РµС‚ Р°РєС‚СѓР°Р»СЊРЅС‹Р№ СЌРєСЂР°РЅ. РћСЃС‚Р°Р»СЊРЅРѕРµ вЂ” СЃРµС‚СЊ/503.
       setCancelError(response.status === 400 ? copy.cancelNotAllowed : copy.cancelFailed);
     } catch {
       setCancelError(copy.cancelFailed);
@@ -842,6 +870,7 @@ export default function CheckoutStep({
                 planTitle={planTitle}
                 planAmount={planAmount}
                 planDescription={planDescription}
+                competitorUrl={competitorUrl}
                 email={email}
                 consent={consent}
                 fieldError={fieldError}
@@ -866,8 +895,8 @@ export default function CheckoutStep({
 
   return (
     <>
-      {/* Постоянная live-область: монтируется один раз и переживает смену
-          «форма → счёт → оплачено», поэтому смена статуса реально читается. */}
+      {/* РџРѕСЃС‚РѕСЏРЅРЅР°СЏ live-РѕР±Р»Р°СЃС‚СЊ: РјРѕРЅС‚РёСЂСѓРµС‚СЃСЏ РѕРґРёРЅ СЂР°Р· Рё РїРµСЂРµР¶РёРІР°РµС‚ СЃРјРµРЅСѓ
+          В«С„РѕСЂРјР° в†’ СЃС‡С‘С‚ в†’ РѕРїР»Р°С‡РµРЅРѕВ», РїРѕСЌС‚РѕРјСѓ СЃРјРµРЅР° СЃС‚Р°С‚СѓСЃР° СЂРµР°Р»СЊРЅРѕ С‡РёС‚Р°РµС‚СЃСЏ. */}
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}
       </p>
@@ -875,3 +904,4 @@ export default function CheckoutStep({
     </>
   );
 }
+

@@ -65,3 +65,17 @@ export function isSameSite(competitorUrl: string | null, auditUrl: string | null
   const own = siteOrigin(auditUrl);
   return Boolean(competitor && own && competitor === own);
 }
+
+/**
+ * Короткая подпись сайта для чека и карточки сравнения: `www.` не нужен.
+ * Отдельный хелпер, а не `shortDomain` из экспорта отчёта: тот модуль —
+ * часть параллельной фичи, и чекаут не должен зависеть от неё.
+ */
+export function siteLabel(value: string | null | undefined): string {
+  if (!value) return '';
+  try {
+    return new URL(value).hostname.replace(/^www\./, '').toLowerCase();
+  } catch {
+    return value.trim();
+  }
+}

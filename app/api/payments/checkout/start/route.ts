@@ -161,19 +161,16 @@ export async function POST(request: NextRequest) {
   }
 
   /*
-   * Конкурентный апселл проверяется до похода к провайдеру: без URL конкурента,
-   * контекста аудита и адреса своего сайта счёт невыполним — после оплаты
-   * нечего сканировать и не с чем сравнивать. Деньги за такой заказ принимать
-   * нельзя, поэтому это 400, а не «оплатите, потом разберёмся».
+   * Конкурентный апселл проверяется до похода к провайдеру: без URL конкурента
+   * и адреса своего сайта счёт невыполним — после оплаты нечего сканировать и
+   * не с чем сравнивать. `auditSessionId` необязателен: модалка аудита знает
+   * только URL и балл, а отчёт и так привязан к оплаченной сессии.
    */
   let competitorUrl: string | null = null;
   if (parsed.data.planId === 'aeo_competitor') {
     competitorUrl = normalizeCompetitorUrl(parsed.data.competitorUrl);
     if (!competitorUrl) {
       return fail(400, 'BAD_COMPETITOR_URL', 'Укажите корректный адрес сайта конкурента');
-    }
-    if (!parsed.data.auditSessionId) {
-      return fail(400, 'MISSING_FIELDS', 'Не хватает контекста аудита для сравнения');
     }
     if (!parsed.data.auditUrl) {
       return fail(400, 'MISSING_FIELDS', 'Не хватает адреса вашего сайта для сравнения');
