@@ -1,0 +1,659 @@
+// AEO-Агент: ключ сайта, захват прогона, деньги и сборка отчёта.
+//
+// Все проверки — на чистых функциях: ни сети, ни БД, ни времени. Механика
+// захвата (stale/backoff/exhausted) — самая дорогая ошибка в этом модуле: если
+// она неверна, прогон либо зависает навсегда, либо жжёт токены в цикле, поэтому
+// кейсы перечислены явно, а не «по одному хорошему примеру».
+
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import type { AuditCategoryResult, AuditCheckResult, AuditResponse } from '../lib/aeo-audit/types.ts';
+import { CATEGORY_WEIGHTS } from '../lib/aeo-audit/rubric.ts';
+import type { SiteFacts } from '../lib/site-facts/types.ts';
+import { buildClientReport, buildTechnicalReport } from '../lib/admin/aeo/build.ts';
+import { buildProbePrompts, mentionsSite } from '../lib/admin/aeo/probe.ts';
+import { classifyRunError } from '../lib/admin/aeo/run.ts';
+import { IntegrationUrlError } from '../lib/integrations/url.ts';
+import {
+  DEFAULT_AEO_ASSUMPTIONS,
+  estimateLostRevenue,
+  shareOfGap,
+} from '../lib/admin/aeo/lost-revenue.ts';
+import {
+  AEO_RUNNING_STALE_MS,
+  AEO_RUN_MAX_ATTEMPTS,
+  AeoStorageError,
+  isAeoReportClaimable,
+} from '../lib/admin/aeo/reports.ts';
+import { AEO_MAX_COMPETITORS, aeoOriginKey } from '../lib/admin/aeo/types.ts';
+
+let pass = 0;
+let fail = 0;
+const check = (name: string, ok: boolean, extra = '') => {
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : ''));
+  ok ? pass++ : fail++;
+};
+
+/* -------------------------------------------------------------------------- */
+/* aeoOriginKey                                                               */
+/* -------------------------------------------------------------------------- */
+
+const originCases: Array<[string, string]> = [
+  ['clinic.ge', 'clinic.ge'],
+  ['https://clinic.ge', 'clinic.ge'],
+  ['https://www.clinic.ge/', 'clinic.ge'],
+  ['https://WWW.Clinic.GE/ru/services?x=1', 'clinic.ge'],
+  ['http://clinic.ge:8080/path', 'clinic.ge'],
+  ['  clinic.ge  ', 'clinic.ge'],
+  ['clinic.ge/', 'clinic.ge'],
+  ['', ''],
+  ['   ', ''],
+  ['http://', ''],
+];
+
+for (const [input, expected] of originCases) {
+  check(
+    `origin: ${JSON.stringify(input)} → ${JSON.stringify(expected)}`,
+    aeoOriginKey(input) === expected,
+    aeoOriginKey(input) === expected ? '' : `got ${JSON.stringify(aeoOriginKey(input))}`,
+  );
+}
+
+// Два способа ввода одного сайта должны давать один ключ — на этом держится
+// partial unique index «один активный прогон на сайт».
+check(
+  'origin: www и без www — один ключ',
+  aeoOriginKey('https://www.clinic.ge') === aeoOriginKey('clinic.ge'),
+);
+check('origin: поддомен не схлопывается в корень', aeoOriginKey('blog.clinic.ge') === 'blog.clinic.ge');
+check('лимит конкурентов не больше трёх', AEO_MAX_COMPETITORS === 3);
+
+/* -------------------------------------------------------------------------- */
+/* isAeoReportClaimable                                                       */
+/* -------------------------------------------------------------------------- */
+
+const NOW = new Date('2026-11-06T12:00:00.000Z');
+const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
+const claimable = (
+  status: 'pending' | 'running' | 'completed' | 'failed',
+  attempts: number,
+  startedAt: string | null,
+  maxAttempts = AEO_RUN_MAX_ATTEMPTS,
+) => isAeoReportClaimable({ status, attempts, startedAt }, NOW, maxAttempts);
+
+check('claim: completed не берём', claimable('completed', 1, ago(1000)) === false);
+check('claim: failed не берём', claimable('failed', 1, ago(1000)) === false);
+check('claim: свежий pending берём', claimable('pending', 0, null) === true);
+check(
+  'claim: pending в backoff не берём',
+  claimable('pending', 1, ago(10_000)) === false,
+  `started 10s ago, backoff 30s`,
+);
+check('claim: pending после backoff берём', claimable('pending', 1, ago(31_000)) === true);
+check(
+  'claim: backoff растёт с попыткой',
+  claimable('pending', 2, ago(45_000), 3) === false &&
+    claimable('pending', 2, ago(61_000), 3) === true,
+);
+check(
+  'claim: свежий running — чужой воркер',
+  claimable('running', 1, ago(60_000)) === false,
+);
+check(
+  'claim: running старше stale берём',
+  claimable('running', 1, ago(AEO_RUNNING_STALE_MS + 1000)) === true,
+);
+check(
+  'claim: running без started_at — брошенный',
+  claimable('running', 1, null) === true,
+);
+check(
+  'claim: попытки исчерпаны — не берём',
+  claimable('pending', AEO_RUN_MAX_ATTEMPTS, null) === false,
+);
+check(
+  'claim: исчерпанный running не берём никогда',
+  claimable('running', AEO_RUN_MAX_ATTEMPTS, ago(AEO_RUNNING_STALE_MS * 10)) === false,
+);
+check(
+  'claim: pending без времени старта берём',
+  claimable('pending', 1, null) === true,
+);
+check(
+  'claim: одна попытка из одной — исчерпано',
+  claimable('pending', 1, null, 1) === false,
+);
+
+/* -------------------------------------------------------------------------- */
+/* estimateLostRevenue                                                        */
+/* -------------------------------------------------------------------------- */
+
+const assumptions = { aiReferredVisits: 1000, conversion: 0.05, avgDealUsd: 200 };
+
+const noScore = estimateLostRevenue({ score: null, targetScore: 80, assumptions });
+check(
+  'revenue: нет балла → insufficientData, без чисел',
+  noScore.insufficientData && noScore.monthlyUsd === null && noScore.reason === 'no_score',
+);
+
+const noTarget = estimateLostRevenue({ score: 60, targetScore: null, assumptions });
+check(
+  'revenue: нет цели → insufficientData, без чисел',
+  noTarget.insufficientData && noTarget.monthlyUsd === null,
+);
+check('revenue: причина — no_target', noTarget.reason === 'no_target');
+
+const badConversion = estimateLostRevenue({
+  score: 60,
+  targetScore: 80,
+  assumptions: { ...assumptions, conversion: 0 },
+});
+check(
+  'revenue: конверсия 0 → insufficient_data, а не нули',
+  badConversion.insufficientData && badConversion.reason === 'invalid_assumptions',
+);
+
+const badDeal = estimateLostRevenue({
+  score: 60,
+  targetScore: 80,
+  assumptions: { ...assumptions, avgDealUsd: Number.NaN },
+});
+check('revenue: NaN в чеке → invalid_assumptions', badDeal.reason === 'invalid_assumptions');
+
+const done = estimateLostRevenue({ score: 60, targetScore: 80, assumptions });
+check('revenue: разрыв 20 баллов', done.gap === 20);
+check('revenue: лиды 6–10/мес', done.leadsMonth?.low === 6 && done.leadsMonth?.high === 10);
+check('revenue: деньги 1200–2000 $/мес', done.monthlyUsd?.low === 1200 && done.monthlyUsd?.high === 2000);
+check('revenue: не помечено как insufficient', done.insufficientData === false && done.reason === null);
+
+const achieved = estimateLostRevenue({ score: 85, targetScore: 80, assumptions });
+check(
+  'revenue: цель достигнута → нули, но данных хватает',
+  achieved.gap === 0 &&
+    achieved.monthlyUsd?.high === 0 &&
+    achieved.insufficientData === false,
+);
+
+const clamped = estimateLostRevenue({ score: -10, targetScore: 120, assumptions });
+check('revenue: входы клампятся в 0..100', clamped.gap === 100);
+
+check('shareOfGap: сумма долей ≤ 1', shareOfGap(10, 10) === 1 && shareOfGap(15, 10) === 1);
+check('shareOfGap: ноль при пустом знаменателе', shareOfGap(5, 0) === 0);
+check(
+  'DEFAULT_AEO_ASSUMPTIONS: конверсия — доля в (0, 1]',
+  DEFAULT_AEO_ASSUMPTIONS.conversion > 0 && DEFAULT_AEO_ASSUMPTIONS.conversion <= 1,
+);
+
+/* -------------------------------------------------------------------------- */
+/* buildClientReport / buildTechnicalReport                                   */
+/* -------------------------------------------------------------------------- */
+
+function category(id: keyof typeof CATEGORY_WEIGHTS, ratio: number): AuditCategoryResult {
+  const weight = CATEGORY_WEIGHTS[id];
+  return { id, weight, points: Math.round(weight * ratio) };
+}
+
+function audit(overrides: Partial<AuditResponse> = {}): AuditResponse {
+  return {
+    ok: true,
+    version: 'aeo-readiness-v1',
+    readable: true,
+    score: 60,
+    band: 'watch',
+    categories: [
+      category('discovery', 0.5),
+      category('llms', 0.5),
+      category('schema', 0.5),
+      category('structure', 0.5),
+      category('meta', 0.5),
+      category('trust', 0.5),
+      category('technical', 0.5),
+    ],
+    checks: [],
+    topIssues: [],
+    meta: { httpStatus: 200, jsRendered: false, truncated: false },
+    checkedAt: '2026-11-06T10:00:00.000Z',
+    url: { requested: 'https://clinic.ge', final: 'https://clinic.ge/' },
+    ...overrides,
+  };
+}
+
+const failLlm: AuditCheckResult = {
+  id: 'llms_txt',
+  category: 'llms',
+  weight: 8,
+  points: 0,
+  status: 'fail',
+  evidence: 'llms.txt: 404',
+};
+
+const half = buildClientReport({ audit: audit() });
+check('axes: четыре оси по 50 при половине категорий', half.axes.slice(0, 4).every((axis) => axis.you === 50));
+check('axes: веса осей в сумме 100', half.axes.reduce((sum, axis) => sum + (axis.weight ?? 0), 0) === 100);
+check('axes: mentions без пробы — null, а не 0', half.axes[4].you === null && half.axes[4].weight === null);
+check('axes: benchmark без конкурентов — null', half.axes.slice(0, 4).every((axis) => axis.benchmark === null));
+check('bars: свой сайт первым', half.competitors[0].isOwn === true && half.competitors.length === 1);
+check('report: score продублирован из аудита', half.score === 60 && half.band === 'watch');
+
+const withCompetitors = buildClientReport({
+  audit: audit({ score: 50, categories: [category('discovery', 0.25), category('llms', 0.25)] }),
+  competitors: [
+    { url: 'https://a-clinic.ge', audit: audit({ score: 80, url: { requested: 'https://a-clinic.ge', final: 'https://a-clinic.ge/' } }) },
+    { url: 'https://b-clinic.ge', audit: null },
+  ],
+  benchmark: { p75: 75, median: 65, sampleSize: 42 },
+  assumptions: { aiReferredVisits: 1000, conversion: 0.05, avgDealUsd: 200 },
+});
+
+check('bars: свой сайт + оба конкурента', withCompetitors.competitors.length === 3);
+check('bars: нечитаемый конкурент — null, а не 0', withCompetitors.competitors[2].score === null);
+check(
+  'axes: benchmark = медиана конкурентов (читаемых)',
+  withCompetitors.axes[0].benchmark === 50,
+  `readability конкурента = 50 (половина категорий)`,
+);
+check(
+  'report: deltaVsBenchmark от медианы базы',
+  withCompetitors.deltaVsBenchmark !== null && withCompetitors.meta.benchmark?.median === 65,
+);
+// score 50, p75 75 → gap 25 → (1000*0.05*0.25)*200 = 2500
+check(
+  'impact: деньги считаются от p75',
+  withCompetitors.impact.headlineUsd?.high === 2500 &&
+    withCompetitors.impact.insufficientData === false,
+  JSON.stringify(withCompetitors.impact.headlineUsd),
+);
+check('impact: допущения прокинуты в отчёт', withCompetitors.impact.assumptions.avgDealUsd === 200);
+
+const unreadable = buildClientReport({
+  audit: audit({
+    readable: false,
+    score: null,
+    band: null,
+    categories: [],
+    checks: [],
+    error: 'unreadable',
+  }),
+});
+check(
+  'unreadable: оси null, деньги null, insufficientData',
+  unreadable.axes.every((axis) => axis.you === null) &&
+    unreadable.impact.insufficientData &&
+    unreadable.impact.headlineUsd === null,
+);
+check('unreadable: отчёт не падает и score null', unreadable.score === null);
+
+/* --- fix artifacts --- */
+
+function facts(overrides: Partial<SiteFacts> = {}): SiteFacts {
+  return {
+    requestedUrl: 'https://clinic.ge',
+    origin: 'https://clinic.ge',
+    fetchedAt: '2026-11-06T10:00:00.000Z',
+    status: 200,
+    ok: true,
+    error: null,
+    title: 'Стоматология в Тбилиси — лечение без боли',
+    description: 'Лечим зубы взрослым и детям. Запись онлайн, рассрочка, гарантия.',
+    h1: 'Стоматология в Тбилиси',
+    h1Count: 1,
+    headings: [
+      { level: 1, text: 'Стоматология в Тбилиси' },
+      { level: 2, text: 'Услуги' },
+      { level: 2, text: 'Цены' },
+    ],
+    lang: 'ru',
+    canonical: 'https://clinic.ge/',
+    ogImage: 'https://clinic.ge/og.png',
+    noindex: false,
+    firstParagraph: 'Лечим зубы взрослым и детям. Запись онлайн, рассрочка, гарантия.',
+    wordCount: 320,
+    imagesTotal: 4,
+    imagesWithAlt: 2,
+    hreflangCount: 0,
+    textLength: 1800,
+    jsonLd: { blocks: 0, types: [], hasFaqPage: false, hasSameAs: false, invalidBlocks: 0 },
+    robots: {
+      ok: true,
+      status: 200,
+      text: 'User-agent: *\nAllow: /',
+      sitemapLine: true,
+      blockedBots: [],
+      allowedBots: [],
+      error: null,
+    },
+    llmsTxt: { ok: false, status: 404, text: '', chars: 0, finalUrl: '', error: 'not found', truncated: false },
+    sitemap: {
+      ok: false,
+      status: 403,
+      text: '',
+      chars: 0,
+      finalUrl: '',
+      error: 'forbidden',
+      truncated: false,
+      urls: 0,
+    },
+    contactLinks: 3,
+    socialLinks: 2,
+    contactPageLink: true,
+    reviewsSignal: true,
+    jsRendered: false,
+    truncated: false,
+    ...overrides,
+  };
+}
+
+const withFix = buildClientReport({
+  audit: audit({ checks: [failLlm], topIssues: [{ id: 'llms_txt', points: 8, severity: 'high' }] }),
+  facts: facts(),
+  benchmark: { p75: 75, median: 65, sampleSize: 42 },
+  assumptions: { aiReferredVisits: 1000, conversion: 0.05, avgDealUsd: 200 },
+});
+
+check('plan: задача по llms.txt первая', withFix.actionPlan[0]?.checkId === 'llms_txt');
+check('plan: llms.txt собран как артефакт', withFix.actionPlan[0]?.fix?.kind === 'llms_txt');
+
+const llmsArtifact = withFix.actionPlan[0]?.fix;
+check(
+  'plan: llms.txt содержит заголовок и контакт',
+  llmsArtifact?.kind === 'llms_txt' &&
+    llmsArtifact.content.includes('# Стоматология в Тбилиси — лечение без боли') &&
+    llmsArtifact.content.includes('https://clinic.ge'),
+);
+check('plan: effort взят из рубрики', withFix.actionPlan[0]?.effort === 1);
+check('impact: денежные item раскладываются по проверкам', withFix.impact.items[0]?.usdMonth !== null);
+
+const titleFix = buildClientReport({
+  audit: audit({
+    checks: [
+      { id: 'title', category: 'meta', weight: 6, points: 3, status: 'partial', evidence: 'title 82 chars' },
+    ],
+  }),
+  facts: facts({ title: `${'Очень длинный заголовок '.repeat(5)}про стоматологию` }),
+});
+const titleArtifact = titleFix.actionPlan[0]?.fix;
+check('plan: title → готовый тег', titleArtifact?.kind === 'meta' && titleArtifact.content.startsWith('<title>'));
+check(
+  'plan: title обрезан до 60 символов',
+  titleArtifact?.kind === 'meta' && titleArtifact.content.length <= '<title>'.length + 60 + '</title>'.length,
+);
+
+const technical = buildTechnicalReport({ audit: audit(), facts: facts() });
+check('tech: llms.txt в failed checks с 404', technical.failedChecks.some((item) => item.checkId === 'llms_txt' && item.httpStatus === 404));
+check('tech: sitemap 403 в failed checks', technical.failedChecks.some((item) => item.checkId === 'sitemap_access' && item.httpStatus === 403));
+check('tech: успешный robots не попадает в ошибки', !technical.failedChecks.some((item) => item.checkId === 'robots_txt'));
+
+const unreadableTech = buildTechnicalReport({ audit: audit({ readable: false, score: null, error: 'unreadable' }) });
+check('tech: нечитаемый сайт → site_fetch', unreadableTech.failedChecks[0]?.checkId === 'site_fetch');
+
+/* --- cap: радар не должен противоречить общему баллу --- */
+
+const capped = buildClientReport({
+  audit: audit({
+    score: 49,
+    categories: [
+      category('discovery', 1),
+      category('llms', 1),
+      category('schema', 1),
+      category('structure', 1),
+      category('meta', 1),
+      category('trust', 1),
+      category('technical', 1),
+    ],
+    meta: { httpStatus: 200, jsRendered: false, truncated: false, cap: 49 },
+  }),
+});
+check('cap: оси урезаны тем же потолком', capped.axes.slice(0, 4).every((axis) => axis.you === 49));
+check('cap: потолок виден в meta', capped.meta.cap === 49);
+check('cap: общий балл не выше потолка', capped.score !== null && capped.score <= 49);
+
+/* --- цель расчёта денег: бенчмарк vs конкурент --- */
+
+const competitorTarget = buildClientReport({
+  audit: audit({ score: 50 }),
+  competitors: [
+    {
+      url: 'https://a-clinic.ge',
+      audit: audit({ score: 80, url: { requested: 'https://a-clinic.ge', final: 'https://a-clinic.ge/' } }),
+    },
+  ],
+});
+check(
+  'impact: без базы цель — лучший конкурент',
+  competitorTarget.impact.target?.source === 'competitor' && competitorTarget.impact.target?.score === 80,
+);
+check('impact: деньги считаются от конкурента', competitorTarget.impact.headlineUsd?.high === 1800);
+
+const tinySample = buildClientReport({
+  audit: audit({ score: 50 }),
+  benchmark: { p75: 90, median: 85, sampleSize: 5 },
+  competitors: [
+    {
+      url: 'https://a-clinic.ge',
+      audit: audit({ score: 70, url: { requested: 'https://a-clinic.ge', final: 'https://a-clinic.ge/' } }),
+    },
+  ],
+});
+check(
+  'benchmark: выборка меньше порога игнорируется',
+  tinySample.meta.benchmark === null && tinySample.deltaVsBenchmark === null,
+);
+check(
+  'benchmark: малая выборка → сравнение с конкурентом',
+  tinySample.impact.target?.source === 'competitor' && tinySample.impact.target?.score === 70,
+);
+
+/* --- артефакты: не выдавать не-фикс и экранировать текст --- */
+
+const shortTitle = buildClientReport({
+  audit: audit({
+    checks: [{ id: 'title', category: 'meta', weight: 4, points: 0, status: 'fail', evidence: 'title 12 chars' }],
+  }),
+  facts: facts({ title: 'Стоматология' }),
+});
+check('plan: короткий title не выдаётся как «готовый фикс»', shortTitle.actionPlan[0]?.fix === null);
+
+const escaped = buildClientReport({
+  audit: audit({
+    checks: [{ id: 'description', category: 'meta', weight: 4, points: 0, status: 'fail', evidence: 'description too long' }],
+  }),
+  facts: facts({ description: `Лечим "зубы" & дёсны <без боли> ${'очень длинный текст '.repeat(20)}` }),
+});
+const escapedFix = escaped.actionPlan[0]?.fix;
+check(
+  'plan: описание экранируется в атрибуте',
+  escapedFix?.kind === 'meta' &&
+    escapedFix.content.includes('&quot;') &&
+    escapedFix.content.includes('&amp;') &&
+    escapedFix.content.includes('&lt;'),
+);
+
+const deadSite = buildTechnicalReport({
+  audit: audit({ readable: false, score: null, error: 'unreadable' }),
+  facts: facts({ ok: false, status: 0, error: 'timeout' }),
+});
+check(
+  'tech: недоступный сайт — без HTTP-кода, но с причиной',
+  deadSite.failedChecks[0]?.checkId === 'site_fetch' &&
+    deadSite.failedChecks[0]?.httpStatus === null &&
+    deadSite.failedChecks[0]?.error === 'timeout',
+);
+check('tech: длительность не выдумывается', deadSite.failedChecks.every((item) => item.durationMs === null));
+
+const allocated = withFix.impact.items.reduce((sum, item) => sum + (item.usdMonth?.high ?? 0), 0);
+check(
+  'impact: атрибуция топ-3 не больше общего диапазона',
+  withFix.impact.headlineUsd !== null && allocated <= withFix.impact.headlineUsd.high,
+);
+
+/* --- промпты пробы --- */
+
+const probePrompts = buildProbePrompts({
+  siteHost: 'clinic.ge',
+  origin: 'https://clinic.ge',
+  title: 'Стоматология в Тбилиси — лечение без боли',
+  h1: 'Стоматология в Тбилиси',
+  questions: ['Сколько стоит имплант?', 'Есть ли рассрочка?', 'Что такое имплантация?'],
+});
+check('probe: не больше пяти промптов', probePrompts.length <= 5);
+check('probe: вопросы сайта идут первыми', probePrompts[0]?.text === 'Сколько стоит имплант?');
+check(
+  'probe: промпты не дублируются',
+  new Set(probePrompts.map((prompt) => prompt.text)).size === probePrompts.length,
+);
+check(
+  'probe: у каждого промпта есть стабильный id',
+  probePrompts.every((prompt) => prompt.id.length > 0),
+);
+
+const noText = buildProbePrompts({
+  siteHost: 'clinic.ge',
+  origin: 'https://clinic.ge',
+  title: '',
+  h1: '',
+  questions: [],
+});
+check('probe: без заголовков промпты собираются по домену', noText.length > 0);
+check('probe: домен попал в промпт', noText.some((prompt) => prompt.text.includes('clinic.ge')));
+
+/* --- классификация ошибок прогона --- */
+
+check(
+  'classify: ошибка политики URL → site_unreadable',
+  classifyRunError(new IntegrationUrlError('Приватный адрес')) === 'site_unreadable',
+);
+check(
+  'classify: хранилище → storage',
+  classifyRunError(new AeoStorageError('нет связи')) === 'storage',
+);
+check(
+  'classify: таймаут → timeout',
+  classifyRunError(new Error('The operation was aborted due to timeout')) === 'timeout',
+);
+check('classify: прочее → internal', classifyRunError(new Error('unexpected')) === 'internal');
+
+/* --- упоминания в ответе модели --- */
+
+const probeInput = {
+  siteHost: 'clinic.ge',
+  origin: 'https://clinic.ge',
+  title: 'Стоматология в Тбилиси — лечение без боли',
+  h1: 'Стоматология в Тбилиси',
+  questions: [] as string[],
+};
+
+check(
+  'mentions: ссылка на сайт в цитатах',
+  mentionsSite('…', ['https://www.clinic.ge/'], probeInput) === true,
+);
+check('mentions: домен в тексте ответа', mentionsSite('Смотрите clinic.ge', [], probeInput) === true);
+check(
+  'mentions: различимый бренд в тексте',
+  mentionsSite('Лучше всех — Стоматология в Тбилиси', [], probeInput) === true,
+);
+check(
+  'mentions: «Услуги» не считается упоминанием бренда',
+  mentionsSite('Услуги и цены', [], { ...probeInput, h1: 'Услуги', title: 'Услуги' }) === false,
+);
+check(
+  'mentions: пустой хост — не упоминание',
+  mentionsSite('https://x', [], { ...probeInput, siteHost: '' }) === false,
+);
+
+/* --- сшивка UI и API (статическая, без рендера) --- */
+
+const repo = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
+const repoHas = (path: string) => existsSync(join(process.cwd(), path));
+
+const panel = repo('components/admin/agents-panel.tsx');
+check(
+  'сетка: AEO-карточка подставлена по слагу',
+  panel.includes('AEO_AUDITOR_SLUG') && panel.includes('<AeoAgentCard'),
+);
+check(
+  'сетка: обычная карточка не рисуется второй раз',
+  panel.indexOf('AEO_AUDITOR_SLUG') < panel.indexOf('const isRunning = runningId === agent.id'),
+);
+
+const dashboard = repo('components/admin/admin-dashboard.tsx');
+check(
+  'навигация: подпуть AEO относится к вкладке «Агенты»',
+  dashboard.includes("path.startsWith('/admin/agents/aeo')"),
+);
+
+check('страница отчёта существует', repoHas('app/admin/(panel)/agents/aeo/[id]/page.tsx'));
+check('предпросмотр удалён', !repoHas('app/admin/(panel)/agents/aeo/preview'));
+check('клиент-обёртка с поллингом существует', repoHas('components/admin/agents/aeo/report-view.tsx'));
+
+const view = repo('components/admin/agents/aeo/report-view.tsx');
+check('поллинг: интервал 2 секунды', view.includes('POLL_INTERVAL_MS = 2_000'));
+check(
+  'поллинг: останавливается на completed/failed',
+  view.includes("if (payload.status === 'failed') return;") &&
+    view.includes("payload.status === 'completed' && payload.clientReport"),
+);
+
+const i18n = repo('lib/admin-i18n.ts');
+check(
+  'i18n: строки AEO есть на обоих языках',
+  i18n.includes("title: 'AEO-Агент'") && i18n.includes("title: 'AEO Agent'"),
+);
+
+const dashboardSrc = repo('components/admin/agents/aeo-agent-dashboard.tsx');
+check('печать: страница вынесена из дашборда', repoHas('app/admin/print/aeo/[id]/page.tsx'));
+check(
+  'печать: в дашборде нет скрытых печатных стилей',
+  !dashboardSrc.includes('@media print'),
+);
+check(
+  'печать: кнопка открывает отдельный роут',
+  dashboardSrc.includes('/admin/print/aeo/${report.id}'),
+);
+
+const printPage = repo('app/admin/print/aeo/[id]/page.tsx');
+check('печать: страница печатает себя сама', printPage.includes('AeoPrintAuto'));
+check('печать: в PDF нет техотдела', !printPage.includes('AeoTechnicalReport'));
+check(
+  'печать: страница печатает только clientReport',
+  printPage.includes('clientReport') && printPage.includes('ClientSheet'),
+);
+
+const printAuto = repo('components/admin/agents/aeo/print-auto.tsx');
+check('печать: светлая тема через data-theme', printAuto.includes("dataset.theme = 'light'"));
+check('печать: ждём загрузки шрифтов', printAuto.includes('document.fonts.ready'));
+
+/* --- тренд балла --- */
+
+check('тренд: роут истории существует', repoHas('app/api/aeo-agent/history/route.ts'));
+check('тренд: компонент спарклайна существует', repoHas('components/admin/agents/aeo/score-trend.tsx'));
+
+const historyRoute = repo('app/api/aeo-agent/history/route.ts');
+check('тренд: origin нормализуется тем же ключом', historyRoute.includes('aeoOriginKey'));
+check('тренд: без origin — 400', historyRoute.includes('BAD_ORIGIN'));
+
+const trend = repo('components/admin/agents/aeo/score-trend.tsx');
+check('тренд: одна точка — бейдж «Первый аудит»', trend.includes('Первый аудит'));
+check(
+  'тренд: цвет зависит от направления',
+  trend.includes('text-agentos-up') &&
+    trend.includes('text-agentos-down') &&
+    trend.includes('text-agentos-muted'),
+);
+check('тренд: линия рисуется currentColor', trend.includes('stroke="currentColor"'));
+check('тренд: подписи первой и последней даты', trend.includes('dayLabel(points[0].date)'));
+
+check(
+  'тренд: дашборд запрашивает историю по origin',
+  dashboardSrc.includes('/api/aeo-agent/history?origin='),
+);
+check('тренд: дашборд рендерит AeoScoreTrend', dashboardSrc.includes('<AeoScoreTrend'));
+
+const reportsSrc = repo('lib/admin/aeo/reports.ts');
+check(
+  'тренд: история ограничена 30 днями',
+  reportsSrc.includes('options.days ?? 30') && reportsSrc.includes("eq('status', 'completed')"),
+);
+
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) process.exit(1);

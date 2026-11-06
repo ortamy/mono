@@ -947,6 +947,38 @@ export interface AdminMessages {
     /** Кнопка печати отчёта: window.print() + печатные стили отчёта. */
     downloadPdf: string;
     /**
+     * AEO-Агент: карточка в сетке и страница отчёта.
+     *
+     * Отдельный блок, а не поля `agents.*`: у роли своя механика запуска (ввод
+     * сайта и конкурентов) и свои статусы `pending → running → completed|failed`.
+     */
+    aeo: {
+      title: string;
+      description: string;
+      launch: string;
+      openReport: string;
+      retry: string;
+      scanning: string;
+      scanning24: string;
+      scanningPhase: (phase: string, done: number, total: number) => string;
+      phases: Record<'site' | 'competitors' | 'probes' | 'build', string>;
+      runTitle: string;
+      urlLabel: string;
+      urlPlaceholder: string;
+      competitorsLabel: string;
+      competitorsPlaceholder: string;
+      clientLabel: string;
+      clientPlaceholder: string;
+      submit: string;
+      cancel: string;
+      launchFailed: string;
+      pageTitle: string;
+      back: string;
+      statusIdle: string;
+      statusDone: string;
+      statusFailed: string;
+    };
+    /**
      * «Паспорт агента» — модалка-дашборд: обзор, стек и история запусков.
      *
      * Ключи сгруппированы по вкладкам, а не по экрану: подпись живёт там, где
@@ -2801,6 +2833,37 @@ const ru: AdminMessages = {
     resultValue: 'Ценность создана',
     resultEmpty: 'Модель не вернула текст. Попробуйте запустить ещё раз.',
     downloadPdf: 'Скачать PDF',
+    aeo: {
+      title: 'AEO-Агент',
+      description: 'Полный аудит: 24 проверки, до трёх конкурентов и опрос моделей.',
+      launch: 'Запустить аудит',
+      openReport: 'Открыть отчёт',
+      retry: 'Повторить',
+      scanning: 'Сканируем',
+      scanning24: 'Сканируем 24 параметра',
+      scanningPhase: (phase, done, total) => `Сканируем: ${phase} ${done}/${total}`,
+      phases: {
+        site: 'Сайт',
+        competitors: 'Конкуренты',
+        probes: 'Ответы ИИ',
+        build: 'Сборка',
+      },
+      runTitle: 'Новый аудит',
+      urlLabel: 'Адрес сайта',
+      urlPlaceholder: 'clinic.ge',
+      competitorsLabel: 'Конкуренты',
+      competitorsPlaceholder: 'a-clinic.ge, b-dental.ge',
+      clientLabel: 'Название клиента',
+      clientPlaceholder: 'Клиника «Смайл»',
+      submit: 'Запустить',
+      cancel: 'Отмена',
+      launchFailed: 'Не удалось запустить аудит',
+      pageTitle: 'AEO-отчёт',
+      back: 'К агентам',
+      statusIdle: 'Не запускался',
+      statusDone: 'Готово',
+      statusFailed: 'Ошибка',
+    },
     passport: {
       open: 'Паспорт агента',
       title: 'Паспорт агента',
@@ -4767,6 +4830,37 @@ const en: AdminMessages = {
     resultValue: 'Value generated',
     resultEmpty: 'The model returned no text. Try running it again.',
     downloadPdf: 'Download PDF',
+    aeo: {
+      title: 'AEO Agent',
+      description: 'Full audit: 24 checks, up to three competitors and model probes.',
+      launch: 'Run audit',
+      openReport: 'Open report',
+      retry: 'Retry',
+      scanning: 'Scanning',
+      scanning24: 'Scanning 24 parameters',
+      scanningPhase: (phase, done, total) => `Scanning: ${phase} ${done}/${total}`,
+      phases: {
+        site: 'Site',
+        competitors: 'Competitors',
+        probes: 'Model answers',
+        build: 'Assembly',
+      },
+      runTitle: 'New audit',
+      urlLabel: 'Website address',
+      urlPlaceholder: 'clinic.ge',
+      competitorsLabel: 'Competitors',
+      competitorsPlaceholder: 'a-clinic.ge, b-dental.ge',
+      clientLabel: 'Client name',
+      clientPlaceholder: 'Smile Clinic',
+      submit: 'Run',
+      cancel: 'Cancel',
+      launchFailed: 'Could not start the audit',
+      pageTitle: 'AEO report',
+      back: 'To agents',
+      statusIdle: 'Never run',
+      statusDone: 'Done',
+      statusFailed: 'Error',
+    },
     passport: {
       open: 'Agent passport',
       title: 'Agent passport',

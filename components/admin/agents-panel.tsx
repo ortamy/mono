@@ -17,6 +17,7 @@ import {
 
 import { fetchAdminAgents, runAdminAgent, runAdminCrawler } from '@/lib/admin/client';
 import type { AdminMessages } from '@/lib/admin-i18n';
+import { AEO_AUDITOR_SLUG } from '@/lib/admin/aeo/types';
 import { agentIntelligenceLevel } from '@/lib/agents/intelligence';
 import {
   AX_DESIGNER_SLUG,
@@ -38,6 +39,7 @@ import { localeTag, type Language } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { IntelligenceBadge } from '@/components/ui/intelligence-badge';
 import AgentsNetwork from './agents-network';
+import AeoAgentCard from './agents/aeo-agent-card';
 import AgentPassportModal from './agents/agent-passport-modal';
 import AgentResultModal from './agents/agent-result-modal';
 import AgentRunProgressModal, { type RunProgressPhase } from './agents/agent-run-progress-modal';
@@ -631,6 +633,14 @@ export default function AgentsPanel({
               ) : viewMode === 'grid' ? (
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {visibleAgents.map((agent) => {
+                    // AEO-Агент рисует свою карточку: у него другой контракт
+                    // запуска (сайт, конкуренты) и своя страница отчёта.
+                    // Второй карточки в сетке нет — этой веткой заменяется
+                    // общая разметка для одного слага.
+                    if (agent.slug === AEO_AUDITOR_SLUG) {
+                      return <AeoAgentCard key={agent.id} />;
+                    }
+
                     const isRunning = runningId === agent.id;
                     const isStub = isStubAgent(agent.slug);
                     return (

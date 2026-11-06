@@ -236,7 +236,8 @@ insert into public.applied_migrations (version, name) values
   ('097', '097_fulfillment'),
   ('098', '098_ai_financial_analyst'),
   ('099', '099_aeo_competitor_reports'),
-  ('100', '100_outreach_copywriter')
+  ('100', '100_outreach_copywriter'),
+  ('101', '101_aeo_reports')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────
@@ -312,7 +313,7 @@ on conflict (version) do nothing;
 
 -- Проверка после выполнения:
 --   select count(*) from public.applied_migrations;
---   -- ожидаем: 47 (000–041 без 036 + 042 + 043–047)
+--   -- ожидаем: 48 (000–041 без 036 + 042 + 043–047 + 101)
 --
 --   select * from public.applied_migration_versions() order by version desc limit 5;
 --

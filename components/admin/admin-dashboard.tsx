@@ -206,6 +206,18 @@ const TAB_FROM_PATH: Record<string, AdminTabId> = {
   '/admin/education': 'education',
 };
 
+/**
+ * Вкладка по адресу. Подстраницы относятся к родительской вкладке:
+ * `/admin/agents/aeo/<id>` — отчёт AEO-Агента, он живёт внутри «Агентов»,
+ * поэтому боковое меню и «назад» подсвечивают именно её, а не обзор.
+ */
+function tabFromPath(path: string): AdminTabId | null {
+  const exact = TAB_FROM_PATH[path];
+  if (exact) return exact;
+  if (path.startsWith('/admin/agents/aeo')) return 'agents';
+  return null;
+}
+
 /** Куда вернуть администратора после повторного входа: путь и открытую вкладку. */
 function adminNextPath(path: string): string {
   const search = typeof window !== 'undefined' ? window.location.search : '';
@@ -479,7 +491,7 @@ export default function AdminDashboard({
         return;
       }
 
-      const fromPath = TAB_FROM_PATH[normalizeAdminPath(window.location.pathname)];
+      const fromPath = tabFromPath(normalizeAdminPath(window.location.pathname));
       if (fromPath) {
         setActiveTab(fromPath);
         return;
