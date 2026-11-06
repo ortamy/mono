@@ -322,7 +322,7 @@ export function AccountDrawer({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-agentos-ink/40" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--mono-scrim)]" />
         <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-[calc(100vw-1.5rem)] max-w-[460px] flex-col overflow-hidden border-l border-agentos-line bg-agentos-card shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none">
           <div className="flex items-start justify-between gap-4 border-b border-agentos-line px-5 py-4">
             <div className="min-w-0">

@@ -177,10 +177,11 @@ export default function ActivatePlanDialog({
       </Dialog.Trigger>
 
       <Dialog.Portal>
-        {/* Затемнение: `bg-agentos-ink/40` в Tailwind 3.4 на `var()`-цвете не
-            генерируется, и диалог открывался без подложки. Здесь rgba —
-            разрешённое исключение RULES §2 для слоя, который перекрывает
-            контент. В остальных диалогах админки та же строка требует замены. */}
+        {/* Затемнение: Tailwind 3.4 не применяет opacity-модификатор к
+            `var()`-цветам — правило не генерировалось, и диалог открывался без
+            подложки. `rgba` — разрешённое исключение RULES §2 для слоя, который
+            перекрывает контент; остальные диалоги админки переведены на
+            `bg-[var(--mono-scrim)]`. */}
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(10,10,10,0.40)]" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-agentos border border-agentos-line bg-agentos-card p-5 shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none sm:p-6">
           <div className="flex items-start justify-between gap-4">

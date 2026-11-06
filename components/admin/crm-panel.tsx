@@ -693,7 +693,7 @@ function ProjectDialog({ onCreated }: { onCreated: (project: Project) => void })
       </Dialog.Trigger>
 
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-agentos-ink/40" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--mono-scrim)]" />
         <Dialog.Content className={DIALOG_CONTENT_CLASS}>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
@@ -941,7 +941,7 @@ function RetainerDialog({ project, onCreated }: { project: Project; onCreated: (
       </Dialog.Trigger>
 
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-agentos-ink/40" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--mono-scrim)]" />
         <Dialog.Content className={DIALOG_CONTENT_CLASS}>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">

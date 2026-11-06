@@ -35,7 +35,7 @@ export default function RunTaskDialog({ agent, onOpenChange, onLaunch }: RunTask
   return (
     <Dialog.Root open={Boolean(agent)} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-agentos-ink/40" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[var(--mono-scrim)]" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[460px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-agentos border border-agentos-line bg-agentos-card p-5 shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none sm:p-6">
           {agent && <RunTaskForm key={agent.id} agent={agent} onLaunch={onLaunch} />}
         </Dialog.Content>
