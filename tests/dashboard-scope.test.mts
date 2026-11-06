@@ -33,6 +33,7 @@ const {
   dashboardScopeOf,
   filterClientAgents,
   HR_HUNTER_SLUG,
+  MARKETPLACE_ANALYST_SLUG,
   tabIdsForScope,
 } = await import('../lib/dashboard-scope.ts');
 const { HR_DEMO_COMPANY, HR_DEMO_EMAIL, isHrDemoAccount } = await import('../lib/accounts/demo.ts');
@@ -75,8 +76,9 @@ try {
 
   const clinic = dashboardScopeOf(CLINIC);
   check(
-    'clinic scope shows the three clinic agents',
-    clinic.agentSlugs?.join(',') === 'client-reception,client-sales,client-insights',
+    'the general scope adds the marketplace analyst to the clinic roles',
+    clinic.agentSlugs?.join(',') ===
+      `client-reception,client-sales,client-insights,${MARKETPLACE_ANALYST_SLUG}`,
     String(clinic.agentSlugs),
   );
   check('clinic scope hides no tabs', clinic.hiddenTabs.length === 0);
@@ -89,7 +91,7 @@ try {
   );
 
   const clientAgents = await store.listAgents({ category: 'client' });
-  check('the client roster has six seeded agents', clientAgents.length === 6, String(clientAgents.length));
+  check('the client roster has seven seeded agents', clientAgents.length === 7, String(clientAgents.length));
 
   const hrAgents = filterClientAgents(clientAgents, DIANA);
   check(
@@ -103,7 +105,8 @@ try {
   const clinicAgents = filterClientAgents(clientAgents, CLINIC);
   check(
     'a clinic account never sees an HR role',
-    clinicAgents.length === 3 &&
+    clinicAgents.length === 4 &&
+      clinicAgents.some((agent) => agent.slug === MARKETPLACE_ANALYST_SLUG) &&
       clinicAgents.every(
         (agent) =>
           agent.slug !== HR_HUNTER_SLUG &&
@@ -133,6 +136,10 @@ try {
     [HR_HUNTER_SLUG, AEO_AUDITOR_SLUG, CONCIERGE_SLUG].every(
       (slug) => !(CLIENT_AGENT_SLUGS.clinic as readonly string[]).includes(slug),
     ),
+  );
+  check(
+    'the marketplace analyst stays out of the HR list',
+    !(CLIENT_AGENT_SLUGS.hr as readonly string[]).includes(MARKETPLACE_ANALYST_SLUG),
   );
   check(
     'the new HR slugs have single constants',

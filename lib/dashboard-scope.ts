@@ -18,9 +18,10 @@ import { tabIdsForTier } from './dashboard-tabs';
  * содержит email и название компании, по ним и считается вертикаль.
  *
  * Правило зеркальное — allowlist с обеих сторон:
- *   clinic → три клинических агента, HR-роли не видит никто, кроме HR;
+ *   clinic → три клинические роли и общая роль Маркетплейса, HR-роли не видит
+ *            никто, кроме HR;
  *   hr     → три HR-роли (`client-hr-hunter`, `client-aeo-auditor`,
- *            `client-concierge`), клинические роли скрыты;
+ *            `client-concierge`), клинические и маркетплейс-роль скрыты;
  *   null   → сужения нет (админский запрос или кабинет ещё без снимка).
  * Флаг `null` именно «нет сужения», а не «вертикаль по умолчанию»: у админа в
  * этом роуте нет аккаунта, и урезать ему ростер нечем.
@@ -48,8 +49,18 @@ export const AEO_AUDITOR_SLUG = 'client-aeo-auditor';
 /** «Консьерж» — третья клиентская роль HR-вертикали (миграция `070`). */
 export const CONCIERGE_SLUG = 'client-concierge';
 
+/**
+ * «AI Financial Analyst» — клиентская роль Маркетплейса (миграция `098`).
+ *
+ * Вертикальной она не является: это продаваемый агент, который может купить
+ * любой клиент, поэтому живёт в общем (не-HR) наборе рядом с клиническими
+ * ролями. Слаг совпадает с `FINANCIAL_ANALYST_SLUG` из `lib/agents/types.ts`;
+ * тест `dashboard-scope` сверяет карту с сидом и ловит расхождение.
+ */
+export const MARKETPLACE_ANALYST_SLUG = 'ai-financial-analyst';
+
 export const CLIENT_AGENT_SLUGS = {
-  clinic: ['client-reception', 'client-sales', 'client-insights'],
+  clinic: ['client-reception', 'client-sales', 'client-insights', MARKETPLACE_ANALYST_SLUG],
   hr: [HR_HUNTER_SLUG, AEO_AUDITOR_SLUG, CONCIERGE_SLUG],
 } as const satisfies Record<string, readonly string[]>;
 
