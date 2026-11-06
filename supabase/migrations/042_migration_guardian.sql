@@ -237,7 +237,8 @@ insert into public.applied_migrations (version, name) values
   ('098', '098_ai_financial_analyst'),
   ('099', '099_aeo_competitor_reports'),
   ('100', '100_outreach_copywriter'),
-  ('101', '101_aeo_reports')
+  ('101', '101_aeo_reports'),
+  ('102', '102_partner_marketplace_commissions')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

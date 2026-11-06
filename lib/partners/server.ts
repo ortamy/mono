@@ -13,7 +13,9 @@ import { listAccountsForAdmin } from '@/lib/accounts/server';
 import { serviceClient, supabaseConfigured } from '@/lib/store/supabase';
 import { siteUrl } from '@/lib/site';
 import { roundMoney, toPayoutUsd } from './money';
+import { REFERRAL_COMMISSION_MONTHS } from './offers';
 import {
+  commissionMonthsForProduct,
   commissionRateForProduct,
   partnerProductOrNull,
   type PartnerProduct,
@@ -69,6 +71,13 @@ interface StoredReferral {
   accountId: string;
   status: ReferralStatus;
   commissionRate: number;
+  /**
+   * Окно комиссии подписки, месяцы; `null` — бессрочно.
+   *
+   * Снимок условий на момент регистрации клиента (миграция 102). У связок,
+   * созданных до неё, поля нет — это исторические «пожизненные 20%».
+   */
+  commissionMonths?: number | null;
   createdAt: string;
 }
 
@@ -84,7 +93,7 @@ interface StoredCommission {
   paymentId?: string | null;
   /** Продукт программы; null — платёж без продукта (виджет-тариф, 20%). */
   product?: PartnerProduct | null;
-  /** Ставка, применённая к этому платежу: 20/15/10. Снимок, а не ссылка. */
+  /** Ставка, применённая к этому платежу: 20/15/10 или политика маркетплейса. */
   rate?: number | null;
   /** Валюта начисления. Всегда USD: партнёру платят в долларах. */
   currency?: string | null;
@@ -241,6 +250,8 @@ interface ReferralRow {
   account_id: string;
   status: string;
   commission_rate: number | string;
+  /** Колонка миграции 102; до неё в строке её просто нет. */
+  commission_months?: number | string | null;
   created_at: string;
 }
 
@@ -333,6 +344,10 @@ function referralFromRow(row: ReferralRow): StoredReferral {
     accountId: row.account_id,
     status: row.status === 'pending' ? 'pending' : 'active',
     commissionRate: Number(row.commission_rate ?? COMMISSION_RATE),
+    commissionMonths:
+      row.commission_months === null || row.commission_months === undefined
+        ? null
+        : Number(row.commission_months),
     createdAt: row.created_at,
   };
 }
@@ -509,6 +524,33 @@ async function supabaseCommissionByPaymentId(paymentId: string): Promise<StoredC
 function isMissingColumnError(error: { code?: string; message?: string }): boolean {
   if (error.code === '42703' || error.code === 'PGRST204') return true;
   return /column .* does not exist/i.test(error.message ?? '');
+}
+
+/**
+ * Сколько комиссий уже начислено по связке и продукту.
+ *
+ * Окно подписки считаем в платежах, а не в календарных месяцах: клиент платит
+ * раз в 30 дней, и «третий платёж» — это и есть третий месяц окна. Такой счёт
+ * детерминирован и не зависит от часового пояса.
+ *
+ * Ошибка чтения не должна отнимать у партнёра деньги: возвращаем `null`, и
+ * вызывающий начисляет комиссию (fail-open), а не молча обнуляет выплату.
+ */
+async function supabaseCommissionCount(
+  referralId: string,
+  product: string,
+): Promise<number | null> {
+  const { count, error } = await supabaseClientOrThrow()
+    .from('commissions')
+    .select('id', { count: 'exact', head: true })
+    .eq('referral_id', referralId)
+    .eq('product', product);
+
+  if (error) {
+    console.warn('[partners] commission window count failed:', error.message);
+    return null;
+  }
+  return count ?? 0;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -858,7 +900,12 @@ export async function recordReferralClick(rawCode: string, rawPath: string): Pro
 export async function createReferralForAccount(
   accountId: string,
   rawCode: string | null,
-): Promise<{ id: string; partnerId: string; commissionRate: number } | null> {
+): Promise<{
+  id: string;
+  partnerId: string;
+  commissionRate: number;
+  commissionMonths: number | null;
+} | null> {
   const code = normalizeReferralCodeOrNull(rawCode);
   if (!code) return null;
 
@@ -868,18 +915,44 @@ export async function createReferralForAccount(
   const createdAt = new Date().toISOString();
 
   if (await useSupabase()) {
-    const { data, error } = await supabaseClientOrThrow()
-      .from('referrals')
-      .insert({
-        id: randomUUID(),
-        partner_id: partner.id,
-        account_id: accountId,
-        status: 'active',
-        commission_rate: COMMISSION_RATE,
-        created_at: createdAt,
-      })
-      .select('id')
-      .maybeSingle();
+    const base = {
+      id: randomUUID(),
+      partner_id: partner.id,
+      account_id: accountId,
+      status: 'active',
+      commission_rate: COMMISSION_RATE,
+      created_at: createdAt,
+    };
+
+    /*
+     * Снимок окна подписки пишется в момент связки: смена политики не должна
+     * менять условия уже приведённого клиента. `REFERRAL_COMMISSION_MONTHS` —
+     * текущая политика, а не константа «3» внутри SQL.
+     *
+     * Деплой раньше миграции 102 не должен ломать регистрацию: если колонки ещё
+     * нет, связку создаём без неё. Тогда `commission_months` останется NULL, и
+     * начисление возьмёт окно из `PARTNER_POLICY` — для новых продуктов это те
+     * же 3 месяца.
+     */
+    const insertReferral = (payload: Record<string, unknown>) =>
+      supabaseClientOrThrow().from('referrals').insert(payload).select('id').maybeSingle();
+
+    let windowApplied = true;
+    let inserted = await insertReferral({
+      ...base,
+      commission_months: REFERRAL_COMMISSION_MONTHS,
+    });
+
+    if (inserted.error && isMissingColumnError(inserted.error)) {
+      windowApplied = false;
+      console.warn(
+        '[partners] referrals.commission_months is missing, inserting without the window',
+        '— выполните supabase/migrations/102_partner_marketplace_commissions.sql',
+      );
+      inserted = await insertReferral(base);
+    }
+
+    const { data, error } = inserted;
 
     if (error) {
       // 23505 = аккаунт уже привязан. Это нормальная ситуация, не ошибка.
@@ -888,7 +961,12 @@ export async function createReferralForAccount(
     }
 
     return data
-      ? { id: (data as { id: string }).id, partnerId: partner.id, commissionRate: COMMISSION_RATE }
+      ? {
+          id: (data as { id: string }).id,
+          partnerId: partner.id,
+          commissionRate: COMMISSION_RATE,
+          commissionMonths: windowApplied ? REFERRAL_COMMISSION_MONTHS : null,
+        }
       : null;
   }
 
@@ -901,11 +979,17 @@ export async function createReferralForAccount(
       accountId,
       status: 'active',
       commissionRate: COMMISSION_RATE,
+      commissionMonths: REFERRAL_COMMISSION_MONTHS,
       createdAt,
     };
     store.referrals.push(referral);
 
-    return { id: referral.id, partnerId: partner.id, commissionRate: referral.commissionRate };
+    return {
+      id: referral.id,
+      partnerId: partner.id,
+      commissionRate: referral.commissionRate,
+      commissionMonths: referral.commissionMonths ?? null,
+    };
   });
 }
 
@@ -935,7 +1019,7 @@ export interface CommissionResult {
   commissionId: string;
   /** Сумма начисления в валюте выплаты (USD). */
   amount: number;
-  /** Ставка, применённая к этому платежу: 20/15/10. */
+  /** Ставка, применённая к этому платежу: политика программы или историческая 20/15/10. */
   rate: number;
   currency: 'USD';
   product: PartnerProduct | null;
@@ -964,8 +1048,14 @@ function commissionResultOf(commission: StoredCommission): CommissionResult {
  * создавал вовсе: клиент, оплативший криптой, приносил партнёру ноль, и это было
  * не видно ни в одном отчёте.
  *
- * Ставка выбирается по продукту (`PARTNER_PRODUCT_RATE`: 20/15/10), а для
- * платежей без продукта — по `referrals.commission_rate` (исторические 20%).
+ * Ставка выбирается по продукту: для исторических продуктов — замороженные
+ * 20/15/10 (`PARTNER_PRODUCT_RATE`), для агентов маркетплейса — `PARTNER_POLICY`
+ * (20% с разовых услуг и внедрений, 25% с подписок). Для платежей без продукта
+ * работает `referrals.commission_rate` (исторические 20%).
+ *
+ * Окно подписки также живёт в деньгах: комиссия создаётся только за первые
+ * `referrals.commission_months` платежей по подписке (миграция 102). Иначе
+ * лендинг обещал бы 3 месяца, а биллинг платил пожизненно.
  * Сумма всегда переводится в валюту выплаты: партнёру платят в долларах, поэтому
  * платёж в лари сначала делится на курс, а не выдаётся за доллар.
  *
@@ -997,7 +1087,7 @@ export async function createCommissionForPayment(
 
     const { data, error } = await supabaseClientOrThrow()
       .from('referrals')
-      .select('id, partner_id, commission_rate')
+      .select('*')
       .eq('account_id', input.accountId)
       .eq('status', 'active')
       .maybeSingle();
@@ -1008,12 +1098,39 @@ export async function createCommissionForPayment(
     }
     if (!data) return null;
 
-    const referral = data as { id: string; partner_id: string; commission_rate: number | string };
-    // Продукт важнее ставки связки: 20/15/10 — условия программы, а не договор
-    // конкретного партнёра. Без продукта — прежнее поведение.
+    const referral = data as ReferralRow;
+    // Продукт важнее ставки связки: условия программы, а не договор конкретного
+    // партнёра. Исторические продукты дают 20/15/10, агенты маркетплейса — 20%
+    // с разовых услуг и 25% с подписок. Без продукта — прежнее поведение.
     const rate = product
       ? commissionRateForProduct(product)
       : Number(referral.commission_rate);
+
+    /*
+     * Окно подписки. Снимок условий лежит в `referrals.commission_months`
+     * (миграция 102); у связок до неё его нет — тогда работает текущая политика.
+     * Начисление сверх окна не создаётся вовсе: в кабинете не должно появляться
+     * комиссий с нулём, они ломают доверие к сумме.
+     *
+     * Проверяем только при живом ledger: без колонки `product` (миграция 064)
+     * считать нечего, а легаси-вставка и так пишет 20% без продукта.
+     */
+    if (ledger && product) {
+      const windowMonths = commissionMonthsForProduct(product);
+      if (windowMonths !== null) {
+        const snapshot = referral.commission_months;
+        const limit = snapshot === null || snapshot === undefined ? windowMonths : Number(snapshot);
+        const used = await supabaseCommissionCount(referral.id, product);
+        if (used !== null && used >= limit) {
+          console.info(
+            '[partners] subscription commission window is closed:',
+            JSON.stringify({ referralId: referral.id, product, used, limit }),
+          );
+          return null;
+        }
+      }
+    }
+
     const commission = commissionAmount(payout.amount, rate);
     if (commission <= 0) return null;
 
@@ -1096,6 +1213,21 @@ export async function createCommissionForPayment(
     const rate = product
       ? commissionRateForProduct(product)
       : referral.commissionRate;
+
+    // То же окно подписки, что и в Supabase-ветке: считаем платежи по связке и
+    // продукту. В файловом сторе ledger всегда «полный», поэтому проверка
+    // безусловна.
+    if (product) {
+      const windowMonths = commissionMonthsForProduct(product);
+      if (windowMonths !== null) {
+        const limit = referral.commissionMonths ?? windowMonths;
+        const used = store.commissions.filter(
+          (item) => item.referralId === referral.id && item.product === product,
+        ).length;
+        if (used >= limit) return null;
+      }
+    }
+
     const commission = commissionAmount(payout.amount, rate);
     if (commission <= 0) return null;
 

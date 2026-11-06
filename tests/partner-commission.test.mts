@@ -1,12 +1,19 @@
-// Партнёрские начисления: ставка по продукту, валюта выплаты, идемпотентность.
+// Партнёрские начисления: ставка по продукту, валюта выплаты, идемпотентность,
+// окно подписки маркетплейса.
 //
 // Тест держит то, что нельзя проверять глазами в ревью, но легко сломать
 // правкой ставки или курса:
-//  - сетка 20/15/10 в биллинге совпадает с витриной (`lib/partner-tiers.ts`);
+//  - исторические 20/15/10 заморожены в биллинге: старые сделки нельзя
+//    переоценить, даже если витрина их больше не продаёт;
+//  - агенты маркетплейса платят по `PARTNER_POLICY` (20% разово, 25% × 3 мес), а
+//    их названия и цены совпадают с карточками каталога — цифры не дублируются;
+//  - калькулятор (`revenuePlan`) считает поток, а не «средний MRR»;
 //  - платёж в лари приводится к долларам, а не считается долларом;
 //  - платёж без продукта по-прежнему даёт 20% (старые договорённости);
 //  - миграция 064 существует, попадает в бэкфилл «Сторожа миграций» и содержит
 //    unique-индекс по `payment_id` — без него двойной вебхук платит дважды;
+//  - миграция 102 снимает закрытый список продуктов и добавляет окно подписки,
+//    не переоценивая задним числом старые связки;
 //  - крипто-вебхук создаёт начисление так же, как админская активация.
 import { readFileSync } from 'node:fs';
 
@@ -15,10 +22,25 @@ import {
   PARTNER_PRODUCTS,
   PARTNER_PRODUCT_LABEL,
   PARTNER_PRODUCT_RATE,
+  commissionMonthsForProduct,
   commissionRateForProduct,
   isPartnerProduct,
   partnerProductOrNull,
 } from '../lib/partners/products.ts';
+import {
+  PARTNER_OFFERS,
+  PARTNER_POLICY,
+  REFERRAL_COMMISSION_MONTHS,
+  offerHref,
+  offerModel,
+  offerPrice,
+  offerRate,
+  partnerEarning,
+  partnerModelRanges,
+  partnerOffersByCategory,
+  revenuePlan,
+} from '../lib/partners/offers.ts';
+import { MARKETPLACE_SEED } from '../data/marketplace.ts';
 import {
   DEFAULT_GEL_PER_USD,
   PAYOUT_CURRENCY,
@@ -26,7 +48,6 @@ import {
   roundMoney,
   toPayoutUsd,
 } from '../lib/partners/money.ts';
-import { PARTNER_TRACKS } from '../lib/partner-tiers.ts';
 
 let pass = 0;
 let fail = 0;
@@ -63,15 +84,149 @@ check('rate without product matches legacy constant', COMMISSION_RATE === 20);
 check('rate for each product', PARTNER_PRODUCTS.every((product) => commissionRateForProduct(product) === PARTNER_PRODUCT_RATE[product]));
 
 /**
- * Витрина (`lib/partner-tiers.ts`) и биллинг (`lib/partners/products.ts`) — два
- * разных файла про одни и те же деньги. Расхождение между ними означало бы, что
- * лендинг обещает не ту выплату, которую посчитает `createCommissionForPayment`.
+ * Исторические ставки 20/15/10 заморожены в `PARTNER_PRODUCT_RATE` и проверяются
+ * выше. Витрина давно не опирается на отдельную таблицу: страница продаёт
+ * каталог и считает по `PARTNER_POLICY` (`lib/partners/offers.ts`), а старые
+ * продукты остаются только в биллинге закрытых сделок.
  */
-const trackRate = (id: 'clientflow' | 'agentos' | 'enterprise') =>
-  PARTNER_TRACKS.find((track) => track.id === id)?.tiers[0].rate;
-check('billing rate matches the landing: Client Flow', trackRate('clientflow') === PARTNER_PRODUCT_RATE.client_flow);
-check('billing rate matches the landing: Agent OS', trackRate('agentos') === PARTNER_PRODUCT_RATE.agent_os);
-check('billing rate matches the landing: Custom Architecture', trackRate('enterprise') === PARTNER_PRODUCT_RATE.custom_architecture);
+
+/* ------------------- 1.1. Агенты маркетплейса и политика ------------------ */
+
+check(
+  'policy: 20% on one-time services, 25% on subscriptions for 3 months',
+  PARTNER_POLICY['one-time'].rate === 20 &&
+    PARTNER_POLICY['one-time'].months === 0 &&
+    PARTNER_POLICY.subscription.rate === 25 &&
+    PARTNER_POLICY.subscription.months === 3,
+  `${PARTNER_POLICY['one-time'].rate}/${PARTNER_POLICY.subscription.rate}`,
+);
+check('new referrals snapshot the 3-month window', REFERRAL_COMMISSION_MONTHS === 3, String(REFERRAL_COMMISSION_MONTHS));
+check(
+  'every offer id is a valid billing product',
+  PARTNER_OFFERS.every((offer) => isPartnerProduct(offer.id)),
+  PARTNER_OFFERS.filter((offer) => !isPartnerProduct(offer.id)).map((offer) => offer.id).join(','),
+);
+check(
+  'every offer rate comes from the policy',
+  PARTNER_OFFERS.every((offer) => commissionRateForProduct(offer.id) === offerRate(offer)),
+);
+check(
+  'legacy products keep their frozen rates',
+  commissionRateForProduct('agent_os') === 15 && commissionRateForProduct('custom_architecture') === 10,
+);
+check('unknown slug falls back to 20%', commissionRateForProduct('not-a-product') === COMMISSION_RATE);
+check(
+  'subscription products carry the 3-month window',
+  commissionMonthsForProduct('support-quality') === 3,
+  String(commissionMonthsForProduct('support-quality')),
+);
+check('one-time products have no window', commissionMonthsForProduct('legal-compliance') === null);
+check(
+  'legacy products keep lifetime rates without a window',
+  commissionMonthsForProduct('client_flow') === null && commissionMonthsForProduct('agent_os') === null,
+);
+
+const offerById = (id: string) => {
+  const found = PARTNER_OFFERS.find((offer) => offer.id === id);
+  if (!found) throw new Error(`offer not found: ${id}`);
+  return found;
+};
+
+check('audit pays 20% one-time ($199 → $39.80)', partnerEarning(offerById('legal-compliance')).oneTimeUsd === 39.8);
+check('cheap audit stays honest ($49 → $9.80)', partnerEarning(offerById('aeo-auditor')).oneTimeUsd === 9.8);
+check(
+  'subscription pays 25% a month for three months ($99 → $24.75, $74.25 total)',
+  partnerEarning(offerById('support-quality')).monthlyUsd === 24.75 &&
+    partnerEarning(offerById('support-quality')).months === 3 &&
+    partnerEarning(offerById('support-quality')).perClientUsd === 74.25,
+);
+check('enterprise pays $2,000 of a $10,000 contract', partnerEarning(offerById('enterprise')).oneTimeUsd === 2000);
+check('enterprise is billed as a one-time payout', offerModel(offerById('enterprise')) === 'one-time');
+check(
+  'catalog offers link to the marketplace by slug',
+  offerHref(offerById('aeo-auditor')) === '/marketplace/?q=aeo-auditor',
+  offerHref(offerById('aeo-auditor')),
+);
+check('enterprise links to its own landing', offerHref(offerById('enterprise')) === '/enterprise/');
+
+/**
+ * Названия и цены позиций — из карточки каталога. Расхождение значит, что
+ * партнёрка обещает одну цену, а витрина продаёт другую.
+ */
+const seedBySlug = new Map(MARKETPLACE_SEED.map((item) => [item.slug, item]));
+const catalogOffers = PARTNER_OFFERS.filter((offer) => seedBySlug.has(offer.id));
+check('all catalog offers exist in the marketplace seed', catalogOffers.length === 10, String(catalogOffers.length));
+check(
+  'offer names match the catalog',
+  catalogOffers.every((offer) => {
+    const seed = seedBySlug.get(offer.id);
+    return seed?.copy.ru.name === offer.name.ru && seed?.copy.en.name === offer.name.en;
+  }),
+  catalogOffers
+    .filter((offer) => {
+      const seed = seedBySlug.get(offer.id);
+      return !(seed?.copy.ru.name === offer.name.ru && seed?.copy.en.name === offer.name.en);
+    })
+    .map((offer) => offer.id)
+    .join(','),
+);
+check(
+  'offer prices match the Standard catalog tier',
+  catalogOffers.every((offer) => {
+    const seed = seedBySlug.get(offer.id);
+    const standard = seed?.tiers.find((tier) => tier.tier === 'standard');
+    return standard?.priceUsd === offerPrice(offer);
+  }),
+  catalogOffers
+    .filter((offer) => {
+      const seed = seedBySlug.get(offer.id);
+      return seed?.tiers.find((tier) => tier.tier === 'standard')?.priceUsd !== offerPrice(offer);
+    })
+    .map((offer) => offer.id)
+    .join(','),
+);
+
+const groups = partnerOffersByCategory();
+check('every offer belongs to a visible category', groups.reduce((sum, group) => sum + group.offers.length, 0) === PARTNER_OFFERS.length);
+check('empty categories are not rendered', groups.every((group) => group.offers.length > 0));
+
+const ranges = partnerModelRanges();
+check('the ladder advertises two payment models', ranges.length === 2 && ranges[0].model === 'one-time' && ranges[1].model === 'subscription');
+check(
+  'one-time range is $9.80–$2,000',
+  ranges[0].minUsd === 9.8 && ranges[0].maxUsd === 2000,
+  `${ranges[0].minUsd}–${ranges[0].maxUsd}`,
+);
+check(
+  'subscription range is $19.75–$37.25 a month',
+  ranges[1].minUsd === 19.75 && ranges[1].maxUsd === 37.25,
+  `${ranges[1].minUsd}–${ranges[1].maxUsd}`,
+);
+
+/* --------------------- 1.2. Калькулятор: денежный поток ------------------- */
+
+const auditEarning = partnerEarning(offerById('legal-compliance'));
+const auditPlan = revenuePlan(auditEarning, 5);
+check('one-time income is flat', auditPlan.firstMonthUsd === 199 && auditPlan.steadyMonthlyUsd === 199);
+check('five audits a month pay $2,388 a year', auditPlan.totalUsd === 2388, String(auditPlan.totalUsd));
+
+const subEarning = partnerEarning(offerById('support-quality'));
+const subPlan = revenuePlan(subEarning, 5);
+check(
+  'subscription ramps 1 → 2 → 3 cohorts',
+  subPlan.months[0] === 123.75 && subPlan.months[1] === 247.5 && subPlan.months[2] === 371.25,
+  subPlan.months.slice(0, 3).join(','),
+);
+check('subscription plateaus at the window', subPlan.steadyMonthlyUsd === 371.25 && subPlan.months[11] === 371.25);
+check('subscription pays $4,083.75 over 12 months', subPlan.totalUsd === 4083.75, String(subPlan.totalUsd));
+
+const lifetimePlan = revenuePlan({ oneTimeUsd: 0, monthlyUsd: 24.75, months: null }, 5);
+check('lifetime window keeps growing', lifetimePlan.months[11] === 1485 && lifetimePlan.totalUsd === 9652.5);
+
+check(
+  'zero clients produce zero income',
+  revenuePlan(subEarning, 0).totalUsd === 0 && revenuePlan(subEarning, Number.NaN).totalUsd === 0,
+);
 
 /* ---------------------------- 2. Валюта выплаты --------------------------- */
 
@@ -144,6 +299,40 @@ check('migration writes itself to the ledger', migration.includes("values ('064'
 const ledger = read('supabase/migrations/042_migration_guardian.sql');
 check('migration guardian backfills 064', ledger.includes("'064_partner_commission_products'"));
 
+/**
+ * 102: продукт начисления — slug маркетплейса, плюс окно подписки. Проверяем
+ * ровно три вещи, которые нельзя «почти» сделать: снятие старого CHECK по
+ * точному имени, nullable-колонка (иначе старым связкам обрежут пожизненные 20%)
+ * и самозапись в журнал.
+ */
+const marketplaceMigration = read('supabase/migrations/102_partner_marketplace_commissions.sql');
+check(
+  '102 drops the closed product list by exact name',
+  marketplaceMigration.includes('drop constraint if exists commissions_product_check'),
+);
+check(
+  '102 accepts slug products',
+  marketplaceMigration.includes("product ~ '^[a-z0-9][a-z0-9_-]{2,63}$'"),
+);
+check(
+  '102 adds the subscription window as a nullable column',
+  marketplaceMigration.includes('add column if not exists commission_months integer'),
+);
+check(
+  '102 does not rewrite legacy referrals',
+  !/update\s+public\.referrals/i.test(marketplaceMigration) &&
+    !/commission_months\s+integer\s+not\s+null\s+default\s+3/i.test(marketplaceMigration),
+);
+check(
+  '102 is idempotent and writes itself to the ledger',
+  marketplaceMigration.includes('if not exists') &&
+    marketplaceMigration.includes("values ('102', '102_partner_marketplace_commissions')"),
+);
+check(
+  'migration guardian backfills 102',
+  ledger.includes("'102_partner_marketplace_commissions'"),
+);
+
 /* ----------------------------- 5. Проводка -------------------------------- */
 
 const serverSrc = read('lib/partners/server.ts');
@@ -152,6 +341,14 @@ check('commission engine dedupes by payment', serverSrc.includes('supabaseCommis
 check('commission engine resolves the rate by product', serverSrc.includes('commissionRateForProduct'));
 check('commission engine converts the currency', serverSrc.includes('toPayoutUsd'));
 check('commission engine survives a missing migration', serverSrc.includes('commissionsHaveLedgerColumns') && serverSrc.includes('isMissingColumnError'));
+check(
+  'commission engine applies the subscription window',
+  serverSrc.includes('commissionMonthsForProduct') && serverSrc.includes('supabaseCommissionCount'),
+);
+check(
+  'commission engine snapshots the window for new referrals',
+  serverSrc.includes('REFERRAL_COMMISSION_MONTHS') && serverSrc.includes('commission_months'),
+);
 
 const cryptoSrc = read('lib/payments/activate.ts');
 check('crypto webhook creates a partner commission', cryptoSrc.includes('createCommissionForPayment'));
@@ -159,15 +356,15 @@ check('crypto webhook passes payment id (idempotency)', /paymentId,?\s*$/m.test(
 check('crypto webhook logs the commission to the audit trail', cryptoSrc.includes('partnerCommission'));
 
 const planSrc = read('app/api/admin/accounts/plan/route.ts');
-check('admin activation accepts a product', planSrc.includes('product: z.enum(PARTNER_PRODUCTS)'));
+check('admin activation validates the product against the billing list', planSrc.includes('refine(isPartnerProduct'));
+check('admin activation labels products through the shared helper', planSrc.includes('partnerProductLabel('));
 check('admin activation passes product and payment id', planSrc.includes('product: product ?? null') && planSrc.includes('paymentId: payment.id'));
-check(
-  'product ids in the API match the billing list',
-  PARTNER_PRODUCTS.every((product) => planSrc.includes(product) || planSrc.includes('PARTNER_PRODUCTS')),
-);
+
+const dialogSrc = read('components/admin/activate-plan-dialog.tsx');
+check('admin dropdown offers every program product', dialogSrc.includes('PARTNER_PRODUCT_OPTIONS'));
 
 const dashboardSrc = read('components/partners/partner-dashboard.tsx');
-check('dashboard derives rates from the billing module', dashboardSrc.includes('PARTNER_PRODUCT_RATE'));
+check('dashboard derives rates from the billing module', dashboardSrc.includes('commissionRateForProduct'));
 check('dashboard no longer promises a flat 20%', !dashboardSrc.includes('начисляется {COMMISSION_RATE}%'));
 
 const clientSrc = read('lib/admin/client.ts');

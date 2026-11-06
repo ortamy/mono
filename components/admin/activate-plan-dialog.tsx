@@ -16,12 +16,7 @@ import {
   type PaymentCurrency,
   type PaymentMethod,
 } from '@/lib/admin/types';
-import {
-  PARTNER_PRODUCTS,
-  PARTNER_PRODUCT_LABEL,
-  PARTNER_PRODUCT_RATE,
-  type PartnerProduct,
-} from '@/lib/partners/products';
+import { PARTNER_PRODUCT_OPTIONS, type PartnerProduct } from '@/lib/partners/products';
 import { localeTag, type Language } from '@/lib/i18n';
 import { useAdminI18n } from './i18n';
 
@@ -279,9 +274,9 @@ export default function ActivatePlanDialog({
                 className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
               >
                 <option value="none">{t.activatePlan.productNone}</option>
-                {PARTNER_PRODUCTS.map((id) => (
-                  <option key={id} value={id}>
-                    {t.activatePlan.productOption(PARTNER_PRODUCT_LABEL[id], PARTNER_PRODUCT_RATE[id])}
+                {PARTNER_PRODUCT_OPTIONS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {t.activatePlan.productOption(option.label, option.rate)}
                   </option>
                 ))}
               </select>

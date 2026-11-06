@@ -19,9 +19,9 @@ import { CopyButton } from '@/components/dashboard/copy-button';
 import { Card, Eyebrow } from '@/components/dashboard/ui';
 import { fetchPartnerDashboard, logoutPartnerAccount } from '@/lib/partners/client';
 import {
+  commissionRateForProduct,
+  partnerProductLabel,
   PARTNER_PRODUCTS,
-  PARTNER_PRODUCT_LABEL,
-  PARTNER_PRODUCT_RATE,
 } from '@/lib/partners/products';
 import type {
   CommissionStatus,
@@ -53,7 +53,7 @@ const money = (value: number) =>
  * `lib/partners/products.ts`, чтобы подпись не могла разойтись с деньгами.
  */
 const RATE_LIST = PARTNER_PRODUCTS.map(
-  (product) => `${PARTNER_PRODUCT_RATE[product]}% ${PARTNER_PRODUCT_LABEL[product]}`,
+  (product) => `${commissionRateForProduct(product)}% ${partnerProductLabel(product)}`,
 ).join(', ');
 
 const shortDate = (iso: string) => {

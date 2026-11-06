@@ -773,15 +773,16 @@ Glass — один слой на экран, `GlassPanel` внутри мода�
 
 | Компонент | Роль |
 |---|---|
-| `partner-landing.tsx` | server, проп `lang`: hero, «Лестница» (3 Client Flow vs 1 Agent OS vs 1 Custom Architecture), «Кому подходит», шаги, условия с таблицей ставок, форма. Рендерит только `<main id="main-content">`, шапку и подвал добавляет страница. |
-| `partner-copy.ts` | словарь RU/EN; единственный источник видимых строк. Числа собираются из `lib/partner-tiers.ts`, поэтому правка тарифа не оставляет на странице старые суммы. |
-| `commission-calculator.tsx` | client, проп `lang`: три вкладки (Client Flow / Agent OS / Custom Architecture), ARIA tablist, стрелки/Home/End, все панели остаются в статическом HTML. |
+| `partner-landing.tsx` | server, проп `lang`: hero, каталог агентов по категориям (`partnerOffersByCategory()`), блок условий с двумя ставками, аудитория, шаги, форма. Рендерит только `<main id="main-content">`, шапку и подвал добавляет страница. |
+| `partner-copy.ts` | словарь RU/EN; единственный источник видимых строк. Ни одного имени продукта: позиции приходят из `lib/partners/offers.ts`, числа — из `PARTNER_POLICY`/`partnerEarning`, поэтому правка цены обновляет каталог, калькулятор и FAQ. |
+| `commission-calculator.tsx` | client, проп `lang`: нативный `<select>` с `<optgroup>` по категориям, ползунок числа клиентов, три KPI (первый месяц, устойчивый доход, год) и 12 столбиков денежного потока на `div`. Считает `revenuePlan()`. |
 | `partner-register-form.tsx` | client, проп `lang`: регистрация партнёра, подписи и дисклеймер из словаря. |
 
-Данные и ставки — [`lib/partner-tiers.ts`](../../lib/partner-tiers.ts):
-20% с Client Flow, 15% с пилота Agent OS, 10% с Custom Architecture. Ретейнера в
-программе нет, SaaS-тарифов $49/$99/$199 на лендинге нет: программа продаёт
-системы, а не виджеты. Подписи кнопок ≤ 2 слов («Стать партнёром», «Sign up»),
+Данные и ставки — [`lib/partners/offers.ts`](../../lib/partners/offers.ts):
+**20%** с разовых услуг и внедрений, **25%** с подписок первые 3 месяца. Исторические
+Client Flow / Agent OS / Custom Architecture остались только в биллинге
+([`lib/partners/products.ts`](../../lib/partners/products.ts)) со ставками 20/15/10 —
+лендинг их не продаёт. Подписи кнопок ≤ 2 слов («Стать партнёром», «Sign up»),
 цветов вне `agentos.*` нет, тёмная тема наследуется от общего переключателя.
 
 ```tsx

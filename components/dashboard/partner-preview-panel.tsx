@@ -13,9 +13,9 @@ import {
 import type { LucideIcon } from 'lucide-react';
 
 import {
+  commissionRateForProduct,
+  partnerProductLabel,
   PARTNER_PRODUCTS,
-  PARTNER_PRODUCT_LABEL,
-  PARTNER_PRODUCT_RATE,
 } from '@/lib/partners/products';
 import { PARTNER_PREVIEW } from '@/lib/partners/preview-mock';
 import { cn } from '@/lib/utils';
@@ -94,7 +94,7 @@ export function PartnerPreviewPanel() {
   // Ставки — из того же модуля, что и начисления: демо не должно обещать
   // 20/15/10, если деньги считаются по другой таблице.
   const rates = PARTNER_PRODUCTS.map(
-    (product) => `${PARTNER_PRODUCT_RATE[product]}% ${PARTNER_PRODUCT_LABEL[product]}`,
+    (product) => `${commissionRateForProduct(product)}% ${partnerProductLabel(product)}`,
   ).join(' · ');
 
   return (

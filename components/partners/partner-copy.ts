@@ -1,89 +1,165 @@
-import { PARTNER_COMPARISON, formatUsd, type PartnerProductId } from '@/lib/partner-tiers';
 import { REFERRAL_COOKIE_MAX_AGE } from '@/lib/affiliate';
+import {
+  PARTNER_OFFERS,
+  PARTNER_POLICY,
+  formatUsd,
+  offerModel,
+  offerPrice,
+  partnerEarning,
+  partnerOfferById,
+  type PartnerCategory,
+  type PartnerOffer,
+} from '@/lib/partners/offers';
 
 /**
- * Копирайт партнёрской программы для двух языков.
+ * Копирайт партнёрской программы маркетплейса для двух языков.
  *
  * Один словарь на две страницы (`/partners` и `/en/partners`): лендинг общий,
- * поэтому RU- и EN-текст не могут разъехаться по структуре. Числа в строках не
- * вписаны руками — они собираются из `lib/partner-tiers.ts`, чтобы правка
- * тарифа не оставляла на странице старую сумму.
+ * поэтому RU- и EN-текст не могут разъехаться по структуре.
  *
- * Правила, которым подчиняется текст (docs/ui/RULES.md):
+ * Главное правило: **ни одного имени продукта**. Раньше страница продавала три
+ * конкретных продукта, и каждый новый агент требовал переписать полстраницы.
+ * Теперь здесь только «каталог», «экосистема» и «агенты», а конкретные позиции
+ * приходят из `PARTNER_OFFERS`. Тест `tests/partners.test.mts` валит сборку,
+ * если имя продукта вернётся в словарь.
+ *
+ * Числа не вписаны руками: ставки — из `PARTNER_POLICY`, количество позиций — из
+ * `PARTNER_OFFERS`, суммы — из `partnerEarning`. Правка цены агента обновляет
+ * каталог, калькулятор, FAQ и метаданные одновременно.
+ *
+ * Правила текста (docs/ui/RULES.md):
  *  - подписи кнопок ≤ 2 слов, без переносов;
  *  - только токены и lucide-иконки, без эмодзи;
  *  - английская копия без штампов (seamless, cutting-edge, empower, leverage).
  */
 
-export interface PartnerComparisonRow {
-  id: 'clientflows' | 'agentos' | 'enterprise';
-  label: string;
-  amount: string;
-  caption: string;
-  note: string;
-  /** Доля от максимальной выплаты для полосы сравнения, 0–1. */
-  ratio: number;
-  /** Главный чек лестницы: строка выделяется тёмной полосой. */
-  highlight?: boolean;
+/** Язык публичных лендингов программы. */
+export type PartnerLang = 'ru' | 'en';
+
+const COOKIE_DAYS = REFERRAL_COOKIE_MAX_AGE / (24 * 60 * 60);
+
+const ONE_TIME = PARTNER_POLICY['one-time'];
+const SUBSCRIPTION = PARTNER_POLICY.subscription;
+/** Окно подписки в месяцах. `null` политика не допускает, но тип это разрешает. */
+const WINDOW_MONTHS = SUBSCRIPTION.months ?? 0;
+
+const OFFER_COUNT = PARTNER_OFFERS.length;
+
+/** Главный чек программы: позиция «внедрение» и её выплата. */
+const ENTERPRISE_OFFER = partnerOfferById('enterprise');
+const ENTERPRISE_PRICE = ENTERPRISE_OFFER ? offerPrice(ENTERPRISE_OFFER) : 10_000;
+const ENTERPRISE_PAYOUT = ENTERPRISE_OFFER ? partnerEarning(ENTERPRISE_OFFER).oneTimeUsd : 2_000;
+
+/** Пример подписки для FAQ: первая позиция с помесячной оплатой. */
+const SUBSCRIPTION_EXAMPLE = PARTNER_OFFERS.find(
+  (offer) => offer.monetization.kind === 'subscription',
+);
+const SUBSCRIPTION_PRICE = SUBSCRIPTION_EXAMPLE ? offerPrice(SUBSCRIPTION_EXAMPLE) : 99;
+const SUBSCRIPTION_PAYOUT = SUBSCRIPTION_EXAMPLE
+  ? partnerEarning(SUBSCRIPTION_EXAMPLE).monthlyUsd
+  : 24.75;
+
+/** Деньги без лишних нулей: `$2,000`, но `$39.80`. */
+function money(amount: number): string {
+  return Number.isInteger(amount) ? formatUsd(amount) : formatUsd(amount, { cents: true });
+}
+
+/** Подпись цены в карточке каталога: `$199 разово`, `$99/мес`, `от $10,000`. */
+function priceLabel(lang: PartnerLang, offer: PartnerOffer): string {
+  const price = offerPrice(offer);
+
+  if (offer.monetization.kind === 'enterprise') {
+    return lang === 'en' ? `from ${formatUsd(price)}` : `от ${formatUsd(price)}`;
+  }
+  if (offer.monetization.kind === 'subscription') {
+    return `${formatUsd(price)}${lang === 'en' ? '/mo' : '/мес'}`;
+  }
+  return `${formatUsd(price)} ${lang === 'en' ? 'one-time' : 'разово'}`;
+}
+
+/** Подпись выплаты в карточке: `вам $39.80` или `вам $24.75/мес`. */
+function payoutLabel(lang: PartnerLang, offer: PartnerOffer): string {
+  const earning = partnerEarning(offer);
+  const prefix = lang === 'en' ? 'you get' : 'вам';
+
+  if (offerModel(offer) === 'subscription') {
+    return `${prefix} ${money(earning.monthlyUsd)}${lang === 'en' ? '/mo' : '/мес'}`;
+  }
+  return `${prefix} ${money(earning.oneTimeUsd)}`;
 }
 
 export interface PartnerCopy {
   meta: { title: string; description: string };
   hero: {
     eyebrow: string;
-    badge: string;
+    badge: (count: number) => string;
     title: string;
     lead: string;
     primaryCta: string;
     secondaryCta: string;
     bullets: string[];
   };
+  catalog: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    growth: string;
+    categories: Record<PartnerCategory, string>;
+    priceLabel: (offer: PartnerOffer) => string;
+    payoutLabel: (offer: PartnerOffer) => string;
+  };
   calculator: {
     eyebrow: string;
+    title: string;
     hint: string;
-    tablistLabel: string;
+    agentLabel: string;
+    clientsLabel: string;
+    clientsHint: string;
+    firstMonth: string;
+    firstMonthHint: string;
+    steady: string;
+    year: string;
+    yearHint: string;
+    perMonth: string;
+    steadyHint: (months: number | null) => string;
+    chartAria: (first: string, steady: string) => string;
+    chartCaption: string;
+    math: (input: {
+      price: string;
+      rate: number;
+      payout: string;
+      clients: number;
+      months: number | null;
+      steady: string;
+    }) => string;
+    windowNote: (months: number) => string;
+    lifetimeNote: string;
+    oneTimeNote: string;
     fixedNote: string;
-    notes: Record<PartnerProductId, string>;
-  };
-  ladder: {
-    eyebrow: string;
-    comparisonEyebrow: string;
-    comparisonHint: string;
-    title: string;
-    lead: string;
-    badge: string;
-    rows: PartnerComparisonRow[];
-    footer: string;
-    mathNote: string;
-    entryNote: string;
-    agentOsLink: { label: string; href: string };
-    enterpriseLink: { label: string; href: string };
-  };
-  audience: {
-    eyebrow: string;
-    title: string;
-    lead: string;
-    items: { icon: 'agency' | 'consultant' | 'integrator'; title: string; text: string }[];
-  };
-  steps: {
-    eyebrow: string;
-    title: string;
-    items: { num: string; title: string; text: string }[];
   };
   terms: {
     eyebrow: string;
     title: string;
     lead: string;
+    oneTime: { label: string; rate: string; note: string };
+    subscription: { label: string; rate: string; note: string };
+    example: string;
     window: { title: string; text: string };
     payout: { title: string; text: string };
-    ratesEyebrow: string;
-    ratesHint: string;
-    levelColumn: string;
-    rateColumn: string;
-    timeline: { phase: string; title: string; text: string }[];
-    scaleNote: string;
     rulesEyebrow: string;
     rules: string[];
+    note: string;
+  };
+  audience: {
+    eyebrow: string;
+    title: string;
+    lead: string;
+    items: { icon: 'agency' | 'seo' | 'consultant'; title: string; text: string }[];
+  };
+  steps: {
+    eyebrow: string;
+    title: string;
+    items: { num: string; title: string; text: string }[];
   };
   join: {
     eyebrow: string;
@@ -114,203 +190,128 @@ export interface PartnerCopy {
   };
 }
 
-const COOKIE_DAYS = REFERRAL_COOKIE_MAX_AGE / (24 * 60 * 60);
-
-const comparison = PARTNER_COMPARISON;
-const cf = comparison.clientFlows;
-const ao = comparison.agentOs;
-const ent = comparison.enterprise;
-const enterprisePayout = ent.payout;
-
-/** Иллюстративный контракт вдвое больше минимального: $250,000 → $25,000. */
-const biggerEnterprise = ent.price * 2.5;
-const biggerEnterprisePayout = ent.payout * 2.5;
-
-/** Русский и английский десятичный разделитель: 22,7 против 22.7. */
-function decimal(value: number, lang: 'ru' | 'en'): string {
-  const fixed = value.toFixed(1);
-  return lang === 'en' ? fixed : fixed.replace('.', ',');
-}
-
-/** Полоса сравнения: доля от самой большой выплаты, 0–1. */
-function barRatio(payout: number): number {
-  return payout / enterprisePayout;
-}
-
-const clientFlowRow = {
-  ru: {
-    label: `${cf.count} Client Flows`,
-    caption: `${formatUsd(cf.setupTotal)} за запуск + ${formatUsd(cf.monthlyTotal)}/мес`,
-    note: 'Первый год, три клиента',
-  },
-  en: {
-    label: `${cf.count} Client Flows`,
-    caption: `${formatUsd(cf.setupTotal)} in setups + ${formatUsd(cf.monthlyTotal)}/mo`,
-    note: 'Year one, three clients',
-  },
-};
-
-const agentOsRow = {
-  ru: { label: '1 пилот Agent OS', note: 'Разово, один клиент' },
-  en: { label: '1 Agent OS pilot', note: 'One-time, one client' },
-};
-
-const enterpriseRow = {
-  ru: {
-    label: '1 Custom Architecture',
-    caption: `от ${formatUsd(ent.price)} × ${ent.rate}%`,
-    note: 'Разово, минимальный контракт',
-  },
-  en: {
-    label: '1 Custom Architecture',
-    caption: `from ${formatUsd(ent.price)} × ${ent.rate}%`,
-    note: 'One-time, minimum contract',
-  },
-};
-
-/** Сколько клиентов и пилотов нужно на выплату одного Enterprise-контракта. */
-const enterpriseVsClients = {
-  ru: decimal(comparison.enterpriseVsClientFlowClients, 'ru'),
-  en: decimal(comparison.enterpriseVsClientFlowClients, 'en'),
-};
-const enterpriseVsPilots = {
-  ru: decimal(comparison.enterpriseVsAgentOs, 'ru'),
-  en: decimal(comparison.enterpriseVsAgentOs, 'en'),
-};
-
-const ladderRowClientFlows = (lang: 'ru' | 'en'): PartnerComparisonRow => ({
-  id: 'clientflows',
-  label: clientFlowRow[lang].label,
-  amount: formatUsd(cf.total),
-  caption: clientFlowRow[lang].caption,
-  note: clientFlowRow[lang].note,
-  ratio: barRatio(cf.total),
-});
-
-const ladderRowAgentOs = (lang: 'ru' | 'en'): PartnerComparisonRow => ({
-  id: 'agentos',
-  label: agentOsRow[lang].label,
-  amount: formatUsd(ao.payout),
-  caption: `${formatUsd(ao.price)} × ${ao.rate}%`,
-  note: agentOsRow[lang].note,
-  ratio: barRatio(ao.payout),
-});
-
-const ladderRowEnterprise = (lang: 'ru' | 'en'): PartnerComparisonRow => ({
-  id: 'enterprise',
-  label: enterpriseRow[lang].label,
-  amount: formatUsd(ent.payout),
-  caption: enterpriseRow[lang].caption,
-  note: enterpriseRow[lang].note,
-  ratio: barRatio(ent.payout),
-  highlight: true,
-});
-
-const ladderMathNote = {
-  ru: `Расчёт: 3 × (${formatUsd(cf.setupPerClient)} + 12 × ${formatUsd(
-    cf.monthlyPerClient,
-  )}) = ${formatUsd(cf.total)}. ${formatUsd(ao.price)} × ${ao.rate}% = ${formatUsd(
-    ao.payout,
-  )}. ${formatUsd(ent.price)} × ${ent.rate}% = ${formatUsd(ent.payout)}.`,
-  en: `Math: 3 × (${formatUsd(cf.setupPerClient)} + 12 × ${formatUsd(
-    cf.monthlyPerClient,
-  )}) = ${formatUsd(cf.total)}. ${formatUsd(ao.price)} × ${ao.rate}% = ${formatUsd(
-    ao.payout,
-  )}. ${formatUsd(ent.price)} × ${ent.rate}% = ${formatUsd(ent.payout)}.`,
-};
-
-/** Доля ставок для буллетов героя и дисклеймера формы. */
+/** Полоса ставок одной строкой: используется в герое, шагах, форме и FAQ. */
 const rateLine = {
-  ru: `${cf.rate}% с Client Flow, ${ao.rate}% с пилота Agent OS и ${ent.rate}% с Custom Architecture`,
-  en: `${cf.rate}% on Client Flow, ${ao.rate}% on the Agent OS pilot and ${ent.rate}% on Custom Architecture`,
+  ru: `${ONE_TIME.rate}% с разовых услуг и ${SUBSCRIPTION.rate}% с подписок первые ${WINDOW_MONTHS} месяца`,
+  en: `${ONE_TIME.rate}% on one-time services and ${SUBSCRIPTION.rate}% on subscriptions for the first ${WINDOW_MONTHS} months`,
 };
 
-export const PARTNER_COPY: Record<'ru' | 'en', PartnerCopy> = {
+export const PARTNER_COPY: Record<PartnerLang, PartnerCopy> = {
   ru: {
     meta: {
-      title: `${formatUsd(enterprisePayout)} за Enterprise-внедрение — партнёрская программа mono.`,
-      description: `Продавайте high-ticket AI-системы: ${rateLine.ru}. ${formatUsd(
-        cf.setupPerClient,
-      )} за запуск, ${formatUsd(cf.monthlyPerClient)}/мес, ${formatUsd(
-        ao.payout,
-      )} за пилот и ${formatUsd(ent.payout)} за контракт от ${formatUsd(
-        ent.price,
-      )}. Реферальная ссылка и cookie на ${COOKIE_DAYS} дней.`,
+      title: `Партнёрская программа маркетплейса AI-агентов — ${ONE_TIME.rate}% с разовых услуг и ${SUBSCRIPTION.rate}% с подписок`,
+      description: `Каталог AI-агентов и прозрачные ставки: ${rateLine.ru}. Ссылка с cookie на ${COOKIE_DAYS} дней, кабинет с начислениями и выплатами.`,
     },
     hero: {
       eyebrow: 'Партнёрская программа',
-      badge: 'New: три уровня high-ticket',
-      title: 'Продавайте AI-системы, а не виджеты',
-      lead: `Партнёрская программа для веб-агентств и консультантов: ${rateLine.ru}. Одна Enterprise-сделка приносит ${formatUsd(
-        enterprisePayout,
-      )} — без вложений, без минимального порога и без ограничения по числу компаний.`,
+      badge: (count) => `${count} агентов в программе`,
+      title: 'Одна ссылка. Весь каталог AI-агентов.',
+      lead: `Партнёрская программа маркетплейса: вы продаёте доступ к экосистеме AI-агентов — аудиты, маркетинг, поддержка, внедрения. ${ONE_TIME.rate}% с разовых услуг и ${SUBSCRIPTION.rate}% с подписок первые ${WINDOW_MONTHS} месяца. Каталог растёт, условия программы не меняются.`,
       primaryCta: 'Стать партнёром',
       secondaryCta: 'Войти',
       bullets: [
-        `${cf.rate}% с Client Flow`,
-        `${ao.rate}% с пилота Agent OS`,
-        `${ent.rate}% с Custom Architecture`,
-        `Cookie на ${COOKIE_DAYS} дней`,
+        `${ONE_TIME.rate}% с разовых услуг`,
+        `${SUBSCRIPTION.rate}% с подписок, ${WINDOW_MONTHS} месяца`,
+        `Окно атрибуции ${COOKIE_DAYS} дней`,
+        `${OFFER_COUNT} агентов в каталоге`,
       ],
     },
-    calculator: {
-      eyebrow: 'Сколько это в деньгах',
-      hint: 'Выберите продукт — покажем ставку и выплату по каждому уровню.',
-      tablistLabel: 'Продукт партнёрской программы',
-      fixedNote: 'Ставка фиксируется за клиентом и не меняется задним числом.',
-      notes: {
-        clientflow: `${formatUsd(cf.perClientYearOne)} за первый год с одного клиента: ${formatUsd(
-          cf.setupPerClient,
-        )} за запуск и ${formatUsd(cf.monthlyPerClient)} в месяц с подписки.`,
-        agentos: `${formatUsd(ao.payout)} — разовая выплата с пилота ${formatUsd(
-          ao.price,
-        )}. Пилот — это вход в проект, а не вершина лестницы.`,
-        enterprise: `${ent.rate}% от контракта от ${formatUsd(ent.price)}. Контракт на ${formatUsd(
-          biggerEnterprise,
-        )} приносит партнёру ${formatUsd(biggerEnterprisePayout)}.`,
+    catalog: {
+      eyebrow: 'Каталог программы',
+      title: 'Каталог, который растёт без вас',
+      lead: 'Каждый агент — отдельная карточка со своей ценой и выплатой. Новый агент появляется в программе автоматически: переучиваться не нужно.',
+      growth: `Сейчас в программе ${OFFER_COUNT} позиций. Когда каталог пополнится, новая карточка появится здесь и в калькуляторе сама: условия программы не зависят от продукта.`,
+      categories: {
+        audit: 'Аудиты',
+        marketing: 'Маркетинг',
+        support: 'Поддержка',
+        ops: 'Операции и внедрение',
+        sales: 'Продажи',
+        hr: 'HR',
+        analytics: 'Аналитика',
       },
+      priceLabel: (offer) => priceLabel('ru', offer),
+      payoutLabel: (offer) => payoutLabel('ru', offer),
     },
-    ladder: {
-      eyebrow: 'Лестница продуктов',
-      comparisonEyebrow: 'Сравнение дохода',
-      comparisonHint: 'Три уровня в одной шкале: повторяющиеся начисления, разовый пилот и главный чек.',
-      title: 'Client Flow — база, Agent OS — вход, Custom Architecture — главный чек',
-      lead: 'Уровни платят по-разному: подписка Client Flow даёт повторяющиеся начисления, пилот Agent OS — разовую выплату, Enterprise-контракт — сумму, ради которой стоит искать крупных клиентов.',
-      badge: '3 vs 1 vs 1',
-      rows: [ladderRowClientFlows('ru'), ladderRowAgentOs('ru'), ladderRowEnterprise('ru')],
-      footer: `Один Enterprise-контракт — ${formatUsd(
-        enterprisePayout,
-      )}. Столько же приносят ${enterpriseVsClients.ru} клиента Client Flow за первый год или ${enterpriseVsPilots.ru} пилота Agent OS.`,
-      mathNote: ladderMathNote.ru,
-      entryNote: `Пилот Agent OS — не вершина лестницы: он открывает доступ к Enterprise-бюджету клиента, а с ним и к выплате ${ent.rate}% с контракта.`,
-      agentOsLink: { label: 'Agent OS', href: '/agent-os' },
-      enterpriseLink: { label: 'Custom Architecture', href: '/enterprise' },
+    calculator: {
+      eyebrow: 'Калькулятор дохода',
+      title: 'Сколько приносит один клиент',
+      hint: 'Выберите агента и число новых клиентов в месяц — покажем доход по месяцам.',
+      agentLabel: 'Агент',
+      clientsLabel: 'Клиентов в месяц',
+      clientsHint: 'Сколько новых клиентов вы приводите каждый месяц.',
+      firstMonth: 'Первый месяц',
+      firstMonthHint: 'быстрые деньги',
+      steady: 'Устойчивый доход',
+      year: 'За 12 месяцев',
+      yearHint: 'год целиком',
+      perMonth: '/мес',
+      steadyHint: (months) => {
+        if (months === null) return 'пока клиент платит';
+        if (months > 0) return `после ${months} месяцев по каждому клиенту`;
+        return 'каждый клиент платит один раз';
+      },
+      chartAria: (first, steady) =>
+        `Доход по месяцам: с ${first} в первый месяц до ${steady} на плато.`,
+      chartCaption: 'Доход по месяцам',
+      math: ({ price, rate, payout, clients, months, steady }) => {
+        if (months !== null && months > 0) {
+          return `${price} × ${rate}% = ${payout}/мес с клиента · ${months} месяца окна · ${clients} клиентов в месяц = ${steady}/мес`;
+        }
+        return `${price} × ${rate}% = ${payout} с клиента · ${clients} клиентов в месяц = ${steady}/мес`;
+      },
+      windowNote: (months) =>
+        `Подписка приносит комиссию ${months} месяца; дальше доход держится на новых сделках.`,
+      lifetimeNote: 'Подписка приносит комиссию, пока клиент платит.',
+      oneTimeNote: 'Разовая услуга платит один раз; доход растёт с числом новых клиентов.',
+      fixedNote: 'Ставка фиксируется за клиентом и не меняется задним числом.',
+    },
+    terms: {
+      eyebrow: 'Условия программы',
+      title: 'Два правила вместо прайса на каждого агента',
+      lead: 'Ставка зависит от того, как платит клиент, а не от того, какого агента вы продали. Поэтому новый агент не меняет условий.',
+      oneTime: {
+        label: 'Разовые услуги и внедрения',
+        rate: `${ONE_TIME.rate}%`,
+        note: 'Аудит, разбор, внедрение — комиссия с каждого платежа.',
+      },
+      subscription: {
+        label: 'Подписки',
+        rate: `${SUBSCRIPTION.rate}%`,
+        note: `Первые ${WINDOW_MONTHS} месяца по каждому клиенту; дальше доход держится на новых сделках.`,
+      },
+      example: `Сделка на ${formatUsd(ENTERPRISE_PRICE)} приносит партнёру ${formatUsd(ENTERPRISE_PAYOUT)}.`,
+      window: { title: 'Окно атрибуции', text: `${COOKIE_DAYS} дней с перехода по ссылке.` },
+      payout: { title: 'Минимальная выплата', text: 'Нет. Выплачиваем накопленное по запросу.' },
+      rulesEyebrow: 'Правила программы',
+      rules: [
+        `${ONE_TIME.rate}% с разового платежа: аудит, разбор, внедрение.`,
+        `${SUBSCRIPTION.rate}% с подписок первые ${WINDOW_MONTHS} месяца по каждому клиенту.`,
+        'Связка фиксируется при регистрации компании и не перепривязывается.',
+        `Cookie хранит код ${COOKIE_DAYS} дней: возврат по прямой ссылке тоже засчитывается.`,
+        'Выплата — вручную после подтверждения; самопривлечение и накрутка кликов исключают партнёра из программы.',
+      ],
+      note: 'Ставка фиксируется за клиентом в момент регистрации, поэтому изменения условий не затрагивают уже приведённых клиентов.',
     },
     audience: {
       eyebrow: 'Кому подходит',
-      title: 'Агентствам и консультантам, которые продают системы',
-      lead: 'Если вы делаете сайты, внедряете CRM или консультируете бизнес — вы уже в комнате с решением. Продавайте не подписку на чат, а систему, которая закрывает поток клиентов и операции.',
+      title: 'Digital-агентствам, SEO-специалистам и консультантам',
+      lead: 'Вы уже в комнате, где решают, что внедрять. Продавайте не отдельного агента, а доступ к экосистеме, которая закрывает аудит, маркетинг, поддержку и операции.',
       items: [
         {
           icon: 'agency',
-          title: 'Веб-агентствам',
-          text: `Сдаёте сайт — предложите Client Flow как следующий шаг: ${formatUsd(
-            cf.setupPerClient,
-          )} за запуск и ${formatUsd(
-            cf.monthlyPerClient,
-          )} в месяц с подписки. Крупному клиенту продаётся Agent OS, а дальше — Custom Architecture.`,
+          title: 'Digital-агентствам',
+          text: 'Сдаёте сайт — предложите следующий шаг: аудит, агента из каталога или внедрение. Вы остаётесь подрядчиком, мы — платформой.',
+        },
+        {
+          icon: 'seo',
+          title: 'SEO-специалистам',
+          text: 'Проверка разметки, machine-readable файлов и правил для AI-краулеров уже в каталоге. Продавайте аудит того, что сайт говорит AI-системам, и получайте процент с каждого запуска.',
         },
         {
           icon: 'consultant',
-          title: 'Консультантам',
-          text: `Ведёте проекты по автоматизации — добавьте к рекомендации систему с разовой выплатой ${formatUsd(
-            ao.payout,
-          )} за пилот и ${formatUsd(ent.payout)} за Enterprise-контракт.`,
-        },
-        {
-          icon: 'integrator',
-          title: 'Интеграторам',
-          text: 'Внедряете CRM и процессы — техническую часть берём на себя. Вы приводите клиента и фиксируете сделку, мы строим систему и платим долю.',
+          title: 'Консультантам и интеграторам',
+          text: 'Ведёте проекты по автоматизации — добавляйте к рекомендации агентов и внедрения. Техническую часть берём на себя.',
         },
       ],
     },
@@ -331,53 +332,8 @@ export const PARTNER_COPY: Record<'ru' | 'en', PartnerCopy> = {
         {
           num: '03',
           title: 'Выплаты',
-          text: `Ставка зависит от продукта: ${rateLine.ru}. В кабинете видно, сколько накоплено и сколько уже выплачено.`,
+          text: `Ставка зависит от модели оплаты: ${rateLine.ru}. В кабинете видно, сколько накоплено и сколько уже выплачено.`,
         },
-      ],
-    },
-    terms: {
-      eyebrow: 'Условия программы',
-      title: 'Прозрачно и без мелкого шрифта',
-      lead: 'Ставка фиксируется за клиентом в момент регистрации, поэтому изменения условий не затрагивают уже приведённых клиентов. Ретейнера в программе нет: партнёр получает долю с контракта и подписки.',
-      window: { title: 'Окно атрибуции', text: `${COOKIE_DAYS} дней с перехода по ссылке.` },
-      payout: { title: 'Минимальная выплата', text: 'Нет. Выплачиваем накопленное по запросу.' },
-      ratesEyebrow: 'Ставки программы',
-      ratesHint: 'Сводная таблица по трём продуктам.',
-      levelColumn: 'Уровень',
-      rateColumn: 'Ставка',
-      timeline: [
-        {
-          phase: 'Сейчас',
-          title: 'Три уровня',
-          text: `Client Flow, пилот Agent OS и Custom Architecture — от повторяющихся начислений до ${formatUsd(
-            ent.payout,
-          )} с одного контракта.`,
-        },
-        {
-          phase: 'Следующий уровень',
-          title: 'AI-аудиты',
-          text: 'Диагностика процессов и данных перед внедрением: отдельный продукт и своя ставка.',
-        },
-        {
-          phase: 'Дальше',
-          title: 'Голосовые агенты',
-          text: 'Голосовые сценарии для продаж и поддержки: новый уровень и новый чек для партнёра.',
-        },
-      ],
-      scaleNote:
-        'Партнёрская сеть масштабируется. По мере запуска новых продуктов (AI-аудиты, голосовые агенты) в этой таблице появятся новые уровни.',
-      rulesEyebrow: 'Правила программы',
-      rules: [
-        `${formatUsd(cf.setupPerClient)} за запуск Client Flow и ${formatUsd(
-          cf.monthlyPerClient,
-        )} в месяц, пока клиент платит.`,
-        `${formatUsd(ao.payout)} за пилот Agent OS — разово, после закрытия этапа.`,
-        `${formatUsd(ent.payout)} с одного контракта Custom Architecture от ${formatUsd(
-          ent.price,
-        )}.`,
-        'Связка фиксируется при регистрации компании и не перепривязывается.',
-        `Cookie хранит код ${COOKIE_DAYS} дней: возврат по прямой ссылке тоже засчитывается.`,
-        'Выплата — вручную после подтверждения; самопривлечение и накрутка кликов исключают партнёра из программы.',
       ],
     },
     join: {
@@ -409,24 +365,24 @@ export const PARTNER_COPY: Record<'ru' | 'en', PartnerCopy> = {
       title: 'Что обычно спрашивают',
       items: [
         {
-          q: 'Когда клиент считается моим?',
-          a: 'В момент регистрации, если в cookie лежит ваш код (или клиент ввёл его вручную). После этого связка не меняется: клиент остаётся за партнёром, даже если позже перейдёт по чужой ссылке.',
+          q: 'Что я продаю?',
+          a: `Доступ к экосистеме AI-агентов: ${OFFER_COUNT} позиций в каталоге — аудиты, маркетинг, поддержка, продажи, HR и внедрения. Каждый агент продаётся по цене из своей карточки.`,
         },
         {
           q: 'Как считается процент?',
-          a: `Ставка зависит от продукта. Client Flow — ${cf.rate}% с запуска и подписки: ${formatUsd(
-            cf.setupPrice,
-          )} дают ${formatUsd(cf.setupPerClient)}, ${formatUsd(
-            cf.monthlyPrice,
-          )} в месяц дают ${formatUsd(cf.monthlyPerClient)}. Пилот Agent OS — ${
-            ao.rate
-          }%: ${formatUsd(ao.price)} дают ${formatUsd(ao.payout)}. Custom Architecture — ${
-            ent.rate
-          }%: контракт от ${formatUsd(ent.price)} даёт ${formatUsd(ent.payout)}.`,
+          a: `Ставка зависит от модели оплаты. ${ONE_TIME.rate}% с разовых услуг: сделка на ${formatUsd(
+            ENTERPRISE_PRICE,
+          )} даёт ${formatUsd(ENTERPRISE_PAYOUT)}. ${SUBSCRIPTION.rate}% с подписок первые ${WINDOW_MONTHS} месяца: подписка за ${formatUsd(
+            SUBSCRIPTION_PRICE,
+          )} в месяц даёт ${money(SUBSCRIPTION_PAYOUT)} в месяц.`,
+        },
+        {
+          q: 'Что будет, когда выйдет новый агент?',
+          a: 'Он появится в каталоге и калькуляторе автоматически. Условия те же: ставка зависит от модели оплаты, а не от продукта. Переучиваться не нужно.',
         },
         {
           q: 'Когда и как платят?',
-          a: 'Сумма копится в кабинете. Раз в месяц или по запросу мы сверяем начисления и отмечаем выплату в админке. Выплата за Client Flow приходит после запуска, за Agent OS и Custom Architecture — после закрытия этапа.',
+          a: 'Сумма копится в кабинете. Раз в месяц или по запросу мы сверяем начисления и отмечаем выплату в админке.',
         },
       ],
       contactText: 'Остались вопросы по условиям или выплатам?',
@@ -435,91 +391,119 @@ export const PARTNER_COPY: Record<'ru' | 'en', PartnerCopy> = {
   },
   en: {
     meta: {
-      title: `Partner program — ${formatUsd(enterprisePayout)} per Enterprise deal`,
-      description: `Sell high-ticket AI systems: ${rateLine.en}. ${formatUsd(
-        cf.setupPerClient,
-      )} per launch, ${formatUsd(cf.monthlyPerClient)}/mo, ${formatUsd(
-        ao.payout,
-      )} per pilot and ${formatUsd(ent.payout)} per contract from ${formatUsd(
-        ent.price,
-      )}. Referral link with a ${COOKIE_DAYS}-day cookie.`,
+      title: `Marketplace partner program — ${ONE_TIME.rate}% on one-time services and ${SUBSCRIPTION.rate}% on subscriptions`,
+      description: `AI-agent catalogue with clear rates: ${rateLine.en}. A referral link with a ${COOKIE_DAYS}-day cookie and a cabinet with accruals and payouts.`,
     },
     hero: {
       eyebrow: 'Partner program',
-      badge: 'New: three high-ticket tiers',
-      title: 'Sell AI systems, not widgets',
-      lead: `A partner program for web agencies and consultants: ${rateLine.en}. One Enterprise deal pays ${formatUsd(
-        enterprisePayout,
-      )} — no fees, no minimum and no cap on the number of companies.`,
+      badge: (count) => `${count} agents in the program`,
+      title: 'One link. The whole AI-agent catalogue.',
+      lead: `The marketplace partner program: you sell access to an ecosystem of AI agents — audits, marketing, support and implementation. ${ONE_TIME.rate}% on one-time services and ${SUBSCRIPTION.rate}% on subscriptions for the first ${WINDOW_MONTHS} months. The catalogue grows; the terms do not.`,
       primaryCta: 'Sign up',
       secondaryCta: 'Sign in',
       bullets: [
-        `${cf.rate}% on Client Flow`,
-        `${ao.rate}% on the Agent OS pilot`,
-        `${ent.rate}% on Custom Architecture`,
-        `${COOKIE_DAYS}-day cookie`,
+        `${ONE_TIME.rate}% on one-time services`,
+        `${SUBSCRIPTION.rate}% on subscriptions, ${WINDOW_MONTHS} months`,
+        `${COOKIE_DAYS}-day attribution window`,
+        `${OFFER_COUNT} agents in the catalogue`,
       ],
     },
-    calculator: {
-      eyebrow: 'What it pays',
-      hint: 'Pick a product to see the rate and payout for every contract.',
-      tablistLabel: 'Partner program product',
-      fixedNote: 'The rate is fixed to the client and never changes retroactively.',
-      notes: {
-        clientflow: `${formatUsd(cf.perClientYearOne)} from one client in year one: ${formatUsd(
-          cf.setupPerClient,
-        )} for the setup and ${formatUsd(cf.monthlyPerClient)} per month from the subscription.`,
-        agentos: `${formatUsd(ao.payout)} one-time on a ${formatUsd(
-          ao.price,
-        )} pilot. The pilot is the entry into the account, not the top of the ladder.`,
-        enterprise: `${ent.rate}% of a contract from ${formatUsd(
-          ent.price,
-        )}. A ${formatUsd(biggerEnterprise)} contract pays the partner ${formatUsd(
-          biggerEnterprisePayout,
-        )}.`,
+    catalog: {
+      eyebrow: 'The catalogue',
+      title: 'A catalogue that grows without you',
+      lead: 'Every agent is its own card with its own price and payout. A new agent joins the program automatically — there is nothing to re-learn.',
+      growth: `The program has ${OFFER_COUNT} offers. When the catalogue grows, the new card appears here and in the calculator on its own: the terms never depend on the product.`,
+      categories: {
+        audit: 'Audits',
+        marketing: 'Marketing',
+        support: 'Support',
+        ops: 'Ops and implementation',
+        sales: 'Sales',
+        hr: 'HR',
+        analytics: 'Analytics',
       },
+      priceLabel: (offer) => priceLabel('en', offer),
+      payoutLabel: (offer) => payoutLabel('en', offer),
     },
-    ladder: {
-      eyebrow: 'The ladder',
-      comparisonEyebrow: 'Payout comparison',
-      comparisonHint: 'Three levels on one scale: recurring payouts, a one-time pilot and the big cheque.',
-      title: 'Client Flow is the base, Agent OS is the entry, Custom Architecture is the payout',
-      lead: 'Every level pays differently: the Client Flow subscription keeps paying, the Agent OS pilot pays once, and the Enterprise contract pays the number that makes large accounts worth chasing.',
-      badge: '3 vs 1 vs 1',
-      rows: [ladderRowClientFlows('en'), ladderRowAgentOs('en'), ladderRowEnterprise('en')],
-      footer: `One Enterprise contract pays ${formatUsd(
-        enterprisePayout,
-      )}. That is ${enterpriseVsClients.en} Client Flow clients in year one or ${enterpriseVsPilots.en} Agent OS pilots.`,
-      mathNote: ladderMathNote.en,
-      entryNote: `The Agent OS pilot is not the top of the ladder: it opens the client’s Enterprise budget, and with it the ${ent.rate}% payout on the contract.`,
-      agentOsLink: { label: 'Agent OS', href: '/en/agent-os' },
-      enterpriseLink: { label: 'Custom Architecture', href: '/en/enterprise' },
+    calculator: {
+      eyebrow: 'Revenue calculator',
+      title: 'What one client is worth',
+      hint: 'Pick an agent and the number of new clients per month — the income is shown month by month.',
+      agentLabel: 'Agent',
+      clientsLabel: 'Clients per month',
+      clientsHint: 'How many new clients you bring each month.',
+      firstMonth: 'First month',
+      firstMonthHint: 'fast money',
+      steady: 'Steady income',
+      year: '12 months',
+      yearHint: 'the full year',
+      perMonth: '/mo',
+      steadyHint: (months) => {
+        if (months === null) return 'while the client pays';
+        if (months > 0) return `after ${months} months per client`;
+        return 'every client pays once';
+      },
+      chartAria: (first, steady) =>
+        `Income by month: from ${first} in the first month to ${steady} at the plateau.`,
+      chartCaption: 'Income by month',
+      math: ({ price, rate, payout, clients, months, steady }) => {
+        if (months !== null && months > 0) {
+          return `${price} × ${rate}% = ${payout}/mo per client · ${months} months of the window · ${clients} clients per month = ${steady}/mo`;
+        }
+        return `${price} × ${rate}% = ${payout} per client · ${clients} clients per month = ${steady}/mo`;
+      },
+      windowNote: (months) =>
+        `A subscription pays for ${months} months; after that the income comes from new deals.`,
+      lifetimeNote: 'A subscription pays while the client stays.',
+      oneTimeNote: 'A one-time service pays once; the income grows with new clients.',
+      fixedNote: 'The rate is fixed to the client and never changes retroactively.',
+    },
+    terms: {
+      eyebrow: 'Program terms',
+      title: 'Two rules instead of a price list per agent',
+      lead: 'The rate depends on how the client pays, not on which agent you sold. That is why a new agent never changes the terms.',
+      oneTime: {
+        label: 'One-time services and implementation',
+        rate: `${ONE_TIME.rate}%`,
+        note: 'An audit, a review, an implementation — a commission on the payment.',
+      },
+      subscription: {
+        label: 'Subscriptions',
+        rate: `${SUBSCRIPTION.rate}%`,
+        note: `The first ${WINDOW_MONTHS} months per client; after that the income comes from new deals.`,
+      },
+      example: `A ${formatUsd(ENTERPRISE_PRICE)} deal pays the partner ${formatUsd(ENTERPRISE_PAYOUT)}.`,
+      window: { title: 'Attribution window', text: `${COOKIE_DAYS} days from the link click.` },
+      payout: { title: 'Minimum payout', text: 'None. We pay out the accrued amount on request.' },
+      rulesEyebrow: 'Program rules',
+      rules: [
+        `${ONE_TIME.rate}% of a one-time payment: an audit, a review, an implementation.`,
+        `${SUBSCRIPTION.rate}% of subscriptions for the first ${WINDOW_MONTHS} months per client.`,
+        'The link is bound to the company at signup and is never reassigned.',
+        `The cookie keeps the code for ${COOKIE_DAYS} days: a direct return still counts.`,
+        'Payouts are manual after verification; self-referral and click farming remove the partner from the program.',
+      ],
+      note: 'The rate is fixed to the client at signup, so changes to the terms never affect clients you already referred.',
     },
     audience: {
       eyebrow: 'Who it is for',
-      title: 'Agencies and consultants who sell systems',
-      lead: 'If you build websites, implement CRM or advise businesses, you are already in the room where the decision is made. Sell a system that runs the client flow and the operations, not another chat subscription.',
+      title: 'Digital agencies, SEO specialists and consultants',
+      lead: 'You are already in the room where the decision is made. Sell access to an ecosystem that covers audits, marketing, support and operations — not a single agent.',
       items: [
         {
           icon: 'agency',
-          title: 'Web agencies',
-          text: `You ship the website — offer Client Flow as the next step: ${formatUsd(
-            cf.setupPerClient,
-          )} per launch and ${formatUsd(
-            cf.monthlyPerClient,
-          )}/mo from the subscription. Large accounts move up to Agent OS and then to Custom Architecture.`,
+          title: 'Digital agencies',
+          text: 'You ship the site — offer the next step: an audit, an agent from the catalogue or an implementation. You stay the contractor; we stay the platform.',
+        },
+        {
+          icon: 'seo',
+          title: 'SEO specialists',
+          text: 'Structured data, machine-readable files and the rules AI crawlers read are already in the catalogue. Sell a review of what the site tells AI systems and take a share of every run.',
         },
         {
           icon: 'consultant',
-          title: 'Consultants',
-          text: `You run automation projects — add a system to the recommendation, with ${formatUsd(
-            ao.payout,
-          )} one-time on the pilot and ${formatUsd(ent.payout)} on the Enterprise contract.`,
-        },
-        {
-          icon: 'integrator',
-          title: 'Integrators',
-          text: 'You implement CRM and processes — we do the engineering. You bring the client and close the deal, we build the system and pay your share.',
+          title: 'Consultants and integrators',
+          text: 'You run automation projects — add agents and implementation to the recommendation. We do the engineering.',
         },
       ],
     },
@@ -540,51 +524,8 @@ export const PARTNER_COPY: Record<'ru' | 'en', PartnerCopy> = {
         {
           num: '03',
           title: 'Get paid',
-          text: `The rate depends on the product: ${rateLine.en}. The cabinet shows what is accrued and what is already paid out.`,
+          text: `The rate depends on how the client pays: ${rateLine.en}. The cabinet shows what is accrued and what is already paid out.`,
         },
-      ],
-    },
-    terms: {
-      eyebrow: 'Program terms',
-      title: 'Clear terms, no fine print',
-      lead: 'The rate is fixed to the client at signup, so changes to the terms never affect clients you already referred. There is no retainer in the program: the partner earns a share of the contract and the subscription.',
-      window: { title: 'Attribution window', text: `${COOKIE_DAYS} days from the link click.` },
-      payout: { title: 'Minimum payout', text: 'None. We pay out the accrued amount on request.' },
-      ratesEyebrow: 'Program rates',
-      ratesHint: 'A single table across the three products.',
-      levelColumn: 'Level',
-      rateColumn: 'Rate',
-      timeline: [
-        {
-          phase: 'Now',
-          title: 'Three tiers',
-          text: `Client Flow, the Agent OS pilot and Custom Architecture — from recurring payouts to ${formatUsd(
-            ent.payout,
-          )} on a single contract.`,
-        },
-        {
-          phase: 'Next',
-          title: 'AI audits',
-          text: 'Process and data diagnostics before implementation: a separate product with its own rate.',
-        },
-        {
-          phase: 'Later',
-          title: 'Voice agents',
-          text: 'Voice scenarios for sales and support: a new tier and a new cheque for the partner.',
-        },
-      ],
-      scaleNote:
-        'The partner network keeps growing. As new products launch (AI audits, voice agents), new tiers appear in this table.',
-      rulesEyebrow: 'Program rules',
-      rules: [
-        `${formatUsd(cf.setupPerClient)} per Client Flow launch and ${formatUsd(
-          cf.monthlyPerClient,
-        )}/mo while the client stays.`,
-        `${formatUsd(ao.payout)} per Agent OS pilot, one-time, after the stage closes.`,
-        `${formatUsd(ent.payout)} per Custom Architecture contract from ${formatUsd(ent.price)}.`,
-        'The link is bound to the company at signup and is never reassigned.',
-        `The cookie keeps the code for ${COOKIE_DAYS} days: a direct return still counts.`,
-        'Payouts are manual after verification; self-referral and click farming remove the partner from the program.',
       ],
     },
     join: {
@@ -616,24 +557,24 @@ export const PARTNER_COPY: Record<'ru' | 'en', PartnerCopy> = {
       title: 'What partners usually ask',
       items: [
         {
-          q: 'When is a client mine?',
-          a: 'At signup, if the cookie carries your code (or the client types it in). After that the link never changes: the client stays with you even if they later follow another link.',
+          q: 'What do I sell?',
+          a: `Access to the AI-agent ecosystem: ${OFFER_COUNT} offers in the catalogue — audits, marketing, support, sales, HR and implementation. Every agent sells at the price on its card.`,
         },
         {
           q: 'How is the percentage calculated?',
-          a: `The rate depends on the product. Client Flow is ${cf.rate}% of the setup and the subscription: ${formatUsd(
-            cf.setupPrice,
-          )} pays ${formatUsd(cf.setupPerClient)}, ${formatUsd(
-            cf.monthlyPrice,
-          )}/mo pays ${formatUsd(cf.monthlyPerClient)}. The Agent OS pilot is ${
-            ao.rate
-          }%: ${formatUsd(ao.price)} pays ${formatUsd(ao.payout)}. Custom Architecture is ${
-            ent.rate
-          }%: a contract from ${formatUsd(ent.price)} pays ${formatUsd(ent.payout)}.`,
+          a: `The rate depends on how the client pays. ${ONE_TIME.rate}% on one-time services: a ${formatUsd(
+            ENTERPRISE_PRICE,
+          )} deal pays ${formatUsd(ENTERPRISE_PAYOUT)}. ${SUBSCRIPTION.rate}% on subscriptions for the first ${WINDOW_MONTHS} months: a ${formatUsd(
+            SUBSCRIPTION_PRICE,
+          )}/mo subscription pays ${money(SUBSCRIPTION_PAYOUT)}/mo.`,
+        },
+        {
+          q: 'What happens when a new agent launches?',
+          a: 'It appears in the catalogue and the calculator automatically. The terms stay the same: the rate depends on how the client pays, not on the product. Nothing to re-learn.',
         },
         {
           q: 'When and how do payouts work?',
-          a: 'The amount accrues in the cabinet. Once a month or on request we verify the accruals and mark the payout in the admin panel. Client Flow pays after launch, Agent OS and Custom Architecture — after the stage closes.',
+          a: 'The amount accrues in the cabinet. Once a month or on request we verify the accruals and mark the payout in the admin panel.',
         },
       ],
       contactText: 'Still have questions about the terms or payouts?',

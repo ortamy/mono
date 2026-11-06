@@ -7,7 +7,7 @@ import { AccountError, accountById, setDashboardTier, updateAccountPlan } from '
 import { nextPlanExpiry } from '@/lib/accounts/lifecycle';
 import { createPayment, findRecentDuplicatePayment } from '@/lib/admin/payments';
 import { createCommissionForPayment, type CommissionResult } from '@/lib/partners/server';
-import { PARTNER_PRODUCTS, PARTNER_PRODUCT_LABEL } from '@/lib/partners/products';
+import { isPartnerProduct, partnerProductLabel } from '@/lib/partners/products';
 import { escapeHtml, sendTelegram } from '@/lib/telegram';
 import { ADMIN_MAX_PLAN_PERIODS, ADMIN_PAID_PLANS, ADMIN_PAYMENT_METHODS } from '@/lib/admin/types';
 
@@ -59,11 +59,17 @@ const schema = z.object({
   /**
    * Продукт партнёрской программы. Необязателен: у виджет-тарифа и криптооплаты
    * его нет, и тогда партнёр получает прежние 20% из `referrals.commission_rate`.
-   * Для Client Flow / Agent OS / Custom Architecture ставка берётся по продукту
-   * (20/15/10) — см. `lib/partners/products.ts`. Поле денежное (определяет сумму
-   * начисления), но не меняет тариф аккаунта: план и продукт — разные сущности.
+   * Для агентов маркетплейса ставка берётся из `PARTNER_POLICY` (20% с разовых
+   * услуг, 25% с подписок), для исторических Client Flow / Agent OS / Custom
+   * Architecture — замороженные 20/15/10. Единый список — `lib/partners/products.ts`.
+   * Поле денежное (определяет сумму начисления), но не меняет тариф аккаунта:
+   * план и продукт — разные сущности.
    */
-  product: z.enum(PARTNER_PRODUCTS).optional(),
+  product: z
+    .string()
+    .trim()
+    .refine(isPartnerProduct, { message: 'Неизвестный продукт партнёрской программы' })
+    .optional(),
 });
 
 function planLabel(plan: string): string {
@@ -226,7 +232,7 @@ export async function POST(request: NextRequest) {
         affiliateCommission
           ? `Партнёру: $${affiliateCommission.amount} (${affiliateCommission.rate}%)${
               affiliateCommission.product
-                ? ` · ${PARTNER_PRODUCT_LABEL[affiliateCommission.product]}`
+                ? ` · ${partnerProductLabel(affiliateCommission.product)}`
                 : ''
             }${affiliateCommission.duplicate ? ' — уже начислено, повтор пропущен' : ''}`
           : '',

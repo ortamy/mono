@@ -5,9 +5,8 @@ import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PARTNER_COPY } from '@/components/partners/partner-copy';
+import { PARTNER_COPY, type PartnerLang } from '@/components/partners/partner-copy';
 import { registerPartnerAccount } from '@/lib/partners/client';
-import type { PartnerLang } from '@/lib/partner-tiers';
 
 /**
  * Форма регистрации партнёра на /partners и /en/partners.

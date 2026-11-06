@@ -1,28 +1,29 @@
-// Партнёрская программа: три high-ticket уровня, калькулятор, «Лестница» и
-// паритет RU/EN.
+// Партнёрская программа маркетплейса: универсальная страница, каталог по
+// категориям, калькулятор дохода и паритет RU/EN.
 //
-// Тест держит то, что легко сломать правкой текста или тарифа:
-//  - сетка ставок (20% / 15% / 10%) и выплаты ($200 / $60 / $750 / $10,000)
-//    считаются из цены, а не вписаны руками;
-//  - сравнение «3 Client Flow vs 1 Agent OS vs 1 Custom Architecture» сходится
-//    с конфигом;
-//  - английская копия английская, без штампов и без кириллицы;
+// Тест держит то, что легко сломать правкой текста или продукта:
+//  - в копирайте нет ни одного имени продукта: страница продаёт каталог, а не
+//    Client Flow / Agent OS;
+//  - ставки и суммы берутся из `PARTNER_POLICY`/`PARTNER_OFFERS`, а не вписаны
+//    руками; каталог и калькулятор читают один массив;
+//  - английская копия английская, без штампов и без кириллицы, а RU/EN совпадают
+//    по структуре;
+//  - калькулятор — нативный `<select>` с `<optgroup>`, ползунок и 12 столбиков
+//    на дивах, без chart-библиотек;
 //  - обе страницы собраны из общего лендинга, /en/partners существует, шапка и
 //    подвал с lang="en" на месте;
-//  - старые SaaS-тарифы ($49/$99/$199, Starter/Growth/Premium) не вернулись;
-//  - локаль, sitemap, подвал и docs знают про новую пару.
+//  - старые SaaS-тарифы и лестница продуктов не вернулись;
+//  - локаль, sitemap, подвал и docs знают про пару /partners ↔ /en/partners.
 import { existsSync, readFileSync } from 'node:fs';
 
-import {
-  CLIENT_FLOW_PER_CLIENT_YEAR_ONE,
-  PARTNER_COMPARISON,
-  PARTNER_TRACKS,
-  formatTierPrice,
-  formatTierPriceWithPeriod,
-  formatUsd,
-  periodLabel,
-} from '../lib/partner-tiers.ts';
 import { PARTNER_COPY } from '../components/partners/partner-copy.ts';
+import {
+  PARTNER_OFFERS,
+  PARTNER_POLICY,
+  formatUsd,
+  partnerEarning,
+  partnerOffersByCategory,
+} from '../lib/partners/offers.ts';
 import { switchLocalePath } from '../lib/locale.ts';
 
 let pass = 0;
@@ -38,6 +39,7 @@ const exists = (rel: string) => existsSync(new URL(`../${rel}`, import.meta.url)
 const CYRILLIC = /[\u0400-\u04FF]/;
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 const EN_BUZZWORDS = ['seamless', 'cutting-edge', 'empower', 'leverage'];
+const PRODUCT_NAMES = /\b(Client Flow|Agent OS|Custom Architecture)\b/i;
 const words = (value: string) => value.trim().split(/\s+/).length;
 
 /** Все строковые значения языковой копии: в английской кириллицы быть не должно. */
@@ -76,154 +78,255 @@ function shape(value: unknown): unknown {
 
 const ru = PARTNER_COPY.ru;
 const en = PARTNER_COPY.en;
-
-/* --------------------------- 1. Сетка ставок ------------------------------ */
-
-check('program has exactly three tracks', PARTNER_TRACKS.length === 3, String(PARTNER_TRACKS.length));
-check(
-  'tracks are the ladder: Client Flow, Agent OS, Custom Architecture',
-  PARTNER_TRACKS.map((track) => track.id).join(',') === 'clientflow,agentos,enterprise',
-  PARTNER_TRACKS.map((track) => track.id).join(','),
-);
-check(
-  'tab labels fit the two-word button limit',
-  PARTNER_TRACKS.every((track) => words(track.label) <= 2),
-  PARTNER_TRACKS.map((track) => track.label).join(' / '),
-);
-
-const clientFlow = PARTNER_TRACKS[0];
-const agentOs = PARTNER_TRACKS[1];
-const enterprise = PARTNER_TRACKS[2];
-
-check('Client Flow keeps setup and subscription', clientFlow.tiers.length === 2);
-check('Client Flow setup: $1,000 × 20% = $200', clientFlow.tiers[0].price === 1000 && clientFlow.tiers[0].rate === 20 && clientFlow.tiers[0].payout === 200);
-check('Client Flow subscription: $300/mo × 20% = $60/mo', clientFlow.tiers[1].price === 300 && clientFlow.tiers[1].rate === 20 && clientFlow.tiers[1].payout === 60);
-check('Client Flow subscription is monthly on both sides', clientFlow.tiers[1].pricePeriod === 'monthly' && clientFlow.tiers[1].payoutPeriod === 'monthly');
-check('Client Flow setup is one-time', clientFlow.tiers[0].payoutPeriod === 'one-time');
-check('Agent OS is one pilot at $5,000 × 15% = $750', agentOs.tiers.length === 1 && agentOs.tiers[0].price === 5000 && agentOs.tiers[0].rate === 15 && agentOs.tiers[0].payout === 750);
-check('Custom Architecture is $100,000 × 10% = $10,000', enterprise.tiers.length === 1 && enterprise.tiers[0].price === 100000 && enterprise.tiers[0].rate === 10 && enterprise.tiers[0].payout === 10000);
-
-const everyTier = PARTNER_TRACKS.flatMap((track) => track.tiers);
-check(
-  'every payout is computed from price and rate',
-  everyTier.every((item) => item.payout === Math.round(item.price * item.rate) / 100),
-);
-
-/* ------------------------ 2. Старые тарифы удалены ------------------------ */
-
-const dataSource = read('lib/partner-tiers.ts');
 const copySource = read('components/partners/partner-copy.ts');
 const landingSource = read('components/partners/partner-landing.tsx');
 const calculatorSource = read('components/partners/commission-calculator.tsx');
-const formSource = read('components/partners/partner-register-form.tsx');
-const combined = [dataSource, copySource, landingSource, calculatorSource, formSource].join('\n');
+const ruPage = read('app/partners/page.tsx');
+const enPage = read('app/en/partners/page.tsx');
 
-const LEGACY_TIER = /\b(Starter|Growth|Premium|Discovery|Implementation|Retainer)\b/;
-check('old SaaS tiers are gone from the data', !LEGACY_TIER.test(dataSource), dataSource.match(LEGACY_TIER)?.[0] ?? '');
-check('old SaaS tiers are gone from the copy and UI', !LEGACY_TIER.test(combined), combined.match(LEGACY_TIER)?.[0] ?? '');
-check('old widget prices are gone', !/\$49\b|\$99\b|\$199\b/.test(combined));
-check('old 20–30% range is gone', !/20[–-]30\s*%/.test(combined));
-check('retainer is not advertised', !/10%\s*с\s*ретейнера/i.test(combined) && !/retainer\s*—/i.test(combined));
+/* --------------------------- 1. Универсальность --------------------------- */
 
-/* --------------------------- 3. «Лестница» -------------------------------- */
-
-check('Client Flow pays $920 per client in year one', CLIENT_FLOW_PER_CLIENT_YEAR_ONE === 920, String(CLIENT_FLOW_PER_CLIENT_YEAR_ONE));
-check('comparison: 3 Client Flows = $2,760', PARTNER_COMPARISON.clientFlows.total === 2760, String(PARTNER_COMPARISON.clientFlows.total));
-check('comparison: setup total = $600', PARTNER_COMPARISON.clientFlows.setupTotal === 600, String(PARTNER_COMPARISON.clientFlows.setupTotal));
-check('comparison: monthly total = $180/mo', PARTNER_COMPARISON.clientFlows.monthlyTotal === 180, String(PARTNER_COMPARISON.clientFlows.monthlyTotal));
-check('comparison: 1 Agent OS pilot = $750', PARTNER_COMPARISON.agentOs.payout === 750, String(PARTNER_COMPARISON.agentOs.payout));
-check('comparison: 1 Custom Architecture = $10,000', PARTNER_COMPARISON.enterprise.payout === 10000, String(PARTNER_COMPARISON.enterprise.payout));
-check('3 Client Flows beat the pilot by $2,010 in year one', PARTNER_COMPARISON.clientFlowsBeatAgentOs === 2010, String(PARTNER_COMPARISON.clientFlowsBeatAgentOs));
-check('Enterprise = 13.3 pilots', Math.abs(PARTNER_COMPARISON.enterpriseVsAgentOs - 10000 / 750) < 1e-9);
-check('Enterprise = 10.9 Client Flow clients (year one)', Math.abs(PARTNER_COMPARISON.enterpriseVsClientFlowClients - 10000 / 920) < 1e-9);
-check('one Client Flow reaches the pilot payout in 10 months', PARTNER_COMPARISON.agentOsBreakEvenMonths === 10, String(PARTNER_COMPARISON.agentOsBreakEvenMonths));
-
-for (const lang of ['ru', 'en'] as const) {
-  const rows = PARTNER_COPY[lang].ladder.rows;
-  check(`${lang}: ladder renders three rows`, rows.length === 3, String(rows.length));
-  check(`${lang}: ladder order is Client Flows → Agent OS → Enterprise`, rows.map((row) => row.id).join(',') === 'clientflows,agentos,enterprise');
-  check(`${lang}: ladder amounts are $2,760, $750, $10,000`, rows[0].amount === '$2,760' && rows[1].amount === '$750' && rows[2].amount === '$10,000', rows.map((row) => row.amount).join(' '));
-  check(`${lang}: the Enterprise row is the highlighted one`, rows.filter((row) => row.highlight).length === 1 && rows[2].highlight === true);
-  check(`${lang}: bars stay within 100%`, rows.every((row) => row.ratio > 0 && row.ratio <= 1));
-  check(`${lang}: Enterprise bar is full width`, rows[2].ratio === 1);
-  check(`${lang}: Agent OS bar is exactly 7.5%`, Math.abs(rows[1].ratio - 0.075) < 1e-9, String(rows[1].ratio));
-}
-
+check('RU hero keeps the approved title', ru.hero.title === 'Одна ссылка. Весь каталог AI-агентов.', ru.hero.title);
+check('EN hero makes the same promise', en.hero.title === 'One link. The whole AI-agent catalogue.', en.hero.title);
 check(
-  'RU math note shows the exact arithmetic',
-  ru.ladder.mathNote.includes('3 × ($200 + 12 × $60) = $2,760') &&
-    ru.ladder.mathNote.includes('$5,000 × 15% = $750') &&
-    ru.ladder.mathNote.includes('$100,000 × 10% = $10,000'),
-  ru.ladder.mathNote,
+  'no product names in the copy source',
+  !PRODUCT_NAMES.test(copySource),
+  copySource.match(PRODUCT_NAMES)?.[0] ?? '',
 );
 check(
-  'EN math note shows the exact arithmetic',
-  en.ladder.mathNote.includes('3 × ($200 + 12 × $60) = $2,760') &&
-    en.ladder.mathNote.includes('$5,000 × 15% = $750') &&
-    en.ladder.mathNote.includes('$100,000 × 10% = $10,000'),
-  en.ladder.mathNote,
+  'no product names in the rendered RU strings',
+  !PRODUCT_NAMES.test(JSON.stringify(ru)),
+  JSON.stringify(ru).match(PRODUCT_NAMES)?.[0] ?? '',
 );
-check('RU footer names 10,9 Client Flows and 13,3 pilots', ru.ladder.footer.includes('10,9') && ru.ladder.footer.includes('13,3'), ru.ladder.footer);
-check('EN footer names 10.9 Client Flows and 13.3 pilots', en.ladder.footer.includes('10.9') && en.ladder.footer.includes('13.3'), en.ladder.footer);
 check(
-  'ladder copy keeps the entry-point idea for Agent OS',
-  ru.ladder.entryNote.includes('не вершина лестницы') && en.ladder.entryNote.includes('not the top of the ladder'),
+  'no product names in the rendered EN strings',
+  !PRODUCT_NAMES.test(JSON.stringify(en)),
+  JSON.stringify(en).match(PRODUCT_NAMES)?.[0] ?? '',
+);
+check(
+  'no product names in the UI components',
+  !PRODUCT_NAMES.test(landingSource) && !PRODUCT_NAMES.test(calculatorSource),
+);
+check(
+  'the landing no longer imports the old product table',
+  !landingSource.includes('partner-tiers') && !landingSource.includes('PARTNER_TRACKS'),
+);
+check('the legacy tier table is gone', !exists('lib/partner-tiers.ts'));
+check(
+  'the copy counts the offers instead of naming them',
+  ru.hero.bullets.some((bullet) => bullet.includes(String(PARTNER_OFFERS.length))),
+  ru.hero.bullets.join(' / '),
 );
 
-/* ----------------------- 4. Форматирование сумм --------------------------- */
+/* ------------------------- 2. Ставки и условия ---------------------------- */
 
-check('formatUsd groups thousands', formatUsd(10000) === '$10,000' && formatUsd(1320) === '$1,320' && formatUsd(440) === '$440');
-check('formatTierPrice compacts contracts', formatTierPrice({ price: 100 }) === '$100' && formatTierPrice({ price: 5000 }) === '$5k' && formatTierPrice({ price: 100000 }) === '$100k');
-check('RU period label is /мес and разово', periodLabel('monthly', 'ru') === '/мес' && periodLabel('one-time', 'ru') === 'разово');
-check('EN period label is /mo and one-time', periodLabel('monthly', 'en') === '/mo' && periodLabel('one-time', 'en') === 'one-time');
-check('price with period is localised', formatTierPriceWithPeriod(agentOs.tiers[0], 'en') === '$5k' && formatTierPriceWithPeriod(clientFlow.tiers[1], 'en') === '$300/mo' && formatTierPriceWithPeriod(clientFlow.tiers[1], 'ru') === '$300/мес');
+check(
+  'policy is 20% one-time / 25% subscription for 3 months',
+  PARTNER_POLICY['one-time'].rate === 20 &&
+    PARTNER_POLICY.subscription.rate === 25 &&
+    PARTNER_POLICY.subscription.months === 3,
+);
+check(
+  'RU hero promises both rates and the window',
+  ru.hero.lead.includes('20% с разовых услуг') &&
+    ru.hero.lead.includes('25% с подписок') &&
+    ru.hero.lead.includes('3 месяца'),
+  ru.hero.lead,
+);
+check(
+  'EN hero promises both rates and the window',
+  en.hero.lead.includes('20% on one-time services') &&
+    en.hero.lead.includes('25% on subscriptions') &&
+    en.hero.lead.includes('3 months'),
+  en.hero.lead,
+);
+check(
+  'terms show the rates as big numbers',
+  ru.terms.oneTime.rate === '20%' &&
+    ru.terms.subscription.rate === '25%' &&
+    en.terms.oneTime.rate === '20%' &&
+    en.terms.subscription.rate === '25%',
+);
+check(
+  'terms explain the 3-month window',
+  ru.terms.subscription.note.includes('3 месяца') && en.terms.subscription.note.includes('3 months'),
+  ru.terms.subscription.note,
+);
+check(
+  'terms example uses the biggest offer',
+  ru.terms.example.includes('$10,000') && ru.terms.example.includes('$2,000'),
+  ru.terms.example,
+);
+check(
+  'attribution window is derived from the cookie constant',
+  ru.terms.window.text.includes('30 дней') && en.terms.window.text.includes('30 days'),
+  ru.terms.window.text,
+);
+check(
+  'the program rules repeat the policy, not the product list',
+  ru.terms.rules.some((rule) => rule.includes('20%')) &&
+    ru.terms.rules.some((rule) => rule.includes('25%')) &&
+    ru.terms.rules.every((rule) => !PRODUCT_NAMES.test(rule)),
+);
+
+/* ------------------------- 3. Каталог по категориям ----------------------- */
+
+const groups = partnerOffersByCategory();
+check(
+  'catalog groups cover every offer',
+  groups.reduce((sum, group) => sum + group.offers.length, 0) === PARTNER_OFFERS.length,
+  String(groups.reduce((sum, group) => sum + group.offers.length, 0)),
+);
+check('catalog has no empty categories', groups.every((group) => group.offers.length > 0));
+check(
+  'every category has a label in both languages',
+  groups.every((group) => Boolean(ru.catalog.categories[group.category]) && Boolean(en.catalog.categories[group.category])),
+  groups.map((group) => group.category).join(','),
+);
+check(
+  'category labels are complete and identical in RU/EN',
+  Object.keys(ru.catalog.categories).length === 7 &&
+    JSON.stringify(Object.keys(ru.catalog.categories)) === JSON.stringify(Object.keys(en.catalog.categories)),
+);
+
+const aeo = PARTNER_OFFERS.find((offer) => offer.id === 'aeo-auditor');
+const support = PARTNER_OFFERS.find((offer) => offer.id === 'support-quality');
+const enterprise = PARTNER_OFFERS.find((offer) => offer.id === 'enterprise');
+if (!aeo || !support || !enterprise) throw new Error('offers are missing');
+
+check(
+  'price labels are localized',
+  ru.catalog.priceLabel(aeo) === '$49 разово' &&
+    en.catalog.priceLabel(aeo) === '$49 one-time' &&
+    ru.catalog.priceLabel(support) === '$99/мес' &&
+    en.catalog.priceLabel(support) === '$99/mo',
+  `${ru.catalog.priceLabel(aeo)} / ${ru.catalog.priceLabel(support)}`,
+);
+check(
+  'payout labels come from the policy',
+  ru.catalog.payoutLabel(aeo) === 'вам $9.80' &&
+    ru.catalog.payoutLabel(support) === 'вам $24.75/мес' &&
+    en.catalog.payoutLabel(aeo) === 'you get $9.80',
+  `${ru.catalog.payoutLabel(aeo)} / ${ru.catalog.payoutLabel(support)}`,
+);
+check('enterprise price label says "from"', ru.catalog.priceLabel(enterprise) === 'от $10,000');
+check(
+  'the growth note counts the catalogue',
+  ru.catalog.growth.includes(String(PARTNER_OFFERS.length)),
+  ru.catalog.growth,
+);
+check(
+  'the landing renders categories from the shared helper',
+  landingSource.includes('partnerOffersByCategory()') && landingSource.includes('groups.map'),
+);
+check(
+  'the landing renders name, price and payout from the offer',
+  landingSource.includes('offerName(offer, lang)') &&
+    landingSource.includes('copy.catalog.priceLabel(offer)') &&
+    landingSource.includes('copy.catalog.payoutLabel(offer)'),
+);
+
+/* --------------------------- 4. Калькулятор ------------------------------- */
+
+check(
+  'calculator uses a native select with optgroups',
+  calculatorSource.includes('<select') && calculatorSource.includes('<optgroup'),
+  'no Radix Select: only @radix-ui/react-dialog is installed',
+);
+check(
+  'calculator uses a range slider for the client count',
+  calculatorSource.includes('type="range"') && calculatorSource.includes('MAX_CLIENTS'),
+);
+check(
+  'calculator computes the flow from the shared model',
+  calculatorSource.includes('revenuePlan(') && calculatorSource.includes('partnerEarning('),
+);
+check(
+  'calculator keeps the three KPIs',
+  calculatorSource.includes('copy.calculator.firstMonth') &&
+    calculatorSource.includes('copy.calculator.steady') &&
+    calculatorSource.includes('copy.calculator.year'),
+);
+check(
+  'the chart is a div bar row with an aria label',
+  calculatorSource.includes('role="img"') &&
+    calculatorSource.includes('chartAria') &&
+    calculatorSource.includes('plan.months.map'),
+);
+check('results are announced politely', calculatorSource.includes('aria-live="polite"'));
+check(
+  'calculator labels every option through the copy dictionary',
+  calculatorSource.includes('offerName(groupOffer, lang)') &&
+    calculatorSource.includes('copy.catalog.categories'),
+);
+check(
+  'formatUsd groups thousands and keeps cents',
+  formatUsd(2000) === '$2,000' && formatUsd(39.8, { cents: true }) === '$39.80' && formatUsd(24.75, { cents: true }) === '$24.75',
+);
+check(
+  'the RU math note shows the exact subscription arithmetic',
+  ru.calculator.math({
+    price: '$99',
+    rate: 25,
+    payout: '$24.75',
+    clients: 5,
+    months: 3,
+    steady: '$371.25',
+  }) === '$99 × 25% = $24.75/мес с клиента · 3 месяца окна · 5 клиентов в месяц = $371.25/мес',
+);
+check(
+  'the RU math note drops the window for one-time services',
+  ru.calculator.math({
+    price: '$199',
+    rate: 20,
+    payout: '$39.80',
+    clients: 5,
+    months: 0,
+    steady: '$199',
+  }) === '$199 × 20% = $39.80 с клиента · 5 клиентов в месяц = $199/мес',
+);
+check(
+  'steady hint explains the window',
+  ru.calculator.steadyHint(3).includes('3 месяцев') &&
+    ru.calculator.steadyHint(0).includes('один раз') &&
+    ru.calculator.steadyHint(null).includes('пока клиент платит'),
+);
 
 /* ------------------------ 5. Копирайт и паритет --------------------------- */
 
 check('RU and EN copy have the same shape', JSON.stringify(shape(ru)) === JSON.stringify(shape(en)));
 check('RU copy is Russian', cyrillicIn(ru) !== null);
 check('EN copy has no Cyrillic', cyrillicIn(en) === null, cyrillicIn(en) ?? '');
-
-const enJson = JSON.stringify(en).toLowerCase();
-check('EN copy has no banned buzzwords', EN_BUZZWORDS.every((word) => !enJson.includes(word)), EN_BUZZWORDS.filter((word) => enJson.includes(word)).join(', '));
-check('EN copy has no emoji', !EMOJI.test(JSON.stringify(en)));
-check('RU copy has no emoji', !EMOJI.test(JSON.stringify(ru)));
 check(
-  'hero CTA fits the two-word limit in both languages',
-  words(ru.hero.primaryCta) <= 2 && words(en.hero.primaryCta) <= 2 && words(ru.hero.secondaryCta) <= 2 && words(en.hero.secondaryCta) <= 2,
+  'EN copy has no banned buzzwords',
+  EN_BUZZWORDS.every((word) => !JSON.stringify(en).toLowerCase().includes(word)),
+  EN_BUZZWORDS.filter((word) => JSON.stringify(en).toLowerCase().includes(word)).join(', '),
+);
+check('RU copy has no emoji', !EMOJI.test(JSON.stringify(ru)));
+check('EN copy has no emoji', !EMOJI.test(JSON.stringify(en)));
+check(
+  'hero CTAs fit the two-word limit',
+  words(ru.hero.primaryCta) <= 2 &&
+    words(en.hero.primaryCta) <= 2 &&
+    words(ru.hero.secondaryCta) <= 2 &&
+    words(en.hero.secondaryCta) <= 2,
   `${ru.hero.primaryCta} / ${en.hero.primaryCta}`,
 );
 check(
-  'register submit fits the two-word limit in both languages',
+  'register submit fits the two-word limit',
   words(ru.register.submit) <= 2 && words(en.register.submit) <= 2,
-  `${ru.register.submit} / ${en.register.submit}`,
 );
 check(
-  'RU hero sells systems, not widgets',
-  ru.hero.title.includes('AI-системы') && ru.hero.title.includes('а не виджеты'),
-  ru.hero.title,
-);
-check('EN hero sells systems, not widgets', en.hero.title.includes('AI systems') && en.hero.title.includes('not widgets'), en.hero.title);
-check(
-  'RU copy targets agencies and consultants',
-  ru.audience.items.map((item) => item.title).join(' ') === 'Веб-агентствам Консультантам Интеграторам',
+  'the audience targets digital agencies and SEO specialists',
+  ru.audience.items.map((item) => item.title).join(' ') ===
+    'Digital-агентствам SEO-специалистам Консультантам и интеграторам',
   ru.audience.items.map((item) => item.title).join(' '),
 );
 check(
-  'EN copy targets agencies and consultants',
-  en.audience.items.map((item) => item.title).join(' ') === 'Web agencies Consultants Integrators',
+  'the EN audience targets digital agencies and SEO specialists',
+  en.audience.items.map((item) => item.title).join(' ') ===
+    'Digital agencies SEO specialists Consultants and integrators',
   en.audience.items.map((item) => item.title).join(' '),
-);
-check(
-  'both languages carry the new numbers in copy',
-  [ru, en].every((copy) => {
-    const json = JSON.stringify(copy);
-    return json.includes('$200') && json.includes('$60') && json.includes('$750') && json.includes('$10,000') && json.includes('$2,760');
-  }),
-);
-check(
-  'rates appear in both hero bullet lists',
-  ru.hero.bullets.join(' ').includes('20% с Client Flow') && en.hero.bullets.join(' ').includes('20% on Client Flow'),
 );
 
 /* -------------------------- 6. Страницы и UI ------------------------------ */
@@ -233,13 +336,15 @@ check('EN page exists', exists('app/en/partners/page.tsx'));
 check('shared landing exists', exists('components/partners/partner-landing.tsx'));
 check('shared copy exists', exists('components/partners/partner-copy.ts'));
 
-const ruPage = read('app/partners/page.tsx');
-const enPage = read('app/en/partners/page.tsx');
 check('RU page renders the shared landing', ruPage.includes('<PartnerLanding lang="ru" />'));
 check('EN page renders the shared landing', enPage.includes('<PartnerLanding lang="en" />'));
 check(
   'both pages declare the ru/en hreflang pair',
-  [ruPage, enPage].every((source) => /languages\s*:\s*\{[^}]*\bru\s*:\s*['"]\/partners['"]/.test(source) && /[^}]*\ben\s*:\s*['"]\/en\/partners['"]/.test(source)),
+  [ruPage, enPage].every(
+    (source) =>
+      /languages\s*:\s*\{[^}]*\bru\s*:\s*['"]\/partners['"]/.test(source) &&
+      /[^}]*\ben\s*:\s*['"]\/en\/partners['"]/.test(source),
+  ),
 );
 check('EN page keeps the shared header', enPage.includes('<SiteHeader'));
 check('EN page keeps the English footer', enPage.includes('<SiteFooter lang="en"'));
@@ -251,21 +356,8 @@ check(
 );
 check(
   'landing passes the locale to the client components',
-  landingSource.includes('<CommissionCalculator lang={lang} />') && landingSource.includes('<PartnerRegisterForm lang={lang} />'),
-);
-
-const calculatorTracks = PARTNER_TRACKS.map((track) => track.id);
-check(
-  'calculator renders every track from the config',
-  calculatorSource.includes('PARTNER_TRACKS.map') && calculatorTracks.every((id) => calculatorSource.includes(id)),
-);
-check(
-  'calculator covers all locales through the copy dictionary',
-  calculatorSource.includes('PARTNER_COPY[lang]') && calculatorSource.includes('periodLabel'),
-);
-check(
-  'register form is localised through the copy dictionary',
-  formSource.includes('PARTNER_COPY[lang].register') && !formSource.includes('Стать партнёром'),
+  landingSource.includes('<CommissionCalculator lang={lang} />') &&
+    landingSource.includes('<PartnerRegisterForm lang={lang} />'),
 );
 
 /* ------------------------- 7. Токены и темы (RULES) ----------------------- */
@@ -273,6 +365,7 @@ check(
 for (const [name, source] of [
   ['landing', landingSource],
   ['calculator', calculatorSource],
+  ['copy', copySource],
   ['pages', ruPage + enPage],
 ] as Array<[string, string]>) {
   check(`${name}: no HEX colours`, !/#[0-9a-fA-F]{3,8}/.test(source));
@@ -293,8 +386,11 @@ check('EN page registry includes the new page', read('tests/en-pages.test.mts').
 /* ------------------------------ 9. Документация -------------------------- */
 
 const programDoc = read('docs/01-product/PARTNER_PROGRAM.md');
-check('partner docs describe the three tiers', programDoc.includes('Client Flow') && programDoc.includes('Custom Architecture') && programDoc.includes('$750') && programDoc.includes('$10,000'));
-check('partner docs drop the old SaaS grid', !programDoc.includes('| SaaS | Starter |'));
+check(
+  'partner docs describe the universal policy',
+  programDoc.includes('20%') && programDoc.includes('25%') && programDoc.includes('3 месяца'),
+);
+check('partner docs point at the offers module', programDoc.includes('lib/partners/offers.ts'));
 check('partner docs name the EN twin', programDoc.includes('/en/partners'));
 check('components registry documents the shared landing', read('docs/ui/COMPONENTS.md').includes('components/partners/partner-landing.tsx'));
 

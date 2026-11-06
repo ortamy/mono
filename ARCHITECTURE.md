@@ -618,12 +618,14 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
 - **Тема:** `data-theme` на `<html>` + `THEME_INIT_SCRIPT` до отрисовки; `suppressHydrationWarning`
   именно из-за этого.
 - **Партнёрка.** Кабинет партнёра защищён только API (HTML публичен). Сессия — opaque
-  `randomBytes(32)` в cookie, TTL 30 дней проверяется на сервере. Продуктовые ставки
-  (`lib/partner-tiers.ts`, `commissions.product`, миграция 064): **20 %** Client Flow (setup и
-  подписка), **15 %** Agent OS pilot, **10 %** Custom Architecture. В `commissions` снимаются ставка,
-  валюта, сумма и `payment_id` (unique — защита от двойного начисления); `referrals.commission_rate`
-  остаётся ставкой по умолчанию для платежей без продукта. Реферальная cookie `mono_ref` (30 дней,
-  HttpOnly) ставится в `proxy.ts` по `?ref=CODE` и проверяется при регистрации.
+  `randomBytes(32)` в cookie, TTL 30 дней проверяется на сервере. Ставка выбирается по модели
+  оплаты (`lib/partners/offers.ts` → `lib/partners/products.ts`, `commissions.product`, миграции
+  064 и 102): **20 %** с разовых услуг и внедрений, **25 %** с подписок первые 3 месяца
+  (`referrals.commission_months`). Исторические Client Flow / Agent OS / Custom Architecture
+  сохраняют замороженные 20/15/10. В `commissions` снимаются ставка, валюта, сумма и `payment_id`
+  (unique — защита от двойного начисления); `referrals.commission_rate` остаётся ставкой по
+  умолчанию для платежей без продукта. Реферальная cookie `mono_ref` (30 дней, HttpOnly)
+  ставится в `proxy.ts` по `?ref=CODE` и проверяется при регистрации.
 - **Сквозная аналитика сайта** (`site_analytics`, 059 + `lib/site-analytics.ts`): считает просмотры
   страниц на выходе `proxy.ts` через `event.waitUntil`, без внешних счётчиков и без PII (нет IP,
   user-agent, session_id, jsonb). Шесть колонок: `id`, `path`, `referrer_host`, `source`, `device_type`,

@@ -69,7 +69,7 @@ export interface PartnerCommissionView {
   clinicName: string;
   /** Продукт программы; null — платёж без продукта (виджет-тариф). */
   product?: PartnerProduct | null;
-  /** Ставка, применённая к платежу: 20/15/10. */
+  /** Ставка, применённая к платежу: политика программы или историческая 20/15/10. */
   rate?: number | null;
   /** Валюта начисления. Всегда USD. */
   currency?: 'USD';
