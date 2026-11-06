@@ -473,7 +473,7 @@ export default function AuditResultModal({
                 onClose={() => handleOpenChange(false)}
               />
             ) : result ? (
-              <div className="flex flex-col md:min-h-0 md:flex-1 md:gap-3">
+              <div className="flex flex-col h-full overflow-y-auto md:pr-2">
                 {/* 1. Две колонки: оценка и домен слева, боли справа. Внутренний
                     скролл получает только список проблем, чтобы на ноутбуке
                     кнопки оффера и главный факт не уезжали из виду. */}
@@ -556,29 +556,24 @@ export default function AuditResultModal({
                   </div>
 
                   {/* 3. Категории: в левой колонке на десктопе (под оценкой),
-                      на мобильном — после проблем. 7 баров в 2 колонки, чтобы
-                      не отбирать высоту у списка проблем. */}
+                      на мобильном — после проблем. 3 колонки на десктопе, компактный шрифт. */}
                   <div className="md:col-start-1 md:row-start-2">
                     <p className="text-eyebrow uppercase text-agentos-subtle">{copy.categoriesTitle}</p>
-                    <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4 md:grid-cols-2">
+                    <ul className="mt-2 grid grid-cols-3 gap-x-4 gap-y-3 text-xs">
                       {AUDIT_CATEGORY_ORDER.map((categoryId) => {
                         const category = result.categories.find((item) => item.id === categoryId);
                         if (!category) return null;
                         const percent =
                           category.weight > 0 ? Math.round((category.points / category.weight) * 100) : 0;
                         return (
-                          <li key={categoryId}>
-                            <div className="flex items-baseline justify-between gap-2 text-caption">
-                              <span className="text-agentos-muted">
-                                {AUDIT_CATEGORY_META[categoryId].label[lang]}
-                              </span>
-                              <span className="font-mono tabular-nums text-agentos-ink">
-                                {category.points}/{category.weight}
-                              </span>
-                            </div>
-                            <div className="mt-1 h-1 w-full rounded-full bg-agentos-soft" aria-hidden="true">
+                          <li key={categoryId} className="flex flex-col items-center">
+                            <span className="text-agentos-muted text-[10px]">{AUDIT_CATEGORY_META[categoryId].label[lang]}</span>
+                            <span className="font-mono text-agentos-ink text-[10px] tabular-nums">
+                              {category.points}/{category.weight}
+                            </span>
+                            <div className="mt-1 flex-1 h-2 rounded-full bg-agentos-soft" aria-hidden="true">
                               <div
-                                className="h-1 rounded-full bg-agentos-ink"
+                                className="h-1/2 rounded-full bg-agentos-ink"
                                 style={{ width: `${percent}%` }}
                               />
                             </div>
@@ -589,15 +584,17 @@ export default function AuditResultModal({
                   </div>
                 </div>
 
-                {result.meta.cap ? (
-                  <p className="mt-4 shrink-0 rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-caption text-agentos-muted md:mt-0">
-                    {copy.capNote.replace('{cap}', String(result.meta.cap))}
-                  </p>
-                ) : null}
+                <div className="mt-4 flex flex-col shrink-0">
+                  {result.meta.cap ? (
+                    <p className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-caption text-agentos-muted md:mt-0">
+                      {copy.capNote.replace('{cap}', String(result.meta.cap))}
+                    </p>
+                  ) : null}
 
-                <p className="mt-3 shrink-0 text-center text-meta text-agentos-subtle md:mt-0">
-                  {copy.disclaimer}
-                </p>
+                  <p className="mt-2 text-[11px] text-agentos-subtle leading-tight">
+                    {copy.disclaimer}
+                  </p>
+                </div>
               </div>
             ) : null}
           </div>
