@@ -1,5 +1,6 @@
 import { NextResponse, after, type NextRequest } from 'next/server';
 
+import { generateCompetitorReport } from '@/lib/competitor/scan';
 import {
   fetchBlockbeePaymentInfo,
   isAcceptedTicker,
@@ -88,6 +89,35 @@ function schedulePaidEmail(sessionId: string): void {
   } catch (error) {
     console.warn(
       '[api/payments/blockbee/callback] email not scheduled:',
+      error instanceof Error ? error.message : error,
+    );
+  }
+}
+
+/**
+ * Поставить скан конкурента в фон после оплаты.
+ *
+ * После ответа `*ok*`, а не до него: скан ходит в чужую сеть и занимает секунды,
+ * BlockBee не должен из-за него ретраить подтверждение оплаты. Гарантии у
+ * `after()` нет (процесс может умереть) — долг добирает GET `/api/competitor-report`:
+ * строка отчёта живёт в БД, и её статус `pending`/`running` можно перехватить.
+ *
+ * Идемпотентность: `generateCompetitorReport` сам делает create-if-absent и
+ * атомарный claim, поэтому повторный вебхук не запустит второй сканер.
+ */
+function scheduleCompetitorScan(sessionId: string): void {
+  try {
+    after(async () => {
+      await generateCompetitorReport(sessionId).catch((error: unknown) => {
+        console.warn(
+          '[api/payments/blockbee/callback] competitor scan failed:',
+          error instanceof Error ? error.message : error,
+        );
+      });
+    });
+  } catch (error) {
+    console.warn(
+      '[api/payments/blockbee/callback] competitor scan not scheduled:',
       error instanceof Error ? error.message : error,
     );
   }
@@ -306,6 +336,9 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       });
       if (intent) await closeIntent(intent.id, 'paid').catch(() => undefined);
       schedulePaidEmail(settlement.session.id);
+      if (settlement.session.planId === 'aeo_competitor') {
+        scheduleCompetitorScan(settlement.session.id);
+      }
     } else if (settlement.result === 'underpaid') {
       await notifyCheckoutUnderpaid({
         session: settlement.session,
@@ -315,6 +348,11 @@ async function handle(request: NextRequest): Promise<NextResponse> {
       if (intent) await closeIntent(intent.id, 'underpaid').catch(() => undefined);
     } else if (settlement.result === 'duplicate') {
       console.info('[api/payments/blockbee/callback] duplicate AEO payment:', sessionId);
+      // Повтор вебхука не должен запускать второй скан, но может добрать первый,
+      // если прошлый процесс умер до `after()`. Скан идемпотентен по строке БД.
+      if (settlement.session?.planId === 'aeo_competitor') {
+        scheduleCompetitorScan(settlement.session.id);
+      }
     } else if (settlement.result === 'mismatch' || settlement.result === 'not_found') {
       await notifyPaymentProblem('AEO-платёж не сопоставлен со счётом', {
         session: sessionId,

@@ -46,6 +46,11 @@ function contextLines(session: CheckoutSession): string[] {
     const score = session.auditScore === null ? '' : ` (${session.auditScore}/100)`;
     lines.push(`Сайт: ${escapeHtml(session.auditUrl)}${score}`);
   }
+  // Конкурентный апселл: оператор должен видеть, за какой URL заплатили — иначе
+  // при жалобе «сравнение не пришло» нечем проверить заказ.
+  if (session.competitorUrl) {
+    lines.push(`Конкурент: ${escapeHtml(session.competitorUrl)}`);
+  }
   return lines;
 }
 

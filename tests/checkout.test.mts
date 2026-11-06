@@ -44,17 +44,19 @@ const SECRET = 'test-checkout-secret';
 
 /* --------------------------------- каталог --------------------------------- */
 
-check('каталог AEO содержит две услуги', AEO_SERVICE_PLANS.length === 2);
+check('каталог AEO содержит три услуги', AEO_SERVICE_PLANS.length === 3);
 check(
-  'цены услуг — $199 и $499',
-  AEO_SERVICE_PLANS.map((plan) => plan.amount).join(',') === '199,499',
+  'цены услуг — $199, $499 и $49',
+  AEO_SERVICE_PLANS.map((plan) => plan.amount).join(',') === '199,499,49',
   AEO_SERVICE_PLANS.map((plan) => `${plan.id}=${plan.amount}`).join(' '),
 );
 check('валюта услуг — USD', AEO_SERVICE_PLANS.every((plan) => plan.currency === 'USD'));
 check('id услуг канонические', AEO_SERVICE_PLANS.every((plan) => plan.id.startsWith('aeo_')));
 check('isAeoServicePlanId пропускает стартер', isAeoServicePlanId('aeo_starter'));
+check('isAeoServicePlanId пропускает конкурента', isAeoServicePlanId('aeo_competitor'));
 check('isAeoServicePlanId отвергает подписку', !isAeoServicePlanId('starter'));
 check('aeoServicePlanById отдаёт Pro', aeoServicePlanById('aeo_pro')?.amount === 499);
+check('aeoServicePlanById отдаёт конкурента за $49', aeoServicePlanById('aeo_competitor')?.amount === 49);
 check('aeoServicePlanById на мусор — null', aeoServicePlanById('vip') === null);
 
 // Цены на витрине (/ai-search) и в серверном каталоге не должны разъезжаться.
@@ -77,15 +79,25 @@ check(
 check('parsePaymentSku знает aeo_starter', parsePaymentSku('aeo_starter') === 'aeo_starter');
 check('parsePaymentSku знает aeo_pro', parsePaymentSku('  AEO_PRO ') === 'aeo_pro');
 check(
+  'parsePaymentSku знает aeo_competitor',
+  parsePaymentSku('aeo_competitor') === 'aeo_competitor',
+);
+check(
   'алиас starter остаётся подпиской $49',
   parsePaymentSku('starter') === 'start' && resolvePaymentSku('starter')?.amount === 49,
 );
 const starterSku = resolvePaymentSku('aeo_starter');
 const proSku = resolvePaymentSku('aeo_pro');
+const competitorSku = resolvePaymentSku('aeo_competitor');
 check('aeo_starter резолвится в service', starterSku?.kind === 'service');
 check('aeo_starter стоит $199', starterSku?.amount === 199);
 check('aeo_pro стоит $499', proSku?.kind === 'service' && proSku.amount === 499);
+check(
+  'aeo_competitor стоит $49',
+  competitorSku?.kind === 'service' && competitorSku.amount === 49,
+);
 check('подпись SKU для админки', paymentSkuLabel('aeo_pro') === 'Pro');
+check('подпись SKU конкурента', paymentSkuLabel('aeo_competitor') === 'Competitor');
 
 /* -------------------------------- токен счёта ------------------------------ */
 
@@ -132,6 +144,17 @@ check(
   (() => {
     try {
       createPaymentToken({ accountId: 'acc-1', planId: 'aeo_pro' }, SECRET);
+      return false;
+    } catch (error) {
+      return error instanceof BlockBeeError;
+    }
+  })(),
+);
+check(
+  'конкурентный токен без checkoutId не создаётся',
+  (() => {
+    try {
+      createPaymentToken({ accountId: 'acc-1', planId: 'aeo_competitor' }, SECRET);
       return false;
     } catch (error) {
       return error instanceof BlockBeeError;
@@ -194,6 +217,14 @@ check('start не берёт accountId из тела', !/accountId\s*:/.test(bod
 check('start отдаёт QR', startRoute.includes('paymentQrDataUri'));
 check('start уведомляет админа', startRoute.includes('notifyCheckoutStarted'));
 check('start не отдаёт адрес без записи', startRoute.includes('expireCheckout'));
+check(
+  'start принимает контекст конкурента',
+  startRoute.includes('competitorUrl') && startRoute.includes('auditSessionId'),
+);
+check(
+  'start отклоняет конкурента без URL',
+  startRoute.includes('BAD_COMPETITOR_URL') && startRoute.includes('MISSING_FIELDS'),
+);
 
 const statusRoute = readMaybe('../app/api/payments/checkout/status/route.ts');
 check('роут status существует', statusRoute.length > 0);
@@ -220,6 +251,51 @@ check('вебхук обрабатывает гостевой счёт', callbac
 check('вебхук помечает мемпул', callbackRoute.includes('markCheckoutPending'));
 check('вебхук уведомляет об оплате', callbackRoute.includes('notifyCheckoutPaid'));
 check('вебхук уведомляет о недоплате', callbackRoute.includes('notifyCheckoutUnderpaid'));
+check(
+  'вебхук запускает скан конкурента после оплаты',
+  callbackRoute.includes('generateCompetitorReport') &&
+    callbackRoute.includes("planId === 'aeo_competitor'"),
+);
+
+/* --------------------------- конкурентный апселл --------------------------- */
+
+const competitorMigration = readMaybe('../supabase/migrations/099_aeo_competitor_reports.sql');
+check(
+  'миграция создаёт aeo_competitor_reports',
+  competitorMigration.includes('create table if not exists public.aeo_competitor_reports'),
+);
+check(
+  'миграция расширяет SKU сессии конкурентом',
+  competitorMigration.includes("'aeo_starter', 'aeo_pro', 'aeo_competitor'"),
+);
+check(
+  'миграция держит UNIQUE-кэш по сессии и URL',
+  competitorMigration.includes('unique (checkout_id, competitor_url)'),
+);
+check(
+  'миграция добавляет контекст конкурента в сессию',
+  competitorMigration.includes('competitor_url') && competitorMigration.includes('audit_session_id'),
+);
+
+const competitorRoute = readMaybe('../app/api/competitor-report/route.ts');
+check('роут competitor-report существует', competitorRoute.length > 0);
+check(
+  'competitor-report ищет сессию по публичному токену',
+  competitorRoute.includes('findCheckoutByPublicToken'),
+);
+check(
+  'competitor-report не отдаёт отчёт без оплаты',
+  competitorRoute.includes('NOT_PAID') && competitorRoute.includes('409'),
+);
+check(
+  'competitor-report чинит зависший скан',
+  competitorRoute.includes('generateCompetitorReport') && competitorRoute.includes('isScanClaimable'),
+);
+
+const competitorScan = readMaybe('../lib/competitor/scan.ts');
+check('скан конкурента использует общий аудитор', competitorScan.includes('runAeoAudit'));
+check('сравнение считает дельту', competitorScan.includes('delta'));
+check('скан не бросает ошибку в вебхук', competitorScan.includes('failCompetitorReport'));
 
 const notifyModule = readMaybe('../lib/payments/checkout-notify.ts');
 check('уведомления идут в Telegram', notifyModule.includes('sendTelegram'));

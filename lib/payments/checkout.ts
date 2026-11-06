@@ -83,6 +83,10 @@ export interface CheckoutSession {
   expiresAt: string;
   paidAt: string | null;
   lastCheckedAt: string | null;
+  /** URL конкурента для сравнения (только для aeo_competitor). */
+  competitorUrl: string | null;
+  /** ID аудитного чекаута (когда конкурентное сравнение привязано к чеку аудит). */
+  auditSessionId: string | null;
 }
 
 export interface CreateCheckoutInput {
@@ -97,6 +101,10 @@ export interface CreateCheckoutInput {
   coin: string;
   addressIn: string;
   ttlMinutes?: number;
+  /** URL конкурента (когда planId === aeo_competitor). */
+  competitorUrl?: string | null;
+  /** ID аудита (когда planId === aeo_competitor). */
+  auditSessionId?: string | null;
 }
 
 /** Ошибка хранилища: роут отвечает 503, а не «счёт создан, но нигде не записан». */
@@ -124,6 +132,13 @@ function storageError(error: { message?: string; code?: string }): CheckoutStora
   if (error.code === '42P01' || /does not exist|schema cache/i.test(message)) {
     return new CheckoutStorageError(
       `${message} — выполните supabase/migrations/095_aeo_checkout.sql`,
+    );
+  }
+  // Колонки конкурентного апселла (миграция 099). Без подсказки ошибка выглядит
+  // как «сломался чекаут», хотя лечится одним SQL-файлом.
+  if (/competitor_url|audit_session_id/i.test(message)) {
+    return new CheckoutStorageError(
+      `${message} — выполните supabase/migrations/099_aeo_competitor_reports.sql`,
     );
   }
   if (error.code === '42703' || /column .*does not exist/i.test(message)) {
@@ -235,6 +250,8 @@ interface CheckoutRow {
   expires_at: string;
   paid_at: string | null;
   last_checked_at: string | null;
+  competitor_url?: string | null;
+  audit_session_id?: string | null;
 }
 
 function sessionFromRow(row: CheckoutRow): CheckoutSession {
@@ -268,6 +285,8 @@ function sessionFromRow(row: CheckoutRow): CheckoutSession {
     expiresAt: row.expires_at,
     paidAt: row.paid_at ?? null,
     lastCheckedAt: row.last_checked_at ?? null,
+    competitorUrl: row.competitor_url ?? null,
+    auditSessionId: row.audit_session_id ?? null,
   };
 }
 
@@ -299,6 +318,8 @@ function sessionToRow(session: CheckoutSession): Record<string, unknown> {
     expires_at: session.expiresAt,
     paid_at: session.paidAt,
     last_checked_at: session.lastCheckedAt,
+    competitor_url: session.competitorUrl,
+    audit_session_id: session.auditSessionId,
   };
 }
 
@@ -340,6 +361,8 @@ export async function createCheckoutSession(input: CreateCheckoutInput): Promise
     expiresAt,
     paidAt: null,
     lastCheckedAt: null,
+    competitorUrl: input.competitorUrl ?? null,
+    auditSessionId: input.auditSessionId ?? null,
   };
 
   if (await isSupabaseReady()) {

@@ -3,6 +3,7 @@ import { createHmac, createVerify, timingSafeEqual } from 'node:crypto';
 import { isMarketplaceTier, type MarketplaceTier } from '@/lib/marketplace/types';
 
 import { AGENT_SKU, parsePaymentSku, type PaymentSku } from './sku';
+import { isAeoServicePlanId } from './service-plans';
 
 /**
  * Клиент BlockBee: некастодиальный приём USDT/USDC.
@@ -212,10 +213,7 @@ export function createPaymentToken(
   }
   // AEO-услуга без заявки невыполнима: вебхук не найдёт, что активировать.
   // Ловим это на создании, а не только при разборе, — так ошибка видна сразу.
-  if (
-    (input.planId === 'aeo_starter' || input.planId === 'aeo_pro') &&
-    !input.checkoutId
-  ) {
+  if (isAeoServicePlanId(input.planId) && !input.checkoutId) {
     throw new BlockBeeError('AEO-токен требует checkoutId', 0);
   }
 
@@ -327,7 +325,7 @@ export function parsePaymentToken(
    * `activatePlan` для неё запрещён. Такой токен считаем битым, даже если
    * подпись сошлась (например, его собрали в обход нового create).
    */
-  if ((planId === 'aeo_starter' || planId === 'aeo_pro') && !checkoutId) return null;
+  if (isAeoServicePlanId(planId) && !checkoutId) return null;
 
   return {
     accountId,

@@ -115,6 +115,7 @@ export const CHECKOUT_UI: Record<AuditLang, CheckoutCopy> = {
     planDescriptions: {
       aeo_starter: 'Отчёт 24 проверок, llms.txt и JSON-LD, инструкция по внедрению.',
       aeo_pro: 'Всё из Starter плюс ежемесячный мониторинг и отчёт.',
+      aeo_competitor: 'Аудит конкурента и сравнение с вашим отчётом.',
     },
 
     emailLabel: 'Email для связи',
@@ -194,6 +195,7 @@ export const CHECKOUT_UI: Record<AuditLang, CheckoutCopy> = {
     planDescriptions: {
       aeo_starter: 'Full 24-check report, llms.txt and JSON-LD, implementation guide.',
       aeo_pro: 'Everything in Starter plus monthly monitoring and report.',
+      aeo_competitor: "Competitor audit and comparison with your report.",
     },
 
     emailLabel: 'Contact email',

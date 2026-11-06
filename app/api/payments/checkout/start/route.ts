@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 
+import { isSameSite, normalizeCompetitorUrl } from '@/lib/competitor/url';
 import { notifyPaymentProblem } from '@/lib/payments/activate';
 import {
   BlockBeeError,
@@ -60,7 +61,7 @@ const DOMAIN_ALERT_COOLDOWN_MS = 60 * 60 * 1000;
 let lastDomainAlertAt = 0;
 
 const bodySchema = z.object({
-  planId: z.enum(['aeo_starter', 'aeo_pro']),
+  planId: z.enum(['aeo_starter', 'aeo_pro', 'aeo_competitor']),
   email: z.email('Укажите корректный email').max(190),
   /** Домен/URL, который проверяли. Влияет только на текст уведомления. */
   auditUrl: z.string().trim().max(500).optional().default(''),
@@ -75,6 +76,16 @@ const bodySchema = z.object({
     .refine((value) => value === true, { message: 'Нужно согласие на обработку данных' }),
   /** Honeypot: скрытое поле. Заполнено — это бот, счёт не выписываем. */
   website: z.string().max(200).optional().default(''),
+  /**
+   * URL конкурента для сравнения. Передается при старте чекаута aeo_competitor.
+   * Сохраняется в metadata сессии и возвращается при успешной оплате.
+   */
+  competitorUrl: z.string().trim().max(500).optional().default(''),
+  /**
+   * ID аудита, для которого генерируется сравнение.
+   * Нужен, чтобы привязать результат сравнения к конкретной сессии аудита.
+   */
+  auditSessionId: z.string().trim().max(200).optional().default(''),
 });
 
 function ipOf(request: NextRequest): string {
@@ -149,6 +160,30 @@ export async function POST(request: NextRequest) {
     return fail(400, 'UNKNOWN_PLAN', 'Неизвестный тариф');
   }
 
+  /*
+   * Конкурентный апселл проверяется до похода к провайдеру: без URL конкурента,
+   * контекста аудита и адреса своего сайта счёт невыполним — после оплаты
+   * нечего сканировать и не с чем сравнивать. Деньги за такой заказ принимать
+   * нельзя, поэтому это 400, а не «оплатите, потом разберёмся».
+   */
+  let competitorUrl: string | null = null;
+  if (parsed.data.planId === 'aeo_competitor') {
+    competitorUrl = normalizeCompetitorUrl(parsed.data.competitorUrl);
+    if (!competitorUrl) {
+      return fail(400, 'BAD_COMPETITOR_URL', 'Укажите корректный адрес сайта конкурента');
+    }
+    if (!parsed.data.auditSessionId) {
+      return fail(400, 'MISSING_FIELDS', 'Не хватает контекста аудита для сравнения');
+    }
+    if (!parsed.data.auditUrl) {
+      return fail(400, 'MISSING_FIELDS', 'Не хватает адреса вашего сайта для сравнения');
+    }
+    if (isSameSite(competitorUrl, parsed.data.auditUrl)) {
+      // Конкурент == свой сайт: сравнение с самим собой — не оплачиваемая работа.
+      return fail(400, 'SAME_SITE', 'Это ваш собственный сайт. Укажите сайт конкурента.');
+    }
+  }
+
   // Fail-closed: без ключа адрес не выставить, а притворяться, что «сейчас
   // откроется оплата», хуже честного 503.
   if (!blockbeeConfigured()) {
@@ -203,6 +238,9 @@ export async function POST(request: NextRequest) {
       coin: created.ticker,
       addressIn: created.addressIn,
       ttlMinutes: CHECKOUT_TTL_MINUTES,
+      competitorUrl,
+      auditSessionId:
+        parsed.data.planId === 'aeo_competitor' ? parsed.data.auditSessionId.trim() : null,
     });
 
     try {

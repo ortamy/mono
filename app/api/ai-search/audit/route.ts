@@ -17,12 +17,11 @@ import { NextResponse } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 
-import { scoreFacts } from '@/lib/aeo-audit/rubric';
+import { runAeoAudit } from '@/lib/aeo-audit/run';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
 import { IntegrationUrlError } from '@/lib/integrations/url';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { fetchSiteSnapshot, normalizeAuditUrl } from '@/lib/site-facts/fetch';
-import { parseSiteFacts } from '@/lib/site-facts/parse';
+import { normalizeAuditUrl } from '@/lib/site-facts/fetch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -142,18 +141,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   try {
-    const snapshot = await fetchSiteSnapshot(normalized);
-    const facts = parseSiteFacts(snapshot);
-    const result = scoreFacts(facts);
-    const response: AuditResponse = {
-      ok: true,
-      ...result,
-      checkedAt: new Date().toISOString(),
-      url: {
-        requested: snapshot.requestedUrl,
-        final: snapshot.origin,
-      },
-    };
+    const response = await runAeoAudit(normalized);
 
     // Кэшируем и «не прочитан»: иначе один мёртвый домен будет стоить 8 секунд
     // на каждый запрос. Оценки в таком ответе нет, так что это безопасно.

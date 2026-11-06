@@ -14,7 +14,7 @@
  * печатает те же $199/$499; расхождение ловит `tests/checkout.test.mts`.
  */
 
-export type AeoServicePlanId = 'aeo_starter' | 'aeo_pro';
+export type AeoServicePlanId = 'aeo_starter' | 'aeo_pro' | 'aeo_competitor';
 
 export interface AeoServicePlan {
   id: AeoServicePlanId;
@@ -42,10 +42,17 @@ export const AEO_SERVICE_PLANS: readonly AeoServicePlan[] = [
     currency: 'USD',
     summary: 'Всё из Starter плюс ежемесячный мониторинг упоминаний и отчёт.',
   },
+  {
+    id: 'aeo_competitor',
+    title: 'Competitor',
+    amount: 49,
+    currency: 'USD',
+    summary: 'Аудит конкурента и сравнение с вашим отчётом.',
+  },
 ] as const;
 
 export function isAeoServicePlanId(value: unknown): value is AeoServicePlanId {
-  return value === 'aeo_starter' || value === 'aeo_pro';
+  return value === 'aeo_starter' || value === 'aeo_pro' || value === 'aeo_competitor';
 }
 
 /** Услуга по id. null — это не AEO-SKU. */

@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { generateCompetitorReport } from '@/lib/competitor/scan';
 import { notifyPaymentProblem, paymentNote } from '@/lib/payments/activate';
 import {
   blockbeeInfoSettled,
@@ -176,6 +177,16 @@ async function handle(request: NextRequest): Promise<NextResponse> {
               error instanceof Error ? error.message : error,
             );
           });
+          // Конкурентный скан тоже не должен теряться: вебхук мог не дойти, а
+          // cron — последний шанс, что клиент получит оплаченное сравнение.
+          if (settlement.session.planId === 'aeo_competitor') {
+            await generateCompetitorReport(settlement.session.id).catch((error: unknown) => {
+              console.warn(
+                '[cron/payments-reconcile] competitor scan failed:',
+                error instanceof Error ? error.message : error,
+              );
+            });
+          }
         } else if (settlement.result === 'underpaid') {
           await closeIntent(intent.id, 'underpaid').catch(() => undefined);
           summary.underpaid += 1;
