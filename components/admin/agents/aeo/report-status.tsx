@@ -8,12 +8,11 @@
  * разметка и подписи.
  */
 
-import { Loader2 } from 'lucide-react';
-
 import type { AdminMessages } from '@/lib/admin-i18n';
 import type { AeoProgress, AeoReportSummary } from '@/lib/admin/aeo/types';
 import { cn } from '@/lib/utils';
 
+import { ThinkingOrb } from '../../ThinkingOrb';
 import { useAdminI18n } from '../../i18n';
 
 type Heading = 'h1' | 'h2' | 'h3';
@@ -38,11 +37,7 @@ export function AeoReportLoading({ as = 'h2' }: { as?: Heading }) {
   return (
     <section className="rounded-agentos border border-agentos-line bg-agentos-card p-5">
       <div className="flex items-center gap-2">
-        <Loader2
-          size={16}
-          className="animate-spin motion-reduce:animate-none text-agentos-muted"
-          aria-hidden="true"
-        />
+        <ThinkingOrb state="searching" size={20} label={t.agents.aeo.scanning24} decorative />
         <HeadingTag className="text-h3 text-agentos-ink">
           {t.agents.aeo.scanning24}
         </HeadingTag>
@@ -62,6 +57,10 @@ export function AeoReportProgress({
 }) {
   const HeadingTag = as;
   const { t } = useAdminI18n();
+  const copy = t.agents.aeo;
+  // После сканирования начинается `build`: это уже не поиск, а сборка отчёта.
+  const building = summary.progress.phase === 'build';
+  const statusLabel = building ? copy.building : phaseLabel(t, summary.progress);
 
   return (
     <section
@@ -73,12 +72,13 @@ export function AeoReportProgress({
           {summary.clientLabel || summary.siteOrigin}
         </HeadingTag>
         <span className="inline-flex items-center gap-1.5 text-small text-agentos-muted">
-          <Loader2
-            size={16}
-            className="animate-spin motion-reduce:animate-none"
-            aria-hidden="true"
+          <ThinkingOrb
+            state={building ? 'solving' : 'searching'}
+            size={20}
+            label={statusLabel}
+            decorative
           />
-          {phaseLabel(t, summary.progress)}
+          {statusLabel}
         </span>
       </div>
 

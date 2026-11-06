@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 
 import { adminSession } from '@/lib/admin/client';
 import { useAdminI18n } from './i18n';
+import { ThinkingOrb } from './ThinkingOrb';
 
 /**
  * Защита страниц админки.
@@ -86,11 +86,25 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-agentos-bg font-agentos text-agentos-ink antialiased">
-      <p className="inline-flex items-center gap-2 text-[13px] text-agentos-muted" role="status" aria-live="polite">
-        <Loader2 size={15} strokeWidth={2} className="animate-spin" aria-hidden="true" />
-        {t.gate.checking}
-      </p>
+    <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-agentos-bg font-agentos text-agentos-ink antialiased">
+      <div
+        className="flex flex-col items-center gap-3"
+        role="status"
+        aria-live="polite"
+      >
+        {/*
+          Вход в админку — единственный экран, где орб крупный: 64 px читается
+          как «панель собирается», а не как микро-спиннер в строке. Подпись
+          рядом, поэтому сам canvas скрыт от скринридеров.
+        */}
+        <ThinkingOrb
+          state="working"
+          size={64}
+          label={t.gate.checking}
+          decorative
+        />
+        <p className="text-[13px] text-agentos-muted">{t.gate.checking}</p>
+      </div>
     </main>
   );
 }

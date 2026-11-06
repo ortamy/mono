@@ -682,6 +682,75 @@ try {
   check('the queue marks the revenue note as an estimate', queue.includes('battleCard.estimate'));
   check('the queue has no hex colors', !/#[0-9a-fA-F]{3,8}\b/.test(queue));
   check('the queue has no dark: overrides', !queue.includes('dark:'));
+
+  /* ------------------- thinking-orbs: индикаторы работы агента ------------------- */
+
+  const orbWrapper = read('components/admin/ThinkingOrb.tsx');
+  check('orb: клиентский компонент-обёртка', orbWrapper.includes("'use client'"));
+  check(
+    'orb: берёт ThinkingOrb из пакета, а не рисует свой canvas',
+    orbWrapper.includes("import { ThinkingOrb as Orb } from 'thinking-orbs'"),
+  );
+  check(
+    'orb: пробрасывает state, size, speed и paused',
+    ['state', 'size', 'speed', 'paused'].every((prop) =>
+      orbWrapper.includes(`${prop}={${prop}}`),
+    ),
+  );
+  check(
+    'orb: обязательная подпись и aria-hidden для декорации',
+    orbWrapper.includes('label: string') &&
+      orbWrapper.includes('decorative?: boolean') &&
+      orbWrapper.includes('aria-label={label}') &&
+      orbWrapper.includes('aria-hidden={decorative'),
+  );
+  check(
+    'orb: тема остаётся auto — data-theme читает библиотека',
+    !orbWrapper.includes('theme={'),
+  );
+
+  const gate = read('components/admin/admin-gate.tsx');
+  check(
+    'gate: крупный working-орб вместо спиннера',
+    gate.includes('state="working"') &&
+      gate.includes('size={64}') &&
+      !gate.includes('Loader2'),
+  );
+
+  const aeoCard = read('components/admin/agents/aeo-agent-card.tsx');
+  check(
+    'aeo card: searching-орб на время сканирования',
+    aeoCard.includes('state="searching"') &&
+      aeoCard.includes('size={20}') &&
+      !aeoCard.includes('Loader2'),
+  );
+
+  const reportStatus = read('components/admin/agents/aeo/report-status.tsx');
+  check(
+    'report status: фаза build показывает solving',
+    reportStatus.includes("building ? 'solving' : 'searching'") &&
+      reportStatus.includes('copy.building'),
+  );
+
+  const orbRunModal = read('components/admin/agents/aeo-agent-run-modal.tsx');
+  check(
+    'run modal: searching-орб на отправке',
+    orbRunModal.includes('state="searching"') && !orbRunModal.includes('Loader2'),
+  );
+
+  const orbGrid = read('components/admin/agents-panel.tsx');
+  check(
+    'agent cards: running показывает working-орб',
+    orbGrid.includes('state="working"') && orbGrid.includes('size={20}'),
+  );
+  const orbNetwork = read('components/admin/agents-network.tsx');
+  check('agent network: running показывает working-орб', orbNetwork.includes('state="working"'));
+
+  check(
+    'orb copy: фаза сборки описана на RU и EN',
+    ru.agents.aeo.building === 'Собираем отчёт…' &&
+      en.agents.aeo.building === 'Building the report…',
+  );
 } catch (error) {
   fail++;
   console.log('FAIL unexpected', error);

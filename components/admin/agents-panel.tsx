@@ -54,6 +54,7 @@ import OrchestratorPanel from './agents/orchestrator-panel';
 import { AgentGlyph } from './agents/agent-icon';
 import { PRIORITY_DOT } from './agents/priority-dot';
 import { useAdminI18n } from './i18n';
+import { ThinkingOrb } from './ThinkingOrb';
 
 function formatDate(value: string | null, lang: Language, t: AdminMessages): string {
   if (!value) return t.agents.neverRun;
@@ -742,7 +743,12 @@ export default function AgentsPanel({
                             className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3 text-[12px] font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             {isRunning ? (
-                              <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                              <ThinkingOrb
+                                state="working"
+                                size={20}
+                                label={t.agents.running}
+                                decorative
+                              />
                             ) : (
                               <Play size={13} strokeWidth={2.2} aria-hidden="true" />
                             )}

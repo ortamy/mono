@@ -22,7 +22,7 @@
  */
 
 import * as Dialog from '@radix-ui/react-dialog';
-import { Loader2, Play, X } from 'lucide-react';
+import { Play, X } from 'lucide-react';
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 
 import {
@@ -35,6 +35,7 @@ import {
 import { assertPublicHttpUrl, IntegrationUrlError } from '@/lib/integrations/url-policy';
 import { cn } from '@/lib/utils';
 
+import { ThinkingOrb } from '../ThinkingOrb';
 import { useAdminI18n } from '../i18n';
 
 /** Те же границы, что у роута: сервер режет по ним повторно. */
@@ -470,7 +471,12 @@ export default function AeoAgentRunModal({
                 className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-3.5 text-small font-medium text-agentos-inverseInk transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? (
-                  <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  <ThinkingOrb
+                    state="searching"
+                    size={20}
+                    label={copy.scanning24}
+                    decorative
+                  />
                 ) : (
                   <Play size={16} strokeWidth={2.2} aria-hidden="true" />
                 )}

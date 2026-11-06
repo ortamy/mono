@@ -1350,6 +1350,30 @@ fallback) с подсказкой и `sr-only` подписью, затем ти
 {visible && appearanceOpen && <DevModeAppearance onClose={closeAppearance} />}
 ```
 
+### 3.24 Орбы загрузки — `components/admin/ThinkingOrb.tsx`
+
+**stable · client.** Обёртка над `thinking-orbs` для админки: canvas-точки
+вместо `Loader2` там, где поверхность показывает работу агента. `state` —
+`working` (общая загрузка, агент выполняется), `searching` (скан AEO),
+`solving` (сборка отчёта). Размеры — только пресеты библиотеки: `64` (экран
+входа в панель) и `20` (инлайн, рядом с текстом).
+
+| Проп | Контракт |
+|---|---|
+| `state` | `OrbState` из пакета; тема, reduced-motion и пауза вне вьюпорта — на стороне библиотеки |
+| `size` | `64 \| 32 \| 20`, дефолт библиотеки — 64 |
+| `speed` / `paused` | множитель скорости и заморозка кадра |
+| `label` | **обязателен**: дефолтные подписи библиотеки английские, админка — RU/EN |
+| `decorative` | рядом есть текст статуса → `aria-hidden`, скринридер не читает дважды |
+
+```tsx
+<ThinkingOrb state="searching" size={20} label={copy.scanning24} decorative />
+```
+
+Тему не пробрасываем: `theme="auto"` сам читает `data-theme` на `<html>` и
+следит за переключателем. `prefers-reduced-motion: reduce` рисует статичный
+кадр — проверено на живой странице.
+
 ## 4. Презентационные детали кабинета — `components/dashboard/ui.tsx`
 
 **stable · server.** Мини-набор для кабинета, `/pricing` и `/partners`.

@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Bot, Loader2, Play, Waypoints } from 'lucide-react';
+import { Bot, Play, Waypoints } from 'lucide-react';
 
 import type { AgentPriority, AgentSummary } from '@/lib/agents/types';
 import { cn } from '@/lib/utils';
 import { useAdminI18n } from './i18n';
+import { ThinkingOrb } from './ThinkingOrb';
 
 /**
  * «Agent Network» — второй режим вкладки «Агенты»: граф связей вместо сетки
@@ -378,7 +379,12 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun, 
                         idleLabel={t.agents.idle}
                       />
                       {isRunning ? (
-                        <Loader2 size={11} className="animate-spin text-agentos-ink" aria-hidden="true" />
+                        <ThinkingOrb
+                          state="working"
+                          size={20}
+                          label={t.agents.running}
+                          decorative
+                        />
                       ) : (
                         <Play size={9} strokeWidth={2.2} className="text-agentos-faint" aria-hidden="true" />
                       )}
