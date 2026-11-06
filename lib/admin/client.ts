@@ -1008,6 +1008,29 @@ export type AdminActionDecisionResult =
   | { ok: false; error: string; status?: number; unavailable?: boolean };
 
 /**
+ * Правка черновика финансовой модели до Approve (миграция 098).
+ *
+ * Отдельный метод, а не `decideAdminAction`: это не решение, а редактирование
+ * документа. Сервер принимает только `report` и только у
+ * `publish_financial_model`; остальные поля payload (бизнес, валюта, горизонт)
+ * меняются новым прогоном, а не правкой в очереди.
+ */
+export async function saveAdminActionDraft(
+  id: string,
+  report: string,
+): Promise<AdminActionDecisionResult> {
+  const result = await request<{ ok: true; action: AgentDraft }>('/action-queue', 'PATCH', {
+    id,
+    report,
+  });
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен. Откройте серверную версию.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, action: result.data.action };
+}
+
+/**
  * Решение по черновику. `approve` отправляет сообщение (сервер вызывает
  * executeAction), `reject` закрывает черновик без побочных эффектов.
  */

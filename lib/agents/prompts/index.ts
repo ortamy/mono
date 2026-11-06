@@ -35,6 +35,16 @@ import {
 import { CLIENT_HR_HUNTER_NAME, CLIENT_HR_HUNTER_SLUG, CLIENT_HR_HUNTER_TASK_NAME, CLIENT_HR_HUNTER_INSTRUCTION, CLIENT_HR_HUNTER_DESCRIPTION, buildClientHrHunterPrompt, CLIENT_HR_HUNTER_MAX_TOKENS } from './client-hr-hunter';
 import { EMAIL_HUNTER_NAME, EMAIL_HUNTER_SLUG, EMAIL_HUNTER_TASK_NAME, EMAIL_HUNTER_INSTRUCTION, EMAIL_HUNTER_DESCRIPTION, buildEmailHunterPrompt, EMAIL_HUNTER_MAX_TOKENS } from './email-hunter';
 import { INVOICE_COLLECTOR_NAME, INVOICE_COLLECTOR_SLUG, INVOICE_COLLECTOR_TASK_NAME, INVOICE_COLLECTOR_INSTRUCTION, INVOICE_COLLECTOR_DESCRIPTION, buildInvoiceCollectorPrompt, INVOICE_COLLECTOR_MAX_TOKENS } from './invoice-collector';
+import {
+  FINANCIAL_ANALYST_NAME,
+  FINANCIAL_ANALYST_SLUG,
+  FINANCIAL_ANALYST_TASK_NAME,
+  FINANCIAL_ANALYST_INSTRUCTION,
+  FINANCIAL_ANALYST_DESCRIPTION,
+  buildFinancialAnalystPrompt,
+  FINANCIAL_ANALYST_MAX_TOKENS,
+  FINANCIAL_ANALYST_TEMPERATURE,
+} from './financial-analyst';
 import { ONBOARDING_SPECIALIST_NAME, ONBOARDING_SPECIALIST_SLUG, ONBOARDING_SPECIALIST_TASK_NAME, ONBOARDING_SPECIALIST_INSTRUCTION, ONBOARDING_SPECIALIST_DESCRIPTION, buildOnboardingSpecialistPrompt, ONBOARDING_SPECIALIST_MAX_TOKENS } from './onboarding-specialist';
 import { PRODUCT_MANAGER_NAME, PRODUCT_MANAGER_SLUG, PRODUCT_MANAGER_TASK_NAME, PRODUCT_MANAGER_INSTRUCTION, PRODUCT_MANAGER_DESCRIPTION, buildProductManagerPrompt, PRODUCT_MANAGER_MAX_TOKENS } from './product-manager';
 import {
@@ -166,6 +176,20 @@ export const ROLE_SEEDS: readonly RoleSeed[] = [
     taskName: COST_OPTIMIZER_TASK_NAME,
     instruction: COST_OPTIMIZER_INSTRUCTION,
   },
+  /*
+   * `ai-financial-analyst` — продаваемая роль Маркетплейса (миграция 098).
+   * Единственная роль реестра, чей результат уходит не в `agent_runs`, а
+   * черновиком `publish_financial_model` в `action_queue`: его проверяет и
+   * подписывает экономист-партнёр. Тексты — один источник для сида, SQL и
+   * теста дрейфа.
+   */
+  {
+    slug: FINANCIAL_ANALYST_SLUG,
+    name: FINANCIAL_ANALYST_NAME,
+    description: FINANCIAL_ANALYST_DESCRIPTION,
+    taskName: FINANCIAL_ANALYST_TASK_NAME,
+    instruction: FINANCIAL_ANALYST_INSTRUCTION,
+  },
 ];
 
 /**
@@ -198,6 +222,16 @@ export const ROLE_PROMPTS: Readonly<Record<string, RoleSpec>> = {
     build: buildCostOptimizerPrompt,
     maxTokens: COST_OPTIMIZER_MAX_TOKENS,
     temperature: 0.25,
+  },
+  /*
+   * Финансовая модель — самый «числовой» ответ в реестре: 0.2 и 4 800 токенов.
+   * Меньше температуры — стабильнее таблицы; меньше потолка — модель оборвётся
+   * на Cash Flow, и партнёру придётся досчитывать вручную.
+   */
+  [FINANCIAL_ANALYST_SLUG]: {
+    build: buildFinancialAnalystPrompt,
+    maxTokens: FINANCIAL_ANALYST_MAX_TOKENS,
+    temperature: FINANCIAL_ANALYST_TEMPERATURE,
   },
 };
 

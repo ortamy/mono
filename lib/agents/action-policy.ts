@@ -1,12 +1,14 @@
 import {
   MAX_DIFF_SUMMARY,
   isDestructiveActionType,
+  requiresManualSignature,
   type ActionDiff,
   type ActionPayload,
   type ActionPolicy,
   type ActionRisk,
   type ActionType,
   type EmailActionPayload,
+  type FinancialModelActionPayload,
   type FinopsReportActionPayload,
   type KnowledgeActionPayload,
   type PublishArtifactActionPayload,
@@ -48,6 +50,19 @@ const RISK_BY_ACTION: Readonly<Record<ActionType, ActionRisk>> = {
    * рекомендация сменить модель, а это решение о качестве ответа.
    */
   publish_finops_report: 'medium',
+  /*
+   * Черновик финансовой модели (`ai-financial-analyst`, миграция 098).
+   *
+   * `high`, а не `medium`: это единственный внутренний вид, чей одобренный текст
+   * становится документом клиента — по нему инвестор принимает решение. Ошибка в
+   * P&L или runway стоит дороже, чем неточность внутреннего отчёта, поэтому
+   * карточка должна стоять выше рутинных черновиков в очереди.
+   *
+   * Авто-одобрения нет: `policyForAction` возвращает `approval_required` для всех
+   * видов, а вид в список `DESTRUCTIVE_ACTION_TYPES` не входит только потому, что
+   * ничего не публикует и не отправляет — исполнение лишь фиксирует подпись.
+   */
+  publish_financial_model: 'high',
 };
 
 export function riskForAction(actionType: ActionType): ActionRisk {
@@ -65,7 +80,10 @@ export function policyForAction(actionType: ActionType): ActionPolicy {
 
 /** Может ли вид действия в принципе быть авто-одобрен (сейчас — ни один внешний). */
 export function isAutoApprovableAction(actionType: ActionType): boolean {
-  return !isDestructiveActionType(actionType);
+  // Две независимые причины запрета: необратимый побочный эффект и обязательная
+  // подпись человека (финансовая модель, миграция 098). Вторая не «мягче»
+  // первой: авто-одобренная модель означала бы подпись без человека.
+  return !isDestructiveActionType(actionType) && !requiresManualSignature(actionType);
 }
 
 /**
@@ -74,8 +92,12 @@ export function isAutoApprovableAction(actionType: ActionType): boolean {
  * Бросает, а не возвращает false: это ошибка кода/миграции, а не штатный отказ.
  */
 export function assertPolicyAllowsDraft(actionType: ActionType, policy: ActionPolicy): void {
-  if (policy === 'auto_approved' && isDestructiveActionType(actionType)) {
+  if (policy !== 'auto_approved') return;
+  if (isDestructiveActionType(actionType)) {
     throw new Error(`Действие «${actionType}» деструктивно: авто-одобрение запрещено`);
+  }
+  if (requiresManualSignature(actionType)) {
+    throw new Error(`Действие «${actionType}» требует подписи человека: авто-одобрение запрещено`);
   }
 }
 
@@ -171,6 +193,26 @@ export function buildActionDiff(actionType: ActionType, payload: ActionPayload):
           anomalyCount: data.anomalyCount,
           suggestions: data.suggestions.map((suggestion) => suggestion.title),
           reportChars: data.report.length,
+        },
+      };
+    }
+    case 'publish_financial_model': {
+      const data = payload as FinancialModelActionPayload;
+      return {
+        summary:
+          `Финансовая модель: ${preview(data.business, 80)} — ${data.currency}, ${data.horizonMonths} мес., ${data.report.length} символов`.slice(
+            0,
+            MAX_DIFF_SUMMARY,
+          ),
+        after: {
+          target: 'financial_model',
+          business: preview(data.business, 120),
+          currency: data.currency,
+          horizonMonths: data.horizonMonths,
+          chars: data.report.length,
+          // Превью — начало черновика: человек видит, что именно одобрит, не
+          // открывая 20 000 символов таблиц в карточке очереди.
+          preview: preview(data.report),
         },
       };
     }

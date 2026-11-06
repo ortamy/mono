@@ -233,7 +233,8 @@ insert into public.applied_migrations (version, name) values
   ('094', '094_token_cost_optimizer'),
   ('095', '095_aeo_checkout'),
   ('096', '096_email_delivery'),
-  ('097', '097_fulfillment')
+  ('097', '097_fulfillment'),
+  ('098', '098_ai_financial_analyst')
 on conflict (version) do nothing;
 
 -- ── 4. Агент ─────────────────────────────────────────────────────────────────

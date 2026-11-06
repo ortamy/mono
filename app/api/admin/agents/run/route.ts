@@ -11,20 +11,26 @@ import {
   actionTypeForLifecycleAgent,
   isLifecycleAgentSlug,
   MAX_ACTION_TEXT,
+  MAX_FINANCIAL_BUSINESS,
+  MAX_FINANCIAL_REPORT,
   MAX_FINOPS_REPORT,
   MAX_FINOPS_SUGGESTIONS,
+  MIN_FINANCIAL_REPORT,
   type AgentDraft,
   type FinopsReportSuggestion,
 } from '@/lib/agents/action-types';
 import { persistAxArtifacts, type AxArtifactRef } from '@/lib/agents/ax-run';
 import { runAgentReport } from '@/lib/agents/executive';
 import { COST_OPTIMIZER_SLUG } from '@/lib/agents/prompts/cost-optimizer';
+import { ensureFinancialAnalystSections } from '@/lib/agents/prompts/financial-analyst';
 import * as store from '@/lib/agents/store';
 import { recordTraceEvent } from '@/lib/agents/trace';
 import { draftAction } from '@/lib/agents/tools/action-tools';
 import {
   AX_DESIGNER_SLUG,
+  FINANCIAL_ANALYST_SLUG,
   isAxDesignerBrief,
+  isFinancialAnalystBrief,
   isLeadDeveloperBrief,
   isPromptArchitectBrief,
   isRevenueScoutBrief,
@@ -632,6 +638,57 @@ export async function POST(request: NextRequest) {
           '[api/admin/agents/run] finops draft create failed:',
           draftError instanceof Error ? draftError.message.slice(0, 200) : draftError,
         );
+      }
+    }
+
+    /**
+     * AI Financial Analyst (миграция 098) — единственная роль, чей результат
+     * становится документом клиента. Поэтому модель идёт не просто отчётом в
+     * `agent_runs`, а черновиком `publish_financial_model` в `action_queue`, где
+     * партнёр-экономист правит текст и нажимает Approve. Доставку клиенту делает
+     * человек: отправки из исполнителя нет.
+     *
+     * Черновик создаётся, только если в ответе действительно модель: короткий
+     * ответ «нужны вводные данные» — просьба, а не результат, и одобрять её
+     * партнёру нечего (минимум — `MIN_FINANCIAL_REPORT`).
+     */
+    if (agent.slug === FINANCIAL_ANALYST_SLUG && report.text.trim().length > 0) {
+      const modelText = ensureFinancialAnalystSections(report.text).slice(0, MAX_FINANCIAL_REPORT);
+      if (modelText.trim().length >= MIN_FINANCIAL_REPORT) {
+        const modelBrief = isFinancialAnalystBrief(brief) ? brief : null;
+        try {
+          draft = await draftAction(
+            agent.id,
+            runAttribution.accountId,
+            'publish_financial_model',
+            {
+              kind: 'publish_financial_model',
+              /*
+               * Подпись карточки. Из брифа берём первую строку описания бизнеса:
+               * полное описание живёт в тексте модели, а карточка должна
+               * поместиться в строку. Без брифа честно пишем, что клиент не
+               * выбран, а не подставляем студию.
+               */
+              business: modelBrief
+                ? modelBrief.business.replace(/\s+/g, ' ').trim().slice(0, MAX_FINANCIAL_BUSINESS)
+                : 'Клиент не указан',
+              currency: modelBrief?.currency ?? 'USD',
+              horizonMonths: modelBrief?.horizonMonths ?? 12,
+              report: modelText,
+            },
+            /*
+             * Ключ на прогон, а не на роль: дедупликация «один pending на агента»
+             * вернула бы старую модель, и повторный запуск выглядел бы как
+             * «ничего не произошло». Каждый прогон — своё решение в очереди.
+             */
+            { dedupeKey: `finmodel:${run.id}` },
+          );
+        } catch (draftError) {
+          console.warn(
+            '[api/admin/agents/run] financial model draft create failed:',
+            draftError instanceof Error ? draftError.message.slice(0, 200) : draftError,
+          );
+        }
       }
     }
 

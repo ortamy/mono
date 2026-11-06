@@ -4,11 +4,16 @@ import {
   AX_DESIGNER_MODES,
   AX_DESIGNER_SLUG,
   CRAWLER_SLUG,
+  FINANCIAL_ANALYST_CURRENCIES,
+  FINANCIAL_ANALYST_MAX_HORIZON_MONTHS,
+  FINANCIAL_ANALYST_MIN_HORIZON_MONTHS,
+  FINANCIAL_ANALYST_SLUG,
   LEAD_DEVELOPER_SLUG,
   PROMPT_ARCHITECT_SLUG,
   type AgentBrief,
   type AxDesignerBrief,
   type CrawlerBrief,
+  type FinancialAnalystBrief,
   type LeadDeveloperBrief,
   type PromptArchitectBrief,
   type RevenueScoutBrief,
@@ -123,6 +128,40 @@ export const crawlerBriefSchema = z.object({
     .max(20, 'Максимум 20 карточек за запуск'),
 });
 
+/**
+ * Бриф «AI Financial Analyst».
+ *
+ * Клиент присылает описание бизнеса и цифры свободным текстом, а не полями
+ * формы: выгрузка из бухгалтерии, письмо, строки «MRR 12k, burn 8k, CAC 300».
+ * Поэтому `numbers` — строка, а не таблица чисел: структурировать её значит
+ * отвергать половину реальных входов. Границы — от `config.instruction` (1000)
+ * и размера контекста промпта: 4 000 на описание бизнеса и 8 000 на цифры
+ * хватает на месячную выгрузку, а больше уже не влезает в бюджет ответа модели.
+ *
+ * `currency` и `horizonMonths` ограничены списком и диапазоном: они попадают в
+ * шапку таблиц модели, и произвольная строка сломала бы её.
+ */
+export const financialAnalystBriefSchema = z.object({
+  business: z
+    .string()
+    .trim()
+    .min(20, 'Опишите бизнес: минимум 20 символов')
+    .max(4000, 'Описание бизнеса — не длиннее 4000 символов'),
+  numbers: z
+    .string()
+    .trim()
+    .min(10, 'Укажите текущие цифры: минимум 10 символов')
+    .max(8000, 'Цифры — не длиннее 8000 символов'),
+  currency: z.enum(FINANCIAL_ANALYST_CURRENCIES).optional(),
+  horizonMonths: z
+    .number()
+    .int('Горизонт — целое число месяцев')
+    .min(FINANCIAL_ANALYST_MIN_HORIZON_MONTHS, 'Минимум 3 месяца')
+    .max(FINANCIAL_ANALYST_MAX_HORIZON_MONTHS, 'Максимум 24 месяца')
+    .optional(),
+  note: z.string().trim().max(500, 'Заметка — не длиннее 500 символов').optional(),
+});
+
 export type BriefParseResult =
   | { ok: true; brief: AgentBrief | null }
   | { ok: false; error: string };
@@ -147,7 +186,9 @@ export function parseBriefForAgent(slug: string, value: unknown): BriefParseResu
           ? axDesignerBriefSchema
           : slug === CRAWLER_SLUG
             ? crawlerBriefSchema
-            : revenueScoutBriefSchema;
+            : slug === FINANCIAL_ANALYST_SLUG
+              ? financialAnalystBriefSchema
+              : revenueScoutBriefSchema;
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Проверьте бриф' };
@@ -159,6 +200,7 @@ export function parseBriefForAgent(slug: string, value: unknown): BriefParseResu
       | LeadDeveloperBrief
       | PromptArchitectBrief
       | AxDesignerBrief
-      | CrawlerBrief,
+      | CrawlerBrief
+      | FinancialAnalystBrief,
   };
 }

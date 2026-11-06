@@ -774,6 +774,12 @@ export interface DashboardMessages {
         save_knowledge: string;
         publish_artifact: string;
         publish_finops_report: string;
+        /*
+         * Черновик финансовой модели (098) в кабинет клиента не попадает —
+         * подписывает партнёр студии. Подпись всё равно нужна: словарь типизирован
+         * по `ActionType`, и пропущенный ключ сломал бы исчерпывающую проверку.
+         */
+        publish_financial_model: string;
       };
       noText: string;
       /**
@@ -1722,6 +1728,7 @@ const ru: DashboardMessages = {
         save_knowledge: 'Обновление базы знаний',
         publish_artifact: 'Публикация артефакта',
         publish_finops_report: 'FinOps-отчёт',
+        publish_financial_model: 'Финансовая модель',
       },
       noText: 'Без текста',
       freshness: {
@@ -2656,6 +2663,7 @@ const en: DashboardMessages = {
         save_knowledge: 'Knowledge-base update',
         publish_artifact: 'Artifact publication',
         publish_finops_report: 'FinOps report',
+        publish_financial_model: 'Financial model',
       },
       noText: 'No text',
       freshness: {

@@ -56,7 +56,12 @@ check('mindful is purchasable after stage 3', isUnpaidTier(mindful?.priceUsd) ==
 
 /* ------------------------------ Все товары --------------------------------- */
 
-check('seed has nine products', MARKETPLACE_SEED.length === 9);
+/*
+ * Десять товаров: девять из 085/086 плюс AI Financial Analyst (миграция 098).
+ * Число проверяется явно, чтобы новая карточка не появилась «сама» без
+ * обновления сида и чтобы удаление товара не проходило молча.
+ */
+check('seed has ten products', MARKETPLACE_SEED.length === 10);
 for (const product of MARKETPLACE_SEED) {
   const std = product.tiers.find((tier) => tier.tier === 'standard');
   const mid = product.tiers.find((tier) => tier.tier === 'mindful');

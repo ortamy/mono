@@ -41,6 +41,12 @@ import {
 import { rolePromptFor } from './prompts';
 import { CLIENT_AEO_AUDITOR_SLUG } from './prompts/client-aeo-auditor';
 import { COST_OPTIMIZER_SLUG } from './prompts/cost-optimizer';
+import {
+  FINANCIAL_ANALYST_DEADLINE_MS,
+  FINANCIAL_ANALYST_SLUG,
+  FINANCIAL_ANALYST_TIMEOUT_MS,
+  ensureFinancialAnalystSections,
+} from './prompts/financial-analyst';
 import { EMAIL_HUNTER_SLUG } from './prompts/email-hunter';
 import { INVOICE_COLLECTOR_SLUG } from './prompts/invoice-collector';
 import { ONBOARDING_SPECIALIST_SLUG } from './prompts/onboarding-specialist';
@@ -1725,6 +1731,12 @@ export async function runAgentReport(
   const isLeadDeveloper = agent.slug === LEAD_DEVELOPER_SLUG;
   const isPromptArchitect = agent.slug === PROMPT_ARCHITECT_SLUG;
   const isAxDesigner = agent.slug === AX_DESIGNER_SLUG;
+  /*
+   * Финансовая модель длиннее любого отчёта реестра (4 800 токенов) и не
+   * всегда влезает в общие 60 секунд на провайдера: роль просит 100 секунд на
+   * попытку и мягкий дедлайн 240 секунд — как у ТЗ и AX-контракта.
+   */
+  const isFinancialAnalyst = agent.slug === FINANCIAL_ANALYST_SLUG;
   const rolePrompt = rolePromptFor(agent.slug);
   const maxTokens = isLeadDeveloper
     ? LEAD_DEVELOPER_MAX_TOKENS
@@ -1774,7 +1786,12 @@ export async function runAgentReport(
               timeoutMs: AX_DESIGNER_TIMEOUT_MS,
               deadlineAt: Date.now() + AX_DESIGNER_DEADLINE_MS,
             }
-          : {}),
+          : isFinancialAnalyst
+            ? {
+                timeoutMs: FINANCIAL_ANALYST_TIMEOUT_MS,
+                deadlineAt: Date.now() + FINANCIAL_ANALYST_DEADLINE_MS,
+              }
+            : {}),
   });
 
   // Детерминированная страховка: отчёт без предупреждения не должен уехать
@@ -1787,9 +1804,11 @@ export async function runAgentReport(
       ? ensurePromptArchitectSections(result.text)
       : isAxDesigner
         ? ensureAxDesignerSections(result.text)
-        : agent.slug === REVENUE_SCOUT_SLUG
-          ? ensureRevenueScoutWarning(result.text)
-          : result.text;
+        : isFinancialAnalyst
+          ? ensureFinancialAnalystSections(result.text)
+          : agent.slug === REVENUE_SCOUT_SLUG
+            ? ensureRevenueScoutWarning(result.text)
+            : result.text;
   const knowledge = knowledgeTelemetry(request.knowledge);
   return {
     text,

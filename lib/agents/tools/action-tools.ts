@@ -8,18 +8,19 @@ import { escapeHtml, sendTelegram } from '@/lib/telegram';
 import {
   assertPolicyAllowsDraft,
   buildActionDiff,
+  isAutoApprovableAction,
   policyForAction,
   riskForAction,
 } from '../action-policy';
 import {
   MAX_DEDUPE_KEY,
   MAX_KNOWLEDGE_TEXT,
-  isDestructiveActionType,
   parseActionPayload,
   type ActionPayload,
   type ActionStatus,
   type ActionType,
   type AgentDraft,
+  type FinancialModelActionPayload,
   type FinopsReportActionPayload,
   type KnowledgeActionPayload,
   type PublishArtifactActionPayload,
@@ -393,16 +394,18 @@ export async function executeAction(actionId: string, actor = 'admin'): Promise<
     }
 
     /**
-     * Инвариант 089 на стороне исполнения: строка с авто-одобрением
-     * деструктивного вида могла попасть в базу до миграции или правкой руками.
+     * Инвариант 089 на стороне исполнения: строка с авто-одобрением вида, который
+     * требует человека, могла попасть в базу до миграции или правкой руками.
      * Констрейнт БД её не пропустит, но исполнитель обязан отказать и сам.
+     * Проверка `!isAutoApprovableAction`, а не только «деструктивно»: с миграции
+     * 098 к списку добавились виды с обязательной подписью (финансовая модель).
      */
-    if (draft.policy === 'auto_approved' && isDestructiveActionType(draft.actionType)) {
+    if (draft.policy === 'auto_approved' && !isAutoApprovableAction(draft.actionType)) {
       return markFailure(
         draft,
         actor,
         'POLICY_BLOCKED',
-        'Деструктивное действие не может быть авто-одобрено: нужно решение человека.',
+        'Это действие нельзя авто-одобрить: нужно решение человека.',
       );
     }
 
@@ -579,6 +582,52 @@ export async function executeAction(actionId: string, actor = 'admin'): Promise<
           totalUsd: payload.totals.totalUsd,
           anomalies: payload.anomalyCount,
           suggestions: payload.suggestions.length,
+        },
+        'db',
+      );
+    }
+
+    /**
+     * Черновик финансовой модели (`ai-financial-analyst`, миграция 098).
+     *
+     * Одобрение НЕ отправляет модель клиенту: у вида действия нет канала и нет
+     * адресата. Исполнитель фиксирует подпись партнёра — снимок параметров и
+     * текст в `admin_actions` — и переводит черновик в `approved`. Документ
+     * уходит клиенту руками человека, после правок; авто-отправки здесь нет по
+     * построению, а не «по договорённости».
+     *
+     * Текст храним в журнале: через месяц должно быть видно, что именно
+     * подписали, даже если черновик удалён из `action_queue`. 20 000 символов —
+     * потолок payload, а не карточки.
+     */
+    if (draft.actionType === 'publish_financial_model') {
+      const payload = parsed.payload as FinancialModelActionPayload;
+      await logAdminAction({
+        actor,
+        action: 'financial.model.approved',
+        entityType: 'agent',
+        entityId: draft.agentId,
+        details: {
+          draftId: draft.id,
+          business: payload.business,
+          currency: payload.currency,
+          horizonMonths: payload.horizonMonths,
+          reportChars: payload.report.length,
+          // Подпись, а не отправка: доставку клиенту выполняет человек.
+          delivered: false,
+          report: payload.report,
+        },
+      });
+
+      return markApproved(
+        draft,
+        actor,
+        {
+          business: payload.business,
+          currency: payload.currency,
+          horizonMonths: payload.horizonMonths,
+          reportChars: payload.report.length,
+          delivered: false,
         },
         'db',
       );

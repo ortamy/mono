@@ -9,9 +9,9 @@ import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
  * форме, которую можно прочитать без Supabase. Если строки в БД есть, они
  * приоритетнее.
  *
- * Девять товаров — полка «готовые агенты», а не весь ростер ролей: у каждого есть
- * runtime-роль (`agentSlug`) и карточка в 085/086. Исполняемого рантайма пока нет
- * у восьми из девяти, поэтому они продаются заявкой; `kind` отвечает на вопрос
+ * Десять товаров — полка «готовые агенты», а не весь ростер ролей: у каждого есть
+ * runtime-роль (`agentSlug`) и карточка в 085/086/098. Исполняемого рантайма пока нет
+ * у большинства из них, поэтому они продаются заявкой; `kind` отвечает на вопрос
  * «что продаём», а не «что уже запускается кнопкой».
  *
  * Цены (этап 3): Standard — утверждённая цена (от $49); Mindful — Standard ×
@@ -1056,6 +1056,139 @@ const MARKETPLACE_SEED_RAW: MarketplaceCatalogItem[] = [
         isActive: true,
         sortOrder: 30,
       }
+    ],
+  },
+  /*
+   * AI Financial Analyst — продаваемая роль с HITL (миграция 098).
+   *
+   * Карточка повторяет строки `marketplace_products` из миграции: файловый сид
+   * нужен локальной разработке и тем запускам, где база недоступна. Описание —
+   * требование владельца, включая срок 48 часов: это SLA поставки, а не
+   * `term_days` тарифа (тот — срок подписки, 30 дней у всех).
+   *
+   * Standard-цена $299 утверждена; Mindful и Super Smart считает
+   * `applyStage3Pricing` ниже (1046.50 и 0), поэтому числа здесь не дублируются.
+   * `creditsPerMonth` у Standard явный: `applyStage3Pricing` выводит из него
+   * кредиты верхних уровней, и файл должен показывать те же 15/60/150, что БД.
+   */
+  {
+    id: '9f1a0000-0000-4000-8000-000000000010',
+    slug: 'ai-financial-analyst',
+    agentId: null,
+    agentSlug: 'ai-financial-analyst',
+    kind: 'agent',
+    category: 'ops',
+    status: 'live',
+    featured: false,
+    sortOrder: 100,
+    icon: 'chart-column',
+    coverUrl: null,
+    version: '1.0.0',
+    createdAt: '2026-11-05T00:00:00.000Z',
+    updatedAt: '2026-11-05T00:00:00.000Z',
+    copy: {
+      ru: {
+        name: 'AI Financial Analyst',
+        summary:
+          'Финансовая модель и аудит от ИИ под контролем профессионального экономиста. Срок: 48 часов.',
+        description:
+          'Собирает структуру финансовой модели по вводным клиента — P&L, Cash Flow и Unit Economics — и текстовое резюме для инвестора. Каждая цифра помечена источником: что прислал клиент, что посчитано формулой, что оценено диапазоном. Агент не отправляет результат клиенту: черновик проверяет, правит и подписывает экономист-партнёр, поэтому к вам приходит модель с проверенной арифметикой и явными допущениями. Срок: 48 часов.',
+        features: [
+          'P&L по месяцам и итогу периода',
+          'Cash Flow: burn, остаток денег и runway',
+          'Unit Economics: CAC, LTV, payback',
+          'Резюме для инвестора на 250–400 слов',
+          'Проверка и подпись экономиста-партнёра',
+        ],
+      },
+      en: {
+        name: 'AI Financial Analyst',
+        summary:
+          "Financial model and audit by AI under a professional economist's control. Delivery: 48 hours.",
+        description:
+          "Builds the structure of a financial model from the client's inputs — P&L, Cash Flow and Unit Economics — plus a written summary for investors. Every figure is tagged with its source: what the client provided, what was calculated, what was estimated as a range. The agent never sends the result: a partner economist reviews, edits and signs the draft, so you receive a model with checked arithmetic and explicit assumptions. Delivery: 48 hours.",
+        features: [
+          'P&L by month and for the period',
+          'Cash Flow: burn, cash balance and runway',
+          'Unit Economics: CAC, LTV, payback',
+          'Investor summary of 250–400 words',
+          'Reviewed and signed by a partner economist',
+        ],
+      },
+    },
+    tiers: [
+      {
+        id: '9f1a0000-0000-4000-8000-000000001001',
+        productId: '9f1a0000-0000-4000-8000-000000000010',
+        tier: 'standard',
+        title: 'Standard',
+        priceUsd: 299,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: 4,
+          safetyRunsPerDay: 20,
+          maxPagesPerRun: 1,
+          artifacts: [],
+          modes: [],
+          // 4 800 одинаково на всех уровнях: модель в 2 000 токенов обрывается
+          // на середине Cash Flow, и тариф не должен резать документ.
+          maxOutputTokens: 4800,
+          creditsPerMonth: 15,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 10,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000001002',
+        productId: '9f1a0000-0000-4000-8000-000000000010',
+        tier: 'mindful',
+        title: 'Mindful',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 60,
+          maxPagesPerRun: 2,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 20,
+      },
+      {
+        id: '9f1a0000-0000-4000-8000-000000001003',
+        productId: '9f1a0000-0000-4000-8000-000000000010',
+        tier: 'super-smart',
+        title: 'Super Smart',
+        priceUsd: 0,
+        currency: 'USD',
+        termDays: 30,
+        limits: {
+          runsPerMonth: null,
+          safetyRunsPerDay: 120,
+          maxPagesPerRun: 3,
+          artifacts: [],
+          modes: [],
+          maxOutputTokens: 4800,
+        },
+        // Пусто намеренно: features тарифа — одна строка без локализации, и на
+        // английской витрине она печатала бы русский текст. Фичи продукта живут
+        // в copy.ru.features / copy.en.features и уже переведены.
+        features: [],
+        isActive: true,
+        sortOrder: 30,
+      },
     ],
   }
 ];

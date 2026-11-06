@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AtSign, Check, Copy, Globe, Inbox, Loader2, Mail, Phone, RefreshCw, Send, X } from 'lucide-react';
+import { AtSign, Check, Copy, Globe, Inbox, Loader2, Mail, Pencil, Phone, RefreshCw, Send, X } from 'lucide-react';
 
-import { decideAdminAction, fetchAdminActionQueue } from '@/lib/admin/client';
+import { decideAdminAction, fetchAdminActionQueue, saveAdminActionDraft } from '@/lib/admin/client';
 import type { AgentDraft, OutreachChannel } from '@/lib/agents/action-types';
 import { outreachStepFromDedupeKey } from '@/lib/outreach/sequence';
 import { cn } from '@/lib/utils';
@@ -124,6 +124,17 @@ export function ActionQueue({ active }: { active: boolean }) {
   const [notice, setNotice] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  /**
+   * Правка черновика финансовой модели (098).
+   *
+   * Живёт в состоянии панели, а не в каждой карточке: одновременно правится
+   * один документ, и «Сохранить» не должно конкурировать с решением по другой
+   * строке. `editText` — только для отображения; сервер принимает текст и сам
+   * валидирует payload целиком.
+   */
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async (showSpinner = true) => {
@@ -187,6 +198,43 @@ export function ActionQueue({ active }: { active: boolean }) {
       await load(false);
     }
     setBusyId(null);
+  }
+
+  /** Открыть правку: текст берём из payload, а не из отрисованного превью. */
+  function startEdit(action: AgentDraft) {
+    if (action.payload.kind !== 'publish_financial_model') return;
+    setError('');
+    setNotice('');
+    setEditingId(action.id);
+    setEditText(action.payload.report);
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditText('');
+  }
+
+  /**
+   * Сохранить правку. Черновик остаётся `pending`: это ещё не подпись, а
+   * подготовка документа. Approve нажимается отдельно — по сохранённому тексту.
+   */
+  async function saveEdit(action: AgentDraft) {
+    if (savingEdit) return;
+    setSavingEdit(true);
+    setError('');
+
+    const result = await saveAdminActionDraft(action.id, editText);
+    if (result.ok) {
+      setActions((previous) =>
+        previous.map((row) => (row.id === action.id ? result.action : row)),
+      );
+      setNotice(t.actionQueue.saved);
+      setEditingId(null);
+      setEditText('');
+    } else {
+      setError(result.error || t.actionQueue.saveFailed);
+    }
+    setSavingEdit(false);
   }
 
   return (
@@ -282,7 +330,20 @@ export function ActionQueue({ active }: { active: boolean }) {
                 ? action.payload.preview || action.payload.path
                 : action.payload.kind === 'publish_finops_report'
                   ? action.payload.report
-                  : action.payload.text);
+                  : action.payload.kind === 'publish_financial_model'
+                    ? action.payload.report
+                    : action.payload.text);
+            /**
+             * Финансовая модель — единственный черновик, который партнёр правит
+             * перед подписью (098). Для остальных видов кнопки правки нет:
+             * отправляемый клиенту текст меняется новым прогоном роли, а не в
+             * очереди.
+             */
+            const editable = action.payload.kind === 'publish_financial_model';
+            const isEditing = editable && editingId === action.id;
+            // Подпись модели ничего не отправляет клиенту — обещать «отправить
+            // сейчас» в подсказке кнопки было бы ложью.
+            const approveHint = editable ? t.actionQueue.approveModelHint : t.actionQueue.approveHint;
             const ChannelIcon = battleCard ? CHANNEL_ICON[battleCard.recommendedChannel] : null;
             // Заметки карточки. Новые поля необязательные: у старых строк их нет,
             // и пустые ячейки не рисуются — карточка просто короче.
@@ -428,26 +489,82 @@ export function ActionQueue({ active }: { active: boolean }) {
                     <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-agentos-muted">
                       {t.actionQueue.battleCard.draftLabel}
                     </span>
-                    {battleCard && (
-                      <button
-                        type="button"
-                        title={t.actionQueue.battleCard.copyHint}
-                        onClick={() => void handleCopy(action.id, draftText)}
-                        className={ICON_BUTTON_CLASS}
-                      >
-                        {copied ? (
-                          <Check size={12} strokeWidth={2.2} aria-hidden="true" />
-                        ) : (
-                          <Copy size={12} strokeWidth={1.8} aria-hidden="true" />
-                        )}
-                        {copied ? t.actionQueue.battleCard.copied : t.actionQueue.battleCard.copy}
-                      </button>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {editable && !isEditing && (
+                        <button
+                          type="button"
+                          title={t.actionQueue.editHint}
+                          onClick={() => startEdit(action)}
+                          disabled={disabled || savingEdit}
+                          className={ICON_BUTTON_CLASS}
+                        >
+                          <Pencil size={12} strokeWidth={1.8} aria-hidden="true" />
+                          {t.actionQueue.edit}
+                        </button>
+                      )}
+                      {battleCard && (
+                        <button
+                          type="button"
+                          title={t.actionQueue.battleCard.copyHint}
+                          onClick={() => void handleCopy(action.id, draftText)}
+                          className={ICON_BUTTON_CLASS}
+                        >
+                          {copied ? (
+                            <Check size={12} strokeWidth={2.2} aria-hidden="true" />
+                          ) : (
+                            <Copy size={12} strokeWidth={1.8} aria-hidden="true" />
+                          )}
+                          {copied ? t.actionQueue.battleCard.copied : t.actionQueue.battleCard.copy}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <p className="mt-2 max-h-[320px] overflow-y-auto whitespace-pre-wrap break-words rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.6] text-agentos-ink">
-                    {draftText}
-                  </p>
+                  {/*
+                    Редактор — только для финансовой модели. Textarea, а не
+                    contenteditable: Markdown с таблицами должен остаться текстом,
+                    а высота 360 px — чтобы таблицы P&L были видны без прокрутки
+                    всей страницы.
+                  */}
+                  {isEditing ? (
+                    <div className="mt-2">
+                      <textarea
+                        value={editText}
+                        onChange={(event) => setEditText(event.target.value)}
+                        aria-label={t.actionQueue.editHint}
+                        spellCheck={false}
+                        className="h-[360px] w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 font-mono text-[12px] leading-[1.6] text-agentos-ink outline-none focus-visible:border-agentos-ink/40 focus-visible:ring-2 focus-visible:ring-agentos-ink/20"
+                      />
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void saveEdit(action)}
+                          disabled={savingEdit}
+                          className={PRIMARY_BUTTON_CLASS}
+                        >
+                          {savingEdit ? (
+                            <Loader2 size={13} strokeWidth={1.8} aria-hidden="true" className="animate-spin" />
+                          ) : (
+                            <Check size={13} strokeWidth={2} aria-hidden="true" />
+                          )}
+                          {t.actionQueue.save}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={cancelEdit}
+                          disabled={savingEdit}
+                          className={SECONDARY_BUTTON_CLASS}
+                        >
+                          <X size={13} strokeWidth={2} aria-hidden="true" />
+                          {t.actionQueue.cancel}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="mt-2 max-h-[320px] overflow-y-auto whitespace-pre-wrap break-words rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.6] text-agentos-ink">
+                      {draftText}
+                    </p>
+                  )}
 
                   {action.error && (
                     <p role="alert" className="mt-2 text-[11.5px] leading-[1.5] text-agentos-down">
@@ -458,9 +575,9 @@ export function ActionQueue({ active }: { active: boolean }) {
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      title={t.actionQueue.approveHint}
+                      title={approveHint}
                       onClick={() => void handleDecision(action, 'approve')}
-                      disabled={disabled}
+                      disabled={disabled || isEditing}
                       className={PRIMARY_BUTTON_CLASS}
                     >
                       {busy ? (

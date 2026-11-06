@@ -294,8 +294,21 @@ export interface AdminMessages {
     refresh: string;
     approve: string;
     approveHint: string;
+    /**
+     * Подсказка кнопки «Одобрить» у черновика финансовой модели: подпись ничего
+     * не отправляет, доставку клиенту делает партнёр. Отдельная строка, потому
+     * что общая обещает «отправить сейчас» — для этого вида это ложь.
+     */
+    approveModelHint: string;
     reject: string;
     rejectHint: string;
+    /** Правка черновика финансовой модели до Approve (миграция 098). */
+    edit: string;
+    editHint: string;
+    save: string;
+    cancel: string;
+    saved: string;
+    saveFailed: string;
     clientFallback: string;
     agentFallback: string;
     types: Record<ActionType, string>;
@@ -2019,8 +2032,15 @@ const ru: AdminMessages = {
     refresh: 'Обновить',
     approve: 'Одобрить',
     approveHint: 'Одобрить и отправить сейчас',
+    approveModelHint: 'Подписать модель. Клиенту ничего не отправляется: доставку делаете вы',
     reject: 'Отклонить',
     rejectHint: 'Отклонить без отправки',
+    edit: 'Редактировать',
+    editHint: 'Отредактировать черновик перед одобрением',
+    save: 'Сохранить',
+    cancel: 'Отмена',
+    saved: 'Черновик сохранён.',
+    saveFailed: 'Не удалось сохранить черновик.',
     clientFallback: 'Без привязки к клиенту',
     agentFallback: 'Агент',
     types: {
@@ -2029,6 +2049,7 @@ const ru: AdminMessages = {
       save_knowledge: 'База знаний',
       publish_artifact: 'Публикация файла',
       publish_finops_report: 'FinOps-отчёт',
+      publish_financial_model: 'Финансовая модель',
     },
     followUpStep: (step) => (step === 2 ? 'Follow-up 1' : 'Follow-up 2'),
     created: (when) => `создано ${when}`,
@@ -3985,8 +4006,16 @@ const en: AdminMessages = {
     refresh: 'Refresh',
     approve: 'Approve',
     approveHint: 'Approve and send now',
+    approveModelHint:
+      'Sign the model. Nothing is sent to the client — you deliver it yourself',
     reject: 'Reject',
     rejectHint: 'Reject without sending',
+    edit: 'Edit',
+    editHint: 'Edit the draft before approving',
+    save: 'Save',
+    cancel: 'Cancel',
+    saved: 'Draft saved.',
+    saveFailed: 'Could not save the draft.',
     clientFallback: 'No client attached',
     agentFallback: 'Agent',
     types: {
@@ -3995,6 +4024,7 @@ const en: AdminMessages = {
       save_knowledge: 'Knowledge base',
       publish_artifact: 'File publish',
       publish_finops_report: 'FinOps report',
+      publish_financial_model: 'Financial model',
     },
     followUpStep: (step) => (step === 2 ? 'Follow-up 1' : 'Follow-up 2'),
     created: (when) => `created ${when}`,

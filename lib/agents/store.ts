@@ -455,6 +455,20 @@ const SEED_AGENTS: SeedAgent[] = [
    * релиза или инцидента, а не каждый день в одно и то же время.
    */
   seedRoleAgent('token-optimizer', { priority: 'on-demand', frequency: 'As needed' }),
+  /* ----------------- AI Financial Analyst — витрина (098) ------------------- */
+  /*
+   * Продаваемая клиентская роль: финансовая модель клиента и черновик
+   * заключения для инвестора. `category: 'client'`, потому что данные — тенант
+   * клиента, а результат уходит клиенту после подписи партнёра.
+   *
+   * `on-demand`: роль запускают из карточки с брифом (описание бизнеса и
+   * цифры), а не по расписанию. Задача создаётся общим `ROLE_SEEDS.map` ниже.
+   */
+  seedRoleAgent('ai-financial-analyst', {
+    category: 'client',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  }),
   /* --------------------- Агенты жизненного цикла (Phase 0) ------------------ */
   /*
    * Пишут не отчёт, а черновик сообщения клиенту. Черновик попадает в очередь
@@ -3102,6 +3116,12 @@ export interface UpdateActionDraftPatch {
    * валидируется перед записью целиком, как и при создании черновика.
    */
   payload?: ActionPayload;
+  /**
+   * Проекция «что меняется» (089). Пересчитывается при правке черновика
+   * финансовой модели: иначе превью в карточке осталось бы от прежнего текста и
+   * человек видел бы в diff не то, что одобряет. Обычные решения её не трогают.
+   */
+  diff?: ActionDiff | null;
 }
 
 /** Обновить статус черновика после решения человека или попытки отправки. */
@@ -3117,6 +3137,7 @@ export async function updateActionDraft(
     if (patch.error !== undefined) row.error = patch.error;
     if (patch.executedAt !== undefined) row.executed_at = patch.executedAt;
     if (patch.payload !== undefined) row.payload = patch.payload;
+    if (patch.diff !== undefined) row.diff = patch.diff;
     if (Object.keys(row).length === 0) return getActionDraft(id);
 
     const { data, error } = await client
@@ -3138,6 +3159,7 @@ export async function updateActionDraft(
     ...(patch.error !== undefined ? { error: patch.error } : {}),
     ...(patch.executedAt !== undefined ? { executedAt: patch.executedAt } : {}),
     ...(patch.payload !== undefined ? { payload: patch.payload } : {}),
+    ...(patch.diff !== undefined ? { diff: patch.diff } : {}),
   });
   rows[index] = next;
   writeJsonArray(ACTION_QUEUE_FILE, rows);

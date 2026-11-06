@@ -134,6 +134,13 @@ export const AGENT_TOOLS: readonly AgentToolSpec[] = [
     description: 'Опубликовать FinOps-отчёт в очередь решений (после одобрения человеком)',
     actionType: 'publish_finops_report',
   },
+  {
+    name: 'publish_financial_model',
+    class: 'external_write',
+    description:
+      'Положить черновик финансовой модели в очередь решений: правит и подписывает экономист-партнёр',
+    actionType: 'publish_financial_model',
+  },
 ];
 
 export type ToolBoundaryCode = 'unknown-tool' | 'model-cannot-write' | 'not-an-action';

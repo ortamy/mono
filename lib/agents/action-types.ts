@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+import {
+  FINANCIAL_ANALYST_CURRENCIES,
+  FINANCIAL_ANALYST_MAX_HORIZON_MONTHS,
+  FINANCIAL_ANALYST_MIN_HORIZON_MONTHS,
+  type FinancialAnalystCurrency,
+} from './types';
+
 /**
  * Контракты Action Layer: типы действий, payload и черновика агента.
  *
@@ -27,6 +34,16 @@ export const ACTION_TYPES = [
    * снимок цифр в `admin_actions` (`finops.report.approved`).
    */
   'publish_finops_report',
+  /*
+   * Черновик финансовой модели (`ai-financial-analyst`, миграция 098).
+   *
+   * Это единственный вид, чей одобренный текст по смыслу становится документом
+   * клиента: финансовой моделью, по которой инвестор принимает решение. Поэтому
+   * он существует отдельно, а не как `send_email`: агент не отправляет результат
+   * и не выбирает адресата — он кладёт черновик в очередь, партнёр-экономист
+   * редактирует его и нажимает Approve, а доставку клиенту делает человек.
+   */
+  'publish_financial_model',
 ] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 
@@ -71,6 +88,32 @@ export function isDestructiveActionType(value: unknown): value is DestructiveAct
   return (
     typeof value === 'string' &&
     (DESTRUCTIVE_ACTION_TYPES as readonly string[]).includes(value)
+  );
+}
+
+/**
+ * Виды действий, которые требуют подписи человека по смыслу продукта, даже если
+ * технически ничего не публикуют.
+ *
+ * `publish_financial_model` (миграция 098) — черновик финансовой модели. Он
+ * ничего не отправляет: подпись фиксируется в журнале, доставку клиенту делает
+ * партнёр. Но одобренный текст становится документом, по которому инвестор
+ * принимает решение, поэтому авто-одобрение исключено так же жёстко, как у
+ * деструктивных видов: check-констрейнт в БД и `assertPolicyAllowsDraft`
+ * отказывают `auto_approved`, а не только «по умолчанию не ставят».
+ *
+ * Список отдельный от `DESTRUCTIVE_ACTION_TYPES`, потому что разная причина
+ * запрета: там — необратимый побочный эффект, здесь — обязательная подпись.
+ * Смешав их, очередь потеряла бы возможность объяснить, почему действие
+ * заблокировано.
+ */
+export const MANUAL_SIGNATURE_ACTION_TYPES = ['publish_financial_model'] as const;
+export type ManualSignatureActionType = (typeof MANUAL_SIGNATURE_ACTION_TYPES)[number];
+
+export function requiresManualSignature(value: unknown): value is ManualSignatureActionType {
+  return (
+    typeof value === 'string' &&
+    (MANUAL_SIGNATURE_ACTION_TYPES as readonly string[]).includes(value)
   );
 }
 
@@ -484,12 +527,65 @@ export interface FinopsReportActionPayload {
   seed?: DemoSeedMarker;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Финансовая модель (ai-financial-analyst, 098)                              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Потолок черновика финансовой модели.
+ *
+ * Это три таблицы (P&L, Cash Flow, Unit Economics), сценарии, допущения и
+ * резюме для инвестора — 20 000 символов покрывают 12–24 месяца с запасом.
+ * Больше — уже не модель, а выгрузка; вторая половина всё равно не читается в
+ * карточке очереди.
+ */
+export const MAX_FINANCIAL_REPORT = 20_000;
+/**
+ * Минимум, ниже которого черновик не является моделью.
+ *
+ * Роль без вводных возвращает одну строку «Нужны вводные данные…». Такой ответ
+ * в очередь не ставится: партнёр не должен одобрять или отклонять просьбу
+ * прислать цифры.
+ */
+export const MIN_FINANCIAL_REPORT = 200;
+/** Потолок названия бизнеса в карточке одобрения. */
+export const MAX_FINANCIAL_BUSINESS = 200;
+
+/**
+ * Черновик финансовой модели (`ai-financial-analyst`).
+ *
+ * Отличие от `publish_finops_report`: там внутренний отчёт о расходах студии,
+ * здесь — будущий документ клиента. Поэтому в payload лежат явные параметры
+ * модели (`business`, `currency`, `horizonMonths`), которые партнёр видит на
+ * карточке одобрения до открытия текста, и сам текст модели.
+ *
+ * Полей «кому отправить» здесь нет намеренно: это не канал доставки. Агент не
+ * имеет адресата и не может отправить результат клиенту — доставку выполняет
+ * человек после Approve. Так HITL не зависит от дисциплины модели.
+ *
+ * `report` — единственный редактируемый партнёром текст: в очереди он правится
+ * целиком (таблицы, допущения и резюме — один Markdown), а не по частям, иначе
+ * партнёр правил бы шапку таблицы в одном поле, а строки — в другом.
+ */
+export interface FinancialModelActionPayload {
+  kind: 'publish_financial_model';
+  /** Чей это бизнес — для карточки одобрения; не PII, а название/описание. */
+  business: string;
+  currency: FinancialAnalystCurrency;
+  horizonMonths: number;
+  /** Полный Markdown-черновик: паспорт, допущения, P&L, Cash Flow, UE, сценарии, резюме. */
+  report: string;
+  /** Демо-сид: одобрить, но не считать модель официальной. */
+  seed?: DemoSeedMarker;
+}
+
 export type ActionPayload =
   | TelegramActionPayload
   | EmailActionPayload
   | KnowledgeActionPayload
   | PublishArtifactActionPayload
-  | FinopsReportActionPayload;
+  | FinopsReportActionPayload
+  | FinancialModelActionPayload;
 
 const outreachChannelSchema = z.enum(OUTREACH_CHANNELS);
 
@@ -648,12 +744,37 @@ const finopsReportPayloadSchema = z.object({
   seed: z.literal('demo').optional(),
 });
 
+/**
+ * Схема черновика финансовой модели.
+ *
+ * `report` ограничен снизу: короткий ответ «нужны вводные данные» — не модель, и
+ * одобрять его бессмысленно. `currency` — только из списка: значение уходит в
+ * шапку таблиц и в подпись карточки, произвольная строка выглядела бы как валюта
+ * клиента. `horizonMonths` — целое в пределах модели, не «12.5».
+ *
+ * `business` ограничен 200 символами: это подпись карточки, а не описание
+ * бизнеса (оно живёт в `report` и в брифе).
+ */
+const financialModelPayloadSchema = z.object({
+  kind: z.literal('publish_financial_model'),
+  business: z.string().trim().min(1).max(MAX_FINANCIAL_BUSINESS),
+  currency: z.enum(FINANCIAL_ANALYST_CURRENCIES),
+  horizonMonths: z
+    .number()
+    .int()
+    .min(FINANCIAL_ANALYST_MIN_HORIZON_MONTHS)
+    .max(FINANCIAL_ANALYST_MAX_HORIZON_MONTHS),
+  report: z.string().trim().min(MIN_FINANCIAL_REPORT).max(MAX_FINANCIAL_REPORT),
+  seed: z.literal('demo').optional(),
+});
+
 const PAYLOAD_SCHEMAS = {
   send_telegram: telegramPayloadSchema,
   send_email: emailPayloadSchema,
   save_knowledge: knowledgePayloadSchema,
   publish_artifact: artifactPayloadSchema,
   publish_finops_report: finopsReportPayloadSchema,
+  publish_financial_model: financialModelPayloadSchema,
 } as const;
 
 export type ParseActionPayloadResult =

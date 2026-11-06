@@ -1,0 +1,270 @@
+﻿{
+  "desktop": {
+    "title": "AI-поиск для бизнеса — видимость в ChatGPT, Perplexity и AI Overviews | mono.",
+    "h1": "Ваш бизнес невидим для ChatGPT. Мы это исправим.",
+    "sections": [
+      {
+        "id": null,
+        "h2": null
+      },
+      {
+        "id": "problem",
+        "h2": "Клиент ещё не открыл сайт — AI уже выбрал конкурента"
+      },
+      {
+        "id": "how",
+        "h2": "Аудит → оптимизация → продвижение"
+      },
+      {
+        "id": "pricing",
+        "h2": "Один тариф — полный цикл AEO"
+      },
+      {
+        "id": "faq",
+        "h2": "Коротко о главном"
+      },
+      {
+        "id": null,
+        "h2": "Узнайте, кого AI советует вместо вас"
+      }
+    ],
+    "fixed": [
+      {
+        "tag": "a",
+        "id": null,
+        "cls": "skip-link",
+        "aria": null,
+        "role": null,
+        "text": "Перейти к содержаниюSkip to content",
+        "rect": {
+          "x": 12,
+          "y": -48,
+          "w": 202,
+          "h": 43
+        }
+      },
+      {
+        "tag": "header",
+        "id": null,
+        "cls": "sticky top-0 z-40 border-b border-[var(--hdr-line)] text-[var(--hdr-ink)]",
+        "aria": null,
+        "role": null,
+        "text": "mono. / ai-searchОС АгентовСредний бизнесМагазинRUENKAОбсудитьОбсудить проектmono. / ai-searchМалый ",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 65
+        }
+      },
+      {
+        "tag": "div",
+        "id": "site-menu",
+        "cls": "fixed inset-0 z-[70] flex flex-col bg-[var(--hdr-bg)] text-[var(--hdr-ink)] transition-opacity duration-200 invisible po",
+        "aria": "Меню",
+        "role": "dialog",
+        "text": "mono. / ai-searchМалый бизнесИИ-аудитAI КонсьержГолосовой AIБетаAI-поискРазработка агентовМагазин аг",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      },
+      {
+        "tag": "div",
+        "id": null,
+        "cls": null,
+        "aria": null,
+        "role": null,
+        "text": "",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        }
+      }
+    ],
+    "chatText": [],
+    "iframes": [],
+    "buttons": [
+      {
+        "tag": "a",
+        "id": null,
+        "cls": "group flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] tran",
+        "aria": null,
+        "role": null,
+        "text": "AI Консьерж",
+        "rect": {
+          "x": 202,
+          "y": 168,
+          "w": 253,
+          "h": 40
+        }
+      },
+      {
+        "tag": "a",
+        "id": null,
+        "cls": "inline-flex rounded-[2px] py-1 text-[13px] leading-[1.5] text-agentos-muted transition-colors hover:text-agentos-ink foc",
+        "aria": null,
+        "role": null,
+        "text": "AI Консьерж",
+        "rect": {
+          "x": 202,
+          "y": 1470,
+          "w": 80,
+          "h": 28
+        }
+      },
+      {
+        "tag": "button",
+        "id": null,
+        "cls": "fixed bottom-6 right-6 z-[2147483000] flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-full bo",
+        "aria": "Открыть чат",
+        "role": null,
+        "text": "",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        }
+      }
+    ]
+  },
+  "mobile": {
+    "title": "AI-поиск для бизнеса — видимость в ChatGPT, Perplexity и AI Overviews | mono.",
+    "h1": "Ваш бизнес невидим для ChatGPT. Мы это исправим.",
+    "sections": [
+      {
+        "id": null,
+        "h2": null
+      },
+      {
+        "id": "problem",
+        "h2": "Клиент ещё не открыл сайт — AI уже выбрал конкурента"
+      },
+      {
+        "id": "how",
+        "h2": "Аудит → оптимизация → продвижение"
+      },
+      {
+        "id": "pricing",
+        "h2": "Один тариф — полный цикл AEO"
+      },
+      {
+        "id": "faq",
+        "h2": "Коротко о главном"
+      },
+      {
+        "id": null,
+        "h2": "Узнайте, кого AI советует вместо вас"
+      }
+    ],
+    "fixed": [
+      {
+        "tag": "a",
+        "id": null,
+        "cls": "skip-link",
+        "aria": null,
+        "role": null,
+        "text": "Перейти к содержаниюSkip to content",
+        "rect": {
+          "x": 12,
+          "y": -48,
+          "w": 202,
+          "h": 43
+        }
+      },
+      {
+        "tag": "header",
+        "id": null,
+        "cls": "sticky top-0 z-40 border-b border-[var(--hdr-line)] text-[var(--hdr-ink)]",
+        "aria": null,
+        "role": null,
+        "text": "mono. / ai-searchОС АгентовСредний бизнесМагазинRUENKAОбсудитьОбсудить проектmono. / ai-searchМалый ",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 65
+        }
+      },
+      {
+        "tag": "div",
+        "id": "site-menu",
+        "cls": "fixed inset-0 z-[70] flex flex-col bg-[var(--hdr-bg)] text-[var(--hdr-ink)] transition-opacity duration-200 invisible po",
+        "aria": "Меню",
+        "role": "dialog",
+        "text": "mono. / ai-searchМалый бизнесИИ-аудитAI КонсьержГолосовой AIБетаAI-поискРазработка агентовМагазин аг",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        }
+      },
+      {
+        "tag": "div",
+        "id": null,
+        "cls": null,
+        "aria": null,
+        "role": null,
+        "text": "",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844
+        }
+      }
+    ],
+    "chatText": [],
+    "iframes": [],
+    "buttons": [
+      {
+        "tag": "a",
+        "id": null,
+        "cls": "group flex items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-[16px] leading-tight tracking-[-0.3px] tran",
+        "aria": null,
+        "role": null,
+        "text": "AI Консьерж",
+        "rect": {
+          "x": 20,
+          "y": 148,
+          "w": 350,
+          "h": 36
+        }
+      },
+      {
+        "tag": "a",
+        "id": null,
+        "cls": "inline-flex rounded-[2px] py-1 text-[13px] leading-[1.5] text-agentos-muted transition-colors hover:text-agentos-ink foc",
+        "aria": null,
+        "role": null,
+        "text": "AI Консьерж",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        }
+      },
+      {
+        "tag": "button",
+        "id": null,
+        "cls": "fixed bottom-6 right-6 z-[2147483000] flex h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-full bo",
+        "aria": "Открыть чат",
+        "role": null,
+        "text": "",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        }
+      }
+    ]
+  }
+}

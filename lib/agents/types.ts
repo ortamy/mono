@@ -143,6 +143,14 @@ export const NON_ORCHESTRATABLE_AGENT_SLUGS = [
   'crawler',
   'client-hr-hunter',
   'client-aeo-auditor',
+  /*
+   * `ai-financial-analyst` — тот же контракт с брифом: описание бизнеса и
+   * текущие цифры приходят только из карточки. План оркестратора брифа не
+   * содержит, и шаг плана собрал бы «финансовую модель» на выдуманных нулях,
+   * потратив 4 800 выходных токенов и поставив в очередь черновик, который
+   * партнёр не сможет подписать.
+   */
+  'ai-financial-analyst',
 ] as const;
 
 export function isOrchestratableAgent(agent: Pick<Agent, 'slug'>): boolean {
@@ -340,7 +348,8 @@ export type AgentBrief =
   | LeadDeveloperBrief
   | PromptArchitectBrief
   | AxDesignerBrief
-  | CrawlerBrief;
+  | CrawlerBrief
+  | FinancialAnalystBrief;
 
 /**
  * Структурные охранники брифа.
@@ -377,6 +386,80 @@ export function isCrawlerBrief(value: unknown): value is CrawlerBrief {
   if (!value || typeof value !== 'object') return false;
   const brief = value as Record<string, unknown>;
   return typeof brief.query === 'string' && brief.query.trim().length >= 3;
+}
+
+/* -------------------------------------------------------------------------- */
+/* AI Financial Analyst (миграция 098)                                        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * «AI Financial Analyst» — продаваемая роль Маркетплейса: финансовая модель
+ * стартапа и черновик заключения для инвестора.
+ *
+ * Слаг живёт здесь, а не только в `prompts/financial-analyst.ts`, по той же
+ * причине, что у остальных ролей с брифом: его читают обе стороны — сервер
+ * (ветка промпта, бриф, сид, миграция) и клиентская панель агентов, которая по
+ * нему открывает бриф-модалку. Импорт серверного модуля в клиент притащил бы в
+ * бандл `node:crypto` из стора.
+ */
+export const FINANCIAL_ANALYST_SLUG = 'ai-financial-analyst';
+
+/** Валюты, в которых принимается и считается модель. */
+export const FINANCIAL_ANALYST_CURRENCIES = ['USD', 'EUR', 'GEL', 'RUB'] as const;
+export type FinancialAnalystCurrency = (typeof FINANCIAL_ANALYST_CURRENCIES)[number];
+
+/** Горизонт модели в месяцах. 24 — предел, дальше это уже не модель, а прогноз. */
+export const FINANCIAL_ANALYST_MIN_HORIZON_MONTHS = 3;
+export const FINANCIAL_ANALYST_MAX_HORIZON_MONTHS = 24;
+
+/**
+ * Вход запуска: вводные данные клиента.
+ *
+ * Почему две строки, а не десятки полей. Клиент присылает цифры как придётся:
+ * таблицей в письме, скриншотом, строчками «MRR 12k, burn 8k, CAC 300».
+ * Структурировать это zod-полями значит отвергать половину реальных входов.
+ * Поэтому `business` — описание, `numbers` — свободный список текущих цифр;
+ * разбирает их модель, а источники ([ВВОД]/[РАСЧЁТ]/[ОЦЕНКА]) она обязана
+ * помечать. Валюта и горизонт ограничены списком и диапазоном: они уходят в
+ * таблицы как числа, и «13.5 месяцев» сломало бы шапку модели.
+ */
+export interface FinancialAnalystBrief {
+  /** Описание бизнеса: чем занимается, кому и за что платит. */
+  business: string;
+  /** Текущие цифры в свободной форме: выручка, затраты, CAC, churn, burn, cash. */
+  numbers: string;
+  /** Валюта модели. Не задана — USD. */
+  currency?: FinancialAnalystCurrency;
+  /** Горизонт в месяцах. Не задан — 12. */
+  horizonMonths?: number;
+  /** Контекст: раунд, цель модели, ограничения клиента. */
+  note?: string;
+}
+
+export function isFinancialAnalystBrief(value: unknown): value is FinancialAnalystBrief {
+  if (!value || typeof value !== 'object') return false;
+  const brief = value as Record<string, unknown>;
+  if (typeof brief.business !== 'string' || brief.business.trim().length < 20) return false;
+  if (typeof brief.numbers !== 'string' || brief.numbers.trim().length < 10) return false;
+  if ('currency' in brief && brief.currency !== undefined) {
+    if (
+      typeof brief.currency !== 'string' ||
+      !(FINANCIAL_ANALYST_CURRENCIES as readonly string[]).includes(brief.currency)
+    ) {
+      return false;
+    }
+  }
+  if ('horizonMonths' in brief && brief.horizonMonths !== undefined) {
+    if (
+      typeof brief.horizonMonths !== 'number' ||
+      !Number.isInteger(brief.horizonMonths) ||
+      brief.horizonMonths < FINANCIAL_ANALYST_MIN_HORIZON_MONTHS ||
+      brief.horizonMonths > FINANCIAL_ANALYST_MAX_HORIZON_MONTHS
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function isAgentPriority(value: unknown): value is AgentPriority {

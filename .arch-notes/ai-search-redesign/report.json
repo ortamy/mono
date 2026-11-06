@@ -1,0 +1,294 @@
+{
+  "report": [
+    {
+      "route": "/ai-search",
+      "vp": "desktop",
+      "theme": "light",
+      "h1": "Сколько клиентов вы теряете в ChatGPT?",
+      "h1Rect": {
+        "x": 200,
+        "y": 193,
+        "w": 880,
+        "h": 148
+      },
+      "inputRect": {
+        "x": 313,
+        "y": 525,
+        "w": 463,
+        "h": 48
+      },
+      "heroRect": {
+        "x": 0,
+        "y": 65,
+        "w": 1280,
+        "h": 679
+      },
+      "viewport": {
+        "w": 1280,
+        "h": 900
+      },
+      "scrollWidth": 1280,
+      "badges": [
+        "Без регистрации",
+        "24 проверки",
+        "Средний балл рынка: 66/100"
+      ],
+      "fontFamily": "Inter, Arial, sans-serif"
+    },
+    {
+      "route": "/ai-search",
+      "vp": "desktop",
+      "theme": "dark",
+      "h1": "Сколько клиентов вы теряете в ChatGPT?",
+      "h1Rect": {
+        "x": 200,
+        "y": 193,
+        "w": 880,
+        "h": 148
+      },
+      "inputRect": {
+        "x": 313,
+        "y": 525,
+        "w": 463,
+        "h": 48
+      },
+      "heroRect": {
+        "x": 0,
+        "y": 65,
+        "w": 1280,
+        "h": 679
+      },
+      "viewport": {
+        "w": 1280,
+        "h": 900
+      },
+      "scrollWidth": 1280,
+      "badges": [
+        "Без регистрации",
+        "24 проверки",
+        "Средний балл рынка: 66/100"
+      ],
+      "fontFamily": "Inter, Arial, sans-serif"
+    },
+    {
+      "route": "/ai-search",
+      "vp": "mobile",
+      "theme": "light",
+      "h1": "Сколько клиентов вы теряете в ChatGPT?",
+      "h1Rect": {
+        "x": 20,
+        "y": 161,
+        "w": 335,
+        "h": 123
+      },
+      "inputRect": {
+        "x": 29,
+        "y": 507,
+        "w": 317,
+        "h": 48
+      },
+      "heroRect": {
+        "x": 0,
+        "y": 65,
+        "w": 375,
+        "h": 701
+      },
+      "viewport": {
+        "w": 375,
+        "h": 812
+      },
+      "scrollWidth": 375,
+      "badges": [
+        "Без регистрации",
+        "24 проверки",
+        "Средний балл рынка: 66/100"
+      ],
+      "fontFamily": "Inter, Arial, sans-serif"
+    },
+    {
+      "route": "/ai-search",
+      "vp": "mobile",
+      "theme": "dark",
+      "h1": "Сколько клиентов вы теряете в ChatGPT?",
+      "h1Rect": {
+        "x": 20,
+        "y": 161,
+        "w": 335,
+        "h": 123
+      },
+      "inputRect": {
+        "x": 29,
+        "y": 507,
+        "w": 317,
+        "h": 48
+      },
+      "heroRect": {
+        "x": 0,
+        "y": 65,
+        "w": 375,
+        "h": 701
+      },
+      "viewport": {
+        "w": 375,
+        "h": 812
+      },
+      "scrollWidth": 375,
+      "badges": [
+        "Без регистрации",
+        "24 проверки",
+        "Средний балл рынка: 66/100"
+      ],
+      "fontFamily": "Inter, Arial, sans-serif"
+    },
+    {
+      "route": "/en/ai-search",
+      "vp": "desktop",
+      "theme": "light",
+      "h1": "How many customers are you losing in ChatGPT?",
+      "h1Rect": {
+        "x": 200,
+        "y": 193,
+        "w": 880,
+        "h": 148
+      },
+      "inputRect": {
+        "x": 313,
+        "y": 498,
+        "w": 504,
+        "h": 48
+      },
+      "heroRect": {
+        "x": 0,
+        "y": 65,
+        "w": 1280,
+        "h": 653
+      },
+      "viewport": {
+        "w": 1280,
+        "h": 900
+      },
+      "scrollWidth": 1280,
+      "badges": [
+        "No sign-up",
+        "24 checks",
+        "Market average: 66/100"
+      ],
+      "fontFamily": "Inter, Arial, sans-serif"
+    },
+    {
+      "route": "/en/ai-search",
+      "vp": "desktop",
+      "theme": "dark",
+      "h1": "How many customers are you losing in ChatGPT?",
+      "h1Rect": {
+        "x": 200,
+        "y": 193,
+        "w": 880,
+        "h": 148
+      },
+      "inputRect": {
+        "x": 313,
+        "y": 498,
+        "w": 504,
+        "h": 48
+      },
+      "heroRect": {
+        "x": 0,
+        "y": 65,
+        "w": 1280,
+        "h": 653
+      },
+      "viewport": {
+        "w": 1280,
+        "h": 900
+      },
+      "scrollWidth": 1280,
+      "badges": [
+        "No sign-up",
+        "24 checks",
+        "Market average: 66/100"
+      ],
+      "fontFamily": "Inter, Arial, sans-serif"
+    },
+    {
+      "route": "/en/ai-search",
+      "vp": "mobile",
+      "theme": "light",
+      "h1": "How many customers are you losing in ChatGPT?",
+      "h1Rect": {
+        "x": 20,
+        "y": 161,
+        "w": 335,
+        "h": 123
+      },
+      "inputRect": {
+        "x": 29,
+        "y": 507,
+        "w": 317,
+        "h": 48
+      },
+      "heroRect": {
+        "x": 0,
+        "y": 65,
+        "w": 375,
+        "h": 686
+      },
+      "viewport": {
+        "w": 375,
+        "h": 812
+      },
+      "scrollWidth": 375,
+      "badges": [
+        "No sign-up",
+        "24 checks",
+        "Market average: 66/100"
+      ],
+      "fontFamily": "Inter, Arial, sans-serif"
+    },
+    {
+      "route": "/en/ai-search",
+      "vp": "mobile",
+      "theme": "dark",
+      "h1": "How many customers are you losing in ChatGPT?",
+      "h1Rect": {
+        "x": 20,
+        "y": 161,
+        "w": 335,
+        "h": 123
+      },
+      "inputRect": {
+        "x": 29,
+        "y": 507,
+        "w": 317,
+        "h": 48
+      },
+      "heroRect": {
+        "x": 0,
+        "y": 65,
+        "w": 375,
+        "h": 686
+      },
+      "viewport": {
+        "w": 375,
+        "h": 812
+      },
+      "scrollWidth": 375,
+      "badges": [
+        "No sign-up",
+        "24 checks",
+        "Market average: 66/100"
+      ],
+      "fontFamily": "Inter, Arial, sans-serif"
+    }
+  ],
+  "apiRequests": [
+    "POST"
+  ],
+  "auditState": {
+    "scanning": false,
+    "result": false,
+    "error": false,
+    "text": "Перейти к содержанию\nmono. / ai-search\nОС Агентов\nСРЕДНИЙ БИЗНЕС\nМагазин\nRU\nEN\nKA\nОбсудить проект\nСколько клиентов вы теряете в ChatGPT?\n\nБесплатный AEO-аудит за 10 секунд. Проверим 24 параметра вашего сайта.\n\nБез регистрации\n24 проверки\nСредний балл рынка: 66/100\n\n0–100\n\nИз кэша, проверено недавно.\n95\n/100\n\nГотово к цитированию\n\nТехнически сайт готов; дальше — контент, публикации и мониторинг.\n\nи"
+  },
+  "consoleErrors": []
+}

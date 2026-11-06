@@ -132,10 +132,20 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const [drafts, agents] = await Promise.all([
+    const [allDrafts, agents] = await Promise.all([
       store.listActionDrafts({ accountId: account.id, status: 'pending', limit: 100 }),
       store.listAgents().catch(() => []),
     ]);
+    /*
+     * Черновик финансовой модели (098) клиенту не показывается.
+     *
+     * Его одобряет не клиент, а экономист-партнёр студии: до подписи это
+     * внутренний документ, и кнопка «Approve» в кабинете клиента означала бы
+     * «клиент сам подписал себе модель» — HITL превратился бы в формальность.
+     * Строка остаётся привязанной к аккаунту (атрибуция и журнал), но в
+     * клиентскую очередь не попадает.
+     */
+    const drafts = allDrafts.filter((draft) => draft.actionType !== 'publish_financial_model');
     const agentsById = new Map(agents.map((agent) => [agent.id, agent]));
 
     const response = NextResponse.json({
@@ -209,6 +219,15 @@ export async function POST(request: NextRequest) {
   }
 
   if (!draft || draft.accountId !== account.id) {
+    return NextResponse.json({ ok: false, error: 'Действие не найдено' }, { status: 404 });
+  }
+
+  /*
+   * Финансовую модель клиент не одобряет: подписывает партнёр-экономист студии
+   * (миграция 098). 404, а не 403 — как у чужого черновика: по ответу нельзя
+   * перебирать id и нельзя понять, что документ вообще существует.
+   */
+  if (draft.actionType === 'publish_financial_model') {
     return NextResponse.json({ ok: false, error: 'Действие не найдено' }, { status: 404 });
   }
 
