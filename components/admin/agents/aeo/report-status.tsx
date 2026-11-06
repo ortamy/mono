@@ -50,10 +50,13 @@ export function AeoReportProgress({
   summary,
   pollError,
   as = 'h2',
+  className,
 }: {
   summary: AeoReportSummary;
   pollError: string;
   as?: Heading;
+  /** В модалке — отступ справа под кнопку закрытия, иначе статус уходит под неё. */
+  className?: string;
 }) {
   const HeadingTag = as;
   const { t } = useAdminI18n();
@@ -64,7 +67,7 @@ export function AeoReportProgress({
 
   return (
     <section
-      className="rounded-agentos border border-agentos-line bg-agentos-card p-5"
+      className={cn('rounded-agentos border border-agentos-line bg-agentos-card p-5', className)}
       aria-labelledby="aeo-progress-title"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

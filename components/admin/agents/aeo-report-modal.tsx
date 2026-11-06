@@ -116,7 +116,11 @@ export default function AeoReportModal({
               ) : summary ? (
                 <div className="relative">
                   <ModalCloseButton label={t.common.close} />
-                  <AeoReportProgress summary={summary} pollError={pollError} />
+                  <AeoReportProgress
+                    summary={summary}
+                    pollError={pollError}
+                    className="pr-12"
+                  />
                 </div>
               ) : (
                 <div className="relative">
