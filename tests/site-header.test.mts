@@ -778,26 +778,25 @@ check(
   /lang\?: Lang/.test(footerSrc) && footerSrc.includes("lang = 'ru'"),
 );
 check(
-  'footer links pricing, demo and cases',
-  footerSrc.includes("href: '/pricing'") &&
-    footerSrc.includes("href: '/demo/'") &&
-    footerSrc.includes("href: '/cases'"),
+  'footer links pricing and cases',
+  footerSrc.includes("href: '/pricing'") && footerSrc.includes("href: '/cases'"),
 );
+// Agentic AI с 2026-11-07 живёт в полосе «Отрасли» меню, а не в подвале:
+// подвал больше не единственный общий вход к кампанийному лендингу.
 check(
-  'footer links the agentic landing',
-  footerSrc.includes("href: '/ai-agents/clinics-hotels'") &&
-    footerSrc.includes("href: '/en/ai-agents/clinics-hotels'") &&
-    footerSrc.includes("label: 'Agentic AI'"),
+  'footer no longer links the agentic landing',
+  !footerSrc.includes("href: '/ai-agents/clinics-hotels'") &&
+    !footerSrc.includes("label: 'Agentic AI'"),
 );
-// Подвал держит четыре плоские колонки одного веса: продукты, отрасли, компания
-// и ресурсы. Это самостоятельная карта подвала, а не копия меню по размеру
-// бизнеса: с 2026-11-01 вложенных подгрупп в нём нет.
+// Подвал держит четыре плоские колонки одного веса: маркетплейс, решения,
+// платформа и компания. Это самостоятельная карта подвала, а не копия меню по
+// размеру бизнеса: с 2026-11-01 вложенных подгрупп в нём нет.
 check(
-  'footer columns are products, industries, company and resources',
-  ['Продукты', 'Отрасли', 'Компания', 'Ресурсы'].every((title) =>
+  'footer columns are marketplace, solutions, platform and company',
+  ['Маркетплейс', 'Решения', 'Платформа', 'Компания'].every((title) =>
     footerSrc.includes(`title: '${title}'`),
   ) &&
-    ['Products', 'Industries', 'Company', 'Resources'].every((title) =>
+    ['Marketplace', 'Solutions', 'Platform', 'Company'].every((title) =>
       footerSrc.includes(`title: '${title}'`),
     ),
 );
@@ -808,43 +807,34 @@ const footerColumn = (title: string) => {
   const next = footerSrc.indexOf("title: '", start + 1);
   return footerSrc.slice(start, next === -1 ? undefined : next);
 };
-// С 2026-11-01 «Цены» переехали в «Компанию», а Agentic AI — в «Продукты»:
-// «Ресурсы» отвечают только за юридические документы. Проверяем именно
-// колонку, а не наличие href в файле, иначе переезд можно откатить незаметно.
+// «Цены» остаются в «Компании», а Marketplace — в «Маркетплейсе». Проверяем
+// именно колонку, а не наличие href в файле, иначе переезд можно откатить
+// незаметно.
 check(
   'footer puts pricing in the company column',
   footerColumn('Компания').includes("href: '/pricing'") &&
     footerColumn('Company').includes("href: '/en/pricing'"),
 );
-check(
-  'footer puts Agentic AI in the products column',
-  footerColumn('Продукты').includes("href: '/ai-agents/clinics-hotels'") &&
-    footerColumn('Products').includes("href: '/en/ai-agents/clinics-hotels'"),
-);
 // Agent store — SMB-продукт: в шапке без бейджа (магазин открыт), в подвале —
-// обычная ссылка в «Продуктах» (подвал статусы не печатает).
+// обычная ссылка в «Маркетплейсе» (подвал статусы не печатает).
 check(
   'menu links the agent store without a status badge',
   ru[0].links.some((l) => l.href === '/marketplace' && !l.badge) &&
     en[0].links.some((l) => l.href === '/en/marketplace' && !l.badge),
 );
 check(
-  'footer puts Marketplace in the products column',
-  footerColumn('Продукты').includes("href: '/marketplace'") &&
-    footerColumn('Products').includes("href: '/en/marketplace'"),
+  'footer puts Marketplace in the marketplace column',
+  footerColumn('Маркетплейс').includes("href: '/marketplace'") &&
+    footerColumn('Marketplace').includes("href: '/en/marketplace'"),
 );
+// Юридические документы вынесены в нижнюю панель: отдельной колонки «Ресурсы»
+// больше нет, но ссылки обязаны остаться.
 check(
-  'footer resources column is legal-only',
-  ['Ресурсы', 'Resources'].every((title) => {
-    const block = footerColumn(title);
-    return (
-      block.includes('/privacy') &&
-      block.includes('/terms') &&
-      !block.includes('/pricing') &&
-      !block.includes('/ai-agents/clinics-hotels') &&
-      (block.match(/href: '/g) ?? []).length === 2
-    );
-  }),
+  'footer legal links live in the bottom bar',
+  footerSrc.includes('privacyHref') &&
+    footerSrc.includes('termsHref') &&
+    !footerSrc.includes("title: 'Ресурсы'") &&
+    !footerSrc.includes("title: 'Resources'"),
 );
 check(
   'footer links the products and flagship pages',
@@ -902,7 +892,10 @@ check(
 );
 check(
   'footer keeps legal pages',
-  footerSrc.includes("href: '/privacy'") && footerSrc.includes("href: '/terms'"),
+  footerSrc.includes("'/privacy'") &&
+    footerSrc.includes("'/terms'") &&
+    footerSrc.includes('privacyHref') &&
+    footerSrc.includes('termsHref'),
 );
 check(
   'footer renders RU/EN switch and social icons',
@@ -929,10 +922,10 @@ check('design footer links to the site home', read('components/design/design-foo
 // меню попадает на страницу, которая всё ещё продаёт «AI-агентов».
 check(
   'footer links both consulting hubs',
-  footerColumn('Продукты').includes("href: '/for-mid-market'") &&
-    footerColumn('Продукты').includes("href: '/for-enterprise'") &&
-    footerColumn('Products').includes("href: '/en/for-mid-market'") &&
-    footerColumn('Products').includes("href: '/en/for-enterprise'"),
+  footerColumn('Решения').includes("href: '/for-mid-market'") &&
+    footerColumn('Решения').includes("href: '/for-enterprise'") &&
+    footerColumn('Solutions').includes("href: '/en/for-mid-market'") &&
+    footerColumn('Solutions').includes("href: '/en/for-enterprise'"),
 );
 const midRu = segmentCopy('mid-market', 'ru');
 const midEn = segmentCopy('mid-market', 'en');

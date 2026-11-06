@@ -373,6 +373,9 @@ const INDUSTRY_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
     { label: 'Для стоматологий', href: '/for-dental' },
     { label: 'Для отелей', href: '/for-hotels' },
     { label: 'Для юристов', href: '/for-legal' },
+    // Agentic AI — кампанийный отраслевой лендинг. 2026-11-07 переехал сюда из
+    // подвала: после чистки футера у страницы не осталось бы общего входа.
+    { label: 'Agentic AI', href: '/ai-agents/clinics-hotels' },
     // Витрина остаётся в меню отдельной строкой: это песочница, а не оффер.
     { label: 'Демо-сайты', href: '/demo' },
   ],
@@ -380,6 +383,8 @@ const INDUSTRY_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
     { label: 'For dental clinics', href: '/for-dental' },
     { label: 'For hotels', href: '/for-hotels' },
     { label: 'For law firms', href: '/for-legal' },
+    // Same RU landing: there is no EN copy of the Agentic AI campaign page yet.
+    { label: 'Agentic AI', href: '/ai-agents/clinics-hotels' },
     { label: 'Demo sites', href: '/demo' },
   ],
 };

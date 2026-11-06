@@ -2,6 +2,10 @@ import { logAdminAction, logSystemEvent } from '@/lib/admin/audit';
 import { createPayment } from '@/lib/admin/payments';
 import type { PaymentMethod } from '@/lib/admin/types';
 import { intelligenceRank } from '@/lib/agents/intelligence';
+import {
+  createCommissionForPayment,
+  type CommissionResult,
+} from '@/lib/partners/server';
 
 import { getCatalogItemById } from './catalog';
 import { getInstall, revokeInstall, upsertInstall } from './entitlements';
@@ -132,13 +136,64 @@ async function audit(input: {
   });
 }
 
+/**
+ * Партнёрская комиссия с покупки Маркетплейса.
+ *
+ * До этой правки комиссию создавали только тарифный (`lib/payments/activate`)
+ * и админский контуры: клиент, пришедший от партнёра и купивший агента в
+ * магазине, не приносил партнёру ничего, хотя `/partners` обещает 25% с
+ * подписок. Ключ идемпотентности — `payments.id`: повторный вебхук или
+ * повторная выдача вернут существующее начисление, а не создадут второе.
+ *
+ * Ошибка комиссии не отменяет доступ: деньги уже приняты, установка выдана.
+ * Лог нужен, чтобы расхождение поймал «Сторож», а не клиент.
+ */
+async function ensurePartnerCommission(input: {
+  accountId: string;
+  amountUsd: number;
+  productSlug: string;
+  paymentId: string | null;
+}): Promise<CommissionResult | null> {
+  if (!input.paymentId || input.amountUsd <= 0) return null;
+
+  try {
+    return await createCommissionForPayment({
+      accountId: input.accountId,
+      amount: input.amountUsd,
+      currency: 'USD',
+      product: input.productSlug,
+      paymentId: input.paymentId,
+    });
+  } catch (error) {
+    console.error(
+      '[marketplace/activate] partner commission failed:',
+      error instanceof Error ? error.message : error,
+    );
+    return null;
+  }
+}
+
 export async function grantMarketplaceOrder(input: GrantOrderInput): Promise<GrantOrderResult> {
   const order = await findOrderById(input.orderId);
   if (!order) throw new Error('Заказ не найден');
 
+  const product = await getCatalogItemById(order.productId, {
+    includeDraft: true,
+    includeInactive: true,
+  });
+  if (!product) throw new Error('Товар не найден');
+
   if (order.status === 'granted') {
     const install = await getInstall(order.accountId, order.productId);
     if (!install) throw new Error('Заказ выдан, но установка не найдена');
+    // Повторная выдача — тоже повод добрать комиссию: если первый вызов упал
+    // на комиссии, доступ уже есть, а начисления нет. Движок идемпотентен.
+    await ensurePartnerCommission({
+      accountId: order.accountId,
+      amountUsd: order.amountUsd,
+      productSlug: product.slug,
+      paymentId: order.paymentId,
+    });
     return { status: 'duplicate', order, install, paymentId: order.paymentId };
   }
 
@@ -146,11 +201,6 @@ export async function grantMarketplaceOrder(input: GrantOrderInput): Promise<Gra
     throw new Error(`Заказ в статусе ${order.status} — выдача невозможна`);
   }
 
-  const product = await getCatalogItemById(order.productId, {
-    includeDraft: true,
-    includeInactive: true,
-  });
-  if (!product) throw new Error('Товар не найден');
   const tierOffer = product.tiers.find((tier) => tier.tier === order.tier);
   if (!tierOffer) throw new Error('Тариф не найден');
 
@@ -219,6 +269,13 @@ export async function grantMarketplaceOrder(input: GrantOrderInput): Promise<Gra
     }
   }
 
+  const partnerCommission = await ensurePartnerCommission({
+    accountId: order.accountId,
+    amountUsd: order.amountUsd,
+    productSlug: product.slug,
+    paymentId,
+  });
+
   const updated =
     (await updateMarketplaceOrder(order.id, {
       status: 'granted',
@@ -247,6 +304,9 @@ export async function grantMarketplaceOrder(input: GrantOrderInput): Promise<Gra
       paidTier: order.tier,
       effectiveTier,
       downgradeIgnored,
+      partnerCommissionId: partnerCommission?.commissionId ?? null,
+      partnerCommissionDuplicate: partnerCommission?.duplicate ?? false,
+      partnerCommissionAmountUsd: partnerCommission?.amount ?? null,
     },
   });
 

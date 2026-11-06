@@ -355,6 +355,27 @@ check('crypto webhook creates a partner commission', cryptoSrc.includes('createC
 check('crypto webhook passes payment id (idempotency)', /paymentId,?\s*$/m.test(cryptoSrc) || cryptoSrc.includes('paymentId,'));
 check('crypto webhook logs the commission to the audit trail', cryptoSrc.includes('partnerCommission'));
 
+// Маркетплейс: покупка агента/связки тоже должна приносить партнёру комиссию.
+// До этой правки grantMarketplaceOrder писал payments, но не вызывал движок
+// начислений: партнёрская программа на витрине была обещанием без выплаты.
+const marketplaceActivateSrc = read('lib/marketplace/activate.ts');
+check(
+  'marketplace grant creates a partner commission',
+  marketplaceActivateSrc.includes('createCommissionForPayment'),
+);
+check(
+  'marketplace grant passes the payment id (idempotency)',
+  marketplaceActivateSrc.includes('paymentId,'),
+);
+check(
+  'marketplace grant passes the product slug',
+  marketplaceActivateSrc.includes('product: input.productSlug'),
+);
+check(
+  'marketplace grant logs the commission to the audit trail',
+  marketplaceActivateSrc.includes('partnerCommission'),
+);
+
 const planSrc = read('app/api/admin/accounts/plan/route.ts');
 check('admin activation validates the product against the billing list', planSrc.includes('refine(isPartnerProduct'));
 check('admin activation labels products through the shared helper', planSrc.includes('partnerProductLabel('));

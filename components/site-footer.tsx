@@ -24,44 +24,32 @@ interface FooterColumn {
 /**
  * Четыре навигационные колонки подвала.
  *
- * Раньше подвал повторял шапку по размеру бизнеса (малый / средний / крупный +
- * «Компания») и прятал «Отрасли» и «Ресурсы» вложенными блоками внутри колонок.
- * Из-за этого колонки были разной высоты (10 / 4 / 4 / 10 ссылок), а в двух из
- * них жил второй уровень заголовков с разделителями. Теперь подвал — своя карта
- * из четырёх равных колонок:
+ * 2026-11-07: подвал пересобран вокруг экосистемы, а не вокруг инвентаризации
+ * продуктов. Колонки:
  *
- *  1. «Продукты» — продукты студии по офферной лестнице: SMB (консьерж,
- *     голосовой AI, AI-поиск, AI-агенты, магазин агентов), средний бизнес
- *     (Agent OS), enterprise (Enterprise OS, Custom Architecture, A.R.G.U.S.)
- *     и AI Audience, плюс кампанийный лендинг
- *     Agentic AI: `/ai-agents/clinics-hotels` ушёл из меню, поэтому подвал —
- *     его единственный общий вход. С 2026-11-05 там же стоят два входа в
- *     сегментные хабы консалтинга («ИИ-консалтинг» → /for-mid-market,
- *     «Стратегия ИИ» → /for-enterprise): шапка сменила лид-магнит на консалтинг,
- *     и подвал обязан повторять пивот, а не вести только в аудит.
- *     AI-поиск (`/ai-search`) — новый AEO-лендинг с
- *     отдельным тарифом $1,000 setup + $500/мес, а не SMB-оффер из
- *     `data/offers.ts`: подвал просто ведёт на страницу, цену печатает она.
- *     AI Audience стоит здесь один раз: раньше он повторялся в трёх колонках и
- *     читался как три разных продукта. У маркетплейса в подвале нет бейджа:
- *     подвал статусы не печатает, статус живёт в шапке.
- *  2. «Отрасли» — коммерческие лендинги отраслевых AI-сотрудников:
- *     `/for-dental`, `/for-hotels`, `/for-legal`. Демо-сайты (`/demo/*`) с
- *     2026-11-05 — песочница, а не оффер, поэтому в колонке осталась одна
- *     строка-витрина «Демо-сайты»; ниши, для которых продающей страницы ещё
- *     нет (недвижимость, магазины), живут только в витрине `/demo/`.
- *  3. «Компания» — о студии, кейсы, блог, контакт, партнёрская программа
- *     (`/partners`, `tests/affiliate.test.mts`) и цены. `/partners` с 2026-11-01
- *     стоит и в шапке (колонка «Компания»), подвал остаётся вторым входом к
- *     программе; `/pricing` по-прежнему только здесь — из меню он ушёл, поэтому
- *     подвал — его единственный общий вход.
- *  4. «Ресурсы» — только обязательные юридические документы: Privacy и Terms.
+ *  1. «Маркетплейс» — готовые продукты: каталог агентов и четыре лендинга,
+ *     которые продаются как продукты (консьерж, голос, AI-поиск, AI Audience).
+ *     «Все агенты» — единственный вход в каталог; бейджи в подвале не печатаются.
+ *  2. «Решения» — сегментные хабы и отраслевые лендинги: малый/средний/крупный
+ *     бизнес плюс стоматологии, отели и юрфирмы. Это коммерческие входы, а не
+ *     копия меню: размерные хабы остаются первыми строками меню, а подвал даёт
+ *     второй сквозной путь.
+ *  3. «Платформа» — оркестраторы и развёртывание: Agent OS, Enterprise OS,
+ *     Custom Architecture, разработка агентов и A.R.G.U.S.
+ *  4. «Компания» — о студии, кейсы, блог, партнёрская программа, цены и контакт.
  *
- * Английская версия собирается из своих колонок, а не переводом меню на месте:
- * в EN-подвале не может быть ссылки на русскую страницу. Исключение — отраслевые
- * лендинги и демо: английских копий у них пока нет, поэтому ярлыки переведены, а
- * адреса остаются русскими (та же оговорка, что и в меню). Юридические страницы
- * ведут на полные английские копии.
+ * Юридические документы вынесены в нижнюю панель: это утилита, а не раздел
+ * навигации. Раньше под них была отдельная колонка «Ресурсы», из-за чего
+ * приходилось жать четыре колонки в 1100 px.
+ *
+ * Agentic AI в подвале больше нет: 2026-11-07 он переехал в полосу «Отрасли»
+ * меню (`lib/header-nav.ts`), иначе после чистки подвала страница осталась бы
+ * без сквозного входа.
+ *
+ * EN-подвал собирается из своих колонок, а не переводом меню на месте: в нём не
+ * может быть ссылки на русскую страницу. Исключение — отраслевые лендинги и
+ * демо: английских копий у них пока нет, поэтому ярлыки переведены, а адреса
+ * остаются русскими (та же оговорка, что и в меню).
  *
  * Статус систем в колонки не дублируется: он живёт в нижней панели ссылкой на
  * `/api/health` — как у Supabase и как просил заказчик.
@@ -69,137 +57,92 @@ interface FooterColumn {
 const COLUMNS: Record<'ru' | 'en', FooterColumn[]> = {
   ru: [
     {
-      // Плоский список по лестнице офферов, без деления на размеры бизнеса:
-      // «Малый / Средний / Крупный бизнес» остались заголовками меню, где они
-      // и работают. Здесь важна одна лестница, а не копия структуры шапки.
-      title: 'Продукты',
+      title: 'Маркетплейс',
       links: [
+        { label: 'Все агенты', href: '/marketplace' },
         { label: 'AI Консьерж', href: '/concierge' },
         { label: 'Голосовой AI', href: '/voice' },
         { label: 'AI-поиск', href: '/ai-search' },
-        // 2026-11-05: раздел разработки агентов стал «AI-агентами для бизнеса»
-        // (/ai-agents). Подвал ведёт туда явно: меню даёт вход в колонке SMB,
-        // а футер — второй сквозной путь, как у остальных продуктов.
-        { label: 'AI-агенты', href: '/ai-agents' },
+        { label: 'AI Audience', href: '/ai-audience' },
+      ],
+    },
+    {
+      title: 'Решения',
+      links: [
+        { label: 'Малый бизнес', href: '/for-small-business' },
+        { label: 'Средний бизнес', href: '/for-mid-market' },
+        { label: 'Крупный бизнес', href: '/for-enterprise' },
+        { label: 'Стоматологии', href: '/for-dental' },
+        { label: 'Отели', href: '/for-hotels' },
+        { label: 'Юрфирмы', href: '/for-legal' },
+      ],
+    },
+    {
+      title: 'Платформа',
+      links: [
         { label: 'Agent OS', href: '/agent-os' },
-        // Enterprise OS — крупный сегмент (мульти-агентные сети, HITL и
-        // безопасность, выделенный SLA). Стоит после Agent OS, потому что
-        // повторяет офферную лестницу: средний уровень → крупный. Прежняя
-        // строка «Агентная система» (/mid-market/agentic-system) снята вместе с
-        // пунктом меню: продукт стал Agent OS, а старый адрес отдаёт 301.
         { label: 'Enterprise OS', href: '/enterprise-os' },
         { label: 'Custom Architecture', href: '/enterprise' },
-        // 2026-11-05: пивот позиционирования. Средний и крупный сегменты входят
-        // в консалтинг, а не в аудит, поэтому подвал даёт второй сквозной вход
-        // к сегментным хабам. Две разные подписи на два разных адреса:
-        // «ИИ-консалтинг» — средний бизнес, «Стратегия ИИ» — крупный. Обе не
-        // длиннее двух слов, как и остальные ссылки.
-        { label: 'ИИ-консалтинг', href: '/for-mid-market' },
-        { label: 'Стратегия ИИ', href: '/for-enterprise' },
-        { label: 'AI Audience', href: '/ai-audience' },
-        { label: 'Магазин агентов', href: '/marketplace' },
-        { label: 'Agentic AI', href: '/ai-agents/clinics-hotels' },
+        { label: 'Разработка агентов', href: '/ai-agents' },
+        { label: 'A.R.G.U.S.', href: '/enterprise/argus' },
       ],
     },
     {
-      // Коммерческие лендинги отраслей. Демо больше не выдаётся за оффер:
-      // строки «Для стоматологий» и т.п. ведут на /for-*, а витрина /demo —
-      // отдельной последней строкой.
-      title: 'Отрасли',
-      links: [
-        { label: 'Для стоматологий', href: '/for-dental' },
-        { label: 'Для отелей', href: '/for-hotels' },
-        { label: 'Для юридических фирм', href: '/for-legal' },
-        { label: 'Демо-сайты', href: '/demo/' },
-      ],
-    },
-    {
-      // «Партнёрам» держит tests/affiliate.test.mts, «Кейсы» —
-      // tests/site-header.test.mts. Контакт ведёт в официальный Telegram, а не
-      // на внутреннюю страницу: она остаётся в шапке и меню.
       title: 'Компания',
       links: [
         { label: 'Обо мне', href: '/about' },
         { label: 'Кейсы', href: '/cases' },
         { label: 'Блог', href: '/blog' },
-        { label: 'Контакты', href: TELEGRAM, external: true },
         { label: 'Партнёрам', href: '/partners' },
         { label: 'Цены', href: '/pricing' },
-      ],
-    },
-    {
-      // Только юридические документы: цены живут в «Компании», Agentic AI — в
-      // «Продуктах».
-      title: 'Ресурсы',
-      links: [
-        { label: 'Политика конфиденциальности', href: '/privacy' },
-        { label: 'Пользовательское соглашение', href: '/terms' },
+        { label: 'Контакты', href: TELEGRAM, external: true },
       ],
     },
   ],
   en: [
     {
-      // Products: the same products as RU, ordered down the offer ladder, plus
-      // the Agentic AI campaign landing. AI Audience appears once for the same
-      // reason: one product, one entry.
-      title: 'Products',
+      title: 'Marketplace',
       links: [
+        { label: 'All agents', href: '/en/marketplace' },
         { label: 'AI concierge', href: '/en/concierge' },
         { label: 'Voice AI', href: '/en/voice' },
         { label: 'AI Search', href: '/en/ai-search' },
-        { label: 'AI agents', href: '/en/ai-agents' },
-        { label: 'Agent OS', href: '/en/agent-os' },
-        // Enterprise OS — the large segment (multi-agent networks, HITL &
-        // security, dedicated SLA). Mirrors the RU order and the offer ladder.
-        // The retired "Agentic System" row is gone: that product is Agent OS
-        // now, and the old URL 301s to /agent-os.
-        { label: 'Enterprise OS', href: '/en/enterprise-os' },
-        { label: 'Custom Architecture', href: '/en/enterprise' },
-        // Pivot 2026-11-05: mid-market and enterprise enter through consulting,
-        // not audit, so the footer keeps a second path to both segment hubs.
-        // Two labels for two different URLs, each within the two-word limit.
-        { label: 'AI Consulting', href: '/en/for-mid-market' },
-        { label: 'AI Strategy', href: '/en/for-enterprise' },
         { label: 'AI Audience', href: '/en/ai-audience' },
-        { label: 'Agent store', href: '/en/marketplace' },
-        { label: 'Agentic AI', href: '/en/ai-agents/clinics-hotels' },
       ],
     },
     {
       // Industries: EN labels, RU destinations. English copies of the industry
       // landings do not exist yet, so translated labels lead to the Russian
-      // commercial pages — same narrow exception as the demo links used to be.
-      // The demo hub stays last: it is the sandbox, not the offer.
-      title: 'Industries',
+      // commercial pages — same narrow exception as in the menu.
+      title: 'Solutions',
       links: [
+        { label: 'Small business', href: '/en/for-small-business' },
+        { label: 'Mid-market', href: '/en/for-mid-market' },
+        { label: 'Enterprise', href: '/en/for-enterprise' },
         { label: 'For dental clinics', href: '/for-dental' },
         { label: 'For hotels', href: '/for-hotels' },
         { label: 'For law firms', href: '/for-legal' },
-        { label: 'Demo sites', href: '/demo/' },
       ],
     },
     {
-      // Company. Mirrors the RU column order: the partner programme, then
-      // pricing. /en/partners is a real page now that the programme moved to
-      // three high-ticket tiers; the RU twin is /partners, and both are declared
-      // as a language pair in app/sitemap.ts.
+      title: 'Platform',
+      links: [
+        { label: 'Agent OS', href: '/en/agent-os' },
+        { label: 'Enterprise OS', href: '/en/enterprise-os' },
+        { label: 'Custom Architecture', href: '/en/enterprise' },
+        { label: 'Agent development', href: '/en/ai-agents' },
+        { label: 'A.R.G.U.S.', href: '/en/enterprise/argus' },
+      ],
+    },
+    {
       title: 'Company',
       links: [
         { label: 'About', href: '/en/about' },
         { label: 'Cases', href: '/en/cases' },
         { label: 'Blog', href: '/en/blog' },
-        { label: 'Contact', href: TELEGRAM, external: true },
         { label: 'Partner program', href: '/en/partners' },
         { label: 'Pricing', href: '/en/pricing' },
-      ],
-    },
-    {
-      // Resources: only the legal documents. Pricing moved to Company and the
-      // Agentic AI landing moved to Products.
-      title: 'Resources',
-      links: [
-        { label: 'Privacy policy', href: '/en/privacy' },
-        { label: 'Terms of use', href: '/en/terms' },
+        { label: 'Contact', href: TELEGRAM, external: true },
       ],
     },
   ],
@@ -214,6 +157,8 @@ const COPY: Record<
     lettersTitle: string;
     lettersText: string;
     rights: string;
+    privacy: string;
+    terms: string;
     status: string;
     statusAria: string;
     langLabel: string;
@@ -225,10 +170,12 @@ const COPY: Record<
   ru: {
     logoAria: 'mono. — на главную',
     tagline:
-      'Студия AI-разработки: проектируем и внедряем AI-агентов, автоматизируем бизнес-процессы, создаём сайты, которые считаются в метриках.',
+      'Студия AI-агентов: готовые агенты, Agent OS для команд и Custom Architecture для своего контура.',
     lettersTitle: 'Письма mono.',
     lettersText: 'Разборы интерфейсов и внедрений AI — раз в месяц.',
     rights: 'Все права защищены.',
+    privacy: 'Политика конфиденциальности',
+    terms: 'Пользовательское соглашение',
     status: 'Все системы работают',
     statusAria: 'Статус систем — открыть /api/health',
     langLabel: 'Язык сайта',
@@ -239,10 +186,12 @@ const COPY: Record<
   en: {
     logoAria: 'mono. — home',
     tagline:
-      'AI engineering studio: we design and ship AI agents, automate business processes and build websites that are measured, not guessed.',
+      'An AI agent studio: ready-made agents, Agent OS for teams, and Custom Architecture for your own perimeter.',
     lettersTitle: 'Letters from mono.',
     lettersText: 'Interface teardowns and AI implementation notes — once a month.',
     rights: 'All rights reserved.',
+    privacy: 'Privacy policy',
+    terms: 'Terms of use',
     status: 'All systems operational',
     statusAria: 'System status — open /api/health',
     langLabel: 'Site language',
@@ -266,15 +215,13 @@ const LINK_CLASS =
 const RING_CLASS =
   'rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
 
+const LEGAL_CLASS =
+  'rounded-[2px] transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
+
 /**
  * Единый подвал сайта: бренд с подпиской + четыре плоские колонки + нижняя панель.
  *
  * Верхняя строка — бренд и подписка во всю ширину; ниже — четыре равные колонки.
- * Раньше бренд занимал 4 из 12 колонок, и навигация ютилась в 8/12: при
- * 1024–1100 px на колонку оставалось ~134 px, длинные юридические подписи
- * переносились. Теперь навигация получает всю ширину контейнера (~245 px на
- * колонку) и дышит.
- *
  * На мобильных колонки — нативный аккордеон `<details>`: без JavaScript и без
  * второго набора ссылок в DOM, поэтому все ссылки остаются в серверном HTML. На
  * десктопе те же `<details>` раскрыты всегда (`lg:block`), заголовок перестаёт
@@ -291,6 +238,8 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
   // Логотип ведёт на главную того же языка: с /en/* клиент не должен попадать
   // на русскую главную — это выглядело бы как потеря языка при переходе.
   const homeHref = locale === 'en' ? '/en/' : '/';
+  const privacyHref = locale === 'en' ? '/en/privacy' : '/privacy';
+  const termsHref = locale === 'en' ? '/en/terms' : '/terms';
   const year = new Date().getFullYear();
 
   return (
@@ -349,7 +298,7 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
                 >
                   {/* Заголовок колонки — единственный уровень: 11 px uppercase
                       как в меню (components/site-menu.tsx). Второго уровня
-                      (10 px подпись подгруппы) в подвале больше нет. */}
+                      (10 px подпись подгруппы) в подвале нет. */}
                   <h2 className="text-[11px] font-medium uppercase leading-5 tracking-[0.08em] text-agentos-muted">
                     {column.title}
                   </h2>
@@ -387,11 +336,22 @@ export default function SiteFooter({ lang = 'ru' }: SiteFooterProps) {
           ))}
         </div>
 
-        {/* Нижняя панель: копирайт, статус всех систем и язык+соцсети. */}
+        {/* Нижняя панель: копирайт и юр. документы, статус, язык и соцсети. */}
         <div className="mt-12 flex flex-col gap-5 border-t border-agentos-line pt-6 text-[12px] text-agentos-subtle sm:mt-16 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <p className="text-[12px] text-agentos-subtle">
-            © {year} mono. {copy.rights}
-          </p>
+          <div className="flex flex-col gap-1">
+            <p className="text-[12px] text-agentos-subtle">
+              © {year} mono. {copy.rights}
+            </p>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-agentos-subtle">
+              <Link href={privacyHref} className={LEGAL_CLASS}>
+                {copy.privacy}
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link href={termsHref} className={LEGAL_CLASS}>
+                {copy.terms}
+              </Link>
+            </p>
+          </div>
 
           {/* Статус — ссылка на /api/health: у Render это же healthcheck, поэтому
               точка и текст не расходятся с реальностью продакшена. */}

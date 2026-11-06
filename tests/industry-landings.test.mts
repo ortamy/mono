@@ -128,7 +128,8 @@ const industriesRu = industryLinks('ru');
 const industriesEn = industryLinks('en');
 check(
   'header industries lead to the commercial landings',
-  industriesRu.map((link) => link.href).join(',') === '/for-dental,/for-hotels,/for-legal,/demo',
+  industriesRu.map((link) => link.href).join(',') ===
+    '/for-dental,/for-hotels,/for-legal,/ai-agents/clinics-hotels,/demo',
   industriesRu.map((link) => link.href).join(','),
 );
 check(
@@ -137,7 +138,7 @@ check(
 );
 check(
   'header industries have EN labels on the same landings',
-  industriesEn.length === 4 && industriesEn[0].href === '/for-dental' && industriesEn[3].href === '/demo',
+  industriesEn.length === 5 && industriesEn[0].href === '/for-dental' && industriesEn[4].href === '/demo',
 );
 check(
   'site menu renders the industries strip',
@@ -145,8 +146,8 @@ check(
     read('components/site-menu.tsx').includes('copy.industries'),
 );
 
-// Footer: колонка «Отрасли» больше не выдаёт демо за оффер. Проверяем текст
-// колонки, а не весь файл: иначе строка в другом месте подвала скроет регресс.
+// Footer: колонка «Решения» — коммерческие лендинги без демо. Демо живёт в
+// полосе «Отрасли» меню, а не в подвале.
 const footer = read('components/site-footer.tsx');
 const footerColumn = (title: string) => {
   const start = footer.indexOf(`title: '${title}'`);
@@ -154,17 +155,13 @@ const footerColumn = (title: string) => {
   const next = footer.indexOf("title: '", start + 1);
   return footer.slice(start, next === -1 ? undefined : next);
 };
-for (const title of ['Отрасли', 'Industries']) {
+for (const title of ['Решения', 'Solutions']) {
   const block = footerColumn(title);
   check(
     `footer ${title} links the three commercial landings`,
     ['/for-dental', '/for-hotels', '/for-legal'].every((href) => block.includes(`href: '${href}'`)),
   );
-  check(`footer ${title} keeps the demo hub`, block.includes("href: '/demo/'"));
-  check(
-    `footer ${title} does not pass demos off as offers`,
-    !block.includes('/demo/dental-house') && !block.includes('/demo/hotel/') && !block.includes('/demo/legal'),
-  );
+  check(`footer ${title} does not keep the demo hub`, !block.includes('/demo'));
 }
 
 /* ------------------------ 4. плашка на демо-сайтах ------------------------ */
