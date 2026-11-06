@@ -23,10 +23,10 @@
  * `text-caption`…), поэтому обе темы и `check:design` не ломаются. Цвета и
  * размеры не дублируются в модалке — она наследует тему страницы.
  *
- * Раскладка результата — две колонки уже с `md`: слева огромная оценка,
- * вердикт и проверенный домен, справа — компактный список болей со своим
- * скроллом. Оффер живёт в футере вне прокручиваемой области, поэтому кнопки
- * видны всегда, а на ноутбуке модалка не просит скроллить страницу целиком.
+ * Раскладка результата — сетка из двух колонок с `md`: слева огромная оценка,
+ * вердикт, проверенный домен, категории и дисклеймер, справа — компактный
+ * список болей. Прокручивается одна контентная область, футер вне её, поэтому
+ * кнопки видны всегда, а вложенных скроллов нет.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -354,7 +354,7 @@ export default function AuditResultModal({
         <Dialog.Content
           lang={lang}
           className={cn(
-            'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none',
+            'fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none',
             isCheckout || isCompetitorResult
               ? 'max-w-[920px]'
               : isReport
@@ -410,9 +410,11 @@ export default function AuditResultModal({
             ref={bodyRef}
             className={cn(
               'min-h-0 flex-1 overflow-y-auto px-5 sm:px-6',
-              // Результат на десктопе не скроллится целиком: свою прокрутку
-              // получает только список проблем, оценка и футер остаются на месте.
-              isResultView ? 'py-4 md:flex md:flex-col md:overflow-hidden' : 'py-5',
+              // Результат — сетка колонок внутри единственной прокручиваемой
+              // области: вложенных скроллов нет, футер не перекрывает контент.
+              isResultView
+                ? 'grid grid-cols-1 gap-5 py-4 md:grid-cols-[1fr_1fr] md:gap-6'
+                : 'py-5',
             )}
             aria-busy={status === 'scanning'}
           >
@@ -473,12 +475,12 @@ export default function AuditResultModal({
                 onClose={() => handleOpenChange(false)}
               />
             ) : result ? (
-              <div className="flex flex-col h-full overflow-y-auto md:pr-2">
-                {/* 1. Две колонки: оценка и домен слева, боли справа. Внутренний
-                    скролл получает только список проблем, чтобы на ноутбуке
-                    кнопки оффера и главный факт не уезжали из виду. */}
-                <div className="grid gap-5 md:min-h-0 md:flex-1 md:grid-cols-2 md:gap-6">
-                  <div className="flex flex-col items-center text-center md:col-start-1 md:row-start-1 md:items-start md:text-left">
+              <>
+                {/* 1. Левая колонка: оценка, вердикт, домен, категории и
+                    дисклеймер. Прокручивается вся контентная часть модалки,
+                    вложенных скроллов в колонке нет. */}
+                <div className="flex h-full flex-col md:min-w-0">
+                  <div className="flex flex-col items-center text-center md:items-start md:text-left">
                     <p className="text-h1 font-semibold tabular-nums text-agentos-ink md:text-display">
                       <span className="sr-only">
                         {score} {copy.scoreSuffix}
@@ -511,69 +513,30 @@ export default function AuditResultModal({
                     </p>
                   </div>
 
-                  {/* 2. Три главные проблемы: что именно стоит баллов. */}
-                  <div className="flex min-h-0 flex-col md:col-start-2 md:row-span-2 md:row-start-1 md:border-l md:border-agentos-line md:pl-6">
-                    {issues.length > 0 ? (
-                      <>
-                        <p className="text-eyebrow uppercase text-agentos-subtle">{copy.issuesTitle}</p>
-                        <ul className="mt-2 space-y-1.5 md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1">
-                          {issues.map((issue) => {
-                            const meta = AUDIT_CHECK_META[issue.id];
-                            return (
-                              <li
-                                key={issue.id}
-                                className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2"
-                              >
-                                <div className="flex items-start justify-between gap-3">
-                                  {/* Боль, а не имя проверки: «ChatGPT не знает карту
-                                      вашего сайта» вместо «llms.txt: HTTP 404». */}
-                                  <p className="text-small font-medium text-agentos-ink">{meta.pain[lang]}</p>
-                                  <span className="whitespace-nowrap font-mono text-meta tabular-nums text-agentos-subtle">
-                                    +{issue.points}
-                                  </span>
-                                </div>
-                                <p className="mt-0.5 text-caption text-agentos-muted">{meta.fix[lang]}</p>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </>
-                    ) : null}
-
-                    {/* Экспорт: отчёт для клиента — график «Вы vs Конкуренты»,
-                        бизнес-проблемы и оффер внизу. Технические детали в него
-                        не попадают (components/lead-gen/audit-report.tsx). */}
-                    {readable ? (
-                      <button
-                        type="button"
-                        onClick={() => setView('report')}
-                        className={cn(SECONDARY_CTA, 'mt-3 shrink-0')}
-                      >
-                        {copy.reportButton}
-                        <Download size={16} strokeWidth={1.7} aria-hidden="true" />
-                      </button>
-                    ) : null}
-                  </div>
-
-                  {/* 3. Категории: в левой колонке на десктопе (под оценкой),
-                      на мобильном — после проблем. 3 колонки на десктопе, компактный шрифт. */}
-                  <div className="md:col-start-1 md:row-start-2">
+                  {/* 2. Категории: компактная сетка — 3 колонки на десктопе,
+                      2 на мобильном, чтобы 7 подписей не раздували колонку. */}
+                  <div className="mt-5">
                     <p className="text-eyebrow uppercase text-agentos-subtle">{copy.categoriesTitle}</p>
-                    <ul className="mt-2 grid grid-cols-3 gap-x-4 gap-y-3 text-xs">
+                    <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-3">
                       {AUDIT_CATEGORY_ORDER.map((categoryId) => {
                         const category = result.categories.find((item) => item.id === categoryId);
                         if (!category) return null;
                         const percent =
                           category.weight > 0 ? Math.round((category.points / category.weight) * 100) : 0;
                         return (
-                          <li key={categoryId} className="flex flex-col items-center">
-                            <span className="text-agentos-muted text-[10px]">{AUDIT_CATEGORY_META[categoryId].label[lang]}</span>
-                            <span className="font-mono text-agentos-ink text-[10px] tabular-nums">
+                          <li key={categoryId} className="flex min-w-0 flex-col items-center text-center">
+                            <span className="text-meta text-agentos-muted">
+                              {AUDIT_CATEGORY_META[categoryId].label[lang]}
+                            </span>
+                            <span className="mt-0.5 font-mono text-meta tabular-nums text-agentos-ink">
                               {category.points}/{category.weight}
                             </span>
-                            <div className="mt-1 flex-1 h-2 rounded-full bg-agentos-soft" aria-hidden="true">
+                            <div
+                              className="mt-1.5 h-1 w-full rounded-full bg-agentos-soft"
+                              aria-hidden="true"
+                            >
                               <div
-                                className="h-1/2 rounded-full bg-agentos-ink"
+                                className="h-full rounded-full bg-agentos-ink"
                                 style={{ width: `${percent}%` }}
                               />
                             </div>
@@ -582,20 +545,65 @@ export default function AuditResultModal({
                       })}
                     </ul>
                   </div>
-                </div>
 
-                <div className="mt-4 flex flex-col shrink-0">
                   {result.meta.cap ? (
-                    <p className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-caption text-agentos-muted md:mt-0">
+                    <p className="mt-4 rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-caption text-agentos-muted">
                       {copy.capNote.replace('{cap}', String(result.meta.cap))}
                     </p>
                   ) : null}
 
-                  <p className="mt-2 text-[11px] text-agentos-subtle leading-tight">
+                  {/* 3. Дисклеймер — обычный поток: `mt-auto` прижимает его к
+                      низу колонки, если справа контента больше. Никакого absolute. */}
+                  <p className="mt-auto pt-4 text-[11px] text-agentos-subtle leading-tight">
                     {copy.disclaimer}
                   </p>
                 </div>
-              </div>
+
+                {/* 4. Правая колонка: три главные проблемы и экспорт отчёта.
+                    Контент прежний — изменилась только посадка внутри сетки. */}
+                <div className="flex min-h-0 min-w-0 flex-col md:border-l md:border-agentos-line md:pl-6">
+                  {issues.length > 0 ? (
+                    <>
+                      <p className="text-eyebrow uppercase text-agentos-subtle">{copy.issuesTitle}</p>
+                      <ul className="mt-2 space-y-1.5">
+                        {issues.map((issue) => {
+                          const meta = AUDIT_CHECK_META[issue.id];
+                          return (
+                            <li
+                              key={issue.id}
+                              className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                {/* Боль, а не имя проверки: «ChatGPT не знает карту
+                                    вашего сайта» вместо «llms.txt: HTTP 404». */}
+                                <p className="text-small font-medium text-agentos-ink">{meta.pain[lang]}</p>
+                                <span className="whitespace-nowrap font-mono text-meta tabular-nums text-agentos-subtle">
+                                  +{issue.points}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-caption text-agentos-muted">{meta.fix[lang]}</p>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </>
+                  ) : null}
+
+                  {/* Экспорт: отчёт для клиента — график «Вы vs Конкуренты»,
+                      бизнес-проблемы и оффер внизу. Технические детали в него
+                      не попадают (components/lead-gen/audit-report.tsx). */}
+                  {readable ? (
+                    <button
+                      type="button"
+                      onClick={() => setView('report')}
+                      className={cn(SECONDARY_CTA, 'mt-3 shrink-0')}
+                    >
+                      {copy.reportButton}
+                      <Download size={16} strokeWidth={1.7} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              </>
             ) : null}
           </div>
 
