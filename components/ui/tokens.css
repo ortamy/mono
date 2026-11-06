@@ -343,6 +343,107 @@ html:has([data-admin-scope])[data-theme='dark'] {
 }
 
 /*
+ * Мост shadcn → mono (только админка).
+ *
+ * Здесь появляются имена, которых ждут компоненты shadcn/ui: `--background`,
+ * `--foreground`, `--card`, `--border`, `--muted` и т.д. Значения — не копии
+ * HEX, а ссылки на `--mono-*`: палитра остаётся одна, и смена темы переключает
+ * оба слоя вместе. Публичный `:root` этих имён не получает — на этом этапе
+ * сайт и лендинг не трогаем.
+ *
+ * Направление важное: источник истины — `--mono-*`, shadcn-имена — алиасы.
+ * Обратное направление (`--mono-bg` ← `var(--background)`) сломало бы
+ * семантику: у shadcn нет ролей `up/down`, `llm`, `neon`, `island`, `inverse`,
+ * `glass`.
+ *
+ * Ловушка, ради которой имена освобождались в Фазе 1: в shadcn `--muted` —
+ * это ЗАЛИВКА (поверхность), а `--muted-foreground` — текст. До Фазы 1
+ * `--muted` означал цвет текста, и `bg-muted` покрасил бы блок в тёмно-серый.
+ *
+ * `--destructive-foreground` в registry-item темы отсутствует, но v3-компонент
+ * `button` его использует (`text-destructive-foreground`), поэтому задаём сами:
+ * инверсная пара accent-ink даёт AA и на красном в обеих темах
+ * (белый на #dc2626 — 4.83:1, чёрный на #f87171 — 7.6:1).
+ *
+ * `--chart-1…5` намеренно НЕ из темы: там янтарь #ffae04 (1.85:1 на белом) и
+ * индиго, а графики mono монохромны. Рэмп: ink → graphite → subtle → faint →
+ * line; `line` — только заливка/фон серии, не линия данных.
+ *
+ * `--radius` не объявляем: базовый радиус Vercel (8px) не нужен, у нас свои
+ * 6/10/12 через `rounded-control` / `rounded-agentos`, а v3-компоненты и так
+ * используют дефолтные `rounded-md` (6px) и `rounded-lg` (8px).
+ *
+ * Алиасы не дублируются в тёмной ветке: `var(--mono-*)` подставляется на этом
+ * же элементе (`<html>`) уже после каскада, поэтому смена `data-theme`
+ * пересчитывает мост без второй копии.
+ */
+html:has([data-admin-scope]) {
+  --background: var(--mono-bg);
+  --foreground: var(--mono-ink);
+
+  --card: var(--mono-card);
+  --card-foreground: var(--mono-ink);
+
+  --popover: var(--mono-surface);
+  --popover-foreground: var(--mono-ink);
+
+  --primary: var(--mono-accent-bg);
+  --primary-foreground: var(--mono-accent-ink);
+
+  --secondary: var(--mono-soft);
+  --secondary-foreground: var(--mono-ink);
+
+  /* muted — заливка, muted-foreground — текст (см. комментарий выше). */
+  --muted: var(--mono-soft);
+  --muted-foreground: var(--mono-muted);
+
+  --accent: var(--mono-soft);
+  --accent-foreground: var(--mono-ink);
+
+  --destructive: var(--mono-down);
+  --destructive-foreground: var(--mono-accent-ink);
+
+  --border: var(--mono-line);
+  --input: var(--mono-line);
+  --ring: var(--mono-ink);
+
+  /* Charts: монохромный рэмп, не янтарь/индиго из темы. */
+  --chart-1: var(--mono-ink);
+  --chart-2: var(--mono-graphite);
+  --chart-3: var(--mono-subtle);
+  --chart-4: var(--mono-faint);
+  --chart-5: var(--mono-line);
+
+  /* Sidebar: задел под кабинет; роли те же, что у карточки и hover. */
+  --sidebar: var(--mono-card);
+  --sidebar-foreground: var(--mono-ink);
+  --sidebar-primary: var(--mono-accent-bg);
+  --sidebar-primary-foreground: var(--mono-accent-ink);
+  --sidebar-accent: var(--mono-soft);
+  --sidebar-accent-foreground: var(--mono-ink);
+  --sidebar-border: var(--mono-line);
+  --sidebar-ring: var(--mono-ink);
+}
+
+/*
+ * Бордер по умолчанию — как в shadcn base (`* { @apply border-border }`).
+ *
+ * Нужен компонентам, которые пишут просто `border` без цвета: иначе они
+ * получают серый Tailwind (#e5e7eb), который в тёмной теме выпадает из палитры.
+ *
+ * Специфичность `:where(html…) body *` = (0,0,1): она выше preflight (0,0,0),
+ * поэтому перекрывает его, но ниже любой утилиты (0,1,0) — `border-agentos-line`
+ * и `border-border` продолжают работать. `:where()` обязателен: без него
+ * `html:has(...) *` (0,1,1) победил бы утилиты и перекрасил бы все рамки админки.
+ *
+ * Вне админки правила нет: переменная `--border` на публичных страницах не
+ * объявлена, и трогать их незачем.
+ */
+:where(html:has([data-admin-scope])) body * {
+  border-color: var(--border);
+}
+
+/*
  * Инверсный CTA-блок в тёмной теме. Сырые `inverse`-токены остаются светлой
  * парой (это текст на светлых ink-кнопках), а блок с классом
  * `.bg-agentos-inverse` переопределяет палитру на тёмную: белая секция на

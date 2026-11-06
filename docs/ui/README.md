@@ -8,8 +8,9 @@
 
 Мы используем подход **shadcn/ui на собственных токенах**: компоненты живут в
 репозитории и принадлежат нам, а не приходят из npm-пакета дизайн-системы.
-Никаких `@mono/ui`, CSS-in-JS и дефолтных CSS-переменных shadcn — только
-`components/ui/tokens.css`, `tailwind.config.ts` и классы `agentos.*`.
+Контракт shadcn (`--background`, `--card`, `--muted`…) объявлен алиасами к
+`--mono-*` и только в скоупе `/admin`; публичные страницы живут на
+`components/ui/tokens.css`, `tailwind.config.ts` и классах `agentos.*`.
 
 ## 1. Что это и чего это пока не
 
@@ -92,8 +93,9 @@ app/**                            страницы, секции, компози
 
 | Файл | Роль |
 |---|---|
-| `components/ui/tokens.css` | источник цветов, радиусов, отступов, шрифтов, тем |
-| `tailwind.config.ts` | мост токенов в Tailwind-классы `agentos.*` |
+| `components/ui/tokens.css` | источник цветов, радиусов, отступов, шрифтов, тем; мост shadcn в admin-скоупе |
+| `tailwind.config.ts` | мост токенов в Tailwind-классы `agentos.*` и контракт shadcn (только `/admin`) |
+| `components.json` | конфиг shadcn CLI: style `new-york`, Tailwind 3, aliases, `cssVariables: true` |
 | `lib/utils.ts` | `cn()` = `clsx` + `tailwind-merge`; единственный способ склейки |
 | `app/layout.tsx` | подключает `tokens.css`, `globals.css`, тему и `<html data-theme>` |
 | `app/globals.css` | legacy-CSS (`.button`, `.page-hero`, `.service-card`…) и `.reveal` |

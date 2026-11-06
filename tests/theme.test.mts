@@ -53,12 +53,21 @@ check(
 );
 check(
   'скоуп админки не трогает семантику и материалы',
-  !/html:has\(\[data-admin-scope\][^}]*--mono-(up|down|llm|neon|island|inverse|glass|scrim)/i.test(tokens),
+  !/html:has\(\[data-admin-scope\][^}]*--mono-(up|down|llm|neon|island|inverse|glass|scrim)\s*:/i.test(
+    tokens,
+  ),
 );
 check(
   'публичная палитра осталась прежней',
   /:root,\s*\[data-theme='light'\]\s*\{[^}]*--mono-bg:\s*#fafafa/i.test(tokens) &&
     /\[data-theme='dark'\]\s*\{[^}]*--mono-bg:\s*#09090b/i.test(tokens),
+);
+check(
+  'публичный :root не получает shadcn-имён',
+  // Первое объявление --background идёт уже в admin-скоупе, а не в базовых
+  // блоках. Сравнение по позиции, а не по regex: в комментариях встречается
+  // `:root`, и жадный шаблон дал бы ложное срабатывание.
+  tokens.indexOf('--background:') > tokens.indexOf('html:has([data-admin-scope])'),
 );
 // Инверсия остаётся тёмной CTA-поверхностью и в тёмной теме: два базовых
 // объявления плюс скоуп `.bg-agentos-inverse`, который перекрашивает сам блок,
@@ -78,6 +87,33 @@ check(
   /ink:\s*'var\(--agentos-ink\)'/.test(tailwind) && /bg:\s*'var\(--agentos-bg\)'/.test(tailwind),
 );
 check('в tailwind нет hex-значений палитры', !/#[0-9a-f]{6}/i.test(tailwind.split('colors:')[1]?.split('borderRadius')[0] ?? ''));
+
+/* --------------------------- контракт shadcn ------------------------------ */
+
+const componentsJson = JSON.parse(read('components.json'));
+check(
+  'shadcn настроен на Tailwind 3, без v4-стиля',
+  componentsJson.style === 'new-york' &&
+    componentsJson.tailwind?.config === 'tailwind.config.ts' &&
+    componentsJson.tailwind?.css === 'app/globals.css' &&
+    componentsJson.tailwind?.cssVariables === true,
+);
+check(
+  'Tailwind отдаёт классы контракта shadcn',
+  /background:\s*'var\(--background\)'/.test(tailwind) &&
+    /muted:\s*\{[^}]*DEFAULT:\s*'var\(--muted\)'/.test(tailwind) &&
+    /border:\s*'var\(--border\)'/.test(tailwind),
+);
+check(
+  'мост shadcn объявлен в admin-скоупе',
+  tokens.includes('--background: var(--mono-bg)') &&
+    tokens.includes('--muted-foreground: var(--mono-muted)') &&
+    tokens.includes('--destructive-foreground: var(--mono-accent-ink)'),
+);
+check(
+  'дефолтный бордер админки не бьёт утилиты',
+  tokens.includes(':where(html:has([data-admin-scope])) body *'),
+);
 check(
   'legacy-переменные globals.css удалены',
   !/(^|[^-\w])var\(--(bg|surface|card|line|muted|white)\)/.test(globals) &&

@@ -386,3 +386,39 @@ CSS-переменные `--space-*` объявлены, но в `tailwind.confi
    `BRAND_GUIDELINES.md §2.2/§4`.
 5. Пересчитайте контраст, проверьте обе темы, прогоните `npm test`.
 6. Не переименовывайте и не удаляйте существующие ключи.
+
+## 10. Контракт shadcn/ui (только админка)
+
+Компоненты shadcn ожидают свои CSS-переменные. Они объявлены **алиасами** к
+`--mono-*` (в `tokens.css`, блок «Мост shadcn → mono») и только в скоупе
+`/admin` (`html:has([data-admin-scope])`), поэтому публичные страницы их не
+получают, а `bg-background` вне админки даст прозрачную заливку.
+
+| Переменная shadcn | Источник |
+|---|---|
+| `--background` / `--foreground` | `--mono-bg` / `--mono-ink` |
+| `--card` / `--card-foreground` | `--mono-card` / `--mono-ink` |
+| `--popover` / `--popover-foreground` | `--mono-surface` / `--mono-ink` |
+| `--primary` / `--primary-foreground` | `--mono-accent-bg` / `--mono-accent-ink` |
+| `--secondary`, `--accent` | `--mono-soft`, foreground — `--mono-ink` |
+| `--muted` / `--muted-foreground` | `--mono-soft` (**заливка**) / `--mono-muted` |
+| `--destructive` / `--destructive-foreground` | `--mono-down` / `--mono-accent-ink` |
+| `--border` / `--input` / `--ring` | `--mono-line` / `--mono-line` / `--mono-ink` |
+| `--chart-1…5` | `ink → graphite → subtle → faint → line` (монохром) |
+
+Правила:
+
+- Новые shadcn-переменные добавляются **только в admin-скоуп**, не в `:root`.
+- `--muted` — заливка, `--muted-foreground` — текст. `bg-muted` с текстовым
+  оттенком — ошибка: именно на этой коллизии тема и не вставала напрямую.
+- `--radius` намеренно не объявлен: радиусы проекта — 6/10/12
+  (`rounded-control` / `rounded-agentos`), v3-компоненты используют дефолтные
+  `rounded-md` (6px) и `rounded-lg` (8px).
+- Дефолтный `border-color` в админке — `--border` через
+  `:where(html:has([data-admin-scope])) body *`: специфичность ниже утилит,
+  поэтому `border-agentos-line` и `border-border` его перекрывают.
+- `components.json` — style `new-york` (Tailwind 3). Никаких `@theme inline`,
+  `@import "shadcn/tailwind.css"` и `tw-animate-css`: это Tailwind 4.
+- Для анимированных примитивов (`Dialog`, `DropdownMenu`, `Accordion`) нужен
+  плагин `tailwindcss-animate` — отдельный шаг при установке первого такого
+  компонента.
