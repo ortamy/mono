@@ -123,6 +123,14 @@ on conflict (product_id, tier) do update set
 comment on column public.marketplace_products.copy is
   'Локализованные тексты {ru,en}. Для os-base — карточка подписки на /pricing и в кабинете.';
 
+-- 1000 кредитов — общий пул аккаунта, а не по одному на агента. Списание идёт
+-- через существующий consume_credits с product_id = os-base: лимит берётся из
+-- marketplace_tiers.limits.creditsPerMonth этой строки, факт — в usage_ledger.
+-- Агентские тарифы остаются витриной возможностей; деньги за прогон списывает
+-- пул ОС (Шаг 2).
+comment on column public.marketplace_tiers.limits is
+  'Квоты тарифа. Для os-base creditsPerMonth = 1000 — общий пул аккаунта.';
+
 -- ── 3. Инварианты каталога ─────────────────────────────────────────────────
 
 -- Агенты обязаны существовать и быть опубликованными: иначе витрина пуста,
