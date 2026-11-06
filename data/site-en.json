@@ -4,28 +4,23 @@
     "description": "We design and ship AI agents, automate business processes and build websites that are measured in metrics: scenario, data, integrations and launch."
   },
   "hero": {
-    "eyebrow": "AI solutions studio",
-    "title_a": "AI solutions",
-    "title_b": "built end to end",
-    "lead": "We design and ship AI agents, automate business processes and build websites that are measured in metrics — not discussed in meetings.",
-    "primary_cta": { "label": "Discuss project", "href": "https://t.me/mono_supporty" },
-    "secondary_cta": { "label": "See cases", "href": "#portfolio" },
-    "bullets": [
-      "Scenario and metrics fixed up front",
-      "Integrations with your systems",
-      "Support after launch"
-    ]
+    "title_a": "Your customer asks ChatGPT.",
+    "title_b": "You're not in the answer.",
+    "lead": "We build sites and AI agents that models read, cite and recommend — and show where you stand in 10 seconds.",
+    "badges": ["No sign-up", "24 checks"],
+    "marketBadge": "Market average: {score}/100",
+    "tertiary_prefix": "Need the full project?",
+    "tertiary_cta": { "label": "Message on Telegram", "href": "https://t.me/mono_supporty" },
+    "secondary_cta": { "label": "See cases", "href": "/en/ai-agents#work" }
   },
   "process": {
-    "label": "How we work",
-    "badge": "end to end",
+    "label": "/ How we work",
     "steps": [
-      { "num": "01", "title": "Design", "desc": "Scenario, data, metrics" },
-      { "num": "02", "title": "Build", "desc": "RAG, tools, integrations" },
-      { "num": "03", "title": "Ship", "desc": "CRM, 1C, channels, monitoring" },
+      { "num": "01", "title": "Check", "desc": "A 10-second audit" },
+      { "num": "02", "title": "Design", "desc": "Scenario, data, metrics" },
+      { "num": "03", "title": "Ship", "desc": "RAG, tools, CRM, 1C" },
       { "num": "04", "title": "Measure", "desc": "Metrics in numbers" }
-    ],
-    "note": "From the first prototype to production metrics — one team and one owner."
+    ]
   },
   "stats": {
     "label": "Targets and demo results",

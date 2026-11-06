@@ -21,12 +21,27 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { ArrowRight } from 'lucide-react';
 
 import { AUDIT_UI, type AuditLang } from '@/data/ai-audit';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
 import { cn } from '@/lib/utils';
-import AuditResultModal, { type AuditUiStatus } from '@/components/lead-gen/audit-result-modal';
+import type { AuditUiStatus } from '@/components/lead-gen/audit-result-modal';
+
+/**
+ * Модалка результата тянет за собой отчёт, экспорт PNG/PDF, апселл конкурента
+ * и шаг чекаута — самый тяжёлый кусок виджета. Hero главной и /ai-search должен
+ * отдавать только командную строку, поэтому модалка живёт в отдельном чанке:
+ * сначала рисуется поле и кнопка, чанк грузится при первом открытии, а в
+ * серверном HTML его нет вовсе (`ssr: false`).
+ *
+ * Отдельный плюс: `AuditWidget` остаётся серверно-рендерящимся, поэтому поле
+ * ввода есть в HTML сразу — это первый экран, и LCP/CLS не зависят от JS модалки.
+ */
+const AuditResultModal = dynamic(() => import('@/components/lead-gen/audit-result-modal'), {
+  ssr: false,
+});
 
 /**
  * Минимальная длительность состояния «сканирую».
@@ -67,6 +82,12 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
   const copy = AUDIT_UI[lang];
   const [status, setStatus] = useState<AuditUiStatus>('idle');
   const [open, setOpen] = useState(false);
+  /**
+   * Модалка монтируется при первом открытии и остаётся в дереве до конца жизни
+   * виджета: так её чанк не попадает на первый экран, а анимация закрытия Radix
+   * не обрывается — размонтирование «на лету» съедало выход.
+   */
+  const [everOpened, setEverOpened] = useState(false);
   const [url, setUrl] = useState('');
   const [result, setResult] = useState<AuditResponse | null>(null);
   const [errorText, setErrorText] = useState('');
@@ -162,6 +183,7 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
   function handleOpenChange(next: boolean) {
     if (next) {
       setOpen(true);
+      setEverOpened(true);
       return;
     }
     reset();
@@ -175,6 +197,7 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
     }
     setHint('');
     setOpen(true);
+    setEverOpened(true);
     void runAudit(url);
   }
 
@@ -233,19 +256,21 @@ export default function AuditWidget({ lang }: { lang: AuditLang }) {
         <p className="mt-1 text-center text-meta text-agentos-subtle">{copy.disclaimer}</p>
       </form>
 
-      <AuditResultModal
-        // Шаг чекаута живёт внутри модалки; пересоздаём её на каждое открытие,
-        // чтобы новый аудит не унаследовал `view: 'checkout'` от прошлого.
-        key={open ? 'open' : 'closed'}
-        lang={lang}
-        open={open}
-        status={status}
-        url={url}
-        result={result}
-        errorText={errorText}
-        onOpenChange={handleOpenChange}
-        onRetry={handleRetry}
-      />
+      {everOpened ? (
+        <AuditResultModal
+          // Шаг чекаута живёт внутри модалки; пересоздаём её на каждое открытие,
+          // чтобы новый аудит не унаследовал `view: 'checkout'` от прошлого.
+          key={open ? 'open' : 'closed'}
+          lang={lang}
+          open={open}
+          status={status}
+          url={url}
+          result={result}
+          errorText={errorText}
+          onOpenChange={handleOpenChange}
+          onRetry={handleRetry}
+        />
+      ) : null}
     </>
   );
 }

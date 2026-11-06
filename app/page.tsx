@@ -12,7 +12,6 @@ import {
   Mic,
   Scissors,
   Send,
-  Sparkles,
   Stethoscope,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -20,15 +19,15 @@ import type { LucideIcon } from 'lucide-react';
 import SiteHeader from '@/components/site-header-server';
 import ShopFooter from '@/components/shop/shop-footer';
 import RefCapture from '@/components/partners/ref-capture';
+import AuditWidget from '@/components/lead-gen/audit-widget';
 import FounderBlock from '@/components/marketing/founder-block';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
 import ProductTiers from '@/components/home/product-tiers';
-import { GlassPanel } from '@/components/ui/glass';
 import { FaqJsonLd } from '@/components/seo/json-ld';
 import Beam from '@/components/ui/motion/beam';
 import Reveal from '@/components/ui/motion/reveal';
 import SpotlightCard from '@/components/ui/motion/spotlight-card';
-import TextShimmer from '@/components/ui/motion/text-shimmer';
+import { AEO_AUDIT_PROOF } from '@/data/ai-audit';
 import { buildMetadata } from '@/lib/meta';
 import { TELEGRAM } from '@/lib/header-nav';
 import { cn } from '@/lib/utils';
@@ -41,11 +40,16 @@ import { cn } from '@/lib/utils';
  * тарифы — на /concierge и /pricing. Здесь — витрина студии:
  * услуги и собственный продукт. Блок портфолио с главной убран, кейсы агентов
  * живут в разделе /ai-agents (#work), ссылка на них — в hero и в блоке метрик.
+ *
+ * Композиция hero после редизайна (ноябрь 2026): центрированная колонка и
+ * единственное действие первого экрана — поле AEO-аудита. Тот же паттерн уже
+ * работает на /ai-search (components/lead-gen/landing.tsx), поэтому главная и
+ * продуктовый лендинг читаются как одна система, а не как два разных сайта.
  */
 export const metadata: Metadata = buildMetadata({
-  title: 'Разработка AI-решений под ключ',
+  title: 'AI-агенты и сайты, которые рекомендуют нейросети',
   description:
-    'Проектируем и внедряем AI-агентов, автоматизируем бизнес-процессы и создаем сайты, которые считаются в метриках: сценарий, данные, интеграции и запуск.',
+    'Проверка сайта за 10 секунд: рекомендует ли ChatGPT ваш бизнес или конкурентов. Проектируем и внедряем AI-агентов, интеграции и сайты — с метриками в заявках.',
   path: '/',
   languages: { ru: '/', en: '/en', 'x-default': '/' },
 });
@@ -114,11 +118,17 @@ const AUDIENCES: { icon: LucideIcon; title: string; desc: string; href: string; 
   },
 ];
 
-/** Как устроена работа студии: сценарий → данные → внедрение → метрики. */
+/**
+ * Как устроена работа студии: проверка → сценарий → внедрение → метрики.
+ *
+ * Шаг 01 — аудит: он продолжает действие первого экрана (поле URL), поэтому
+ * полоса процесса стоит сразу под hero. Раньше первым шагом шло
+ * проектирование, и блок спорил с кнопкой «Проверить сайт».
+ */
 const PROCESS: { num: string; title: string; desc: string }[] = [
-  { num: '01', title: 'Проектируем', desc: 'Сценарий, данные, метрики' },
-  { num: '02', title: 'Собираем', desc: 'RAG, tools, интеграции' },
-  { num: '03', title: 'Внедряем', desc: 'CRM, 1C, каналы, мониторинг' },
+  { num: '01', title: 'Проверяем', desc: 'Аудит за 10 секунд' },
+  { num: '02', title: 'Проектируем', desc: 'Сценарий, данные, метрики' },
+  { num: '03', title: 'Внедряем', desc: 'RAG, tools, CRM, 1C' },
   { num: '04', title: 'Считаем', desc: 'Метрики в цифрах' },
 ];
 
@@ -200,14 +210,14 @@ const CARD_FOCUS =
   'focus-within:ring-2 focus-within:ring-agentos-ink focus-within:ring-offset-2 focus-within:ring-offset-agentos-bg';
 
 /**
- * Премиальный hover: подъём на 2–4 px и мягкая тень из токена ink (в светлой
- * теме — тень, в тёмной — гало). `motion-safe:` здесь принципиален: при
- * `prefers-reduced-motion` кнопка и карточка не прыгают, остаётся только смена
- * цвета. `transition` вместо `transition-colors` нужен, потому что анимируются
- * ещё transform и box-shadow.
+ * Премиальный hover: подъём на 2–4 px. Тени нет: белая/цветная тень на тёмной
+ * теме читается как неон, поэтому глубину дают рамка и смена поверхности.
+ * `motion-safe:` здесь принципиален: при `prefers-reduced-motion` кнопка и
+ * карточка не прыгают, остаётся только смена цвета. `transition` вместо
+ * `transition-colors` нужен, потому что анимируется ещё transform.
  */
-const CTA_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-lift';
-const CARD_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lift';
+const CTA_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-0.5';
+const CARD_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-1';
 
 /** Шапка секции: без своего контейнера — используется внутри уже отбитого
  *  контейнера секции, поэтому заголовок выровнен с сеткой карточек ниже. */
@@ -237,6 +247,13 @@ function SectionHead({
 }
 
 export default function HomePage() {
+  const marketAverage = AEO_AUDIT_PROOF.calibration.averageScore;
+  const heroFacts = [
+    'Без регистрации',
+    '24 проверки',
+    ...(marketAverage !== null ? [`Средний балл рынка: ${marketAverage}/100`] : []),
+  ];
+
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <SiteHeader />
@@ -245,95 +262,113 @@ export default function HomePage() {
       <RefCapture />
 
       <main id="main-content">
-        {/* HERO — позиционирование студии и две точки входа: заявка и кейсы.
-            Свет hero живёт только здесь: нейтральная стеклянная панель и её
-            спектральная кромка (docs/ui/GLASS.md). */}
-        <section className="relative overflow-hidden border-b border-agentos-line">
-          <div className="mx-auto grid max-w-[1100px] items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_380px] lg:py-24">
-            <div>
-              <Reveal>
-                <span className="inline-flex items-center gap-2 rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] text-agentos-muted">
-                  <Sparkles size={16} strokeWidth={1.6} aria-hidden="true" />
-                  Студия AI-решений
-                </span>
-              </Reveal>
+        {/* HERO — центрированная колонка: заголовок, три проверяемых факта и
+            единственное действие первого экрана — поле AEO-аудита. Композиция,
+            сетка и ритм те же, что у /ai-search (components/lead-gen/landing.tsx):
+            главная и продуктовый лендинг должны читаться как одна система.
+            Стекло в hero не возвращаем: экран держится линией и воздухом
+            (docs/ui/GLASS.md §3), а полю ввода нужна сухая поверхность. */}
+        <section className="relative isolate overflow-hidden border-b border-agentos-line">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 [background-image:linear-gradient(to_right,var(--mono-grid)_1px,transparent_1px),linear-gradient(to_bottom,var(--mono-grid)_1px,transparent_1px)] [background-size:80px_80px] [mask-image:radial-gradient(ellipse_60%_55%_at_50%_38%,black,transparent_100%)]"
+          />
 
-              <Reveal delay={0.07} className="mt-7">
-                <h1 className="text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[52px] lg:text-[56px]">
-                  Разработка AI-решений <TextShimmer>под ключ</TextShimmer>
-                </h1>
-              </Reveal>
+          <div className="mx-auto flex max-w-[1100px] flex-col items-center px-5 pb-20 pt-24 text-center sm:px-8 sm:pb-24 sm:pt-28 lg:pb-28 lg:pt-32">
+            <Reveal>
+              {/* Цвет задан явно у каждого span: legacy-правило в globals.css
+                  (`h1 span { color: var(--mono-muted) }`) иначе делает muted
+                  всю первую строку, а не только акцент. */}
+              <h1 className="max-w-[1040px] text-balance text-h2-lg font-semibold text-agentos-ink sm:text-h1 lg:text-display">
+                <span className="block text-agentos-ink">Клиент спрашивает ChatGPT.</span>
+                <span className="block text-agentos-muted">Вас в ответе нет.</span>
+              </h1>
+            </Reveal>
 
-              <Reveal delay={0.14} className="mt-6">
-                <p className="max-w-[560px] text-[16px] leading-[1.6] text-agentos-ink sm:text-[18px]">
-                  Проектируем и внедряем AI-агентов, автоматизируем бизнес-процессы и делаем сайты, где результат
-                  считается в метриках.
-                </p>
-              </Reveal>
+            <Reveal delay={0.07}>
+              <p className="mt-5 max-w-[560px] text-balance text-body-lg text-agentos-muted sm:text-lead">
+                Строим сайты и AI-агентов, которых нейросети читают, цитируют и рекомендуют — проверка вашего сайта
+                занимает 10 секунд.
+              </p>
+            </Reveal>
 
-              <Reveal delay={0.21} className="mt-9 flex flex-col gap-3 sm:flex-row">
+            {/* Три факта за один взгляд: без регистрации, 24 проверки и реальный
+                средний балл калибровки из AEO_AUDIT_PROOF — не выдуманная цифра.
+                Без пилюль и галочек: строка читается как спецификация, а не как
+                набор бейджей. */}
+            <Reveal delay={0.14}>
+              <p className="mt-7 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-caption text-agentos-muted">
+                {heroFacts.map((fact, index) => (
+                  <span
+                    key={fact}
+                    className={cn(
+                      'whitespace-nowrap tabular-nums',
+                      // Разделитель только с sm: на узком экране строка переносится,
+                      // и точка-разделитель оставалась в начале строки.
+                      index > 0 && "sm:before:mr-2 sm:before:content-['·']",
+                    )}
+                  >
+                    {fact}
+                  </span>
+                ))}
+              </p>
+            </Reveal>
+
+            {/* Единственное действие первого экрана: поле URL + «Проверить
+                сайт». Модалку результата виджет подгружает отдельным чанком
+                (components/lead-gen/audit-widget.tsx), поэтому hero не тянет
+                отчёт и чекаут в первый экран. */}
+            <Reveal delay={0.21} className="mt-10 w-full max-w-2xl">
+              <AuditWidget lang="ru" />
+            </Reveal>
+
+            {/* Вторичный путь — текстовой ссылкой, а не второй кнопкой: залитая
+                кнопка на экране одна. Для тех, кому аудит не нужен. */}
+            <Reveal delay={0.28} className="mt-6">
+              <p className="text-small text-agentos-muted">
+                Нужен проект под ключ?{' '}
                 <a
                   href={TELEGRAM}
                   target="_blank"
                   rel="noreferrer"
-                  className={cn(
-                    'inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-agentos-inverseInk hover:bg-agentos-graphite',
-                    CTA_LIFT,
-                    CTA_FOCUS,
-                  )}
+                  className="font-medium text-agentos-ink underline underline-offset-4 hover:text-agentos-graphite"
                 >
-                  <Send size={16} strokeWidth={1.5} aria-hidden="true" />
-                  Обсудить проект
-                  <span className="sr-only">— откроется Telegram в новой вкладке</span>
+                  Обсудить в Telegram
                 </a>
-                <Link
-                  href="/ai-agents#work"
-                  className={cn(
-                    'inline-flex h-12 items-center justify-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg',
-                    CTA_LIFT,
-                  )}
-                >
-                  Смотреть сценарии
-                </Link>
-              </Reveal>
+              </p>
+            </Reveal>
+          </div>
+        </section>
 
-              <Reveal delay={0.28} className="mt-9">
-                <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-agentos-muted">
-                  {['Фиксируем сценарий и метрики', 'Интеграции с вашими системами', 'Поддержка после запуска'].map(
-                    (item) => (
-                      <li key={item} className="inline-flex items-center gap-1.5">
-                        <Check size={16} strokeWidth={2} className="text-agentos-ink" aria-hidden="true" />
-                        {item}
-                      </li>
-                    ),
-                  )}
-                </ul>
-              </Reveal>
-            </div>
+        {/* ПРОЦЕСС — горизонтальная полоса сразу под hero. Она продолжает
+            действие первого экрана (проверка → сценарий → внедрение → метрики),
+            а не конкурирует с ним. Без карточек, иконок и стекла: только числа
+            DM Mono, заголовки и волосяные линии между шагами. */}
+        <section aria-labelledby="process-title" className="border-b border-agentos-line">
+          <div className="mx-auto max-w-[1100px] px-5 py-10 sm:px-8 sm:py-12">
+            <Reveal className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              <h2 id="process-title" className="text-eyebrow uppercase text-agentos-subtle">
+                / Как мы работаем
+              </h2>
+              <Link
+                href="/ai-agents#work"
+                className="inline-flex items-center gap-1.5 text-small text-agentos-muted transition-colors hover:text-agentos-ink"
+              >
+                Смотреть сценарии
+                <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+              </Link>
+            </Reveal>
 
-            <Reveal delay={0.12}>
-              <GlassPanel className="overflow-hidden rounded-agentos">
-                <div className="flex items-center justify-between border-b border-agentos-line px-5 py-4">
-                  <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-subtle">Как мы работаем</span>
-                  <span className="rounded-control bg-agentos-ink px-2 py-1 text-[10px] font-medium text-agentos-inverseInk">
-                    под ключ
-                  </span>
-                </div>
-                <ul className="divide-y divide-agentos-line">
-                  {PROCESS.map((step) => (
-                    <li key={step.num} className="flex items-baseline gap-4 px-5 py-4">
-                      <span className="text-[12px] font-medium tabular-nums text-agentos-subtle">{step.num}</span>
-                      <span className="flex-1">
-                        <span className="block text-[14px] font-semibold text-agentos-ink">{step.title}</span>
-                        <span className="mt-0.5 block text-[13px] leading-snug text-agentos-muted">{step.desc}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="border-t border-agentos-line px-5 py-4 text-[11px] leading-snug text-agentos-subtle">
-                  От первого прототипа до метрик в проде — одна команда и один ответственный.
-                </p>
-              </GlassPanel>
+            <Reveal delay={0.06} className="mt-8">
+              <ol className="grid grid-cols-2 gap-px bg-agentos-line md:grid-cols-4">
+                {PROCESS.map((step) => (
+                  <li key={step.num} className="bg-agentos-bg px-4 py-5 sm:px-5">
+                    <span className="font-mono text-meta tabular-nums text-agentos-subtle">{step.num}</span>
+                    <span className="mt-2 block text-h3 font-semibold text-agentos-ink">{step.title}</span>
+                    <span className="mt-1 block text-small text-agentos-muted">{step.desc}</span>
+                  </li>
+                ))}
+              </ol>
             </Reveal>
           </div>
         </section>

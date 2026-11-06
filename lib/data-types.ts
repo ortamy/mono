@@ -391,19 +391,24 @@ export interface SiteEnConfig {
     description: string;
   };
   hero: {
-    eyebrow: string;
+    /** Первая строка H1 — в цвете ink. */
     title_a: string;
+    /** Вторая строка H1 — приглушённая (text-agentos-muted), та же роль, что на RU. */
     title_b: string;
     lead: string;
-    primary_cta: Cta;
+    /** Факты над полем аудита: «No sign-up», «24 checks». */
+    badges: string[];
+    /** Третий факт: средний балл калибровки, `{score}` подставляет компонент. */
+    marketBadge: string;
+    /** Подпись перед текстовой ссылкой на Telegram под полем аудита. */
+    tertiary_prefix: string;
+    tertiary_cta: Cta;
+    /** Ссылка в полосе процесса («See cases» → /en/ai-agents#work). */
     secondary_cta: Cta;
-    bullets: string[];
   };
   process: {
     label: string;
-    badge: string;
     steps: { num: string; title: string; desc: string }[];
-    note: string;
   };
   stats: {
     label: string;

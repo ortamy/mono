@@ -10,24 +10,24 @@ import {
   MessageSquare,
   Mic,
   Send,
-  Sparkles,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import SiteHeader from '@/components/site-header-server';
 import SiteFooter from '@/components/site-footer';
+import AuditWidget from '@/components/lead-gen/audit-widget';
 import FounderBlock from '@/components/marketing/founder-block';
 import FeaturedAgents from '@/components/marketplace/featured-agents';
 import ProductTiers from '@/components/home/product-tiers';
-import { GlassPanel } from '@/components/ui/glass';
 import { FaqJsonLd } from '@/components/seo/json-ld';
 import Beam from '@/components/ui/motion/beam';
 import Reveal from '@/components/ui/motion/reveal';
 import SpotlightCard from '@/components/ui/motion/spotlight-card';
-import TextShimmer from '@/components/ui/motion/text-shimmer';
+import { AEO_AUDIT_PROOF } from '@/data/ai-audit';
 import { buildMetadata } from '@/lib/meta';
 import { TELEGRAM } from '@/lib/header-nav';
 import { loadDataJSON } from '@/lib/content';
+import { cn } from '@/lib/utils';
 import { getAgentCases } from '@/data/agent-cases';
 import type { SiteEnConfig } from '@/lib/data-types';
 
@@ -65,12 +65,13 @@ export const metadata: Metadata = buildMetadata({
 });
 
 /**
- * Премиальный hover, тот же, что на русской главной: подъём на 2–4 px и мягкая
- * тень из токена ink (в светлой теме тень, в тёмной — гало). `motion-safe:`
- * оставляет при `prefers-reduced-motion` только смену цвета — без прыжка.
+ * Премиальный hover, тот же, что на русской главной: подъём на 2–4 px.
+ * Тени нет — белая тень на тёмной теме читается как неон, поэтому глубину
+ * дают рамка и поверхность. `motion-safe:` оставляет при
+ * `prefers-reduced-motion` только смену цвета — без прыжка.
  */
-const CTA_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-lift';
-const CARD_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lift';
+const CTA_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-0.5';
+const CARD_LIFT = 'transition duration-200 motion-safe:hover:-translate-y-1';
 
 /** Шапка секции: тот же ритм, что на русской главной. */
 function SectionHead({ id, label, title, lead }: { id?: string; label: string; title: string; lead?: string }) {
@@ -91,91 +92,106 @@ function SectionHead({ id, label, title, lead }: { id?: string; label: string; t
 export default function EnHomePage() {
   // Пять первых кейсов — те же, что на русской главной; подписи английские.
   const cases = getAgentCases('en').slice(0, 5);
+  const marketAverage = AEO_AUDIT_PROOF.calibration.averageScore;
+  const heroFacts = [
+    ...site.hero.badges,
+    ...(marketAverage !== null ? [site.hero.marketBadge.replace('{score}', String(marketAverage))] : []),
+  ];
 
   return (
     <div lang="en" className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
       <SiteHeader />
 
       <main id="main-content">
-        {/* HERO — студийное позиционирование. Стекло и дисперсия — тот же
-            материал, что на /: один стеклянный слой, без цветного текста. */}
-        <section className="relative overflow-hidden border-b border-agentos-line">
-          <div className="mx-auto grid max-w-[1100px] items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[minmax(0,1fr)_380px] lg:py-24">
-            <div>
-              <Reveal>
-                <span className="inline-flex items-center gap-2 rounded-full border border-agentos-line bg-agentos-card px-3 py-1.5 text-[12px] text-agentos-muted">
-                  <Sparkles size={13} strokeWidth={1.6} aria-hidden="true" />
-                  {site.hero.eyebrow}
-                </span>
-              </Reveal>
+        {/* HERO — тот же центрированный паттерн, что на русской главной и на
+            /ai-search: заголовок, проверяемые факты и единственное действие
+            первого экрана — поле AEO-аудита. Стекло из hero убрано: экран
+            держится линией и воздухом (docs/ui/GLASS.md §3). */}
+        <section className="relative isolate overflow-hidden border-b border-agentos-line">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 [background-image:linear-gradient(to_right,var(--mono-grid)_1px,transparent_1px),linear-gradient(to_bottom,var(--mono-grid)_1px,transparent_1px)] [background-size:80px_80px] [mask-image:radial-gradient(ellipse_60%_55%_at_50%_38%,black,transparent_100%)]"
+          />
 
-              <Reveal delay={0.07} className="mt-7">
-                <h1 className="text-[36px] font-semibold leading-[1.05] tracking-[-1.8px] text-agentos-ink sm:text-[52px] lg:text-[56px]">
-                  {site.hero.title_a} <TextShimmer>{site.hero.title_b}</TextShimmer>
-                </h1>
-              </Reveal>
+          <div className="mx-auto flex max-w-[1100px] flex-col items-center px-5 pb-20 pt-24 text-center sm:px-8 sm:pb-24 sm:pt-28 lg:pb-28 lg:pt-32">
+            <Reveal>
+              {/* Цвет у каждого span явно: legacy-правило `h1 span` в globals.css
+                  иначе делает muted всю строку целиком. */}
+              <h1 className="max-w-[1040px] text-balance text-h2-lg font-semibold text-agentos-ink sm:text-h1 lg:text-display">
+                <span className="block text-agentos-ink">{site.hero.title_a}</span>
+                <span className="block text-agentos-muted">{site.hero.title_b}</span>
+              </h1>
+            </Reveal>
 
-              <Reveal delay={0.14} className="mt-6">
-                <p className="max-w-[560px] text-[16px] leading-[1.6] text-agentos-ink sm:text-[18px]">
-                  {site.hero.lead}
-                </p>
-              </Reveal>
+            <Reveal delay={0.07}>
+              <p className="mt-5 max-w-[560px] text-balance text-body-lg text-agentos-muted sm:text-lead">
+                {site.hero.lead}
+              </p>
+            </Reveal>
 
-              <Reveal delay={0.21} className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <Reveal delay={0.14}>
+              <p className="mt-7 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 text-caption text-agentos-muted">
+                {heroFacts.map((fact, index) => (
+                  <span
+                    key={fact}
+                    className={cn(
+                      'whitespace-nowrap tabular-nums',
+                      index > 0 && "sm:before:mr-2 sm:before:content-['·']",
+                    )}
+                  >
+                    {fact}
+                  </span>
+                ))}
+              </p>
+            </Reveal>
+
+            <Reveal delay={0.21} className="mt-10 w-full max-w-2xl">
+              <AuditWidget lang="en" />
+            </Reveal>
+
+            <Reveal delay={0.28} className="mt-6">
+              <p className="text-small text-agentos-muted">
+                {site.hero.tertiary_prefix}{' '}
                 <a
-                  href={TELEGRAM}
+                  href={site.hero.tertiary_cta.href}
                   target="_blank"
                   rel="noreferrer"
-                  className={`inline-flex h-12 items-center justify-center gap-2 rounded-control bg-agentos-ink px-6 text-[15px] font-medium text-white hover:bg-agentos-graphite ${CTA_LIFT}`}
+                  className="font-medium text-agentos-ink underline underline-offset-4 hover:text-agentos-graphite"
                 >
-                  {site.hero.primary_cta.label}
-                  <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
+                  {site.hero.tertiary_cta.label}
                 </a>
-                <Link
-                  href={site.hero.secondary_cta.href}
-                  className={`inline-flex h-12 items-center justify-center rounded-control border border-agentos-line bg-agentos-card px-6 text-[15px] font-medium text-agentos-ink hover:bg-agentos-soft ${CTA_LIFT}`}
-                >
-                  {site.hero.secondary_cta.label}
-                </Link>
-              </Reveal>
+              </p>
+            </Reveal>
+          </div>
+        </section>
 
-              <Reveal delay={0.28} className="mt-9">
-                <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-agentos-muted">
-                  {site.hero.bullets.map((item) => (
-                    <li key={item} className="inline-flex items-center gap-1.5">
-                      <Check size={13} strokeWidth={2} className="text-agentos-ink" aria-hidden="true" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </Reveal>
-            </div>
+        {/* PROCESS — горизонтальная полоса сразу под hero: она продолжает
+            действие первого экрана, а не конкурирует с ним. */}
+        <section aria-labelledby="process-title" className="border-b border-agentos-line">
+          <div className="mx-auto max-w-[1100px] px-5 py-10 sm:px-8 sm:py-12">
+            <Reveal className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              <h2 id="process-title" className="text-eyebrow uppercase text-agentos-subtle">
+                {site.process.label}
+              </h2>
+              <Link
+                href={site.hero.secondary_cta.href}
+                className="inline-flex items-center gap-1.5 text-small text-agentos-muted transition-colors hover:text-agentos-ink"
+              >
+                {site.hero.secondary_cta.label}
+                <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
+              </Link>
+            </Reveal>
 
-            <Reveal delay={0.12}>
-              <GlassPanel className="overflow-hidden rounded-agentos">
-                <div className="flex items-center justify-between border-b border-agentos-line px-5 py-4">
-                  <span className="text-[12px] uppercase tracking-[0.1em] text-agentos-faint">
-                    {site.process.label}
-                  </span>
-                  <span className="rounded-control bg-agentos-ink px-2 py-1 text-[10px] font-medium text-white">
-                    {site.process.badge}
-                  </span>
-                </div>
-                <ul className="divide-y divide-agentos-line">
-                  {site.process.steps.map((step) => (
-                    <li key={step.num} className="flex items-baseline gap-4 px-5 py-4">
-                      <span className="text-[12px] font-medium tabular-nums text-agentos-faint">{step.num}</span>
-                      <span className="flex-1">
-                        <span className="block text-[14px] font-semibold text-agentos-ink">{step.title}</span>
-                        <span className="mt-0.5 block text-[13px] leading-snug text-agentos-muted">{step.desc}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="border-t border-agentos-line px-5 py-4 text-[11px] leading-snug text-agentos-faint">
-                  {site.process.note}
-                </p>
-              </GlassPanel>
+            <Reveal delay={0.06} className="mt-8">
+              <ol className="grid grid-cols-2 gap-px bg-agentos-line md:grid-cols-4">
+                {site.process.steps.map((step) => (
+                  <li key={step.num} className="bg-agentos-bg px-4 py-5 sm:px-5">
+                    <span className="font-mono text-meta tabular-nums text-agentos-subtle">{step.num}</span>
+                    <span className="mt-2 block text-h3 font-semibold text-agentos-ink">{step.title}</span>
+                    <span className="mt-1 block text-small text-agentos-muted">{step.desc}</span>
+                  </li>
+                ))}
+              </ol>
             </Reveal>
           </div>
         </section>
