@@ -12,7 +12,15 @@
 //  - страницы индексируются (без noindex) и обе стоят в app/sitemap.ts.
 import { existsSync, readFileSync } from 'node:fs';
 import { LEAD_GEN, leadGenCopy, type LeadGenCopy } from '../data/lead-gen.ts';
-import { AEO_AUDIT_PROOF, AUDIT_UI } from '../data/ai-audit.ts';
+import {
+  AEO_AUDIT_PROOF,
+  AUDIT_CATEGORY_META,
+  AUDIT_CHECK_META,
+  AUDIT_REPORT_UI,
+  AUDIT_UI,
+  AUDIT_VISIBILITY_META,
+  auditVisibilityBand,
+} from '../data/ai-audit.ts';
 import { CHECKOUT_UI } from '../data/checkout.ts';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
 import { navGroups } from '../lib/header-nav.ts';
@@ -36,8 +44,8 @@ const en = LEAD_GEN.en;
 /** Hero, подзаголовок и бейджи согласованы с заказчиком: не переписывать. */
 const RU_HERO = 'Сколько клиентов вы теряете в ChatGPT?';
 const EN_HERO = 'How many customers are you losing in ChatGPT?';
-const RU_SUBHEAD = 'Бесплатный AEO-аудит за 10 секунд. Проверим 24 параметра вашего сайта.';
-const EN_SUBHEAD = 'Free AEO audit in 10 seconds. We check 24 parameters of your site.';
+const RU_SUBHEAD = 'Узнайте, рекомендует ли ChatGPT ваш бизнес или ваших конкурентов';
+const EN_SUBHEAD = 'Find out whether ChatGPT recommends your business or your competitors';
 
 /* ------------------------------- словарь --------------------------------- */
 
@@ -48,11 +56,11 @@ check(
   ru.hero.lead === RU_SUBHEAD && en.hero.lead === EN_SUBHEAD,
 );
 check(
-  'hero names ChatGPT and the free audit',
+  'hero names ChatGPT and the competitor question',
   ru.hero.title.includes('ChatGPT') &&
-    /Бесплатн/i.test(ru.hero.lead) &&
+    /конкурент/i.test(ru.hero.lead) &&
     en.hero.title.includes('ChatGPT') &&
-    /free/i.test(en.hero.lead),
+    /competitor/i.test(en.hero.lead),
 );
 check(
   'hero badges carry no sign-up, 24 checks and the real market average',
@@ -93,11 +101,14 @@ check(
 
 check('method has five groups', ru.method.items.length === 5 && en.method.items.length === 5);
 check(
-  'method covers access, JSON-LD, llms.txt and content',
-  /AI-бот/i.test(ru.method.items[0].title) &&
-    /JSON-LD/.test(ru.method.items[1].title) &&
-    /llms\.txt/.test(ru.method.items[2].title) &&
-    /Контент/i.test(ru.method.items[3].title),
+  'method explains AI access, offer understanding, discovery, answer and trust in business terms',
+  /нейросети читать/i.test(ru.method.items[0].title) &&
+    /услуги и цены/i.test(ru.method.items[1].title) &&
+    /все ваши страницы/i.test(ru.method.items[2].title) &&
+    /ответ/i.test(ru.method.items[3].title) &&
+    /довери/i.test(ru.method.items[4].title) &&
+    /Can AI read/i.test(en.method.items[0].title) &&
+    /services and prices/i.test(en.method.items[1].title),
 );
 const countOf = (value: string) => Number(/\d+/.exec(value)?.[0] ?? 0);
 check(
@@ -106,12 +117,80 @@ check(
     en.method.items.reduce((sum, item) => sum + countOf(item.count), 0) === 24,
 );
 check(
-  'method explains that the score is code, not an LLM',
-  /код/i.test(ru.method.lead) && /no LLM/i.test(en.method.lead),
+  'method explains that the score is an algorithm against an open methodology',
+  /алгоритм/i.test(ru.method.lead) &&
+    /открытой методике/i.test(ru.method.lead) &&
+    /algorithm/i.test(en.method.lead) &&
+    /open methodology/i.test(en.method.lead),
 );
 check(
   'method carries the non-guarantee disclaimer',
   /не гарантирует/i.test(ru.method.note) && /does not guarantee/i.test(en.method.note),
+);
+
+/* ------------------------- бизнес-язык вместо сленга --------------------- */
+
+const checkCopy = Object.values(AUDIT_CHECK_META).map((meta) => ({
+  pain: meta.pain,
+  fix: meta.fix,
+}));
+const categoryCopy = Object.values(AUDIT_CATEGORY_META).map((meta) => meta.label);
+/** Всё, что реально рендерится клиенту: словари лендинга, виджета, проблем и отчёта. */
+const CUSTOMER_UI = JSON.stringify({
+  leadGen: LEAD_GEN,
+  auditUi: AUDIT_UI,
+  report: AUDIT_REPORT_UI,
+  visibility: AUDIT_VISIBILITY_META,
+  categories: categoryCopy,
+  checks: checkCopy,
+});
+check(
+  'customer UI has no llms.txt / JSON-LD / robots.txt / canonical jargon',
+  !/llms\.txt|JSON-LD|robots\.txt|sitemap\.xml|canonical|\bschema\b|HTML|\bJS\b/i.test(CUSTOMER_UI),
+  (CUSTOMER_UI.match(/llms\.txt|JSON-LD|robots\.txt|canonical/i) ?? [''])[0],
+);
+check(
+  'the subheadline sells the ChatGPT recommendation question, not a parameter count',
+  !/24 параметр/i.test(ru.hero.lead) &&
+    !/24 parameters/i.test(en.hero.lead) &&
+    /ChatGPT/i.test(ru.hero.lead) &&
+    /ChatGPT/i.test(en.hero.lead),
+);
+check(
+  'modal title is a business result, not a technical readiness report',
+  AUDIT_UI.ru.modalTitle === 'Ваш результат' &&
+    AUDIT_UI.en.modalTitle === 'AI Visibility Score' &&
+    !/technical readiness/i.test(JSON.stringify(AUDIT_UI)),
+);
+check(
+  'score verdict uses the three business bands from the brief',
+  AUDIT_VISIBILITY_META.critical.headline.ru ===
+    'Критически невидимы. ChatGPT рекомендует конкурентов.' &&
+    AUDIT_VISIBILITY_META.watch.headline.ru === 'Вас можно найти, но конкуренты обгоняют.' &&
+    auditVisibilityBand(0) === 'critical' &&
+    auditVisibilityBand(49) === 'critical' &&
+    auditVisibilityBand(50) === 'watch' &&
+    auditVisibilityBand(80) === 'watch' &&
+    auditVisibilityBand(81) === 'strong',
+);
+check(
+  'top issues are pains, not crawler errors',
+  AUDIT_CHECK_META.llms_txt.pain.ru ===
+    'ChatGPT не знает карту вашего сайта. Он не может найти ваши услуги.' &&
+    AUDIT_CHECK_META.jsonld_organization.pain.ru ===
+      'Нейросети не знают, где вы находитесь и как с вами связаться.' &&
+    !/HTTP 404|Missing Organization|llms\.txt|JSON-LD/i.test(JSON.stringify(checkCopy)),
+);
+check(
+  'the exportable report is a sales document, not a crawl log',
+  AUDIT_REPORT_UI.ru.chartTitle === 'Вы vs Конкуренты' &&
+    AUDIT_REPORT_UI.en.chartTitle === 'You vs Competitors' &&
+    AUDIT_REPORT_UI.ru.offer ===
+      'Верните своих клиентов из ChatGPT. Запуск под ключ за 48 часов — $199' &&
+    AUDIT_REPORT_UI.en.offer.includes('$199') &&
+    !/HTTP|evidence|llms\.txt|JSON-LD|robots/i.test(
+      JSON.stringify({ ru: AUDIT_REPORT_UI.ru, en: AUDIT_REPORT_UI.en }),
+    ),
 );
 
 /* ---------------------------- три шага ----------------------------------- */
@@ -158,9 +237,9 @@ check(
     /before implementation/i.test(paymentText),
 );
 check(
-  'implementation step names llms.txt, JSON-LD, a guide and the 48-hour window',
-  /llms\.txt/.test(implementationText) &&
-    /JSON-LD/.test(implementationText) &&
+  'implementation step names the site map, services, a guide and the 48-hour window',
+  /site map/i.test(implementationText) &&
+    /services and prices/i.test(implementationText) &&
     /guide/i.test(implementationText) &&
     /48 hours/i.test(implementationText),
 );
@@ -411,12 +490,42 @@ check(
     modalSrc.includes("role=\"status\" aria-live=\"polite\""),
 );
 check(
-  'the result shows the big score, top three issues and the categories',
+  'the result shows the big score, the business verdict, three pains and the categories',
   modalSrc.includes('topIssues.slice(0, 3)') &&
     modalSrc.includes('copy.categoriesTitle') &&
     modalSrc.includes('copy.issuesTitle') &&
     modalSrc.includes('copy.scoreSuffix') &&
-    modalSrc.includes('text-h1'),
+    modalSrc.includes('text-h1') &&
+    modalSrc.includes('visibility.headline[lang]') &&
+    modalSrc.includes('meta.pain[lang]') &&
+    !modalSrc.includes('meta.label[lang]') &&
+    !modalSrc.includes('check.evidence') &&
+    !modalSrc.includes('AUDIT_BAND_META'),
+);
+check(
+  'the modal opens the exportable report with a download CTA',
+  modalSrc.includes("import AuditReport from '@/components/lead-gen/audit-report'") &&
+    modalSrc.includes('<AuditReport') &&
+    modalSrc.includes('<Download') &&
+    modalSrc.includes('copy.reportButton') &&
+    modalSrc.includes("view === 'report'"),
+);
+
+const REPORT = 'components/lead-gen/audit-report.tsx';
+check(`${REPORT} exists`, exists(REPORT));
+const reportSrc = exists(REPORT) ? read(REPORT) : '';
+check(
+  'the report keeps only the score chart, business problems and the offer',
+  reportSrc.includes('printable-audit-report') &&
+    reportSrc.includes('reportCopy.chartTitle') &&
+    reportSrc.includes('reportCopy.competitorLabel') &&
+    reportSrc.includes('meta.pain[lang]') &&
+    reportSrc.includes('reportCopy.offer') &&
+    reportSrc.includes('window.print()') &&
+    reportSrc.includes('downloadAuditReportPng') &&
+    !reportSrc.includes('evidence') &&
+    !reportSrc.includes('llms.txt') &&
+    !reportSrc.includes('JSON-LD'),
 );
 check(
   'failures show the API reason and a way to try another site',
@@ -432,7 +541,7 @@ check(
     modalSrc.includes('onClick={() => startCheckout(') &&
     modalSrc.includes("view === 'checkout'") &&
     modalSrc.includes('<CheckoutStep') &&
-    modalSrc.includes("!isCheckout && status === 'result' && readable") &&
+    modalSrc.includes("view === 'audit' && !isCheckout && status === 'result' && readable") &&
     modalSrc.includes('<footer') &&
     AUDIT_UI.ru.offer.title === 'Ваш сайт теряет клиентов. Исправим за 48 часов.' &&
     /USDT \(TRC20\)/.test(AUDIT_UI.ru.offer.note) &&
@@ -516,9 +625,14 @@ check(
     !/Payment by invoice/i.test(en.pricing.footnote),
 );
 check(
-  'EN audit and checkout copy has no Cyrillic',
+  'EN audit, report and checkout copy has no Cyrillic',
   !CYRILLIC.test(
-    JSON.stringify({ modal: AUDIT_UI.en, proof: AEO_AUDIT_PROOF, checkout: CHECKOUT_UI.en }),
+    JSON.stringify({
+      modal: AUDIT_UI.en,
+      report: AUDIT_REPORT_UI.en,
+      proof: AEO_AUDIT_PROOF,
+      checkout: CHECKOUT_UI.en,
+    }),
   ),
 );
 

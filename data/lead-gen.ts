@@ -144,11 +144,11 @@ const RU: LeadGenCopy = {
   meta: {
     title: 'AEO-аудит сайта за 10 секунд — видимость в ChatGPT и AI Overviews',
     description:
-      'Сколько клиентов вы теряете в ChatGPT? Бесплатный AEO-аудит за 10 секунд: 24 проверки и три главные проблемы. Пакеты от $199: llms.txt, JSON-LD и внедрение.',
+      'Сколько клиентов вы теряете в ChatGPT? Бесплатная проверка за 10 секунд: 24 параметра и три главные проблемы. Пакеты от $199: делаем ваш сайт понятным для нейросетей и внедряем за 48 часов.',
   },
   hero: {
     title: 'Сколько клиентов вы теряете в ChatGPT?',
-    lead: 'Бесплатный AEO-аудит за 10 секунд. Проверим 24 параметра вашего сайта.',
+    lead: 'Узнайте, рекомендует ли ChatGPT ваш бизнес или ваших конкурентов',
     badges: ['Без регистрации', '24 проверки'],
     marketBadge: 'Средний балл рынка: {score}/100',
     mockup: {
@@ -169,41 +169,41 @@ const RU: LeadGenCopy = {
     items: [
       'Клиент спрашивает модель, а не поисковую строку: ответ без вашего бизнеса — это потерянная заявка.',
       'Модели цитируют источники, которые им удобно читать. Если ваших страниц, отзывов и упоминаний нет в этом наборе, заявки уходят к конкурентам.',
-      'Обычное SEO не закрывает разрыв: без schema, llms.txt и цитируемых страниц AI просто не знает о вашем бренде — и вы теряете выручку каждый месяц.',
+      'Обычное SEO не закрывает разрыв: если нейросети не понимают ваши услуги и не находят страницы, о вашем бренде просто не знают — и вы теряете выручку каждый месяц.',
     ],
   },
   method: {
     label: '/ Методика',
     title: 'Что проверяет AEO-оценка',
-    lead: '24 параметра в 7 категориях. Оценку считает код по открытой рубрике aeo-readiness-v1 — без LLM и без «магии».',
+    lead: '24 проверки в 7 категориях. Оценку считает алгоритм по открытой методике — без «магии» и выдуманных цифр.',
     items: [
       {
-        title: 'Доступ AI-ботов',
-        desc: 'robots.txt, GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot и sitemap.xml.',
+        title: 'Могут ли нейросети читать ваш сайт',
+        desc: 'Смотрят ли AI-боты на ваши страницы, открыт ли доступ и видят ли они карту сайта. Это первое, что решает, попадёте ли вы в ответ.',
         count: '4 проверки',
       },
       {
-        title: 'JSON-LD',
-        desc: 'Organization, Service/Offer, FAQPage, sameAs и валидность блоков.',
+        title: 'Понимает ли AI ваши услуги и цены',
+        desc: 'Описаны ли ваши услуги, цены и компания так, чтобы нейросеть поняла их без догадок.',
         count: '5 проверок',
       },
       {
-        title: 'llms.txt',
-        desc: 'Файл-карта для языковых моделей: есть ли он и что внутри.',
+        title: 'Находит ли AI все ваши страницы',
+        desc: 'Есть ли у сайта понятная карта для языковых моделей: видят ли они ключевые страницы и разделы.',
         count: '1 проверка',
       },
       {
-        title: 'Контент и структура',
-        desc: 'H1, вопросные заголовки, ответ в первых 60 словах, объём и alt у изображений.',
+        title: 'Поймёт ли AI ваш ответ',
+        desc: 'Заголовки, прямой ответ в первых строках, объём и понятность текста — то, из чего модель делает цитату.',
         count: '5 проверок',
       },
       {
-        title: 'Мета, доверие и техника',
-        desc: 'Title, description, canonical, язык, контакты, соцпрофили, отзывы, HTTPS и читаемый HTML.',
+        title: 'Доверит ли AI вашему бизнесу',
+        desc: 'Контакты, отзывы, соцпрофили, скорость и читаемость сайта — сигналы, по которым AI выбирает, кому верить.',
         count: '9 проверок',
       },
     ],
-    note: 'Оценка технической готовности к чтению и цитированию. Она не гарантирует упоминание в ChatGPT/Perplexity/Gemini.',
+    note: 'Оценка показывает, насколько вероятно, что нейросети прочитают и процитируют ваш сайт. Она не гарантирует упоминание в ChatGPT, Perplexity или Gemini.',
   },
   how: {
     label: '/ Как это работает',
@@ -225,8 +225,8 @@ const RU: LeadGenCopy = {
       {
         num: '03',
         title: 'Внедрение за 48 часов',
-        desc: 'После оплаты счёта за 48 часов генерируем llms.txt и JSON-LD, даём инструкцию по внедрению и проверяем сайт после изменений.',
-        bullets: ['llms.txt и JSON-LD', 'Инструкция по внедрению', 'Проверка после внедрения'],
+        desc: 'После оплаты счёта за 48 часов готовим ваш сайт к AI-поиску: карту сайта для нейросетей, описание услуг и цен, инструкцию по внедрению и проверяем результат.',
+        bullets: ['Карта сайта для AI', 'Описание услуг и цен', 'Проверка после внедрения'],
       },
     ],
   },
@@ -254,7 +254,7 @@ const RU: LeadGenCopy = {
         label: 'Starter',
         price: '$199',
         priceNote: 'разово',
-        features: ['Полный отчёт 24 проверок', 'llms.txt и JSON-LD', 'Инструкция по внедрению'],
+        features: ['Полный отчёт 24 проверок', 'Карта сайта для AI и описание услуг', 'Инструкция по внедрению'],
         cta: 'Купить',
         href: '/contact?plan=starter',
       },
@@ -288,12 +288,12 @@ const RU: LeadGenCopy = {
     title: 'Коротко о главном',
     items: [
       {
-        q: 'Что такое AEO и чем это отличается от SEO?',
-        a: 'AEO (Answer Engine Optimization) — это видимость в ответах AI: ChatGPT, Perplexity, Gemini и Google AI Overviews. SEO борется за ссылку в выдаче, AEO — за упоминание и цитату в самом ответе.',
+        q: 'Чем AI-поиск отличается от обычного SEO?',
+        a: 'В обычном поиске вы боретесь за ссылку в выдаче. В ChatGPT, Perplexity и Google AI Overviews — за упоминание и цитату в самом ответе. Мы делаем так, чтобы нейросеть называла ваш бизнес, а не конкурента.',
       },
       {
         q: 'Оценка действительно за 10 секунд?',
-        a: 'Да, мини-аудит читает четыре публичных файла и HTML главной страницы. Обычно это занимает несколько секунд. Полный отчёт, файлы и внедрение — отдельный пакет.',
+        a: 'Да, мини-аудит читает главную страницу и четыре публичных файла сайта. Обычно это занимает несколько секунд. Полный отчёт, готовые файлы и внедрение — отдельный пакет.',
       },
       {
         q: 'Почему подписка $99 в месяц?',
@@ -305,7 +305,7 @@ const RU: LeadGenCopy = {
       },
       {
         q: 'Что входит в Starter за $199?',
-        a: 'Полный отчёт по 24 параметрам, готовый llms.txt, JSON-LD для организации и услуги, а также инструкция по внедрению. Это разовый пакет, без подписки.',
+        a: 'Полный отчёт по 24 параметрам, готовая карта сайта для нейросетей, описание вашей компании и услуг, а также инструкция по внедрению. Это разовый пакет, без подписки.',
       },
       {
         q: 'С какими нишами вы работаете?',
@@ -313,7 +313,7 @@ const RU: LeadGenCopy = {
       },
       {
         q: 'Чем это отличается от GeoReady или HubSpot?',
-        a: 'Инструменты дают оценку и мониторинг. Мы идём дальше: генерируем llms.txt и JSON-LD, даём инструкцию по внедрению и проверяем результат. Оценка бесплатна, пакеты — от $199.',
+        a: 'Инструменты дают оценку и мониторинг. Мы идём дальше: готовим карту сайта и описание услуг, даём инструкцию по внедрению и проверяем результат. Оценка бесплатна, пакеты — от $199.',
       },
       {
         q: 'Что нужно от бизнеса?',
@@ -335,11 +335,11 @@ const EN: LeadGenCopy = {
   meta: {
     title: 'AEO audit in 10 seconds — visibility in ChatGPT and AI Overviews',
     description:
-      'How many customers are you losing in ChatGPT? A free AEO audit in 10 seconds: 24 checks and the biggest issues. Plans from $199: llms.txt, JSON-LD and implementation.',
+      'How many customers are you losing in ChatGPT? A free check in 10 seconds: 24 parameters and the three biggest issues. Plans from $199: we make your site understandable to AI and implement in 48 hours.',
   },
   hero: {
     title: 'How many customers are you losing in ChatGPT?',
-    lead: 'Free AEO audit in 10 seconds. We check 24 parameters of your site.',
+    lead: 'Find out whether ChatGPT recommends your business or your competitors',
     badges: ['No sign-up', '24 checks'],
     marketBadge: 'Market average: {score}/100',
     mockup: {
@@ -360,41 +360,41 @@ const EN: LeadGenCopy = {
     items: [
       'Customers ask the model, not the search bar: an answer without your business is a lost lead.',
       'Models cite sources that are easy to read. If your pages, reviews and mentions are not in that set, the leads go to competitors.',
-      'Plain SEO does not close the gap: without schema, llms.txt and citable pages, AI does not know your brand — and you lose revenue every month.',
+      'Plain SEO does not close the gap: if AI does not understand your services and cannot find your pages, it does not know your brand — and you lose revenue every month.',
     ],
   },
   method: {
     label: '/ Methodology',
     title: 'What the AEO score checks',
-    lead: '24 checks in 7 categories. The score is calculated by code against the public aeo-readiness-v1 rubric — no LLM, no magic.',
+    lead: '24 checks in 7 categories. The score is calculated by an algorithm against an open methodology — no magic and no invented numbers.',
     items: [
       {
-        title: 'AI crawler access',
-        desc: 'robots.txt, GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot and sitemap.xml.',
+        title: 'Can AI read your site',
+        desc: 'Whether AI bots can reach your pages, access is open and they can see your site map. This decides whether you get into the answer at all.',
         count: '4 checks',
       },
       {
-        title: 'JSON-LD',
-        desc: 'Organization, Service/Offer, FAQPage, sameAs and block validity.',
+        title: 'Does AI understand your services and prices',
+        desc: 'Whether your services, prices and company are described so an AI understands them without guessing.',
         count: '5 checks',
       },
       {
-        title: 'llms.txt',
-        desc: 'A site map for language models: whether it exists and what is inside.',
+        title: 'Can AI find all your pages',
+        desc: 'Whether the site has a clear map for language models: can they see the key pages and sections.',
         count: '1 check',
       },
       {
-        title: 'Content and structure',
-        desc: 'H1, question headings, an answer in the first 60 words, depth and image alt text.',
+        title: 'Will AI understand your answer',
+        desc: 'Headings, a direct answer in the first lines, depth and clarity — what a model turns into a citation.',
         count: '5 checks',
       },
       {
-        title: 'Meta, trust and technical',
-        desc: 'Title, description, canonical, language, contacts, social profiles, reviews, HTTPS and readable HTML.',
+        title: 'Will AI trust your business',
+        desc: 'Contacts, reviews, social profiles, speed and readability — the signals AI uses to decide whom to trust.',
         count: '9 checks',
       },
     ],
-    note: 'A technical readiness score for crawling and citation. It does not guarantee a mention in ChatGPT, Perplexity or Gemini.',
+    note: 'The score shows how likely AI is to read and cite your site. It does not guarantee a mention in ChatGPT, Perplexity or Gemini.',
   },
   how: {
     label: '/ How it works',
@@ -421,8 +421,8 @@ const EN: LeadGenCopy = {
       {
         num: '03',
         title: 'Implementation in 48 hours',
-        desc: 'Within 48 hours after the invoice is paid we generate llms.txt and JSON-LD, provide an implementation guide and re-check the site.',
-        bullets: ['llms.txt and JSON-LD', 'Implementation guide', 'Post-implementation check'],
+        desc: 'Within 48 hours after the invoice is paid we prepare your site for AI search: a site map for AI, a description of your services and prices, an implementation guide and a re-check of the result.',
+        bullets: ['Site map for AI', 'Services and prices', 'Post-implementation check'],
       },
     ],
   },
@@ -450,7 +450,7 @@ const EN: LeadGenCopy = {
         label: 'Starter',
         price: '$199',
         priceNote: 'one-time',
-        features: ['Full 24-check report', 'llms.txt and JSON-LD', 'Implementation guide'],
+        features: ['Full 24-check report', 'Site map for AI and services', 'Implementation guide'],
         cta: 'Buy',
         href: '/en/contact?plan=starter',
       },
@@ -484,12 +484,12 @@ const EN: LeadGenCopy = {
     title: 'The short version',
     items: [
       {
-        q: 'What is AEO, and how is it different from SEO?',
-        a: 'AEO (Answer Engine Optimization) is visibility in AI answers: ChatGPT, Perplexity, Gemini and Google AI Overviews. SEO competes for a link in the results; AEO competes for a mention and a citation inside the answer itself.',
+        q: 'How is AI search different from plain SEO?',
+        a: 'In classic search you compete for a link in the results. In ChatGPT, Perplexity and Google AI Overviews you compete for a mention and a citation inside the answer. We make AI name your business, not a competitor.',
       },
       {
         q: 'Is the score really generated in 10 seconds?',
-        a: 'Yes. The mini-audit reads four public files and the homepage HTML. It usually takes a few seconds. The full report, files and implementation are a separate plan.',
+        a: 'Yes. The mini-audit reads the homepage and four public site files. It usually takes a few seconds. The full report, ready files and implementation are a separate plan.',
       },
       {
         q: 'Why is the subscription $99 per month?',
@@ -501,7 +501,7 @@ const EN: LeadGenCopy = {
       },
       {
         q: 'What is included in Starter for $199?',
-        a: 'A full 24-check report, a ready llms.txt, JSON-LD for the organization and service, and an implementation guide. It is a one-time plan with no subscription.',
+        a: 'A full 24-check report, a ready site map for AI, a description of your company and services, and an implementation guide. It is a one-time plan with no subscription.',
       },
       {
         q: 'Which industries do you work with?',
@@ -509,7 +509,7 @@ const EN: LeadGenCopy = {
       },
       {
         q: 'How is this different from GeoReady or HubSpot?',
-        a: 'Tools give you a score and monitoring. We go further: generate llms.txt and JSON-LD, provide an implementation guide and verify the result. The score is free; plans start at $199.',
+        a: 'Tools give you a score and monitoring. We go further: prepare the site map and service description, provide an implementation guide and verify the result. The score is free; plans start at $199.',
       },
       {
         q: 'What do you need from the business?',

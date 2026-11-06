@@ -397,6 +397,118 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
     text-decoration: underline;
   }
 
+  /* ===== Print: audit report =====
+     Экспорт отчёта об AI-видимости. Схема та же, что у отчёта агента, но со
+     своим контейнером: на бумагу выходит только документ
+     (#printable-audit-report), без тулбара, шапки панели и скрима модалки.
+     Цвета абсолютные чёрный/белый: тема сайта может быть тёмной, а PDF обязан
+     оставаться читаемым. */
+  .audit-report-toolbar,
+  .audit-report-status,
+  .audit-report-dialog > header,
+  .audit-report-dialog > footer {
+    display: none !important;
+  }
+
+  /* Шапка самой Radix-модалки (заголовок, «Назад», крестик) — тоже хром,
+     а не документ: на бумаге она дублировала бы заголовок отчёта. */
+  [role='dialog']:has(.audit-report-dialog) > header {
+    display: none !important;
+  }
+
+  /* Всё, что не диалог с отчётом: оболочка публичной страницы, скрим Radix и
+     прочий хром. Страница /ai-search живёт прямо в body (в отличие от кабинета
+     с data-admin-shell), поэтому без этого PDF начинался бы с лендинга. */
+  body:has(.audit-report-dialog) > *:not([role='dialog']):not(:has([role='dialog'])) {
+    display: none !important;
+  }
+
+  /* 2. Панель отчёта становится обычным блоком документа без прокрутки,
+        max-height и рамки — иначе длинный отчёт обрезался бы по экрану. */
+  .audit-report-dialog,
+  .audit-report-scroll,
+  #printable-audit-report {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  /* Radix-окно аудита не часть отчёта: у него нет класса отчёта, но его
+     fixed/max-height/overflow срезали бы документ до одной страницы. :has()
+     находит именно окно с отчётом и все обёртки внутри него, не задевая
+     остальные диалоги. */
+  [role='dialog']:has(.audit-report-dialog),
+  [role='dialog']:has(.audit-report-dialog) *:has(.audit-report-dialog) {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  /* 3. Чёрный текст на белом фоне — как в печатной версии отчёта агента. */
+  #printable-audit-report,
+  #printable-audit-report * {
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  #printable-audit-report h2,
+  #printable-audit-report h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  #printable-audit-report p,
+  #printable-audit-report li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  #printable-audit-report li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* 4. Бары графика должны остаться видимыми: общее правило выше гасит
+        заливки, поэтому возвращаем чёрный «ваш» бар, серый — конкурента и
+        белую подложку-трек. */
+  #printable-audit-report .audit-report-bar--you {
+    background: #000 !important;
+  }
+
+  #printable-audit-report .audit-report-bar--competitor {
+    background: #737373 !important;
+  }
+
+  #printable-audit-report .audit-report-bar {
+    border: 1px solid #000 !important;
+  }
+
   @page {
     margin: 16mm;
   }
