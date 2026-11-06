@@ -571,9 +571,40 @@ check(
   'сетка: AEO-карточка подставлена по слагу',
   panel.includes('AEO_AUDITOR_SLUG') && panel.includes('<AeoAgentCard'),
 );
+check('сетка: карточка получает agentId для модалки', panel.includes('agentId={agent.id}'));
 check(
   'сетка: обычная карточка не рисуется второй раз',
   panel.indexOf('AEO_AUDITOR_SLUG') < panel.indexOf('const isRunning = runningId === agent.id'),
+);
+
+/* --- запуск через модалку, как у остальных агентов --- */
+
+const cardSrc = repo('components/admin/agents/aeo-agent-card.tsx');
+check('карточка: инлайн-формы больше нет', !cardSrc.includes('<input'));
+check('карточка: запуск ушёл из карточки в модалку', !cardSrc.includes('/api/aeo-agent/run'));
+check('карточка: кнопка открывает модалку', cardSrc.includes('setIsModalOpen(true)'));
+check(
+  'карточка: модалка рендерится по состоянию',
+  cardSrc.includes('<AeoAgentRunModal') && cardSrc.includes('isModalOpen ?'),
+);
+
+check(
+  'модалка запуска существует',
+  repoHas('components/admin/agents/aeo-agent-run-modal.tsx'),
+);
+
+const runModal = repo('components/admin/agents/aeo-agent-run-modal.tsx');
+check('модалка: Radix Dialog, как у соседних агентов', runModal.includes('@radix-ui/react-dialog'));
+check('модалка: POST в собственный роут', runModal.includes("fetch('/api/aeo-agent/run'"));
+check(
+  'модалка: 409 ведёт в уже идущий отчёт',
+  runModal.includes('response.status === 409') && runModal.includes('onSuccess(payload.reportId)'),
+);
+check(
+  'модалка: доступность — title, description и закрытие',
+  runModal.includes('<Dialog.Title') &&
+    runModal.includes('<Dialog.Description') &&
+    runModal.includes('aria-busy={submitting}'),
 );
 
 const dashboard = repo('components/admin/admin-dashboard.tsx');

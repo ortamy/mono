@@ -3,22 +3,25 @@
 /**
  * Карточка AEO-Агента для сетки `/admin/agents`.
  *
- * Одна карточка обслуживает четыре состояния прогона и сама знает, что делать:
- *   • ещё не запускали  → «Запустить аудит» открывает мини-форму (сайт + конкуренты);
- *   • идёт скан         → «Сканируем: Конкуренты 2/3» из `progress`, без таймера;
- *   • готово            → «Открыть отчёт» ведёт на `/admin/agents/aeo/[id]`;
- *   • ошибка            → «Повторить» снова открывает форму.
+ * Запуск — через модалку (`AeoAgentRunModal`), как у Краулера и Prompt
+ * Architect: форма не живёт внутри карточки, высота строки сетки не прыгает.
+ * Сама карточка — только статус и одно действие.
  *
- * Почему карточка сама ходит в API: у сетки агентов нет понятия «текущий сайт»,
- * а пропихивать AEO-состояние через `AdminDashboard` значило бы менять контракт
- * всех одиннадцати карточек ради одной. `GET /api/aeo-agent?limit=1` отдаёт
- * последний прогон — этого достаточно, чтобы нарисовать статус.
+ * Состояния:
+ *   • ещё не запускали → «Запустить аудит» открывает модалку;
+ *   • идёт скан        → «Сканируем: Конкуренты 2/3» из `progress` (не таймер);
+ *   • готово           → «Открыть отчёт» ведёт на `/admin/agents/aeo/[id]`;
+ *   • ошибка           → «Повторить» снова открывает модалку.
  *
- * Внешний вид повторяет карточки из `agents-panel.tsx` (радиус 8px, `p-4`,
- * футер с `mt-auto`), чтобы новая роль не выглядела чужеродной в сетке.
+ * Статус карточка узнаёт сама: `GET /api/aeo-agent?limit=1` отдаёт последний
+ * прогон. Прокидывать AEO-состояние через `AdminDashboard` значило бы менять
+ * контракт всех карточек ради одной.
+ *
+ * Внешний вид повторяет соседей из `agents-panel.tsx` (радиус 8px, `p-4`,
+ * футер с `mt-auto`), чтобы роль не выглядела чужеродной в сетке.
  */
 
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Bot, Loader2, Play, RefreshCw } from 'lucide-react';
@@ -29,6 +32,7 @@ import type { AeoProgress, AeoReportSummary } from '@/lib/admin/aeo/types';
 import { cn } from '@/lib/utils';
 
 import { useAdminI18n } from '../i18n';
+import AeoAgentRunModal from './aeo-agent-run-modal';
 
 /** Пока фаза одна (`total <= 1`), показываем обещанные 24 параметра, а не «1/1». */
 function runningLabel(progress: AeoProgress, t: AdminMessages): string {
@@ -44,51 +48,34 @@ const PRIMARY_CTA =
 const QUIET_CTA =
   'inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-3 text-small font-medium text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-not-allowed disabled:opacity-60';
 
-const FIELD =
-  'h-9 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-small text-agentos-ink placeholder:text-agentos-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30';
-
-function splitCompetitors(value: string): string[] {
-  return value
-    .split(/[\n,;]+/)
-    .map((item) => item.trim())
-    .filter((item) => item.length > 0)
-    .slice(0, 3);
-}
-
 export interface AeoAgentCardProps {
   /**
    * Готовое состояние. `undefined` — карточка сама загрузит последний прогон,
-   * `null` — прогонов нет (например, в тестах или при отключённом хранилище).
+   * `null` — прогонов нет.
    */
   summary?: AeoReportSummary | null;
   /** Куда ведёт «Открыть отчёт». */
   reportHref?: string;
-  /** Внешний обработчик запуска вместо встроенной формы (для тестов). */
-  onRun?: () => void;
+  /** id агента из сетки: уходит в модалку как якорь аналитики/e2e. */
+  agentId?: string;
   className?: string;
 }
 
 export default function AeoAgentCard({
   summary: summaryProp,
   reportHref,
-  onRun,
+  agentId = '',
   className,
 }: AeoAgentCardProps) {
   const { t } = useAdminI18n();
   const copy = t.agents.aeo;
   const router = useRouter();
-  const formId = useId();
 
   const [summary, setSummary] = useState<AeoReportSummary | null>(summaryProp ?? null);
-  const [open, setOpen] = useState(false);
-  const [url, setUrl] = useState('');
-  const [competitors, setCompetitors] = useState('');
-  const [clientLabel, setClientLabel] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Последний прогон: карточка не привязана к сайту, поэтому спрашиваем список.
-  // Ошибку глотаем — статус «Не запускался» честно означает «не знаем/нет».
+  // Ошибку глотаем — «Не запускался» честно означает «не знаем/нет».
   useEffect(() => {
     if (summaryProp !== undefined) return;
 
@@ -118,58 +105,6 @@ export default function AeoAgentCard({
 
   const href = reportHref ?? (summary ? `/admin/agents/aeo/${summary.id}` : '/admin/agents');
   const bandLabel = summary?.band ? AUDIT_BAND_META[summary.band].label.ru : null;
-
-  function openForm() {
-    setError('');
-    setOpen(true);
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (submitting) return;
-
-    if (onRun) {
-      onRun();
-      return;
-    }
-
-    const site = url.trim();
-    if (!site) {
-      setError(t.agents.aeo.urlLabel);
-      return;
-    }
-
-    setSubmitting(true);
-    setError('');
-
-    try {
-      const response = await fetch('/api/aeo-agent/run', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          url: site,
-          competitors: splitCompetitors(competitors),
-          ...(clientLabel.trim() ? { clientLabel: clientLabel.trim() } : {}),
-        }),
-      });
-
-      const payload = (await response.json().catch(() => null)) as
-        | { reportId?: string; error?: string }
-        | null;
-
-      // 409 — прогон по сайту уже идёт: это не ошибка, идём в существующий отчёт.
-      if ((response.ok || response.status === 409) && payload?.reportId) {
-        router.push(`/admin/agents/aeo/${payload.reportId}`);
-        return;
-      }
-
-      setError(payload?.error || copy.launchFailed);
-    } catch {
-      setError(copy.launchFailed);
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   return (
     <article
@@ -260,76 +195,6 @@ export default function AeoAgentCard({
         </p>
       ) : null}
 
-      {open ? (
-        <form onSubmit={handleSubmit} className="mt-3 space-y-2 border-t border-agentos-line pt-3">
-          <p className="text-meta text-agentos-subtle">{copy.runTitle}</p>
-
-          <label className="block" htmlFor={`${formId}-url`}>
-            <span className="text-meta text-agentos-subtle">{copy.urlLabel}</span>
-            <input
-              id={`${formId}-url`}
-              type="text"
-              inputMode="url"
-              autoComplete="url"
-              required
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              placeholder={copy.urlPlaceholder}
-              className={cn(FIELD, 'mt-1')}
-            />
-          </label>
-
-          <label className="block" htmlFor={`${formId}-competitors`}>
-            <span className="text-meta text-agentos-subtle">{copy.competitorsLabel}</span>
-            <input
-              id={`${formId}-competitors`}
-              type="text"
-              value={competitors}
-              onChange={(event) => setCompetitors(event.target.value)}
-              placeholder={copy.competitorsPlaceholder}
-              className={cn(FIELD, 'mt-1')}
-            />
-          </label>
-
-          <label className="block" htmlFor={`${formId}-client`}>
-            <span className="text-meta text-agentos-subtle">{copy.clientLabel}</span>
-            <input
-              id={`${formId}-client`}
-              type="text"
-              value={clientLabel}
-              onChange={(event) => setClientLabel(event.target.value)}
-              placeholder={copy.clientPlaceholder}
-              className={cn(FIELD, 'mt-1')}
-            />
-          </label>
-
-          {error ? (
-            <p className="break-words text-meta text-agentos-downText" role="alert">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="flex items-center gap-2 pt-1">
-            <button type="submit" disabled={submitting} className={PRIMARY_CTA}>
-              {submitting ? (
-                <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              ) : (
-                <Play size={16} aria-hidden="true" />
-              )}
-              {copy.submit}
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              disabled={submitting}
-              className={QUIET_CTA}
-            >
-              {copy.cancel}
-            </button>
-          </div>
-        </form>
-      ) : null}
-
       <div className="mt-auto flex items-center gap-2 pt-3">
         {isCompleted ? (
           <Link href={href} className={PRIMARY_CTA}>
@@ -341,17 +206,29 @@ export default function AeoAgentCard({
             {copy.scanning}
           </button>
         ) : isFailed ? (
-          <button type="button" onClick={openForm} disabled={submitting} className={PRIMARY_CTA}>
+          <button type="button" onClick={() => setIsModalOpen(true)} className={PRIMARY_CTA}>
             <RefreshCw size={16} aria-hidden="true" />
             {copy.retry}
           </button>
         ) : (
-          <button type="button" onClick={openForm} disabled={submitting} className={PRIMARY_CTA}>
+          <button type="button" onClick={() => setIsModalOpen(true)} className={PRIMARY_CTA}>
             <Play size={16} aria-hidden="true" />
             {copy.launch}
           </button>
         )}
       </div>
+
+      {isModalOpen ? (
+        <AeoAgentRunModal
+          isOpen
+          agentId={agentId}
+          onClose={() => setIsModalOpen(false)}
+          onSuccess={(reportId) => {
+            setIsModalOpen(false);
+            router.push(`/admin/agents/aeo/${reportId}`);
+          }}
+        />
+      ) : null}
     </article>
   );
 }

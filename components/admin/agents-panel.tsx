@@ -638,7 +638,7 @@ export default function AgentsPanel({
                     // Второй карточки в сетке нет — этой веткой заменяется
                     // общая разметка для одного слага.
                     if (agent.slug === AEO_AUDITOR_SLUG) {
-                      return <AeoAgentCard key={agent.id} />;
+                      return <AeoAgentCard key={agent.id} agentId={agent.id} />;
                     }
 
                     const isRunning = runningId === agent.id;
