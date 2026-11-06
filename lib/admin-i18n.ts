@@ -956,6 +956,8 @@ export interface AdminMessages {
       title: string;
       description: string;
       launch: string;
+      /** Короткая подпись вторичной кнопки на карточке с готовым отчётом. */
+      runShort: string;
       openReport: string;
       retry: string;
       scanning: string;
@@ -2849,6 +2851,7 @@ const ru: AdminMessages = {
       title: 'AEO-Агент',
       description: 'Полный аудит: 24 проверки, до трёх конкурентов и опрос моделей.',
       launch: 'Запустить аудит',
+      runShort: 'Запустить',
       openReport: 'Открыть отчёт',
       retry: 'Повторить',
       scanning: 'Сканируем',
@@ -4856,6 +4859,7 @@ const en: AdminMessages = {
       title: 'AEO Agent',
       description: 'Full audit: 24 checks, up to three competitors and model probes.',
       launch: 'Run audit',
+      runShort: 'Run',
       openReport: 'Open report',
       retry: 'Retry',
       scanning: 'Scanning',

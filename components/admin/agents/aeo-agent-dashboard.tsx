@@ -23,7 +23,7 @@
 
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Download } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 
 import { AUDIT_BAND_META, AUDIT_CHECK_META } from '@/data/ai-audit';
 import { digits, duration, formatDate, pluralPoints, usd, usdPrecise } from '@/lib/admin/aeo/format';
@@ -95,11 +95,19 @@ function ScoreHeader({
   report,
   onDownload,
   history,
+  sticky = false,
+  onClose,
+  closeLabel = 'Закрыть',
 }: {
   report: AeoReport;
   onDownload: () => void;
   /** Тренд по сайту: `null` — ещё грузим, `[]` — истории нет. */
   history: AeoHistoryPoint[] | null;
+  /** В модалке шапка закрепляется: балл, тренд и PDF не уезжают при скролле. */
+  sticky?: boolean;
+  /** Кнопка закрытия модалки — рядом с PDF, а не отдельной полосой хрома. */
+  onClose?: () => void;
+  closeLabel?: string;
 }) {
   const client = report.clientReport;
   if (!client) return null;
@@ -110,7 +118,12 @@ function ScoreHeader({
     delta === null ? null : delta === 0 ? 'как медиана рынка' : `${Math.abs(delta)} к медиане рынка`;
 
   return (
-    <section className="rounded-agentos border border-agentos-line bg-agentos-card p-5">
+    <section
+      className={cn(
+        'rounded-agentos border border-agentos-line bg-agentos-card p-5',
+        sticky && 'sticky top-0 z-20 shadow-lift',
+      )}
+    >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-eyebrow uppercase text-agentos-subtle">AEO-отчёт</p>
@@ -164,6 +177,18 @@ function ScoreHeader({
             <Download size={16} aria-hidden="true" />
             Скачать PDF
           </button>
+
+          {onClose ? (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={closeLabel}
+              title={closeLabel}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+            >
+              <X size={16} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -566,12 +591,21 @@ export interface AeoAgentDashboardProps {
   /** Переопределить печать (тесты, нативная печать). */
   onDownload?: () => void;
   className?: string;
+  /**
+   * `modal` — шапка с баллом/PDF/закрытием закрепляется сверху, чтобы не
+   * уезжать при скролле табов и action plan. `page` — обычный поток страницы.
+   */
+  variant?: 'page' | 'modal';
+  /** Закрытие модалки; рендерит кнопку `X` в шапке. */
+  onRequestClose?: () => void;
 }
 
 export default function AeoAgentDashboard({
   report,
   onDownload,
   className,
+  variant = 'page',
+  onRequestClose,
 }: AeoAgentDashboardProps) {
   const [tab, setTab] = useState<DashboardTab>('client');
   const [history, setHistory] = useState<AeoHistoryPoint[] | null>(null);
@@ -651,7 +685,13 @@ export default function AeoAgentDashboard({
   return (
     <div className={cn('space-y-4', className)}>
       <div className="space-y-4">
-        <ScoreHeader report={report} onDownload={handleDownload} history={history} />
+        <ScoreHeader
+          report={report}
+          onDownload={handleDownload}
+          history={history}
+          sticky={variant === 'modal'}
+          onClose={variant === 'modal' ? onRequestClose : undefined}
+        />
 
         <div
           role="tablist"

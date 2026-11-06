@@ -636,10 +636,24 @@ check(
 const cardSrc = repo('components/admin/agents/aeo-agent-card.tsx');
 check('карточка: инлайн-формы больше нет', !cardSrc.includes('<input'));
 check('карточка: запуск ушёл из карточки в модалку', !cardSrc.includes('/api/aeo-agent/run'));
-check('карточка: кнопка открывает модалку', cardSrc.includes('setIsModalOpen(true)'));
+check('карточка: кнопка открывает форму запуска', cardSrc.includes('setRunOpen(true)'));
 check(
-  'карточка: модалка рендерится по состоянию',
-  cardSrc.includes('<AeoAgentRunModal') && cardSrc.includes('isModalOpen ?'),
+  'карточка: обе модалки рендерятся по состоянию',
+  cardSrc.includes('<AeoAgentRunModal') &&
+    cardSrc.includes('runOpen ?') &&
+    cardSrc.includes('<AeoReportModal'),
+);
+check(
+  'карточка: при готовом отчёте две кнопки',
+  cardSrc.includes('copy.openReport') && cardSrc.includes('copy.runShort'),
+);
+check(
+  'карточка: отчёт открывается в модалке без смены URL',
+  cardSrc.includes('setReportId(summary.id)') && !cardSrc.includes('router.push'),
+);
+check(
+  'карточка: после модалок статус перезапрашивается',
+  cardSrc.includes('void refresh();'),
 );
 
 check(
@@ -653,6 +667,10 @@ check('модалка: POST в собственный роут', runModal.includ
 check(
   'модалка: 409 ведёт в уже идущий отчёт',
   runModal.includes('response.status === 409') && runModal.includes('onSuccess(payload.reportId)'),
+);
+check(
+  'модалка: повторный запуск предзаполняет сайт и клиента',
+  runModal.includes('defaultValues') && runModal.includes("useState(defaultValues?.url ?? '')"),
 );
 check(
   'модалка: доступность — title, description и закрытие',
@@ -706,19 +724,45 @@ check(
 check('страница отчёта существует', repoHas('app/admin/(panel)/agents/aeo/[id]/page.tsx'));
 check('предпросмотр удалён', !repoHas('app/admin/(panel)/agents/aeo/preview'));
 check('клиент-обёртка с поллингом существует', repoHas('components/admin/agents/aeo/report-view.tsx'));
+check('модалка отчёта существует', repoHas('components/admin/agents/aeo-report-modal.tsx'));
 
 const view = repo('components/admin/agents/aeo/report-view.tsx');
-check('поллинг: интервал 2 секунды', view.includes('POLL_INTERVAL_MS = 2_000'));
+check('страница использует общий хук поллинга', view.includes('useAeoReport'));
+check('страница больше не дублирует поллинг', !view.includes('setTimeout'));
+
+const hook = repo('components/admin/agents/aeo/use-aeo-report.ts');
+check('поллинг: интервал 2 секунды', hook.includes('AEO_POLL_INTERVAL_MS = 2_000'));
 check(
   'поллинг: останавливается на completed/failed',
-  view.includes("if (payload.status === 'failed') return;") &&
-    view.includes("payload.status === 'completed' && payload.clientReport"),
+  hook.includes("if (payload.status === 'failed') return;") &&
+    hook.includes("payload.status === 'completed' && payload.clientReport"),
+);
+
+const reportModal = repo('components/admin/agents/aeo-report-modal.tsx');
+check(
+  'модалка отчёта: широкая и со скроллом внутри',
+  reportModal.includes('max-w-[1100px]') &&
+    reportModal.includes('overflow-y-auto') &&
+    reportModal.includes('max-h-[calc(100dvh_-_2rem)]'),
+);
+check(
+  'модалка отчёта: дашборд в modal-режиме с закрытием',
+  reportModal.includes('variant="modal"') && reportModal.includes('onRequestClose={onClose}'),
+);
+check(
+  'дашборд: sticky-шапка для модалки',
+  repo('components/admin/agents/aeo-agent-dashboard.tsx').includes("'sticky top-0 z-20") &&
+    repo('components/admin/agents/aeo-agent-dashboard.tsx').includes('onRequestClose'),
 );
 
 const i18n = repo('lib/admin-i18n.ts');
 check(
   'i18n: строки AEO есть на обоих языках',
   i18n.includes("title: 'AEO-Агент'") && i18n.includes("title: 'AEO Agent'"),
+);
+check(
+  'i18n: короткая подпись повторного запуска',
+  i18n.includes("runShort: 'Запустить'") && i18n.includes("runShort: 'Run'"),
 );
 
 const dashboardSrc = repo('components/admin/agents/aeo-agent-dashboard.tsx');

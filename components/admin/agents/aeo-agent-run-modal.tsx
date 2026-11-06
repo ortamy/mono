@@ -76,6 +76,12 @@ export interface AeoAgentRunModalProps {
   isOpen: boolean;
   onClose: () => void;
   agentId: string;
+  /**
+   * Повторный аудит: подставляем сайт и клиента из последнего прогона.
+   * Конкурентов намеренно не заполняем — в summary их нет, а тянуть отчёт
+   * ради опционального поля дороже, чем ввести заново.
+   */
+  defaultValues?: { url?: string; clientLabel?: string };
   /** Вызывается с id созданного/уже идущего отчёта. */
   onSuccess: (reportId: string) => void;
 }
@@ -86,15 +92,16 @@ export default function AeoAgentRunModal({
   isOpen,
   onClose,
   agentId,
+  defaultValues,
   onSuccess,
 }: AeoAgentRunModalProps) {
   const { t } = useAdminI18n();
   const copy = t.agents.aeo;
 
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(defaultValues?.url ?? '');
   const [competitorInput, setCompetitorInput] = useState('');
   const [chips, setChips] = useState<CompetitorChip[]>([]);
-  const [clientLabel, setClientLabel] = useState('');
+  const [clientLabel, setClientLabel] = useState(defaultValues?.clientLabel ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
