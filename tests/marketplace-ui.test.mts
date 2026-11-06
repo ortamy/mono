@@ -379,6 +379,13 @@ check(
   'catalog grid is one column on mobile and up to three on xl',
   browser.includes('grid-cols-1') && browser.includes('md:grid-cols-2') && browser.includes('xl:grid-cols-3'),
 );
+// Одна сетка на весь каталог: отдельной полки «Рекомендуемые» быть не должно,
+// иначе на стыке двух гридов снова появится 32 px против 16 px внутри сетки,
+// а на планшете полка разложится как 2 + 1.
+check(
+  'catalog renders one grid and no featured shelf',
+  !browser.includes('showFeatured') && !browser.includes('copy.featured'),
+);
 check('catalog aborts the request on unmount', browser.includes('AbortController') && browser.includes('controller.abort()'));
 
 // Hero: заголовок и бейджи остаются в статическом HTML (серверный компонент), а
@@ -435,6 +442,12 @@ check(
 check(
   'catalog fallback keeps the #catalog anchor in the static HTML',
   catalogFallback.includes('id="catalog"') && catalogFallback.includes('scroll-mt-24'),
+);
+// h-56 = 224 px, а измеренная высота живой карточки — 227.58 px: разница давала
+// сдвиг сетки при гидратации. Держим 228 px, чтобы SSR-заглушка не прыгала.
+check(
+  'catalog fallback skeleton matches the measured card height',
+  catalogFallback.includes('h-[228px]'),
 );
 
 check('card is exported with the public name', card.includes('export function MarketplaceProductCard'));

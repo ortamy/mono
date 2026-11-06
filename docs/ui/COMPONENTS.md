@@ -703,8 +703,9 @@ const page = devPage('customer-ai-team');
 
 **stable · server + client.** Витрина `/marketplace` и её EN-двойник
 `/en/marketplace` — не лендинг листа ожидания, а магазин: первый экран с
-поиском, каталог из `GET /api/marketplace/catalog`, полка «Рекомендуемые» и
-сетка карточек, checkout-модалка и «Как это работает». Обе страницы
+поиском, каталог из `GET /api/marketplace/catalog` и одна сетка карточек
+(«рекомендуемые» поднимаются сортировкой «Популярные», отдельной полки нет),
+checkout-модалка и «Как это работает». Обе страницы
 индексируются и входят в `app/sitemap.ts` парой; JSON-LD ItemList/Product
 собирается на сервере (`components/seo/marketplace-json-ld.tsx`), чтобы
 названия и цены были в сыром HTML.
@@ -714,7 +715,7 @@ const page = devPage('customer-ai-team');
 | `copy.ts` | `marketplaceCopy(lang)` — единственный источник видимых строк (RU/EN); подписи кнопок в словаре, поэтому лимит §1 проверяется глазами и тестом. |
 | `marketplace-hero.tsx` | **server**, пропсы `lang`, `catalogCount`, `fromPriceUsd`: центрированный hero как на `/ai-search` — h1, лид, пилюли «Без регистрации / N+ агентов / от $X» и Suspense с полем поиска. Числа бейджей считаются из каталога (`lowestCatalogPrice`), а не пишутся литералами. |
 | `marketplace-hero-search.tsx` | **client-остров**: `useSearchParams` + `useRouter` + `usePathname`; submit пишет `?q=`, сохраняет остальные параметры, идёт с `{ scroll: false }` и плавно скроллит к `#catalog` (с `prefers-reduced-motion`). Suspense-fallback — та же форма обычным `GET`, поэтому без JS поиск работает. |
-| `catalog-browser.tsx` | **client**: тянет каталог только из `GET /api/marketplace/catalog/`, читает общий с hero `?q=`, фильтрует и сортирует на клиенте, объявляет число результатов через `aria-live`, держит `#catalog`. |
+| `catalog-browser.tsx` | **client**: тянет каталог только из `GET /api/marketplace/catalog/`, читает общий с hero `?q=`, фильтрует и сортирует на клиенте, объявляет число результатов через `aria-live`, держит `#catalog`. Одна сетка на весь каталог; в «Популярных» featured-товары идут первыми. |
 | `catalog-fallback.tsx` | **server**: SSR-заглушка секции каталога для Suspense — `#catalog` и заголовок остаются в статическом HTML, пока не смонтировался браузер. |
 | `product-card.tsx` | карточка товара; действие прижато к низу (`mt-auto`), клик по всей площади — одна кнопка. |
 | `featured-agents.tsx` | блок «Готовые агенты» на главной. |

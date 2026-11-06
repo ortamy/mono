@@ -13,6 +13,10 @@ import { marketplaceCopy, type MarketplaceLang } from '@/components/marketplace/
  * Зачем `id="catalog"` здесь, а не только в браузере: hero скроллит к якорю
  * сразу после `router.push`. Если бы якоря не было в разметке до монтирования
  * каталога, скролл молча ничего не делал бы на медленном соединении.
+ *
+ * Высота карточки-заглушки — `h-[228px]`, а не `h-56` (224 px): это измеренная
+ * высота живой карточки на десктопе (227.58 px). Разница в 4 px давала заметный
+ * сдвиг сетки при гидратации, то есть лишний CLS ровно на первом экране.
  */
 export default function CatalogFallback({ lang }: { lang: MarketplaceLang }) {
   const copy = marketplaceCopy(lang);
@@ -31,7 +35,7 @@ export default function CatalogFallback({ lang }: { lang: MarketplaceLang }) {
           {[0, 1, 2, 3, 4, 5].map((index) => (
             <div
               key={index}
-              className="h-56 animate-pulse rounded-agentos border border-agentos-line bg-agentos-card p-5"
+              className="h-[228px] animate-pulse rounded-agentos border border-agentos-line bg-agentos-card p-5"
             >
               <div className="h-10 w-10 rounded-control bg-agentos-soft" />
               <div className="mt-5 h-3 w-24 rounded-control bg-agentos-soft" />

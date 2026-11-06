@@ -16,7 +16,6 @@ import {
   CATALOG_SORTS,
   categoryOptions,
   filterAndSort,
-  normalizeQuery,
   type CatalogSort,
 } from '@/lib/marketplace/catalog-ui';
 import { cn } from '@/lib/utils';
@@ -41,6 +40,12 @@ import { cn } from '@/lib/utils';
  * фильтрует карточки ниже, ссылка на выдачу пересылается, а «назад/вперёд»
  * возвращают прошлый запрос. Набранный в самой панели текст остаётся локальным
  * (иначе URL менялся бы на каждое нажатие клавиши и тянул RSC-навигацию).
+ *
+ * Каталог — одна сетка: «рекомендуемые» больше не выносятся отдельной полкой,
+ * а поднимаются в начало сортировкой «Популярные». Бейджи «ХИТ»/«NEW» на
+ * карточке достаточно выделяют их в общем ряду, а между полкой и каталогом не
+ * возникает разрыва ритма (32 px против 16 px внутри сетки); на планшете при
+ * этом нет раскладки 2 + 1 из трёх карточек полки.
  */
 export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
   const copy = marketplaceCopy(lang);
@@ -108,22 +113,12 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
 
   const categories = useMemo(() => categoryOptions(products), [products]);
   const visible = useMemo(() => filterAndSort(products, { query, category }, sort), [products, query, category, sort]);
-  const filtered = normalizeQuery(query).length > 0 || category !== null;
-  /**
-   * Рекомендуемые — отдельная полка, а не первая строка сетки: она живёт над
-   * каталогом и исчезает, когда включён поиск или фильтр. Иначе «рекомендуемые»
-   * показывали бы товары, которых нет в текущей выборке, — это читается как
-   * ошибка фильтра.
+  /*
+   * Одна сетка на весь каталог. «Рекомендуемые» не выносятся отдельной полкой:
+   * их поднимает в начало сортировка «Популярные» (`sortProducts`), а бейдж
+   * «ХИТ» на карточке показывает, почему товар первый. Так нет ни разрыва
+   * ритма на стыке полки и каталога, ни раскладки 2 + 1 на планшете.
    */
-  const featured = useMemo(() => products.filter((product) => product.featured).slice(0, 3), [products]);
-  const showFeatured = !filtered && featured.length >= 2;
-  /**
-   * Сетка не повторяет полку: когда «Рекомендуемые» видны, их карточки из
-   * каталога убираются. Иначе три товара показывались бы дважды на одном экране
-   * и выглядели бы дублем. Счётчик считает выборку целиком — полка плюс сетка
-   * дают ровно `visible.length`.
-   */
-  const gridItems = showFeatured ? visible.filter((product) => !product.featured) : visible;
 
   /**
    * Сброс возвращает не только поля панели, но и URL: если запрос пришёл из
@@ -219,31 +214,6 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
           </div>
         </div>
 
-        {status === 'ready' && showFeatured ? (
-          <div className="mt-10">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-eyebrow uppercase text-agentos-faint">{copy.featured.eyebrow}</p>
-                <h3 className="mt-2 text-h3 text-agentos-ink">{copy.featured.title}</h3>
-              </div>
-              <p className="max-w-[420px] text-small text-agentos-muted">{copy.featured.lead}</p>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {featured.map((product, index) => (
-                <MarketplaceProductCard
-                  key={`featured-${product.id}`}
-                  product={product}
-                  index={index}
-                  copy={copy}
-                  lang={lang}
-                  onOpen={openProduct}
-                />
-              ))}
-            </div>
-          </div>
-        ) : null}
-
         <div className="mt-8">
           {status === 'loading' ? <CatalogSkeleton label={copy.catalog.loading} /> : null}
 
@@ -297,9 +267,9 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
             </div>
           ) : null}
 
-          {status === 'ready' && visible.length > 0 && gridItems.length > 0 ? (
+          {status === 'ready' && visible.length > 0 ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {gridItems.map((product, index) => (
+              {visible.map((product, index) => (
                 <MarketplaceProductCard
                   key={product.id}
                   product={product}

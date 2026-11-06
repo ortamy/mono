@@ -82,12 +82,6 @@ export interface MarketplaceCopy {
     lead: string;
     cards: readonly MarketplaceAgentCard[];
   };
-  /** Секция «Рекомендуемые» над сеткой каталога. */
-  featured: {
-    eyebrow: string;
-    title: string;
-    lead: string;
-  };
   /** Блок «Готовые агенты» на главной странице сайта. */
   landing: {
     eyebrow: string;
@@ -395,11 +389,6 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
         },
       ],
     },
-    featured: {
-      eyebrow: '/ Рекомендуемые',
-      title: 'С чего начать.',
-      lead: 'Три агента, которые чаще всего закрывают первый сценарий.',
-    },
     landing: {
       eyebrow: '/ Готовые агенты',
       title: 'Магазин AI-агентов',
@@ -690,11 +679,6 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
           text: 'Website, Telegram, CRM. The agent works, you see the reports.',
         },
       ],
-    },
-    featured: {
-      eyebrow: '/ Recommended',
-      title: 'Where to start.',
-      lead: 'Three agents that cover the first scenario most often.',
     },
     landing: {
       eyebrow: '/ Ready-made agents',
