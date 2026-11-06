@@ -185,6 +185,7 @@ function tabPath(tab: AdminTabId): string {
   if (tab === 'overview') return '/admin/';
   if (tab === 'settings') return '/admin/settings/';
   if (tab === 'docs') return '/admin/docs/';
+  if (tab === 'backlog') return '/admin/backlog/';
   return `/admin/?tab=${tab}`;
 }
 
@@ -213,6 +214,7 @@ const TAB_FROM_PATH: Record<string, AdminTabId> = {
   '/admin/agents': 'agents',
   '/admin/promptbooks': 'promptbooks',
   '/admin/roadmap': 'roadmap',
+  '/admin/backlog': 'backlog',
   '/admin/blog': 'blog',
   '/admin/content': 'content',
   '/admin/education': 'education',
@@ -246,6 +248,7 @@ function adminNextPath(path: string): string {
   if (path.startsWith('/admin/agents')) return withSearch('/admin/agents');
   if (path.startsWith('/admin/promptbooks')) return withSearch('/admin/promptbooks');
   if (path.startsWith('/admin/roadmap')) return withSearch('/admin/roadmap');
+  if (path.startsWith('/admin/backlog')) return `/admin/backlog${search}`;
   if (path.startsWith('/admin/blog')) return withSearch('/admin/blog');
   if (path.startsWith('/admin/content')) return withSearch('/admin/content');
   if (path.startsWith('/admin/education')) return withSearch('/admin/education');

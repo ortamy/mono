@@ -19,6 +19,8 @@ import type { AgentAuditEntry } from '@/lib/agents/audit';
 import type { AgentRunHeader } from '@/lib/agents/store';
 // Только тип: lib/agents/pipeline.ts читает сторы (node:fs/Supabase) — в бандл нельзя.
 import type { PipelineSnapshot } from '@/lib/agents/pipeline';
+// Только типы: контракт бэклога чистый, без node:* и без чтения файла.
+import type { BacklogItemView, BacklogMeta } from '@/lib/backlog/types';
 import type {
   AdminChatMessage,
   AdminDialogRow,
@@ -1283,19 +1285,25 @@ export async function fetchAdminContentCalendar(): Promise<AdminContentCalendarR
 /* -------------------------------------------------------------------------- */
 
 export type AdminBacklogResult =
-  | { ok: true; markdown: string }
+  | { ok: true; markdown: string; items: BacklogItemView[]; meta: BacklogMeta }
   | { ok: false; error: string; status?: number; unavailable?: boolean };
 
 /**
- * Roadmap-документ для вкладки «Бэклог»: `docs/01-product/ROADMAP.md`.
+ * Данные вкладки «Бэклог»: `docs/01-product/BACKLOG.md` + индекс
+ * `data/backlog.ts`.
  *
- * Отдельный запрос, а не часть overview: markdown весит десятки килобайт, и
- * тянуть его на каждой странице админки незачем — как календарь контента.
- * Рендерится на клиенте общим `markdownToHtml`, поэтому сюда приходит сырой
- * markdown, а не HTML.
+ * Сервер уже вырезал пункты, отрендерил тела и переписал ссылки, поэтому сюда
+ * приходят `items` (HTML + searchText) и `markdown` для старой панели. Отдельный
+ * запрос, а не часть overview: документ не должен ехать в payload каждой
+ * страницы админки.
  */
 export async function fetchAdminBacklog(): Promise<AdminBacklogResult> {
-  const result = await request<{ ok: true; markdown: string }>('/backlog', 'GET');
+  const result = await request<{
+    ok: true;
+    markdown: string;
+    items: BacklogItemView[];
+    meta: BacklogMeta;
+  }>('/backlog', 'GET');
 
   if (result.kind === 'offline') {
     return {
@@ -1306,7 +1314,12 @@ export async function fetchAdminBacklog(): Promise<AdminBacklogResult> {
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
 
-  return { ok: true, markdown: result.data.markdown };
+  return {
+    ok: true,
+    markdown: result.data.markdown,
+    items: result.data.items,
+    meta: result.data.meta,
+  };
 }
 
 /* -------------------------------------------------------------------------- */

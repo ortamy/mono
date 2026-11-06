@@ -38,6 +38,8 @@ import type { PulseConfidence, PulseEffort } from './admin/pulse-actions';
 import type { ProjectStatus, ProjectType, RetainerStatus } from './types';
 // Только типы: lib/agents/pipeline.ts читает сторы, в клиентский бандл он не идёт.
 import type { PipelineRunStatus, PipelineStageId } from './agents/pipeline';
+// Только типы: словарь статусов/типов/тегов бэклога, без чтения данных.
+import type { BacklogStatus, BacklogTag, BacklogType } from './backlog/types';
 // Чистый модуль форматирования: его значения можно импортировать и в браузере.
 import type { PipelineDurationUnit } from './agents/pipeline-format';
 // Только тип: карта стека изоморфная, словарю нужен лишь союз id инструментов.
@@ -1455,7 +1457,7 @@ export interface AdminMessages {
     learnMore: string;
   };
   /**
-   * Вкладка «Бэклог»: read-only-просмотр `docs/01-product/ROADMAP.md`.
+   * Вкладка «Бэклог»: read-only-просмотр `docs/01-product/BACKLOG.md`.
    *
    * Отдельная секция, а не часть `shell`: строки нужны одной панели
    * (`components/admin/backlog-panel.tsx`) и меняются вместе с ней. Текст
@@ -1467,6 +1469,40 @@ export interface AdminMessages {
     loading: string;
     empty: string;
     unavailable: string;
+    searchPlaceholder: string;
+    searchLabel: string;
+    clearSearch: string;
+    all: string;
+    typeLabel: string;
+    tagsLabel: string;
+    updated: string;
+    source: string;
+    resultCount: (n: number) => string;
+    totalCount: (n: number) => string;
+    warning: (n: number) => string;
+    status: Record<BacklogStatus, string>;
+    type: Record<BacklogType, string>;
+    tags: Record<BacklogTag, string>;
+    detail: {
+      selectItem: string;
+      selectHint: string;
+      source: string;
+      copyLink: string;
+      copied: string;
+      priority: string;
+      status: string;
+      type: string;
+      tags: string;
+      close: string;
+      back: string;
+      noBody: string;
+    };
+    states: {
+      noResults: string;
+      reset: string;
+      errorTitle: string;
+      emptyHint: string;
+    };
   };
   /**
    * «Журнал фич»: статическая лента релизов UI/AI/Sales.
@@ -1930,7 +1966,7 @@ const ru: AdminMessages = {
         label: 'Бэклог',
         title: 'Бэклог продукта',
         description:
-          'Только чтение: roadmap-документ из docs/01-product/ROADMAP.md — что в работе, что дальше и что отложено.',
+          'Только чтение: бэклог из docs/01-product/BACKLOG.md — что в работе, что дальше и что отложено.',
       },
       blog: {
         label: 'Блог',
@@ -3427,6 +3463,63 @@ const ru: AdminMessages = {
     loading: 'Загружаем бэклог…',
     empty: 'В бэклоге пока нет задач.',
     unavailable: 'API админки недоступен. Откройте серверную версию сайта.',
+    searchPlaceholder: 'Поиск по бэклогу…',
+    searchLabel: 'Поиск по бэклогу',
+    clearSearch: 'Очистить поиск',
+    all: 'Все',
+    typeLabel: 'Тип',
+    tagsLabel: 'Теги',
+    updated: 'обновлено',
+    source: 'Источник',
+    resultCount: (n) => `Найдено ${n}`,
+    totalCount: (n) => `${n} ${n === 1 ? 'пункт' : n < 5 ? 'пункта' : 'пунктов'}`,
+    warning: (n) => `Не найдено секций: ${n}`,
+    status: {
+      done: 'Готово',
+      in_progress: 'В работе',
+      todo: 'Запланировано',
+      icebox: 'Отложено',
+    },
+    type: {
+      feature: 'Фича',
+      bug: 'Баг',
+      debt: 'Долг',
+      ops: 'Операции',
+      research: 'Исследование',
+    },
+    tags: {
+      aeo: 'AEO',
+      marketplace: 'Marketplace',
+      frontend: 'Frontend',
+      agents: 'Agents',
+      voice: 'Voice',
+      billing: 'Billing',
+      dashboard: 'Dashboard',
+      integrations: 'Integrations',
+      infra: 'Infra',
+      content: 'Content',
+      docs: 'Docs',
+    },
+    detail: {
+      selectItem: 'Выберите пункт',
+      selectHint: 'Слева — список, справа — детали.',
+      source: 'Источник',
+      copyLink: 'Копировать ссылку',
+      copied: 'Скопировано',
+      priority: 'Приоритет',
+      status: 'Статус',
+      type: 'Тип',
+      tags: 'Теги',
+      close: 'Закрыть',
+      back: 'Назад',
+      noBody: 'Текст не найден',
+    },
+    states: {
+      noResults: 'Ничего не найдено',
+      reset: 'Сбросить',
+      errorTitle: 'Не удалось загрузить',
+      emptyHint: 'Добавьте пункт в docs/01-product/BACKLOG.md.',
+    },
   },
   featureLog: {
     heading: 'Журнал фич',
@@ -4002,7 +4095,7 @@ const en: AdminMessages = {
         label: 'Backlog',
         title: 'Product backlog',
         description:
-          'Read-only: the roadmap document from docs/01-product/ROADMAP.md — what is in progress, what is next and what is parked.',
+          'Read-only: the backlog from docs/01-product/BACKLOG.md — what is in progress, what is next and what is parked.',
       },
       blog: {
         label: 'Blog',
@@ -5463,6 +5556,63 @@ const en: AdminMessages = {
     loading: 'Loading backlog…',
     empty: 'The backlog has no tasks yet.',
     unavailable: 'Admin API is unavailable. Open the server build of the site.',
+    searchPlaceholder: 'Search backlog…',
+    searchLabel: 'Search backlog',
+    clearSearch: 'Clear search',
+    all: 'All',
+    typeLabel: 'Type',
+    tagsLabel: 'Tags',
+    updated: 'updated',
+    source: 'Source',
+    resultCount: (n) => `${n} found`,
+    totalCount: (n) => `${n} items`,
+    warning: (n) => `Sections not found: ${n}`,
+    status: {
+      done: 'Done',
+      in_progress: 'In progress',
+      todo: 'Planned',
+      icebox: 'Icebox',
+    },
+    type: {
+      feature: 'Feature',
+      bug: 'Bug',
+      debt: 'Debt',
+      ops: 'Ops',
+      research: 'Research',
+    },
+    tags: {
+      aeo: 'AEO',
+      marketplace: 'Marketplace',
+      frontend: 'Frontend',
+      agents: 'Agents',
+      voice: 'Voice',
+      billing: 'Billing',
+      dashboard: 'Dashboard',
+      integrations: 'Integrations',
+      infra: 'Infra',
+      content: 'Content',
+      docs: 'Docs',
+    },
+    detail: {
+      selectItem: 'Select an item',
+      selectHint: 'Pick an item on the left.',
+      source: 'Source',
+      copyLink: 'Copy link',
+      copied: 'Copied',
+      priority: 'Priority',
+      status: 'Status',
+      type: 'Type',
+      tags: 'Tags',
+      close: 'Close',
+      back: 'Back',
+      noBody: 'Text not found',
+    },
+    states: {
+      noResults: 'No results',
+      reset: 'Reset',
+      errorTitle: 'Could not load',
+      emptyHint: 'Add an item to docs/01-product/BACKLOG.md.',
+    },
   },
   featureLog: {
     heading: 'Feature Log',
