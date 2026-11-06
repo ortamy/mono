@@ -153,9 +153,9 @@ Contrast measured on `#fafafa`: `ink` 19.3, `graphite` 9.93, `muted` 7.41,
 `up` **3.16**, `faint` **2.42**. Therefore: `-text` variants for every piece of
 coloured text, base variants only for icons, dots and badges, `faint` for
 decoration only — as stated in the header of `components/ui/tokens.css`. Do not
-use `--agentos-glow`: in light theme it resolves to a neutral gray shadow
-(`0 16px 36px -24px rgba(10,10,10,.45)`), so a violet glow is not expressible
-from tokens.
+use a glow: the system has no colour-shadow token, and `--agentos-lift` is a
+neutral black shadow in both themes, so a violet glow is not expressible from
+tokens.
 
 Dark cut (only if an OG or Story variant is needed): bg `#09090b`, card
 `#141416`, line `#27272a`, ink `#fafafa`, muted `#a1a1aa`, down `#f87171`,

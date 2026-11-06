@@ -448,8 +448,9 @@ check(
   card.includes('absolute inset-0') && card.includes('aria-label={copy.card.open'),
 );
 check(
-  'card hover uses the neutral lift token, not a colour glow',
-  stripComments(card).includes('hover:shadow-lift') && !stripComments(card).includes('glow'),
+  'card hover uses border + transform, not a shadow glow',
+  stripComments(card).includes('hover:border-agentos-ink') &&
+    !/hover:shadow-(lift|agentos)|glow/i.test(stripComments(card)),
 );
 check(
   'card animates opacity/transform and respects reduced motion',

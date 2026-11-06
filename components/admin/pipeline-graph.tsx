@@ -195,7 +195,7 @@ function StageCard({
         'flex h-full flex-col gap-2 rounded-agentos border bg-agentos-card p-3 text-left transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
         selected
-          ? 'border-agentos-ink shadow-agentos'
+          ? 'border-agentos-ink'
           : 'border-agentos-line hover:border-agentos-ink hover:bg-agentos-soft',
       )}
     >

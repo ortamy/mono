@@ -158,7 +158,7 @@ export default function CatalogBrowser({ lang }: { lang: MarketplaceLang }) {
 
         {/* Панель управления: солидная поверхность с бликом, без стекла —
             стекло на экране одно (панель в hero). */}
-        <div className="mt-8 rounded-agentos border border-agentos-line bg-agentos-card p-4 shadow-[inset_0_1px_0_var(--mono-glass-line)] sm:p-5">
+        <div className="mt-8 rounded-agentos border border-agentos-line bg-agentos-card p-4 sm:p-5">
           <div className="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-end">
             <label className="block">
               <span className="mb-1.5 block text-meta uppercase text-agentos-subtle">

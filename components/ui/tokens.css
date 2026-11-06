@@ -84,9 +84,10 @@
   --mono-neon-cyan-soft: #ecfeff;
   --mono-neon-cyan-line: #a5f3fc;
 
-  /* Свечение оркестратора в графе. В светлой теме это сдержанная тень, в
-     тёмной — неоновое гало: компонент не ветвится по теме, а читает токен. */
-  --mono-glow: 0 16px 36px -24px rgba(10, 10, 10, 0.45);
+  /* Hover-подъём карточки и кнопки. Тень чёрная в обеих темах: белая тень на
+     тёмном фоне читалась как неон, а цветные гало в обычном UI запрещены
+     (docs/ui/RULES.md §2). Глубину дают тень, рамка и поверхность. */
+  --mono-lift: 0 18px 40px -28px rgba(10, 10, 10, 0.4);
 
   /* Роль администратора: янтарный, а не «опасность». В шапке это бейдж-корона
      и подсветка пункта «Админ-панель» — цвет должен читаться как статус, но не
@@ -167,7 +168,7 @@
   --agentos-level-smart: var(--mono-neon-violet);
   --agentos-level-smart-soft: var(--mono-neon-violet-soft);
   --agentos-level-smart-line: var(--mono-neon-violet-line);
-  --agentos-glow: var(--mono-glow);
+  --agentos-lift: var(--mono-lift);
 
   /* Совместимость: хром шапки */
   --hdr-bg: var(--mono-card);
@@ -235,8 +236,10 @@
   --mono-neon-cyan-soft: rgba(34, 211, 238, 0.1);
   --mono-neon-cyan-line: rgba(34, 211, 238, 0.3);
 
-  /* Тёмная тема возвращает неоновое гало: на #141416 тень не читается. */
-  --mono-glow: 0 0 44px -10px rgba(34, 211, 238, 0.5);
+  /* В тёмной теме hover-тень остаётся чёрной: на #141416 и #000 белое или
+     цветное гало сразу читается как неон. Выделение элемента — рамкой, а не
+     свечением. */
+  --mono-lift: 0 18px 40px -28px rgba(0, 0, 0, 0.7);
 
   /* Янтарный в тёмной теме — светлее: на #141416 тёмно-оранжевый не читается. */
   --mono-admin: #fbbf24;
@@ -500,7 +503,7 @@ html:has([data-admin-scope]) {
   --agentos-level-smart: var(--mono-neon-violet);
   --agentos-level-smart-soft: var(--mono-neon-violet-soft);
   --agentos-level-smart-line: var(--mono-neon-violet-line);
-  --agentos-glow: var(--mono-glow);
+  --agentos-lift: var(--mono-lift);
 }
 
 /*

@@ -28,7 +28,6 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
 /* Витринные заголовки лендинга: кегль крупный, поэтому плотная посадка
    (-2.5px / 1.03) задаётся точечно и не протекает в интерфейс кабинета. */
 .section-heading h2,.page-hero h1,.legal-page h1,.not-found h1 { letter-spacing:-2.5px; line-height:1.03; } .hero-subtitle { color:var(--mono-muted); font-size:18px; line-height:1.5; margin:28px 0 34px; }.hero-actions { display:flex; gap:12px; }.button { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:0 20px; border:1px solid var(--mono-line); font-size:13px; white-space:nowrap; transition:background .25s,border .25s; }.button-light { background:var(--mono-accent-bg); color:var(--mono-accent-ink); border-color:var(--mono-ink); }.button-light:hover { background:var(--mono-accent-hover); }.button-ghost:hover { background:var(--mono-soft); }
-.liquid-orb { position:absolute; width:470px; height:470px; right:7%; top:60px; border-radius:48% 52% 58% 42%; background:radial-gradient(circle at 30% 30%,#fff 0,#bdbdc3 9%,#37373c 35%,#111114 65%); filter:contrast(1.1); box-shadow:inset -35px -30px 60px #050506, inset 20px 20px 45px rgba(255,255,255,.32),0 0 80px rgba(255,255,255,.08); transform:rotate(-18deg); animation:drift 12s ease-in-out infinite alternate; }.liquid-orb:after { content:""; position:absolute; inset:18% 24% 42% 4%; border-radius:50%; background:rgba(255,255,255,.18); filter:blur(24px); transform:rotate(-20deg); }.orb-shine { position:absolute; width:130px; height:240px; left:48px; top:75px; border-radius:50%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.32),transparent); filter:blur(10px); transform:rotate(35deg); } @keyframes drift { to { transform:rotate(-12deg) translate(14px,10px) scale(1.02); } }
 .hero-note { position:absolute; right:32px; bottom:42px; color:var(--mono-faint); font:10px 'DM Mono',monospace; line-height:1.7; text-align:right; }.hero-note span { font-size:8px; }
 .section { max-width:1240px; padding:130px 32px; margin:auto; }.section-line { border-top:1px solid var(--mono-line); max-width:1176px; margin:auto; }.metrics { display:grid; grid-template-columns:repeat(4,1fr); padding:42px 32px 48px; }.metrics div { border-left:1px solid var(--mono-line); padding-left:24px; }.metrics div:first-child { border:0; padding-left:0; }.metrics strong { display:block; font-size:32px; letter-spacing:-1.5px; font-weight:500; }.metrics .unit { font-size:18px; color:var(--mono-subtle); margin-left:3px; }.metrics span { display:block; color:var(--mono-subtle); font-size:12px; margin-top:7px; }
 .section-heading { margin-bottom:58px; }.section-heading h2 { font-size:clamp(34px,4vw,52px); }.service-grid { display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--mono-line); border-left:1px solid var(--mono-line); }.service-card { min-height:265px; border-right:1px solid var(--mono-line); border-bottom:1px solid var(--mono-line); padding:24px; display:flex; flex-direction:column; transition:background .25s; }.service-card:hover { background:var(--mono-soft); }.card-number { color:var(--mono-faint); font:11px 'DM Mono',monospace; }.service-card h3 { font-size:18px; margin:45px 0 12px; letter-spacing:-.5px; }.service-card p,.price-desc,.about-copy>p { color:var(--mono-muted); line-height:1.55; font-size:13px; margin:0; }.service-card a { color:var(--mono-ink); font-size:12px; margin-top:auto; padding-top:20px; }
@@ -38,7 +37,7 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
 .about { display:grid; grid-template-columns:1fr 1fr; gap:120px; align-items:center; min-height:580px; }.about-section { display:grid; grid-template-columns:1fr 1fr; gap:120px; align-items:center; min-height:580px; }.about-shape { height:380px; display:flex; justify-content:center; align-items:center; font-size:170px; font-weight:700; letter-spacing:-20px; color:var(--mono-soft); border:1px solid var(--mono-line); position:relative; overflow:hidden; }.about-shape:before { content:""; position:absolute; width:280px; height:280px; border-radius:50%; background:radial-gradient(circle,#c9c9cc,#242429 60%,transparent 70%); filter:blur(8px); opacity:.5; }.about-shape span { color:var(--mono-line); }.about-copy h2 { font-size:clamp(34px,4vw,52px); margin-bottom:25px; }.about-copy>p { max-width:420px; margin-bottom:30px; }
 .contact { max-width:1176px; padding:100px 0 110px; display:flex; justify-content:space-between; align-items:end; }.contact h2 { font-size:clamp(36px,4.5vw,58px); }.contact-main>p:not(.eyebrow) { color:var(--mono-muted); margin:24px 0 28px; }.contact-links { display:flex; flex-direction:column; gap:16px; font-size:14px; }.contact-links .arrow { color:var(--mono-subtle); }footer:not([class]) { max-width:1176px; border-top:1px solid var(--mono-line); padding:24px 0 35px; margin:auto; display:flex; justify-content:space-between; color:var(--mono-subtle); font-size:11px; }footer:not([class]) .logo { color:var(--mono-ink); font-size:15px; }
 .reveal { opacity:0; transform:translateY(18px); transition:opacity .7s ease,transform .7s ease; }.reveal.is-visible { opacity:1; transform:none; }
-@media (max-width:800px) { .header { padding:0 20px; }.header nav,.header-cta { display:none; }.menu { display:block; }.hero { min-height:650px; padding:90px 20px 80px; }.hero:before { inset:0 20px; }.liquid-orb { width:300px; height:300px; right:-70px; top:330px; opacity:.72; }.hero-note { right:20px; bottom:22px; }.desktop { display:none; }.section { padding:85px 20px; }.metrics { grid-template-columns:1fr 1fr; gap:30px 0; padding:35px 20px; }.metrics div:nth-child(3) { border-left:0; padding-left:0; }.service-grid { grid-template-columns:1fr 1fr; }.service-card { min-height:230px; padding:18px; }.service-card h3 { margin-top:32px; font-size:16px; }.portfolio-grid { gap:12px; }.project-art { height:220px; }.art-object { width:105px; height:145px; }.art-object.home { width:160px; height:120px; }.project-meta h3 { font-size:14px; }.process { display:block; }.process-list { margin-top:35px; }.price-grid { grid-template-columns:1fr; }.price-card { min-height:340px; }.about { grid-template-columns:1fr; gap:45px; }.about-shape { height:260px; font-size:120px; }.contact { display:block; padding:80px 20px; }.contact-links { margin-top:55px; }footer:not([class]) { margin:0 20px; gap:15px; flex-wrap:wrap; } }
+@media (max-width:800px) { .header { padding:0 20px; }.header nav,.header-cta { display:none; }.menu { display:block; }.hero { min-height:650px; padding:90px 20px 80px; }.hero:before { inset:0 20px; }.hero-note { right:20px; bottom:22px; }.desktop { display:none; }.section { padding:85px 20px; }.metrics { grid-template-columns:1fr 1fr; gap:30px 0; padding:35px 20px; }.metrics div:nth-child(3) { border-left:0; padding-left:0; }.service-grid { grid-template-columns:1fr 1fr; }.service-card { min-height:230px; padding:18px; }.service-card h3 { margin-top:32px; font-size:16px; }.portfolio-grid { gap:12px; }.project-art { height:220px; }.art-object { width:105px; height:145px; }.art-object.home { width:160px; height:120px; }.project-meta h3 { font-size:14px; }.process { display:block; }.process-list { margin-top:35px; }.price-grid { grid-template-columns:1fr; }.price-card { min-height:340px; }.about { grid-template-columns:1fr; gap:45px; }.about-shape { height:260px; font-size:120px; }.contact { display:block; padding:80px 20px; }.contact-links { margin-top:55px; }footer:not([class]) { margin:0 20px; gap:15px; flex-wrap:wrap; } }
 @media (prefers-reduced-motion:reduce) { *,*:before,*:after { animation:none!important; scroll-behavior:auto!important; transition:none!important; } .reveal { opacity:1; transform:none; } }
 
 /* ===== Site header & burger menu ===== */
@@ -52,7 +51,6 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
 .site-panel-nav { display:flex; flex-direction:column; } .site-panel-nav a { display:flex; align-items:center; justify-content:space-between; padding:13px 17px; font-size:14px; color:var(--mono-muted); transition:background .2s,color .2s; border-right:2px solid transparent; } .site-panel-nav a:hover { background:var(--mono-soft); color:var(--mono-ink); } .site-panel-nav a.active { background:var(--mono-soft); color:var(--mono-ink); border-right-color:var(--mono-ink); } .site-panel-nav .arrow { color:var(--mono-faint); font-size:14px; }
 .site-panel-meta { margin-top:10px; border-top:1px solid var(--mono-line); padding:16px 17px 0; display:flex; flex-direction:column; gap:10px; font-size:13px; color:var(--mono-muted); } .site-panel-meta a { display:flex; align-items:center; justify-content:space-between; color:var(--mono-muted); transition:color .2s; } .site-panel-meta a:hover { color:var(--mono-ink); } .site-panel-meta .arrow { font-size:13px; color:var(--mono-faint); }
 .site-panel-status { display:flex; align-items:center; gap:9px; font-size:12px; margin-top:4px; }
-.status-dot { width:6px; height:6px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px rgba(34,197,94,.7); }
 
 /* ===== Home: directions ===== */
 .directions { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
@@ -514,8 +512,8 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
 }
 
 /* ===== Премиальные эффекты лендинга: components/ui/motion/* =====
-   Появление секций делает framer-motion (см. Reveal), а шиммер, «прожектор» и
-   блик — обычный CSS. Цвета только токенами: обе темы работают без ветвления
+   Появление секций делает framer-motion (см. Reveal), а шиммер и блик —
+   обычный CSS. Цвета только токенами: обе темы работают без ветвления
    по `data-theme`, HEX в классах не появляется. */
 
 /* Текст-шиммер для акцентной части заголовка (паттерн Magic UI Text Shimmer).
@@ -536,37 +534,9 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
   60%, 100% { background-position: 0 0; }
 }
 
-/* «Прожектор» карточки: пятно под курсором (Aceternity Spotlight Card).
-   Подсветка живёт в ::before с z-index:-1, а карточка создаёт свой контекст
-   наложения (isolation), поэтому порядок отрисовки такой: фон карточки → пятно →
-   текст. Отдельным элементом пятно ложится поверх обычного текста и вымывает
-   его: позиционированные элементы рисуются выше контента в потоке.
-   Координаты пишет SpotlightCard в --spot-x/--spot-y; без них пятно стоит по
-   центру верхней кромки. Тинт — line: в светлой теме мягкая серая тень,
-   в тёмной — светлое пятно. */
-.spotlight-card {
-  isolation: isolate;
-}
-
-.spotlight-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background-image: radial-gradient(
-    240px circle at var(--spot-x, 50%) var(--spot-y, 0%),
-    var(--agentos-line),
-    transparent 65%
-  );
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
-}
-
-.spotlight-card:hover::before {
-  opacity: 1;
-}
+/* «Прожектор» карточки удалён: пятно под курсором — это hover-свечение, а
+   белые и цветные гало в обычном UI запрещены (docs/ui/RULES.md §2). Hover
+   карточек даёт рамка и смена поверхности, а не свет. */
 
 /* Блик по инверсному блоку: полоса света, медленно проходящая слева направо.
    Только для контрастных поверхностей — на обычной карточке читается как
@@ -584,8 +554,7 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
 
 /* Reduced motion: шиммер и блик выключаются, а не застывают посередине
    анимации. Шиммер возвращается к обычному цвету — тому же muted, что был в
-   макете до эффекта. Прожектор под курсором — интерактивный декор: показать
-   его без движения нечем, поэтому он скрыт. */
+   макете до эффекта. */
 @media (prefers-reduced-motion: reduce) {
   .text-shimmer {
     background-image: none;
@@ -594,8 +563,7 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
     animation: none;
   }
 
-  .beam-sweep,
-  .spotlight-card::before {
+  .beam-sweep {
     display: none;
   }
 }
@@ -624,7 +592,7 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
 
 /* Диагональный блик: свет падает сверху-слева — единственное направление
    света на странице. z-index:-1 при isolation держит блик под контентом, но
-   над фоном поля (та же схема, что у .spotlight-card). */
+   над фоном поля. */
 .glass-panel::before {
   content: '';
   position: absolute;

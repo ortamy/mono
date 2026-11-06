@@ -102,8 +102,8 @@ export default function FeaturedAgents({ lang }: { lang: MarketplaceLang }) {
                 key={product.id}
                 className={cn(
                   'relative flex flex-col rounded-agentos border border-agentos-line bg-agentos-card p-5',
-                  'transition-[transform,box-shadow] duration-150 ease-out',
-                  'hover:-translate-y-0.5 hover:shadow-lift',
+                  'transition-transform duration-150 ease-out',
+                  'hover:-translate-y-0.5 hover:border-agentos-ink',
                   'focus-within:ring-2 focus-within:ring-agentos-ink/30 focus-within:ring-offset-2 focus-within:ring-offset-agentos-bg',
                 )}
               >

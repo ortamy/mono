@@ -24,9 +24,9 @@ import { cn } from '@/lib/utils';
  * Движение — только `opacity`/`transform`, 150 мс на hover; при
  * `prefers-reduced-motion` карточка появляется без сдвига и задержки.
  *
- * «Свечение» на hover — нейтральная тень `shadow-lift` (токен `--agentos-ink`)
- * и подъём на 2 px, а не цветной glow: GLASS.md §3 запрещает гало и цветные
- * тени — единственный цвет на экране живёт в 1 px кромке стекла.
+ * Hover — подъём на 2 px и подсветка рамки `border-agentos-ink`. Тени нет:
+ * белая/цветная тень на тёмной теме читается как неон (docs/ui/RULES.md §2),
+ * глубину дают только рамка и поверхность.
  */
 export interface MarketplaceProductCardProps {
   product: CatalogProductDto;
@@ -72,8 +72,8 @@ export function MarketplaceProductCard({
       }}
       className={cn(
         'group relative flex flex-col scroll-mt-24 rounded-agentos border border-agentos-line bg-agentos-card p-5',
-        'transition-[transform,box-shadow] duration-150 ease-out',
-        'hover:-translate-y-0.5 hover:shadow-lift',
+        'transition-transform duration-150 ease-out',
+        'hover:-translate-y-0.5 hover:border-agentos-ink',
         'focus-within:ring-2 focus-within:ring-agentos-ink/30 focus-within:ring-offset-2 focus-within:ring-offset-agentos-bg',
       )}
     >

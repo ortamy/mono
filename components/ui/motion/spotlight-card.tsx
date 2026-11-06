@@ -1,23 +1,16 @@
-'use client';
-
 import Link from 'next/link';
-import type { PointerEvent, ReactNode } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
 /**
- * Карточка с «прожектором» под курсором (паттерн Aceternity Spotlight Card,
- * перенесён как локальный код).
+ * Карточка-оболочка лендинга: ссылка или `<article>` с общей геометрией.
  *
- * Подсветка — это `::before` самой карточки (`.spotlight-card` в globals.css):
- * `z-index: -1` при `isolation: isolate` на карточке даёт порядок «фон карточки
- * → подсветка → контент». Отдельным `span` внутри разметки так не сделать:
- * позиционированный элемент рисуется выше обычного текста и вымывает его, даже
- * если стоит в DOM первым (проверено скриншотом — текст «серел» под пятном).
- *
- * Позиция задаётся CSS-переменными `--spot-x/--spot-y` прямо на элементе:
- * ре-рендера на каждый `pointermove` нет, React-состояние не участвует.
+ * Имя историческое: раньше компонент рисовал «прожектор» под курсором
+ * (Aceternity Spotlight Card). Свечение удалено — белые и цветные гало в
+ * обычном UI запрещены (docs/ui/RULES.md §2), а hover-глубину карточке дают
+ * рамка и смена поверхности. Поэтому координаты курсора больше не
+ * отслеживаются: ре-рендеров на `pointermove` нет.
  *
  * `href` делает карточку ссылкой (`<Link>`), без него — `<article>`. Оба
  * варианта нужны лендингам: на русской главной карточка — `<article>` с
@@ -31,38 +24,16 @@ interface SpotlightCardProps {
 }
 
 export default function SpotlightCard({ children, className, href }: SpotlightCardProps) {
-  const reduceMotion = useReducedMotion();
-
-  const track = (event: PointerEvent<HTMLElement>) => {
-    // На тач-устройствах «курсора» нет: подсветка либо прилипает к точке тапа,
-    // либо дёргается при скролле. Оставляем карточке только hover-состояния.
-    if (reduceMotion || event.pointerType === 'touch') return;
-
-    const el = event.currentTarget;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty('--spot-x', `${event.clientX - rect.left}px`);
-    el.style.setProperty('--spot-y', `${event.clientY - rect.top}px`);
-  };
-
-  const cardClass = cn(
-    // `spotlight-card` включает ::before-подсветку, `overflow-hidden` держит её
-    // внутри скругления. На focus-ring карточки overflow не влияет: ring — это
-    // box-shadow самого элемента, а не потомка.
-    'spotlight-card group relative overflow-hidden',
-    className,
-  );
+  // `overflow-hidden` держит содержимое внутри скругления карточки.
+  const cardClass = cn('group relative overflow-hidden', className);
 
   if (href) {
     return (
-      <Link href={href} onPointerMove={track} className={cardClass}>
+      <Link href={href} className={cardClass}>
         {children}
       </Link>
     );
   }
 
-  return (
-    <article onPointerMove={track} className={cardClass}>
-      {children}
-    </article>
-  );
+  return <article className={cardClass}>{children}</article>;
 }

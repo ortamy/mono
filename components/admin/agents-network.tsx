@@ -21,9 +21,9 @@ import { ThinkingOrb } from './ThinkingOrb';
  *
  * Поле следует теме админки: никакого `data-theme="dark"` и фонового HEX.
  * Фон, линии, карточки и текст берутся из `agentos.*`-токенов, поэтому граф
- * одинаково читается в светлой и тёмной теме. Неоновое гало центрального узла
- * переключает один токен `--agentos-glow`: в светлой теме это сдержанная
- * тень, в тёмной — неон (см. `components/ui/tokens.css`).
+ * одинаково читается в светлой и тёмной теме. Центральный узел выделен
+ * тонкой неоновой рамкой — без гало: свечение на тёмной теме читается как
+ * дешёвый неон, поэтому глубина здесь только у линии (docs/ui/RULES.md §2).
  *
  * Клик по узлу запускает того же агента, что и кнопка в карточке. Прогон,
  * ошибки и модалка отчёта живут в родителе — здесь только представление,
@@ -274,7 +274,7 @@ export default function AgentsNetwork({ agents, orchestrator, runningId, onRun, 
                     (runningId === orchestrator.id || orchestrator.status === 'running')
                   }
                   aria-label={orchestrator ? copy.runNode(orchestrator.name) : copy.orchestratorFallback}
-                  className="relative flex w-[196px] flex-col gap-2.5 rounded-agentos border border-agentos-neon-cyan-line bg-agentos-card p-3.5 text-left shadow-agentos transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:cursor-not-allowed disabled:opacity-80"
+                  className="relative flex w-[196px] flex-col gap-2.5 rounded-agentos border border-agentos-neon-cyan-line bg-agentos-card p-3.5 text-left transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:cursor-not-allowed disabled:opacity-80"
                 >
                   <span className="flex items-center gap-2">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-agentos-neon-cyan-line bg-agentos-neon-cyan-soft text-agentos-neon-cyan">

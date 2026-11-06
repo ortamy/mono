@@ -89,7 +89,7 @@ export default function AeoReportModal({
       */}
       <DialogContent
         aria-describedby={undefined}
-        className="flex max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[1100px] flex-col gap-0 overflow-hidden rounded-agentos border-border bg-background p-0 text-foreground shadow-lift focus:outline-none sm:rounded-agentos [&>button]:hidden"
+        className="flex max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[1100px] flex-col gap-0 overflow-hidden rounded-agentos border-border bg-card p-0 text-foreground shadow-lift focus:outline-none sm:rounded-agentos [&>button]:hidden"
       >
         <DialogTitle className="sr-only">{title}</DialogTitle>
 
