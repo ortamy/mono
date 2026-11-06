@@ -156,3 +156,5 @@ coverage/
 # Impeccable (опциональный рендер-аудит): per-dev override не коммитим,
 # общий конфиг с бренд-исключениями — .impeccable/config.json.
 **/.impeccable/config.local.json
+
+data/dev-mode-session.json
