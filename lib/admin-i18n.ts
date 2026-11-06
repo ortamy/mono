@@ -977,6 +977,18 @@ export interface AdminMessages {
       statusIdle: string;
       statusDone: string;
       statusFailed: string;
+      /** Клиентская предвалидация сайта: быстрее, чем ждать 400 от сервера. */
+      urlInvalid: string;
+      urlPrivate: string;
+      urlHttps: string;
+      /** Подсказка и причины, по которым чип конкурента блокирует запуск. */
+      competitorsHint: string;
+      competitorsInvalid: string;
+      competitorsPrivate: string;
+      competitorsOwnSite: string;
+      competitorsDuplicate: string;
+      competitorsLimit: string;
+      competitorsRemove: (value: string) => string;
     };
     /**
      * «Паспорт агента» — модалка-дашборд: обзор, стек и история запусков.
@@ -2863,6 +2875,16 @@ const ru: AdminMessages = {
       statusIdle: 'Не запускался',
       statusDone: 'Готово',
       statusFailed: 'Ошибка',
+      urlInvalid: 'Укажите домен, например clinic.ge',
+      urlPrivate: 'Внутренние адреса и частные сети запрещены',
+      urlHttps: 'Нужен https:// — по http данные идут открытым текстом',
+      competitorsHint: 'Домен, а не бренд: semrush.com. До трёх, через запятую или Enter',
+      competitorsInvalid: 'Не похоже на домен',
+      competitorsPrivate: 'Внутренний адрес',
+      competitorsOwnSite: 'Это сайт аудита',
+      competitorsDuplicate: 'Уже добавлен',
+      competitorsLimit: 'Больше трёх не учитываем',
+      competitorsRemove: (value) => `Удалить конкурента ${value}`,
     },
     passport: {
       open: 'Паспорт агента',
@@ -4860,6 +4882,16 @@ const en: AdminMessages = {
       statusIdle: 'Never run',
       statusDone: 'Done',
       statusFailed: 'Error',
+      urlInvalid: 'Enter a domain, e.g. clinic.ge',
+      urlPrivate: 'Internal addresses are not allowed',
+      urlHttps: 'Use https:// — plain http sends data in clear text',
+      competitorsHint: 'A domain, not a brand: semrush.com. Up to three, comma or Enter',
+      competitorsInvalid: 'Not a domain',
+      competitorsPrivate: 'Internal address',
+      competitorsOwnSite: 'This is the audited site',
+      competitorsDuplicate: 'Already added',
+      competitorsLimit: 'Only the first three count',
+      competitorsRemove: (value) => `Remove competitor ${value}`,
     },
     passport: {
       open: 'Agent passport',

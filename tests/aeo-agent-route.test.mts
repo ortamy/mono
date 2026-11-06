@@ -85,14 +85,50 @@ response = await POST(post({ url: 'https://пример сайт' }));
 check('невалидный url → 400', response.status === 400, `status=${response.status}`);
 
 response = await POST(post({ url: 'clinic.ge', competitors: 'not-an-array' }));
-check('competitors не массив → 400', response.status === 400, `status=${response.status}`);
-
-// Лимит — 6 запусков в минуту: сбрасываем счётчик, чтобы проверять zod, а не 429.
-resetRateLimit('aeo:run:admin');
-response = await POST(post({ url: 'clinic.ge', competitors: ['a.ge', 'b.ge', 'c.ge', 'd.ge'] }));
 payload = await response.json();
-check('четыре конкурента → 400', response.status === 400, `status=${response.status}`);
-check('лимит конкурентов назван в ошибке', /3/.test(String(payload.error)));
+check('competitors не массив → 400', response.status === 400, `status=${response.status}`);
+check('ошибка названа полем competitors', payload.field === 'competitors');
+
+/* --- сайт: синхронная политика без DNS --- */
+
+resetRateLimit('aeo:run:admin');
+response = await POST(post({ url: 'semrush' }));
+payload = await response.json();
+check('сайт-бренд без домена → 400', response.status === 400, `status=${response.status}`);
+check('ошибка сайта привязана к полю url', payload.field === 'url', String(payload.field));
+check('ошибка сайта отдаёт BAD_URL', payload.code === 'BAD_URL');
+
+response = await POST(post({ url: 'http://127.0.0.1' }));
+payload = await response.json();
+check('приватный сайт → 400', response.status === 400, `status=${response.status}`);
+check('приватный сайт привязан к полю url', payload.field === 'url');
+
+/* --- конкуренты: best effort, запуск не блокируют --- */
+
+resetRateLimit('aeo:run:admin');
+response = await POST(post({ url: 'clinic.ge', competitors: ['semrush'] }));
+payload = await response.json();
+check(
+  'конкурент-бренд не блокирует запуск',
+  response.status === 503,
+  `status=${response.status} (дошли до хранилища)`,
+);
+check('невалидный конкурент не вернул BAD_COMPETITOR_URL', payload.code !== 'BAD_COMPETITOR_URL');
+
+response = await POST(post({ url: 'clinic.ge', competitors: ['http://127.0.0.1'] }));
+payload = await response.json();
+check('приватный конкурент не блокирует запуск', response.status === 503, `status=${response.status}`);
+
+resetRateLimit('aeo:run:admin');
+response = await POST(
+  post({
+    url: 'clinic.ge',
+    competitors: ['c1.ge', 'c2.ge', 'c3.ge', 'c4.ge', 'c5.ge', 'c6.ge', 'c7.ge', 'c8.ge', 'c9.ge', 'c10.ge', 'c11.ge'],
+  }),
+);
+payload = await response.json();
+check('больше десяти вводов → 400', response.status === 400, `status=${response.status}`);
+check('лимит вводов привязан к competitors', payload.field === 'competitors');
 
 /* --- валидация GET --- */
 

@@ -14,7 +14,7 @@ import type { SiteFacts } from '../lib/site-facts/types.ts';
 import { buildClientReport, buildTechnicalReport } from '../lib/admin/aeo/build.ts';
 import { buildProbePrompts, mentionsSite } from '../lib/admin/aeo/probe.ts';
 import { classifyRunError } from '../lib/admin/aeo/run.ts';
-import { IntegrationUrlError } from '../lib/integrations/url.ts';
+import { assertPublicHttpUrl, IntegrationUrlError } from '../lib/integrations/url-policy.ts';
 import {
   DEFAULT_AEO_ASSUMPTIONS,
   estimateLostRevenue,
@@ -533,6 +533,60 @@ check(
 );
 check('classify: прочее → internal', classifyRunError(new Error('unexpected')) === 'internal');
 
+/* --- синхронная политика URL (без DNS) --- */
+
+function publicUrl(raw: string): { ok: boolean; code?: string; message?: string } {
+  try {
+    assertPublicHttpUrl(raw);
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      code: error instanceof IntegrationUrlError ? error.code : 'other',
+      message: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+check('url-policy: домен проходит', publicUrl('https://clinic.ge/').ok === true);
+check(
+  'url-policy: бренд без домена отклоняется',
+  publicUrl('https://semrush').code === 'invalid_host',
+);
+check('url-policy: semrush.com проходит', publicUrl('https://semrush.com').ok === true);
+check(
+  'url-policy: localhost — приватный хост',
+  publicUrl('https://localhost').code === 'private_host',
+);
+check(
+  'url-policy: 127.0.0.1 — приватный хост',
+  publicUrl('http://127.0.0.1').code === 'private_host',
+);
+check(
+  'url-policy: 10.0.0.5 — приватный хост',
+  publicUrl('https://10.0.0.5').code === 'private_host',
+);
+check(
+  'url-policy: .local — приватный хост',
+  publicUrl('https://clinic.local').code === 'private_host',
+);
+check(
+  'url-policy: http для публичного домена запрещён',
+  publicUrl('http://clinic.ge').code === 'insecure_http',
+);
+check(
+  'url-policy: логин/пароль в ссылке запрещены',
+  publicUrl('https://user:pass@clinic.ge').code === 'credentials',
+);
+check('url-policy: IPv6-literal проходит', publicUrl('https://[2606:4700:4700::1111]/').ok === true);
+check('url-policy: хвостовая точка проходит', publicUrl('https://clinic.ge./').ok === true);
+check('url-policy: IDN проходит', publicUrl('https://стоматология.рф/').ok === true);
+check('url-policy: порт сохраняется', publicUrl('https://clinic.ge:8443/').ok === true);
+check(
+  'url-policy: односоставный хост объясняется по-человечески',
+  /домен/i.test(String(publicUrl('https://semrush').message)),
+);
+
 /* --- упоминания в ответе модели --- */
 
 const probeInput = {
@@ -605,6 +659,42 @@ check(
   runModal.includes('<Dialog.Title') &&
     runModal.includes('<Dialog.Description') &&
     runModal.includes('aria-busy={submitting}'),
+);
+
+/* --- P1/P2: ошибки по полям и чипы конкурентов --- */
+
+check('модалка: валидация без сети использует ту же политику', runModal.includes('assertPublicHttpUrl'));
+check(
+  'модалка: ошибка рисуется под полем из ответа API',
+  runModal.includes('payload?.field') && runModal.includes('setErrors({ [payload.field]: message })'),
+);
+check(
+  'модалка: поля помечаются aria-invalid и aria-describedby',
+  runModal.includes('aria-invalid={Boolean(errors.url)}') &&
+    runModal.includes('aria-invalid={Boolean(errors.competitors)}'),
+);
+check('модалка: чипы конкурентов рендерятся списком', runModal.includes('chips.map'));
+check(
+  'модалка: чип можно удалить по aria-label',
+  runModal.includes('copy.competitorsRemove(chip.label)'),
+);
+check(
+  'модалка: отправка блокируется невалидным сайтом или чипом',
+  runModal.includes('const canSubmit = siteReady && blockedChip === null && !submitting') &&
+    runModal.includes('disabled={!canSubmit}'),
+);
+check(
+  'модалка: вставка нескольких конкурентов разбирается',
+  runModal.includes('value.split(/[;,;\\n]+/)'),
+);
+check(
+  'модалка: свой сайт и дубли помечаются, а не отправляются',
+  runModal.includes("reason: 'own_site'") && runModal.includes("reason: 'duplicate'"),
+);
+check(
+  'i18n: подсказки и ошибки полей на обоих языках',
+  repo('lib/admin-i18n.ts').includes('competitorsHint') &&
+    repo('lib/admin-i18n.ts').includes('Домен, а не бренд'),
 );
 
 const dashboard = repo('components/admin/admin-dashboard.tsx');

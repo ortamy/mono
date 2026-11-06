@@ -7,11 +7,26 @@
 
 const MAX_URL_LENGTH = 500;
 
+/**
+ * Машинная причина отказа. Текст сообщения читает человек, код — вызывающий
+ * код: без него `POST /api/aeo-agent/run` не может отличить «внутренний адрес»
+ * от «нет домена» и разложить пропущенных конкурентов по причинам.
+ */
+export type IntegrationUrlErrorCode =
+  | 'invalid_url'
+  | 'insecure_http'
+  | 'credentials'
+  | 'private_host'
+  | 'invalid_host';
+
 /** Сообщения показываются в кабинете — они должны объяснять, что не так. */
 export class IntegrationUrlError extends Error {
-  constructor(message: string) {
+  readonly code: IntegrationUrlErrorCode;
+
+  constructor(message: string, code: IntegrationUrlErrorCode = 'invalid_url') {
     super(message);
     this.name = 'IntegrationUrlError';
+    this.code = code;
   }
 }
 
@@ -118,13 +133,19 @@ export function normalizeIntegrationUrl(raw: string, kind: 'webhook' | 'ics'): s
   }
 
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new IntegrationUrlError('Нужна ссылка http(s):// — другие протоколы не поддерживаются.');
+    throw new IntegrationUrlError(
+      'Нужна ссылка http(s):// — другие протоколы не поддерживаются.',
+      'invalid_url',
+    );
   }
   if (url.username || url.password) {
-    throw new IntegrationUrlError('Ссылка не должна содержать логин и пароль.');
+    throw new IntegrationUrlError('Ссылка не должна содержать логин и пароль.', 'credentials');
   }
   if (url.protocol === 'http:' && !isLocalhostName(url.hostname)) {
-    throw new IntegrationUrlError('Нужен https://: по http данные идут открытым текстом.');
+    throw new IntegrationUrlError(
+      'Нужен https://: по http данные идут открытым текстом.',
+      'insecure_http',
+    );
   }
 
   if (
@@ -132,7 +153,7 @@ export function normalizeIntegrationUrl(raw: string, kind: 'webhook' | 'ics'): s
     isPrivateHostname(url.hostname) &&
     !isLocalhostName(url.hostname)
   ) {
-    throw new IntegrationUrlError('Внутренние адреса и частные сети запрещены.');
+    throw new IntegrationUrlError('Внутренние адреса и частные сети запрещены.', 'private_host');
   }
 
   if (kind === 'ics') {
@@ -144,4 +165,50 @@ export function normalizeIntegrationUrl(raw: string, kind: 'webhook' | 'ics'): s
   }
 
   return url.toString();
+}
+
+/**
+ * У хоста есть публичное имя: домен с точкой, публичный IPv4 или IPv6-literal.
+ *
+ * Зачем отдельно от `isPrivateHostname`: политика проверяет «не внутренний ли
+ * это адрес», а этот предикат — «это вообще адрес сайта, а не бренд». Ввод
+ * `semrush` даёт валидный URL `https://semrush/` (односоставный хост), и раньше
+ * он падал только на DNS. Теперь такой ввод отсекается синхронно, без сети.
+ */
+export function hasPublicHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  if (!host) return false;
+  // IPv6-literal точку не содержит по определению.
+  if (host.includes(':')) return true;
+  if (isIpLiteral(host)) return true;
+  return host.includes('.');
+}
+
+/**
+ * Синхронная проверка «публичный http(s)-адрес» без DNS.
+ *
+ * Используется на входе API, где сеть недоступна/нежелательна: админ-роут не
+ * должен падать из-за DNS-таймаута, а необязательное поле конкурента — тем
+ * более. Реальную защиту от SSRF даёт `assertFetchableUrl` в момент запроса
+ * (`fetchSiteSnapshot` проверяет каждый хоп), здесь — только синтаксис,
+ * протокол и отсечение приватных литералов.
+ *
+ * Бросает `IntegrationUrlError` с кодом, по которому вызывающий раскладывает
+ * причину пропуска.
+ */
+export function assertPublicHttpUrl(raw: string): URL {
+  const normalized = normalizeIntegrationUrl(raw, 'webhook');
+  if (!normalized) throw new IntegrationUrlError('Ссылка не задана.');
+
+  const url = new URL(normalized);
+
+  if (isPrivateHostname(url.hostname)) {
+    throw new IntegrationUrlError('Внутренние адреса и частные сети запрещены.', 'private_host');
+  }
+
+  if (!hasPublicHostname(url.hostname)) {
+    throw new IntegrationUrlError('Нужен домен, например clinic.ge.', 'invalid_host');
+  }
+
+  return url;
 }

@@ -309,6 +309,36 @@ export interface AeoHistoryPoint {
   score: number;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Контракт запуска (POST /api/aeo-agent/run)                                 */
+/* -------------------------------------------------------------------------- */
+
+/** Поле формы запуска: по нему клиент рисует ошибку под конкретным инпутом. */
+export type AeoRunField = 'url' | 'competitors' | 'clientLabel';
+
+export const AEO_RUN_FIELDS: readonly AeoRunField[] = ['url', 'competitors', 'clientLabel'];
+
+/** Сколько конкурентов вообще принимаем на вход (валидными оставляем 3). */
+export const AEO_MAX_COMPETITOR_INPUTS = 10;
+
+/**
+ * Почему конкурент не попал в прогон. `limit` — валидный, но сверх трёх;
+ * остальные причины означают, что адрес не годится.
+ */
+export type AeoCompetitorSkipReason =
+  | 'invalid_url'
+  | 'invalid_host'
+  | 'private_host'
+  | 'own_site'
+  | 'duplicate'
+  | 'limit';
+
+export interface AeoRunSkippedCompetitor {
+  /** Как ввёл админ — чтобы в интерфейсе было видно, что именно пропущено. */
+  input: string;
+  reason: AeoCompetitorSkipReason;
+}
+
 /**
  * Полная строка `aeo_reports` в camelCase.
  */

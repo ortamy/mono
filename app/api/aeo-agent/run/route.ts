@@ -5,8 +5,16 @@ import { logAdminAction } from '@/lib/admin/audit';
 import { adminRequestLogin } from '@/lib/admin/auth';
 import { AeoStorageError, createAeoReport } from '@/lib/admin/aeo/reports';
 import { runAeoAgent } from '@/lib/admin/aeo/run';
-import { AEO_MAX_COMPETITORS, aeoOriginKey } from '@/lib/admin/aeo/types';
-import { assertFetchableUrl, IntegrationUrlError } from '@/lib/integrations/url';
+import {
+  AEO_MAX_COMPETITORS,
+  AEO_MAX_COMPETITOR_INPUTS,
+  AEO_RUN_FIELDS,
+  aeoOriginKey,
+  type AeoCompetitorSkipReason,
+  type AeoRunField,
+  type AeoRunSkippedCompetitor,
+} from '@/lib/admin/aeo/types';
+import { assertPublicHttpUrl, IntegrationUrlError } from '@/lib/integrations/url-policy';
 import { normalizeAuditUrl } from '@/lib/site-facts/fetch';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -40,10 +48,28 @@ const bodySchema = z.object({
   url: z.string().trim().min(3, 'Укажите адрес сайта').max(500, 'Слишком длинный адрес'),
   clientLabel: z.string().trim().max(120, 'Слишком длинное название клиента').optional(),
   competitors: z
-    .array(z.string().trim().min(3, 'Укажите адрес конкурента').max(500, 'Слишком длинный адрес'))
-    .max(AEO_MAX_COMPETITORS, `Не больше ${AEO_MAX_COMPETITORS} конкурентов`)
+    .array(z.string().trim().min(1, 'Укажите адрес конкурента').max(500, 'Слишком длинный адрес'))
+    // Принимаем до 10 вводов, валидными оставляем первые 3: жёсткий 400 на
+    // четвёртом поле блокировал бы запуск из-за необязательного списка.
+    .max(AEO_MAX_COMPETITOR_INPUTS, `Не больше ${AEO_MAX_COMPETITOR_INPUTS} конкурентов за раз`)
     .optional(),
 });
+
+function runFieldOf(path: readonly PropertyKey[] | undefined): AeoRunField | null {
+  const first = path?.[0];
+  return typeof first === 'string' && (AEO_RUN_FIELDS as readonly string[]).includes(first)
+    ? (first as AeoRunField)
+    : null;
+}
+
+/** Код политики URL → причина, которую увидит админ в `skipped`. */
+function competitorSkipReason(error: unknown): AeoCompetitorSkipReason {
+  if (error instanceof IntegrationUrlError) {
+    if (error.code === 'private_host') return 'private_host';
+    if (error.code === 'invalid_host') return 'invalid_host';
+  }
+  return 'invalid_url';
+}
 
 function json(body: unknown, status = 200): NextResponse {
   const response = NextResponse.json(body, { status });
@@ -120,11 +146,14 @@ export async function POST(request: NextRequest) {
 
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const field = runFieldOf(issue?.path);
     return json(
       {
         ok: false,
         code: 'BAD_REQUEST',
-        error: parsed.error.issues[0]?.message ?? 'Некорректные данные',
+        ...(field ? { field } : {}),
+        error: issue?.message ?? 'Некорректные данные',
       },
       400,
     );
@@ -133,37 +162,53 @@ export async function POST(request: NextRequest) {
   let siteUrl: string;
   try {
     siteUrl = normalizeAuditUrl(parsed.data.url);
-    // Та же политика, что у сканера (`lib/integrations/url`): только http(s),
-    // без приватных адресов. Иначе админ-роут стал бы SSRF-прокси, а ошибка
-    // всплыла бы через минуту в статусе прогона.
-    await assertFetchableUrl(siteUrl);
+    // Синхронная политика без DNS: протокол, домен с точкой, запрет приватных
+    // литералов. Сетевую проверку (DNS, SSRF) делает `fetchSiteSnapshot` в
+    // момент запроса — на каждом хопе, включая редиректы.
+    assertPublicHttpUrl(siteUrl);
   } catch (error) {
     const message =
       error instanceof IntegrationUrlError ? error.message : 'Некорректный адрес сайта';
-    return json({ ok: false, code: 'BAD_URL', error: message }, 400);
+    return json({ ok: false, code: 'BAD_URL', field: 'url', error: message }, 400);
   }
 
-  // Конкурентов нормализуем здесь, а не в фоне: битый адрес должен вернуться
-  // админу сразу, а не всплыть через минуту в статусе прогона.
+  // Конкуренты — best effort: необязательное поле не должно отменять запуск.
+  // Нерабочие адреса уходят в `skipped`, валидные (до трёх) — в прогон.
   const siteOrigin = aeoOriginKey(siteUrl);
-  const competitorUrls: string[] = [];
+  const acceptedCompetitors: string[] = [];
+  const skipped: AeoRunSkippedCompetitor[] = [];
   const seen = new Set<string>([siteOrigin]);
 
   for (const raw of parsed.data.competitors ?? []) {
     let normalized: string;
     try {
       normalized = normalizeAuditUrl(raw);
-      await assertFetchableUrl(normalized);
+      assertPublicHttpUrl(normalized);
     } catch (error) {
-      const message =
-        error instanceof IntegrationUrlError ? error.message : 'Некорректный адрес конкурента';
-      return json({ ok: false, code: 'BAD_COMPETITOR_URL', error: message }, 400);
+      skipped.push({ input: raw, reason: competitorSkipReason(error) });
+      continue;
     }
 
     const origin = aeoOriginKey(normalized);
-    if (!origin || seen.has(origin)) continue; // свой сайт и дубли конкурентов не нужны
+    if (!origin) {
+      skipped.push({ input: raw, reason: 'invalid_url' });
+      continue;
+    }
+    if (origin === siteOrigin) {
+      skipped.push({ input: raw, reason: 'own_site' });
+      continue;
+    }
+    if (seen.has(origin)) {
+      skipped.push({ input: raw, reason: 'duplicate' });
+      continue;
+    }
+    if (acceptedCompetitors.length >= AEO_MAX_COMPETITORS) {
+      skipped.push({ input: raw, reason: 'limit' });
+      continue;
+    }
+
     seen.add(origin);
-    competitorUrls.push(normalized);
+    acceptedCompetitors.push(normalized);
   }
 
   try {
@@ -171,7 +216,7 @@ export async function POST(request: NextRequest) {
       siteUrl,
       siteOrigin,
       clientLabel: parsed.data.clientLabel ?? '',
-      competitorUrls,
+      competitorUrls: acceptedCompetitors,
       createdBy: actor,
     });
 
@@ -198,7 +243,8 @@ export async function POST(request: NextRequest) {
       entityId: report.id,
       details: {
         siteOrigin,
-        competitors: competitorUrls.length,
+        competitors: acceptedCompetitors.length,
+        skipped: skipped.map((item) => item.reason),
       },
     });
 
@@ -211,6 +257,11 @@ export async function POST(request: NextRequest) {
         siteUrl: report.siteUrl,
         siteOrigin: report.siteOrigin,
         competitorUrls: report.competitorUrls,
+        /**
+         * Что не попало в прогон и почему. Ответ — единственное место, где это
+         * видно: в БД хранятся только принятые адреса (KISS, без миграций).
+         */
+        skipped,
         createdAt: report.createdAt,
       },
       201,
