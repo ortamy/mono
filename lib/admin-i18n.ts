@@ -71,6 +71,8 @@ export type AdminTabKey =
   | 'content'
   | 'education'
   | 'feature-log'
+  /** Справочный раздел: живёт в подвале сайдбара, не в TABS (как «Настройки»). */
+  | 'docs'
   | 'settings';
 
 /** Ключи тарифов, статусов и способов оплаты — те же union'ы, что в lib/admin/types.ts. */
@@ -1960,6 +1962,12 @@ const ru: AdminMessages = {
         description:
           'Что вышло в продукте: новые возможности и исправления по UI, AI и продажам. Сначала новые.',
       },
+      docs: {
+        label: 'Документация',
+        title: 'Документация',
+        description:
+          'Внутренние документы проекта: продукт, архитектура, разработка, UI-система, маркетинг и архив решений.',
+      },
       settings: {
         label: 'Настройки',
         title: 'Настройки',
@@ -3415,7 +3423,7 @@ const ru: AdminMessages = {
   backlog: {
     heading: 'Бэклог',
     subtitle:
-      'Живой план из docs/01-product/ROADMAP.md: что в работе, что дальше и что отложено. Только чтение — документ правят в репозитории.',
+      'Живой бэклог из docs/01-product/BACKLOG.md: что в работе, что дальше и что отложено. Только чтение — документ правят в репозитории.',
     loading: 'Загружаем бэклог…',
     empty: 'В бэклоге пока нет задач.',
     unavailable: 'API админки недоступен. Откройте серверную версию сайта.',
@@ -4025,6 +4033,12 @@ const en: AdminMessages = {
         title: 'Feature Log',
         description:
           'What shipped across the product: new capabilities and fixes in UI, AI and sales. Newest first.',
+      },
+      docs: {
+        label: 'Documentation',
+        title: 'Documentation',
+        description:
+          'Internal project documents: product, architecture, development, UI system, marketing and the decision archive. The documents themselves are in Russian.',
       },
       settings: {
         label: 'Settings',
@@ -5445,7 +5459,7 @@ const en: AdminMessages = {
   backlog: {
     heading: 'Backlog',
     subtitle:
-      'The live plan from docs/01-product/ROADMAP.md: what is in progress, what is next and what is parked. Read-only — the document is edited in the repository.',
+      'The live backlog from docs/01-product/BACKLOG.md: what is in progress, what is next and what is parked. Read-only — the document is edited in the repository.',
     loading: 'Loading backlog…',
     empty: 'The backlog has no tasks yet.',
     unavailable: 'Admin API is unavailable. Open the server build of the site.',

@@ -39,14 +39,12 @@ function resolveDocSlug(currentSlug: string, href: string): string | null {
  * Содержимое выбранного документа. HTML собран на сервере при сборке
  * (`lib/docs.ts` → `markdownToHtml`), поэтому здесь только вывод и перехват
  * ссылок между `.md`-файлами.
+ *
+ * Своей прокрутки у статьи нет: в админке скроллится документ целиком, а
+ * читалка лишь возвращает страницу наверх при смене файла (`DocsReader`).
+ * Вложенный скролл давал бы второй скроллбар внутри панели и неверную высоту.
  */
 const DocContent: React.FC<DocContentProps> = ({ doc, slugs, onSelect }) => {
-  const scrollRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [doc.slug]);
-
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
     const anchor = (event.target as HTMLElement).closest('a');
     if (!anchor) return;
@@ -62,12 +60,9 @@ const DocContent: React.FC<DocContentProps> = ({ doc, slugs, onSelect }) => {
   };
 
   return (
-    <div
-      ref={scrollRef}
-      className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden"
-    >
-      <article className="mx-auto w-full max-w-[860px] px-5 py-10 sm:px-8 sm:py-12 lg:px-12">
-        <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-agentos-faint">
+    <div className="min-w-0">
+      <article className="mx-auto w-full max-w-[860px] px-1 py-6 sm:px-2 sm:py-8 lg:px-4">
+        <p className="text-meta font-medium uppercase tracking-[0.16em] text-agentos-faint">
           {doc.groupTitle}
         </p>
         <h1 className="mt-3 text-balance text-[32px] font-semibold leading-[1.12] tracking-[-1.2px] text-agentos-ink sm:text-[38px]">
@@ -81,7 +76,7 @@ const DocContent: React.FC<DocContentProps> = ({ doc, slugs, onSelect }) => {
         />
 
         <footer className="mt-16 border-t border-agentos-line pt-5">
-          <p className="font-mono text-[11px] text-agentos-faint">docs/{doc.slug}</p>
+          <p className="font-mono text-meta text-agentos-faint">docs/{doc.slug}</p>
         </footer>
       </article>
     </div>

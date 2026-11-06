@@ -49,7 +49,7 @@ export default function EducationPage() {
             <Link href="/ai-agents/clinics-hotels" className="transition-colors hover:text-agentos-ink">
               Agentic landing
             </Link>
-            <Link href="/docs" className="transition-colors hover:text-agentos-ink">
+            <Link href="/admin/docs" className="transition-colors hover:text-agentos-ink">
               Documentation
             </Link>
             <Link href="/stack" className="transition-colors hover:text-agentos-ink">

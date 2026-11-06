@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Loader2, LogOut, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
+import { Loader2, BookOpen, LogOut, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
 
 import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { cn } from '@/lib/utils';
@@ -24,6 +24,7 @@ export function AdminTopBar({
   title,
   storageMode,
   loggingOut,
+  onOpenDocs,
   onOpenSettings,
   onLogout,
 }: {
@@ -32,6 +33,7 @@ export function AdminTopBar({
   /** Режим хранилища из overview: null, пока данные не пришли. */
   storageMode: 'supabase' | 'file' | null;
   loggingOut: boolean;
+  onOpenDocs: () => void;
   onOpenSettings: () => void;
   onLogout: () => void;
 }) {
@@ -88,6 +90,19 @@ export function AdminTopBar({
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <LanguageToggle label={t.common.languageLabel} />
+          {/*
+            На мобильном и планшете сайдбара с подвалом нет: входа в
+            документацию иначе не было бы. С lg её роль играет пункт в подвале.
+          */}
+          <button
+            type="button"
+            onClick={onOpenDocs}
+            aria-label={t.shell.tabs.docs.title}
+            title={t.shell.tabs.docs.title}
+            className={cn(iconButton, 'lg:hidden')}
+          >
+            <BookOpen size={15} strokeWidth={1.7} aria-hidden="true" />
+          </button>
           <button
             type="button"
             onClick={onOpenSettings}

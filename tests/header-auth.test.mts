@@ -167,8 +167,8 @@ function walk(dir: string): string[] {
 const sources = [...walk('app'), ...walk('components')];
 const clientHeaderFiles = sources.filter((file) => read(file).includes("from '@/components/site-header'"));
 check(
-  'client header is only used by the static docs shell',
-  clientHeaderFiles.length === 1 && clientHeaderFiles[0] === 'components/docs/DocsBrowser.tsx',
+  'no page renders the client site header',
+  clientHeaderFiles.length === 0,
   clientHeaderFiles.join(' '),
 );
 check(
@@ -182,7 +182,11 @@ check(
   'developer page no longer forces static rendering',
   !developerSrc.includes("dynamic = 'force-static'") && developerSrc.includes('site-header-server'),
 );
-check('docs page keeps its static client shell', read('app/docs/page.tsx').includes("dynamic = 'force-static'"));
+check('the old standalone docs page is retired', !exists('app/docs/page.tsx'));
+check(
+  'the admin docs route keeps the static build-time shell',
+  read('app/admin/(panel)/docs/page.tsx').includes("dynamic = 'force-static'"),
+);
 
 check('dashboard settings route exists', exists('app/dashboard/settings/page.tsx'));
 check(

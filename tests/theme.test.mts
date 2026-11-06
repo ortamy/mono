@@ -160,7 +160,7 @@ const PAGES = [
   'app/enterprise-os/page.tsx',
   'app/en/enterprise-os/page.tsx',
   'components/auth/auth-screen.tsx',
-  'components/docs/DocsBrowser.tsx',
+  'components/docs/DocsReader.tsx',
   'components/design/design-shell.tsx',
 ];
 const withOwnTheme = PAGES.filter((file) => /data-theme=/.test(read(file)));

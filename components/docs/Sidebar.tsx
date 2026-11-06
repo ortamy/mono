@@ -13,6 +13,11 @@ interface SidebarProps {
   /** Закрыть мобильную шторку. На десктопе не нужен. */
   onClose?: () => void;
   className?: string;
+  /**
+   * id контейнера списка. Нужен, чтобы в доке не было двух `docs-sidebar`:
+   * постоянная колонка и шторка монтируются одновременно.
+   */
+  id?: string;
 }
 
 /**
@@ -20,12 +25,12 @@ interface SidebarProps {
  * группы с подписями, активный пункт подсвечен. Скроллится только список,
  * шапка и подвал остаются на месте.
  */
-const Sidebar: React.FC<SidebarProps> = ({ groups, activeSlug, onSelect, onClose, className }) => {
+const Sidebar: React.FC<SidebarProps> = ({ groups, activeSlug, onSelect, onClose, className, id }) => {
   const total = groups.reduce((sum, group) => sum + group.docs.length, 0);
 
   return (
     <aside
-      id="docs-sidebar"
+      id={id}
       className={cn(
         'flex h-full w-64 shrink-0 flex-col border-r border-agentos-line bg-agentos-card',
         className,
@@ -43,7 +48,7 @@ const Sidebar: React.FC<SidebarProps> = ({ groups, activeSlug, onSelect, onClose
             type="button"
             onClick={onClose}
             aria-label="Закрыть содержание"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-control text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 md:hidden"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-control text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
           >
             <X size={16} strokeWidth={1.8} aria-hidden="true" />
           </button>

@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Bell,
+  BookOpen,
   Bot,
   Briefcase,
   Calendar,
@@ -43,8 +44,10 @@ import type { AdminOverview } from '@/lib/admin/types';
 // Только тип: серверный модуль Watchdog в клиентский бандл попадать не должен.
 import type { WatchdogStatus } from '@/lib/admin/watchdog';
 import type { CroAlert } from '@/lib/cro/types';
+import type { DocGroup } from '@/lib/docs-types';
 import type { EducationGroup } from '@/lib/education-types';
 import { cn } from '@/lib/utils';
+import { DocsReader } from '@/components/docs/DocsReader';
 // Настройки админки: личные переключатели, живут в localStorage.
 import { getAdminSettings, updateAdminSettings, useAdminSettings } from '@/lib/admin/settings';
 import { AdminTopBar } from './admin-top-bar';
@@ -116,6 +119,12 @@ export type AdminTabId =
   | 'content'
   | 'education'
   | 'feature-log'
+  /**
+   * Документация — справочный раздел, а не ежедневная работа: вкладки в TABS
+   * нет, пункт меню живёт в подвале сайдбара над «Настройками». Отдельный id
+   * нужен для активного состояния, маршрута и возврата после логина.
+   */
+  | 'docs'
   /** Живёт не в TABS, а в подвале меню над «Выйти»: настройки — не раздел работы. */
   | 'settings';
 
@@ -169,11 +178,13 @@ const TAB_IDS = new Set<AdminTabId>(TABS.map((tab) => tab.id));
  *
  * Рабочие разделы открываются на /admin?tab=<id> и не пересоздают панель:
  * это то же дерево, поэтому результаты парсера и фильтры не теряются. У
- * «Настроек» свой экран: им не нужна общая панель, зато нужна ссылка.
+ * «Настроек» и «Документации» свой экран: им не нужна общая панель, зато нужна
+ * ссылка, и markdown-контент приходит только на их маршрут.
  */
 function tabPath(tab: AdminTabId): string {
   if (tab === 'overview') return '/admin/';
   if (tab === 'settings') return '/admin/settings/';
+  if (tab === 'docs') return '/admin/docs/';
   return `/admin/?tab=${tab}`;
 }
 
@@ -192,6 +203,7 @@ function tabFromSearch(search: string): AdminTabId | null {
 const TAB_FROM_PATH: Record<string, AdminTabId> = {
   '/admin': 'overview',
   '/admin/settings': 'settings',
+  '/admin/docs': 'docs',
   '/admin/analytics': 'analytics',
   '/admin/leads': 'leads',
   '/admin/payments': 'payments',
@@ -224,6 +236,7 @@ function adminNextPath(path: string): string {
   const withSearch = (base: string) => (base === '/admin' ? `${base}${search}` : base);
 
   if (path.startsWith('/admin/settings')) return withSearch('/admin/settings');
+  if (path.startsWith('/admin/docs')) return withSearch('/admin/docs');
   if (path.startsWith('/admin/analytics')) return withSearch('/admin/analytics');
   if (path.startsWith('/admin/leads')) return withSearch('/admin/leads');
   if (path.startsWith('/admin/payments')) return withSearch('/admin/payments');
@@ -242,6 +255,7 @@ function adminNextPath(path: string): string {
 export default function AdminDashboard({
   initialTab,
   education,
+  docs,
 }: {
   initialTab?: AdminTabId;
   /**
@@ -250,6 +264,12 @@ export default function AdminDashboard({
    * а клик по вкладке уводит на отдельный адрес.
    */
   education?: EducationGroup[];
+  /**
+   * Документация из `docs/`, собранная на сервере на этапе сборки. Есть только
+   * на /admin/docs по той же причине: ~3,5 МБ HTML не должны попадать в
+   * payload каждой страницы админки.
+   */
+  docs?: DocGroup[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -523,19 +543,24 @@ export default function AdminDashboard({
       typeof window !== 'undefined' ? window.location.pathname : pathname,
     );
 
-    // «Обучение» — единственная вкладка со своим контентом: на остальных
-    // страницах уводим на /admin/education, чтобы не тащить 400 КБ markdown
-    // в payload каждой страницы админки.
+    // «Обучение» и «Документация» — разделы со своим контентом: на остальных
+    // страницах уводим на их маршрут, чтобы не тащить markdown в payload каждой
+    // страницы админки (~960 КБ и ~3,5 МБ соответственно).
     if (tab === 'education' && !education?.length) {
       if (currentPath !== '/admin/education') router.push('/admin/education');
       return;
     }
 
+    if (tab === 'docs' && !docs?.length) {
+      if (currentPath !== '/admin/docs') router.push('/admin/docs/');
+      return;
+    }
+
     setActiveTab(tab);
 
-    // lastTab — источник для startTab = 'last'. «Настройки» не рабочий раздел,
-    // поэтому запоминаем последнюю именно рабочую вкладку.
-    if (tab !== 'settings') updateAdminSettings({ lastTab: tab });
+    // lastTab — источник для startTab = 'last'. «Настройки» и «Документация» —
+    // не рабочие разделы, поэтому запоминаем последнюю именно рабочую вкладку.
+    if (tab !== 'settings' && tab !== 'docs') updateAdminSettings({ lastTab: tab });
 
     if (typeof window === 'undefined') return;
 
@@ -613,6 +638,7 @@ export default function AdminDashboard({
             title={activeTabCopy.title}
             storageMode={overview?.storageMode ?? null}
             loggingOut={loggingOut}
+            onOpenDocs={() => handleSelectTab('docs')}
             onOpenSettings={() => handleSelectTab('settings')}
             onLogout={handleLogout}
           />
@@ -941,6 +967,23 @@ export default function AdminDashboard({
           </div>
 
           {/*
+            «Документация» — справочный раздел, поэтому её нет в TABS: пункт
+            меню живёт в подвале сайдбара над «Настройками». Клик с другой
+            вкладки уводит на /admin/docs: markdown (~3,5 МБ HTML) приходит
+            только на этот маршрут.
+          */}
+          <div
+            id="admin-panel-docs"
+            role="tabpanel"
+            aria-labelledby="admin-tab-docs"
+            tabIndex={-1}
+            hidden={activeTab !== 'docs'}
+            className="outline-none"
+          >
+            {activeTab === 'docs' && docs?.length ? <DocsReader groups={docs} /> : null}
+          </div>
+
+          {/*
             «Настройки» — не раздел работы, поэтому их нет в TABS: пункт меню
             живёт в подвале сайдбара над «Выйти», а панель — здесь.
           */}
@@ -1103,9 +1146,26 @@ function DesktopSidebar({
           {t.common.backToSite}
         </Link>
         {/*
-          «Настройки» стоят ровно над «Выйти»: это последний пункт перед уходом,
-          как в обычных панелях, и не отвлекает от ежедневных разделов.
+          «Документация» и «Настройки» стоят в подвале, над «Выйти»: это не
+          ежедневные разделы, и они не должны растягивать основной список.
+          «Документация» ведёт на отдельный маршрут с build-time контентом.
         */}
+        <button
+          type="button"
+          id="admin-tab-docs"
+          aria-controls="admin-panel-docs"
+          aria-current={activeTab === 'docs' ? 'page' : undefined}
+          onClick={() => onSelect('docs')}
+          className={cn(
+            'flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-caption transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30',
+            activeTab === 'docs'
+              ? 'bg-agentos-soft font-medium text-agentos-ink'
+              : 'text-agentos-muted hover:bg-agentos-soft hover:text-agentos-ink',
+          )}
+        >
+          <BookOpen size={15} strokeWidth={1.7} aria-hidden="true" />
+          {t.shell.tabs.docs.label}
+        </button>
         <button
           type="button"
           id="admin-tab-settings"

@@ -18,8 +18,8 @@ import { useAdminI18n } from './i18n';
  *
  * Четвёртая фаза — vision-документ `docs/01-product/AUTONOMOUS_VISION.md`,
  * пятая (Agent Marketplace) — раздел «Фаза 5» в `docs/01-product/ROADMAP.md`. Обе
- * ведут на `/docs#<slug>`: у документации один маршрут, конкретный документ
- * открывается hash'ем (см. `components/docs/DocsBrowser`).
+ * ведут на `/admin/docs#<slug>`: у документации один маршрут, конкретный
+ * документ открывается hash'ем (см. `components/docs/DocsReader`).
  *
  * Число фаз нигде не захардкожено: рельса, отступы и обрыв линии считаются от
  * длины `PHASES`, поэтому шестая фаза добавляется одной строкой в массив и
@@ -47,13 +47,13 @@ const PHASES: RoadmapPhase[] = [
     id: 'evolving',
     dot: 'bg-agentos-faint',
     statusText: 'text-agentos-subtle',
-    docHref: '/docs#01-product/AUTONOMOUS_VISION',
+    docHref: '/admin/docs#01-product/AUTONOMOUS_VISION',
   },
   {
     id: 'marketplace',
     dot: 'bg-agentos-faint',
     statusText: 'text-agentos-subtle',
-    docHref: '/docs#01-product/ROADMAP',
+    docHref: '/admin/docs#01-product/ROADMAP',
   },
 ];
 

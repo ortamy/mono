@@ -46,8 +46,14 @@ check(
 );
 check('sitemap excludes internal docs', !sitemapSrc.includes("'/docs'"));
 check(
-  'proxy gates docs before the RSC bypass',
-  proxySrc.includes('if (isDocsPath(pathname))') &&
+  'proxy permanently redirects the old docs address',
+  proxySrc.includes('isDocsPath(pathname)') &&
+    proxySrc.includes("adminRedirectUrl(request, '/admin/docs/'") &&
+    proxySrc.includes('NextResponse.redirect(url, 301)'),
+);
+check(
+  'the docs redirect runs before the RSC bypass',
+  proxySrc.indexOf('if (isDocsPath(pathname))') >= 0 &&
     proxySrc.indexOf('if (isDocsPath(pathname))') < proxySrc.indexOf("has('_rsc')"),
 );
 check('next config marks docs noindex', configSrc.includes("source: '/docs/:path*'"));

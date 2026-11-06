@@ -52,7 +52,7 @@
    unique-индексом по слоту; заявка уходит в `landing_leads` / Telegram / webhook клиники; событие в
    чужом календаре код **не** создаёт.
 8. **Четыре независимых контура авторизации без общего слоя и без middleware:** админка (HMAC-cookie
-   `admin_token`, TTL 12 ч; ею же закрыт `/docs`), кабинет (Bearer + HttpOnly-кука `mono_account`,
+   `admin_token`, TTL 12 ч; ею же закрыт весь `/admin`, включая документацию), кабинет (Bearer + HttpOnly-кука `mono_account`,
    TTL 30 дней), партнёр (opaque-cookie), cron (`x-cron-secret`, fail-closed). Реферальная
    cookie `mono_ref` — трекинг, не сессия.
 9. **Агентная платформа — второй продукт внутри админки:** 46 ролей в файловом сиде + роли из миграций,
@@ -207,7 +207,7 @@ docs/                      55 markdown: продукт, архитектура, 
 .github/workflows/         9 workflow (ci, security, keep-alive, night-shift, payments-reconcile,
                            seo-agent, education, watchdog, analytics-retention)
 render.yaml                Blueprint: build (npm ci + chromium + build), start, healthCheckPath, env
-proxy.ts                   Next-16 proxy (бывший middleware): /admin, /docs, локаль, ref-cookie, счётчик
+proxy.ts                   Next-16 proxy (бывший middleware): /admin, 301 /docs, локаль, ref-cookie, счётчик
 next.config.mjs            заголовки безопасности, CSP, trailingSlash, redirects, rewrites, basePath
 tmp-*/ reports/ *.log      локальные артефакты сборок, аудитов и скриншотов — в архитектуру не входят
 ```
@@ -371,8 +371,8 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   proxy, Node-рантайм): нет валидной HMAC-куки — 307 на `/admin/login?next=<path>` (с проверкой `next`
   от открытого редиректа и цикла). Клиентский `AdminGate` остался вторым барьером. Исключение:
   RSC-запросы с `_rsc` proxy пропускает целиком — страницы не должны рендерить секреты на сервере
-  (сейчас серверных данных в админке нет; «Обучение» читает markdown на этапе сборки). Той же
-  admin-сессией закрыт **`/docs`** (см. 3.8).
+  (серверных данных в админке нет: «Обучение» и «Документация» читают markdown на этапе сборки).
+  Документация живёт внутри `/admin/docs`; старый `/docs` отдаёт 301 (см. 3.8).
 - **Разделы — один SPA, 23 вкладки** (`components/admin/admin-dashboard.tsx`, `TABS`), порядок —
   по приоритету: сигнал и деньги сверху (overview, notifications, leads, payments, funnels), затем агентская
   платформа (agents, actions), клиенты и диалоги, аналитика и операционка, ниже контент/стратегия:
@@ -382,8 +382,10 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   projects, retainers, partners, parser (поиск чужих виджетов), education, **feature-log** (журнал
   релизов UI/AI/Sales). Инварианты порядка закреплены тестами (actions → promptbooks → roadmap,
   roadmap → backlog → blog).
-  Отдельные `page.tsx` есть у `agents`, `analytics`, `blog`, `content`, `dialogs`, `education`,
-  `funnels`, `leads`, `payments`, `promptbooks`, `roadmap`, `settings`, `tasks` — остальные вкладки живут внутри SPA.
+  Отдельные `page.tsx` есть у `agents`, `analytics`, `blog`, `content`, `dialogs`, **`docs`**,
+  `education`, `funnels`, `leads`, `payments`, `promptbooks`, `roadmap`, `settings`, `tasks` —
+  остальные вкладки живут внутри SPA. «Документация» и «Настройки» — не вкладки `TABS`: их пункты
+  живут в подвале сайдбара, а контент приходит только на свой маршрут.
 - **Хром — одна строка, 44 px** (`components/admin/admin-top-bar.tsx`): статус хранилища точкой
   (зелёная — Supabase, нейтральная — файловый fallback), тихий бейдж доступа, RU/EN и вход в
   настройки; на мобильном под ним лента разделов. Надзаголовок, крупный H1 и описание вкладки
@@ -595,10 +597,15 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
 - **Обучение** (`content/education/*.mdx`, 13 материалов, `lib/education.ts`): раздел `/admin/education`
   собирается на этапе сборки из markdown с frontmatter; группы — `lib/education-groups.json`; проверка
   полей — `scripts/check-education.mts` + `education.yml`.
-- **`/docs` — внутренняя документация, теперь закрыта админской сессией** (`proxy.ts`, `isDocsPath`):
-  внутри стратегический отчёт, слабые места и дыры безопасности, поэтому внешний посетитель не видит
-  даже оглавления. Собирается на этапе сборки из `docs/**/*.md` (55 файлов) через `lib/docs.ts`
-  (GROUPS / ORDER / TITLES); новый файл попадает в сайдбар сам. Заголовок `X-Robots-Tag: noindex`.
+- **Документация — внутри админки** (`/admin/docs`, `app/admin/(panel)/docs/page.tsx`): стратегический
+  отчёт, слабые места и дыры безопасности, поэтому доступ к ней закрыт той же admin-сессией, что и
+  весь `/admin`. Собирается на этапе сборки из `docs/**/*.md` (58 файлов) через `lib/docs.ts`
+  (GROUPS / ORDER / TITLES); новый файл попадает в сайдбар сам. Читалка
+  `components/docs/DocsReader.tsx` chrome-less: дерево + статья, без шапки сайта и собственной
+  прокрутки, поэтому встраивается в лейаут админки (Vercel-палитра наследуется через
+  `data-admin-scope`). Payload (~3,5 МБ HTML) передаётся только на этот маршрут — как у «Обучения».
+  Старый `/docs` отдаёт 301 на `/admin/docs/` (`proxy.ts`, `isDocsPath`), deep-link —
+  `/admin/docs#<slug>`. Заголовок `X-Robots-Tag: noindex` остаётся на оба адреса.
 
 ### 3.9 Контент, локали, шапка, партнёрка
 
@@ -651,15 +658,17 @@ QR рисует `qrcode` в `lib/widget-pass.ts` (чтобы библиотек�
   `script-src`, `'unsafe-eval'` только в dev), Google Fonts в `style-src`/`font-src`, `connect-src`
   включает Метрику и `wss://api.vapi.ai`; `X-Content-Type-Options`, `Referrer-Policy`,
   `X-Frame-Options`, `Permissions-Policy` (микрофон только self), HSTS. `X-Robots-Tag: noindex` — на
-  `/admin/:path*` и `/docs/:path*`. Redirects: агенты, слияние `/system`+`/product` → `/for-small-business`,
+  `/admin/:path*` и `/docs/:path*` (второй — страховка на ответах 301). Redirects: агенты, слияние
+  `/system`+`/product` → `/for-small-business`,
   `/demo/dentist` → `/demo/dental-house`, `/en/register` → `/register`. Rewrite
   `/.well-known/blockbee-verification.txt` → `/api/verify/blockbee`. `trailingSlash: true`,
   `images.unoptimized`, `serverExternalPackages: ['playwright','playwright-core']`.
-- **`proxy.ts`** (Next-16 proxy, бывший middleware): локаль в `x-mono-lang`; `/docs` и `/admin` под
-  admin-сессией; RSC-запросы (`_rsc`) пропускаются, чтобы не зациклить редиректы; 301
+- **`proxy.ts`** (Next-16 proxy, бывший middleware): локаль в `x-mono-lang`; `/admin` под
+  admin-сессией; 301 `/docs` → `/admin/docs` (старый адрес документации); RSC-запросы (`_rsc`)
+  пропускаются, чтобы не зациклить редиректы; 301
   `/ru/ai-agents*` → `/ai-agents*`; реферальная cookie; счётчик просмотров. В статическом экспорте
   (`STATIC_EXPORT=true`, GitHub Pages) proxy не исполняется — там `/admin` прикрыт только клиентским
-  `AdminGate`, а `/docs` и `/api/*` в зеркало не попадают.
+  `AdminGate`, а внутренние адреса и `/api/*` в зеркало не попадают.
 - **CI:** `ci.yml` — typecheck → `npm test` → build на push/PR в `main`, Node 22, с dummy-env. Линт в
   гейт не включён осознанно (ложные `rules-of-hooks`). Остальные workflow — внешний cron вместо
   планировщика Render: `night-shift` (*/15), `payments-reconcile` (*/15), `keep-alive` (*/10 + дневная

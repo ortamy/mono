@@ -1134,7 +1134,6 @@ const PUBLIC_PAGES = [
   // безопасность, выделенный SLA). Рендерит общую шапку и подвал, как /agent-os.
   'app/enterprise-os/page.tsx',
   'components/auth/auth-screen.tsx',
-  'components/docs/DocsBrowser.tsx',
   'components/design/design-shell.tsx',
   // У /en нет общего layout, поэтому шапку рендерит сама страница-заглушка.
   'app/en/under-construction/page.tsx',

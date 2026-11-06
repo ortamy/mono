@@ -36,10 +36,10 @@ import { pageViewFor, recordPageView } from '@/lib/site-analytics';
  *
  * Ещё здесь закрыт раздел /admin. Клиентского AdminGate недостаточно: он
  * показывает заглушку и только потом спрашивает /api/admin/session, а server
- * components под ним (например, «Обучение» с markdown-материалами) уже попали
- * бы в HTML и RSC-payload. Проверка на входе не даёт запросу дойти до рендера
- * страницы. `/admin/login` остаётся открытым — иначе до формы входа было бы не
- * добраться.
+ * components под ним (например, «Обучение» и «Документация» с markdown)
+ * уже попали бы в HTML и RSC-payload. Проверка на входе не даёт запросу дойти
+ * до рендера страницы. `/admin/login` остаётся открытым — иначе до формы входа
+ * было бы не добраться. Старый `/docs` отдаёт 301 на `/admin/docs`.
  *
  * Кука admin_token подписана HMAC (lib/admin/auth.ts) и HttpOnly: браузер не
  * может нарисовать себе сессию, а смена ADMIN_PASSWORD инвалидирует старые
@@ -111,8 +111,8 @@ function isAdminPath(pathname: string): boolean {
 }
 
 /**
- * `/docs` — внутренняя документация: стратегический отчёт, слабые места,
- * дыры безопасности. Живёт под той же HMAC-сессией, что и `/admin`.
+ * Старый адрес документации. Сама документация теперь живёт в админке
+ * (`/admin/docs`), а `/docs` нужен только для 301 — закладок и внешних ссылок.
  */
 function isDocsPath(pathname: string): boolean {
   return pathname === '/docs' || pathname.startsWith('/docs/');
@@ -130,7 +130,8 @@ function isAdminLoginPath(pathname: string): boolean {
 
 /**
  * Куда вернуть администратора после входа. Берём `next` из query, но только
- * если это адрес внутри /admin или /docs. Иначе получаются дыры:
+ * если это адрес внутри /admin или /docs (старый адрес документации тоже
+ * ведём на новый). Иначе получаются дыры:
  *   - `?next=https://evil.example` — открытый редирект: форма входа выглядит
  *     «своей», а уводит на чужой домен;
  *   - `?next=//evil.example` — браузер считает `//` protocol-relative URL;
@@ -145,6 +146,10 @@ function resolveAdminNext(request: NextRequest): string {
   const path = raw.split(/[?#]/, 1)[0];
   if (!isAdminPath(path) && !isDocsPath(path)) return '/admin';
   if (isAdminLoginPath(path)) return '/admin';
+
+  // Старый адрес документации: после входа ведём сразу на новый маршрут,
+  // чтобы не делать лишний редирект через /docs.
+  if (isDocsPath(path)) return '/admin/docs/';
 
   return raw;
 }
@@ -237,10 +242,17 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
    * Редирект на /admin/login, а не 404: администратор возвращается к документу
    * после входа, внешний посетитель не видит даже оглавления.
    */
+  /**
+   * /docs переехал внутрь админки: 301 на /admin/docs, где документация
+   * открывается в общем лейауте (сайдбар, топ-бар, Vercel-палитра).
+   *
+   * Редирект стоит до проверки сессии: старую закладку получает и аноним —
+   * /admin/docs сам уведёт на форму входа с `next=/admin/docs`. Хвостовой слэш
+   * задаём явно (trailingSlash: true), иначе был бы лишний 308-хоп.
+   */
   if (isDocsPath(pathname)) {
-    const login = readAdminToken(request.cookies.get(ADMIN_COOKIE_NAME)?.value);
-    if (!login) return redirectToAdminLogin(request, refCode);
-    return applyReferralCookie(nextWithLang(request), refCode);
+    const url = adminRedirectUrl(request, '/admin/docs/', request.nextUrl.search);
+    return applyReferralCookie(NextResponse.redirect(url, 301), refCode);
   }
 
   // Пропускаем RSC-запросы мягкой навигации: если завернуть их в редирект,

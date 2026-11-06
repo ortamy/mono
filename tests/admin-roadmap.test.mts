@@ -85,7 +85,10 @@ try {
 
   /* ------------------------------ документ ------------------------------ */
 
-  check('marketplace card links to the roadmap doc', src.includes("docHref: '/docs#01-product/ROADMAP'"));
+  check(
+    'marketplace card links to the roadmap doc',
+    src.includes("docHref: '/admin/docs#01-product/ROADMAP'"),
+  );
   check(
     'roadmap doc has the Phase 5 section',
     read('docs/01-product/ROADMAP.md').includes('## Фаза 5: Agent Marketplace (Vision)'),
