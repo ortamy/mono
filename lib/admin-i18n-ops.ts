@@ -60,7 +60,6 @@ export interface AdminOpsMessages {
     thClient: string;
     /** «Контакт»: имя (жирным) и телефон одной колонкой — это один человек. */
     thContact: string;
-    thName: string;
     thPhone: string;
     thService: string;
     thVisit: string;
@@ -249,7 +248,6 @@ export const ADMIN_OPS_RU: AdminOpsMessages = {
     thDate: 'Получена',
     thClient: 'Клиент',
     thContact: 'Контакт',
-    thName: 'Имя',
     thPhone: 'Телефон',
     thService: 'Услуга',
     thVisit: 'Визит',
@@ -436,7 +434,6 @@ export const ADMIN_OPS_EN: AdminOpsMessages = {
     thDate: 'Received',
     thClient: 'Client',
     thContact: 'Contact',
-    thName: 'Name',
     thPhone: 'Phone',
     thService: 'Service',
     thVisit: 'Visit',

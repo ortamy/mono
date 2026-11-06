@@ -264,7 +264,7 @@ export function LeadsPanel({ active }: { active: boolean }) {
             id="admin-leads-status"
             value={statusFilter}
             onChange={(event) => changeFilter(event.target.value as FilterId)}
-            className="h-8 rounded-control border border-agentos-line bg-agentos-card px-2 text-meta text-agentos-graphite focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+            className="h-8 rounded-control border border-agentos-line bg-agentos-card px-2 text-meta text-agentos-graphite focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite"
           >
             <option value="">{t.ops.leads.filterAll}</option>
             {LEAD_STATUS_IDS.map((status) => (
@@ -282,7 +282,7 @@ export function LeadsPanel({ active }: { active: boolean }) {
             id="admin-leads-segment"
             value={segmentFilter}
             onChange={(event) => changeSegmentFilter(event.target.value as SegmentFilterId)}
-            className="h-8 rounded-control border border-agentos-line bg-agentos-card px-2 text-meta text-agentos-graphite focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+            className="h-8 rounded-control border border-agentos-line bg-agentos-card px-2 text-meta text-agentos-graphite focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite"
           >
             <option value="">{t.ops.leads.segmentAll}</option>
             {LEAD_SEGMENTS.map((segment) => (
@@ -300,7 +300,7 @@ export function LeadsPanel({ active }: { active: boolean }) {
             id="admin-leads-product"
             value={productFilter}
             onChange={(event) => changeProductFilter(event.target.value)}
-            className="h-8 max-w-[220px] rounded-control border border-agentos-line bg-agentos-card px-2 text-meta text-agentos-graphite focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+            className="h-8 max-w-[220px] rounded-control border border-agentos-line bg-agentos-card px-2 text-meta text-agentos-graphite focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite"
           >
             <option value="">{t.ops.leads.productAll}</option>
             {products.map((product) => (
@@ -321,10 +321,10 @@ export function LeadsPanel({ active }: { active: boolean }) {
               )
             }
             disabled={refreshing || loading}
-            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
           >
             <RefreshCw
-              size={12}
+              size={16}
               strokeWidth={1.8}
               aria-hidden="true"
               className={refreshing ? 'animate-spin' : undefined}
@@ -340,7 +340,7 @@ export function LeadsPanel({ active }: { active: boolean }) {
           className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-agentos border border-agentos-downLine bg-agentos-downSoft px-4 py-3 text-caption text-agentos-down"
         >
           <span className="flex items-start gap-2">
-            <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <CircleAlert size={16} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
             {t.errors.map(error)}
           </span>
           <button
@@ -353,7 +353,7 @@ export function LeadsPanel({ active }: { active: boolean }) {
                 leads === null ? 'initial' : 'refresh',
               )
             }
-            className="rounded-[3px] font-medium underline underline-offset-2 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30"
+            className="rounded-[3px] font-medium underline underline-offset-2 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down"
           >
             {t.common.retry}
           </button>
@@ -431,7 +431,7 @@ export function LeadsPanel({ active }: { active: boolean }) {
                           {row.name.trim() || row.accountEmail || '—'}
                         </p>
                         {row.isDemo && (
-                          <Badge size="sm" tone="muted">
+                          <Badge size="sm" tone="muted" title={t.ops.leads.demoHint}>
                             {t.ops.leads.demoBadge}
                           </Badge>
                         )}
@@ -512,7 +512,7 @@ export function LeadsPanel({ active }: { active: boolean }) {
                       type="button"
                       onClick={() => toggleNotes(row)}
                       aria-expanded={notesOpenId === row.id}
-                      className="inline-flex h-8 items-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-graphite transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                      className="inline-flex h-8 items-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-graphite transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite"
                     >
                       {t.ops.leads.notesLabel}
                     </button>
@@ -583,7 +583,7 @@ function LeadRows({
           <div className="flex min-w-0 items-center gap-1.5">
             <p
               className="truncate text-small font-medium text-agentos-ink"
-              title={row.accountEmail || row.accountName}
+              title={row.accountName.trim() || row.accountEmail}
             >
               {row.accountName.trim() || '—'}
             </p>
@@ -612,7 +612,7 @@ function LeadRows({
             {row.service.trim() || t.ops.leads.noService}
           </p>
           {/* Визит без подписи: «визит» объясняет заголовок колонки. С подписью
-              строка не влезает в 12.5 % и обрезает как раз время визита. */}
+              строка не влезает в 13 % и обрезает как раз время визита. */}
           <p
             className="mt-0.5 truncate text-meta text-agentos-subtle"
             title={`${t.ops.leads.thVisit}: ${row.visitDate.trim() || t.ops.leads.noVisit}`}
@@ -645,7 +645,7 @@ function LeadRows({
             type="button"
             onClick={onToggleNotes}
             aria-expanded={notesOpen}
-            className="inline-flex h-8 items-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-graphite transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+            className="inline-flex h-8 items-center whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-graphite transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite"
           >
             {t.ops.leads.notesLabel}
           </button>
@@ -688,7 +688,7 @@ function StatusSelect({
       disabled={busy}
       aria-label={t.ops.leads.thStatus}
       className={cn(
-        'h-8 w-full whitespace-nowrap rounded-control border px-1.5 text-meta font-medium focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60',
+        'h-8 w-full whitespace-nowrap rounded-control border px-1.5 text-meta font-medium focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60',
         STATUS_PILL[row.status],
       )}
     >
@@ -710,7 +710,7 @@ function PhoneLink({ phone }: { phone: string }) {
     <a
       href={telHref(phone)}
       title={phone}
-      className="text-agentos-ink underline underline-offset-2 transition-colors hover:text-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+      className="text-agentos-ink underline underline-offset-2 transition-colors hover:text-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite"
     >
       {phone}
     </a>
@@ -759,7 +759,7 @@ function NotesEditor({
         maxLength={1000}
         disabled={state === 'saving'}
         placeholder={t.ops.leads.notesPlaceholder}
-        className="block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-caption text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+        className="block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2 text-caption text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
       />
 
       <div className="flex items-center justify-end gap-2">
@@ -771,10 +771,10 @@ function NotesEditor({
         <button
           type="submit"
           disabled={state === 'saving'}
-          className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 disabled:opacity-60"
+          className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-ink transition-colors hover:bg-agentos-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite disabled:opacity-60"
         >
           {state === 'saving' && (
-            <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+            <Loader2 size={16} strokeWidth={2} className="animate-spin" aria-hidden="true" />
           )}
           {state === 'saving' ? t.ops.leads.saving : t.ops.leads.saveNotes}
         </button>

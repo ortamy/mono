@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactElement } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { BadgeCheck, CircleAlert, CreditCard, Loader2, X } from 'lucide-react';
 
@@ -78,10 +78,12 @@ export default function ActivatePlanDialog({
   onActivated?: (plan: PaidPlan, telegram?: { ok: boolean; error?: string }) => void;
   /**
    * Своя кнопка-триггер. Нужна таблице клиентов: там действие — иконка с
-   * `aria-label`, а не текстовая кнопка «Тариф». Содержимое обязано быть
-   * одним элементом (Radix `asChild`), обычно `<button>` с нашим `onClick`.
+   * `aria-label`, а не текстовая кнопка «Тариф». Тип — `ReactElement`, а не
+   * `ReactNode`: Radix `asChild` клонирует ровно один элемент и падает на
+   * фрагменте или строке. `onClick`, `aria-expanded` и фокус Radix добавит сам,
+   * в разметке достаточно `<button type="button">`.
    */
-  trigger?: ReactNode;
+  trigger?: ReactElement;
 }) {
   const { lang, t } = useAdminI18n();
   const [open, setOpen] = useState(false);
@@ -171,7 +173,7 @@ export default function ActivatePlanDialog({
         {trigger ?? (
           <button
             type="button"
-            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
           >
             <CreditCard size={16} strokeWidth={1.8} aria-hidden="true" />
             {t.activatePlan.trigger}
@@ -180,7 +182,11 @@ export default function ActivatePlanDialog({
       </Dialog.Trigger>
 
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-agentos-ink/40" />
+        {/* Затемнение: `bg-agentos-ink/40` в Tailwind 3.4 на `var()`-цвете не
+            генерируется, и диалог открывался без подложки. Здесь rgba —
+            разрешённое исключение RULES §2 для слоя, который перекрывает
+            контент. В остальных диалогах админки та же строка требует замены. */}
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgba(10,10,10,0.40)]" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh_-_2rem)] w-[calc(100vw-2rem)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-agentos border border-agentos-line bg-agentos-card p-5 shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
@@ -198,7 +204,7 @@ export default function ActivatePlanDialog({
               <button
                 type="button"
                 aria-label={t.activatePlan.closeAria}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-agentos-line text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite"
               >
                 <X size={15} strokeWidth={1.8} aria-hidden="true" />
               </button>
@@ -215,7 +221,7 @@ export default function ActivatePlanDialog({
                 value={plan}
                 onChange={(event) => pickPlan(event.target.value as PaidPlan)}
                 disabled={submitting}
-                className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
               >
                 {ADMIN_PAID_PLANS.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -239,7 +245,7 @@ export default function ActivatePlanDialog({
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
                   disabled={submitting}
-                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] tabular-nums text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] tabular-nums text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
                 />
               </div>
               <div>
@@ -252,7 +258,7 @@ export default function ActivatePlanDialog({
                   value={paidAt}
                   onChange={(event) => setPaidAt(event.target.value)}
                   disabled={submitting}
-                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
                 />
               </div>
             </div>
@@ -270,7 +276,7 @@ export default function ActivatePlanDialog({
                 value={product}
                 onChange={(event) => setProduct(event.target.value as PartnerProduct | 'none')}
                 disabled={submitting}
-                className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
               >
                 <option value="none">{t.activatePlan.productNone}</option>
                 {PARTNER_PRODUCTS.map((id) => (
@@ -294,7 +300,7 @@ export default function ActivatePlanDialog({
                   value={currency}
                   onChange={(event) => setCurrency(event.target.value as PaymentCurrency)}
                   disabled={submitting}
-                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] font-mono text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] font-mono text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
                 >
                   {ADMIN_PAYMENT_CURRENCIES.map((item) => (
                     <option key={item} value={item}>
@@ -315,7 +321,7 @@ export default function ActivatePlanDialog({
                   value={periods}
                   onChange={(event) => setPeriods(Number(event.target.value))}
                   disabled={submitting}
-                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] tabular-nums text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] tabular-nums text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
                 >
                   {PERIOD_OPTIONS.map((value) => (
                     <option key={value} value={value}>
@@ -335,7 +341,7 @@ export default function ActivatePlanDialog({
                 value={method}
                 onChange={(event) => setMethod(event.target.value as PaymentMethod)}
                 disabled={submitting}
-                className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
               >
                 {ADMIN_PAYMENT_METHODS.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -358,12 +364,12 @@ export default function ActivatePlanDialog({
                 rows={2}
                 maxLength={1000}
                 placeholder={t.activatePlan.notePlaceholder}
-                className="mt-1.5 block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.55] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10 disabled:opacity-60"
+                className="mt-1.5 block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.55] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
               />
             </div>
 
             {previewIso && (
-              <p className="rounded-control border border-agentos-ink/20 bg-agentos-soft px-3 py-2.5 text-[11.5px] font-medium leading-[1.55] text-agentos-ink">
+              <p className="rounded-control border border-agentos-graphite bg-agentos-soft px-3 py-2.5 text-[11.5px] font-medium leading-[1.55] text-agentos-ink">
                 {t.ops.activate.periodPreview(previewDate(previewIso, lang))}
               </p>
             )}
@@ -375,9 +381,9 @@ export default function ActivatePlanDialog({
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-control border border-agentos-down/30 bg-agentos-down/5 px-3 py-2.5 text-[12px] leading-[1.55] text-agentos-down"
+                className="flex items-start gap-2 rounded-control border border-agentos-downLine bg-agentos-downSoft px-3 py-2.5 text-[12px] leading-[1.55] text-agentos-down"
               >
-                <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <CircleAlert size={16} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{t.errors.map(error)}</span>
               </div>
             )}
@@ -385,7 +391,7 @@ export default function ActivatePlanDialog({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-control bg-agentos-ink px-4 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-wait disabled:opacity-70"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-control bg-agentos-ink px-4 text-[13px] font-medium text-white transition-colors hover:bg-agentos-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card disabled:cursor-wait disabled:opacity-70"
             >
               {submitting ? (
                 <>

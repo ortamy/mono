@@ -4,11 +4,11 @@ import { useMemo, useState } from 'react';
 import {
   BadgeCheck,
   CircleAlert,
+  CreditCard,
   IdCard,
   Loader2,
   RefreshCw,
   Search,
-  Settings,
   Users,
 } from 'lucide-react';
 
@@ -76,7 +76,7 @@ const STATUS_FILTER_IDS: (AdminAccountStatus | 'all')[] = [
 
 /** Кнопка-действие строки: 32×32, только иконка, подпись в `aria-label`. */
 const ROW_ACTION =
-  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
+  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-agentos-line bg-agentos-card text-agentos-muted transition-colors hover:border-agentos-ink hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg';
 
 /** Дата без времени из БД (`YYYY-MM-DD`) — полдень локального времени. */
 function toTime(value: string): number | null {
@@ -186,10 +186,10 @@ export function ClientsPanel({
             type="button"
             onClick={onRefresh}
             disabled={refreshing || loading}
-            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:opacity-60"
           >
             <RefreshCw
-              size={12}
+              size={16}
               strokeWidth={1.8}
               aria-hidden="true"
               className={refreshing ? 'animate-spin' : undefined}
@@ -205,13 +205,13 @@ export function ClientsPanel({
           className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-agentos border border-agentos-downLine bg-agentos-downSoft px-4 py-3 text-caption text-agentos-down"
         >
           <span className="flex items-start gap-2">
-            <CircleAlert size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <CircleAlert size={16} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
             {t.errors.map(error)}
           </span>
           <button
             type="button"
             onClick={onRefresh}
-            className="rounded-[3px] font-medium underline underline-offset-2 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down/30"
+            className="rounded-[3px] font-medium underline underline-offset-2 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-down"
           >
             {t.common.retry}
           </button>
@@ -223,7 +223,7 @@ export function ClientsPanel({
           role="status"
           className="mt-4 flex items-start gap-2 rounded-agentos border border-agentos-upLine bg-agentos-upSoft px-4 py-3 text-caption text-agentos-upText"
         >
-          <BadgeCheck size={14} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <BadgeCheck size={16} strokeWidth={1.8} className="mt-0.5 shrink-0" aria-hidden="true" />
           {notice}
         </div>
       )}
@@ -232,7 +232,7 @@ export function ClientsPanel({
         <div className="flex flex-wrap items-center gap-2 border-b border-agentos-line px-4 py-3 sm:px-5">
           <div className="relative min-w-[200px] flex-1">
             <Search
-              size={14}
+              size={16}
               strokeWidth={1.8}
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-agentos-faint"
@@ -246,7 +246,7 @@ export function ClientsPanel({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t.clients.searchPlaceholder}
-              className="h-9 w-full rounded-control border border-agentos-line bg-agentos-bg pl-9 pr-3 text-caption text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+              className="h-9 w-full rounded-control border border-agentos-line bg-agentos-bg pl-9 pr-3 text-caption text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite"
             />
           </div>
 
@@ -257,7 +257,7 @@ export function ClientsPanel({
             id="admin-clients-status"
             value={status}
             onChange={(event) => setStatus(event.target.value as AdminAccountStatus | 'all')}
-            className="h-9 rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-caption text-agentos-graphite focus:border-agentos-ink/40 focus:outline-none focus:ring-2 focus:ring-agentos-ink/10"
+            className="h-9 rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-caption text-agentos-graphite focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite"
           >
             {STATUS_FILTER_IDS.map((id) => (
               <option key={id} value={id}>
@@ -288,7 +288,7 @@ export function ClientsPanel({
                   setQuery('');
                   setStatus('all');
                 }}
-                className="mt-3 inline-flex h-9 items-center rounded-control border border-agentos-line px-3 text-caption font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30"
+                className="mt-3 inline-flex h-9 items-center rounded-control border border-agentos-line px-3 text-caption font-medium text-agentos-muted transition-colors hover:border-agentos-ink hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite"
               >
                 {t.clients.resetFilters}
               </button>
@@ -351,7 +351,7 @@ export function ClientsPanel({
 
       {loading && rows.length > 0 && (
         <p className="mt-3 inline-flex items-center gap-2 text-meta text-agentos-subtle">
-          <Loader2 size={12} strokeWidth={2} className="animate-spin" aria-hidden="true" />
+          <Loader2 size={16} strokeWidth={2} className="animate-spin" aria-hidden="true" />
           {t.clients.updating}
         </p>
       )}
@@ -464,7 +464,7 @@ function ClientRow({
                 aria-label={t.clients.actionPlan}
                 title={t.clients.actionPlan}
               >
-                <Settings size={16} strokeWidth={1.8} aria-hidden="true" />
+                <CreditCard size={16} strokeWidth={1.8} aria-hidden="true" />
               </button>
             }
           />
@@ -497,7 +497,11 @@ function ClientCard({
               'truncate text-small font-medium text-agentos-ink',
               !clinic && 'font-normal text-agentos-subtle',
             )}
-            title={clinic || row.email}
+            title={
+              row.blocked
+                ? t.ops.account.blockedBanner((row.blockedReason ?? '').trim() || '—')
+                : clinic || row.email
+            }
           >
             {clinic || '—'}
           </p>
@@ -586,7 +590,7 @@ function OpenCardButton({ onClick, icon = false }: { onClick: () => void; icon?:
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink/30 hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+      className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border border-agentos-line bg-agentos-card px-2.5 text-meta font-medium text-agentos-muted transition-colors hover:border-agentos-ink hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-graphite focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
     >
       <IdCard size={16} strokeWidth={1.8} aria-hidden="true" />
       {t.ops.account.open}
@@ -597,8 +601,10 @@ function OpenCardButton({ onClick, icon = false }: { onClick: () => void; icon?:
 /**
  * Срок подписки. Просроченная дата красная; состояние «истекает» получает
  * второй строкой бейдж 20 px — так строка остаётся 56 px, а дата не обрастает
- * третьим элементом. «Оплата истекла» отдельным бейджем не дублируется: это
- * состояние видно в колонке «Статус».
+ * третьим элементом. Отдельного бейджа «Оплата истекла» нет: красная дата —
+ * сигнал, а в колонке «Статус» истечение видно, если у статуса нет более
+ * приоритетного состояния (в `adminRowOf` блокировка и выключенный виджет
+ * важнее истечения).
  */
 function PaidUntil({ row }: { row: AdminAccountRow }) {
   const { lang, t } = useAdminI18n();
