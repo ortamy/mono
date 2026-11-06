@@ -5,7 +5,7 @@ name: CI
 # он красный из-за 32 ложных rules-of-hooks на useSupabase — см. README.
 on:
   push:
-    branches: [main]
+    branches: [main, bigbang]
   pull_request:
 
 concurrency:
