@@ -8,6 +8,8 @@
 | **Детализация** | [`bigbang-v2/01-db.md`](bigbang-v2/01-db.md) · [`bigbang-v2/02-storefront.md`](bigbang-v2/02-storefront.md) · [`bigbang-v2/03-seo.md`](bigbang-v2/03-seo.md) |
 | **Автор** | Lead Systems Architect / PM / UX Architect |
 
+> **UPDATE 2026-11-07 — No Clients = No Legacy.** Платящих клиентов нет: все данные старых книг — тесты и демо. Решение человека отменяет бэкфиллы, `grandfathering`, read-only окно и сохранение старых таблиц. Шаг 1 выполнен миграциями **105–108**: легаси DROP, `orders`/`subscriptions`/`entitlements` созданы пустыми, `os-base` — $29/30 дней, 1000 кредитов, unlimited seats, trial 7 дней, grace 3 дня, связки `draft` до Шага 7. Секции §2.3–2.9 (бэкфилл/cutover) и вопрос о `grandfathering` в §8.2 считать **историей**; актуальная схема — в `supabase/migrations/105–108`.
+
 ## 0. Решения человека и их архитектурные следствия
 
 | # | Ответ | Что это меняет в системе |
