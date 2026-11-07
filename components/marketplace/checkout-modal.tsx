@@ -155,6 +155,8 @@ export function MarketplaceCheckoutModal({
       ? '/marketplace'
       : `${window.location.pathname}${window.location.search}`;
   const osHref = `/pricing?next=${encodeURIComponent(returnTo)}`;
+  /** После покупки ОС ведём в обзор кабинета, после агента — к списку агентов. */
+  const doneHref = product?.kind === 'subscription' ? '/dashboard' : '/dashboard/agents';
 
   const title =
     step === 'invoice'
@@ -396,7 +398,7 @@ export function MarketplaceCheckoutModal({
               : copy.checkout.paidForever}
           </p>
           <Link
-            href="/dashboard/agents/"
+            href={doneHref}
             className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
           >
             {copy.checkout.doneCta}
