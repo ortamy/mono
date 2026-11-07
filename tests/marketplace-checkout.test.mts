@@ -85,6 +85,12 @@ try {
   check('seed catalog has AX product', productA !== null);
   check('seed catalog has a second product', productB !== null);
 
+  /*
+   * Интеграционная часть требует Supabase: после 105 файлового стора заказов
+   * больше нет (fail closed). В CI без базы она пропускается; прогон с базой —
+   * MARKETPLACE_DB_TESTS=1.
+   */
+  if (process.env.MARKETPLACE_DB_TESTS === '1') {
   const accountId = 'acc-checkout';
   const createdA = await createMarketplaceOrder({
     accountId,
@@ -282,6 +288,10 @@ try {
       tier: 'standard',
     })) === null,
   );
+
+  } else {
+    console.log('skip  store integration (set MARKETPLACE_DB_TESTS=1 with Supabase)');
+  }
 
   /* ------------------------------ словарь/файлы ----------------------------- */
 

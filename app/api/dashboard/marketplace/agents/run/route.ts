@@ -14,14 +14,12 @@ import { recordTraceEvent } from '@/lib/agents/trace';
 import type { AxDesignerBrief } from '@/lib/agents/types';
 import {
   actualCredits,
-  creditLimit,
   currentDayStartISO,
-  currentPeriodDate,
   isSalesLedInstall,
   isUnpaidTier,
   plannedCredits,
 } from '@/lib/marketplace/credits';
-import { resolveEntitlementBySlug } from '@/lib/marketplace/entitlements';
+import { requireRunAccess } from '@/lib/marketplace/run-access';
 import {
   refundCredits,
   reserveCredits,
@@ -108,37 +106,54 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const entitlement = await resolveEntitlementBySlug(account.id, parsed.data.productSlug).catch(
-    () => null,
-  );
-  const monthStart = currentMonthStartISO();
-  const dayStart = currentDayStartISO();
   /**
-   * Два счётчика (Этап 2):
-   *   • месячная квота — только успешные прогоны: неудача по нашей вине не
-   *     должна съедать оплаченный лимит (кредиты за неё и так возвращаются);
-   *   • суточный предохранитель — все попытки, включая неудачные: он про спам
-   *     и циклы в UI, а не про деньги.
+   * Единый гейт (Шаг 2): Agent OS + product-entitlement + режим + общий пул
+   * кредитов. Всё считается в Postgres (`account_access_snapshot`, 108) и в
+   * `requireRunAccess`; `accounts.plan` больше не участвует.
    */
-  const [usedRuns, usedRunsToday] = entitlement
-    ? await Promise.all([
-        store.countMarketplaceRuns({
-          accountId: account.id,
-          productId: entitlement.product.id,
-          sinceISO: monthStart,
-          statuses: ['success'],
-        }),
-        store.countMarketplaceRuns({
-          accountId: account.id,
-          productId: entitlement.product.id,
-          sinceISO: dayStart,
-        }),
-      ])
-    : [0, 0];
+  const access = await requireRunAccess({
+    accountId: account.id,
+    productSlug: parsed.data.productSlug,
+    mode: parsed.data.mode,
+  });
+
+  if (!access.ok) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: access.message,
+        code: access.code,
+        ...(access.snapshot ? { access: access.snapshot } : {}),
+      },
+      { status: access.status },
+    );
+  }
+
+  const dayStart = currentDayStartISO();
+  const monthStart = currentMonthStartISO();
+
+  /**
+   * Суточный предохранитель — все попытки, включая неудачные: он про спам и
+   * циклы в UI, а не про деньги. Месячную квоту считает пул кредитов ОС, поэтому
+   * в `gateMarketplaceRun` передаём `usedRuns: 0`: второй счётчик не нужен.
+   */
+  const [usedRuns, usedRunsToday] = await Promise.all([
+    store.countMarketplaceRuns({
+      accountId: account.id,
+      productId: access.agent.product.id,
+      sinceISO: monthStart,
+      statuses: ['success'],
+    }),
+    store.countMarketplaceRuns({
+      accountId: account.id,
+      productId: access.agent.product.id,
+      sinceISO: dayStart,
+    }),
+  ]);
 
   const gate = gateMarketplaceRun({
-    entitlement,
-    usedRuns,
+    entitlement: access.agent,
+    usedRuns: 0,
     usedRunsToday,
     mode: parsed.data.mode,
   });
@@ -155,9 +170,12 @@ export async function POST(request: NextRequest) {
    * Self-serve запуск закрыт: иначе ручная выдача с ценой 0 стала бы бесплатным
    * безлимитом. Исключение — установка, которую админ выдал явно
    * (`manual_grant`/`admin`): это и есть «ручное одобрение админа». Кредиты
-   * тарифа при этом всё равно ограничены (миграция 088).
+   * пула при этом всё равно ограничены.
    */
-  if (!isSalesLedInstall(gate.entitlement.install.source) && isUnpaidTier(gate.entitlement.tier.priceUsd)) {
+  if (
+    !isSalesLedInstall(access.agent.install.source) &&
+    isUnpaidTier(access.agent.tier.priceUsd)
+  ) {
     return NextResponse.json(
       {
         ok: false,
@@ -169,21 +187,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const limits: MarketplaceLimits = gate.entitlement.limits;
-  const creditsLimit = creditLimit(limits);
-  if (creditsLimit <= 0) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: 'Лимит задач для тарифа не настроен — запуск закрыт. Напишите в поддержку.',
-        code: 'quota-not-configured',
-      },
-      { status: 403 },
-    );
-  }
+  const limits = access.limits;
+  const creditsLimit = access.credits.limit;
+  const periodDate = access.credits.periodDate;
 
-  const agent = gate.entitlement.product.agentId
-    ? await store.getAgent(gate.entitlement.product.agentId)
+  const agent = access.agent.product.agentId
+    ? await store.getAgent(access.agent.product.agentId)
     : null;
   if (!agent) {
     return NextResponse.json(
@@ -215,22 +224,21 @@ export async function POST(request: NextRequest) {
 
   const runAttribution = {
     accountId: account.id,
-    productId: gate.entitlement.product.id,
-    tier: gate.entitlement.tier.tier,
+    productId: access.agent.product.id,
+    tier: access.agent.tier.tier,
     source: 'marketplace' as const,
   };
 
   /**
    * Резерв до вызова модели (088). Планируем верхнюю границу, после прогона
-   * фиксируем факт и возвращаем разницу. Ключ повтора уникален на запрос:
-   * двойной клик создаёт два прогона (это две работы), а повтор упавшей сети —
-   * тот же ключ и без второго списания.
+   * фиксируем факт и возвращаем разницу. Списываем из общего пула ОС
+   * (`access.credits.productId`), а не из счётчика агента: $29 = 1000 кредитов
+   * на аккаунт.
    */
   const planned = plannedCredits({ limits, mode: parsed.data.mode });
-  const periodDate = currentPeriodDate();
   const reservation = await reserveCredits({
     accountId: account.id,
-    productId: gate.entitlement.product.id,
+    productId: access.credits.productId,
     periodDate,
     planned,
     limit: creditsLimit,
@@ -238,7 +246,8 @@ export async function POST(request: NextRequest) {
     metadata: {
       mode: parsed.data.mode,
       agentSlug: agent.slug,
-      tier: gate.entitlement.tier.tier,
+      agentProductId: access.agent.product.id,
+      tier: access.agent.tier.tier,
     },
   });
 
@@ -321,8 +330,8 @@ export async function POST(request: NextRequest) {
       reportText: report.text,
       brief,
       accountId: account.id,
-      productId: gate.entitlement.product.id,
-      tier: gate.entitlement.tier.tier,
+      productId: access.agent.product.id,
+      tier: access.agent.tier.tier,
       traceId,
     });
 
@@ -358,7 +367,7 @@ export async function POST(request: NextRequest) {
         status: run.status,
         outputText: run.outputText,
       },
-      tier: gate.entitlement.tier.tier,
+      tier: access.agent.tier.tier,
       artifacts: persisted.artifacts,
       artifactsDropped: persisted.dropped,
       artifactError: persisted.error,
@@ -366,7 +375,7 @@ export async function POST(request: NextRequest) {
       // прогон состоялся, поэтому +1 честнее повторного запроса из UI.
       usage: {
         usedRuns: (usedRuns ?? 0) + 1,
-        limitRuns: gate.entitlement.limits.runsPerMonth,
+        limitRuns: access.agent.limits.runsPerMonth,
         periodStart: monthStart,
       },
       // Новый контракт (088): кредиты вместо «прогонов». Старое поле `usage`

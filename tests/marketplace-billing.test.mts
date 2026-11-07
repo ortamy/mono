@@ -150,6 +150,12 @@ try {
 
   /* ------------------------------- выдача ---------------------------------- */
 
+  /*
+   * Выдача после 106 пишет в Supabase (`orders`/`entitlements`), файлового
+   * стора больше нет. Без базы блок пропускается; с базой —
+   * MARKETPLACE_DB_TESTS=1.
+   */
+  if (process.env.MARKETPLACE_DB_TESTS === '1') {
   const first = await createMarketplaceOrder({
     accountId: 'acc-1',
     productId,
@@ -288,6 +294,10 @@ try {
   });
   check('revoke sets status revoked', revoked?.status === 'revoked');
   check('revoked install is no longer active', (await getInstall('acc-1', productId))?.status === 'revoked');
+
+  } else {
+    console.log('skip  order grant integration (set MARKETPLACE_DB_TESTS=1 with Supabase)');
+  }
 
   /* ------------------------- гейтинг запуска (Phase 4) --------------------- */
 

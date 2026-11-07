@@ -87,7 +87,7 @@ export interface CatalogProductDto {
    * Поля миграции 103 — опциональные: файловый сид и старые клиенты их не
    * знают. Обязательными они станут, когда витрина научится их показывать.
    */
-  kind?: 'agent' | 'bundle' | 'service';
+  kind?: 'agent' | 'bundle' | 'service' | 'subscription';
   deliveryMode?: 'self-serve' | 'assisted';
   sortOrder?: number;
   bundle?: CatalogBundleDto | null;

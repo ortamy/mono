@@ -1,14 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
 
-import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
+import { serviceClient } from '@/lib/store/supabase';
 
 import { getCatalogItemById, getCatalogItemBySlug } from './catalog';
 import { normalizeLimits } from './capabilities';
 import {
   installIsUsable,
   type AccountInstalledAgent,
+  type MarketplaceCatalogItem,
   type MarketplaceEntitlement,
   type MarketplaceInstallSource,
   type MarketplaceInstallStatus,
@@ -16,19 +15,20 @@ import {
 } from './types';
 
 /**
- * Установленные агенты (доступ тенанта).
+ * Доступы аккаунта (`entitlements`, миграция 106).
  *
- * Одна строка на (account_id, product_id): апгрейд меняет tier, история покупок
- * остаётся в marketplace_orders. Чтение идёт только по account_id из сессии.
+ * Одна строка на `(account_id, sku_id)`:
+ *   • `kind='os'` — подписка Agent OS (`sku_id='os-base'`);
+ *   • `kind='product'` — агент каталога;
+ *   • `kind='bundle'` — связка (витрина; runtime дают product-доступы).
  *
- * Если Supabase настроен, а таблицы 080 нет — fail closed. Файловый fallback
- * допустим только когда базы нет вообще (локальная разработка/тесты): иначе
- * прод молча жил бы на JSON, а оплата «терялась» при рестарте.
+ * Это единственный источник ответа «что клиент видит и может запускать».
+ * `accounts.plan`, `dashboard_tier` и `intelligence_level` после 105 удалены —
+ * UI не должен читать тариф из аккаунта.
+ *
+ * Файлового fallback нет: доступ — это деньги, и JSON на диске не переживёт
+ * рестарт. Нет базы — нет доступа (fail closed).
  */
-
-const FILE_PATH =
-  process.env.MONO_MARKETPLACE_INSTALLS_STORE ||
-  join(process.cwd(), 'data', 'marketplace-installs.json');
 
 const MISSING_TABLE = /does not exist|schema cache|Could not find the table/i;
 
@@ -44,15 +44,15 @@ export class MarketplaceInstallStoreError extends Error {
 interface InstallRow {
   id: string;
   account_id: string;
+  kind: string;
+  sku_id: string;
   product_id: string;
-  tier: string;
+  tier: string | null;
   status: string;
   source: string;
-  order_id: string | null;
-  payment_id: string | null;
-  /** Колонка миграции 103; до неё в строке её просто нет. */
-  bundle_product_id?: string | null;
-  started_at: string;
+  source_order_id: string | null;
+  bundle_product_id: string | null;
+  starts_at: string;
   expires_at: string | null;
   created_at: string;
   updated_at: string;
@@ -67,7 +67,17 @@ function isStatus(value: unknown): value is MarketplaceInstallStatus {
 }
 
 function isSource(value: unknown): value is MarketplaceInstallSource {
-  return value === 'purchase' || value === 'manual_grant' || value === 'trial' || value === 'admin';
+  return (
+    value === 'purchase' ||
+    value === 'manual_grant' ||
+    value === 'trial' ||
+    value === 'admin' ||
+    value === 'bundle'
+  );
+}
+
+function isKind(value: unknown): value is 'os' | 'product' | 'bundle' {
+  return value === 'os' || value === 'product' || value === 'bundle';
 }
 
 function installFromRow(row: InstallRow): AccountInstalledAgent | null {
@@ -76,77 +86,61 @@ function installFromRow(row: InstallRow): AccountInstalledAgent | null {
     id: row.id,
     accountId: row.account_id,
     productId: row.product_id,
+    skuId: row.sku_id,
+    kind: isKind(row.kind) ? row.kind : undefined,
     tier: row.tier,
     status: row.status,
     source: row.source,
-    orderId: row.order_id ?? null,
-    paymentId: row.payment_id ?? null,
+    orderId: row.source_order_id ?? null,
+    // Легаси-поле DTO: отдельной книги payments больше нет.
+    paymentId: null,
     bundleProductId: row.bundle_product_id ?? null,
-    startedAt: row.started_at,
+    startedAt: row.starts_at,
     expiresAt: row.expires_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
-function installToRow(install: AccountInstalledAgent) {
-  const row: Record<string, unknown> = {
-    id: install.id,
-    account_id: install.accountId,
-    product_id: install.productId,
-    tier: install.tier,
-    status: install.status,
-    source: install.source,
-    order_id: install.orderId,
-    payment_id: install.paymentId,
-    started_at: install.startedAt,
-    expires_at: install.expiresAt,
-    created_at: install.createdAt,
-    updated_at: install.updatedAt,
-  };
-
-  // Как и поля промокода в заказах: пишем только когда значение есть, иначе
-  // установка агента падала бы на базе, где 103 ещё не применена.
-  if (install.bundleProductId) row.bundle_product_id = install.bundleProductId;
-
-  return row;
-}
-
-let writeQueue: Promise<unknown> = Promise.resolve();
-
-function readFileInstalls(): AccountInstalledAgent[] {
-  if (!existsSync(FILE_PATH)) return [];
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(FILE_PATH, 'utf8'));
-    return Array.isArray(parsed) ? (parsed as AccountInstalledAgent[]) : [];
-  } catch (error) {
-    console.warn(
-      '[marketplace/entitlements] store is not readable:',
-      error instanceof Error ? error.message : error,
+function clientOrThrow() {
+  const client = serviceClient();
+  if (!client) {
+    throw new MarketplaceInstallStoreError(
+      'Supabase не настроен — доступы доступны только с базой',
+      'MISSING_TABLE',
     );
-    return [];
   }
+  return client;
 }
 
-function writeFileInstalls(installs: AccountInstalledAgent[]): void {
-  mkdirSync(dirname(FILE_PATH), { recursive: true });
-  const temp = `${FILE_PATH}.tmp`;
-  writeFileSync(temp, `${JSON.stringify(installs, null, 2)}\n`, 'utf8');
-  renameSync(temp, FILE_PATH);
+function mapError(error: { message: string }): never {
+  if (MISSING_TABLE.test(error.message)) {
+    throw new MarketplaceInstallStoreError(
+      'Таблица entitlements не создана — примените миграцию 106',
+      'MISSING_TABLE',
+    );
+  }
+  throw new Error(`marketplace entitlements: ${error.message}`);
 }
 
-function mutateFile<T>(fn: (installs: AccountInstalledAgent[]) => T): Promise<T> {
-  const next = writeQueue.then(() => {
-    const installs = readFileInstalls();
-    const result = fn(installs);
-    writeFileInstalls(installs.slice(-2000));
-    return result;
-  });
-  writeQueue = next.then(
-    () => undefined,
-    () => undefined,
-  );
-  return next;
+async function productMeta(productId: string): Promise<{ slug: string; kind: string } | null> {
+  const client = clientOrThrow();
+  const { data, error } = await client
+    .from('marketplace_products')
+    .select('slug, kind')
+    .eq('id', productId)
+    .maybeSingle();
+  if (error) {
+    if (MISSING_TABLE.test(error.message)) return null;
+    throw new Error(`marketplace product meta failed: ${error.message}`);
+  }
+  return data ? { slug: String(data.slug), kind: String(data.kind) } : null;
+}
+
+function entitlementKindForProduct(kind: string): 'os' | 'product' | 'bundle' {
+  if (kind === 'subscription') return 'os';
+  if (kind === 'bundle') return 'bundle';
+  return 'product';
 }
 
 export async function getInstall(
@@ -154,68 +148,53 @@ export async function getInstall(
   productId: string,
 ): Promise<AccountInstalledAgent | null> {
   if (!accountId || !productId) return null;
+  const client = clientOrThrow();
+  const { data, error } = await client
+    .from('entitlements')
+    .select('*')
+    .eq('account_id', accountId)
+    .eq('product_id', productId)
+    .maybeSingle();
+  if (error) mapError(error);
+  return data ? installFromRow(data as InstallRow) : null;
+}
 
-  if (await isSupabaseReady()) {
-    const client = serviceClient();
-    if (!client) return null;
-    const { data, error } = await client
-      .from('account_installed_agents')
-      .select('*')
-      .eq('account_id', accountId)
-      .eq('product_id', productId)
-      .maybeSingle();
-    if (error) {
-      if (MISSING_TABLE.test(error.message)) {
-        throw new MarketplaceInstallStoreError(
-          'Таблица account_installed_agents не создана — примените миграцию 080',
-          'MISSING_TABLE',
-        );
-      }
-      throw new Error(`install read failed: ${error.message}`);
-    }
-    return data ? installFromRow(data as InstallRow) : null;
-  }
-
-  return (
-    readFileInstalls().find(
-      (install) => install.accountId === accountId && install.productId === productId,
-    ) ?? null
-  );
+export async function getInstallBySku(
+  accountId: string,
+  skuId: string,
+): Promise<AccountInstalledAgent | null> {
+  if (!accountId || !skuId) return null;
+  const client = clientOrThrow();
+  const { data, error } = await client
+    .from('entitlements')
+    .select('*')
+    .eq('account_id', accountId)
+    .eq('sku_id', skuId)
+    .maybeSingle();
+  if (error) mapError(error);
+  return data ? installFromRow(data as InstallRow) : null;
 }
 
 export async function listInstalls(accountId: string): Promise<AccountInstalledAgent[]> {
   if (!accountId) return [];
-
-  if (await isSupabaseReady()) {
-    const client = serviceClient();
-    if (!client) return [];
-    const { data, error } = await client
-      .from('account_installed_agents')
-      .select('*')
-      .eq('account_id', accountId)
-      .order('updated_at', { ascending: false });
-    if (error) {
-      if (MISSING_TABLE.test(error.message)) {
-        throw new MarketplaceInstallStoreError(
-          'Таблица account_installed_agents не создана — примените миграцию 080',
-          'MISSING_TABLE',
-        );
-      }
-      throw new Error(`install list failed: ${error.message}`);
-    }
-    return ((data || []) as InstallRow[])
-      .map(installFromRow)
-      .filter((install): install is AccountInstalledAgent => install !== null);
-  }
-
-  return readFileInstalls()
-    .filter((install) => install.accountId === accountId)
-    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  const client = clientOrThrow();
+  const { data, error } = await client
+    .from('entitlements')
+    .select('*')
+    .eq('account_id', accountId)
+    .order('updated_at', { ascending: false });
+  if (error) mapError(error);
+  return ((data || []) as InstallRow[])
+    .map(installFromRow)
+    .filter((install): install is AccountInstalledAgent => install !== null);
 }
 
 export interface UpsertInstallInput {
   accountId: string;
   productId: string;
+  /** Канонический SKU; без него берётся slug товара. */
+  skuId?: string;
+  kind?: 'os' | 'product' | 'bundle';
   tier: MarketplaceTier;
   status?: MarketplaceInstallStatus;
   source: MarketplaceInstallSource;
@@ -228,91 +207,48 @@ export interface UpsertInstallInput {
 }
 
 /**
- * Создать/обновить установку.
+ * Создать/обновить доступ.
  *
- * `started_at` существующей строки не перезаписывается: дата «когда впервые
- * получил доступ» важнее даты апгрейда, а срок живёт в expires_at.
+ * `starts_at` существующей строки не перезаписывается: дата «когда впервые
+ * получил доступ» важнее даты апгрейда, а срок живёт в `expires_at`.
  */
 export async function upsertInstall(input: UpsertInstallInput): Promise<AccountInstalledAgent> {
+  const client = clientOrThrow();
   const now = new Date().toISOString();
+  const meta = await productMeta(input.productId);
+  const skuId = input.skuId ?? meta?.slug ?? input.productId;
+  const kind = input.kind ?? (meta ? entitlementKindForProduct(meta.kind) : 'product');
 
-  if (await isSupabaseReady()) {
-    const client = serviceClient();
-    if (!client) throw new MarketplaceInstallStoreError('Supabase не настроен', 'MISSING_TABLE');
+  const existing = await getInstallBySku(input.accountId, skuId);
 
-    const existing = await getInstall(input.accountId, input.productId);
-    const install: AccountInstalledAgent = {
-      id: existing?.id ?? randomUUID(),
-      accountId: input.accountId,
-      productId: input.productId,
-      tier: input.tier,
-      status: input.status ?? 'active',
-      source: input.source,
-      orderId: input.orderId ?? existing?.orderId ?? null,
-      paymentId: input.paymentId ?? existing?.paymentId ?? null,
-      bundleProductId: input.bundleProductId ?? existing?.bundleProductId ?? null,
-      startedAt: existing?.startedAt ?? input.startedAt ?? now,
-      expiresAt: input.expiresAt ?? null,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    };
+  const row: Record<string, unknown> = {
+    id: existing?.id ?? randomUUID(),
+    account_id: input.accountId,
+    kind,
+    sku_id: skuId,
+    product_id: input.productId,
+    tier: input.tier,
+    status: input.status ?? 'active',
+    source: input.source,
+    source_order_id: input.orderId ?? existing?.orderId ?? null,
+    bundle_product_id: input.bundleProductId ?? existing?.bundleProductId ?? null,
+    starts_at: existing?.startedAt ?? input.startedAt ?? now,
+    expires_at: input.expiresAt ?? null,
+    created_at: existing?.createdAt ?? now,
+    updated_at: now,
+  };
 
-    const { data, error } = await client
-      .from('account_installed_agents')
-      .upsert(installToRow(install), { onConflict: 'account_id,product_id' })
-      .select('*')
-      .single();
+  const { data, error } = await client
+    .from('entitlements')
+    .upsert(row, { onConflict: 'account_id,sku_id' })
+    .select('*')
+    .single();
 
-    if (error) {
-      if (MISSING_TABLE.test(error.message)) {
-        throw new MarketplaceInstallStoreError(
-          'Таблица account_installed_agents не создана — примените миграцию 080',
-          'MISSING_TABLE',
-        );
-      }
-      throw new Error(`install write failed: ${error.message}`);
-    }
-    const mapped = installFromRow(data as InstallRow);
-    if (!mapped) throw new MarketplaceInstallStoreError('install write returned an invalid row');
-    return mapped;
-  }
+  if (error) mapError(error);
 
-  return mutateFile((installs) => {
-    const existing = installs.find(
-      (install) => install.accountId === input.accountId && install.productId === input.productId,
-    );
-    if (existing) {
-      existing.tier = input.tier;
-      existing.status = input.status ?? 'active';
-      existing.source = input.source;
-      existing.orderId = input.orderId ?? existing.orderId;
-      existing.paymentId = input.paymentId ?? existing.paymentId;
-      // Происхождение не затираем пустым значением: компонент, купленный
-      // отдельно, не должен «стать» частью связки задним числом.
-      if (input.bundleProductId) existing.bundleProductId = input.bundleProductId;
-      existing.expiresAt = input.expiresAt ?? null;
-      existing.updatedAt = now;
-      return existing;
-    }
-
-    const install: AccountInstalledAgent = {
-      id: randomUUID(),
-      accountId: input.accountId,
-      productId: input.productId,
-      tier: input.tier,
-      status: input.status ?? 'active',
-      source: input.source,
-      orderId: input.orderId ?? null,
-      paymentId: input.paymentId ?? null,
-      bundleProductId: input.bundleProductId ?? null,
-      startedAt: input.startedAt ?? now,
-      expiresAt: input.expiresAt ?? null,
-      createdAt: now,
-      updatedAt: now,
-    };
-    installs.push(install);
-    return install;
-  });
+  const mapped = installFromRow(data as InstallRow);
+  if (!mapped) throw new MarketplaceInstallStoreError('entitlement write returned an invalid row');
+  return mapped;
 }
 
 export async function revokeInstall(
@@ -322,30 +258,16 @@ export async function revokeInstall(
   const existing = await getInstall(accountId, productId);
   if (!existing) return null;
 
-  const now = new Date().toISOString();
-  if (await isSupabaseReady()) {
-    const client = serviceClient();
-    if (!client) throw new Error('Supabase не настроен');
-    const { data, error } = await client
-      .from('account_installed_agents')
-      .update({ status: 'revoked', updated_at: now })
-      .eq('account_id', accountId)
-      .eq('product_id', productId)
-      .select('*')
-      .single();
-    if (error) throw new Error(`install revoke failed: ${error.message}`);
-    return installFromRow(data as InstallRow);
-  }
-
-  return mutateFile((installs) => {
-    const found = installs.find(
-      (install) => install.accountId === accountId && install.productId === productId,
-    );
-    if (!found) return null;
-    found.status = 'revoked';
-    found.updatedAt = now;
-    return found;
-  });
+  const client = clientOrThrow();
+  const { data, error } = await client
+    .from('entitlements')
+    .update({ status: 'revoked', updated_at: new Date().toISOString() })
+    .eq('account_id', accountId)
+    .eq('product_id', productId)
+    .select('*')
+    .maybeSingle();
+  if (error) mapError(error);
+  return data ? installFromRow(data as InstallRow) : null;
 }
 
 /** Действующий доступ: установка + продукт + тариф + нормализованные лимиты. */
@@ -382,4 +304,9 @@ export async function resolveEntitlementBySlug(
   });
   if (!product) return null;
   return resolveEntitlement(accountId, product.id, now);
+}
+
+/** Каталог-товар для страницы/кабинета: draft тоже читается (для владельца). */
+export async function resolveCatalogProduct(productId: string): Promise<MarketplaceCatalogItem | null> {
+  return getCatalogItemById(productId, { includeDraft: true, includeInactive: true });
 }

@@ -137,11 +137,26 @@ try {
     join(process.cwd(), 'supabase', 'migrations', '042_migration_guardian.sql'),
     'utf8',
   );
-  const notBackfilled = repoMigrations.filter(
-    (migration) =>
-      migration.file !== '042_migration_guardian.sql' &&
-      !ledger.includes(`'${migration.file.replace(/\.sql$/, '')}'`),
-  );
+  const notBackfilled = repoMigrations.filter((migration) => {
+    if (migration.file === '042_migration_guardian.sql') return false;
+    if (ledger.includes(`'${migration.file.replace(/\.sql$/, '')}'`)) return false;
+
+    /*
+     * Миграции 105+ регистрируются сами: каждый файл пишет свою строку в
+     * `applied_migrations` после commit. Требовать их ещё и в бэкфилле 042
+     * нельзя: 042 применяется раньше и пометил бы таблицы применёнными до
+     * создания. Проверяем самозапись по версии.
+     */
+    const sql = readFileSync(
+      join(process.cwd(), 'supabase', 'migrations', migration.file),
+      'utf8',
+    );
+    const selfRegistered = new RegExp(
+      `insert\\s+into\\s+public\\.applied_migrations[\\s\\S]{0,120}?'${migration.version}'`,
+      'i',
+    ).test(sql);
+    return !selfRegistered;
+  });
   check(
     'ledger backfills every existing migration',
     notBackfilled.length === 0,

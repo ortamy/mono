@@ -93,7 +93,10 @@ function mapProductRow(
   const agentDescription = typeof agent.description === 'string' ? agent.description : '';
 
   const status = row.status === 'live' || row.status === 'archived' ? row.status : 'draft';
-  const kind = row.kind === 'bundle' || row.kind === 'service' ? row.kind : 'agent';
+  const kind =
+    row.kind === 'bundle' || row.kind === 'service' || row.kind === 'subscription'
+      ? row.kind
+      : 'agent';
 
   const mappedTiers = (Array.isArray(tiers) ? tiers : [])
     .map((item) => asRecord(item))

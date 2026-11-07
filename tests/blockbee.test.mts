@@ -451,24 +451,19 @@ check('create отдаёт QR', createRoute.includes('paymentQrDataUri'));
 const callbackRoute = readMaybe('../app/api/payments/blockbee/callback/route.ts');
 check('роут callback существует', callbackRoute.length > 0);
 check('callback проверяет подпись', callbackRoute.includes('verifyBlockbeeSignature'));
-check('callback отвечает *ok*', callbackRoute.includes("'*ok*'"));
+check('callback отвечает ok', callbackRoute.includes('{ ok: true }'));
 check('callback поддерживает GET и POST', callbackRoute.includes('export async function GET') && callbackRoute.includes('export async function POST'));
 check('callback сверяет сумму', callbackRoute.includes('isAmountSufficient'));
 check('callback не активирует при недоплате', callbackRoute.includes('underpaid'));
 check('callback перепроверяет статус у провайдера', callbackRoute.includes('fetchBlockbeePaymentInfo'));
 check(
-  'callback пишет через единый fulfillPaidSku',
-  callbackRoute.includes('fulfillPaidSku') && callbackRoute.includes('resolveSkuForClaims'),
+  'callback выдаёт доступ через grantMarketplaceOrder',
+  callbackRoute.includes('grantMarketplaceOrder') && callbackRoute.includes('findOrderById'),
 );
 
+// Старый биллинг снесён в 105: cron-сверки payment_intents больше нет.
 const cronRoute = readMaybe('../app/api/cron/payments-reconcile/route.ts');
-check('cron-сверка существует', cronRoute.length > 0);
-check('cron-сверка защищена секретом', cronRoute.includes('CRON_SECRET') && cronRoute.includes('timingSafeEqual'));
-check('cron-сверка читает открытые счета', cronRoute.includes('listOpenIntents'));
-check(
-  'cron-сверка активирует через тот же fulfillPaidSku',
-  cronRoute.includes('fulfillPaidSku') && cronRoute.includes('resolveSkuForClaims'),
-);
+check('cron-сверка старого биллинга удалена', cronRoute.length === 0);
 
 const migration = readMaybe('../supabase/migrations/017_payment_intents.sql');
 check('миграция создаёт payment_intents', migration.includes('create table if not exists public.payment_intents'));
@@ -499,9 +494,7 @@ check('активация передаёт провайдера в платёж'
 check('активация передаёт пересланную сумму', activateModule.includes('forwardedUsd'));
 
 const reconcileWorkflow = readMaybe('../.github/workflows/payments-reconcile.yml');
-check('cron-сверка стоит в расписании', reconcileWorkflow.includes('schedule:'));
-check('workflow дергает роут сверки', reconcileWorkflow.includes('/api/cron/payments-reconcile/'));
-check('workflow передаёт секрет', reconcileWorkflow.includes('x-cron-secret'));
+check('cron-сверка старого биллинга удалена из расписания', reconcileWorkflow.length === 0);
 
 const buildStatic = readMaybe('../scripts/build-static.mjs');
 check('статический экспорт уводит /api/payments', buildStatic.includes("'payments'"));

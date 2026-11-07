@@ -36,6 +36,8 @@ export async function GET(request: NextRequest) {
     const byId = new Map(catalog.map((product) => [product.id, product]));
 
     const agents = installs
+      // Agent OS — не «агент»: у него своя карточка на /pricing и в биллинге.
+      .filter((install) => install.kind !== 'os')
       .map((install) => {
         const product = byId.get(install.productId);
         if (!product) return null;

@@ -46,6 +46,7 @@ import {
   plannedCredits,
 } from '@/lib/marketplace/credits';
 import { resolveEntitlement, resolveEntitlementBySlug } from '@/lib/marketplace/entitlements';
+import { getAccessSnapshot } from '@/lib/marketplace/subscriptions';
 import {
   refundCredits,
   reserveCredits,
@@ -256,6 +257,26 @@ export async function POST(request: NextRequest) {
 
   if (agent.slug === AX_DESIGNER_SLUG && parsed.data.accountId) {
     const axMode = isAxDesignerBrief(brief) ? brief.mode : 'contract';
+
+    /*
+     * Даже админский контур не обходит обязательную Agent OS: без неё нет
+     * кабинета и пула кредитов. Это тот же Postgres-гейт (108), что у клиента.
+     */
+    const accessSnapshot = await getAccessSnapshot(parsed.data.accountId).catch(() => null);
+    if (!accessSnapshot || !accessSnapshot.os || accessSnapshot.blocked) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: accessSnapshot?.blocked
+            ? 'Аккаунт заблокирован администратором'
+            : 'У аккаунта нет активной подписки Agent OS — запуск закрыт',
+          code: accessSnapshot?.blocked ? 'blocked' : 'os-required',
+          ...(accessSnapshot ? { access: accessSnapshot } : {}),
+        },
+        { status: 403 },
+      );
+    }
+
     let entitlement: MarketplaceEntitlement | null = null;
     try {
       entitlement = parsed.data.productId

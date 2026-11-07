@@ -901,7 +901,7 @@ try {
   );
   check(
     'client run route reuses the marketplace gate',
-    clientRunSource.includes('resolveEntitlement') &&
+    clientRunSource.includes('requireRunAccess') &&
       clientRunSource.includes('countMarketplaceRuns') &&
       clientRunSource.includes('gateMarketplaceRun') &&
       clientRunSource.includes('runAttribution') &&

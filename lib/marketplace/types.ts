@@ -27,7 +27,10 @@ export const MARKETPLACE_TIER_LABEL: Record<MarketplaceTier, string> = {
 };
 
 export type MarketplaceProductStatus = 'draft' | 'live' | 'archived';
-export type MarketplaceProductKind = 'agent' | 'bundle' | 'service';
+export type MarketplaceProductKind = 'agent' | 'bundle' | 'service' | 'subscription';
+
+/** Тип заказа в единой книге `orders`. */
+export type MarketplaceOrderKind = 'subscription' | 'agent' | 'bundle' | 'service';
 
 /**
  * Как товар доводится до клиента (миграция 103).
@@ -39,16 +42,29 @@ export type MarketplaceProductKind = 'agent' | 'bundle' | 'service';
 export type MarketplaceDeliveryMode = 'self-serve' | 'assisted';
 
 export type MarketplaceInstallStatus = 'active' | 'suspended' | 'expired' | 'revoked';
-export type MarketplaceInstallSource = 'purchase' | 'manual_grant' | 'trial' | 'admin';
+export type MarketplaceInstallSource = 'purchase' | 'manual_grant' | 'trial' | 'admin' | 'bundle';
 export type MarketplaceOrderStatus =
   | 'requested'
   | 'pending_payment'
   | 'paid'
   | 'granted'
+  | 'fulfilled'
   | 'cancelled'
   | 'expired'
   | 'refunded';
 export type MarketplaceOrderProvider = 'manual' | 'blockbee' | 'stripe';
+
+/** Состояние подписки Agent OS. */
+export type MarketplaceSubscriptionStatus = 'trial' | 'active' | 'past_due' | 'expired' | 'revoked';
+
+/** Эффективное состояние ОС, которое считает Postgres (`account_os_state`). */
+export type MarketplaceOsState =
+  | 'trial'
+  | 'active'
+  | 'past_due'
+  | 'expired'
+  | 'revoked'
+  | 'none';
 
 export interface MarketplaceCopyBlock {
   name: string;
@@ -175,10 +191,15 @@ export interface AccountInstalledAgent {
   id: string;
   accountId: string;
   productId: string;
+  /** Канонический SKU доступа (`os-base` или slug товара). */
+  skuId?: string;
+  /** `os` — подписка, `product` — агент/услуга, `bundle` — связка. */
+  kind?: 'os' | 'product' | 'bundle';
   tier: MarketplaceTier;
   status: MarketplaceInstallStatus;
   source: MarketplaceInstallSource;
   orderId: string | null;
+  /** Легаси-поле DTO: после 105 отдельной книги платежей нет. */
   paymentId: string | null;
   /**
    * Из какой связки пришёл компонент (миграция 103). NULL — куплен отдельно.
@@ -195,6 +216,10 @@ export interface MarketplaceOrder {
   id: string;
   accountId: string;
   productId: string;
+  /** `subscription | agent | bundle | service`. */
+  kind?: MarketplaceOrderKind;
+  /** Канонический SKU заказа (`os-base`, slug товара). */
+  skuId?: string;
   tier: MarketplaceTier;
   status: MarketplaceOrderStatus;
   provider: MarketplaceOrderProvider;
@@ -211,6 +236,11 @@ export interface MarketplaceOrder {
    * Выдача идёт строго по нему, а не по текущему составу связки.
    */
   itemsSnapshot?: MarketplaceBundleSnapshotItem[] | null;
+  /** Адрес BlockBee / номер ручного счёта: ключ сверки вебхука. */
+  providerRef?: string | null;
+  providerInvoiceUrl?: string | null;
+  providerInvoiceExpiresAt?: string | null;
+  /** Легаси-поля DTO: таблиц `payment_intents`/`payments` больше нет. */
   paymentIntentId: string | null;
   paymentId: string | null;
   providerPaymentId: string | null;
@@ -241,4 +271,34 @@ export function installIsUsable(
   if (!install.expiresAt) return true;
   const parsed = Date.parse(install.expiresAt);
   return Number.isFinite(parsed) ? parsed > now : false;
+}
+
+/** Период Agent OS (`subscriptions`), как его отдаёт API. */
+export interface MarketplaceSubscription {
+  id: string;
+  accountId: string;
+  planId: string;
+  status: MarketplaceSubscriptionStatus;
+  periodStart: string;
+  periodEnd: string;
+  trialEndsAt: string | null;
+  seats: number | null;
+  cancelAtPeriodEnd: boolean;
+  sourceOrderId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Снимок доступа, который считает Postgres (`account_access_snapshot`).
+ * Единственный источник правды для UI: не собираем его в TypeScript повторно.
+ */
+export interface AccountAccessSnapshot {
+  state: MarketplaceOsState;
+  os: boolean;
+  canOpenDashboard: boolean;
+  canBuyAgents: boolean;
+  periodEnd: string | null;
+  graceEndsAt: string | null;
+  blocked: boolean;
 }

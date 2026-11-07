@@ -26,7 +26,7 @@ export interface AgentResolvedSku {
   kind: 'agent';
   id: 'agent';
   /** Что продаём на самом деле. `kind` выше — конверт платежа. */
-  productKind: 'agent' | 'bundle';
+  productKind: 'agent' | 'bundle' | 'subscription';
   productId: string;
   productSlug: string;
   tier: MarketplaceTier;
@@ -62,14 +62,14 @@ export async function resolveAgentPaymentSku(
   if (!product) return null;
 
   const isBundle = product.kind === 'bundle';
+  const isSubscription = product.kind === 'subscription';
 
   /*
    * Товар без runtime-роли продавать нельзя: доступ выдастся, а запускать
-   * нечего. Это ловит состояние «083 применён раньше 078» (agent_id = NULL).
-   * Для связки роли нет по определению — её проверку заменяет состав: минимум
-   * два живых агента и ни одной вложенной связки.
+   * нечего. Исключения — связка (её проверяет состав) и подписка ОС: у неё
+   * тоже нет агента, но продаётся кабинет, а не прогон.
    */
-  if (!isBundle && !product.agentId && !product.agentSlug) return null;
+  if (!isBundle && !isSubscription && !product.agentId && !product.agentSlug) return null;
 
   if (isBundle) {
     const validation = validateBundleItems(product.bundleItems ?? [], {
@@ -91,7 +91,7 @@ export async function resolveAgentPaymentSku(
   return {
     kind: 'agent',
     id: 'agent',
-    productKind: isBundle ? 'bundle' : 'agent',
+    productKind: isBundle ? 'bundle' : isSubscription ? 'subscription' : 'agent',
     productId: product.id,
     productSlug: product.slug,
     tier: offer.tier,

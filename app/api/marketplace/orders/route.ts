@@ -16,14 +16,21 @@ import {
   listMarketplaceOrders,
   MarketplaceOrderStoreError,
 } from '@/lib/marketplace/orders';
+import { getAccessSnapshot, getSubscription, isSubscriptionLive } from '@/lib/marketplace/subscriptions';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
- * POST /api/marketplace/orders — заявка на подключение агента.
+ * POST /api/marketplace/orders — создать заказ в единой книге `orders`.
  *
- * MVP без оплаты: заказ создаётся в `requested`, админ выдаёт доступ в
- * /admin/marketplace. Цена и срок — снапшот тарифа на момент заявки; клиент не
- * присылает сумму. `accountId` берётся из сессии, не из тела.
+ * После Большого взрыва здесь два разных входа:
+ *   • подписка Agent OS (`kind='subscription'`, SKU `os-base`) — её можно купить
+ *     без активной ОС; второй живой период не создаётся;
+ *   • агент/связка (`kind='agent'|'bundle'`) — только с живой ОС. Проверка идёт
+ *     через Postgres-функцию `account_access_snapshot` (108), а не через
+ *     `accounts.plan`: после 105 этого поля нет.
+ *
+ * Цена и срок — снапшот тарифа на момент заказа; клиент не присылает сумму.
+ * `accountId` берётся из сессии.
  *
  * Повторный клик идемпотентен: открытый заказ на тот же продукт/тариф
  * возвращается, а не создаёт второй.
@@ -76,11 +83,60 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Агент не найден' }, { status: 404 });
     }
 
+    const isSubscription = product.kind === 'subscription';
     const isBundle = product.kind === 'bundle';
 
+    /*
+     * Agent OS: подписка продаётся первой и не требует ОС. Но второй живой
+     * период не создаём — это была бы двойная подписка и двойной спрос.
+     */
+    if (isSubscription) {
+      const subscription = await getSubscription(account.id);
+      if (isSubscriptionLive(subscription)) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: 'SUBSCRIPTION_ALREADY_ACTIVE',
+            error: 'Agent OS уже подключён',
+            subscription,
+          },
+          { status: 409 },
+        );
+      }
+    } else {
+      /*
+       * Агент/связка: единственный обязательный гейт. Считает Postgres (108):
+       * trial/active/past_due + os-entitlement + не blocked. `null` — база/функция
+       * недоступны, это fail closed, а не «пропустим».
+       */
+      const snapshot = await getAccessSnapshot(account.id);
+      if (!snapshot) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: 'ACCESS_UNAVAILABLE',
+            error: 'Не удалось проверить подписку — попробуйте позже',
+          },
+          { status: 503 },
+        );
+      }
+
+      if (!snapshot.canBuyAgents) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: snapshot.state === 'none' ? 'OS_REQUIRED' : 'OS_INACTIVE',
+            error: 'Сначала подключите Agent OS — без подписки кабинет и агенты закрыты',
+            access: snapshot,
+          },
+          { status: 403 },
+        );
+      }
+    }
+
     // Карточка без runtime-роли — «скоро», а не товар: заявку не принимаем.
-    // У связки роли нет по определению: её проверку заменяет состав и цена.
-    if (!isBundle && !product.agentId && !product.agentSlug) {
+    // У связки/подписки роли нет по определению.
+    if (!isBundle && !isSubscription && !product.agentId && !product.agentSlug) {
       return NextResponse.json(
         { ok: false, error: 'Агент ещё не подключён к исполнению' },
         { status: 409 },
@@ -115,9 +171,9 @@ export async function POST(request: NextRequest) {
       }
 
       /*
-       * Правило D11: активный компонент блокирует покупку связки. Проверяем
-       * здесь, до создания заказа: иначе останется мёртвый заказ, который
-       * нельзя выдать, но можно оплатить.
+       * Активный компонент блокирует покупку связки. Проверяем до создания
+       * заказа: иначе останется мёртвый заказ, который нельзя выдать, но можно
+       * оплатить.
        */
       const installs = await listInstalls(account.id);
 
@@ -150,9 +206,13 @@ export async function POST(request: NextRequest) {
       itemsSnapshot = buildItemsSnapshot(validation.items, tier.tier);
     }
 
+    const orderKind = isSubscription ? 'subscription' : isBundle ? 'bundle' : 'agent';
+
     const { order, reused } = await createMarketplaceOrder({
       accountId: account.id,
       productId: product.id,
+      kind: orderKind,
+      skuId: product.slug,
       tier: tier.tier,
       status: 'requested',
       provider: 'manual',
@@ -160,6 +220,8 @@ export async function POST(request: NextRequest) {
       termDays: tier.termDays,
       note: parsed.data.note,
       itemsSnapshot,
+      bundleProductId: isBundle ? product.id : null,
+      source: 'web',
     });
 
     const response = NextResponse.json({
@@ -167,10 +229,12 @@ export async function POST(request: NextRequest) {
       reused,
       order: {
         id: order.id,
+        kind: order.kind ?? orderKind,
+        skuId: order.skuId ?? product.slug,
         status: order.status,
         tier: order.tier,
         amountUsd: order.amountUsd,
-        termDays: order.termDays,
+        termDays: order.termDays ?? tier.termDays,
         createdAt: order.createdAt,
         /*
          * Способ уже выставленного счёта. Клиент закрыл модалку на экране
@@ -178,7 +242,7 @@ export async function POST(request: NextRequest) {
          * получил 409 «по заказу уже выставлен ручной счёт».
          */
         provider: order.provider,
-        pending: Boolean(order.paymentIntentId || order.providerPaymentId),
+        pending: Boolean(order.providerRef || order.providerInvoiceUrl),
       },
     });
     response.headers.set('cache-control', 'no-store');
@@ -186,7 +250,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof MarketplaceOrderStoreError && error.code === 'MISSING_TABLE') {
       return NextResponse.json(
-        { ok: false, error: 'Маркетплейс ещё не настроен: примените миграцию 080' },
+        { ok: false, error: 'Маркетплейс ещё не настроен: примените миграцию 106' },
         { status: 503 },
       );
     }
@@ -198,7 +262,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/** GET — свои заявки: кабинет показывает, что уже запрошено/выдано. */
+/** GET — свои заказы: кабинет показывает, что уже запрошено/выдано. */
 export async function GET(request: NextRequest) {
   const account = await accountByToken(await accountTokenFromRequest(request));
   if (!account) {
@@ -212,12 +276,15 @@ export async function GET(request: NextRequest) {
       orders: orders.map((order) => ({
         id: order.id,
         productId: order.productId,
+        kind: order.kind ?? null,
+        skuId: order.skuId ?? null,
         tier: order.tier,
         status: order.status,
         amountUsd: order.amountUsd,
         termDays: order.termDays,
         createdAt: order.createdAt,
         grantedAt: order.grantedAt,
+        grantExpiresAt: order.grantExpiresAt,
       })),
     });
     response.headers.set('cache-control', 'no-store');
