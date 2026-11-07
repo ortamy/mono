@@ -1,5 +1,6 @@
 import { serviceClient } from '@/lib/store/supabase';
 
+import { creditLimit, currentPeriodDate } from './credits';
 import type {
   AccountAccessSnapshot,
   MarketplaceLimits,
@@ -302,4 +303,60 @@ export async function grantTrial(accountId: string): Promise<string> {
   if (error) throw new Error(`grant_os_trial failed: ${error.message}`);
   if (typeof data !== 'string' || !data) throw new Error('grant_os_trial returned no id');
   return data;
+}
+
+export interface OsCredits {
+  /** product_id SKU `os-base`: из него списываются кредиты. */
+  productId: string;
+  limit: number;
+  used: number;
+  remaining: number;
+  /** `YYYY-MM-DD`, начало месяца UTC. */
+  periodDate: string;
+}
+
+/**
+ * Общий пул кредитов Agent OS: 1000/мес на аккаунт.
+ *
+ * `used` включает и подтверждённые, и зарезервированные кредиты: остаток в
+ * кабинете должен уменьшаться сразу после запуска, не дожидаясь settle.
+ * `null` — база/счётчик недоступны (fail closed для гейта, «нет данных» для UI).
+ */
+export async function getOsCredits(accountId: string): Promise<OsCredits | null> {
+  if (!accountId) return null;
+
+  const os = await getOsTier();
+  if (!os) return null;
+
+  const limit = creditLimit(os.tier.limits);
+  const periodDate = currentPeriodDate();
+  const client = serviceClient();
+  if (!client) return null;
+
+  const { data, error } = await client
+    .from('usage_counters')
+    .select('used_credits, reserved_credits')
+    .eq('account_id', accountId)
+    .eq('product_id', os.productId)
+    .eq('period_start', periodDate)
+    .maybeSingle();
+
+  if (error) {
+    console.warn('[marketplace/subscriptions] credits read failed:', error.message);
+    return null;
+  }
+
+  const usedRaw = data ? Number(data.used_credits) : 0;
+  const reservedRaw = data ? Number(data.reserved_credits) : 0;
+  if (!Number.isFinite(usedRaw) || usedRaw < 0) return null;
+
+  const used = usedRaw + (Number.isFinite(reservedRaw) && reservedRaw > 0 ? reservedRaw : 0);
+
+  return {
+    productId: os.productId,
+    limit,
+    used,
+    remaining: Math.max(0, limit - used),
+    periodDate,
+  };
 }

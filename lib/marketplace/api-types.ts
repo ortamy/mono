@@ -309,3 +309,47 @@ export interface OrderStatusResponse {
   install?: { status: string; expiresAt: string | null } | null;
   error?: string;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Agent OS: подписка, кредиты, доступ                                        */
+/* -------------------------------------------------------------------------- */
+
+export interface OsAccessDto {
+  state: 'trial' | 'active' | 'past_due' | 'expired' | 'revoked' | 'none';
+  os: boolean;
+  canOpenDashboard: boolean;
+  canBuyAgents: boolean;
+  periodEnd: string | null;
+  graceEndsAt: string | null;
+  blocked: boolean;
+}
+
+export interface OsSubscriptionDto {
+  id: string;
+  planId: string;
+  status: 'trial' | 'active' | 'past_due' | 'expired' | 'revoked';
+  periodStart: string;
+  periodEnd: string;
+  trialEndsAt: string | null;
+  seats: number | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface OsCreditsDto {
+  /** product_id SKU `os-base`: общий пул аккаунта. */
+  productId: string;
+  limit: number;
+  used: number;
+  remaining: number;
+  /** `YYYY-MM-DD`, начало месяца UTC. */
+  periodDate: string;
+}
+
+export interface AccessResponse {
+  ok: boolean;
+  access?: OsAccessDto;
+  subscription?: OsSubscriptionDto | null;
+  credits?: OsCreditsDto | null;
+  os?: { slug: string; priceUsd: number; termDays: number | null } | null;
+  error?: string;
+}

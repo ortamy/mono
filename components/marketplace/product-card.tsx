@@ -83,6 +83,11 @@ export function MarketplaceProductCard({
         </span>
 
         <span className="flex flex-none items-center gap-1.5">
+          {product.kind === 'bundle' ? (
+            <span className="rounded-control border border-agentos-line bg-agentos-soft px-1.5 py-0.5 font-mono text-meta uppercase text-agentos-graphite">
+              {copy.card.badgeBundle}
+            </span>
+          ) : null}
           {product.featured ? (
             <span className="rounded-control border border-agentos-line bg-agentos-bg px-1.5 py-0.5 font-mono text-meta uppercase text-agentos-graphite">
               {copy.card.badgeHit}
@@ -99,6 +104,14 @@ export function MarketplaceProductCard({
       <p className="mt-4 text-eyebrow uppercase text-agentos-subtle">{categoryLabel}</p>
       <h3 className="mt-1 text-h3 text-agentos-ink">{text.name}</h3>
       <p className="mt-2 line-clamp-2 text-small text-agentos-muted">{text.summary}</p>
+
+      {product.deliveryMode ? (
+        <p className="mt-2 text-meta text-agentos-subtle">
+          {product.deliveryMode === 'assisted'
+            ? copy.card.deliveryAssisted
+            : copy.card.deliverySelf}
+        </p>
+      ) : null}
 
       <div className="mt-auto flex items-center justify-between gap-3 pt-4">
         <span className="text-small font-medium tabular-nums text-agentos-ink">{priceLabel}</span>

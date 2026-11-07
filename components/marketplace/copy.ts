@@ -190,6 +190,10 @@ export interface MarketplaceCardCopy {
   request: string;
   badgeNew: string;
   badgeHit: string;
+  badgeBundle: string;
+  /** Как товар доводится до клиента (`delivery_mode`, миграция 103). */
+  deliverySelf: string;
+  deliveryAssisted: string;
   terms: (days: number | null) => string;
 }
 
@@ -276,6 +280,12 @@ export interface MarketplaceCheckoutCopy {
   rateText: string;
   genericError: string;
   orderLabel: string;
+  /** Нет активной Agent OS: покупка агента закрыта до подписки. */
+  osRequiredTitle: string;
+  osRequiredText: string;
+  /** Кнопка ≤ 2 слов; цена идёт отдельной строкой. */
+  connectOs: string;
+  osPrice: string;
 }
 
 export interface MarketplaceMyAgentsCopy {
@@ -467,6 +477,9 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       request: 'Оставить заявку',
       badgeNew: 'NEW',
       badgeHit: 'ХИТ',
+      badgeBundle: 'Связка',
+      deliverySelf: 'Сам в кабинете',
+      deliveryAssisted: 'С менеджером',
       terms: (days) => (days === null ? 'Бессрочно' : `${days} дней`),
     },
     product: {
@@ -540,6 +553,11 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       rateText: 'Слишком много счетов подряд. Попробуйте позже.',
       genericError: 'Не удалось выставить счёт. Попробуйте ещё раз.',
       orderLabel: 'Заказ',
+      osRequiredTitle: 'Нужна подписка Agent OS',
+      osRequiredText:
+        'Агенты покупаются внутри Agent OS. Подключите подписку — кабинет и все агенты откроются сразу.',
+      connectOs: 'Подключить ОС',
+      osPrice: 'Agent OS · $29/мес',
     },
     limits: {
       // Подпись впереди числа: «Запусков в месяц: 4» вместо «4 запусков в
@@ -758,6 +776,9 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       request: 'Send request',
       badgeNew: 'NEW',
       badgeHit: 'HIT',
+      badgeBundle: 'Bundle',
+      deliverySelf: 'Self-serve',
+      deliveryAssisted: 'With a manager',
       terms: (days) => (days === null ? 'Perpetual' : `${days} days`),
     },
     product: {
@@ -831,6 +852,11 @@ const COPY: Record<MarketplaceLang, MarketplaceCopy> = {
       rateText: 'Too many invoices in a row. Please try later.',
       genericError: 'Could not create the invoice. Please try again.',
       orderLabel: 'Order',
+      osRequiredTitle: 'Agent OS subscription required',
+      osRequiredText:
+        'Agents are bought inside Agent OS. Subscribe once — the dashboard and every agent open right away.',
+      connectOs: 'Connect OS',
+      osPrice: 'Agent OS · $29/mo',
     },
     limits: {
       runs: (value) => (value === null ? 'Unlimited runs' : `${value} runs per month`),

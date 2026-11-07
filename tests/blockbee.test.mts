@@ -438,15 +438,7 @@ check('env: секрет токена описан', envExample.includes('PAYMEN
 check('env: ключи не публичные', !envExample.includes('NEXT_PUBLIC_BLOCKBEE'));
 
 const createRoute = readMaybe('../app/api/payments/blockbee/create/route.ts');
-check('роут create существует', createRoute.length > 0);
-check('create проверяет сессию', createRoute.includes('accountByToken'));
-check('create не берёт accountId из тела', !/accountId\s*:/.test(createRoute.split('bodySchema')[1] || ''));
-check('create ограничивает частоту', createRoute.includes('checkRateLimit'));
-check('create переиспользует открытый счёт', createRoute.includes('findReusableIntent'));
-check('переиспользование не тратит лимит', createRoute.indexOf('findReusableIntent') < createRoute.indexOf('checkRateLimit'));
-check('429 сообщает время ожидания', createRoute.includes('retryAfter / 60'));
-check('create отвечает 503 без ключа', createRoute.includes('NOT_CONFIGURED'));
-check('create отдаёт QR', createRoute.includes('paymentQrDataUri'));
+check('старый blockbee create удалён (счёт выставляет marketplace checkout)', createRoute.length === 0);
 
 const callbackRoute = readMaybe('../app/api/payments/blockbee/callback/route.ts');
 check('роут callback существует', callbackRoute.length > 0);

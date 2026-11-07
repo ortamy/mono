@@ -5,7 +5,7 @@ import { accountTokenFromRequest } from '@/lib/accounts/request-session';
 import { listCatalog } from '@/lib/marketplace/catalog';
 import { capabilitiesFor } from '@/lib/marketplace/capabilities';
 import { listInstalls } from '@/lib/marketplace/entitlements';
-import { usedRunsThisMonth } from '@/lib/marketplace/usage';
+import { getOsCredits } from '@/lib/marketplace/subscriptions';
 import { installIsUsable } from '@/lib/marketplace/types';
 
 /**
@@ -29,9 +29,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const [installs, catalog] = await Promise.all([
+    const [installs, catalog, credits] = await Promise.all([
       listInstalls(account.id),
       listCatalog({ includeDraft: true, includeInactive: true }),
+      getOsCredits(account.id).catch(() => null),
     ]);
     const byId = new Map(catalog.map((product) => [product.id, product]));
 
@@ -47,43 +48,44 @@ export async function GET(request: NextRequest) {
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
 
-    // Расход квоты считаем отдельным проходом: `usedRunsThisMonth` ходит в
-    // `agent_runs`, и смешивать это с чтением каталога в одном `map` значило бы
-    // делать запрос на каждый элемент молча. Параллельно — по числу установок
-    // (их десятки, не тысячи).
-    const withUsage = await Promise.all(
-      agents.map(async ({ install, product, tier }) => {
-        const usage = await usedRunsThisMonth(account.id, product.id);
+    /*
+     * Квота теперь одна на аккаунт — общий пул Agent OS (1000/мес), а не
+     * счётчик каждого агента. Поэтому `usage` одинаков для всех карточек;
+     * лимит пула приходит из `getOsCredits`, а не из тарифа агента.
+     */
+    const usage = credits
+      ? {
+          usedRuns: credits.used,
+          limitRuns: credits.limit,
+          periodStart: credits.periodDate,
+        }
+      : null;
 
-        return {
-          product: {
-            id: product.id,
-            slug: product.slug,
-            category: product.category,
-            icon: product.icon,
-            copy: product.copy,
-            version: product.version,
-            status: product.status,
-          },
-          tier: {
-            tier: tier.tier,
-            title: tier.title,
-            termDays: tier.termDays,
-            features: tier.features,
-            limits: tier.limits,
-          },
-          status: install.status,
-          source: install.source,
-          startedAt: install.startedAt,
-          expiresAt: install.expiresAt,
-          usable: installIsUsable(install),
-          capabilities: capabilitiesFor(install.tier),
-          // Лимит берём из тарифа: счётчик знает только «сколько израсходовано».
-          // null — данных о расходе нет, витрина покажет лимит без прогресса.
-          usage: usage ? { ...usage, limitRuns: tier.limits.runsPerMonth } : null,
-        };
-      }),
-    );
+    const withUsage = agents.map(({ install, product, tier }) => ({
+      product: {
+        id: product.id,
+        slug: product.slug,
+        category: product.category,
+        icon: product.icon,
+        copy: product.copy,
+        version: product.version,
+        status: product.status,
+      },
+      tier: {
+        tier: tier.tier,
+        title: tier.title,
+        termDays: tier.termDays,
+        features: tier.features,
+        limits: tier.limits,
+      },
+      status: install.status,
+      source: install.source,
+      startedAt: install.startedAt,
+      expiresAt: install.expiresAt,
+      usable: installIsUsable(install),
+      capabilities: capabilitiesFor(install.tier),
+      usage,
+    }));
 
     const response = NextResponse.json({ ok: true, agents: withUsage });
     response.headers.set('cache-control', 'no-store');

@@ -576,11 +576,11 @@ check(
 );
 check(
   'entitlements route attaches the monthly usage',
-  entitlementsRoute.includes('usedRunsThisMonth') && entitlementsRoute.includes('usage: usage ?'),
+  entitlementsRoute.includes('getOsCredits') && entitlementsRoute.includes('usage,'),
 );
 check(
-  'entitlements route takes the limit from the tier',
-  entitlementsRoute.includes('limitRuns: tier.limits.runsPerMonth'),
+  'entitlements route takes the limit from the OS pool',
+  entitlementsRoute.includes('limitRuns: credits.limit'),
 );
 
 const usageSrc = read('lib/marketplace/usage.ts');

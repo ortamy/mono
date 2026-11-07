@@ -93,6 +93,8 @@ export function MarketplaceCheckoutModal({
   const [error, setError] = useState<string | null>(null);
   const [authRequired, setAuthRequired] = useState(false);
   const [rateLimited, setRateLimited] = useState(false);
+  /** Нет живой Agent OS: сервер ответил OS_REQUIRED/OS_INACTIVE на создание заказа. */
+  const [osRequired, setOsRequired] = useState<'OS_REQUIRED' | 'OS_INACTIVE' | null>(null);
   const [installExpiresAt, setInstallExpiresAt] = useState<string | null>(null);
   /** Ручной «Проверить»: перезапускает поллинг, не дожидаясь следующего тика. */
   const [refreshKey, setRefreshKey] = useState(0);
@@ -147,6 +149,12 @@ export function MarketplaceCheckoutModal({
   const basePrice = tierHasPrice(tier) ? tier.priceUsd : 0;
   const payable = promo ? promo.amountUsd : basePrice;
   const discountUsd = promo ? promo.discountUsd : 0;
+  /** Куда вернуть клиента после покупки ОС: текущая витрина/каталог. */
+  const returnTo =
+    typeof window === 'undefined'
+      ? '/marketplace'
+      : `${window.location.pathname}${window.location.search}`;
+  const osHref = `/pricing?next=${encodeURIComponent(returnTo)}`;
 
   const title =
     step === 'invoice'
@@ -163,6 +171,7 @@ export function MarketplaceCheckoutModal({
     setInvoice(null);
     setError(null);
     setStatus('idle');
+    setOsRequired(null);
   }
 
   function chooseTier(option: CatalogTierDto) {
@@ -230,6 +239,7 @@ export function MarketplaceCheckoutModal({
     setError(null);
     setAuthRequired(false);
     setRateLimited(false);
+    setOsRequired(null);
 
     try {
       let id = orderId;
@@ -255,8 +265,22 @@ export function MarketplaceCheckoutModal({
 
         const orderPayload = (await orderResponse.json().catch(() => null)) as {
           ok?: boolean;
+          code?: string;
           order?: { id?: string; provider?: string; pending?: boolean };
         } | null;
+
+        /*
+         * После Шага 2 агент нельзя купить без живой Agent OS. Сервер отвечает
+         * 403 OS_REQUIRED/OS_INACTIVE — это не «ошибка оплаты», а следующий шаг
+         * продукта: показываем CTA на подписку, а не generic-текст.
+         */
+        if (orderResponse.status === 403) {
+          if (orderPayload?.code === 'OS_REQUIRED' || orderPayload?.code === 'OS_INACTIVE') {
+            setOsRequired(orderPayload.code);
+            setStatus('idle');
+            return;
+          }
+        }
 
         if (!orderResponse.ok || !orderPayload?.ok || !orderPayload.order?.id) {
           setError(copy.checkout.genericError);
@@ -344,6 +368,7 @@ export function MarketplaceCheckoutModal({
     setAuthRequired(false);
     setRateLimited(false);
     setInstallExpiresAt(null);
+    setOsRequired(null);
     onClose();
   }
 
@@ -425,6 +450,25 @@ export function MarketplaceCheckoutModal({
                   </button>
                 </div>
 
+                {osRequired ? (
+                  <div
+                    role="alert"
+                    className="rounded-agentos border border-agentos-line bg-agentos-card p-4"
+                  >
+                    <h3 className="text-h3 text-agentos-ink">{copy.checkout.osRequiredTitle}</h3>
+                    <p className="mt-2 text-small leading-[1.55] text-agentos-muted">
+                      {copy.checkout.osRequiredText}
+                    </p>
+                    <Link
+                      href={osHref}
+                      className="mt-4 inline-flex h-11 items-center justify-center whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg"
+                    >
+                      {copy.checkout.connectOs}
+                    </Link>
+                    <p className="mt-2 text-meta text-agentos-subtle">{copy.checkout.osPrice}</p>
+                  </div>
+                ) : null}
+
                 <PaymentMethodSelector
                   value={method}
                   onChange={setMethod}
@@ -462,7 +506,7 @@ export function MarketplaceCheckoutModal({
                   <button
                     type="button"
                     onClick={pay}
-                    disabled={status === 'loading' || !tierHasPrice(tier)}
+                    disabled={status === 'loading' || Boolean(osRequired) || !tierHasPrice(tier)}
                     aria-busy={status === 'loading'}
                     className="inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-bg disabled:cursor-not-allowed disabled:opacity-60"
                   >

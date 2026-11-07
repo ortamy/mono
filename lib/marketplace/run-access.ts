@@ -1,9 +1,6 @@
-import { serviceClient } from '@/lib/store/supabase';
-
 import { canUseAgentMode, type AgentRunMode } from './capabilities';
-import { creditLimit, currentPeriodDate } from './credits';
 import { resolveEntitlementBySlug } from './entitlements';
-import { getAccessSnapshot, getOsTier } from './subscriptions';
+import { getAccessSnapshot, getOsCredits } from './subscriptions';
 import type {
   AccountAccessSnapshot,
   MarketplaceEntitlement,
@@ -77,35 +74,6 @@ function failure(
   return { ok: false, status, code, message, ...(snapshot ? { snapshot } : {}) };
 }
 
-/** Сколько кредитов пула уже списано в этом месяце. null — счётчик не прочитан. */
-async function usedCreditsThisMonth(
-  accountId: string,
-  osProductId: string,
-  periodDate: string,
-): Promise<number | null> {
-  const client = serviceClient();
-  if (!client) return null;
-
-  const { data, error } = await client
-    .from('usage_counters')
-    .select('used_credits, reserved_credits')
-    .eq('account_id', accountId)
-    .eq('product_id', osProductId)
-    .eq('period_start', periodDate)
-    .maybeSingle();
-
-  if (error) {
-    console.warn('[marketplace/run-access] usage counter read failed:', error.message);
-    return null;
-  }
-  if (!data) return 0;
-
-  const used = Number(data.used_credits);
-  const reserved = Number(data.reserved_credits);
-  if (!Number.isFinite(used) || used < 0) return null;
-  return used + (Number.isFinite(reserved) && reserved > 0 ? reserved : 0);
-}
-
 export async function requireRunAccess(input: {
   accountId: string;
   productSlug: string;
@@ -172,20 +140,19 @@ export async function requireRunAccess(input: {
   }
 
   // 4. Общий пул кредитов Agent OS.
-  const os = await getOsTier().catch((error: unknown) => {
+  const credits = await getOsCredits(input.accountId).catch((error: unknown) => {
     console.warn(
-      '[marketplace/run-access] os tier failed:',
+      '[marketplace/run-access] os credits failed:',
       error instanceof Error ? error.message : error,
     );
     return null;
   });
 
-  if (!os) {
-    return failure(503, 'store-unavailable', 'Тариф Agent OS не настроен — запуск закрыт', snapshot);
+  if (!credits) {
+    return failure(503, 'store-unavailable', 'Кредитный пул Agent OS недоступен — запуск закрыт', snapshot);
   }
 
-  const limit = creditLimit(os.tier.limits);
-  if (limit <= 0) {
+  if (credits.limit <= 0) {
     return failure(
       403,
       'credits-not-configured',
@@ -194,19 +161,12 @@ export async function requireRunAccess(input: {
     );
   }
 
-  const periodDate = currentPeriodDate();
-  const used = await usedCreditsThisMonth(input.accountId, os.productId, periodDate);
-  if (used === null) {
-    return failure(503, 'store-unavailable', 'Счётчик кредитов недоступен — запуск закрыт', snapshot);
-  }
-
-  const remaining = Math.max(0, limit - used);
-  if (remaining <= 0) {
+  if (credits.remaining <= 0) {
     return {
       ok: false,
       status: 429,
       code: 'quota-exceeded',
-      message: `Кредиты Agent OS исчерпаны: ${used} из ${limit}. Продлите подписку или дождитесь нового периода.`,
+      message: `Кредиты Agent OS исчерпаны: ${credits.used} из ${credits.limit}. Продлите подписку или дождитесь нового периода.`,
       snapshot,
     };
   }
@@ -216,12 +176,6 @@ export async function requireRunAccess(input: {
     snapshot,
     agent,
     limits: agent.limits,
-    credits: {
-      productId: os.productId,
-      limit,
-      used,
-      remaining,
-      periodDate,
-    },
+    credits,
   };
 }
