@@ -801,6 +801,29 @@ try {
       outreachPrompt.user.includes('TARGET_COMPANY: Dental Clinic Tbilisi') &&
       outreachPrompt.user.includes('<<<PREFLIGHT_INPUT_START>>>'),
   );
+  const outreachWithAudit = executive.buildExecutivePrompt(
+    {
+      id: '00000000-0000-4000-8000-000000000001',
+      slug: 'outreach-copywriter',
+      name: 'Outreach Copywriter',
+      description: 'Холодные письма по сайту проспекта.',
+      status: 'idle',
+      category: 'internal',
+      priority: 'on-demand',
+      frequency: 'As needed',
+      agentType: 'worker',
+      createdAt: new Date(0).toISOString(),
+    },
+    null,
+    null,
+    { url: 'https://clinic.ge', companyName: 'Dental Clinic Tbilisi' },
+    'Сайт: https://clinic.ge\nНет FAQPage.',
+  );
+  check(
+    'outreach prompt embeds the AEO audit as untrusted data',
+    outreachWithAudit.user.includes('<<<AEO_AUDIT_START>>>') &&
+      outreachWithAudit.user.includes('Нет FAQPage.'),
+  );
 
   const unknownBrief = briefRuntime.parseBriefForAgent('brand-new-role', {
     industry: 'dental',
