@@ -20,11 +20,10 @@ delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_KEY;
 
 const { createPaymentToken, parsePaymentToken } = await import('../lib/payments/blockbee.ts');
-const { createPaymentIntent, findReusableIntent } = await import('../lib/payments/intents.ts');
 const { parsePaymentSku, paymentSkuLabel } = await import('../lib/payments/sku.ts');
 const { listCatalog } = await import('../lib/marketplace/catalog.ts');
 const { createMarketplaceOrder, findOrderById } = await import('../lib/marketplace/orders.ts');
-const { grantMarketplaceOrder, activateAgentPayment, revokeMarketplaceInstall } = await import(
+const { grantMarketplaceOrder, revokeMarketplaceInstall } = await import(
   '../lib/marketplace/activate.ts'
 );
 const { getInstall } = await import('../lib/marketplace/entitlements.ts');
@@ -121,32 +120,7 @@ try {
   );
 
   /* --------------------------- переиспользование ---------------------------- */
-
-  await createPaymentIntent({
-    token: 'agent-open',
-    accountId: 'acc-1',
-    planId: 'agent',
-    productId,
-    tier: 'standard',
-    coin: 'trc20_usdt',
-    addressIn: 'T_AGENT_A',
-    amountUsd: 10,
-  });
-  check(
-    'agent intents are never reused',
-    (await findReusableIntent('acc-1', 'agent', 25 * 60 * 1000)) === null,
-  );
-
-  await createPaymentIntent({
-    token: 'plan-open',
-    accountId: 'acc-1',
-    planId: 'start',
-    coin: 'trc20_usdt',
-    addressIn: 'T_PLAN',
-    amountUsd: 49,
-  });
-  const reusablePlan = await findReusableIntent('acc-1', 'start', 25 * 60 * 1000);
-  check('plan intent is still reused', reusablePlan?.addressIn === 'T_PLAN');
+  // Старый `payment_intents` удалён в 105: счёт живёт в `orders`.
 
   /* ------------------------------- выдача ---------------------------------- */
 
@@ -246,32 +220,32 @@ try {
 
   /* --------------------------- оплата вебхуком ------------------------------ */
 
-  const paid = await activateAgentPayment({
+  const webhookOrder = await createMarketplaceOrder({
     accountId: 'acc-2',
     productId,
     tier: 'mindful',
-    amountUsd: 25,
-    note: 'blockbee:T_TEST',
+    status: 'pending_payment',
     provider: 'blockbee',
-    providerPaymentId: 'uuid-1',
-    paidAt: new Date().toISOString(),
-    source: 'webhook',
+    amountUsd: 25,
     termDays: 30,
+    note: 'blockbee:T_TEST',
+  });
+  const paid = await grantMarketplaceOrder({
+    orderId: webhookOrder.order.id,
+    actor: 'webhook:test',
+    recordPayment: true,
+    paidAt: new Date().toISOString(),
+    system: true,
   });
   check('webhook activation grants mindful', paid.install.tier === 'mindful');
   const paidExpiry = paid.install.expiresAt;
 
-  const paidAgain = await activateAgentPayment({
-    accountId: 'acc-2',
-    productId,
-    tier: 'mindful',
-    amountUsd: 25,
-    note: 'blockbee:T_TEST',
-    provider: 'blockbee',
-    providerPaymentId: 'uuid-1',
+  const paidAgain = await grantMarketplaceOrder({
+    orderId: webhookOrder.order.id,
+    actor: 'webhook:test',
+    recordPayment: true,
     paidAt: new Date().toISOString(),
-    source: 'webhook',
-    termDays: 30,
+    system: true,
   });
   check('repeat webhook is duplicate', paidAgain.status === 'duplicate');
   check(
@@ -282,7 +256,7 @@ try {
 
   const storedOrder = await findOrderById(paid.order.id);
   check('webhook order is granted', storedOrder?.status === 'granted');
-  check('webhook order records payment id', typeof storedOrder?.paymentId === 'string' && storedOrder.paymentId.length > 0);
+  check('webhook order keeps paid_at', typeof storedOrder?.paidAt === 'string');
 
   /* ---------------------------- отзыв доступа ------------------------------- */
 

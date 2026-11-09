@@ -5,6 +5,7 @@ import { AccountError, registerAccount } from '@/lib/accounts/server';
 import { setAccountSessionCookie } from '@/lib/accounts/session-cookie';
 import { REFERRAL_COOKIE, normalizeReferralCodeOrNull } from '@/lib/affiliate';
 import { createReferralForAccount } from '@/lib/partners/server';
+import { grantTrial } from '@/lib/marketplace/subscriptions';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
@@ -76,6 +77,24 @@ export async function POST(request: NextRequest) {
   try {
     const { token, account } = await registerAccount(parsed.data);
 
+    /*
+     * Agent OS trial: 7 дней и 1000 кредитов сразу после регистрации.
+     *
+     * Best-effort: сбой trial не должен отменять созданный аккаунт — клиент
+     * сможет подключить ОС вручную. Но успех фиксируем в ответе, чтобы UI
+     * Шага 3 сразу показал «Пробный период», а не «нет подписки».
+     */
+    let trialStarted = false;
+    try {
+      await grantTrial(account.id);
+      trialStarted = true;
+    } catch (trialError) {
+      console.error(
+        '[api/account/register] trial failed:',
+        trialError instanceof Error ? trialError.message : trialError,
+      );
+    }
+
     let referral: { id: string; partnerId: string; commissionRate: number } | null = null;
     if (refCode) {
       try {
@@ -89,7 +108,7 @@ export async function POST(request: NextRequest) {
     }
 
     const response = NextResponse.json(
-      { ok: true, token, account, referral: Boolean(referral) },
+      { ok: true, token, account, referral: Boolean(referral), trial: trialStarted },
       { status: 201 },
     );
 

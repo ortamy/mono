@@ -7,7 +7,6 @@ import { FREE_DIALOGS, type Account, type AccountUsage } from '@/lib/accounts/ty
 import { saveAccount } from '@/lib/accounts/browser';
 import { cn } from '@/lib/utils';
 import { CopyButton } from './copy-button';
-import { FreeTrialCard } from './free-trial-card';
 import { GettingStartedChecklist } from './getting-started-checklist';
 import { InstallGuideDialog } from './install-guide-dialog';
 import { OutcomeMetricsCard } from './outcome-metrics';
@@ -197,10 +196,6 @@ export function OverviewPanel({ onNavigate, apiKey, account, usage, demo = false
 
         <OutcomeMetricsCard usage={usage} demo={demo} />
       </div>
-
-      {/* Freemium-лимит: сразу под сводкой, потому что «сколько осталось» —
-          первый вопрос после «сколько диалогов прошло». */}
-      <FreeTrialCard usage={usage} />
 
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-3.5 sm:px-6">

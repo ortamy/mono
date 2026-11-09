@@ -33,8 +33,6 @@ import {
   parseCryptoPlanId,
   usdToStable,
 } from '../lib/payments/plans.ts';
-import { paymentNote } from '../lib/payments/activate.ts';
-import { closeIntent, findReusableIntent, INTENT_TTL_MINUTES } from '../lib/payments/intents.ts';
 import { paymentQrDataUri } from '../lib/payments/qr.ts';
 
 let pass = 0;
@@ -317,12 +315,7 @@ check('пустой объект — не оплачено', blockbeeInfoSettled
 
 /* ----------------------------- заметка платежа ----------------------------- */
 
-const note = paymentNote('blockbee', 'TXtest1111111111111111111111111111');
-check('заметка содержит провайдера', note === 'BlockBee payment TXtest1111111111111111111111111111');
-check('заметка стабильна', paymentNote('blockbee', 'TXtest1111111111111111111111111111') === note);
-check('заметка различается по адресу', paymentNote('blockbee', 'TXother') !== note);
-check('заметка не длиннее 200 символов', paymentNote('blockbee', 'T'.repeat(500)).length <= 200);
-check('заметка для Confirmo отдельная', paymentNote('confirmo', 'inv-1') === 'Confirmo payment inv-1');
+/* Старые `paymentNote`/`payment_intents` удалены вместе со старым биллингом. */
 
 /* ---------------------------------- QR ------------------------------------- */
 
@@ -333,23 +326,7 @@ check('без адреса QR пустой', (await paymentQrDataUri('')) === ''
 
 /* --------------------------- интенты и сроки ------------------------------- */
 
-check('срок жизни счёта — 30 минут', INTENT_TTL_MINUTES === 30);
-check(
-  'переиспользование счёта экспортировано',
-  typeof findReusableIntent === 'function',
-);
-check(
-  'переиспользование неизвестного аккаунта — null',
-  (await findReusableIntent('00000000-0000-0000-0000-000000000000', 'start', 60_000)) === null,
-);
-check('закрытие неизвестного интента не бросает', (async () => {
-  try {
-    await closeIntent('00000000-0000-0000-0000-000000000000', 'expired');
-    return true;
-  } catch {
-    return false;
-  }
-}));
+/* Старый `payment_intents` удалён в 105; живой счёт теперь в `orders`. */
 
 /* ------------------------- мягкие ошибки провайдера ------------------------ */
 
@@ -464,17 +441,7 @@ check('миграция добавляет unique-индекс на payments.not
 check('миграция расширяет payments', migration.includes('add column if not exists provider'));
 
 const checkout = readMaybe('../components/dashboard/crypto-checkout.tsx');
-check('модалка оплаты существует', checkout.length > 0);
-check('модалка зовёт create', checkout.includes('/api/payments/blockbee/create'));
-check('модалка не доверяет браузеру статус', checkout.includes('/api/account/me'));
-check('модалка берёт каталог тарифов из plans.ts', checkout.includes('CRYPTO_PAYMENT_PLANS'));
-check('в модалке переключатель всех тарифов', checkout.includes('role="radiogroup"') && checkout.includes('role="radio"'));
-check('смена тарифа перезапрашивает счёт', checkout.includes('setSelectedId') && checkout.includes('setInvoice(null)'));
-check(
-  'модалка не шире экрана и с прокруткой',
-  checkout.includes('max-h-[calc(100dvh-2rem)]') && checkout.includes('overflow-y-auto'),
-);
-check('QR ограничен высотой экрана', checkout.includes('38dvh'));
+check('старая модалка crypto-checkout удалена', checkout.length === 0);
 
 const paymentsStore = readMaybe('../lib/admin/payments.ts');
 check('книга платежей пишет provider', paymentsStore.includes('provider_payment_id'));
@@ -482,8 +449,7 @@ check('книга платежей пишет value_forwarded', paymentsStore.in
 check('книга платежей умеет искать по note', paymentsStore.includes('export async function findPaymentByNote'));
 
 const activateModule = readMaybe('../lib/payments/activate.ts');
-check('активация передаёт провайдера в платёж', activateModule.includes('providerPaymentId: input.providerPaymentId'));
-check('активация передаёт пересланную сумму', activateModule.includes('forwardedUsd'));
+check('старый активатор тарифов удалён', activateModule.length === 0);
 
 const reconcileWorkflow = readMaybe('../.github/workflows/payments-reconcile.yml');
 check('cron-сверка старого биллинга удалена из расписания', reconcileWorkflow.length === 0);

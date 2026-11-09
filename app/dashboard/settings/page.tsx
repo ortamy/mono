@@ -1,31 +1,12 @@
-import type { Metadata } from 'next';
-import DashboardShell from '@/components/dashboard/dashboard-shell';
-import AuthGate from '@/components/dashboard/auth-gate';
-import { LanguageProvider } from '@/components/i18n/language-provider';
+import { redirect } from 'next/navigation';
 
 /**
- * Отдельный адрес «Настроек» внутри кабинета.
+ * Старая панель настроек виджета.
  *
- * Кабинет — SPA-экран с вкладками, но настройки получили собственный URL:
- * на них ссылается меню профиля в шапке (/dashboard/settings), так что ссылку
- * можно дать в переписке с клиентом и открыть сразу нужный раздел. Сайдбар
- * остаётся вкладками — переключение не перезагружает страницу и не теряет
- * несохранённые поля.
+ * После Большого взрыва кабинет — это Agent OS: подписка, кредиты и агенты.
+ * Настройки базы знаний/виджета относятся к снесённому контуру AI-Консьержа
+ * старой модели, поэтому маршрут больше не рендерит `DashboardShell`.
  */
-
-export const metadata: Metadata = {
-  title: 'Настройки — кабинет клиента',
-  description:
-    'Название компании, домен виджета, выключатель бота и настройки интеграций в кабинете mono.',
-  robots: { index: false, follow: false },
-};
-
 export default function DashboardSettingsPage() {
-  return (
-    <LanguageProvider>
-      <AuthGate>
-        <DashboardShell initialTab="settings" />
-      </AuthGate>
-    </LanguageProvider>
-  );
+  redirect('/dashboard');
 }

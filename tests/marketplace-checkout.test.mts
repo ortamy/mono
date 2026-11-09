@@ -28,10 +28,6 @@ const { CheckoutError, previewPromo, quoteAgentPayment, startAgentCheckout } = a
 const { normalizePromoCode, resolvePromo } = await import('../lib/marketplace/promos.ts');
 const { listCatalog } = await import('../lib/marketplace/catalog.ts');
 const { createMarketplaceOrder, findOrderById } = await import('../lib/marketplace/orders.ts');
-const { createPaymentIntent, findIntentById, findReusableIntent } = await import(
-  '../lib/payments/intents.ts'
-);
-const { createPaymentToken } = await import('../lib/payments/blockbee.ts');
 const { formatUsdCents } = await import('../lib/marketplace/catalog-ui.ts');
 const { marketplaceCopy } = await import('../components/marketplace/copy.ts');
 
@@ -233,61 +229,7 @@ try {
     foreign?.code ?? 'no error',
   );
 
-  /* ------------------- интенты не переиспользуются между заказами ----------- */
-
-  const tokenA = createPaymentToken({
-    accountId,
-    planId: 'agent',
-    productId: productA?.id ?? '',
-    tier: 'standard',
-    orderId: createdA.order.id,
-    amountUsd: 49.5,
-  });
-  const tokenB = createPaymentToken({
-    accountId,
-    planId: 'agent',
-    productId: productB?.id ?? '',
-    tier: 'standard',
-    orderId: createdB.order.id,
-    amountUsd: 99,
-  });
-
-  const intentA = await createPaymentIntent({
-    token: tokenA,
-    accountId,
-    planId: 'agent',
-    productId: productA?.id ?? '',
-    tier: 'standard',
-    coin: 'trc20_usdt',
-    addressIn: 'TAddressA1111111111111111111111111',
-    amountUsd: 49.5,
-  });
-  const intentB = await createPaymentIntent({
-    token: tokenB,
-    accountId,
-    planId: 'agent',
-    productId: productB?.id ?? '',
-    tier: 'standard',
-    coin: 'trc20_usdt',
-    addressIn: 'TAddressB2222222222222222222222222',
-    amountUsd: 99,
-  });
-
-  const foundA = await findIntentById(intentA.id);
-  const foundB = await findIntentById(intentB.id);
-  check('intent is found by id', foundA?.id === intentA.id && foundB?.id === intentB.id);
-  check(
-    'different orders keep different addresses',
-    foundA?.addressIn !== foundB?.addressIn,
-    `${foundA?.addressIn} / ${foundB?.addressIn}`,
-  );
-  check(
-    'agent intents are never reused across orders',
-    (await findReusableIntent(accountId, 'agent', 25 * 60 * 1000, {
-      productId: productA?.id,
-      tier: 'standard',
-    })) === null,
-  );
+  /* ------------------- счёт живёт в orders, не в payment_intents ------------- */
 
   } else {
     console.log('skip  store integration (set MARKETPLACE_DB_TESTS=1 with Supabase)');

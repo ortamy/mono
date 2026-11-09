@@ -381,11 +381,6 @@ check(
   serverSrc.includes('REFERRAL_COMMISSION_MONTHS') && serverSrc.includes('commission_months'),
 );
 
-const cryptoSrc = read('lib/payments/activate.ts');
-check('crypto webhook creates a partner commission', cryptoSrc.includes('createCommissionForPayment'));
-check('crypto webhook passes payment id (idempotency)', /paymentId,?\s*$/m.test(cryptoSrc) || cryptoSrc.includes('paymentId,'));
-check('crypto webhook logs the commission to the audit trail', cryptoSrc.includes('partnerCommission'));
-
 // Маркетплейс: покупка агента/связки тоже должна приносить партнёру комиссию.
 // До этой правки grantMarketplaceOrder писал payments, но не вызывал движок
 // начислений: партнёрская программа на витрине была обещанием без выплаты.

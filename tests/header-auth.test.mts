@@ -190,8 +190,8 @@ check(
 
 check('dashboard settings route exists', exists('app/dashboard/settings/page.tsx'));
 check(
-  'dashboard settings opens the settings tab',
-  read('app/dashboard/settings/page.tsx').includes('initialTab="settings"'),
+  'dashboard settings redirects to the Agent OS overview',
+  read('app/dashboard/settings/page.tsx').includes("redirect('/dashboard')"),
 );
 
 /* ------------------------------ админ-модель ----------------------------- */

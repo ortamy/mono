@@ -2,7 +2,6 @@ import { MRR_TARGET_USD } from '@/lib/admin/health-config';
 import { buildAdminMetrics } from '@/lib/admin/metrics';
 import type { AdminMetrics } from '@/lib/admin/metrics-types';
 import { listActionQueue } from '@/lib/agents/tools/action-tools';
-import { intentNeedsAttention, listIntentsForAdmin } from '@/lib/payments/intents';
 
 import { deriveCroAlert } from './derive';
 import type { CroAlert, CroInput } from './types';
@@ -72,15 +71,6 @@ export async function gatherCroInput(now = new Date()): Promise<CroInput> {
     );
   }
 
-  let intents: Awaited<ReturnType<typeof listIntentsForAdmin>> = [];
-  try {
-    intents = await listIntentsForAdmin(200);
-  } catch (error) {
-    warnings.push(
-      `Счета на оплату не прочитаны: ${error instanceof Error ? error.message.slice(0, 160) : 'ошибка'}`,
-    );
-  }
-
   const nowMs = now.getTime();
   const staleDrafts = pendingDrafts
     .map((draft) => {
@@ -100,10 +90,13 @@ export async function gatherCroInput(now = new Date()): Promise<CroInput> {
     ),
   ).slice(0, 3);
 
-  const underpaid = intents.filter((intent) => intent.status === 'underpaid');
-  const openStuck = intents.filter(
-    (intent) => intent.status === 'open' && intentNeedsAttention(intent, nowMs),
-  );
+  /**
+   * Книга `payment_intents` удалена в 105 вместе со старым биллингом. CRO
+   * продолжает считать MRR/лиды/очередь, но блок «недоплаты» больше не имеет
+   * источника — честно отдаём нули, а не выдуманные счета.
+   */
+  const underpaid: Array<{ amountUsd: number }> = [];
+  const openStuck: Array<{ amountUsd: number }> = [];
 
   const mrrUsd = metrics?.kpi.mrr.current ?? 0;
   const paidClients = metrics?.health.billablePaidClients ?? 0;
