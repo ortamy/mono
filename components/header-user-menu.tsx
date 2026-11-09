@@ -136,7 +136,7 @@ export default function HeaderUserMenu({ user, copy, onSignOut, signingOut }: He
       >
         <span
           aria-hidden="true"
-          className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[var(--hdr-ink)] text-[12px] font-semibold tracking-[0.02em] text-[var(--hdr-bg)]"
+          className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[var(--hdr-soft)] text-[12px] font-semibold tracking-[0.02em] text-[var(--hdr-ink)] ring-1 ring-[var(--hdr-line)]"
         >
           {user.initials}
         </span>

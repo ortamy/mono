@@ -40,10 +40,13 @@ interface LocaleSwitchProps {
   onNavigate?: () => void;
 }
 
+// Переключатель живёт только в публичном хроме (`SiteHeader` и его мега-меню),
+// поэтому его палитра — постоянные токены шапки, а не тема страницы: на чёрном
+// баре светлая тема иначе дала бы серую рамку и тёмный текст.
 const TONE_STYLES = {
-  group: 'border-[var(--mono-line)]',
-  active: 'bg-[var(--mono-accent-bg)] text-[var(--mono-accent-ink)]',
-  idle: 'text-[var(--mono-muted)] hover:bg-[var(--mono-soft)] hover:text-[var(--mono-ink)]',
+  group: 'border-[var(--hdr-line)]',
+  active: 'bg-[var(--hdr-ink)] text-[var(--hdr-bg)]',
+  idle: 'text-[var(--hdr-muted)] hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)]',
 } as const;
 
 export default function LocaleSwitch({

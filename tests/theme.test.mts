@@ -41,7 +41,20 @@ check('светлая тема объявлена в :root', /:root,\s*\[data-th
 check('тёмная тема — отдельный блок', /\[data-theme='dark'\]\s*\{[^}]*--mono-bg:\s*#09090b/i.test(tokens));
 check('текст в тёмной теме светлый', /\[data-theme='dark'\]\s*\{[^}]*--mono-ink:\s*#fafafa/i.test(tokens));
 check('--agentos-* ссылаются на --mono-*', tokens.includes('--agentos-bg: var(--mono-bg)'));
-check('--hdr-* ссылаются на --mono-*', tokens.includes('--hdr-bg: var(--mono-card)') && tokens.includes('--hdr-ink: var(--mono-ink)'));
+// Публичный хром — Vercel Dark (Pure Black): шапка и анонс всегда чёрные, в
+// обеих темах. Поэтому --hdr-* — фиксированные значения, а не ссылки на
+// --mono-* (в светлой теме ink тёмный и шапка стала бы белой).
+check(
+  '--hdr-* — постоянный чёрный хром, не тема страницы',
+  tokens.includes('--hdr-bg: #000000') &&
+    tokens.includes('--hdr-ink: #ffffff') &&
+    tokens.includes('--hdr-line: #262626') &&
+    tokens.includes('--hdr-accent-bg: #ffffff'),
+);
+check(
+  'тёмная тема не перекрашивает публичный хром',
+  !/\[data-theme='dark'\]\s*\{[^}]*--hdr-bg:/i.test(tokens),
+);
 
 /* ------------------------- палитра Vercel в админке ----------------------- */
 

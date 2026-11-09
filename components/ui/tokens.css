@@ -170,22 +170,30 @@
   --agentos-level-smart-line: var(--mono-neon-violet-line);
   --agentos-lift: var(--mono-lift);
 
-  /* Совместимость: хром шапки */
-  --hdr-bg: var(--mono-card);
-  /* Шапка — стеклянная: контент проходит под ней с blur, поэтому фон
-     прозрачный. `--hdr-bg` остаётся плотным fallback'ом и цветом ring-offset. */
-  --hdr-glass-bg: rgba(250, 250, 250, 0.74);
-  --hdr-ink: var(--mono-ink);
-  --hdr-muted: var(--mono-muted);
-  --hdr-line: var(--mono-line);
-  --hdr-soft: var(--mono-soft);
-  --hdr-accent-bg: var(--mono-accent-bg);
-  --hdr-accent-ink: var(--mono-accent-ink);
-  --hdr-accent-hover: var(--mono-accent-hover);
-  --hdr-admin: var(--mono-admin);
-  --hdr-admin-soft: var(--mono-admin-soft);
-  --hdr-danger: var(--mono-down-text);
-  --hdr-ring: rgba(10, 10, 10, 0.28);
+  /*
+   * Публичный хром — Vercel Dark (Pure Black).
+   *
+   * Шапка и верхний анонс не переключаются вместе с темой страницы: это
+   * постоянная чёрная поверхность с белым текстом, как chrome у Vercel.
+   * Поэтому `--hdr-*` объявлены здесь фиксированными значениями, а не
+   * ссылками на `--mono-*`: в светлой теме `--mono-ink` тёмный, и шапка стала
+   * бы белой. Контраст: ink/bg 21:1, muted/bg ~8:1, accent-ink/accent-bg 21:1.
+   *
+   * `--hdr-soft` — не серая полоса, а hover-поверхность на чёрном (#141414).
+   * `--hdr-line` — волосяная граница #262626, как в тёмной палитре Vercel.
+   */
+  --hdr-bg: #000000;
+  --hdr-ink: #ffffff;
+  --hdr-muted: #a1a1aa;
+  --hdr-line: #262626;
+  --hdr-soft: #141414;
+  --hdr-accent-bg: #ffffff;
+  --hdr-accent-ink: #000000;
+  --hdr-accent-hover: #e5e5e5;
+  --hdr-admin: #fbbf24;
+  --hdr-admin-soft: rgba(251, 191, 36, 0.14);
+  --hdr-danger: #fca5a5;
+  --hdr-ring: rgba(255, 255, 255, 0.45);
 }
 
 [data-theme='dark'] {
@@ -273,11 +281,11 @@
   --mono-prism-violet: #a78bfa;
   --mono-prism-ice: #eaf2ff;
 
-  --hdr-bg: var(--mono-bg);
-  /* Шапка в тёмной теме непрозрачная: контент под ней — светлые секции и
-     инверсные CTA — не должен просвечивать и превращать хром в серый. */
-  --hdr-glass-bg: var(--mono-bg);
-  --hdr-ring: rgba(250, 250, 250, 0.45);
+  /*
+   * `--hdr-*` здесь намеренно не переопределяются: публичный хром — всегда
+   * Pure Black в обеих темах (см. комментарий в :root). Тема страницы меняет
+   * только `--mono-*`, контент и подвал.
+   */
 }
 
 /*

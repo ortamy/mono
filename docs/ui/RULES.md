@@ -88,9 +88,9 @@ Discovery Call →») и `components/agent-os/copy.ts` («Deploy your Agent OS �
   существующем CSS.
 
 **Стекло и дисперсия** — отдельный материал, а не набор цветов. Разрешены только
-токены `--mono-glass-*` / `--mono-prism-*` и готовые классы `.glass-panel`,
-`.glass-chrome` ([GLASS.md](GLASS.md)); в компонентах не собираются свои
-`backdrop-filter`, `linear-gradient`, маски для кромки и «стеклянные» тени.
+токены `--mono-glass-*` / `--mono-prism-*` и готовый класс `.glass-panel`
+([GLASS.md](GLASS.md)); в компонентах не собираются свои `backdrop-filter`,
+`linear-gradient`, маски для кромки и «стеклянные» тени.
 
 **Запрещено:**
 
@@ -108,7 +108,7 @@ Discovery Call →») и `components/agent-os/copy.ts` («Deploy your Agent OS �
 - градиенты, цветные тени и glow вне 1 px кромки стекла: в стекле — только
   анимированная обводка по [GLASS.md](GLASS.md), гало и цветных заливок нет;
 - стекло вручную: `backdrop-blur-*`, `bg-white/60`, свои `backdrop-filter`,
-  маски кромки и цветные `box-shadow` вместо `.glass-panel` / `.glass-chrome`.
+  маски кромки и цветные `box-shadow` вместо `.glass-panel`.
 
 **Семантика.** `up`/`down` — только статус. Текст статуса — `upText`/`downText`,
 точка и иконка — `up`/`down`. `faint` — только декор, никогда не текст.
@@ -177,6 +177,11 @@ rgba-исключение из §2) удалено при редизайне г�
 5. Нативные контролы (`select`, checkbox, скроллбар) идут за темой через
    `color-scheme` в `tokens.css`; не переопределяйте их фон вручную.
 6. Контраст — не ниже AA для текста (см. [TOKENS.md §8](TOKENS.md#8-контраст)).
+7. **Исключение — публичный хром.** Шапка (`SiteHeader`), её мега-меню и
+   announcement-бар по решению 2026-11-09 всегда остаются Pure Black (Vercel
+   Dark) в обеих темах. Это не «светлая тема забыта», а зафиксированный
+   контракт токенов `--hdr-*`: фон `#000`, текст `#fff`, граница `#262626`.
+   Переключатель темы меняет страницу и подвал, но не хром.
 
 **Как проверить.**
 
@@ -331,9 +336,11 @@ import { ArrowRight, Menu } from 'lucide-react';
 
 - [ ] Подписи кнопок ≤ 2 слов, у каждой `whitespace-nowrap`; `npm run check:buttons` зелёный.
 - [ ] `npm run check:design` не вырос относительно `scripts/design-baseline.json`.
-- [ ] Стекло — только `.glass-panel`/`.glass-chrome`, одно поле на экран; проверено
-      без `backdrop-filter`, при `prefers-reduced-transparency` и `prefers-reduced-motion`
+- [ ] Стекло — только `.glass-panel`, одно поле на экран; проверено без
+      `backdrop-filter`, при `prefers-reduced-transparency` и `prefers-reduced-motion`
       ([GLASS.md](GLASS.md)).
+- [ ] Публичный хром (шапка, анонс) — Pure Black в обеих темах, без стекла,
+      градиентов и серых полос.
 - [ ] Нет новых HEX вне закрытого списка исключений.
 - [ ] Проверены светлая и тёмная темы, 375 px и 1280 px.
 - [ ] В сетках карточек действие прижато к нижнему краю (`mt-auto`), кнопки ряда на одной линии.

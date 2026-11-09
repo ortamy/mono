@@ -9,7 +9,7 @@
 //  - подписи кнопок не длиннее двух слов (словарь скрипт check:buttons не видит).
 import { existsSync, readFileSync } from 'node:fs';
 import { marketplaceCopy } from '../components/marketplace/copy.ts';
-import { navGroups } from '../lib/header-nav.ts';
+import { barNav, navGroups } from '../lib/header-nav.ts';
 import { sectionMeta } from '../lib/sections.ts';
 import { switchLocalePath } from '../lib/locale.ts';
 
@@ -149,9 +149,10 @@ check(
     groupsEn[0].links.some((link) => link.href === '/en/#catalog' && !link.badge),
 );
 check(
-  'header adds the store as a second product tab',
-  read('components/site-header.tsx').includes('/#catalog') &&
-    read('components/site-header.tsx').includes('copy.marketplace'),
+  'header adds the store as the first lean bar item',
+  barNav('ru').some((item) => item.id === 'store' && item.href === '/#catalog') &&
+    barNav('en').some((item) => item.id === 'store' && item.href === '/en/#catalog') &&
+    read('components/site-header.tsx').includes('barNav'),
 );
 check(
   'footer links Marketplace in the products column of both locales',

@@ -52,6 +52,10 @@
  *     латинского «Waitlist» и обрезает подпись «Маркетплейс», а статус —
  *     термин, а не текст интерфейса: «Waitlist» и «Beta» стоят в русском меню
  *     как есть.
+ *  6. Бар (barNav) — ровно четыре пункта: Магазин, Agent OS, Отрасли,
+ *     Компания. Это не второе меню, а короткий путь к главному; полный набор
+ *     остаётся в SiteMenu. Пятый пункт в баре означает, что шапка снова
+ *     превращается в строку ссылок — добавляйте страницу в мега-меню.
  */
 import { agentsHomePath, type Lang } from '@/lib/locale';
 import { normalizePath } from '@/lib/sections';
@@ -157,8 +161,9 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
       // 2026-11-03: Agent OS переехал сюда из «Крупного бизнеса». Это не
       // перестановка ради симметрии, а приведение меню к офферной лестнице:
       // data/offers.ts давно продаёт Agent OS как средний уровень за $5,000, а
-      // таб в шапке подписан «Средний бизнес» (headerCopy.agentOsBadge). Меню
-      // было единственным местом, где продукт числился Enterprise-оффером.
+      // в лаконичном баре он стоит самостоятельным пунктом «Agent OS» — без
+      // бейджа размера бизнеса. Меню было единственным местом, где продукт
+      // числился Enterprise-оффером.
       //
       // Бывшая заглушка «Агентная система» (/mid-market/agentic-system) снята:
       // её 301-редирект на /agent-os объявлен в lib/agents-redirects.mjs, а
@@ -176,7 +181,11 @@ const GROUPS: Record<'ru' | 'en', NavGroup[]> = {
         // «ИИ-консалтинг» — вход в сегментный хаб, а не продукт AI Audience:
         // на /for-mid-market расписаны AX-внедрение, CRO-оптимизация и Agent OS.
         { label: 'ИИ-консалтинг', href: '/for-mid-market' },
-        { label: 'ОС Агентов', href: '/agent-os', badge: 'Бета' },
+        // 2026-11-09: подпись «ОС Агентов» заменена на имя продукта
+        // «Agent OS», как в лаконичном баре и EN-колонке. Это не перевод
+        // строки, а отказ от кальки: в баре и в меню продукт называется
+        // одинаково, и «тег» из старой шапки больше не всплывает.
+        { label: 'Agent OS', href: '/agent-os', badge: 'Бета' },
         // 2026-11-04: «Омниканальный консьерж» → «Омниканальный ИИ». Подпись
         // короче на шесть знаков и влезает в колонку меню (~218 px на lg)
         // одной строкой. Имя продукта сменилось целиком, адрес — нет: тексты
@@ -391,6 +400,52 @@ const INDUSTRY_LINKS: Record<'ru' | 'en', HeaderLink[]> = {
 
 export function industryLinks(lang: Lang): HeaderLink[] {
   return lang === 'en' ? INDUSTRY_LINKS.en : INDUSTRY_LINKS.ru;
+}
+
+/* ---------------------------- лаконичный бар ------------------------------ */
+
+/**
+ * Четыре пункта публичного бара: Магазин · Agent OS · Отрасли · Компания.
+ *
+ * Это не дубль мега-меню, а короткий путь к главному. Полный набор ссылок по
+ * размеру бизнеса остаётся в SiteMenu (бургер): в баре четыре пункта — предел,
+ * после которого шапка превращается в строку из десяти ссылок и перестаёт
+ * быть Vercel-хромом.
+ *
+ * «Магазин» и «Agent OS» — прямые ссылки; у «Отраслей» и «Компании» есть
+ * выпадающие списки, потому что это разделы, а не одна страница. Данные для
+ * выпадашек — те же industryLinks и четвёртая колонка navGroups, поэтому
+ * бар и мега-меню не разъезжаются.
+ */
+export type BarNavId = 'store' | 'agentOs' | 'industries' | 'company';
+
+export interface BarNavItem {
+  id: BarNavId;
+  label: string;
+  /** Прямая ссылка; у пункта с выпадашкой не задана. */
+  href?: string;
+  /** Ссылки выпадающего списка; у прямого пункта не заданы. */
+  links?: HeaderLink[];
+}
+
+export function barNav(lang: Lang): BarNavItem[] {
+  const copy = headerCopy(lang);
+  const company = navGroups(lang)[3]?.links ?? [];
+
+  return [
+    {
+      id: 'store',
+      label: copy.marketplace,
+      href: lang === 'en' ? '/en/#catalog' : '/#catalog',
+    },
+    {
+      id: 'agentOs',
+      label: copy.agentOs,
+      href: lang === 'en' ? '/en/agent-os' : '/agent-os',
+    },
+    { id: 'industries', label: copy.industries, links: industryLinks(lang) },
+    { id: 'company', label: copy.company, links: company },
+  ];
 }
 
 /**
@@ -657,20 +712,21 @@ export interface HeaderCopy {
   /** Заголовок полосы отраслевых лендингов в меню (lib/header-nav.ts → industryLinks). */
   industries: string;
   /**
-   * Флагманский продуктовый таб в шапке и его микро-бейдж. Бейдж называет
-   * сегмент (средний бизнес), а не «Enterprise»: с колонкой «Решения» по
-   * размеру бизнеса таб не должен продавать Agent OS как enterprise-оффер.
+   * Флагманский продукт в лаконичном баре. Никакого бейджа «Средний бизнес»:
+   * размер бизнеса — тема мега-меню, а не приписка к ссылке. Подпись — именно
+   * «Agent OS», как в английском меню: это имя продукта, а не русская калька.
    */
   agentOs: string;
-  agentOsBadge: string;
   /**
-   * Второй продуктовый таб в баре — магазин готовых агентов.
+   * Магазин готовых агентов — первый пункт лаконичного бара.
    *
-   * Без микробейджа: магазин открыт, восемь товаров опубликованы. Таб стоит
-   * рядом с Agent OS, потому что это единственный готовый (не проектный) продукт
-   * в баре; всё остальное живёт в меню.
+   * Без микробейджа: магазин открыт, восемь товаров опубликованы. Пункт
+   * остаётся в баре, потому что это единственный готовый (не проектный) продукт
+   * студии; всё остальное живёт в мега-меню.
    */
   marketplace: string;
+  /** «Компания» — выпадающий список страниц студии в баре. */
+  company: string;
 }
 
 const COPY: Record<'ru' | 'en', HeaderCopy> = {
@@ -699,9 +755,9 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     promoTitle: 'Не знаете, с чего начать?',
     promoText: 'Разберём задачу и скажем, что даст результат быстрее всего.',
     industries: 'Отрасли',
-    agentOs: 'ОС Агентов',
-    agentOsBadge: 'Средний бизнес',
+    agentOs: 'Agent OS',
     marketplace: 'Магазин',
+    company: 'Компания',
   },
   en: {
     nav: 'Sections',
@@ -729,8 +785,8 @@ const COPY: Record<'ru' | 'en', HeaderCopy> = {
     promoText: 'Tell us the task — we will say what moves the needle fastest.',
     industries: 'Industries',
     agentOs: 'Agent OS',
-    agentOsBadge: 'Mid-market',
     marketplace: 'Store',
+    company: 'Company',
   },
 };
 

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowRight, X } from 'lucide-react';
 
-import { GlassPanel } from '@/components/ui/glass';
 import {
   ANNOUNCEMENT_COPY,
   ANNOUNCEMENT_EVENT,
@@ -32,10 +31,11 @@ import { trackAnnouncementEvent } from '@/lib/announcement-events';
  * мигает, а сдвиг шапки не приходит после гидратации. Здесь остаются только
  * действия (клик, крестик, события) и подписка на атрибут.
  *
- * Стекло — GlassPanel, но как хром, а не как карточка: фон тёмный island в
- * обеих темах, цветная кромка выключена, остаётся blur, верхний блик и одна
- * волосяная нижняя граница. Так верхняя полоса не спорит с шапкой и не
- * нарушает бюджет «одно стеклянное поле на экран» (GLASS.md §3).
+ * Поверхность — Vercel Dark (Pure Black): чистый чёрный фон, белый текст и
+ * одна волосяная нижняя граница. Ни стекла, ни blur, ни градиентов, ни
+ * цветной кнопки: анонс не спорит с шапкой и не вводит второй акцент.
+ * CTA — прозрачная с белой обводкой; на hover инвертируется в белую кнопку
+ * с чёрным текстом (см. app/globals.css, `.announcement-banner`).
  */
 export default function AnnouncementBanner() {
   const pathname = usePathname() ?? '/';
@@ -77,7 +77,7 @@ export default function AnnouncementBanner() {
   if (!copy) return null;
 
   return (
-    <GlassPanel className="announcement-banner">
+    <div className="announcement-banner">
       <div
         role="region"
         aria-label={copy.label}
@@ -92,16 +92,16 @@ export default function AnnouncementBanner() {
         <Link
           href={copy.href}
           onClick={handleClick}
-          className="group flex h-full min-w-0 flex-1 items-center gap-2 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--agentos-island-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--agentos-island-bg)] sm:gap-3"
+          className="group flex h-full min-w-0 flex-1 items-center gap-2 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)] sm:gap-3"
         >
-          <span className="hidden flex-none items-center rounded-full border border-[var(--agentos-island-line)] bg-[var(--agentos-island-soft)] px-2 py-0.5 font-mono text-meta uppercase text-[var(--agentos-island-muted)] sm:inline-flex">
+          <span className="hidden flex-none items-center border border-[var(--hdr-line)] px-1.5 py-0.5 font-mono text-meta uppercase tracking-[0.12em] text-[var(--hdr-muted)] sm:inline-flex">
             {copy.badge}
           </span>
-          <span className="min-w-0 truncate text-caption text-[var(--agentos-island-ink)] sm:text-small">
+          <span className="min-w-0 truncate text-caption text-[var(--hdr-ink)] sm:text-small">
             <span className="hidden md:inline">{copy.desktop}</span>
             <span className="md:hidden">{copy.mobile}</span>
           </span>
-          <span className="announcement-banner__cta inline-flex h-7 flex-none items-center gap-1 whitespace-nowrap rounded-control px-2.5 text-meta font-medium sm:text-caption">
+          <span className="inline-flex h-7 flex-none items-center gap-1 whitespace-nowrap rounded-control border border-[var(--hdr-ink)] px-2.5 text-meta font-medium text-[var(--hdr-ink)] transition-colors group-hover:bg-[var(--hdr-ink)] group-hover:text-[var(--hdr-bg)] sm:text-caption">
             {copy.cta}
             <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
           </span>
@@ -111,12 +111,12 @@ export default function AnnouncementBanner() {
           type="button"
           onClick={handleClose}
           aria-label={copy.close}
-          className="flex h-8 w-8 flex-none items-center justify-center rounded-control text-[var(--agentos-island-muted)] transition-colors hover:bg-[var(--agentos-island-soft)] hover:text-[var(--agentos-island-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--agentos-island-ink)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--agentos-island-bg)]"
+          className="flex h-8 w-8 flex-none items-center justify-center rounded-control text-[var(--hdr-muted)] transition-colors hover:bg-[var(--hdr-soft)] hover:text-[var(--hdr-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hdr-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--hdr-bg)]"
         >
           <X size={15} strokeWidth={1.8} aria-hidden="true" />
         </button>
       </div>
-    </GlassPanel>
+    </div>
   );
 }
 

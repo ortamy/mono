@@ -129,7 +129,21 @@ const globals = read('app/globals.css');
 const events = read('lib/announcement-events.ts');
 
 check('баннер — клиентский компонент', banner.startsWith("'use client';") || banner.includes("'use client';"));
-check('баннер собран на GlassPanel', banner.includes("from '@/components/ui/glass'") && banner.includes('<GlassPanel'));
+// 2026-11-09: анонс переведён с GlassPanel на сплошной чёрный хром. Стекло,
+// blur и градиентная кнопка ушли — остались чёрный фон, белый текст и одна
+// волосяная граница.
+check(
+  'баннер — сплошная чёрная полоса, без GlassPanel',
+  banner.includes('className="announcement-banner"') &&
+    !banner.includes("from '@/components/ui/glass'") &&
+    !banner.includes('<GlassPanel'),
+);
+check(
+  'CTA анонса — прозрачная с белой обводкой',
+  banner.includes('border-[var(--hdr-ink)]') &&
+    banner.includes('text-[var(--hdr-ink)]') &&
+    !banner.includes('announcement-banner__cta'),
+);
 check('баннер монтируется в корневом layout', layout.includes("from '@/components/layout/announcement-banner'") && layout.includes('<AnnouncementBanner />'));
 check(
   'баннер стоит выше страницы',
@@ -154,12 +168,13 @@ check('показ не дублируется на одном маршруте',
 
 check(
   'бар fixed и скрыт по умолчанию',
-  /\.announcement-banner\.glass-panel\s*\{[\s\S]*?position:\s*fixed/.test(globals) &&
-    /\.announcement-banner\.glass-panel\s*\{[\s\S]*?display:\s*none/.test(globals),
+  /\.announcement-banner\s*\{[\s\S]*?position:\s*fixed/.test(globals) &&
+    /\.announcement-banner\s*\{[\s\S]*?display:\s*none/.test(globals) &&
+    /\.announcement-banner\s*\{[\s\S]*?background-color:\s*var\(--hdr-bg\)/.test(globals),
 );
 check(
   'открытый бар показывается по атрибуту',
-  /html\[data-announcement='open'\]\s+\.announcement-banner\.glass-panel\s*\{[^}]*display:\s*block/.test(globals),
+  /html\[data-announcement='open'\]\s+\.announcement-banner\s*\{[^}]*display:\s*block/.test(globals),
 );
 check(
   'body резервирует высоту бара',
@@ -170,17 +185,22 @@ check(
   /html\[data-announcement='open'\]\s+header\.sticky\s*\{[^}]*top:\s*var\(--announcement-banner-height\)/.test(globals),
 );
 check('высота бара задана один раз', globals.includes('--announcement-banner-height: 44px'));
+// Vercel Dark (Pure Black): у анонса больше нет ни градиента, ни цветной
+// кромки, ни blur. Проверяем не «стало красивее», а что старый материал не
+// вернулся случайно: правило ищется только в блоке анонса.
+const announcementCss = globals.slice(globals.indexOf('/* ===== Верхний анонс'));
 check(
-  'CTA — градиент из prism-токенов',
-  globals.includes('linear-gradient(90deg, var(--mono-prism-blue), var(--mono-prism-violet))') &&
-    globals.includes('var(--mono-prism-blue) 74%') &&
-    globals.includes('var(--mono-prism-violet) 74%'),
+  'у анонса нет градиента, blur и цветной кромки',
+  announcementCss.length > 0 &&
+    !announcementCss.includes('linear-gradient') &&
+    !announcementCss.includes('backdrop-filter') &&
+    !announcementCss.includes('color-mix') &&
+    !announcementCss.includes('::after'),
 );
 check(
   'в баннере нет новых HEX',
   !/(?:#[0-9a-fA-F]{3,8})(?![0-9a-zA-Z])/.test(banner.replace(/\/\*[\s\S]*?\*\//g, '')),
 );
-check('спектральная кромка выключена', globals.includes('.announcement-banner.glass-panel::after'));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

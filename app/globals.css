@@ -645,23 +645,11 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
   }
 }
 
-/* Стеклянный хром шапки: в светлой теме контент проходит под ней и
-   размывается; в тёмной фон непрозрачный (см. --hdr-glass-bg). */
-.glass-chrome {
-  background-color: var(--hdr-glass-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  backdrop-filter: blur(22px) saturate(150%);
-}
-
 /* Нет backdrop-filter — нет и стекла: остаётся матовая поверхность, но не
    «прозрачная дыра» с нечитаемым текстом. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-panel {
     background-color: var(--mono-glass-solid);
-  }
-
-  .glass-chrome {
-    background-color: var(--hdr-bg);
   }
 
   .glass-panel::before {
@@ -673,12 +661,6 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
 @media (prefers-reduced-transparency: reduce) {
   .glass-panel {
     background-color: var(--mono-glass-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .glass-chrome {
-    background-color: var(--hdr-bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -708,46 +690,30 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
 }
 
 /* ===== Верхний анонс (components/layout/announcement-banner.tsx) =====
-   Полоса на всю ширину над шапкой. Это хром, а не стеклянная карточка:
-   фон — тёмный island в обеих темах, поэтому бар не мигает при переключении
-   темы и не спорит с шапкой. Из стекла остаются blur, верхний блик и одна
-   волосяная нижняя граница; спектральная кромка выключена. Высота задаётся
-   один раз: по ней сдвигаются body и sticky-шапка. */
+   Полоса на всю ширину над шапкой. Это хром, а не стеклянная карточка и не
+   второй акцент: чистый чёрный фон, белый текст, одна волосяная нижняя
+   граница. Ни blur, ни градиентов, ни цветной кромки — Vercel Dark, Pure
+   Black. Высота задаётся один раз: по ней сдвигаются body и sticky-шапка. */
 
 :root {
   --announcement-banner-height: 44px;
 }
 
-.announcement-banner.glass-panel {
+.announcement-banner {
   position: fixed;
   inset: 0 0 auto;
   z-index: 30;
   display: none;
   height: var(--announcement-banner-height);
   border: 0;
-  border-bottom: 1px solid var(--agentos-island-line);
+  border-bottom: 1px solid var(--hdr-line);
   border-radius: 0;
-  /* Fallback для браузеров без color-mix — плотный island-фон. */
-  background-color: var(--agentos-island-bg);
-  background-color: color-mix(in srgb, var(--agentos-island-bg) 88%, transparent);
+  background-color: var(--hdr-bg);
   box-shadow: none;
-  color: var(--agentos-island-ink);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
+  color: var(--hdr-ink);
 }
 
-/* Цветная кромка на всю ширину экрана читалась бы как второй акцент:
-   у анонса только нижняя линия. Верхний блик оставляем — он и делает
-   поверхность стеклянной. */
-.announcement-banner.glass-panel::after {
-  display: none;
-}
-
-.announcement-banner.glass-panel::before {
-  opacity: 0.35;
-}
-
-html[data-announcement='open'] .announcement-banner.glass-panel {
+html[data-announcement='open'] .announcement-banner {
   display: block;
 }
 
@@ -769,40 +735,8 @@ html[data-announcement='open'] .skip-link:focus {
   z-index: 40;
 }
 
-/* Акцентный градиент синий → фиолетовый из кромки знака. Внутри только
-   токены: затемнение через color-mix держит белый текст читаемым (AA на
-   обоих концах), а fallback оставляет чистые prism-цвета. */
-.announcement-banner__cta {
-  background-image: linear-gradient(90deg, var(--mono-prism-blue), var(--mono-prism-violet));
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--mono-prism-blue) 74%, var(--agentos-island-bg)),
-    color-mix(in srgb, var(--mono-prism-violet) 74%, var(--agentos-island-bg))
-  );
-  color: var(--agentos-island-ink);
-  transition: filter 0.15s ease;
-}
-
-.announcement-banner a:hover .announcement-banner__cta {
-  filter: brightness(1.08);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .announcement-banner__cta {
-    transition: none;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .announcement-banner.glass-panel {
-    background-color: var(--agentos-island-bg);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
 @media (prefers-contrast: more) {
-  .announcement-banner.glass-panel {
-    border-bottom-color: var(--agentos-island-ink);
+  .announcement-banner {
+    border-bottom-color: var(--hdr-ink);
   }
 }

@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { DEV_PAGES } from '../lib/dev-pages.ts';
 import { sectionMeta, normalizePath, SECTION_ROUTES } from '../lib/sections.ts';
-import { ctaFor, navGroups, sectionLinks, topLinks } from '../lib/header-nav.ts';
+import { barNav, ctaFor, navGroups, sectionLinks, topLinks } from '../lib/header-nav.ts';
 import { segmentCopy } from '../components/segment-hub/copy.ts';
 
 let pass = 0;
@@ -168,12 +168,13 @@ check(
   ru[1].links.map((l) => l.href).join(),
 );
 // 2026-11-03: Agent OS переехал в «Средний бизнес» — так меню совпадает с
-// офферной лестницей (data/offers.ts) и с бейджем таба в шапке
-// («Средний бизнес»). Бывший пункт «Агентная система» снят, а не переименован
-// на месте: его адрес ушёл в 301, поэтому проверяем и подпись, и href.
+// офферной лестницей (data/offers.ts). 2026-11-09 подпись в меню приведена к
+// имени продукта «Agent OS» (как в лаконичном баре), а бейдж размера бизнеса
+// убран из шапки. Бывший пункт «Агентная система» снят, а не переименован на
+// месте: его адрес ушёл в 301, поэтому проверяем и подпись, и href.
 check(
   'mid-market labels Agent OS, not the retired Agentic System',
-  ru[1].links.some((l) => l.label === 'ОС Агентов' && l.href === '/agent-os') &&
+  ru[1].links.some((l) => l.label === 'Agent OS' && l.href === '/agent-os') &&
     !ru[1].links.some((l) => l.label === 'Агентная система'),
 );
 check(
@@ -302,6 +303,43 @@ check(
 check(
   'inline slot includes AI Audience',
   topLinks('ru').some((l) => l.href === '/ai-audience'),
+);
+
+/* ---------------------- лаконичный бар (Vercel Dark) ---------------------- */
+
+// 2026-11-09: бар перестал быть набором «тегов» (ОС Агентов + СРЕДНИЙ БИЗНЕС)
+// и стал четырьмя текстовыми пунктами. Полный набор ссылок по размеру бизнеса
+// остаётся в мега-меню, поэтому проверяем и то, что бар не разросся.
+const headerSrc = read('components/site-header.tsx');
+const barRu = barNav('ru');
+const barEn = barNav('en');
+check(
+  'bar has exactly four lean items',
+  barRu.map((item) => item.id).join('|') === 'store|agentOs|industries|company' &&
+    barEn.map((item) => item.id).join('|') === 'store|agentOs|industries|company',
+  barRu.map((item) => item.id).join('|'),
+);
+check(
+  'bar drops the old product tabs and the size badge',
+  !headerSrc.includes('ProductTab') &&
+    !headerSrc.includes('agentOsBadge') &&
+    !headerSrc.includes('Средний бизнес') &&
+    !headerSrc.includes('СРЕДНИЙ БИЗНЕС'),
+);
+check(
+  'bar labels Agent OS as the product, without a badge',
+  barRu[1].label === 'Agent OS' && barRu[1].href === '/agent-os' && !barRu[1].links,
+);
+check(
+  'bar store opens the catalogue in both locales',
+  barRu[0].href === '/#catalog' && barEn[0].href === '/en/#catalog',
+);
+check(
+  'bar industries and company keep their real links',
+  barRu[2].links?.length === 5 &&
+    barRu[3].links?.length === 6 &&
+    barEn[2].links?.length === 5 &&
+    barEn[3].links?.length === 6,
 );
 
 /* ------------------------- английское меню и CTA -------------------------- */
@@ -672,7 +710,6 @@ check(
 
 /* --------------------- логотип ведёт на главную своего языка --------------- */
 
-const headerSrc = read('components/site-header.tsx');
 // Логотип остаётся «на главную», но язык учитывается: с /en/* он ведёт на /en/,
 // иначе клиент с запада по клику на бренд терял английскую версию.
 check(
@@ -736,19 +773,15 @@ check(
   menuSrc.includes("open ? 'visible opacity-100'") &&
     menuSrc.includes('invisible pointer-events-none opacity-0'),
 );
-// Регрессия 05.11.2026. Стекло шапки (`.glass-chrome`) — это `backdrop-filter`,
-// а он делает элемент containing block'ом для `position: fixed` потомков. Меню
-// живёт внутри <header> и стоит `fixed inset-0`, поэтому с фильтром на самой
-// шапке оно считало своей областью бар высотой 64 px: бургер нажимался, но
-// открывалась полоска, а бар под ней пропадал. Стекло обязано быть отдельным
-// слоем (`absolute inset-0 -z-10`) — тогда фильтра на <header> нет и меню
-// снова растягивается на весь экран.
-const glassClassUses = headerSrc.split('className="glass-chrome').length - 1;
+// 2026-11-09: шапка — сплошной чёрный хром (Vercel Dark), без стекла. Это
+// заодно снимает риск регрессии 05.11.2026: `backdrop-filter` делал <header>
+// containing block'ом для `position: fixed` меню, и оно сжималось до высоты
+// бара. Теперь фильтра нет, а меню обязано оставаться `fixed inset-0`.
 check(
-  'header glass is a layer, not backdrop-filter on <header> (fixed menu needs the viewport)',
-  glassClassUses === 1 &&
-    headerSrc.includes('glass-chrome pointer-events-none absolute inset-0 -z-10') &&
-    !/className="[^"]*glass-chrome[^"]*sticky/.test(headerSrc) &&
+  'header is solid black chrome, without glass or backdrop-filter',
+  headerSrc.includes('bg-[var(--hdr-bg)]') &&
+    !headerSrc.includes('glass-chrome') &&
+    !headerSrc.includes('backdrop-blur') &&
     menuSrc.includes('fixed inset-0'),
 );
 // Статус — тихая плашка: только токены `--hdr-*`, без цветов статуса; в строке

@@ -135,7 +135,7 @@ function MobileAccountBlock({
         <span
           aria-hidden="true"
           className={cn(
-            'flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[var(--hdr-ink)] text-[14px] font-semibold text-[var(--hdr-bg)]',
+            'flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[var(--hdr-soft)] text-[14px] font-semibold text-[var(--hdr-ink)] ring-1 ring-[var(--hdr-line)]',
             isAdmin && 'ring-1 ring-[var(--hdr-admin)] ring-offset-2 ring-offset-[var(--hdr-soft)]',
           )}
         >
@@ -494,7 +494,7 @@ export default function SiteMenu({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[var(--hdr-ink)] text-[14px] font-semibold text-[var(--hdr-bg)]',
+                        'flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[var(--hdr-soft)] text-[14px] font-semibold text-[var(--hdr-ink)] ring-1 ring-[var(--hdr-line)]',
                         isAdmin && 'ring-1 ring-[var(--hdr-admin)] ring-offset-2 ring-offset-[var(--hdr-soft)]',
                       )}
                     >
