@@ -25,6 +25,7 @@ import {
   LogOut,
   Map as MapIcon,
   NotebookPen,
+  Radar,
   RefreshCcw,
   Rocket,
   Search,
@@ -73,6 +74,7 @@ import AgentsPanel from './agents-panel';
 import PipelinePanel from './pipeline-panel';
 import RoadmapPanel from './roadmap';
 import PromptbooksPanel from './promptbooks-panel';
+import CompetitorsPanel from './competitors-panel';
 import { FeatureLogPanel } from './feature-log-panel';
 
 /**
@@ -115,6 +117,7 @@ export type AdminTabId =
   | 'promptbooks'
   | 'roadmap'
   | 'backlog'
+  | 'competitors'
   | 'blog'
   | 'content'
   | 'education'
@@ -157,6 +160,7 @@ const TABS: TabDefinition[] = [
   { id: 'promptbooks', icon: NotebookPen },
   { id: 'roadmap', icon: MapIcon },
   { id: 'backlog', icon: ListTodo },
+  { id: 'competitors', icon: Radar },
   { id: 'blog', icon: FileText },
   { id: 'clients', icon: Users },
   { id: 'dialogs', icon: MessagesSquare },
@@ -186,6 +190,7 @@ function tabPath(tab: AdminTabId): string {
   if (tab === 'settings') return '/admin/settings/';
   if (tab === 'docs') return '/admin/docs/';
   if (tab === 'backlog') return '/admin/backlog/';
+  if (tab === 'competitors') return '/admin/competitors/';
   return `/admin/?tab=${tab}`;
 }
 
@@ -215,6 +220,7 @@ const TAB_FROM_PATH: Record<string, AdminTabId> = {
   '/admin/promptbooks': 'promptbooks',
   '/admin/roadmap': 'roadmap',
   '/admin/backlog': 'backlog',
+  '/admin/competitors': 'competitors',
   '/admin/blog': 'blog',
   '/admin/content': 'content',
   '/admin/education': 'education',
@@ -229,6 +235,7 @@ function tabFromPath(path: string): AdminTabId | null {
   const exact = TAB_FROM_PATH[path];
   if (exact) return exact;
   if (path.startsWith('/admin/agents/aeo')) return 'agents';
+  if (path.startsWith('/admin/competitors')) return 'competitors';
   return null;
 }
 
@@ -249,6 +256,7 @@ function adminNextPath(path: string): string {
   if (path.startsWith('/admin/promptbooks')) return withSearch('/admin/promptbooks');
   if (path.startsWith('/admin/roadmap')) return withSearch('/admin/roadmap');
   if (path.startsWith('/admin/backlog')) return `/admin/backlog${search}`;
+  if (path.startsWith('/admin/competitors')) return `/admin/competitors${search}`;
   if (path.startsWith('/admin/blog')) return withSearch('/admin/blog');
   if (path.startsWith('/admin/content')) return withSearch('/admin/content');
   if (path.startsWith('/admin/education')) return withSearch('/admin/education');
@@ -923,6 +931,17 @@ export default function AdminDashboard({
           >
             {/* Read-only roadmap: запрос уходит только при открытии вкладки. */}
             <BacklogPanel active={activeTab === 'backlog'} />
+          </div>
+
+          <div
+            id="admin-panel-competitors"
+            role="tabpanel"
+            aria-labelledby="admin-tab-competitors"
+            tabIndex={-1}
+            hidden={activeTab !== 'competitors'}
+            className="outline-none"
+          >
+            <CompetitorsPanel active={activeTab === 'competitors'} />
           </div>
 
           <div

@@ -51,7 +51,9 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
                   ? '/admin/roadmap'
                   : pathname?.startsWith('/admin/backlog')
                     ? '/admin/backlog'
-                    : pathname?.startsWith('/admin/content')
+                    : pathname?.startsWith('/admin/competitors')
+                      ? '/admin/competitors'
+                      : pathname?.startsWith('/admin/content')
                       ? '/admin/content'
                       : pathname?.startsWith('/admin/education')
                         ? '/admin/education'
@@ -59,7 +61,9 @@ export default function AdminGate({ children }: { children: React.ReactNode }) {
       // Вкладка на /admin живёт в query, а deep link бэклога — в search:
       // без этого повторный вход вернул бы на обзор/чистый экран.
       const nextWithTab =
-        (next === '/admin' || next.startsWith('/admin/backlog')) &&
+        (next === '/admin' ||
+          next.startsWith('/admin/backlog') ||
+          next.startsWith('/admin/competitors')) &&
         typeof window !== 'undefined'
           ? `${next}${window.location.search}`
           : next;

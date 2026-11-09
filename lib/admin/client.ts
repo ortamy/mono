@@ -33,6 +33,16 @@ import type {
   PaymentCurrency,
   PaymentMethod,
 } from './types';
+// Только типы: контракт конкурентной разведки изоморфный, без node:* и Supabase.
+import type {
+  Competitor,
+  CompetitorCard,
+  CompetitorDetail,
+  CompetitorFacts,
+  CompetitorLifecycleStatus,
+  CompetitorReport,
+  CompetitorRunSummary,
+} from '@/lib/competitors/types';
 import type { AdminBlogPost, AdminBlogSaveInput, BlogDraft, BlogNiche, BlogTopicIdea } from '@/lib/blog-types';
 // Только тип: lib/admin/content-calendar.ts читает node:fs и в бандл попадать не должен.
 import type { ContentCalendarEntry } from './content-calendar';
@@ -570,14 +580,14 @@ export async function runAdminVisualAudit(accountId: string): Promise<AdminVisua
   return { ok: true, audit: result.data.audit };
 }
 
-export type AdminCompetitorsResult =
+export type AdminClientCompetitorsResult =
   | { ok: true; competitors: ClientCompetitor[] }
   | { ok: false; error: string; status?: number; unavailable?: boolean };
 
 export async function saveAdminCompetitors(
   accountId: string,
   competitors: ClientCompetitor[],
-): Promise<AdminCompetitorsResult> {
+): Promise<AdminClientCompetitorsResult> {
   const result = await request<{ ok: true; competitors: ClientCompetitor[] }>(
     '/accounts/intelligence/artifacts',
     'POST',
@@ -673,6 +683,234 @@ export async function fetchAdminAgents(): Promise<AdminAgentsResult> {
   }
   if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
   return { ok: true, agents: result.data.agents };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Конкуренты                                                                 */
+/* -------------------------------------------------------------------------- */
+
+export type AdminCompetitorsResult =
+  | { ok: true; competitors: CompetitorCard[] }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminCompetitors(): Promise<AdminCompetitorsResult> {
+  const result = await request<{ ok: true; competitors: CompetitorCard[] }>(
+    '/competitors',
+    'GET',
+  );
+  if (result.kind === 'offline') {
+    return {
+      ok: false,
+      unavailable: true,
+      error: 'API админки недоступен. Откройте серверную версию.',
+    };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, competitors: result.data.competitors };
+}
+
+export type AdminCompetitorDetailResult =
+  | { ok: true; detail: CompetitorDetail }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminCompetitor(id: string): Promise<AdminCompetitorDetailResult> {
+  const result = await request<{ ok: true } & CompetitorDetail>(`/competitors/${id}`, 'GET');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  const { ok: _ok, ...detail } = result.data;
+  return { ok: true, detail };
+}
+
+export interface AdminCompetitorReportMeta {
+  score: number | null;
+  band: string | null;
+  lang: 'ru' | 'en';
+  createdAt: string;
+  completedAt: string | null;
+  tokensTotal: number;
+  costUsd: number;
+  promptVersion: string;
+  reportVersion: string;
+  model: string;
+  provider: string;
+  proposed: number | null;
+  dropped: number | null;
+}
+
+export type AdminCompetitorReportResult =
+  | {
+      ok: true;
+      runId: string;
+      report: CompetitorReport;
+      meta: AdminCompetitorReportMeta;
+      facts: CompetitorFacts | null;
+    }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function fetchAdminCompetitorReport(
+  id: string,
+  runId?: string,
+): Promise<AdminCompetitorReportResult> {
+  const query = runId ? `?runId=${encodeURIComponent(runId)}` : '';
+  const result = await request<{
+    ok: true;
+    runId: string;
+    report: CompetitorReport;
+    meta: AdminCompetitorReportMeta;
+    facts: CompetitorFacts | null;
+  }>(`/competitors/${id}/report${query}`, 'GET');
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return {
+    ok: true,
+    runId: result.data.runId,
+    report: result.data.report,
+    meta: result.data.meta,
+    facts: result.data.facts,
+  };
+}
+
+export type AdminCompetitorAddResult =
+  | { ok: true; competitor: Competitor; runId: string; status: CompetitorRunSummary['status'] }
+  | {
+      ok: false;
+      error: string;
+      status?: number;
+      unavailable?: boolean;
+      code?: string;
+      competitorId?: string;
+      fields?: Record<string, string>;
+    };
+
+export interface AdminCompetitorAddInput {
+  url: string;
+  name?: string;
+  segment?: string;
+  tags?: string[];
+  notes?: string;
+  lang?: 'ru' | 'en';
+}
+
+export async function addAdminCompetitor(
+  input: AdminCompetitorAddInput,
+): Promise<AdminCompetitorAddResult> {
+  let response: Response;
+  try {
+    response = await fetch(adminApiUrl('/competitors'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+  } catch {
+    return { ok: false, unavailable: true, error: 'API админки недоступен.' };
+  }
+
+  if (response.status === 404 || response.status === 405 || response.status === 501) {
+    return { ok: false, unavailable: true, error: 'API админки недоступен.' };
+  }
+
+  const payload = (await response.json().catch(() => ({}))) as {
+    error?: string;
+    code?: string;
+    competitor?: Competitor;
+    runId?: string;
+    status?: CompetitorRunSummary['status'];
+    competitorId?: string;
+    field?: string;
+    fields?: Record<string, string>;
+  };
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      error: payload.error || 'Не удалось добавить конкурента',
+      status: response.status,
+      code: payload.code,
+      competitorId: payload.competitorId,
+      fields: payload.fields,
+    };
+  }
+
+  if (!payload.competitor || !payload.runId) {
+    return { ok: false, error: 'Сервер не вернул конкурента', status: response.status };
+  }
+
+  return {
+    ok: true,
+    competitor: payload.competitor,
+    runId: payload.runId,
+    status: payload.status ?? 'pending',
+  };
+}
+
+export type AdminCompetitorRunResult =
+  | { ok: true; runId: string; status: CompetitorRunSummary['status'] }
+  | {
+      ok: false;
+      error: string;
+      status?: number;
+      unavailable?: boolean;
+      code?: string;
+      runId?: string;
+    };
+
+export async function runAdminCompetitor(
+  id: string,
+  lang: 'ru' | 'en' = 'ru',
+): Promise<AdminCompetitorRunResult> {
+  const result = await request<{
+    ok: true;
+    runId: string;
+    status: CompetitorRunSummary['status'];
+  }>(`/competitors/${id}/run`, 'POST', { lang });
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, runId: result.data.runId, status: result.data.status };
+}
+
+export interface AdminCompetitorUpdateInput {
+  name?: string;
+  segment?: string;
+  tags?: string[];
+  notes?: string;
+  status?: CompetitorLifecycleStatus;
+}
+
+export type AdminCompetitorResult =
+  | { ok: true; competitor: Competitor }
+  | { ok: false; error: string; status?: number; unavailable?: boolean };
+
+export async function updateAdminCompetitor(
+  id: string,
+  patch: AdminCompetitorUpdateInput,
+): Promise<AdminCompetitorResult> {
+  const result = await request<{ ok: true; competitor: Competitor }>(
+    `/competitors/${id}`,
+    'PATCH',
+    patch,
+  );
+  if (result.kind === 'offline') {
+    return { ok: false, unavailable: true, error: 'API админки недоступен.' };
+  }
+  if (result.kind === 'error') return { ok: false, status: result.status, error: result.error };
+  return { ok: true, competitor: result.data.competitor };
+}
+
+export async function deleteAdminCompetitor(
+  id: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const result = await request<{ ok: true }>(`/competitors/${id}`, 'DELETE');
+  if (result.kind === 'offline') return { ok: false, error: 'API админки недоступен.' };
+  if (result.kind === 'error') return { ok: false, error: result.error };
+  return { ok: true };
 }
 
 export type AdminAgentAuditResult =

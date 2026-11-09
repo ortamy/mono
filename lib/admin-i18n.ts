@@ -69,6 +69,7 @@ export type AdminTabKey =
   | 'promptbooks'
   | 'roadmap'
   | 'backlog'
+  | 'competitors'
   | 'blog'
   | 'content'
   | 'education'
@@ -895,6 +896,106 @@ export interface AdminMessages {
     widget: string;
     underOneSecond: string;
     seconds: (value: string) => string;
+  };
+  /**
+   * Вкладка «Конкуренты» (миграция 114): продуктовая разведка.
+   *
+   * Тексты самого отчёта генерирует модель — здесь только хром: статусы,
+   * категории, кнопки и подписи полей.
+   */
+  competitors: {
+    heading: string;
+    subtitle: string;
+    add: string;
+    addTitle: string;
+    addDescription: string;
+    urlLabel: string;
+    urlPlaceholder: string;
+    urlHint: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    segmentLabel: string;
+    segmentPlaceholder: string;
+    tagsLabel: string;
+    tagsPlaceholder: string;
+    notesLabel: string;
+    notesPlaceholder: string;
+    submit: string;
+    cancel: string;
+    launchFailed: string;
+    duplicate: string;
+    limit: string;
+    loading: string;
+    error: string;
+    retry: string;
+    empty: string;
+    emptyHint: string;
+    emptyFiltered: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    filters: { all: string; active: string; running: string; archived: string };
+    statuses: {
+      idle: string;
+      running: string;
+      done: string;
+      failed: string;
+      paused: string;
+      archived: string;
+    };
+    score: string;
+    ideas: string;
+    lastRun: string;
+    neverRun: string;
+    open: string;
+    run: string;
+    runAgain: string;
+    running: string;
+    analyzing: string;
+    edit: string;
+    save: string;
+    saved: string;
+    archive: string;
+    restore: string;
+    delete: string;
+    deleteConfirm: string;
+    deleteCancel: string;
+    progress: {
+      title: string;
+      phases: Record<'fetch' | 'pages' | 'analyze' | 'build', string>;
+      label: (phase: string, done: number, total: number) => string;
+      autoRefresh: string;
+    };
+    report: {
+      back: string;
+      aeo: string;
+      analyzed: string;
+      summary: string;
+      audience: string;
+      theirEdge: string;
+      ourAngle: string;
+      takeaways: string;
+      categories: Record<'feature' | 'content' | 'seo' | 'pricing' | 'ux' | 'gtm', string>;
+      all: string;
+      what: string;
+      why: string;
+      how: string;
+      source: string;
+      copy: string;
+      copied: string;
+      copyAll: string;
+      doNotCopy: string;
+      limitations: string;
+      tech: string;
+      generatedBy: string;
+      tokens: (count: number) => string;
+      cost: (usd: string) => string;
+      disclaimer: string;
+      failedTitle: string;
+      failedHint: string;
+      notReady: string;
+      quality: (kept: number, proposed: number) => string;
+      languageNote: string;
+    };
   };
   /** Вкладка «Агенты» (Agent Command Center). */
   agents: {
@@ -2037,6 +2138,12 @@ const ru: AdminMessages = {
         description:
           'Только чтение: бэклог из docs/01-product/BACKLOG.md — что в работе, что дальше и что отложено.',
       },
+      competitors: {
+        label: 'Конкуренты',
+        title: 'Конкуренты',
+        description:
+          'Продуктовая разведка: что у конкурентов получается лучше и что из этого стоит забрать в продукт.',
+      },
       blog: {
         label: 'Блог',
         title: 'Блог',
@@ -2935,6 +3042,114 @@ const ru: AdminMessages = {
     widget: 'Виджет',
     underOneSecond: '<1 с',
     seconds: (value) => `${value} с`,
+  },
+  competitors: {
+    heading: 'Конкуренты',
+    subtitle:
+      'Кого смотрим и что можно забрать в продукт: фичи, форматы контента, SEO-ходы и упаковка цены.',
+    add: 'Добавить',
+    addTitle: 'Новый конкурент',
+    addDescription: 'Вставьте адрес сайта — анализ запустится сразу после добавления.',
+    urlLabel: 'Адрес сайта',
+    urlPlaceholder: 'competitor.ge',
+    urlHint: 'Домен достаточно: схему и путь добавим сами.',
+    nameLabel: 'Название',
+    namePlaceholder: 'Подставим из сайта',
+    segmentLabel: 'Сегмент',
+    segmentPlaceholder: 'AI-агентства',
+    tagsLabel: 'Теги',
+    tagsPlaceholder: 'aeo, widgets',
+    notesLabel: 'Заметка',
+    notesPlaceholder: 'Почему смотрим',
+    submit: 'Добавить',
+    cancel: 'Отмена',
+    launchFailed: 'Не удалось добавить конкурента',
+    duplicate: 'Этот конкурент уже добавлен',
+    limit: 'В MVP можно добавить не больше 50 конкурентов',
+    loading: 'Загружаем конкурентов…',
+    error: 'Не удалось загрузить конкурентов',
+    retry: 'Повторить',
+    empty: 'Пока никого',
+    emptyHint: 'Добавьте первого конкурента — покажем, что у него получается лучше.',
+    emptyFiltered: 'Никого нет по этому фильтру',
+    searchLabel: 'Поиск',
+    searchPlaceholder: 'Имя или домен',
+    filters: { all: 'Все', active: 'Активные', running: 'В работе', archived: 'Архив' },
+    statuses: {
+      idle: 'Не анализировался',
+      running: 'В работе',
+      done: 'Готово',
+      failed: 'Ошибка',
+      paused: 'Пауза',
+      archived: 'Архив',
+    },
+    score: 'AEO-балл',
+    ideas: 'Идей',
+    lastRun: 'Анализ',
+    neverRun: 'не запускался',
+    open: 'Открыть',
+    run: 'Запустить',
+    runAgain: 'Повторить',
+    running: 'Идёт анализ',
+    analyzing: 'Анализируем…',
+    edit: 'Изменить',
+    save: 'Сохранить',
+    saved: 'Сохранено',
+    archive: 'В архив',
+    restore: 'Вернуть',
+    delete: 'Удалить',
+    deleteConfirm: 'Удалить конкурента и все его отчёты?',
+    deleteCancel: 'Отмена',
+    progress: {
+      title: 'Анализируем конкурента',
+      phases: {
+        fetch: 'Читаем сайт',
+        pages: 'Страницы',
+        analyze: 'Сравниваем',
+        build: 'Собираем отчёт',
+      },
+      label: (phase, done, total) => `${phase} · ${done}/${total}`,
+      autoRefresh: 'Страница обновится сама',
+    },
+    report: {
+      back: 'К конкурентам',
+      aeo: 'AEO-балл',
+      analyzed: 'Анализ',
+      summary: 'Сводка',
+      audience: 'Кому',
+      theirEdge: 'Их край',
+      ourAngle: 'Наш угол',
+      takeaways: 'Что забрать в продукт',
+      categories: {
+        feature: 'Фича',
+        content: 'Контент',
+        seo: 'SEO',
+        pricing: 'Цены',
+        ux: 'UX',
+        gtm: 'Рынок',
+      },
+      all: 'Все',
+      what: 'Что у них',
+      why: 'Почему нам',
+      how: 'Как повторить',
+      source: 'Источник',
+      copy: 'Скопировать',
+      copied: 'Скопировано',
+      copyAll: 'Скопировать всё',
+      doNotCopy: 'Не копировать',
+      limitations: 'Ограничения',
+      tech: 'Детали анализа',
+      generatedBy: 'Сгенерировано',
+      tokens: (count) => `${count} токенов`,
+      cost: (usd) => `$${usd}`,
+      disclaimer:
+        'Отчёт — мнение модели по прочитанным страницам, а не факт. Не копируйте бренд, логотипы и тексты дословно: это чужой контент.',
+      failedTitle: 'Анализ не удался',
+      failedHint: 'Сайт не прочитан или модель не ответила. Проверьте адрес и повторите.',
+      notReady: 'Отчёт ещё не готов',
+      quality: (kept, proposed) => `Подтверждено ${kept} из ${proposed}`,
+      languageNote: 'Отчёт сгенерирован на другом языке',
+    },
   },
   agents: {
     heading: 'Агенты',
@@ -4234,6 +4449,12 @@ const en: AdminMessages = {
         description:
           'Read-only: the backlog from docs/01-product/BACKLOG.md — what is in progress, what is next and what is parked.',
       },
+      competitors: {
+        label: 'Competitors',
+        title: 'Competitors',
+        description:
+          'Product intelligence: what competitors do better and which moves are worth taking into our product.',
+      },
       blog: {
         label: 'Blog',
         title: 'Blog',
@@ -5107,6 +5328,114 @@ const en: AdminMessages = {
     widget: 'Widget',
     underOneSecond: '<1 s',
     seconds: (value) => `${value} s`,
+  },
+  competitors: {
+    heading: 'Competitors',
+    subtitle:
+      'Who we watch and what we can take into the product: features, content formats, SEO moves and pricing.',
+    add: 'Add',
+    addTitle: 'New competitor',
+    addDescription: 'Paste a site URL — the analysis starts right after adding.',
+    urlLabel: 'Site URL',
+    urlPlaceholder: 'competitor.com',
+    urlHint: 'A domain is enough: we add the scheme and path.',
+    nameLabel: 'Name',
+    namePlaceholder: 'We will take it from the site',
+    segmentLabel: 'Segment',
+    segmentPlaceholder: 'AI agencies',
+    tagsLabel: 'Tags',
+    tagsPlaceholder: 'aeo, widgets',
+    notesLabel: 'Note',
+    notesPlaceholder: 'Why we watch it',
+    submit: 'Add',
+    cancel: 'Cancel',
+    launchFailed: 'Could not add the competitor',
+    duplicate: 'This competitor is already added',
+    limit: 'The MVP allows up to 50 competitors',
+    loading: 'Loading competitors…',
+    error: 'Could not load competitors',
+    retry: 'Retry',
+    empty: 'Nothing here yet',
+    emptyHint: 'Add the first competitor — we will show what they do better.',
+    emptyFiltered: 'Nobody matches this filter',
+    searchLabel: 'Search',
+    searchPlaceholder: 'Name or domain',
+    filters: { all: 'All', active: 'Active', running: 'Running', archived: 'Archived' },
+    statuses: {
+      idle: 'Not analyzed',
+      running: 'Running',
+      done: 'Done',
+      failed: 'Failed',
+      paused: 'Paused',
+      archived: 'Archived',
+    },
+    score: 'AEO score',
+    ideas: 'Ideas',
+    lastRun: 'Analyzed',
+    neverRun: 'never run',
+    open: 'Open',
+    run: 'Run',
+    runAgain: 'Retry',
+    running: 'Analysis running',
+    analyzing: 'Analyzing…',
+    edit: 'Edit',
+    save: 'Save',
+    saved: 'Saved',
+    archive: 'Archive',
+    restore: 'Restore',
+    delete: 'Delete',
+    deleteConfirm: 'Delete the competitor and all its reports?',
+    deleteCancel: 'Cancel',
+    progress: {
+      title: 'Analyzing the competitor',
+      phases: {
+        fetch: 'Reading the site',
+        pages: 'Pages',
+        analyze: 'Comparing',
+        build: 'Building the report',
+      },
+      label: (phase, done, total) => `${phase} · ${done}/${total}`,
+      autoRefresh: 'The page updates itself',
+    },
+    report: {
+      back: 'Back to competitors',
+      aeo: 'AEO score',
+      analyzed: 'Analyzed',
+      summary: 'Summary',
+      audience: 'Audience',
+      theirEdge: 'Their edge',
+      ourAngle: 'Our angle',
+      takeaways: 'What to take into the product',
+      categories: {
+        feature: 'Feature',
+        content: 'Content',
+        seo: 'SEO',
+        pricing: 'Pricing',
+        ux: 'UX',
+        gtm: 'Go-to-market',
+      },
+      all: 'All',
+      what: 'What they do',
+      why: 'Why for us',
+      how: 'How to repeat',
+      source: 'Source',
+      copy: 'Copy',
+      copied: 'Copied',
+      copyAll: 'Copy all',
+      doNotCopy: 'Do not copy',
+      limitations: 'Limitations',
+      tech: 'Analysis details',
+      generatedBy: 'Generated by',
+      tokens: (count) => `${count} tokens`,
+      cost: (usd) => `$${usd}`,
+      disclaimer:
+        'The report is the model’s opinion over the pages it read, not a fact. Do not copy brands, logos or texts verbatim: that is someone else’s content.',
+      failedTitle: 'Analysis failed',
+      failedHint: 'The site was not read or the model did not answer. Check the URL and retry.',
+      notReady: 'The report is not ready yet',
+      quality: (kept, proposed) => `Verified ${kept} of ${proposed}`,
+      languageNote: 'The report was generated in another language',
+    },
   },
   agents: {
     heading: 'Agents',
