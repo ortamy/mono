@@ -392,14 +392,14 @@ export function auditVisibilityBand(score: number): AuditVisibilityBand {
 }
 
 /**
- * Экспорт и шаринг результата: две иконочные кнопки в шапке модалки.
+ * Экспорт и шаринг результата: панель из трёх кнопок под оценкой.
  *
- * Тексты короткие: у кнопок только иконка, поэтому подпись живёт в `aria-label`
- * и `title`. `{domain}` и `{score}` в `shareText` подставляет компонент — так
- * переводятся только формулировки, а не разметка строки.
+ * PDF и PNG подписаны («Скачать PDF» / «Скачать PNG»), «Поделиться» — коротко:
+ * это главное действие панели. `{domain}` и `{score}` в `shareText` подставляет
+ * компонент — так переводятся только формулировки, а не разметка строки.
  */
 export interface AuditExportCopy {
-  /** aria-label и tooltip кнопки «скачать PNG». */
+  /** Подпись кнопки PNG на экране результата. */
   png: string;
   share: string;
   /** Подпись над оценкой внутри картинки. */
@@ -447,9 +447,7 @@ export interface AuditUiCopy {
   unreadableHint: string;
   capNote: string;
   cachedNote: string;
-  /** Кнопка, открывающая экспортируемый отчёт (PDF/PNG). */
-  reportButton: string;
-  /** Экспорт в PNG и «Поделиться» из шапки модалки. */
+  /** Экспорт в PNG и «Поделиться» из-под оценки. */
   export: AuditExportCopy;
 }
 
@@ -467,8 +465,8 @@ export interface AuditReportCopy {
   /** Бизнес-оффер внизу отчёта. Дословно из брифа. */
   offer: string;
   downloadPdf: string;
-  downloadPng: string;
-  close: string;
+  /** Возврат к результату аудита; крестик модалки закрывает её сам. */
+  back: string;
   /** Основа имени файла: `{fileName}-example.com.png`. */
   fileName: string;
   scoreSuffix: string;
@@ -510,7 +508,6 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
     unreadableHint: 'Страница не отдаёт текст или закрыта для ботов. Проверьте вручную или напишите нам.',
     capNote: 'Потолок {cap}: сайт закрыт для нейросетей — остальные правки не поднимут оценку.',
     cachedNote: 'Из кэша, проверено недавно.',
-    reportButton: 'Скачать отчёт',
     export: {
       png: 'Скачать PNG',
       share: 'Поделиться',
@@ -559,7 +556,6 @@ export const AUDIT_UI: Record<AuditLang, AuditUiCopy> = {
     unreadableHint: 'The page returns no text or is closed to bots. Check it manually or contact us.',
     capNote: 'Capped at {cap}: the site is closed to AI, other fixes will not raise the score.',
     cachedNote: 'From cache, checked recently.',
-    reportButton: 'Download report',
     export: {
       png: 'Download PNG',
       share: 'Share',
@@ -592,8 +588,7 @@ export const AUDIT_REPORT_UI: Record<AuditLang, AuditReportCopy> = {
     problemsTitle: 'Что мешает вам получать клиентов',
     offer: 'Исправит AEO-агент в Agent OS — после подписки',
     downloadPdf: 'Скачать PDF',
-    downloadPng: 'Скачать PNG',
-    close: 'Закрыть',
+    back: 'Назад',
     fileName: 'ai-visibility-report',
     scoreSuffix: 'из 100',
   },
@@ -606,8 +601,7 @@ export const AUDIT_REPORT_UI: Record<AuditLang, AuditReportCopy> = {
     problemsTitle: 'What costs you customers',
     offer: 'The AEO agent fixes this in Agent OS after you subscribe',
     downloadPdf: 'Download PDF',
-    downloadPng: 'Download PNG',
-    close: 'Close',
+    back: 'Back',
     fileName: 'ai-visibility-report',
     scoreSuffix: 'out of 100',
   },

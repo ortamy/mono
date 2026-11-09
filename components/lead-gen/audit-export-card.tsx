@@ -10,9 +10,12 @@
  * повторяет, либо повторяет грязно.
  *
  * Компонент всегда смонтирован в модалке (когда есть читаемый результат) и
- * сдвинут за левый край экрана: html2canvas не снимает `display: none` и
- * `visibility: hidden`, поэтому прятать его иначе нельзя. Офферных кнопок
- * внутри нет вообще — они остаются в футере модалки и помечены `no-export`.
+ * скрыт `visibility: hidden` в `.audit-export-card` (`app/globals.css`):
+ * html2canvas не снимает `display: none` и `visibility: hidden`, поэтому
+ * скрытие снимается уже у клона документа (`onclone` в `lib/audit-export.ts`).
+ * Узел стоит в координатах (0, 0), а не за левым краем экрана: отрицательное
+ * смещение ломает кадрирование html2canvas. Офферных кнопок внутри нет вообще —
+ * они остаются в футере модалки и помечены `no-export`.
  */
 
 import type { Ref } from 'react';
@@ -26,7 +29,7 @@ import {
   type AuditLang,
 } from '@/data/ai-audit';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
-import { formatAuditDate, shortDomain } from '@/lib/audit-export';
+import { formatReportDate, shortDomain } from '@/lib/audit-report-format';
 
 export interface AuditExportCardProps {
   lang: AuditLang;
@@ -52,7 +55,7 @@ export default function AuditExportCard({ lang, url, result, ref }: AuditExportC
         <p className="audit-export-logo">
           mono<span>.</span>
         </p>
-        <p className="audit-export-date">{formatAuditDate(result.checkedAt, lang)}</p>
+        <p className="audit-export-date">{formatReportDate(result.checkedAt, lang)}</p>
       </div>
 
       <h2 className="audit-export-title">{reportCopy.title}</h2>

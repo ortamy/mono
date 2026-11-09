@@ -494,6 +494,13 @@ const MODAL = 'components/lead-gen/audit-result-modal.tsx';
 check(`${MODAL} exists`, exists(MODAL));
 const modalSrc = exists(MODAL) ? read(MODAL) : '';
 
+const ACTIONS = 'components/lead-gen/audit-export-actions.tsx';
+const CARD = 'components/lead-gen/audit-export-card.tsx';
+check(`${ACTIONS} exists`, exists(ACTIONS));
+const actionsSrc = exists(ACTIONS) ? read(ACTIONS) : '';
+check(`${CARD} exists`, exists(CARD));
+const cardSrc = exists(CARD) ? read(CARD) : '';
+
 check(
   'the result opens in a centered Radix dialog instead of a card under the hero',
   modalSrc.includes("from '@radix-ui/react-dialog'") &&
@@ -551,12 +558,54 @@ check(
     !modalSrc.includes('AUDIT_BAND_META'),
 );
 check(
-  'the modal opens the exportable report with a download CTA',
+  'the PDF action opens the report step, which prints #printable-audit-report',
   modalSrc.includes("import AuditReport from '@/components/lead-gen/audit-report'") &&
     modalSrc.includes('<AuditReport') &&
-    modalSrc.includes('<Download') &&
-    modalSrc.includes('copy.reportButton') &&
-    modalSrc.includes("view === 'report'"),
+    modalSrc.includes("view === 'report'") &&
+    modalSrc.includes('window.print()'),
+);
+check(
+  'the result keeps export under the score: share, PDF and PNG',
+  modalSrc.includes("import AuditExportActions from '@/components/lead-gen/audit-export-actions'") &&
+    modalSrc.includes('<AuditExportActions') &&
+    !modalSrc.includes('copy.reportButton') &&
+    !modalSrc.includes('<Download') &&
+    actionsSrc.includes('copy.export.share') &&
+    actionsSrc.includes('downloadPdf') &&
+    actionsSrc.includes('copy.export.png'),
+);
+check(
+  'PNG and share are rendered from the hidden document, not from the modal',
+  modalSrc.includes("import AuditExportCard from '@/components/lead-gen/audit-export-card'") &&
+    modalSrc.includes('<AuditExportCard') &&
+    modalSrc.includes('ref={exportRef}') &&
+    actionsSrc.includes('renderAuditPngFile') &&
+    actionsSrc.includes('saveBlob') &&
+    actionsSrc.includes('shareAudit'),
+);
+check(
+  'the offer never reaches the exported file',
+  modalSrc.includes('no-export') &&
+    modalSrc.includes("'no-export mt-3'") &&
+    read('lib/audit-export.ts').includes('NO_EXPORT_CLASS') &&
+    read('lib/audit-export.ts').includes('ignoreElements'),
+);
+check(
+  'the export card carries the logo, date, domain and three pains',
+  exists(CARD) &&
+    cardSrc.includes('audit-export-logo') &&
+    cardSrc.includes('formatReportDate(result.checkedAt') &&
+    cardSrc.includes('shortDomain(result.url.final || url)') &&
+    cardSrc.includes('topIssues.slice(0, 3)') &&
+    cardSrc.includes('AUDIT_CHECK_META[issue.id].pain[lang]') &&
+    !cardSrc.includes('BUY_AGENT_LABEL') &&
+    !cardSrc.includes('reportCopy.offer'),
+);
+check(
+  'export uses html2canvas only: no jspdf and no file-saver',
+  read('package.json').includes('"html2canvas"') &&
+    !read('package.json').includes('"jspdf"') &&
+    !read('package.json').includes('"file-saver"'),
 );
 
 const REPORT = 'components/lead-gen/audit-report.tsx';
@@ -570,10 +619,20 @@ check(
     reportSrc.includes('meta.pain[lang]') &&
     reportSrc.includes('reportCopy.offer') &&
     reportSrc.includes('window.print()') &&
-    reportSrc.includes('downloadAuditReportPng') &&
+    !reportSrc.includes('downloadAuditReportPng') &&
     !reportSrc.includes('evidence') &&
     !reportSrc.includes('llms.txt') &&
     !reportSrc.includes('JSON-LD'),
+);
+check(
+  'the PDF header carries the mono. logo and the checked date',
+  reportSrc.includes('mono<span') &&
+    reportSrc.includes('{checkedAt}') &&
+    reportSrc.includes('{domain || \'—\'}'),
+);
+check(
+  'the Canvas 2D PNG module is deleted, not left as dead code',
+  !exists('lib/audit-report-png.ts'),
 );
 check(
   'failures show the API reason and a way to try another site',

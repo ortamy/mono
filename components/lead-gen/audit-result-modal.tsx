@@ -35,13 +35,14 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {
   AlertCircle,
   Check,
-  Download,
   Globe,
   RefreshCw,
   X,
 } from 'lucide-react';
 import { ThinkingOrb } from '../admin/ThinkingOrb';
 
+import AuditExportActions from '@/components/lead-gen/audit-export-actions';
+import AuditExportCard from '@/components/lead-gen/audit-export-card';
 import AuditReport from '@/components/lead-gen/audit-report';
 import {
   AEO_AUDIT_PROOF,
@@ -227,7 +228,15 @@ export default function AuditResultModal({
    * `audit-widget.tsx` дополнительно пересоздаёт модалку при каждом открытии.
    */
   const [view, setView] = useState<'audit' | 'report'>('audit');
+  /**
+   * Печать отчёта запускается после переключения на шаг `report`: только там
+   * смонтирован `#printable-audit-report`, по которому работает print-CSS.
+   * Печать в том же кадре, что и смена вида, сняла бы ещё старую разметку.
+   */
+  const [pendingPrint, setPendingPrint] = useState(false);
   const bodyRef = useRef<HTMLDivElement | null>(null);
+  /** Документ для html2canvas: скрыт от экрана, но реально лежит в DOM. */
+  const exportRef = useRef<HTMLDivElement | null>(null);
 
   const reportCopy = AUDIT_REPORT_UI[lang];
 
@@ -236,6 +245,22 @@ export default function AuditResultModal({
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
   }, [view]);
+
+  /**
+   * PDF печатается не из результата, а из шага отчёта: только там смонтирован
+   * `#printable-audit-report`, на который настроен print-CSS. Поэтому кнопка
+   * сначала переключает вид, и печать запускается следующим кадром.
+   */
+  useEffect(() => {
+    if (!pendingPrint || view !== 'report' || !result) return;
+
+    const timer = window.setTimeout(() => {
+      setPendingPrint(false);
+      window.print();
+    }, 80);
+
+    return () => window.clearTimeout(timer);
+  }, [pendingPrint, view, result]);
 
   const score = result?.score ?? 0;
   /** Вердикт на языке денег: границы < 50, 50–80, > 80 зафиксированы брифом. */
@@ -268,6 +293,7 @@ export default function AuditResultModal({
 
   function resetFlows() {
     setView('audit');
+    setPendingPrint(false);
   }
 
   function handleOpenChange(next: boolean) {
@@ -277,6 +303,12 @@ export default function AuditResultModal({
 
   function handleBack() {
     resetFlows();
+  }
+
+  function handlePdf() {
+    if (!result || !readable) return;
+    setView('report');
+    setPendingPrint(true);
   }
 
   const headerEyebrow = isReport ? copy.resultTitle : copy.badge;
@@ -405,6 +437,20 @@ export default function AuditResultModal({
                     </p>
                   </div>
 
+                  {/* 1a. Экспорт — сразу под оценкой: человек делится цифрой,
+                      а не списком проблем. PDF/PNG — утилиты, «Поделиться» —
+                      главное действие. Кнопки ниже сгиба на мобильном не
+                      оказываются, в отличие от прежней кнопки в правой колонке. */}
+                  <div className="mt-4 w-full">
+                    <AuditExportActions
+                      lang={lang}
+                      result={result}
+                      domain={siteDomain}
+                      cardRef={exportRef}
+                      onPdf={handlePdf}
+                    />
+                  </div>
+
                   {/* 2. Категории: компактная сетка — 3 колонки на десктопе,
                       2 на мобильном, чтобы 7 подписей не раздували колонку. */}
                   <div className="mt-5">
@@ -480,20 +526,6 @@ export default function AuditResultModal({
                       </ul>
                     </>
                   ) : null}
-
-                  {/* Экспорт: отчёт для клиента — график «Вы vs Конкуренты»,
-                      бизнес-проблемы и оффер внизу. Технические детали в него
-                      не попадают (components/lead-gen/audit-report.tsx). */}
-                  {readable ? (
-                    <button
-                      type="button"
-                      onClick={() => setView('report')}
-                      className={cn(SECONDARY_CTA, 'mt-3 shrink-0')}
-                    >
-                      {copy.reportButton}
-                      <Download size={16} strokeWidth={1.7} aria-hidden="true" />
-                    </button>
-                  ) : null}
                 </div>
               </>
             ) : null}
@@ -502,13 +534,18 @@ export default function AuditResultModal({
           {/* Оффер закреплён под прокручиваемым результатом: его видно сразу,
               даже если человек не доскроллил до конца проблем и категорий.
               Показываем только при читаемом результате — на ошибке продавать
-              нечего. Платного чекаута здесь нет: одна ссылка на страницу агента. */}
+              нечего. Платного чекаута здесь нет: одна ссылка на страницу агента.
+              `no-export`: оффер — часть модалки, а не документа, и в PNG/PDF
+              он попадать не должен, даже если кто-то снимет узел целиком. */}
           {view === 'audit' && status === 'result' && readable ? (
-            <footer className="shrink-0 border-t border-agentos-line bg-agentos-card px-5 py-4 sm:px-6">
+            <footer className="no-export shrink-0 border-t border-agentos-line bg-agentos-card px-5 py-4 sm:px-6">
               <p className="text-ui font-semibold text-agentos-ink">
                 {lang === 'ru' ? 'Исправить находки' : 'Fix these findings'}
               </p>
-              <Link href={BUY_AGENT_HREF[lang]} className={cn(PRIMARY_CTA, 'mt-3')}>
+              <Link
+                href={BUY_AGENT_HREF[lang]}
+                className={cn(PRIMARY_CTA, 'no-export mt-3')}
+              >
                 {BUY_AGENT_LABEL[lang]}
               </Link>
               <p className="mt-2 text-center text-meta text-agentos-subtle">
@@ -519,6 +556,14 @@ export default function AuditResultModal({
             </footer>
           ) : null}
         </Dialog.Content>
+
+        {/* Документ для PNG и «Поделиться»: та же карточка, что клиент получит
+            файлом, но скрытая от экрана (`visibility: hidden` в
+            `.audit-export-card`). html2canvas снимает узел из клона документа,
+            поэтому у него нет ни скролла модалки, ни её вьюпорта в кадре. */}
+        {result && readable ? (
+          <AuditExportCard ref={exportRef} lang={lang} url={url} result={result} />
+        ) : null}
       </Dialog.Portal>
     </Dialog.Root>
   );

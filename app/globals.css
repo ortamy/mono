@@ -506,9 +506,180 @@ h1 span,h2 em { color:var(--mono-muted); font-style:normal; }
     border: 1px solid #000 !important;
   }
 
+  /* 5. Промо-блоки и скрытый документ для PNG на бумагу не идут: PDF — это
+        отчёт, а не модалка с оффером. `no-export` — тот же маркер, который
+        html2canvas исключает через `ignoreElements`. */
+  .no-export,
+  .audit-export-card {
+    display: none !important;
+  }
+
   @page {
     margin: 16mm;
   }
+}
+
+/* ===== Экспортируемый документ для PNG (`components/lead-gen/audit-export-card.tsx`)
+   Это не экран приложения, а самостоятельная карточка для пересылки, поэтому
+   палитра фиксированная светлая: она не зависит от темы сайта и обязана
+   читаться в чужом чате и на печати. Тени и градиенты не используются —
+   html2canvas их либо не повторяет, либо повторяет грязно.
+
+   Узел скрыт `visibility: hidden` и стоит в начале координат: скрытый элемент
+   не занимает места и не виден поверх модалки, а html2canvas снимает его из
+   клона документа (снятие скрытия — в `onclone`, `lib/audit-export.ts`), то
+   есть без отрицательных смещений, на которых ломается кадрирование. */
+.audit-export-card {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 720px;
+  padding: 44px 48px 40px;
+  visibility: hidden;
+  pointer-events: none;
+  background: #ffffff;
+  color: #0a0a0a;
+  font-family: Inter, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.audit-export-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.audit-export-logo {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.audit-export-logo span {
+  color: #737373;
+}
+
+.audit-export-date {
+  margin: 0;
+  color: #737373;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-export-title {
+  margin: 28px 0 0;
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.audit-export-subtitle {
+  margin: 8px 0 0;
+  color: #737373;
+  font-size: 16px;
+}
+
+.audit-export-domain {
+  margin: 6px 0 0;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.audit-export-rule {
+  height: 1px;
+  margin-top: 24px;
+  background: #e5e5e5;
+}
+
+.audit-export-score-label {
+  margin: 24px 0 0;
+  color: #737373;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.audit-export-score {
+  margin: 6px 0 0;
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.audit-export-score-suffix {
+  margin-left: 4px;
+  color: #737373;
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.audit-export-verdict {
+  margin: 10px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.audit-export-section {
+  margin: 28px 0 0;
+  color: #737373;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.audit-export-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-export-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+}
+
+.audit-export-num {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.audit-export-pain {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.audit-export-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e5e5;
+  color: #737373;
+  font-size: 11px;
 }
 
 /* ===== Премиальные эффекты лендинга: components/ui/motion/* =====

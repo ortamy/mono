@@ -18,10 +18,7 @@
  * серверного бандла — он ничего не трогает на этапе загрузки.
  */
 
-import { saveAs } from 'file-saver';
-
 import type { AuditLang } from '@/data/ai-audit';
-import { localeTag } from '@/lib/i18n';
 
 /** Класс-маркер: элемент не попадает в PNG (кнопки оффера). */
 export const NO_EXPORT_CLASS = 'no-export';
@@ -63,6 +60,21 @@ export async function renderAuditPng(node: HTMLElement | null, scale = DEFAULT_S
     // Оффер — не часть документа: «Fix it for $199» не должен выглядеть
     // рекламой на картинке, которую клиент пересылает партнёру.
     ignoreElements: (element) => element.classList?.contains(NO_EXPORT_CLASS) ?? false,
+    /**
+     * Документ живёт в DOM скрытым (`visibility: hidden`), иначе он торчал бы
+     * поверх модалки. html2canvas копирует computed-стили в инлайн-стили
+     * каждого узла клона, поэтому скрытие снимаем уже у поддерева клона: сам
+     * узел остаётся на месте в координатах (0, 0), а html2canvas снимает его
+     * без отрицательных смещений, на которых ломается кадрирование.
+     */
+    onclone: (clonedDocument) => {
+      const card = clonedDocument.querySelector<HTMLElement>('[data-audit-export-card]');
+      if (!card) return;
+      card.style.visibility = 'visible';
+      card.querySelectorAll<HTMLElement>('*').forEach((node) => {
+        node.style.visibility = 'visible';
+      });
+    },
   });
 
   const blob = await new Promise<Blob | null>((resolve) => {
@@ -81,49 +93,34 @@ export async function renderAuditPngFile(
   return { blob: await renderAuditPng(node), fileName: auditPngFileName(domain) };
 }
 
-/** Скачивает PNG. `file-saver` не требует `<a download>` руками и обходит Safari. */
-export async function downloadAuditPng(node: HTMLElement | null, domain: string): Promise<void> {
-  const { blob, fileName } = await renderAuditPngFile(node, domain);
-  saveAs(blob, fileName);
+/**
+ * Сохраняет готовый blob под именем файла.
+ *
+ * Ссылка на файл создаётся нативно: `URL.createObjectURL` + `<a download>`
+ * работают во всех целевых браузерах, включая iOS Safari 13+, поэтому
+ * `file-saver` не нужен. Отзыв URL отложен: иначе браузер начнёт загрузку уже
+ * после того, как blob будет освобождён, и на выходе окажется пустой файл.
+ */
+export function saveBlob(blob: Blob, fileName: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+
+  try {
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = fileName;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  }
 }
 
 /** Имя файла: `ai-visibility-report-example.com.png`, без запрещённых символов. */
 export function auditPngFileName(domain: string): string {
   const safe = (domain.trim() || 'site').replace(/[\\/:*?"<>|]+/g, '-').replace(/\.+$/, '');
   return `${FILE_BASE}-${safe}.png`;
-}
-
-/**
- * Короткий домен для шапки документа и имени файла: без протокола, пути и
- * хвостового слэша. Путь и query отбрасываем — в отчёте нужен адрес сайта.
- */
-export function shortDomain(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) return '';
-
-  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-
-  try {
-    return new URL(withScheme).hostname.replace(/\/$/, '');
-  } catch {
-    return trimmed
-      .replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')
-      .replace(/[?#].*$/, '')
-      .replace(/\/.*$/, '')
-      .replace(/\/$/, '');
-  }
-}
-
-/** ISO-дата в человеческом формате; битую строку показываем как есть. */
-export function formatAuditDate(value: string, lang: AuditLang): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value.slice(0, 10);
-
-  return date.toLocaleDateString(localeTag(lang), {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
 }
 
 /**
