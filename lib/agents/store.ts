@@ -527,6 +527,21 @@ const SEED_AGENTS: SeedAgent[] = [
     priority: 'critical',
     frequency: 'Daily',
   },
+  {
+    /*
+     * Файловый режим догоняет миграцию 100: без строки карточка роли есть в
+     * Supabase, но не в локальной админке, и Pre-Flight для неё не проверить.
+     * Задача не нужна: вход приходит из модалки, а не из config.instruction.
+     */
+    slug: 'outreach-copywriter',
+    name: 'Outreach Copywriter',
+    description:
+      'Генерирует персонализированные холодные письма на основе AEO-аудита сайта проспекта.',
+    status: 'idle',
+    category: 'internal',
+    priority: 'on-demand',
+    frequency: 'As needed',
+  },
   /* ---------------------------- Краулер базы (074) -------------------------- */
   /*
    * Не «отчёт по роли»: запуск поднимает браузер и наполняет

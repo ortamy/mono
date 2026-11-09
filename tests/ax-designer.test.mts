@@ -637,24 +637,21 @@ try {
 
   /* ------------------------------- UI-контракт ---------------------------- */
 
-  const modalSource = await read('components/admin/agents/ax-designer-brief-modal.tsx');
+  const preflightSource = await read('lib/agents/preflight.ts');
   check(
-    'brief modal is a client Radix dialog',
-    modalSource.includes("'use client'") &&
-      modalSource.includes('<Dialog.Title') &&
-      modalSource.includes('<Dialog.Description'),
+    'preflight registry covers all three AX modes',
+    preflightSource.includes('options: AX_DESIGNER_MODES') &&
+      preflightSource.includes("defaultValue: 'contract'"),
   );
   check(
-    'modal covers all three modes',
-    modalSource.includes("'contract'") &&
-      modalSource.includes("'acceptance'") &&
-      modalSource.includes("'orchestration'"),
+    'preflight asks for the task only in acceptance',
+    preflightSource.includes("visibleWhen: { field: 'mode', equals: 'acceptance' }") &&
+      preflightSource.includes("requiredWhen: { field: 'mode', equals: 'acceptance' }"),
   );
-  check('modal asks for the task only in acceptance', modalSource.includes("mode === 'acceptance'"));
   const panelSource = await read('components/admin/agents-panel.tsx');
   check(
-    'panel routes the slug to the modal',
-    panelSource.includes('AX_DESIGNER_SLUG') && panelSource.includes('AxDesignerBriefModal'),
+    'panel routes every AX launch through Pre-Flight',
+    panelSource.includes('PreFlightDialog') && panelSource.includes('setPreflightAgent(agent)'),
   );
   const runRouteSource = await read('app/api/admin/agents/run/route.ts');
   const pipelineSource = await read('lib/agents/ax-run.ts');

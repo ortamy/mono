@@ -350,6 +350,39 @@ export interface CrawlerBrief {
 }
 
 /**
+ * Outreach Copywriter (миграция 100): холодное письмо по сайту проспекта.
+ *
+ * Слаг и форма живут в общем клиент-безопасном модуле: их читают панель
+ * (модалка Pre-Flight), серверная схема брифа и ветка промпта. Импорт роли из
+ * `lib/outreach` притащил бы в клиент серверные зависимости.
+ */
+export const OUTREACH_COPYWRITER_SLUG = 'outreach-copywriter';
+
+export interface OutreachCopywriterBrief {
+  /** Сайт проспекта: источник фактов для письма. */
+  url: string;
+  /** Название компании: попадает в письмо и тему. */
+  companyName: string;
+  /** Язык письма; не задан — русский. */
+  language?: 'ru' | 'en';
+  /** Кому адресовано письмо (необязательная подсказка). */
+  audience?: string | null;
+  /** Что учесть в письме. */
+  note?: string | null;
+}
+
+export function isOutreachCopywriterBrief(value: unknown): value is OutreachCopywriterBrief {
+  if (!value || typeof value !== 'object') return false;
+  const brief = value as Record<string, unknown>;
+  return (
+    typeof brief.url === 'string' &&
+    brief.url.trim().length >= 3 &&
+    typeof brief.companyName === 'string' &&
+    brief.companyName.trim().length >= 1
+  );
+}
+
+/**
  * Любой бриф карточки агента. Поле `brief` в `POST /api/admin/agents/run`
  * одно на все роли: маршрут валидирует его схемой конкретного slug
  * (`lib/agents/briefs.ts`), а не «общей формой, которую кто-нибудь разберёт».
@@ -360,7 +393,8 @@ export type AgentBrief =
   | PromptArchitectBrief
   | AxDesignerBrief
   | CrawlerBrief
-  | FinancialAnalystBrief;
+  | FinancialAnalystBrief
+  | OutreachCopywriterBrief;
 
 /**
  * Структурные охранники брифа.

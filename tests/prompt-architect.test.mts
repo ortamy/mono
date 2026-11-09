@@ -237,36 +237,22 @@ try {
 
   /* ----------------------------- модалка брифа --------------------------- */
 
-  const MODAL = 'components/admin/agents/prompt-architect-brief-modal.tsx';
-  check('brief modal exists', existsSync(new URL(`../${MODAL}`, import.meta.url)));
-  const modal = existsSync(new URL(`../${MODAL}`, import.meta.url)) ? read(MODAL) : '';
+  const preflightSource = read('lib/agents/preflight.ts');
   check(
-    'modal imports only types from the shared agent types',
-    modal.includes("import type { AgentSummary, PromptArchitectBrief } from '@/lib/agents/types';"),
+    'preflight registry caps the idea at the server minimum and maximum',
+    preflightSource.includes('id: \'idea\'') &&
+      preflightSource.includes('minLength: 10') &&
+      preflightSource.includes('maxLength: 2000'),
   );
   check(
-    'modal never pulls the server role module into the bundle',
-    !/from\s+'@\/lib\/ai-agents\/prompts/.test(modal) && !/from\s+'node:/.test(modal),
+    'preflight sends optional constraints only when filled',
+    preflightSource.includes("id: 'constraints'") &&
+      preflightSource.includes('toPreflightBrief') &&
+      preflightSource.includes('if (!raw) continue;'),
   );
   check(
-    'modal caps both fields at the server limits',
-    modal.includes('maxLength={2000}') && modal.includes('maxLength={500}'),
-  );
-  check(
-    'modal refuses an idea shorter than the schema minimum',
-    modal.includes('trimmedIdea.length < 10') && modal.includes('copy.invalid'),
-  );
-  check(
-    'modal sends optional constraints only when filled',
-    modal.includes('...(constraints.trim() ? { constraints: constraints.trim() } : {})'),
-  );
-  check(
-    'modal takes its copy from the admin dictionary',
-    modal.includes('t.agents.promptArchitect'),
-  );
-  check(
-    'modal has no emoji',
-    !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(modal),
+    'preflight dialog takes its copy from the admin dictionary',
+    read('components/admin/agents/preflight-dialog.tsx').includes('t.agents.promptArchitect'),
   );
 
   const adminI18n = read('lib/admin-i18n.ts');

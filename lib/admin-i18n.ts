@@ -1209,6 +1209,72 @@ export interface AdminMessages {
       defaultQuery: string;
     };
     /**
+     * Pre-Flight: единый экран контекста перед запуском.
+     *
+     * Копия новых ролей (outreach, финансовый аналитик) живёт здесь; уже
+     * существующие роли переиспользуют свои блоки (`revenueScout`,
+     * `leadDeveloper`, …), чтобы формулировки не дублировались.
+     */
+    preflight: {
+      eyebrow: string;
+      required: string;
+      optional: string;
+      remaining: (labels: string[]) => string;
+      ready: string;
+      outcomesTitle: string;
+      previewTitle: string;
+      previewHint: string;
+      requiredError: string;
+      minError: (min: number) => string;
+      maxError: (max: number) => string;
+      numberError: (min: number, max: number) => string;
+      urlError: string;
+      itemsError: (max: number) => string;
+      submit: string;
+      cancel: string;
+      financial: {
+        title: string;
+        subtitle: string;
+        warning: string;
+        outcomes: [string, string, string];
+        businessLabel: string;
+        businessPlaceholder: string;
+        businessHint: string;
+        numbersLabel: string;
+        numbersPlaceholder: string;
+        numbersHint: string;
+        currencyLabel: string;
+        horizonLabel: string;
+        horizonHint: string;
+        noteLabel: string;
+        notePlaceholder: string;
+      };
+      outreach: {
+        title: string;
+        subtitle: string;
+        warning: string;
+        outcomes: [string, string, string];
+        urlLabel: string;
+        urlPlaceholder: string;
+        urlHint: string;
+        companyLabel: string;
+        companyPlaceholder: string;
+        companyHint: string;
+        languageLabel: string;
+        audienceLabel: string;
+        audiencePlaceholder: string;
+        audienceHint: string;
+        noteLabel: string;
+        notePlaceholder: string;
+      };
+      generic: {
+        title: string;
+        subtitle: string;
+        noteLabel: string;
+        notePlaceholder: string;
+      };
+    };
+    /**
      * Прогресс запуска агента: модалка со стадиями, пока модель отвечает.
      *
      * Стадии идут по часам на клиенте: сервер отвечает одним JSON в конце и
@@ -3272,6 +3338,70 @@ const ru: AdminMessages = {
       invalidQuery: 'Опишите запрос: минимум 3 символа',
       invalidLimit: 'Лимит — целое число от 1 до 20',
       defaultQuery: 'стоматология Тбилиси',
+    },
+    preflight: {
+      eyebrow: 'Контекст запуска',
+      required: 'Обязательно',
+      optional: 'Необязательно',
+      remaining: (labels) => `Осталось: ${labels.join(', ')}`,
+      ready: 'Готово',
+      outcomesTitle: 'Что он сделает',
+      previewTitle: 'Что увидит агент',
+      previewHint: 'Этот блок уйдёт в промпт. Ничего скрытого.',
+      requiredError: 'Заполните поле',
+      minError: (min) => `Минимум ${min} символов`,
+      maxError: (max) => `Не больше ${max} символов`,
+      numberError: (min, max) => `Целое число от ${min} до ${max}`,
+      urlError: 'Нужна http(s)-ссылка',
+      itemsError: (max) => `Не больше ${max} значений`,
+      submit: 'Запустить',
+      cancel: 'Отмена',
+      financial: {
+        title: 'Финансовая модель',
+        subtitle:
+          'Описание бизнеса и текущие цифры. Без них агент вернёт вопросы, а не модель.',
+        warning:
+          'Черновик проверяет экономист-партнёр: агент не отправляет модель клиенту.',
+        outcomes: ['P&L и Cash Flow', 'Unit economics', 'Резюме для инвестора'],
+        businessLabel: 'Описание бизнеса',
+        businessPlaceholder: 'Чем занимается бизнес, кому и за что платит',
+        businessHint: 'Минимум 20 символов.',
+        numbersLabel: 'Текущие цифры',
+        numbersPlaceholder: 'MRR 12k, burn 8k, CAC 300, churn 4%',
+        numbersHint: 'Выручка, затраты, CAC, churn, burn, cash. Минимум 10 символов.',
+        currencyLabel: 'Валюта',
+        horizonLabel: 'Горизонт, мес.',
+        horizonHint: 'От 3 до 24 месяцев.',
+        noteLabel: 'Контекст',
+        notePlaceholder: 'Раунд, цель модели, ограничения клиента',
+      },
+      outreach: {
+        title: 'Письмо для проспекта',
+        subtitle:
+          'URL и компания — чтобы агент написал письмо по фактам, а не просил данные.',
+        warning:
+          'Проверьте факты с сайта перед отправкой: письмо уйдёт клиенту вручную.',
+        outcomes: ['AEO-аудит сайта', 'Три боли и оффер', 'Письмо до 150 слов'],
+        urlLabel: 'Сайт проспекта',
+        urlPlaceholder: 'https://clinic.ge',
+        urlHint: 'Агент прочитает сайт и возьмёт факты оттуда.',
+        companyLabel: 'Компания',
+        companyPlaceholder: 'Dental Clinic Tbilisi',
+        companyHint: 'Название попадёт в письмо и тему.',
+        languageLabel: 'Язык письма',
+        audienceLabel: 'Аудитория',
+        audiencePlaceholder: 'Владельцы клиник, 1–3 филиала',
+        audienceHint: 'Необязательно: кому адресовано письмо.',
+        noteLabel: 'Заметка',
+        notePlaceholder: 'Что учесть в письме',
+      },
+      generic: {
+        title: 'Что будет проверено',
+        subtitle:
+          'Один экран контекста. Оставьте заметку, если нужно сузить проверку.',
+        noteLabel: 'Заметка',
+        notePlaceholder: 'Например: сфокусируйся на страницах /agents и /pricing',
+      },
     },
     runProgress: {
       title: 'Прогресс запуска',
@@ -5365,6 +5495,67 @@ const en: AdminMessages = {
       invalidQuery: 'Describe the query: at least 3 characters',
       invalidLimit: 'Limit must be a whole number from 1 to 20',
       defaultQuery: 'стоматология Тбилиси',
+    },
+    preflight: {
+      eyebrow: 'Launch context',
+      required: 'Required',
+      optional: 'Optional',
+      remaining: (labels) => `Still needed: ${labels.join(', ')}`,
+      ready: 'Ready',
+      outcomesTitle: 'What it will do',
+      previewTitle: 'What the agent sees',
+      previewHint: 'This block goes into the prompt. Nothing hidden.',
+      requiredError: 'Fill in this field',
+      minError: (min) => `At least ${min} characters`,
+      maxError: (max) => `No more than ${max} characters`,
+      numberError: (min, max) => `Whole number from ${min} to ${max}`,
+      urlError: 'Use an http(s) URL',
+      itemsError: (max) => `No more than ${max} values`,
+      submit: 'Launch',
+      cancel: 'Cancel',
+      financial: {
+        title: 'Financial model',
+        subtitle:
+          'Business description and current numbers. Without them the agent returns questions, not a model.',
+        warning: 'A partner economist reviews the draft: the agent never sends it to the client.',
+        outcomes: ['P&L and cash flow', 'Unit economics', 'Investor summary'],
+        businessLabel: 'Business description',
+        businessPlaceholder: 'What the business does, for whom and what they pay for',
+        businessHint: 'At least 20 characters.',
+        numbersLabel: 'Current numbers',
+        numbersPlaceholder: 'MRR 12k, burn 8k, CAC 300, churn 4%',
+        numbersHint: 'Revenue, costs, CAC, churn, burn, cash. At least 10 characters.',
+        currencyLabel: 'Currency',
+        horizonLabel: 'Horizon, months',
+        horizonHint: 'From 3 to 24 months.',
+        noteLabel: 'Context',
+        notePlaceholder: 'Round, model goal, client constraints',
+      },
+      outreach: {
+        title: 'Prospect email',
+        subtitle:
+          'URL and company — so the agent writes from facts instead of asking for data.',
+        warning: 'Check the facts from the site before sending: the email goes out manually.',
+        outcomes: ['AEO site audit', 'Three pains and an offer', 'Email up to 150 words'],
+        urlLabel: 'Prospect website',
+        urlPlaceholder: 'https://clinic.ge',
+        urlHint: 'The agent reads the site and takes facts from it.',
+        companyLabel: 'Company',
+        companyPlaceholder: 'Dental Clinic Tbilisi',
+        companyHint: 'The name goes into the email and subject.',
+        languageLabel: 'Email language',
+        audienceLabel: 'Audience',
+        audiencePlaceholder: 'Clinic owners, 1–3 locations',
+        audienceHint: 'Optional: who the email is addressed to.',
+        noteLabel: 'Note',
+        notePlaceholder: 'What to consider in the email',
+      },
+      generic: {
+        title: 'What will run',
+        subtitle: 'One context screen. Add a note if the check should be narrower.',
+        noteLabel: 'Note',
+        notePlaceholder: 'For example: focus on /agents and /pricing',
+      },
     },
     runProgress: {
       title: 'Run progress',

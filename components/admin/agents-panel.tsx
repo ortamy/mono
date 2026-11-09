@@ -19,12 +19,8 @@ import type { AdminMessages } from '@/lib/admin-i18n';
 import { AEO_AUDITOR_SLUG } from '@/lib/admin/aeo/types';
 import { agentIntelligenceLevel } from '@/lib/agents/intelligence';
 import {
-  AX_DESIGNER_SLUG,
   CRAWLER_SLUG,
   isStubAgent,
-  LEAD_DEVELOPER_SLUG,
-  PROMPT_ARCHITECT_SLUG,
-  REVENUE_SCOUT_SLUG,
   STUB_AGENT_SLUGS,
   type AgentBrief,
   type AgentCategory,
@@ -43,13 +39,9 @@ import AgentPassportModal from './agents/agent-passport-modal';
 import AgentResultModal from './agents/agent-result-modal';
 import AgentRunProgressModal, { type RunProgressPhase } from './agents/agent-run-progress-modal';
 import AuditLog from './agents/audit-log';
-import AxDesignerBriefModal from './agents/ax-designer-brief-modal';
-import CrawlerBriefModal from './agents/crawler-brief-modal';
 import LeadManager from './outreach/lead-manager';
-import LeadDeveloperBriefModal from './agents/lead-developer-brief-modal';
-import PromptArchitectBriefModal from './agents/prompt-architect-brief-modal';
-import RevenueScoutBriefModal from './agents/revenue-scout-brief-modal';
 import OrchestratorPanel from './agents/orchestrator-panel';
+import PreFlightDialog from './agents/preflight-dialog';
 import { AgentGlyph } from './agents/agent-icon';
 import { PRIORITY_DOT } from './agents/priority-dot';
 import { useAdminI18n } from './i18n';
@@ -104,22 +96,6 @@ const VIEW_MODES: Array<{ id: AgentViewMode; icon: typeof LayoutGrid }> = [
  */
 type AgentsView = 'agents' | 'audit' | 'leads';
 
-/**
- * Роль, которой для запуска нужен бриф, и сам агент.
- *
- * `kind` — слаг, а не флаг «есть бриф»: формы у ролей несовместимы (отрасль и
- * город, запрос фичи и ограничения, сырая идея и рамки), и рендер выбирает
- * модалку по нему. Без признака роли один `AgentSummary` открывал бы форму чужой
- * роли. Значения берутся из констант `lib/agents/types`, чтобы сравнение в
- * `startRun` и рендер не разошлись со списком слагов.
- */
-type BriefRequest =
-  | { kind: typeof REVENUE_SCOUT_SLUG; agent: AgentSummary }
-  | { kind: typeof LEAD_DEVELOPER_SLUG; agent: AgentSummary }
-  | { kind: typeof PROMPT_ARCHITECT_SLUG; agent: AgentSummary }
-  | { kind: typeof AX_DESIGNER_SLUG; agent: AgentSummary }
-  | { kind: typeof CRAWLER_SLUG; agent: AgentSummary };
-
 export default function AgentsPanel({
   active,
   onOpenActions,
@@ -149,8 +125,8 @@ export default function AgentsPanel({
   } | null>(null);
   /** Открытый «паспорт агента»: null — модалка закрыта. */
   const [passportAgent, setPassportAgent] = useState<AgentSummary | null>(null);
-  /** Открытый бриф роли, которой нужен вход: null — модалки нет. */
-  const [brief, setBrief] = useState<BriefRequest | null>(null);
+  /** Открытый Pre-Flight: null — модалки нет. Один диалог на все роли. */
+  const [preflightAgent, setPreflightAgent] = useState<AgentSummary | null>(null);
   /** Фильтр по важности: 'all' — показываем весь совет. */
   const [priorityFilter, setPriorityFilter] = useState<'all' | AgentPriority>('all');
   /** Фильтр по категории: внутренние агенты студии или клиентские (миграция 041). */
@@ -349,43 +325,30 @@ export default function AgentsPanel({
 
   /**
    * Единая точка входа запуска: карточка, паспорт и граф зовут её, а не
-   * `handleRun` напрямую. Иначе у ролей с брифом запуск из графа или паспорта
-   * ушёл бы без входа и модель получила бы пустую формулировку.
-   *
-   * Ролей с брифом четыре, и формы разные — поэтому в состояние кладётся слаг
-   * роли (`kind`), а не один `agent`: иначе модалка разведчика открылась бы для
-   * «Ведущего разработчика» и попросила отрасль с городом.
-   *
-   * Остальные роли запускаются одним кликом, как раньше: лишняя модалка ради
-   * единообразия только замедляла бы ежедневные запуски.
+   * `handleRun` напрямую. Любой запуск проходит Pre-Flight: роль с
+   * обязательными полями получает форму, остальные — экран подтверждения с
+   * необязательной заметкой. Прямого «одним кликом» больше нет — именно он
+   * приводил к отчётам «дайте URL».
    */
   function startRun(agent: AgentSummary) {
     if (runningId) return;
     // Заглушка Phase 1: карточка, паспорт и граф уже блокируют кнопку, но вход
-    // один — страховка на случай нового пути запуска. Молча ничего не делаем:
-    // сервер ответил бы 409, а красный баннер на карточке «в разработке» — шум.
+    // один — страховка на случай нового пути запуска.
     if (isStubAgent(agent.slug)) return;
-    if (agent.slug === REVENUE_SCOUT_SLUG) {
-      setBrief({ kind: REVENUE_SCOUT_SLUG, agent });
-      return;
-    }
-    if (agent.slug === LEAD_DEVELOPER_SLUG) {
-      setBrief({ kind: LEAD_DEVELOPER_SLUG, agent });
-      return;
-    }
-    if (agent.slug === PROMPT_ARCHITECT_SLUG) {
-      setBrief({ kind: PROMPT_ARCHITECT_SLUG, agent });
-      return;
-    }
-    if (agent.slug === AX_DESIGNER_SLUG) {
-      setBrief({ kind: AX_DESIGNER_SLUG, agent });
-      return;
-    }
+    setPreflightAgent(agent);
+  }
+
+  /**
+   * Готовый бриф из Pre-Flight: краулер идёт своим роутом (он не зовёт модель),
+   * остальные — общим `/api/admin/agents/run`.
+   */
+  function submitPreflight(agent: AgentSummary, brief: Record<string, unknown>) {
+    setPreflightAgent(null);
     if (agent.slug === CRAWLER_SLUG) {
-      setBrief({ kind: CRAWLER_SLUG, agent });
+      void handleCrawlerRun(agent, brief as unknown as CrawlerBrief);
       return;
     }
-    void handleRun(agent);
+    void handleRun(agent, brief as unknown as AgentBrief);
   }
 
   const visibleAgents = agents.filter(
@@ -840,69 +803,16 @@ export default function AgentsPanel({
             }}
           />
 
-          {/* Брифы: у каждой роли с обязательным входом своя модалка, а
-              `brief.kind` решает, какая откроется. Родитель размонтирует
-              модалку после отправки, поэтому поля не переживают закрытие и не
-              подставляют прошлый город или запрос в следующий запуск. */}
-          {brief?.kind === REVENUE_SCOUT_SLUG ? (
-            <RevenueScoutBriefModal
-              agent={brief.agent}
+          {/* Один Pre-Flight на все роли: поля приходят из реестра, а не из
+              пяти почти одинаковых модалок. `key` сбрасывает значения при
+              переключении на другого агента. */}
+          {preflightAgent ? (
+            <PreFlightDialog
+              key={preflightAgent.id}
+              agent={preflightAgent}
               runningId={runningId}
-              onClose={() => setBrief(null)}
-              onSubmit={(agent, scoutBrief) => {
-                setBrief(null);
-                void handleRun(agent, scoutBrief);
-              }}
-            />
-          ) : null}
-
-          {brief?.kind === LEAD_DEVELOPER_SLUG ? (
-            <LeadDeveloperBriefModal
-              agent={brief.agent}
-              runningId={runningId}
-              onClose={() => setBrief(null)}
-              onSubmit={(agent, developerBrief) => {
-                setBrief(null);
-                void handleRun(agent, developerBrief);
-              }}
-            />
-          ) : null}
-
-          {brief?.kind === PROMPT_ARCHITECT_SLUG ? (
-            <PromptArchitectBriefModal
-              agent={brief.agent}
-              runningId={runningId}
-              onClose={() => setBrief(null)}
-              onSubmit={(agent, architectBrief) => {
-                setBrief(null);
-                void handleRun(agent, architectBrief);
-              }}
-            />
-          ) : null}
-
-          {brief?.kind === AX_DESIGNER_SLUG ? (
-            <AxDesignerBriefModal
-              agent={brief.agent}
-              runningId={runningId}
-              onClose={() => setBrief(null)}
-              onSubmit={(agent, axBrief) => {
-                setBrief(null);
-                void handleRun(agent, axBrief);
-              }}
-            />
-          ) : null}
-
-          {/* Краулер идёт своим путём: не `handleRun`, а собственный роут —
-              роль не зовёт модель, а наполняет базу контактами. */}
-          {brief?.kind === CRAWLER_SLUG ? (
-            <CrawlerBriefModal
-              agent={brief.agent}
-              runningId={runningId}
-              onClose={() => setBrief(null)}
-              onSubmit={(agent, crawlerBrief) => {
-                setBrief(null);
-                void handleCrawlerRun(agent, crawlerBrief);
-              }}
+              onClose={() => setPreflightAgent(null)}
+              onSubmit={submitPreflight}
             />
           ) : null}
         </div>

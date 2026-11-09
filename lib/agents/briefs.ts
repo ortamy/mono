@@ -9,12 +9,15 @@ import {
   FINANCIAL_ANALYST_MIN_HORIZON_MONTHS,
   FINANCIAL_ANALYST_SLUG,
   LEAD_DEVELOPER_SLUG,
+  OUTREACH_COPYWRITER_SLUG,
   PROMPT_ARCHITECT_SLUG,
+  REVENUE_SCOUT_SLUG,
   type AgentBrief,
   type AxDesignerBrief,
   type CrawlerBrief,
   type FinancialAnalystBrief,
   type LeadDeveloperBrief,
+  type OutreachCopywriterBrief,
   type PromptArchitectBrief,
   type RevenueScoutBrief,
 } from './types';
@@ -162,6 +165,21 @@ export const financialAnalystBriefSchema = z.object({
   note: z.string().trim().max(500, 'Заметка — не длиннее 500 символов').optional(),
 });
 
+/**
+ * Бриф Outreach Copywriter: сайт и компания, без которых модель просит данные.
+ *
+ * `url` принимает и «clinic.ge»: Pre-Flight нормализует адрес, а серверная
+ * схема остаётся терпимой к короткой форме — ровно как форма генерации письма
+ * в `/api/admin/outreach/generate-email`.
+ */
+export const outreachCopywriterBriefSchema = z.object({
+  url: z.string().trim().min(3, 'Укажите адрес сайта').max(500, 'Адрес слишком длинный'),
+  companyName: z.string().trim().min(1, 'Укажите название компании').max(120),
+  language: z.enum(['ru', 'en']).optional(),
+  audience: z.string().trim().max(120).optional(),
+  note: z.string().trim().max(500).optional(),
+});
+
 export type BriefParseResult =
   | { ok: true; brief: AgentBrief | null }
   | { ok: false; error: string };
@@ -188,19 +206,35 @@ export function parseBriefForAgent(slug: string, value: unknown): BriefParseResu
             ? crawlerBriefSchema
             : slug === FINANCIAL_ANALYST_SLUG
               ? financialAnalystBriefSchema
-              : revenueScoutBriefSchema;
+              : slug === OUTREACH_COPYWRITER_SLUG
+                ? outreachCopywriterBriefSchema
+                : slug === REVENUE_SCOUT_SLUG
+                  ? revenueScoutBriefSchema
+                  : /*
+                   * Незнакомый slug получает пустую схему, а не бриф разведки:
+                   * иначе `{url, companyName}` другой роли падал бы с 400, а
+                   * чужая форма молча уезжала бы в промпт не той роли. Пустой
+                   * объект безопасен: роль без Pre-Flight просто не получает
+                   * вход и работает по своей инструкции.
+                   */
+                  z.object({});
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Проверьте бриф' };
   }
+  const data = parsed.data as Record<string, unknown>;
   return {
     ok: true,
-    brief: parsed.data as
-      | RevenueScoutBrief
-      | LeadDeveloperBrief
-      | PromptArchitectBrief
-      | AxDesignerBrief
-      | CrawlerBrief
-      | FinancialAnalystBrief,
+    brief:
+      Object.keys(data).length === 0
+        ? null
+        : (data as unknown as
+            | RevenueScoutBrief
+            | LeadDeveloperBrief
+            | PromptArchitectBrief
+            | AxDesignerBrief
+            | CrawlerBrief
+            | FinancialAnalystBrief
+            | OutreachCopywriterBrief),
   };
 }

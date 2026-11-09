@@ -152,7 +152,9 @@ export async function POST(request: NextRequest) {
       {
         ok: false,
         code: 'BAD_REQUEST',
-        ...(field ? { field } : {}),
+        // `field` оставлен для старого клиента, `fields` — общий контракт
+        // Pre-Flight: UI подсвечивает конкретный input, а не одну строку внизу.
+        ...(field ? { field, fields: { [field]: issue?.message ?? 'Некорректные данные' } } : {}),
         error: issue?.message ?? 'Некорректные данные',
       },
       400,
@@ -169,7 +171,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const message =
       error instanceof IntegrationUrlError ? error.message : 'Некорректный адрес сайта';
-    return json({ ok: false, code: 'BAD_URL', field: 'url', error: message }, 400);
+    return json(
+      { ok: false, code: 'BAD_URL', field: 'url', fields: { url: message }, error: message },
+      400,
+    );
   }
 
   // Конкуренты — best effort: необязательное поле не должно отменять запуск.

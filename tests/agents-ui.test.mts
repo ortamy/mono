@@ -165,8 +165,8 @@ try {
   );
   check('info button opens the passport', panel.includes('setPassportAgent(agent)'));
   check(
-    'panel closes the passport before starting the run',
-    panel.includes('setPassportAgent(null);') && panel.includes('void handleRun(agent)'),
+    'panel closes the passport before opening Pre-Flight',
+    panel.includes('setPassportAgent(null);') && panel.includes('startRun(agent);'),
   );
   check('panel renders the passport next to the result modal', panel.includes('<AgentPassportModal'));
   check(
@@ -183,61 +183,85 @@ try {
     panel.includes("from './agents/agent-icon'") && !panel.includes('const AGENT_ICONS'),
   );
 
-  /* ---------------------- брифы перед запуском (две роли) ---------------- */
+  /* ---------------------- Pre-Flight перед запуском ---------------------- */
 
-  // Состояние брифа — размеченное объединение по слагу, а не один
-  // `AgentSummary`: иначе форма одной роли открывалась бы для другой.
+  // Один диалог вместо пяти модалок. Проверяем не «файл существует», а
+  // контракт: все пути идут через Pre-Flight, а поля приходят из реестра.
+  const preflight = read('lib/agents/preflight.ts');
+  const dialog = read('components/admin/agents/preflight-dialog.tsx');
+  const briefs = read('lib/agents/briefs.ts');
+
   check(
-    'panel keeps the brief state as a slug union',
-    panel.includes('type BriefRequest =') &&
-      panel.includes('kind: typeof REVENUE_SCOUT_SLUG') &&
-      panel.includes('kind: typeof LEAD_DEVELOPER_SLUG'),
+    'panel imports the single preflight dialog',
+    panel.includes("from './agents/preflight-dialog'") &&
+      !panel.includes("from './agents/revenue-scout-brief-modal'") &&
+      !panel.includes("from './agents/lead-developer-brief-modal'"),
   );
   check(
-    'panel branches on both brief slugs',
-    panel.includes('setBrief({ kind: REVENUE_SCOUT_SLUG, agent })') &&
-      panel.includes('setBrief({ kind: LEAD_DEVELOPER_SLUG, agent })'),
-  );
-  check(
-    'the lead developer branch lives inside startRun',
+    'startRun opens the preflight for every role',
     panel
       .slice(panel.indexOf('function startRun('), panel.indexOf('const visibleAgents'))
-      .includes('LEAD_DEVELOPER_SLUG'),
+      .includes('setPreflightAgent(agent)') &&
+      !panel
+        .slice(panel.indexOf('function startRun('), panel.indexOf('const visibleAgents'))
+        .includes('void handleRun(agent);'),
   );
   check(
-    'the prompt architect branch lives inside startRun',
-    panel
-      .slice(panel.indexOf('function startRun('), panel.indexOf('const visibleAgents'))
-      .includes('PROMPT_ARCHITECT_SLUG'),
+    'panel renders one dialog and routes its submit',
+    panel.includes('<PreFlightDialog') &&
+      panel.includes('onSubmit={submitPreflight}') &&
+      panel.includes('void handleCrawlerRun(agent, brief as unknown as CrawlerBrief)'),
   );
   check(
-    'panel imports every brief modal',
-    panel.includes("from './agents/revenue-scout-brief-modal'") &&
-      panel.includes("from './agents/lead-developer-brief-modal'") &&
-      panel.includes("from './agents/prompt-architect-brief-modal'"),
+    'preflight registry describes the four key roles',
+    preflight.includes("OUTREACH_COPYWRITER_SLUG") &&
+      preflight.includes("FINANCIAL_ANALYST_SLUG") &&
+      preflight.includes("REVENUE_SCOUT_SLUG") &&
+      preflight.includes("AEO_AUDITOR_ALIAS"),
   );
   check(
-    'panel renders every brief modal',
-    panel.includes('<RevenueScoutBriefModal') &&
-      panel.includes('<LeadDeveloperBriefModal') &&
-      panel.includes('<PromptArchitectBriefModal'),
+    'unknown roles still get a confirm screen, not one-click',
+    preflight.includes("mode: 'confirm'"),
   );
   check(
-    'each brief modal receives the agent of its own kind',
-    panel.includes('brief?.kind === REVENUE_SCOUT_SLUG') &&
-      panel.includes('brief?.kind === LEAD_DEVELOPER_SLUG') &&
-      panel.includes('brief?.kind === PROMPT_ARCHITECT_SLUG') &&
-      panel.includes('agent={brief.agent}'),
+    'dialog is a client Radix dialog with title and description',
+    dialog.includes("'use client'") &&
+      dialog.includes('<Dialog.Title') &&
+      dialog.includes('<Dialog.Description'),
   );
   check(
-    'panel still funnels every entry point through startRun',
-    panel.includes('void handleRun(agent);') && /onRun=\{\(agent\) => \{\s*setPassportAgent\(null\);\s*startRun\(agent\);/.test(panel),
+    'dialog renders fields from the registry, not a switch of forms',
+    dialog.includes('preflightSpecFor(agent.slug)') &&
+      dialog.includes('visibleFields(spec, values)'),
   );
   check(
-    'the brief reaches the run handler unchanged',
-    panel.includes('void handleRun(agent, scoutBrief)') &&
-      panel.includes('void handleRun(agent, developerBrief)') &&
-      panel.includes('void handleRun(agent, architectBrief)'),
+    'required fields block the launch button',
+    dialog.includes('missingRequiredFields(spec, values)') &&
+      dialog.includes('disabled={!canSubmit}') &&
+      dialog.includes('preflight.remaining('),
+  );
+  check(
+    'dialog validates fields and focuses the first error',
+    dialog.includes('validatePreflight(spec, values)') &&
+      dialog.includes('focusField(first)') &&
+      dialog.includes('role="alert"'),
+  );
+  check(
+    'dialog shows the exact context block',
+    dialog.includes('preflight.previewTitle') &&
+      dialog.includes('toPreflightBrief(spec, values)') &&
+      dialog.includes('previewLines'),
+  );
+  check(
+    'unknown slug no longer falls back to the revenue-scout schema',
+    briefs.includes('z.object({})') &&
+      !briefs.includes(': revenueScoutBriefSchema;'),
+  );
+  check(
+    'dialog and registry use agentos tokens only',
+    !/#[0-9a-fA-F]{3,8}\b/.test(dialog) &&
+      !dialog.includes('dark:') &&
+      !/#[0-9a-fA-F]{3,8}\b/.test(preflight),
   );
 
   /* ------------------------ иконки в карточках агентов ------------------- */
@@ -306,86 +330,38 @@ try {
     priority.includes('PRIORITY_DOT') && passport.includes("from './priority-dot'"),
   );
 
-  /* ------------ бриф «Ведущего разработчика»: статический контракт -------- */
+  /* ------------ старые модалки заменены одним диалогом -------------------- */
 
-  const leadModalPath = 'components/admin/agents/lead-developer-brief-modal.tsx';
+  const oldModals = [
+    'revenue-scout-brief-modal.tsx',
+    'lead-developer-brief-modal.tsx',
+    'prompt-architect-brief-modal.tsx',
+    'ax-designer-brief-modal.tsx',
+    'crawler-brief-modal.tsx',
+  ];
   check(
-    'lead developer brief modal file exists',
-    existsSync(new URL(`../${leadModalPath}`, import.meta.url)),
-  );
-
-  const lead = read(leadModalPath);
-  check('lead modal is a client component', lead.includes("'use client'"));
-  check(
-    'lead modal is a Radix dialog with title and description',
-    lead.includes('<Dialog.Title') && lead.includes('<Dialog.Description'),
-  );
-  check(
-    'lead modal close button has a dictionary label',
-    lead.includes('aria-label={t.common.close}'),
+    'five per-role brief modals are removed',
+    oldModals.every(
+      (file) => !existsSync(new URL(`../components/admin/agents/${file}`, import.meta.url)),
+    ),
   );
   check(
-    'lead modal uses the shared submit and cancel copy',
-    lead.includes('{copy.submit}') && lead.includes('{copy.cancel}'),
+    'preflight dialog keeps the role warning as an icon, not an emoji',
+    dialog.includes('<AlertTriangle') && !/\p{Extended_Pictographic}/u.test(dialog),
   );
   check(
-    'lead modal reports validation errors',
-    lead.includes('role="alert"') && lead.includes('copy.invalid'),
+    'preflight dialog caps textareas at the server limit',
+    dialog.includes('maxLength={field.maxLength}') && dialog.includes('rows={field.rows'),
   );
   check(
-    'lead modal blocks a second paid run',
-    lead.includes('disabled={isBlocked}') &&
-      lead.includes('aria-busy={isRunning}') &&
-      lead.includes('if (isBlocked) return;'),
+    'preflight dialog blocks a second paid run',
+    dialog.includes('runningId !== null') &&
+      dialog.includes('disabled={!canSubmit}') &&
+      dialog.includes('ThinkingOrb'),
   );
   check(
-    'lead modal shows a ThinkingOrb while running',
-    lead.includes('ThinkingOrb') && lead.includes('state="working"'),
-  );
-  check(
-    'lead modal caps the request at 2000 and constraints at 500',
-    lead.includes('maxLength={2000}') && lead.includes('maxLength={500}'),
-  );
-  check(
-    'lead modal requires ten characters after trim',
-    lead.includes('trimmedRequest.length < 10'),
-  );
-  check(
-    'lead modal autofocuses the request textarea',
-    lead.includes('autoFocus') && lead.includes('rows={5}'),
-  );
-  // Иконка вместо эмодзи: UI-правило запрещает эмодзи, а предупреждение нужно.
-  check(
-    'lead modal warns with an icon, not an emoji',
-    lead.includes('<AlertTriangle') && !/\p{Extended_Pictographic}/u.test(lead),
-  );
-  check(
-    'lead modal uses agentos tokens for its shell',
-    [
-      'rounded-agentos',
-      'rounded-control',
-      'border-agentos-line',
-      'bg-agentos-card',
-      'text-agentos-ink',
-      'bg-agentos-ink',
-      'rounded-full',
-    ].every((cls) => lead.includes(cls)),
-  );
-  check('lead modal has no hex colors', !/#[0-9a-fA-F]{3,8}\b/.test(lead));
-  check('lead modal has no dark: overrides', !lead.includes('dark:'));
-  // Чип не должен стирать уже написанный запрос — только пустое поле или
-  // предыдущую подсказку.
-  check(
-    'preset chips fill the request only while it is untouched',
-    lead.includes('appliedPreset') && lead.includes('trimmed !== appliedPreset'),
-  );
-  check(
-    'lead modal takes its brief type from the client-safe types module',
-    lead.includes("from '@/lib/agents/types'") && lead.includes('LeadDeveloperBrief'),
-  );
-  check(
-    'lead modal never imports the server role module',
-    !lead.includes("from '@/lib/agents/lead-developer'"),
+    'preflight dialog takes its copy from the shared dictionary',
+    dialog.includes('t.agents.preflight') && dialog.includes('useAdminI18n'),
   );
 
   /* ----------------------- печатная версия отчёта ------------------------ */
@@ -750,6 +726,97 @@ try {
     'orb copy: фаза сборки описана на RU и EN',
     ru.agents.aeo.building === 'Собираем отчёт…' &&
       en.agents.aeo.building === 'Building the report…',
+  );
+
+  /* ------------------------- реестр Pre-Flight в рантайме ----------------- */
+
+  const preflightRuntime = await import('../lib/agents/preflight.ts');
+  const briefRuntime = await import('../lib/agents/briefs.ts');
+
+  const outreachSpec = preflightRuntime.preflightSpecFor('outreach-copywriter');
+  check(
+    'outreach requires url and company before launch',
+    outreachSpec.mode === 'context' &&
+      preflightRuntime.missingRequiredFields(outreachSpec, {}).map((field) => field.id).join(',') ===
+        'url,companyName',
+  );
+  check(
+    'outreach url is normalized to https',
+    preflightRuntime.toPreflightBrief(outreachSpec, {
+      url: 'clinic.ge',
+      companyName: 'Clinic',
+    }).url === 'https://clinic.ge',
+  );
+  check(
+    'outreach rejects a missing company',
+    preflightRuntime.validatePreflight(outreachSpec, { url: 'https://clinic.ge' }).errors
+      .companyName === 'required',
+  );
+
+  const financialSpec = preflightRuntime.preflightSpecFor('ai-financial-analyst');
+  check(
+    'financial analyst now has a required preflight',
+    financialSpec.mode === 'context' &&
+      preflightRuntime.missingRequiredFields(financialSpec, {}).length === 2,
+  );
+
+  const axSpec = preflightRuntime.preflightSpecFor('ax-designer');
+  check(
+    'AX task appears and becomes required only in acceptance',
+    preflightRuntime
+      .visibleFields(axSpec, { mode: 'contract' })
+      .every((field) => field.id !== 'task') &&
+      preflightRuntime
+        .missingRequiredFields(axSpec, { mode: 'acceptance', target: 'https://clinic.ge' })
+        .some((field) => field.id === 'task'),
+  );
+
+  const unknownSpec = preflightRuntime.preflightSpecFor('brand-new-role');
+  check(
+    'unknown role is confirm, not a one-click run',
+    unknownSpec.mode === 'confirm' && unknownSpec.fields.every((field) => !field.required),
+  );
+
+  const executive = await import('../lib/agents/executive.ts');
+  const outreachPrompt = executive.buildExecutivePrompt(
+    {
+      id: '00000000-0000-4000-8000-000000000001',
+      slug: 'outreach-copywriter',
+      name: 'Outreach Copywriter',
+      description: 'Холодные письма по сайту проспекта.',
+      status: 'idle',
+      category: 'internal',
+      priority: 'on-demand',
+      frequency: 'As needed',
+      agentType: 'worker',
+      createdAt: new Date(0).toISOString(),
+    },
+    null,
+    null,
+    { url: 'https://clinic.ge', companyName: 'Dental Clinic Tbilisi', language: 'ru' },
+  );
+  check(
+    'outreach prompt carries the preflight url and company',
+    outreachPrompt.user.includes('TARGET_URL: https://clinic.ge') &&
+      outreachPrompt.user.includes('TARGET_COMPANY: Dental Clinic Tbilisi') &&
+      outreachPrompt.user.includes('<<<PREFLIGHT_INPUT_START>>>'),
+  );
+
+  const unknownBrief = briefRuntime.parseBriefForAgent('brand-new-role', {
+    industry: 'dental',
+    city: 'Tbilisi',
+  });
+  check(
+    'unknown slug gets an empty brief, not the revenue-scout schema',
+    unknownBrief.ok === true && unknownBrief.brief === null,
+  );
+  const scoutBrief = briefRuntime.parseBriefForAgent('revenue-scout', {
+    industry: 'dental',
+    city: 'Tbilisi',
+  });
+  check(
+    'revenue-scout still validates its own brief',
+    scoutBrief.ok === true && scoutBrief.brief?.industry === 'dental',
   );
 } catch (error) {
   fail++;

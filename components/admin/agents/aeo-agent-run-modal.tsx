@@ -284,6 +284,7 @@ export default function AeoAgentRunModal({
             reportId?: string;
             error?: string;
             field?: AeoRunField;
+            fields?: Partial<Record<AeoRunField, string>>;
             skipped?: AeoRunSkippedCompetitor[];
           }
         | null;
@@ -295,8 +296,13 @@ export default function AeoAgentRunModal({
       }
 
       const message = payload?.error || copy.launchFailed;
-      if (payload?.field) setErrors({ [payload.field]: message });
-      else setFormError(message);
+      if (payload?.fields && Object.keys(payload.fields).length > 0) {
+        setErrors(payload.fields);
+      } else if (payload?.field) {
+        setErrors({ [payload.field]: message });
+      } else {
+        setFormError(message);
+      }
     } catch {
       setFormError(copy.launchFailed);
     } finally {
