@@ -1260,6 +1260,9 @@ export interface AdminMessages {
         companyLabel: string;
         companyPlaceholder: string;
         companyHint: string;
+        competitorLabel: string;
+        competitorPlaceholder: string;
+        competitorHint: string;
         languageLabel: string;
         audienceLabel: string;
         audiencePlaceholder: string;
@@ -3388,6 +3391,10 @@ const ru: AdminMessages = {
         companyLabel: 'Компания',
         companyPlaceholder: 'Dental Clinic Tbilisi',
         companyHint: 'Название попадёт в письмо и тему.',
+        competitorLabel: 'Сайт конкурента',
+        competitorPlaceholder: 'https://competitor.ge',
+        competitorHint:
+          'Необязательно. Сравним AEO-баллы и усилим крючок. Должен отличаться от сайта проспекта.',
         languageLabel: 'Язык письма',
         audienceLabel: 'Аудитория',
         audiencePlaceholder: 'Владельцы клиник, 1–3 филиала',
@@ -5543,6 +5550,10 @@ const en: AdminMessages = {
         companyLabel: 'Company',
         companyPlaceholder: 'Dental Clinic Tbilisi',
         companyHint: 'The name goes into the email and subject.',
+        competitorLabel: 'Competitor website',
+        competitorPlaceholder: 'https://competitor.ge',
+        competitorHint:
+          'Optional. Compares AEO scores and sharpens the hook. Must differ from the prospect site.',
         languageLabel: 'Email language',
         audienceLabel: 'Audience',
         audiencePlaceholder: 'Clinic owners, 1–3 locations',

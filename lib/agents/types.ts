@@ -367,6 +367,11 @@ export interface OutreachCopywriterBrief {
   language?: 'ru' | 'en';
   /** Кому адресовано письмо (необязательная подсказка). */
   audience?: string | null;
+  /**
+   * Сайт конкурента для Competitor Hook. Не задан — письмо пишется без
+   * сравнения; задан — два AEO-аудита дают баллы проспекта и конкурента.
+   */
+  competitorUrl?: string | null;
   /** Что учесть в письме. */
   note?: string | null;
 }

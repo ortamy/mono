@@ -58,6 +58,7 @@ export type PreflightFieldKind =
 export type PreflightFieldId =
   | 'url'
   | 'companyName'
+  | 'competitorUrl'
   | 'competitors'
   | 'industry'
   | 'city'
@@ -228,6 +229,11 @@ const CRAWLER_SPEC: PreflightSpec = {
  * Без этих двух полей модель получает только инструкцию «напиши письмо» и
  * возвращает «дайте URL и название компании» — ровно тот отчёт, который
  * Pre-Flight должен убрать.
+ *
+ * `competitorUrl` — необязательное усиление Competitor Hook: пустое поле
+ * валидно и уходит из брифа, заполненное обязано быть http(s)-адресом. Проверка
+ * «не тот же сайт» живёт на сервере (`runCompetitorComparison`): она требует
+ * нормализации URL и не должна превращать форму в головоломку.
  */
 const OUTREACH_COPYWRITER_SPEC: PreflightSpec = {
   slug: OUTREACH_COPYWRITER_SLUG,
@@ -242,6 +248,13 @@ const OUTREACH_COPYWRITER_SPEC: PreflightSpec = {
       httpUrl: true,
     },
     { id: 'companyName', kind: 'text', required: true, minLength: 1, maxLength: 120 },
+    {
+      id: 'competitorUrl',
+      kind: 'url',
+      minLength: 3,
+      maxLength: 500,
+      httpUrl: true,
+    },
     {
       id: 'language',
       kind: 'select',

@@ -293,6 +293,12 @@ function fieldCopyFor(
         placeholder: t.agents.preflight.outreach.companyPlaceholder,
         hint: t.agents.preflight.outreach.companyHint,
       };
+    case 'competitorUrl':
+      return {
+        label: t.agents.preflight.outreach.competitorLabel,
+        placeholder: t.agents.preflight.outreach.competitorPlaceholder,
+        hint: t.agents.preflight.outreach.competitorHint,
+      };
     case 'language':
       return {
         label: t.agents.preflight.outreach.languageLabel,

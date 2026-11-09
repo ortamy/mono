@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { normalizeCompetitorUrl } from '@/lib/competitor/url';
+
 import {
   AX_DESIGNER_MODES,
   AX_DESIGNER_SLUG,
@@ -31,8 +33,9 @@ import {
  * валидирует поле схемой конкретного slug — после того как агент прочитан из
  * стора.
  *
- * Модуль зависит только от zod: его читают и серверный роут, и (в будущем)
- * тесты без Next. Серверных импортов здесь нет.
+ * Модуль зависит только от zod и чистого нормализатора URL конкурента: его
+ * читают и серверный роут, и (в будущем) тесты без Next. Серверных импортов
+ * здесь нет — `lib/competitor/url.ts` не тянет ни сети, ни базы.
  */
 
 /** Бриф «Разведчика выручки»: ровно та форма, что была в роуте до этого. */
@@ -171,10 +174,24 @@ export const financialAnalystBriefSchema = z.object({
  * `url` принимает и «clinic.ge»: Pre-Flight нормализует адрес, а серверная
  * схема остаётся терпимой к короткой форме — ровно как форма генерации письма
  * в `/api/admin/outreach/generate-email`.
+ *
+ * `competitorUrl` необязателен, но не «что угодно»: пустая строка допустима
+ * (поле не заполнили), а заполненное значение обязано приводиться к публичному
+ * http(s)-сайту тем же нормализатором, что и конкурентный апселл. Сравнение
+ * «сайт сам с собой» отсекает уже серверная ветка, а не схема.
  */
 export const outreachCopywriterBriefSchema = z.object({
   url: z.string().trim().min(3, 'Укажите адрес сайта').max(500, 'Адрес слишком длинный'),
   companyName: z.string().trim().min(1, 'Укажите название компании').max(120),
+  competitorUrl: z
+    .string()
+    .trim()
+    .max(500, 'Адрес конкурента слишком длинный')
+    .refine(
+      (value) => value === '' || normalizeCompetitorUrl(value) !== null,
+      'Укажите адрес сайта конкурента: https://example.com',
+    )
+    .optional(),
   language: z.enum(['ru', 'en']).optional(),
   audience: z.string().trim().max(120).optional(),
   note: z.string().trim().max(500).optional(),
