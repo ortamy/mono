@@ -208,86 +208,12 @@ check('без баллов сравнение невозможно', unreadable.
 
 /* --------------------------------- файлы ----------------------------------- */
 
-const route = readMaybe('../app/api/competitor-report/route.ts');
-check('роут отдаёт comparison только при completed', route.includes('completed ? report.comparisonData : null'));
-check('роут не платит за неоплаченный счёт', route.includes('NOT_PAID'));
-
-const scanSource = readMaybe('../lib/competitor/scan.ts');
-check('скан идемпотентен через claim', scanSource.includes('claimCompetitorScan'));
-check('скан чинит свой сайт best-effort', scanSource.includes('own audit failed'));
-
-/* ---------------------------------- UI ------------------------------------- */
-
+// Платный гостевой AEO-checkout снесён вместе с Big Bang: роутов
+// `/api/competitor-report` и компонентов сравнения больше нет.
 const modalSrc = readMaybe('../components/lead-gen/audit-result-modal.tsx');
-check(
-  'третья кнопка оффера открывает форму конкурента',
-  modalSrc.includes("setView('competitor')") && modalSrc.includes('competitorCopy.cta'),
-);
-check(
-  'модалка отдаёт competitorUrl в чекаут',
-  modalSrc.includes(
-    "competitorUrl={checkoutPlan === 'aeo_competitor' ? competitorUrl : null}",
-  ),
-);
-check(
-  'оплата конкурента ведёт на экран сравнения',
-  modalSrc.includes('handleCompetitorPaid') &&
-    modalSrc.includes("view === 'competitor-result'") &&
-    modalSrc.includes('<CompetitorResult'),
-);
-check(
-  'цены апселла берутся из каталога',
-  modalSrc.includes("aeoServicePlanById('aeo_competitor')") &&
-    modalSrc.includes("aeoServicePlanById('aeo_starter')"),
-);
-check(
-  'шаг сбрасывается при закрытии и возврате',
-  modalSrc.includes('resetFlows') &&
-    modalSrc.includes('setCompetitorUrl(null)') &&
-    modalSrc.includes('setCompetitorToken(null)'),
-);
+check('роут competitor-report удалён', readMaybe('../app/api/competitor-report/route.ts') === '');
+check('модалка не открывает платный конкурентный апселл', !modalSrc.includes("view === 'competitor-result'"));
 
-const formSrc = readMaybe('../components/lead-gen/competitor-form.tsx');
-check('форма проверяет URL и свой сайт', formSrc.includes('function parseSite') && formSrc.includes('sameSiteError'));
-check('форма отправляет нормализованный origin', formSrc.includes('onSubmit(parsed.origin)'));
-check(
-  'форма показывает цену из каталога',
-  formSrc.includes("copy.submit.replace('{price}', priceLabel)"),
-);
-
-const resultSrc = readMaybe('../components/lead-gen/competitor-result.tsx');
-check(
-  'сравнение поллит competitor-report и останавливается',
-  resultSrc.includes('/api/competitor-report?t=') &&
-    resultSrc.includes("payload.scanStatus === 'completed'") &&
-    resultSrc.includes("payload.scanStatus === 'failed'"),
-);
-check(
-  'сравнение рисует две полосы и дельту',
-  resultSrc.includes('ScoreBar') &&
-    resultSrc.includes('deltaHeadline') &&
-    resultSrc.includes('leadCompetitor'),
-);
-check(
-  'сравнение показывает проблемы конкурента',
-  resultSrc.includes('competitorOnlyIssues') && resultSrc.includes('meta.pain[lang]'),
-);
-check(
-  'сравнение имеет загрузку, ошибку и повтор',
-  resultSrc.includes('LoadingBody') && resultSrc.includes('FailedBody') && resultSrc.includes('onRetry'),
-);
-
-const checkoutSrc = readMaybe('../components/lead-gen/checkout-step.tsx');
-check(
-  'чекаут принимает конкурента и отдаёт токен после оплаты',
-  checkoutSrc.includes('competitorUrl?: string | null') &&
-    checkoutSrc.includes('onPaid?: (checkoutToken: string) => void') &&
-    checkoutSrc.includes('onPaid(invoice.checkoutToken)'),
-);
-check(
-  'чекаут показывает домен конкурента в чеке',
-  checkoutSrc.includes('siteLabel(competitorUrl)'),
-);
 
 const ruCopy = COMPETITOR_UPSELL_UI.ru;
 const enCopy = COMPETITOR_UPSELL_UI.en;

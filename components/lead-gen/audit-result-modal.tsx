@@ -6,8 +6,8 @@
  * Парадигма выдачи: на странице остаётся только командная строка, а результат
  * приходит в центрированную модалку поверх затемнённого фона. Это единственное
  * место, где человек одновременно видит оценку и оффер: пока он читает
- * найденные проблемы, кнопки «Исправить за $199» / «Pro за $499» находятся в
- * том же окне — искать тарифы на лендинге не нужно.
+ * найденные проблемы, под результатом стоит одна ссылка «Купить AEO-агента»
+ * на страницу агента — платного чекаута на публичной странице нет.
  *
  * Модалка — Radix Dialog, а не самописный оверлей: фокус-трап, закрытие по
  * Escape/клику по оверлею, `aria-modal`, блокировка скролла и возврат фокуса на
@@ -26,16 +26,14 @@
  * Раскладка результата — сетка из двух колонок с `md`: слева огромная оценка,
  * вердикт, проверенный домен, категории и дисклеймер, справа — компактный
  * список болей. Прокручивается одна контентная область, футер вне её, поэтому
- * кнопки видны всегда, а вложенных скроллов нет.
+ * оффер виден всегда, а вложенных скроллов нет.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  BarChart3,
   Check,
   Download,
   Globe,
@@ -45,9 +43,6 @@ import {
 import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import AuditReport from '@/components/lead-gen/audit-report';
-import CheckoutStep from '@/components/lead-gen/checkout-step';
-import CompetitorForm from '@/components/lead-gen/competitor-form';
-import CompetitorResult from '@/components/lead-gen/competitor-result';
 import {
   AEO_AUDIT_PROOF,
   AUDIT_CATEGORY_META,
@@ -60,14 +55,8 @@ import {
   type AuditLang,
   type AuditUiCopy,
 } from '@/data/ai-audit';
-import { CHECKOUT_UI } from '@/data/checkout';
-import { COMPETITOR_UPSELL_UI } from '@/data/competitor-upsell';
 import type { AuditResponse } from '@/lib/aeo-audit/types';
 import { shortDomain } from '@/lib/audit-report-format';
-import {
-  aeoServicePlanById,
-  type AeoServicePlanId,
-} from '@/lib/payments/service-plans';
 import { cn } from '@/lib/utils';
 
 export type AuditUiStatus = 'idle' | 'scanning' | 'result' | 'error';
@@ -75,7 +64,7 @@ export type AuditUiStatus = 'idle' | 'scanning' | 'result' | 'error';
 /** Как часто подсвечивается следующий шаг сканера. */
 const STEP_INTERVAL_MS = 460;
 
-/** Оффер занимает всю ширину модалки: две кнопки друг под другом, без конкуренции. */
+/** Оффер занимает всю ширину модалки: одно действие, без конкуренции. */
 const PRIMARY_CTA =
   'inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-control bg-agentos-ink px-5 text-ui font-medium text-agentos-inverseInk transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card';
 
@@ -85,6 +74,21 @@ const SECONDARY_CTA =
 /** «Другой сайт» в состояниях ошибки: действие, а не переход, поэтому button. */
 const TERTIARY_TEXT =
   'inline-flex h-9 w-full items-center justify-center whitespace-nowrap rounded-control px-3 text-small text-agentos-muted underline underline-offset-4 transition-colors hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card';
+
+/**
+ * Единственный оффер результата — страница агента, а не платный чекаут.
+ * Подпись задана здесь, а не в `data/ai-audit.ts`: это ссылка на витрину,
+ * а не часть копии бесплатного сканера.
+ */
+const BUY_AGENT_LABEL: Record<AuditLang, string> = {
+  ru: 'Купить AEO-агента',
+  en: 'Buy the AEO agent',
+};
+
+const BUY_AGENT_HREF: Record<AuditLang, string> = {
+  ru: '/agents/aeo-auditor/',
+  en: '/en/agents/aeo-auditor/',
+};
 
 interface AuditResultModalProps {
   lang: AuditLang;
@@ -215,33 +219,20 @@ export default function AuditResultModal({
   onRetry,
 }: AuditResultModalProps) {
   const copy = AUDIT_UI[lang];
-  const checkoutCopy = CHECKOUT_UI[lang];
-  const competitorCopy = COMPETITOR_UPSELL_UI[lang];
 
   /**
    * Шаги одной модалки. `view` живёт здесь, а не в виджете: шаг — это
    * представление результата, а не его данные. Сброс на закрытии гарантирует,
-   * что новый аудит не откроется сразу в чекауте; `key` в `audit-widget.tsx`
-   * дополнительно пересоздаёт модалку при каждом открытии.
-   *
-   * `competitor` — форма URL конкурента, `competitor-result` — оплаченное
-   * сравнение (поллинг `/api/competitor-report` живёт в компоненте).
+   * что новый аудит не откроется сразу в экспортируемом отчёте; `key` в
+   * `audit-widget.tsx` дополнительно пересоздаёт модалку при каждом открытии.
    */
-  const [view, setView] = useState<
-    'audit' | 'report' | 'checkout' | 'competitor' | 'competitor-result'
-  >('audit');
-  const [checkoutPlan, setCheckoutPlan] = useState<AeoServicePlanId | null>(null);
-  const [competitorUrl, setCompetitorUrl] = useState<string | null>(null);
-  const [competitorToken, setCompetitorToken] = useState<string | null>(null);
+  const [view, setView] = useState<'audit' | 'report'>('audit');
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
   const reportCopy = AUDIT_REPORT_UI[lang];
-  /** Цены — из серверного каталога: подписи в UI не печатают сумму сами. */
-  const competitorPriceLabel = `$${aeoServicePlanById('aeo_competitor')?.amount ?? 49}`;
-  const starterPriceLabel = `$${aeoServicePlanById('aeo_starter')?.amount ?? 199}`;
 
-  // Смена шага не должна оставлять прокрутку от длинного результата аудита:
-  // иначе чекаут открывается «с середины» — без плана и суммы.
+  // Переход к отчёту не должен оставлять прокрутку от длинного результата
+  // аудита: иначе отчёт открывается «с середины».
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
   }, [view]);
@@ -265,27 +256,18 @@ export default function AuditResultModal({
    * который вставляется уже с готовым результатом, скринридеры игнорируют.
    */
   const announcement =
-    view === 'checkout'
-      ? ''
-      : view === 'competitor'
-        ? competitorCopy.formTitle
-        : view === 'competitor-result'
-          ? competitorCopy.resultTitle
-          : view === 'report'
-            ? `${reportCopy.title}. ${reportCopy.chartTitle}`
-            : status === 'error'
-              ? `${copy.errorTitle}. ${errorText || copy.errorHint}`
-              : result && !readable
-                ? copy.unreadableTitle
-                : result && readable
-                  ? `${score} ${copy.scoreSuffix}. ${visibility.headline[lang]}`
-                  : '';
+    view === 'report'
+      ? `${reportCopy.title}. ${reportCopy.chartTitle}`
+      : status === 'error'
+        ? `${copy.errorTitle}. ${errorText || copy.errorHint}`
+        : result && !readable
+          ? copy.unreadableTitle
+          : result && readable
+            ? `${score} ${copy.scoreSuffix}. ${visibility.headline[lang]}`
+            : '';
 
   function resetFlows() {
     setView('audit');
-    setCheckoutPlan(null);
-    setCompetitorUrl(null);
-    setCompetitorToken(null);
   }
 
   function handleOpenChange(next: boolean) {
@@ -297,46 +279,9 @@ export default function AuditResultModal({
     resetFlows();
   }
 
-  function startCheckout(planId: AeoServicePlanId) {
-    setCheckoutPlan(planId);
-    setView('checkout');
-  }
-
-  /**
-   * Оплачен конкурентный SKU: забираем токен и уходим на экран сравнения.
-   * `useCallback` — чтобы поллинг чекаута не перезапускался на каждом рендере.
-   */
-  const handleCompetitorPaid = useCallback((token: string) => {
-    setCompetitorToken(token);
-    setView('competitor-result');
-  }, []);
-
-  const isCheckout = view === 'checkout' && checkoutPlan !== null;
-  const isCompetitorForm = view === 'competitor';
-  const isCompetitorResult = view === 'competitor-result' && competitorToken !== null;
-  const isCompetitor = isCompetitorForm || isCompetitorResult;
-
-  const headerEyebrow = isCheckout
-    ? checkoutCopy.eyebrow
-    : isCompetitor
-      ? copy.badge
-      : isReport
-        ? copy.resultTitle
-        : copy.badge;
-  const headerTitle = isCheckout
-    ? checkoutCopy.title
-    : isCompetitor
-      ? competitorCopy.modalTitle
-      : isReport
-        ? reportCopy.title
-        : copy.modalTitle;
-  const headerDescription = isCheckout
-    ? checkoutCopy.subtitle
-    : isCompetitor
-      ? competitorCopy.modalDescription
-      : isReport
-        ? reportCopy.subtitle
-        : copy.modalDescription;
+  const headerEyebrow = isReport ? copy.resultTitle : copy.badge;
+  const headerTitle = isReport ? reportCopy.title : copy.modalTitle;
+  const headerDescription = isReport ? reportCopy.subtitle : copy.modalDescription;
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
@@ -350,13 +295,11 @@ export default function AuditResultModal({
           lang={lang}
           className={cn(
             'fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-agentos border border-agentos-line bg-agentos-card shadow-[0_24px_80px_rgba(10,10,10,0.20)] focus:outline-none',
-            isCheckout || isCompetitorResult
-              ? 'max-w-[920px]'
-              : isReport
-                ? 'max-w-[720px]'
-                : isResultView
-                  ? 'max-w-[900px]'
-                  : 'max-w-[560px]',
+            isReport
+              ? 'max-w-[720px]'
+              : isResultView
+                ? 'max-w-[900px]'
+                : 'max-w-[560px]',
           )}
         >
           <p role="status" aria-live="polite" className="sr-only">
@@ -364,30 +307,14 @@ export default function AuditResultModal({
           </p>
 
           <header className="flex shrink-0 items-start justify-between gap-4 border-b border-agentos-line px-5 py-4 sm:px-6">
-            <div className="flex min-w-0 items-start gap-2">
-              {/* У оплаченного сравнения «Назад» нет: отчёт открыт по одноразовому
-                  токену чекаута, и возврат к аудиту потерял бы доступ к нему.
-                  Выйти можно крестиком. */}
-              {isCheckout || isReport || isCompetitorForm ? (
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="-ml-1 mt-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-control px-1.5 text-small text-agentos-muted transition-colors hover:bg-agentos-soft hover:text-agentos-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agentos-ink focus-visible:ring-offset-2 focus-visible:ring-offset-agentos-card"
-                >
-                  <ArrowLeft size={16} strokeWidth={1.8} aria-hidden="true" />
-                  {checkoutCopy.back}
-                </button>
-              ) : null}
-
-              <div className="min-w-0">
-                <p className="text-eyebrow uppercase text-agentos-subtle">{headerEyebrow}</p>
-                <Dialog.Title className="mt-1 text-h3 font-semibold text-agentos-ink">
-                  {headerTitle}
-                </Dialog.Title>
-                <Dialog.Description className="mt-1 max-w-[420px] text-caption text-agentos-muted">
-                  {headerDescription}
-                </Dialog.Description>
-              </div>
+            <div className="min-w-0">
+              <p className="text-eyebrow uppercase text-agentos-subtle">{headerEyebrow}</p>
+              <Dialog.Title className="mt-1 text-h3 font-semibold text-agentos-ink">
+                {headerTitle}
+              </Dialog.Title>
+              <Dialog.Description className="mt-1 max-w-[420px] text-caption text-agentos-muted">
+                {headerDescription}
+              </Dialog.Description>
             </div>
 
             <Dialog.Close asChild>
@@ -420,36 +347,6 @@ export default function AuditResultModal({
                 result={result}
                 competitorScore={competitorScore}
                 onClose={handleBack}
-              />
-            ) : isCheckout && checkoutPlan ? (
-              <CheckoutStep
-                lang={lang}
-                planId={checkoutPlan}
-                auditUrl={url}
-                auditScore={readable ? score : null}
-                competitorUrl={checkoutPlan === 'aeo_competitor' ? competitorUrl : null}
-                onPaid={checkoutPlan === 'aeo_competitor' ? handleCompetitorPaid : undefined}
-                onClose={() => handleOpenChange(false)}
-              />
-            ) : isCompetitorForm ? (
-              <CompetitorForm
-                copy={competitorCopy}
-                priceLabel={competitorPriceLabel}
-                ownUrl={result?.url.final || url}
-                onSubmit={(value) => {
-                  setCompetitorUrl(value);
-                  startCheckout('aeo_competitor');
-                }}
-              />
-            ) : isCompetitorResult && competitorToken ? (
-              <CompetitorResult
-                lang={lang}
-                copy={competitorCopy}
-                token={competitorToken}
-                competitorUrl={competitorUrl ?? ''}
-                fixPriceLabel={starterPriceLabel}
-                onFix={() => startCheckout('aeo_starter')}
-                onClose={() => handleOpenChange(false)}
               />
             ) : status === 'scanning' ? (
               <ScanningBody copy={copy} url={url} />
@@ -605,40 +502,20 @@ export default function AuditResultModal({
           {/* Оффер закреплён под прокручиваемым результатом: его видно сразу,
               даже если человек не доскроллил до конца проблем и категорий.
               Показываем только при читаемом результате — на ошибке продавать
-              нечего. */}
-          {view === 'audit' && !isCheckout && status === 'result' && readable ? (
+              нечего. Платного чекаута здесь нет: одна ссылка на страницу агента. */}
+          {view === 'audit' && status === 'result' && readable ? (
             <footer className="shrink-0 border-t border-agentos-line bg-agentos-card px-5 py-4 sm:px-6">
-              <p className="text-ui font-semibold text-agentos-ink">{copy.offer.title}</p>
-              {/* На десктопе две кнопки в ряд: футер ниже, и результат
-                  помещается в экран ноутбука без прокрутки. */}
-              <div className="mt-3 grid gap-2 md:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => startCheckout(copy.offer.primaryPlanId)}
-                  className={PRIMARY_CTA}
-                >
-                  {copy.offer.primaryLabel}
-                  <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => startCheckout(copy.offer.secondaryPlanId)}
-                  className={cn(SECONDARY_CTA, 'md:h-12')}
-                >
-                  {copy.offer.secondaryLabel}
-                </button>
-              </div>
-              {/* Третий апселл: аудит конкурента. Отдельная строка под двумя
-                  планами — это другой продукт, а не третий вариант исправления. */}
-              <button
-                type="button"
-                onClick={() => setView('competitor')}
-                className={cn(SECONDARY_CTA, 'mt-2')}
-              >
-                {competitorCopy.cta.replace('{price}', competitorPriceLabel)}
-                <BarChart3 size={16} strokeWidth={1.7} aria-hidden="true" />
-              </button>
-              <p className="mt-2 text-center text-meta text-agentos-subtle">{copy.offer.note}</p>
+              <p className="text-ui font-semibold text-agentos-ink">
+                {lang === 'ru' ? 'Исправить находки' : 'Fix these findings'}
+              </p>
+              <Link href={BUY_AGENT_HREF[lang]} className={cn(PRIMARY_CTA, 'mt-3')}>
+                {BUY_AGENT_LABEL[lang]}
+              </Link>
+              <p className="mt-2 text-center text-meta text-agentos-subtle">
+                {lang === 'ru'
+                  ? 'Агент запускается в Agent OS — после подписки.'
+                  : 'The agent runs in Agent OS after you subscribe.'}
+              </p>
             </footer>
           ) : null}
         </Dialog.Content>

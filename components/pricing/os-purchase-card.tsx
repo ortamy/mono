@@ -12,6 +12,7 @@ import type {
   AccessResponse,
   CatalogProductDto,
   CatalogResponse,
+  CheckoutMethodsDto,
 } from '@/lib/marketplace/api-types';
 import { formatUsd, lowestPrice } from '@/lib/marketplace/catalog-ui';
 
@@ -39,6 +40,7 @@ export function OsPurchaseCard() {
 
   const [product, setProduct] = useState<CatalogProductDto | null>(null);
   const [hasOs, setHasOs] = useState<boolean | null>(null);
+  const [methods, setMethods] = useState<CheckoutMethodsDto | undefined>(undefined);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -61,6 +63,8 @@ export function OsPurchaseCard() {
           const payload = (await catalogResponse.json()) as CatalogResponse;
           if (payload.ok && Array.isArray(payload.products)) {
             setProduct(payload.products.find((item) => item.kind === 'subscription') ?? null);
+            // Без ключа BlockBee крипто-способ не показываем: сервер уже посчитал.
+            if (payload.methods) setMethods(payload.methods);
           }
         }
 
@@ -138,6 +142,7 @@ export function OsPurchaseCard() {
         product={open ? product : null}
         copy={copy}
         lang={lang}
+        methods={methods}
         onCompleted={() => router.push(next)}
         onClose={() => setOpen(false)}
       />

@@ -8,7 +8,7 @@ import { ThinkingOrb } from '../admin/ThinkingOrb';
 
 import { marketplaceCopy } from '@/components/marketplace/copy';
 import { MarketplaceCheckoutModal } from '@/components/marketplace/checkout-modal';
-import type { AccessResponse, CatalogProductDto, EntitlementsResponse } from '@/lib/marketplace/api-types';
+import type { AccessResponse, CatalogProductDto, CheckoutMethodsDto, EntitlementsResponse } from '@/lib/marketplace/api-types';
 import { formatUsd, lowestPrice, tierHasPrice } from '@/lib/marketplace/catalog-ui';
 import { useLanguage } from '@/components/i18n/language-provider';
 import { cn } from '@/lib/utils';
@@ -30,7 +30,14 @@ import { cn } from '@/lib/utils';
 
 type Gate = 'checking' | 'guest' | 'ready' | 'no-os' | 'conflict' | 'owned';
 
-export function PurchasePanel({ product }: { product: CatalogProductDto }) {
+export function PurchasePanel({
+  product,
+  methods,
+}: {
+  product: CatalogProductDto;
+  /** Доступность методов оплаты с сервера: без BlockBee крипта не показывается. */
+  methods?: CheckoutMethodsDto;
+}) {
   const { lang } = useLanguage();
   const copy = marketplaceCopy(lang);
   const pathname = usePathname();
@@ -201,6 +208,7 @@ export function PurchasePanel({ product }: { product: CatalogProductDto }) {
         product={open ? product : null}
         copy={copy}
         lang={lang}
+        methods={methods}
         onClose={() => setOpen(false)}
       />
     </aside>

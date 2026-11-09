@@ -154,8 +154,8 @@ export function ClientsPanel({
    */
   const drawerRow = drawerId ? rows.find((row) => row.id === drawerId) ?? null : null;
 
-  function handleActivated(email: string, plan: PaidPlan, telegram?: { ok: boolean; error?: string }) {
-    const label = t.plans[plan];
+  function handleActivated(email: string, _plan: PaidPlan, telegram?: { ok: boolean; error?: string }) {
+    const label = 'Agent OS';
     setNotice(
       telegram && !telegram.ok
         ? t.clients.activatedTelegram(label, email, telegram.error ?? t.clients.telegramUnknown)

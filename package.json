@@ -35,7 +35,6 @@
     "test:cro": "tsx tests/cro.test.mts",
     "test:blockbee": "tsx tests/blockbee.test.mts",
     "test:competitor": "tsx tests/competitor.test.mts",
-    "test:email": "tsx tests/email-paid.test.mts",
     "email:preview": "tsx scripts/email-preview.mts",
     "mock:blockbee": "node scripts/blockbee-mock.mjs",
     "wbgen": "tsx wbgen/src/cli.ts",

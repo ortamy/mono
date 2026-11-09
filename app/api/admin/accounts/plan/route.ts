@@ -1,36 +1,35 @@
+import { randomUUID } from 'node:crypto';
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 
+import { AccountError, accountById } from '@/lib/accounts/server';
 import { adminRequestLogin } from '@/lib/admin/auth';
 import { logAdminAction } from '@/lib/admin/audit';
-import { AccountError, accountById, setDashboardTier, updateAccountPlan } from '@/lib/accounts/server';
-import { nextPlanExpiry } from '@/lib/accounts/lifecycle';
-import { createPayment, findRecentDuplicatePayment } from '@/lib/admin/payments';
-import { createCommissionForPayment, type CommissionResult } from '@/lib/partners/server';
-import { isPartnerProduct, partnerProductLabel } from '@/lib/partners/products';
+import { ADMIN_MAX_PLAN_PERIODS, ADMIN_PAYMENT_METHODS } from '@/lib/admin/types';
+import {
+  grantMarketplaceOrder,
+  MarketplaceOrderStateError,
+} from '@/lib/marketplace/activate';
+import { createMarketplaceOrder, listMarketplaceOrders, updateMarketplaceOrder } from '@/lib/marketplace/orders';
+import { getOsTier } from '@/lib/marketplace/subscriptions';
 import { escapeHtml, sendTelegram } from '@/lib/telegram';
-import { ADMIN_MAX_PLAN_PERIODS, ADMIN_PAID_PLANS, ADMIN_PAYMENT_METHODS } from '@/lib/admin/types';
 
 /**
- * POST /api/admin/accounts/plan — активация тарифа.
+ * POST /api/admin/accounts/plan — ручная активация Agent OS.
  *
- * Это не косметическая правка plan: действие фиксирует платёж, продлевает срок
- * подписки, пишет audit log и уведомляет Telegram. Если платёж не записался,
- * план и срок откатываются к предыдущим — иначе в базе был бы оплаченный тариф
- * без следа денег.
+ * После Большого взрыва единственная продаваемая подписка — `os-base`
+ * ($29 / 30 дней, миграция 107). Поэтому роут больше не пишет `accounts.plan`
+ * и не ведёт отдельную книгу `payments`: он создаёт заказ в `orders` и выдаёт
+ * доступ детерминированным `grantMarketplaceOrder` (subscriptions + entitlements).
  *
- * Три правки по итогам аудита MVP:
- *   1. Способ `crypto` больше не отвергается: UI предлагал его с самого начала,
- *      а схема принимала четыре значения из пяти, и выбор «Крипта» давал 400.
- *   2. Появилась валюта. Клиенты платят через TBC в лари, а книга выручки
- *      писала всё в USD: перевод в ₾ учитывался как доллары и завышал отчёт.
- *   3. Появился срок. Раньше оплата включала тариф «навсегда» — вопрос «кто не
- *      оплатил этот месяц» не имел ответа, а MRR только рос.
+ * Почему не «план + платёж» двумя записями: в новой модели деньги и доступ
+ * связаны через заказ. Одна запись `orders` — один источник правды; повторная
+ * выдача по тому же заказу идемпотентна (`granted` — точка остановки).
  *
- * Идемпотентность: у ручного платежа пустой `note`, поэтому уникальный индекс
- * на нём не защищает. Двойной клик по «Активировать» создавал вторую строку в
- * книге и второе партнёрское начисление — теперь похожий платёж за минуту
- * отвергается.
+ * Сумма и число периодов приходят из админки: это ручной перевод, и админ
+ * вправе зафиксировать фактически полученную сумму. Цена каталога нужна только
+ * для срока и SKU; клиент по-прежнему не может прислать произвольный товар.
  */
 
 export const runtime = 'nodejs';
@@ -38,43 +37,27 @@ export const dynamic = 'force-dynamic';
 
 const schema = z.object({
   accountId: z.string().uuid('Некорректный id аккаунта'),
-  plan: z.enum(['start', 'growth', 'enterprise']),
+  /**
+   * Легаси-поля старой админки. Принимаем, но игнорируем: продаётся только
+   * `os-base`. Оставляем в схеме, чтобы старый клиент не получал 400 на
+   * незнакомое поле, а новый UI их не отправляет.
+   */
+  plan: z.string().trim().max(40).optional(),
   amount: z.number().finite().min(0, 'Сумма не может быть отрицательной').max(1_000_000),
   paidAt: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Дата должна быть в формате YYYY-MM-DD')
     .refine((value) => !Number.isNaN(Date.parse(value)), 'Некорректная дата'),
   method: z.enum(['bank_transfer', 'cash', 'card', 'crypto', 'other']),
-  /** Валюта перевода. По умолчанию USD — цены витрины в долларах. */
+  /** Валюта ручного перевода. После Big Bang — только USD. */
   currency: z.enum(['USD', 'GEL']).default('USD'),
   /** Сколько периодов (месяцев) оплачено. Один период — 30 дней. */
   periods: z.number().int().min(1).max(ADMIN_MAX_PLAN_PERIODS).default(1),
   note: z.string().trim().max(1000).optional(),
-  /**
-   * Сегмент кабинета (миграция 054). Необязательное поле: старый клиент
-   * админки его не присылает, и поведение остаётся прежним. Нужно, чтобы
-   * контракт Agent OS включал Mid-Market-кабинет, а не только тариф.
-   */
+  /** Легаси-поля: сегмент кабинета и продукт партнёрской программы. */
   dashboardTier: z.enum(['smb', 'mid', 'enterprise']).optional(),
-  /**
-   * Продукт партнёрской программы. Необязателен: у виджет-тарифа и криптооплаты
-   * его нет, и тогда партнёр получает прежние 20% из `referrals.commission_rate`.
-   * Для агентов маркетплейса ставка берётся из `PARTNER_POLICY` (20% с разовых
-   * услуг, 25% с подписок), для исторических Client Flow / Agent OS / Custom
-   * Architecture — замороженные 20/15/10. Единый список — `lib/partners/products.ts`.
-   * Поле денежное (определяет сумму начисления), но не меняет тариф аккаунта:
-   * план и продукт — разные сущности.
-   */
-  product: z
-    .string()
-    .trim()
-    .refine(isPartnerProduct, { message: 'Неизвестный продукт партнёрской программы' })
-    .optional(),
+  product: z.string().trim().max(80).optional(),
 });
-
-function planLabel(plan: string): string {
-  return ADMIN_PAID_PLANS.find((item) => item.id === plan)?.label ?? plan;
-}
 
 function methodLabel(method: string): string {
   return ADMIN_PAYMENT_METHODS.find((item) => item.id === method)?.label ?? method;
@@ -91,6 +74,41 @@ function dateLabel(iso: string | null): string {
     month: '2-digit',
     day: '2-digit',
   }).format(date);
+}
+
+/** Дата ручного перевода → `timestamptz`. Полдень UTC не сдвигает день. */
+function paidAtIso(date: string): string {
+  return new Date(`${date}T12:00:00.000Z`).toISOString();
+}
+
+/**
+ * Двойной клик по «Активировать» не должен продлить подписку дважды.
+ *
+ * После успешной выдачи заказ уже `granted`, и уникальный индекс открытого
+ * заказа его не поймает. Поэтому ищем свежий оплаченный заказ на ту же сумму и
+ * дату: два реальных перевода за две минуты на одну сумму практически
+ * невозможны, а ложный отказ стоит одного повторного нажатия.
+ */
+async function findRecentActivation(input: {
+  accountId: string;
+  amount: number;
+  paidAtIso: string;
+}): Promise<{ id: string } | null> {
+  const orders = await listMarketplaceOrders({ accountId: input.accountId, limit: 10 });
+  const cutoff = Date.now() - 2 * 60_000;
+
+  const match = orders.find((order) => {
+    if (order.kind !== 'subscription') return false;
+    if (order.status !== 'granted' && order.status !== 'paid' && order.status !== 'fulfilled') {
+      return false;
+    }
+    if (Math.abs(order.amountUsd - input.amount) >= 0.005) return false;
+    if (order.paidAt?.slice(0, 10) !== input.paidAtIso.slice(0, 10)) return false;
+    const created = Date.parse(order.createdAt);
+    return Number.isFinite(created) && created >= cutoff;
+  });
+
+  return match ? { id: match.id } : null;
 }
 
 export async function POST(request: NextRequest) {
@@ -114,8 +132,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { accountId, plan, amount, paidAt, method, currency, periods, note, product } =
-    parsed.data;
+  if (parsed.data.currency === 'GEL') {
+    return NextResponse.json(
+      { ok: false, error: 'После перехода на Agent OS оплата принимается только в USD' },
+      { status: 400 },
+    );
+  }
+
+  const { accountId, amount, paidAt, method, periods, note } = parsed.data;
 
   try {
     const account = await accountById(accountId);
@@ -123,54 +147,74 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Аккаунт не найден' }, { status: 404 });
     }
 
-    const duplicate = await findRecentDuplicatePayment({ accountId, plan, amount, paidAt });
+    const os = await getOsTier();
+    if (!os) {
+      return NextResponse.json(
+        { ok: false, error: 'Тариф Agent OS не найден — примените миграцию 107_pricing' },
+        { status: 503 },
+      );
+    }
+
+    const paymentDate = paidAtIso(paidAt);
+    const duplicate = await findRecentActivation({
+      accountId,
+      amount,
+      paidAtIso: paymentDate,
+    });
     if (duplicate) {
       return NextResponse.json(
         {
           ok: false,
-          error: 'Такой платёж уже записан минуту назад — обновите страницу, чтобы увидеть его',
+          error: 'Такая активация уже прошла минуту назад — обновите страницу, чтобы увидеть заказ',
         },
         { status: 409 },
       );
     }
 
-    const previousPlan = account.plan;
-    const previousStartedAt = account.planStartedAt ?? null;
-    const previousExpiresAt = account.planExpiresAt ?? null;
+    const termDays = (os.tier.termDays ?? 30) * periods;
 
-    // Продление от max(дата оплаты, текущий срок): оплата заранее не сгорает,
-    // оплата с опозданием не дарит просроченные дни.
-    const expiresAt = nextPlanExpiry(previousExpiresAt, paidAt, periods);
-    const updated = await updateAccountPlan(accountId, plan, {
-      startedAt: new Date().toISOString(),
-      expiresAt,
+    /*
+     * Заказ создаётся в статусе `requested`: деньги ещё не «подтверждены»
+     * записью оплаты. `grantMarketplaceOrder(recordPayment: true)` проставит
+     * `paid_at` и переведёт заказ в `granted`, а `activateSubscription` выдаст
+     * период и os-entitlement. `note` — технический ключ идемпотентности,
+     * поэтому свободный комментарий админа туда не кладём (он уйдёт в audit).
+     */
+    const { order: createdOrder, reused } = await createMarketplaceOrder({
+      accountId,
+      productId: os.productId,
+      kind: 'subscription',
+      skuId: 'os-base',
+      tier: 'standard',
+      status: 'requested',
+      provider: 'manual',
+      amountUsd: amount,
+      termDays,
+      note: `admin:${randomUUID()}`,
+      source: 'admin',
     });
 
-    let payment;
-    try {
-      payment = await createPayment({
-        accountId,
-        plan,
-        amount,
-        currency,
-        paidAt,
-        method,
-        note,
-        createdBy: actor,
-      });
-    } catch (paymentError) {
-      // Плана без платежа быть не должно: откатываем и тариф, и срок, чтобы
-      // админ повторил действие, а не искал вручную, почему деньги «не сошлись».
-      await updateAccountPlan(accountId, previousPlan, {
-        startedAt: previousStartedAt ?? new Date().toISOString(),
-        expiresAt: previousExpiresAt,
-      }).catch((rollbackError) => {
-        console.error(
-          '[api/admin/plan] rollback failed:',
-          rollbackError instanceof Error ? rollbackError.message : rollbackError,
-        );
-      });
-      throw paymentError;
+    /*
+     * Открытый заказ мог остаться от клиента: он создаётся без суммы (цена
+     * каталога) и без срока оплаты. Админ-активация — это ручной перевод с
+     * фактической суммой, поэтому перед выдачей фиксируем её в заказе.
+     */
+    const order = reused
+      ? ((await updateMarketplaceOrder(createdOrder.id, { amountUsd: amount, termDays })) ??
+        createdOrder)
+      : createdOrder;
+
+    const granted = await grantMarketplaceOrder({
+      orderId: order.id,
+      actor,
+      recordPayment: true,
+      paidAt: paymentDate,
+      method,
+    });
+
+    const updatedAccount = await accountById(accountId);
+    if (!updatedAccount) {
+      return NextResponse.json({ ok: false, error: 'Аккаунт исчез после активации' }, { status: 500 });
     }
 
     await logAdminAction({
@@ -179,116 +223,51 @@ export async function POST(request: NextRequest) {
       entityType: 'account',
       entityId: accountId,
       details: {
-        from: previousPlan,
-        to: plan,
+        from: account.plan,
+        to: 'os-base',
+        orderId: order.id,
+        status: granted.status,
         amount,
-        currency,
+        currency: 'USD',
         periods,
         paidAt,
         method,
-        expiresAt,
-        paymentId: payment.id,
-        product: product ?? null,
+        expiresAt: granted.order.grantExpiresAt,
+        note: note ?? null,
       },
     });
 
-    /**
-     * Партнёрское начисление — после записи платежа. Ошибка здесь не отменяет
-     * оплату: деньги уже приняты, тариф активирован, а комиссию можно
-     * пересчитать/доначислить вручную. Поэтому только лог и флаг в ответе.
-     *
-     * `paymentId` — ключ идемпотентности: даже если админ повторит активацию
-     * (или два запроса придут одновременно), второе начисление по тому же
-     * платежу не появится. Продукт определяет ставку 20/15/10.
-     */
-    let affiliateCommission: CommissionResult | null = null;
-    try {
-      affiliateCommission = await createCommissionForPayment({
-        accountId,
-        amount,
-        currency,
-        product: product ?? null,
-        paymentId: payment.id,
-      });
-    } catch (commissionError) {
-      console.error(
-        '[api/admin/plan] affiliate commission failed:',
-        commissionError instanceof Error ? commissionError.message : commissionError,
-      );
-    }
-
     const telegram = await sendTelegram(
       [
-        '<b>Тариф активирован</b>',
+        '<b>Agent OS активирован</b>',
         '',
         `Компания: ${escapeHtml(account.clinicName || 'без названия')}`,
         `Email: ${escapeHtml(account.email)}`,
-        `Тариф: ${escapeHtml(planLabel(plan))}`,
-        `Сумма: ${amount} ${escapeHtml(currency)}`,
+        `Тариф: Agent OS (os-base)`,
+        `Сумма: ${amount} USD`,
         `Периодов: ${periods}`,
-        `Оплачено до: ${escapeHtml(dateLabel(expiresAt))}`,
+        `Оплачено до: ${escapeHtml(dateLabel(granted.order.grantExpiresAt ?? null))}`,
         `Дата оплаты: ${escapeHtml(paidAt)}`,
         `Способ: ${escapeHtml(methodLabel(method))}`,
-        affiliateCommission
-          ? `Партнёру: $${affiliateCommission.amount} (${affiliateCommission.rate}%)${
-              affiliateCommission.product
-                ? ` · ${partnerProductLabel(affiliateCommission.product)}`
-                : ''
-            }${affiliateCommission.duplicate ? ' — уже начислено, повтор пропущен' : ''}`
-          : '',
         note ? `Заметка: ${escapeHtml(note)}` : '',
       ]
         .filter(Boolean)
         .join('\n'),
     );
 
-    let responseAccount = updated;
-    /**
-     * Сегмент кабинета — отдельно от тарифа и необязательно. Ошибка здесь не
-     * отменяет оплату: деньги приняты, тариф включён. Админ увидит
-     * `dashboardTierError` и сможет повторить (например, если миграция 054 ещё
-     * не применена).
-     */
-    let dashboardTier: string | null = responseAccount.dashboardTier ?? null;
-    let dashboardTierError: string | null = null;
-    if (parsed.data.dashboardTier) {
-      try {
-        const withTier = await setDashboardTier(accountId, parsed.data.dashboardTier);
-        responseAccount = withTier;
-        dashboardTier = withTier.dashboardTier ?? null;
-        await logAdminAction({
-          actor,
-          action: 'dashboard_tier_set',
-          entityType: 'account',
-          entityId: accountId,
-          details: { tier: parsed.data.dashboardTier },
-        });
-      } catch (tierError) {
-        dashboardTierError =
-          tierError instanceof AccountError
-            ? tierError.message
-            : 'Не удалось обновить сегмент кабинета';
-        console.error(
-          '[api/admin/plan] dashboard tier failed:',
-          tierError instanceof Error ? tierError.message : tierError,
-        );
-      }
-    }
-
     const response = NextResponse.json({
       ok: true,
-      account: responseAccount,
-      dashboardTier,
-      dashboardTierError,
-      payment: { id: payment.id, createdAt: payment.createdAt },
-      period: { startedAt: updated.planStartedAt ?? null, expiresAt: updated.planExpiresAt ?? null },
-      affiliate: affiliateCommission
-        ? {
-            amount: affiliateCommission.amount,
-            rate: affiliateCommission.rate,
-            commissionId: affiliateCommission.commissionId,
-          }
-        : null,
+      account: updatedAccount,
+      order: {
+        id: order.id,
+        status: granted.order.status,
+        amountUsd: granted.order.amountUsd,
+        provider: granted.order.provider,
+      },
+      period: {
+        startedAt: granted.order.requestedAt ?? null,
+        expiresAt: granted.order.grantExpiresAt ?? null,
+      },
       telegram,
     });
     response.headers.set('cache-control', 'no-store');
@@ -297,7 +276,10 @@ export async function POST(request: NextRequest) {
     if (error instanceof AccountError) {
       return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
     }
+    if (error instanceof MarketplaceOrderStateError) {
+      return NextResponse.json({ ok: false, error: error.message }, { status: 409 });
+    }
     console.error('[api/admin/plan]', error instanceof Error ? error.message : error);
-    return NextResponse.json({ ok: false, error: 'Не удалось активировать тариф' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'Не удалось активировать Agent OS' }, { status: 500 });
   }
 }

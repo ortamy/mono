@@ -190,8 +190,9 @@ check(
 
 check('dashboard settings route exists', exists('app/dashboard/settings/page.tsx'));
 check(
-  'dashboard settings redirects to the Agent OS overview',
-  read('app/dashboard/settings/page.tsx').includes("redirect('/dashboard')"),
+  'dashboard settings renders the live domain form (no redirect)',
+  read('app/dashboard/settings/page.tsx').includes('AccountSettingsForm') &&
+    !read('app/dashboard/settings/page.tsx').includes("redirect('/dashboard')"),
 );
 
 /* ------------------------------ админ-модель ----------------------------- */

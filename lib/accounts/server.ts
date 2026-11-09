@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { isSupabaseReady, serviceClient } from '@/lib/store/supabase';
 import type { AdminAccountRow, AdminAccountStatus } from '@/lib/admin/types';
 import { normalizeIntegrationUrl } from '@/lib/integrations/url-policy';
+import { grantTrial } from '@/lib/marketplace/subscriptions';
 import { billingPlanOf, nextPlanExpiry, planPhaseOf } from './lifecycle';
 import {
   FREE_DIALOGS,
@@ -707,6 +708,7 @@ export async function ensureDemoAccount(): Promise<Account> {
       account = demoAccount();
       await insertSupabaseAccount(account);
     }
+    await ensureDemoTrial(account.id);
     await seedDemoLogsSupabase(account.id);
     return publicAccount(account);
   }
@@ -723,6 +725,24 @@ export async function ensureDemoAccount(): Promise<Account> {
     seedDemoLogs(store, account.id);
     return publicAccount(account);
   });
+}
+
+/**
+ * Демо-кабинет должен открываться сразу: без trial RPC `account_access_snapshot`
+ * отдаёт `state=none`, и витрина продукта показывает «Подписка не активна».
+ * `grant_os_trial` идемпотентен — живой период не перезапускается, поэтому
+ * вызов безопасен на каждом входе. Ошибку не роняем в логин: демо остаётся
+ * доступным, а причина уходит в лог.
+ */
+async function ensureDemoTrial(accountId: string): Promise<void> {
+  try {
+    await grantTrial(accountId);
+  } catch (error) {
+    console.warn(
+      '[accounts] demo trial failed:',
+      error instanceof Error ? error.message : error,
+    );
+  }
 }
 
 /** Регистрация: создаёт аккаунт, боевой ключ и 200 бесплатных диалогов. */
@@ -806,6 +826,10 @@ export async function loginAccount(email: string, password: string): Promise<{ t
     if (!account || !verifyPassword(password, account)) {
       throw new AccountError('Неверный email или пароль', 401);
     }
+
+    // Демо-вход всегда оставляет за собой живой trial: иначе витрина кабинета
+    // выглядит пустой (state=none), даже если аккаунт создан давно.
+    if (normalized === DEMO_EMAIL) await ensureDemoTrial(account.id);
 
     const token = newToken();
     await insertSupabaseSession(token, account.id);

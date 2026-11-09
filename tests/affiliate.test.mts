@@ -122,7 +122,10 @@ if (registerSrc) {
 
 const planSrc = readApiRoute('../app/api/admin/accounts/plan/route.ts');
 if (planSrc) {
-  check('payment creates partner commission', planSrc.includes('createCommissionForPayment'));
+  check(
+    'admin activation grants access through the marketplace (commission moves with the order)',
+    planSrc.includes('grantMarketplaceOrder') && planSrc.includes('createMarketplaceOrder'),
+  );
 } else {
   console.log('skip  payment commission check — app/api временно убран сборкой build:static');
 }

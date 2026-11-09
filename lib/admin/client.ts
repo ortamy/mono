@@ -397,12 +397,13 @@ export async function fetchAdminNotifications(limit = 100): Promise<AdminNotific
 
 export interface ActivatePlanInput {
   accountId: string;
-  plan: PaidPlan;
+  /** Легаси-поле: продаётся только `os-base`, сервер его игнорирует. */
+  plan?: PaidPlan;
   amount: number;
   paidAt: string;
   method: PaymentMethod;
   note?: string;
-  /** Валюта ручного перевода: перевод из TBC приходит в лари, а не в долларах. */
+  /** Легаси-поле: после Big Bang принимается только USD. */
   currency?: PaymentCurrency;
   /** Сколько периодов оплачено (1 = месяц). Продлевает срок подписки. */
   periods?: number;

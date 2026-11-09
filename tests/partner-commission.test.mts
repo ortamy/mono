@@ -403,12 +403,20 @@ check(
 );
 
 const planSrc = read('app/api/admin/accounts/plan/route.ts');
-check('admin activation validates the product against the billing list', planSrc.includes('refine(isPartnerProduct'));
-check('admin activation labels products through the shared helper', planSrc.includes('partnerProductLabel('));
-check('admin activation passes product and payment id', planSrc.includes('product: product ?? null') && planSrc.includes('paymentId: payment.id'));
+check(
+  'admin activation creates an order and grants it through the marketplace',
+  planSrc.includes('createMarketplaceOrder') && planSrc.includes('grantMarketplaceOrder'),
+);
+check(
+  'admin activation no longer writes the deleted payments ledger',
+  !planSrc.includes('createPayment(') && !planSrc.includes('updateAccountPlan'),
+);
 
 const dialogSrc = read('components/admin/activate-plan-dialog.tsx');
-check('admin dropdown offers every program product', dialogSrc.includes('PARTNER_PRODUCT_OPTIONS'));
+check(
+  'admin dialog sells only Agent OS, without the legacy partner product picker',
+  !dialogSrc.includes('PARTNER_PRODUCT_OPTIONS') && dialogSrc.includes('os-base'),
+);
 
 const dashboardSrc = read('components/partners/partner-dashboard.tsx');
 check('dashboard derives rates from the billing module', dashboardSrc.includes('commissionRateForProduct'));

@@ -5,54 +5,31 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { BadgeCheck, CircleAlert, CreditCard, X } from 'lucide-react';
 import { ThinkingOrb } from './ThinkingOrb';
 
-import { nextPlanExpiry } from '@/lib/accounts/lifecycle';
 import { activatePlan } from '@/lib/admin/client';
 import {
   ADMIN_MAX_PLAN_PERIODS,
-  ADMIN_PAID_PLANS,
-  ADMIN_PAYMENT_CURRENCIES,
   ADMIN_PAYMENT_METHODS,
   type AdminAccountRow,
   type PaidPlan,
-  type PaymentCurrency,
   type PaymentMethod,
 } from '@/lib/admin/types';
-import { PARTNER_PRODUCT_OPTIONS, type PartnerProduct } from '@/lib/partners/products';
-import { localeTag, type Language } from '@/lib/i18n';
 import { useAdminI18n } from './i18n';
 
 /**
- * Модалка «Активировать тариф».
+ * Модалка «Активировать Agent OS».
  *
- * Через неё проходит единственный платёжный сценарий: выбрать тариф, сумму,
- * дату, валюту, число периодов и способ оплаты. Сервер меняет plan, пишет
- * payments и audit log и отправляет уведомление в Telegram. После успеха
- * родитель обновляет обзор, чтобы новая строка статуса появилась без
- * перезагрузки страницы.
- *
- * «Оплачено до» считается здесь же — тем же правилом, что и на сервере
- * (`nextPlanExpiry`: от большего из «дата оплаты» и текущего срока), чтобы
- * администратор видел результат до нажатия кнопки и не спорил с базой.
+ * После Большого взрыва продаётся один SKU — `os-base` ($29 / 30 дней,
+ * миграция 107). Поэтому в форме больше нет выбора старого тарифа, валюты GEL и
+ * партнёрского продукта: есть дата перевода, сумма, число периодов и способ
+ * оплаты. Сервер создаёт `orders(kind='subscription')` и выдаёт доступ через
+ * `grantMarketplaceOrder`.
  */
 
 /** Сколько периодов можно оплатить одной активацией. */
 const PERIOD_OPTIONS = Array.from({ length: ADMIN_MAX_PLAN_PERIODS }, (_, index) => index + 1);
 
-/**
- * Дата срока для превью. Считаем в UTC: и `paidAt` (дата без времени), и
- * `plan_expires_at` в базе — это UTC-полночь, поэтому показ в локальной зоне
- * сдвигал бы день на границе суток.
- */
-function previewDate(iso: string, lang: Language): string {
-  const ms = Date.parse(iso);
-  if (Number.isNaN(ms)) return iso;
-  return new Date(ms).toLocaleDateString(localeTag(lang), {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-}
+/** Цена Agent OS из миграции 107. Сервер всё равно считает срок сам. */
+const OS_PRICE_USD = 29;
 
 function todayTbilisi(): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -81,29 +58,20 @@ export default function ActivatePlanDialog({
    */
   trigger?: ReactElement;
 }) {
-  const { lang, t } = useAdminI18n();
+  const { t } = useAdminI18n();
   const [open, setOpen] = useState(false);
-  const defaultPlan: PaidPlan = account.plan === 'free' ? 'start' : account.plan;
-  const [plan, setPlan] = useState<PaidPlan>(defaultPlan);
-  const [amount, setAmount] = useState(String(ADMIN_PAID_PLANS.find((item) => item.id === defaultPlan)?.amount ?? 49));
+  const [amount, setAmount] = useState(String(OS_PRICE_USD));
   const [paidAt, setPaidAt] = useState(todayTbilisi());
   const [method, setMethod] = useState<PaymentMethod>('bank_transfer');
-  const [currency, setCurrency] = useState<PaymentCurrency>('USD');
-  const [product, setProduct] = useState<PartnerProduct | 'none'>('none');
   const [periods, setPeriods] = useState(1);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const previewIso = nextPlanExpiry(account.planExpiresAt, paidAt, periods);
-
   function reset() {
-    setPlan(defaultPlan);
-    setAmount(String(ADMIN_PAID_PLANS.find((item) => item.id === defaultPlan)?.amount ?? 49));
+    setAmount(String(OS_PRICE_USD));
     setPaidAt(todayTbilisi());
     setMethod('bank_transfer');
-    setCurrency('USD');
-    setProduct('none');
     setPeriods(1);
     setNote('');
     setError('');
@@ -115,12 +83,6 @@ export default function ActivatePlanDialog({
     setOpen(next);
     if (next) reset();
     else setError('');
-  }
-
-  function pickPlan(next: PaidPlan) {
-    setPlan(next);
-    const preset = ADMIN_PAID_PLANS.find((item) => item.id === next)?.amount;
-    if (preset !== undefined) setAmount(String(preset));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -142,13 +104,10 @@ export default function ActivatePlanDialog({
 
     const result = await activatePlan({
       accountId: account.id,
-      plan,
       amount: numericAmount,
       paidAt,
       method,
-      currency,
       periods,
-      product: product === 'none' ? undefined : product,
       note: note.trim() || undefined,
     });
 
@@ -160,7 +119,8 @@ export default function ActivatePlanDialog({
 
     setOpen(false);
     setSubmitting(false);
-    onActivated?.(plan, result.telegram);
+    // Легаси-сигнатура колбэка: родителю нужен только факт активации и Telegram.
+    onActivated?.('start', result.telegram);
   }
 
   return (
@@ -193,7 +153,7 @@ export default function ActivatePlanDialog({
               <Dialog.Description className="mt-1 text-[12.5px] leading-[1.55] text-agentos-muted">
                 {t.activatePlan.subtitle(
                   account.clinicName.trim() || account.email,
-                  account.plan === 'free' ? t.plans.free : t.plans[account.plan],
+                  'Agent OS',
                 )}
               </Dialog.Description>
             </div>
@@ -209,23 +169,11 @@ export default function ActivatePlanDialog({
           </div>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
-            <div>
-              <label htmlFor={`plan-${account.id}`} className="block text-[12px] font-medium text-agentos-graphite">
-                {t.activatePlan.planLabel}
-              </label>
-              <select
-                id={`plan-${account.id}`}
-                value={plan}
-                onChange={(event) => pickPlan(event.target.value as PaidPlan)}
-                disabled={submitting}
-                className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
-              >
-                {ADMIN_PAID_PLANS.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {t.activatePlan.planOption(t.plans[item.id], item.amount)}
-                  </option>
-                ))}
-              </select>
+            <div className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5">
+              <p className="text-[12px] font-medium text-agentos-ink">Agent OS · os-base</p>
+              <p className="mt-0.5 text-[11.5px] leading-[1.55] text-agentos-subtle">
+                ${OS_PRICE_USD} / 30 дней · доступ к кабинету, покупке агентов и запуску
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -262,71 +210,24 @@ export default function ActivatePlanDialog({
 
             <div>
               <label
-                htmlFor={`product-${account.id}`}
+                htmlFor={`periods-${account.id}`}
                 className="block text-[12px] font-medium text-agentos-graphite"
               >
-                {t.activatePlan.productLabel}{' '}
-                <span className="font-normal text-agentos-subtle">{t.activatePlan.noteOptional}</span>
+                {t.ops.activate.periodsLabel}
               </label>
               <select
-                id={`product-${account.id}`}
-                value={product}
-                onChange={(event) => setProduct(event.target.value as PartnerProduct | 'none')}
+                id={`periods-${account.id}`}
+                value={periods}
+                onChange={(event) => setPeriods(Number(event.target.value))}
                 disabled={submitting}
-                className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-3 text-[13px] text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
+                className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] tabular-nums text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
               >
-                <option value="none">{t.activatePlan.productNone}</option>
-                {PARTNER_PRODUCT_OPTIONS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {t.activatePlan.productOption(option.label, option.rate)}
+                {PERIOD_OPTIONS.map((value) => (
+                  <option key={value} value={value}>
+                    {value === 1 ? t.ops.activate.periodsOne : `${value}`}
                   </option>
                 ))}
               </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor={`currency-${account.id}`}
-                  className="block text-[12px] font-medium text-agentos-graphite"
-                >
-                  {t.ops.activate.currencyLabel}
-                </label>
-                <select
-                  id={`currency-${account.id}`}
-                  value={currency}
-                  onChange={(event) => setCurrency(event.target.value as PaymentCurrency)}
-                  disabled={submitting}
-                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] font-mono text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
-                >
-                  {ADMIN_PAYMENT_CURRENCIES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor={`periods-${account.id}`}
-                  className="block text-[12px] font-medium text-agentos-graphite"
-                >
-                  {t.ops.activate.periodsLabel}
-                </label>
-                <select
-                  id={`periods-${account.id}`}
-                  value={periods}
-                  onChange={(event) => setPeriods(Number(event.target.value))}
-                  disabled={submitting}
-                  className="mt-1.5 h-11 w-full rounded-control border border-agentos-line bg-agentos-bg px-2.5 text-[13px] tabular-nums text-agentos-ink focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
-                >
-                  {PERIOD_OPTIONS.map((value) => (
-                    <option key={value} value={value}>
-                      {value === 1 ? t.ops.activate.periodsOne : `${value}`}
-                    </option>
-                  ))}
-                </select>
-              </div>
             </div>
 
             <div>
@@ -364,12 +265,6 @@ export default function ActivatePlanDialog({
                 className="mt-1.5 block w-full resize-y rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[12.5px] leading-[1.55] text-agentos-ink placeholder:text-agentos-subtle focus:border-agentos-ink focus:outline-none focus:ring-2 focus:ring-agentos-graphite disabled:opacity-60"
               />
             </div>
-
-            {previewIso && (
-              <p className="rounded-control border border-agentos-graphite bg-agentos-soft px-3 py-2.5 text-[11.5px] font-medium leading-[1.55] text-agentos-ink">
-                {t.ops.activate.periodPreview(previewDate(previewIso, lang))}
-              </p>
-            )}
 
             <p className="rounded-control border border-agentos-line bg-agentos-bg px-3 py-2.5 text-[11.5px] leading-[1.55] text-agentos-subtle">
               {t.activatePlan.hint}

@@ -8,6 +8,7 @@ import type { CatalogProductDto } from '@/lib/marketplace/api-types';
 import { formatUsd, orderedTiers, tierHasPrice } from '@/lib/marketplace/catalog-ui';
 import { toCatalogProductDto } from '@/lib/marketplace/dto';
 import type { MarketplaceCatalogItem } from '@/lib/marketplace/types';
+import { blockbeeConfigured } from '@/lib/payments/blockbee';
 import { cn } from '@/lib/utils';
 
 /**
@@ -40,6 +41,12 @@ export function ProductPage({
     product.deliveryMode === 'assisted' ? copy.card.deliveryAssisted : copy.card.deliverySelf;
   const isEn = lang === 'en';
   const catalogHref = isEn ? '/en' : '/';
+  /**
+   * Доступность способов оплаты считает сервер, а не модалка: без ключа
+   * BlockBee крипто-кнопка отвечала бы 503. Серверный компонент — самое раннее
+   * место, где это известно; дальше флаг едет в PurchasePanel → модалку.
+   */
+  const methods = { crypto: blockbeeConfigured(), bank: true };
 
   return (
     <div className="min-h-screen bg-agentos-bg font-agentos text-agentos-ink antialiased">
@@ -270,7 +277,7 @@ export function ProductPage({
           </div>
 
           <div className="order-1 lg:order-2">
-            <PurchasePanel product={dto} />
+            <PurchasePanel product={dto} methods={methods} />
           </div>
         </div>
       </div>

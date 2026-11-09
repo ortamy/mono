@@ -534,88 +534,23 @@ check(
     modalSrc.includes('copy.reset'),
 );
 check(
-  'the modal opens the checkout with the starter and pro plans',
-  modalSrc.includes('copy.offer.title') &&
-    modalSrc.includes('copy.offer.primaryPlanId') &&
-    modalSrc.includes('copy.offer.secondaryPlanId') &&
-    modalSrc.includes('onClick={() => startCheckout(') &&
-    modalSrc.includes("view === 'checkout'") &&
-    modalSrc.includes('<CheckoutStep') &&
-    modalSrc.includes("view === 'audit' && !isCheckout && status === 'result' && readable") &&
-    modalSrc.includes('<footer') &&
-    AUDIT_UI.ru.offer.title === 'Ваш сайт теряет клиентов. Исправим за 48 часов.' &&
-    /USDT \(TRC20\)/.test(AUDIT_UI.ru.offer.note) &&
-    /USDT \(TRC20\)/.test(AUDIT_UI.en.offer.note) &&
-    AUDIT_UI.ru.offer.primaryPlanId === 'aeo_starter' &&
-    AUDIT_UI.ru.offer.secondaryPlanId === 'aeo_pro' &&
-    AUDIT_UI.en.offer.primaryPlanId === 'aeo_starter' &&
-    AUDIT_UI.en.offer.secondaryPlanId === 'aeo_pro',
+  'the modal sells the AEO agent instead of opening a guest checkout',
+  modalSrc.includes('BUY_AGENT_LABEL') &&
+    modalSrc.includes('/agents/aeo-auditor/') &&
+    !modalSrc.includes('startCheckout') &&
+    !modalSrc.includes("view === 'checkout'") &&
+    !modalSrc.includes('<CheckoutStep'),
 );
 
 /* ------------------------------- чекаут ---------------------------------- */
 
-const CHECKOUT = 'components/lead-gen/checkout-step.tsx';
-check(`${CHECKOUT} exists`, exists(CHECKOUT));
-const checkoutSrc = exists(CHECKOUT) ? read(CHECKOUT) : '';
-
 check(
-  'checkout starts a guest session with the audit context',
-  checkoutSrc.includes('/api/payments/checkout/start/') &&
-    checkoutSrc.includes('auditUrl') &&
-    checkoutSrc.includes('auditScore') &&
-    checkoutSrc.includes('consent: true'),
-);
-check(
-  'checkout polls the status every 5 seconds',
-  checkoutSrc.includes('/api/payments/checkout/status/') &&
-    checkoutSrc.includes('POLL_INTERVAL_MS = 5000'),
-);
-check(
-  'checkout shows QR, address and the 30-minute timer',
-  checkoutSrc.includes('invoice.qr') &&
-    checkoutSrc.includes('invoice.address') &&
-    checkoutSrc.includes('formatTimer(secondsLeft)'),
-);
-check(
-  'checkout keeps the other methods disabled with a Coming soon badge',
-  checkoutSrc.includes('aria-disabled') &&
-    checkoutSrc.includes('opacity-50') &&
-    checkoutSrc.includes('copy.soon'),
-);
-check(
-  'checkout handles paid, underpaid and expired states',
-  checkoutSrc.includes("stage === 'paid'") &&
-    checkoutSrc.includes("stage === 'underpaid'") &&
-    checkoutSrc.includes("stage === 'expired'") &&
-    checkoutSrc.includes('resetToForm'),
-);
-check(
-  'the checkout header has a Back button',
-  modalSrc.includes('ArrowLeft') &&
-    modalSrc.includes('checkoutCopy.back') &&
-    modalSrc.includes('handleBack'),
-);
-check(
-  'checkout can cancel an open invoice with a confirmation warning',
-  checkoutSrc.includes('/api/payments/checkout/cancel/') &&
-    checkoutSrc.includes('window.confirm') &&
-    checkoutSrc.includes('copy.cancelConfirm') &&
-    checkoutSrc.includes('resetToForm') &&
-    CHECKOUT_UI.ru.cancel === 'Отменить оплату' &&
-    CHECKOUT_UI.en.cancel === 'Cancel payment' &&
-    /Не отправляйте крипту/i.test(CHECKOUT_UI.ru.cancelConfirm) &&
-    /Do not send crypto/i.test(CHECKOUT_UI.en.cancelConfirm) &&
-    CHECKOUT_UI.ru.cancelNotAllowed.length > 0 &&
-    CHECKOUT_UI.en.cancelNotAllowed.length > 0,
-);
-check(
-  'checkout copy is bilingual and keeps five methods',
-  CHECKOUT_UI.ru.pay === 'Оплатить' &&
-    CHECKOUT_UI.en.pay === 'Pay' &&
-    CHECKOUT_UI.ru.methods.length === 5 &&
-    CHECKOUT_UI.en.methods.length === 5 &&
-    CHECKOUT_UI.ru.methods.find((method) => method.id === 'crypto')?.hint.includes('TRC20') === true &&
-    CHECKOUT_UI.en.methods.find((method) => method.id === 'crypto')?.hint.includes('TRC20') === true,
+  'the paid guest checkout is removed from the public AEO page',
+  !exists('components/lead-gen/checkout-step.tsx') &&
+    !exists('components/lead-gen/competitor-form.tsx') &&
+    !exists('components/lead-gen/competitor-result.tsx') &&
+    !modalSrc.includes('/api/payments/checkout/') &&
+    !modalSrc.includes('/api/competitor-report'),
 );
 check(
   'the old invoice wording is gone from the offer and the landing footnote',

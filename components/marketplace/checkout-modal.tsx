@@ -111,6 +111,14 @@ export function MarketplaceCheckoutModal({
   const text = product ? productLocaleCopy(product, lang) : null;
 
   /*
+   * Крипта может исчезнуть после загрузки каталога (нет ключа BlockBee).
+   * В этом случае выбранный BlockBee не должен ни показываться активным, ни
+   * уходить на сервер: рендерим ручной счёт, а не гарантированный 503.
+   */
+  const activeMethod: CheckoutMethodDto =
+    method === 'blockbee' && !methodCrypto ? 'manual' : method;
+
+  /*
    * Поллинг статуса. Браузер не решает, что оплата прошла: он спрашивает
    * сервер, а сервер читает заказ, который обновляют вебхук/админ.
    */
@@ -255,7 +263,9 @@ export function MarketplaceCheckoutModal({
 
     try {
       let id = orderId;
-      let effectiveMethod: CheckoutMethodDto = method;
+      // Страховка от рассинхрона: если BlockBee не сконфигурирован, заказ
+      // создаётся ручным, а не падает в 503 на шаге оплаты.
+      let effectiveMethod: CheckoutMethodDto = activeMethod;
 
       if (!id) {
         const orderResponse = await fetch('/api/marketplace/orders/', {
@@ -482,7 +492,7 @@ export function MarketplaceCheckoutModal({
                 ) : null}
 
                 <PaymentMethodSelector
-                  value={method}
+                  value={activeMethod}
                   onChange={setMethod}
                   copy={copy.checkout}
                   cryptoEnabled={methodCrypto}
@@ -529,7 +539,7 @@ export function MarketplaceCheckoutModal({
                   </button>
 
                   <p className="text-meta leading-[1.5] text-agentos-subtle">
-                    {method === 'manual' ? copy.checkout.bankNote : copy.checkout.activateNote}
+                    {activeMethod === 'manual' ? copy.checkout.bankNote : copy.checkout.activateNote}
                   </p>
 
                   {error ? (
